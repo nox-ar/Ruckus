@@ -153,7 +153,19 @@ function normalize(){
     x.lastReadId=+x.lastReadId||0;
     if(x.joined===undefined){const room=state.rooms.find(r=>r.id===x.roomId);
       x.joined=!!x.pinned||!!(room&&room.hostId===x.userId)||state.messages.some(m=>m.roomId===x.roomId&&m.authorId===x.userId);}
-    x.joined=!!x.joined;if(!x.joined)x.pinned=false;});
+    x.joined=!!x.joined;if(!x.joined)x.pinned=false;x.joinedAt=+x.joinedAt||0;});
+  // Legacy members may have sent in a room (or host it) without any
+  // roomPrefs row at all; the loop above cannot migrate a missing row.
+  // Create joined prefs for them so My Chats includes those rooms. An
+  // existing joined:false row is an explicit leave and is never revived.
+  const legacyJoined=new Map();
+  state.rooms.forEach(r=>{if(r.hostId)legacyJoined.set(r.hostId+':'+r.id,{userId:r.hostId,roomId:r.id,at:r.createdAt||0});});
+  state.messages.forEach(m=>{if(m.roomId&&m.authorId)legacyJoined.set(m.authorId+':'+m.roomId,{userId:m.authorId,roomId:m.roomId,at:m.createdAt||0});});
+  legacyJoined.forEach(({userId,roomId,at})=>{
+    if(state.roomPrefs.some(x=>x.userId===userId&&x.roomId===roomId))return;
+    state.roomPrefs.push({userId,roomId,notify:'mentions',pinned:false,joined:true,joinedAt:at||now(),bubble:'',clearedAt:0,clearedBeforeId:0,
+      lastReadId:state.messages.filter(m=>m.roomId===roomId).reduce((mx,m)=>Math.max(mx,m.id),0)});
+  });
   state.messages.forEach(m=>{m.clearedAll=!!m.clearedAll;});
   state.likes.forEach(l=>{if(!l.createdAt)l.createdAt=(state.posts.find(p=>p.id===l.postId)||{}).createdAt||now();});
   state.reports.forEach(r=>{r.communityId=r.communityId||null;r.status=r.status||'open';});
@@ -484,13 +496,19 @@ function postView(p,meId){
     comments:state.comments.filter(cm=>cm.postId===p.id).map(cm=>({...cm,author:publicUser(userById(cm.authorId),meId)}))};
 }
 function roomPref(uid,roomId,create=false){
-  if(!uid)return {notify:'mentions',pinned:false,joined:false,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:0};
+  if(!uid)return {notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:0};
   let x=state.roomPrefs.find(p=>p.userId===uid&&p.roomId===roomId);
-  if(!x&&create){x={userId:uid,roomId,notify:'mentions',pinned:false,joined:false,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:state.messages.filter(m=>m.roomId===roomId).reduce((mx,m)=>Math.max(mx,m.id),0)};state.roomPrefs.push(x);}
-  return x||{notify:'mentions',pinned:false,joined:false,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:0};
+  if(!x&&create){x={userId:uid,roomId,notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:state.messages.filter(m=>m.roomId===roomId).reduce((mx,m)=>Math.max(mx,m.id),0)};state.roomPrefs.push(x);}
+  return x||{notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:0};
 }
 const canEditRoom=(uid,r)=>!!uid&&(r.hostId===uid||isLeader(uid,r.communityId));
-const isRoomJoined=(uid,r)=>!!uid&&(r.hostId===uid||!!roomPref(uid,r.id).joined);
+const isRoomJoined=(uid,r)=>{
+  if(!uid)return false;
+  const pref=state.roomPrefs.find(p=>p.userId===uid&&p.roomId===r.id);
+  // An explicit pref wins, including a host who left their own room;
+  // normalize() creates joined prefs for legacy hosts/senders.
+  return pref?!!pref.joined:r.hostId===uid;
+};
 const canModRoom=(uid,r)=>canEditRoom(uid,r)||isMod(uid,r.communityId);
 function visibleRoomMessages(r,meId){
   const pref=roomPref(meId,r.id);
@@ -506,11 +524,11 @@ function roomView(r,meId){
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
     canEdit:canEditRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,
-    pinned:!!pref.pinned,joined:isRoomJoined(meId,r),notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),bubble:pref.bubble||''},
+    pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||''},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r)),
     readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':null)),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
-    lastMessage:last?{body:last.body,createdAt:last.createdAt,authorId:last.authorId}:null,
+    lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
     active:!!last&&now()-last.createdAt<3600e3};
 }
 function msgView(m,meId){
@@ -1796,7 +1814,7 @@ async function api(req,res,url){
       const name=clean(body.name,40); if(!name) return send(res,400,{error:'اسم الغرفة مطلوب'});
       const room={id:nextId('room'),communityId:c.id,name,description:clean(body.description,160),longDescription:clean(body.longDescription||body.description,4000),announcement:'',rules:clean(body.rules,4000),kind:'chat',cover:'',banner:'',hostId:me.id,creatorId:me.id,archived:false,createdAt:now()};
       logAudit(c.id,me.id,'room-create','room',room.id,name);
-      state.rooms.push(room);roomPref(me.id,room.id,true).joined=true; save(); return send(res,201,{room:roomView(room,me.id)});
+      state.rooms.push(room);const rp=roomPref(me.id,room.id,true);rp.joined=true;rp.joinedAt=now(); save(); return send(res,201,{room:roomView(room,me.id)});
     }
   }
 
@@ -1925,11 +1943,11 @@ async function api(req,res,url){
     if(sub==='join'&&method==='POST'){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
       if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
-      const pref=roomPref(me.id,room.id,true);pref.joined=true;save();
+      const pref=roomPref(me.id,room.id,true);pref.joined=true;pref.joinedAt=now();save();
       return send(res,200,{room:roomView(room,me.id),joined:true});
     }
     if(sub==='leave'&&method==='POST'){
-      const pref=roomPref(me.id,room.id,true);pref.joined=false;pref.pinned=false;save();
+      const pref=roomPref(me.id,room.id,true);pref.joined=false;pref.joinedAt=0;pref.pinned=false;save();
       return send(res,200,{room:roomView(room,me.id),joined:false});
     }
     if(sub==='settings'&&method==='POST'){
@@ -2092,7 +2110,7 @@ async function api(req,res,url){
     if(needAuth())return;
     const mine=state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').map(m=>m.communityId);
     const dms=state.dms.filter(d=>d.userIds.includes(me.id)&&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))).map(d=>dmView(d,me.id));
-    return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0))),dms,
+    return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean)});
   }

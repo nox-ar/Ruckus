@@ -552,7 +552,7 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 <nav id="nav" class="hidden">
 <button data-tab="discover"><span class="ic" data-icon="compass" data-size="22"></span>اكتشف</button>
 <button data-tab="communities"><span class="ic" data-icon="users" data-size="22"></span>المجتمعات</button>
-<button data-tab="chats"><span class="ic" data-icon="chat" data-size="22"></span>الدردشات</button>
+<button data-tab="chats" aria-label="My Chats"><span class="ic" data-icon="chat" data-size="22"></span>My Chats</button>
 <button data-tab="games"><span class="ic" data-icon="gamepad" data-size="22"></span>الألعاب</button>
 <button data-tab="store"><span class="ic" data-icon="store" data-size="22"></span>المتجر</button>
 </nav></div>
@@ -731,7 +731,7 @@ function floatbarHtml(cid,data,joined){
     <button onclick="openDrawer(${cid})" aria-label="Menu"><span class="fb-ic">${icon('menu',24)}${menuDot?'<span class="fb-dot"></span>':''}</span>Menu</button>
     <button onclick="openOnline(${cid})" aria-label="Online"><span class="fb-online">${navAvatar(faces[0],'fb-ava a')}${navAvatar(faces[1],'fb-ava b')}${online.length?`<span class="fb-count">${online.length>99?'99+':online.length}</span>`:''}</span>Online</button>
     <button class="plus" onclick="${joined?`toggleCreateMenu(${cid})`:`joinComm(${cid})`}" aria-label="إنشاء">+</button>
-    <button onclick="openCommunity(${cid},'chats')" aria-label="Chats"><span class="fb-ic">${icon('chat',24)}${chatDot?'<span class="fb-dot"></span>':''}</span>Chats</button>
+    <button onclick="openCommunityDMs(${cid})" aria-label="My Chats"><span class="fb-ic">${icon('chat',24)}${chatDot?'<span class="fb-dot"></span>':''}</span>Chats</button>
     <button onclick="openMemberProfile(${cid},${me.id})" aria-label="Me"><span class="fb-ic">${navAvatar(myMember,'fb-me')}</span>Me</button>
   </div>`;
 }
@@ -1148,7 +1148,7 @@ async function renderDiscover(){
   const c=comms[bannerIdx];
   const chatsUnread=boot.unread||0;
   const navChats=document.querySelector('#nav button[data-tab="chats"]');
-  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${icon('chat',18)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>الدردشات`;
+  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${icon('chat',18)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>My Chats`;
   const mine=comms.filter(x=>x.joined);
   view.innerHTML=`
   <div style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh">
@@ -1535,6 +1535,7 @@ async function openDrawer(cid){
   const chats=await api('/api/my-chats');
   const memberIds=new Set(d.members.map(m=>m.id));
   const unread=chats.dms.filter(x=>memberIds.has(x.other.id)).reduce((s,x)=>s+x.unread,0)
+    +(chats.rooms||[]).filter(r=>r.communityId===cid).reduce((s,r)=>s+(r.unread||0),0)
     +(boot.notifications||[]).filter(n=>n.communityId===cid&&!n.read).length;
   const weekDays=[...Array(7)].map((_,i)=>{const dt=new Date(Date.now()-(6-i)*864e5);return dt.toISOString().slice(0,10);});
   const checked=new Set(myM?myM.checkins:[]);
@@ -1580,6 +1581,29 @@ async function toggleNotifyMute(cid){
  try{const d=await post(`/api/communities/${cid}/notify-mute`,{});toast(d.notifyMuted?'كُتمت إشعارات المجتمع ':'فُعّلت إشعارات المجتمع ');closeDrawer();openCommunity(cid,commTab,true);}
  catch(e){toast(e.message);}
 }
+function chatListTime(ts){
+  if(!ts)return '';
+  const d=new Date(ts),today=new Date(),yesterday=new Date(Date.now()-864e5);
+  const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  if(sameDay(d,today))return d.toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  if(sameDay(d,yesterday))return 'أمس';
+  return d.toLocaleDateString('ar',{day:'numeric',month:'short'});
+}
+function lastMessagePreview(m){
+  if(!m)return 'لا رسائل بعد — ابدأ المحادثة';
+  const body=m.type==='sticker'?'ملصق':m.type==='audio'?'رسالة صوتية':(m.body||'رسالة');
+  return (m.authorName?m.authorName+': ':'')+body;
+}
+function myChatRoomRow(r,showCommunity=false){
+  const cover=r.cover||r.banner;
+  const when=(r.lastMessage&&r.lastMessage.createdAt)||r.joinedAt||0;
+  return `<button class="dm-row" onclick="openRoom(${r.id},${r.communityId})">
+    <span class="room-thumb" style="${cover?`background-image:url(&quot;${esc(cover)}&quot;)`:'background:#22c55e'}">${cover?'':icon('chat',20)}</span>
+    <span class="grow"><b>${r.pinned?icon('pin',14)+' ':''}${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}<br>
+    <span class="muted ell" style="display:block">${showCommunity?esc(r.communityName)+' • ':''}${esc(lastMessagePreview(r.lastMessage))}</span></span>
+    <span style="text-align:center;flex:none"><span class="muted" style="display:block;font-size:10.5px">${chatListTime(when)}</span>
+    ${r.unread?`<span class="badge-n" style="position:static;margin-top:4px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
+}
 async function openCommunityDMs(cid){
   clearTimers();
   const comm=await api('/api/communities/'+cid);const c=comm.community;
@@ -1587,13 +1611,16 @@ async function openCommunityDMs(cid){
   curComm=c;recordCommunityScreen({type:'communityDms',cid});syncGlobalNav();
   const d=await api('/api/my-chats');
   const memberIds=new Set(comm.members.map(m=>m.id));
+  const rooms=(d.rooms||[]).filter(r=>r.communityId===cid);
   const dms=d.dms.filter(x=>memberIds.has(x.other.id));
   const favs=(d.favorites||[]).filter(u=>memberIds.has(u.id));
   view.innerHTML=`<div class="topbar"><button class="icon-btn" onclick="openCommunity(${cid},'chats')">‹</button>
     <h2 style="font-size:16px" class="grow">My Chats في ${esc(c.name)}</h2>
     <button class="icon-btn" onclick="openSearch(${cid})">${icon('search',18)}</button></div>
-  <p class="muted" style="padding:2px 14px 8px">محادثاتك الخاصة مع أعضاء هذا المجتمع فقط، والرجوع منها يبقى داخل المجتمع.</p>
+  <p class="muted" style="padding:2px 14px 8px">الدردشات المنضم إليها ومحادثاتك الخاصة في هذا المجتمع، والرجوع منها يبقى داخل المجتمع.</p>
   ${favs.length?`<h2 class="sec">My Favorite Members</h2><div class="hscroll">${favs.map(u=>`<div class="hl" onclick="openDM(${u.id},{cid:${cid}})">${avatar(u,46)}<div class="nm">${esc(u.name)}</div></div>`).join('')}</div>`:''}
+  <h2 class="sec">دردشاتي المنضم إليها</h2>
+  <div>${rooms.map(r=>myChatRoomRow(r)).join('')||'<div class="card muted">ما انضممت لأي دردشة في هذا المجتمع بعد — افتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة</div>'}</div>
   <h2 class="sec">المحادثات الخاصة</h2>
   <div>${dms.map(x=>`<button class="dm-row" onclick="openDM(${x.other.id},{cid:${cid}})">${avatar(x.other,44)}
     <span class="grow"><b>${esc(x.other.name)}</b><br><span class="muted ell" style="display:block">${x.lastMessage?esc(x.lastMessage.body):'ابدأ المحادثة'}</span></span>
@@ -1636,14 +1663,14 @@ let chatFilter='all';
 async function renderChats(){
   if(isCommunityLocked())return openCommunityDMs(lockedCommunityId);
   const d=await api('/api/my-chats');
-  const unread=d.dms.reduce((s,x)=>s+x.unread,0);
+  const unread=d.dms.reduce((s,x)=>s+x.unread,0)+d.rooms.reduce((s,r)=>s+(r.unread||0),0);
   const filters=[['all','All'],['unread','Unread'],['live','Live'],['pinned','Pinned']];
   let rooms=d.rooms, dms=d.dms;
-  if(chatFilter==='unread'){rooms=[];dms=dms.filter(x=>x.unread);}
+  if(chatFilter==='unread'){rooms=rooms.filter(r=>r.unread);dms=dms.filter(x=>x.unread);}
   if(chatFilter==='live'){rooms=rooms.filter(r=>r.active);}
   if(chatFilter==='pinned'){rooms=rooms.filter(r=>r.pinned);dms=[];}
   view.innerHTML=`
-  <div class="topbar"><h2 style="font-size:16px" class="grow">الدردشات</h2>
+  <div class="topbar"><h2 style="font-size:16px" class="grow">My Chats</h2>
     <button class="btn green" onclick="openCreateRoomPicker()">+ Create</button></div>
   <div style="padding:2px 12px"><button class="search" style="width:100%" onclick="openSearch()">${icon('search',18)} ابحث في الدردشات</button></div>
   <div class="hscroll" style="padding-top:10px">
@@ -1652,16 +1679,13 @@ async function renderChats(){
   </div>
   <div class="tabs">${filters.map(([f,l])=>`<button class="tab ${chatFilter===f?'on':''}" onclick="chatFilter='${f}';renderChats()">${l}${f==='unread'&&unread?` (${unread})`:''}</button>`).join('')}</div>
   ${d.live.length?`<h2 class="sec"><span class="live-dot-ui"></span> Live now</h2>${d.live.map(l=>liveCard(l)).join('')}`:''}
-  <h2 class="sec">Conversations</h2>
+  <h2 class="sec">دردشاتي المنضم إليها</h2>
+  <div>${rooms.map(r=>myChatRoomRow(r,true)).join('')||'<div class="card muted">ما انضممت لأي دردشة بعد — ادخل مجتمعًا وافتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة</div>'}</div>
+  <h2 class="sec">المحادثات الخاصة</h2>
   <div>${dms.map(x=>`<button class="dm-row" onclick="openDM(${x.other.id})">${avatar(x.other,44)}
-    <span class="grow"><b>${esc(x.other.name)}</b><br><span class="muted ell" style="display:block">${x.lastMessage?esc(x.lastMessage.body):'ابدأ المحادثة'}</span></span>
-    ${x.unread?`<span class="badge-n" style="position:static">${x.unread}</span>`:''}</button>`).join('')}
-  ${rooms.map(r=>`<button class="dm-row" onclick="openRoom(${r.id},${r.communityId})">
-    <span class="room-thumb" style="${r.banner||r.cover?`background-image:url(${r.banner||r.cover})`:'background:#22c55e'}">${r.banner||r.cover?'':icon('chat',20)}</span>
-    <span class="grow"><b>${r.pinned?icon('pin',14)+' ':''}${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}<br>
-    <span class="muted ell" style="display:block">${esc(r.communityName)}${r.announcement?' • '+icon('announce',16)+' '+esc(r.announcement):r.lastMessage?' • '+esc(r.lastMessage.body):''}</span></span>
-    ${r.host?avatar(r.host,28):''}</button>`).join('')}
-  ${!dms.length&&!rooms.length?'<div class="card muted">لا محادثات هنا — انضم لمجتمع أو راسل عضوًا من بروفايله</div>':''}</div>`;
+    <span class="grow"><b>${esc(x.other.name)}</b><br><span class="muted ell" style="display:block">${x.lastMessage?esc(lastMessagePreview(x.lastMessage)):'ابدأ المحادثة'}</span></span>
+    <span style="text-align:center;flex:none"><span class="muted" style="display:block;font-size:10.5px">${chatListTime(x.lastMessage&&x.lastMessage.createdAt)}</span>
+    ${x.unread?`<span class="badge-n" style="position:static;margin-top:4px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`).join('')||'<div class="card muted">لا محادثات خاصة بعد — راسل عضوًا من بروفايله</div>'}</div>`;
 }
 async function openCreateRoomPicker(){
   await refreshBoot();const mine=boot.communities.filter(c=>c.joined&&!c.archived&&(!isCommunityLocked()||c.id===lockedCommunityId));
@@ -1685,16 +1709,21 @@ function confirmJoinChat(roomId,cid){
 }
 function closeJoinConfirm(){const w=$('#joinConfirm');if(w)w.remove();}
 function cancelJoinChat(roomId){joinPromptDismissed.add(roomId);closeJoinConfirm();}
+let myChatsCache=null;
+async function refreshMyChats(){myChatsCache=await api('/api/my-chats');return myChatsCache;}
 async function joinChat(roomId,cid){
   try{
     await post(`/api/rooms/${roomId}/join`,{});
+    const chats=await refreshMyChats();
+    if(!(chats.rooms||[]).some(r=>r.id===roomId))throw new Error('انضممت للشات لكن تعذر تحديث My Chats — حدّث الصفحة');
+    if(commData&&Array.isArray(commData.rooms))commData.rooms.forEach(r=>{if(r.id===roomId)r.joined=true;});
     joinPromptDismissed.delete(roomId);closeJoinConfirm();toast('انضممت للشات — صار في My Chats');
     openRoom(roomId,cid);
   }catch(e){closeJoinConfirm();toast(e.message);}
 }
 async function leaveChat(roomId,cid){
   if(!confirm('مغادرة هذا الشات؟ بيختفي من My Chats.'))return;
-  try{await post(`/api/rooms/${roomId}/leave`,{});closeSheet();toast('غادرت الشات');openCommunity(cid,'chats');}
+  try{await post(`/api/rooms/${roomId}/leave`,{});await refreshMyChats().catch(()=>{});if(commData&&Array.isArray(commData.rooms))commData.rooms.forEach(r=>{if(r.id===roomId){r.joined=false;r.pinned=false;}});closeSheet();toast('غادرت الشات');openCommunity(cid,'chats');}
   catch(e){toast(e.message);}
 }
 let quoteMsg=null;
