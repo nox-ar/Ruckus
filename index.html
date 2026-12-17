@@ -291,16 +291,16 @@ async function bootApp(){
   render();
 }
 function repRulesHtml(rules){
-  return `<div class="card" style="margin:12px 0"><b>كيف تُحسب الدقائق وREP؟</b>
-  <p class="muted" style="line-height:1.9;margin-top:7px">الدقيقة تُحسب فقط إذا الصفحة ظاهرة وأنت نشط مؤخرًا أو داخل لايف، والخادم يتحقق من الوقت الحقيقي ويمنع مضاعفة التبويبات. الخمول أو إخفاء الصفحة لا يحسب.</p>
+  return `<div class="card" style="margin:12px 0"><b>كيف تُحسب الدقائق والسمعة (الشعبية)؟</b>
+  <p class="muted" style="line-height:1.9;margin-top:7px">الشعبية عند الأعضاء هي السمعة REP داخل كل مجتمع، وهي التي ترفع مستواك وترتيبك في Hall of Fame. الدقيقة تُحسب فقط إذا الصفحة ظاهرة وأنت نشط مؤخرًا أو داخل لايف، والخادم يتحقق من الوقت الحقيقي ويمنع مضاعفة التبويبات. الخمول أو إخفاء الصفحة لا يحسب.</p>
   ${(rules||boot?.repRules||[]).map(r=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
     <span class="grow"><b>${esc(r.label)}</b><br><span class="muted">${esc(r.note)}</span></span>
     <span class="chip">+${r.points} REP</span><span class="muted">حد يومي ${r.dailyCap}</span></div>`).join('')}
   </div>`;
 }
-function openRepRules(){openSheet(`<h3>التفاعل والدقائق والشعبية</h3>${repRulesHtml()}
-  <div class="card" style="margin:0"><b>شعبية المجتمع والمنشور</b>
-  <p class="muted" style="line-height:1.9;margin-top:7px">الشعبية تعتمد على النشاط الحديث المتناقص مع الوقت: أعضاء ومتصلون ومنشورات وتعليقات وإعجابات ورسائل وحضور ولايف، مع وزن لتنوع الأعضاء المتفاعلين حتى لا يرفع شخص واحد المجتمع وحده. البوست له وزن محدود ومتناقص.</p></div>
+function openRepRules(){openSheet(`<h3>التفاعل والدقائق والسمعة</h3>${repRulesHtml()}
+  <div class="card" style="margin:0"><b>نشاط المجتمع وتفاعل المنشور</b>
+  <p class="muted" style="line-height:1.9;margin-top:7px">المجتمع ما له شعبية؛ له نشاط. ترتيب المجتمعات المميزة والبانر المتبدل يعتمد على النشاط الحديث المتنوع والأعضاء والبوست المحدود، ويتناوب البانر بين المجتمعات كلها. «المميز عالميًا» يرتب المنشورات بالتفاعل والحداثة. أما الشعبية فهي سمعة العضو REP.</p></div>
   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);}
 function setTab(t){tab=t;curComm=null;clearTimers();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
@@ -424,7 +424,7 @@ async function renderDiscover(){
      <div style="display:flex;justify-content:center">${commIcon(c,58)}</div>
      <b class="ell" style="display:block;margin-top:8px">${esc(c.name)}</b>
      <div class="muted">${esc(c.category||'مجتمع')} • ${c.members} عضو</div>
-     <div class="muted">🚀 ${c.boosts||0} بوست • نشاط ${c.activity}/7</div><div class="muted">🔥 شعبية ${c.popularity||0} • ${esc(c.popularityLabel||'')}</div>
+     <div class="muted">🚀 ${c.boosts||0} بوست • نشاط ${c.activity}/7</div><div class="muted">✨ ${c.uniqueActive7||0} متفاعل فريد آخر 7 أيام</div><div class="muted">📝 ${c.recentPosts7||0} منشور • 💬 ${c.recentMessages7||0} رسالة حديثة</div>
      <button class="btn primary" style="margin-top:8px">فتح المجتمع</button></div>`).join('')||'<p class="muted">لا مجتمعات مميزة بعد</p>'}</div>
    <h2 class="sec">🌍 المميز عالميًا</h2>
    <div>${(boot.globalFeatured||[]).map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات عالمية مميزة بعد</div>'}</div>
@@ -486,7 +486,7 @@ function postHtml(p){
   return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}">
    <div class="head">${avatar(p.author,34)}
     <div class="grow"><span onclick="openMemberProfile(${p.communityId},${p.authorId})" style="cursor:pointer">${nameHtml(p.author,p.authorLevel)}</span>
-    <div class="muted">${new Date(p.createdAt).toLocaleString('ar')} ${p.pinned?'<span class="pin-tag">📌 مثبّت</span>':''} ${p.type!=='blog'?`<span class="chip">${{poll:'استطلاع',quiz:'اختبار',wiki:'ويكي',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">⭐ مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">🔥 ${p.popularity||0}</span></div></div>
+    <div class="muted">${new Date(p.createdAt).toLocaleString('ar')} ${p.pinned?'<span class="pin-tag">📌 مثبّت</span>':''} ${p.type!=='blog'?`<span class="chip">${{poll:'استطلاع',quiz:'اختبار',wiki:'ويكي',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">⭐ مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">🔥 تفاعل ${p.engagement||0}</span></div></div>
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.body?`<p>${esc(p.body)}</p>`:''}
@@ -623,7 +623,7 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
     <div class="row" style="margin-top:12px">
       <span onclick="openCommunityInfo(${c.id})" style="cursor:pointer">${commIcon(c,62)}</span>
       <div class="grow"><h2 style="font-size:19px">${esc(c.name)}</h2>
-      <div class="muted" style="color:#ffffffcc">${c.members} عضو • ${c.online} متصل • ${esc(c.language)} • 🔥 شعبية ${c.popularity||0} (${esc(c.popularityLabel||'')})${c.archived?' • مؤرشف':''}${c.privacy==='approval'?' • بموافقة':c.privacy==='closed'?' • مغلق':''}</div></div>
+      <div class="muted" style="color:#ffffffcc">${c.members} عضو • ${c.online} متصل • ${esc(c.language)} • نشاط ${c.activity}/7 • ${c.uniqueActive7||0} متفاعل فريد 7 أيام${c.archived?' • مؤرشف':''}${c.privacy==='approval'?' • بموافقة':c.privacy==='closed'?' • مغلق':''}</div></div>
       ${c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="doCheckin(${c.id},this)">${c.myCheckin?'✓ حضرت':'Check In'}</button>`
         :`<button class="btn green" onclick="joinComm(${c.id})">انضم</button>`}
     </div>
@@ -939,7 +939,7 @@ async function openRoomInfo(roomId,cid){
     <div class="host-wrap">
       ${host?avatar(host,92):avatar(null,92)}
       <div style="margin-top:8px;font-size:16px">${host?nameHtml(host,r.hostLevel):'<b>بدون هوست</b>'}</div>
-      <div style="color:#b8860b;font-weight:900;font-size:15px;margin-top:3px">${r.hostRep||0} REP ${host&&host.plus?'✨':''} ${lvBadge(r.hostLevel||1)}</div>
+      <div style="color:#b8860b;font-weight:900;font-size:15px;margin-top:3px">السمعة (الشعبية) ${r.hostRep||0} REP ${host&&host.plus?'✨':''} ${lvBadge(r.hostLevel||1)}</div>
       <div style="color:#8a8fa3;font-weight:700;margin-top:2px">Host • الهوست</div>
       <p style="color:#8a8fa3;font-size:11.5px;line-height:1.8;max-width:340px;margin:5px auto 0">الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.</p>
       <button class="btn primary" style="margin-top:11px" onclick="openRoom(${roomId},${cid})">💬 دخول الشات</button>
@@ -1504,7 +1504,7 @@ async function openMemberProfile(cid,uid){
     <div class="stat-box">
       <div><b>${m.followers}</b><span>متابِع</span></div>
       <div><b>${m.following}</b><span>يتابع</span></div>
-      <div><b>${m.rep}</b><span>السمعة</span></div>
+      <div><b>${m.rep}</b><span>السمعة (الشعبية) REP</span></div>
     </div>
   </div>
   <div style="background:#f7f7fa;color:#222;min-height:40vh;padding:14px 12px 90px">
@@ -1651,8 +1651,8 @@ async function openAchievements(cid){
    <div style="text-align:center;margin-top:18px">
      <div style="width:88px;height:88px;border-radius:50%;background:${LV_COLORS(d.level)};display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;margin:0 auto;border:4px solid #fff;box-shadow:0 8px 24px #0008">LV${d.level}</div>
      <div style="font-size:16px;margin-top:9px">Level ${d.level}</div>
-     <div class="repbar"><div class="fillb" style="width:${pct}%"></div><span class="lt">${d.rep.toLocaleString()} / ${d.nextRep.toLocaleString()} REP</span></div>
-     <p class="muted" style="color:#ffffffcc;line-height:1.8">Being an active member of this Community<br>helps you earn REP and level up!</p>
+     <div class="repbar"><div class="fillb" style="width:${pct}%"></div><span class="lt">السمعة (الشعبية) ${d.rep.toLocaleString()} / ${d.nextRep.toLocaleString()} REP</span></div>
+     <p class="muted" style="color:#ffffffcc;line-height:1.8">سمعتك (شعبيتك) في هذا المجتمع هي REP؛<br>تفاعلك يرفعها ويرفع مستواك وترتيبك في Hall of Fame.</p>
      <button onclick="openRanks(${cid},${d.level})" style="text-decoration:underline;margin-top:9px;font-size:13px">See All Ranks</button>
    </div>
    <hr style="border-color:#ffffff33;margin:20px 0">
@@ -1670,7 +1670,7 @@ async function openAchievements(cid){
    <div class="stat-circle" style="border-color:#f5d90a"><b>${d.stats.posts}</b><span>Posts Created</span><span class="muted" style="color:#ffffffbb">All Time</span></div>
    <p class="muted" style="text-align:center;color:#ffffffcc">دقائقك كل الوقت في هذا المجتمع: ${d.stats.minutesAll||0}</p>
    ${repRulesHtml(d.repRules)}
-   <h3 style="text-align:center;font-size:15px;margin-top:20px">آخر أسباب كسب REP</h3>
+   <h3 style="text-align:center;font-size:15px;margin-top:20px">آخر أسباب كسب السمعة (الشعبية) REP</h3>
    <div class="card" style="background:#00000044">${(d.ledger||[]).map(e=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff14">
      <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||e.reason)}<br><span class="muted">${new Date(e.createdAt).toLocaleString('ar')}</span></span>
      <b style="color:${e.points>=0?'#22c55e':'#ff8a8a'}">${e.points>0?'+':''}${e.points} REP</b></div>`).join('')||'<p class="muted">لا نقاط مسجلة بعد</p>'}</div>
@@ -1687,7 +1687,7 @@ function openRanks(cid,myLevel){
        <div style="width:58px;height:58px;border-radius:50%;background:${LV_COLORS(l)};display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid #fff;flex:none">
          <span style="font-size:17px;line-height:1">${icons(l)}</span><b style="font-size:13px">LV${l}</b></div>
        <div class="grow"><b style="font-size:15px">Level ${l}</b>
-       <div class="muted">${l===1?'&lt;5':rep.toLocaleString()} Reputation Points</div></div>
+       <div class="muted">${l===1?'&lt;5':rep.toLocaleString()} نقطة سمعة (شعبية العضو) REP</div></div>
        ${l===myLevel?'<span class="chip on">أنت هنا</span>':''}
      </div>`;}).join('')}</div>
   </div>`;
@@ -1701,10 +1701,10 @@ async function openLeaderboards(cid){
     ['streaks','Check In','Streaks','#8b2fe0'],['quizzes','Quizzes','All Time','#1b2a4a'],['fame','Hall of Fame','All Time','#3a4a5e']];
   const cur=tabs.find(t=>t[0]===lbTab);
   const val=r=>lbTab==='active24'?`${r.minutes24}+ Mins`:lbTab==='active7'?`${r.minutes7}+ Mins`
-    :lbTab==='quizzes'?`${r.quizPoints.toLocaleString()} Points`:lbTab==='fame'?`${r.rep.toLocaleString()} REP`:`${r.streak} Streak`;
+    :lbTab==='quizzes'?`${r.quizPoints.toLocaleString()} Points`:lbTab==='fame'?`${r.rep.toLocaleString()} سمعة REP`:`${r.streak} Streak`;
   const key=r=>lbTab==='active24'?r.minutes24:lbTab==='active7'?r.minutes7:lbTab==='quizzes'?r.quizPoints:lbTab==='fame'?r.rep:r.streak;
   const rows=d.rows.slice().sort((a,b)=>key(b)-key(a));
-  const sub={active24:'Ranked by time spent.',active7:'Ranked by time spent.',streaks:'Ranked by Check In Streak.',quizzes:'Ranked by quiz points.',fame:'Ranked by reputation points.'}[lbTab];
+  const sub={active24:'Ranked by time spent.',active7:'Ranked by time spent.',streaks:'Ranked by Check In Streak.',quizzes:'Ranked by quiz points.',fame:'الترتيب بالسمعة (شعبية العضو) REP.'}[lbTab];
   let body='';
   if(lbTab==='streaks'){
     const groups={};
@@ -1741,7 +1741,7 @@ async function openLeaderboards(cid){
    <h2 class="grow" style="text-align:center;font-size:16px">Leaderboards</h2><span style="width:30px"></span></div>
    <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
    <p style="text-align:center;color:#ffffffcc;font-size:12px;margin-top:4px">${sub}</p>
-   <div style="text-align:center"><button class="chip" onclick="openRepRules()">كيف تُحسب الدقائق والشعبية؟</button></div>
+   <div style="text-align:center"><button class="chip" onclick="openRepRules()">كيف تُحسب الدقائق والسمعة (الشعبية)؟</button></div>
    <div class="mountains"></div>
    ${body}
   </div>`;
@@ -2080,7 +2080,7 @@ async function openLeaderStudio(cid,tabName){
   let body='';
   if(studioTab==='overview'){
     body=`<div class="grid2" style="padding:0">
-      ${[['🔥 الشعبية',a.popularity.score+' • '+a.popularity.label],['👥 الأعضاء',a.members],['🟢 متصلون الآن',a.online],['✨ متفاعلون فريدون 7 أيام',a.activeUnique7],
+      ${[['📈 نشاط المجتمع',(a.activity||0)+'/7'],['👥 الأعضاء',a.members],['🟢 متصلون الآن',a.online],['✨ متفاعلون فريدون 7 أيام',a.activeUnique7],['📝 منشورات 7 أيام',a.recentPosts7||0],['💬 رسائل 7 أيام',a.recentMessages7||0],['✅ حضور 7 أيام',a.recentCheckins7||0],['🚀 بوست',a.boosts||0],
          ['📝 منشورات 24 ساعة',a.posts24],['💬 رسائل 24 ساعة',a.messages24],['✅ حضور اليوم',a.checkinsToday],['🚩 بلاغات مفتوحة',a.reportsOpen],
          ['➕ انضموا 7 أيام',a.joined7],['🎙️ لايف 7 أيام',a.live7]].map(x=>`<div class="card" style="margin:0;text-align:center"><div class="muted">${x[0]}</div><b style="font-size:17px">${x[1]}</b></div>`).join('')}
     </div>
@@ -2089,7 +2089,7 @@ async function openLeaderStudio(cid,tabName){
       <span class="grow">${esc(t.day)}</span><span class="muted">انضمام ${t.joined} • منشورات ${t.posts} • رسائل ${t.messages} • حضور ${t.checkins}</span></div>`).join('')}</div>
     <h2 class="sec" style="margin-inline:0">أكثر الأعضاء تفاعلًا آخر 7 أيام</h2>
     ${a.topMembers.map(m=>`<button class="mrow" onclick="openMemberProfile(${c.id},${m.id})">${avatar(m,40)}
-      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">REP آخر 7 أيام ${m.rep7} • دقائق ${m.minutes7}</span></span></button>`).join('')||'<p class="muted">لا نشاط بعد</p>'}
+      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">سمعة (شعبية) آخر 7 أيام ${m.rep7} REP • دقائق ${m.minutes7}</span></span></button>`).join('')||'<p class="muted">لا نشاط بعد</p>'}
     ${permissionsHtml(d.permissions)}${repRulesHtml(d.repRules)}`;
   }else if(studioTab==='identity'||studioTab==='rules'||studioTab==='privacy'){
     body=`<div id="studioPreview" style="border-radius:18px;padding:16px;margin-bottom:13px;background:linear-gradient(150deg,${esc(c.color)},#171233)">
@@ -2149,7 +2149,7 @@ async function openLeaderStudio(cid,tabName){
     body=`<h2 class="sec" style="margin-inline:0">المحتوى المميز والمثبت والمخفي وكل المنشورات</h2>
     ${d.posts.map(p=>`<div class="card" style="margin:0 0 9px">
       <b>${esc(p.title||p.body.slice(0,60)||'منشور')}</b>
-      <div class="muted" style="margin:5px 0">${esc(p.author?p.author.name:'عضو')} • 🔥 ${p.popularity} ${p.pinned?'• 📌 مثبت':''} ${p.featured?'• ⭐ مميز':''} ${p.hidden?'• 🙈 مخفي':''}</div>
+      <div class="muted" style="margin:5px 0">${esc(p.author?p.author.name:'عضو')} • 🔥 تفاعل ${p.engagement||0} ${p.pinned?'• 📌 مثبت':''} ${p.featured?'• ⭐ مميز':''} ${p.hidden?'• 🙈 مخفي':''}</div>
       <div class="row" style="flex-wrap:wrap">
       <button class="btn" onclick="studioPostAction(${c.id},${p.id},'pin')">${p.pinned?'إلغاء التثبيت':'تثبيت'}</button>
       <button class="btn" onclick="studioPostAction(${c.id},${p.id},'feature')">${p.featured?'إلغاء التمييز':'تمييز'}</button>
@@ -2164,7 +2164,7 @@ async function openLeaderStudio(cid,tabName){
       <textarea id="annBody" rows="4" placeholder="نص الإعلان"></textarea>
       <button class="btn gold block" onclick="sendAnnouncement(${c.id})">نشر الإعلان وتثبيته</button></div>
     <div class="card" style="margin:12px 0"><b>بوست المجتمع 🚀</b>
-      <p class="muted" style="line-height:1.8;margin:7px 0">البوست الحالي: ${c.boosts||0}. البوست يرفع الشعبية بوزن محدود ويتناقص مع الوقت.</p>
+      <p class="muted" style="line-height:1.8;margin:7px 0">البوست الحالي: ${c.boosts||0}. البوست يدعم نشاط المجتمع وترتيبه في المميزة بوزن محدود ويتناقص مع الوقت.</p>
       <button class="btn primary block" onclick="boostComm(${c.id}).then(()=>openLeaderStudio(${c.id},'announce'))">بوست بـ50 عملة</button></div>`;
   }else if(studioTab==='danger'){
     body=`<div class="card" style="margin:0;border:1.5px solid #e5484d"><b style="color:#ff8a8a">منطقة الخطر</b>

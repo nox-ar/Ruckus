@@ -200,7 +200,7 @@ function quizPoints(uid,cid){
   return {points:pts,count};
 }
 function decayWeight(t,halfLifeHours=72){const age=Math.max(0,now()-t)/3600e3;return Math.pow(.5,age/halfLifeHours);}
-function communityPopularity(c){
+function communityActivity(c){
   const cid=c.id, since=now()-7*864e5, actors=new Set(); let score=0;
   const add=(t,uid,w)=>{if(t>=since){score+=w*decayWeight(t,72);if(uid)actors.add(uid);}};
   const members=state.memberships.filter(m=>m.communityId===cid&&m.status!=='banned');
@@ -214,10 +214,14 @@ function communityPopularity(c){
   state.live.filter(l=>l.communityId===cid).forEach(l=>add(l.createdAt,l.hostId,8));
   (c.boostEvents||[]).forEach(t=>{if(t>=since)score+=Math.min(10,3*decayWeight(t,48));});
   score+=Math.min(40,actors.size*4); // diversity: one person cannot carry a community
-  return {score:Math.round(score*10)/10,uniqueActive7:actors.size,
-    label:score>=120?'رائج جدًا':score>=60?'رائج':score>=25?'نشط':score>=8?'ينمو':'هادئ'};
+  const recentPosts7=state.posts.filter(p=>p.communityId===cid&&!p.hidden&&p.createdAt>=since).length;
+  const recentMessages7=state.messages.filter(m=>{const r=state.rooms.find(x=>x.id===m.roomId);return r&&r.communityId===cid&&!m.hidden&&m.createdAt>=since;}).length;
+  const recentCheckins7=members.reduce((sum,m)=>sum+(m.checkins||[]).filter(d=>new Date(d+'T12:00:00Z').getTime()>=since).length,0);
+  // activityScore is an internal ranking signal only and is not exposed in community views.
+  // A member's reputation (REP) is the member-level score.
+  return {activityScore:Math.round(score*10)/10,uniqueActive7:actors.size,recentPosts7,recentMessages7,recentCheckins7};
 }
-function postPopularity(p){
+function postEngagement(p){
   const likes=state.likes.filter(l=>l.postId===p.id);
   const comments=state.comments.filter(c=>c.postId===p.id);
   const recentLikes=likes.filter(l=>now()-l.createdAt<864e5).length;
@@ -234,7 +238,7 @@ function publicUser(u,meId){
 }
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
-  return {...publicUser(u,meId),role:m.role,rep:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
+  return {...publicUser(u,meId),role:m.role,rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:m.localName,bioLocal:m.bio,titleLocal:m.title,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
     status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
 }
@@ -243,10 +247,10 @@ function communityView(c,meId){
   const members=state.memberships.filter(x=>x.communityId===c.id);
   const recent=state.posts.filter(p=>p.communityId===c.id&&now()-p.createdAt<7*864e5).length
     +state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<7*864e5;}).length;
-  const pop=communityPopularity(c);
+  const act=communityActivity(c);
   return {...c,members:members.filter(x=>x.status!=='banned').length,joined:!!m&&m.status!=='banned',role:m&&m.status!=='banned'?m.role:null,
     banned:!!m&&m.status==='banned',mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,
-    popularity:pop.score,popularityLabel:pop.label,uniqueActive7:pop.uniqueActive7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
+    uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
     online:members.filter(x=>x.status!=='banned'&&(()=>{const u=userById(x.userId);return u&&now()-u.lastSeen<90000;})()).length,
     myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1};
 }
@@ -256,7 +260,7 @@ function postView(p,meId){
   const myVote=meId?(p.votes||[]).find(v=>v.userId===meId):null;
   return {...p,communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
     author:a?publicUser(a,meId):null,authorLevel:m?levelOf(m.rep):1,authorRole:m?m.role:null,
-    popularity:postPopularity(p),canModerate:meId?isMod(meId,p.communityId):false,likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,
+    engagement:postEngagement(p),canModerate:meId?isMod(meId,p.communityId):false,likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,
     comments:state.comments.filter(cm=>cm.postId===p.id).map(cm=>({...cm,author:publicUser(userById(cm.authorId),meId)}))};
 }
 function roomPref(uid,roomId,create=false){
@@ -398,7 +402,8 @@ function communityAnalytics(c){
       messages:count(messages,m=>m.createdAt),
       checkins:members.filter(m=>(m.checkins||[]).includes(ds)).length};
   });
-  return {popularity:communityPopularity(c),members:members.length,
+  const act=communityActivity(c);
+  return {activity:communityView(c,null).activity,uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,boosts:c.boosts||0,members:members.length,
     joined24:members.filter(m=>m.joinedAt>=since24).length,joined7:members.filter(m=>m.joinedAt>=since7).length,
     online:members.filter(m=>{const u=userById(m.userId);return u&&now()-u.lastSeen<90000;}).length,
     activeUnique7:actors.size,
@@ -491,10 +496,10 @@ async function api(req,res,url){
       minutesAll:validCid?((me.activityTotals||{})[validCid]||0):((me.activityTotals||{}).total||0)});
   }
   if(route==='bootstrap'&&method==='GET'){
-    const comms=state.communities.filter(c=>!c.archived).map(c=>communityView(c,me&&me.id)).sort((a,b)=>b.popularity-a.popularity||b.members-a.members);
+    const comms=state.communities.filter(c=>!c.archived).slice().sort((a,b)=>communityActivity(b).activityScore-communityActivity(a).activityScore||state.memberships.filter(m=>m.communityId===b.id).length-state.memberships.filter(m=>m.communityId===a.id).length).map(c=>communityView(c,me&&me.id));
     const visiblePosts=state.posts.filter(p=>!p.hidden&&(!me||!hasBlocked(me.id,p.authorId)));
     const feed=visiblePosts.slice().sort((a,b)=>(b.pinned-a.pinned)||(b.createdAt-a.createdAt)).slice(0,50).map(p=>postView(p,me&&me.id));
-    const globalFeatured=visiblePosts.slice().sort((a,b)=>postPopularity(b)-postPopularity(a)||b.createdAt-a.createdAt).slice(0,8).map(p=>postView(p,me&&me.id));
+    const globalFeatured=visiblePosts.slice().sort((a,b)=>postEngagement(b)-postEngagement(a)||b.createdAt-a.createdAt).slice(0,8).map(p=>postView(p,me&&me.id));
     const featuredCommunities=comms.slice(0,8);
     const highlights=state.users.slice().sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,12).map(u=>publicUser(u,me&&me.id));
     return send(res,200,{user:publicUser(me,me&&me.id),communities:comms,featuredCommunities,globalFeatured,feed,featured:feed.slice().sort((a,b)=>b.likes-a.likes).slice(0,5),plusPlan:PLUS_PLAN,stickers:STICKERS,repRules:REP_RULES,permissions:PERMISSIONS,
@@ -690,7 +695,7 @@ async function api(req,res,url){
         const u=userById(m.userId),q=quizPoints(m.userId,c.id);
         return {...memberView(m,me&&me.id),minutes24:minutesIn(u,864e5,c.id),minutes7:minutesIn(u,7*864e5,c.id),minutesAll:(u.activityTotals||{})[c.id]||0,quizPoints:q.points,quizCount:q.count};
       }).filter(r=>r.name);
-      return send(res,200,{rows,repRules:REP_RULES,popularity:communityPopularity(c)});
+      return send(res,200,{rows,repRules:REP_RULES});
     }
     if(sub==='achievements'&&method==='GET'){
       if(needAuth())return; if(!myM) return send(res,403,{error:'انضم للمجتمع أولًا'});
@@ -708,7 +713,7 @@ async function api(req,res,url){
         {id:'streak7',label:'7-day streak',icon:'🔥',unlocked:streak>=7},{id:'streak30',label:'30-day streak',icon:'🔥',unlocked:streak>=30},
         {id:'year1',label:'1 year(s) here',icon:'🎂',unlocked:years>=1},{id:'year2',label:'2 year(s) here',icon:'🎂',unlocked:years>=2},
         {id:'vip',label:'VIP',icon:'💎',unlocked:myM.role==='leader'||myM.role==='curator'}];
-      return send(res,200,{rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:myM.checkins||[],streak,badges,selected:myM.badges||[],
+      return send(res,200,{rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:myM.checkins||[],streak,badges,selected:myM.badges||[],
         stats:{minutes24:minutesIn(me,864e5,c.id),minutes7:minutesIn(me,7*864e5,c.id),minutesAll:(me.activityTotals||{})[c.id]||0,posts:postsCount},
         repRules:REP_RULES,ledger:state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,20)});
     }
