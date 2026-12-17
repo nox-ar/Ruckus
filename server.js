@@ -733,6 +733,7 @@ function roomView(r,meId){
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r)),
     readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':null)),
     live:roomLiveSummary(r.id),
+    participantsCount:state.roomPrefs.filter(x=>x.roomId===r.id&&x.joined).length+(r.hostId&&!state.roomPrefs.some(x=>x.roomId===r.id&&x.userId===r.hostId)?1:0),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
     lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
     active:!!last&&now()-last.createdAt<3600e3};

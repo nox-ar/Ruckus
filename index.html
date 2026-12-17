@@ -75,6 +75,46 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .pin-tag{color:#f5c542;font-size:10px;font-weight:800}
 /* community home */
 .comm-head{padding:14px 12px 10px;position:relative;overflow:hidden}
+.comm-top{position:relative;overflow:hidden;color:#fff;background-color:#2a1450}
+.comm-top-shade{position:relative;background:linear-gradient(180deg,#00000030,#00000014 34%,#160b33d9 78%,#160b33);padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+.comm-top-row{display:flex;align-items:center;gap:14px;min-height:44px}
+.comm-top-back{background:none;border:none;color:#fff;padding:4px;cursor:pointer;line-height:0;filter:drop-shadow(0 2px 6px #000a)}
+.comm-coins-capsule{display:flex;align-items:center;gap:7px;background:#19a7e8;color:#fff;border:none;border-radius:999px;padding:5px 16px 5px 6px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px #0007}
+[dir="rtl"] .comm-coins-capsule{padding:5px 6px 5px 16px}
+.comm-coins-capsule img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.comm-gold-coin{background:none;border:none;padding:0;cursor:pointer;line-height:0;filter:drop-shadow(0 6px 14px #ffb30088)}
+.comm-gold-coin img{width:42px;height:42px;border-radius:50%;object-fit:cover;display:block}
+.comm-top-icon{position:relative;background:none;border:none;color:#fff;padding:4px;cursor:pointer;line-height:0;filter:drop-shadow(0 2px 6px #000a)}
+.comm-top-icon .badge-n{position:absolute;top:-4px;inset-inline-end:-6px}
+.comm-store-ic{color:#d8b4fe}
+.comm-id-row{display:flex;align-items:flex-end;gap:14px;margin-top:34px}
+.comm-id-logo{background:none;border:none;padding:0;cursor:pointer;line-height:0;flex:none;filter:drop-shadow(0 12px 24px #0009)}
+.comm-id-logo .comm-card-logo{position:relative;top:auto;inset-inline-start:auto;display:block}
+.comm-id-logo img{width:100%;height:100%;object-fit:cover;display:block}
+.comm-id-name{font-size:27px;font-weight:900;line-height:1.25;text-shadow:0 3px 14px #000c;padding-bottom:16px;min-width:0}
+.comm-id-sub{font-size:11.5px;font-weight:700;color:#ffffffcc;text-shadow:0 2px 8px #000c}
+.comm-meta-row{display:flex;align-items:center;gap:9px;margin-top:10px;flex-wrap:wrap}
+.comm-members{background:none;border:none;color:#fff;cursor:pointer;padding:4px 2px;font-size:14px;font-weight:700;white-space:nowrap}
+.comm-members b{font-size:20px;font-weight:900}
+.comm-purple-btn{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,#c026d3,#9333ea);color:#fff;border:none;border-radius:7px;padding:8px 13px;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px #9333ea55;white-space:nowrap}
+.comm-purple-btn:active{transform:scale(.97)}
+.comm-actions-row{display:flex;gap:7px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.comm-actions-row::-webkit-scrollbar{display:none}
+.comm-action-chip{display:flex;align-items:center;gap:5px;background:#ffffff1c;border:1px solid #ffffff2e;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;backdrop-filter:blur(6px)}
+.comm-active-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 12px 4px}
+.comm-active-card{position:relative;height:118px;border-radius:16px;overflow:hidden;cursor:pointer;background-color:#2a1450;box-shadow:0 10px 24px #0007;border:none;padding:0;text-align:start;color:#fff;width:100%}
+.comm-active-shade{position:absolute;inset:0;background:linear-gradient(180deg,#00000026,#000000b8)}
+.comm-active-host{position:absolute;top:9px;inset-inline-start:9px;line-height:0}
+.comm-active-host .avatar{border:2.5px solid #fff;box-shadow:0 6px 16px #000a}
+.comm-active-live{position:absolute;top:13px;inset-inline-start:58px;display:flex;align-items:center;gap:6px;background:#000000a8;color:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:800}
+.comm-active-live i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e}
+.comm-active-name{position:absolute;inset-inline:11px;bottom:30px;font-size:14.5px;font-weight:900;text-shadow:0 2px 10px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comm-active-count{position:absolute;bottom:9px;inset-inline-end:9px;display:flex;align-items:center;gap:5px;background:#000000a8;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800}
+.comm-tabs{display:flex;gap:22px;padding:10px 16px 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #ffffff14}
+.comm-tabs::-webkit-scrollbar{display:none}
+.comm-tab{background:none;border:none;color:#cfc9f5;font-size:15px;font-weight:800;padding:7px 2px 10px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent}
+.comm-tab.on{color:#fff;border-bottom-color:#fff}
+@media (max-width:380px){.comm-top-row{gap:9px}.comm-id-name{font-size:23px}.comm-purple-btn{padding:7px 9px;font-size:12.5px}.comm-members{font-size:12.5px}.comm-members b{font-size:17px}}
 .tabs{display:flex;gap:4px;padding:8px 12px 2px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#cfc9f5;background:#ffffff10;white-space:nowrap}
@@ -240,14 +280,16 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .props-balance{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:900}
 .props-balance small{display:block;color:#9d96c9;font-size:11.5px;font-weight:700;margin-top:2px}
 .props-get{color:#4da3ff;font-weight:800;font-size:14.5px;padding:6px 2px}
-.donate-celebration{position:fixed;inset:0;z-index:400;pointer-events:none;overflow:hidden}
-.donate-fly-coin{position:absolute;width:42px;height:42px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 0 14px #ffb300cc);opacity:0;will-change:transform,opacity;animation:donateCoinFly 1.15s cubic-bezier(.22,.75,.3,1) forwards;animation-delay:var(--delay,0ms)}
-@keyframes donateCoinFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(0deg)}14%{opacity:1}55%{opacity:1;transform:translate(calc(-50% + var(--mid-x)),calc(-50% + var(--mid-y))) scale(1.08) rotate(var(--rot))}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.42) rotate(calc(var(--rot) * 2))}}
-.donate-thanks{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.82);background:linear-gradient(135deg,#19e3d3,#0fbfae);color:#fff;font-size:30px;font-weight:900;padding:16px 34px;border-radius:999px;box-shadow:0 18px 44px #0fbfae66,0 0 0 2px #ffffff55;opacity:0;white-space:nowrap;animation:donateThanks 1.7s ease forwards}
-@keyframes donateThanks{0%{opacity:0;transform:translate(-50%,-38%) scale(.82)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(.96)}}
-.donate-sparkle{position:absolute;width:9px;height:9px;border-radius:50%;background:#ffe082;box-shadow:0 0 16px #ffb300;opacity:0;animation:donateSparkle 1s ease-out forwards;animation-delay:var(--delay,0ms)}
-@keyframes donateSparkle{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}35%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.25)}}
-@media (prefers-reduced-motion:reduce){.donate-fly-coin,.donate-sparkle{display:none}.donate-thanks{animation:donateThanksReduced 1.4s ease forwards}@keyframes donateThanksReduced{0%,100%{opacity:0}18%,82%{opacity:1}}}
+.donate-celebration{position:fixed;inset:0;z-index:400;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .6s ease}
+.donate-celebration.on{opacity:1}
+.donate-celebration.ending{opacity:0}
+.donate-fly-coin{position:absolute;border-radius:50%;object-fit:cover;filter:drop-shadow(0 0 14px #ffb300cc);will-change:transform;animation:donateCoinBob var(--bob,1.25s) ease-in-out var(--delay,0ms) infinite alternate}
+@keyframes donateCoinBob{from{transform:translate(calc(-50% + var(--ox)),calc(-50% + var(--oy) + 20px)) scale(.92) rotate(calc(var(--rot) * -1))}to{transform:translate(calc(-50% + var(--ox)),calc(-50% + var(--oy) - 24px)) scale(1.08) rotate(var(--rot))}}
+.donate-thanks{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.82);background:linear-gradient(135deg,#19e3d3,#0fbfae);color:#fff;font-size:30px;font-weight:900;padding:16px 34px;border-radius:999px;box-shadow:0 18px 44px #0fbfae66,0 0 0 2px #ffffff55;opacity:0;white-space:nowrap;animation:donateThanksIn .55s cubic-bezier(.22,.9,.3,1.25) forwards}
+@keyframes donateThanksIn{0%{opacity:0;transform:translate(-50%,-38%) scale(.82)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.donate-sparkle{position:absolute;width:9px;height:9px;border-radius:50%;background:#ffe082;box-shadow:0 0 16px #ffb300;will-change:transform,opacity;animation:donateSparkleTwinkle var(--bob,1s) ease-in-out var(--delay,0ms) infinite alternate}
+@keyframes donateSparkleTwinkle{from{opacity:.15;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 8px)) scale(.55)}to{opacity:1;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) - 10px)) scale(1.3)}}
+@media (prefers-reduced-motion:reduce){.donate-fly-coin,.donate-sparkle{display:none}.donate-thanks{animation:donateThanksIn .3s ease forwards}}
 .wallet-owner{background:linear-gradient(160deg,#2a1e63,#17113a);border:1px solid #f5d90a66;border-radius:18px;margin:16px 12px 4px;padding:16px;box-shadow:0 10px 26px #0003;color:#fff}
 .wallet-owner b{font-size:16px}.wallet-owner p{color:#d8d2ff;font-size:12.5px;line-height:1.7;margin-top:6px}
 .wallet-owner-row{display:flex;gap:9px;margin-top:12px}
@@ -999,7 +1041,7 @@ function every(ms,fn){
   const handle={clear(){stopped=true;clearTimeout(timer);}};
   timers.push(handle);return handle;
 }
-function clearTimers(){if(typeof closeCreateMenu==='function')closeCreateMenu();if(typeof stopProfileAudio==='function')stopProfileAudio();timers.forEach(t=>{if(t&&t.clear)t.clear();else clearInterval(t);});timers=[];}
+function clearTimers(){if(typeof stopDonationCelebration==='function')stopDonationCelebration();if(typeof closeCreateMenu==='function')closeCreateMenu();if(typeof stopProfileAudio==='function')stopProfileAudio();timers.forEach(t=>{if(t&&t.clear)t.clear();else clearInterval(t);});timers=[];}
 setTimeout(()=>{const s=$('#splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),450);}},2000);
 const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 /* Level badges 1-20: one internal SVG system matching the supplied level sheets.
@@ -2444,6 +2486,35 @@ async function createRoomSubmit(){
   }catch(e){toast(e.message);}
 }
 
+function communityBack(cid){
+  if(isCommunityLocked()&&lockedCommunityId===cid){
+    if(communityNavStack.length>1){communityNavStack.pop();restoreCommunityScreen(communityNavStack[communityNavStack.length-1]);}
+    else toast(L('أنت داخل المجتمع — للخروج للعالمي اضغط Exit من القائمة الجانبية','You are inside the community — tap Exit in the side menu to go global'));
+    return;
+  }
+  setTab('communities',true);
+}
+function communityActiveCardsHtml(c,data){
+  const live=(data.live||[]).map(l=>{
+    const room=(data.rooms||[]).find(r=>r.id===l.roomId);
+    return {live:true,id:l.id,name:l.title,host:l.host,count:(l.participants||[]).length,
+      cover:(room&&(room.banner||room.cover))||c.cover||c.banner,action:`openLive(${l.id})`};
+  });
+  const rooms=(data.rooms||[]).filter(r=>!r.archived).slice()
+    .sort((a,b)=>((b.active?1:0)-(a.active?1:0))||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0)))
+    .map(r=>({live:!!(r.live&&(r.live.voice||r.live.screen)),id:r.id,name:r.name,host:r.host,
+      count:r.participantsCount||0,cover:r.banner||r.cover||c.cover||c.banner,action:`openRoom(${r.id},${c.id})`}));
+  const cards=[...live,...rooms.filter(r=>!live.some(l=>l.action.includes('openRoom')&&l.id===r.id))].slice(0,2);
+  if(!cards.length)return '';
+  return `<div class="comm-active-cards">${cards.map(x=>`
+   <button class="comm-active-card ${!x.cover&&c.saudi?'sadu':''}" style="${x.cover?`background-image:url(${x.cover});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(150deg,${esc(c.color)},#241a52)`}" onclick="${x.action}">
+    <span class="comm-active-shade"></span>
+    <span class="comm-active-host">${x.host?avatar(x.host,40):''}</span>
+    ${x.live?`<span class="comm-active-live"><i></i>Live</span>`:''}
+    <span class="comm-active-name">${esc(x.name)}</span>
+    <span class="comm-active-count">${icon('users',14)} ${x.count}</span>
+   </button>`).join('')}</div>`;
+}
 let commData=null;
 async function openCommunity(id,tabName='trend',keepScroll=false){
   clearTimers();commTab=tabName;
@@ -2459,12 +2530,7 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
   const liveRooms=commData.rooms.filter(r=>r.active);
   let body='';
   if(commTab==='trend'){
-    body=`<div class="row" style="padding:8px 12px 2px;gap:8px">
-      <button class="btn gold grow" onclick="openLeaderboards(${c.id})">${icon('crown',18)} Leaderboards</button>
-      <button class="btn grow" style="background:#7c3aed" onclick="boostComm(${c.id})">${icon('rocket',18)} Boosts (${c.boosts}) • 50${icon('coins',18)}</button>
-      <button class="btn grow" style="background:#0ea5a4" onclick="openCommunityGames(${c.id})">${icon('gamepad',18)} ألعاب المجتمع</button></div>
-    ${liveRooms.length?`<h2 class="sec">دردشات نشطة الآن</h2><div class="grid2">${liveRooms.map(r=>roomCard(r,c)).join('')}</div>`:''}
-    <h2 class="sec">المنشورات</h2><div id="posts">${commData.posts.filter(p=>p.type!=='wiki').map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات بعد</div>'}</div>`;
+    body=`<h2 class="sec">المنشورات</h2><div id="posts">${commData.posts.filter(p=>p.type!=='wiki').map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات بعد</div>'}</div>`;
   }else if(commTab==='chats'){
     body=`<h2 class="sec">دردشات المجتمع</h2><div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>
     ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}
@@ -2481,26 +2547,45 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
   }else if(commTab==='locations'){
     body=`<h2 class="sec">Locations</h2><div class="card">${['الرياض','جدة','مكة المكرمة','المدينة المنورة','الدمام','الخبر','أبها','تبوك'].map(x=>`<div class="mrow">${icon('map-pin',18)} <b>${x}</b></div>`).join('')}</div>`;
   }
+  const activeCards=communityActiveCardsHtml(c,commData);
   view.innerHTML=`
-  <div class="comm-head ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#171233)`}">
-    <div class="row"><button class="icon-btn" title="القائمة الجانبية" onclick="openDrawer(${c.id})">${icon('menu',18)}</button>
-    <span class="grow"></span>
-    <button class="icon-btn" title="بحث داخل المجتمع" onclick="openSearch(${c.id})">${icon('search',18)}</button>
-    <button class="icon-btn" title="تنبيهات المجتمع" onclick="openNotifications(${c.id})">${icon('bell',18)}</button>
-    <button class="icon-btn" onclick="openCommunityInfo(${c.id})">ⓘ</button>
-    ${c.role==='leader'?`<button class="btn gold" onclick="openLeaderStudio(${c.id})">${icon('tools',18)} استوديو القائد</button>`:''}
-    ${c.role==='curator'||c.role==='leader'?`<button class="btn" onclick="openModerationTools(${c.id})">${icon('shield',18)} الإشراف</button>`:''}
-    <button class="icon-btn" onclick="openGoLive(${c.id})"><span class="live-dot-ui"></span></button></div>
-    <div class="row" style="margin-top:12px">
-      <span onclick="openCommunityInfo(${c.id})" style="cursor:pointer">${commIcon(c,62)}</span>
-      <div class="grow"><h2 style="font-size:19px">${esc(c.name)}</h2>
-      <div class="muted" style="color:#ffffffcc">${c.members} عضو • ${c.online} متصل • ${esc(c.language)} • نشاط ${c.activity}/7 • ${c.uniqueActive7||0} متفاعل فريد 7 أيام${c.archived?' • مؤرشف':''}${c.privacy==='approval'?' • بموافقة':c.privacy==='closed'?' • مغلق':''}</div></div>
-      ${c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="doCheckin(${c.id},this)">${c.myCheckin?icon('check',16)+' حضرت':'Check In'}</button>`
-        :`<button class="btn green" onclick="joinComm(${c.id})">انضم</button>`}
+  <div class="comm-top ${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="${commCoverBg(c)}">
+   <div class="comm-top-shade">
+    <div class="comm-top-row">
+      <button class="comm-top-back" title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="communityBack(${c.id})">${icon('back',30)}</button>
+      <span class="grow"></span>
+      <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')}" aria-label="${L('محفظتي','My Wallet')}" onclick="openWallet('community:${c.id}')"><img src="${RIYAL_COIN}" alt="">${me?me.coins:0}</button>
+      <button class="comm-gold-coin" title="${L('عملاتي','My coins')}" aria-label="${L('عملاتي','My coins')}" onclick="openWallet('community:${c.id}')"><img src="${RIYAL_COIN}" alt=""></button>
+      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store')}" aria-label="${L('المتجر','Store')}" onclick="openCommunityStore(${c.id})">${icon('store',30)}</button>
+      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications')}" aria-label="${L('تنبيهات المجتمع','Community notifications')}" onclick="openNotifications(${c.id})">${icon('bell',28)}${commData.unreadNotifications?`<span class="badge-n">${commData.unreadNotifications}</span>`:''}</button>
     </div>
+    <div class="comm-id-row">
+      <button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button>
+      <div class="comm-id-name">${esc(c.name)}
+        <div class="comm-id-sub">${c.online} ${L('متصل','online')} • ${esc(c.language)} • ${L('نشاط','activity')} ${c.activity}/7${c.archived?' • '+L('مؤرشف','archived'):''}${c.privacy==='approval'?' • '+L('بموافقة','approval'):c.privacy==='closed'?' • '+L('مغلق','closed'):''}</div>
+      </div>
+    </div>
+    <div class="comm-meta-row">
+      <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}</button>
+      <button class="comm-purple-btn" onclick="openLeaderboards(${c.id})">${icon('crown',17)} Leaderboards</button>
+      <button class="comm-purple-btn" title="${L('بوست بـ50 عملة','Boost for 50 coins')}" onclick="boostComm(${c.id})">${icon('sparkles',17)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
+    </div>
+    <div class="comm-actions-row">
+      ${c.joined?`<button class="comm-action-chip" onclick="doCheckin(${c.id},this)">${c.myCheckin?icon('check',14)+' '+L('حضرت','Checked in'):'Check In'}</button>`
+        :`<button class="comm-action-chip" onclick="joinComm(${c.id})">${L('انضم','Join')}</button>`}
+      <button class="comm-action-chip" onclick="openDrawer(${c.id})">${icon('menu',14)} ${L('القائمة','Menu')}</button>
+      <button class="comm-action-chip" onclick="openSearch(${c.id})">${icon('search',14)} ${L('بحث','Search')}</button>
+      <button class="comm-action-chip" onclick="openGoLive(${c.id})"><span class="live-dot-ui"></span> Go Live</button>
+      <button class="comm-action-chip" onclick="openCommunityGames(${c.id})">${icon('gamepad',14)} ${L('ألعاب المجتمع','Community games')}</button>
+      <button class="comm-action-chip" onclick="openCommunityInfo(${c.id})">${icon('help',14)} ${L('المعلومات','Info')}</button>
+      ${c.role==='leader'?`<button class="comm-action-chip" onclick="openLeaderStudio(${c.id})">${icon('tools',14)} ${L('استوديو القائد','Leader Studio')}</button>`:''}
+      ${c.role==='curator'||c.role==='leader'?`<button class="comm-action-chip" onclick="openModerationTools(${c.id})">${icon('shield',14)} ${L('الإشراف','Moderation')}</button>`:''}
+    </div>
+   </div>
   </div>
-  <div class="tabs">${[['constitution','الدستور'],['trend','الترند'],['chats','دردشات المجتمع'],['wiki','Wiki'],['locations','Locations']]
-    .map(([t,l])=>`<button class="tab ${commTab===t?'on':''}" onclick="openCommunity(${c.id},'${t}')">${l}</button>`).join('')}</div>
+  ${activeCards}
+  <div class="comm-tabs">${[['locations',L('المواقع','Locations')],['chats',L('دردشات المجتمع','Community chats')],['trend',L('الترند','Trend')],['constitution',L('الدستور','Constitution')],['wiki',L('الويكي','Wiki')]]
+    .map(([t,l])=>`<button class="comm-tab ${commTab===t?'on':''}" onclick="openCommunity(${c.id},'${t}')">${l}</button>`).join('')}</div>
   ${body}
   <div style="height:98px"></div>
   ${floatbarHtml(c.id,commData,c.joined)}`;
@@ -3751,23 +3836,53 @@ function primeDonationAudio(amount){
     }
   }catch(e){}
 }
-function playDonate500Sound(){
+const DONATE_500_MS=11331,COIN_RING_MS=950;
+let donateCelebration=null,donateCoinSoundNodes=null;
+function stopCoinRing(){
+  if(!donateCoinSoundNodes)return;
+  try{donateCoinSoundNodes.master.disconnect();}catch(e){}
+  donateCoinSoundNodes.oscillators.forEach(o=>{try{o.stop();}catch(e){}});
+  donateCoinSoundNodes=null;
+}
+function stopDonationCelebration(){
+  if(donateCelebration){
+    clearTimeout(donateCelebration.timer);clearTimeout(donateCelebration.removeTimer);
+    if(donateCelebration.overlay)donateCelebration.overlay.remove();
+    donateCelebration=null;
+  }
+  stopCoinRing();
+  if(donate500Audio){try{donate500Audio.pause();donate500Audio.currentTime=0;}catch(e){}}
+}
+function finishDonationCelebration(state){
+  if(!state||donateCelebration!==state||state.ending)return;
+  state.ending=true;clearTimeout(state.timer);
+  if(state.overlay)state.overlay.classList.add('ending');
+  state.removeTimer=setTimeout(()=>{if(state.overlay)state.overlay.remove();if(donateCelebration===state)donateCelebration=null;},650);
+}
+function playDonate500Sound(state){
   try{
     if(!donate500Audio){donate500Audio=new Audio(DONATE_500_SOUND);donate500Audio.preload='auto';}
     donate500Audio.pause();donate500Audio.currentTime=0;
     donate500Audio.muted=false;donate500Audio.volume=0.95;
+    donate500Audio.onended=()=>finishDonationCelebration(state);
     const p=donate500Audio.play();
-    if(p&&p.catch)p.catch(()=>{}); // fail silently if the browser blocks audio
+    if(p&&p.catch)p.catch(()=>{ // blocked audio: do not bob in silence for 11s
+      if(state&&donateCelebration===state&&!state.ending){
+        clearTimeout(state.timer);state.timer=setTimeout(()=>finishDonationCelebration(state),COIN_RING_MS);
+      }
+    });
   }catch(e){}
 }
 function playCoinSound(){
   try{
     primeDonationAudio();if(!donateAudioCtx)return;
+    stopCoinRing();
     const ctx=donateAudioCtx,t0=ctx.currentTime+0.02;
     const master=ctx.createGain();master.gain.setValueAtTime(0.0001,t0);
     master.gain.exponentialRampToValueAtTime(0.22,t0+0.02);
     master.gain.exponentialRampToValueAtTime(0.0001,t0+0.85);
     master.connect(ctx.destination);
+    const oscillators=[];
     [2093,2637,3136,3520,4186,5274].forEach((freq,i)=>{
       const start=t0+i*0.055;
       [1,2.76].forEach((mult,j)=>{
@@ -3777,48 +3892,57 @@ function playCoinSound(){
         gain.gain.setValueAtTime(j?0.028:0.11,start);
         gain.gain.exponentialRampToValueAtTime(0.0001,start+0.24);
         osc.connect(gain);gain.connect(master);osc.start(start);osc.stop(start+0.26);
+        oscillators.push(osc);
       });
     });
+    donateCoinSoundNodes={master,oscillators};
+    setTimeout(()=>{if(donateCoinSoundNodes&&donateCoinSoundNodes.master===master)donateCoinSoundNodes=null;},COIN_RING_MS+100);
   }catch(e){}
 }
-function celebrateDonation(fromRect,toRect){
+function celebrateDonation(toRect,amount){
+  stopDonationCelebration();
+  const state={overlay:null,timer:null,removeTimer:null,ending:false,amount};
+  donateCelebration=state;
   try{
-    document.querySelectorAll('.donate-celebration').forEach(el=>el.remove());
     const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const overlay=document.createElement('div');overlay.className='donate-celebration';overlay.setAttribute('aria-hidden','true');
-    const startX=fromRect?fromRect.left+fromRect.width/2:window.innerWidth/2;
-    const startY=fromRect?fromRect.top+fromRect.height*0.62:window.innerHeight*0.72;
+    state.overlay=overlay;
     const endX=toRect?toRect.left+toRect.width/2:window.innerWidth/2;
     const endY=toRect?toRect.top+toRect.height/2:window.innerHeight*0.3;
     if(!reduced){
       for(let i=0;i<16;i++){
         const coin=document.createElement('img');coin.className='donate-fly-coin';coin.src=RIYAL_COIN;coin.alt='';
-        const spread=(i-7.5)*13,arc=-70-Math.abs(i-7.5)*7;
-        coin.style.left=(startX+spread*0.35)+'px';coin.style.top=startY+'px';
-        coin.style.setProperty('--dx',(endX-startX-spread*0.35)+'px');
-        coin.style.setProperty('--dy',(endY-startY)+'px');
-        coin.style.setProperty('--mid-x',((endX-startX)*0.48+spread)+'px');
-        coin.style.setProperty('--mid-y',((endY-startY)*0.48+arc)+'px');
-        coin.style.setProperty('--rot',((i%2?1:-1)*(120+i*17))+'deg');
-        coin.style.setProperty('--delay',(i*34)+'ms');
-        coin.style.width=coin.style.height=(34+(i%4)*5)+'px';
+        const angle=(Math.PI*2*i)/16,radius=64+(i%3)*26;
+        coin.style.left=endX+'px';coin.style.top=endY+'px';
+        coin.style.setProperty('--ox',(Math.cos(angle)*radius)+'px');
+        coin.style.setProperty('--oy',(Math.sin(angle)*radius*0.72)+'px');
+        coin.style.setProperty('--rot',((i%2?1:-1)*(24+i*7))+'deg');
+        coin.style.setProperty('--delay',(-(i%8)*170)+'ms');
+        coin.style.setProperty('--bob',(1050+(i%5)*130)+'ms');
+        coin.style.width=coin.style.height=(32+(i%4)*6)+'px';
         overlay.appendChild(coin);
       }
       for(let i=0;i<14;i++){
         const spark=document.createElement('i');spark.className='donate-sparkle';
         const angle=(Math.PI*2*i)/14;
         spark.style.left=endX+'px';spark.style.top=endY+'px';
-        spark.style.setProperty('--dx',Math.cos(angle)*74+'px');
-        spark.style.setProperty('--dy',Math.sin(angle)*58+'px');
-        spark.style.setProperty('--delay',(430+i*18)+'ms');
+        spark.style.setProperty('--dx',Math.cos(angle)*92+'px');
+        spark.style.setProperty('--dy',Math.sin(angle)*70+'px');
+        spark.style.setProperty('--delay',(-(i%7)*150)+'ms');
+        spark.style.setProperty('--bob',(850+(i%4)*160)+'ms');
         overlay.appendChild(spark);
       }
     }
     const thanks=document.createElement('div');thanks.className='donate-thanks';
     thanks.textContent=L('شكرًا لك!','Thank you!');
     overlay.appendChild(thanks);document.body.appendChild(overlay);
-    setTimeout(()=>overlay.remove(),reduced?1500:1900);
+    requestAnimationFrame(()=>overlay.classList.add('on'));
+    // Coins keep bobbing up and down for the whole sound: the 500 clip
+    // (~11.3s, also ended via the audio 'ended' event) or the short ring.
+    const duration=amount===500?DONATE_500_MS+400:COIN_RING_MS;
+    state.timer=setTimeout(()=>finishDonationCelebration(state),duration);
   }catch(e){}
+  return state;
 }
 async function submitDonation(){
   const st=donateState;if(!st||st.sending)return;
@@ -3827,6 +3951,7 @@ async function submitDonation(){
   if(amount<1){toast(L('أدخل مبلغ تبرع صحيحًا','Enter a valid donation amount'));return;}
   if((me.coins||0)<amount){toast(L('عملاتك ما تكفي لإتمام التبرع','You do not have enough coins for this donation'));return;}
   st.sending=true;const btn=$('#donateSend');if(btn)btn.disabled=true;
+  stopDonationCelebration();
   primeDonationAudio(amount);
   const sheetEl=$('#sheet'),avatarEl=document.querySelector('.props-avatar .avatar');
   const fromRect=sheetEl?sheetEl.getBoundingClientRect():null;
@@ -3834,8 +3959,9 @@ async function submitDonation(){
   try{
     const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid});
     me.coins=d.coins;closeSheet();donateState=null;
-    if(amount===500)playDonate500Sound();else playCoinSound();
-    celebrateDonation(fromRect,toRect);
+    const profileAvatar=document.querySelector('.profile2-avatar .avatar');
+    const celeb=celebrateDonation(profileAvatar?profileAvatar.getBoundingClientRect():toRect,amount);
+    if(amount===500)playDonate500Sound(celeb);else playCoinSound();
     setTimeout(()=>toast(d.communityShare>0
       ?L('وصل تبرعك: ','Donation sent: ')+d.received+L(' عملة إلى ',' coins to ')+st.target.name+L(' و',' and ')+d.communityShare+L(' لمحفظة المجتمع',' to the community wallet')
       :L('وصل تبرعك ','Your donation of ')+amount+L(' عملة إلى ',' coins reached ')+st.target.name),950);
@@ -5529,9 +5655,11 @@ async function walletRenewPlus(){
   catch(e){toast(e.message);}
 }
 
-let storeTab='Featured';
-async function renderStore(){
-  if(guardGlobalNavigation())return openCommunity(lockedCommunityId,commTab||'trend',true);
+let storeTab='Featured',storeCid=null;
+function openCommunityStore(cid){storeCid=cid;renderStore(cid);}
+async function renderStore(cid=null){
+  if(cid)storeCid=cid;
+  if(isCommunityLocked()&&storeCid!==lockedCommunityId){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
   await refreshBoot();syncGlobalNav();
   const plan=boot.plusPlan||{price:300,days:30};
   const equipped=i=>i.kind==='frame'?me.frame===i.id:i.kind==='bubble'?me.bubble===i.id
@@ -5550,7 +5678,7 @@ async function renderStore(){
     return `<div class="store-cell">${preview(i)}
     <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}${i.plus?' <span class="plus-badge">+</span>':''}</div>
     <div class="price">${locked?'حصري Saudimino+':icon('coins',16)+' '+i.price}</div>
-    <button class="btn ${owned||locked?'':'primary'}" style="margin-top:7px" ${locked?'disabled':''} onclick="buyEquip('${i.id}',null)">
+    <button class="btn ${owned||locked?'':'primary'}" style="margin-top:7px" ${locked?'disabled':''} onclick="buyEquip('${i.id}')">
     ${locked?'مقفل +':owned?(equipped(i)?icon('check',14)+' مجهّز':'تجهيز'):'شراء وتجهيز'}</button></div>`;
   };
   const byKind=k=>boot.store.filter(i=>i.kind===k);
@@ -5577,20 +5705,26 @@ async function renderStore(){
     body=`<h2 class="sec">تأثيرات الاسم والبروفايل</h2><div class="store-grid">${byKind('effect').map(cell).join('')}</div>
     <h2 class="sec">أساليب الاسم</h2><div class="store-grid">${byKind('style').map(cell).join('')}</div>`;
   }
-  view.innerHTML=topbar()+`
-  <div class="card" role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet('store')" style="background:linear-gradient(135deg,#7c3aed,#2a1e63);cursor:pointer">
+  view.innerHTML=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community')}" aria-label="${L('رجوع للمجتمع','Back to community')}" onclick="openCommunity(${storeCid},commTab||'trend',true)">${icon('back',20)}</button>
+  <b class="grow" style="font-size:16px">${L('متجر المجتمع','Community store')}</b>
+  <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:topbar())+`
+  <div class="card" role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})" style="background:linear-gradient(135deg,#7c3aed,#2a1e63);cursor:pointer">
     <div class="row"><span style="font-size:30px">${icon('coins',18)}</span>
     <div class="grow"><b style="font-size:17px">${me.coins} عملة ${plusBadge(me)}</b><div class="muted" style="color:#ffffffcc">عملات Saudimino${me.plus?' • عضوية + فعّالة':''}</div></div>
     <button class="btn gold" onclick="event.stopPropagation();claimDaily()">${icon('gift',18)} مكافأة يومية +${me.plus?100:50}</button></div></div>
-  <div class="tabs">${['Featured','Frames','Bubbles','Sets','Effects'].map(t=>`<button class="tab ${storeTab===t?'on':''}" onclick="storeTab='${t}';renderStore()">${t}</button>`).join('')}</div>
+  <div class="tabs">${['Featured','Frames','Bubbles','Sets','Effects'].map(t=>`<button class="tab ${storeTab===t?'on':''}" onclick="storeTab='${t}';renderStore(storeCid)">${t}</button>`).join('')}</div>
   ${body}
   <p class="muted" style="text-align:center;margin:14px">Saudimino — تطوير: عقيل وبروج</p>`;
 }
 async function buyPlus(){
- try{const d=await post('/api/store/plus');me=d.user;toast('تفعّلت عضوية Saudimino+');renderStore();}
+ try{const d=await post('/api/store/plus');me=d.user;toast('تفعّلت عضوية Saudimino+');renderStore(storeCid);}
  catch(e){toast(e.message);}
 }
-async function claimDaily(){try{const d=await post('/api/store/daily');me.coins=d.coins;toast('أخذت +'+d.added+' عملة');renderStore();}catch(e){toast(e.message);}}
+async function buyEquip(itemId){
+  try{const d=await post('/api/store/buy',{itemId});me=d.user;toast(L('تم الشراء والتجهيز','Bought and equipped'));renderStore(storeCid);}
+  catch(e){toast(e.message);}
+}
+async function claimDaily(){try{const d=await post('/api/store/daily');me.coins=d.coins;toast('أخذت +'+d.added+' عملة');renderStore(storeCid);}catch(e){toast(e.message);}}
 let studioTab='overview',studioData=null,modData=null;
 function permissionsHtml(perms){
   const names={leader:icon('crown',18)+' القائد',curator:icon('shield',18)+' المنسق',member:icon('smile',18)+' العضو'};
