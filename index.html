@@ -5,304 +5,1360 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Saudimino</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#171233;color:#fff;min-height:100vh}
-  #app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,#241a52,#171233 40%);position:relative;padding-bottom:76px}
-  /* splash */
-  #splash{position:fixed;inset:0;background:#0d0a26;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;transition:opacity .4s}
-  .logo-ring{width:128px;height:128px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#1b2a6b,#0d1440);border:4px solid #2ea6ff;box-shadow:0 0 34px #2ea6ff88,inset 0 0 24px #19d3ff55;display:flex;align-items:center;justify-content:center}
-  .logo-ring span{font-size:72px;font-weight:900;color:#fff;text-shadow:0 0 16px #bfe9ff;transform:rotate(-4deg)}
-  #splash h1{font-size:30px;letter-spacing:.5px}
-  #splash p{color:#b9b3e6;font-size:14px}
-  header{padding:16px;display:flex;align-items:center;gap:10px}
-  .mini-logo{width:34px;height:34px;border-radius:50%;border:2px solid #2ea6ff;background:#0d1440;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 0 12px #2ea6ff66}
-  header h2{font-size:18px;flex:1}
-  .card{background:#241a52;border:1px solid #ffffff14;border-radius:16px;padding:14px;margin:0 14px 12px}
-  input,textarea,select{width:100%;background:#171233;border:1px solid #ffffff22;color:#fff;border-radius:12px;padding:11px 12px;font-size:15px;margin-bottom:10px;font-family:inherit}
-  button{border:0;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
-  .primary{background:#2ea6ff;color:#fff;width:100%}
-  .ghost{background:#ffffff14;color:#fff}
-  .green{background:#22c55e;color:#fff}
-  .small{padding:7px 12px;font-size:13px;border-radius:999px}
-  .muted{color:#b9b3e6;font-size:13px}
-  .err{color:#ff8a8a;font-size:13px;margin-bottom:8px;min-height:16px}
-  .comm{display:flex;gap:12px;align-items:center;cursor:pointer}
-  .comm-icon{width:56px;height:72px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
-  .avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;color:#fff}
-  .row{display:flex;align-items:center;gap:10px}
-  .post h3{font-size:16px;margin:8px 0 4px}
-  .post p{color:#e6e2ff;font-size:14px;line-height:1.6;white-space:pre-wrap}
-  .actions{display:flex;gap:8px;margin-top:10px}
-  .comment{background:#171233;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px}
-  nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#120d2ee8;backdrop-filter:blur(8px);display:flex;border-top:1px solid #ffffff14;z-index:20}
-  nav button{flex:1;background:none;color:#b9b3e6;font-size:12px;padding:10px 0 14px;border-radius:0}
-  nav button.on{color:#2ea6ff}
-  nav .ic{display:block;font-size:20px;margin-bottom:2px}
-  .banner{margin:0 14px 12px;border-radius:18px;padding:18px;background:linear-gradient(135deg,#5b1220,#2a0a3a)}
-  .banner h3{font-size:20px;margin-bottom:4px}
-  .msgs{display:flex;flex-direction:column;gap:8px;padding:0 14px}
-  .msg{max-width:80%;background:#fff;color:#222;border-radius:16px;padding:8px 12px;font-size:14px;align-self:flex-start}
-  .msg.me{background:#2ea6ff;color:#fff;align-self:flex-end}
-  .msg .who{font-size:11px;font-weight:800;margin-bottom:2px}
-  .composer{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:8px;padding:8px 14px;background:#171233}
-  .composer input{margin:0}
-  .hidden{display:none!important}
-  a{color:#2ea6ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#0e0a24;color:#fff;font-size:13px}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,#1d1547,#120d2e 45%);position:relative;padding-bottom:62px;overflow-x:hidden}
+button{border:0;cursor:pointer;font-family:inherit;color:inherit;background:none}
+input,textarea,select{width:100%;background:#171233;border:1px solid #ffffff22;color:#fff;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:8px;font-family:inherit}
+textarea{resize:vertical}
+.hidden{display:none!important}.muted{color:#b9b3e6;font-size:11px}.small-t{font-size:11px}
+.row{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{background:#211850;border:1px solid #ffffff12;border-radius:14px;padding:11px;margin:0 12px 10px}
+.btn{border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;background:#ffffff18;color:#fff}
+.btn.primary{background:#2ea6ff}.btn.green{background:#22c55e}.btn.red{background:#e5484d}.btn.gold{background:#f5c542;color:#3a2a00}
+.btn.block{width:100%;border-radius:12px;padding:11px;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#ffffff16;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600}
+.chip.on{background:#fff;color:#1d7fd6}
+.err{color:#ff8a8a;font-size:12px;min-height:15px;margin-bottom:6px}
+h2.sec{font-size:14px;margin:14px 12px 8px}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
+.lv{display:inline-flex;align-items:center;gap:1px;border-radius:6px;padding:1px 5px;font-size:9px;font-weight:900;color:#fff;vertical-align:middle}
+.role-b{display:inline-flex;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800;background:#dbeafe;color:#1d4ed8}
+/* splash */
+#splash{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#16235e,#0a0f33 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:200;transition:opacity .4s}
+.logo-ring{width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#1b2a6b,#0d1440);border:4px solid #2ea6ff;box-shadow:0 0 34px #2ea6ff99,inset 0 0 24px #19d3ff55;display:flex;align-items:center;justify-content:center}
+.logo-ring span{font-size:66px;font-weight:900;color:#fff;text-shadow:0 0 16px #bfe9ff;transform:rotate(-4deg);line-height:1}
+#splash h1{font-size:26px;letter-spacing:.5px}#splash p{color:#b9b3e6;font-size:12px}
+/* top bar */
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.mini-logo{width:28px;height:28px;border-radius:50%;border:2px solid #2ea6ff;background:#0d1440;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;box-shadow:0 0 10px #2ea6ff66;flex:none}
+.search{flex:1;background:#ffffff14;border-radius:999px;padding:7px 12px;color:#cfc9f5;font-size:12px;text-align:right}
+.icon-btn{width:30px;height:30px;border-radius:50%;background:#ffffff14;display:flex;align-items:center;justify-content:center;font-size:15px;position:relative;flex:none}
+.badge-n{position:absolute;top:-3px;inset-inline-start:-3px;background:#e5484d;color:#fff;border-radius:999px;font-size:9px;font-weight:800;padding:1px 5px}
+/* bottom nav */
+#nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af2;backdrop-filter:blur(8px);display:flex;border-top:1px solid #ffffff14;z-index:60}
+#nav button{flex:1;color:#a79fe0;font-size:10px;padding:6px 0 9px}
+#nav button.on{color:#2ea6ff}
+#nav .ic{display:block;font-size:17px;line-height:1.2}
+/* discover */
+.banner{margin:8px 12px 10px;border-radius:16px;padding:14px;position:relative;overflow:hidden;cursor:pointer}
+.banner h3{font-size:17px}.banner .muted{color:#ffffffcc}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding:2px 12px 8px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hl{text-align:center;width:56px;flex:none;cursor:pointer}
+.hl .nm{font-size:10px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* communities grid */
+.comm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 12px}
+.comm-card{border-radius:14px;overflow:hidden;background:#211850;cursor:pointer;text-align:center;padding-bottom:8px}
+.comm-cover{height:86px;display:flex;align-items:center;justify-content:center;font-size:34px;position:relative}
+.comm-card b{font-size:12px;display:block;margin-top:6px;padding:0 4px}
+.checkin{margin-top:6px;background:#22c55e;color:#fff;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:800}
+.checkin.done{background:#ffffff22;color:#a7f3c9}
+/* sadu pattern */
+.sadu{background-color:#4a0e1c;background-image:repeating-linear-gradient(45deg,#ffffff10 0 2px,transparent 2px 14px),repeating-linear-gradient(-45deg,#ffffff10 0 2px,transparent 2px 14px),repeating-linear-gradient(0deg,#00000033 0 3px,transparent 3px 26px)}
+/* posts */
+.post .head{display:flex;align-items:center;gap:8px}
+.post h3{font-size:14px;margin:8px 0 3px}
+.post p{color:#e9e5ff;font-size:12.5px;line-height:1.65;white-space:pre-wrap}
+.post img.pimg{width:100%;border-radius:12px;margin-top:8px}
+.actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.comment{background:#171233;border-radius:10px;padding:7px 9px;margin-top:7px;font-size:12px}
+.opt{width:100%;text-align:right;background:#171233;border:1px solid #ffffff1c;border-radius:10px;padding:9px 11px;margin-top:7px;font-size:12.5px;position:relative;overflow:hidden}
+.opt .fill{position:absolute;inset:0;background:#2ea6ff33;width:0}
+.opt span{position:relative}
+.opt.mine{border-color:#2ea6ff}.opt.correct{border-color:#22c55e;background:#22c55e22}
+.pin-tag{color:#f5c542;font-size:10px;font-weight:800}
+/* community home */
+.comm-head{padding:14px 12px 10px;position:relative;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:8px 12px 2px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#cfc9f5;background:#ffffff10;white-space:nowrap}
+.tab.on{background:#fff;color:#171233}
+.room-card{border-radius:14px;overflow:hidden;background:#211850;cursor:pointer}
+.room-cover{height:64px;display:flex;align-items:flex-end;padding:7px;position:relative}
+.live-tag{background:#e5484d;color:#fff;font-size:9px;font-weight:900;border-radius:5px;padding:2px 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 12px}
+.floatbar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#171233ee;border:1px solid #ffffff1e;border-radius:999px;display:flex;gap:2px;padding:5px;z-index:55;box-shadow:0 8px 24px #0009}
+.floatbar button{padding:7px 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:#cfc9f5}
+.floatbar button.plus{background:#2ea6ff;color:#fff;font-size:16px;padding:4px 14px}
+/* drawer */
+#drawerWrap{position:fixed;inset:0;z-index:90;display:none}
+#drawerWrap.open{display:block}
+.drawer-bg{position:absolute;inset:0;background:#000a}
+.drawer{position:absolute;top:0;bottom:0;inset-inline-start:0;width:min(84vw,340px);display:flex;box-shadow:0 0 40px #000}
+.rail{width:58px;background:#151515;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:14px;overflow-y:auto;scrollbar-width:none}
+.rail .exit{color:#fff;font-size:10px;text-align:center}
+.rail .ric{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex:none}
+.drawer-main{flex:1;overflow-y:auto;padding:14px 12px;scrollbar-width:none}
+.drawer-main::-webkit-scrollbar{display:none}
+.menu-item{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid #ffffff14;font-size:14px;font-weight:700;cursor:pointer;width:100%;text-align:right}
+.menu-ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none;color:#fff}
+.levelbar{height:20px;border:1.5px solid #ffffff55;border-radius:999px;position:relative;overflow:visible;margin:8px 6px}
+.levelbar .fillb{height:100%;background:linear-gradient(90deg,#19d3ff,#2ea6ff);border-radius:999px}
+.levelbar .lt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.week{display:flex;justify-content:space-between;padding:6px 10px;position:relative}
+.week:before{content:'';position:absolute;top:50%;inset-inline:18px;height:2px;background:#ffffff44}
+.wdot{width:22px;height:22px;border-radius:50%;background:#ffffff22;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;position:relative;z-index:1;color:#fff}
+.wdot.done{background:#22c55e}.wdot.today{cursor:pointer;box-shadow:0 0 0 3px #22c55e55}
+/* sheet / modal */
+#sheetWrap{position:fixed;inset:0;z-index:95;display:none}
+#sheetWrap.open{display:block}
+.sheet-bg{position:absolute;inset:0;background:#000b}
+.sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#1d1547;border-radius:20px 20px 0 0;padding:16px 14px 26px;scrollbar-width:none}
+.sheet::-webkit-scrollbar{display:none}
+.sheet h3{font-size:15px;margin-bottom:10px}
+#toast{position:fixed;bottom:128px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:999px;font-size:12px;z-index:300;display:none;max-width:90vw;text-align:center}
+/* members */
+.mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
+.sec-bar{background:#ffffff14;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;margin:14px 0 4px}
+.online-dot{position:absolute;bottom:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #1d1547}
+.big-card{border-radius:16px;padding:13px;margin:10px 0;color:#fff}
+.avatars-over{display:flex}.avatars-over .avatar{margin-inline-start:-8px;border:2px solid #1d1547}.avatars-over .avatar:first-child{margin-inline-start:0}
+/* profile */
+.note-bubble{position:absolute;top:-14px;inset-inline-start:-34px;max-width:120px;border-radius:14px;padding:6px 11px;font-size:11.5px;font-weight:700;color:#222;box-shadow:0 4px 14px #0007;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3}
+.note-bubble:after{content:'';position:absolute;bottom:-5px;inset-inline-end:16px;width:10px;height:10px;background:inherit;transform:rotate(45deg)}
+.stat-box{display:flex;background:#00000055;border:1px solid #ffffff1c;border-radius:16px;margin:10px 12px;padding:12px 0;text-align:center}
+.stat-box>div{flex:1}.stat-box b{font-size:16px;display:block}.stat-box span{font-size:11px;color:#cfc9f5}
+.streak-tag{display:inline-flex;gap:5px;align-items:center;background:linear-gradient(90deg,#ff8a00,#ffb300);color:#fff;font-weight:900;font-size:11.5px;padding:6px 14px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}
+.coins-tag{display:inline-flex;gap:5px;align-items:center;background:#19a7e8;color:#fff;font-weight:900;font-size:11.5px;padding:6px 14px;border-radius:0 8px 8px 0}
+.editing .ed{outline:1.8px dashed #2ea6ff;outline-offset:3px;border-radius:10px;position:relative;cursor:pointer}
+.edit-chips{display:flex;gap:7px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.edit-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af5;display:flex;align-items:center;gap:10px;padding:12px 16px;z-index:70;border-top:1px solid #ffffff1c}
+.frame-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center}
+.frame-cell{cursor:pointer;padding:8px 2px;border-radius:14px}
+.frame-cell.sel{outline:2.5px solid #22c55e}
+.color-full{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+.color-full input[type=range]{width:100%}
+.sheet-item{width:100%;text-align:center;padding:14px;font-size:14px;font-weight:700;border-bottom:1px solid #ffffff12}
+/* chat */
+.msgs{display:flex;flex-direction:column;gap:7px;padding:10px 12px 76px}
+.msg-row{display:flex;gap:7px;align-items:flex-end;max-width:88%}
+.msg-row.me{align-self:flex-end;flex-direction:row-reverse}
+.bubble{background:#fff;color:#222;border-radius:16px;padding:7px 11px;font-size:12.5px;line-height:1.55;cursor:pointer}
+.msg-row.me .bubble{background:#2ea6ff;color:#fff}
+.bubble .who{font-size:10.5px;font-weight:900}
+.bubble .quote{background:#00000014;border-radius:8px;padding:5px 8px;font-size:11px;margin-bottom:5px;color:#555}
+.msg-row.me .bubble .quote{color:#dff2ff;background:#ffffff26}
+.composer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:7px;padding:9px 12px;background:#120d2ef2;z-index:65;align-items:center}
+.composer input{margin:0;border-radius:999px}
+.dm-row{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;border-bottom:1px solid #ffffff0d;width:100%;text-align:right}
+/* achievements / ranks / leaderboard */
+.repbar{height:26px;border:1.5px solid #ffffff66;border-radius:999px;position:relative;overflow:hidden;margin:10px auto;width:220px}
+.repbar .fillb{height:100%;background:linear-gradient(90deg,#19d3ff,#2ea6ff)}
+.repbar .lt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.check-grid{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin:8px 0}
+.check-grid i{aspect-ratio:1;border-radius:3px;background:#ffffff18;display:block}
+.check-grid i.on{background:#19b6ff}
+.badge-chip{display:inline-flex;gap:5px;align-items:center;background:#ffffff1c;border-radius:999px;padding:6px 12px;font-size:11.5px;margin:3px;cursor:pointer}
+.badge-chip.locked{opacity:.45}.badge-chip.sel{background:#2ea6ff}
+.stat-circle{width:168px;height:168px;border-radius:50%;border:11px solid;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:16px auto;text-align:center}
+.stat-circle b{font-size:38px;line-height:1}.stat-circle span{font-size:12px}
+.rank-row{display:flex;align-items:center;gap:13px;padding:9px 14px;border-bottom:1px solid #ffffff12}
+.lb-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:6px 4px}
+.lb-tab{padding:9px 4px;border-radius:12px;text-align:center;color:#fff;font-weight:800;font-size:12.5px}
+.lb-tab small{display:block;font-weight:500;font-size:10.5px;opacity:.85}
+.lb-tab.on{background:#fffffff2;color:#1d7fd6}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:16px 10px 12px;text-align:center}
+.podium>div{flex:1;max-width:140px}
+.rank-num{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;margin:7px auto 0;border:2.5px solid #fff;font-size:15px}
+.lb-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid #ffffff10;background:#00000033;cursor:pointer;width:100%;text-align:right}
+.mountains{height:56px;background:linear-gradient(160deg,transparent 55%,#3a2c5e 56%),linear-gradient(200deg,transparent 45%,#46366e 46%),linear-gradient(175deg,transparent 62%,#2e2350 63%);margin-top:-8px}
+/* games / store */
+.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:6px 12px}
+.game-card{border-radius:16px;padding:16px 12px;text-align:center;cursor:pointer}
+.game-card .gi{font-size:34px}
+.xo{display:grid;grid-template-columns:repeat(3,74px);gap:7px;justify-content:center;margin:14px 0}
+.xo button{height:74px;background:#ffffff14;border-radius:14px;font-size:32px;font-weight:900}
+.mem{display:grid;grid-template-columns:repeat(4,66px);gap:7px;justify-content:center;margin:14px 0}
+.mem button{height:66px;background:#2a1e63;border-radius:14px;font-size:28px}
+.mem button.open{background:#fff}
+.store-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;padding:6px 12px;text-align:center}
+.store-cell{background:#211850;border-radius:16px;padding:13px 6px}
+.price{color:#f5c542;font-weight:900;font-size:12px}
+.live-part{display:flex;flex-direction:column;align-items:center;gap:4px;width:72px;text-align:center}
+.speaking{box-shadow:0 0 0 3px #22c55e}
+video.screen{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9}
+iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;background:#000}
+.auth-wrap{padding:18px 14px}
+.apple-btn{width:100%;background:#000;color:#fff;border:1px solid #ffffff33;border-radius:12px;padding:11px;font-size:13px;font-weight:700;margin-top:9px}
 </style>
 </head>
 <body>
-<div id="splash">
-  <div class="logo-ring"><span>S</span></div>
-  <h1>Saudimino</h1>
-  <p>تطوير: عقيل وبروج</p>
-</div>
-
-<div id="app">
-  <header>
-    <div class="mini-logo">S</div>
-    <h2 id="title">Saudimino</h2>
-    <button class="ghost small hidden" id="logoutBtn">خروج</button>
-  </header>
-  <main id="view"></main>
-  <nav id="nav" class="hidden">
-    <button data-tab="discover" class="on"><span class="ic">🧭</span>اكتشف</button>
-    <button data-tab="communities"><span class="ic">👥</span>المجتمعات</button>
-    <button data-tab="chats"><span class="ic">💬</span>الدردشات</button>
-    <button data-tab="profile"><span class="ic">🙂</span>البروفايل</button>
-  </nav>
-</div>
-
+<div id="splash"><div class="logo-ring"><span>S</span></div><h1>Saudimino</h1><p>تطوير: عقيل وبروج</p></div>
+<div id="app"><main id="view"></main>
+<nav id="nav" class="hidden">
+<button data-tab="discover"><span class="ic">🧭</span>اكتشف</button>
+<button data-tab="communities"><span class="ic">👥</span>المجتمعات</button>
+<button data-tab="chats"><span class="ic">💬</span>الدردشات</button>
+<button data-tab="games"><span class="ic">🎮</span>الألعاب</button>
+<button data-tab="store"><span class="ic">🛍️</span>المتجر</button>
+</nav></div>
+<div id="drawerWrap"><div class="drawer-bg" onclick="closeDrawer()"></div><div class="drawer" id="drawer"></div></div>
+<div id="sheetWrap"><div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
 <script>
-const $ = s => document.querySelector(s);
-const view = $('#view');
-let me = null, tab = 'discover';
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path, opts = {}) {
-  const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || 'حدث خطأ');
-  return data;
+const $=s=>document.querySelector(s), view=$('#view');
+let me=null, boot=null, tab='discover', timers=[], curComm=null, commTab='trend';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'حدث خطأ');return d;}
+const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b||{})});
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2600);}
+function every(ms,fn){timers.push(setInterval(()=>fn().catch(()=>{}),ms));}
+function clearTimers(){timers.forEach(clearInterval);timers=[];}
+setTimeout(()=>{const s=$('#splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),450);}},2000);
+const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
+const LV_COLORS=l=>l<=4?'#12b5a5':l===5?'#e5484d':l<=9?'#d9a400':l===10?'#7c5cff':l<=14?'#8b2fe0':l===15?'#e5484d':l<=19?'#1d7fd6':'#b8860b';
+const lvBadge=l=>`<span class="lv" style="background:${LV_COLORS(l)}">LV${l}</span>`;
+const frameCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
+const styleCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id);return it?it.css:'';};
+function avatar(u,size=38,extra=''){
+  if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
+  const name=u.localName||u.name||'؟';
+  const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(u.frameLocal||u.frame)}${extra}">${u.avatar?'':esc(name[0])}${u.online?'<span class="online-dot"></span>':''}</div>`;
 }
-const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) });
-
-setTimeout(() => { const s = $('#splash'); s.style.opacity = 0; setTimeout(() => s.remove(), 450); }, 2000);
-
-async function boot() {
-  const d = await api('/api/me');
-  me = d.user;
+function nameHtml(u,level){
+  if(!u)return '<b>عضو</b>';
+  const nm=u.localName||u.name;
+  return `<b style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)}">${esc(nm)}</b>${level?lvBadge(level):''}${u.role==='leader'?'<span class="role-b">A</span>':u.role==='curator'?'<span class="role-b">M</span>':''}`;
+}
+function saudiIcon(size=54){
+  return `<div class="sadu" style="width:${size}px;height:${size}px;border-radius:${size*.22}px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;border:1px solid #ffffff2a">
+  <svg width="${size*.62}" height="${size*.62}" viewBox="0 0 100 100"><g fill="#f3e2c7"><path d="M50 8c3 8 3 14 0 20-3-6-3-12 0-20z"/><path d="M28 16c8 2 14 6 18 12-8 0-14-4-18-12zM72 16c-8 2-14 6-18 12 8 0 14-4 18-12z"/><path d="M20 32c8-1 15 1 21 6-7 3-15 1-21-6zM80 32c-8-1-15 1-21 6 7 3 15 1 21-6z"/><rect x="46" y="34" width="8" height="22" rx="3"/></g>
+  <g stroke="#f3e2c7" stroke-width="5" fill="none" stroke-linecap="round"><path d="M18 62 Q50 84 84 58"/><path d="M82 62 Q50 84 16 58"/></g></svg>
+  <span style="font-size:${Math.max(6,size*.11)}px;letter-spacing:1px;color:#f3e2c7">SAUDI ARABIA</span></div>`;
+}
+function commIcon(c,size=54){
+  if(c.saudi)return saudiIcon(size);
+  return `<div style="width:${size}px;height:${size}px;border-radius:${size*.22}px;background:${esc(c.color)};display:flex;align-items:center;justify-content:center;font-size:${size*.48}px;flex:none">${esc(c.icon||'💬')}</div>`;
+}
+function topbar(){
+  return `<div class="topbar">${avatar(me,30)}<button class="search" onclick="openSearch()">🔍 ابحث في Saudimino</button>
+  <button class="icon-btn" onclick="openNotifications()">🔔${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
+}
+function openSheet(html){$('#sheet').innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){$('#sheetWrap').classList.remove('open');}
+function closeDrawer(){$('#drawerWrap').classList.remove('open');}
+async function refreshBoot(){boot=await api('/api/bootstrap');me=boot.user;}
+async function bootApp(){
+  await refreshBoot();
+  if(me){every(60000,async()=>{await post('/api/heartbeat',{communityId:curComm?curComm.id:null});});}
   render();
 }
-function setTab(t) {
-  tab = t;
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  render();
+function setTab(t){tab=t;curComm=null;clearTimers();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function render(){
+  clearTimers();closeDrawer();
+  $('#nav').classList.toggle('hidden',!me);
+  if(!me)return renderAuth();
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  ({discover:renderDiscover,communities:renderCommunities,chats:renderChats,games:renderGames,store:renderStore}[tab]||renderDiscover)();
 }
-document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-$('#logoutBtn').onclick = async () => { await post('/api/logout'); me = null; render(); };
-
-function render() {
-  $('#nav').classList.toggle('hidden', !me);
-  $('#logoutBtn').classList.toggle('hidden', !me);
-  if (!me) return renderAuth();
-  if (tab === 'discover' || tab === 'communities') return renderCommunities();
-  if (tab === 'chats') return renderChats();
-  if (tab === 'profile') return renderProfile();
+function renderAuth(){
+  let mode='login';
+  view.innerHTML=`<div class="auth-wrap">
+   <div style="text-align:center;margin:26px 0 18px"><div class="logo-ring" style="margin:0 auto;width:92px;height:92px"><span style="font-size:52px">S</span></div>
+   <h1 style="font-size:22px;margin-top:10px">Saudimino</h1><p class="muted">تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم</p></div>
+   <div class="card" style="margin:0"><div class="err" id="err"></div>
+   <input id="name" placeholder="الاسم" class="hidden">
+   <input id="email" type="email" placeholder="الإيميل" autocomplete="email">
+   <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+   <button class="btn primary block" id="go">تسجيل الدخول</button>
+   <button class="apple-btn" id="apple"> المتابعة بحساب آبل</button>
+   <p class="muted" style="text-align:center;margin-top:12px"><span id="swT">ما عندك حساب؟</span> <a href="#" id="sw" style="color:#2ea6ff">إنشاء حساب</a></p>
+   <p class="muted" style="text-align:center;margin-top:14px">تطوير: عقيل وبروج</p></div></div>`;
+  $('#apple').onclick=()=>toast('تسجيل الدخول بحساب آبل يحتاج حساب مطوّر آبل، وبيتفعل وقت نشر التطبيق على المتجر');
+  $('#sw').onclick=e=>{e.preventDefault();mode=mode==='login'?'signup':'login';
+    $('#name').classList.toggle('hidden',mode==='login');
+    $('#go').textContent=mode==='login'?'تسجيل الدخول':'إنشاء حساب';
+    $('#swT').textContent=mode==='login'?'ما عندك حساب؟':'عندك حساب؟';
+    $('#sw').textContent=mode==='login'?'إنشاء حساب':'تسجيل الدخول';};
+  $('#go').onclick=async()=>{try{
+    const d=await post(mode==='login'?'/api/login':'/api/signup',{email:$('#email').value,password:$('#pass').value,name:$('#name').value});
+    me=d.user;await bootApp();
+  }catch(e){$('#err').textContent=e.message;}};
 }
-
-function renderAuth() {
-  $('#title').textContent = 'Saudimino';
-  let mode = 'login';
-  view.innerHTML = `
-    <div class="banner"><h3>أهلًا بك في Saudimino</h3><p class="muted">تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم.</p></div>
-    <div class="card">
-      <div class="err" id="err"></div>
-      <input id="name" placeholder="الاسم" class="hidden">
-      <input id="email" type="email" placeholder="الإيميل" autocomplete="email">
-      <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
-      <button class="primary" id="go">تسجيل الدخول</button>
-      <p class="muted" style="text-align:center;margin-top:12px">
-        <span id="switchText">ما عندك حساب؟</span> <a href="#" id="switch">إنشاء حساب</a>
-      </p>
-      <p class="muted" style="text-align:center;margin-top:14px">تطوير: عقيل وبروج</p>
-    </div>`;
-  $('#switch').onclick = e => {
-    e.preventDefault();
-    mode = mode === 'login' ? 'signup' : 'login';
-    $('#name').classList.toggle('hidden', mode === 'login');
-    $('#go').textContent = mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب';
-    $('#switchText').textContent = mode === 'login' ? 'ما عندك حساب؟' : 'عندك حساب؟';
-    $('#switch').textContent = mode === 'login' ? 'إنشاء حساب' : 'تسجيل الدخول';
-  };
-  $('#go').onclick = async () => {
-    try {
-      const body = { email: $('#email').value, password: $('#pass').value, name: $('#name').value };
-      const d = await post(mode === 'login' ? '/api/login' : '/api/signup', body);
-      me = d.user; tab = 'discover'; render();
-    } catch (e) { $('#err').textContent = e.message; }
-  };
+async function openSearch(){
+  openSheet(`<h3>بحث</h3><input id="q" placeholder="ابحث عن مجتمع أو عضو أو منشور"><div id="res"></div>`);
+  $('#q').focus();
+  $('#q').oninput=async()=>{const q=$('#q').value.trim();if(q.length<2){$('#res').innerHTML='';return;}
+    const d=await api('/api/search?q='+encodeURIComponent(q));
+    $('#res').innerHTML=
+      d.communities.map(c=>`<button class="mrow" onclick="closeSheet();openCommunity(${c.id})">${commIcon(c,38)}<span class="grow"><b>${esc(c.name)}</b><br><span class="muted">${c.members} عضو</span></span></button>`).join('')+
+      d.users.map(u=>`<button class="mrow" onclick="closeSheet();openGlobalProfile(${u.id})">${avatar(u,38)}<span class="grow">${nameHtml(u)}<br><span class="muted">${esc(u.username)}</span></span></button>`).join('')+
+      d.posts.map(p=>`<div class="comment"><b>${esc(p.title||'منشور')}</b><br>${esc(p.body.slice(0,90))}</div>`).join('')||'<p class="muted">لا نتائج</p>';};
 }
-
-async function renderCommunities() {
-  $('#title').textContent = tab === 'discover' ? 'اكتشف' : 'المجتمعات';
-  const { communities } = await api('/api/communities');
-  const list = tab === 'communities' ? communities.filter(c => c.joined) : communities;
-  view.innerHTML = `
-    <div class="banner"><h3>مجتمعات Saudimino</h3><p class="muted">اصنع مجتمعك بنفسك أو انضم لمجتمع موجود.</p></div>
-    <div class="card">
-      <h3 style="margin-bottom:10px">إنشاء مجتمع</h3>
-      <div class="err" id="err"></div>
-      <input id="cname" placeholder="اسم المجتمع (مثال: السعودية)">
-      <input id="ctag" placeholder="وصف قصير">
-      <div class="row"><input id="cicon" placeholder="أيقونة 🌴" style="width:110px"><input id="ccolor" type="color" value="#5b1220" style="width:70px;padding:4px;height:44px"></div>
-      <button class="primary" id="create">إنشاء المجتمع</button>
-    </div>
-    ${list.length ? list.map(c => `
-      <div class="card comm" data-id="${c.id}">
-        <div class="comm-icon" style="background:${esc(c.color)}">${esc(c.icon)}</div>
-        <div style="flex:1"><b>${esc(c.name)}</b><div class="muted">${esc(c.tagline || '')}</div>
-        <div class="muted">${c.members} عضو ${c.joined ? '• منضم' : ''}</div></div>
-        <span>‹</span>
-      </div>`).join('') : '<div class="card muted">لا توجد مجتمعات بعد — كن أول من يصنع مجتمعًا.</div>'}`;
-  $('#create').onclick = async () => {
-    try {
-      const d = await post('/api/communities', { name: $('#cname').value, tagline: $('#ctag').value, icon: $('#cicon').value, color: $('#ccolor').value });
-      openCommunity(d.community.id);
-    } catch (e) { $('#err').textContent = e.message; }
-  };
-  view.querySelectorAll('.comm').forEach(el => el.onclick = () => openCommunity(+el.dataset.id));
+async function openNotifications(){
+  await refreshBoot();
+  openSheet(`<h3>التنبيهات 🔔</h3>`+(boot.notifications.length?boot.notifications.map(n=>
+    `<div class="comment" style="${n.read?'opacity:.6':''}">${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString('ar')}</span></div>`).join('')
+    :'<p class="muted">لا تنبيهات بعد</p>'));
+  post('/api/notifications/read').then(()=>{boot.unread=0;});
 }
-
-async function openCommunity(id) {
-  const d = await api('/api/communities/' + id);
-  const c = d.community;
-  $('#title').textContent = c.name;
-  view.innerHTML = `
-    <div class="banner" style="background:linear-gradient(135deg,${esc(c.color)},#2a0a3a)">
-      <div class="row"><div class="comm-icon" style="background:#00000033">${esc(c.icon)}</div>
-      <div><h3>${esc(c.name)}</h3><div class="muted">${c.members} عضو • Arabic</div></div></div>
-      <p style="margin-top:10px;font-size:14px">${esc(c.description || c.tagline || '')}</p>
-      <div style="margin-top:12px">
-        ${c.joined ? '<button class="ghost small" id="leave">مغادرة المجتمع</button>' : '<button class="green small" id="join">انضم للمجتمع</button>'}
-        <button class="ghost small" id="back">رجوع</button>
-      </div>
-    </div>
-    <div class="card"><h3 style="margin-bottom:8px">غرف الدردشة</h3>
-      ${d.rooms.map(r => `<div class="row" style="padding:8px 0;cursor:pointer" data-room="${r.id}"><span>💬</span><b style="flex:1">${esc(r.name)}</b><span class="muted">${esc(r.description || '')}</span></div>`).join('') || '<p class="muted">لا توجد غرف بعد</p>'}
-      ${c.joined ? '<div class="row" style="margin-top:8px"><input id="rname" placeholder="اسم غرفة جديدة" style="margin:0"><button class="primary small" id="addRoom" style="width:auto">إضافة</button></div>' : ''}
-    </div>
-    ${c.joined ? `<div class="card"><h3 style="margin-bottom:10px">منشور جديد</h3>
-      <input id="ptitle" placeholder="العنوان"><textarea id="pbody" rows="3" placeholder="وش عندك؟"></textarea>
-      <button class="primary" id="addPost">نشر</button></div>` : ''}
-    <div id="posts">${d.posts.map(p => postHtml(p)).join('') || '<div class="card muted">لا توجد منشورات بعد.</div>'}</div>`;
-  $('#back').onclick = render;
-  const join = $('#join'), leave = $('#leave');
-  if (join) join.onclick = async () => { await post(`/api/communities/${id}/join`); openCommunity(id); };
-  if (leave) leave.onclick = async () => { try { await post(`/api/communities/${id}/leave`); render(); } catch (e) { alert(e.message); } };
-  const addRoom = $('#addRoom');
-  if (addRoom) addRoom.onclick = async () => { await post(`/api/communities/${id}/rooms`, { name: $('#rname').value }); openCommunity(id); };
-  const addPost = $('#addPost');
-  if (addPost) addPost.onclick = async () => {
-    await post(`/api/communities/${id}/posts`, { title: $('#ptitle').value, body: $('#pbody').value });
-    openCommunity(id);
-  };
-  view.querySelectorAll('[data-room]').forEach(el => el.onclick = () => openRoom(+el.dataset.room, id));
-  bindPosts(id);
+let homeTab='feed', bannerIdx=0;
+function bannerScene(c){
+  if(c.saudi)return `<svg viewBox="0 0 400 150" style="position:absolute;inset:0;width:100%;height:100%" preserveAspectRatio="xMidYMid slice">
+   <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1040"/><stop offset=".6" stop-color="#3b1450"/><stop offset="1" stop-color="#5b1a3a"/></linearGradient></defs>
+   <rect width="400" height="150" fill="url(#sky)"/>
+   ${[[30,22],[80,14],[150,26],[230,16],[320,24],[370,12],[120,40],[280,42]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.6" fill="#ffe9a8"/>`).join('')}
+   <path d="M338 18a17 17 0 1 0 12 29 13.5 13.5 0 1 1-12-29z" fill="#f7d774"/>
+   <g fill="#2a1a3e"><rect x="292" y="62" width="17" height="88"/><path d="M292 62l8.5-16 8.5 16z"/><rect x="318" y="76" width="13" height="74"/><rect x="262" y="88" width="12" height="62"/></g>
+   <g fill="#ffd98a">${[[297,78],[303,92],[297,108],[322,92],[266,104]].map(p=>`<rect x="${p[0]}" y="${p[1]}" width="3.4" height="4.6"/>`).join('')}</g>
+   <g fill="#4a2c20"><path d="M28 150V96l14-9 14 9v54z"/><path d="M56 150V84l16-11 16 11v66z"/><path d="M88 150v-42l12-8 12 8v42z"/></g>
+   <g fill="#ffca7a">${[[38,112],[66,102],[78,118],[96,122],[48,128]].map(p=>`<rect x="${p[0]}" y="${p[1]}" width="4" height="6"/>`).join('')}</g>
+   <g stroke="#173d26" stroke-width="4" fill="none" stroke-linecap="round"><path d="M138 150v-34M138 116q-16-12-28-8M138 116q0-17 10-24M138 116q16-11 27-6"/><path d="M232 150v-28M232 122q-14-10-24-7M232 122q1-15 9-21M232 122q14-9 23-5"/></g>
+   <rect y="146" width="400" height="4" fill="#170d28"/>
+   <g fill="#7dd3fc" opacity=".9"><circle cx="196" cy="52" r="7"/><circle cx="214" cy="38" r="5"/><circle cx="182" cy="34" r="4"/></g>
+   <g fill="#fff"><circle cx="194" cy="52" r="1.3"/><circle cx="198.5" cy="52" r="1.3"/><circle cx="203" cy="52" r="1.3"/></g>
+  </svg>`;
+  return `<div style="position:absolute;inset:0;background:linear-gradient(140deg,${esc(c.color)},#241a52 75%)"></div>
+   <div style="position:absolute;inset-inline-end:14px;top:12px;font-size:52px;opacity:.9">${esc(c.icon||'💬')}</div>
+   <div style="position:absolute;width:130px;height:130px;border-radius:50%;background:#ffffff14;inset-inline-end:-30px;bottom:-60px"></div>`;
 }
-function postHtml(p) {
-  return `<div class="card post" data-post="${p.id}">
-    <div class="row"><div class="avatar" style="background:${esc(p.authorColor)}">${esc((p.authorName || '؟')[0])}</div>
-    <b>${esc(p.authorName)}</b><span class="muted">${new Date(p.createdAt).toLocaleString('ar')}</span></div>
-    ${p.title ? `<h3>${esc(p.title)}</h3>` : ''}<p>${esc(p.body)}</p>
-    <div class="actions">
-      <button class="ghost small like">${p.liked ? '❤️' : '🤍'} ${p.likes}</button>
-      <button class="ghost small toggleComments">💬 ${p.comments.length}</button>
-    </div>
-    <div class="comments hidden">
-      ${p.comments.map(cm => `<div class="comment"><b>${esc(cm.authorName)}:</b> ${esc(cm.body)}</div>`).join('')}
-      <div class="row" style="margin-top:8px"><input class="cbody" placeholder="اكتب تعليقًا" style="margin:0">
-      <button class="primary small addComment" style="width:auto">تعليق</button></div>
-    </div>
+async function renderDiscover(){
+  await refreshBoot();
+  const comms=boot.communities;
+  if(bannerIdx>=comms.length)bannerIdx=0;
+  const c=comms[bannerIdx];
+  const chatsUnread=boot.unread||0;
+  const navChats=document.querySelector('#nav button[data-tab="chats"]');
+  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">💬${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>الدردشات`;
+  const mine=comms.filter(x=>x.joined);
+  view.innerHTML=`
+  <div style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh">
+   <h1 style="text-align:center;font-size:17px;padding:14px 0 9px">Saudimino</h1>
+   <div style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
+     <span onclick="openGlobalProfile(${me.id})" style="cursor:pointer">${avatar(me,30)}</span>
+     <button class="icon-btn" style="background:transparent" onclick="openNotifications()">🔔${boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button>
+     <button class="grow" style="text-align:right;color:#cfc9f5;font-size:12.5px" onclick="openSearch()">ابحث…</button>
+     <span class="chip" style="background:#ffffff22">عربي</span>
+   </div>
+   ${c?`<div id="homeBanner" style="margin:12px;border-radius:18px;overflow:hidden;position:relative;min-height:168px;cursor:pointer" onclick="openCommunity(${c.id})">
+     ${bannerScene(c)}
+     <div style="position:relative;padding:14px">
+       <span class="chip" style="background:#00000066">${esc(c.category||'مجتمع')}</span>
+       <h2 style="font-size:21px;margin-top:34px;text-shadow:0 2px 10px #000">${esc(c.name)}</h2>
+       <div style="font-size:12px;color:#ffffffdd;text-shadow:0 1px 6px #000">${esc(c.tagline||'')}</div>
+       <div class="row" style="margin-top:10px">
+         <span class="muted" style="color:#fff">👥 ${c.members} عضو</span><span class="grow"></span>
+         <button class="btn primary" onclick="event.stopPropagation();openCommunity(${c.id})">ادخل المجتمع</button>
+       </div>
+     </div></div>
+   <div style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
+     ${comms.map((x,i)=>`<span onclick="bannerIdx=${i};renderDiscover()" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:99px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer"></span>`).join('')}
+   </div>`:''}
+   <div class="row" style="padding:14px 16px 4px;gap:22px">
+     <button onclick="homeTab='feed';renderDiscover()" style="font-size:14px;font-weight:800;color:${homeTab==='feed'?'#fff':'#a79fe0'};border-bottom:${homeTab==='feed'?'2.5px solid #2ea6ff':'2.5px solid transparent'};padding-bottom:5px">خلاصتي</button>
+     <button onclick="homeTab='mine';renderDiscover()" style="font-size:14px;font-weight:800;color:${homeTab==='mine'?'#fff':'#a79fe0'};border-bottom:${homeTab==='mine'?'2.5px solid #2ea6ff':'2.5px solid transparent'};padding-bottom:5px">مجتمعاتي</button>
+   </div>
+   ${homeTab==='feed'
+     ?(boot.feed.length?`<div style="padding-top:8px">${boot.feed.map(p=>postHtml(p)).join('')}</div>`
+       :`<div style="text-align:center;padding:52px 30px">
+          <div style="font-size:52px">🗂️</div>
+          <div style="width:44px;height:44px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;font-size:21px;margin:-34px auto 14px;position:relative">📄</div>
+          <h3 style="font-size:15px">خلاصتك فاضية</h3>
+          <p class="muted" style="margin:8px 0 16px;line-height:1.8">منشورات المجتمعات اللي تنضم لها بتطلع هنا.<br>انشر شيئًا وابدأ التفاعل!</p>
+          <button class="btn green" style="padding:10px 26px" onclick="publishSomething()">انشر شيئًا</button>
+        </div>`)
+     :`<div class="comm-grid" style="padding-top:10px">${mine.map(commCard).join('')||'<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0">ما انضميت لأي مجتمع بعد</p>'}</div>
+       <div style="text-align:center;margin:8px 0"><button class="btn primary" onclick="openCreateCommunity()">+ إنشاء مجتمع</button></div>`}
+  </div>`;
+  bindPosts(()=>renderDiscover());
+  if(comms.length>1)every(4000,async()=>{if(tab==='discover'&&!curComm){bannerIdx=(bannerIdx+1)%comms.length;renderDiscover();}});
+}
+function publishSomething(){
+  const mine=(boot.communities||[]).filter(c=>c.joined);
+  if(mine.length)openCreatePost(mine[0].id);
+  else{toast('انضم لمجتمع أولًا عشان تنشر');setTab('communities');}
+}
+function commCard(c){
+  return `<div class="comm-card" >
+    <div class="comm-cover ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#171233)`}" onclick="openCommunity(${c.id})">
+      ${c.saudi?saudiIcon(58):`<span>${esc(c.icon||'💬')}</span>`}</div>
+    <b class="ell" onclick="openCommunity(${c.id})">${esc(c.name)}</b>
+    <div class="muted">${c.members} عضو</div>
+    ${c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="doCheckin(${c.id},this)">${c.myCheckin?'✓ حضرت':'Check In'}</button>`
+      :`<button class="checkin" style="background:#2ea6ff" onclick="joinComm(${c.id})">انضم</button>`}
   </div>`;
 }
-function bindPosts(communityId) {
-  view.querySelectorAll('[data-post]').forEach(el => {
-    const pid = el.dataset.post;
-    el.querySelector('.like').onclick = async () => { await post(`/api/posts/${pid}/like`); openCommunity(communityId); };
-    el.querySelector('.toggleComments').onclick = () => el.querySelector('.comments').classList.toggle('hidden');
-    el.querySelector('.addComment').onclick = async () => {
-      await post(`/api/posts/${pid}/comments`, { body: el.querySelector('.cbody').value });
-      openCommunity(communityId);
-    };
+async function doCheckin(id,btn){
+  try{const d=await post(`/api/communities/${id}/checkin`);me.coins=d.coins;toast('سجلت حضورك 🔥 سلسلتك '+d.streak+' يوم');render();}
+  catch(e){toast(e.message);}
+}
+async function joinComm(id){await post(`/api/communities/${id}/join`);openCommunity(id);}
+async function renderCommunities(){
+  await refreshBoot();
+  const mine=boot.communities.filter(c=>c.joined), others=boot.communities.filter(c=>!c.joined);
+  view.innerHTML=topbar()+`
+  <div class="row" style="padding:4px 12px"><h2 class="sec grow" style="margin:0">مجتمعاتي</h2>
+  <button class="btn green" onclick="checkinAll()">Check In للكل</button>
+  <button class="btn primary" onclick="openCreateCommunity()">+ مجتمع</button></div>
+  <div class="comm-grid">${mine.map(commCard).join('')||'<p class="muted" style="grid-column:1/-1">ما انضميت لأي مجتمع بعد</p>'}</div>
+  ${others.length?`<h2 class="sec">اكتشف مجتمعات</h2><div class="comm-grid">${others.map(commCard).join('')}</div>`:''}`;
+}
+async function checkinAll(){const d=await post('/api/checkin-all');me.coins=d.coins;toast(d.count?`سجلت حضورك في ${d.count} مجتمع`:'حضورك مسجل اليوم خلاص');render();}
+function openCreateCommunity(){
+  openSheet(`<h3>إنشاء مجتمع جديد</h3><div class="err" id="err"></div>
+  <input id="cn" placeholder="اسم المجتمع"><input id="ct" placeholder="وصف قصير">
+  <textarea id="cd" rows="3" placeholder="وصف المجتمع"></textarea>
+  <div class="row"><input id="ci" placeholder="أيقونة 💬" style="width:110px">
+  <input id="cc" type="color" value="#5b1220" style="width:64px;padding:3px;height:40px">
+  <input id="ccat" placeholder="التصنيف" class="grow"></div>
+  <button class="btn primary block" id="go">إنشاء المجتمع</button>`);
+  $('#go').onclick=async()=>{try{
+    const d=await post('/api/communities',{name:$('#cn').value,tagline:$('#ct').value,description:$('#cd').value,icon:$('#ci').value,color:$('#cc').value,category:$('#ccat').value});
+    closeSheet();openCommunity(d.community.id);
+  }catch(e){$('#err').textContent=e.message;}};
+}
+function postHtml(p){
+  const total=(p.options||[]).reduce((s,o)=>s+o.votes,0);
+  return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}">
+   <div class="head">${avatar(p.author,34)}
+    <div class="grow"><span onclick="openMemberProfile(${p.communityId},${p.authorId})" style="cursor:pointer">${nameHtml(p.author,p.authorLevel)}</span>
+    <div class="muted">${new Date(p.createdAt).toLocaleString('ar')} ${p.pinned?'<span class="pin-tag">📌 مثبّت</span>':''} ${p.type!=='blog'?`<span class="chip">${{poll:'استطلاع',quiz:'اختبار',wiki:'ويكي'}[p.type]}</span>`:''}</div></div>
+    <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId})">⋯</button></div>
+   ${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.body?`<p>${esc(p.body)}</p>`:''}
+   ${p.image?`<img class="pimg" src="${p.image}">`:''}
+   ${(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" onclick="votePost(${p.id},${i})">
+     <span class="fill" style="width:${total?Math.round(o.votes/total*100):0}%"></span>
+     <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></button>`).join('')}
+   ${p.type==='quiz'&&p.myChoice>=0?`<p class="muted" style="margin-top:6px">نقاطك: ${p.myPoints}</p>`:''}
+   <div class="actions">
+     <button class="btn like">${p.liked?'❤️':'🤍'} ${p.likes}</button>
+     <button class="btn toggleC">💬 ${p.comments.length}</button>
+   </div>
+   <div class="comments hidden">
+     ${p.comments.map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?cm.author.name:'عضو')}:</b> ${esc(cm.body)}</div>`).join('')}
+     <div class="row" style="margin-top:8px"><input class="cbody" placeholder="اكتب تعليقًا" style="margin:0">
+     <button class="btn primary addC">تعليق</button></div>
+   </div></div>`;
+}
+function bindPosts(refresh){
+  view.querySelectorAll('[data-post]').forEach(el=>{
+    const pid=el.dataset.post;
+    const like=el.querySelector('.like'); if(like)like.onclick=async()=>{await post(`/api/posts/${pid}/like`);refresh();};
+    const tg=el.querySelector('.toggleC'); if(tg)tg.onclick=()=>el.querySelector('.comments').classList.toggle('hidden');
+    const add=el.querySelector('.addC'); if(add)add.onclick=async()=>{const v=el.querySelector('.cbody').value.trim();if(!v)return;await post(`/api/posts/${pid}/comments`,{body:v});refresh();};
   });
 }
-
-async function renderChats() {
-  $('#title').textContent = 'الدردشات';
-  const { rooms } = await api('/api/my-chats');
-  view.innerHTML = rooms.length ? rooms.map(r => `
-    <div class="card comm" data-room="${r.id}" data-community="${r.communityId}">
-      <div class="avatar" style="background:#22c55e">💬</div>
-      <div style="flex:1"><b>${esc(r.name)}</b><div class="muted">${esc(r.communityName)}</div></div><span>‹</span>
-    </div>`).join('') : '<div class="card muted">انضم لمجتمع أولًا عشان تطلع غرف دردشته هنا.</div>';
-  view.querySelectorAll('[data-room]').forEach(el => el.onclick = () => openRoom(+el.dataset.room, +el.dataset.community));
+async function votePost(pid,choice){
+  try{const d=await post(`/api/posts/${pid}/vote`,{choice});
+    if(d.correct!==undefined)toast(choice===d.correct?'إجابة صحيحة 🎉 +100 نقطة':'إجابة خاطئة، +10 نقاط مشاركة');
+    if(curComm)openCommunity(curComm.id,commTab,true);else render();
+  }catch(e){toast(e.message);}
 }
-
-let roomTimer = null;
-async function openRoom(roomId, communityId) {
-  clearInterval(roomTimer);
-  async function load(first) {
-    const d = await api('/api/rooms/' + roomId);
-    $('#title').textContent = d.room.name;
-    const msgs = d.messages.map(m => `
-      <div class="msg ${m.authorId === me.id ? 'me' : ''}">
-        <div class="who" style="color:${m.authorId === me.id ? '#dff2ff' : esc(m.authorColor)}">${esc(m.authorName)}</div>
-        ${esc(m.body)}
-      </div>`).join('');
-    if (first) {
-      view.innerHTML = `<div style="padding:0 14px 8px"><button class="ghost small" id="back">‹ رجوع للمجتمع</button></div>
-        <div class="msgs" id="msgs">${msgs || '<p class="muted">ابدأ المحادثة…</p>'}</div>
-        <div class="composer"><input id="mbody" placeholder="اكتب رسالة…"><button class="primary" id="send" style="width:auto">إرسال</button></div>`;
-      $('#back').onclick = () => { clearInterval(roomTimer); openCommunity(communityId); };
-      const sendMsg = async () => {
-        const v = $('#mbody').value.trim(); if (!v) return;
-        $('#mbody').value = '';
-        await post(`/api/rooms/${roomId}/messages`, { body: v });
-        load(false);
-      };
-      $('#send').onclick = sendMsg;
-      $('#mbody').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
-    } else {
-      const box = $('#msgs'); if (box) box.innerHTML = msgs;
-    }
-    window.scrollTo(0, document.body.scrollHeight);
+function postMenu(pid,cid){
+  openSheet(`<h3>خيارات المنشور</h3>
+  <button class="sheet-item" onclick="pinPost(${pid})">📌 تثبيت / إلغاء التثبيت</button>
+  <button class="sheet-item" style="color:#ff8a8a" onclick="deletePost(${pid})">🗑️ حذف المنشور</button>
+  <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+}
+async function pinPost(pid){try{await post(`/api/posts/${pid}/pin`);closeSheet();if(curComm)openCommunity(curComm.id,commTab,true);else render();}catch(e){toast(e.message);}}
+async function deletePost(pid){try{await post(`/api/posts/${pid}/delete`);closeSheet();if(curComm)openCommunity(curComm.id,commTab,true);else render();}catch(e){toast(e.message);}}
+function openCreatePost(cid){
+  openSheet(`<h3>منشور جديد</h3><div class="err" id="err"></div>
+  <div class="row" style="margin-bottom:9px" id="ptypes">
+    ${[['blog','📝 مدونة'],['poll','📊 استطلاع'],['quiz','❓ اختبار'],['wiki','📚 ويكي']].map(([t,l],i)=>`<button class="chip ${i===0?'on':''}" data-t="${t}">${l}</button>`).join('')}
+  </div>
+  <input id="pt" placeholder="العنوان"><textarea id="pb" rows="4" placeholder="وش عندك؟"></textarea>
+  <div id="opts" class="hidden">
+    <input class="popt" placeholder="الخيار الأول"><input class="popt" placeholder="الخيار الثاني">
+    <input class="popt" placeholder="الخيار الثالث (اختياري)">
+    <label class="muted">رقم الإجابة الصحيحة للاختبار (1-3)</label><input id="pcorrect" type="number" min="1" max="3" value="1">
+  </div>
+  <label class="btn" style="display:inline-block;margin-bottom:9px">🖼️ صورة<input type="file" accept="image/*" id="pimg" class="hidden"></label>
+  <span class="muted" id="pimgName"></span>
+  <button class="btn primary block" id="go">نشر</button>`);
+  let type='blog',image='';
+  view.querySelectorAll; document.querySelectorAll('#ptypes .chip').forEach(ch=>ch.onclick=()=>{
+    type=ch.dataset.t;document.querySelectorAll('#ptypes .chip').forEach(x=>x.classList.toggle('on',x===ch));
+    $('#opts').classList.toggle('hidden',!(type==='poll'||type==='quiz'));});
+  $('#pimg').onchange=async e=>{const f=e.target.files[0];if(f){image=await fileToDataUrl(f,900);$('#pimgName').textContent='تم اختيار صورة ✓';}};
+  $('#go').onclick=async()=>{try{
+    const options=[...document.querySelectorAll('.popt')].map(i=>i.value.trim()).filter(Boolean);
+    await post(`/api/communities/${cid}/posts`,{type,title:$('#pt').value,body:$('#pb').value,options,correct:(+$('#pcorrect').value||1)-1,image});
+    closeSheet();openCommunity(cid,'trend',true);
+  }catch(e){$('#err').textContent=e.message;}};
+}
+function fileToDataUrl(file,max=512){
+  return new Promise((resolve,reject)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{const scale=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');cv.width=img.width*scale;cv.height=img.height*scale;
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg',.82));};
+    img.onerror=reject;img.src=url;
+  });
+}
+let commData=null;
+async function openCommunity(id,tabName='trend',keepScroll=false){
+  clearTimers();commTab=tabName;
+  const y=keepScroll?window.scrollY:0;
+  commData=await api('/api/communities/'+id);
+  curComm=commData.community;const c=curComm;
+  const liveRooms=commData.rooms.filter(r=>r.active);
+  let body='';
+  if(commTab==='trend'){
+    body=`<div class="row" style="padding:8px 12px 2px;gap:8px">
+      <button class="btn gold grow" onclick="openLeaderboards(${c.id})">👑 Leaderboards</button>
+      <button class="btn grow" style="background:#7c3aed" onclick="boostComm(${c.id})">🚀 Boosts (${c.boosts}) • 50🪙</button></div>
+    ${liveRooms.length?`<h2 class="sec">دردشات نشطة الآن</h2><div class="grid2">${liveRooms.map(r=>roomCard(r,c)).join('')}</div>`:''}
+    <h2 class="sec">المنشورات</h2><div id="posts">${commData.posts.filter(p=>p.type!=='wiki').map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات بعد</div>'}</div>`;
+  }else if(commTab==='chats'){
+    body=`<h2 class="sec">دردشات المجتمع</h2><div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>
+    ${c.joined?`<div class="card" style="margin-top:12px"><div class="row"><input id="rname" placeholder="اسم غرفة جديدة" style="margin:0">
+    <button class="btn primary" id="addRoom">إضافة</button></div></div>`:''}
+    ${commData.live.length?`<h2 class="sec">مباشر الآن</h2>${commData.live.map(l=>liveCard(l)).join('')}`:''}`;
+  }else if(commTab==='wiki'){
+    body=`<h2 class="sec">Wiki</h2>${commData.posts.filter(p=>p.type==='wiki').map(p=>postHtml(p)).join('')||'<div class="card muted">لا صفحات ويكي بعد — انشر منشورًا من نوع ويكي</div>'}`;
+  }else if(commTab==='constitution'){
+    body=`<div class="card"><h3 style="margin-bottom:7px">📜 دستور ${esc(c.name)}</h3>
+      <p style="line-height:1.8;font-size:12.5px">${esc(c.description||'')}</p>
+      <h3 style="margin:12px 0 7px">القوانين</h3><p style="line-height:1.8;font-size:12.5px">${esc(c.rules||'احترام جميع الأعضاء.')}</p>
+      ${c.role==='leader'?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">تعديل الوصف والقوانين</button>`:''}</div>`;
+  }else if(commTab==='locations'){
+    body=`<h2 class="sec">Locations</h2><div class="card">${['الرياض','جدة','مكة المكرمة','المدينة المنورة','الدمام','الخبر','أبها','تبوك'].map(x=>`<div class="mrow">📍 <b>${x}</b></div>`).join('')}</div>`;
+  }
+  view.innerHTML=`
+  <div class="comm-head ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#171233)`}">
+    <div class="row"><button class="icon-btn" onclick="setTab('communities')">‹</button>
+    <span class="grow"></span>
+    <button class="icon-btn" onclick="openCommunityInfo(${c.id})">ⓘ</button>
+    <button class="icon-btn" onclick="openGoLive(${c.id})">🔴</button></div>
+    <div class="row" style="margin-top:12px">
+      <span onclick="openCommunityInfo(${c.id})" style="cursor:pointer">${commIcon(c,62)}</span>
+      <div class="grow"><h2 style="font-size:19px">${esc(c.name)}</h2>
+      <div class="muted" style="color:#ffffffcc">${c.members} عضو • ${c.online} متصل • ${esc(c.language)}</div></div>
+      ${c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="doCheckin(${c.id},this)">${c.myCheckin?'✓ حضرت':'Check In'}</button>`
+        :`<button class="btn green" onclick="joinComm(${c.id})">انضم</button>`}
+    </div>
+  </div>
+  <div class="tabs">${[['constitution','الدستور'],['trend','الترند'],['chats','دردشات المجتمع'],['wiki','Wiki'],['locations','Locations']]
+    .map(([t,l])=>`<button class="tab ${commTab===t?'on':''}" onclick="openCommunity(${c.id},'${t}')">${l}</button>`).join('')}</div>
+  ${body}
+  <div style="height:56px"></div>
+  <div class="floatbar">
+    <button onclick="openDrawer(${c.id})">☰ Menu</button>
+    <button onclick="openOnline(${c.id})">🟢 Online</button>
+    <button class="plus" onclick="${c.joined?`openCreatePost(${c.id})`:`joinComm(${c.id})`}">+</button>
+    <button onclick="openCommunity(${c.id},'chats')">💬 Chats</button>
+    <button onclick="openMemberProfile(${c.id},${me.id})">🙂 Me</button>
+  </div>`;
+  bindPosts(()=>openCommunity(c.id,commTab,true));
+  const ar=$('#addRoom'); if(ar)ar.onclick=async()=>{await post(`/api/communities/${c.id}/rooms`,{name:$('#rname').value});openCommunity(c.id,'chats',true);};
+  window.scrollTo(0,y);
+  every(30000,async()=>{if(curComm&&curComm.id===c.id)openCommunity(c.id,commTab,true);});
+}
+function roomCard(r,c){
+  return `<div class="room-card" onclick="openRoom(${r.id},${c.id})">
+   <div class="room-cover ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(150deg,${esc(c.color)},#241a52)`}">
+   ${r.active?'<span class="live-tag">Live</span>':'<span class="chip">Recommended</span>'}</div>
+   <div style="padding:8px 10px"><b style="font-size:12.5px">${esc(r.name)}</b>
+   <div class="muted">${r.messagesCount} رسالة ${r.lastMessage?'• آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):''}</div></div></div>`;
+}
+async function boostComm(id){try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;toast('عطيت المجتمع بوست 🚀');openCommunity(id,commTab,true);}catch(e){toast(e.message);}}
+async function openCommunityInfo(id){
+  const d=await api('/api/communities/'+id);const c=d.community;curComm=c;
+  const bars=Array.from({length:7},(_,i)=>`<i style="display:inline-block;width:17px;height:15px;margin-inline-start:2px;border:1px solid #ffffff88;background:${i<c.activity?['#19d3a5','#3ecf8e','#8bd450','#d8c93a','#e8a33d','#e87a3d','#e5484d'][i]:'transparent'}"></i>`).join('');
+  view.innerHTML=`
+  <div class="${c.saudi?'sadu':''}" style="min-height:100vh;${c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:12px">
+   <div class="row"><button class="icon-btn" onclick="openCommunity(${c.id})">‹</button><span class="grow"></span>
+   <button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>
+   <button class="icon-btn" onclick="toast('خيارات المجتمع')">⋯</button></div>
+   <div class="row" style="margin-top:22px;align-items:flex-start">${commIcon(c,96)}
+    <div class="grow"><h2 style="font-size:21px">${esc(c.name)}</h2>
+    <div class="row" style="margin:7px 0"><span class="chip">Activity</span><span>${bars}</span></div>
+    <div style="font-size:14px">${c.members} Members</div>
+    <span class="chip" style="margin-top:6px">${esc(c.language)}</span></div></div>
+   <div style="text-align:center;margin-top:26px">
+     <span class="chip" style="background:#000a;font-size:12.5px;padding:7px 14px">Saudimino ID: <b>${esc(c.slug)}</b></span>
+     <div style="font-size:16px;margin-top:12px">${c.saudi?'Saudi Arabia':esc(c.tagline||'')}</div>
+     ${c.saudi?'<span class="chip" style="margin-top:10px;border:1.5px solid #c084fc;color:#e9d5ff;background:#7c3aed55">KSA</span>':''}
+   </div>
+   <h2 class="sec" style="margin-inline:0">Description</h2>
+   <p style="line-height:1.9;font-size:13px;white-space:pre-wrap">${esc(c.description||'..')}</p>
+   ${c.role==='leader'?`<div class="card" style="margin:16px 0;background:#00000055">
+     <h3 style="margin-bottom:8px">تعديل وصف المجتمع</h3>
+     <textarea id="cdesc" rows="4">${esc(c.description||'')}</textarea>
+     <textarea id="crules" rows="3" placeholder="القوانين">${esc(c.rules||'')}</textarea>
+     <button class="btn primary block" id="saveDesc">حفظ الوصف</button></div>`:''}
+   <div style="margin-top:20px">${c.joined?`<button class="btn primary block" onclick="openCommunity(${c.id})">دخول المجتمع</button>`
+     :`<button class="btn green block" onclick="joinComm(${c.id})">انضم للمجتمع</button>`}</div>
+  </div>`;
+  const sv=$('#saveDesc'); if(sv)sv.onclick=async()=>{await post(`/api/communities/${c.id}/update`,{description:$('#cdesc').value,rules:$('#crules').value});toast('انحفظ الوصف ✓');openCommunityInfo(c.id);};
+}
+function shareComm(slug){
+  const url=location.origin+'/#'+slug;
+  if(navigator.share)navigator.share({title:'Saudimino',url}).catch(()=>{});
+  else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('انسخ الرابط: '+url);}
+}
+async function openDrawer(cid){
+  await refreshBoot();
+  const d=await api('/api/communities/'+cid);const c=d.community;curComm=c;
+  const myM=d.members.find(m=>m.id===me.id);
+  const chats=await api('/api/my-chats');
+  const unread=chats.dms.reduce((s,x)=>s+x.unread,0);
+  const weekDays=[...Array(7)].map((_,i)=>{const dt=new Date(Date.now()-(6-i)*864e5);return dt.toISOString().slice(0,10);});
+  const checked=new Set(myM?myM.checkins:[]);
+  const support=d.rooms.find(r=>r.kind==='support'),admin=d.rooms.find(r=>r.kind==='admin');
+  $('#drawer').innerHTML=`
+   <div class="rail">
+     <button class="exit" onclick="closeDrawer();setTab('discover')"><span style="font-size:19px">⎋</span><br>Exit</button>
+     <div style="width:26px;height:1.5px;background:#ffffff44"></div>
+     ${boot.communities.filter(x=>x.joined).map(x=>`<div class="ric ${x.saudi?'sadu':''}" style="${x.saudi?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id})">${x.saudi?'🌴':esc(x.icon||'💬')}</div>`).join('')}
+   </div>
+   <div class="drawer-main ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`}">
+     <div class="row"><span class="muted" style="letter-spacing:2px;color:#ffffffaa">READ&nbsp; WRITE&nbsp; CHAT</span><span class="grow"></span>
+     <button class="icon-btn" onclick="closeDrawer();openSearch()">🔍</button></div>
+     <h2 style="text-align:center;font-size:21px;margin:14px 0 10px">${esc(c.name)}</h2>
+     <div style="text-align:center">${avatar(myM||me,104,'margin:0 auto')}
+       <div style="font-size:16px;font-weight:800;margin-top:9px">${esc((myM&&myM.localName)||me.name)}</div></div>
+     <div class="levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer">
+       <div class="fillb" style="width:${myM?Math.min(100,myM.rep/Math.max(1,REP_LEVELS[myM.level]||200000)*100):0}%"></div>
+       <span class="lt">${lvBadge(myM?myM.level:1)} Level ${myM?myM.level:1}</span></div>
+     <div class="week">${weekDays.map((day,i)=>`<span class="wdot ${checked.has(day)?'done':''} ${i===6?'today':''}" ${i===6&&!checked.has(day)?`onclick="closeDrawer();doCheckin(${c.id})"`:''}>${checked.has(day)?'✓':''}</span>`).join('')}</div>
+     <div style="background:#00000044;border-radius:16px;padding:4px 12px;margin-top:10px">
+       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id})"><span class="menu-ic" style="background:#2ea6ff">🏠</span>Home</button>
+       <button class="menu-item" onclick="closeDrawer();setTab('chats')"><span class="menu-ic" style="background:#22c55e">💬</span><span class="grow">My Chats</span>${unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>
+       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'chats')"><span class="menu-ic" style="background:#22c55e">💬</span>دردشات المجتمع</button>
+       ${support?`<button class="menu-item" onclick="closeDrawer();openRoom(${support.id},${c.id})"><span class="menu-ic" style="background:#22c55e">💬</span>الدعم الفني</button>`:''}
+       ${admin?`<button class="menu-item" onclick="closeDrawer();openRoom(${admin.id},${c.id})"><span class="menu-ic" style="background:#22c55e">💬</span>الاعلانات الادارية</button>`:''}
+       <button class="menu-item" onclick="closeDrawer();openLeaderboards(${c.id})"><span class="menu-ic" style="background:#e5484d">👑</span>Leaderboards</button>
+       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'wiki')"><span class="menu-ic" style="background:#f5a623">⭐</span>Wiki</button>
+       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'trend')"><span class="menu-ic" style="background:#2ea6ff">🕐</span>Latest</button>
+     </div>
+   </div>`;
+  $('#drawerWrap').classList.add('open');
+}
+async function openOnline(cid){
+  const d=await api(`/api/communities/${cid}/online`);
+  const comm=await api('/api/communities/'+cid);const myRole=(comm.members.find(m=>m.id===me.id)||{}).role;
+  const row=(m,extra='')=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})">${avatar(m,40)}
+    <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${esc(m.titleLocal||m.title||(m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'')}</span></span>${extra}</button>`;
+  openSheet(`<h3>What's happening now!</h3>
+   <div class="row"><b class="grow">Members online</b><span class="muted">${d.online.length} • See All</span></div>
+   <div class="hscroll" style="padding-inline:0">${d.online.map(m=>`<div class="hl" onclick="closeSheet();openMemberProfile(${cid},${m.id})">${avatar(m,48)}<div class="nm">${esc(m.localName||m.name)}</div>${lvBadge(m.level)}</div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
+   <div class="big-card" style="background:linear-gradient(135deg,#1d7fd6,#155e9e)">
+     <div class="row"><b class="grow">Chatting</b><span>${d.chatting.length} members</span></div>
+     <div class="avatars-over" style="margin-top:9px">${d.chatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dff2ff">لا نشاط دردشة آخر ساعة</span>'}</div></div>
+   <div class="big-card" style="background:linear-gradient(135deg,#16a34a,#15803d)">
+     <div class="row"><b class="grow">Live Chatting</b><span>${d.liveChatting.length} members</span></div>
+     <div class="avatars-over" style="margin-top:9px">${d.liveChatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dcfce7">لا غرف مباشرة الآن</span>'}</div></div>
+   <div class="row" style="margin-top:8px"><b class="grow">All Members</b><span class="muted">${d.all.length}</span></div>
+   <div class="sec-bar">Leaders</div>${d.leaders.map(m=>row(m)).join('')||'<p class="muted">—</p>'}
+   <div class="sec-bar">Curators</div>${d.curators.map(m=>row(m)).join('')||'<p class="muted">لا منسقين بعد</p>'}
+   <div class="sec-bar">Recently Joined</div>${d.recent.map(m=>row(m,myRole==='leader'&&m.id!==me.id?`<span class="btn" onclick="event.stopPropagation();setRole(${cid},${m.id},'${m.role==='curator'?'member':'curator'}')">${m.role==='curator'?'إلغاء التنسيق':'تعيين منسق'}</span>`:'')).join('')}`);
+}
+async function setRole(cid,uid,role){
+  try{await post(`/api/communities/${cid}/role`,{userId:uid,role});toast(role==='curator'?'صار منسقًا ✓':'أُلغي التنسيق');openOnline(cid);}
+  catch(e){toast(e.message);}
+}
+let chatFilter='all';
+async function renderChats(){
+  const d=await api('/api/my-chats');
+  const unread=d.dms.reduce((s,x)=>s+x.unread,0);
+  const filters=[['all','All'],['unread','Unread'],['live','Live'],['pinned','Pinned']];
+  let rooms=d.rooms, dms=d.dms;
+  if(chatFilter==='unread'){rooms=[];dms=dms.filter(x=>x.unread);}
+  if(chatFilter==='live'){rooms=rooms.filter(r=>r.active);}
+  if(chatFilter==='pinned'){rooms=rooms.filter(r=>r.kind==='admin'||r.kind==='chat');dms=[];}
+  view.innerHTML=`
+  <div class="topbar"><h2 style="font-size:16px" class="grow">الدردشات</h2>
+    <button class="btn green" onclick="openCreateRoomPicker()">+ Create</button></div>
+  <div style="padding:2px 12px"><button class="search" style="width:100%" onclick="openSearch()">🔍 ابحث في الدردشات</button></div>
+  <div class="hscroll" style="padding-top:10px">
+    <div class="hl" onclick="openSearch()"><div class="avatar" style="width:46px;height:46px;background:#2ea6ff;font-size:19px;margin:0 auto">👥</div><div class="nm">All Members</div></div>
+    ${d.favorites.map(u=>`<div class="hl" onclick="openDM(${u.id})">${avatar(u,46)}<div class="nm">${esc(u.name)}</div></div>`).join('')}
+  </div>
+  <div class="tabs">${filters.map(([f,l])=>`<button class="tab ${chatFilter===f?'on':''}" onclick="chatFilter='${f}';renderChats()">${l}${f==='unread'&&unread?` (${unread})`:''}</button>`).join('')}</div>
+  ${d.live.length?`<h2 class="sec">🔴 Live now</h2>${d.live.map(l=>liveCard(l)).join('')}`:''}
+  <h2 class="sec">Conversations</h2>
+  <div>${dms.map(x=>`<button class="dm-row" onclick="openDM(${x.other.id})">${avatar(x.other,44)}
+    <span class="grow"><b>${esc(x.other.name)}</b><br><span class="muted ell" style="display:block">${x.lastMessage?esc(x.lastMessage.body):'ابدأ المحادثة'}</span></span>
+    ${x.unread?`<span class="badge-n" style="position:static">${x.unread}</span>`:''}</button>`).join('')}
+  ${rooms.map(r=>`<button class="dm-row" onclick="openRoom(${r.id},${r.communityId})">
+    <span class="avatar" style="width:44px;height:44px;background:#22c55e;font-size:19px">💬</span>
+    <span class="grow"><b>${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}<br>
+    <span class="muted ell" style="display:block">${esc(r.communityName)}${r.lastMessage?' • '+esc(r.lastMessage.body):''}</span></span></button>`).join('')}
+  ${!dms.length&&!rooms.length?'<div class="card muted">لا محادثات هنا — انضم لمجتمع أو راسل عضوًا من بروفايله</div>':''}</div>`;
+}
+async function openCreateRoomPicker(){
+  await refreshBoot();const mine=boot.communities.filter(c=>c.joined);
+  openSheet(`<h3>إنشاء غرفة دردشة</h3>
+   <select id="rc">${mine.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+   <input id="rn" placeholder="اسم الغرفة"><input id="rd" placeholder="وصف الغرفة وقوانينها">
+   <button class="btn primary block" id="go">إنشاء</button>`);
+  $('#go').onclick=async()=>{const cid=+$('#rc').value;const d=await post(`/api/communities/${cid}/rooms`,{name:$('#rn').value,description:$('#rd').value});closeSheet();openRoom(d.room.id,cid);};
+}
+let quoteMsg=null;
+async function openRoom(roomId,cid){
+  clearTimers();quoteMsg=null;
+  async function load(first){
+    const d=await api('/api/rooms/'+roomId);const r=d.room,c=d.community;curComm=c;
+    const msgs=d.messages.map(m=>msgRow(m)).join('');
+    if(first){
+      view.innerHTML=`
+      <div class="${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#171233)`};padding:11px 12px;position:sticky;top:0;z-index:40">
+        <div class="row"><button class="icon-btn" onclick="openCommunity(${cid},'chats')">‹</button>
+        <div class="grow"><b style="font-size:14px">${esc(r.name)}</b><div class="muted" style="color:#ffffffbb">${esc(c.name)} • ${c.members} عضو</div></div>
+        <button class="icon-btn" onclick="openSearch()">🔍</button>
+        <button class="icon-btn" onclick="toast('${esc(r.description||'غرفة دردشة')}')">⚙️</button></div>
+        ${r.description?`<div style="background:#00000055;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px">📌 ${esc(r.description)} <a href="#" onclick="event.preventDefault();toast('${esc(r.description)}')" style="color:#7dd3fc">See All</a></div>`:''}
+      </div>
+      <div class="msgs" id="msgs">${msgs||'<p class="muted" style="text-align:center">ابدأ المحادثة…</p>'}</div>
+      <div class="composer"><span id="quoteBar" class="muted"></span>
+        <button class="icon-btn" onclick="openCreatePost(${cid})">+</button>
+        <button class="icon-btn" onclick="insertEmoji()">😊</button>
+        <input id="mbody" placeholder="Message">
+        <button class="icon-btn" onclick="toast('الرسائل الصوتية في غرف Go Live')">🎤</button>
+        <button class="icon-btn" style="background:#f5c542;color:#3a2a00;font-weight:900" onclick="openGoLive(${cid})">🪙</button>
+        <button class="btn primary" id="send">إرسال</button></div>`;
+      const sendMsg=async()=>{const v=$('#mbody').value.trim();if(!v)return;$('#mbody').value='';
+        await post(`/api/rooms/${roomId}/messages`,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);};
+      $('#send').onclick=sendMsg;
+      $('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
+    }else{const box=$('#msgs');if(box)box.innerHTML=msgs;}
+    window.scrollTo(0,document.body.scrollHeight);
+  }
+  await load(true);every(4000,()=>load(false));
+}
+function msgRow(m){
+  const mine=m.authorId===me.id;
+  return `<div class="msg-row ${mine?'me':''}">${mine?'':avatar(m.author,30)}
+   <div class="bubble" onclick="setQuote(${m.id},'${esc(m.body).replace(/'/g,'')}')">
+    ${mine?'':`<div class="who" style="color:${esc(m.author?m.author.accent||m.author.color:'#888')}">${esc(m.author?m.author.name:'عضو')}</div>`}
+    ${m.quote?`<div class="quote"><b>${esc(m.quote.authorName)}:</b> ${esc(m.quote.body)}</div>`:''}
+    ${esc(m.body)}<div class="muted" style="font-size:9.5px;text-align:end">${new Date(m.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}${mine?' • Sent':''}</div>
+   </div>${mine?avatar(me,30):''}</div>`;
+}
+function setQuote(id,body){quoteMsg={id,body};const b=$('#quoteBar');if(b)b.textContent='رد على: '+body.slice(0,24)+'…';const i=$('#mbody');if(i)i.focus();}
+function insertEmoji(){const i=$('#mbody');if(i){i.value+='😊';i.focus();}}
+async function openDM(userId){
+  clearTimers();quoteMsg=null;
+  async function load(first){
+    const d=await api('/api/dms/'+userId);const o=d.other;
+    const msgs=d.messages.map(m=>msgRow(m)).join('');
+    if(first){
+      view.innerHTML=`
+      <div style="background:linear-gradient(160deg,#3b2a7a,#171233);padding:11px 12px;position:sticky;top:0;z-index:40">
+        <div class="row"><button class="icon-btn" onclick="setTab('chats')">‹</button>${avatar(o,36)}
+        <div class="grow"><b>${esc(o.name)}</b><div class="muted">${o.online?'🟢 متصل الآن':esc(o.username)}</div></div>
+        <button class="icon-btn" onclick="openSearch()">🔍</button>
+        <button class="btn green" onclick="openGoLive(null,${o.id})">Go Live</button></div></div>
+      <p class="muted" style="text-align:center;padding:12px">بداية محادثتك مع ${esc(o.name)}</p>
+      <div class="msgs" id="msgs">${msgs}</div>
+      <div class="composer"><span id="quoteBar" class="muted"></span>
+        <button class="icon-btn" onclick="insertEmoji()">😊</button>
+        <input id="mbody" placeholder="Message">
+        <button class="btn primary" id="send">إرسال</button></div>`;
+      const sendMsg=async()=>{const v=$('#mbody').value.trim();if(!v)return;$('#mbody').value='';
+        await post('/api/dms/'+userId,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);};
+      $('#send').onclick=sendMsg;$('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
+    }else{const box=$('#msgs');if(box)box.innerHTML=msgs;}
+    window.scrollTo(0,document.body.scrollHeight);
+  }
+  await load(true);every(4000,()=>load(false));
+}
+function liveCard(l){
+  return `<div class="card" onclick="openLive(${l.id})" style="cursor:pointer">
+   <div class="row"><span class="live-tag">LIVE</span><b class="grow">${esc(l.title)}</b>
+   <span class="muted">${l.type==='voice'?'🎙️ صوتية':'🎬 مشاهدة'} • ${l.participants.length} حاضر</span></div>
+   <div class="avatars-over" style="margin-top:8px">${l.participants.slice(0,8).map(p=>avatar(p.user,32)).join('')}</div></div>`;
+}
+function openGoLive(cid,dmUserId){
+  openSheet(`<h3>Go Live 🔴</h3>
+   <button class="sheet-item" onclick="startLive('voice',${cid||'null'})">🎙️ غرفة صوتية</button>
+   <button class="sheet-item" onclick="startLive('screen',${cid||'null'})">🎬 غرفة مشاهدة</button>
+   <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+}
+async function startLive(type,cid){
+  let videoUrl='';
+  if(type==='screen'){videoUrl=prompt('رابط الفيديو (يوتيوب أو MP4)','')||'';}
+  const d=await post('/api/live',{type,communityId:cid,videoUrl,title:type==='voice'?'غرفة صوتية':'غرفة مشاهدة'});
+  closeSheet();openLive(d.live.id);
+}
+let rtc={pcs:{},stream:null,liveId:null,muted:false,hand:false};
+async function openLive(id){
+  clearTimers();rtc.liveId=id;
+  await post(`/api/live/${id}/join`).catch(()=>{});
+  async function load(first){
+    const d=await api('/api/live/'+id);const l=d.live;
+    handleSignals(d.signals||[],l);
+    const speakers=l.participants.filter(p=>p.role==='speaker'),listeners=l.participants.filter(p=>p.role!=='speaker');
+    const partHtml=p=>`<div class="live-part">${avatar(p.user,54,p.muted?'':'speaking')}
+      <span class="ell" style="max-width:70px;font-size:11px">${esc(p.user?p.user.name:'عضو')}</span>
+      <span class="muted">${p.muted?'🔇':''}${p.hand?'✋':''}</span>
+      ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?'إنزال':'تصعيد'}</button>`:''}</div>`;
+    const yt=l.videoUrl&&l.videoUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
+    view.innerHTML=`
+    <div style="padding:12px">
+     <div class="row"><span class="live-tag">LIVE</span><b class="grow" style="font-size:15px">${esc(l.title)}</b>
+     <button class="btn red" onclick="leaveLive(${l.id})">مغادرة</button></div>
+     ${l.type==='screen'?`<div style="margin:12px 0">${yt?`<iframe class="screen" src="https://www.youtube.com/embed/${yt[1]}?autoplay=${l.videoState.playing?1:0}" allowfullscreen></iframe>`
+        :l.videoUrl?`<video class="screen" src="${esc(l.videoUrl)}" controls ${l.videoState.playing?'autoplay':''}></video>`
+        :'<div class="card muted" style="margin:0">المضيف ما حط رابط فيديو بعد</div>'}
+       ${l.hostId===me.id?`<div class="row" style="margin-top:9px"><input id="vurl" placeholder="رابط فيديو جديد" style="margin:0" value="${esc(l.videoUrl)}">
+       <button class="btn primary" onclick="setVideo(${l.id})">تشغيل للكل</button></div>`:''}</div>`:''}
+     <h2 class="sec" style="margin-inline:0">المتحدثون</h2>
+     <div style="display:flex;gap:12px;flex-wrap:wrap">${speakers.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
+     <h2 class="sec" style="margin-inline:0">المستمعون (${listeners.length})</h2>
+     <div style="display:flex;gap:12px;flex-wrap:wrap">${listeners.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
+     <div class="row" style="justify-content:center;gap:10px;margin:18px 0">
+       <button class="btn ${rtc.muted?'red':'green'}" onclick="toggleMute(${l.id})">${rtc.muted?'🔇 افتح الميكروفون':'🎤 كتم'}</button>
+       <button class="btn" onclick="toggleHand(${l.id})">✋ رفع يد</button>
+       <button class="btn primary" onclick="startVoice(${l.id})">🎧 تفعيل الصوت</button>
+     </div>
+     <h2 class="sec" style="margin-inline:0">دردشة الغرفة</h2>
+     <div id="liveMsgs">${l.messages.map(m=>`<div class="comment"><b>${esc(m.author?m.author.name:'عضو')}:</b> ${esc(m.body)}</div>`).join('')}</div>
+     <div style="height:70px"></div>
+     <div class="composer"><input id="lbody" placeholder="اكتب في الغرفة…">
+       <button class="btn primary" id="lsend">إرسال</button></div>
+    </div>`;
+    const sendMsg=async()=>{const v=$('#lbody').value.trim();if(!v)return;await post(`/api/live/${l.id}/message`,{body:v});load(false);};
+    $('#lsend').onclick=sendMsg;$('#lbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
+    if(first)post(`/api/live/${l.id}/presence`,{muted:rtc.muted,hand:rtc.hand});
   }
   await load(true);
-  roomTimer = setInterval(() => load(false).catch(() => {}), 4000);
+  every(3500,()=>load(false));
+  every(20000,async()=>{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});});
 }
-
-function renderProfile() {
-  $('#title').textContent = 'البروفايل';
-  view.innerHTML = `
-    <div class="card" style="text-align:center">
-      <div class="avatar" style="background:${esc(me.color)};width:88px;height:88px;font-size:36px;margin:6px auto">${esc(me.name[0])}</div>
-      <h3>${esc(me.name)}</h3><p class="muted">${esc(me.email)}</p>
-      <p style="margin-top:8px;font-size:14px">${esc(me.bio || '')}</p>
+async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:uid,role});openLive(id);}
+async function setVideo(id){await post(`/api/live/${id}/video`,{videoUrl:$('#vurl').value,playing:true,position:0});openLive(id);}
+async function toggleMute(id){rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
+  await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
+async function toggleHand(id){rtc.hand=!rtc.hand;await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
+async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});if(curComm)openCommunity(curComm.id,'chats');else setTab('chats');}
+function stopVoice(){Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};
+  if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}}
+async function startVoice(liveId){
+  try{
+    rtc.stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
+    toast('الصوت مفعّل 🎧 (اتصال مباشر بين الحاضرين)');
+    const d=await api('/api/live/'+liveId);
+    for(const p of d.live.participants){if(p.userId!==me.id)await makeOffer(liveId,p.userId);}
+  }catch(e){toast('ما قدرنا نوصل للميكروفون: '+e.message);}
+}
+function newPC(liveId,peerId){
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  rtc.pcs[peerId]=pc;
+  if(rtc.stream)rtc.stream.getTracks().forEach(t=>pc.addTrack(t,rtc.stream));
+  pc.ontrack=e=>{const a=new Audio();a.srcObject=e.streams[0];a.play().catch(()=>{});};
+  pc.onicecandidate=e=>{if(e.candidate)post(`/api/live/${liveId}/signal`,{toId:peerId,data:{ice:e.candidate}});};
+  return pc;
+}
+async function makeOffer(liveId,peerId){
+  const pc=rtc.pcs[peerId]||newPC(liveId,peerId);
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  await post(`/api/live/${liveId}/signal`,{toId:peerId,data:{sdp:pc.localDescription}});
+}
+async function handleSignals(signals,l){
+  for(const s of signals){
+    try{
+      const pc=rtc.pcs[s.fromId]||newPC(l.id,s.fromId);
+      if(s.data.sdp){
+        await pc.setRemoteDescription(new RTCSessionDescription(s.data.sdp));
+        if(s.data.sdp.type==='offer'){
+          if(!rtc.stream){try{rtc.stream=await navigator.mediaDevices.getUserMedia({audio:true});rtc.stream.getTracks().forEach(t=>pc.addTrack(t,rtc.stream));}catch(e){}}
+          const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+          await post(`/api/live/${l.id}/signal`,{toId:s.fromId,data:{sdp:pc.localDescription}});
+        }
+      }else if(s.data.ice){await pc.addIceCandidate(new RTCIceCandidate(s.data.ice));}
+    }catch(e){}
+  }
+}
+function noteBubble(note,onclick){
+  const n=note||{text:'',color:'#ffffff'};
+  return `<span class="note-bubble" style="background:${esc(n.color||'#fff')}" ${onclick?`onclick="${onclick}"`:''}>${esc(n.text||'Note')}</span>`;
+}
+function openNoteEditor(current,onSave){
+  let color=(current&&current.color)||'#ffffff';
+  openSheet(`<h3>فقاعة النوت</h3>
+   <div style="text-align:center;margin:18px 0"><span id="notePrev" class="note-bubble" style="position:relative;top:0;inset-inline-start:0;background:${esc(color)}">${esc((current&&current.text)||'Note')}</span></div>
+   <input id="noteText" maxlength="60" placeholder="اكتب نوتك…" value="${esc((current&&current.text)||'')}">
+   <div class="row" style="flex-wrap:wrap;gap:8px;margin:8px 0">
+     ${['#ffffff','#fde68a','#fbcfe8','#bbf7d0','#bfdbfe','#ddd6fe','#fecaca','#111827'].map(cl=>
+       `<button onclick="pickNoteColor('${cl}')" style="width:34px;height:34px;border-radius:50%;background:${cl};border:2px solid #ffffff55"></button>`).join('')}
+     <input type="color" id="noteColor" value="${esc(color)}" style="width:44px;height:38px;padding:2px">
+   </div>
+   <button class="btn primary block" id="noteSave">حفظ النوت</button>`);
+  window.pickNoteColor=cl=>{color=cl;$('#noteColor').value=cl;$('#notePrev').style.background=cl;};
+  $('#noteText').oninput=e=>$('#notePrev').textContent=e.target.value||'Note';
+  $('#noteColor').oninput=e=>{color=e.target.value;$('#notePrev').style.background=color;};
+  $('#noteSave').onclick=async()=>{await onSave({text:$('#noteText').value.trim(),color});closeSheet();};
+}
+async function openGlobalProfile(uid){
+  clearTimers();curComm=null;
+  const d=await api('/api/users/'+uid);const u=d.user,isMe=uid===me.id;
+  view.innerHTML=`
+  <div style="background:${u.bg&&u.bg.startsWith('#')?esc(u.bg):'linear-gradient(160deg,#2a1e63,#120d2e)'};${u.bg&&u.bg.startsWith('data:')?`background-image:url(${u.bg});background-size:cover;`:''}padding:12px;position:relative">
+    <div class="row"><button class="icon-btn" onclick="render()">‹</button><span class="grow"></span>
+    ${isMe?`<button class="btn" onclick="openGlobalEdit()">✏️ Edit Profile</button>`:`<button class="btn" onclick="toggleFav(${u.id})">⭐</button>`}</div>
+    <div style="text-align:center;margin-top:16px;position:relative;display:inline-block;left:50%;transform:translateX(-50%)">
+      ${noteBubble(u.note,isMe?'editMyNote()':'')}
+      ${avatar(u,92,'margin:0 auto')}
     </div>
-    <div class="card">
-      <h3 style="margin-bottom:10px">تعديل البروفايل</h3>
-      <input id="pname" value="${esc(me.name)}" placeholder="الاسم">
-      <textarea id="pbio" rows="3" placeholder="نبذة عنك">${esc(me.bio || '')}</textarea>
-      <div class="row"><span class="muted">لون الاسم</span><input id="pcolor" type="color" value="${esc(me.color)}" style="width:70px;padding:4px;height:44px"></div>
-      <button class="primary" id="save">حفظ</button>
-      <p class="muted" style="text-align:center;margin-top:14px">Saudimino — تطوير: عقيل وبروج</p>
-    </div>`;
-  $('#save').onclick = async () => {
-    const d = await post('/api/profile', { name: $('#pname').value, bio: $('#pbio').value, color: $('#pcolor').value });
-    me = d.user; renderProfile();
-  };
+    <div style="text-align:center;margin-top:10px">
+      <div style="font-size:17px">${nameHtml(u)}</div>
+      <div class="muted">${esc(u.username)} ${u.title?'• '+esc(u.title):''}</div>
+      <div class="row" style="justify-content:center;gap:22px;margin-top:11px">
+        <span><b>${u.followers}</b> <span class="muted">متابِع</span></span>
+        <span><b>${u.following}</b> <span class="muted">متابَع</span></span>
+        <span><b>${d.memberships.length}</b> <span class="muted">مجتمع</span></span>
+      </div>
+      ${!isMe?`<div class="row" style="justify-content:center;gap:9px;margin-top:13px">
+        <button class="btn ${u.isFollowing?'':'primary'}" onclick="toggleFollow(${u.id})">${u.isFollowing?'إلغاء المتابعة':'متابعة'}</button>
+        <button class="btn green" onclick="openDM(${u.id})">💬 مراسلة</button></div>`:''}
+    </div>
+  </div>
+  ${u.bio?`<div class="card" style="margin-top:12px"><b>BIO</b><p style="margin-top:6px;line-height:1.8">${esc(u.bio)}</p></div>`:''}
+  ${u.music?`<div class="card"><b>🎵 Music</b><p class="muted" style="margin-top:5px">${esc(u.music)}</p></div>`:''}
+  ${u.gallery&&u.gallery.length?`<h2 class="sec">المعرض</h2><div class="grid2">${u.gallery.map(g=>`<img src="${g}" style="width:100%;border-radius:14px">`).join('')}</div>`:''}
+  <h2 class="sec">مجتمعاته</h2>
+  <div class="comm-grid">${d.memberships.map(m=>commCard(m.community)).join('')||'<p class="muted" style="grid-column:1/-1">لا مجتمعات بعد</p>'}</div>
+  <h2 class="sec">المنشورات</h2>
+  ${d.posts.map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات بعد</div>'}
+  <h2 class="sec">الحائط</h2>
+  <div class="card">${d.wall.map(w=>`<div class="comment"><b>${esc(w.author?w.author.name:'عضو')}:</b> ${esc(w.body)}</div>`).join('')||'<p class="muted">لا تعليقات على الحائط بعد</p>'}
+  ${!isMe?`<div class="row" style="margin-top:9px"><input id="wallBody" placeholder="اكتب على الحائط…" style="margin:0">
+    <button class="btn primary" onclick="postWall(${u.id})">نشر</button></div>`:''}</div>
+  ${isMe?`<div style="text-align:center;margin:16px"><button class="btn red" onclick="doLogout()">تسجيل الخروج</button>
+    <p class="muted" style="margin-top:12px">Saudimino — تطوير: عقيل وبروج</p></div>`:''}`;
+  bindPosts(()=>openGlobalProfile(uid));
 }
-
-boot().catch(() => renderAuth());
+async function editMyNote(){openNoteEditor(me.note,async note=>{const d=await post('/api/profile',{note});me=d.user;openGlobalProfile(me.id);});}
+async function toggleFollow(uid){await post(`/api/users/${uid}/follow`);openGlobalProfile(uid);}
+async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('تم تحديث المفضلين ⭐');}
+async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid);}
+async function doLogout(){await post('/api/logout');me=null;boot=null;curComm=null;render();}
+function openGlobalEdit(){
+  openSheet(`<h3>تعديل البروفايل</h3>
+   <div style="text-align:center;margin-bottom:12px;position:relative">
+     ${noteBubble(me.note,'editMyNote()')}
+     <label style="cursor:pointer;display:inline-block">${avatar(me,84,'margin:0 auto')}
+     <input type="file" accept="image/*" id="avFile" class="hidden"></label>
+     <div class="muted">اضغط الصورة لتغييرها من الاستديو</div></div>
+   <input id="en" value="${esc(me.name)}" placeholder="الاسم">
+   <input id="eu" value="${esc(me.username)}" placeholder="المعرّف">
+   <textarea id="eb" rows="3" placeholder="النبذة">${esc(me.bio||'')}</textarea>
+   <input id="et" value="${esc(me.title||'')}" placeholder="اللقب">
+   <input id="em" value="${esc(me.music||'')}" placeholder="الموسيقى / رابط أغنيتك">
+   <div class="row"><span class="muted grow">لون الاسم</span><input type="color" id="ec" value="${esc(me.accent||me.color)}" style="width:60px;height:38px;padding:2px"></div>
+   <div class="row"><span class="muted grow">الحالة</span>
+     <select id="ev" style="width:150px"><option value="visible" ${me.visibility==='visible'?'selected':''}>مرئي</option>
+     <option value="invisible" ${me.visibility==='invisible'?'selected':''}>Invisible</option></select></div>
+   <button class="btn primary block" id="esave">حفظ</button>`);
+  let avatarData=null;
+  $('#avFile').onchange=async e=>{const f=e.target.files[0];if(f){avatarData=await fileToDataUrl(f,512);toast('تم اختيار الصورة، اضغط حفظ');}};
+  $('#esave').onclick=async()=>{
+    const body={name:$('#en').value,username:$('#eu').value,bio:$('#eb').value,title:$('#et').value,music:$('#em').value,accent:$('#ec').value,color:$('#ec').value,visibility:$('#ev').value};
+    if(avatarData)body.avatar=avatarData;
+    const d=await post('/api/profile',body);me=d.user;closeSheet();openGlobalProfile(me.id);};
+}
+let editMode=false;
+async function openMemberProfile(cid,uid){
+  clearTimers();
+  const d=await api('/api/communities/'+cid);const c=d.community;curComm=c;commData=d;
+  const m=d.members.find(x=>x.id===uid);
+  if(!m){toast('هذا العضو مو في المجتمع');return openCommunity(cid);}
+  const isMe=uid===me.id;
+  const note=m.noteLocal||m.note;
+  const bg=m.bgLocal||m.bg;
+  const nextRep=REP_LEVELS[m.level]||200000, prevRep=REP_LEVELS[m.level-1]||0;
+  const pct=Math.min(100,Math.max(2,(m.rep-prevRep)/Math.max(1,nextRep-prevRep)*100));
+  view.innerHTML=`
+  <div class="${editMode&&isMe?'editing':''}">
+  <div style="background:${bg&&bg.startsWith('#')?esc(bg):'#000'};${bg&&bg.startsWith('data:')?`background-image:url(${bg});background-size:cover;`:''}padding:12px 12px 4px;position:relative">
+    <div class="row"><button class="icon-btn" onclick="openCommunity(${cid})">‹</button>
+      <span class="muted">${m.visibility==='invisible'?'Invisible':'🟢 مرئي'}</span><span class="grow"></span>
+      <button class="icon-btn" onclick="openGlobalProfile(${uid})">🌐</button></div>
+    <div style="text-align:center;margin-top:18px">
+      <div style="position:relative;display:inline-block">
+        ${noteBubble(note,isMe?`editMemberNote(${cid})`:'')}
+        <span class="${editMode&&isMe?'ed':''}" ${editMode&&isMe?`onclick="changeAvatar(${cid})"`:''} style="display:inline-block;border-radius:50%">${avatar(m,92)}</span>
+      </div>
+      <div style="font-size:17px;margin-top:9px" ${editMode&&isMe?`class="ed" onclick="editMemberName(${cid})"`:''}>${m.role==='leader'?'<span class="chip" style="background:#7c3aed">👑</span> ':''}${nameHtml(m)}</div>
+      <div class="muted">${esc(m.titleLocal||m.title||(m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:'عضو في '+c.name))}</div>
+      <div class="levelbar" style="max-width:300px;margin:11px auto;cursor:pointer" onclick="openAchievements(${cid})">
+        <div class="fillb" style="width:${pct}%"></div>
+        <span class="lt">${lvBadge(m.level)} Level ${m.level}</span></div>
+      ${isMe&&!editMode?`<button class="btn" style="background:#241a52;padding:10px 34px" onclick="editMode=true;openMemberProfile(${cid},${uid})">تعديل ✏️</button>`:''}
+      ${!isMe?`<div class="row" style="justify-content:center;gap:9px">
+        <button class="btn ${m.isFollowing?'':'primary'}" onclick="toggleFollow(${uid}).then(()=>openMemberProfile(${cid},${uid}))">${m.isFollowing?'إلغاء المتابعة':'متابعة'}</button>
+        <button class="btn green" onclick="openDM(${uid})">💬 مراسلة</button></div>`:''}
+    </div>
+    ${editMode&&isMe?`<div class="edit-chips">
+      <button class="chip" onclick="openBgSheet(${cid})">🖼️ Background</button>
+      <button class="chip" onclick="openColorPicker(${cid})">🎨 Color</button>
+      <button class="chip" onclick="openFrames(${cid})">🖼️ Frame</button>
+      <button class="chip" onclick="openBadges(${cid})">🏅 Badges</button>
+    </div>`:''}
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      <span class="coins-tag">🪙 ${isMe?me.coins:'—'}</span>
+      <span class="streak-tag">🏆 ${m.streak} Day Streak</span>
+    </div>
+    <div class="stat-box">
+      <div><b>${m.followers}</b><span>متابِع</span></div>
+      <div><b>${m.following}</b><span>يتابع</span></div>
+      <div><b>${m.rep}</b><span>السمعة</span></div>
+    </div>
+  </div>
+  <div style="background:#f7f7fa;color:#222;min-height:40vh;padding:14px 12px 90px">
+    <h3 style="font-size:14px">الموسيقى</h3>
+    <div style="border:1.8px dashed #c9c9d4;border-radius:14px;padding:13px;margin-top:9px;display:flex;gap:10px;align-items:center;cursor:pointer" onclick="${isMe?'editMusic()':''}">
+      <span style="background:#e8f8ee;border-radius:12px;padding:10px;font-size:19px">🎵</span>
+      <span class="grow"><b>${m.music?esc(m.music):'أضف موسيقى لبروفايلك'}</b><br><span style="color:#888;font-size:11px">Spotify أو رابط أغنيتك المفضلة</span></span><span style="font-size:19px">+</span></div>
+    <div class="row" style="margin-top:13px"><span class="grow"></span>
+      <button class="btn" style="border:1.5px solid #c9c9d4;color:#333" onclick="openAchievements(${cid})">استبدال شارة</button></div>
+    <h3 style="font-size:14px;margin-top:16px">النبذة</h3>
+    <p style="line-height:1.9;font-size:12.5px;margin-top:6px" ${editMode&&isMe?`class="ed" onclick="editMemberBio(${cid})"`:''}>${esc(m.bioLocal||m.bio||'لا نبذة بعد')}</p>
+    <p style="color:#999;font-size:11px;margin-top:10px">عضو في المجتمع منذ ${new Date(m.joinedAt).toLocaleDateString('ar')}</p>
+    ${(m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:12px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#eee;color:#333">🏅 ${esc(b)}</span>`).join('')}</div>`:''}
+  </div>
+  ${editMode&&isMe?`<div class="edit-bar"><span class="grow"><b>Editing profile</b></span>
+    <button class="btn" onclick="openMoreOptions(${cid})">More options</button>
+    <button class="btn primary" onclick="editMode=false;openMemberProfile(${cid},${uid})">Done</button></div>`:''}
+  </div>`;
+}
+async function editMemberNote(cid){
+  const d=await api('/api/communities/'+cid);const m=d.members.find(x=>x.id===me.id);
+  openNoteEditor(m.noteLocal||m.note,async note=>{await post(`/api/communities/${cid}/member-profile`,{note});openMemberProfile(cid,me.id);});
+}
+function changeAvatar(cid){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const data=await fileToDataUrl(f,512);
+    const r=await post(`/api/communities/${cid}/member-profile`,{avatar:data});me=r.user;openMemberProfile(cid,me.id);};
+  inp.click();
+}
+function editMemberName(cid){
+  const v=prompt('اسمك داخل المجتمع',me.name);if(v===null)return;
+  post(`/api/communities/${cid}/member-profile`,{localName:v}).then(()=>openMemberProfile(cid,me.id));
+}
+function editMemberBio(cid){
+  const v=prompt('نبذتك داخل المجتمع','');if(v===null)return;
+  post(`/api/communities/${cid}/member-profile`,{bio:v}).then(()=>openMemberProfile(cid,me.id));
+}
+function editMusic(){
+  const v=prompt('رابط أغنيتك أو اسمها',me.music||'');if(v===null)return;
+  post('/api/profile',{music:v}).then(d=>{me=d.user;toast('انحفظت الموسيقى 🎵');});
+}
+function openBgSheet(cid){
+  openSheet(`<h3>Background</h3>
+   <button class="sheet-item" onclick="closeSheet();openColorPicker(${cid},true)">🎨 Color Picker</button>
+   <label class="sheet-item" style="display:block;cursor:pointer">📷 Camera<input type="file" accept="image/*" capture="environment" class="hidden" onchange="setBgFile(${cid},this)"></label>
+   <label class="sheet-item" style="display:block;cursor:pointer">🖼️ Gallery<input type="file" accept="image/*" class="hidden" onchange="setBgFile(${cid},this)"></label>
+   <button class="sheet-item" style="color:#ff8a8a" onclick="setBg(${cid},'')">🗑️ Delete</button>
+   <button class="sheet-item" onclick="closeSheet()">Cancel</button>`);
+}
+async function setBgFile(cid,input){const f=input.files[0];if(!f)return;const data=await fileToDataUrl(f,900);setBg(cid,data);}
+async function setBg(cid,bg){await post(`/api/communities/${cid}/member-profile`,{bg});closeSheet();openMemberProfile(cid,me.id);}
+function openColorPicker(cid,forBg=false){
+  const wrap=document.createElement('div');wrap.className='color-full';wrap.id='colorFull';
+  let color=forBg?'#1d1547':(me.accent||'#7c5cff');
+  wrap.style.background=color;
+  wrap.innerHTML=`<h3 style="text-shadow:0 1px 8px #000">${forBg?'لون الخلفية':'لون الاسم والتمييز'}</h3>
+   <div id="hexTxt" style="font-size:21px;font-weight:900;text-shadow:0 1px 8px #000">${color}</div>
+   <input type="color" id="cp" value="${color}" style="width:110px;height:64px;padding:3px">
+   <input type="range" id="hue" min="0" max="360" value="260">
+   <div class="row" style="gap:12px"><button class="btn" id="cCancel">Cancel</button>
+   <button class="btn primary" id="cSave">Save</button></div>`;
+  document.body.appendChild(wrap);
+  const set=cl=>{color=cl;wrap.style.background=cl;$('#hexTxt').textContent=cl;$('#cp').value=cl;};
+  $('#cp').oninput=e=>set(e.target.value);
+  $('#hue').oninput=e=>{const h=+e.target.value;const c=document.createElement('canvas').getContext('2d');c.fillStyle=`hsl(${h},80%,55%)`;set(c.fillStyle);};
+  $('#cCancel').onclick=()=>wrap.remove();
+  $('#cSave').onclick=async()=>{wrap.remove();
+    if(forBg)await post(`/api/communities/${cid}/member-profile`,{bg:color});
+    else{await post(`/api/communities/${cid}/member-profile`,{accent:color});const d=await post('/api/profile',{accent:color,color});me=d.user;}
+    openMemberProfile(cid,me.id);};
+}
+async function openFrames(cid){
+  await refreshBoot();
+  const frames=boot.store.filter(i=>i.kind==='frame');
+  const owned=frames.filter(i=>me.owned.includes(i.id)),rec=frames.filter(i=>!me.owned.includes(i.id));
+  const cell=i=>`<div class="frame-cell ${me.frame===i.id?'sel':''}" onclick="buyEquip('${i.id}',${cid})">
+    ${avatar({...me,frame:i.id},56,'margin:0 auto')}<div style="font-size:11px;margin-top:6px">${esc(i.name)}</div>
+    <div class="price">${me.owned.includes(i.id)?(me.frame===i.id?'✓ مجهّز':'مملوك'):'🪙 '+i.price}</div></div>`;
+  openSheet(`<h3>My Profile Frames</h3>
+   <div style="text-align:center;margin-bottom:12px">${avatar(me,76,'margin:0 auto')}<div class="muted" style="margin-top:6px">عملاتك: 🪙 ${me.coins}</div></div>
+   <b>إطاراتي</b><div class="frame-grid">${owned.map(cell).join('')||'<p class="muted" style="grid-column:1/-1">لا إطارات مملوكة بعد</p>'}</div>
+   <b style="display:block;margin-top:14px">Recommended</b><div class="frame-grid">${rec.map(cell).join('')}</div>
+   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);
+}
+async function buyEquip(itemId,cid){
+  try{const d=await post('/api/store/buy',{itemId});me=d.user;toast('تم التجهيز ✓');
+    if(cid)openFrames(cid);else renderStore();
+  }catch(e){toast(e.message);}
+}
+async function openBadges(cid){
+  const d=await api(`/api/communities/${cid}/achievements`);
+  let sel=[...(d.selected||[])];
+  openSheet(`<h3>Badge showcase</h3><p class="muted">اختر حتى 3 إنجازات تظهر في بروفايلك</p>
+   <div style="margin-top:10px">${d.badges.map(b=>`<button class="badge-chip ${b.unlocked?'':'locked'} ${sel.includes(b.label)?'sel':''}" data-b="${esc(b.label)}" ${b.unlocked?'':'disabled'}>${b.icon} ${esc(b.label)}</button>`).join('')}</div>
+   <button class="btn primary block" id="bSave" style="margin-top:14px">حفظ</button>`);
+  document.querySelectorAll('[data-b]').forEach(ch=>ch.onclick=()=>{
+    const v=ch.dataset.b;
+    if(sel.includes(v))sel=sel.filter(x=>x!==v);else if(sel.length<3)sel.push(v);else return toast('الحد 3 شارات');
+    ch.classList.toggle('sel');});
+  $('#bSave').onclick=async()=>{await post(`/api/communities/${cid}/member-profile`,{badges:sel});closeSheet();openMemberProfile(cid,me.id);};
+}
+async function openMoreOptions(cid){
+  const d=await api('/api/communities/'+cid);const m=d.members.find(x=>x.id===me.id);
+  openSheet(`<h3>My Profile</h3>
+   <div style="text-align:center;position:relative;margin:16px 0">
+     ${noteBubble(m.noteLocal||m.note,`editMemberNote(${cid})`)}
+     <label style="cursor:pointer;display:inline-block">${avatar(m,84,'margin:0 auto')}
+     <input type="file" accept="image/*" class="hidden" onchange="avatarFromInput(${cid},this)"></label>
+     <div><button class="chip" onclick="openFrames(${cid})" style="margin-top:8px">Edit Profile Frame</button></div></div>
+   <input id="mn" value="${esc(m.localName||me.name)}" placeholder="الاسم">
+   <div class="row"><span class="muted grow">Background (Optional)</span>
+     <button class="btn" onclick="openBgSheet(${cid})">اختيار</button></div>
+   <div class="row" style="margin-top:8px"><span class="muted grow">Accent Color</span>
+     <input type="color" id="maccent" value="${esc(m.accentLocal||me.accent||'#7c5cff')}" style="width:56px;height:36px;padding:2px"></div>
+   <div class="row" style="margin-top:8px"><span class="muted grow">Profile badges</span>
+     <button class="btn" onclick="openBadges(${cid})">اختيار</button></div>
+   <div class="row" style="margin-top:8px"><span class="muted grow">Tint my posts</span>
+     <input type="checkbox" id="mtint" ${m.tintLocal?'checked':''} style="width:22px;height:22px"></div>
+   <label class="btn" style="display:inline-block;margin-top:10px">🖼️ Gallery<input type="file" accept="image/*" multiple class="hidden" id="galFile"></label>
+   <h3 style="margin-top:16px">Bio</h3>
+   <textarea id="mbio" rows="3">${esc(m.bioLocal||m.bio||'')}</textarea>
+   <input id="mtitle" value="${esc(m.titleLocal||'')}" placeholder="اللقب داخل المجتمع">
+   <button class="btn primary block" id="msave">حفظ</button>`);
+  let gallery=null;
+  $('#galFile').onchange=async e=>{gallery=[];for(const f of [...e.target.files].slice(0,9))gallery.push(await fileToDataUrl(f,700));toast('تم اختيار صور المعرض');};
+  $('#msave').onclick=async()=>{
+    await post(`/api/communities/${cid}/member-profile`,{localName:$('#mn').value,bio:$('#mbio').value,title:$('#mtitle').value,accent:$('#maccent').value,tint:$('#mtint').checked});
+    if(gallery){const r=await post('/api/profile',{gallery});me=r.user;}
+    closeSheet();openMemberProfile(cid,me.id);};
+}
+async function avatarFromInput(cid,input){const f=input.files[0];if(!f)return;const data=await fileToDataUrl(f,512);
+  const r=await post(`/api/communities/${cid}/member-profile`,{avatar:data});me=r.user;toast('تغيّرت صورتك ✓');openMoreOptions(cid);}
+async function openAchievements(cid){
+  clearTimers();
+  const d=await api(`/api/communities/${cid}/achievements`);
+  const comm=await api('/api/communities/'+cid);const c=comm.community;curComm=c;
+  const days=[...Array(98)].map((_,i)=>new Date(Date.now()-(97-i)*864e5).toISOString().slice(0,10));
+  const checked=new Set(d.checkins);
+  const pct=Math.min(100,(d.rep-d.prevRep)/Math.max(1,d.nextRep-d.prevRep)*100);
+  view.innerHTML=`
+  <div class="${c.saudi?'sadu':''}" style="min-height:100vh;${c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`};padding:12px">
+   <div class="row"><button class="icon-btn" onclick="openMemberProfile(${cid},${me.id})">‹</button>
+   <h2 class="grow" style="text-align:center;font-size:16px">Achievements</h2><span style="width:30px"></span></div>
+   <div style="text-align:center;margin-top:18px">
+     <div style="width:88px;height:88px;border-radius:50%;background:${LV_COLORS(d.level)};display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;margin:0 auto;border:4px solid #fff;box-shadow:0 8px 24px #0008">LV${d.level}</div>
+     <div style="font-size:16px;margin-top:9px">Level ${d.level}</div>
+     <div class="repbar"><div class="fillb" style="width:${pct}%"></div><span class="lt">${d.rep.toLocaleString()} / ${d.nextRep.toLocaleString()} REP</span></div>
+     <p class="muted" style="color:#ffffffcc;line-height:1.8">Being an active member of this Community<br>helps you earn REP and level up!</p>
+     <button onclick="openRanks(${cid},${d.level})" style="text-decoration:underline;margin-top:9px;font-size:13px">See All Ranks</button>
+   </div>
+   <hr style="border-color:#ffffff33;margin:20px 0">
+   <h3 style="text-align:center;font-size:15px">Check-In Activity</h3>
+   <div class="check-grid">${days.map(day=>`<i class="${checked.has(day)?'on':''}" title="${day}"></i>`).join('')}</div>
+   <p class="muted" style="text-align:center">سلسلة الحضور: 🔥 ${d.streak} يوم</p>
+   <h3 style="text-align:center;font-size:15px;margin-top:22px">Badge showcase</h3>
+   <p class="muted" style="text-align:center;color:#ffffffbb">Pick up to 3 achievements to show on your profile</p>
+   <div style="text-align:center;margin-top:10px">${d.badges.map(b=>
+     `<button class="badge-chip ${b.unlocked?'':'locked'} ${(d.selected||[]).includes(b.label)?'sel':''}" onclick="${b.unlocked?`openBadges(${cid})`:`toast('هذا الإنجاز مقفل بعد')`}">${b.icon} ${esc(b.label)}</button>`).join('')}</div>
+   <h3 style="text-align:center;font-size:15px;margin-top:26px">My Stats</h3>
+   <p class="muted" style="text-align:center;color:#ffffffbb">Numbers are refreshed with a delay</p>
+   <div class="stat-circle" style="border-color:#12d67c"><b>${d.stats.minutes24}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 24 Hours</span></div>
+   <div class="stat-circle" style="border-color:#19b6ff"><b>${d.stats.minutes7}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 7 Days</span></div>
+   <div class="stat-circle" style="border-color:#f5d90a"><b>${d.stats.posts}</b><span>Posts Created</span><span class="muted" style="color:#ffffffbb">All Time</span></div>
+  </div>`;
+}
+function openRanks(cid,myLevel){
+  const icons=l=>l<=4?'⭐':l===5?'🎖️':l<=9?'👑':l===10?'💎':l<=14?'🔮':l===15?'🏵️':l<=19?'🏆':'👑';
+  view.innerHTML=`
+  <div style="padding:12px 0">
+   <div class="row" style="padding:0 12px"><button class="icon-btn" onclick="openAchievements(${cid})">‹</button>
+   <h2 class="grow" style="text-align:center;font-size:16px">All Ranks</h2><span style="width:30px"></span></div>
+   <div style="margin-top:12px">${REP_LEVELS.map((rep,i)=>{const l=i+1;return `
+     <div class="rank-row" style="${l===myLevel?'background:#2ea6ff22':''}">
+       <div style="width:58px;height:58px;border-radius:50%;background:${LV_COLORS(l)};display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid #fff;flex:none">
+         <span style="font-size:17px;line-height:1">${icons(l)}</span><b style="font-size:13px">LV${l}</b></div>
+       <div class="grow"><b style="font-size:15px">Level ${l}</b>
+       <div class="muted">${l===1?'&lt;5':rep.toLocaleString()} Reputation Points</div></div>
+       ${l===myLevel?'<span class="chip on">أنت هنا</span>':''}
+     </div>`;}).join('')}</div>
+  </div>`;
+}
+let lbTab='active24';
+async function openLeaderboards(cid){
+  clearTimers();
+  const d=await api(`/api/communities/${cid}/leaderboard`);
+  const comm=await api('/api/communities/'+cid);curComm=comm.community;
+  const tabs=[['active24','Most Active','Last 24 Hrs','#e8762d'],['active7','Most Active','Last 7 Days','#2ea6d6'],
+    ['streaks','Check In','Streaks','#8b2fe0'],['quizzes','Quizzes','All Time','#1b2a4a'],['fame','Hall of Fame','All Time','#3a4a5e']];
+  const cur=tabs.find(t=>t[0]===lbTab);
+  const val=r=>lbTab==='active24'?`${r.minutes24}+ Mins`:lbTab==='active7'?`${r.minutes7}+ Mins`
+    :lbTab==='quizzes'?`${r.quizPoints.toLocaleString()} Points`:lbTab==='fame'?`${r.rep.toLocaleString()} REP`:`${r.streak} Streak`;
+  const key=r=>lbTab==='active24'?r.minutes24:lbTab==='active7'?r.minutes7:lbTab==='quizzes'?r.quizPoints:lbTab==='fame'?r.rep:r.streak;
+  const rows=d.rows.slice().sort((a,b)=>key(b)-key(a));
+  const sub={active24:'Ranked by time spent.',active7:'Ranked by time spent.',streaks:'Ranked by Check In Streak.',quizzes:'Ranked by quiz points.',fame:'Ranked by reputation points.'}[lbTab];
+  let body='';
+  if(lbTab==='streaks'){
+    const groups={};
+    rows.forEach(r=>{const w=Math.floor(r.streak/7);const label=r.streak>=7?`${w} Week Streak`:`${r.streak} Day Streak`;(groups[label]=groups[label]||[]).push(r);});
+    const myRow=rows.find(r=>r.id===me.id);
+    body=Object.entries(groups).map(([label,ms])=>`
+      <div class="card" style="background:#ffffff22;text-align:center">
+        <div style="font-size:30px">${'⭐'.repeat(Math.min(5,Math.max(1,Math.floor((ms[0].streak||0)/7))))}</div>
+        <b>${esc(label)}</b>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px">
+        ${ms.slice(0,20).map(m=>`<div onclick="openMemberProfile(${cid},${m.id})" style="cursor:pointer">${avatar(m,48,'margin:0 auto')}
+          <div class="ell" style="font-size:10.5px;margin-top:4px">${esc(m.localName||m.name)}</div>${lvBadge(m.level)}</div>`).join('')}
+        </div><button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="toast('كل الأعضاء ظاهرين هنا')">See All</button>
+      </div>`).join('')||'<div class="card muted">لا سلاسل حضور بعد</div>';
+    body+=myRow?`<div style="position:sticky;bottom:62px;background:#000;border-radius:14px;margin:0 12px;padding:10px 14px" class="row">
+      ${avatar(myRow,40)}<span class="grow"><b>${esc(myRow.localName||myRow.name)}</b><br><span class="muted">${myRow.streak} Streak</span></span>
+      <span style="color:#22c55e;font-size:19px">✓</span></div>`:'';
+  }else{
+    const top=[rows[1],rows[0],rows[2]], ranks=[2,1,3], colors=['#4b5563','#f5d90a','#c98a3d'];
+    body=`<div class="podium">${top.map((r,i)=>r?`<div onclick="openMemberProfile(${cid},${r.id})" style="cursor:pointer">
+        ${avatar(r,i===1?92:72,'margin:0 auto')}
+        <div style="margin-top:8px">${nameHtml(r,r.level)}</div>
+        <div class="muted" style="color:#ffffffcc">${val(r)}${lbTab==='quizzes'?`<br>${r.quizCount} quizzes played`:''}</div>
+        <div class="rank-num" style="background:${colors[i]};color:${i===1?'#3a2a00':'#fff'}">${ranks[i]}</div></div>`:'<div></div>').join('')}</div>
+    <div>${rows.slice(3).map((r,i)=>`<button class="lb-row" onclick="openMemberProfile(${cid},${r.id})">
+      <b style="font-size:16px;width:26px">${i+4}</b>${avatar(r,44)}
+      <span class="grow">${nameHtml(r,r.level)}</span>
+      <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><span class="muted">${r.quizCount} quizzes played</span>`:''}</span></button>`).join('')}
+    ${rows.length<=3?'<p class="muted" style="text-align:center;padding:14px">الترتيب يكبر مع نشاط الأعضاء</p>':''}</div>`;
+  }
+  view.innerHTML=`
+  <div style="background:linear-gradient(180deg,${cur[3]},#2e2350 340px);min-height:100vh;padding-bottom:70px">
+   <div class="row" style="padding:12px"><button class="icon-btn" onclick="openCommunity(${cid})">‹</button>
+   <h2 class="grow" style="text-align:center;font-size:16px">Leaderboards</h2><span style="width:30px"></span></div>
+   <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
+   <p style="text-align:center;color:#ffffffcc;font-size:12px;margin-top:4px">${sub}</p>
+   <div class="mountains"></div>
+   ${body}
+  </div>`;
+  every(10000,async()=>{if(curComm&&curComm.id===cid&&document.body.contains(view))openLeaderboards(cid);});
+}
+function renderGames(){
+  view.innerHTML=topbar()+`<h2 class="sec">الألعاب 🎮</h2>
+  <div class="tabs">${['All','Board','Dice','Cards'].map((t,i)=>`<button class="tab ${i===0?'on':''}">${t}</button>`).join('')}</div>
+  <div class="game-grid" style="margin-top:10px">
+    <div class="game-card" style="background:linear-gradient(150deg,#7c3aed,#2a1e63)" onclick="playXO()"><div class="gi">❌⭕</div><b>إكس أو</b><div class="muted">ضد الكمبيوتر</div></div>
+    <div class="game-card" style="background:linear-gradient(150deg,#0ea5a4,#134e4a)" onclick="playMemory()"><div class="gi">🃏</div><b>الذاكرة</b><div class="muted">طابِق البطاقات</div></div>
+    <div class="game-card" style="background:linear-gradient(150deg,#e8762d,#7c2d12)" onclick="playDice()"><div class="gi">🎲</div><b>النرد</b><div class="muted">خمّن الرقم</div></div>
+    <div class="game-card" style="background:linear-gradient(150deg,#2563eb,#172554)" onclick="playConnect()"><div class="gi">🔴🟡</div><b>أربع في صف</b><div class="muted">ضد الكمبيوتر</div></div>
+  </div>
+  <p class="muted" style="text-align:center;margin-top:14px">الفوز يعطيك 5 عملات 🪙</p>`;
+}
+async function gameReward(){try{const d=await post('/api/games/reward');me.coins=d.coins;toast('ربحت 5 عملات 🪙');}catch(e){}}
+function playXO(){
+  let board=Array(9).fill(''),over=false;
+  const win=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const winner=b=>{for(const w of win)if(b[w[0]]&&b[w[0]]===b[w[1]]&&b[w[1]]===b[w[2]])return b[w[0]];return b.every(x=>x)?'draw':'';};
+  function draw(msg){
+    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="renderGames()">‹ الألعاب</button>
+    <h2 style="text-align:center;margin:14px 0 4px">إكس أو ❌⭕</h2><p class="muted" style="text-align:center">${msg||'دورك — أنت ❌'}</p>
+    <div class="xo">${board.map((v,i)=>`<button onclick="xoMove(${i})" style="color:${v==='X'?'#2ea6ff':'#ff6fae'}">${v}</button>`).join('')}</div>
+    <div style="text-align:center"><button class="btn primary" onclick="playXO()">لعبة جديدة</button></div></div>`;
+  }
+  window.xoMove=i=>{
+    if(over||board[i])return;board[i]='X';
+    let w=winner(board);
+    if(!w){
+      const empty=board.map((v,j)=>v?'':j).filter(x=>x!=='');
+      let move=empty.find(j=>{const b=[...board];b[j]='O';return winner(b)==='O';});
+      if(move===undefined)move=empty.find(j=>{const b=[...board];b[j]='X';return winner(b)==='X';});
+      if(move===undefined)move=empty[Math.floor(Math.random()*empty.length)];
+      board[move]='O';w=winner(board);
+    }
+    if(w){over=true;draw(w==='draw'?'تعادل! 🤝':w==='X'?'فزت 🎉':'خسرت 😅');if(w==='X')gameReward();}
+    else draw();
+  };
+  draw();
+}
+function playMemory(){
+  const icons=['🌴','⭐','🐪','☕','🌙','⚽','🎮','💎'];
+  let cards=[...icons,...icons].sort(()=>Math.random()-.5).map((ic,i)=>({ic,open:false,done:false}));
+  let first=null,lock=false,matched=0;
+  function draw(){
+    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="renderGames()">‹ الألعاب</button>
+    <h2 style="text-align:center;margin:14px 0 4px">الذاكرة 🃏</h2>
+    <p class="muted" style="text-align:center">طابِق ${matched} من ${icons.length} أزواج</p>
+    <div class="mem">${cards.map((c,i)=>`<button class="${c.open||c.done?'open':''}" onclick="memFlip(${i})">${c.open||c.done?c.ic:'؟'}</button>`).join('')}</div>
+    <div style="text-align:center"><button class="btn primary" onclick="playMemory()">لعبة جديدة</button></div></div>`;
+  }
+  window.memFlip=i=>{
+    if(lock||cards[i].open||cards[i].done)return;cards[i].open=true;
+    if(first===null){first=i;draw();return;}
+    if(cards[first].ic===cards[i].ic){cards[first].done=cards[i].done=true;matched++;first=null;draw();
+      if(matched===icons.length){toast('أنهيت اللعبة 🎉');gameReward();}}
+    else{lock=true;draw();setTimeout(()=>{cards[first].open=cards[i].open=false;first=null;lock=false;draw();},750);}
+  };
+  draw();
+}
+function playDice(){
+  view.innerHTML=`<div style="padding:14px;text-align:center"><button class="btn" onclick="renderGames()" style="float:right">‹ الألعاب</button>
+   <h2 style="margin:34px 0 6px">النرد 🎲</h2><p class="muted">اختر رقمًا ثم ارمِ النرد</p>
+   <div id="diceFace" style="font-size:88px;margin:18px 0">🎲</div>
+   <div class="row" style="justify-content:center;gap:8px">${[1,2,3,4,5,6].map(n=>`<button class="btn dicePick" data-n="${n}">${n}</button>`).join('')}</div>
+   <p id="diceMsg" class="muted" style="margin-top:16px"></p></div>`;
+  let pick=0;
+  document.querySelectorAll('.dicePick').forEach(b=>b.onclick=()=>{
+    pick=+b.dataset.n;
+    document.querySelectorAll('.dicePick').forEach(x=>x.classList.toggle('primary',x===b));
+    const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];let n=0;
+    const iv=setInterval(()=>{$('#diceFace').textContent=faces[Math.floor(Math.random()*6)];if(++n>9){clearInterval(iv);
+      const roll=1+Math.floor(Math.random()*6);$('#diceFace').textContent=faces[roll-1];
+      $('#diceMsg').textContent=roll===pick?'صح! فزت 🎉':'طلع '+roll+' — حاول مرة ثانية';
+      if(roll===pick)gameReward();}},70);
+  });
+}
+function playConnect(){
+  const R=6,C=7;let board=Array.from({length:R},()=>Array(C).fill(0)),over=false;
+  function drop(col,who){for(let r=R-1;r>=0;r--)if(!board[r][col]){board[r][col]=who;return r;}return -1;}
+  function won(who){for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
+      let ok=true;for(let k=0;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=R||cc<0||cc>=C||board[rr][cc]!==who){ok=false;break;}}
+      if(ok)return true;}}return false;}
+  function draw(msg){
+    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="renderGames()">‹ الألعاب</button>
+    <h2 style="text-align:center;margin:14px 0 4px">أربع في صف 🔴🟡</h2>
+    <p class="muted" style="text-align:center">${msg||'دورك — اضغط عمودًا'}</p>
+    <div style="display:grid;grid-template-columns:repeat(7,44px);gap:5px;justify-content:center;margin:14px 0;background:#1d4ed8;padding:10px;border-radius:16px;width:fit-content;margin-inline:auto">
+    ${board.flatMap((row,r)=>row.map((v,c)=>`<button onclick="connMove(${c})" style="width:44px;height:44px;border-radius:50%;background:${v===1?'#e5484d':v===2?'#f5d90a':'#120d2e'}"></button>`)).join('')}
+    </div><div style="text-align:center"><button class="btn primary" onclick="playConnect()">لعبة جديدة</button></div></div>`;
+  }
+  window.connMove=c=>{
+    if(over||drop(c,1)<0)return;
+    if(won(1)){over=true;draw('فزت 🎉');gameReward();return;}
+    const cols=[...Array(C).keys()].filter(x=>board[0][x]===0);
+    if(!cols.length){over=true;draw('تعادل 🤝');return;}
+    drop(cols[Math.floor(Math.random()*cols.length)],2);
+    if(won(2)){over=true;draw('خسرت 😅');return;}
+    draw();
+  };
+  draw();
+}
+async function renderStore(){
+  await refreshBoot();
+  const frames=boot.store.filter(i=>i.kind==='frame'),styles=boot.store.filter(i=>i.kind==='style');
+  const cell=i=>`<div class="store-cell">
+    ${i.kind==='frame'?avatar({...me,frame:i.id},54,'margin:0 auto'):`<div style="font-size:15px;padding:16px 0;${styleCss(i.id)}">${esc(me.name)}</div>`}
+    <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}</div>
+    <div class="price">🪙 ${i.price}</div>
+    <button class="btn ${me.owned.includes(i.id)?'':'primary'}" style="margin-top:7px" onclick="buyEquip('${i.id}',null)">
+    ${me.owned.includes(i.id)?((me.frame===i.id||me.nameStyle===i.id)?'✓ مجهّز':'تجهيز'):'شراء'}</button></div>`;
+  view.innerHTML=topbar()+`
+  <div class="card" style="background:linear-gradient(135deg,#7c3aed,#2a1e63)">
+    <div class="row"><span style="font-size:30px">🪙</span>
+    <div class="grow"><b style="font-size:17px">${me.coins} عملة</b><div class="muted" style="color:#ffffffcc">عملات Saudimino</div></div>
+    <button class="btn gold" onclick="claimDaily()">🎁 مكافأة يومية +50</button></div></div>
+  <div class="tabs">${['Featured','Frames','Bubbles','Sets','Effects'].map((t,i)=>`<button class="tab ${i===0?'on':''}">${t}</button>`).join('')}</div>
+  <h2 class="sec">⭐ Today's pick — إطارات البروفايل</h2>
+  <div class="store-grid">${frames.map(cell).join('')}</div>
+  <h2 class="sec">أساليب الاسم</h2>
+  <div class="store-grid">${styles.map(cell).join('')}</div>
+  <p class="muted" style="text-align:center;margin:14px">Saudimino — تطوير: عقيل وبروج</p>`;
+}
+async function claimDaily(){try{const d=await post('/api/store/daily');me.coins=d.coins;toast('أخذت +50 عملة 🎁');renderStore();}catch(e){toast(e.message);}}
+bootApp().catch(()=>renderAuth());
 </script>
 </body>
 </html>
