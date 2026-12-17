@@ -130,18 +130,35 @@ function normalize(){
   const e = emptyState();
   for(const k of Object.keys(e)) if(state[k]==null) state[k]=e[k];
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0}));
+  state.users.forEach(u=>Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0}));
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية'}));
   state.memberships.forEach(m=>{Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()});m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
-  state.posts.forEach(p=>Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||'',link:p.link||'',editedAt:+p.editedAt||0}));
-  state.drafts=(state.drafts||[]).filter(d=>d&&d.userId&&d.communityId).map(d=>({id:d.id,userId:d.userId,communityId:d.communityId,type:d.type||'blog',title:d.title||'',body:d.body||'',options:Array.isArray(d.options)?d.options:[],correct:+d.correct||0,image:d.image||'',link:d.link||'',createdAt:d.createdAt||now(),updatedAt:d.updatedAt||d.createdAt||now()}));
+  state.posts.forEach(p=>{Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||'',link:p.link||'',editedAt:+p.editedAt||0,
+    category:POST_CATEGORIES.includes(p.category)?p.category:'',background:sanitizeBackground(p.background),coverMedia:sanitizeMedia(p.coverMedia),inlineImage:isImg(p.inlineImage)?p.inlineImage:'',
+    optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
+    blogBlocks:sanitizeBlogBlocks(p.blogBlocks),visibility:['everyone','members','followers'].includes(p.visibility)?p.visibility:'everyone',
+    expiresAt:+p.expiresAt||0,gallery:sanitizeGallery(p.gallery),keywords:sanitizeKeywords(p.keywords),infoFields:sanitizeInfoFields(p.infoFields),
+    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded});
+    p.quizQuestions=sanitizeQuizQuestions(p.quizQuestions,{lenient:true}).questions;
+    if(p.type==='quiz'&&!p.quizQuestions.length&&(p.options||[]).length>=2)
+      p.quizQuestions=[{id:'legacy-'+p.id,text:p.title||'',image:'',options:p.options.slice(),correct:Math.max(0,Math.min(p.options.length-1,+p.correct||0))}];
+    if(p.type==='poll'&&!p.pollEndsAt)p.pollEndsAt=(p.createdAt||now())+p.pollDurationDays*864e5;
+  });
+  state.drafts=(state.drafts||[]).filter(d=>d&&d.userId&&d.communityId).map(d=>({id:d.id,userId:d.userId,communityId:d.communityId,type:d.type||'blog',title:d.title||'',body:d.body||'',options:Array.isArray(d.options)?d.options:[],correct:+d.correct||0,image:d.image||'',link:d.link||'',
+    category:POST_CATEGORIES.includes(d.category)?d.category:'',background:sanitizeBackground(d.background),coverMedia:sanitizeMedia(d.coverMedia),inlineImage:isImg(d.inlineImage)?d.inlineImage:'',
+    quizQuestions:sanitizeQuizQuestions(d.quizQuestions,{lenient:true}).questions,
+    optionImages:Array.isArray(d.optionImages)?d.optionImages.map(x=>isImg(x)?x:''):[],pollDurationDays:[1,3,7,14,30].includes(+d.pollDurationDays)?+d.pollDurationDays:7,
+    blogBlocks:sanitizeBlogBlocks(d.blogBlocks),visibility:['everyone','members','followers'].includes(d.visibility)?d.visibility:'everyone',
+    durationDays:[0,1,7,30].includes(+d.durationDays)?+d.durationDays:0,gallery:sanitizeGallery(d.gallery),keywords:sanitizeKeywords(d.keywords),
+    infoFields:sanitizeInfoFields(d.infoFields),scheduledAt:+d.scheduledAt||0,
+    createdAt:d.createdAt||now(),updatedAt:d.updatedAt||d.createdAt||now()}));
   const normMsg=m=>{ if(m.quoteId===undefined)m.quoteId=null; m.type=m.type||'text'; m.sticker=m.sticker||''; m.audio=m.audio||''; m.duration=+m.duration||0; m.hidden=!!m.hidden; };
   state.messages.forEach(normMsg);
   state.dms.forEach(d=>(d.messages||[]).forEach(normMsg));
   state.rooms.forEach(r=>{
     const comm=state.communities.find(c=>c.id===r.communityId);
     const leader=state.memberships.find(m=>m.communityId===r.communityId&&m.role==='leader'&&m.status!=='banned');
-    Object.assign(r,{cover:r.cover||r.banner||'',banner:r.banner||r.cover||'',kind:r.kind||'chat',archived:!!r.archived,
+    Object.assign(r,{cover:r.cover||r.banner||'',banner:r.banner||r.cover||'',background:sanitizeBackground(r.background),kind:r.kind||'chat',archived:!!r.archived,
       description:r.description||'',longDescription:r.longDescription||r.description||'',announcement:r.announcement||'',
       rules:r.rules||'',creatorId:r.creatorId||null,
       hostId:r.hostId||r.creatorId||(comm&&comm.ownerId)||(leader&&leader.userId)||null});
@@ -192,7 +209,7 @@ function ensureRooms(c){
   const want=[['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat'],['الإعلانات الإدارية','إعلانات إدارة المجتمع','admin'],['الدعم الفني','تواصل مع إدارة المجتمع','support']];
   for(const [name,description,kind] of want)
     if(!state.rooms.some(r=>r.communityId===c.id&&r.kind===kind))
-      state.rooms.push({id:++state.seq.room,communityId:c.id,name,description,longDescription:description,announcement:'',rules:'',kind,cover:'',banner:'',hostId:c.ownerId||null,creatorId:c.ownerId||null,archived:false,createdAt:now()});
+      state.rooms.push({id:++state.seq.room,communityId:c.id,name,description,longDescription:description,announcement:'',rules:'',kind,cover:'',banner:'',background:'',hostId:c.ownerId||null,creatorId:c.ownerId||null,archived:false,createdAt:now()});
 }
 function seed(){
   let c = state.communities.find(x=>x.name==='السعودية');
@@ -218,7 +235,8 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); save();
+  normalize(); seed(); publishDuePosts(); save();
+  setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
 }
 function save(){
   clearTimeout(saveTimer);
@@ -484,12 +502,149 @@ function communityView(c,meId){
     online:members.filter(x=>x.status!=='banned'&&presenceOnline(userById(x.userId),meId)).length,
     myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1};
 }
+
+// ---------- rich post editors (quiz/poll/blog/wiki) ----------
+const POST_CATEGORIES=['general','discussion','announcements','events','art','games','tech','culture','sports','other'];
+const BG_PRESETS=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles'];
+const isSmallImg=v=>typeof v==='string'&&v.length<450000&&/^data:image\/(png|jpeg|webp);base64,/.test(v);
+function sanitizeBackground(v){
+  if(typeof v!=='string'||!v)return '';
+  if(BG_PRESETS.includes(v)||isColor(v))return v;
+  return isSmallImg(v)?v:'';
+}
+function sanitizeMedia(v){
+  if(typeof v!=='string'||!v)return '';
+  if(isSmallImg(v))return v;
+  if(v.length<1400000&&/^data:video\/(mp4|webm);base64,/.test(v))return v;
+  return '';
+}
+function sanitizeQuizQuestions(input,opts={}){
+  if(!Array.isArray(input))return {questions:[]};
+  const out=[];
+  for(const q of input.slice(0,30)){
+    if(!q||typeof q!=='object')continue;
+    const text=clean(q.text,300);
+    let options=(Array.isArray(q.options)?q.options:[]).map(o=>clean(o,160)).slice(0,6);
+    if(!opts.lenient)options=options.filter(Boolean);
+    const correct=Math.max(0,Math.min(Math.max(0,options.length-1),+q.correct||0));
+    if(!opts.lenient&&(!text||options.length<2))return {error:'كل سؤال يحتاج نصًا وخيارين على الأقل'};
+    out.push({id:clean(q.id,40)||('q'+(out.length+1)+'-'+Math.random().toString(36).slice(2,8)),text,
+      image:isSmallImg(q.image)?q.image:'',options,correct});
+  }
+  return {questions:out};
+}
+const BLOG_COLORS=['#1c1c22','#5b1220','#7c5cff','#0b84ff','#0a9d58','#e5484d','#f59e0b','#0fb5ba'];
+function sanitizeBlogBlocks(input){
+  if(!Array.isArray(input))return [];
+  const out=[];
+  for(const b of input.slice(0,30)){
+    if(!b||typeof b!=='object')continue;
+    if(b.type==='image'){if(isSmallImg(b.image))out.push({id:clean(b.id,40)||('b'+out.length),type:'image',image:b.image});continue;}
+    const f=b.format||{};
+    out.push({id:clean(b.id,40)||('b'+out.length),type:'text',text:clean(b.text,4000),
+      format:{size:['normal','large','heading'].includes(f.size)?f.size:'normal',bold:!!f.bold,italic:!!f.italic,
+        color:BLOG_COLORS.includes(f.color)?f.color:'#1c1c22'}});
+  }
+  return out;
+}
+function sanitizeGallery(input){
+  return (Array.isArray(input)?input:[]).filter(isSmallImg).slice(0,8);
+}
+function sanitizeKeywords(input){
+  const raw=Array.isArray(input)?input:String(input||'').split(/[,،\n]/);
+  const seen=new Set(),out=[];
+  for(const k of raw){const v=clean(k,40);const key=v.toLowerCase();
+    if(v&&!seen.has(key)){seen.add(key);out.push(v);}if(out.length>=12)break;}
+  return out;
+}
+function sanitizeInfoFields(input){
+  if(!Array.isArray(input))return [];
+  return input.slice(0,12).map(f=>({label:clean(f&&f.label,60),value:clean(f&&f.value,300)}))
+    .filter(f=>f.label||f.value);
+}
+function richPostFields(body,type,existing){
+  const ex=existing||{};
+  const fields={
+    category:POST_CATEGORIES.includes(body.category)?body.category:(ex.category||''),
+    background:body.background!==undefined?sanitizeBackground(body.background):(ex.background||''),
+    coverMedia:body.coverMedia!==undefined?sanitizeMedia(body.coverMedia):(ex.coverMedia||''),
+    inlineImage:body.inlineImage!==undefined?(isSmallImg(body.inlineImage)?body.inlineImage:''):(ex.inlineImage||''),
+  };
+  if(body.coverMedia&&!fields.coverMedia)return {error:'ملف الوسائط غير صالح أو كبير جدًا (صورة أو فيديو قصير حتى ~1MB)'};
+  if(type==='quiz'){
+    const parsed=sanitizeQuizQuestions(body.quizQuestions!==undefined?body.quizQuestions:ex.quizQuestions);
+    if(parsed.error)return parsed;
+    const legacyEdit=existing&&(ex.quizQuestions||[]).length<7;
+    if(parsed.questions.length<(legacyEdit?1:7))
+      return {error:'الاختبار يحتاج 7 أسئلة مكتملة على الأقل'};
+    fields.quizQuestions=parsed.questions;
+    fields.options=parsed.questions[0].options;fields.correct=parsed.questions[0].correct;
+  }
+  if(type==='poll'){
+    const days=[1,3,7,14,30].includes(+body.pollDurationDays)?+body.pollDurationDays:(ex.pollDurationDays||7);
+    fields.pollDurationDays=days;
+    fields.pollEndsAt=existing&&ex.pollEndsAt&&days===ex.pollDurationDays?ex.pollEndsAt:now()+days*864e5;
+    const imgs=Array.isArray(body.optionImages)?body.optionImages:(ex.optionImages||[]);
+    fields.optionImages=imgs.map(x=>isSmallImg(x)?x:'').slice(0,6);
+  }
+  if(type==='blog'){
+    fields.blogBlocks=body.blogBlocks!==undefined?sanitizeBlogBlocks(body.blogBlocks):(ex.blogBlocks||[]);
+    fields.visibility=['everyone','members','followers'].includes(body.visibility)?body.visibility:(ex.visibility||'everyone');
+    const days=[0,1,7,30].includes(+body.durationDays)?+body.durationDays:null;
+    fields.expiresAt=days===null?(ex.expiresAt||0):(days?now()+days*864e5:0);
+  }
+  if(type==='wiki'){
+    fields.gallery=body.gallery!==undefined?sanitizeGallery(body.gallery):(ex.gallery||[]);
+    fields.keywords=body.keywords!==undefined?sanitizeKeywords(body.keywords):(ex.keywords||[]);
+    fields.infoFields=body.infoFields!==undefined?sanitizeInfoFields(body.infoFields):(ex.infoFields||[]);
+    const sched=+body.scheduledAt||0;
+    if(sched){
+      if(existing&&ex.publishedAt)return {error:'الويكي منشور أصلًا — الجدولة قبل النشر فقط'};
+      if(sched<now()+5000)return {error:'اختر وقت جدولة في المستقبل'};
+      if(sched>now()+366*864e5)return {error:'الجدولة بعيدة جدًا (سنة كحد أقصى)'};
+      fields.scheduledAt=sched;
+    }else fields.scheduledAt=0;
+  }
+  return {fields};
+}
+function canSeePost(p,viewerId){
+  const isAuthor=!!viewerId&&p.authorId===viewerId;
+  const mod=!!viewerId&&isMod(viewerId,p.communityId);
+  if(p.hidden&&!isAuthor&&!mod)return false;
+  if(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt&&!isAuthor&&!mod)return false;
+  if(p.expiresAt&&p.expiresAt<=now()&&!isAuthor&&!mod)return false;
+  if(isAuthor||mod)return true;
+  if(p.visibility==='members')return !!viewerId&&!!activeMember(viewerId,p.communityId);
+  if(p.visibility==='followers')return !!viewerId&&state.follows.some(f=>f.fromId===viewerId&&f.toId===p.authorId);
+  return true;
+}
+function publishDuePosts(){
+  let changed=false;
+  for(const p of state.posts){
+    if(p.scheduledAt&&!p.publishedAt&&p.scheduledAt<=now()){
+      p.publishedAt=p.scheduledAt;p.createdAt=p.scheduledAt;changed=true;
+      if(!p.repAwarded){p.repAwarded=true;
+        awardRep(p.authorId,p.communityId,(p.title+p.body).length>=20?10:3,'post','post:'+p.id);}
+      notify(p.authorId,'post','نُشر الويكي المجدول: '+(p.title||''),'',p.communityId);
+    }
+  }
+  if(changed)save();
+  return changed;
+}
 function postView(p,meId){
   const a=userById(p.authorId), m=a?memberOf(a.id,p.communityId):null;
   const counts=(p.options||[]).map((o,i)=>({text:o,votes:(p.votes||[]).filter(v=>v.choice===i).length}));
   const myVote=meId?(p.votes||[]).find(v=>v.userId===meId):null;
   const canEdit=!!meId&&(p.authorId===meId||isMod(meId,p.communityId));
+  const revealAnswers=canEdit||!!myVote;
+  const quizQuestions=(p.quizQuestions||[]).map(q=>({id:q.id,text:q.text,image:q.image||'',options:q.options,
+    correct:revealAnswers?q.correct:undefined}));
+  const quizResult=myVote&&p.type==='quiz'?{correctCount:+myVote.correctCount||0,
+    total:+myVote.total||quizQuestions.length,points:myVote.points||0,answers:myVote.answers||null}:null;
   return {...p,communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
+    quizQuestions,quizResult,rawQuizQuestions:canEdit?(p.quizQuestions||[]):undefined,
+    pollClosed:p.type==='poll'&&!!p.pollEndsAt&&p.pollEndsAt<=now(),
+    scheduled:!!(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt),
     canEdit,rawOptions:canEdit?(p.options||[]):undefined,correctIndex:canEdit?p.correct:undefined,editedAt:+p.editedAt||0,
     author:a?publicUser(a,meId):null,authorLevel:m?levelOf(m.rep):1,authorRole:m?m.role:null,
     engagement:postEngagement(p),canModerate:meId?isMod(meId,p.communityId):false,likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,
@@ -968,6 +1123,7 @@ async function api(req,res,url){
   const route=parts.slice(1).join('/'), method=req.method, me=currentUser(req);
   const body=method==='POST'?await readBody(req):{};
   const needAuth=()=>{ if(!me){send(res,401,{error:'سجّل دخولك أولًا'});return true;} return false; };
+  publishDuePosts();
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
   if(route==='health') return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length});
@@ -1018,7 +1174,7 @@ async function api(req,res,url){
     if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'});
     const user={id:nextId('user'),name,username,email,salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',language:(body.language==='en'||body.language==='ar')?body.language:'ar',
-      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',createdAt:now()};
+      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
     state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'}); touch(user,null); save();
     return send(res,201,{user:publicUser(user,user.id)},startSession(user.id));
   }
@@ -1038,47 +1194,65 @@ async function api(req,res,url){
   if(route==='me') return send(res,200,{user:publicUser(me,me&&me.id)});
   if(route==='heartbeat'&&method==='POST'){
     if(needAuth())return;
-    const t=now(); me.lastSeen=t;
+    // Interaction minutes. The client beats every 15s from an independent
+    // timer; the server credits the real elapsed interval (capped at 45s
+    // per beat so sleep/idle gaps cannot mint minutes), keeps the sub-minute
+    // remainder, and lets only one tab/session own the clock at a time.
+    const t=now();
     const visible=body.visible!==false;
+    if(visible)me.lastSeen=t;
     const activeAge=+body.activeAgeMs;
-    const recentlyActive=body.inLive===true||(Number.isFinite(activeAge)&&activeAge>=0&&activeAge<=120000);
+    const eligible=visible&&(body.inLive===true||(Number.isFinite(activeAge)&&activeAge>=0&&activeAge<=120000));
     const cid=body.communityId?+body.communityId:null;
     const validCid=cid&&activeMember(me.id,cid)?cid:null;
+    const sessionId=clean(body.sessionId,80);
+    const minutesPayload=credited=>({ok:true,coins:me.coins,credited,
+      communityId:validCid,minutes24:minutesIn(me,864e5,validCid),
+      minutes7:minutesIn(me,7*864e5,validCid),
+      minutesAll:validCid?((me.activityTotals||{})[validCid]||0):((me.activityTotals||{}).total||0),
+      totalMinutes24:minutesIn(me,864e5,null)});
+    if(sessionId&&me.heartbeatSession&&me.heartbeatSession!==sessionId&&t-(me.lastHeartbeatAt||0)<40000){
+      save();return send(res,200,{...minutesPayload(0),owned:false});
+    }
+    const prevCid=me.heartbeatCommunityId&&activeMember(me.id,me.heartbeatCommunityId)?me.heartbeatCommunityId:null;
+    const elapsed=me.lastHeartbeatAt?t-me.lastHeartbeatAt:0;
     let credited=0;
-    if(visible&&recentlyActive){
-      if(!me.lastHeartbeatAt){me.lastHeartbeatAt=t;me.heartbeatSession=clean(body.sessionId,80);}
-      else{
-        const elapsed=t-me.lastHeartbeatAt;
-        if(elapsed>=50000){
-          credited=elapsed>180000?1:Math.min(2,Math.floor(elapsed/60000)||1);
-          const today=dayStr();
-          const todayEntries=(me.activity||[]).filter(a=>dayStr(a.t)===today);
-          const totalToday=todayEntries.reduce((sum,a)=>sum+(a.minutes||0),0);
-          const commToday=validCid?todayEntries.filter(a=>a.communityId===validCid).reduce((sum,a)=>sum+(a.minutes||0),0):0;
-          credited=Math.min(credited,Math.max(0,720-totalToday),validCid?Math.max(0,480-commToday):credited);
-          me.lastHeartbeatAt=t;me.heartbeatSession=clean(body.sessionId,80);
-          if(credited>0){
-            me.activity.push({t,minutes:credited,communityId:validCid});
-            me.activity=me.activity.filter(a=>t-a.t<8*864e5).slice(-3000);
-            me.activityTotals=me.activityTotals||{};
-            me.activityTotals.total=(me.activityTotals.total||0)+credited;
-            if(validCid){
-              me.activityTotals[validCid]=(me.activityTotals[validCid]||0)+credited;
-              const before=minutesIn(me,864e5,validCid)-credited;
-              const milestones=Math.floor((before+credited)/10)-Math.floor(before/10);
-              if(milestones>0)awardRep(me.id,validCid,milestones,'activity','activity:'+today+':'+Math.floor((before+credited)/10));
-            }
+    if(eligible&&elapsed>0){
+      const countedMs=Math.min(elapsed,45000);
+      const total=(+me.activityRemainderMs||0)+countedMs;
+      let minutes=Math.floor(total/60000);
+      me.activityRemainderMs=total-minutes*60000;
+      const attrCid=prevCid||validCid;
+      if(minutes>0){
+        const today=dayStr();
+        const todayEntries=(me.activity||[]).filter(a=>dayStr(a.t)===today);
+        const totalToday=todayEntries.reduce((sum,a)=>sum+(a.minutes||0),0);
+        const commToday=attrCid?todayEntries.filter(a=>a.communityId===attrCid).reduce((sum,a)=>sum+(a.minutes||0),0):0;
+        credited=Math.min(minutes,Math.max(0,720-totalToday),attrCid?Math.max(0,480-commToday):minutes);
+        if(credited<minutes)me.activityRemainderMs=Math.min(59999,me.activityRemainderMs+(minutes-credited)*60000);
+        if(credited>0){
+          me.activity.push({t,minutes:credited,communityId:attrCid});
+          me.activity=me.activity.filter(a=>t-a.t<8*864e5).slice(-3000);
+          me.activityTotals=me.activityTotals||{};
+          me.activityTotals.total=(me.activityTotals.total||0)+credited;
+          if(attrCid){
+            me.activityTotals[attrCid]=(me.activityTotals[attrCid]||0)+credited;
+            const before=commToday,after=commToday+credited;
+            const milestones=Math.floor(after/10)-Math.floor(before/10);
+            for(let k=1;k<=milestones;k++)
+              awardRep(me.id,attrCid,1,'activity','activity:'+today+':'+attrCid+':'+(Math.floor(before/10)+k));
           }
         }
       }
     }
-    save(); return send(res,200,{ok:true,coins:me.coins,credited,
-      minutes24:minutesIn(me,864e5,validCid),minutes7:minutesIn(me,7*864e5,validCid),
-      minutesAll:validCid?((me.activityTotals||{})[validCid]||0):((me.activityTotals||{}).total||0)});
+    me.lastHeartbeatAt=t;
+    if(sessionId)me.heartbeatSession=sessionId;
+    me.heartbeatCommunityId=validCid;
+    save();return send(res,200,{...minutesPayload(credited),owned:true});
   }
   if(route==='bootstrap'&&method==='GET'){
     const comms=state.communities.filter(c=>!c.archived||(me&&isLeader(me.id,c.id))).slice().sort((a,b)=>communityActivity(b).activityScore-communityActivity(a).activityScore||state.memberships.filter(m=>m.communityId===b.id).length-state.memberships.filter(m=>m.communityId===a.id).length).map(c=>communityView(c,me&&me.id));
-    const visiblePosts=state.posts.filter(p=>!p.hidden&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId)));
+    const visiblePosts=state.posts.filter(p=>canSeePost(p,me&&me.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId)));
     const feed=visiblePosts.slice().sort((a,b)=>(b.pinned-a.pinned)||(b.createdAt-a.createdAt)).slice(0,50).map(p=>postView(p,me&&me.id));
     const globalFeatured=visiblePosts.slice().sort((a,b)=>postEngagement(b)-postEngagement(a)||b.createdAt-a.createdAt).slice(0,8).map(p=>postView(p,me&&me.id));
     const featuredCommunities=comms.slice(0,8);
@@ -1098,7 +1272,7 @@ async function api(req,res,url){
     return send(res,200,{scopeCommunityId:scopeId,
       communities:state.communities.filter(c=>(scope?c.id===scope.id:!c.archived)&&(c.name+c.tagline).toLowerCase().includes(q)).map(c=>communityView(c,me&&me.id)),
       users:state.users.filter(u=>(!memberIds||memberIds.has(u.id))&&(u.name+u.username).toLowerCase().includes(q)).slice(0,20).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
-      posts:state.posts.filter(p=>!p.hidden&&(!scope||p.communityId===scope.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&(p.title+p.body).toLowerCase().includes(q)).slice(0,20).map(p=>postView(p,me&&me.id))});
+      posts:state.posts.filter(p=>canSeePost(p,me&&me.id)&&(!scope||p.communityId===scope.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).toLowerCase().includes(q)).slice(0,20).map(p=>postView(p,me&&me.id))});
   }
   // profile (global)
   if(route==='profile'&&method==='POST'){
@@ -1127,7 +1301,7 @@ async function api(req,res,url){
     if(!um[3]&&method==='GET'){
       const memberships=state.memberships.filter(m=>m.userId===u.id).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
       return send(res,200,{user:publicUser(u,me&&me.id),memberships,
-        posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id)).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id)),
+        posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id&&canSeePost(p,me&&me.id))).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id)),
         wall:state.wall.filter(w=>w.toId===u.id).sort((a,b)=>b.createdAt-a.createdAt).map(w=>({...w,author:publicUser(userById(w.fromId),me&&me.id)}))});
     }
     if(needAuth())return;
@@ -1524,7 +1698,7 @@ async function api(req,res,url){
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
     if(!sub&&method==='GET'){
       return send(res,200,{community:communityView(c,me&&me.id),
-        posts:state.posts.filter(p=>p.communityId===c.id&&(!p.hidden||(me&&(p.authorId===me.id||isMod(me.id,c.id))))&&(!me||!hasBlocked(me.id,p.authorId))).sort((a,b)=>(b.pinned-a.pinned)||(b.createdAt-a.createdAt)).map(p=>postView(p,me&&me.id)),
+        posts:state.posts.filter(p=>p.communityId===c.id&&canSeePost(p,me&&me.id)&&(!me||!hasBlocked(me.id,p.authorId))).sort((a,b)=>(b.pinned-a.pinned)||(b.createdAt-a.createdAt)).map(p=>postView(p,me&&me.id)),
         rooms:state.rooms.filter(r=>r.communityId===c.id).map(r=>roomView(r,me&&me.id)),
         members:state.memberships.filter(m=>m.communityId===c.id&&m.status!=='banned').map(m=>memberView(m,me&&me.id)).filter(Boolean),
         // Bottom-nav red dots: real unread counts for this community only.
@@ -1801,25 +1975,37 @@ async function api(req,res,url){
       if(['character','rpg'].includes(body.type)) return send(res,400,{error:'إنشاء RPG والشخصيات متوقف حاليًا'});
       const type=['blog','poll','quiz','wiki','story','question','image','link'].includes(body.type)?body.type:'blog';
       const title=clean(body.title,120),text=clean(body.body,4000);
-      const options=Array.isArray(body.options)?body.options.map(o=>clean(o,80)).filter(Boolean).slice(0,6):[];
+      let options=Array.isArray(body.options)?body.options.map(o=>clean(o,80)).filter(Boolean).slice(0,6):[];
       const link=clean(body.link,500);
-      if(!title&&!text&&type!=='image') return send(res,400,{error:'اكتب شيئًا'});
-      if((type==='poll'||type==='quiz')&&options.length<2) return send(res,400,{error:'أضف خيارين على الأقل'});
+      const rich=richPostFields(body,type,null);
+      if(rich.error)return send(res,400,{error:rich.error});
+      if(type==='quiz')options=rich.fields.options;
+      if(['quiz','poll','blog','wiki'].includes(type)&&!title)
+        return send(res,400,{error:type==='wiki'?'اسم صفحة الويكي مطلوب':'العنوان مطلوب'});
+      if(!title&&!text&&type!=='image'&&!(rich.fields.blogBlocks||[]).length) return send(res,400,{error:'اكتب شيئًا'});
+      if(type==='poll'&&options.length<2) return send(res,400,{error:'أضف خيارين على الأقل'});
       if(type==='image'&&!isImg(body.image)) return send(res,400,{error:'اختر صورة للمنشور أولًا'});
       if(type==='link'&&!/^https?:\/\/[^\s]+\.[^\s]+$/.test(link)) return send(res,400,{error:'الصق رابطًا صحيحًا يبدأ بـ http'});
+      const scheduled=type==='wiki'&&rich.fields.scheduledAt>now();
       const p={id:nextId('post'),communityId:c.id,authorId:me.id,type,title,body:text,options,
-        correct:type==='quiz'?Math.max(0,Math.min(options.length-1,+body.correct||0)):-1,votes:[],pinned:false,
-        image:isImg(body.image)?body.image:'',link:type==='link'?link:'',featured:false,hidden:false,createdAt:now()};
+        correct:type==='quiz'?rich.fields.correct:-1,votes:[],pinned:false,
+        image:isImg(body.image)?body.image:'',link:type==='link'?link:'',featured:false,hidden:false,
+        quizQuestions:[],optionImages:[],pollDurationDays:7,pollEndsAt:0,blogBlocks:[],visibility:'everyone',
+        expiresAt:0,gallery:[],keywords:[],infoFields:[],scheduledAt:0,publishedAt:scheduled?0:now(),
+        repAwarded:false,...rich.fields,createdAt:now()};
       state.posts.push(p);
       if(body.draftId)state.drafts=state.drafts.filter(d=>!(d.id===+body.draftId&&d.userId===me.id));
-      awardRep(me.id,c.id,(title+text).length>=20?10:3,'post','post:'+p.id); save();
-      return send(res,201,{post:postView(p,me.id)});
+      if(!scheduled){p.repAwarded=true;awardRep(me.id,c.id,(title+text).length>=20?10:3,'post','post:'+p.id);}
+      save();
+      return send(res,201,{post:postView(p,me.id),scheduled});
     }
     if(sub==='rooms'&&method==='POST'){
       if(!activeMember(me.id,c.id,true)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت مكتوم/محظور'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       const name=clean(body.name,40); if(!name) return send(res,400,{error:'اسم الغرفة مطلوب'});
-      const room={id:nextId('room'),communityId:c.id,name,description:clean(body.description,160),longDescription:clean(body.longDescription||body.description,4000),announcement:'',rules:clean(body.rules,4000),kind:'chat',cover:'',banner:'',hostId:me.id,creatorId:me.id,archived:false,createdAt:now()};
+      if(body.cover&&!isImg(body.cover))return send(res,400,{error:'غلاف الغرفة غير صالح أو كبير جدًا'});
+      const roomCover=isImg(body.cover)?body.cover:'';
+      const room={id:nextId('room'),communityId:c.id,name,description:clean(body.description,160),longDescription:clean(body.longDescription||body.description,4000),announcement:'',rules:clean(body.rules,4000),kind:'chat',cover:roomCover,banner:roomCover,background:sanitizeBackground(body.background),hostId:me.id,creatorId:me.id,archived:false,createdAt:now()};
       logAudit(c.id,me.id,'room-create','room',room.id,name);
       state.rooms.push(room);const rp=roomPref(me.id,room.id,true);rp.joined=true;rp.joinedAt=now(); save(); return send(res,201,{room:roomView(room,me.id)});
     }
@@ -1830,7 +2016,7 @@ async function api(req,res,url){
     if(needAuth())return;
     const p=state.posts.find(x=>x.id===+pm[1]); if(!p) return send(res,404,{error:'المنشور غير موجود'});
     const m=memberOf(me.id,p.communityId);
-    if(p.hidden&&p.authorId!==me.id&&!isMod(me.id,p.communityId))return send(res,404,{error:'المنشور غير موجود'});
+    if(!canSeePost(p,me.id)&&!['edit','delete','pin','feature','hide'].includes(pm[2]))return send(res,404,{error:'المنشور غير موجود'});
     if(['like','comments','vote'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
       return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
     if(pm[2]==='like'){
@@ -1850,16 +2036,32 @@ async function api(req,res,url){
       save(); return send(res,201,{post:postView(p,me.id)});
     }
     if(pm[2]==='vote'){
+      if(!canSeePost(p,me.id))return send(res,404,{error:'المنشور غير موجود'});
+      const existing=(p.votes||[]).find(v=>v.userId===me.id);
+      if(p.type==='quiz'){
+        if(existing)return send(res,400,{error:'جاوبت على هذا الاختبار خلاص'});
+        const questions=p.quizQuestions&&p.quizQuestions.length?p.quizQuestions
+          :[{options:p.options||[],correct:p.correct}];
+        let answers;
+        if(Array.isArray(body.answers))answers=body.answers.map(x=>+x);
+        else if(body.choice!==undefined)answers=[+body.choice];
+        else return send(res,400,{error:'أجب عن أسئلة الاختبار أولًا'});
+        if(answers.length!==questions.length||answers.some((a,i)=>!(a>=0&&a<questions[i].options.length)))
+          return send(res,400,{error:'إجابات غير مكتملة أو غير صحيحة'});
+        const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
+        const points=correctCount*100+(questions.length-correctCount)*10;
+        p.votes.push({userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,createdAt:now()});
+        awardRep(me.id,p.communityId,correctCount===questions.length?5:(correctCount>0?3:1),'quiz','quiz:'+p.id);
+        save();return send(res,200,{post:postView(p,me.id),correctCount,total:questions.length,points});
+      }
+      if(p.type==='poll'&&p.pollEndsAt&&p.pollEndsAt<=now())
+        return send(res,400,{error:'انتهى هذا الاستطلاع وأُغلق التصويت'});
       const choice=+body.choice;
       if(!(choice>=0&&choice<(p.options||[]).length)) return send(res,400,{error:'خيار غير صحيح'});
-      const existing=(p.votes||[]).find(v=>v.userId===me.id);
-      if(p.type==='quiz'&&existing) return send(res,400,{error:'جاوبت على هذا الاختبار خلاص'});
-      const points=p.type==='quiz'?(choice===p.correct?100:10):0;
-      if(existing){existing.choice=choice;existing.points=points;}
-      else p.votes.push({userId:me.id,choice,points,createdAt:now()});
-      if(p.type==='quiz') awardRep(me.id,p.communityId,choice===p.correct?5:1,'quiz','quiz:'+p.id);
-      else if(p.type==='poll') awardRep(me.id,p.communityId,1,'poll','poll:'+p.id);
-      save(); return send(res,200,{post:postView(p,me.id),correct:p.type==='quiz'?p.correct:undefined});
+      if(existing){existing.choice=choice;existing.points=0;}
+      else p.votes.push({userId:me.id,choice,points:0,createdAt:now()});
+      if(p.type==='poll') awardRep(me.id,p.communityId,1,'poll','poll:'+p.id);
+      save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='edit'){
       // Post editing was missing entirely (no route, no UI). Owner may edit;
@@ -1868,19 +2070,28 @@ async function api(req,res,url){
       if(p.authorId===me.id&&!activeMember(me.id,p.communityId,true))
         return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
       const title=clean(body.title,120),text=clean(body.body,4000),link=clean(body.link,500);
-      const options=Array.isArray(body.options)?body.options.map(o=>clean(o,80)).filter(Boolean).slice(0,6):(p.options||[]);
-      if(!title&&!text&&p.type!=='image') return send(res,400,{error:'اكتب شيئًا'});
-      if((p.type==='poll'||p.type==='quiz')&&options.length<2) return send(res,400,{error:'أضف خيارين على الأقل'});
+      let options=Array.isArray(body.options)?body.options.map(o=>clean(o,80)).filter(Boolean).slice(0,6):(p.options||[]);
+      const rich=richPostFields(body,p.type,p);
+      if(rich.error)return send(res,400,{error:rich.error});
+      if(p.type==='quiz')options=rich.fields.options;
+      if(['quiz','poll','blog','wiki'].includes(p.type)&&!title)
+        return send(res,400,{error:p.type==='wiki'?'اسم صفحة الويكي مطلوب':'العنوان مطلوب'});
+      if(!title&&!text&&p.type!=='image'&&!(rich.fields.blogBlocks||p.blogBlocks||[]).length) return send(res,400,{error:'اكتب شيئًا'});
+      if(p.type==='poll'&&options.length<2) return send(res,400,{error:'أضف خيارين على الأقل'});
       if(p.type==='image'&&body.image!==undefined&&body.image&&!isImg(body.image)) return send(res,400,{error:'الصورة غير صالحة'});
       if(p.type==='link'&&!/^https?:\/\/[^\s]+\.[^\s]+$/.test(link)) return send(res,400,{error:'الصق رابطًا صحيحًا يبدأ بـ http'});
       p.title=title;p.body=text;
       if(body.image!==undefined)p.image=isImg(body.image)?body.image:'';
       if(p.type==='link')p.link=link;
-      if(p.type==='poll'||p.type==='quiz'){
+      Object.assign(p,rich.fields);
+      if(p.type==='poll'){
         p.options=options;
-        // Keep existing votes by option index; drop votes for removed options.
         p.votes=(p.votes||[]).filter(v=>v.choice<options.length);
-        if(p.type==='quiz')p.correct=Math.max(0,Math.min(options.length-1,+body.correct||0));
+        p.optionImages=(p.optionImages||[]).slice(0,options.length);
+      }
+      if(p.type==='wiki'&&!p.scheduledAt&&!p.publishedAt){
+        p.publishedAt=now();p.createdAt=now();
+        if(!p.repAwarded){p.repAwarded=true;awardRep(p.authorId,p.communityId,(title+text).length>=20?10:3,'post','post:'+p.id);}
       }
       p.editedAt=now();
       if(p.authorId!==me.id){logAudit(p.communityId,me.id,'post-edit','post',p.id,clean(body.reason,300));
@@ -2027,7 +2238,7 @@ async function api(req,res,url){
       save();return send(res,200,{room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
-      const identityFields=['name','description','longDescription','banner','cover','archived'];
+      const identityFields=['name','description','longDescription','banner','cover','background','archived'];
       const touchesIdentity=identityFields.some(k=>body[k]!==undefined);
       if(touchesIdentity&&!canEditRoom(me.id,room))
         return send(res,403,{error:'تعديل هوية الغرفة وبانرها ووصفها للهوست أو قائد المجتمع فقط'});
@@ -2043,6 +2254,7 @@ async function api(req,res,url){
         if(!isImg(banner))return send(res,400,{error:'صورة البانر غير صالحة أو كبيرة جدًا'});
         room.banner=banner;room.cover=banner;
       }
+      if(body.background!==undefined)room.background=sanitizeBackground(body.background);
       if(body.archived!==undefined){
         if(!isLeader(me.id,room.communityId))return send(res,403,{error:'أرشفة الغرفة لقائد المجتمع فقط'});
         room.archived=!!body.archived;
@@ -2096,8 +2308,20 @@ async function api(req,res,url){
     const type=['blog','poll','quiz','wiki','story','question','image','link'].includes(body.type)?body.type:'blog';
     const fields={type,title:clean(body.title,120),body:clean(body.body,4000),
       options:Array.isArray(body.options)?body.options.map(o=>clean(o,80)).slice(0,6):[],
-      correct:Math.max(0,+body.correct||0),image:isImg(body.image)?body.image:'',link:clean(body.link,500),updatedAt:now()};
-    if(!fields.title&&!fields.body&&!fields.image&&!fields.link)return send(res,400,{error:'المسودة فارغة'});
+      correct:Math.max(0,+body.correct||0),image:isImg(body.image)?body.image:'',link:clean(body.link,500),
+      category:POST_CATEGORIES.includes(body.category)?body.category:'',
+      background:sanitizeBackground(body.background),coverMedia:sanitizeMedia(body.coverMedia),
+      inlineImage:isSmallImg(body.inlineImage)?body.inlineImage:'',
+      quizQuestions:sanitizeQuizQuestions(body.quizQuestions,{lenient:true}).questions,
+      optionImages:(Array.isArray(body.optionImages)?body.optionImages:[]).map(x=>isSmallImg(x)?x:'').slice(0,6),
+      pollDurationDays:[1,3,7,14,30].includes(+body.pollDurationDays)?+body.pollDurationDays:7,
+      blogBlocks:sanitizeBlogBlocks(body.blogBlocks),
+      visibility:['everyone','members','followers'].includes(body.visibility)?body.visibility:'everyone',
+      durationDays:[0,1,7,30].includes(+body.durationDays)?+body.durationDays:0,
+      gallery:sanitizeGallery(body.gallery),keywords:sanitizeKeywords(body.keywords),
+      infoFields:sanitizeInfoFields(body.infoFields),scheduledAt:+body.scheduledAt||0,updatedAt:now()};
+    if(!fields.title&&!fields.body&&!fields.image&&!fields.link&&!fields.quizQuestions.length&&!fields.blogBlocks.length&&!fields.gallery.length)
+      return send(res,400,{error:'المسودة فارغة'});
     let d=body.id?state.drafts.find(x=>x.id===+body.id&&x.userId===me.id&&x.communityId===cid):null;
     if(d)Object.assign(d,fields);
     else{d={id:nextId('draft'),userId:me.id,communityId:cid,createdAt:now(),...fields};state.drafts.push(d);}

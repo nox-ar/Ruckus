@@ -560,7 +560,7 @@ html[dir="rtl"] .floatbar .fb-ava.a{left:auto;right:0}
 html[dir="rtl"] .floatbar .fb-ava.b{left:auto;right:21px}
 html[dir="rtl"] .floatbar .fb-count{right:auto;left:-7px}
 .floatbar .fb-dot{inset-inline-end:-3px;right:auto}
-html[dir="rtl"] .ui-icon[data-icon-name="back"],html[dir="rtl"] .ui-icon[data-icon-name="exit"]{transform:scaleX(-1)}
+html[dir="rtl"] .ui-icon[data-icon-name="back"],html[dir="rtl"] .ui-icon[data-icon-name="exit"],html[dir="rtl"] .ui-icon[data-icon-name="chev"]{transform:scaleX(-1)}
 html[dir="ltr"] .menu-item,html[dir="ltr"] .mrow,html[dir="ltr"] .dm-row,html[dir="ltr"] .set-row,html[dir="ltr"] .opt,html[dir="ltr"] .lb-row,html[dir="ltr"] .wallet-gifts-row{text-align:left}
 html[dir="rtl"] .wallet-gifts-row,html[dir="rtl"] .wallet-plus{text-align:right}
 .search{text-align:start}
@@ -576,6 +576,79 @@ html[dir="ltr"] .wallet-plus-arrow,html[dir="ltr"] .wallet-chevron{transform:non
 .ps-error button,.ps-current button{margin-inline-start:auto;margin-left:0}
 .profile2-fab{inset-inline-end:18px;right:auto}
 html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left:1px solid #e5e7eb}
+
+/* rich editors: public chatroom / quiz / poll / blog / wiki */
+.ed-screen{min-height:100vh;background:#f2f2f6;color:#23232a;margin:-0px}
+.ed-head{position:sticky;top:0;z-index:45;color:#fff;display:flex;align-items:center;gap:8px;padding:12px 12px calc(12px);box-shadow:0 2px 10px #0003}
+.ed-head .ed-title{flex:1;text-align:center;font-size:16px;font-weight:700;min-width:0}
+.ed-headbtn{color:#fff;font-size:15px;font-weight:700;padding:6px 8px;border-radius:8px;display:flex;align-items:center;gap:4px;flex:none}
+.ed-headbtn:active{background:#ffffff2a}
+.ed-submit{background:#fff;color:#5b1220;border-radius:999px;padding:7px 18px;font-weight:800;font-size:14px}
+.ed-sec{background:#e9e9f0;color:#5a5a66;padding:10px 14px;font-size:13.5px;font-weight:600;margin-top:16px}
+.ed-card{background:#fff;padding:14px}
+.ed-input{background:#fff;border:1px solid #d8d8e0;color:#23232a;border-radius:8px}
+.ed-input::placeholder{color:#a8a8b5}
+.ed-dashed{border:1.6px dashed #22c55e;color:#16a34a;background:#fff;border-radius:9px;padding:14px;width:calc(100% - 28px);margin:14px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px}
+.ed-dashed.gray{border-color:#c9c9d4;color:#8a8a96}
+.ed-row{background:#fff;padding:13px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #ececf1;width:100%;text-align:start;color:#23232a;font-size:14px}
+.ed-row .num{font-weight:800;color:#555}
+.ed-row .done{color:#16a34a;font-weight:800}
+.bg-row{display:flex;gap:10px;padding:12px 14px;background:#fff;overflow-x:auto;scrollbar-width:none}
+.bg-row::-webkit-scrollbar{display:none}
+.bg-swatch{width:54px;height:54px;border-radius:11px;flex:none;position:relative;border:2.5px solid #e2e2ea;cursor:pointer;overflow:hidden}
+.bg-swatch.on{border-color:#0b84ff;box-shadow:0 0 0 2px #0b84ff55}
+.bg-swatch .bg-check{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 4px #000a}
+.bg-plus{width:54px;height:54px;border-radius:11px;flex:none;border:1.6px dashed #b9b9c6;background:#fff;color:#777;font-size:26px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.bg-preset-violet{background:radial-gradient(circle at 22% 30%,#ffffffcc 1.6px,transparent 2.4px),radial-gradient(circle at 68% 18%,#ffe9a8 1.8px,transparent 2.6px),radial-gradient(circle at 82% 58%,#ffffffb3 1.4px,transparent 2.2px),radial-gradient(circle at 40% 74%,#c4b5fd 1.6px,transparent 2.4px),linear-gradient(160deg,#4c1d95,#170a38)}
+.bg-preset-pink{background:radial-gradient(circle at 18% 82%,#ffffff55 0 26px,transparent 27px),radial-gradient(circle at 84% 16%,#ffffff44 0 32px,transparent 33px),linear-gradient(155deg,#fda4af,#db2777 70%)}
+.bg-preset-sky{background:radial-gradient(circle at 78% 22%,#fef9c3 0 10px,transparent 11px),radial-gradient(ellipse 46px 15px at 30% 34%,#ffffffd9 60%,transparent 61%),radial-gradient(ellipse 38px 12px at 72% 62%,#ffffffb3 60%,transparent 61%),linear-gradient(180deg,#7dd3fc,#2563eb)}
+.bg-preset-navy{background:radial-gradient(circle at 24% 28%,transparent 0 13px,#38bdf866 14px 15px,transparent 16px),radial-gradient(circle at 76% 66%,transparent 0 18px,#818cf866 19px 20px,transparent 21px),radial-gradient(circle at 60% 20%,#f5d90a99 2px,transparent 3px),linear-gradient(165deg,#131a4a,#070b26)}
+.rc-wrap{position:relative;min-height:100vh;color:#fff;overflow:hidden}
+.rc-blur{position:absolute;inset:-30px;background:linear-gradient(165deg,#3b2a6e,#140d33);background-size:cover;background-position:center;filter:blur(24px) brightness(.72);transform:scale(1.12)}
+.rc-content{position:relative;z-index:1;padding-bottom:40px}
+.rc-cover{margin:14px;border:1.8px dashed #ffffffb3;border-radius:14px;min-height:168px;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;cursor:pointer;position:relative;overflow:hidden}
+.rc-cover .rc-change{background:#00000088;color:#fff;border-radius:999px;padding:9px 18px;font-weight:700;font-size:13.5px;display:flex;gap:7px;align-items:center}
+.rc-field{margin:0 14px 12px}
+.rc-field input,.rc-field textarea{background:#ffffff1f;border:1px solid #ffffff44;color:#fff;border-radius:11px;backdrop-filter:blur(6px)}
+.rc-field input::placeholder,.rc-field textarea::placeholder{color:#ffffffb8}
+.rc-note{margin:16px 18px 0;font-size:12px;line-height:1.8;color:#ffffffd9;text-align:center}
+.blog-toolbar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:70;background:#15151a;color:#fff;border-radius:999px;display:flex;align-items:center;gap:2px;padding:7px 12px;box-shadow:0 10px 30px #0009;max-width:94vw}
+.blog-toolbar button{color:#fff;padding:7px 10px;border-radius:999px;font-size:15px;font-weight:700}
+.blog-toolbar button.on{background:#ffffff2e}
+.blog-colors{display:flex;gap:6px;padding:4px 8px}
+.blog-colors button{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid #ffffff66}
+.blog-block-wrap{background:#fff;border-bottom:1px solid #ececf1;padding:8px 14px}
+.blog-block-tools{display:flex;gap:4px;justify-content:flex-end;color:#9a9aa6}
+.blog-block-tools button{color:#9a9aa6;padding:4px 6px;font-size:13px}
+.blog-panel{background:#fff;color:#23232a;border-radius:12px;padding:13px;margin-top:9px;line-height:1.8}
+.blog-panel img{width:100%;border-radius:10px;margin:6px 0}
+.wiki-main{display:flex;gap:14px;background:#fff;padding:16px 14px;align-items:center}
+.wiki-main-img{width:104px;height:132px;border-radius:10px;background:#f7f7fa;box-shadow:0 3px 12px #0002;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;background-size:cover;background-position:center;overflow:hidden;position:relative}
+.wiki-plus{width:48px;height:48px;border-radius:50%;background:#0b84ff;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;line-height:1}
+.kw-chip{display:inline-flex;align-items:center;gap:5px;background:#eef2ff;color:#3730a3;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;margin:0 0 8px 6px}
+.kw-chip button{color:#818cf8;font-weight:900}
+.info-row{background:#fff;display:flex;align-items:stretch;border-bottom:1px solid #ececf1}
+.info-row .info-label{width:34%;padding:13px 10px;text-align:end;font-weight:700;color:#33506e;border-inline-end:1px solid #ececf1;display:flex;align-items:center;justify-content:flex-end}
+.info-row input{flex:1;border:0;background:#fff;color:#23232a;margin:0;border-radius:0;min-width:0}
+.info-row .info-tools{display:flex;align-items:center;color:#b9b9c6;padding:0 6px;gap:2px}
+.info-row .info-tools button{color:#b9b9c6;padding:5px 4px}
+.gallery-row{display:flex;gap:9px;padding:12px 14px;background:#fff;overflow-x:auto;scrollbar-width:none}
+.gallery-thumb{position:relative;width:76px;height:76px;border-radius:11px;flex:none;background-size:cover;background-position:center}
+.gallery-thumb button{position:absolute;top:-7px;inset-inline-end:-7px;width:22px;height:22px;border-radius:50%;background:#e5484d;color:#fff;font-weight:900;font-size:12px}
+.post .cover-media{width:100%;border-radius:12px;margin-top:9px;max-height:340px;object-fit:cover}
+.quiz-result{background:#22c55e22;border:1px solid #22c55e66;border-radius:12px;padding:11px;margin-top:9px}
+.quiz-review-q{margin-top:10px;font-size:12.5px;line-height:1.7}
+.quiz-review-q .ok{color:#4ade80;font-weight:800}.quiz-review-q .bad{color:#ff8a8a;font-weight:800}
+.poll-opt-img{width:52px;height:52px;border-radius:9px;object-fit:cover;flex:none}
+.opt .opt-flex{display:flex;align-items:center;gap:10px;position:relative}
+.wiki-info-table{width:100%;border-collapse:collapse;margin-top:9px;font-size:12.5px}
+.wiki-info-table td{border:1px solid #ffffff1f;padding:7px 10px}
+.wiki-info-table td:first-child{font-weight:800;color:#c4b5fd;width:36%}
+.wiki-gallery{display:flex;gap:8px;overflow-x:auto;margin-top:9px;scrollbar-width:none}
+.wiki-gallery img{width:104px;height:104px;border-radius:11px;object-fit:cover;flex:none}
+.seg{display:flex;background:#ffffff2e;border-radius:999px;padding:3px}
+.seg button{color:#fff;border-radius:999px;padding:6px 20px;font-weight:700;font-size:13.5px}
+.seg button.on{background:#fff;color:#5b1220}
 </style>
 </head>
 <body>
@@ -621,6 +694,7 @@ const I18N={
 const t=(k,v)=>{let s=(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
   if(v)for(const n in v)s=s.replace('{'+n+'}',v[n]);return s;};
 const locale=()=>lang==='ar'?'ar':'en';
+const L=(ar,en)=>lang==='ar'?ar:en;
 /* Phrase dictionary for the many template strings across screens. Exact
    whole-text matches only, applied to UI text nodes/attributes; user
    content containers (posts, bubbles, comments, names, bios, notes,
@@ -725,6 +799,11 @@ applyLanguageDirection();
 /* Unified SVG icon system: 24x24 grid, 2px round stroke, currentColor.
    UI icons must use icon(name,size); emoji remain only in user content/stickers. */
 const ICON_PATHS={
+eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/>',
+palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2.1 0-1.2 1-1.9 2.2-1.9H18a3.5 3.5 0 0 0 3.5-3.5C21.5 7.6 17.2 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.1" fill="currentColor"/>',
+grip:'<path d="M4 8h16M4 12h16M4 16h16"/>',
+chev:'<path d="m9 5 7 7-7 7"/>',
+calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
 users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-3.4 2.8-5 6-5s5.4 1.6 6 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.5.7 2.3 2.2 2.6 4.6"/>',
 chat:'<path d="M21 12a8 8 0 0 1-8 8H4l2.2-3A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14.5h4"/>',
@@ -933,15 +1012,6 @@ function createMenuPick(kind,cid){
   if(kind==='drafts')return openDrafts(cid);
   return openCreatePost(cid,kind);
 }
-function openCreateRoomIn(cid){
-  openSheet(`<h3>Public Chatroom</h3><div class="err" id="err"></div>
-   <input id="rn" placeholder="اسم الغرفة"><input id="rd" placeholder="وصف الغرفة وقوانينها">
-   <button class="btn primary block" id="go">إنشاء الغرفة</button>`);
-  $('#go').onclick=async()=>{try{
-    const d=await post(`/api/communities/${cid}/rooms`,{name:$('#rn').value,description:$('#rd').value});
-    closeSheet();openRoom(d.room.id,cid);
-  }catch(e){$('#err').textContent=e.message;}};
-}
 async function openDrafts(cid){
   let drafts=[];
   try{drafts=(await api('/api/drafts?communityId='+cid)).drafts;}catch(e){toast(e.message);return;}
@@ -960,6 +1030,7 @@ function resumeDraft(cid,draftId){
   const d=(window._draftCache||[]).find(x=>x.id===draftId);
   if(!d)return;
   if(['character','rpg'].includes(d.type)){toast('إنشاء RPG والشخصيات متوقف حاليًا');return;}
+  if(['blog','poll','quiz','wiki'].includes(d.type))return openRichEditor(cid,d.type,d,{draftId:d.id});
   openCreatePost(cid,d.type,d);
 }
 async function deleteDraft(cid,draftId){
@@ -1037,10 +1108,13 @@ function enterCommunityMode(c){
   navMode='community';lockedCommunityId=c.id;curComm=c;
   if(switching){communityNavStack=[{type:'community',cid:c.id,tab:commTab||'trend'}];dmContext=null;gameComm=null;
     try{history.pushState({saudiminoCommunityLock:c.id},'',location.href);}catch(e){}}
-  syncGlobalNav();requestCommunityFullscreen();return true;
+  syncGlobalNav();requestCommunityFullscreen();
+  if(switching&&me)setTimeout(()=>heartbeatBeat(),0);
+  return true;
 }
 function exitCommunityMode(nextTab='discover',reason=''){
   exitCommunityFullscreen();
+  if(me)setTimeout(()=>heartbeatBeat(),0);
   navMode='global';lockedCommunityId=null;communityNavStack=[];dmContext=null;gameComm=null;curComm=null;gameMatch=null;currentGame=null;
   closeDrawer();closeSheet();closeChatProfile();syncGlobalNav();
  if(reason)toast(reason);
@@ -1176,8 +1250,68 @@ async function blockFromCard(){
  }catch(e){toast(e.message);}
 }
 async function refreshBoot(){boot=await api('/api/bootstrap');me=boot.user;}
-let lastInteractAt=Date.now();const heartbeatSession=Math.random().toString(36).slice(2)+Date.now().toString(36);
+let lastInteractAt=Date.now();
+/* Interaction-minutes heartbeat. It runs on its OWN interval, deliberately
+   outside the `timers` registry: render()/clearTimers() must never kill it
+   (that was the bug — bootApp registered it via every() and the render()
+   right after cleared it before the first beat). It starts whenever a
+   session exists (page load logged in, login, signup), beats immediately
+   and then every 15s, settles on community enter/exit and on logout, and
+   never doubles when start is called repeatedly. The session id lives in
+   sessionStorage so a reload keeps owning the clock while other tabs get
+   their own id and cannot double-count (server enforces ownership). */
+const heartbeatSession=(function(){
+  try{let v=sessionStorage.getItem('saudimino-hb-session');
+    if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);
+      sessionStorage.setItem('saudimino-hb-session',v);}
+    return v;
+  }catch(e){return Math.random().toString(36).slice(2)+Date.now().toString(36);}
+})();
 ['pointerdown','keydown','touchstart','scroll','input'].forEach(ev=>window.addEventListener(ev,()=>{lastInteractAt=Date.now();},{passive:true}));
+let hbTimer=null,hbInFlight=false;
+async function heartbeatBeat(opts={}){
+  if(!me||hbInFlight)return null;
+  hbInFlight=true;
+  try{
+    const payload={communityId:isCommunityLocked()?lockedCommunityId:null,
+      visible:opts.visible!==undefined?opts.visible:document.visibilityState==='visible',
+      activeAgeMs:Date.now()-lastInteractAt,
+      inLive:!!document.querySelector('.live-tag'),sessionId:heartbeatSession};
+    let d;
+    if(opts.keepalive){
+      const r=await fetch('/api/heartbeat',{method:'POST',keepalive:true,
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      d=await r.json().catch(()=>null);
+    }else d=await post('/api/heartbeat',payload);
+    if(d&&d.credited>0)onMinutesCredited(d);
+    return d;
+  }catch(e){return null;}finally{hbInFlight=false;}
+}
+function startHeartbeat(){
+  if(!me||hbTimer)return;
+  heartbeatBeat();
+  hbTimer=setInterval(()=>heartbeatBeat(),15000);
+}
+function stopHeartbeat(){
+  if(hbTimer){clearInterval(hbTimer);hbTimer=null;}
+}
+function onMinutesCredited(d){
+  // Refresh open stats in place; leaderboard re-renders (it also polls 10s).
+  document.querySelectorAll('[data-minutes24]').forEach(el=>{
+    if(+el.dataset.cid===(d.communityId||0))el.textContent=d.minutes24;});
+  document.querySelectorAll('[data-minutes7]').forEach(el=>{
+    if(+el.dataset.cid===(d.communityId||0))el.textContent=d.minutes7;});
+  document.querySelectorAll('[data-minutes-all]').forEach(el=>{
+    if(+el.dataset.cid===(d.communityId||0))el.textContent=d.minutesAll;});
+  const lb=document.querySelector('[data-lb-cid]');
+  if(lb&&isCommunityLocked()&&+lb.dataset.lbCid===lockedCommunityId)openLeaderboards(lockedCommunityId);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!me)return;
+  if(document.visibilityState==='hidden')heartbeatBeat({visible:true,keepalive:true});
+  else heartbeatBeat();
+});
+window.addEventListener('pagehide',()=>{if(me)heartbeatBeat({visible:true,keepalive:true});});
 async function bootApp(){
   await refreshBoot();
   if(me){
@@ -1187,14 +1321,7 @@ async function bootApp(){
       applyLanguageDirection();applyI18n(document.body);
     }
   }
-  if(me){every(45000,async()=>{
-    if(document.visibilityState!=='visible')return;
-    const activeAgeMs=Date.now()-lastInteractAt;
-    const inLive=!!document.querySelector('.live-tag');
-    if(activeAgeMs>120000&&!inLive)return;
-    await post('/api/heartbeat',{communityId:isCommunityLocked()?lockedCommunityId:null,visible:true,activeAgeMs,inLive,sessionId:heartbeatSession});
-    if(isCommunityLocked()){await refreshBoot();checkLockedMembershipFromBoot();}
-  });}
+  if(me)startHeartbeat();else stopHeartbeat();
   render();
 }
 function repRulesHtml(rules){
@@ -1421,22 +1548,109 @@ function openCreateCommunity(){
     closeSheet();openCommunity(d.community.id);
  }catch(e){$('#err').textContent=e.message;}};
 }
+function pollTimeLeft(p){
+  if(p.pollClosed)return L('انتهى الاستطلاع — النتيجة النهائية','Poll ended — final results');
+  if(!p.pollEndsAt)return '';
+  const ms=p.pollEndsAt-Date.now();
+  const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/3600e3),m=Math.floor(ms%3600e3/60e3);
+  const left=d>0?`${d} ${L(d===1?'يوم':'أيام',d===1?'day':'days')}`:h>0?`${h} ${L('ساعة','h')}`:`${Math.max(1,m)} ${L('دقيقة','min')}`;
+  return L(`ينتهي بعد ${left}`,`Ends in ${left}`);
+}
+function quizSectionHtml(p){
+  const qs=p.quizQuestions||[];
+  if(p.preview)return qs.map((q,i)=>`<div class="quiz-review-q"><b>${i+1}. ${esc(q.text)}</b>
+    ${q.image?`<img class="pimg" src="${q.image}" alt="">`:''}
+    <div class="muted">${q.options.map(o=>esc(o)).join(' • ')}</div></div>`).join('');
+  if(p.quizResult){
+    const r=p.quizResult;
+    return `<div class="quiz-result"><b>${L('نتيجتك','Your result')}: ${r.correctCount}/${r.total}</b>
+      <span class="muted"> • ${r.points} ${L('نقطة','points')}</span>
+      ${qs.map((q,i)=>{
+        const mine=r.answers?r.answers[i]:null;
+        const ok=mine===q.correct;
+        return `<div class="quiz-review-q"><b>${i+1}. ${esc(q.text)}</b><br>
+          <span class="${ok?'ok':'bad'}">${ok?icon('check',14):icon('x',14)} ${L('إجابتك','Your answer')}: ${esc(q.options[mine]||'—')}</span>
+          ${ok?'':`<br><span class="ok">${L('الصحيحة','Correct')}: ${esc(q.options[q.correct]||'')}</span>`}</div>`;
+      }).join('')}</div>`;
+  }
+  return `<div id="quizPlay-${p.id}" style="margin-top:9px">
+    <button class="btn primary block" onclick="startQuiz(${p.id})">${icon('play',16)}
+      ${L(`العب الاختبار (${qs.length} أسئلة)`,`Play quiz (${qs.length} questions)`)}</button></div>`;
+}
+const quizPlay={};
+function startQuiz(pid){
+  const p=(window._postCache||{})[pid];if(!p)return;
+  const order=(p.quizQuestions||[]).map((_,i)=>i);
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  quizPlay[pid]={order,idx:0,answers:{}};
+  renderQuizPlay(pid);
+}
+function renderQuizPlay(pid){
+  const p=(window._postCache||{})[pid],st=quizPlay[pid],box=document.getElementById('quizPlay-'+pid);
+  if(!p||!st||!box)return;
+  const qi=st.order[st.idx],q=p.quizQuestions[qi];
+  box.innerHTML=`<div class="muted" style="margin-bottom:6px">${L('سؤال','Question')} ${st.idx+1}/${st.order.length}</div>
+    <b style="font-size:14px">${esc(q.text)}</b>
+    ${q.image?`<img class="pimg" src="${q.image}" alt="">`:''}
+    ${q.options.map((o,oi)=>`<button class="opt" onclick="answerQuiz(${pid},${oi})"><span>${esc(o)}</span></button>`).join('')}`;
+}
+async function answerQuiz(pid,choice){
+  const p=(window._postCache||{})[pid],st=quizPlay[pid];if(!p||!st)return;
+  st.answers[st.order[st.idx]]=choice;st.idx++;
+  if(st.idx<st.order.length)return renderQuizPlay(pid);
+  const answers=p.quizQuestions.map((_,i)=>st.answers[i]);
+  delete quizPlay[pid];
+  try{
+    const d=await post(`/api/posts/${pid}/vote`,{answers});
+    toast(L(`نتيجتك ${d.correctCount}/${d.total} — ${d.points} نقطة`,`You scored ${d.correctCount}/${d.total} — ${d.points} points`));
+    if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
+  }catch(e){toast(e.message);startQuiz(pid);}
+}
+function wikiSectionHtml(p){
+  return `${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img src="${g}" alt="">`).join('')}</div>`:''}
+   ${p.keywords&&p.keywords.length?`<div style="margin-top:9px">${p.keywords.map(k=>`<span class="kw-chip" style="margin-bottom:4px">${esc(k)}</span>`).join('')}</div>`:''}
+   ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value)
+     .map(f=>`<tr><td>${esc(f.label)}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}`;
+}
+function wikiListHtml(cid,q){
+  const query=(q||'').trim().toLowerCase();
+  const list=(commData?commData.posts:[]).filter(p=>p.type==='wiki'&&(!query||
+    (p.title+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' '))
+      .toLowerCase().includes(query)));
+  return list.map(p=>postHtml(p)).join('')||
+    `<div class="card muted">${query?L('لا نتائج مطابقة','No matching wiki entries'):L('لا صفحات ويكي بعد — انشر منشورًا من نوع ويكي','No wiki entries yet')}</div>`;
+}
+function wikiSearch(q,cid){
+  const box=$('#wikiList');if(!box)return;
+  box.innerHTML=wikiListHtml(cid,q);
+  bindPosts(()=>openCommunity(cid,'wiki',true));
+}
 function postHtml(p){
   (window._postCache=window._postCache||{})[p.id]=p;
   const total=(p.options||[]).reduce((s,o)=>s+o.votes,0);
-  return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}">
+  const typeChip=p.type!=='blog'?`<span class="chip">${{poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:'';
+  return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}" style="${bgCss(p.background)}">
    <div class="head">${avatar(p.author,34)}
     <div class="grow"><span onclick="${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${nameHtml(p.author,p.authorLevel)}</span>
-    <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${p.type!=='blog'?`<span class="chip">${{poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
+    <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${typeChip} ${p.category?`<span class="chip">${esc(categoryLabel(p.category))}</span>`:''} ${p.scheduled?`<span class="chip" style="background:#f59e0b;color:#3a2a00">${icon('calendar',13)} ${L('مجدول','Scheduled')} ${new Date(p.scheduledAt).toLocaleString(locale())}</span>`:''} ${p.visibility&&p.visibility!=='everyone'?`<span class="chip">${p.visibility==='members'?L('للأعضاء','Members only'):L('للمتابِعين','Followers only')}</span>`:''} ${p.expiresAt&&p.expiresAt>Date.now()?`<span class="chip">${L('ينتهي','Expires')} ${new Date(p.expiresAt).toLocaleDateString(locale())}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
-   ${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.body?`<p>${esc(p.body)}</p>`:''}
-   ${p.image?`<img class="pimg" src="${p.image}">`:''}
+   ${p.title?`<h3>${esc(p.title)}</h3>`:''}
+   ${p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length?blogPanelHtml(p.blogBlocks):(p.body?`<p>${esc(p.body)}</p>`:'')}
+   ${mediaHtml(p.coverMedia)}
+   ${p.inlineImage?`<img class="pimg" src="${p.inlineImage}" alt="">`:''}
+   ${p.image?`<img class="pimg" src="${p.image}" alt="">`:''}
    ${p.link?`<p style="margin-top:7px"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}
-   ${(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" onclick="votePost(${p.id},${i})">
+   ${p.type==='wiki'?wikiSectionHtml(p):''}
+   ${p.type==='quiz'?quizSectionHtml(p):''}
+   ${p.type==='poll'?`<div class="muted" style="margin-top:8px">${icon('clock',14)} ${pollTimeLeft(p)}</div>
+   ${(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" ${p.pollClosed?'disabled style="opacity:.75"':''} onclick="votePost(${p.id},${i})">
      <span class="fill" style="width:${total?Math.round(o.votes/total*100):0}%"></span>
-     <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></button>`).join('')}
-   ${p.type==='quiz'&&p.myChoice>=0?`<p class="muted" style="margin-top:6px">نقاطك: ${p.myPoints}</p>`:''}
+     <span class="opt-flex">${p.optionImages&&p.optionImages[i]?`<img class="poll-opt-img" src="${p.optionImages[i]}" alt="">`:''}
+     <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></span></button>`).join('')}`:''}
+   ${p.type!=='poll'&&p.type!=='quiz'&&(p.options||[]).length?(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" onclick="votePost(${p.id},${i})">
+     <span class="fill" style="width:${total?Math.round(o.votes/total*100):0}%"></span>
+     <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></button>`).join(''):''}
    <div class="actions">
      <button class="btn like">${p.liked?icon('heart',18):icon('heart-o',18)} ${p.likes}</button>
      <button class="btn toggleC">${icon('chat',18)} ${p.comments.length}</button>
@@ -1456,8 +1670,7 @@ function bindPosts(refresh){
   });
 }
 async function votePost(pid,choice){
-  try{const d=await post(`/api/posts/${pid}/vote`,{choice});
-  if(d.correct!==undefined)toast(choice===d.correct?'إجابة صحيحة +100 نقطة':'إجابة خاطئة، +10 نقاط مشاركة');
+  try{await post(`/api/posts/${pid}/vote`,{choice});
     if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
  }catch(e){toast(e.message);}
 }
@@ -1493,6 +1706,7 @@ async function deletePost(pid){try{await post(`/api/posts/${pid}/delete`);closeS
 function openEditPost(pid,cid){
   const p=(window._postCache||{})[pid];
   if(!p){toast('افتح المجتمع أولًا ثم عدّل المنشور');return;}
+  if(['blog','poll','quiz','wiki'].includes(p.type))return openRichEditor(cid,p.type,p,{postId:pid});
   openCreatePost(cid,p.type,{id:null,postId:pid,type:p.type,title:p.title,body:p.body,
     options:p.rawOptions||(p.options||[]).map(o=>o.text),correct:p.correctIndex??0,
     image:p.image||'',link:p.link||''});
@@ -1506,6 +1720,8 @@ function openCreatePost(cid,preset='blog',draft=null){
     image:['عنوان الصورة (اختياري)','وصف الصورة (اختياري)'],link:['عنوان الرابط','وصف الرابط (اختياري)']};
   const editing=!!(draft&&draft.postId);
   let type=draft?draft.type:(typeLabels[preset]?preset:'blog');
+  if(['blog','poll','quiz','wiki'].includes(type))
+    return openRichEditor(cid,type,draft,{draftId:draft&&!draft.postId?draft.id:null,postId:draft&&draft.postId||null});
   // RPG/Character: no new creation anywhere for now; editing an already
   // published post of those types (draft.postId set) stays allowed.
   if(!editing&&['character','rpg'].includes(type)){toast('إنشاء RPG والشخصيات متوقف حاليًا');return;}
@@ -1544,6 +1760,9 @@ function openCreatePost(cid,preset='blog',draft=null){
   ['pt','pb','plink','pcorrect'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=queueSave;});
   document.querySelectorAll('.popt').forEach(el=>el.oninput=queueSave);
   document.querySelectorAll('#ptypes .chip[data-t]').forEach(ch=>ch.onclick=()=>{
+    if(['blog','poll','quiz','wiki'].includes(ch.dataset.t)){
+      closeSheet();return openRichEditor(cid,ch.dataset.t,{title:$('#pt').value,body:$('#pb').value});
+    }
     type=ch.dataset.t;document.querySelectorAll('#ptypes .chip').forEach(x=>x.classList.toggle('on',x===ch));
     $('#opts').classList.toggle('hidden',!(type==='poll'||type==='quiz'));
     $('#plink').classList.toggle('hidden',type!=='link');queueSave();});
@@ -1575,6 +1794,536 @@ function fileToDataUrl(file,max=512){
     img.onerror=reject;img.src=url;
   });
 }
+
+/* ===== Rich editors: Public Chatroom / Quiz / Poll / Blog / Wiki =====
+   Full-screen editors matching the reference layouts, bilingual (L()),
+   RTL/LTR via dir, community-lock safe, drafts autosave, real preview. */
+const uid=()=>Math.random().toString(36).slice(2,9);
+const POST_CATEGORIES=[['general','عام','General'],['discussion','نقاش','Discussion'],
+ ['announcements','إعلانات','Announcements'],['events','فعاليات','Events'],['art','فن','Art'],
+ ['games','ألعاب','Games'],['tech','تقنية','Tech'],['culture','ثقافة','Culture'],
+ ['sports','رياضة','Sports'],['other','أخرى','Other']];
+const categoryLabel=k=>{const c=POST_CATEGORIES.find(x=>x[0]===k);return c?L(c[1],c[2]):'';};
+const BG_PRESETS=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles'];
+const BG_PRESET_CLASS={'preset:violet-stars':'bg-preset-violet','preset:pink-waves':'bg-preset-pink',
+ 'preset:sky':'bg-preset-sky','preset:navy-circles':'bg-preset-navy'};
+const BG_PRESET_CSS={
+ 'preset:violet-stars':'background:radial-gradient(circle at 22% 30%,#ffffffcc 1.6px,transparent 2.4px),radial-gradient(circle at 68% 18%,#ffe9a8 1.8px,transparent 2.6px),radial-gradient(circle at 82% 58%,#ffffffb3 1.4px,transparent 2.2px),radial-gradient(circle at 40% 74%,#c4b5fd 1.6px,transparent 2.4px),linear-gradient(160deg,#4c1d95,#170a38)',
+ 'preset:pink-waves':'background:radial-gradient(circle at 18% 82%,#ffffff55 0 26px,transparent 27px),radial-gradient(circle at 84% 16%,#ffffff44 0 32px,transparent 33px),linear-gradient(155deg,#fda4af,#db2777 70%)',
+ 'preset:sky':'background:radial-gradient(circle at 78% 22%,#fef9c3 0 10px,transparent 11px),radial-gradient(ellipse 46px 15px at 30% 34%,#ffffffd9 60%,transparent 61%),radial-gradient(ellipse 38px 12px at 72% 62%,#ffffffb3 60%,transparent 61%),linear-gradient(180deg,#7dd3fc,#2563eb)',
+ 'preset:navy-circles':'background:radial-gradient(circle at 24% 28%,transparent 0 13px,#38bdf866 14px 15px,transparent 16px),radial-gradient(circle at 76% 66%,transparent 0 18px,#818cf866 19px 20px,transparent 21px),radial-gradient(circle at 60% 20%,#f5d90a99 2px,transparent 3px),linear-gradient(165deg,#131a4a,#070b26)'};
+function bgCss(bg){
+  if(!bg)return '';
+  if(BG_PRESET_CSS[bg])return BG_PRESET_CSS[bg];
+  if(/^#[0-9a-f]{6}$/i.test(bg))return 'background:'+bg;
+  if(String(bg).startsWith('data:image/'))return `background-image:url(${bg});background-size:cover;background-position:center`;
+  return '';
+}
+function commColor(cid){
+  const c=(curComm&&curComm.id===cid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===cid);
+  return (c&&c.color)||'#5b1220';
+}
+function pickFile(accept,cb){
+  const inp=document.createElement('input');inp.type='file';inp.accept=accept;
+  inp.onchange=()=>{if(inp.files[0])cb(inp.files[0]);};
+  inp.click();
+}
+function pickImage(cb,max=800){
+  pickFile('image/*',async f=>{try{cb(await fileToDataUrl(f,max));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}});
+}
+function pickMedia(cb){
+  pickFile('image/*,video/mp4,video/webm',async f=>{
+    if(f.type.startsWith('video/')){
+      if(f.size>1000000){toast(L('الفيديو كبير — الحد ~1MB، اختر مقطعًا أقصر','Video too large — about 1MB max'));return;}
+      const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f);
+    }else{try{cb(await fileToDataUrl(f,900));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}}
+  });
+}
+const mediaHtml=(m,cls='cover-media')=>!m?'':String(m).startsWith('data:video/')
+  ?`<video class="${cls}" src="${m}" controls playsinline preload="metadata"></video>`
+  :`<img class="${cls}" src="${m}" alt="">`;
+function bgPickerHtml(current,onPick){
+  const sw=(val,cls,style,label)=>`<button type="button" class="bg-swatch ${cls||''} ${current===val?'on':''}"
+    style="${style||''}" title="${label}" aria-label="${label}" onclick="${onPick}('${val}')">
+    ${current===val?`<span class="bg-check">${icon('check',22)}</span>`:''}</button>`;
+  return `<div class="bg-row">
+    <button type="button" class="bg-plus" title="${L('رفع خلفية من الجهاز','Upload a background')}" onclick="${onPick}('upload')">+</button>
+    ${sw('','','background:#fff',L('بدون خلفية','No background'))}
+    ${BG_PRESETS.map(p=>sw(p,BG_PRESET_CLASS[p],'',p)).join('')}
+    ${['#5b1220','#7c3aed','#0b84ff','#0a9d58','#111827'].map(c=>sw(c,'','background:'+c,c)).join('')}
+  </div>`;
+}
+function bgRowHtml(label){
+  const d=ED.data;
+  return `<button type="button" class="ed-row" onclick="ED.bgOpen=!ED.bgOpen;renderRichEditor()">
+    <span style="color:#7a8a99">${icon('palette',24)}</span>
+    <span class="grow" style="text-align:center">${label}<br><small style="color:#9a9aa6">(${L('اختياري','Optional')})</small></span>
+    <span class="bg-swatch ${BG_PRESET_CLASS[d.background]||''}" style="width:38px;height:38px;${d.background&&!BG_PRESET_CLASS[d.background]?bgCss(d.background):''};${!d.background?'background:linear-gradient(to top right,transparent calc(50% - 1px),#e5484d calc(50% - 1px),#e5484d calc(50% + 1px),transparent calc(50% + 1px))':''}"></span>
+  </button>${ED.bgOpen?bgPickerHtml(d.background,'edPickBg'):''}`;
+}
+function edPickBg(val){
+  if(val==='upload'){pickImage(img=>{ED.data.background=img;edQueueSave();renderRichEditor();},700);return;}
+  ED.data.background=val;edQueueSave();renderRichEditor();
+}
+function coverMediaHtml(){
+  const d=ED.data;
+  if(d.coverMedia)return `<div class="ed-card">${mediaHtml(d.coverMedia)}
+    <button class="btn red" style="margin-top:8px" onclick="ED.data.coverMedia='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الوسائط','Remove media')}</button></div>`;
+  return `<button type="button" class="ed-dashed gray" onclick="pickMedia(m=>{ED.data.coverMedia=m;edQueueSave();renderRichEditor();})">
+    ${icon('camera',22)} ${L('إضافة صور أو فيديو','Add Images or Videos')}</button>`;
+}
+function inlineImageHtml(){
+  const d=ED.data;
+  return d.inlineImage?`<div style="margin-top:8px"><img src="${d.inlineImage}" style="width:100%;border-radius:10px" alt="">
+    <button class="btn red" style="margin-top:6px" onclick="ED.data.inlineImage='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الصورة','Remove image')}</button></div>`
+   :`<button type="button" class="btn" style="background:#eef2ff;color:#3730a3;margin-top:8px" onclick="pickImage(img=>{ED.data.inlineImage=img;edQueueSave();renderRichEditor();},800)">${icon('image',16)} ${L('إضافة صورة','Add image')}</button>`;
+}
+function categoryHtml(){
+  return `<div class="ed-sec">${L('تصنيفات المنشور','Post Categories')}</div>
+  <div class="ed-card"><select class="ed-input" style="margin:0" onchange="edSet('category',this.value)">
+    <option value="">${L('بدون تصنيف','No category')}</option>
+    ${POST_CATEGORIES.map(([k,ar,en])=>`<option value="${k}" ${ED.data.category===k?'selected':''}>${L(ar,en)}</option>`).join('')}
+  </select></div>`;
+}
+const defaultInfo=()=>[{label:'My Rating',value:''},{label:'What I Like',value:''},{label:'Dislike',value:''}];
+const clone=x=>JSON.parse(JSON.stringify(x||null));
+function richDataFrom(kind,src){
+  src=src||{};
+  const d={title:src.title||'',body:src.body||'',category:src.category||'',background:src.background||'',
+    coverMedia:src.coverMedia||'',inlineImage:src.inlineImage||'',image:src.image||'',
+    quizQuestions:[],options:[],optionImages:(src.optionImages||[]).slice(),
+    pollDurationDays:src.pollDurationDays||7,blogBlocks:[],visibility:src.visibility||'everyone',
+    durationDays:src.durationDays!==undefined?src.durationDays:(src.expiresAt?7:0),
+    gallery:(src.gallery||[]).slice(),keywords:(src.keywords||[]).slice(),
+    infoFields:src.infoFields&&src.infoFields.length?clone(src.infoFields):defaultInfo(),
+    scheduledAt:src.scheduledAt||0};
+  if(kind==='quiz'){
+    d.quizQuestions=(src.rawQuizQuestions||src.quizQuestions||[]).map(q=>({id:q.id||uid(),text:q.text||'',
+      image:q.image||'',options:(q.options||[]).slice(),correct:q.correct??0}));
+    while(d.quizQuestions.length<7)d.quizQuestions.push({id:uid(),text:'',image:'',options:['',''],correct:0});
+  }
+  if(kind==='poll'){
+    d.options=(src.rawOptions||(src.options||[]).map(o=>typeof o==='string'?o:o.text)).slice();
+    while(d.options.length<2)d.options.push('');
+    while(d.optionImages.length<d.options.length)d.optionImages.push('');
+  }
+  if(kind==='blog'){
+    d.blogBlocks=src.blogBlocks&&src.blogBlocks.length?clone(src.blogBlocks)
+      :[{id:uid(),type:'text',text:src.body||'',format:{size:'normal',bold:false,italic:false,color:'#1c1c22'}}];
+  }
+  return d;
+}
+let ED=null;
+function openRichEditor(cid,kind,src,opts={}){
+  clearTimers();closeSheet();closeCreateMenu();
+  ED={cid,kind,postId:opts.postId||null,draftId:opts.draftId||null,
+    data:richDataFrom(kind,src),qIndex:null,bgOpen:false,preview:false,activeBlock:0,
+    saveTimer:null,saving:false,
+    legacy:kind==='quiz'&&!!opts.postId&&((src&&(src.rawQuizQuestions||src.quizQuestions))||[]).length<7};
+  renderRichEditor();window.scrollTo(0,0);
+}
+function edSet(field,value){ED.data[field]=value;edQueueSave();}
+function edPayload(){
+  const d=ED.data;
+  const pairs=d.options.map((t,i)=>({t:t.trim(),img:d.optionImages[i]||''})).filter(x=>x.t);
+  return {type:ED.kind,title:d.title.trim(),body:d.body,category:d.category,background:d.background,
+    coverMedia:d.coverMedia,inlineImage:d.inlineImage,image:d.image,
+    quizQuestions:d.quizQuestions.map(q=>({id:q.id,text:q.text.trim(),image:q.image,
+      options:q.options.map(o=>o.trim()).filter(Boolean),correct:q.correct})),
+    options:pairs.map(x=>x.t),optionImages:pairs.map(x=>x.img),
+    pollDurationDays:d.pollDurationDays,blogBlocks:d.blogBlocks,visibility:d.visibility,
+    durationDays:d.durationDays,gallery:d.gallery,keywords:d.keywords,infoFields:d.infoFields,
+    scheduledAt:d.scheduledAt};
+}
+function edQueueSave(){
+  if(!ED||ED.postId)return;
+  clearTimeout(ED.saveTimer);
+  ED.saveTimer=setTimeout(async()=>{
+    if(!ED||ED.saving)return;
+    const p=edPayload();
+    if(!p.title&&!p.body.trim()&&!p.image&&!p.gallery.length&&
+       !p.quizQuestions.some(q=>q.text)&&!p.blogBlocks.some(b=>b.text&&b.text.trim()))return;
+    ED.saving=true;
+    try{const r=await post('/api/drafts',{...p,id:ED.draftId,communityId:ED.cid,
+      options:ED.data.options,optionImages:ED.data.optionImages,
+      quizQuestions:ED.data.quizQuestions});
+      if(ED)ED.draftId=r.draft.id;
+    }catch(e){/* autosave is best-effort; publish still validates */}
+    if(ED)ED.saving=false;
+  },1500);
+}
+function edBack(){
+  const cid=ED.cid,kind=ED.kind;clearTimeout(ED.saveTimer);ED=null;
+  openCommunity(cid,kind==='wiki'?'wiki':'trend',true);
+}
+async function edPublish(publishNow=false){
+  const d=ED.data,p=edPayload();
+  if(publishNow)p.scheduledAt=0;
+  if(!p.title){toast(ED.kind==='wiki'?L('اسم صفحة الويكي مطلوب','Wiki name is required'):L('العنوان مطلوب','Title is required'));return;}
+  if(ED.kind==='quiz'){
+    p.quizQuestions=p.quizQuestions.filter(q=>q.text&&q.options.length>=2);
+    const need=ED.legacy?1:7;
+    if(p.quizQuestions.length<need){toast(L(`أكمل ${need} أسئلة على الأقل (نص وخياران لكل سؤال)`,`Complete at least ${need} questions (text + 2 options each)`));return;}
+  }
+  if(ED.kind==='poll'&&p.options.length<2){toast(L('أضف خيارين على الأقل','Add at least 2 options'));return;}
+  if(ED.kind==='blog'&&!p.blogBlocks.some(b=>b.type==='image'||(b.text&&b.text.trim()))){
+    toast(L('اكتب شيئًا في المدونة','Write something in your blog'));return;}
+  try{
+    let scheduled=false;
+    if(ED.postId)await post(`/api/posts/${ED.postId}/edit`,p);
+    else{const r=await post(`/api/communities/${ED.cid}/posts`,{...p,draftId:ED.draftId});scheduled=!!r.scheduled;}
+    const cid=ED.cid,kind=ED.kind;ED=null;
+    toast(scheduled?L('انحفظ الويكي مجدولًا وبينشر في وقته','Wiki scheduled — it will publish on time')
+      :L('نُشر بنجاح','Published'));
+    openCommunity(cid,kind==='wiki'?'wiki':'trend',true);
+  }catch(e){toast(e.message);}
+}
+function edPreview(){
+  const p=edPayload();
+  const fake={id:0,communityId:ED.cid,authorId:me.id,author:me,authorLevel:1,type:ED.kind,preview:true,
+    title:p.title,body:p.body,image:p.image,coverMedia:p.coverMedia,inlineImage:p.inlineImage,
+    background:p.background,category:p.category,blogBlocks:p.blogBlocks,gallery:p.gallery,
+    keywords:p.keywords,infoFields:p.infoFields,visibility:p.visibility,
+    quizQuestions:p.quizQuestions.filter(q=>q.text),quizResult:null,
+    options:p.options.map(t=>({text:t,votes:0})),optionImages:p.optionImages,
+    pollEndsAt:Date.now()+p.pollDurationDays*864e5,pollClosed:false,myChoice:-1,
+    likes:0,liked:false,comments:[],createdAt:Date.now(),engagement:0,communityName:''};
+  openSheet(`<h3>${L('معاينة','Preview')}</h3>${postHtml(fake)}
+    <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('رجوع للتحرير','Back to editing')}</button>`);
+}
+function edHead(title,right){
+  return `<div class="ed-head" style="background:${esc(commColor(ED.cid))}">
+    <button class="ed-headbtn" onclick="edBack()" aria-label="${L('رجوع','Back')}">${icon('back',24)}</button>
+    <div class="ed-title">${title}</div>${right||''}</div>`;
+}
+const edEyeCheck=`<button class="ed-headbtn" onclick="edPreview()" aria-label="${L('معاينة','Preview')}">${icon('eye',24)}</button>
+  <button class="ed-headbtn" onclick="edPublish()" aria-label="${L('نشر','Publish')}">${icon('check',26)}</button>`;
+function renderRichEditor(){
+  if(!ED)return;
+  ({quiz:renderQuizEditor,poll:renderPollEditor,blog:renderBlogEditor,wiki:renderWikiEditor}[ED.kind]||renderBlogEditor)();
+}
+/* ---- Quiz ---- */
+const quizComplete=q=>!!(q.text.trim()&&q.options.map(o=>o.trim()).filter(Boolean).length>=2);
+function renderQuizEditor(){
+  const d=ED.data;
+  if(ED.qIndex!==null)return renderQuizQuestion();
+  view.innerHTML=`<div class="ed-screen">
+   ${edHead(L('اختبار جديد','New Quiz'),edEyeCheck)}
+   <div class="ed-card">
+     <input class="ed-input" placeholder="${L('عنوان الاختبار','Quiz Title')}" value="${esc(d.title)}" oninput="edSet('title',this.value)">
+     <textarea class="ed-input" rows="4" style="margin:0" placeholder="${L('صِف اختبارك هنا','Describe your quiz here')}" oninput="edSet('body',this.value)">${esc(d.body)}</textarea>
+     ${inlineImageHtml()}
+   </div>
+   ${coverMediaHtml()}
+   ${bgRowHtml(L('خلفية الاختبار','Quiz Background'))}
+   <div class="ed-sec">${L('الأسئلة','Questions')} (${ED.legacy?L('سؤال واحد على الأقل','1 Minimum'):'7 Minimum'})</div>
+   <p style="padding:10px 14px 2px;color:#8a8a96;font-size:12.5px">${L('تُعرض الأسئلة على اللاعبين بترتيب عشوائي.','Questions are shown to players in a random order.')}</p>
+   <div>${d.quizQuestions.map((q,i)=>`
+     <div class="ed-row">
+       <span class="num">${i+1}.</span>
+       <button type="button" class="grow" style="text-align:start;color:inherit;font-size:14px" onclick="ED.qIndex=${i};renderRichEditor()">
+         ${q.text.trim()?esc(q.text):`<span style="color:#a8a8b5">${L('سؤال','Question')}</span>`}
+         ${quizComplete(q)?`<span class="done"> ${icon('check',15)}</span>`:''}</button>
+       <button type="button" onclick="edQMove(${i},-1)" aria-label="up">↑</button>
+       <button type="button" onclick="edQMove(${i},1)" aria-label="down">↓</button>
+       ${d.quizQuestions.length>1?`<button type="button" style="color:#e5484d" onclick="edQDelete(${i})">${icon('trash',16)}</button>`:''}
+       <span style="color:#b9b9c6">${icon('chev',18)}</span>
+     </div>`).join('')}</div>
+   <button type="button" class="ed-dashed" onclick="ED.data.quizQuestions.push({id:uid(),text:'',image:'',options:['',''],correct:0});edQueueSave();renderRichEditor()">
+     ${icon('plus',18)} ${L('إضافة سؤال','Add a Question')}</button>
+   ${categoryHtml()}
+   <div style="height:30px"></div></div>`;
+}
+function edQMove(i,dir){
+  const qs=ED.data.quizQuestions,j=i+dir;
+  if(j<0||j>=qs.length)return;
+  [qs[i],qs[j]]=[qs[j],qs[i]];edQueueSave();renderRichEditor();
+}
+function edQDelete(i){ED.data.quizQuestions.splice(i,1);edQueueSave();renderRichEditor();}
+function renderQuizQuestion(){
+  const i=ED.qIndex,q=ED.data.quizQuestions[i];
+  view.innerHTML=`<div class="ed-screen">
+   <div class="ed-head" style="background:${esc(commColor(ED.cid))}">
+     <button class="ed-headbtn" onclick="ED.qIndex=null;edQueueSave();renderRichEditor()" aria-label="${L('رجوع','Back')}">${icon('back',24)}</button>
+     <div class="ed-title">${L('سؤال','Question')} ${i+1}</div>
+     <button class="ed-headbtn" onclick="ED.qIndex=null;edQueueSave();renderRichEditor()">${icon('check',26)}</button></div>
+   <div class="ed-card">
+     <textarea class="ed-input" rows="3" placeholder="${L('اكتب السؤال…','Write the question…')}"
+       oninput="ED.data.quizQuestions[${i}].text=this.value;edQueueSave()">${esc(q.text)}</textarea>
+     ${q.image?`<img src="${q.image}" style="width:100%;border-radius:10px" alt="">
+       <button class="btn red" style="margin-top:6px" onclick="ED.data.quizQuestions[${i}].image='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الصورة','Remove image')}</button>`
+      :`<button type="button" class="btn" style="background:#eef2ff;color:#3730a3" onclick="pickImage(img=>{ED.data.quizQuestions[${i}].image=img;edQueueSave();renderRichEditor();},800)">${icon('image',16)} ${L('إضافة صورة للسؤال','Add question image')}</button>`}
+   </div>
+   <div class="ed-sec">${L('خيارات الإجابة — حدّد الصحيحة','Answer options — mark the correct one')}</div>
+   <div>${q.options.map((o,oi)=>`
+     <div class="ed-row">
+       <button type="button" onclick="ED.data.quizQuestions[${i}].correct=${oi};edQueueSave();renderRichEditor()"
+         aria-label="${L('الإجابة الصحيحة','Correct answer')}"
+         style="width:28px;height:28px;border-radius:50%;flex:none;border:2px solid ${q.correct===oi?'#22c55e':'#c9c9d4'};background:${q.correct===oi?'#22c55e':'#fff'};color:#fff;display:flex;align-items:center;justify-content:center">
+         ${q.correct===oi?icon('check',16):''}</button>
+       <input class="ed-input grow" style="margin:0" placeholder="${L('خيار','Option')} ${oi+1}" value="${esc(o)}"
+         oninput="ED.data.quizQuestions[${i}].options[${oi}]=this.value;edQueueSave()">
+       ${q.options.length>2?`<button type="button" style="color:#e5484d" onclick="ED.data.quizQuestions[${i}].options.splice(${oi},1);if(ED.data.quizQuestions[${i}].correct>=ED.data.quizQuestions[${i}].options.length)ED.data.quizQuestions[${i}].correct=0;edQueueSave();renderRichEditor()">${icon('trash',16)}</button>`:''}
+     </div>`).join('')}</div>
+   ${q.options.length<6?`<button type="button" class="ed-dashed" onclick="ED.data.quizQuestions[${i}].options.push('');edQueueSave();renderRichEditor()">${icon('plus',18)} ${L('إضافة خيار','Add an option')}</button>`:''}
+   <div style="padding:0 14px"><button class="btn primary block" onclick="ED.qIndex=null;edQueueSave();renderRichEditor()">${L('حفظ السؤال','Save question')}</button></div>
+   <div style="height:30px"></div></div>`;
+}
+/* ---- Poll ---- */
+function renderPollEditor(){
+  const d=ED.data;
+  view.innerHTML=`<div class="ed-screen">
+   ${edHead(L('استطلاع جديد','New Poll'),edEyeCheck)}
+   <div class="ed-card">
+     <input class="ed-input" placeholder="${L('عنوان الاستطلاع','Poll Title')}" value="${esc(d.title)}" oninput="edSet('title',this.value)">
+     <textarea class="ed-input" rows="4" style="margin:0" placeholder="${L('أضف وصفك هنا','Add your description here')}" oninput="edSet('body',this.value)">${esc(d.body)}</textarea>
+     ${inlineImageHtml()}
+   </div>
+   ${coverMediaHtml()}
+   ${bgRowHtml(L('اختيار الخلفية','Choose Background'))}
+   <div class="ed-sec">${L('خيارات الاستطلاع','Poll Options')} (2 Minimum)</div>
+   <div>${d.options.map((o,i)=>`
+     <div class="ed-row">
+       ${d.optionImages[i]?`<img class="poll-opt-img" src="${d.optionImages[i]}" alt="">`:''}
+       <input class="ed-input grow" style="margin:0" placeholder="${L('خيار','Option')} ${i+1}" value="${esc(o)}"
+         oninput="ED.data.options[${i}]=this.value;edQueueSave()">
+       <button type="button" style="color:#7a8a99" title="${L('صورة الخيار','Option image')}"
+         onclick="pickImage(img=>{ED.data.optionImages[${i}]=img;edQueueSave();renderRichEditor();},500)">${icon('image',22)}</button>
+       ${d.optionImages[i]?`<button type="button" style="color:#e5484d" onclick="ED.data.optionImages[${i}]='';edQueueSave();renderRichEditor()">${icon('x',16)}</button>`:''}
+       ${d.options.length>2?`<button type="button" style="color:#e5484d" onclick="ED.data.options.splice(${i},1);ED.data.optionImages.splice(${i},1);edQueueSave();renderRichEditor()">${icon('trash',16)}</button>`:''}
+     </div>`).join('')}</div>
+   ${d.options.length<6?`<button type="button" class="ed-dashed" onclick="ED.data.options.push('');ED.data.optionImages.push('');edQueueSave();renderRichEditor()">${icon('plus',18)} ${L('إضافة خيار آخر','Add Another Option')}</button>`:''}
+   <div class="ed-sec">${L('مدة الاستطلاع','Poll Duration')}</div>
+   <div class="ed-card"><select class="ed-input" style="margin:0" onchange="edSet('pollDurationDays',+this.value)">
+     ${[1,3,7,14,30].map(n=>`<option value="${n}" ${d.pollDurationDays===n?'selected':''}>${n} ${L(n===1?'يوم':'أيام',n===1?'Day':'Days')}</option>`).join('')}
+   </select></div>
+   ${categoryHtml()}
+   <div style="height:30px"></div></div>`;
+}
+/* ---- Blog ---- */
+const BLOG_COLORS=['#1c1c22','#5b1220','#7c5cff','#0b84ff','#0a9d58','#e5484d','#f59e0b','#0fb5ba'];
+function blogPanelHtml(blocks){
+  return `<div class="blog-panel">${(blocks||[]).map(b=>b.type==='image'
+    ?`<img src="${b.image}" alt="">`
+    :`<p style="white-space:pre-wrap;margin:0 0 10px;color:${esc(b.format.color)};font-weight:${b.format.bold?800:400};font-style:${b.format.italic?'italic':'normal'};font-size:${b.format.size==='heading'?19:b.format.size==='large'?16:13.5}px">${esc(b.text)}</p>`).join('')}</div>`;
+}
+function renderBlogEditor(){
+  const d=ED.data;
+  const member=(commData&&commData.members||[]).find(m=>m.id===me.id);
+  const authorName=(member&&member.localName)||me.name;
+  const head=`<div class="ed-head" style="background:${esc(commColor(ED.cid))}">
+    <button class="ed-headbtn" onclick="edBack()" aria-label="${L('رجوع','Back')}">${icon('back',24)}</button>
+    <span class="grow"></span>
+    <span class="seg"><button class="${ED.preview?'':'on'}" onclick="ED.preview=false;renderRichEditor()">${L('تحرير','Edit')}</button><button class="${ED.preview?'on':''}" onclick="ED.preview=true;renderRichEditor()">${L('معاينة','Preview')}</button></span>
+    <span class="grow"></span>
+    <button class="ed-submit" onclick="edPublish()">${L('نشر','Submit')}</button></div>`;
+  if(ED.preview){
+    view.innerHTML=`<div class="ed-screen">${head}
+     <div class="ed-card"><h2 style="font-size:20px;margin-bottom:8px">${esc(d.title)||L('بدون عنوان','Untitled')}</h2>
+     <div class="row">${avatar(member||me,34)}<b>${esc(authorName)}</b></div>
+     ${mediaHtml(d.coverMedia)}${blogPanelHtml(d.blogBlocks)}</div>
+     <div style="height:30px"></div></div>`;
+    return;
+  }
+  const active=d.blogBlocks[ED.activeBlock]&&d.blogBlocks[ED.activeBlock].type==='text'
+    ?d.blogBlocks[ED.activeBlock]:null;
+  view.innerHTML=`<div class="ed-screen">${head}
+   <div class="ed-card">
+     <input class="ed-input" style="font-size:19px;font-weight:700;border:0;padding:4px 2px" placeholder="${L('أعطِ مدونتك عنوانًا','Give your blog a title')}" value="${esc(d.title)}" oninput="edSet('title',this.value)">
+     <div class="row" style="margin-top:6px">${avatar(member||me,36)}<b>${esc(authorName)}</b></div>
+   </div>
+   ${coverMediaHtml()}
+   <div>${d.blogBlocks.map((b,i)=>b.type==='image'
+     ?`<div class="blog-block-wrap"><div class="blog-block-tools">
+        <button onclick="edBlockMove(${i},-1)">↑</button><button onclick="edBlockMove(${i},1)">↓</button>
+        <button style="color:#e5484d" onclick="ED.data.blogBlocks.splice(${i},1);edQueueSave();renderRichEditor()">${icon('trash',15)}</button></div>
+        <img src="${b.image}" style="width:100%;border-radius:10px" alt=""></div>`
+     :`<div class="blog-block-wrap"><div class="blog-block-tools">
+        <button onclick="edBlockMove(${i},-1)">↑</button><button onclick="edBlockMove(${i},1)">↓</button>
+        ${d.blogBlocks.length>1?`<button style="color:#e5484d" onclick="ED.data.blogBlocks.splice(${i},1);ED.activeBlock=0;edQueueSave();renderRichEditor()">${icon('trash',15)}</button>`:''}</div>
+        <textarea class="ed-input" rows="4" style="border:0;margin:0;color:${esc(b.format.color)};font-weight:${b.format.bold?800:400};font-style:${b.format.italic?'italic':'normal'};font-size:${b.format.size==='heading'?19:b.format.size==='large'?16:13.5}px"
+          placeholder="${L('اكتب هنا','Write here')}" onfocus="ED.activeBlock=${i};renderBlogToolbar()"
+          oninput="ED.data.blogBlocks[${i}].text=this.value;edQueueSave()">${esc(b.text)}</textarea></div>`).join('')}</div>
+   <div class="row" style="padding:0 14px;gap:10px">
+     <button type="button" class="ed-dashed" style="margin:14px 0;flex:1" onclick="ED.data.blogBlocks.push({id:uid(),type:'text',text:'',format:{size:'normal',bold:false,italic:false,color:'#1c1c22'}});ED.activeBlock=ED.data.blogBlocks.length-1;edQueueSave();renderRichEditor()">${icon('plus',18)} ${L('فقرة','Add paragraph')}</button>
+     <button type="button" class="ed-dashed" style="margin:14px 0;flex:1" onclick="pickImage(img=>{ED.data.blogBlocks.push({id:uid(),type:'image',image:img});edQueueSave();renderRichEditor();},900)">${icon('image',18)} ${L('صورة','Add image')}</button>
+   </div>
+   <div class="ed-sec">${L('خيارات المنشور','Post options')}</div>
+   <div class="ed-card">
+     <label style="font-size:12.5px;color:#8a8a96">${L('التصنيف','Category')}</label>
+     <select class="ed-input" onchange="edSet('category',this.value)">
+       <option value="">${L('بدون تصنيف','No category')}</option>
+       ${POST_CATEGORIES.map(([k,ar,en])=>`<option value="${k}" ${d.category===k?'selected':''}>${L(ar,en)}</option>`).join('')}
+     </select>
+     <label style="font-size:12.5px;color:#8a8a96">${L('من يراها','Who sees')}</label>
+     <select class="ed-input" onchange="edSet('visibility',this.value)">
+       <option value="everyone" ${d.visibility==='everyone'?'selected':''}>${L('الجميع','Everyone')}</option>
+       <option value="members" ${d.visibility==='members'?'selected':''}>${L('أعضاء المجتمع','Community members')}</option>
+       <option value="followers" ${d.visibility==='followers'?'selected':''}>${L('متابِعوني','My followers')}</option>
+     </select>
+     <label style="font-size:12.5px;color:#8a8a96">${L('المدة','Duration')}</label>
+     <select class="ed-input" style="margin:0" onchange="edSet('durationDays',+this.value)">
+       <option value="0" ${!d.durationDays?'selected':''}>${L('دائمة','Permanent')}</option>
+       ${[1,7,30].map(n=>`<option value="${n}" ${d.durationDays===n?'selected':''}>${n} ${L(n===1?'يوم':'أيام',n===1?'Day':'Days')}</option>`).join('')}
+     </select>
+   </div>
+   <div style="height:110px"></div>
+   <div id="blogToolbar">${blogToolbarHtml(active)}</div></div>`;
+}
+function blogToolbarHtml(active){
+  const f=active?active.format:{size:'normal',bold:false,italic:false,color:'#1c1c22'};
+  return `<div class="blog-toolbar">
+    <button class="${f.size!=='normal'?'on':''}" title="${L('حجم النص','Text size')}" onclick="edBlogFormat('size')">Aa</button>
+    <button class="${f.bold?'on':''}" style="font-weight:900" onclick="edBlogFormat('bold')">B</button>
+    <button class="${f.italic?'on':''}" style="font-style:italic" onclick="edBlogFormat('italic')">I</button>
+    <span class="blog-colors">${BLOG_COLORS.map(c=>`<button style="background:${c};${f.color===c?'border-color:#fff;box-shadow:0 0 0 2px #fff':''}" onclick="edBlogFormat('color','${c}')" aria-label="${c}"></button>`).join('')}</span>
+    <button title="${L('إضافة صورة','Add image')}" onclick="pickImage(img=>{ED.data.blogBlocks.splice(ED.activeBlock+1,0,{id:uid(),type:'image',image:img});edQueueSave();renderRichEditor();},900)">${icon('image',20)}</button>
+  </div>`;
+}
+function renderBlogToolbar(){
+  const el=$('#blogToolbar');if(!el||!ED)return;
+  const b=ED.data.blogBlocks[ED.activeBlock];
+  el.innerHTML=blogToolbarHtml(b&&b.type==='text'?b:null);
+}
+function edBlogFormat(kind,value){
+  const b=ED.data.blogBlocks[ED.activeBlock];
+  if(!b||b.type!=='text'){toast(L('اختر فقرة نصية أولًا','Tap a text paragraph first'));return;}
+  if(kind==='size')b.format.size=b.format.size==='normal'?'large':b.format.size==='large'?'heading':'normal';
+  else if(kind==='color')b.format.color=value;
+  else b.format[kind]=!b.format[kind];
+  edQueueSave();renderRichEditor();
+}
+function edBlockMove(i,dir){
+  const bs=ED.data.blogBlocks,j=i+dir;
+  if(j<0||j>=bs.length)return;
+  [bs[i],bs[j]]=[bs[j],bs[i]];ED.activeBlock=j;edQueueSave();renderRichEditor();
+}
+/* ---- Wiki ---- */
+function renderWikiEditor(){
+  const d=ED.data;
+  const sched=d.scheduledAt&&d.scheduledAt>Date.now();
+  view.innerHTML=`<div class="ed-screen">
+   ${edHead(L('صفحة ويكي جديدة','New Wiki Entry'),
+     `<button class="ed-headbtn" onclick="edPreview()" aria-label="${L('معاينة','Preview')}">${icon('eye',24)}</button>
+      <button class="ed-headbtn" onclick="edScheduleSheet()">${icon('calendar',18)} ${L('جدولة','Schedule')}</button>
+      <button class="ed-headbtn" onclick="edPublish(true)" aria-label="${L('نشر الآن','Publish now')}">${icon('check',26)}</button>`)}
+   ${sched?`<div class="ed-card" style="background:#fff7e6;color:#8a5a00;display:flex;gap:8px;align-items:center">
+     ${icon('calendar',18)}<span class="grow">${L('مجدولة للنشر','Scheduled for')} ${new Date(d.scheduledAt).toLocaleString(locale())}</span>
+     <button class="btn red" onclick="ED.data.scheduledAt=0;edQueueSave();renderRichEditor()">${L('إلغاء الجدولة','Cancel schedule')}</button></div>`:''}
+   <div class="wiki-main">
+     <div class="wiki-main-img" style="${d.image?`background-image:url(${d.image})`:''}"
+       onclick="pickImage(img=>{ED.data.image=img;edQueueSave();renderRichEditor();},700)">
+       ${d.image?'':`<span class="wiki-plus">+</span>`}</div>
+     <input class="ed-input grow" style="margin:0" placeholder="${L('الاسم','Name')}" value="${esc(d.title)}" oninput="edSet('title',this.value)">
+     <span style="color:#b9b9c6" title="${L('الخلفية','Background')}">${icon('ban',24)}</span>
+   </div>
+   ${d.image?`<div style="background:#fff;padding:0 14px 10px"><button class="btn red" onclick="ED.data.image='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الصورة الرئيسية','Remove main image')}</button></div>`:''}
+   ${bgRowHtml(L('اختيار الخلفية','Choose Background'))}
+   <button type="button" class="ed-row" onclick="pickImage(img=>{ED.data.gallery.push(img);edQueueSave();renderRichEditor();},700)">
+     <span style="color:#7a8a99">${icon('camera',26)}</span>
+     <span class="grow" style="text-align:center">${L('إضافة المزيد إلى المعرض','Add more to the gallery')}</span><span style="width:26px"></span></button>
+   ${d.gallery.length?`<div class="gallery-row">${d.gallery.map((g,i)=>`
+     <span class="gallery-thumb" style="background-image:url(${g})">
+       <button onclick="ED.data.gallery.splice(${i},1);edQueueSave();renderRichEditor()" aria-label="${L('حذف','Delete')}">✕</button></span>`).join('')}</div>`:''}
+   <div class="ed-sec">${L('الكلمات المفتاحية','Keywords')}</div>
+   <div class="ed-card">
+     <div>${d.keywords.map((k,i)=>`<span class="kw-chip">${esc(k)}<button onclick="ED.data.keywords.splice(${i},1);edQueueSave();renderRichEditor()">✕</button></span>`).join('')}</div>
+     <div class="row"><input id="kwInput" class="ed-input grow" style="margin:0" placeholder="${L('أضف كلمة مفتاحية…','Add a keyword…')}"
+       onkeydown="if(event.key==='Enter'){event.preventDefault();edAddKeyword();}">
+     <button class="btn primary" onclick="edAddKeyword()">${L('إضافة','Add')}</button></div>
+   </div>
+   <div class="ed-sec">${L('معلومات','Info')}</div>
+   <div>${d.infoFields.map((f,i)=>`
+     <div class="info-row">
+       <span class="info-label"><input style="border:0;background:transparent;text-align:end;font-weight:700;color:#33506e;margin:0;padding:0"
+         value="${esc(f.label)}" placeholder="${L('العنوان','Label')}" oninput="ED.data.infoFields[${i}].label=this.value;edQueueSave()"></span>
+       <input value="${esc(f.value)}" placeholder="…" oninput="ED.data.infoFields[${i}].value=this.value;edQueueSave()">
+       <span class="info-tools">
+         <button onclick="edInfoMove(${i},-1)" aria-label="up">↑</button>
+         <button onclick="edInfoMove(${i},1)" aria-label="down">↓</button>
+         <span>${icon('grip',20)}</span>
+         <button style="color:#e5484d" onclick="ED.data.infoFields.splice(${i},1);edQueueSave();renderRichEditor()">${icon('trash',15)}</button>
+       </span>
+     </div>`).join('')}</div>
+   <button type="button" class="ed-row" style="justify-content:center;color:#8a8a96;font-size:26px"
+     onclick="ED.data.infoFields.push({label:'',value:''});edQueueSave();renderRichEditor()" aria-label="${L('إضافة حقل','Add field')}">+</button>
+   <div class="ed-sec">${L('حول','About')}</div>
+   <div class="ed-card"><textarea class="ed-input" rows="5" style="margin:0;border:0"
+     placeholder="${L('لماذا هو المفضل عندك، تاريخه، حقائق مثيرة أخرى، إلخ.','why it is your favorite, history, other interesting facts, etc.')}"
+     oninput="edSet('body',this.value)">${esc(d.body)}</textarea></div>
+   <div style="height:30px"></div></div>`;
+}
+function edAddKeyword(){
+  const inp=$('#kwInput');const v=inp.value.trim();if(!v)return;
+  if(!ED.data.keywords.some(k=>k.toLowerCase()===v.toLowerCase()))ED.data.keywords.push(v.slice(0,40));
+  edQueueSave();renderRichEditor();
+}
+function edInfoMove(i,dir){
+  const fs=ED.data.infoFields,j=i+dir;
+  if(j<0||j>=fs.length)return;
+  [fs[i],fs[j]]=[fs[j],fs[i]];edQueueSave();renderRichEditor();
+}
+function edScheduleSheet(){
+  const cur=ED.data.scheduledAt&&ED.data.scheduledAt>Date.now()?ED.data.scheduledAt:Date.now()+3600e3;
+  const local=new Date(cur-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  openSheet(`<h3>${icon('calendar',18)} ${L('جدولة نشر الويكي','Schedule wiki publish')}</h3>
+   <p class="muted" style="margin-bottom:10px">${L('بينشر تلقائيًا في الوقت المختار حتى لو ما فتحت الصفحة. قبلها يشوفه أنت بس.','It publishes automatically at the chosen time, even if you never open the page. Until then only you can see it.')}</p>
+   <input type="datetime-local" id="schedAt" class="ed-input" value="${local}">
+   <button class="btn primary block" onclick="edScheduleConfirm()">${L('جدولة','Schedule')}</button>
+   ${ED.data.scheduledAt?`<button class="btn red block" style="margin-top:8px" onclick="ED.data.scheduledAt=0;closeSheet();edQueueSave();renderRichEditor()">${L('إلغاء الجدولة والنشر يدويًا','Cancel schedule')}</button>`:''}
+   <button class="btn block" style="margin-top:8px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+function edScheduleConfirm(){
+  const v=$('#schedAt').value;const ts=v?new Date(v).getTime():0;
+  if(!ts||ts<Date.now()+5000){toast(L('اختر وقتًا في المستقبل','Pick a future time'));return;}
+  ED.data.scheduledAt=ts;closeSheet();
+  edPublish(); // saves as scheduled; server auto-publishes at the chosen time
+}
+/* ---- Public Chatroom create ---- */
+let RC=null;
+function openCreateRoomIn(cid){
+  clearTimers();closeSheet();closeCreateMenu();
+  RC={cid,name:'',desc:'',cover:'',background:''};
+  renderRoomCreate();window.scrollTo(0,0);
+}
+function rcPickBg(val){
+  if(val==='upload'){pickImage(img=>{RC.background=img;renderRoomCreate();},700);return;}
+  RC.background=val;renderRoomCreate();
+}
+function renderRoomCreate(){
+  view.innerHTML=`<div class="rc-wrap">
+   <div class="rc-blur" style="${RC.cover?`background-image:url(${RC.cover})`:bgCss(RC.background)}"></div>
+   <div class="rc-content">
+    <div class="ed-head" style="background:transparent;box-shadow:none">
+      <button class="ed-headbtn" onclick="openCommunity(${RC.cid},'chats',true)" aria-label="${L('رجوع','Back')}">${icon('back',24)}</button>
+      <div class="ed-title">Public Chatroom</div>
+      <button class="ed-headbtn" onclick="createRoomSubmit()">${L('إنشاء','Create')}</button></div>
+    <div class="rc-cover" style="${RC.cover?`background-image:linear-gradient(180deg,#00000022,#00000055),url(${RC.cover})`:''}"
+      onclick="pickImage(img=>{RC.cover=img;renderRoomCreate();},900)">
+      <span class="rc-change">${icon('camera',17)} ${L('تغيير الغلاف','Change the cover')}</span></div>
+    <div class="rc-field"><input placeholder="${L('العنوان','Title')}" value="${esc(RC.name)}" maxlength="40"
+      oninput="RC.name=this.value"></div>
+    <div class="rc-field"><textarea rows="5" style="margin:0" maxlength="4000"
+      placeholder="${L('اكتب رسالة الترحيب، وصِف موضوع الدردشة أو قوانينها…','Write a welcome message, describe the chat topic or its rules…')}"
+      oninput="RC.desc=this.value">${esc(RC.desc)}</textarea></div>
+    <div style="padding:2px 18px 0;font-weight:700;font-size:13px">${L('خلفية الغرفة','Chat background')}</div>
+    ${bgPickerHtml(RC.background,'rcPickBg')}
+    <p class="rc-note">${L('بإنشاء هذه الغرفة أنت مسؤول عن إبقاء الحوار مناسبًا ومتوافقًا مع إرشادات Saudimino، ولك إدارتها كصاحب لها.',
+      'By creating this chatroom you are responsible for keeping the conversation appropriate and in line with Saudimino guidelines.')}</p>
+   </div></div>`;
+}
+async function createRoomSubmit(){
+  if(!RC.name.trim()){toast(L('عنوان الغرفة مطلوب','Chat title is required'));return;}
+  try{
+    const d=await post(`/api/communities/${RC.cid}/rooms`,{name:RC.name.trim(),
+      description:RC.desc.trim().slice(0,160),longDescription:RC.desc.trim(),
+      cover:RC.cover,background:RC.background});
+    const cid=RC.cid;RC=null;
+    toast(L('انشئت الغرفة — صارت في My Chats','Chatroom created — it is in My Chats'));
+    openRoom(d.room.id,cid);
+  }catch(e){toast(e.message);}
+}
+
 let commData=null;
 async function openCommunity(id,tabName='trend',keepScroll=false){
   clearTimers();commTab=tabName;
@@ -1598,11 +2347,12 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
     <h2 class="sec">المنشورات</h2><div id="posts">${commData.posts.filter(p=>p.type!=='wiki').map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات بعد</div>'}</div>`;
   }else if(commTab==='chats'){
     body=`<h2 class="sec">دردشات المجتمع</h2><div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>
-    ${c.joined?`<div class="card" style="margin-top:12px"><div class="row"><input id="rname" placeholder="اسم غرفة جديدة" style="margin:0">
-    <button class="btn primary" id="addRoom">إضافة</button></div></div>`:''}
+    ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}
     ${commData.live.length?`<h2 class="sec">مباشر الآن</h2>${commData.live.map(l=>liveCard(l)).join('')}`:''}`;
   }else if(commTab==='wiki'){
-    body=`<h2 class="sec">Wiki</h2>${commData.posts.filter(p=>p.type==='wiki').map(p=>postHtml(p)).join('')||'<div class="card muted">لا صفحات ويكي بعد — انشر منشورًا من نوع ويكي</div>'}`;
+    body=`<h2 class="sec">Wiki</h2>
+    <div style="padding:0 12px 10px"><input id="wikiQ" placeholder="${L('ابحث بالاسم أو الكلمات المفتاحية…','Search by name or keywords…')}" oninput="wikiSearch(this.value,${c.id})" style="margin:0"></div>
+    <div id="wikiList">${wikiListHtml(c.id,'')}</div>`;
   }else if(commTab==='constitution'){
     body=`<div class="card"><h3 style="margin-bottom:7px">${icon('scroll',18)} دستور ${esc(c.name)}</h3>
       <p style="line-height:1.8;font-size:12.5px">${esc(c.description||'')}</p>
@@ -1635,7 +2385,6 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
   <div style="height:98px"></div>
   ${floatbarHtml(c.id,commData,c.joined)}`;
   bindPosts(()=>openCommunity(c.id,commTab,true));
-  const ar=$('#addRoom'); if(ar)ar.onclick=async()=>{await post(`/api/communities/${c.id}/rooms`,{name:$('#rname').value});openCommunity(c.id,'chats',true);};
   window.scrollTo(0,y);
   every(30000,async()=>{if(isCommunityLocked()&&lockedCommunityId===c.id)openCommunity(c.id,commTab,true);});
 }
@@ -1858,12 +2607,12 @@ async function renderChats(){
     ${x.unread?`<span class="badge-n" style="position:static;margin-top:4px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`).join('')||'<div class="card muted">لا محادثات خاصة بعد — راسل عضوًا من بروفايله</div>'}</div>`;
 }
 async function openCreateRoomPicker(){
-  await refreshBoot();const mine=boot.communities.filter(c=>c.joined&&!c.archived&&(!isCommunityLocked()||c.id===lockedCommunityId));
-  openSheet(`<h3>إنشاء غرفة دردشة</h3>
-   <select id="rc">${mine.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
-   <input id="rn" placeholder="اسم الغرفة"><input id="rd" placeholder="وصف الغرفة وقوانينها">
-   <button class="btn primary block" id="go">إنشاء</button>`);
-  $('#go').onclick=async()=>{const cid=+$('#rc').value;const d=await post(`/api/communities/${cid}/rooms`,{name:$('#rn').value,description:$('#rd').value});closeSheet();openRoom(d.room.id,cid);};
+  if(isCommunityLocked())return openCreateRoomIn(lockedCommunityId);
+  await refreshBoot();const mine=boot.communities.filter(c=>c.joined&&!c.archived);
+  if(!mine.length){toast(L('انضم لمجتمع أولًا','Join a community first'));return;}
+  if(mine.length===1)return openCreateRoomIn(mine[0].id);
+  openSheet(`<h3>${L('اختر المجتمع','Choose community')}</h3>
+   ${mine.map(c=>`<button class="mrow" onclick="closeSheet();openCreateRoomIn(${c.id})">${commIcon(c,38)}<span class="grow"><b>${esc(c.name)}</b></span>${icon('chev',18)}</button>`).join('')}`);
 }
 const joinPromptDismissed=new Set();
 function confirmJoinChat(roomId,cid){
@@ -1918,7 +2667,7 @@ async function openRoom(roomId,cid,highlightId=null){
         ${r.announcement?`<div onclick="openRoomInfo(${roomId},${cid})" style="background:#00000066;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px;cursor:pointer">${icon('announce',18)} ${esc(r.announcement)}</div>`
           :r.description?`<div onclick="openRoomInfo(${roomId},${cid})" style="background:#00000055;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px;cursor:pointer">${icon('pin',18)} ${esc(r.description)} <span style="color:#7dd3fc">See All</span></div>`:''}
       </div>
-      <div class="msgs" id="msgs">${msgs||'<p class="muted" style="text-align:center">ابدأ المحادثة…</p>'}</div>
+      <div class="msgs" id="msgs" style="${bgCss(r.background)};min-height:52vh;border-radius:0">${msgs||'<p class="muted" style="text-align:center">ابدأ المحادثة…</p>'}</div>
       ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
         <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`
         :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين':r.readOnly==='archived'?'هذه الغرفة مؤرشفة':'ما تقدر ترسل هنا حاليًا'}</div>`:composerHtml('room',roomId,cid)}`;
@@ -2919,7 +3668,7 @@ function openFollowProfile(uid,isMember){
 }
 async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('تم تحديث المفضلين');}
 async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid);}
-async function doLogout(){await post('/api/logout');me=null;boot=null;curComm=null;navMode='global';lockedCommunityId=null;communityNavStack=[];dmContext=null;gameComm=null;syncGlobalNav();render();}
+async function doLogout(){stopHeartbeat();await heartbeatBeat({visible:true});await post('/api/logout');me=null;boot=null;curComm=null;navMode='global';lockedCommunityId=null;communityNavStack=[];dmContext=null;gameComm=null;syncGlobalNav();render();}
 let memberProfileTab='posts';
 async function openMemberProfile(cid,uid){
   clearTimers();
@@ -3390,10 +4139,10 @@ async function openAchievements(cid,uid=me.id){
    `<button class="badge-chip ${b.unlocked?'':'locked'} ${(d.selected||[]).includes(b.label)?'sel':''}" onclick="${d.isMe&&b.unlocked?`openBadges(${cid})`:`toast('${b.unlocked?'شارة مفتوحة':'هذا الإنجاز مقفل بعد'}')`}">${badgeIcon(b.icon)} ${esc(b.label)}</button>`).join('')}</div>
    <h3 style="text-align:center;font-size:15px;margin-top:26px">${d.isMe?'My Stats':'Stats'}</h3>
    <p class="muted" style="text-align:center;color:#ffffffbb">Numbers are refreshed with a delay</p>
-   <div class="stat-circle" style="border-color:#12d67c"><b>${d.stats.minutes24}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 24 Hours</span></div>
-   <div class="stat-circle" style="border-color:#19b6ff"><b>${d.stats.minutes7}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 7 Days</span></div>
+   <div class="stat-circle" style="border-color:#12d67c"><b data-minutes24 data-cid="${cid}">${d.stats.minutes24}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 24 Hours</span></div>
+   <div class="stat-circle" style="border-color:#19b6ff"><b data-minutes7 data-cid="${cid}">${d.stats.minutes7}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 7 Days</span></div>
    <div class="stat-circle" style="border-color:#f5d90a"><b>${d.stats.posts}</b><span>Posts Created</span><span class="muted" style="color:#ffffffbb">All Time</span></div>
-   <p class="muted" style="text-align:center;color:#ffffffcc">دقائق التفاعل كل الوقت في هذا المجتمع: ${d.stats.minutesAll||0}</p>
+   <p class="muted" style="text-align:center;color:#ffffffcc">دقائق التفاعل كل الوقت في هذا المجتمع: <b data-minutes-all data-cid="${cid}">${d.stats.minutesAll||0}</b></p>
    ${repRulesHtml(d.repRules)}
    <h3 style="text-align:center;font-size:15px;margin-top:20px">آخر أسباب كسب السمعة (الشعبية) REP</h3>
    <div class="card" style="background:#00000044">${(d.ledger||[]).map(e=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff14">
@@ -3464,7 +4213,7 @@ async function openLeaderboards(cid){
     ${rows.length<=3?'<p class="muted" style="text-align:center;padding:14px">الترتيب يكبر مع نشاط الأعضاء</p>':''}</div>`;
   }
   view.innerHTML=`
-  <div style="background:linear-gradient(180deg,${cur[3]},#2e2350 340px);min-height:100vh;padding-bottom:70px">
+  <div data-lb-cid="${cid}" style="background:linear-gradient(180deg,${cur[3]},#2e2350 340px);min-height:100vh;padding-bottom:70px">
    <div class="row" style="padding:12px"><button class="icon-btn" onclick="openCommunity(${cid})">‹</button>
    <h2 class="grow" style="text-align:center;font-size:16px">Leaderboards</h2><span style="width:30px"></span></div>
    <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
