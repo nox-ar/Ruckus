@@ -141,8 +141,8 @@ function normalize(){
   state.likes.forEach(l=>{if(!l.createdAt)l.createdAt=(state.posts.find(p=>p.id===l.postId)||{}).createdAt||now();});
   state.reports.forEach(r=>{r.communityId=r.communityId||null;r.status=r.status||'open';});
   state.gameQueues.forEach(q=>{q.communityId=q.communityId||null;q.status=q.status||'waiting';q.expiresAt=+q.expiresAt||now();});
-  state.gameInvites.forEach(i=>{i.communityId=i.communityId||null;i.status=i.status||'pending';i.requiresJoin=!!i.requiresJoin;i.expiresAt=+i.expiresAt||now();});
-  state.gameMatches.forEach(m=>{m.communityId=m.communityId||null;m.status=m.status||'active';m.state=m.state||{};m.moves=+m.moves||0;m.lastSeen=m.lastSeen||{};m.rematch=m.rematch||{};});
+  state.gameInvites.forEach(i=>{i.communityId=i.communityId||null;i.status=i.status||'pending';i.requiresJoin=!!i.requiresJoin;i.expiresAt=+i.expiresAt||now();i.chat=Array.isArray(i.chat)?i.chat:[];i.chatRead=i.chatRead||{};});
+  state.gameMatches.forEach(m=>{m.communityId=m.communityId||null;m.status=m.status||'active';m.state=m.state||{};m.moves=+m.moves||0;m.lastSeen=m.lastSeen||{};m.rematch=m.rematch||{};m.chat=Array.isArray(m.chat)?m.chat:[];m.chatRead=m.chatRead||{};m.version=+m.version||1;m.moveIds=m.moveIds||{};});
   cleanupGames();
 }
 function ensureRooms(c){
@@ -193,32 +193,6 @@ const isColor=v=>/^#[0-9a-f]{6}$/i.test(v||'');
 const isImg=v=>typeof v==='string' && (v===''||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<900000;
 const normalizeUsername=v=>'@'+String(v||'').trim().replace(/^@+/,'').toLowerCase();
 const validUsername=v=>/^@[a-z0-9_]{3,24}$/.test(v);
-function validateGlobalProfile(me,body){
-  const out={};
-  if(body.name!==undefined){out.name=clean(body.name,40);if(out.name.length<2)return{error:'الاسم قصير — اكتب حرفين على الأقل',field:'name'};}
-  if(body.username!==undefined){out.username=normalizeUsername(body.username);
-    if(out.username!==normalizeUsername(me.username)){
-      if(!validUsername(out.username))return{error:'اسم المستخدم 3-24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _ فقط',field:'username'};
-      if(state.users.some(u=>u.id!==me.id&&normalizeUsername(u.username)===out.username))return{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'};
-    }else out.username=me.username;}
-  if(body.bio!==undefined)out.bio=clean(body.bio,500);
-  if(body.title!==undefined)out.title=clean(body.title,60);
-  if(body.music!==undefined)out.music=clean(body.music,200);
-  if(body.visibility!==undefined){if(!['visible','invisible'].includes(body.visibility))return{error:'حالة الظهور غير صحيحة',field:'visibility'};out.visibility=body.visibility;}
-  if(body.note!==undefined)out.note={text:clean(body.note&&body.note.text,60),color:isColor(body.note&&body.note.color)?body.note.color:'#ffffff'};
-  for(const k of ['avatar','cover']){if(body[k]!==undefined){if(!isImg(body[k]))return{error:'الصورة غير صالحة أو كبيرة جدًا',field:k};out[k]=body[k];}}
-  if(body.bg!==undefined){if(!(body.bg===''||isImg(body.bg)||isColor(body.bg)))return{error:'الخلفية غير صالحة',field:'bg'};out.bg=body.bg;}
-  if(body.accent!==undefined){if(!isColor(body.accent))return{error:'لون التمييز غير صحيح',field:'accent'};out.accent=body.accent;out.color=body.accent;}
-  if(body.color!==undefined&&out.accent===undefined){if(!isColor(body.color))return{error:'اللون غير صحيح',field:'accent'};out.color=body.color;out.accent=body.color;}
-  if(body.gallery!==undefined){if(!Array.isArray(body.gallery)||body.gallery.length>9||body.gallery.some(g=>!isImg(g)))return{error:'صور المعرض غير صالحة أو أكثر من 9',field:'gallery'};out.gallery=body.gallery;}
-  if(body.tint!==undefined)out.tint=!!body.tint;
-  if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return{error:'اختر 3 شارات كحد أقصى',field:'badges'};out.badges=body.badges.map(x=>clean(x,40));}
-  for(const [field,kind] of [['frame','frame'],['nameStyle','style'],['effect','effect'],['bubble','bubble']]){
-    if(body[field]!==undefined){const id=clean(body[field],40);
-      if(id){const item=STORE.find(i=>i.id===id&&i.kind===kind);if(!item||!me.owned.includes(id))return{error:'هذا العنصر غير مملوك لك',field};if(item.plus&&!isPlus(me))return{error:'هذا العنصر حصري لعضوية Saudimino+',field};}
-      out[field]=id;}}
-  return{values:out};
-}
 function hashPass(p,s){return crypto.scryptSync(p,s,64).toString('hex');}
 function tokenHash(t){return crypto.createHash('sha256').update(t).digest('hex');}
 const userById=id=>state.users.find(u=>u.id===id);
@@ -319,7 +293,7 @@ function publicUser(u,meId){
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
   return {...publicUser(u,meId),role:m.role,rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
-    localName:m.localName,bioLocal:m.bio,titleLocal:m.title,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
+    localName:m.localName,bioLocal:m.bio,titleLocal:m.title,musicLocal:m.music||'',coins:u.coins,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
     status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
 }
 function communityView(c,meId){
@@ -530,9 +504,40 @@ function gameScope(cid,me){
 function gamePlayerView(uid,meId,cid){
   const u=userById(uid); if(!u)return null;
   const m=cid?memberOf(uid,cid):null;
-  const base=m&&m.status!=='banned'?memberView(m,meId):publicUser(u,meId);
-  return {...base,isMember:!!m&&m.status!=='banned',isFollower:state.follows.some(f=>f.fromId===uid&&f.toId===meId),
+  // Slim view: polling must never carry gallery/cover/checkins/bio payloads.
+  return {id:u.id,name:u.name,localName:m?m.localName||'':'',username:u.username,avatar:u.avatar,accent:(m&&m.accent)||u.accent,
+    frame:(m&&m.frame)||u.frame||'',frameLocal:m?m.frame||'':'',nameStyle:u.nameStyle,effect:u.effect||'',plus:isPlus(u),
+    level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid).map(x=>levelOf(x.rep||0))),
+    rep:m?m.rep:state.memberships.filter(x=>x.userId===uid).reduce((sum,x)=>sum+(x.rep||0),0),
+    online:now()-(u.lastSeen||0)<90000,visibility:u.visibility,lastSeen:u.lastSeen,
+    isMember:!!m&&m.status!=='banned',isFollower:state.follows.some(f=>f.fromId===uid&&f.toId===meId),
     isFollowing:state.follows.some(f=>f.fromId===meId&&f.toId===uid),blocked:eitherBlocked(meId,uid)};
+}
+function gameChatView(messages,meId,readMap){
+  const list=(messages||[]).slice(-80);
+  return {messages:list.map(m=>({...m,author:gamePlayerView(m.authorId,meId,null)})),
+    unread:list.filter(m=>m.authorId!==meId&&m.id>((readMap||{})[meId]||0)).length,
+    lastId:list.length?list[list.length-1].id:0};
+}
+function appendGameChat(owner,me,body){
+  const otherId=owner.players?owner.players.find(x=>x!==me.id):(owner.fromId===me.id?owner.toId:owner.fromId);
+  if(eitherBlocked(me.id,otherId))return{error:'الحظر يمنع شات اللعبة'};
+  const quick=clean(body.quick,40);
+  const allowedQuick=['لعبة حلوة!','دورك يا بطل','قربت أفوز','حظ أوفر','ريماتش؟','شكرًا على اللعب'];
+  let type='text',text=clean(body.text||body.body,300),sticker='';
+  if(quick){if(!allowedQuick.includes(quick))return{error:'رسالة سريعة غير معروفة'};type='quick';text=quick;}
+  if(body.sticker){const st=STICKERS.find(x=>x.id===body.sticker);if(!st)return{error:'ملصق غير معروف'};
+    if(st.price>0&&!me.owned.includes(st.packId))return{error:'هذه الحزمة غير مملوكة، اشترها من لوحة الملصقات'};type='sticker';text=st.label;sticker=st.id;}
+  if(!text)return{error:'اكتب رسالة أولًا'};
+  owner.chat=owner.chat||[];
+  const scope=owner.players?'match':'invite';
+  const lastMine=[...owner.chat].reverse().find(m=>m.authorId===me.id&&(m.scope||scope)===scope);
+  if(lastMine&&now()-lastMine.createdAt<250)return{error:'اهدأ شوي — رسالة كل ثانية تقريبًا'};
+  if(lastMine&&lastMine.body===text&&lastMine.type===type&&now()-lastMine.createdAt<5000)return{error:'أرسلت نفس الرسالة قبل شوي'};
+  const msg={id:(owner.chat.length?owner.chat[owner.chat.length-1].id:0)+1,authorId:me.id,type,body:text,sticker,scope,createdAt:now()};
+  owner.chat.push(msg);owner.chat=owner.chat.slice(-200);
+  owner.chatRead=owner.chatRead||{};owner.chatRead[me.id]=msg.id;
+  return{message:msg};
 }
 function gameStats(uid){
   const stats={played:0,wins:0,losses:0,draws:0,byGame:{}};
@@ -570,9 +575,9 @@ function initialGameState(game,players){
 function createGameMatch(game,communityId,p1,p2,source='queue'){
   const match={id:nextId('gameMatch'),game,communityId:communityId||null,players:[p1,p2],turn:p1,status:'active',
     winnerId:null,draw:false,finishReason:'',source,state:initialGameState(game,[p1,p2]),moves:0,
-    createdAt:now(),updatedAt:now(),finishedAt:0,lastSeen:{[p1]:now(),[p2]:now()},rematch:{},rematchMatchId:null,rewarded:false};
+    createdAt:now(),updatedAt:now(),finishedAt:0,lastSeen:{[p1]:now(),[p2]:now()},rematch:{},rematchMatchId:null,rewarded:false,chat:[],chatRead:{},version:1,moveIds:{}};
   state.gameMatches.push(match);
-  state.gameQueues.forEach(q=>{if(q.status==='waiting'&&q.game===game&&(q.communityId||null)===(communityId||null)&&match.players.includes(q.userId))q.status='matched';});
+  state.gameQueues.forEach(q=>{if(q.status==='waiting'&&match.players.includes(q.userId))q.status=q.game===game&&(q.communityId||null)===(communityId||null)?'matched':'cancelled';});
   const comm=communityId?state.communities.find(c=>c.id===communityId):null;
   match.players.forEach(uid=>{
     const other=userById(match.players.find(x=>x!==uid));
@@ -582,7 +587,7 @@ function createGameMatch(game,communityId,p1,p2,source='queue'){
 }
 function finishGameMatch(match,winnerId,reason='',draw=false){
   if(match.status!=='active')return match;
-  match.status='finished';match.winnerId=draw?null:winnerId;match.draw=!!draw;match.finishReason=reason;
+  match.status='finished';match.winnerId=draw?null:winnerId;match.draw=!!draw;match.finishReason=reason;match.version=(+match.version||1)+1;
   match.finishedAt=now();match.updatedAt=now();
   const duration=match.finishedAt-match.createdAt;
   const pairKey=match.players.slice().sort((a,b)=>a-b).join(':');
@@ -607,13 +612,13 @@ function finishGameMatch(match,winnerId,reason='',draw=false){
   return match;
 }
 function checkGameDisconnect(match,viewerId){
-  if(!match||match.status!=='active')return;
+  if(!match||match.status!=='active')return false;
   const t=now();
   if(viewerId&&match.players.includes(viewerId))match.lastSeen[viewerId]=t;
-  if(t-match.createdAt<120000)return;
+  if(t-match.createdAt<120000)return false;
   const absent=match.players.filter(uid=>t-(match.lastSeen[uid]||match.createdAt)>120000);
   const present=match.players.filter(uid=>t-(match.lastSeen[uid]||match.createdAt)<=120000);
-  if(absent.length===1&&present.length===1)finishGameMatch(match,present[0],'disconnect');
+  if(absent.length===1&&present.length===1){finishGameMatch(match,present[0],'disconnect');return true;} return false;
 }
 function gameMatchView(match,meId){
   checkGameDisconnect(match,meId);
@@ -628,19 +633,25 @@ function gameMatchView(match,meId){
   }
   if(match.game==='memory'){
     safeState.cards=(match.state.cards||[]).map((icon,i)=>(
-      match.state.matched[i]||match.state.selected===i||(match.state.lastPair&&match.state.lastPair.indices.includes(i))?icon:'؟'));
+      match.state.matched[i]||match.state.selected===i||(match.state.lastPair&&now()<(match.state.lastPair.revealUntil||0)&&match.state.lastPair.indices.includes(i))?icon:'؟'));
   }
   return {id:match.id,game:match.game,gameName:GAME_DEFS[match.game].name,communityId:cid,
     communityName:cid?(state.communities.find(c=>c.id===cid)||{}).name||'':'',
     players:match.players.map(uid=>gamePlayerView(uid,meId,cid)),turn:match.turn,status:match.status,
     winnerId:match.winnerId,draw:match.draw,finishReason:match.finishReason,state:safeState,moves:match.moves,
     createdAt:match.createdAt,updatedAt:match.updatedAt,finishedAt:match.finishedAt,lastSeen:match.lastSeen,
-    rematch:match.rematch||{},rematchMatchId:match.rematchMatchId||null,rewarded:!!match.rewarded};
+    rematch:match.rematch||{},rematchMatchId:match.rematchMatchId||null,rewarded:!!match.rewarded,version:+match.version||1,serverNow:now(),chat:gameChatView(match.chat,meId,match.chatRead)};
 }
-function gameInviteView(inv,meId){
+function gameMatchSummary(match,meId){
+  return {id:match.id,game:match.game,gameName:GAME_DEFS[match.game].name,communityId:match.communityId,
+    players:match.players.map(uid=>gamePlayerView(uid,meId,match.communityId)),turn:match.turn,status:match.status,
+    winnerId:match.winnerId,draw:match.draw,updatedAt:match.updatedAt,version:+match.version||1,
+    chatUnread:(match.chat||[]).filter(m=>m.authorId!==meId&&m.id>(((match.chatRead||{})[meId])||0)).length};
+}
+function gameInviteView(inv,meId,slimChat=false){
   const comm=inv.communityId?state.communities.find(c=>c.id===inv.communityId):null;
   return {...inv,gameName:GAME_DEFS[inv.game].name,communityName:comm?comm.name:'',
-    from:gamePlayerView(inv.fromId,meId,inv.communityId),to:gamePlayerView(inv.toId,meId,inv.communityId)};
+    from:gamePlayerView(inv.fromId,meId,inv.communityId),to:gamePlayerView(inv.toId,meId,inv.communityId),chat:slimChat?{messages:[],unread:(inv.chat||[]).filter(m=>m.authorId!==meId&&m.id>(((inv.chatRead||{})[meId])||0)).length,lastId:(inv.chat||[]).length?inv.chat[inv.chat.length-1].id:0}:gameChatView(inv.chat,meId,inv.chatRead)};
 }
 function gameQueueView(q,meId){
   return q?{...q,gameName:GAME_DEFS[q.game].name,waitingMs:Math.max(0,now()-q.createdAt)}:null;
@@ -700,10 +711,10 @@ function applyGameMove(match,me,move){
     const legal=checkersMoves(s.board,pIndex,s.mustFrom);
     const m=legal.find(x=>x.from===from&&x.to===to);
     if(!m)return legal.some(x=>x.capture)?'الأكل إجباري أو الحركة غير قانونية':'حركة غير قانونية';
-    let v=s.board[from];s.board[from]='';if(m.capture!==undefined)s.board[m.capture]='';
+    let v=s.board[from];const wasKing=v==='P'||v==='C';s.board[from]='';if(m.capture!==undefined)s.board[m.capture]='';
     if(v==='p'&&to<8)v='P';if(v==='c'&&to>=56)v='C';
     s.board[to]=v;match.moves++;
-    const more=m.capture!==undefined?checkersMoves(s.board,pIndex,to).filter(x=>x.capture!==undefined):[];
+    const justPromoted=!wasKing&&(v==='P'||v==='C'); const more=m.capture!==undefined&&!justPromoted?checkersMoves(s.board,pIndex,to).filter(x=>x.capture!==undefined):[];
     if(more.length){s.mustFrom=to;match.turn=me.id;}
     else{
       s.mustFrom=null;
@@ -742,7 +753,7 @@ function applyGameMove(match,me,move){
     else{
       const first=s.selected;s.selected=null;
       const matched=s.cards[first]===s.cards[i];
-      s.lastPair={indices:[first,i],matched,by:me.id};
+      s.lastPair={indices:[first,i],matched,by:me.id,revealUntil:now()+1600};
       if(matched){
         s.matched[first]=true;s.matched[i]=true;s.scores[me.id]=(s.scores[me.id]||0)+1;
         if(s.matched.every(Boolean)){
@@ -759,7 +770,7 @@ function applyGameMove(match,me,move){
     if(s.scores[me.id]>=s.target)finishGameMatch(match,me.id,'win');
     else match.turn=roll===6?me.id:other;
   }else return 'لعبة غير معروفة';
-  match.updatedAt=now();match.lastSeen[me.id]=now();
+  match.updatedAt=now();match.lastSeen[me.id]=now();if(match.status==='active')match.version=(+match.version||1)+1;
   return '';
 }
 
@@ -869,9 +880,7 @@ async function api(req,res,url){
   // profile (global)
   if(route==='profile'&&method==='POST'){
     if(needAuth())return;
-    const checked=validateGlobalProfile(me,body);
-    if(checked.error) return send(res,400,{error:checked.error,field:checked.field});
-    Object.assign(me,checked.values); save(); return send(res,200,{user:publicUser(me,me.id)});
+    return send(res,403,{error:'تحرير البروفايل العام غير متاح — عدّل بروفايلك داخل كل مجتمع من صفحة بروفايلك فيه'});
   }
   if(route==='profile/privacy'&&method==='GET'){
     if(needAuth())return;
@@ -907,7 +916,7 @@ async function api(req,res,url){
   }
   if(route==='report'&&method==='POST'){
     if(needAuth())return;
-    const targetType=['post','user','message'].includes(body.targetType)?body.targetType:'';
+    const targetType=['post','user','message','game-chat'].includes(body.targetType)?body.targetType:'';
     const targetId=+body.targetId, reason=clean(body.reason,300)||'إبلاغ عام';
     if(!targetType||!targetId) return send(res,400,{error:'حدد العنصر المُبلّغ عنه'});
     let targetUserId=null,exists=false;
@@ -916,6 +925,12 @@ async function api(req,res,url){
     if(targetType==='message'){
       const m=state.messages.find(x=>x.id===targetId)||state.dms.flatMap(d=>d.messages||[]).find(x=>x.id===targetId);
       exists=!!m;targetUserId=m?m.authorId:null;
+    }
+    if(targetType==='game-chat'){
+      const match=state.gameMatches.find(x=>x.id===+body.matchId);
+      const m=match&&(match.chat||[]).find(x=>x.id===targetId);
+      exists=!!m&&match.players.includes(me.id);targetUserId=m?m.authorId:null;
+      if(match)body.communityId=match.communityId;
     }
     if(!exists) return send(res,404,{error:'العنصر غير موجود'});
     if(targetUserId===me.id) return send(res,400,{error:'ما تقدر تبلّغ عن نفسك'});
@@ -1004,19 +1019,22 @@ async function api(req,res,url){
       const candidates=candidateIds.map(id=>gamePlayerView(id,me.id,cid)).filter(Boolean)
         .sort((a,b)=>(b.isMember-a.isMember)||(b.isFollower-a.isFollower)||(b.online-a.online)||a.name.localeCompare(b.name,'ar'));
       const queue=state.gameQueues.find(q=>q.userId===me.id&&q.status==='waiting'&&(q.communityId||null)===cid)||null;
-      return send(res,200,{communityId:cid,community:scope.community?communityView(scope.community,me.id):null,
-        games:GAME_IDS.map(id=>({id,...GAME_DEFS[id]})),stats:gameStats(me.id),candidates,
-        followers:candidates.filter(u=>u.isFollower),following:candidates.filter(u=>u.isFollowing),
-        members:candidates.filter(u=>u.isMember),
+      if(queue)queue.expiresAt=now()+5*60000; // staying in lobby keeps queue alive; no save on poll
+      const summary=url.searchParams.get('summary')==='1';
+      return send(res,200,{communityId:cid,community:summary?null:(scope.community?communityView(scope.community,me.id):null),
+        games:summary?[]:GAME_IDS.map(id=>({id,...GAME_DEFS[id]})),stats:gameStats(me.id),
+        candidates:summary?[]:candidates.slice(0,80),
+        followers:summary?[]:candidates.filter(u=>u.isFollower).slice(0,80),following:summary?[]:candidates.filter(u=>u.isFollowing).slice(0,80),
+        members:summary?[]:candidates.filter(u=>u.isMember).slice(0,80),summary,
         incomingInvites:state.gameInvites.filter(i=>i.toId===me.id&&['pending','waiting-join'].includes(i.status)&&(i.communityId||null)===cid)
-          .sort((a,b)=>b.createdAt-a.createdAt).map(i=>gameInviteView(i,me.id)),
+          .sort((a,b)=>b.createdAt-a.createdAt).map((i,idx)=>gameInviteView(i,me.id,summary&&idx>0)),
         outgoingInvites:state.gameInvites.filter(i=>i.fromId===me.id&&['pending','waiting-join'].includes(i.status)&&(i.communityId||null)===cid)
-          .sort((a,b)=>b.createdAt-a.createdAt).map(i=>gameInviteView(i,me.id)),
+          .sort((a,b)=>b.createdAt-a.createdAt).map((i,idx)=>gameInviteView(i,me.id,summary&&idx>0)),
         queue:gameQueueView(queue,me.id),
         activeMatches:state.gameMatches.filter(m=>m.status==='active'&&m.players.includes(me.id)&&(m.communityId||null)===cid)
-          .sort((a,b)=>b.updatedAt-a.updatedAt).map(m=>gameMatchView(m,me.id)),
+          .sort((a,b)=>b.updatedAt-a.updatedAt).map(m=>gameMatchSummary(m,me.id)),
         recentMatches:state.gameMatches.filter(m=>m.status==='finished'&&m.players.includes(me.id)&&(m.communityId||null)===cid)
-          .sort((a,b)=>b.finishedAt-a.finishedAt).slice(0,10).map(m=>gameMatchView(m,me.id))});
+          .sort((a,b)=>b.finishedAt-a.finishedAt).slice(0,summary?3:10).map(m=>gameMatchSummary(m,me.id))});
     }
     if(route==='games/queue'&&method==='POST'){
       const game=String(body.game||''),cid=body.communityId?+body.communityId:null;
@@ -1066,7 +1084,7 @@ async function api(req,res,url){
         if(duplicate){skipped.push({userId:targetId,reason:'الدعوة مرسلة ومعلقة أصلًا',inviteId:duplicate.id});continue;}
         const requiresJoin=!!cid&&!activeMember(targetId,cid);
         const inv={id:nextId('gameInvite'),batchId,fromId:me.id,toId:targetId,game,communityId:cid,kind,
-          status:'pending',requiresJoin,matchId:null,createdAt:now(),expiresAt:now()+2*60000};
+          status:'pending',requiresJoin,matchId:null,createdAt:now(),expiresAt:now()+2*60000,chat:[],chatRead:{}};
         state.gameInvites.push(inv);created.push(inv);
         const comm=cid?state.communities.find(c=>c.id===cid):null;
         notify(targetId,'game-invite',requiresJoin
@@ -1078,10 +1096,17 @@ async function api(req,res,url){
       return send(res,created.length?201:400,{invites:created.map(i=>gameInviteView(i,me.id)),skipped,
         error:created.length?undefined:'ما انرسلت أي دعوة — راجع الأسباب'});
     }
-    const invMatch=route.match(/^games\/invites\/(\d+)\/(accept|reject|cancel)$/);
+    const invMatch=route.match(/^games\/invites\/(\d+)\/(accept|reject|cancel|chat|chat-read)$/);
     if(invMatch&&method==='POST'){
       const inv=state.gameInvites.find(i=>i.id===+invMatch[1]);
       if(!inv)return send(res,404,{error:'الدعوة غير موجودة'});
+      if(invMatch[2]==='chat'||invMatch[2]==='chat-read'){
+        if(![inv.fromId,inv.toId].includes(me.id))return send(res,403,{error:'هذه الدعوة مو لك'});
+        if(invMatch[2]==='chat-read'){inv.chatRead=inv.chatRead||{};inv.chatRead[me.id]=(inv.chat||[]).length?(inv.chat[inv.chat.length-1].id):0;save();return send(res,200,{invite:gameInviteView(inv,me.id)});}
+        if(!['pending','waiting-join'].includes(inv.status))return send(res,400,{error:'الدعوة انتهت، الشات أُغلق'});
+        const added=appendGameChat(inv,me,body);if(added.error)return send(res,400,{error:added.error});
+        save();return send(res,201,{invite:gameInviteView(inv,me.id),message:added.message});
+      }
       if(invMatch[2]==='cancel'){
         if(inv.fromId!==me.id)return send(res,403,{error:'الداعي فقط يقدر يلغي الدعوة'});
         if(['pending','waiting-join'].includes(inv.status)){
@@ -1117,7 +1142,10 @@ async function api(req,res,url){
         }
       }
       if(inv.communityId&&!activeMember(inv.fromId,inv.communityId))return send(res,403,{error:'الداعي ما عاد عضوًا في المجتمع'});
+      const already=state.gameMatches.find(m=>m.status==='active'&&m.game===inv.game&&(m.communityId||null)===(inv.communityId||null)&&(m.players.includes(me.id)||m.players.includes(inv.fromId)));
+      if(already)return send(res,409,{error:'أحدكما عنده مباراة جارية في نفس اللعبة — أكملوها أولًا',match:gameMatchSummary(already,me.id)});
       const match=createGameMatch(inv.game,inv.communityId,inv.fromId,me.id,inv.kind==='followers'?'follower-invite':'challenge');
+      match.chat=(inv.chat||[]).slice(-200);match.chatRead={...(inv.chatRead||{})};
       inv.status='accepted';inv.matchId=match.id;inv.requiresJoin=false;
       state.gameInvites.filter(i=>i.batchId===inv.batchId&&i.id!==inv.id&&['pending','waiting-join'].includes(i.status)).forEach(i=>{
         i.status='seat-filled';
@@ -1125,17 +1153,40 @@ async function api(req,res,url){
       });
       save();return send(res,201,{invite:gameInviteView(inv,me.id),match:gameMatchView(match,me.id)});
     }
-    const matchRoute=route.match(/^games\/matches\/(\d+)(\/(move|resign|rematch))?$/);
+    const matchRoute=route.match(/^games\/matches\/(\d+)(\/(move|resign|rematch|chat|chat-read))?$/);
     if(matchRoute){
       const match=state.gameMatches.find(m=>m.id===+matchRoute[1]);
       if(!match)return send(res,404,{error:'المباراة غير موجودة'});
       if(!match.players.includes(me.id))return send(res,403,{error:'أنت مو لاعب في هذه المباراة'});
-      checkGameDisconnect(match,me.id);
-      if(!matchRoute[3]&&method==='GET'){save();return send(res,200,{match:gameMatchView(match,me.id)});}
+      const disconnected=checkGameDisconnect(match,me.id);
+      if(!matchRoute[3]&&method==='GET'){
+        if(disconnected)save(); // polls do not rewrite the whole state; lastSeen stays in memory
+        const since=+url.searchParams.get('sinceVersion')||0;
+        if(since&&since===(+match.version||1)&&match.status==='active'){
+          const other=match.players.find(x=>x!==me.id);
+          return send(res,200,{unchanged:true,version:match.version,serverNow:now(),opponentLastSeen:(match.lastSeen||{})[other]||0,opponentOnline:now()-(((userById(other)||{}).lastSeen)||0)<90000});
+        }
+        return send(res,200,{match:gameMatchView(match,me.id)});
+      }
       if(method!=='POST')return send(res,405,{error:'طريقة غير مدعومة'});
+      if(matchRoute[3]==='chat'){
+        const added=appendGameChat(match,me,body);if(added.error)return send(res,400,{error:added.error,match:gameMatchView(match,me.id)});
+        match.version=(+match.version||1)+1;match.chatUpdatedAt=now();match.lastSeen[me.id]=now();
+        save();return send(res,201,{match:gameMatchView(match,me.id),message:added.message});
+      }
+      if(matchRoute[3]==='chat-read'){
+        match.chatRead=match.chatRead||{};match.chatRead[me.id]=(match.chat||[]).length?match.chat[match.chat.length-1].id:0;
+        save();return send(res,200,{ok:true,unread:0});
+      }
       if(matchRoute[3]==='move'){
+        const clientMoveId=clean(body.clientMoveId,80);
+        match.moveIds=match.moveIds||{};
+        if(clientMoveId&&match.moveIds[clientMoveId])return send(res,200,{match:gameMatchView(match,me.id),duplicate:true});
+        if(body.expectedVersion&&+body.expectedVersion!==(+match.version||1))
+          return send(res,409,{error:'تغيّرت حالة المباراة — حدّثنا اللوحة، جرّب حركتك مرة ثانية',match:gameMatchView(match,me.id)});
         const error=applyGameMove(match,me,body.move||body);
         if(error)return send(res,400,{error,match:gameMatchView(match,me.id)});
+        if(clientMoveId){match.moveIds[clientMoveId]=me.id;const keys=Object.keys(match.moveIds);if(keys.length>80)delete match.moveIds[keys[0]];}
         save();return send(res,200,{match:gameMatchView(match,me.id)});
       }
       if(matchRoute[3]==='resign'){
@@ -1150,7 +1201,7 @@ async function api(req,res,url){
           const existing=state.gameMatches.find(m=>m.id===match.rematchMatchId);
           if(existing)return send(res,200,{match:gameMatchView(existing,me.id),rematchMatch:gameMatchView(existing,me.id)});
         }
-        match.rematch=match.rematch||{};match.rematch[me.id]=body.accept!==false;
+        match.rematch=match.rematch||{};const rematchChanged=match.rematch[me.id]!==(body.accept!==false);match.rematch[me.id]=body.accept!==false;if(rematchChanged)match.version=(+match.version||1)+1;
         const other=match.players.find(x=>x!==me.id);
         if(match.rematch[me.id]&&match.rematch[other]){
           const next=createGameMatch(match.game,match.communityId,other,me.id,'rematch');
@@ -1223,10 +1274,13 @@ async function api(req,res,url){
     }
     if(sub==='achievements'&&method==='GET'){
       if(needAuth())return; if(!myM) return send(res,403,{error:'انضم للمجتمع أولًا'});
-      const rep=myM.rep,level=levelOf(rep),next=REP_LEVELS[level]||REP_LEVELS[19];
-      const postsCount=state.posts.filter(p=>p.authorId===me.id&&p.communityId===c.id).length;
-      const followers=state.follows.filter(f=>f.toId===me.id).length, streak=streakOf(myM);
-      const years=Math.floor((now()-myM.joinedAt)/(365*864e5));
+      const targetId=url.searchParams.get('userId')?+url.searchParams.get('userId'):me.id;
+      const targetM=memberOf(targetId,c.id),target=userById(targetId);
+      if(!target||!targetM||targetM.status==='banned')return send(res,404,{error:'العضو غير موجود في هذا المجتمع'});
+      const rep=targetM.rep,level=levelOf(rep),next=REP_LEVELS[level]||REP_LEVELS[19];
+      const postsCount=state.posts.filter(p=>p.authorId===targetId&&p.communityId===c.id).length;
+      const followers=state.follows.filter(f=>f.toId===targetId).length, streak=streakOf(targetM);
+      const years=Math.floor((now()-targetM.joinedAt)/(365*864e5));
       const badges=[
         {id:'level5',label:'Level 5',icon:'star',unlocked:level>=5},{id:'level10',label:'Level 10',icon:'star',unlocked:level>=10},
         {id:'level15',label:'Level 15',icon:'star',unlocked:level>=15},{id:'level20',label:'Level 20',icon:'star',unlocked:level>=20},
@@ -1236,10 +1290,10 @@ async function api(req,res,url){
         {id:'fol1000',label:'1000 followers',icon:'users',unlocked:followers>=1000},
         {id:'streak7',label:'7-day streak',icon:'flame',unlocked:streak>=7},{id:'streak30',label:'30-day streak',icon:'flame',unlocked:streak>=30},
         {id:'year1',label:'1 year(s) here',icon:'cake',unlocked:years>=1},{id:'year2',label:'2 year(s) here',icon:'cake',unlocked:years>=2},
-        {id:'vip',label:'VIP',icon:'gem',unlocked:myM.role==='leader'||myM.role==='curator'}];
-      return send(res,200,{rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:myM.checkins||[],streak,badges,selected:myM.badges||[],
-        stats:{minutes24:minutesIn(me,864e5,c.id),minutes7:minutesIn(me,7*864e5,c.id),minutesAll:(me.activityTotals||{})[c.id]||0,posts:postsCount},
-        repRules:REP_RULES,ledger:state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,20)});
+        {id:'vip',label:'VIP',icon:'gem',unlocked:targetM.role==='leader'||targetM.role==='curator'}];
+      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:targetM.checkins||[],streak,badges,selected:targetM.badges||[],
+        stats:{minutes24:minutesIn(target,864e5,c.id),minutes7:minutesIn(target,7*864e5,c.id),minutesAll:(target.activityTotals||{})[c.id]||0,posts:postsCount},
+        repRules:REP_RULES,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id):[].sort((a,b)=>b.createdAt-a.createdAt).slice(0,20)});
     }
     if(sub==='studio'&&method==='GET'){
       if(needAuth())return;
@@ -1428,6 +1482,7 @@ async function api(req,res,url){
       if(body.localName!==undefined){local.localName=clean(body.localName,40);if(local.localName&&local.localName.length<2)return send(res,400,{error:'الاسم داخل المجتمع قصير',field:'localName'});}
       if(body.bio!==undefined)local.bio=clean(body.bio,500);
       if(body.title!==undefined)local.title=clean(body.title,60);
+      if(body.music!==undefined)local.music=clean(body.music,200);
       if(body.note!==undefined)local.note={text:clean(body.note&&body.note.text,60),color:isColor(body.note&&body.note.color)?body.note.color:'#ffffff'};
       if(body.bg!==undefined){if(!(body.bg===''||isImg(body.bg)||isColor(body.bg)))return send(res,400,{error:'الخلفية غير صالحة',field:'bg'});local.bg=body.bg;}
       if(body.accent!==undefined){if(!isColor(body.accent))return send(res,400,{error:'لون التمييز غير صحيح',field:'accent'});local.accent=body.accent;}
@@ -1436,13 +1491,9 @@ async function api(req,res,url){
         if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Saudimino+',field:'frame'});local.frame=f;}
       if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
       if(body.tint!==undefined)local.tint=!!body.tint;
-      // Unified editor: global fields may ride in the same request, validated before anything mutates.
-      const globalBody={...(body.globalProfile||{})};
-      if(body.avatar!==undefined)globalBody.avatar=body.avatar;
-      if(body.name!==undefined)globalBody.name=body.name;
-      const checked=validateGlobalProfile(me,globalBody);
-      if(checked.error) return send(res,400,{error:checked.error,field:checked.field});
-      Object.assign(myM,local); Object.assign(me,checked.values);
+      if(body.globalProfile!==undefined||body.avatar!==undefined||body.name!==undefined||body.username!==undefined||body.gallery!==undefined||body.visibility!==undefined)
+        return send(res,400,{error:'هذا المسار لبروفايل المجتمع فقط — الحقول العامة لا تُحرّر من هنا'});
+      Object.assign(myM,local);
       save(); return send(res,200,{member:memberView(myM,me.id),user:publicUser(me,me.id)});
     }
     if(sub==='posts'&&method==='POST'){
