@@ -180,6 +180,20 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 video.screen{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9}
 iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;background:#000}
 .auth-wrap{padding:18px 14px}
+.plus-badge{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00;font-size:12px;font-weight:900;margin-inline-start:4px;vertical-align:middle;box-shadow:0 0 9px #f5d90a88}
+.feat-card{width:132px;flex:none;background:#211850;border:1px solid #ffffff14;border-radius:16px;padding:11px;text-align:center;cursor:pointer}
+.sticker-msg{font-size:34px;line-height:1.25;text-align:center;padding:4px 8px}
+.sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.sticker-grid button{background:#ffffff12;border-radius:14px;padding:12px 4px;font-size:24px}
+.sticker-grid small{display:block;font-size:10px;color:#cfc9f5;margin-top:3px}
+.bubble audio{width:210px;max-width:62vw;height:36px;display:block}
+.playing-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:66px;border-radius:9px;background:#fff;color:#222;font-weight:900;font-size:17px;box-shadow:0 3px 9px #0007;cursor:pointer;border:2px solid transparent}
+.playing-card.red{color:#d92d20}.playing-card.sel{border-color:#22c55e;transform:translateY(-7px)}
+.playing-card:disabled{opacity:.45;cursor:default}
+.checkers{display:grid;grid-template-columns:repeat(8,42px);gap:0;justify-content:center;margin:14px auto;width:fit-content;border:5px solid #5b3418;border-radius:10px;overflow:hidden}
+.checkers button{width:42px;height:42px;font-size:27px;display:flex;align-items:center;justify-content:center}
+.checkers .dark{background:#9a5a2e}.checkers .light{background:#ecd2ac}.checkers .sel{outline:3px solid #22c55e;outline-offset:-3px}
+.checkers .hint{box-shadow:inset 0 0 0 4px #22c55e88}
 .apple-btn{width:100%;background:#000;color:#fff;border:1px solid #ffffff33;border-radius:12px;padding:11px;font-size:13px;font-weight:700;margin-top:9px}
 </style>
 </head>
@@ -211,6 +225,9 @@ const LV_COLORS=l=>l<=4?'#12b5a5':l===5?'#e5484d':l<=9?'#d9a400':l===10?'#7c5cff
 const lvBadge=l=>`<span class="lv" style="background:${LV_COLORS(l)}">LV${l}</span>`;
 const frameCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
 const styleCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id);return it?it.css:'';};
+const bubbleCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id&&i.kind==='bubble');return it?it.css:'';};
+const effectCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id&&i.kind==='effect');return it?it.css:'';};
+const plusBadge=u=>u&&u.plus?'<span class="plus-badge" title="Saudimino+">+</span>':'';
 function avatar(u,size=38,extra=''){
   if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
   const name=u.localName||u.name||'؟';
@@ -220,7 +237,7 @@ function avatar(u,size=38,extra=''){
 function nameHtml(u,level){
   if(!u)return '<b>عضو</b>';
   const nm=u.localName||u.name;
-  return `<b style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)}">${esc(nm)}</b>${level?lvBadge(level):''}${u.role==='leader'?'<span class="role-b">A</span>':u.role==='curator'?'<span class="role-b">M</span>':''}`;
+  return `<b style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}</b>${plusBadge(u)}${level?lvBadge(level):''}${u.role==='leader'?'<span class="role-b">A</span>':u.role==='curator'?'<span class="role-b">M</span>':''}`;
 }
 function saudiIcon(size=54){
   return `<div class="sadu" style="width:${size}px;height:${size}px;border-radius:${size*.22}px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;border:1px solid #ffffff2a">
@@ -240,11 +257,31 @@ function openSheet(html){$('#sheet').innerHTML=html;$('#sheetWrap').classList.ad
 function closeSheet(){$('#sheetWrap').classList.remove('open');}
 function closeDrawer(){$('#drawerWrap').classList.remove('open');}
 async function refreshBoot(){boot=await api('/api/bootstrap');me=boot.user;}
+let lastInteractAt=Date.now();const heartbeatSession=Math.random().toString(36).slice(2)+Date.now().toString(36);
+['pointerdown','keydown','touchstart','scroll','input'].forEach(ev=>window.addEventListener(ev,()=>{lastInteractAt=Date.now();},{passive:true}));
 async function bootApp(){
   await refreshBoot();
-  if(me){every(60000,async()=>{await post('/api/heartbeat',{communityId:curComm?curComm.id:null});});}
+  if(me){every(45000,async()=>{
+    if(document.visibilityState!=='visible')return;
+    const activeAgeMs=Date.now()-lastInteractAt;
+    const inLive=!!document.querySelector('.live-tag');
+    if(activeAgeMs>120000&&!inLive)return;
+    await post('/api/heartbeat',{communityId:curComm?curComm.id:null,visible:true,activeAgeMs,inLive,sessionId:heartbeatSession});
+  });}
   render();
 }
+function repRulesHtml(rules){
+  return `<div class="card" style="margin:12px 0"><b>كيف تُحسب الدقائق وREP؟</b>
+  <p class="muted" style="line-height:1.9;margin-top:7px">الدقيقة تُحسب فقط إذا الصفحة ظاهرة وأنت نشط مؤخرًا أو داخل لايف، والخادم يتحقق من الوقت الحقيقي ويمنع مضاعفة التبويبات. الخمول أو إخفاء الصفحة لا يحسب.</p>
+  ${(rules||boot?.repRules||[]).map(r=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
+    <span class="grow"><b>${esc(r.label)}</b><br><span class="muted">${esc(r.note)}</span></span>
+    <span class="chip">+${r.points} REP</span><span class="muted">حد يومي ${r.dailyCap}</span></div>`).join('')}
+  </div>`;
+}
+function openRepRules(){openSheet(`<h3>التفاعل والدقائق والشعبية</h3>${repRulesHtml()}
+  <div class="card" style="margin:0"><b>شعبية المجتمع والمنشور</b>
+  <p class="muted" style="line-height:1.9;margin-top:7px">الشعبية تعتمد على النشاط الحديث المتناقص مع الوقت: أعضاء ومتصلون ومنشورات وتعليقات وإعجابات ورسائل وحضور ولايف، مع وزن لتنوع الأعضاء المتفاعلين حتى لا يرفع شخص واحد المجتمع وحده. البوست له وزن محدود ومتناقص.</p></div>
+  <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);}
 function setTab(t){tab=t;curComm=null;clearTimers();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 function render(){
@@ -362,6 +399,15 @@ async function renderDiscover(){
         </div>`)
      :`<div class="comm-grid" style="padding-top:10px">${mine.map(commCard).join('')||'<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0">ما انضميت لأي مجتمع بعد</p>'}</div>
        <div style="text-align:center;margin:8px 0"><button class="btn primary" onclick="openCreateCommunity()">+ إنشاء مجتمع</button></div>`}
+   <h2 class="sec">⭐ مجتمعات مميزة</h2>
+   <div class="hscroll">${(boot.featuredCommunities||[]).map(c=>`<div class="feat-card" onclick="openCommunity(${c.id})">
+     <div style="display:flex;justify-content:center">${commIcon(c,58)}</div>
+     <b class="ell" style="display:block;margin-top:8px">${esc(c.name)}</b>
+     <div class="muted">${esc(c.category||'مجتمع')} • ${c.members} عضو</div>
+     <div class="muted">🚀 ${c.boosts||0} بوست • نشاط ${c.activity}/7</div><div class="muted">🔥 شعبية ${c.popularity||0} • ${esc(c.popularityLabel||'')}</div>
+     <button class="btn primary" style="margin-top:8px">فتح المجتمع</button></div>`).join('')||'<p class="muted">لا مجتمعات مميزة بعد</p>'}</div>
+   <h2 class="sec">🌍 المميز عالميًا</h2>
+   <div>${(boot.globalFeatured||[]).map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات عالمية مميزة بعد</div>'}</div>
   </div>`;
   bindPosts(()=>renderDiscover());
   if(comms.length>1)every(4000,async()=>{if(tab==='discover'&&!curComm){bannerIdx=(bannerIdx+1)%comms.length;renderDiscover();}});
@@ -385,7 +431,12 @@ async function doCheckin(id,btn){
   try{const d=await post(`/api/communities/${id}/checkin`);me.coins=d.coins;toast('سجلت حضورك 🔥 سلسلتك '+d.streak+' يوم');render();}
   catch(e){toast(e.message);}
 }
-async function joinComm(id){await post(`/api/communities/${id}/join`);openCommunity(id);}
+async function joinComm(id){
+  try{const d=await post(`/api/communities/${id}/join`);
+    if(d.pending){toast('انرسل طلب انضمامك، بانتظار موافقة القائد ⏳');openCommunityInfo(id);return;}
+    openCommunity(id);
+  }catch(e){toast(e.message);}
+}
 async function renderCommunities(){
   await refreshBoot();
   const mine=boot.communities.filter(c=>c.joined), others=boot.communities.filter(c=>!c.joined);
@@ -415,8 +466,9 @@ function postHtml(p){
   return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}">
    <div class="head">${avatar(p.author,34)}
     <div class="grow"><span onclick="openMemberProfile(${p.communityId},${p.authorId})" style="cursor:pointer">${nameHtml(p.author,p.authorLevel)}</span>
-    <div class="muted">${new Date(p.createdAt).toLocaleString('ar')} ${p.pinned?'<span class="pin-tag">📌 مثبّت</span>':''} ${p.type!=='blog'?`<span class="chip">${{poll:'استطلاع',quiz:'اختبار',wiki:'ويكي'}[p.type]}</span>`:''}</div></div>
-    <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId})">⋯</button></div>
+    <div class="muted">${new Date(p.createdAt).toLocaleString('ar')} ${p.pinned?'<span class="pin-tag">📌 مثبّت</span>':''} ${p.type!=='blog'?`<span class="chip">${{poll:'استطلاع',quiz:'اختبار',wiki:'ويكي',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">⭐ مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">🔥 ${p.popularity||0}</span></div></div>
+    <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">⋯</button></div>
+   ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.body?`<p>${esc(p.body)}</p>`:''}
    ${p.image?`<img class="pimg" src="${p.image}">`:''}
    ${(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" onclick="votePost(${p.id},${i})">
@@ -447,13 +499,33 @@ async function votePost(pid,choice){
     if(curComm)openCommunity(curComm.id,commTab,true);else render();
   }catch(e){toast(e.message);}
 }
-function postMenu(pid,cid){
+function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false){
   openSheet(`<h3>خيارات المنشور</h3>
+  <button class="sheet-item" onclick="openCommunity(${cid})">فتح المجتمع</button>
   <button class="sheet-item" onclick="pinPost(${pid})">📌 تثبيت / إلغاء التثبيت</button>
+  ${canModerate?`<button class="sheet-item" onclick="featurePost(${pid})">${featured?'إلغاء التمييز':'⭐ تمييز المنشور'}</button>
+  <button class="sheet-item" onclick="hidePost(${pid})">${hidden?'إعادة إظهار المنشور':'🙈 إخفاء المنشور إشرافيًا'}</button>`:''}
+  ${authorId!==me.id?`<button class="sheet-item" onclick="reportTarget('post',${pid})">🚩 إبلاغ عن المنشور</button>
+  <button class="sheet-item" onclick="reportTarget('user',${authorId})">🚩 إبلاغ عن المستخدم</button>
+  <button class="sheet-item" style="color:#ff8a8a" onclick="blockUser(${authorId},true)">⛔ حظر المستخدم</button>`:''}
   <button class="sheet-item" style="color:#ff8a8a" onclick="deletePost(${pid})">🗑️ حذف المنشور</button>
   <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
 }
+async function reportTarget(targetType,targetId){
+  const reason=prompt('سبب الإبلاغ (اختياري)','محتوى مخالف');if(reason===null)return;
+  try{await post('/api/report',{targetType,targetId,reason});closeSheet();toast('وصل إبلاغك، شكرًا 🚩');}
+  catch(e){toast(e.message);}
+}
+async function blockUser(uid,blocked){
+  try{const d=await post(`/api/users/${uid}/block`,{blocked});closeSheet();
+    toast(d.blocked?'تم حظر المستخدم ⛔':'تم إلغاء الحظر ✓');
+    if(curComm)openCommunity(curComm.id,commTab,true);else render();
+  }catch(e){toast(e.message);}
+}
 async function pinPost(pid){try{await post(`/api/posts/${pid}/pin`);closeSheet();if(curComm)openCommunity(curComm.id,commTab,true);else render();}catch(e){toast(e.message);}}
+async function featurePost(pid){try{await post(`/api/posts/${pid}/feature`);closeSheet();toast('تم تحديث تمييز المنشور ⭐');if(curComm)openCommunity(curComm.id,commTab,true);else render();}catch(e){toast(e.message);}}
+async function hidePost(pid){const reason=prompt('سبب الإخفاء/الإظهار','محتوى مخالف');if(reason===null)return;
+  try{await post(`/api/posts/${pid}/hide`,{reason});closeSheet();toast('تم تحديث حالة المنشور');if(curComm)openCommunity(curComm.id,commTab,true);else render();}catch(e){toast(e.message);}}
 async function deletePost(pid){try{await post(`/api/posts/${pid}/delete`);closeSheet();if(curComm)openCommunity(curComm.id,commTab,true);else render();}catch(e){toast(e.message);}}
 function openCreatePost(cid){
   openSheet(`<h3>منشور جديد</h3><div class="err" id="err"></div>
@@ -501,7 +573,8 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
   if(commTab==='trend'){
     body=`<div class="row" style="padding:8px 12px 2px;gap:8px">
       <button class="btn gold grow" onclick="openLeaderboards(${c.id})">👑 Leaderboards</button>
-      <button class="btn grow" style="background:#7c3aed" onclick="boostComm(${c.id})">🚀 Boosts (${c.boosts}) • 50🪙</button></div>
+      <button class="btn grow" style="background:#7c3aed" onclick="boostComm(${c.id})">🚀 Boosts (${c.boosts}) • 50🪙</button>
+      <button class="btn grow" style="background:#0ea5a4" onclick="openCommunityGames(${c.id})">🎮 ألعاب المجتمع</button></div>
     ${liveRooms.length?`<h2 class="sec">دردشات نشطة الآن</h2><div class="grid2">${liveRooms.map(r=>roomCard(r,c)).join('')}</div>`:''}
     <h2 class="sec">المنشورات</h2><div id="posts">${commData.posts.filter(p=>p.type!=='wiki').map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات بعد</div>'}</div>`;
   }else if(commTab==='chats'){
@@ -524,11 +597,13 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
     <div class="row"><button class="icon-btn" onclick="setTab('communities')">‹</button>
     <span class="grow"></span>
     <button class="icon-btn" onclick="openCommunityInfo(${c.id})">ⓘ</button>
+    ${c.role==='leader'?`<button class="btn gold" onclick="openLeaderStudio(${c.id})">🛠️ استوديو القائد</button>`:''}
+    ${c.role==='curator'||c.role==='leader'?`<button class="btn" onclick="openModerationTools(${c.id})">🛡️ الإشراف</button>`:''}
     <button class="icon-btn" onclick="openGoLive(${c.id})">🔴</button></div>
     <div class="row" style="margin-top:12px">
       <span onclick="openCommunityInfo(${c.id})" style="cursor:pointer">${commIcon(c,62)}</span>
       <div class="grow"><h2 style="font-size:19px">${esc(c.name)}</h2>
-      <div class="muted" style="color:#ffffffcc">${c.members} عضو • ${c.online} متصل • ${esc(c.language)}</div></div>
+      <div class="muted" style="color:#ffffffcc">${c.members} عضو • ${c.online} متصل • ${esc(c.language)} • 🔥 شعبية ${c.popularity||0} (${esc(c.popularityLabel||'')})${c.archived?' • مؤرشف':''}${c.privacy==='approval'?' • بموافقة':c.privacy==='closed'?' • مغلق':''}</div></div>
       ${c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="doCheckin(${c.id},this)">${c.myCheckin?'✓ حضرت':'Check In'}</button>`
         :`<button class="btn green" onclick="joinComm(${c.id})">انضم</button>`}
     </div>
@@ -626,9 +701,17 @@ async function openDrawer(cid){
        <button class="menu-item" onclick="closeDrawer();openLeaderboards(${c.id})"><span class="menu-ic" style="background:#e5484d">👑</span>Leaderboards</button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'wiki')"><span class="menu-ic" style="background:#f5a623">⭐</span>Wiki</button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'trend')"><span class="menu-ic" style="background:#2ea6ff">🕐</span>Latest</button>
+       <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">🎮</span>ألعاب المجتمع</button>
+       ${c.role==='leader'?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id})"><span class="menu-ic" style="background:#f5d90a;color:#3a2a00">🛠️</span>استوديو القائد</button>`:''}
+       ${c.role==='curator'||c.role==='leader'?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">🛡️</span>أدوات الإشراف</button>`:''}
+       ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?'🔔':'🔕'}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
      </div>
    </div>`;
   $('#drawerWrap').classList.add('open');
+}
+async function toggleNotifyMute(cid){
+  try{const d=await post(`/api/communities/${cid}/notify-mute`,{});toast(d.notifyMuted?'كُتمت إشعارات المجتمع 🔕':'فُعّلت إشعارات المجتمع 🔔');closeDrawer();openCommunity(cid,commTab,true);}
+  catch(e){toast(e.message);}
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
@@ -709,12 +792,13 @@ async function openRoom(roomId,cid){
       <div class="composer"><span id="quoteBar" class="muted"></span>
         <button class="icon-btn" onclick="openCreatePost(${cid})">+</button>
         <button class="icon-btn" onclick="insertEmoji()">😊</button>
+        <button class="icon-btn" onclick="openStickers('room',${roomId})" title="ملصقات">🎴</button>
         <input id="mbody" placeholder="Message">
-        <button class="icon-btn" onclick="toast('الرسائل الصوتية في غرف Go Live')">🎤</button>
+        <button class="icon-btn" onclick="recordVoice('room',${roomId})" title="رسالة صوتية">🎤</button>
         <button class="icon-btn" style="background:#f5c542;color:#3a2a00;font-weight:900" onclick="openGoLive(${cid})">🪙</button>
         <button class="btn primary" id="send">إرسال</button></div>`;
       const sendMsg=async()=>{const v=$('#mbody').value.trim();if(!v)return;$('#mbody').value='';
-        await post(`/api/rooms/${roomId}/messages`,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);};
+        try{await post(`/api/rooms/${roomId}/messages`,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);}catch(e){toast(e.message);}};
       $('#send').onclick=sendMsg;
       $('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
     }else{const box=$('#msgs');if(box)box.innerHTML=msgs;}
@@ -725,14 +809,69 @@ async function openRoom(roomId,cid){
 function msgRow(m){
   const mine=m.authorId===me.id;
   return `<div class="msg-row ${mine?'me':''}">${mine?'':avatar(m.author,30)}
-   <div class="bubble" onclick="setQuote(${m.id},'${esc(m.body).replace(/'/g,'')}')">
+   <div class="bubble" style="${bubbleCss(m.author&&m.author.bubble)}" onclick="setQuote(${m.id},'${esc(m.body).replace(/'/g,'')}')">
     ${mine?'':`<div class="who" style="color:${esc(m.author?m.author.accent||m.author.color:'#888')}">${esc(m.author?m.author.name:'عضو')}</div>`}
     ${m.quote?`<div class="quote"><b>${esc(m.quote.authorName)}:</b> ${esc(m.quote.body)}</div>`:''}
-    ${esc(m.body)}<div class="muted" style="font-size:9.5px;text-align:end">${new Date(m.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}${mine?' • Sent':''}</div>
+    ${m.type==='sticker'?`<div class="sticker-msg">${esc(m.body)}</div>`
+      :m.type==='audio'&&m.audio?`<audio controls preload="metadata" src="${m.audio}"></audio><div class="muted" style="color:inherit">🎤 ${m.duration||0} ثانية</div>`
+      :esc(m.body)}<div class="muted" style="font-size:9.5px;text-align:end;color:inherit;opacity:.75">${new Date(m.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}${mine?' • Sent':''}</div>
    </div>${mine?avatar(me,30):''}</div>`;
 }
 function setQuote(id,body){quoteMsg={id,body};const b=$('#quoteBar');if(b)b.textContent='رد على: '+body.slice(0,24)+'…';const i=$('#mbody');if(i)i.focus();}
 function insertEmoji(){const i=$('#mbody');if(i){i.value+='😊';i.focus();}}
+const chatEndpoint=(target,id)=>target==='room'?`/api/rooms/${id}/messages`:'/api/dms/'+id;
+async function openStickers(target,id){
+  if(!boot||!boot.stickers)await refreshBoot();
+  const stickers=boot.stickers||[];
+  openSheet(`<h3>الملصقات 🎴</h3><div class="sticker-grid">
+    ${stickers.map(st=>{const parts=st.label.split(' ');return `<button onclick="sendSticker('${target}',${id},'${st.id}')">${esc(parts[0])}<small>${esc(parts.slice(1).join(' '))}</small></button>`;}).join('')}
+  </div><button class="btn block" style="margin-top:12px" onclick="closeSheet()">إلغاء</button>`);
+}
+async function sendSticker(target,id,sticker){
+  try{await post(chatEndpoint(target,id),{type:'sticker',sticker,quoteId:quoteMsg?quoteMsg.id:null});
+    quoteMsg=null;closeSheet();toast('انرسل الملصق 🎴');
+    if(target==='room')openRoom(id,curComm?curComm.id:null);else openDM(id);
+  }catch(e){toast(e.message);}
+}
+async function recordVoice(target,id){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
+    toast('التسجيل الصوتي غير مدعوم في هذا المتصفح، جرّب متصفحًا حديثًا واسمح بالميكروفون');return;
+  }
+  let stream,recorder,chunks=[],started=0,timer=null;
+  openSheet(`<h3>رسالة صوتية 🎤</h3>
+    <p class="muted" id="recStatus" style="line-height:1.8">اضغط بدء التسجيل واسمح بالميكروفون. الحد الأقصى 60 ثانية.</p>
+    <div style="text-align:center;font-size:34px;margin:16px" id="recTime">0:00</div>
+    <div class="row"><button class="btn red grow" id="recStart">● بدء التسجيل</button>
+    <button class="btn primary grow" id="recStop" disabled>إيقاف وإرسال</button></div>
+    <button class="btn block" style="margin-top:10px" id="recCancel">إلغاء</button>`);
+  const cleanup=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());};
+  $('#recCancel').onclick=()=>{try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}cleanup();closeSheet();};
+  $('#recStart').onclick=async()=>{
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x));
+      recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      recorder.onstop=async()=>{
+        cleanup();
+        const duration=Math.max(1,Math.round((Date.now()-started)/1000));
+        const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+        if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة، سجّل رسالة أقصر');closeSheet();return;}
+        const audio=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob);});
+        try{await post(chatEndpoint(target,id),{type:'audio',audio,duration,quoteId:quoteMsg?quoteMsg.id:null});
+          quoteMsg=null;closeSheet();toast('انرسلت الرسالة الصوتية 🎤');
+          if(target==='room')openRoom(id,curComm?curComm.id:null);else openDM(id);
+        }catch(e){toast(e.message);}
+      };
+      started=Date.now();recorder.start();
+      $('#recStart').disabled=true;$('#recStop').disabled=false;$('#recStatus').textContent='جارٍ التسجيل… اضغط إيقاف وإرسال عند الانتهاء.';
+      timer=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);
+        const el=$('#recTime');if(el)el.textContent='0:'+String(sec).padStart(2,'0');
+        if(sec>=60&&recorder.state!=='inactive')recorder.stop();},250);
+    }catch(e){cleanup();toast('ما قدرنا نوصل للميكروفون. اسمح بالميكروفون من إعدادات المتصفح وحاول مرة ثانية.');}
+  };
+  $('#recStop').onclick=()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();};
+}
 async function openDM(userId){
   clearTimers();quoteMsg=null;
   async function load(first){
@@ -746,13 +885,15 @@ async function openDM(userId){
         <button class="icon-btn" onclick="openSearch()">🔍</button>
         <button class="btn green" onclick="openGoLive(null,${o.id})">Go Live</button></div></div>
       <p class="muted" style="text-align:center;padding:12px">بداية محادثتك مع ${esc(o.name)}</p>
-      <div class="msgs" id="msgs">${msgs}</div>
+      <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">⛔ المراسلة موقوفة بسبب الحظر.${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">إلغاء الحظر</button>`:''}</div>`:msgs}</div>
       <div class="composer"><span id="quoteBar" class="muted"></span>
         <button class="icon-btn" onclick="insertEmoji()">😊</button>
+        <button class="icon-btn" onclick="openStickers('dm',${userId})" title="ملصقات">🎴</button>
         <input id="mbody" placeholder="Message">
+        <button class="icon-btn" onclick="recordVoice('dm',${userId})" title="رسالة صوتية">🎤</button>
         <button class="btn primary" id="send">إرسال</button></div>`;
       const sendMsg=async()=>{const v=$('#mbody').value.trim();if(!v)return;$('#mbody').value='';
-        await post('/api/dms/'+userId,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);};
+        try{await post('/api/dms/'+userId,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);}catch(e){toast(e.message);}};
       $('#send').onclick=sendMsg;$('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
     }else{const box=$('#msgs');if(box)box.innerHTML=msgs;}
     window.scrollTo(0,document.body.scrollHeight);
@@ -762,22 +903,23 @@ async function openDM(userId){
 function liveCard(l){
   return `<div class="card" onclick="openLive(${l.id})" style="cursor:pointer">
    <div class="row"><span class="live-tag">LIVE</span><b class="grow">${esc(l.title)}</b>
-   <span class="muted">${l.type==='voice'?'🎙️ صوتية':'🎬 مشاهدة'} • ${l.participants.length} حاضر</span></div>
+   <span class="muted">${l.type==='voice'?'🎙️ صوتية':l.type==='video'?'📹 فيديو/شاشة':'🎬 مشاهدة'} • ${l.participants.length} حاضر</span></div>
    <div class="avatars-over" style="margin-top:8px">${l.participants.slice(0,8).map(p=>avatar(p.user,32)).join('')}</div></div>`;
 }
 function openGoLive(cid,dmUserId){
   openSheet(`<h3>Go Live 🔴</h3>
    <button class="sheet-item" onclick="startLive('voice',${cid||'null'})">🎙️ غرفة صوتية</button>
    <button class="sheet-item" onclick="startLive('screen',${cid||'null'})">🎬 غرفة مشاهدة</button>
+   <button class="sheet-item" onclick="startLive('video',${cid||'null'})">📹 فيديو / مشاركة شاشة للمضيف</button>
    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
 }
 async function startLive(type,cid){
   let videoUrl='';
   if(type==='screen'){videoUrl=prompt('رابط الفيديو (يوتيوب أو MP4)','')||'';}
-  const d=await post('/api/live',{type,communityId:cid,videoUrl,title:type==='voice'?'غرفة صوتية':'غرفة مشاهدة'});
+  const d=await post('/api/live',{type,communityId:cid,videoUrl,title:type==='voice'?'غرفة صوتية':type==='video'?'بث فيديو / مشاركة شاشة':'غرفة مشاهدة'});
   closeSheet();openLive(d.live.id);
 }
-let rtc={pcs:{},stream:null,liveId:null,muted:false,hand:false};
+let rtc={pcs:{},stream:null,videoStream:null,remoteVideoStream:null,liveId:null,muted:false,hand:false};
 async function openLive(id){
   clearTimers();rtc.liveId=id;
   await post(`/api/live/${id}/join`).catch(()=>{});
@@ -799,6 +941,16 @@ async function openLive(id){
         :'<div class="card muted" style="margin:0">المضيف ما حط رابط فيديو بعد</div>'}
        ${l.hostId===me.id?`<div class="row" style="margin-top:9px"><input id="vurl" placeholder="رابط فيديو جديد" style="margin:0" value="${esc(l.videoUrl)}">
        <button class="btn primary" onclick="setVideo(${l.id})">تشغيل للكل</button></div>`:''}</div>`:''}
+     ${l.type==='video'?`<div style="margin:12px 0">
+       <video id="remoteVideo" class="screen" autoplay playsinline controls></video>
+       <div class="muted" style="margin:6px 0">فيديو/شاشة المضيف تظهر هنا عند بدء البث.</div>
+       ${l.hostId===me.id?`<video id="localVideo" class="screen" autoplay muted playsinline style="max-height:190px"></video>
+       <div class="row" style="flex-wrap:wrap;margin-top:9px">
+         <button class="btn primary" onclick="startHostVideo(${l.id},'camera')">📹 تشغيل الكاميرا</button>
+         <button class="btn" style="background:#7c3aed" onclick="startHostVideo(${l.id},'screen')">🖥️ مشاركة الشاشة</button>
+         <button class="btn red" onclick="stopHostVideo(${l.id})">إيقاف الفيديو</button>
+       </div>`:'<p class="muted">المضيف فقط يقدر يشغّل الكاميرا أو يشارك الشاشة.</p>'}
+     </div>`:''}
      <h2 class="sec" style="margin-inline:0">المتحدثون</h2>
      <div style="display:flex;gap:12px;flex-wrap:wrap">${speakers.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
      <h2 class="sec" style="margin-inline:0">المستمعون (${listeners.length})</h2>
@@ -814,6 +966,8 @@ async function openLive(id){
      <div class="composer"><input id="lbody" placeholder="اكتب في الغرفة…">
        <button class="btn primary" id="lsend">إرسال</button></div>
     </div>`;
+    const lv=$('#localVideo');if(lv&&rtc.videoStream)lv.srcObject=rtc.videoStream;
+    const rv=$('#remoteVideo');if(rv&&rtc.remoteVideoStream)rv.srcObject=rtc.remoteVideoStream;
     const sendMsg=async()=>{const v=$('#lbody').value.trim();if(!v)return;await post(`/api/live/${l.id}/message`,{body:v});load(false);};
     $('#lsend').onclick=sendMsg;$('#lbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
     if(first)post(`/api/live/${l.id}/presence`,{muted:rtc.muted,hand:rtc.hand});
@@ -829,7 +983,41 @@ async function toggleMute(id){rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getA
 async function toggleHand(id){rtc.hand=!rtc.hand;await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
 async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});if(curComm)openCommunity(curComm.id,'chats');else setTab('chats');}
 function stopVoice(){Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};
-  if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}}
+  if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}
+  if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
+  rtc.remoteVideoStream=null;}
+async function startHostVideo(liveId,mode){
+  try{
+    if(mode==='screen'){
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error('مشاركة الشاشة غير مدعومة في هذا المتصفح');
+      var stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    }else{
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('الكاميرا غير مدعومة في هذا المتصفح');
+      var stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    }
+    if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>t.stop());
+    rtc.videoStream=stream;
+    stream.getVideoTracks().forEach(t=>t.onended=()=>stopHostVideo(liveId));
+    const d=await api('/api/live/'+liveId);
+    for(const part of d.live.participants){
+      if(part.userId===me.id)continue;
+      const pc=rtc.pcs[part.userId]||newPC(liveId,part.userId);
+      stream.getTracks().forEach(track=>{
+        const sender=pc.getSenders().find(x=>x.track&&x.track.kind===track.kind);
+        if(sender)sender.replaceTrack(track);else pc.addTrack(track,stream);
+      });
+      await makeOffer(liveId,part.userId);
+    }
+    toast(mode==='screen'?'بدأت مشاركة الشاشة 🖥️':'بدأ بث الكاميرا 📹');
+    openLive(liveId);
+  }catch(e){toast('ما قدرنا نشغّل الفيديو: '+e.message);}
+}
+async function stopHostVideo(liveId){
+  if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
+  Object.values(rtc.pcs).forEach(pc=>pc.getSenders().filter(x=>x.track&&x.track.kind==='video').forEach(x=>x.replaceTrack(null).catch(()=>{})));
+  toast('توقف الفيديو');
+  if(liveId)openLive(liveId);
+}
 async function startVoice(liveId){
   try{
     rtc.stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -843,7 +1031,13 @@ function newPC(liveId,peerId){
   const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   rtc.pcs[peerId]=pc;
   if(rtc.stream)rtc.stream.getTracks().forEach(t=>pc.addTrack(t,rtc.stream));
-  pc.ontrack=e=>{const a=new Audio();a.srcObject=e.streams[0];a.play().catch(()=>{});};
+  if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>pc.addTrack(t,rtc.videoStream));
+  pc.ontrack=e=>{
+    if(e.track&&e.track.kind==='video'){
+      rtc.remoteVideoStream=e.streams[0]||new MediaStream([e.track]);
+      const rv=$('#remoteVideo');if(rv)rv.srcObject=rtc.remoteVideoStream;
+    }else{const a=new Audio();a.srcObject=e.streams[0];a.play().catch(()=>{});}
+  };
   pc.onicecandidate=e=>{if(e.candidate)post(`/api/live/${liveId}/signal`,{toId:peerId,data:{ice:e.candidate}});};
   return pc;
 }
@@ -908,7 +1102,11 @@ async function openGlobalProfile(uid){
       </div>
       ${!isMe?`<div class="row" style="justify-content:center;gap:9px;margin-top:13px">
         <button class="btn ${u.isFollowing?'':'primary'}" onclick="toggleFollow(${u.id})">${u.isFollowing?'إلغاء المتابعة':'متابعة'}</button>
-        <button class="btn green" onclick="openDM(${u.id})">💬 مراسلة</button></div>`:''}
+        <button class="btn green" onclick="openDM(${u.id})">💬 مراسلة</button></div>
+      <div class="row" style="justify-content:center;gap:9px;margin-top:9px">
+        <button class="btn" onclick="reportTarget('user',${u.id})">🚩 إبلاغ</button>
+        <button class="btn ${u.blockedByMe?'green':'red'}" onclick="blockUser(${u.id},${u.blockedByMe?'false':'true'})">${u.blockedByMe?'إلغاء الحظر':'⛔ حظر'}</button>
+      </div>`:''}
     </div>
   </div>
   ${u.bio?`<div class="card" style="margin-top:12px"><b>BIO</b><p style="margin-top:6px;line-height:1.8">${esc(u.bio)}</p></div>`:''}
@@ -985,7 +1183,11 @@ async function openMemberProfile(cid,uid){
       ${isMe&&!editMode?`<button class="btn" style="background:#241a52;padding:10px 34px" onclick="editMode=true;openMemberProfile(${cid},${uid})">تعديل ✏️</button>`:''}
       ${!isMe?`<div class="row" style="justify-content:center;gap:9px">
         <button class="btn ${m.isFollowing?'':'primary'}" onclick="toggleFollow(${uid}).then(()=>openMemberProfile(${cid},${uid}))">${m.isFollowing?'إلغاء المتابعة':'متابعة'}</button>
-        <button class="btn green" onclick="openDM(${uid})">💬 مراسلة</button></div>`:''}
+        <button class="btn green" onclick="openDM(${uid})">💬 مراسلة</button></div>
+      <div class="row" style="justify-content:center;gap:9px;margin-top:9px">
+        <button class="btn" onclick="reportTarget('user',${uid})">🚩 إبلاغ</button>
+        <button class="btn ${m.blockedByMe?'green':'red'}" onclick="blockUser(${uid},${m.blockedByMe?'false':'true'})">${m.blockedByMe?'إلغاء الحظر':'⛔ حظر'}</button>
+      </div>`:''}
     </div>
     ${editMode&&isMe?`<div class="edit-chips">
       <button class="chip" onclick="openBgSheet(${cid})">🖼️ Background</button>
@@ -1164,6 +1366,12 @@ async function openAchievements(cid){
    <div class="stat-circle" style="border-color:#12d67c"><b>${d.stats.minutes24}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 24 Hours</span></div>
    <div class="stat-circle" style="border-color:#19b6ff"><b>${d.stats.minutes7}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 7 Days</span></div>
    <div class="stat-circle" style="border-color:#f5d90a"><b>${d.stats.posts}</b><span>Posts Created</span><span class="muted" style="color:#ffffffbb">All Time</span></div>
+   <p class="muted" style="text-align:center;color:#ffffffcc">دقائقك كل الوقت في هذا المجتمع: ${d.stats.minutesAll||0}</p>
+   ${repRulesHtml(d.repRules)}
+   <h3 style="text-align:center;font-size:15px;margin-top:20px">آخر أسباب كسب REP</h3>
+   <div class="card" style="background:#00000044">${(d.ledger||[]).map(e=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff14">
+     <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||e.reason)}<br><span class="muted">${new Date(e.createdAt).toLocaleString('ar')}</span></span>
+     <b style="color:${e.points>=0?'#22c55e':'#ff8a8a'}">${e.points>0?'+':''}${e.points} REP</b></div>`).join('')||'<p class="muted">لا نقاط مسجلة بعد</p>'}</div>
   </div>`;
 }
 function openRanks(cid,myLevel){
@@ -1231,23 +1439,180 @@ async function openLeaderboards(cid){
    <h2 class="grow" style="text-align:center;font-size:16px">Leaderboards</h2><span style="width:30px"></span></div>
    <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
    <p style="text-align:center;color:#ffffffcc;font-size:12px;margin-top:4px">${sub}</p>
+   <div style="text-align:center"><button class="chip" onclick="openRepRules()">كيف تُحسب الدقائق والشعبية؟</button></div>
    <div class="mountains"></div>
    ${body}
   </div>`;
   every(10000,async()=>{if(curComm&&curComm.id===cid&&document.body.contains(view))openLeaderboards(cid);});
 }
+let gameFilter='All', gameComm=null;
+function openCommunityGames(cid){
+  clearTimers();gameComm=curComm&&curComm.id===cid?curComm:{id:cid,name:'المجتمع'};
+  tab='games';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='games'));
+  renderGames();
+}
 function renderGames(){
-  view.innerHTML=topbar()+`<h2 class="sec">الألعاب 🎮</h2>
-  <div class="tabs">${['All','Board','Dice','Cards'].map((t,i)=>`<button class="tab ${i===0?'on':''}">${t}</button>`).join('')}</div>
+  const games=[
+    {cat:'Board',icon:'❌⭕',name:'إكس أو',desc:'ضد الكمبيوتر',bg:'linear-gradient(150deg,#7c3aed,#2a1e63)',fn:'playXO()'},
+    {cat:'Cards',icon:'🃏',name:'الذاكرة',desc:'طابِق البطاقات',bg:'linear-gradient(150deg,#0ea5a4,#134e4a)',fn:'playMemory()'},
+    {cat:'Dice',icon:'🎲',name:'النرد',desc:'خمّن الرقم',bg:'linear-gradient(150deg,#e8762d,#7c2d12)',fn:'playDice()'},
+    {cat:'Board',icon:'🔴🟡',name:'أربع في صف',desc:'ضد الكمبيوتر',bg:'linear-gradient(150deg,#2563eb,#172554)',fn:'playConnect()'},
+    {cat:'Board',icon:'⚫⚪',name:'الداما',desc:'Checkers ضد الكمبيوتر',bg:'linear-gradient(150deg,#9a5a2e,#3b2110)',fn:'playCheckers()'},
+    {cat:'Cards',icon:'8️⃣',name:'ثمانية مجنونة',desc:'Crazy Eights ضد الكمبيوتر',bg:'linear-gradient(150deg,#db2777,#500724)',fn:'playCrazyEights()'}];
+  const shown=games.filter(g=>gameFilter==='All'||g.cat===gameFilter);
+  view.innerHTML=topbar()+`<h2 class="sec">الألعاب 🎮${gameComm?` — ألعاب مجتمع ${esc(gameComm.name)}`:''}</h2>
+  ${gameComm?`<div style="padding:0 12px"><button class="btn" onclick="openCommunity(${gameComm.id})">‹ رجوع للمجتمع</button></div>`:''}
+  <div class="tabs">${['All','Board','Dice','Cards'].map(t=>`<button class="tab ${gameFilter===t?'on':''}" onclick="gameFilter='${t}';renderGames()">${t}</button>`).join('')}</div>
   <div class="game-grid" style="margin-top:10px">
-    <div class="game-card" style="background:linear-gradient(150deg,#7c3aed,#2a1e63)" onclick="playXO()"><div class="gi">❌⭕</div><b>إكس أو</b><div class="muted">ضد الكمبيوتر</div></div>
-    <div class="game-card" style="background:linear-gradient(150deg,#0ea5a4,#134e4a)" onclick="playMemory()"><div class="gi">🃏</div><b>الذاكرة</b><div class="muted">طابِق البطاقات</div></div>
-    <div class="game-card" style="background:linear-gradient(150deg,#e8762d,#7c2d12)" onclick="playDice()"><div class="gi">🎲</div><b>النرد</b><div class="muted">خمّن الرقم</div></div>
-    <div class="game-card" style="background:linear-gradient(150deg,#2563eb,#172554)" onclick="playConnect()"><div class="gi">🔴🟡</div><b>أربع في صف</b><div class="muted">ضد الكمبيوتر</div></div>
+    ${shown.map(g=>`<div class="game-card" style="background:${g.bg}" onclick="${g.fn}"><div class="gi">${g.icon}</div><b>${g.name}</b><div class="muted">${g.desc}</div><div class="muted">${g.cat}</div></div>`).join('')}
   </div>
   <p class="muted" style="text-align:center;margin-top:14px">الفوز يعطيك 5 عملات 🪙</p>`;
 }
-async function gameReward(){try{const d=await post('/api/games/reward');me.coins=d.coins;toast('ربحت 5 عملات 🪙');}catch(e){}}
+function playCheckers(){
+  // player: p/P at bottom, cpu: c/C at top. Captures mandatory, multi-jumps, kings move one diagonal any direction.
+  let board=Array.from({length:8},()=>Array(8).fill('')),selected=null,over=false,msg='دورك — أنت ⚪، الأكل إجباري إذا توفر';
+  for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2)board[r][c]='c';
+  for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2)board[r][c]='p';
+  const mine=v=>v==='p'||v==='P', cpu=v=>v==='c'||v==='C';
+  function movesFor(r,c,onlyCaptures=false){
+    const v=board[r][c];if(!v)return[];
+    const dirs=(v==='P'||v==='C')?[[-1,-1],[-1,1],[1,-1],[1,1]]:(mine(v)?[[-1,-1],[-1,1]]:[[1,-1],[1,1]]);
+    const caps=[],steps=[];
+    for(const[dr,dc]of dirs){
+      const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;
+      if(r1>=0&&r1<8&&c1>=0&&c1<8&&!board[r1][c1])steps.push({from:[r,c],to:[r1,c1]});
+      if(r2>=0&&r2<8&&c2>=0&&c2<8&&board[r1]&&board[r1][c1]&&mine(board[r1][c1])!==mine(v)&&!board[r2][c2])
+        caps.push({from:[r,c],to:[r2,c2],capture:[r1,c1]});
+    }
+    return onlyCaptures?caps:(caps.length?caps:steps);
+  }
+  function allMoves(isPlayer){
+    let caps=[],steps=[];
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      const v=board[r][c];if(!v||mine(v)!==isPlayer)continue;
+      const ms=movesFor(r,c);ms.forEach(m=>(m.capture?caps:steps).push(m));
+    }
+    return caps.length?caps:steps;
+  }
+  function apply(m){
+    const[fr,fc]=m.from,[tr,tc]=m.to;let v=board[fr][fc];board[fr][fc]='';
+    if(m.capture)board[m.capture[0]][m.capture[1]]='';
+    if(v==='p'&&tr===0)v='P';if(v==='c'&&tr===7)v='C';
+    board[tr][tc]=v;return v;
+  }
+  function counts(){let a=0,b=0;board.flat().forEach(v=>{if(mine(v))a++;if(cpu(v))b++;});return[a,b];}
+  function finish(){
+    const[a,b]=counts();
+    if(!b||!allMoves(false).length){over=true;msg='فزت في الداما 🎉';gameReward();return true;}
+    if(!a||!allMoves(true).length){over=true;msg='خسرت في الداما 😅';return true;}
+    return false;
+  }
+  function cpuTurn(){
+    if(finish())return draw();
+    let moves=allMoves(false);
+    let m=moves[Math.floor(Math.random()*moves.length)];
+    apply(m);
+    while(m.capture){
+      const more=movesFor(m.to[0],m.to[1],true);
+      if(!more.length)break;
+      m=more[Math.floor(Math.random()*more.length)];apply(m);
+    }
+    msg='دورك — أنت ⚪';finish();draw();
+  }
+  function draw(){
+    const legal=over?[]:allMoves(true);
+    const hints=selected?legal.filter(m=>m.from[0]===selected[0]&&m.from[1]===selected[1]):[];
+    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="renderGames()">‹ الألعاب</button>
+    <h2 style="text-align:center;margin:14px 0 4px">الداما ⚫⚪</h2>
+    <p class="muted" style="text-align:center">${msg}<br>قطعك ${counts()[0]} • قطع الكمبيوتر ${counts()[1]}</p>
+    <div class="checkers">${board.map((row,r)=>row.map((v,c)=>{
+      const hint=hints.some(m=>m.to[0]===r&&m.to[1]===c);
+      const icon=v==='p'?'⚪':v==='P'?'👑':v==='c'?'⚫':v==='C'?'♛':'';
+      return `<button class="${(r+c)%2?'dark':'light'} ${selected&&selected[0]===r&&selected[1]===c?'sel':''} ${hint?'hint':''}" onclick="checkersTap(${r},${c})">${icon}</button>`;
+    }).join('')).join('')}</div>
+    <div style="text-align:center"><button class="btn primary" onclick="playCheckers()">لعبة جديدة</button></div></div>`;
+  }
+  window.checkersTap=(r,c)=>{
+    if(over)return;
+    const legal=allMoves(true);
+    if(selected){
+      const m=legal.find(x=>x.from[0]===selected[0]&&x.from[1]===selected[1]&&x.to[0]===r&&x.to[1]===c);
+      if(m){
+        apply(m);
+        if(m.capture&&movesFor(r,c,true).length){selected=[r,c];msg='أكل متسلسل! كمل الأكل بنفس القطعة';draw();return;}
+        selected=null;if(finish())return draw();msg='الكمبيوتر يفكر…';draw();setTimeout(cpuTurn,450);return;
+      }
+    }
+    if(mine(board[r][c])&&legal.some(m=>m.from[0]===r&&m.from[1]===c)){selected=[r,c];msg='اختر الخانة الخضراء';}
+    else{selected=null;msg=legal.some(m=>m.capture)?'عندك أكل إجباري، اختر قطعة تقدر تأكل':'اختر قطعة بيضاء تقدر تتحرك';}
+    draw();
+  };
+  draw();
+}
+function playCrazyEights(){
+  const suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  let deck=suits.flatMap(s=>ranks.map(r=>({s,r}))).sort(()=>Math.random()-.5);
+  let player=deck.splice(0,7),cpu=deck.splice(0,7),discard=[deck.pop()],activeSuit=discard[0].s,over=false,msg='طابِق النوع أو الرقم، والـ8 تغيّر النوع',pendingEight=null;
+  const top=()=>discard[discard.length-1];
+  const playable=card=>card.r==='8'||card.s===activeSuit||card.r===top().r;
+  function ensureDeck(){
+    if(deck.length)return true;
+    if(discard.length<=1)return false;
+    const t=discard.pop();deck=discard.sort(()=>Math.random()-.5);discard=[t];return true;
+  }
+  function cpuTurn(){
+    if(over)return;
+    let i=cpu.findIndex(playable);
+    if(i<0&&ensureDeck()){cpu.push(deck.pop());i=cpu.findIndex(playable);}
+    if(i>=0){
+      const card=cpu.splice(i,1)[0];discard.push(card);
+      activeSuit=card.r==='8'?suits[Math.floor(Math.random()*4)]:card.s;
+      msg=`الكمبيوتر لعب ${card.r}${card.s}${card.r==='8'?' وغيّر النوع إلى '+activeSuit:''}`;
+    }else msg='الكمبيوتر ما عنده لعبة، دورك';
+    if(!cpu.length){over=true;msg='الكمبيوتر خلّص بطاقاته، خسرت 😅';}
+    draw();
+  }
+  function cardHtml(card,i,clickable){
+    const red=card.s==='♥'||card.s==='♦';
+    return `<button class="playing-card ${red?'red':''}" ${clickable?`onclick="crazyPlay(${i})" ${playable(card)?'':'disabled'}`:'disabled'}><span>${card.r}</span><span style="font-size:22px">${card.s}</span></button>`;
+  }
+  function draw(){
+    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="renderGames()">‹ الألعاب</button>
+    <h2 style="text-align:center;margin:14px 0 4px">ثمانية مجنونة 8️⃣</h2>
+    <p class="muted" style="text-align:center">${msg}</p>
+    <div class="card" style="text-align:center;margin-top:12px">
+      <div class="muted">بطاقات الكمبيوتر: ${cpu.length} 🂠</div>
+      <div style="margin:14px 0">${cardHtml(top(),-1,false)}</div>
+      <div>النوع الحالي: <b style="font-size:20px">${activeSuit}</b> • في الرزمة: ${deck.length}</div>
+      ${pendingEight!==null?`<div style="margin-top:12px"><b>اختر النوع الجديد:</b><div class="row" style="justify-content:center;margin-top:8px">
+        ${suits.map(s=>`<button class="btn primary" onclick="crazySuit('${s}')">${s}</button>`).join('')}</div></div>`:''}
+    </div>
+    <h3 style="text-align:center;margin:12px 0 8px">بطاقاتك (${player.length})</h3>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center">${player.map((c,i)=>cardHtml(c,i,!over&&pendingEight===null)).join('')}</div>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="btn" onclick="crazyDraw()" ${over||pendingEight!==null?'disabled':''}>اسحب بطاقة</button>
+      <button class="btn primary" onclick="playCrazyEights()">لعبة جديدة</button></div></div>`;
+  }
+  window.crazyPlay=i=>{
+    if(over||pendingEight!==null||!playable(player[i]))return;
+    if(player[i].r==='8'){pendingEight=i;msg='اختر نوعًا جديدًا';draw();return;}
+    const card=player.splice(i,1)[0];discard.push(card);activeSuit=card.s;
+    if(!player.length){over=true;msg='خلّصت بطاقاتك، فزت 🎉';gameReward();draw();return;}
+    msg='الكمبيوتر يفكر…';draw();setTimeout(cpuTurn,500);
+  };
+  window.crazySuit=suit=>{
+    const card=player.splice(pendingEight,1)[0];pendingEight=null;discard.push(card);activeSuit=suit;
+    if(!player.length){over=true;msg='خلّصت بطاقاتك، فزت 🎉';gameReward();draw();return;}
+    msg='غيّرت النوع إلى '+suit+'، الكمبيوتر يفكر…';draw();setTimeout(cpuTurn,500);
+  };
+  window.crazyDraw=()=>{
+    if(over||pendingEight!==null)return;
+    if(!ensureDeck()){msg='خلصت الرزمة';draw();return;}
+    player.push(deck.pop());msg='سحبت بطاقة، دور الكمبيوتر';draw();setTimeout(cpuTurn,500);
+  };
+  draw();
+}
+async function gameReward(){try{const d=await post('/api/games/reward',{communityId:gameComm?gameComm.id:null});me.coins=d.coins;toast('ربحت 5 عملات 🪙');}catch(e){}}
 function playXO(){
   let board=Array(9).fill(''),over=false;
   const win=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -1336,28 +1701,320 @@ function playConnect(){
   };
   draw();
 }
+let storeTab='Featured';
 async function renderStore(){
   await refreshBoot();
-  const frames=boot.store.filter(i=>i.kind==='frame'),styles=boot.store.filter(i=>i.kind==='style');
-  const cell=i=>`<div class="store-cell">
-    ${i.kind==='frame'?avatar({...me,frame:i.id},54,'margin:0 auto'):`<div style="font-size:15px;padding:16px 0;${styleCss(i.id)}">${esc(me.name)}</div>`}
-    <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}</div>
-    <div class="price">🪙 ${i.price}</div>
-    <button class="btn ${me.owned.includes(i.id)?'':'primary'}" style="margin-top:7px" onclick="buyEquip('${i.id}',null)">
-    ${me.owned.includes(i.id)?((me.frame===i.id||me.nameStyle===i.id)?'✓ مجهّز':'تجهيز'):'شراء'}</button></div>`;
+  const plan=boot.plusPlan||{price:300,days:30};
+  const equipped=i=>i.kind==='frame'?me.frame===i.id:i.kind==='bubble'?me.bubble===i.id
+    :i.kind==='effect'?me.effect===i.id:i.kind==='style'?me.nameStyle===i.id
+    :i.kind==='set'&&i.parts&&me.frame===i.parts.frame&&me.bubble===i.parts.bubble&&me.nameStyle===i.parts.style;
+  const preview=i=>{
+    if(i.kind==='frame')return avatar({...me,frame:i.id},54,'margin:0 auto');
+    if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;${i.css}">أهلًا 👋</div>`;
+    if(i.kind==='set')return `${avatar({...me,frame:i.parts.frame},48,'margin:0 auto')}
+      <div class="bubble" style="display:inline-block;margin-top:7px;${bubbleCss(i.parts.bubble)}">مجموعة كاملة</div>
+      <div style="margin-top:6px;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div>`;
+    return `<div style="font-size:15px;padding:16px 0;${i.css}">${esc(me.name)}</div>`;
+  };
+  const cell=i=>{
+    const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus;
+    return `<div class="store-cell">${preview(i)}
+    <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}${i.plus?' <span class="plus-badge">+</span>':''}</div>
+    <div class="price">${locked?'حصري Saudimino+':'🪙 '+i.price}</div>
+    <button class="btn ${owned||locked?'':'primary'}" style="margin-top:7px" ${locked?'disabled':''} onclick="buyEquip('${i.id}',null)">
+    ${locked?'مقفل +':owned?(equipped(i)?'✓ مجهّز':'تجهيز'):'شراء وتجهيز'}</button></div>`;
+  };
+  const byKind=k=>boot.store.filter(i=>i.kind===k);
+  let body='';
+  if(storeTab==='Featured'){
+    body=`<div class="card" style="background:linear-gradient(135deg,#7c3aed,#2a1e63);border:1.5px solid #f5d90a">
+      <div class="row"><span style="font-size:30px">✨</span><div class="grow">
+      <b style="font-size:16px">Saudimino+ <span class="plus-badge">+</span></b>
+      <div class="muted" style="color:#ffffffdd;line-height:1.7">شارة + بجانب اسمك، إطار وفقاعة حصريان، ومكافأة يومية مضاعفة (+100 بدل +50).<br>
+      السعر: <b>🪙 ${plan.price} عملة</b> لمدة <b>${plan.days} يومًا</b> — بالعملات داخل الموقع فقط، بدون دفع حقيقي.</div>
+      ${me.plus?`<div style="margin-top:6px">عضويتك فعّالة حتى ${new Date(me.plusUntil).toLocaleDateString('ar')}</div>`:''}
+      </div></div>
+      <button class="btn gold block" style="margin-top:11px" onclick="buyPlus()">${me.plus?'تجديد / تمديد Saudimino+':'تفعيل Saudimino+'}</button></div>
+    <h2 class="sec">⭐ Today's pick</h2>
+    <div class="store-grid">${boot.store.filter(i=>i.featured||i.plus).map(cell).join('')}</div>`;
+  }else if(storeTab==='Frames'){
+    body=`<h2 class="sec">إطارات البروفايل</h2><div class="store-grid">${byKind('frame').map(cell).join('')}</div>`;
+  }else if(storeTab==='Bubbles'){
+    body=`<h2 class="sec">فقاعات الدردشة</h2><div class="store-grid">${byKind('bubble').map(cell).join('')}</div>`;
+  }else if(storeTab==='Sets'){
+    body=`<h2 class="sec">مجموعات كاملة</h2><p class="muted" style="padding:0 12px">المجموعة تجهّز الإطار والفقاعة وأسلوب الاسم والتأثير معًا.</p>
+    <div class="store-grid">${byKind('set').map(cell).join('')}</div>`;
+  }else{
+    body=`<h2 class="sec">تأثيرات الاسم والبروفايل</h2><div class="store-grid">${byKind('effect').map(cell).join('')}</div>
+    <h2 class="sec">أساليب الاسم</h2><div class="store-grid">${byKind('style').map(cell).join('')}</div>`;
+  }
   view.innerHTML=topbar()+`
   <div class="card" style="background:linear-gradient(135deg,#7c3aed,#2a1e63)">
     <div class="row"><span style="font-size:30px">🪙</span>
-    <div class="grow"><b style="font-size:17px">${me.coins} عملة</b><div class="muted" style="color:#ffffffcc">عملات Saudimino</div></div>
-    <button class="btn gold" onclick="claimDaily()">🎁 مكافأة يومية +50</button></div></div>
-  <div class="tabs">${['Featured','Frames','Bubbles','Sets','Effects'].map((t,i)=>`<button class="tab ${i===0?'on':''}">${t}</button>`).join('')}</div>
-  <h2 class="sec">⭐ Today's pick — إطارات البروفايل</h2>
-  <div class="store-grid">${frames.map(cell).join('')}</div>
-  <h2 class="sec">أساليب الاسم</h2>
-  <div class="store-grid">${styles.map(cell).join('')}</div>
+    <div class="grow"><b style="font-size:17px">${me.coins} عملة ${plusBadge(me)}</b><div class="muted" style="color:#ffffffcc">عملات Saudimino${me.plus?' • عضوية + فعّالة':''}</div></div>
+    <button class="btn gold" onclick="claimDaily()">🎁 مكافأة يومية +${me.plus?100:50}</button></div></div>
+  <div class="tabs">${['Featured','Frames','Bubbles','Sets','Effects'].map(t=>`<button class="tab ${storeTab===t?'on':''}" onclick="storeTab='${t}';renderStore()">${t}</button>`).join('')}</div>
+  ${body}
   <p class="muted" style="text-align:center;margin:14px">Saudimino — تطوير: عقيل وبروج</p>`;
 }
-async function claimDaily(){try{const d=await post('/api/store/daily');me.coins=d.coins;toast('أخذت +50 عملة 🎁');renderStore();}catch(e){toast(e.message);}}
+async function buyPlus(){
+  try{const d=await post('/api/store/plus');me=d.user;toast('تفعّلت عضوية Saudimino+ ✨');renderStore();}
+  catch(e){toast(e.message);}
+}
+async function claimDaily(){try{const d=await post('/api/store/daily');me.coins=d.coins;toast('أخذت +'+d.added+' عملة 🎁');renderStore();}catch(e){toast(e.message);}}
+let studioTab='overview',studioData=null,modData=null;
+function permissionsHtml(perms){
+  const names={leader:'👑 القائد',curator:'🛡️ المنسق',member:'🙂 العضو'};
+  return `<div class="card" style="margin:12px 0"><b>مصفوفة الصلاحيات</b>
+  ${Object.entries(perms||boot?.permissions||{}).map(([role,items])=>`<h3 style="margin:13px 0 6px;font-size:13px">${names[role]||role}</h3>
+    ${items.map(x=>`<div class="muted" style="padding:3px 0">✓ ${esc(x)}</div>`).join('')}`).join('')}</div>`;
+}
+async function openLeaderStudio(cid,tabName){
+  clearTimers();if(tabName)studioTab=tabName;
+  try{studioData=await api(`/api/communities/${cid}/studio`);}
+  catch(e){toast(e.message);return;}
+  const d=studioData,c=d.community,a=d.analytics;curComm=c;
+  const tabs=[['overview','نظرة عامة'],['identity','الهوية'],['rules','القوانين'],['privacy','الخصوصية'],['members','الأعضاء والأدوار'],['rooms','الغرف'],['content','المحتوى'],['reports','البلاغات والسجل'],['announce','الإعلانات والبوست'],['danger','منطقة الخطر']];
+  let body='';
+  if(studioTab==='overview'){
+    body=`<div class="grid2" style="padding:0">
+      ${[['🔥 الشعبية',a.popularity.score+' • '+a.popularity.label],['👥 الأعضاء',a.members],['🟢 متصلون الآن',a.online],['✨ متفاعلون فريدون 7 أيام',a.activeUnique7],
+         ['📝 منشورات 24 ساعة',a.posts24],['💬 رسائل 24 ساعة',a.messages24],['✅ حضور اليوم',a.checkinsToday],['🚩 بلاغات مفتوحة',a.reportsOpen],
+         ['➕ انضموا 7 أيام',a.joined7],['🎙️ لايف 7 أيام',a.live7]].map(x=>`<div class="card" style="margin:0;text-align:center"><div class="muted">${x[0]}</div><b style="font-size:17px">${x[1]}</b></div>`).join('')}
+    </div>
+    <h2 class="sec" style="margin-inline:0">اتجاه آخر 7 أيام</h2>
+    <div class="card" style="margin:0">${a.trend.map(t=>`<div class="row" style="padding:6px 0;border-bottom:1px solid #ffffff12">
+      <span class="grow">${esc(t.day)}</span><span class="muted">انضمام ${t.joined} • منشورات ${t.posts} • رسائل ${t.messages} • حضور ${t.checkins}</span></div>`).join('')}</div>
+    <h2 class="sec" style="margin-inline:0">أكثر الأعضاء تفاعلًا آخر 7 أيام</h2>
+    ${a.topMembers.map(m=>`<button class="mrow" onclick="openMemberProfile(${c.id},${m.id})">${avatar(m,40)}
+      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">REP آخر 7 أيام ${m.rep7} • دقائق ${m.minutes7}</span></span></button>`).join('')||'<p class="muted">لا نشاط بعد</p>'}
+    ${permissionsHtml(d.permissions)}${repRulesHtml(d.repRules)}`;
+  }else if(studioTab==='identity'||studioTab==='rules'||studioTab==='privacy'){
+    body=`<div id="studioPreview" style="border-radius:18px;padding:16px;margin-bottom:13px;background:linear-gradient(150deg,${esc(c.color)},#171233)">
+      <div class="row"><span id="prevIcon" style="font-size:42px">${esc(c.icon||'💬')}</span>
+      <span class="grow"><b id="prevName" style="font-size:18px">${esc(c.name)}</b><br><span id="prevTag" class="muted" style="color:#ffffffcc">${esc(c.tagline||'')}</span></span></div>
+      <p id="prevDesc" class="muted" style="color:#ffffffdd;line-height:1.8;margin-top:10px">${esc(c.description||'')}</p></div>
+    <label class="muted">اسم المجتمع</label><input id="stName" value="${esc(c.name)}">
+    <label class="muted">الشعار / وصف قصير</label><input id="stTag" value="${esc(c.tagline||'')}">
+    <label class="muted">الأيقونة</label><input id="stIcon" value="${esc(c.icon||'💬')}" maxlength="4">
+    <div class="row"><span class="muted grow">لون المجتمع</span><input type="color" id="stColor" value="${esc(c.color)}" style="width:64px;height:40px;padding:3px"></div>
+    <label class="muted">التصنيف</label><input id="stCat" value="${esc(c.category||'')}">
+    <label class="muted">اللغة</label><input id="stLang" value="${esc(c.language||'Arabic')}">
+    <label class="muted">الوصف</label><textarea id="stDesc" rows="4">${esc(c.description||'')}</textarea>
+    <label class="muted">القوانين والدستور</label><textarea id="stRules" rows="5">${esc(c.rules||'')}</textarea>
+    <label class="muted">الخصوصية والانضمام</label>
+    <select id="stPrivacy">
+      <option value="public" ${c.privacy==='public'?'selected':''}>عام — انضمام مباشر</option>
+      <option value="approval" ${c.privacy==='approval'?'selected':''}>بموافقة القائد</option>
+      <option value="closed" ${c.privacy==='closed'?'selected':''}>مغلق — لا انضمام جديد</option>
+    </select>
+    <div class="row" style="gap:8px">
+      <label class="btn grow" style="text-align:center">🖼️ غلاف<input type="file" accept="image/*" class="hidden" id="stCover"></label>
+      <label class="btn grow" style="text-align:center">🏳️ بانر<input type="file" accept="image/*" class="hidden" id="stBanner"></label>
+    </div>
+    <button class="btn gold block" style="margin-top:13px" id="stSave">حفظ إعدادات المجتمع</button>`;
+  }else if(studioTab==='members'){
+    body=`<h2 class="sec" style="margin-inline:0">طلبات الانضمام (${d.joinRequests.length})</h2>
+    ${d.joinRequests.map(r=>`<div class="mrow">${avatar(r.user,40)}<span class="grow">${nameHtml(r.user)}<br><span class="muted">${new Date(r.createdAt).toLocaleString('ar')}</span></span>
+      <button class="btn green" onclick="joinDecision(${c.id},${r.id},'approve')">قبول</button>
+      <button class="btn red" onclick="joinDecision(${c.id},${r.id},'reject')">رفض</button></div>`).join('')||'<p class="muted">لا طلبات معلقة</p>'}
+    <h2 class="sec" style="margin-inline:0">الأعضاء والأدوار والحالات</h2>
+    ${d.members.map(m=>`<div class="card" style="margin:0 0 9px">
+      <div class="row">${avatar(m,42)}<span class="grow">${nameHtml(m,m.level)}<br>
+      <span class="muted">${m.role==='leader'?'👑 قائد':m.role==='curator'?'🛡️ منسق':'عضو'} • ${m.status==='banned'?'⛔ محظور':m.mutedUntil>Date.now()?'🔇 مكتوم حتى '+new Date(m.mutedUntil).toLocaleString('ar'):'نشط'} • تحذيرات ${m.warnings||0}</span></span></div>
+      ${m.id!==me.id?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
+        <button class="btn" onclick="studioRole(${c.id},${m.id},'${m.role==='curator'?'member':'curator'}')">${m.role==='curator'?'إزالة التنسيق':'تعيين منسق'}</button>
+        <button class="btn" onclick="moderateMember(${c.id},${m.id},'warn',true)">تحذير</button>
+        <button class="btn" onclick="moderateMember(${c.id},${m.id},'mute',true)">كتم ساعة</button>
+        <button class="btn" onclick="moderateMember(${c.id},${m.id},'unmute',true)">فك كتم</button>
+        <button class="btn red" onclick="moderateMember(${c.id},${m.id},'kick',true)">طرد</button>
+        ${m.status==='banned'?`<button class="btn green" onclick="moderateMember(${c.id},${m.id},'unban',true)">فك حظر</button>`
+          :`<button class="btn red" onclick="moderateMember(${c.id},${m.id},'ban',true)">حظر</button>`}
+        <button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}')">نقل القيادة له</button>
+      </div>`:''}</div>`).join('')}`;
+  }else if(studioTab==='rooms'){
+    body=`<div class="card" style="margin:0 0 11px"><b>غرفة جديدة</b>
+      <input id="stRoomName" placeholder="اسم الغرفة" style="margin-top:9px"><input id="stRoomDesc" placeholder="الوصف">
+      <button class="btn primary block" onclick="studioCreateRoom(${c.id})">إنشاء غرفة</button></div>
+    ${d.rooms.map(r=>`<div class="card" style="margin:0 0 9px"><div class="row"><span class="grow"><b>${esc(r.name)}</b>
+      <br><span class="muted">${esc(r.description||'')} • ${r.messagesCount} رسالة ${r.archived?'• مؤرشفة':''}</span></span></div>
+      <div class="row" style="flex-wrap:wrap;margin-top:9px">
+      <button class="btn" onclick="openRoom(${r.id},${c.id})">فتح</button>
+      <button class="btn" onclick="renameRoom(${r.id},${c.id})">تعديل الاسم/الوصف</button>
+      <button class="btn" onclick="archiveRoom(${r.id},${c.id},${r.archived?'false':'true'})">${r.archived?'إلغاء الأرشفة':'أرشفة'}</button>
+      <button class="btn red" onclick="deleteRoom(${r.id},${c.id})">حذف</button></div></div>`).join('')}`;
+  }else if(studioTab==='content'){
+    body=`<h2 class="sec" style="margin-inline:0">المحتوى المميز والمثبت والمخفي وكل المنشورات</h2>
+    ${d.posts.map(p=>`<div class="card" style="margin:0 0 9px">
+      <b>${esc(p.title||p.body.slice(0,60)||'منشور')}</b>
+      <div class="muted" style="margin:5px 0">${esc(p.author?p.author.name:'عضو')} • 🔥 ${p.popularity} ${p.pinned?'• 📌 مثبت':''} ${p.featured?'• ⭐ مميز':''} ${p.hidden?'• 🙈 مخفي':''}</div>
+      <div class="row" style="flex-wrap:wrap">
+      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'pin')">${p.pinned?'إلغاء التثبيت':'تثبيت'}</button>
+      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'feature')">${p.featured?'إلغاء التمييز':'تمييز'}</button>
+      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'hide')">${p.hidden?'إظهار':'إخفاء'}</button>
+      <button class="btn red" onclick="studioPostAction(${c.id},${p.id},'delete')">حذف</button></div></div>`).join('')||'<p class="muted">لا منشورات</p>'}`;
+  }else if(studioTab==='reports'){
+    body=`<h2 class="sec" style="margin-inline:0">البلاغات</h2>${reportsHtml(d.reports,c.id,true)}
+    <h2 class="sec" style="margin-inline:0">سجل الإجراءات الإشرافية</h2>${auditHtml(d.audit)}`;
+  }else if(studioTab==='announce'){
+    body=`<div class="card" style="margin:0"><b>إعلان رسمي</b>
+      <input id="annTitle" placeholder="عنوان الإعلان" style="margin-top:10px">
+      <textarea id="annBody" rows="4" placeholder="نص الإعلان"></textarea>
+      <button class="btn gold block" onclick="sendAnnouncement(${c.id})">نشر الإعلان وتثبيته</button></div>
+    <div class="card" style="margin:12px 0"><b>بوست المجتمع 🚀</b>
+      <p class="muted" style="line-height:1.8;margin:7px 0">البوست الحالي: ${c.boosts||0}. البوست يرفع الشعبية بوزن محدود ويتناقص مع الوقت.</p>
+      <button class="btn primary block" onclick="boostComm(${c.id}).then(()=>openLeaderStudio(${c.id},'announce'))">بوست بـ50 عملة</button></div>`;
+  }else if(studioTab==='danger'){
+    body=`<div class="card" style="margin:0;border:1.5px solid #e5484d"><b style="color:#ff8a8a">منطقة الخطر</b>
+      <p class="muted" style="line-height:1.9;margin:9px 0">الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.</p>
+      <button class="btn block" onclick="archiveCommunity(${c.id},${c.archived?'false':'true'},'${esc(c.name).replace(/'/g,'')}')">${c.archived?'إلغاء أرشفة المجتمع':'أرشفة المجتمع'}</button>
+      <button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${esc(c.name).replace(/'/g,'')}')">حذف المجتمع نهائيًا</button></div>
+    <p class="muted" style="line-height:1.8;margin-top:12px">نقل القيادة من قسم «الأعضاء والأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.</p>`;
+  }
+  view.innerHTML=`<div style="min-height:100vh;background:linear-gradient(180deg,#17110a,#120d2e 340px);padding:12px 12px 80px">
+    <div class="row"><button class="btn" onclick="openCommunity(${c.id})">‹ خروج للمجتمع</button>
+    <span class="grow"></span><span class="chip" style="background:#f5d90a;color:#3a2a00">للقائد فقط</span></div>
+    <div style="text-align:center;margin:18px 0 12px"><div style="font-size:38px">🛠️</div>
+    <h1 style="font-size:20px">استوديو القائد</h1>
+    <p class="muted">${esc(c.name)} • إدارة وتحليلات وإشراف في مكان منفصل</p></div>
+    <div class="tabs" style="padding-inline:0">${tabs.map(([t,l])=>`<button class="tab ${studioTab===t?'on':''}" onclick="openLeaderStudio(${c.id},'${t}')">${l}</button>`).join('')}</div>
+    <div style="margin-top:12px">${body}</div></div>`;
+  if($('#stSave')){
+    let coverData=null,bannerData=null;
+    const sync=()=>{$('#prevName').textContent=$('#stName').value;$('#prevTag').textContent=$('#stTag').value;
+      $('#prevIcon').textContent=$('#stIcon').value||'💬';$('#prevDesc').textContent=$('#stDesc').value;
+      $('#studioPreview').style.background=`linear-gradient(150deg,${$('#stColor').value},#171233)`;};
+    ['stName','stTag','stIcon','stDesc','stColor'].forEach(id=>$('#'+id).oninput=sync);
+    $('#stCover').onchange=async e=>{if(e.target.files[0]){coverData=await fileToDataUrl(e.target.files[0],900);toast('تم اختيار الغلاف');}};
+    $('#stBanner').onchange=async e=>{if(e.target.files[0]){bannerData=await fileToDataUrl(e.target.files[0],900);toast('تم اختيار البانر');}};
+    $('#stSave').onclick=async()=>{
+      const payload={name:$('#stName').value,tagline:$('#stTag').value,icon:$('#stIcon').value,color:$('#stColor').value,
+        category:$('#stCat').value,language:$('#stLang').value,description:$('#stDesc').value,rules:$('#stRules').value,privacy:$('#stPrivacy').value};
+      if(coverData)payload.cover=coverData;if(bannerData)payload.banner=bannerData;
+      try{await post(`/api/communities/${c.id}/update`,payload);toast('انحفظت إعدادات المجتمع ✓');openLeaderStudio(c.id,studioTab);}
+      catch(e){toast(e.message);}
+    };
+  }
+}
+function reportsHtml(reports,cid,inStudio=false){
+  return (reports||[]).map(r=>`<div class="card" style="margin:0 0 9px">
+    <div class="row"><b class="grow">${r.status==='open'?'🚩 بلاغ مفتوح':'✓ '+esc(r.status)}</b><span class="muted">${new Date(r.createdAt).toLocaleString('ar')}</span></div>
+    <p style="line-height:1.8;margin:7px 0">النوع: ${esc(r.targetType)} #${r.targetId}<br>
+    المُبلّغ: ${esc(r.reporter?r.reporter.name:'عضو')} • المستهدف: ${esc(r.targetUser?r.targetUser.name:'—')}<br>السبب: ${esc(r.reason)}</p>
+    ${r.status==='open'?`<div class="row"><button class="btn green" onclick="resolveReport(${cid},${r.id},'resolved',${inStudio})">حل البلاغ</button>
+    <button class="btn" onclick="resolveReport(${cid},${r.id},'dismissed',${inStudio})">رفض/إغلاق</button></div>`:''}
+  </div>`).join('')||'<p class="muted">لا بلاغات</p>';
+}
+function auditHtml(audit){
+  return `<div class="card" style="margin:0">${(audit||[]).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #ffffff12">
+    <b>${esc(a.action)}</b> <span class="muted">بواسطة ${esc(a.actor?a.actor.name:'عضو')} • ${new Date(a.createdAt).toLocaleString('ar')}</span>
+    ${a.reason?`<div class="muted">السبب: ${esc(a.reason)}</div>`:''}</div>`).join('')||'<p class="muted">لا إجراءات مسجلة بعد</p>'}</div>`;
+}
+async function resolveReport(cid,rid,status,inStudio){
+  const resolution=prompt('ملاحظة الحل (اختيارية)','تمت المراجعة');if(resolution===null)return;
+  try{await post(`/api/reports/${rid}/resolve`,{status,resolution});toast('تم تحديث البلاغ');
+    if(inStudio)openLeaderStudio(cid,'reports');else openModerationTools(cid);
+  }catch(e){toast(e.message);}
+}
+async function studioRole(cid,uid,role){
+  try{await post(`/api/communities/${cid}/role`,{userId:uid,role});toast('تم تحديث الدور');openLeaderStudio(cid,'members');}
+  catch(e){toast(e.message);}
+}
+async function moderateMember(cid,uid,action,inStudio=false){
+  const needsReason=['warn','mute','kick','ban'].includes(action);
+  const reason=needsReason?prompt('سبب الإجراء (إلزامي للكتم/الطرد/الحظر)','مخالفة قوانين المجتمع'):''; 
+  if(reason===null)return;
+  try{await post(`/api/communities/${cid}/moderate`,{action,userId:uid,reason,durationMinutes:60});toast('تم تنفيذ الإجراء');
+    if(inStudio)openLeaderStudio(cid,'members');else openModerationTools(cid);
+  }catch(e){toast(e.message);}
+}
+async function joinDecision(cid,rid,decision){
+  try{await post(`/api/communities/${cid}/join-request`,{requestId:rid,decision});toast(decision==='approve'?'قُبل الطلب ✓':'رُفض الطلب');openLeaderStudio(cid,'members');}
+  catch(e){toast(e.message);}
+}
+async function transferLeadership(cid,uid,communityName){
+  const confirm=prompt('لنقل القيادة اكتب اسم المجتمع حرفيًا: '+communityName,'');
+  if(confirm===null)return;
+  try{await post(`/api/communities/${cid}/transfer`,{userId:uid,confirm});toast('تم نقل القيادة 👑');openCommunity(cid);}
+  catch(e){toast(e.message);}
+}
+async function studioCreateRoom(cid){
+  try{await post(`/api/communities/${cid}/rooms`,{name:$('#stRoomName').value,description:$('#stRoomDesc').value});
+    toast('انشئت الغرفة');openLeaderStudio(cid,'rooms');}catch(e){toast(e.message);}
+}
+async function renameRoom(rid,cid){
+  const name=prompt('اسم الغرفة الجديد','');if(name===null)return;
+  const description=prompt('وصف الغرفة','');if(description===null)return;
+  try{await post(`/api/rooms/${rid}/update`,{name,description});toast('تم تحديث الغرفة');openLeaderStudio(cid,'rooms');}
+  catch(e){toast(e.message);}
+}
+async function archiveRoom(rid,cid,archived){
+  try{await post(`/api/rooms/${rid}/update`,{archived});toast('تم تحديث أرشفة الغرفة');openLeaderStudio(cid,'rooms');}
+  catch(e){toast(e.message);}
+}
+async function deleteRoom(rid,cid){
+  if(!confirm('حذف الغرفة ورسائلها نهائيًا؟'))return;
+  try{await post(`/api/rooms/${rid}/delete`);toast('حُذفت الغرفة');openLeaderStudio(cid,'rooms');}
+  catch(e){toast(e.message);}
+}
+async function studioPostAction(cid,pid,action){
+  const reason=(action==='hide'||action==='delete')?prompt('سبب الإجراء','محتوى مخالف'):''; 
+  if(reason===null)return;
+  try{await post(`/api/posts/${pid}/${action}`,{reason});toast('تم تحديث المنشور');openLeaderStudio(cid,'content');}
+  catch(e){toast(e.message);}
+}
+async function sendAnnouncement(cid){
+  try{await post(`/api/communities/${cid}/announcement`,{title:$('#annTitle').value,body:$('#annBody').value});
+    toast('نُشر الإعلان 📣');openCommunity(cid,'trend');}catch(e){toast(e.message);}
+}
+async function archiveCommunity(cid,archived,communityName){
+  const confirm=prompt('اكتب اسم المجتمع للتأكيد: '+communityName,'');if(confirm===null)return;
+  try{await post(`/api/communities/${cid}/archive`,{archived,confirm});toast(archived?'أُرشف المجتمع':'أُلغيت الأرشفة');openLeaderStudio(cid,'danger');}
+  catch(e){toast(e.message);}
+}
+async function deleteCommunity(cid,communityName){
+  const confirm=prompt('حذف نهائي! اكتب اسم المجتمع حرفيًا: '+communityName,'');if(confirm===null)return;
+  try{await post(`/api/communities/${cid}/delete`,{confirm});toast('حُذف المجتمع');setTab('communities');}
+  catch(e){toast(e.message);}
+}
+async function openModerationTools(cid){
+  clearTimers();
+  try{modData=await api(`/api/communities/${cid}/moderation`);}
+  catch(e){toast(e.message);return;}
+  const d=modData,c=d.community;curComm=c;
+  view.innerHTML=`<div style="padding:12px 12px 80px">
+    <div class="row"><button class="btn" onclick="openCommunity(${c.id})">‹ رجوع للمجتمع</button><span class="grow"></span>
+    ${c.role==='leader'?`<button class="btn gold" onclick="openLeaderStudio(${c.id})">استوديو القائد</button>`:''}</div>
+    <h1 style="font-size:19px;text-align:center;margin:16px 0 4px">🛡️ أدوات الإشراف</h1>
+    <p class="muted" style="text-align:center">${esc(c.name)} • بلاغات ومحتوى وأعضاء، بدون إعدادات هوية المجتمع</p>
+    <h2 class="sec" style="margin-inline:0">البلاغات</h2>${reportsHtml(d.reports,c.id,false)}
+    <h2 class="sec" style="margin-inline:0">محتوى مثبت/مميز/مخفي</h2>
+    ${d.posts.map(p=>`<div class="card" style="margin:0 0 9px"><b>${esc(p.title||p.body.slice(0,60))}</b>
+      <div class="muted" style="margin:5px 0">${p.pinned?'📌 مثبت ':''}${p.featured?'⭐ مميز ':''}${p.hidden?'🙈 مخفي':''}</div>
+      <div class="row" style="flex-wrap:wrap">
+      <button class="btn" onclick="modPostAction(${c.id},${p.id},'pin')">${p.pinned?'إلغاء التثبيت':'تثبيت'}</button>
+      <button class="btn" onclick="modPostAction(${c.id},${p.id},'feature')">${p.featured?'إلغاء التمييز':'تمييز'}</button>
+      <button class="btn" onclick="modPostAction(${c.id},${p.id},'hide')">${p.hidden?'إظهار':'إخفاء'}</button>
+      <button class="btn red" onclick="modPostAction(${c.id},${p.id},'delete')">حذف</button></div></div>`).join('')||'<p class="muted">لا محتوى إشرافي خاص</p>'}
+    <h2 class="sec" style="margin-inline:0">أعضاء مكتومون/محظورون/محذّرون</h2>
+    ${d.members.map(m=>`<div class="card" style="margin:0 0 9px"><div class="row">${avatar(m,40)}
+      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${m.status==='banned'?'⛔ محظور':m.mutedUntil>Date.now()?'🔇 مكتوم':'نشط'} • تحذيرات ${m.warnings||0}</span></span></div>
+      <div class="row" style="flex-wrap:wrap;margin-top:9px">
+      <button class="btn" onclick="moderateMember(${c.id},${m.id},'warn')">تحذير</button>
+      <button class="btn" onclick="moderateMember(${c.id},${m.id},'mute')">كتم ساعة</button>
+      <button class="btn" onclick="moderateMember(${c.id},${m.id},'unmute')">فك كتم</button>
+      <button class="btn red" onclick="moderateMember(${c.id},${m.id},'kick')">طرد</button></div></div>`).join('')||'<p class="muted">لا أعضاء بحالات إشرافية</p>'}
+    <h2 class="sec" style="margin-inline:0">سجل الإجراءات</h2>${auditHtml(d.audit)}
+    ${permissionsHtml(d.permissions)}
+  </div>`;
+}
+async function modPostAction(cid,pid,action){
+  const reason=(action==='hide'||action==='delete')?prompt('سبب الإجراء','محتوى مخالف'):''; 
+  if(reason===null)return;
+  try{await post(`/api/posts/${pid}/${action}`,{reason});toast('تم تحديث المنشور');openModerationTools(cid);}
+  catch(e){toast(e.message);}
+}
+
 bootApp().catch(()=>renderAuth());
 </script>
 </body>
