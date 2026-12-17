@@ -251,6 +251,15 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .spotify-embed{width:100%;height:152px;border:0;border-radius:14px;margin-top:12px}
 .join-chat-bar{position:sticky;bottom:0;background:#100b2af2;backdrop-filter:blur(8px);padding:14px;border-top:1px solid #ffffff1c;text-align:center}
 .join-chat-btn{background:linear-gradient(135deg,#2ea6ff,#7c5cff);color:#fff;font-weight:900;font-size:15px;border-radius:999px;padding:13px 34px;box-shadow:0 10px 24px #2ea6ff44}
+.room-ann-bar{display:flex;align-items:center;gap:10px;background:#00000066;border-radius:12px;padding:8px 10px;margin-top:9px;font-size:12px}
+.room-ann-bar.slim{background:#00000044;padding:6px 8px}
+.room-ann-text{flex:1;min-width:0;line-height:1.55;cursor:pointer;overflow-wrap:anywhere}
+.room-live-actions{display:flex;gap:6px;margin-inline-start:auto;flex-shrink:0}
+.room-live-btn{display:inline-flex;align-items:center;gap:5px;background:#ffffff22;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:7px 10px;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;backdrop-filter:blur(6px)}
+.room-live-btn:active{transform:scale(.97)}
+.room-live-btn.active{background:#e5484d;border-color:#ff8a8d;box-shadow:0 4px 14px #e5484d66}
+.room-live-count{background:#00000055;border-radius:999px;padding:2px 6px;font-size:10.5px}
+@media(max-width:380px){.room-ann-bar{align-items:flex-start}.room-live-actions{flex-direction:column}.room-live-btn{justify-content:center}}
 .join-confirm-wrap{position:fixed;inset:0;z-index:140;background:#000a;display:flex;align-items:center;justify-content:center;padding:22px}
 .join-confirm{background:#fff;color:#333;border-radius:22px;width:100%;max-width:400px;overflow:hidden;box-shadow:0 24px 60px #0009}
 .join-confirm p{font-size:19px;font-weight:700;text-align:center;line-height:1.45;padding:30px 24px 26px;margin:0}
@@ -290,7 +299,9 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-tabs{display:flex;gap:8px;margin-top:26px;border-top:1px solid #e5e7eb;padding-top:14px}
 .profile2-tabs button{flex:1;padding:9px;border-radius:999px;background:#f3f4f6;color:#333;font-weight:800;font-size:12.5px}
 .profile2-tabs button.on{background:linear-gradient(135deg,#2a1e63,#7c5cff);color:#fff;box-shadow:0 8px 18px #7c5cff33}
-.profile2-fab{position:absolute;right:18px;bottom:22px;width:62px;height:62px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0005;border:5px solid #ffffff88;z-index:5}
+.profile2-fab{position:absolute;right:18px;bottom:22px;width:62px;height:62px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0005;border:5px solid #ffffff88;z-index:5;font-size:34px;font-weight:400;line-height:1;padding:0 0 3px}
+.profile2-fab.open{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));inset-inline-end:max(18px,calc((100vw - 480px)/2 + 18px));right:auto;z-index:56;background:#fff!important;color:#5b1220;font-size:26px;font-weight:800}
+body.community-immersive .profile2-fab.open{inset-inline-end:18px}
 
 /* wallet */
 .wallet-page{background:#f6f7f9;color:#222;min-height:100dvh;margin:-0px 0 -62px;padding-bottom:34px}
@@ -509,6 +520,7 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .composer input::placeholder{color:#9aa0a6}
 .composer-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
 .composer-btn .ui-icon{width:24px;height:24px}
+.composer-emoji{font-size:27px;line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 .composer-send{width:40px;height:40px;border-radius:50%;background:#2ea6ff;color:#fff;display:none;align-items:center;justify-content:center;flex:none}
 .composer-send.show{display:flex}
 #quoteBar{display:block;padding:0 14px;background:rgba(38,28,54,.55);backdrop-filter:blur(14px)}
@@ -529,6 +541,10 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .sticker-tabs small{font-size:9px}
 .sticker-search{background:#fff!important;color:#222!important;border:1px solid #ddd!important;border-radius:999px!important}
 .sticker-empty{grid-column:1/-1;text-align:center;color:#888;padding:26px 10px;line-height:1.9}
+.sticker-attach{display:flex;align-items:center;gap:10px;padding:10px 12px 2px}
+.sticker-attach button{display:flex;align-items:center;gap:7px;background:#7c3aed;color:#fff;font-weight:800;border-radius:999px;padding:9px 16px;font-size:13px}
+.sticker-attach span{color:#888;font-size:11px}
+.chat-image{display:block;max-width:min(240px,62vw);width:100%;border-radius:14px;margin:2px 0}
 .sticker-pack-title{font-size:13px;margin:14px 2px 8px;color:#333}
 .sticker-pack-title:first-child{margin-top:0}
 .sticker-locked{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:10px}
@@ -853,7 +869,7 @@ home:'<path d="m3 11 9-8 9 8M5.5 9.5V21h13V9.5M10 21v-6h4v6"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
 door:'<path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="13" cy="12" r=".8" fill="currentColor"/>',
 smile:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".7" fill="currentColor"/><circle cx="15" cy="10" r=".7" fill="currentColor"/><path d="M8 14.5c1 1.4 2.4 2.1 4 2.1s3-.7 4-2.1"/>',
-sticker:'<path d="M5 3h14v11l-5 5H5Z"/><path d="M19 14h-5v5"/>',
+sticker:'<path d="M5 3h14v11l-5 5H5Z"/><path d="M19 14h-5v5"/><circle cx="9.2" cy="8.6" r=".85" fill="currentColor" stroke="none"/><circle cx="13.8" cy="8.6" r=".85" fill="currentColor" stroke="none"/><path d="M8.8 11.6c.8 1.1 1.7 1.6 2.7 1.6s1.9-.5 2.7-1.6"/>',
 mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
 'mic-off':'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/>',
 video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10.5 5-3v9l-5-3"/>',
@@ -1019,7 +1035,7 @@ function floatbarHtml(cid,data,joined){
   return `<div class="floatbar">
     <button onclick="openDrawer(${cid})" aria-label="${t('menu')}"><span class="fb-ic">${icon('menu',24)}${menuDot?'<span class="fb-dot"></span>':''}</span>${t('menu')}</button>
     <button onclick="openOnline(${cid})" aria-label="${t('online')}"><span class="fb-online">${navAvatar(faces[0],'fb-ava a')}${navAvatar(faces[1],'fb-ava b')}${online.length?`<span class="fb-count">${online.length>99?'99+':online.length}</span>`:''}</span>${t('online')}</button>
-    <button class="plus" onclick="${joined?`toggleCreateMenu(${cid})`:`joinComm(${cid})`}" aria-label="${t('create')}">+</button>
+    <button class="plus create-plus-trigger" onclick="${joined?`toggleCreateMenu(${cid},this)`:`joinComm(${cid})`}" aria-label="${t('create')}" aria-expanded="false">+</button>
     <button onclick="openCommunityDMs(${cid})" aria-label="${t('chats')}"><span class="fb-ic">${icon('chat',24)}${chatDot?'<span class="fb-dot"></span>':''}</span>${t('chats')}</button>
     <button onclick="openMemberProfile(${cid},${me.id})" aria-label="${t('me')}"><span class="fb-ic">${navAvatar(myMember,'fb-me')}</span>${t('me')}</button>
   </div>`;
@@ -1036,13 +1052,14 @@ const CREATE_ITEMS=[
   ['drafts','Drafts','pencil','#3b3f6b']];
 function closeCreateMenu(){
   const m=$('#createMenu');if(m)m.remove();
-  const p=document.querySelector('.floatbar button.plus');
-  if(p){p.classList.remove('open');p.textContent='+';}
+  document.querySelectorAll('.create-plus-trigger.open').forEach(p=>{
+    p.classList.remove('open');p.textContent='+';p.setAttribute('aria-expanded','false');
+  });
 }
-async function toggleCreateMenu(cid){
+async function toggleCreateMenu(cid,trigger){
   if($('#createMenu')){closeCreateMenu();return;}
-  const p=document.querySelector('.floatbar button.plus');
-  if(p){p.classList.add('open');p.textContent='✕';}
+  const p=trigger||document.querySelector('.floatbar button.plus');
+  if(p){p.classList.add('open');p.textContent='✕';p.setAttribute('aria-expanded','true');}
   const wrap=document.createElement('div');wrap.id='createMenu';
   wrap.innerHTML=`<div class="cm-grid">${CREATE_ITEMS.map(([k,label,ic,color])=>
     `<button class="cm-item" onclick="createMenuPick('${k}',${cid})">
@@ -1543,9 +1560,9 @@ async function renderDiscover(){
   if(comms.length>1)every(4000,async()=>{if(tab==='discover'&&!isCommunityLocked()){bannerIdx=(bannerIdx+1)%comms.length;renderDiscover();}});
 }
 function publishSomething(){
-  if(isCommunityLocked())return openCreatePost(lockedCommunityId);
+  if(isCommunityLocked())return toggleCreateMenu(lockedCommunityId);
   const mine=(boot.communities||[]).filter(c=>c.joined&&!c.archived);
-  if(mine.length)openCreatePost(mine[0].id);
+  if(mine.length)toggleCreateMenu(mine[0].id);
  else{toast('انضم لمجتمع أولًا عشان تنشر');setTab('communities');}
 }
 function commCard(c){return commCardHtml(c);}
@@ -2559,7 +2576,7 @@ function chatListTime(ts){
 }
 function lastMessagePreview(m){
   if(!m)return 'لا رسائل بعد — ابدأ المحادثة';
-  const body=m.type==='sticker'?'ملصق':m.type==='audio'?'رسالة صوتية':(m.body||'رسالة');
+  const body=m.type==='sticker'?L('ملصق','Sticker'):m.type==='audio'?L('رسالة صوتية','Voice message'):m.type==='image'?L('صورة','Photo'):(m.body||L('رسالة','Message'));
   return (m.authorName?m.authorName+': ':'')+body;
 }
 function myChatRoomRow(r,showCommunity=false){
@@ -2695,6 +2712,30 @@ async function leaveChat(roomId,cid){
   catch(e){toast(e.message);}
 }
 let quoteMsg=null;
+function roomAnnouncementHtml(r,cid){
+  const live=r.live||{};
+  const btn=(type,ic,ar,en)=>{
+    const s=live[type];
+    const label=L(ar,en);
+    const title=s?L(label+' — جلسة جارية، اضغط للدخول',label+' — live now, tap to join'):label;
+    return `<button class="room-live-btn ${s?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomLive('${type}',${r.id},${cid},${r.joined?1:0},${s?s.id:0},${r.canModerate?1:0},'${r.readOnly||''}')">${icon(ic,16)}<span>${label}</span>${s?`<span class="room-live-count">${s.participants||0}</span>`:''}</button>`;
+  };
+  const actions=`<div class="room-live-actions">${btn('screen','film','غرفة مشاهدة','Watch room')}${btn('voice','headphones','اتصال صوتي','Voice call')}</div>`;
+  const text=r.announcement?`${icon('announce',16)} ${esc(r.announcement)}`
+    :r.description?`${icon('pin',16)} ${esc(r.description)} <span style="color:#7dd3fc">${L('عرض الكل','See All')}</span>`:'';
+  return `<div class="room-ann-bar ${text?'':'slim'}">${text?`<div class="room-ann-text" onclick="openRoomInfo(${r.id},${cid})">${text}</div>`:''}${actions}</div>`;
+}
+async function openRoomLive(type,roomId,cid,joined,activeId,canModerate,readOnly){
+  if(!joined){confirmJoinChat(roomId,cid);return;}
+  if(readOnly==='archived'){toast(L('هذه الغرفة مؤرشفة','This room is archived'));return;}
+  if(readOnly==='admin'&&!canModerate){toast(L('غرفة الإعلانات الإدارية للقراءة فقط — الصوت والمشاهدة فيها للقائد والمنسقين','Admin announcements are read-only — voice and watch are for leaders and curators'));return;}
+  let videoUrl='';
+  if(type==='screen'&&!activeId)videoUrl=prompt(L('رابط الفيديو (يوتيوب أو MP4)','Video link (YouTube or MP4)'),'')||'';
+  try{
+    const d=await post('/api/live',{type,communityId:cid,roomId,videoUrl});
+    openLive(d.live.id);
+  }catch(e){toast(e.message);}
+}
 async function openRoom(roomId,cid,highlightId=null){
   clearTimers();quoteMsg=null;
   async function load(first){
@@ -2713,8 +2754,7 @@ async function openRoom(roomId,cid,highlightId=null){
         <button class="icon-btn" onclick="openRoomSearch(${roomId},${cid})" title="بحث في الشات">${icon('search',18)}</button>
         <button class="icon-btn" onclick="openRoomInfo(${roomId},${cid})" title="معلومات وإعدادات الغرفة">ⓘ</button>
         <button class="icon-btn" onclick="openRoomInfo(${roomId},${cid})" title="إعدادات الشات">⋯</button></div>
-        ${r.announcement?`<div onclick="openRoomInfo(${roomId},${cid})" style="background:#00000066;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px;cursor:pointer">${icon('announce',18)} ${esc(r.announcement)}</div>`
-          :r.description?`<div onclick="openRoomInfo(${roomId},${cid})" style="background:#00000055;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px;cursor:pointer">${icon('pin',18)} ${esc(r.description)} <span style="color:#7dd3fc">See All</span></div>`:''}
+        <div id="roomLiveBar">${roomAnnouncementHtml(r,cid)}</div>
       </div>
       <div class="msgs" id="msgs" style="${bgCss(r.background)};min-height:52vh;border-radius:0">${msgs||'<p class="muted" style="text-align:center">ابدأ المحادثة…</p>'}</div>
       ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
@@ -2725,7 +2765,7 @@ async function openRoom(roomId,cid,highlightId=null){
     try{await post(`/api/rooms/${roomId}/messages`,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);}catch(e){toast(e.message);}};
       if($('#send'))$('#send').onclick=sendMsg;
       if($('#mbody'))$('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
-    }else{const box=$('#msgs');if(box)box.innerHTML=msgs;}
+    }else{const box=$('#msgs');if(box)box.innerHTML=msgs;const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomAnnouncementHtml(r,cid);}
     if(highlightId){const el=document.getElementById('msg-'+highlightId);
       if(el){el.classList.add('hl');el.scrollIntoView({block:'center'});highlightId=null;return;}}
     if(first||nearBottom)window.scrollTo(0,document.body.scrollHeight);
@@ -2743,6 +2783,7 @@ function msgRow(m,roomId=null,cid=null){
     <div class="who chat-name-link" title="عرض البروفايل" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null'})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#888')}">${esc(author?author.localName||author.name:'عضو')}${author&&author.level?' '+lvBadge(author.level):''}${nameBadge(author)}</div>
     ${m.quote?`<div class="quote"><b>${esc(m.quote.authorName)}:</b> ${esc(m.quote.body)}</div>`:''}
     ${m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
+      :m.type==='image'&&m.image?`<img class="chat-image" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}">`
       :m.type==='audio'&&m.audio?`<audio controls preload="metadata" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ثانية</div>`
       :esc(m.body)}<div class="muted" style="font-size:9.5px;text-align:end;color:inherit;opacity:.75">${new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}${mine?' • Sent':''}</div>
    </div>${m.type==='sticker'?`<button class="msg-actions-btn" title="خيارات الرسالة" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId?`<button class="fav-btn" title="تفضيل الرسالة" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',18):icon('star-o',18)}</button>`:''}${mine?avatarBtn:''}</div>`;
@@ -2793,20 +2834,11 @@ let stickerPanelState=null;
 function composerHtml(target,id,cid){
   return `<div class="composer-wrap"><span id="quoteBar" class="muted"></span>
   <div class="composer">
-    <button class="composer-btn" title="إجراءات" onclick="openComposerPlus('${target}',${id},${cid||'null'})">${icon('plus',24)}</button>
-    <button class="composer-btn" id="stickerToggle" title="لوحة الملصقات" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})">${icon('sticker',24)}</button>
-    <input id="mbody" placeholder="Message" autocomplete="off" oninput="document.getElementById('send').classList.toggle('show',!!this.value.trim())">
-    <button class="composer-btn" title="رسالة صوتية" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
-    <button class="composer-send" id="send" title="إرسال">${icon('send',22)}</button>
+    <button class="composer-btn" id="stickerToggle" title="${L('لوحة الملصقات','Stickers')}" aria-label="${L('لوحة الملصقات','Stickers')}" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})"><span class="composer-emoji" aria-hidden="true">😊</span></button>
+    <input id="mbody" placeholder="${L('رسالة','Message')}" autocomplete="off" oninput="document.getElementById('send').classList.toggle('show',!!this.value.trim())">
+    <button class="composer-btn" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
+    <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}">${icon('send',22)}</button>
   </div><div id="stickerPanel" class="sticker-panel hidden"></div></div>`;
-}
-function openComposerPlus(target,id,cid){
-  openSheet(`<h3>إجراءات الشات</h3>
-  <button class="sheet-item" onclick="closeSheet();toggleStickerPanel('${target}',${id},${cid||'null'},true)">${icon('sticker',20)} ملصقات تعبيرية</button>
-  <button class="sheet-item" onclick="closeSheet();recordVoice('${target}',${id})">${icon('mic',20)} رسالة صوتية</button>
-  ${target==='room'?`<button class="sheet-item" onclick="closeSheet();openGoLive(${cid})">${icon('video',20)} Go Live</button>
-  <button class="sheet-item" onclick="closeSheet();openCreatePost(${cid})">${icon('note',20)} منشور في المجتمع</button>`:''}
-  <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
 }
 async function toggleStickerPanel(target,id,cid,forceOpen=false){
   const panel=$('#stickerPanel'); if(!panel)return;
@@ -2858,7 +2890,7 @@ function renderStickerPanel(){
     <div class="sticker-grid">${list.map(stickerCell).join('')||'<p class="sticker-empty">لا ملصقات هنا بعد — جرّب البحث أو أضف للمفضلة بالنجمة.</p>'}</div>`;
   }
   const tab=(id,ic,label)=>`<button class="${st.tab===id?'on':''}" title="${label}" onclick="stickerPanelState.tab='${id}';renderStickerPanel()">${icon(ic,22)}<small>${label}</small></button>`;
-  panel.innerHTML=`<div class="sticker-panel-body">${body}</div>
+  panel.innerHTML=`<div class="sticker-attach"><button onclick="attachChatImage()">${icon('image',20)} ${L('إرفاق صورة','Attach image')}</button><span>${L('من الاستديو أو الكاميرا','From your library or camera')}</span></div><div class="sticker-panel-body">${body}</div>
   <div class="sticker-tabs">
     ${tab('store','store','المتجر')}${tab('search','search','بحث')}${tab('faces','smile','وجوه')}
     ${tab('fav','star','مفضلة')}${tab('recent','clock','حديثة')}${tab('packs','sticker','حزم')}
@@ -2876,6 +2908,22 @@ async function buyStickerPack(packId){
     me=d.user; if(boot){boot.stickerPacks=d.stickerPacks;boot.stickers=d.stickers;}
     toast('صارت حزمة الملصقات لك');
     renderStickerPanel();
+  }catch(e){toast(e.message);}
+}
+function attachChatImage(){
+  if(!stickerPanelState)return;
+  pickImage(img=>sendChatImage(img),900);
+}
+async function sendChatImage(image){
+  const st=stickerPanelState; if(!st||!image)return;
+  const draft=($('#mbody')||{}).value||'';
+  try{
+    await post(chatEndpoint(st.target,st.id),{type:'image',image,quoteId:quoteMsg?quoteMsg.id:null,communityId:st.cid||undefined});
+    quoteMsg=null;
+    closeStickerPanel();
+    if(st.target==='room')await openRoom(st.id,st.cid||(isCommunityLocked()?lockedCommunityId:(curComm?curComm.id:null)));
+    else await openDM(st.id,dmContext);
+    const input=$('#mbody'); if(input&&draft){input.value=draft;document.getElementById('send').classList.add('show');}
   }catch(e){toast(e.message);}
 }
 async function sendStickerFromPanel(stickerId){
@@ -3762,7 +3810,7 @@ async function openMemberProfile(cid,uid){
       bio:m.bioLocal||m.bio,joinedAt:m.joinedAt,
       tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid})">${l}</button>`).join('')}</div>`,
       content,
-      fab:isMe?`<button class="profile2-fab" aria-label="إنشاء محتوى" style="background:${esc(c.color||'#5b1220')}" onclick="openCreatePost(${cid})">${icon('plus',28)}</button>`:''
+      fab:isMe?`<button class="profile2-fab create-plus-trigger" aria-label="${L('إنشاء محتوى','Create content')}" aria-expanded="false" style="background:${esc(c.color||'#5b1220')}" onclick="toggleCreateMenu(${cid},this)">+</button>`:''
     });
   bindPosts(()=>openMemberProfile(cid,uid));
 }
