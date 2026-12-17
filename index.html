@@ -202,7 +202,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-message{min-width:132px;padding:12px 22px;border-radius:999px;background:#16a34a;color:#fff;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .profile2-actions{flex-wrap:wrap;max-width:420px;margin-inline:auto}
 .profile2-follow,.profile2-message{flex:1 1 132px;max-width:190px}
-.profile2-ribbons-start{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.profile2-ribbons-start{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;flex:0 1 auto}
 .profile2-ribbons:has(.donate-coin-btn){margin-top:16px}
 .donate-coin-btn{width:56px;height:56px;border-radius:50%;padding:0;margin-inline-start:14px;background:none;border:none;cursor:pointer;line-height:0;filter:drop-shadow(0 8px 18px #ff9f1a66);transition:transform .12s}
 .donate-coin-btn:active{transform:scale(.93)}
@@ -232,14 +232,23 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .props-balance{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:900}
 .props-balance small{display:block;color:#9d96c9;font-size:11.5px;font-weight:700;margin-top:2px}
 .props-get{color:#4da3ff;font-weight:800;font-size:14.5px;padding:6px 2px}
+.donate-celebration{position:fixed;inset:0;z-index:400;pointer-events:none;overflow:hidden}
+.donate-fly-coin{position:absolute;width:42px;height:42px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 0 14px #ffb300cc);opacity:0;will-change:transform,opacity;animation:donateCoinFly 1.15s cubic-bezier(.22,.75,.3,1) forwards;animation-delay:var(--delay,0ms)}
+@keyframes donateCoinFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(0deg)}14%{opacity:1}55%{opacity:1;transform:translate(calc(-50% + var(--mid-x)),calc(-50% + var(--mid-y))) scale(1.08) rotate(var(--rot))}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.42) rotate(calc(var(--rot) * 2))}}
+.donate-thanks{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.82);background:linear-gradient(135deg,#19e3d3,#0fbfae);color:#fff;font-size:30px;font-weight:900;padding:16px 34px;border-radius:999px;box-shadow:0 18px 44px #0fbfae66,0 0 0 2px #ffffff55;opacity:0;white-space:nowrap;animation:donateThanks 1.7s ease forwards}
+@keyframes donateThanks{0%{opacity:0;transform:translate(-50%,-38%) scale(.82)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(.96)}}
+.donate-sparkle{position:absolute;width:9px;height:9px;border-radius:50%;background:#ffe082;box-shadow:0 0 16px #ffb300;opacity:0;animation:donateSparkle 1s ease-out forwards;animation-delay:var(--delay,0ms)}
+@keyframes donateSparkle{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}35%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.donate-fly-coin,.donate-sparkle{display:none}.donate-thanks{animation:donateThanksReduced 1.4s ease forwards}@keyframes donateThanksReduced{0%,100%{opacity:0}18%,82%{opacity:1}}}
 .wallet-owner{background:linear-gradient(160deg,#2a1e63,#17113a);border:1px solid #f5d90a66;border-radius:18px;margin:16px 12px 4px;padding:16px;box-shadow:0 10px 26px #0003;color:#fff}
 .wallet-owner b{font-size:16px}.wallet-owner p{color:#d8d2ff;font-size:12.5px;line-height:1.7;margin-top:6px}
 .wallet-owner-row{display:flex;gap:9px;margin-top:12px}
 .wallet-owner-row input{margin:0;flex:1;min-width:0;background:#ffffff14;border:1px solid #ffffff33;color:#fff}
 .wallet-owner-btn{background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00;border-radius:999px;padding:0 20px;font-weight:900;white-space:nowrap}
 .profile2-ribbons{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:58px -14px 0;min-height:38px}
-.streak-ribbon{background:linear-gradient(90deg,#ff9f1a,#ffb300);color:#fff;font-weight:900;font-size:14px;line-height:1.25;padding:9px 22px 9px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);display:flex;align-items:center;gap:7px;white-space:nowrap;max-width:62%}
-.coins-ribbon{background:#19a7e8;color:#fff;font-weight:900;font-size:15px;line-height:1.25;padding:8px 14px 8px 10px;border-radius:8px 0 0 8px;display:flex;align-items:center;gap:7px;white-space:nowrap;max-width:38%}
+.streak-ribbon{background:linear-gradient(90deg,#ff9f1a,#ffb300);color:#fff;font-weight:900;font-size:14px;line-height:1.25;padding:9px 22px 9px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);display:flex;align-items:center;gap:7px;white-space:nowrap;width:max-content;max-width:calc(100vw - 28px);box-sizing:border-box;flex:none}
+.profile2-ribbons:has(.coins-ribbon) .streak-ribbon{max-width:calc(100vw - 150px)}
+.coins-ribbon{background:#19a7e8;color:#fff;font-weight:900;font-size:15px;line-height:1.25;padding:8px 14px 8px 10px;border-radius:8px 0 0 8px;display:flex;align-items:center;gap:7px;white-space:nowrap;width:max-content;flex:none}
 [dir="rtl"] .streak-ribbon{background:linear-gradient(270deg,#ff9f1a,#ffb300);padding:9px 12px 9px 22px;clip-path:polygon(0 0,100% 0,100% 100%,14px 100%)}
 [dir="rtl"] .coins-ribbon{padding:8px 10px 8px 14px;border-radius:0 8px 8px 0}
 @media (max-width:360px){.streak-ribbon{font-size:12.5px;padding:8px 18px 8px 10px;gap:5px}[dir="rtl"] .streak-ribbon{padding:8px 10px 8px 18px}.coins-ribbon{font-size:13.5px;padding:7px 11px 7px 8px;gap:5px}[dir="rtl"] .coins-ribbon{padding:7px 8px 7px 11px}.coins-ribbon .coin-ic,.coins-ribbon .coin-ic img{width:23px;height:23px}}
@@ -3712,6 +3721,74 @@ function renderDonateSheet(){
     </div>`);
   $('#sheet').classList.add('props-sheet');
 }
+let donateAudioCtx=null;
+function primeDonationAudio(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!donateAudioCtx)donateAudioCtx=new AC();
+    if(donateAudioCtx.state==='suspended')donateAudioCtx.resume().catch(()=>{});
+  }catch(e){}
+}
+function playCoinSound(){
+  try{
+    primeDonationAudio();if(!donateAudioCtx)return;
+    const ctx=donateAudioCtx,t0=ctx.currentTime+0.02;
+    const master=ctx.createGain();master.gain.setValueAtTime(0.0001,t0);
+    master.gain.exponentialRampToValueAtTime(0.22,t0+0.02);
+    master.gain.exponentialRampToValueAtTime(0.0001,t0+0.85);
+    master.connect(ctx.destination);
+    [2093,2637,3136,3520,4186,5274].forEach((freq,i)=>{
+      const start=t0+i*0.055;
+      [1,2.76].forEach((mult,j)=>{
+        const osc=ctx.createOscillator(),gain=ctx.createGain();
+        osc.type=j?'sine':'triangle';osc.frequency.setValueAtTime(freq*mult,start);
+        osc.frequency.exponentialRampToValueAtTime(freq*mult*0.985,start+0.16);
+        gain.gain.setValueAtTime(j?0.028:0.11,start);
+        gain.gain.exponentialRampToValueAtTime(0.0001,start+0.24);
+        osc.connect(gain);gain.connect(master);osc.start(start);osc.stop(start+0.26);
+      });
+    });
+  }catch(e){}
+}
+function celebrateDonation(fromRect,toRect){
+  try{
+    document.querySelectorAll('.donate-celebration').forEach(el=>el.remove());
+    const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const overlay=document.createElement('div');overlay.className='donate-celebration';overlay.setAttribute('aria-hidden','true');
+    const startX=fromRect?fromRect.left+fromRect.width/2:window.innerWidth/2;
+    const startY=fromRect?fromRect.top+fromRect.height*0.62:window.innerHeight*0.72;
+    const endX=toRect?toRect.left+toRect.width/2:window.innerWidth/2;
+    const endY=toRect?toRect.top+toRect.height/2:window.innerHeight*0.3;
+    if(!reduced){
+      for(let i=0;i<16;i++){
+        const coin=document.createElement('img');coin.className='donate-fly-coin';coin.src=RIYAL_COIN;coin.alt='';
+        const spread=(i-7.5)*13,arc=-70-Math.abs(i-7.5)*7;
+        coin.style.left=(startX+spread*0.35)+'px';coin.style.top=startY+'px';
+        coin.style.setProperty('--dx',(endX-startX-spread*0.35)+'px');
+        coin.style.setProperty('--dy',(endY-startY)+'px');
+        coin.style.setProperty('--mid-x',((endX-startX)*0.48+spread)+'px');
+        coin.style.setProperty('--mid-y',((endY-startY)*0.48+arc)+'px');
+        coin.style.setProperty('--rot',((i%2?1:-1)*(120+i*17))+'deg');
+        coin.style.setProperty('--delay',(i*34)+'ms');
+        coin.style.width=coin.style.height=(34+(i%4)*5)+'px';
+        overlay.appendChild(coin);
+      }
+      for(let i=0;i<14;i++){
+        const spark=document.createElement('i');spark.className='donate-sparkle';
+        const angle=(Math.PI*2*i)/14;
+        spark.style.left=endX+'px';spark.style.top=endY+'px';
+        spark.style.setProperty('--dx',Math.cos(angle)*74+'px');
+        spark.style.setProperty('--dy',Math.sin(angle)*58+'px');
+        spark.style.setProperty('--delay',(430+i*18)+'ms');
+        overlay.appendChild(spark);
+      }
+    }
+    const thanks=document.createElement('div');thanks.className='donate-thanks';
+    thanks.textContent=L('شكرًا لك!','Thank you!');
+    overlay.appendChild(thanks);document.body.appendChild(overlay);
+    setTimeout(()=>overlay.remove(),reduced?1500:1900);
+  }catch(e){}
+}
 async function submitDonation(){
   const st=donateState;if(!st||st.sending)return;
   const amount=st.custom?Math.trunc(+(($('#donateAmount')||{}).value)||0):st.amount;
@@ -3719,12 +3796,17 @@ async function submitDonation(){
   if(amount<1){toast(L('أدخل مبلغ تبرع صحيحًا','Enter a valid donation amount'));return;}
   if((me.coins||0)<amount){toast(L('عملاتك ما تكفي لإتمام التبرع','You do not have enough coins for this donation'));return;}
   st.sending=true;const btn=$('#donateSend');if(btn)btn.disabled=true;
+  primeDonationAudio();
+  const sheetEl=$('#sheet'),avatarEl=document.querySelector('.props-avatar .avatar');
+  const fromRect=sheetEl?sheetEl.getBoundingClientRect():null;
+  const toRect=avatarEl?avatarEl.getBoundingClientRect():null;
   try{
     const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid});
     me.coins=d.coins;closeSheet();donateState=null;
-    toast(d.communityShare>0
+    playCoinSound();celebrateDonation(fromRect,toRect);
+    setTimeout(()=>toast(d.communityShare>0
       ?L('وصل تبرعك: ','Donation sent: ')+d.received+L(' عملة إلى ',' coins to ')+st.target.name+L(' و',' and ')+d.communityShare+L(' لمحفظة المجتمع',' to the community wallet')
-      :L('وصل تبرعك ','Your donation of ')+amount+L(' عملة إلى ',' coins reached ')+st.target.name);
+      :L('وصل تبرعك ','Your donation of ')+amount+L(' عملة إلى ',' coins reached ')+st.target.name),950);
   }catch(e){st.sending=false;if(btn)btn.disabled=false;toast(e.message);}
 }
 function profileSelfMenu(cid,communityName){
