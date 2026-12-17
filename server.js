@@ -134,7 +134,7 @@ function normalize(){
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0}));
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[]}));
-  state.memberships.forEach(m=>{Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()});m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
+  state.memberships.forEach(m=>{Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()});m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   state.posts.forEach(p=>{Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||'',link:p.link||'',editedAt:+p.editedAt||0,
     category:POST_CATEGORIES.includes(p.category)?p.category:'',background:sanitizeBackground(p.background),coverMedia:sanitizeMedia(p.coverMedia),inlineImage:isImg(p.inlineImage)?p.inlineImage:'',
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
@@ -315,6 +315,11 @@ const roleOf=(uid,cid)=>{const m=memberOf(uid,cid);return m&&m.status!=='banned'
 const isLeader=(uid,cid)=>roleOf(uid,cid)==='leader';
 const isMod=(uid,cid)=>['leader','curator'].includes(roleOf(uid,cid));
 const isMuted=m=>!!m&&(+m.mutedUntil||0)>now();
+// Donation coin visibility is per community membership (default shown).
+// The global profile shows the coin only if it is enabled in at least
+// one of the member's active (non-banned) memberships.
+const donationCoinVisibleIn=(uid,cid)=>{const m=memberOf(uid,cid);return !!m&&m.status!=='banned'&&m.donationCoinVisible!==false;};
+const donationCoinVisibleGlobal=uid=>state.memberships.some(m=>m.userId===uid&&m.status!=='banned'&&m.donationCoinVisible!==false);
 function activeMember(uid,cid,forContent=false){
   const m=memberOf(uid,cid);
   if(!m||m.status==='banned')return null;
@@ -507,13 +512,13 @@ function publicUser(u,meId){
   const fc=followCounts(u,meId);
   return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:(u.frame==='frame-plus'&&!isPlus(u))?'':u.frame,nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,coins:meId===u.id?u.coins:undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
-    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false};
+    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
   return {...publicUser(u,meId),role:m.role,rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:m.localName,bioLocal:m.bio,titleLocal:m.title,musicLocal:m.music||'',profileSong:m.profileSong||null,coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
-    status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
+    donationCoinVisible:m.donationCoinVisible!==false,status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
 }
 function communityView(c,meId){
   const m=meId?memberOf(meId,c.id):null;
@@ -1454,6 +1459,9 @@ async function api(req,res,url){
     if(needAuth())return;
     const to=userById(+url.searchParams.get('userId'));
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر للتبرع له'});
+    const infoCid=url.searchParams.get('communityId')?+url.searchParams.get('communityId'):null;
+    if(infoCid?!donationCoinVisibleIn(to.id,infoCid):!donationCoinVisibleGlobal(to.id))
+      return send(res,403,{error:'هذا العضو أخفى عملة التبرع في بروفايله'});
     const seen=new Set(),donors=[];
     for(const x of state.coinLedger.filter(x=>x.userId===to.id&&x.type==='donation-received'&&x.counterpartyId).sort((a,b)=>b.createdAt-a.createdAt)){
       if(seen.has(x.counterpartyId))continue;
@@ -1468,6 +1476,9 @@ async function api(req,res,url){
     const message=clean(body.message,160);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر للتبرع له'});
     if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر تتبرع لهذا العضو'});
+    const reqCid=body.communityId?+body.communityId:null;
+    if(reqCid?!donationCoinVisibleIn(to.id,reqCid):!donationCoinVisibleGlobal(to.id))
+      return send(res,403,{error:'هذا العضو أخفى عملة التبرع في بروفايله'});
     if(!Number.isSafeInteger(amount)||amount<1)return send(res,400,{error:'مبلغ التبرع لازم يكون عملة واحدة على الأقل'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإتمام التبرع'});
     const cid=body.communityId?+body.communityId:null;
@@ -2052,6 +2063,7 @@ async function api(req,res,url){
         if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Saudimino+',field:'frame'});local.frame=f;}
       if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
       if(body.tint!==undefined)local.tint=!!body.tint;
+      if(body.donationCoinVisible!==undefined)local.donationCoinVisible=!!body.donationCoinVisible;
       if(body.globalProfile!==undefined||body.name!==undefined||body.username!==undefined||body.gallery!==undefined||body.visibility!==undefined)
         return send(res,400,{error:'هذا المسار لبروفايل المجتمع فقط — الحقول العامة لا تُحرّر من هنا'});
       // Profile picture: changed only from Edit Profile inside a community
