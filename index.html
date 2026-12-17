@@ -860,11 +860,56 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .seg{display:flex;background:#ffffff2e;border-radius:999px;padding:3px}
 .seg button{color:#fff;border-radius:999px;padding:6px 20px;font-weight:700;font-size:13.5px}
 .seg button.on{background:#fff;color:#5b1220}
+
+/* site announcement banner + maintenance + developer settings (owner only) */
+#siteBanner{position:sticky;top:0;z-index:70;display:flex;align-items:center;gap:8px;justify-content:center;text-align:center;
+ background:linear-gradient(90deg,#f5d90a,#ff9f1a);color:#3a2a00;font-weight:900;font-size:13px;line-height:1.55;
+ padding:calc(8px + env(safe-area-inset-top)) 14px 8px;box-shadow:0 8px 22px #0007;white-space:pre-wrap;overflow-wrap:anywhere}
+#siteBanner .ui-icon{flex:none}
+#maintenanceWrap{position:fixed;inset:0;z-index:190;background:radial-gradient(circle at 50% 38%,#1b2a6b,#0a0f33 72%);
+ display:flex;align-items:center;justify-content:center;padding:22px;overflow-y:auto}
+.maint-card{width:min(92vw,400px);text-align:center;color:#fff}
+.maint-card .logo-ring{margin:0 auto;width:104px;height:104px}
+.maint-card .logo-ring span{font-size:58px}
+.maint-card h1{font-size:24px;margin-top:16px}
+.maint-card h2{font-size:17px;margin-top:6px;color:#f5d90a}
+.maint-msg{color:#d8d2ff;font-size:14px;line-height:1.9;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.maint-login{margin-top:20px;text-align:start}
+.maint-login summary{cursor:pointer;text-align:center;color:#a79fe0;font-size:12.5px;font-weight:800;list-style:none}
+.maint-login summary::-webkit-details-marker{display:none}
+.dev-page{padding:12px 12px 90px}
+.dev-head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
+.dev-head h1{font-size:19px}
+.dev-sub{color:#b9b3e6;font-size:12px;line-height:1.8;margin-bottom:12px}
+.dev-card{background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px #0003}
+.dev-card.danger{border-color:#e5484d66}
+.dev-card h2{display:flex;align-items:center;gap:8px;font-size:15.5px;margin-bottom:6px}
+.dev-card p{color:#cfc9f5;font-size:12.5px;line-height:1.8;margin-bottom:10px}
+.dev-card label{display:block;font-size:12px;font-weight:800;color:#d8d2ff;margin:8px 0 4px}
+.dev-row{display:flex;gap:9px}.dev-row>*{flex:1;min-width:0}
+.dev-btn{width:100%;border-radius:12px;padding:11px;font-size:13.5px;font-weight:900;margin-top:6px}
+.dev-btn.gold{background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00}
+.dev-btn.blue{background:#2ea6ff;color:#fff}
+.dev-btn.green{background:#22c55e;color:#fff}
+.dev-btn.red{background:#e5484d;color:#fff}
+.dev-btn.ghost{background:#ffffff16;color:#fff}
+.dev-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 11px;font-size:11.5px;font-weight:900;background:#ffffff16;color:#cfc9f5}
+.dev-status.on{background:#e5484d;color:#fff}
+.dev-status.live{background:#22c55e;color:#fff}
+.dev-switch-row{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
+.dev-switch{position:relative;width:56px;height:32px;flex:none}
+.dev-switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:2}
+.dev-switch i{position:absolute;inset:0;border-radius:999px;background:#ffffff2e;transition:.2s}
+.dev-switch i::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.dev-switch input:checked+i{background:#e5484d}
+.dev-switch input:checked+i::after{transform:translateX(-24px)}
+html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
+.drawer-dev-item{color:#f5d90a!important}
 </style>
 </head>
 <body>
 <div id="splash"><div class="logo-ring"><span>S</span></div><h1>Saudimino</h1><p>تطوير: عقيل</p></div>
-<div id="app"><main id="view"></main>
+<div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
 <nav id="nav" class="hidden">
 <button data-tab="discover"><span class="ic" data-icon="compass" data-size="22"></span>اكتشف</button>
 <button data-tab="communities"><span class="ic" data-icon="users" data-size="22"></span>المجتمعات</button>
@@ -875,6 +920,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 <div id="drawerWrap"><div class="drawer-bg" onclick="closeDrawer()"></div><div class="drawer" id="drawer"></div></div>
 <div id="sheetWrap"><div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet" id="sheet"></div></div>
 <div id="profileCardWrap"><div class="pcard-bg" onclick="closeChatProfile()"></div><div class="pcard" id="profileCard"></div></div>
+<div id="maintenanceWrap" class="hidden"></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s), view=$('#view');
@@ -1123,9 +1169,76 @@ applyI18n(document.body);i18nObserver.observe(document.body,{childList:true,subt
 let me=null, boot=null, tab='discover', timers=[], curComm=null, commTab='trend';
 let navMode='global', lockedCommunityId=null, communityNavStack=[], restoringCommunityNav=false, dmContext=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}return d;}
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}return d;}
 const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b||{})});
 function toast(msg){const el=$('#toast');el.textContent=translatePhrase(msg);el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2600);}
+
+/* ===== Site announcement + temporary maintenance =====
+   Announcement shows as a top banner for members and visitors alike.
+   Maintenance locks everyone except the developer account out (server
+   enforces it on the API); the overlay offers developer sign-in so the
+   owner can get in and switch it off from Developer settings. */
+let siteStatus={announcement:'',maintenance:{enabled:false,message:''}};
+let maintenanceShown=false,sitePollTimer=null;
+function applySiteStatus(site){
+  if(!site)return;
+  siteStatus={announcement:site.announcement||'',
+    maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
+      message:(site.maintenance&&site.maintenance.message)||''}};
+  const banner=$('#siteBanner');
+  if(banner){
+    const ownerMaint=siteStatus.maintenance.enabled&&me&&me.isDeveloper;
+    const text=ownerMaint
+      ?L('وضع الصيانة مفعّل — أنت وحدك تقدر تتصفح','Maintenance mode is on — only you can browse')+(siteStatus.announcement?' • '+siteStatus.announcement:'')
+      :siteStatus.announcement;
+    banner.classList.toggle('hidden',!text);
+    banner.innerHTML=text?icon('announce',18)+'<span>'+esc(text)+'</span>':'';
+  }
+  const locked=siteStatus.maintenance.enabled&&!(me&&me.isDeveloper);
+  if(locked){maintenanceShown=true;renderMaintenance();}
+  else{
+    const wrap=$('#maintenanceWrap');if(wrap){wrap.classList.add('hidden');wrap.innerHTML='';}
+    if(maintenanceShown){maintenanceShown=false;if(me)bootApp().catch(()=>renderAuth());}
+  }
+}
+function renderMaintenance(){
+  const wrap=$('#maintenanceWrap');if(!wrap)return;
+  const msg=siteStatus.maintenance.message||L('نشتغل على تحسينات سريعة ونرجع لكم قريبًا.','We are making quick improvements and will be back soon.');
+  wrap.innerHTML=`<div class="maint-card">
+    <div class="logo-ring"><span>S</span></div>
+    <h1>Saudimino</h1>
+    <h2>${icon('tools',18)} ${L('صيانة مؤقتة','Temporary maintenance')}</h2>
+    <p class="maint-msg" data-no-i18n>${esc(msg)}</p>
+    ${me&&!me.isDeveloper?`<button class="btn block" style="margin-top:20px" onclick="maintenanceLogout()">${t('logout')}</button>`:''}
+    ${!me?`<details class="maint-login"><summary>${L('دخول المطور','Developer sign-in')}</summary>
+      <div class="err" id="maintErr" style="margin-top:12px"></div>
+      <input id="maintEmail" type="email" placeholder="${t('email')}" autocomplete="email">
+      <input id="maintPass" type="password" placeholder="${t('password')}" autocomplete="current-password">
+      <button class="btn primary block" onclick="maintenanceLogin()">${t('login')}</button></details>`:''}
+  </div>`;
+  wrap.classList.remove('hidden');
+}
+async function maintenanceLogin(){
+  try{
+    const d=await post('/api/login',{email:$('#maintEmail').value,password:$('#maintPass').value});
+    me=d.user;maintenanceShown=false;
+    const wrap=$('#maintenanceWrap');wrap.classList.add('hidden');wrap.innerHTML='';
+    await bootApp();
+  }catch(e){const el=$('#maintErr');if(el)el.textContent=e.message;else toast(e.message);}
+}
+async function maintenanceLogout(){
+  try{await post('/api/logout');}catch(e){}
+  me=null;boot=null;stopHeartbeat();syncGlobalNav();renderAuth();renderMaintenance();
+}
+async function pollSiteStatus(){
+  try{const r=await fetch('/api/site-status');const d=await r.json().catch(()=>null);
+    if(d&&d.site)applySiteStatus(d.site);}catch(e){}
+}
+function startSitePoll(){
+  if(sitePollTimer)return;
+  pollSiteStatus();
+  sitePollTimer=setInterval(pollSiteStatus,15000);
+}
 function every(ms,fn){
   let stopped=false,inFlight=false,delay=ms;
   const tick=async()=>{
@@ -1507,7 +1620,7 @@ async function blockFromCard(){
   toast(d.blocked?'تم حظر المستخدم ':'تم إلغاء الحظر ');
  }catch(e){toast(e.message);}
 }
-async function refreshBoot(){boot=await api('/api/bootstrap');me=boot.user;}
+async function refreshBoot(){boot=await api('/api/bootstrap');me=boot.user;if(boot.site)applySiteStatus(boot.site);}
 let lastInteractAt=Date.now();
 /* Interaction-minutes heartbeat. It runs on its OWN interval, deliberately
    outside the `timers` registry: render()/clearTimers() must never kill it
@@ -1571,7 +1684,15 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{if(me)heartbeatBeat({visible:true,keepalive:true});});
 async function bootApp(){
-  await refreshBoot();
+  startSitePoll();
+  try{await refreshBoot();}
+  catch(e){
+    if(e.data&&e.data.maintenance){
+      try{me=(await api('/api/me')).user;}catch(_){me=null;}
+      applySiteStatus(e.data.site);renderAuth();return;
+    }
+    throw e;
+  }
   if(me){
     if(langChosenOnAuth&&me.language!==lang){langChosenOnAuth=false;await setLanguage(lang);}
     else if(me.language&&(me.language==='ar'||me.language==='en')&&me.language!==lang){
@@ -2953,6 +3074,7 @@ async function openDrawer(cid){
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'trend')"><span class="menu-ic" style="background:#2ea6ff">${icon('clock',18)}</span>Latest</button>
        <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">${icon('gamepad',18)}</span>ألعاب المجتمع</button>
        <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic" style="background:#1597e8">${icon('coins',18)}</span><span class="grow">My Wallet</span><b>${me.coins||0}</b></button>
+       ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',18)}</span><span class="grow">${L('إعدادات المطور','Developer settings')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></button>`:''}
        ${c.role==='leader'?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id})"><span class="menu-ic" style="background:#f5d90a;color:#3a2a00">${icon('tools',18)}</span>استوديو القائد</button>`:''}
        ${c.role==='curator'||c.role==='leader'?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('shield',18)}</span>أدوات الإشراف</button>`:''}
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
@@ -6382,6 +6504,174 @@ async function modPostAction(cid,pid,action){
   if(reason===null)return;
  try{await post(`/api/posts/${pid}/${action}`,{reason});toast('تم تحديث المنشور');openModerationTools(cid);}
  catch(e){toast(e.message);}
+}
+
+
+/* ===== Developer settings (owner account only) =====
+   Entry is the gold drawer item inside a community, shown only when the
+   server flags this account as the developer. Every tool re-checks on
+   the server; other members never see the item or the page. */
+let devData=null,devCid=null;
+async function openDeveloperSettings(cid){
+  if(!me||!me.isDeveloper){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
+  clearTimers();closeDrawer();closeSheet();closeChatProfile();
+  devCid=cid||lockedCommunityId||null;
+  try{devData=(await api('/api/developer')).developer;}
+  catch(e){toast(e.message);return;}
+  renderDeveloperSettings();
+}
+async function devBack(){
+  if(devCid){await openCommunity(devCid,commTab||'trend',true);openDrawer(devCid);}
+  else setTab('discover',true);
+}
+function devUserOptions(selectedId,excludeMe){
+  return (devData.users||[]).filter(u=>!excludeMe||u.id!==me.id)
+    .map(u=>`<option value="${u.id}" data-search="${esc((u.name+' '+(u.username||'')).toLowerCase())}" ${u.id===selectedId?'selected':''}>${esc(u.name)} ${esc(u.username||'')}${u.isMe?' — '+L('حسابي','my account'):''}</option>`).join('');
+}
+function devFilterUsers(inputId,selectId){
+  const q=($('#'+inputId).value||'').trim().toLowerCase(),sel=$('#'+selectId);
+  let firstVisible=null;
+  [...sel.options].forEach(o=>{const show=!q||(o.dataset.search||'').includes(q);o.hidden=!show;if(show&&!firstVisible)firstVisible=o;});
+  if(sel.selectedOptions[0]&&sel.selectedOptions[0].hidden&&firstVisible)sel.value=firstVisible.value;
+  if(selectId==='devResetUser')devResetCommOptions();
+}
+function devResetCommOptions(){
+  const uid=+($('#devResetUser')||{}).value;
+  const u=(devData.users||[]).find(x=>x.id===uid);
+  const sel=$('#devResetComm');if(!sel)return;
+  sel.innerHTML=(u?u.memberships:[]).map(m=>
+    `<option value="${m.communityId}" ${m.communityId===devCid?'selected':''}>${esc(m.communityName)} — ${m.checkedToday?L('مسجل اليوم','checked in today'):L('مو مسجل اليوم','not checked in today')} • ${L('سلسلة','streak')} ${m.streak}</option>`).join('')
+    ||`<option value="">${L('لا عضويات','No memberships')}</option>`;
+}
+function renderDeveloperSettings(){
+  const d=devData;if(!d)return;
+  const site=d.site||siteStatus;
+  view.innerHTML=`<div class="dev-page">
+   <div class="dev-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="devBack()">${icon('back',20)}</button>
+     <h1>${icon('tools',20)} ${L('إعدادات المطور','Developer settings')}</h1>
+     <span class="grow"></span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></div>
+   <p class="dev-sub">${L('أدوات خاصة بحسابك وحدك، ما تظهر لأي عضو آخر. رصيدك الحالي: ','Tools for your account only, invisible to every other member. Your balance: ')}<b>${d.coins}</b> ${icon('coins',16)}</p>
+
+   <div class="dev-card">
+     <h2>${icon('calendar',18)} ${L('رست تسجيل الحضور','Reset check-in')}</h2>
+     <p>${L('يرجع زر الحضور الأخضر للعضو اليوم في المجتمع المختار، مع عكس مكافأة اليوم (10 عملات و5 REP) وبقاء سلسلة أمس.','Brings back the green check-in button for the member today in the chosen community, reversing today’s reward (10 coins, 5 REP) and keeping yesterday’s streak.')}</p>
+     <label>${L('بحث عن عضو','Search member')}</label>
+     <input id="devResetSearch" placeholder="${L('ابحث بالاسم أو اسم المستخدم…','Search by name or username…')}" oninput="devFilterUsers('devResetSearch','devResetUser')">
+     <label>${L('العضو','Member')}</label>
+     <select id="devResetUser" data-no-i18n onchange="devResetCommOptions()">${devUserOptions(me.id,false)}</select>
+     <label>${L('المجتمع','Community')}</label>
+     <select id="devResetComm" data-no-i18n></select>
+     <button class="dev-btn green" onclick="devResetCheckin()">${L('رست تسجيل الحضور','Reset check-in')}</button>
+   </div>
+
+   <div class="dev-card">
+     <h2>${icon('gift',18)} ${L('إهداء القروش','Gift coins')}</h2>
+     <p>${L('تصل العملات للعضو فورًا مع إشعار هدية من المطور وسجل في History عنده، دون خصم من رصيدك.','Coins reach the member instantly with a developer-gift notification and a History entry, with nothing deducted from your balance.')}</p>
+     <label>${L('بحث عن عضو','Search member')}</label>
+     <input id="devGiftSearch" placeholder="${L('ابحث بالاسم أو اسم المستخدم…','Search by name or username…')}" oninput="devFilterUsers('devGiftSearch','devGiftUser')">
+     <label>${L('العضو','Member')}</label>
+     <select id="devGiftUser" data-no-i18n>${devUserOptions(null,true)}</select>
+     <div class="dev-row"><div><label>${L('المبلغ','Amount')}</label>
+       <input id="devGiftAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="500"></div>
+     <div><label>${L('رسالة (اختياري)','Message (optional)')}</label>
+       <input id="devGiftMessage" maxlength="160" placeholder="${L('هدية من المطور','A gift from the developer')}"></div></div>
+     <button class="dev-btn gold" onclick="devGiftCoins()">${icon('coins',18)} ${L('إرسال الهدية','Send gift')}</button>
+   </div>
+
+   <div class="dev-card">
+     <h2>${icon('coins',18)} ${L('زيادة قروشي','Add to my coins')}</h2>
+     <p>${L('نفس أداة محفظتك: أضف أي مبلغ موجب تختاره إلى رصيدك، وتنحفظ الحركة في History.','The same tool as in your wallet: add any positive amount you choose; the entry is saved in History.')}</p>
+     <label>${L('المبلغ','Amount')}</label>
+     <input id="devMintAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="${L('المبلغ','Amount')}">
+     <button class="dev-btn gold" onclick="devMintCoins()">${L('إضافة','Add')}</button>
+   </div>
+
+   <div class="dev-card">
+     <h2>${icon('announce',18)} ${L('الإعلان العام','Global announcement')}
+       <span class="grow"></span><span class="dev-status ${site.announcement?'live':''}">${site.announcement?L('ظاهر الآن','Live now'):L('لا إعلان','No announcement')}</span></h2>
+     <p>${L('يظهر شريطًا أعلى الموقع لكل الأعضاء والزوار فور النشر.','Shows as a banner at the top of the site for all members and visitors as soon as you publish.')}</p>
+     <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('اكتب نص الإعلان…','Write the announcement…')}">${esc(site.announcement||'')}</textarea>
+     <div class="dev-row"><button class="dev-btn blue" onclick="devPublishAnnouncement()">${L('نشر الإعلان','Publish announcement')}</button>
+     <button class="dev-btn ghost" onclick="devClearAnnouncement()">${L('إيقاف الإعلان','Stop announcement')}</button></div>
+   </div>
+
+   <div class="dev-card danger">
+     <h2>${icon('tools',18)} ${L('الصيانة المؤقتة','Temporary maintenance')}
+       <span class="grow"></span><span class="dev-status ${site.maintenance.enabled?'on':''}">${site.maintenance.enabled?L('مفعّلة','On'):L('مطفأة','Off')}</span></h2>
+     <p>${L('عند التفعيل يشوف كل من عداك صفحة صيانة بشعار Saudimino ورسالتك، وما يقدر يتصفح أو يسجل دخول. أنت تقدر تدخل وتوقفها من هنا.','When on, everyone except you sees a maintenance page with the Saudimino logo and your message, and cannot browse or sign in. You can still enter and switch it off here.')}</p>
+     <div class="dev-switch-row">
+       <span class="dev-switch"><input type="checkbox" id="devMaintOn" ${site.maintenance.enabled?'checked':''}><i></i></span>
+       <b>${L('تفعيل الصيانة','Enable maintenance')}</b></div>
+     <label>${L('رسالة الصيانة','Maintenance message')}</label>
+     <textarea id="devMaintMsg" rows="3" maxlength="500" data-no-i18n placeholder="${L('نشتغل على تحسينات سريعة ونرجع لكم قريبًا.','We are making quick improvements and will be back soon.')}">${esc(site.maintenance.message||'')}</textarea>
+     <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
+   </div>
+  </div>`;
+  devResetCommOptions();
+  window.scrollTo(0,0);
+}
+function devSelectedName(selectId){
+  const sel=$('#'+selectId);return sel&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'';
+}
+async function devResetCheckin(){
+  const userId=+($('#devResetUser')||{}).value,communityId=+($('#devResetComm')||{}).value;
+  if(!userId||!communityId){toast(L('اختر عضوًا ومجتمعًا','Choose a member and a community'));return;}
+  if(!confirm(L('تأكيد رست تسجيل حضور ','Confirm resetting check-in for ')+devSelectedName('devResetUser')+L(' اليوم؟ بيرجع زر الحضور الأخضر وتنعكس مكافأة اليوم.',' today? The green button returns and today’s reward is reversed.')))return;
+  try{
+    const d=await post('/api/developer/reset-checkin',{userId,communityId});
+    devData=d.developer;renderDeveloperSettings();
+    toast(L('تم رست تسجيل الحضور','Check-in reset done'));
+  }catch(e){toast(e.message);}
+}
+async function devGiftCoins(){
+  const userId=+($('#devGiftUser')||{}).value,amount=Math.trunc(+(($('#devGiftAmount')||{}).value)||0);
+  const message=($('#devGiftMessage')||{}).value.trim();
+  if(!userId){toast(L('اختر عضوًا','Choose a member'));return;}
+  if(amount<1){toast(L('أدخل مبلغًا موجبًا صحيحًا','Enter a valid positive amount'));return;}
+  if(!confirm(L('تأكيد إهداء ','Confirm gifting ')+amount+L(' عملة إلى ',' coins to ')+devSelectedName('devGiftUser')+L('؟ ما بينخصم شيء من رصيدك.','? Nothing is deducted from your balance.')))return;
+  try{
+    const d=await post('/api/developer/gift-coins',{userId,amount,message});
+    devData=d.developer;renderDeveloperSettings();
+    toast(L('وصلت الهدية: ','Gift sent: ')+amount+L(' عملة',' coins'));
+  }catch(e){toast(e.message);}
+}
+async function devMintCoins(){
+  const amount=Math.trunc(+(($('#devMintAmount')||{}).value)||0);
+  if(amount<1){toast(L('أدخل مبلغًا موجبًا صحيحًا','Enter a valid positive amount'));return;}
+  if(!confirm(L('تأكيد إضافة ','Confirm adding ')+amount+L(' عملة إلى رصيدك؟',' coins to your balance?')))return;
+  try{
+    const d=await post('/api/wallet/owner-mint',{amount});
+    me.coins=d.coins;if(devData)devData.coins=d.coins;
+    renderDeveloperSettings();
+    toast(L('انضافت ','Added ')+amount+L(' عملة إلى رصيدك',' coins to your balance'));
+  }catch(e){toast(e.message);}
+}
+async function devPublishAnnouncement(){
+  const text=($('#devAnnText')||{}).value.trim();
+  if(!text){toast(L('اكتب نص الإعلان أولًا','Write the announcement first'));return;}
+  try{
+    const d=await post('/api/developer/announcement',{text});
+    devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
+    toast(L('نُشر الإعلان العام','Global announcement published'));
+  }catch(e){toast(e.message);}
+}
+async function devClearAnnouncement(){
+  if(!confirm(L('تأكيد إيقاف الإعلان العام؟','Stop the global announcement?')))return;
+  try{
+    const d=await post('/api/developer/announcement',{text:''});
+    devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
+    toast(L('توقف الإعلان العام','Global announcement stopped'));
+  }catch(e){toast(e.message);}
+}
+async function devSaveMaintenance(){
+  const enabled=!!($('#devMaintOn')||{}).checked;
+  const message=($('#devMaintMsg')||{}).value.trim();
+  if(enabled&&!confirm(L('تأكيد تفعيل الصيانة؟ كل من عداك بينقفل عنه الموقع لين توقفها من هنا.','Enable maintenance? Everyone except you will be locked out until you switch it off here.')))return;
+  try{
+    const d=await post('/api/developer/maintenance',{enabled,message});
+    devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
+    toast(enabled?L('تفعّلت الصيانة المؤقتة','Temporary maintenance is on'):L('توقفت الصيانة ورجع الموقع','Maintenance is off, site is back'));
+  }catch(e){toast(e.message);}
 }
 
 bootApp().catch(()=>renderAuth());
