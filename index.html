@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saudimino</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#171233;color:#fff;min-height:100vh}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,#241a52,#171233 40%);position:relative;padding-bottom:76px}
+  /* splash */
+  #splash{position:fixed;inset:0;background:#0d0a26;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;transition:opacity .4s}
+  .logo-ring{width:128px;height:128px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#1b2a6b,#0d1440);border:4px solid #2ea6ff;box-shadow:0 0 34px #2ea6ff88,inset 0 0 24px #19d3ff55;display:flex;align-items:center;justify-content:center}
+  .logo-ring span{font-size:72px;font-weight:900;color:#fff;text-shadow:0 0 16px #bfe9ff;transform:rotate(-4deg)}
+  #splash h1{font-size:30px;letter-spacing:.5px}
+  #splash p{color:#b9b3e6;font-size:14px}
+  header{padding:16px;display:flex;align-items:center;gap:10px}
+  .mini-logo{width:34px;height:34px;border-radius:50%;border:2px solid #2ea6ff;background:#0d1440;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 0 12px #2ea6ff66}
+  header h2{font-size:18px;flex:1}
+  .card{background:#241a52;border:1px solid #ffffff14;border-radius:16px;padding:14px;margin:0 14px 12px}
+  input,textarea,select{width:100%;background:#171233;border:1px solid #ffffff22;color:#fff;border-radius:12px;padding:11px 12px;font-size:15px;margin-bottom:10px;font-family:inherit}
+  button{border:0;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  .primary{background:#2ea6ff;color:#fff;width:100%}
+  .ghost{background:#ffffff14;color:#fff}
+  .green{background:#22c55e;color:#fff}
+  .small{padding:7px 12px;font-size:13px;border-radius:999px}
+  .muted{color:#b9b3e6;font-size:13px}
+  .err{color:#ff8a8a;font-size:13px;margin-bottom:8px;min-height:16px}
+  .comm{display:flex;gap:12px;align-items:center;cursor:pointer}
+  .comm-icon{width:56px;height:72px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
+  .avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;color:#fff}
+  .row{display:flex;align-items:center;gap:10px}
+  .post h3{font-size:16px;margin:8px 0 4px}
+  .post p{color:#e6e2ff;font-size:14px;line-height:1.6;white-space:pre-wrap}
+  .actions{display:flex;gap:8px;margin-top:10px}
+  .comment{background:#171233;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px}
+  nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#120d2ee8;backdrop-filter:blur(8px);display:flex;border-top:1px solid #ffffff14;z-index:20}
+  nav button{flex:1;background:none;color:#b9b3e6;font-size:12px;padding:10px 0 14px;border-radius:0}
+  nav button.on{color:#2ea6ff}
+  nav .ic{display:block;font-size:20px;margin-bottom:2px}
+  .banner{margin:0 14px 12px;border-radius:18px;padding:18px;background:linear-gradient(135deg,#5b1220,#2a0a3a)}
+  .banner h3{font-size:20px;margin-bottom:4px}
+  .msgs{display:flex;flex-direction:column;gap:8px;padding:0 14px}
+  .msg{max-width:80%;background:#fff;color:#222;border-radius:16px;padding:8px 12px;font-size:14px;align-self:flex-start}
+  .msg.me{background:#2ea6ff;color:#fff;align-self:flex-end}
+  .msg .who{font-size:11px;font-weight:800;margin-bottom:2px}
+  .composer{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:8px;padding:8px 14px;background:#171233}
+  .composer input{margin:0}
+  .hidden{display:none!important}
+  a{color:#2ea6ff}
+</style>
+</head>
+<body>
+<div id="splash">
+  <div class="logo-ring"><span>S</span></div>
+  <h1>Saudimino</h1>
+  <p>تطوير: عقيل وبروج</p>
+</div>
+
+<div id="app">
+  <header>
+    <div class="mini-logo">S</div>
+    <h2 id="title">Saudimino</h2>
+    <button class="ghost small hidden" id="logoutBtn">خروج</button>
+  </header>
+  <main id="view"></main>
+  <nav id="nav" class="hidden">
+    <button data-tab="discover" class="on"><span class="ic">🧭</span>اكتشف</button>
+    <button data-tab="communities"><span class="ic">👥</span>المجتمعات</button>
+    <button data-tab="chats"><span class="ic">💬</span>الدردشات</button>
+    <button data-tab="profile"><span class="ic">🙂</span>البروفايل</button>
+  </nav>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const view = $('#view');
+let me = null, tab = 'discover';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'حدث خطأ');
+  return data;
+}
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) });
+
+setTimeout(() => { const s = $('#splash'); s.style.opacity = 0; setTimeout(() => s.remove(), 450); }, 2000);
+
+async function boot() {
+  const d = await api('/api/me');
+  me = d.user;
+  render();
+}
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  render();
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$('#logoutBtn').onclick = async () => { await post('/api/logout'); me = null; render(); };
+
+function render() {
+  $('#nav').classList.toggle('hidden', !me);
+  $('#logoutBtn').classList.toggle('hidden', !me);
+  if (!me) return renderAuth();
+  if (tab === 'discover' || tab === 'communities') return renderCommunities();
+  if (tab === 'chats') return renderChats();
+  if (tab === 'profile') return renderProfile();
+}
+
+function renderAuth() {
+  $('#title').textContent = 'Saudimino';
+  let mode = 'login';
+  view.innerHTML = `
+    <div class="banner"><h3>أهلًا بك في Saudimino</h3><p class="muted">تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم.</p></div>
+    <div class="card">
+      <div class="err" id="err"></div>
+      <input id="name" placeholder="الاسم" class="hidden">
+      <input id="email" type="email" placeholder="الإيميل" autocomplete="email">
+      <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+      <button class="primary" id="go">تسجيل الدخول</button>
+      <p class="muted" style="text-align:center;margin-top:12px">
+        <span id="switchText">ما عندك حساب؟</span> <a href="#" id="switch">إنشاء حساب</a>
+      </p>
+      <p class="muted" style="text-align:center;margin-top:14px">تطوير: عقيل وبروج</p>
+    </div>`;
+  $('#switch').onclick = e => {
+    e.preventDefault();
+    mode = mode === 'login' ? 'signup' : 'login';
+    $('#name').classList.toggle('hidden', mode === 'login');
+    $('#go').textContent = mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب';
+    $('#switchText').textContent = mode === 'login' ? 'ما عندك حساب؟' : 'عندك حساب؟';
+    $('#switch').textContent = mode === 'login' ? 'إنشاء حساب' : 'تسجيل الدخول';
+  };
+  $('#go').onclick = async () => {
+    try {
+      const body = { email: $('#email').value, password: $('#pass').value, name: $('#name').value };
+      const d = await post(mode === 'login' ? '/api/login' : '/api/signup', body);
+      me = d.user; tab = 'discover'; render();
+    } catch (e) { $('#err').textContent = e.message; }
+  };
+}
+
+async function renderCommunities() {
+  $('#title').textContent = tab === 'discover' ? 'اكتشف' : 'المجتمعات';
+  const { communities } = await api('/api/communities');
+  const list = tab === 'communities' ? communities.filter(c => c.joined) : communities;
+  view.innerHTML = `
+    <div class="banner"><h3>مجتمعات Saudimino</h3><p class="muted">اصنع مجتمعك بنفسك أو انضم لمجتمع موجود.</p></div>
+    <div class="card">
+      <h3 style="margin-bottom:10px">إنشاء مجتمع</h3>
+      <div class="err" id="err"></div>
+      <input id="cname" placeholder="اسم المجتمع (مثال: السعودية)">
+      <input id="ctag" placeholder="وصف قصير">
+      <div class="row"><input id="cicon" placeholder="أيقونة 🌴" style="width:110px"><input id="ccolor" type="color" value="#5b1220" style="width:70px;padding:4px;height:44px"></div>
+      <button class="primary" id="create">إنشاء المجتمع</button>
+    </div>
+    ${list.length ? list.map(c => `
+      <div class="card comm" data-id="${c.id}">
+        <div class="comm-icon" style="background:${esc(c.color)}">${esc(c.icon)}</div>
+        <div style="flex:1"><b>${esc(c.name)}</b><div class="muted">${esc(c.tagline || '')}</div>
+        <div class="muted">${c.members} عضو ${c.joined ? '• منضم' : ''}</div></div>
+        <span>‹</span>
+      </div>`).join('') : '<div class="card muted">لا توجد مجتمعات بعد — كن أول من يصنع مجتمعًا.</div>'}`;
+  $('#create').onclick = async () => {
+    try {
+      const d = await post('/api/communities', { name: $('#cname').value, tagline: $('#ctag').value, icon: $('#cicon').value, color: $('#ccolor').value });
+      openCommunity(d.community.id);
+    } catch (e) { $('#err').textContent = e.message; }
+  };
+  view.querySelectorAll('.comm').forEach(el => el.onclick = () => openCommunity(+el.dataset.id));
+}
+
+async function openCommunity(id) {
+  const d = await api('/api/communities/' + id);
+  const c = d.community;
+  $('#title').textContent = c.name;
+  view.innerHTML = `
+    <div class="banner" style="background:linear-gradient(135deg,${esc(c.color)},#2a0a3a)">
+      <div class="row"><div class="comm-icon" style="background:#00000033">${esc(c.icon)}</div>
+      <div><h3>${esc(c.name)}</h3><div class="muted">${c.members} عضو • Arabic</div></div></div>
+      <p style="margin-top:10px;font-size:14px">${esc(c.description || c.tagline || '')}</p>
+      <div style="margin-top:12px">
+        ${c.joined ? '<button class="ghost small" id="leave">مغادرة المجتمع</button>' : '<button class="green small" id="join">انضم للمجتمع</button>'}
+        <button class="ghost small" id="back">رجوع</button>
+      </div>
+    </div>
+    <div class="card"><h3 style="margin-bottom:8px">غرف الدردشة</h3>
+      ${d.rooms.map(r => `<div class="row" style="padding:8px 0;cursor:pointer" data-room="${r.id}"><span>💬</span><b style="flex:1">${esc(r.name)}</b><span class="muted">${esc(r.description || '')}</span></div>`).join('') || '<p class="muted">لا توجد غرف بعد</p>'}
+      ${c.joined ? '<div class="row" style="margin-top:8px"><input id="rname" placeholder="اسم غرفة جديدة" style="margin:0"><button class="primary small" id="addRoom" style="width:auto">إضافة</button></div>' : ''}
+    </div>
+    ${c.joined ? `<div class="card"><h3 style="margin-bottom:10px">منشور جديد</h3>
+      <input id="ptitle" placeholder="العنوان"><textarea id="pbody" rows="3" placeholder="وش عندك؟"></textarea>
+      <button class="primary" id="addPost">نشر</button></div>` : ''}
+    <div id="posts">${d.posts.map(p => postHtml(p)).join('') || '<div class="card muted">لا توجد منشورات بعد.</div>'}</div>`;
+  $('#back').onclick = render;
+  const join = $('#join'), leave = $('#leave');
+  if (join) join.onclick = async () => { await post(`/api/communities/${id}/join`); openCommunity(id); };
+  if (leave) leave.onclick = async () => { try { await post(`/api/communities/${id}/leave`); render(); } catch (e) { alert(e.message); } };
+  const addRoom = $('#addRoom');
+  if (addRoom) addRoom.onclick = async () => { await post(`/api/communities/${id}/rooms`, { name: $('#rname').value }); openCommunity(id); };
+  const addPost = $('#addPost');
+  if (addPost) addPost.onclick = async () => {
+    await post(`/api/communities/${id}/posts`, { title: $('#ptitle').value, body: $('#pbody').value });
+    openCommunity(id);
+  };
+  view.querySelectorAll('[data-room]').forEach(el => el.onclick = () => openRoom(+el.dataset.room, id));
+  bindPosts(id);
+}
+function postHtml(p) {
+  return `<div class="card post" data-post="${p.id}">
+    <div class="row"><div class="avatar" style="background:${esc(p.authorColor)}">${esc((p.authorName || '؟')[0])}</div>
+    <b>${esc(p.authorName)}</b><span class="muted">${new Date(p.createdAt).toLocaleString('ar')}</span></div>
+    ${p.title ? `<h3>${esc(p.title)}</h3>` : ''}<p>${esc(p.body)}</p>
+    <div class="actions">
+      <button class="ghost small like">${p.liked ? '❤️' : '🤍'} ${p.likes}</button>
+      <button class="ghost small toggleComments">💬 ${p.comments.length}</button>
+    </div>
+    <div class="comments hidden">
+      ${p.comments.map(cm => `<div class="comment"><b>${esc(cm.authorName)}:</b> ${esc(cm.body)}</div>`).join('')}
+      <div class="row" style="margin-top:8px"><input class="cbody" placeholder="اكتب تعليقًا" style="margin:0">
+      <button class="primary small addComment" style="width:auto">تعليق</button></div>
+    </div>
+  </div>`;
+}
+function bindPosts(communityId) {
+  view.querySelectorAll('[data-post]').forEach(el => {
+    const pid = el.dataset.post;
+    el.querySelector('.like').onclick = async () => { await post(`/api/posts/${pid}/like`); openCommunity(communityId); };
+    el.querySelector('.toggleComments').onclick = () => el.querySelector('.comments').classList.toggle('hidden');
+    el.querySelector('.addComment').onclick = async () => {
+      await post(`/api/posts/${pid}/comments`, { body: el.querySelector('.cbody').value });
+      openCommunity(communityId);
+    };
+  });
+}
+
+async function renderChats() {
+  $('#title').textContent = 'الدردشات';
+  const { rooms } = await api('/api/my-chats');
+  view.innerHTML = rooms.length ? rooms.map(r => `
+    <div class="card comm" data-room="${r.id}" data-community="${r.communityId}">
+      <div class="avatar" style="background:#22c55e">💬</div>
+      <div style="flex:1"><b>${esc(r.name)}</b><div class="muted">${esc(r.communityName)}</div></div><span>‹</span>
+    </div>`).join('') : '<div class="card muted">انضم لمجتمع أولًا عشان تطلع غرف دردشته هنا.</div>';
+  view.querySelectorAll('[data-room]').forEach(el => el.onclick = () => openRoom(+el.dataset.room, +el.dataset.community));
+}
+
+let roomTimer = null;
+async function openRoom(roomId, communityId) {
+  clearInterval(roomTimer);
+  async function load(first) {
+    const d = await api('/api/rooms/' + roomId);
+    $('#title').textContent = d.room.name;
+    const msgs = d.messages.map(m => `
+      <div class="msg ${m.authorId === me.id ? 'me' : ''}">
+        <div class="who" style="color:${m.authorId === me.id ? '#dff2ff' : esc(m.authorColor)}">${esc(m.authorName)}</div>
+        ${esc(m.body)}
+      </div>`).join('');
+    if (first) {
+      view.innerHTML = `<div style="padding:0 14px 8px"><button class="ghost small" id="back">‹ رجوع للمجتمع</button></div>
+        <div class="msgs" id="msgs">${msgs || '<p class="muted">ابدأ المحادثة…</p>'}</div>
+        <div class="composer"><input id="mbody" placeholder="اكتب رسالة…"><button class="primary" id="send" style="width:auto">إرسال</button></div>`;
+      $('#back').onclick = () => { clearInterval(roomTimer); openCommunity(communityId); };
+      const sendMsg = async () => {
+        const v = $('#mbody').value.trim(); if (!v) return;
+        $('#mbody').value = '';
+        await post(`/api/rooms/${roomId}/messages`, { body: v });
+        load(false);
+      };
+      $('#send').onclick = sendMsg;
+      $('#mbody').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
+    } else {
+      const box = $('#msgs'); if (box) box.innerHTML = msgs;
+    }
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  await load(true);
+  roomTimer = setInterval(() => load(false).catch(() => {}), 4000);
+}
+
+function renderProfile() {
+  $('#title').textContent = 'البروفايل';
+  view.innerHTML = `
+    <div class="card" style="text-align:center">
+      <div class="avatar" style="background:${esc(me.color)};width:88px;height:88px;font-size:36px;margin:6px auto">${esc(me.name[0])}</div>
+      <h3>${esc(me.name)}</h3><p class="muted">${esc(me.email)}</p>
+      <p style="margin-top:8px;font-size:14px">${esc(me.bio || '')}</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px">تعديل البروفايل</h3>
+      <input id="pname" value="${esc(me.name)}" placeholder="الاسم">
+      <textarea id="pbio" rows="3" placeholder="نبذة عنك">${esc(me.bio || '')}</textarea>
+      <div class="row"><span class="muted">لون الاسم</span><input id="pcolor" type="color" value="${esc(me.color)}" style="width:70px;padding:4px;height:44px"></div>
+      <button class="primary" id="save">حفظ</button>
+      <p class="muted" style="text-align:center;margin-top:14px">Saudimino — تطوير: عقيل وبروج</p>
+    </div>`;
+  $('#save').onclick = async () => {
+    const d = await post('/api/profile', { name: $('#pname').value, bio: $('#pbio').value, color: $('#pcolor').value });
+    me = d.user; renderProfile();
+  };
+}
+
+boot().catch(() => renderAuth());
+</script>
+</body>
+</html>
