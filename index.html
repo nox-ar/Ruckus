@@ -84,9 +84,26 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .room-cover{height:64px;display:flex;align-items:flex-end;padding:7px;position:relative}
 .live-tag{background:#e5484d;color:#fff;font-size:9px;font-weight:900;border-radius:5px;padding:2px 6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 12px}
-.floatbar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#171233ee;border:1px solid #ffffff1e;border-radius:999px;display:flex;gap:2px;padding:5px;z-index:55;box-shadow:0 8px 24px #0009}
-.floatbar button{padding:7px 13px;border-radius:999px;font-size:11.5px;font-weight:700;color:#cfc9f5}
-.floatbar button.plus{background:#2ea6ff;color:#fff;font-size:16px;padding:4px 14px}
+/* floating community bottom bar: dark capsule, Menu / Online / + / Chats / Me */
+.floatbar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:min(96vw,480px);direction:ltr;background:rgba(43,43,46,.97);border:1px solid #ffffff14;border-radius:999px;display:grid;grid-template-columns:1fr 1.15fr .95fr 1fr 1fr;align-items:center;padding:8px 10px 7px;z-index:55;box-shadow:0 14px 38px #000c;backdrop-filter:blur(14px)}
+.floatbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 0 0;font-size:11px;font-weight:600;color:#fff;line-height:1.15;min-width:0}
+.floatbar .fb-ic{position:relative;height:38px;display:flex;align-items:center;justify-content:center;color:#d9d9de}
+.floatbar .fb-dot{position:absolute;top:1px;right:-3px;width:13px;height:13px;border-radius:50%;background:#ff2d3f;border:2px solid #2b2b2e;z-index:3}
+.floatbar button.plus{justify-self:center;width:56px;height:56px;border-radius:50%;border:3.5px solid #fff;color:#fff;font-size:32px;font-weight:400;line-height:1;padding:0 0 3px;background:transparent}
+.floatbar .fb-online{position:relative;width:58px;height:38px}
+.floatbar .fb-ava{position:absolute;top:1px;width:36px;height:36px;border-radius:50%;border:2px solid #fff;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;overflow:hidden}
+.floatbar .fb-ava.a{left:0;z-index:2}.floatbar .fb-ava.b{left:21px;z-index:1}
+.floatbar .fb-ava.empty{background:#55565c;color:#cfcfd6}
+.floatbar .fb-count{position:absolute;top:-4px;right:-7px;z-index:3;background:#18d94f;color:#fff;border-radius:999px;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;min-width:24px;text-align:center}
+.floatbar .fb-me{width:37px;height:37px;border-radius:50%;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;overflow:hidden}
+.floatbar button.plus.open{background:#fff;color:#5b1220;border-color:#fff;font-size:26px;font-weight:800}
+/* create menu opened from the floating + button */
+#createMenu{position:fixed;inset:0;z-index:54;background:rgba(10,8,20,.62);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center}
+#createMenu .cm-grid{direction:ltr;width:min(96vw,560px);display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px;padding:0 14px calc(112px + env(safe-area-inset-bottom))}
+#createMenu .cm-item{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font-size:12.5px;font-weight:600;text-align:center;line-height:1.25}
+#createMenu .cm-ic{position:relative;width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 22px #0008}
+#createMenu .cm-ic .ui-icon{width:32px;height:32px}
+#createMenu .cm-count{position:absolute;top:-4px;right:-4px;background:#ff2d3f;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:2px 7px;border:2px solid #fff}
 /* drawer */
 #drawerWrap{position:fixed;inset:0;z-index:90;display:none}
 #drawerWrap.open{display:block}
@@ -459,9 +476,7 @@ body.community-immersive #app{max-width:none;width:100vw;min-height:100dvh;margi
 body.community-immersive #view{min-height:100dvh}
 body.community-immersive .comm-head{padding-top:calc(14px + env(safe-area-inset-top));padding-inline:calc(12px + env(safe-area-inset-left)) calc(12px + env(safe-area-inset-right))}
 body.community-immersive .topbar{padding-top:calc(10px + env(safe-area-inset-top))}
-body.community-immersive .floatbar{bottom:calc(10px + env(safe-area-inset-bottom));width:min(96vw,560px);justify-content:space-between;background:#0b071ee8;backdrop-filter:blur(14px);border-color:#ffffff2a;padding:7px 8px;box-shadow:0 14px 38px #000c}
-body.community-immersive .floatbar button{flex:1;padding:8px 4px;font-size:11px}
-body.community-immersive .floatbar button.plus{flex:0 0 54px;height:54px;border-radius:50%;font-size:28px;line-height:1;padding:0;background:transparent;border:3px solid #fff;color:#fff}
+body.community-immersive .floatbar{bottom:calc(10px + env(safe-area-inset-bottom));width:min(96vw,560px)}
 body.community-immersive .composer,body.community-immersive .edit-bar,body.community-immersive .pe-savebar{max-width:none;width:100vw;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
 body.community-immersive .sheet,body.community-immersive .pcard{max-width:min(100vw,560px)}
 :fullscreen{background:#120d2e}
@@ -473,7 +488,8 @@ body.community-immersive .sheet,body.community-immersive .pcard{max-width:min(10
 button .ui-icon{pointer-events:none}
 #nav .ic .ui-icon{display:block;margin:0 auto}
 #nav .ui-icon{width:22px;height:22px}
-.floatbar .ui-icon{width:20px;height:20px;vertical-align:-4px}
+.floatbar .ui-icon{width:30px;height:30px;vertical-align:0}
+.floatbar .fb-ava .ui-icon,.floatbar .fb-me .ui-icon{width:19px;height:19px}
 .icon-btn .ui-icon{width:19px;height:19px}
 .menu-ic .ui-icon{width:18px;height:18px}
 .online-dot-ui{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;vertical-align:1px}
@@ -618,6 +634,7 @@ settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3
 share:'<circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="5.5" r="2.5"/><circle cx="17" cy="18.5" r="2.5"/><path d="m8.2 10.8 6.5-4M8.2 13.2l6.5 4"/>',
 send:'<path d="m21 3-9.5 9.5M21 3l-6.8 18-2.7-8.5L3 9.8Z"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
+link:'<path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
 gift:'<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M12 10v10M4 14h16M12 10a3 3 0 1 1 3-3c0 2-3 3-3 3Zm0 0a3 3 0 1 0-3-3c0 2 3 3 3 3Z"/>',
 dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/>',
 cards:'<rect x="7" y="4" width="12" height="16" rx="2" transform="rotate(6 13 12)"/><rect x="4" y="5" width="12" height="16" rx="2" transform="rotate(-6 10 13)"/>',
@@ -667,7 +684,7 @@ function every(ms,fn){
   const handle={clear(){stopped=true;clearTimeout(timer);}};
   timers.push(handle);return handle;
 }
-function clearTimers(){if(typeof stopProfileAudio==='function')stopProfileAudio();timers.forEach(t=>{if(t&&t.clear)t.clear();else clearInterval(t);});timers=[];}
+function clearTimers(){if(typeof closeCreateMenu==='function')closeCreateMenu();if(typeof stopProfileAudio==='function')stopProfileAudio();timers.forEach(t=>{if(t&&t.clear)t.clear();else clearInterval(t);});timers=[];}
 setTimeout(()=>{const s=$('#splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),450);}},2000);
 const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 const LV_COLORS=l=>l<=4?'#12b5a5':l===5?'#e5484d':l<=9?'#d9a400':l===10?'#7c5cff':l<=14?'#8b2fe0':l===15?'#e5484d':l<=19?'#1d7fd6':'#b8860b';
@@ -689,6 +706,104 @@ function avatar(u,size=38,extra=''){
   const name=u.localName||u.name||'؟';
   const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
   return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(u.frameLocal||u.frame)}${extra}">${u.avatar?'':esc(name[0])}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+}
+/* Floating community bottom bar (Menu / Online / + / Chats / Me).
+   Online photos come from memberView.online, which the server already
+   presence-filters: Invisible members are never online to others, so they
+   appear in neither the photos nor the count. Red dots use real unread
+   notification / chat counts for this community. */
+function navAvatar(u,cls){
+  if(!u)return `<span class="${cls} empty">${icon('users',18)}</span>`;
+  const name=u.localName||u.name||'؟';
+  const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accentLocal||u.accent||u.color||'#7c5cff'}`;
+  return `<span class="${cls}" style="${bg}" title="${esc(name)}">${u.avatar?'':esc(name[0])}</span>`;
+}
+function floatbarHtml(cid,data,joined){
+  const members=(data&&data.members)||[];
+  const online=members.filter(m=>m.online);
+  const faces=online.filter(m=>m.id!==me.id)
+    .sort((a,b)=>((b.role==='leader')-(a.role==='leader'))||((b.role==='curator')-(a.role==='curator'))||((b.rep||0)-(a.rep||0)))
+    .slice(0,2);
+  const myMember=members.find(m=>m.id===me.id)||me;
+  const menuDot=((data&&data.unreadNotifications)||0)>0;
+  const chatDot=(((data&&data.rooms)||[]).reduce((s,r)=>s+(r.unread||0),0)+((data&&data.dmUnread)||0))>0;
+  return `<div class="floatbar" dir="ltr">
+    <button onclick="openDrawer(${cid})" aria-label="Menu"><span class="fb-ic">${icon('menu',24)}${menuDot?'<span class="fb-dot"></span>':''}</span>Menu</button>
+    <button onclick="openOnline(${cid})" aria-label="Online"><span class="fb-online">${navAvatar(faces[0],'fb-ava a')}${navAvatar(faces[1],'fb-ava b')}${online.length?`<span class="fb-count">${online.length>99?'99+':online.length}</span>`:''}</span>Online</button>
+    <button class="plus" onclick="${joined?`toggleCreateMenu(${cid})`:`joinComm(${cid})`}" aria-label="إنشاء">+</button>
+    <button onclick="openCommunity(${cid},'chats')" aria-label="Chats"><span class="fb-ic">${icon('chat',24)}${chatDot?'<span class="fb-dot"></span>':''}</span>Chats</button>
+    <button onclick="openMemberProfile(${cid},${me.id})" aria-label="Me"><span class="fb-ic">${navAvatar(myMember,'fb-me')}</span>Me</button>
+  </div>`;
+}
+/* Create menu: colored icon grid above the floating bar; + becomes ✕. */
+/* RPG and Character creation are paused for now (user request); existing
+   published posts of those types still display and remain editable. */
+const CREATE_ITEMS=[
+  ['story','Story','film','#7c3aed'],['live','Go Live','play','#c026d3'],
+  ['question','Question','help','#f97316'],['chatroom','Public Chatroom','chat','#22c55e'],
+  ['image','Image','image','#ec2d6b'],['link','Link','link','#4f5df5'],
+  ['quiz','Quiz','note','#ec2d9b'],['poll','Poll','chart','#0ea5e9'],
+  ['wiki','Wiki Entry','book','#f59e0b'],['blog','Blog','note','#0fb5ba'],
+  ['drafts','Drafts','pencil','#3b3f6b']];
+function closeCreateMenu(){
+  const m=$('#createMenu');if(m)m.remove();
+  const p=document.querySelector('.floatbar button.plus');
+  if(p){p.classList.remove('open');p.textContent='+';}
+}
+async function toggleCreateMenu(cid){
+  if($('#createMenu')){closeCreateMenu();return;}
+  const p=document.querySelector('.floatbar button.plus');
+  if(p){p.classList.add('open');p.textContent='✕';}
+  const wrap=document.createElement('div');wrap.id='createMenu';
+  wrap.innerHTML=`<div class="cm-grid">${CREATE_ITEMS.map(([k,label,ic,color])=>
+    `<button class="cm-item" onclick="createMenuPick('${k}',${cid})">
+      <span class="cm-ic" style="background:${color}">${icon(ic,32)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${label}</button>`).join('')}</div>`;
+  wrap.onclick=e=>{if(e.target===wrap)closeCreateMenu();};
+  document.body.appendChild(wrap);
+  try{const d=await api('/api/drafts?communityId='+cid);
+    const badge=$('#cmDraftCount');
+    if(badge&&d.drafts.length){badge.textContent=d.drafts.length;badge.classList.remove('hidden');}
+  }catch(e){/* count is decorative; Drafts itself still opens */}
+}
+function createMenuPick(kind,cid){
+  closeCreateMenu();
+  if(kind==='live')return openGoLive(cid);
+  if(kind==='chatroom')return openCreateRoomIn(cid);
+  if(kind==='drafts')return openDrafts(cid);
+  return openCreatePost(cid,kind);
+}
+function openCreateRoomIn(cid){
+  openSheet(`<h3>Public Chatroom</h3><div class="err" id="err"></div>
+   <input id="rn" placeholder="اسم الغرفة"><input id="rd" placeholder="وصف الغرفة وقوانينها">
+   <button class="btn primary block" id="go">إنشاء الغرفة</button>`);
+  $('#go').onclick=async()=>{try{
+    const d=await post(`/api/communities/${cid}/rooms`,{name:$('#rn').value,description:$('#rd').value});
+    closeSheet();openRoom(d.room.id,cid);
+  }catch(e){$('#err').textContent=e.message;}};
+}
+async function openDrafts(cid){
+  let drafts=[];
+  try{drafts=(await api('/api/drafts?communityId='+cid)).drafts;}catch(e){toast(e.message);return;}
+  const labels={blog:'Blog',wiki:'Wiki Entry',quiz:'Quiz',poll:'Poll',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link'};
+  openSheet(`<h3>Drafts (${drafts.length})</h3>
+   ${drafts.map(d=>`<div class="mrow" style="cursor:default"><span class="grow">
+     <b>${esc(d.title||labels[d.type]||d.type)}</b> <span class="chip">${labels[d.type]||d.type}</span><br>
+     <span class="muted ell" style="display:block">${esc(d.body||d.link||'')} • ${new Date(d.updatedAt).toLocaleString('ar')}</span></span>
+     ${['character','rpg'].includes(d.type)?'<span class="muted">متوقف حاليًا</span>':`<button class="btn primary" onclick="resumeDraft(${cid},${d.id})">إكمال</button>`}
+     <button class="btn red" onclick="deleteDraft(${cid},${d.id})">${icon('trash',16)}</button></div>`).join('')
+     ||'<div class="card muted" style="margin:0">لا مسودات بعد — ابدأ Blog أو Wiki أو Quiz أو Poll وستنحفظ مسودتك تلقائيًا أثناء الكتابة</div>'}
+   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);
+  window._draftCache=drafts;
+}
+function resumeDraft(cid,draftId){
+  const d=(window._draftCache||[]).find(x=>x.id===draftId);
+  if(!d)return;
+  if(['character','rpg'].includes(d.type)){toast('إنشاء RPG والشخصيات متوقف حاليًا');return;}
+  openCreatePost(cid,d.type,d);
+}
+async function deleteDraft(cid,draftId){
+  try{await post(`/api/drafts/${draftId}/delete`);toast('حُذفت المسودة');openDrafts(cid);}
+  catch(e){toast(e.message);}
 }
 function nameHtml(u,level){
   if(!u)return '<b>عضو</b>';
@@ -1138,15 +1253,17 @@ function openCreateCommunity(){
  }catch(e){$('#err').textContent=e.message;}};
 }
 function postHtml(p){
+  (window._postCache=window._postCache||{})[p.id]=p;
   const total=(p.options||[]).reduce((s,o)=>s+o.votes,0);
   return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}">
    <div class="head">${avatar(p.author,34)}
     <div class="grow"><span onclick="${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${nameHtml(p.author,p.authorLevel)}</span>
-    <div class="muted">${new Date(p.createdAt).toLocaleString('ar')} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.type!=='blog'?`<span class="chip">${{poll:'استطلاع',quiz:'اختبار',wiki:'ويكي',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
+    <div class="muted">${new Date(p.createdAt).toLocaleString('ar')} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString('ar')}">Edited • ${new Date(p.editedAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${p.type!=='blog'?`<span class="chip">${{poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.body?`<p>${esc(p.body)}</p>`:''}
    ${p.image?`<img class="pimg" src="${p.image}">`:''}
+   ${p.link?`<p style="margin-top:7px"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}
    ${(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" onclick="votePost(${p.id},${i})">
      <span class="fill" style="width:${total?Math.round(o.votes/total*100):0}%"></span>
      <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></button>`).join('')}
@@ -1177,6 +1294,7 @@ async function votePost(pid,choice){
 }
 function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false){
   openSheet(`<h3>خيارات المنشور</h3>
+  ${(authorId===me.id||canModerate)?`<button class="sheet-item" onclick="openEditPost(${pid},${cid})">${icon('pencil',18)} Edit — تعديل المنشور</button>`:''}
   <button class="sheet-item" onclick="openCommunity(${cid})">فتح المجتمع</button>
   <button class="sheet-item" onclick="pinPost(${pid})">${icon('pin',18)} تثبيت / إلغاء التثبيت</button>
   ${canModerate?`<button class="sheet-item" onclick="featurePost(${pid})">${featured?'إلغاء التمييز':icon('star',18)+' تمييز المنشور'}</button>
@@ -1203,30 +1321,80 @@ async function featurePost(pid){try{await post(`/api/posts/${pid}/feature`);clos
 async function hidePost(pid){const reason=prompt('سبب الإخفاء/الإظهار','محتوى مخالف');if(reason===null)return;
  try{await post(`/api/posts/${pid}/hide`,{reason});closeSheet();toast('تم تحديث حالة المنشور');if(curComm)openCommunity(curComm.id,commTab,true);else render();}catch(e){toast(e.message);}}
 async function deletePost(pid){try{await post(`/api/posts/${pid}/delete`);closeSheet();if(curComm)openCommunity(curComm.id,commTab,true);else render();}catch(e){toast(e.message);}}
-function openCreatePost(cid){
-  openSheet(`<h3>منشور جديد</h3><div class="err" id="err"></div>
-  <div class="row" style="margin-bottom:9px" id="ptypes">
-    ${[['blog','note','مدونة'],['poll','chart','استطلاع'],['quiz','help','اختبار'],['wiki','book','ويكي']].map(([t,ic,l],i)=>`<button class="chip ${i===0?'on':''}" data-t="${t}">${icon(ic,16)} ${l}</button>`).join('')}
+function openEditPost(pid,cid){
+  const p=(window._postCache||{})[pid];
+  if(!p){toast('افتح المجتمع أولًا ثم عدّل المنشور');return;}
+  openCreatePost(cid,p.type,{id:null,postId:pid,type:p.type,title:p.title,body:p.body,
+    options:p.rawOptions||(p.options||[]).map(o=>o.text),correct:p.correctIndex??0,
+    image:p.image||'',link:p.link||''});
+}
+function openCreatePost(cid,preset='blog',draft=null){
+  const typeLabels={blog:'Blog',poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link'};
+  const placeholders={blog:['عنوان المدونة','اكتب مدونتك…'],wiki:['عنوان صفحة الويكي','محتوى الصفحة…'],
+    quiz:['سؤال الاختبار','تفاصيل إضافية (اختياري)'],poll:['سؤال الاستطلاع','تفاصيل إضافية (اختياري)'],
+    story:['عنوان القصة','اكتب قصتك…'],character:['اسم الشخصية','وصف الشخصية وصفاتها…'],
+    rpg:['عنوان مغامرة RPG','إعداد المغامرة وقوانينها…'],question:['سؤالك','تفاصيل السؤال…'],
+    image:['عنوان الصورة (اختياري)','وصف الصورة (اختياري)'],link:['عنوان الرابط','وصف الرابط (اختياري)']};
+  const editing=!!(draft&&draft.postId);
+  let type=draft?draft.type:(typeLabels[preset]?preset:'blog');
+  // RPG/Character: no new creation anywhere for now; editing an already
+  // published post of those types (draft.postId set) stays allowed.
+  if(!editing&&['character','rpg'].includes(type)){toast('إنشاء RPG والشخصيات متوقف حاليًا');return;}
+  let image=draft?draft.image||'':'',draftId=draft?draft.id:null,saveTimer=null,saving=false;
+  openSheet(`<h3>${editing?'Edit — تعديل ':''}${typeLabels[type]||'منشور جديد'}</h3><div class="err" id="err"></div>
+  <div class="row" style="margin-bottom:9px;flex-wrap:wrap" id="ptypes">
+    ${[['blog','note','Blog'],['poll','chart','Poll'],['quiz','help','Quiz'],['wiki','book','Wiki Entry']].map(([t,ic,l])=>`<button class="chip ${t===type?'on':''}" data-t="${t}">${icon(ic,16)} ${l}</button>`).join('')}
+    ${!['blog','poll','quiz','wiki'].includes(type)?`<span class="chip on">${typeLabels[type]}</span>`:''}
   </div>
-  <input id="pt" placeholder="العنوان"><textarea id="pb" rows="4" placeholder="وش عندك؟"></textarea>
-  <div id="opts" class="hidden">
-    <input class="popt" placeholder="الخيار الأول"><input class="popt" placeholder="الخيار الثاني">
-    <input class="popt" placeholder="الخيار الثالث (اختياري)">
-    <label class="muted">رقم الإجابة الصحيحة للاختبار (1-3)</label><input id="pcorrect" type="number" min="1" max="3" value="1">
+  <input id="pt" placeholder="${placeholders[type][0]}" value="${draft?esc(draft.title||''):''}">
+  <textarea id="pb" rows="4" placeholder="${placeholders[type][1]}">${draft?esc(draft.body||''):''}</textarea>
+  <input id="plink" class="${type==='link'?'':'hidden'}" placeholder="https://…" value="${draft?esc(draft.link||''):''}" dir="ltr" style="text-align:left">
+  <div id="opts" class="${type==='poll'||type==='quiz'?'':'hidden'}">
+    ${[0,1,2].map(i=>`<input class="popt" placeholder="الخيار ${['الأول','الثاني','الثالث (اختياري)'][i]}" value="${draft&&draft.options&&draft.options[i]?esc(draft.options[i]):''}">`).join('')}
+    <label class="muted">رقم الإجابة الصحيحة للاختبار (1-3)</label><input id="pcorrect" type="number" min="1" max="3" value="${draft?(+draft.correct||0)+1:1}">
   </div>
   <label class="btn" style="display:inline-block;margin-bottom:9px">${icon('image',18)} صورة<input type="file" accept="image/*" id="pimg" class="hidden"></label>
-  <span class="muted" id="pimgName"></span>
-  <button class="btn primary block" id="go">نشر</button>`);
-  let type='blog',image='';
-  view.querySelectorAll; document.querySelectorAll('#ptypes .chip').forEach(ch=>ch.onclick=()=>{
+  <span class="muted" id="pimgName">${image?'فيه صورة محفوظة ':''}</span>
+  <div class="row" style="margin-top:6px">${editing?'':`<button class="btn grow" id="saveDraft">${icon('pencil',16)} حفظ مسودة</button>`}
+  <button class="btn primary grow" id="go">${editing?'حفظ التعديل':'نشر'}</button></div>
+  <p class="muted" id="draftStatus" style="margin-top:7px">${draft?'مسودة مستأنفة — التعديلات تنحفظ تلقائيًا':''}</p>`);
+  const collect=()=>({id:draftId,communityId:cid,type,title:$('#pt').value,body:$('#pb').value,
+    options:[...document.querySelectorAll('.popt')].map(i=>i.value.trim()),
+    correct:(+$('#pcorrect').value||1)-1,image,link:$('#plink').value.trim()});
+  const saveDraft=async(manual)=>{
+    const data=collect();
+    if(!data.title.trim()&&!data.body.trim()&&!data.image&&!data.link){if(manual)$('#err').textContent='اكتب شيئًا أولًا عشان تنحفظ مسودة';return;}
+    if(saving)return;saving=true;
+    try{const d=await post('/api/drafts',data);draftId=d.draft.id;
+      const st=$('#draftStatus');if(st)st.textContent='انحفظت المسودة ✓ '+new Date().toLocaleTimeString('ar');
+      if(manual)toast('انحفظت في Drafts');
+    }catch(e){if(manual)$('#err').textContent=e.message;}
+    saving=false;
+  };
+  const queueSave=()=>{if(editing)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDraft(false),1500);};
+  ['pt','pb','plink','pcorrect'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=queueSave;});
+  document.querySelectorAll('.popt').forEach(el=>el.oninput=queueSave);
+  document.querySelectorAll('#ptypes .chip[data-t]').forEach(ch=>ch.onclick=()=>{
     type=ch.dataset.t;document.querySelectorAll('#ptypes .chip').forEach(x=>x.classList.toggle('on',x===ch));
-    $('#opts').classList.toggle('hidden',!(type==='poll'||type==='quiz'));});
- $('#pimg').onchange=async e=>{const f=e.target.files[0];if(f){image=await fileToDataUrl(f,900);$('#pimgName').textContent='تم اختيار صورة ';}};
+    $('#opts').classList.toggle('hidden',!(type==='poll'||type==='quiz'));
+    $('#plink').classList.toggle('hidden',type!=='link');queueSave();});
+  $('#pimg').onchange=async e=>{const f=e.target.files[0];if(f){image=await fileToDataUrl(f,900);$('#pimgName').textContent='تم اختيار صورة ';queueSave();}};
+  const sdBtn=$('#saveDraft');if(sdBtn)sdBtn.onclick=()=>saveDraft(true);
   $('#go').onclick=async()=>{try{
-    const options=[...document.querySelectorAll('.popt')].map(i=>i.value.trim()).filter(Boolean);
-    await post(`/api/communities/${cid}/posts`,{type,title:$('#pt').value,body:$('#pb').value,options,correct:(+$('#pcorrect').value||1)-1,image});
-    closeSheet();openCommunity(cid,'trend',true);
- }catch(e){$('#err').textContent=e.message;}};
+    clearTimeout(saveTimer);
+    const data=collect();
+    if(editing){
+      const d=await post(`/api/posts/${draft.postId}/edit`,{title:data.title,body:data.body,
+        options:data.options.filter(Boolean),correct:data.correct,image,link:data.link});
+      if(window._postCache)window._postCache[d.post.id]=d.post;
+      closeSheet();toast('انحفظ التعديل ✓');
+    }else{
+      await post(`/api/communities/${cid}/posts`,{type,title:data.title,body:data.body,
+        options:data.options.filter(Boolean),correct:data.correct,image,link:data.link,draftId});
+      closeSheet();toast('نُشر بنجاح');
+    }
+    openCommunity(cid,type==='wiki'?'wiki':'trend',true);
+  }catch(e){$('#err').textContent=e.message;}};
 }
 function fileToDataUrl(file,max=512){
   return new Promise((resolve,reject)=>{
@@ -1295,14 +1463,8 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
   <div class="tabs">${[['constitution','الدستور'],['trend','الترند'],['chats','دردشات المجتمع'],['wiki','Wiki'],['locations','Locations']]
     .map(([t,l])=>`<button class="tab ${commTab===t?'on':''}" onclick="openCommunity(${c.id},'${t}')">${l}</button>`).join('')}</div>
   ${body}
-  <div style="height:56px"></div>
-  <div class="floatbar">
-    <button onclick="openDrawer(${c.id})">${icon('menu',18)} Menu</button>
-    <button onclick="openOnline(${c.id})"><span class="online-dot-ui"></span> Online</button>
-    <button class="plus" onclick="${c.joined?`openCreatePost(${c.id})`:`joinComm(${c.id})`}">+</button>
-    <button onclick="openCommunity(${c.id},'chats')">${icon('chat',18)} Chats</button>
-    <button onclick="openMemberProfile(${c.id},${me.id})">${icon('smile',18)} Me</button>
-  </div>`;
+  <div style="height:98px"></div>
+  ${floatbarHtml(c.id,commData,c.joined)}`;
   bindPosts(()=>openCommunity(c.id,commTab,true));
   const ar=$('#addRoom'); if(ar)ar.onclick=async()=>{await post(`/api/communities/${c.id}/rooms`,{name:$('#rname').value});openCommunity(c.id,'chats',true);};
   window.scrollTo(0,y);
@@ -1436,10 +1598,8 @@ async function openCommunityDMs(cid){
   <div>${dms.map(x=>`<button class="dm-row" onclick="openDM(${x.other.id},{cid:${cid}})">${avatar(x.other,44)}
     <span class="grow"><b>${esc(x.other.name)}</b><br><span class="muted ell" style="display:block">${x.lastMessage?esc(x.lastMessage.body):'ابدأ المحادثة'}</span></span>
     ${x.unread?`<span class="badge-n" style="position:static">${x.unread}</span>`:''}</button>`).join('')||'<div class="card muted">لا محادثات خاصة مع أعضاء هذا المجتمع بعد — اضغط صورة أي عضو في الشات ثم Start Chat</div>'}</div>
-  <div style="height:56px"></div>
-  <div class="floatbar"><button onclick="openDrawer(${cid})">${icon('menu',18)} Menu</button><button onclick="openOnline(${cid})"><span class="online-dot-ui"></span> Online</button>
-  <button class="plus" onclick="openCreatePost(${cid})">+</button><button onclick="openCommunity(${cid},'chats')">${icon('chat',18)} Chats</button>
-  <button onclick="openMemberProfile(${cid},${me.id})">${icon('smile',18)} Me</button></div>`;
+  <div style="height:98px"></div>
+  ${floatbarHtml(cid,comm,true)}`;
 }
 async function leaveCommunityMembership(cid){
   if(!confirm('متأكد تغادر عضوية هذا المجتمع؟ بعد المغادرة ترجع للعالمي.'))return;
