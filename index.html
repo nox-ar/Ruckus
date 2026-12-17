@@ -85,7 +85,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .live-tag{background:#e5484d;color:#fff;font-size:9px;font-weight:900;border-radius:5px;padding:2px 6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 12px}
 /* floating community bottom bar: dark capsule, Menu / Online / + / Chats / Me */
-.floatbar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:min(96vw,480px);direction:ltr;background:rgba(43,43,46,.97);border:1px solid #ffffff14;border-radius:999px;display:grid;grid-template-columns:1fr 1.15fr .95fr 1fr 1fr;align-items:center;padding:8px 10px 7px;z-index:55;box-shadow:0 14px 38px #000c;backdrop-filter:blur(14px)}
+.floatbar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:min(96vw,480px);background:rgba(43,43,46,.97);border:1px solid #ffffff14;border-radius:999px;display:grid;grid-template-columns:1fr 1.15fr .95fr 1fr 1fr;align-items:center;padding:8px 10px 7px;z-index:55;box-shadow:0 14px 38px #000c;backdrop-filter:blur(14px)}
 .floatbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 0 0;font-size:11px;font-weight:600;color:#fff;line-height:1.15;min-width:0}
 .floatbar .fb-ic{position:relative;height:38px;display:flex;align-items:center;justify-content:center;color:#d9d9de}
 .floatbar .fb-dot{position:absolute;top:1px;right:-3px;width:13px;height:13px;border-radius:50%;background:#ff2d3f;border:2px solid #2b2b2e;z-index:3}
@@ -99,7 +99,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .floatbar button.plus.open{background:#fff;color:#5b1220;border-color:#fff;font-size:26px;font-weight:800}
 /* create menu opened from the floating + button */
 #createMenu{position:fixed;inset:0;z-index:54;background:rgba(10,8,20,.62);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center}
-#createMenu .cm-grid{direction:ltr;width:min(96vw,560px);display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px;padding:0 14px calc(112px + env(safe-area-inset-bottom))}
+#createMenu .cm-grid{width:min(96vw,560px);display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px;padding:0 14px calc(112px + env(safe-area-inset-bottom))}
 #createMenu .cm-item{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font-size:12.5px;font-weight:600;text-align:center;line-height:1.25}
 #createMenu .cm-ic{position:relative;width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 22px #0008}
 #createMenu .cm-ic .ui-icon{width:32px;height:32px}
@@ -177,7 +177,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-top{position:relative;padding:14px 14px 0;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 88% -8%,#7c5cff55,transparent 34%),radial-gradient(circle at -12% 34%,#2ea6ff33,transparent 38%),linear-gradient(165deg,#34246f 0%,#1d154d 48%,#120d2e 100%)}
 .profile2-top:before,.profile2-top:after{content:'';position:absolute;border-radius:50%;pointer-events:none;z-index:0}.profile2-top:before{width:230px;height:230px;right:-105px;top:92px;background:radial-gradient(circle,#8b5cf633,transparent 68%);border:1px solid #ffffff14}.profile2-top:after{width:170px;height:170px;left:-88px;top:330px;background:radial-gradient(circle,#19b6ff26,transparent 68%);border:1px solid #ffffff10}
 .profile2-bar,.profile2-center,.profile2-ribbons,.profile2-stats{position:relative;z-index:1}
-.profile2-bar{direction:ltr;display:flex;align-items:center;gap:14px;min-height:38px}
+.profile2-bar{display:flex;align-items:center;gap:14px;min-height:38px}
 .profile2-back{width:38px;height:38px;border-radius:50%;font-size:30px;line-height:1;color:#fff;padding:0 0 4px;background:#ffffff14;border:1px solid #ffffff22;backdrop-filter:blur(8px);box-shadow:0 6px 18px #0004}
 .profile2-status{margin-left:auto;color:#e5e7eb;font-size:13px;display:flex;align-items:center;gap:7px;background:#ffffff12;border:1px solid #ffffff1f;border-radius:999px;padding:7px 12px;backdrop-filter:blur(8px)}
 .profile2-status i{width:9px;height:9px;border-radius:50%;background:#9ca3af;display:block}
@@ -198,7 +198,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-edit{min-width:186px;padding:13px 30px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#19b6ff 55%,#7c5cff);border:1px solid #ffffff55;color:#fff;font-size:16px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 12px 28px #2ea6ff55,inset 0 1px 0 #ffffff66}
 .profile2-follow{min-width:132px;padding:12px 22px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#7c5cff);border:1px solid #ffffff55;color:#fff;font-weight:900;box-shadow:0 10px 24px #2ea6ff44}
 .profile2-message{min-width:132px;padding:12px 22px;border-radius:999px;background:#16a34a;color:#fff;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:7px}
-.profile2-ribbons{direction:ltr;display:flex;justify-content:space-between;align-items:flex-end;margin:58px -14px 0;min-height:38px}
+.profile2-ribbons{display:flex;justify-content:space-between;align-items:flex-end;margin:58px -14px 0;min-height:38px}
 .streak-ribbon{background:linear-gradient(90deg,#ff9f1a,#ffb300);color:#fff;font-weight:900;font-size:14px;padding:9px 22px 9px 12px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%);display:flex;align-items:center;gap:7px}
 .coins-ribbon{background:#19a7e8;color:#fff;font-weight:900;font-size:15px;padding:8px 14px 8px 10px;border-radius:8px 0 0 8px;display:flex;align-items:center;gap:7px}
 .coins-ribbon .coin-ic{width:27px;height:27px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.coins-ribbon .coin-ic img{width:27px;height:27px}
@@ -231,8 +231,8 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-stats b{display:block;font-size:27px;line-height:1.1;color:#fff}
 .profile2-stats span{font-size:12.5px;color:#d1d5db}
 .profile2-lower{background:linear-gradient(180deg,#ffffff,#f7f7fc);color:#222;padding:20px 16px 86px;position:relative;min-height:42vh}
-.profile2-lower h3{font-size:23px;color:#333;margin:0 0 12px;text-align:left;direction:ltr}
-.music-card{direction:ltr;border:2px dashed #c9c4e8;border-radius:20px;padding:16px;display:flex;align-items:center;gap:15px;width:100%;text-align:left;background:#fff;color:#222;box-shadow:0 10px 26px #2a1e6312}
+.profile2-lower h3{font-size:23px;color:#333;margin:0 0 12px}
+.music-card{border:2px dashed #c9c4e8;border-radius:20px;padding:16px;display:flex;align-items:center;gap:15px;width:100%;text-align:left;background:#fff;color:#222;box-shadow:0 10px 26px #2a1e6312}
 .music-card .music-ic{width:62px;height:62px;border-radius:16px;background:#eef2f5;color:#10b981;display:flex;align-items:center;justify-content:center;flex:none}
 .music-card b{font-size:16px;display:block}.music-card span{color:#777;font-size:13px}
 .music-card .music-plus{margin-left:auto;font-size:30px;color:#555}
@@ -247,13 +247,13 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .join-chat-bar{position:sticky;bottom:0;background:#100b2af2;backdrop-filter:blur(8px);padding:14px;border-top:1px solid #ffffff1c;text-align:center}
 .join-chat-btn{background:linear-gradient(135deg,#2ea6ff,#7c5cff);color:#fff;font-weight:900;font-size:15px;border-radius:999px;padding:13px 34px;box-shadow:0 10px 24px #2ea6ff44}
 .join-confirm-wrap{position:fixed;inset:0;z-index:140;background:#000a;display:flex;align-items:center;justify-content:center;padding:22px}
-.join-confirm{background:#fff;color:#333;border-radius:22px;width:100%;max-width:400px;overflow:hidden;box-shadow:0 24px 60px #0009;direction:ltr}
+.join-confirm{background:#fff;color:#333;border-radius:22px;width:100%;max-width:400px;overflow:hidden;box-shadow:0 24px 60px #0009}
 .join-confirm p{font-size:19px;font-weight:700;text-align:center;line-height:1.45;padding:30px 24px 26px;margin:0}
 .join-confirm-btns{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e5e7eb}
 .join-confirm-btns button{padding:17px;font-size:17px;background:#fff}
 .join-confirm-btns button:first-child{color:#b6b8bf;border-right:1px solid #e5e7eb}
 .join-confirm-btns button:last-child{color:#1d7fd6;font-weight:700}
-.sheet.ps-sheet{background:#fff;color:#222;border-radius:22px 22px 0 0;padding:10px 18px 28px;max-height:92dvh;direction:ltr;text-align:left}
+.sheet.ps-sheet{background:#fff;color:#222;border-radius:22px 22px 0 0;padding:10px 18px 28px;max-height:92dvh;text-align:start}
 .ps-handle{width:44px;height:5px;border-radius:999px;background:#d4d4d8;margin:2px auto 16px}
 .ps-head{display:flex;align-items:center;justify-content:space-between}.ps-head h3{font-size:21px;margin:0;color:#222}
 .ps-close{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:#555}
@@ -279,7 +279,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .ps-save{width:100%;background:#10b981;color:#fff;font-weight:900;border-radius:14px;padding:14px;margin-top:16px;font-size:15px}
 .ps-save[disabled]{background:#d1d5db}
 .profile2-title-chip{display:inline-flex;margin-top:18px;border:1.5px solid #d4d4d8;border-radius:999px;padding:7px 18px;color:#555;font-size:13px}
-.profile2-bio-head{direction:ltr;display:flex;align-items:baseline;gap:12px;margin-top:28px;flex-wrap:wrap}
+.profile2-bio-head{display:flex;align-items:baseline;gap:12px;margin-top:28px;flex-wrap:wrap}
 .profile2-bio-head h3{margin:0}.profile2-bio-head span{color:#888;font-size:13px}
 .profile2-bio{font-size:15px;line-height:1.8;margin-top:10px;white-space:pre-wrap}
 .profile2-tabs{display:flex;gap:8px;margin-top:26px;border-top:1px solid #e5e7eb;padding-top:14px}
@@ -288,19 +288,19 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-fab{position:absolute;right:18px;bottom:22px;width:62px;height:62px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0005;border:5px solid #ffffff88;z-index:5}
 
 /* wallet */
-.wallet-page{direction:ltr;background:#f6f7f9;color:#222;min-height:100dvh;margin:-0px 0 -62px;padding-bottom:34px}
+.wallet-page{background:#f6f7f9;color:#222;min-height:100dvh;margin:-0px 0 -62px;padding-bottom:34px}
 .wallet-top{background:linear-gradient(180deg,#25a9f2,#1597e8);color:#fff;padding:14px 16px 22px}
 .wallet-top.compact{padding-bottom:16px}
 .wallet-head{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center}
 .wallet-head h1{font-size:23px;line-height:1.2}
 .wallet-head-btn{width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center}
-.wallet-head-btn:first-child{transform:scaleX(-1)}
+html[dir="rtl"] .wallet-head-btn:first-child{transform:scaleX(-1)}
 .wallet-balance{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px}
 .wallet-balance b{font-size:58px;line-height:1}
 .wallet-total{text-align:center;color:#cdefff;font-size:16px;margin-top:5px}
 .wallet-plus{width:100%;margin-top:20px;background:linear-gradient(90deg,#ff9f1a,#ff6a00);color:#fff;border-radius:8px;padding:15px 14px;display:flex;align-items:center;gap:12px;text-align:left;font-size:15px;line-height:1.35;box-shadow:0 8px 20px #0002}
 .wallet-plus-badge{background:linear-gradient(180deg,#ffe082,#ffb300);color:#222;border-radius:6px;padding:5px 7px;font-size:11px;font-weight:900;white-space:nowrap}
-.wallet-plus-arrow{margin-left:auto;transform:scaleX(-1);display:flex}
+.wallet-plus-arrow{display:flex}html[dir="rtl"] .wallet-plus-arrow{transform:scaleX(-1)}
 .wallet-tabs{background:#fff;display:grid;grid-template-columns:1fr 1fr;padding:13px 8px 11px;border-bottom:8px solid #f0f1f4}
 .wallet-tabs button{color:#555;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:5px}
 .wallet-tab-ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center}
@@ -320,12 +320,12 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .wallet-pack b{font-size:16px}.wallet-pack .grow div{color:#777;font-size:12.5px;margin-top:2px}
 .wallet-pack button{background:linear-gradient(90deg,#ff9f1a,#ff6a00);color:#fff;border-radius:7px;padding:10px 15px;font-weight:800;font-size:14px;min-width:104px}
 .wallet-pack-coin{display:flex}
-.wallet-pay-note{color:#888;font-size:12px;line-height:1.7;padding:12px 16px 2px;direction:rtl;text-align:right}
+.wallet-pay-note{color:#888;font-size:12px;line-height:1.7;padding:12px 16px 2px}
 .wallet-store-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 28px);margin:18px 14px 0;background:#17113a;color:#fff;border-radius:8px;padding:15px;font-size:16px;font-weight:900}
 .wallet-gifts-row{width:100%;background:#fff;color:#222;display:flex;align-items:center;gap:13px;padding:15px 16px;text-align:left;border-bottom:1px solid #e8eaee}
 .wallet-gifts-row b{font-size:16px}.wallet-gifts-row .grow div{color:#888;font-size:12.5px;margin-top:2px}
 .wallet-gift-ic{width:50px;height:50px;border-radius:14px;background:#fff0f6;color:#ec4899;display:flex;align-items:center;justify-content:center}
-.wallet-chevron{color:#c7ccd6;transform:scaleX(-1);display:flex}
+.wallet-chevron{color:#c7ccd6;display:flex}html[dir="rtl"] .wallet-chevron{transform:scaleX(-1)}
 .wallet-day{background:#f0f1f4;color:#777;font-weight:800;font-size:13px;padding:11px 16px}
 .wallet-tx{background:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #e8eaee}
 .wallet-tx b{font-size:14.5px}.wallet-tx .grow div{color:#888;font-size:12px;margin-top:2px;word-break:break-word}
@@ -337,7 +337,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .wallet-sub-card h2{font-size:20px;margin:13px 0 7px}.wallet-sub-card p,.wallet-sub-card li{color:#666;font-size:13.5px;line-height:1.75}
 .wallet-sub-card ul{padding-left:19px;margin-top:9px}.wallet-sub-card .wallet-store-btn{width:100%;margin:17px 0 0}
 .wallet-gift-send{background:#fff;margin:16px 12px 4px;border-radius:18px;padding:17px 15px;box-shadow:0 4px 18px #0001}
-.wallet-gift-send b{font-size:16px}.wallet-gift-send p{color:#777;font-size:12.5px;line-height:1.75;margin:7px 0 12px;direction:rtl;text-align:right}
+.wallet-gift-send b{font-size:16px}.wallet-gift-send p{color:#777;font-size:12.5px;line-height:1.75;margin:7px 0 12px}
 .wallet-gift-send select,.wallet-gift-send input{background:#f3f4f6;color:#222;border-color:#e5e7eb}
 .coins-ribbon[role="button"]{cursor:pointer}
 /* chat */
@@ -544,6 +544,38 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .comm-card-meta .muted{color:#ffffffcc;font-size:11px}
 .comm-card .checkin{margin:0;padding:5px 12px}
 .feat-wrap{width:158px;flex:none}
+
+/* language direction: Arabic RTL (Menu right, drawer from right), English LTR */
+.lang-switch{display:flex;background:#ffffff14;border:1px solid #ffffff22;border-radius:999px;padding:3px;gap:3px;direction:ltr}
+.lang-switch button{flex:1;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;color:#cfc9f5;white-space:nowrap}
+.lang-switch button.on{background:#2ea6ff;color:#fff}
+.lang-row{display:flex;align-items:center;gap:10px;padding:10px 2px}
+.lang-row .lang-switch{flex:1}
+.drawer{transition:transform .25s ease}
+html[dir="rtl"] .drawer{animation:drawerInR .25s ease}
+html[dir="ltr"] .drawer{animation:drawerInL .25s ease}
+@keyframes drawerInR{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes drawerInL{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+html[dir="rtl"] .floatbar .fb-ava.a{left:auto;right:0}
+html[dir="rtl"] .floatbar .fb-ava.b{left:auto;right:21px}
+html[dir="rtl"] .floatbar .fb-count{right:auto;left:-7px}
+.floatbar .fb-dot{inset-inline-end:-3px;right:auto}
+html[dir="rtl"] .ui-icon[data-icon-name="back"],html[dir="rtl"] .ui-icon[data-icon-name="exit"]{transform:scaleX(-1)}
+html[dir="ltr"] .menu-item,html[dir="ltr"] .mrow,html[dir="ltr"] .dm-row,html[dir="ltr"] .set-row,html[dir="ltr"] .opt,html[dir="ltr"] .lb-row,html[dir="ltr"] .wallet-gifts-row{text-align:left}
+html[dir="rtl"] .wallet-gifts-row,html[dir="rtl"] .wallet-plus{text-align:right}
+.search{text-align:start}
+.profile2-status{margin-inline-start:auto;margin-left:0}
+.profile2-lower h3{text-align:start}
+.music-card{text-align:start}
+.music-card .music-plus{margin-inline-start:auto;margin-left:0}
+.wallet-plus-arrow{margin-inline-start:auto;margin-left:0}
+html[dir="ltr"] .wallet-plus-arrow,html[dir="ltr"] .wallet-chevron{transform:none}
+.wallet-pay-note,.wallet-gift-send p{text-align:start}
+.wallet-tx-side{text-align:end}
+.wallet-sub-card ul{padding-inline-start:19px;padding-left:0}
+.ps-error button,.ps-current button{margin-inline-start:auto;margin-left:0}
+.profile2-fab{inset-inline-end:18px;right:auto}
+html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left:1px solid #e5e7eb}
 </style>
 </head>
 <body>
@@ -562,6 +594,134 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s), view=$('#view');
+
+/* ===== Language: Arabic (RTL) / English (LTR), user-chosen =====
+   Saved on the device (localStorage) and on the account (server).
+   Default is Arabic; an account language wins over a stale device value,
+   unless the user explicitly toggled on the auth screen before logging in. */
+let lang=(function(){try{const v=localStorage.getItem('saudimino-lang');return v==='en'||v==='ar'?v:'ar';}catch(e){return 'ar';}})();
+let langChosenOnAuth=false;
+const I18N={
+ ar:{discover:'اكتشف',communities:'المجتمعات',chats:'دردشاتي',games:'الألعاب',store:'المتجر',
+     menu:'القائمة',online:'المتصلون',me:'أنا',language:'اللغة',login:'تسجيل الدخول',signup:'إنشاء حساب',
+     name:'الاسم',email:'الإيميل',password:'كلمة المرور',noAccount:'ما عندك حساب؟',haveAccount:'عندك حساب؟',
+     apple:'المتابعة بحساب آبل',tagline:'تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم',
+     developed:'تطوير: عقيل وبروج',account:'الحساب',logout:'تسجيل الخروج',create:'إنشاء',
+     create_story:'قصة',create_live:'بث مباشر',create_question:'سؤال',create_chatroom:'غرفة عامة',
+     create_image:'صورة',create_link:'رابط',create_quiz:'اختبار',create_poll:'استطلاع',
+     create_wiki:'صفحة ويكي',create_blog:'مدونة',create_drafts:'المسودات',searchPh:'ابحث…',arabic:'العربية'},
+ en:{discover:'Discover',communities:'Communities',chats:'My Chats',games:'Games',store:'Store',
+     menu:'Menu',online:'Online',me:'Me',language:'Language',login:'Log in',signup:'Create account',
+     name:'Name',email:'Email',password:'Password',noAccount:"Don't have an account?",haveAccount:'Already have an account?',
+     apple:'Continue with Apple',tagline:'An Arabic communities app — communities are created by users themselves',
+     developed:'Developed by Aqeel & Burooj',account:'Account',logout:'Log out',create:'Create',
+     create_story:'Story',create_live:'Go Live',create_question:'Question',create_chatroom:'Public Chatroom',
+     create_image:'Image',create_link:'Link',create_quiz:'Quiz',create_poll:'Poll',
+     create_wiki:'Wiki Entry',create_blog:'Blog',create_drafts:'Drafts',searchPh:'Search…',arabic:'Arabic'}};
+const t=(k,v)=>{let s=(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
+  if(v)for(const n in v)s=s.replace('{'+n+'}',v[n]);return s;};
+const locale=()=>lang==='ar'?'ar':'en';
+/* Phrase dictionary for the many template strings across screens. Exact
+   whole-text matches only, applied to UI text nodes/attributes; user
+   content containers (posts, bubbles, comments, names, bios, notes,
+   community/room names) are skipped so user content is never translated. */
+const PHRASES=[["اكتشف", "Discover"], ["المجتمعات", "Communities"], ["الألعاب", "Games"], ["المتجر", "Store"], ["دردشاتي", "My Chats"], ["القائمة", "Menu"], ["المتصلون", "Online"], ["الدردشات", "Chats"], ["أنا", "Me"], ["الرئيسية", "Home"], ["المتصدرون", "Leaderboards"], ["الويكي", "Wiki"], ["الأحدث", "Latest"], ["خروج", "Exit"], ["تطوير: عقيل", "Developed by Aqeel"], ["اللغة", "Language"], ["العربية", "Arabic"], ["بحث", "Search"], ["ابحث…", "Search…"], ["التنبيهات", "Notifications"], ["تنبيهات المجتمع", "Community notifications"], ["بحث داخل المجتمع", "Search in community"], ["القائمة الجانبية", "Side menu"], ["رجوع", "Back"], ["إلغاء", "Cancel"], ["إغلاق", "Close"], ["حذف", "Delete"], ["حفظ", "Save"], ["إنشاء", "Create"], ["نشر", "Publish"], ["إرسال", "Send"], ["تعديل", "Edit"], ["تمام", "Done"], ["نعم", "Yes"], ["لا", "No"], ["إعادة المحاولة", "Retry"], ["جارٍ التحميل…", "Loading…"], ["جاري التحميل…", "Loading…"], ["حدث خطأ", "Something went wrong"], ["لا نتائج", "No results"], ["لا نتائج مطابقة", "No matching results"], ["أنت", "You"], ["عضو", "Member"], ["أعضاء", "Members"], ["قائد", "Leader"], ["منسق", "Curator"], ["انضم", "Join"], ["حضرت", "Checked in"], ["تسجيل الحضور", "Check In"], ["مؤرشف", "Archived"], ["مميز", "Featured"], ["مثبّت", "Pinned"], ["مثبت", "Pinned"], ["مخفي إشرافيًا", "Hidden by moderation"], ["تعليق", "Comment"], ["خيارات المنشور", "Post options"], ["فتح المجتمع", "Open community"], ["إبلاغ", "Report"], ["حظر", "Block"], ["إلغاء الحظر", "Unblock"], ["تم حظر المستخدم", "User blocked"], ["تم إلغاء الحظر", "User unblocked"], ["مشاركة", "Share"], ["نسخ الرابط", "Copy link"], ["تسجيل الدخول", "Log in"], ["إنشاء حساب", "Create account"], ["الاسم", "Name"], ["الإيميل", "Email"], ["كلمة المرور", "Password"], ["ما عندك حساب؟", "Don't have an account?"], ["عندك حساب؟", "Already have an account?"], ["المتابعة بحساب آبل", "Continue with Apple"], ["تسجيل الخروج", "Log out"], ["الحساب", "Account"], ["تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم", "An Arabic communities app — communities are created by users themselves"], ["تسجيل الدخول بحساب آبل يحتاج حساب مطوّر آبل، وبيتفعل وقت نشر التطبيق على المتجر", "Sign in with Apple needs an Apple Developer account and will be enabled when the app is published"], ["Saudimino — تطوير: عقيل وبروج", "Saudimino — Developed by Aqeel & Burooj"], ["تطوير: عقيل وبروج", "Developed by Aqeel & Burooj"], ["خلاصتي", "My Feed"], ["مجتمعاتي", "My Communities"], ["خلاصتك فاضية", "Your feed is empty"], ["منشورات المجتمعات اللي تنضم لها بتطلع هنا.", "Posts from communities you join will appear here."], ["انشر شيئًا وابدأ التفاعل!", "Post something and start interacting!"], ["انشر شيئًا", "Post something"], ["+ إنشاء مجتمع", "+ Create community"], ["+ مجتمع", "+ Community"], ["اكتشف مجتمعات", "Discover communities"], ["إنشاء مجتمع جديد", "Create a new community"], ["إنشاء المجتمع", "Create community"], ["مجتمعات مميزة", "Featured Communities"], ["المميز عالميًا", "Global Featured"], ["لا مجتمعات مميزة بعد", "No featured communities yet"], ["لا منشورات عالمية مميزة بعد", "No global featured posts yet"], ["ما انضميت لأي مجتمع بعد", "You haven't joined any community yet"], ["ادخل المجتمع", "Enter community"], ["انضم للمجتمع", "Join community"], ["دخول المجتمع", "Enter community"], ["رجوع للمجتمعات", "Back to communities"], ["اسم المجتمع", "Community name"], ["وصف قصير", "Short description"], ["وصف المجتمع", "Community description"], ["التصنيف", "Category"], ["القوانين", "Rules"], ["الدستور", "Constitution"], ["الوصف", "Description"], ["تعديل وصف المجتمع", "Edit community description"], ["حفظ الوصف", "Save description"], ["تعديل الوصف والقوانين", "Edit description & rules"], ["هذا المجتمع مؤرشف حاليًا.", "This community is currently archived."], ["أنت محظور من هذا المجتمع.", "You are banned from this community."], ["انضم لمجتمع أولًا عشان تنشر", "Join a community first to post"], ["حضورك مسجل اليوم خلاص", "Your check-in is already recorded today"], ["المنشورات", "Posts"], ["لا منشورات بعد", "No posts yet"], ["لا منشورات في هذا المجتمع بعد", "No posts in this community yet"], ["دردشات نشطة الآن", "Active chats now"], ["مباشر الآن", "Live now"], ["لا صفحات ويكي بعد — انشر منشورًا من نوع ويكي", "No wiki pages yet — publish a Wiki Entry"], ["Check In للكل", "Check in to all"], ["مجتمع", "Community"], ["النتائج من هذا المجتمع فقط. للبحث العالمي اخرج بـExit من القائمة الجانبية.", "Results are from this community only. Exit from the side menu for global search."], ["تنبيهات هذا المجتمع فقط.", "Notifications for this community only."], ["لا تنبيهات بعد", "No notifications yet"], ["افتح المباراة", "Open match"], ["قبول واللعب", "Accept & play"], ["رفض", "Decline"], ["My Chats هنا", "My Chats here"], ["دردشات المجتمع", "Community chats"], ["الدعم الفني", "Support"], ["الاعلانات الادارية", "Admin announcements"], ["ألعاب المجتمع", "Community games"], ["استوديو القائد", "Leader Studio"], ["أدوات الإشراف", "Moderation tools"], ["كتم إشعارات المجتمع", "Mute community notifications"], ["تفعيل إشعارات المجتمع", "Unmute community notifications"], ["مغادرة عضوية المجتمع", "Leave community"], ["Exit — الخروج للعالمي", "Exit — back to global"], ["أنت داخل", "You are inside"], ["الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من", "now, and all navigation stays inside the community. The community icons switch between your communities while staying in community mode; exit to global only via"], ["فقط.", "only."], ["محفظتي", "My Wallet"], ["دردشاتي المنضم إليها", "Joined chats"], ["المحادثات الخاصة", "Private chats"], ["الدردشات المنضم إليها ومحادثاتك الخاصة في هذا المجتمع، والرجوع منها يبقى داخل المجتمع.", "Your joined chats and private conversations in this community; going back stays inside the community."], ["ما انضممت لأي دردشة في هذا المجتمع بعد — افتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة", "You haven't joined any chat in this community yet — open a chat cover, tap Join Chat, and it will appear here"], ["لا محادثات خاصة مع أعضاء هذا المجتمع بعد — اضغط صورة أي عضو في الشات ثم Start Chat", "No private chats with members of this community yet — tap a member’s picture in chat, then Start Chat"], ["ما انضممت لأي دردشة بعد — ادخل مجتمعًا وافتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة", "You haven't joined any chat yet — enter a community, open a chat cover, tap Join Chat, and it will appear here"], ["لا محادثات خاصة بعد — راسل عضوًا من بروفايله", "No private chats yet — message a member from their profile"], ["إنشاء غرفة دردشة", "Create chat room"], ["إنشاء الغرفة", "Create room"], ["اسم الغرفة", "Room name"], ["وصف الغرفة وقوانينها", "Room description & rules"], ["ابدأ المحادثة…", "Start the conversation…"], ["لا رسائل بعد — ابدأ المحادثة", "No messages yet — start the conversation"], ["أمس", "Yesterday"], ["ملصق", "Sticker"], ["رسالة صوتية", "Voice message"], ["رسالة", "Message"], ["ابدأ المحادثة", "Start Chat"], ["إجراءات الشات", "Chat actions"], ["خيارات الرسالة", "Message options"], ["لوحة الملصقات", "Sticker panel"], ["مفضلة", "Favorites"], ["بحث في الشات", "Search in chat"], ["معلومات وإعدادات الغرفة", "Room info & settings"], ["إعدادات الشات", "Chat settings"], ["تفضيل الرسالة", "Favorite message"], ["إجراءات", "Actions"], ["اكتب في الغرفة…", "Write in the room…"], ["اكتب تعليقًا", "Write a comment"], ["ابحث بالعربي أو الإنجليزي… مثال: ضحك / laugh", "Search in Arabic or English… e.g. laugh"], ["اكتب كلمة للبحث في رسائل الغرفة", "Type to search room messages"], ["لا ملصقات هنا بعد — جرّب البحث أو أضف للمفضلة بالنجمة.", "No stickers here yet — try search or add favorites with the star."], ["اضغط بدء التسجيل واسمح بالميكروفون. الحد الأقصى 60 ثانية.", "Tap record and allow the microphone. Maximum 60 seconds."], ["● بدء التسجيل", "● Start recording"], ["إيقاف وإرسال", "Stop & send"], ["بدون هوست", "No host"], ["الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.", "The host manages this room and makes sure everyone follows the community rules and Saudimino chat etiquette."], ["لا يوجد وصف لهذه الغرفة بعد.", "No description for this room yet."], ["دعوة عضو", "Invite member"], ["عرض كل الأعضاء", "View all members"], ["تظهر الغرفة أعلى قائمة دردشاتي", "Room appears at the top of My Chats"], ["خيارات الغرفة", "Room options"], ["شارك رابط المجتمع، وبعد انضمام العضو يقدر يدخل هذه الغرفة من دردشات المجتمع.", "Share the community link; after joining, the member can enter this room from community chats."], ["مشاركة رابط المجتمع", "Share community link"], ["عرض أعضاء المجتمع", "View community members"], ["لا رسائل مفضلة بعد.", "No favorite messages yet."], ["اضغط نجمة التفضيل بجانب أي رسالة في الغرفة لتفضيلها.", "Tap the favorite star next to any room message to favorite it."], ["المسح الافتراضي من عندك فقط: تختفي الرسائل القديمة من شاشتك وتبقى عند بقية الأعضاء.", "Clearing is for you only by default: old messages disappear from your screen and stay for other members."], ["مسح الشات من عندي فقط", "Clear chat for me only"], ["مسح الشات للجميع (هوست/قائد فقط)", "Clear chat for everyone (host/leader only)"], ["فقاعة الشات", "Chat bubble"], ["اختر فقاعة لرسائلك في هذه الغرفة فقط، أو ارجع لفقاعتك العامة.", "Choose a bubble for your messages in this room only, or go back to your global bubble."], ["حفظ الإعلان", "Save announcement"], ["حفظ القوانين", "Save rules"], ["وصف قصير يظهر تحت الاسم", "Short description under the name"], ["الوصف الطويل في صفحة المعلومات", "Long description on the info page"], ["الإعلان المثبت أعلى الغرفة", "Pinned announcement at the top of the room"], ["قوانين الشات", "Chat rules"], ["حذف البانر", "Delete banner"], ["حفظ تحرير الغرفة", "Save room edits"], ["مغادرة", "Leave"], ["المتحدثون", "Speakers"], ["دردشة الغرفة", "Room chat"], ["كل الرسائل", "All messages"], ["المنشن والردود فقط", "Mentions & replies only"], ["مكتومة", "Muted"], ["تثبيت", "Pin"], ["إلغاء التثبيت", "Unpin"], ["تمييز", "Feature"], ["إلغاء التمييز", "Unfeature"], ["إظهار", "Show"], ["إخفاء", "Hide"], ["محتوى مخالف", "Inappropriate content"], ["اكتب رسالة أولًا", "Write a message first"], ["انضمام للدردشة", "Join chat"], ["هل تريد إرسال رسائل في هذه الدردشة؟", "Do you want to send messages in this chat?"], ["لا أحد متصل الآن", "No one online now"], ["لا نشاط دردشة آخر ساعة", "No chat activity in the last hour"], ["لا غرف مباشرة الآن", "No live rooms now"], ["لا منسقين بعد", "No curators yet"], ["متصل الآن", "Online now"], ["غير متصل", "Offline"], ["آخر ظهور", "Last seen"], ["غير معروف", "Unknown"], ["في المفضلين", "In favorites"], ["إضافة للمفضلين", "Add to favorites"], ["أضيف للمفضلين", "Added to favorites"], ["أزيل من المفضلين", "Removed from favorites"], ["عرض البروفايل", "View profile"], ["حالة ظهورك — اضغط للتبديل", "Your visibility — tap to toggle"], ["تبديل حالة الظهور", "Toggle visibility"], ["مرئي", "Visible"], ["غير مرئي", "Invisible"], ["(الشعبية)", "(Popularity)"], ["المتابِعون", "Followers"], ["المتابَعون", "Following"], ["لا متابِعين بعد", "No followers yet"], ["لا يتابع أحدًا بعد", "Not following anyone yet"], ["ابحث في متابِعينك…", "Search your followers…"], ["الموسيقى", "Music"], ["النبذة", "Bio"], ["لا نبذة بعد", "No bio yet"], ["لا مجتمعات بعد", "No communities yet"], ["لا صور في المعرض بعد", "No gallery photos yet"], ["لا تعليقات على الحائط بعد", "No wall comments yet"], ["اكتب على الحائط…", "Write on the wall…"], ["لا شارات معروضة بعد", "No badges displayed yet"], ["اختر المجتمع", "Choose community"], ["تحرير البروفايل داخل كل مجتمع فقط، ولكل مجتمع بروفايله الخاص.", "Profile editing is inside each community only; every community has its own profile."], ["أغنية البروفايل داخل المجتمع", "Profile song in this community"], ["تظهر في بطاقة Music ببروفايلك في هذا المجتمع فقط", "Shown on the Music card of your profile in this community only"], ["خلفية بروفايلك في هذا المجتمع", "Your profile background in this community"], ["لون خلفية", "Background color"], ["حذف الخلفية", "Delete background"], ["لون التمييز والاسم هنا", "Accent & name color here"], ["الشارات", "Badges"], ["(حتى 3)", "(up to 3)"], ["لا شارات مفتوحة بعد — اكسب إنجازات في هذا المجتمع وتظهر هنا.", "No badges unlocked yet — earn achievements in this community and they will appear here."], ["تلوين منشوراتي هنا", "Tint my posts here"], ["فقاعة النوت تظهر على صورتك في هذا المجتمع، وبدون علامة زائد. اكتبها ولوّنها على كيفك.", "The note bubble appears on your picture in this community, with no plus sign. Write and color it your way."], ["لون النوت", "Note color"], ["المحظورون", "Blocked"], ["ما حظرت أحدًا.", "You have not blocked anyone."], ["صورة البروفايل", "Profile picture"], ["تغيير صورة البروفايل", "Change profile picture"], ["إزالة الصورة الحالية", "Remove current picture"], ["معاينة", "Preview"], ["استبدال", "Replace"], ["إزالة", "Remove"], ["اضغط تشغيل لفتح مشغّل Spotify الرسمي", "Tap play to open the official Spotify player"], ["تعذر تشغيل الأغنية الآن", "Could not play the song right now"], ["جارٍ البحث في Audius…", "Searching Audius…"], ["لا نتائج — جرّب اسم أغنية أو فنان ثاني.", "No results — try another song or artist."], ["ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك في هذا المجتمع.", "Search the Audius catalog, preview the song, then choose it as your profile song in this community."], ["اختر 3 شارات كحد أقصى", "Choose up to 3 badges"], ["فتح الإنجازات والسمعة", "Open achievements & reputation"], ["تشغيل الأغنية", "Play song"], ["شارة العضوية", "Membership badge"], ["سلسلة الحضور", "Check-in streak"], ["فتح محفظة العملات", "Open coin wallet"], ["خيارات", "Options"], ["لا نقاط مسجلة بعد", "No points recorded yet"], ["لا سلاسل حضور بعد", "No check-in streaks yet"], ["الترتيب يكبر مع نشاط الأعضاء", "Rankings grow with member activity"], ["آخر أسباب كسب السمعة (الشعبية) REP", "Latest reputation (popularity) REP reasons"], ["قصة", "Story"], ["بث مباشر", "Go Live"], ["سؤال", "Question"], ["غرفة عامة", "Public Chatroom"], ["صورة", "Image"], ["رابط", "Link"], ["اختبار", "Quiz"], ["استطلاع", "Poll"], ["مدونة", "Blog"], ["صفحة ويكي", "Wiki Entry"], ["المسودات", "Drafts"], ["متوقف حاليًا", "Paused for now"], ["إكمال", "Continue"], ["لا مسودات بعد — ابدأ Blog أو Wiki أو Quiz أو Poll وستنحفظ مسودتك تلقائيًا أثناء الكتابة", "No drafts yet — start a Blog, Wiki, Quiz, or Poll and your draft will auto-save while you write"], ["حُذفت المسودة", "Draft deleted"], ["تم تحديث المنشور", "Post updated"], ["إنشاء محتوى", "Create content"], ["إضافة", "Add"], ["عنوان", "Title"], ["النص", "Body"], ["إجمالي العملات", "Total Coins"], ["الاشتراكات", "Subscriptions"], ["السجل", "History"], ["اكسب عملات", "Earn Coins"], ["مستوى الداعم", "Supporter level"], ["اشترِ عملات", "Buy Coins"], ["زيارة المتجر", "Visit the store"], ["الهدايا", "Gifts"], ["اليوم", "Today"], ["الدفع الحقيقي غير مفعّل بعد — أسعار SAR للعرض، والضغط عليها ما يخصم ولا يضيف عملات.", "Real payment is not enabled yet — SAR prices are for display; tapping them neither charges nor adds coins."], ["لا حركات عملات بعد — أول مكافأة أو شراء بيظهر هنا.", "No coin activity yet — your first reward or purchase will appear here."], ["أرسل عملات لمتابِعينك أو من تتابعهم. الهدية تنحفظ عندك وعند المستلم في History.", "Send coins to your followers or people you follow. The gift is saved for you and the recipient in History."], ["تابع عضوًا أو خلّ أحدًا يتابعك عشان تقدر ترسل له هدية.", "Follow a member or get a follower so you can send them a gift."], ["مجموعة كاملة", "Full set"], ["شارة + بجانب اسمك", "+ badge next to your name"], ["إطار وفقاعة حصريان", "Exclusive frame & bubble"], ["مكافأة يومية مضاعفة (+100 بدل +50)", "Double daily reward (+100 instead of +50)"], ["السعر:", "Price:"], ["لمدة", "for"], ["— بالعملات داخل الموقع فقط، بدون دفع حقيقي.", "— with in-site coins only, no real payment."], ["إطارات البروفايل", "Profile frames"], ["فقاعات الدردشة", "Chat bubbles"], ["مجموعات كاملة", "Full sets"], ["المجموعة تجهّز الإطار والفقاعة وأسلوب الاسم والتأثير معًا.", "A set prepares the frame, bubble, name style, and effect together."], ["تأثيرات الاسم والبروفايل", "Name & profile effects"], ["أساليب الاسم", "Name styles"], ["عملة", "coins"], ["عملات", "Coins"], ["مساعدة المحفظة", "Wallet help"], ["تفعّلت عضوية Saudimino+", "Saudimino+ activated"], ["لوبي اللعبة", "Game lobby"], ["لعبة جديدة ضد البوت", "New game vs bot"], ["لاعب", "Player"], ["خصمك", "Your opponent"], ["فزت", "You won"], ["خسرت", "You lost"], ["تعادل", "Draw"], ["البوت", "Bot"], ["البوت يفكر…", "Bot is thinking…"], ["شات مع البوت", "Chat with the bot"], ["إكس أو", "Tic-Tac-Toe"], ["الذاكرة", "Memory"], ["النرد", "Dice"], ["أربع في صف", "Connect Four"], ["الداما", "Checkers"], ["ثمانية مجنونة", "Crazy Eights"], ["كل لعبة تبدأ من لوبي لاعبين حقيقيين: مطابقة، دعوة متابِعينك، أو تحدّي عضو. البوت خيار صريح أخير، ما يبدأ من نفسه.", "Every game starts from a real-player lobby: matchmaking, inviting your followers, or challenging a member. The bot is an explicit last option and never starts on its own."], ["جاري تحميل دعواتك ومبارياتك…", "Loading your invites and matches…"], ["لاعب حقيقي • ادعُ متابِعينك", "Real player • Invite your followers"], ["سجلّك ضد لاعبين حقيقيين", "Your record vs real players"], ["مباريات جارية", "Ongoing matches"], ["دعوات وصلتك", "Invites you received"], ["مرسلة", "Sent"], ["انضمام + لعب", "Join + play"], ["جاري فتح اللوبي…", "Opening lobby…"], ["عندك مباراة جارية — كمّلها", "You have an ongoing match — finish it"], ["ندور لك على لاعب حقيقي…", "Finding you a real player…"], ["إلغاء الانتظار", "Cancel waiting"], ["العب ضد البوت بدل الانتظار", "Play the bot instead of waiting"], ["متابِعينك داخل المجتمع", "Your followers in this community"], ["ما عندك متابِعين أعضاء هنا بعد", "No follower members here yet"], ["متابِعينك خارج المجتمع", "Your followers outside this community"], ["دعوتهم هنا تعني: ينضمون للمجتمع أولًا ثم تبدأ المباراة، بدون ما تطلع أنت للعالمي.", "Inviting them here means they join the community first, then the match starts, without you leaving to global."], ["ما عندك متابِعين بعد — جرّب المطابقة أو تحدّي عضو", "No followers yet — try matchmaking or challenge a member"], ["تحدَّ عضوًا / صديقًا", "Challenge a member / friend"], ["لا لاعبين متاحين للتحدي هنا", "No players available to challenge here"], ["دعواتك المعلقة", "Your pending invites"], ["جاري فتح المباراة…", "Opening match…"], ["رجوع للألعاب", "Back to games"], ["رجوع للوبي", "Back to lobby"], ["كل الألعاب", "All games"], ["رجوع للمجتمع", "Back to community"], ["حالة الخصم:", "Opponent status:"], ["الخصم متصل", "Opponent online"], ["اسحب بطاقة", "Draw a card"], ["اختر رقمًا ثم ارمِ النرد", "Pick a number, then roll the dice"], ["ابدأ الشات مع خصمك — رسالة، عبارة سريعة، أو ملصق.", "Start chatting with your opponent — a message, quick phrase, or sticker."], ["اكتب لخصمك…", "Write to your opponent…"], ["اكتب للبوت…", "Write to the bot…"], ["النوع الحالي:", "Current type:"], ["اختر النوع الجديد:", "Choose the new type:"], ["‹ لوبي اللعبة", "‹ Game lobby"], ["‹ خروج للمجتمع", "‹ Exit to community"], ["‹ رجوع للمجتمع", "‹ Back to community"], ["مصفوفة الصلاحيات", "Permissions matrix"], ["اتجاه آخر 7 أيام", "Last 7 days trend"], ["أكثر الأعضاء تفاعلًا آخر 7 أيام", "Most active members in the last 7 days"], ["لا نشاط بعد", "No activity yet"], ["الشعار / وصف قصير", "Tagline / short description"], ["الأيقونة", "Icon"], ["لون المجتمع", "Community color"], ["الخصوصية والانضمام", "Privacy & joining"], ["عام — انضمام مباشر", "Public — join directly"], ["بموافقة القائد", "Leader approval"], ["مغلق — لا انضمام جديد", "Closed — no new joins"], ["حفظ إعدادات المجتمع", "Save community settings"], ["قبول", "Accept"], ["لا طلبات معلقة", "No pending requests"], ["الأعضاء والأدوار والحالات", "Members, roles & statuses"], ["فك حظر", "Unban"], ["نقل القيادة له", "Transfer leadership"], ["غرفة جديدة", "New room"], ["إنشاء غرفة", "Create room"], ["فتح", "Open"], ["تعديل الاسم/الوصف", "Edit name/description"], ["المحتوى المميز والمثبت والمخفي وكل المنشورات", "Featured, pinned, hidden & all posts"], ["لا منشورات", "No posts"], ["سجل الإجراءات الإشرافية", "Moderation action log"], ["إعلان رسمي", "Official announcement"], ["نشر الإعلان وتثبيته", "Publish & pin announcement"], ["بوست بـ50 عملة", "Boost for 50 coins"], ["الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.", "Archiving stops joining, posting, and chatting while keeping data. Deletion is permanent and removes the community, its posts, rooms, messages, and memberships."], ["حذف المجتمع نهائيًا", "Delete community permanently"], ["نقل القيادة من قسم «الأعضاء والأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.", "Transfer leadership from “Members & roles”; it requires typing the community name to confirm."], ["للقائد فقط", "Leader only"], ["حل البلاغ", "Resolve report"], ["رفض/إغلاق", "Dismiss/close"], ["لا بلاغات", "No reports"], ["لا إجراءات مسجلة بعد", "No actions recorded yet"], ["البلاغات", "Reports"], ["منطقة الخطر", "Danger zone"], ["تحذير", "Warn"], ["كتم ساعة", "Mute 1 hour"], ["فك كتم", "Unmute"], ["طرد", "Kick"], ["تعيين منسق", "Make curator"], ["الخصوصية", "Privacy"], ["الشعار", "Logo"], ["الغلاف", "Cover"], ["سبب الإجراء", "Action reason"], ["محظور", "Banned"], ["نشط", "Active"], ["تفاصيل إضافية (اختياري)", "Extra details (optional)"], ["احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.", "Respect all members; no abuse or spam; stay on the room topic and follow community rules."], ["التفاعل والدقائق والسمعة", "Activity, minutes & reputation"], ["نشاط المجتمع وتفاعل المنشور", "Community activity & post engagement"], ["كيف تُحسب الدقائق والسمعة (الشعبية)؟", "How are minutes and reputation (popularity) calculated?"], ["أنت داخل المجتمع الآن — للخروج للعالمي اضغط Exit من القائمة الجانبية", "You are inside the community now — tap Exit in the side menu to go global"], ["أنت داخل المجتمع — للخروج للعالمي اضغط Exit من القائمة الجانبية", "You are inside the community — tap Exit in the side menu to go global"], ["تم حظرك من هذا المجتمع، رجعناك للعالمي", "You were banned from this community; back to global"], ["هذا المجتمع مؤرشف، رجعناك للعالمي", "This community is archived; back to global"], ["ما عادك عضو في هذا المجتمع، رجعناك للعالمي", "You are no longer a member of this community; back to global"], ["إنشاء RPG والشخصيات متوقف حاليًا", "RPG and Character creation is paused for now"], ["— جرّب مرة ثانية", "— try again"], ["● تغييرات غير محفوظة", "● Unsaved changes"], ["لا تغييرات", "No changes"], ["أهلًا", "Welcome"], ["المميزة", "Featured"], ["الإطارات", "Frames"], ["الفقاعات", "Bubbles"], ["المجموعات", "Sets"], ["التأثيرات", "Effects"], ["الكل", "All"], ["لوحية", "Board"], ["نرد", "Dice"], ["بطاقات", "Cards"], ["أغنية البروفايل", "Profile song"], ["صوتي", "My audio"], ["إضافة موسيقى لبروفايلك", "Add music to your profile"], ["Audius أو Spotify أو صوتك الخاص", "Audius, Spotify or your own audio"], ["لا أغنية بروفايل بعد", "No profile song yet"], ["متابَعة", "Following"], ["منشورات", "Posts"], ["مجتمعات", "Communities"], ["المعرض", "Gallery"], ["الحائط", "Wall"], ["الإنجازات والسمعة", "Achievements & Reputation"], ["كل الرتب", "See All Ranks"], ["نشاط تسجيل الحضور", "Check-In Activity"], ["عرض الشارات", "Badge showcase"], ["إحصاءاتي", "My Stats"], ["انضم للدردشة", "Join Chat"], ["ابدأ الدردشة", "Start Chat"], ["البروفايل", "Profile"], ["عنوان الأغنية", "Song title"], ["الفنان (اختياري)", "Artist (optional)"], ["الصق رابط أغنية Spotify", "Paste Spotify track link"], ["إعلان", "Announcement"], ["إطار ذهبي", "Golden frame"], ["إطار وردي", "Rose frame"], ["إطار نيون", "Neon frame"], ["إطار بنفسجي", "Violet frame"], ["إطار سعودي", "Saudi frame"], ["إطار ناري", "Fire frame"], ["اسم ذهبي", "Golden name"], ["اسم نيون", "Neon name"], ["اسم وردي", "Rose name"], ["اسم ملوّن", "Rainbow name"], ["فقاعة سماوية", "Sky bubble"], ["فقاعة وردية", "Rose bubble"], ["فقاعة ليلية", "Night bubble"], ["فقاعة سعودية", "Saudi bubble"], ["تأثير لمعة", "Sparkle effect"], ["تأثير نيون", "Neon effect"], ["تأثير ناري", "Fire effect"], ["مجموعة السماء", "Sky set"], ["المجموعة الملكية", "Royal set"], ["إطار Saudimino+ الحصري", "Exclusive Saudimino+ frame"], ["فقاعة Saudimino+ الحصرية", "Exclusive Saudimino+ bubble"], ["وجوه", "Faces"], ["ضحك", "Laugh"], ["حب", "Love"], ["حزن", "Sad"], ["غضب ودهشة", "Anger & surprise"], ["نوم وهدوء", "Sleep & calm"], ["احتفال", "Celebration"], ["سعودي", "Saudi"], ["قلوب ونجوم", "Hearts & stars"], ["شراء", "Buy"], ["مملوك", "Owned"], ["استخدام", "Use"], ["مستخدم الآن", "In use"], ["المكافأة اليومية", "Daily reward"], ["تسجيل حضور المجتمعات", "Community check-ins"], ["فوز الألعاب", "Game wins"], ["اشتراكاتي", "My Subscriptions"], ["فعّالة حتى", "Active until"], ["تجديد", "Renew"], ["اشترك", "Subscribe"], ["لا اشتراكات فعالة", "No active subscriptions"], ["مزايا Saudimino+", "Saudimino+ benefits"], ["أرسل هدية", "Send gift"], ["اختر المستلم", "Choose recipient"], ["المبلغ", "Amount"], ["نقاط الداعم", "Supporter points"], ["المستوى التالي", "Next level"], ["كل الدردشات", "All chats"], ["غير المقروءة", "Unread"], ["المفضلة", "Favorites"], ["الخاصة", "Private"], ["الأصدقاء", "Friends"], ["المتصلون الآن", "Online now"], ["الأعضاء", "All Members"], ["القادة", "Leaders"], ["المنسقون", "Curators"], ["المنضمون حديثًا", "Recently Joined"], ["ما الذي يحدث الآن", "What’s happening now"], ["يتحدثون", "Chatting"], ["الترند", "Trend"], ["المعلومات", "Info"], ["غادر المجتمع", "Leave community"], ["إنشاء منشور", "Create post"], ["العنوان", "Title"], ["اكتب شيئًا…", "Write something…"], ["حفظ مسودة", "Save draft"], ["انحفظت المسودة", "Draft saved"], ["الخيارات", "Options"], ["الإجابة الصحيحة", "Correct answer"], ["صوّت", "Vote"], ["أجب", "Answer"], ["النتيجة", "Result"], ["صحيح", "Correct"], ["خطأ", "Wrong"], ["تعليقات", "Comments"], ["اكتب تعليقك", "Write your comment"], ["إعجاب", "Like"], ["الغرف", "Rooms"], ["غرف الدردشة", "Chat rooms"], ["إنشاء غرفة جديدة", "Create a new room"], ["البث المباشر", "Go Live"], ["غرفة صوتية", "Voice room"], ["غرفة مشاهدة", "Watch room"], ["انضم للبث", "Join live"], ["ابدأ البث", "Start live"], ["إنهاء البث", "End live"], ["كتم", "Mute"], ["إلغاء الكتم", "Unmute"], ["رفع اليد", "Raise hand"], ["الإعدادات", "Settings"], ["الملف الشخصي", "Profile"], ["تعديل البروفايل", "Edit profile"], ["الاسم المحلي", "Local name"], ["اللقب", "Title"], ["النوت", "Note"], ["الخلفية", "Background"], ["الإطار", "Frame"], ["اللون", "Color"], ["حفظ التغييرات", "Save changes"], ["إنجازاتي", "My achievements"], ["المستوى", "Level"], ["السمعة", "Reputation"], ["أيام الحضور", "Check-in days"], ["الدقائق", "Minutes"], ["إحصاءات", "Stats"], ["الترتيب", "Ranking"], ["الأوائل", "Top"], ["الآن", "Now"], ["منذ قليل", "Just now"]];
+const PHRASE_TO_EN={},PHRASE_TO_AR={};
+PHRASES.forEach(([ar,en])=>{if(!(ar in PHRASE_TO_EN))PHRASE_TO_EN[ar]=en;
+  if(!(en in PHRASE_TO_AR))PHRASE_TO_AR[en]=ar;});
+const PHRASE_PATTERNS=[
+ [/^(\d+) عضو$/,'$1 members',/^(\d+) members$/,'$1 عضو'],
+ [/^(\d+) عملة$/,'$1 coins',/^(\d+) coins$/,'$1 عملة'],
+ [/^حد يومي (\d+)$/,'Daily cap $1',/^Daily cap (\d+)$/,'حد يومي $1'],
+ [/^Drafts \((\d+)\)$/,'المسودات ($1)',/^المسودات \((\d+)\)$/,'Drafts ($1)'],
+ [/^إرسال الدعوة \((\d+)\)$/,'Send invite ($1)',/^Send invite \((\d+)\)$/,'إرسال الدعوة ($1)'],
+ [/^إرسال التحدي \((\d+)\)$/,'Send challenge ($1)',/^Send challenge \((\d+)\)$/,'إرسال التحدي ($1)'],
+ [/^آخر ظهور (.+)$/,'Last seen $1',/^Last seen (.+)$/,'آخر ظهور $1'],
+ [/^أخذت \+(\d+) عملة$/,'You got +$1 coins',/^You got \+(\d+) coins$/,'أخذت +$1 عملة'],
+ [/^سجلت حضورك سلسلتك (\d+) يوم$/,'Checked in — streak $1 days',/^Checked in — streak (\d+) days$/,'سجلت حضورك سلسلتك $1 يوم'],
+ [/^انتظرت (\d+) ثانية$/,'Waited $1s',/^Waited (\d+)s$/,'انتظرت $1 ثانية'],
+ [/^بروفايلي في (.+)$/,'My profile in $1',/^My profile in (.+)$/,'بروفايلي في $1'],
+ [/^دستور (.+)$/,'$1 constitution',/^(.+) constitution$/,'دستور $1'],
+];
+function translatePhrase(s){
+  if(!s)return s;
+  const trimmed=s.trim(); if(!trimmed)return s;
+  const map=lang==='en'?PHRASE_TO_EN:PHRASE_TO_AR;
+  let out=map[trimmed];
+  if(out===undefined){
+    for(const [reEn,toEn,reAr,toAr] of PHRASE_PATTERNS){
+      const re=lang==='en'?reEn:reAr,rep=lang==='en'?toEn:toAr;
+      if(re.test(trimmed)){out=trimmed.replace(re,rep);break;}
+    }
+  }
+  if(out===undefined||out===trimmed)return s;
+  const lead=s.slice(0,s.length-s.trimStart().length),tail=s.slice(s.trimEnd().length);
+  return lead+out+tail;
+}
+const I18N_SKIP='script,style,textarea,[data-no-i18n],.bubble,.comment,.post h3,.post p,.profile2-name,.profile2-bio,.note-bubble,.comm-card-name,.room-banner .rb-name,.room-banner .rb-sub,.msg-row .who';
+let i18nApplying=false;
+function applyI18n(root){
+  if(i18nApplying||!root)return; i18nApplying=true;
+  try{
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[]; let n;
+    while((n=walker.nextNode()))nodes.push(n);
+    for(const node of nodes){
+      const parent=node.parentElement;
+      if(!parent||parent.closest(I18N_SKIP))continue;
+      const next=translatePhrase(node.nodeValue);
+      if(next!==node.nodeValue)node.nodeValue=next;
+    }
+    root.querySelectorAll&&root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
+      if(el.closest(I18N_SKIP))return;
+      for(const attr of ['placeholder','title','aria-label']){
+        const v=el.getAttribute(attr); if(!v)continue;
+        const next=translatePhrase(v);
+        if(next!==v)el.setAttribute(attr,next);
+      }
+    });
+    document.querySelectorAll('.lang-switch button').forEach(b=>
+      b.classList.toggle('on',b.dataset.lang===lang));
+  }finally{i18nApplying=false;}
+}
+let i18nQueued=false;
+const i18nObserver=new MutationObserver(()=>{
+  if(i18nApplying||i18nQueued)return; i18nQueued=true;
+  queueMicrotask(()=>{i18nQueued=false;applyI18n(document.body);});
+});
+function applyLanguageDirection(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+}
+function languageSwitcherHtml(){
+  return `<div class="lang-switch" data-no-i18n role="group" aria-label="${t('language')}">
+    <button data-lang="ar" class="${lang==='ar'?'on':''}" onclick="setLanguage('ar')">العربية</button>
+    <button data-lang="en" class="${lang==='en'?'on':''}" onclick="setLanguage('en')">English</button></div>`;
+}
+function languageRowHtml(){
+  return `<div class="lang-row"><span style="font-weight:800;font-size:13px">${t('language')}</span>${languageSwitcherHtml()}</div>`;
+}
+async function setLanguage(next,opts={}){
+  if(next!=='ar'&&next!=='en')return;
+  lang=next;
+  try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
+  applyLanguageDirection();
+  applyI18n(document.body); /* in place: current screen/place is preserved */
+  if(typeof me!=='undefined'&&me){
+    me.language=lang;
+    if(opts.save!==false){
+      try{const d=await post('/api/profile/language',{language:lang});if(d.user)me=d.user;}
+      catch(e){/* device choice already applied; account save retries next toggle */}
+    }
+  }
+}
+function toggleLanguage(){setLanguage(lang==='ar'?'en':'ar');}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.lang-switch button');
+  if(b&&!me)langChosenOnAuth=true;
+},true);
+applyLanguageDirection();
+
 /* Unified SVG icon system: 24x24 grid, 2px round stroke, currentColor.
    UI icons must use icon(name,size); emoji remain only in user content/stickers. */
 const ICON_PATHS={
@@ -666,13 +826,14 @@ function diceFace(n,size=88){
   return `<svg class="ui-icon" data-icon-name="dice-face" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/>${pos.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.5" fill="currentColor" stroke="none"/>`).join('')}</svg>`;
 }
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon,Number(el.dataset.size||20));});
+applyI18n(document.body);i18nObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 
 let me=null, boot=null, tab='discover', timers=[], curComm=null, commTab='trend';
 let navMode='global', lockedCommunityId=null, communityNavStack=[], restoringCommunityNav=false, dmContext=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'حدث خطأ');e.field=d.field||'';e.data=d;e.status=r.status;throw e;}return d;}
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}return d;}
 const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b||{})});
-function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2600);}
+function toast(msg){const el=$('#toast');el.textContent=translatePhrase(msg);el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2600);}
 function every(ms,fn){
   let stopped=false,inFlight=false,delay=ms;
   const tick=async()=>{
@@ -727,12 +888,12 @@ function floatbarHtml(cid,data,joined){
   const myMember=members.find(m=>m.id===me.id)||me;
   const menuDot=((data&&data.unreadNotifications)||0)>0;
   const chatDot=(((data&&data.rooms)||[]).reduce((s,r)=>s+(r.unread||0),0)+((data&&data.dmUnread)||0))>0;
-  return `<div class="floatbar" dir="ltr">
-    <button onclick="openDrawer(${cid})" aria-label="Menu"><span class="fb-ic">${icon('menu',24)}${menuDot?'<span class="fb-dot"></span>':''}</span>Menu</button>
-    <button onclick="openOnline(${cid})" aria-label="Online"><span class="fb-online">${navAvatar(faces[0],'fb-ava a')}${navAvatar(faces[1],'fb-ava b')}${online.length?`<span class="fb-count">${online.length>99?'99+':online.length}</span>`:''}</span>Online</button>
-    <button class="plus" onclick="${joined?`toggleCreateMenu(${cid})`:`joinComm(${cid})`}" aria-label="إنشاء">+</button>
-    <button onclick="openCommunityDMs(${cid})" aria-label="My Chats"><span class="fb-ic">${icon('chat',24)}${chatDot?'<span class="fb-dot"></span>':''}</span>Chats</button>
-    <button onclick="openMemberProfile(${cid},${me.id})" aria-label="Me"><span class="fb-ic">${navAvatar(myMember,'fb-me')}</span>Me</button>
+  return `<div class="floatbar">
+    <button onclick="openDrawer(${cid})" aria-label="${t('menu')}"><span class="fb-ic">${icon('menu',24)}${menuDot?'<span class="fb-dot"></span>':''}</span>${t('menu')}</button>
+    <button onclick="openOnline(${cid})" aria-label="${t('online')}"><span class="fb-online">${navAvatar(faces[0],'fb-ava a')}${navAvatar(faces[1],'fb-ava b')}${online.length?`<span class="fb-count">${online.length>99?'99+':online.length}</span>`:''}</span>${t('online')}</button>
+    <button class="plus" onclick="${joined?`toggleCreateMenu(${cid})`:`joinComm(${cid})`}" aria-label="${t('create')}">+</button>
+    <button onclick="openCommunityDMs(${cid})" aria-label="${t('chats')}"><span class="fb-ic">${icon('chat',24)}${chatDot?'<span class="fb-dot"></span>':''}</span>${t('chats')}</button>
+    <button onclick="openMemberProfile(${cid},${me.id})" aria-label="${t('me')}"><span class="fb-ic">${navAvatar(myMember,'fb-me')}</span>${t('me')}</button>
   </div>`;
 }
 /* Create menu: colored icon grid above the floating bar; + becomes ✕. */
@@ -757,7 +918,7 @@ async function toggleCreateMenu(cid){
   const wrap=document.createElement('div');wrap.id='createMenu';
   wrap.innerHTML=`<div class="cm-grid">${CREATE_ITEMS.map(([k,label,ic,color])=>
     `<button class="cm-item" onclick="createMenuPick('${k}',${cid})">
-      <span class="cm-ic" style="background:${color}">${icon(ic,32)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${label}</button>`).join('')}</div>`;
+      <span class="cm-ic" style="background:${color}">${icon(ic,32)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${t('create_'+k)}</button>`).join('')}</div>`;
   wrap.onclick=e=>{if(e.target===wrap)closeCreateMenu();};
   document.body.appendChild(wrap);
   try{const d=await api('/api/drafts?communityId='+cid);
@@ -788,7 +949,7 @@ async function openDrafts(cid){
   openSheet(`<h3>Drafts (${drafts.length})</h3>
    ${drafts.map(d=>`<div class="mrow" style="cursor:default"><span class="grow">
      <b>${esc(d.title||labels[d.type]||d.type)}</b> <span class="chip">${labels[d.type]||d.type}</span><br>
-     <span class="muted ell" style="display:block">${esc(d.body||d.link||'')} • ${new Date(d.updatedAt).toLocaleString('ar')}</span></span>
+     <span class="muted ell" style="display:block">${esc(d.body||d.link||'')} • ${new Date(d.updatedAt).toLocaleString(locale())}</span></span>
      ${['character','rpg'].includes(d.type)?'<span class="muted">متوقف حاليًا</span>':`<button class="btn primary" onclick="resumeDraft(${cid},${d.id})">إكمال</button>`}
      <button class="btn red" onclick="deleteDraft(${cid},${d.id})">${icon('trash',16)}</button></div>`).join('')
      ||'<div class="card muted" style="margin:0">لا مسودات بعد — ابدأ Blog أو Wiki أو Quiz أو Poll وستنحفظ مسودتك تلقائيًا أثناء الكتابة</div>'}
@@ -943,7 +1104,7 @@ function renderChatProfileCard(){
   const u=d.user,isMe=u.id===me.id;
   const status=!isMe?'':u.visibility==='invisible'?'Invisible • غير مرئي للآخرين'
     :u.online?'Currently Online • متصل الآن'
-    :'آخر ظهور '+(u.lastSeen?new Date(u.lastSeen).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'}):'غير معروف');
+    :'آخر ظهور '+(u.lastSeen?new Date(u.lastSeen).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'}):'غير معروف');
   $('#profileCard').innerHTML=`
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
     <button class="pcard-close" title="إغلاق" aria-label="إغلاق" onclick="closeChatProfile()">${icon('x',18)}</button>
@@ -1019,6 +1180,13 @@ let lastInteractAt=Date.now();const heartbeatSession=Math.random().toString(36).
 ['pointerdown','keydown','touchstart','scroll','input'].forEach(ev=>window.addEventListener(ev,()=>{lastInteractAt=Date.now();},{passive:true}));
 async function bootApp(){
   await refreshBoot();
+  if(me){
+    if(langChosenOnAuth&&me.language!==lang){langChosenOnAuth=false;await setLanguage(lang);}
+    else if(me.language&&(me.language==='ar'||me.language==='en')&&me.language!==lang){
+      lang=me.language;try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
+      applyLanguageDirection();applyI18n(document.body);
+    }
+  }
   if(me){every(45000,async()=>{
     if(document.visibilityState!=='visible')return;
     const activeAgeMs=Date.now()-lastInteractAt;
@@ -1053,24 +1221,25 @@ function render(){
 function renderAuth(){
   let mode='login';
   view.innerHTML=`<div class="auth-wrap">
+   <div style="display:flex;justify-content:center;margin-top:16px">${languageSwitcherHtml()}</div>
    <div style="text-align:center;margin:26px 0 18px"><div class="logo-ring" style="margin:0 auto;width:92px;height:92px"><span style="font-size:52px">S</span></div>
-   <h1 style="font-size:22px;margin-top:10px">Saudimino</h1><p class="muted">تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم</p></div>
+   <h1 style="font-size:22px;margin-top:10px">Saudimino</h1><p class="muted">${t('tagline')}</p></div>
    <div class="card" style="margin:0"><div class="err" id="err"></div>
-   <input id="name" placeholder="الاسم" class="hidden">
-   <input id="email" type="email" placeholder="الإيميل" autocomplete="email">
-   <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
-   <button class="btn primary block" id="go">تسجيل الدخول</button>
-   <button class="apple-btn" id="apple"> المتابعة بحساب آبل</button>
-   <p class="muted" style="text-align:center;margin-top:12px"><span id="swT">ما عندك حساب؟</span> <a href="#" id="sw" style="color:#2ea6ff">إنشاء حساب</a></p>
-   <p class="muted" style="text-align:center;margin-top:14px">تطوير: عقيل وبروج</p></div></div>`;
+   <input id="name" placeholder="${t('name')}" class="hidden">
+   <input id="email" type="email" placeholder="${t('email')}" autocomplete="email">
+   <input id="pass" type="password" placeholder="${t('password')}" autocomplete="current-password">
+   <button class="btn primary block" id="go">${t('login')}</button>
+   <button class="apple-btn" id="apple"> ${t('apple')}</button>
+   <p class="muted" style="text-align:center;margin-top:12px"><span id="swT">${t('noAccount')}</span> <a href="#" id="sw" style="color:#2ea6ff">${t('signup')}</a></p>
+   <p class="muted" style="text-align:center;margin-top:14px">${t('developed')}</p></div></div>`;
  $('#apple').onclick=()=>toast('تسجيل الدخول بحساب آبل يحتاج حساب مطوّر آبل، وبيتفعل وقت نشر التطبيق على المتجر');
   $('#sw').onclick=e=>{e.preventDefault();mode=mode==='login'?'signup':'login';
     $('#name').classList.toggle('hidden',mode==='login');
-  $('#go').textContent=mode==='login'?'تسجيل الدخول':'إنشاء حساب';
-  $('#swT').textContent=mode==='login'?'ما عندك حساب؟':'عندك حساب؟';
-  $('#sw').textContent=mode==='login'?'إنشاء حساب':'تسجيل الدخول';};
+  $('#go').textContent=mode==='login'?t('login'):t('signup');
+  $('#swT').textContent=mode==='login'?t('noAccount'):t('haveAccount');
+  $('#sw').textContent=mode==='login'?t('signup'):t('login');};
   $('#go').onclick=async()=>{try{
-    const d=await post(mode==='login'?'/api/login':'/api/signup',{email:$('#email').value,password:$('#pass').value,name:$('#name').value});
+    const d=await post(mode==='login'?'/api/login':'/api/signup',{email:$('#email').value,password:$('#pass').value,name:$('#name').value,language:langChosenOnAuth?lang:undefined});
     me=d.user;await bootApp();
  }catch(e){$('#err').textContent=e.message;}};
 }
@@ -1092,7 +1261,7 @@ async function openNotifications(scopeCid=null){
   const list=cid?boot.notifications.filter(n=>n.communityId===cid):boot.notifications;
   openSheet(`<h3>${cid?'تنبيهات المجتمع':'التنبيهات'} ${icon('bell',18)}</h3>`+(cid?'<p class="muted" style="margin-bottom:9px">تنبيهات هذا المجتمع فقط.</p>':'')+(list.length?list.map(n=>{
     const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/);
-    return `<div class="comment" style="${n.read?'opacity:.6':''}">${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString('ar')}</span>
+    return `<div class="comment" style="${n.read?'opacity:.6':''}">${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString(locale())}</span>
     ${inv&&n.type==='game-invite'?`<div class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="btn grow" onclick="rejectGameInvite(${inv[1]})">رفض</button></div>`:''}
     ${mat?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button>`:''}</div>`;
   }).join(''):'<p class="muted">لا تنبيهات بعد</p>'));
@@ -1156,8 +1325,8 @@ async function renderDiscover(){
    <div style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
      <span onclick="openGlobalProfile(${me.id})" style="cursor:pointer">${avatar(me,30)}</span>
      <button class="icon-btn" style="background:transparent" onclick="openNotifications()">${icon('bell',18)}${boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button>
-     <button class="grow" style="text-align:right;color:#cfc9f5;font-size:12.5px" onclick="openSearch()">ابحث…</button>
-     <span class="chip" style="background:#ffffff22">عربي</span>
+     <button class="grow" style="text-align:start;color:#cfc9f5;font-size:12.5px" onclick="openSearch()">${t('searchPh')}</button>
+     <button class="chip" data-no-i18n style="background:#ffffff22" onclick="toggleLanguage()" aria-label="${t('language')}">${lang==='ar'?'العربية':'English'}</button>
    </div>
    ${c?`<div id="homeBanner" style="margin:12px;border-radius:18px;overflow:hidden;position:relative;min-height:168px;cursor:pointer" onclick="openCommunity(${c.id})">
      ${bannerScene(c)}
@@ -1258,7 +1427,7 @@ function postHtml(p){
   return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}">
    <div class="head">${avatar(p.author,34)}
     <div class="grow"><span onclick="${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${nameHtml(p.author,p.authorLevel)}</span>
-    <div class="muted">${new Date(p.createdAt).toLocaleString('ar')} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString('ar')}">Edited • ${new Date(p.editedAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${p.type!=='blog'?`<span class="chip">${{poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
+    <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${p.type!=='blog'?`<span class="chip">${{poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.body?`<p>${esc(p.body)}</p>`:''}
@@ -1366,7 +1535,7 @@ function openCreatePost(cid,preset='blog',draft=null){
     if(!data.title.trim()&&!data.body.trim()&&!data.image&&!data.link){if(manual)$('#err').textContent='اكتب شيئًا أولًا عشان تنحفظ مسودة';return;}
     if(saving)return;saving=true;
     try{const d=await post('/api/drafts',data);draftId=d.draft.id;
-      const st=$('#draftStatus');if(st)st.textContent='انحفظت المسودة ✓ '+new Date().toLocaleTimeString('ar');
+      const st=$('#draftStatus');if(st)st.textContent='انحفظت المسودة ✓ '+new Date().toLocaleTimeString(locale());
       if(manual)toast('انحفظت في Drafts');
     }catch(e){if(manual)$('#err').textContent=e.message;}
     saving=false;
@@ -1478,7 +1647,7 @@ function roomCard(r,c){
    ${r.pinned?'<span class="chip" style="margin-inline-start:5px">'+icon('pin',14)+' مثبتة</span>':''}
    <span style="margin-inline-start:auto">${r.host?avatar(r.host,30,'border:2px solid #fff'):''}</span></div>
    <div style="padding:8px 10px"><b style="font-size:12.5px">${esc(r.name)}</b>
-   <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(r.announcement):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'')}</div></div></div>`;
+   <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(r.announcement):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):'')}</div></div></div>`;
 }
 async function boostComm(id){try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;toast('عطيت المجتمع بوست ');openCommunity(id,commTab,true);}catch(e){toast(e.message);}}
 async function openCommunityInfo(id){
@@ -1572,6 +1741,7 @@ async function openDrawer(cid){
        ${c.role==='curator'||c.role==='leader'?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('shield',18)}</span>أدوات الإشراف</button>`:''}
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
        ${c.joined&&c.role!=='leader'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>مغادرة عضوية المجتمع</button>`:''}
+       <div class="lang-row" style="padding:10px 4px"><span style="font-weight:700;font-size:13px">${t('language')}</span>${languageSwitcherHtml()}</div>
      </div>
      <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
    </div>`;
@@ -1585,9 +1755,9 @@ function chatListTime(ts){
   if(!ts)return '';
   const d=new Date(ts),today=new Date(),yesterday=new Date(Date.now()-864e5);
   const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
-  if(sameDay(d,today))return d.toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  if(sameDay(d,today))return d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
   if(sameDay(d,yesterday))return 'أمس';
-  return d.toLocaleDateString('ar',{day:'numeric',month:'short'});
+  return d.toLocaleDateString(locale(),{day:'numeric',month:'short'});
 }
 function lastMessagePreview(m){
   if(!m)return 'لا رسائل بعد — ابدأ المحادثة';
@@ -1776,7 +1946,7 @@ function msgRow(m,roomId=null,cid=null){
     ${m.quote?`<div class="quote"><b>${esc(m.quote.authorName)}:</b> ${esc(m.quote.body)}</div>`:''}
     ${m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
       :m.type==='audio'&&m.audio?`<audio controls preload="metadata" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ثانية</div>`
-      :esc(m.body)}<div class="muted" style="font-size:9.5px;text-align:end;color:inherit;opacity:.75">${new Date(m.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}${mine?' • Sent':''}</div>
+      :esc(m.body)}<div class="muted" style="font-size:9.5px;text-align:end;color:inherit;opacity:.75">${new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}${mine?' • Sent':''}</div>
    </div>${m.type==='sticker'?`<button class="msg-actions-btn" title="خيارات الرسالة" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId?`<button class="fav-btn" title="تفضيل الرسالة" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',18):icon('star-o',18)}</button>`:''}${mine?avatarBtn:''}</div>`;
 }
 function setQuote(id,body){quoteMsg={id,body};const b=$('#quoteBar');if(b)b.textContent='رد على: '+body.slice(0,24)+'…';const i=$('#mbody');if(i)i.focus();}
@@ -2108,7 +2278,7 @@ function openRoomSearch(roomId,cid){
       $('#roomSearchRes').innerHTML=d.results.length?d.results.map(m=>`
         <button class="mrow" onclick="closeSheet();openRoom(${roomId},${cid},${m.id})">${avatar(m.author,34)}
         <span class="grow"><b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span>
-        <span class="muted">${new Date(m.createdAt).toLocaleDateString('ar')}</span></button>`).join('')
+        <span class="muted">${new Date(m.createdAt).toLocaleDateString(locale())}</span></button>`).join('')
         :'<p class="muted" style="text-align:center;padding:16px">لا نتائج مطابقة</p>';
   }catch(e){toast(e.message);}
   };
@@ -2592,11 +2762,13 @@ function profileActions(u,isMe,cid){
 function profileSelfMenu(cid,communityName){
   openSheet(`<h3>بروفايلي في ${esc(communityName||(commData&&commData.community?commData.community.name:'المجتمع'))}</h3>
    <button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${cid})">${icon('pencil',18)} Edit</button>
+   ${languageRowHtml()}
    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
 }
 function profileAccountMenu(){
-  openSheet(`<h3>الحساب</h3>
-   <button class="sheet-item" onclick="closeSheet();doLogout()">تسجيل الخروج</button>
+  openSheet(`<h3>${t('account')}</h3>
+   ${languageRowHtml()}
+   <button class="sheet-item" onclick="closeSheet();doLogout()">${t('logout')}</button>
    <p class="muted" style="text-align:center;margin-top:10px">Saudimino — تطوير: عقيل وبروج</p>`);
 }
 async function toggleVisibility(scope,cid,uid){
@@ -3225,7 +3397,7 @@ async function openAchievements(cid,uid=me.id){
    ${repRulesHtml(d.repRules)}
    <h3 style="text-align:center;font-size:15px;margin-top:20px">آخر أسباب كسب السمعة (الشعبية) REP</h3>
    <div class="card" style="background:#00000044">${(d.ledger||[]).map(e=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff14">
-     <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||e.reason)}<br><span class="muted">${new Date(e.createdAt).toLocaleString('ar')}</span></span>
+     <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||e.reason)}<br><span class="muted">${new Date(e.createdAt).toLocaleString(locale())}</span></span>
      <b style="color:${e.points>=0?'#22c55e':'#ff8a8a'}">${e.points>0?'+':''}${e.points} REP</b></div>`).join('')||'<p class="muted">لا نقاط مسجلة بعد</p>'}</div>
   </div>`;
 }
@@ -3597,7 +3769,7 @@ function renderGameLobby(){
     </div>
     ${(()=>{const inv=incoming[0]||outgoing[0];if(!inv)return '';const other=inv.fromId===me.id?inv.to:inv.from;
       return gameChatHtml('invite:'+inv.id,inv.chat,other);})()}
-    ${outgoing.length?`<h2 class="sec" style="margin-inline:0">دعواتك المعلقة</h2>${outgoing.map(inv=>`<div class="card" style="margin-inline:0"><div class="row">${avatar(inv.to,38)}<span class="grow"><b>${esc(inv.to?inv.to.name:'لاعب')}</b><br><span class="muted">${inv.status==='waiting-join'?'قبل وينتظر موافقة الانضمام':'بانتظار القبول'} • تنتهي ${new Date(inv.expiresAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}</span></span>
+    ${outgoing.length?`<h2 class="sec" style="margin-inline:0">دعواتك المعلقة</h2>${outgoing.map(inv=>`<div class="card" style="margin-inline:0"><div class="row">${avatar(inv.to,38)}<span class="grow"><b>${esc(inv.to?inv.to.name:'لاعب')}</b><br><span class="muted">${inv.status==='waiting-join'?'قبل وينتظر موافقة الانضمام':'بانتظار القبول'} • تنتهي ${new Date(inv.expiresAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span></span>
       <button class="btn red" onclick="cancelGameInvite(${inv.id})">إلغاء</button></div></div>`).join('')}`:''}
     <button class="btn block" style="margin-top:16px;opacity:.85" onclick="startBotGame('${currentGame}')">${icon('bot',18)} العب ضد البوت (خيارك أنت)</button>
   </div>`;
@@ -4240,7 +4412,7 @@ function renderWalletSubscriptions(){
   const w=walletData,plan=w.plusPlan||{price:300,days:30};
   view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('My Subscriptions',"walletPage='main';renderWallet()")}</div>
    ${w.plus?`<div class="wallet-sub-card"><span class="wallet-plus-badge">Saudimino+</span>
-      <h2>Saudimino+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString('ar',{dateStyle:'long'})}</p>
+      <h2>Saudimino+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
       <ul><li>شارة + بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>مكافأة يومية مضاعفة (+100 بدل +50)</li></ul>
       <button class="wallet-store-btn" onclick="walletRenewPlus()">Renew for ${plan.price} coins</button></div>`
     :`<p class="wallet-empty">You don’t have any subscriptions yet.</p>
@@ -4288,7 +4460,7 @@ async function renderStore(){
       <b style="font-size:16px">Saudimino+ <span class="plus-badge">+</span></b>
       <div class="muted" style="color:#ffffffdd;line-height:1.7">شارة + بجانب اسمك، إطار وفقاعة حصريان، ومكافأة يومية مضاعفة (+100 بدل +50).<br>
       السعر: <b>${icon('coins',18)} ${plan.price} عملة</b> لمدة <b>${plan.days} يومًا</b> — بالعملات داخل الموقع فقط، بدون دفع حقيقي.</div>
-      ${me.plus?`<div style="margin-top:6px">عضويتك فعّالة حتى ${new Date(me.plusUntil).toLocaleDateString('ar')}</div>`:''}
+      ${me.plus?`<div style="margin-top:6px">عضويتك فعّالة حتى ${new Date(me.plusUntil).toLocaleDateString(locale())}</div>`:''}
       </div></div>
       <button class="btn gold block" style="margin-top:11px" onclick="buyPlus()">${me.plus?'تجديد / تمديد Saudimino+':'تفعيل Saudimino+'}</button></div>
     <h2 class="sec">${icon('star',18)} Today's pick</h2>
@@ -4376,13 +4548,13 @@ async function openLeaderStudio(cid,tabName){
     <button class="btn gold block" style="margin-top:13px" id="stSave">حفظ إعدادات المجتمع</button>`;
   }else if(studioTab==='members'){
     body=`<h2 class="sec" style="margin-inline:0">طلبات الانضمام (${d.joinRequests.length})</h2>
-    ${d.joinRequests.map(r=>`<div class="mrow">${avatar(r.user,40)}<span class="grow">${nameHtml(r.user)}<br><span class="muted">${new Date(r.createdAt).toLocaleString('ar')}</span></span>
+    ${d.joinRequests.map(r=>`<div class="mrow">${avatar(r.user,40)}<span class="grow">${nameHtml(r.user)}<br><span class="muted">${new Date(r.createdAt).toLocaleString(locale())}</span></span>
       <button class="btn green" onclick="joinDecision(${c.id},${r.id},'approve')">قبول</button>
       <button class="btn red" onclick="joinDecision(${c.id},${r.id},'reject')">رفض</button></div>`).join('')||'<p class="muted">لا طلبات معلقة</p>'}
     <h2 class="sec" style="margin-inline:0">الأعضاء والأدوار والحالات</h2>
     ${d.members.map(m=>`<div class="card" style="margin:0 0 9px">
       <div class="row">${avatar(m,42)}<span class="grow">${nameHtml(m,m.level)}<br>
-      <span class="muted">${m.role==='leader'?icon('crown',16)+' قائد':m.role==='curator'?icon('shield',16)+' منسق':'عضو'} • ${m.status==='banned'?icon('ban',16)+' محظور':m.mutedUntil>Date.now()?icon('mic-off',16)+' مكتوم حتى '+new Date(m.mutedUntil).toLocaleString('ar'):'نشط'} • تحذيرات ${m.warnings||0}</span></span></div>
+      <span class="muted">${m.role==='leader'?icon('crown',16)+' قائد':m.role==='curator'?icon('shield',16)+' منسق':'عضو'} • ${m.status==='banned'?icon('ban',16)+' محظور':m.mutedUntil>Date.now()?icon('mic-off',16)+' مكتوم حتى '+new Date(m.mutedUntil).toLocaleString(locale()):'نشط'} • تحذيرات ${m.warnings||0}</span></span></div>
       ${m.id!==me.id?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
         <button class="btn" onclick="studioRole(${c.id},${m.id},'${m.role==='curator'?'member':'curator'}')">${m.role==='curator'?'إزالة التنسيق':'تعيين منسق'}</button>
         <button class="btn" onclick="moderateMember(${c.id},${m.id},'warn',true)">تحذير</button>
@@ -4461,7 +4633,7 @@ async function openLeaderStudio(cid,tabName){
 }
 function reportsHtml(reports,cid,inStudio=false){
   return (reports||[]).map(r=>`<div class="card" style="margin:0 0 9px">
-    <div class="row"><b class="grow">${r.status==='open'?icon('flag',16)+' بلاغ مفتوح':icon('check',16)+' '+esc(r.status)}</b><span class="muted">${new Date(r.createdAt).toLocaleString('ar')}</span></div>
+    <div class="row"><b class="grow">${r.status==='open'?icon('flag',16)+' بلاغ مفتوح':icon('check',16)+' '+esc(r.status)}</b><span class="muted">${new Date(r.createdAt).toLocaleString(locale())}</span></div>
     <p style="line-height:1.8;margin:7px 0">النوع: ${esc(r.targetType)} #${r.targetId}<br>
     المُبلّغ: ${esc(r.reporter?r.reporter.name:'عضو')} • المستهدف: ${esc(r.targetUser?r.targetUser.name:'—')}<br>السبب: ${esc(r.reason)}</p>
     ${r.status==='open'?`<div class="row"><button class="btn green" onclick="resolveReport(${cid},${r.id},'resolved',${inStudio})">حل البلاغ</button>
@@ -4470,7 +4642,7 @@ function reportsHtml(reports,cid,inStudio=false){
 }
 function auditHtml(audit){
   return `<div class="card" style="margin:0">${(audit||[]).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #ffffff12">
-    <b>${esc(a.action)}</b> <span class="muted">بواسطة ${esc(a.actor?a.actor.name:'عضو')} • ${new Date(a.createdAt).toLocaleString('ar')}</span>
+    <b>${esc(a.action)}</b> <span class="muted">بواسطة ${esc(a.actor?a.actor.name:'عضو')} • ${new Date(a.createdAt).toLocaleString(locale())}</span>
     ${a.reason?`<div class="muted">السبب: ${esc(a.reason)}</div>`:''}</div>`).join('')||'<p class="muted">لا إجراءات مسجلة بعد</p>'}</div>`;
 }
 async function resolveReport(cid,rid,status,inStudio){
