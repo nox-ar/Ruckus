@@ -394,15 +394,45 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .spotify-embed{width:100%;height:152px;border:0;border-radius:14px;margin-top:12px}
 .join-chat-bar{position:sticky;bottom:0;background:#100b2af2;backdrop-filter:blur(8px);padding:14px;border-top:1px solid #ffffff1c;text-align:center}
 .join-chat-btn{background:linear-gradient(135deg,#2ea6ff,#7c5cff);color:#fff;font-weight:900;font-size:15px;border-radius:999px;padding:13px 34px;box-shadow:0 10px 24px #2ea6ff44}
-.room-ann-bar{display:flex;align-items:center;gap:10px;background:#00000066;border-radius:12px;padding:8px 10px;margin-top:9px;font-size:12px}
-.room-ann-bar.slim{background:#00000044;padding:6px 8px}
+.chat-head-wrap{padding:12px 14px 14px;position:sticky;top:0;z-index:40;color:#fff}
+.chat-head{display:flex;align-items:center;gap:4px}
+.chat-head-title{flex:1;min-width:0;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #0007}
+.chat-head-title .cnt{font-weight:800;opacity:.95}
+.chat-head-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;position:relative;background:transparent}
+.chat-head-btn:active{background:#ffffff22;transform:scale(.96)}
+.chat-head-btn .badge-n{top:-2px;inset-inline-end:-2px;font-size:10px;padding:2px 6px}
+.go-live-pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:#2a0a5e;color:#fff;border-radius:999px;padding:11px 22px;font-size:15px;font-weight:900;box-shadow:0 8px 20px #0006}
+.go-live-pill:active{transform:scale(.97)}
+.go-live-pill.active{background:#e5484d;box-shadow:0 8px 20px #e5484d66}
+.go-live-pill .room-live-count{background:#00000055;border-radius:999px;padding:2px 8px;font-size:11.5px}
+.room-ann-bar{display:flex;align-items:center;gap:8px;background:#00000055;border-radius:10px;padding:7px 10px;margin-top:10px;font-size:12px}
 .room-ann-text{flex:1;min-width:0;line-height:1.55;cursor:pointer;overflow-wrap:anywhere}
-.room-live-actions{display:flex;gap:6px;margin-inline-start:auto;flex-shrink:0}
-.room-live-btn{display:inline-flex;align-items:center;gap:5px;background:#ffffff22;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:7px 10px;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;backdrop-filter:blur(6px)}
-.room-live-btn:active{transform:scale(.97)}
-.room-live-btn.active{background:#e5484d;border-color:#ff8a8d;box-shadow:0 4px 14px #e5484d66}
-.room-live-count{background:#00000055;border-radius:999px;padding:2px 6px;font-size:10.5px}
-@media(max-width:380px){.room-ann-bar{align-items:flex-start}.room-live-actions{flex-direction:column}.room-live-btn{justify-content:center}}
+.sheet.live-sheet{background:#17171d;color:#fff;border-radius:26px 26px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));text-align:start}
+.live-sheet .ls-handle{width:44px;height:5px;border-radius:999px;background:#3a3a44;margin:2px auto 16px}
+.live-sheet .ls-head{display:flex;align-items:center;justify-content:space-between}
+.live-sheet .ls-head h3{font-size:21px;margin:0;color:#fff}
+.live-sheet .ls-close{width:38px;height:38px;border-radius:50%;background:#26262f;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.live-sheet .ls-sub{color:#a7a7b3;font-size:14.5px;margin:8px 0 16px}
+.live-opt{display:flex;align-items:center;gap:13px;width:100%;text-align:start;background:#23232b;border:1.5px solid transparent;border-radius:18px;padding:15px;margin-bottom:12px;color:#fff}
+.live-opt.on{border-color:#6d28d9;background:#1e1830}
+.live-opt .lo-ic{width:50px;height:50px;border-radius:14px;background:#2e2e38;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+.live-opt.on .lo-ic{background:#3b0764}
+.live-opt b{font-size:16.5px;display:block}
+.live-opt small{color:#a7a7b3;font-size:13px;display:block;margin-top:2px;line-height:1.45}
+.live-opt .lo-radio{margin-inline-start:auto;width:26px;height:26px;border-radius:50%;border:2.5px solid #8b8b98;flex:none;position:relative}
+.live-opt.on .lo-radio{border-color:#6d28d9}
+.live-opt.on .lo-radio:after{content:'';position:absolute;inset:4px;border-radius:50%;background:#6d28d9}
+.live-ask{display:flex;align-items:center;gap:13px;padding:8px 2px 18px}
+.live-ask .lo-ic{width:50px;height:50px;border-radius:14px;background:#23232b;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+.live-ask b{font-size:16.5px;display:block}
+.live-ask small{color:#a7a7b3;font-size:13px;display:block;margin-top:2px;line-height:1.5}
+.live-switch{margin-inline-start:auto;width:56px;height:32px;border-radius:999px;background:#3a3a44;position:relative;flex:none;transition:.2s}
+.live-switch:after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px #0007}
+.live-switch.on{background:#3b0764}
+.live-switch.on:after{transform:translateX(24px)}
+[dir="rtl"] .live-switch.on:after{transform:translateX(-24px)}
+.live-start-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;background:#3b0764;color:#fff;border-radius:16px;padding:16px;font-size:16px;font-weight:900}
+.live-start-btn:active{transform:scale(.99)}
 .join-confirm-wrap{position:fixed;inset:0;z-index:140;background:#000a;display:flex;align-items:center;justify-content:center;padding:22px}
 .join-confirm{background:#fff;color:#333;border-radius:22px;width:100%;max-width:400px;overflow:hidden;box-shadow:0 24px 60px #0009}
 .join-confirm p{font-size:19px;font-weight:700;text-align:center;line-height:1.45;padding:30px 24px 26px;margin:0}
@@ -581,7 +611,7 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .checkers button{width:42px;height:42px;font-size:27px;display:flex;align-items:center;justify-content:center}
 .checkers .dark{background:#9a5a2e}.checkers .light{background:#ecd2ac}.checkers .sel{outline:3px solid #22c55e;outline-offset:-3px}
 .checkers .hint{box-shadow:inset 0 0 0 4px #22c55e88}
-.room-info{background:#f6f7fb;color:#222;min-height:100vh;padding-bottom:34px}
+.room-info{background:#f4f6fb;color:#222;min-height:100vh;padding-bottom:34px}
 .room-banner{height:158px;position:relative;overflow:hidden;background-size:cover;background-position:center}
 .room-banner .rb-name{position:absolute;inset-inline:14px;bottom:42px;text-align:center;color:#fff;font-size:20px;font-weight:900;text-shadow:0 2px 12px #000}
 .room-banner .rb-sub{position:absolute;inset-inline:14px;bottom:22px;text-align:center;color:#ffffffdd;font-size:11.5px;text-shadow:0 1px 8px #000}
@@ -589,15 +619,32 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .host-wrap .avatar{margin:0 auto;border:4px solid #f6f7fb}
 .room-light{padding:8px 18px;text-align:center;line-height:1.9;font-size:13px;color:#333;white-space:pre-wrap;word-break:break-word}
 .set-list{background:#fff;margin-top:10px}
-.set-row{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:14px 16px;border-bottom:1px solid #e8eaf2;color:#222;font-size:13.5px;font-weight:600}
-.set-row small{display:block;color:#8a8fa3;font-weight:500;font-size:11px;margin-top:2px}
-.set-row .chev{margin-inline-start:auto;color:#b6bacb;font-size:18px}
+.set-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:none;border-bottom:1px solid #f0f1f6;padding:15px 18px;color:#14161c;font-size:15.5px;cursor:pointer}
+.set-row small{display:block;color:#8a8f9c;font-weight:500;font-size:12.5px;margin-top:2px}
+.set-row .chev{margin-inline-start:auto;color:#b7bcc9;font-size:20px;line-height:1;flex:none}
+[dir="rtl"] .set-row .chev{transform:scaleX(-1)}
+.set-row .grow{flex:1;min-width:0}
+.set-row.danger{color:#e5484d}
+.set-row .set-ic{color:#3a3f4d;display:flex;flex:none}
+.set-row.danger .set-ic{color:#e5484d}
+.room-set-group{background:#fff;margin-top:12px;border-top:1px solid #eceef4;border-bottom:1px solid #eceef4}
+.room-set-group .set-row:last-child{border-bottom:none}
+.room-members-row{display:flex;gap:14px;overflow-x:auto;padding:16px 18px 10px;background:#fff;margin-top:12px;border-top:1px solid #eceef4;border-bottom:1px solid #eceef4;scrollbar-width:none}
+.room-members-row::-webkit-scrollbar{display:none}
+.room-member-chip{flex:none;width:58px;text-align:center;background:none;border:none;cursor:pointer;padding:0;color:#14161c}
+.room-member-chip .nm{display:block;font-size:11.5px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-invite-dot{width:52px;height:52px;border-radius:50%;border:2px dashed #b9c0d4;color:#7c3aed;display:flex;align-items:center;justify-content:center;margin:0 auto;background:#f7f5ff}
+.leave-conv{display:block;width:calc(100% - 32px);margin:22px auto 6px;background:#e5484d;color:#fff;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;cursor:pointer}
+.bubble-preview{display:inline-block;padding:5px 12px;border-radius:14px;font-size:12.5px;color:#fff;flex:none}
+.bg-preview{width:34px;height:34px;border-radius:9px;flex:none;border:1px solid #e3e6ef;background-size:cover;background-position:center}
+.room-host-note{max-width:340px;margin:8px auto 0;padding:0 18px;text-align:center;font-size:13px;color:#5b6070;line-height:1.55}
 .mem-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 6px;background:#fff;padding:16px 12px;text-align:center}
 .mem-grid .nm{font-size:10.5px;color:#333;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .add-mem{width:54px;height:54px;border:2px dashed #c9cdd9;border-radius:50%;color:#9aa0b4;font-size:24px;margin:0 auto;display:flex;align-items:center;justify-content:center;background:#fff}
 .switch{width:48px;height:28px;border-radius:999px;background:#d8dbe6;position:relative;flex:none;transition:.2s}
 .switch:after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0004;transition:.2s}
-.switch.on{background:#22c55e}.switch.on:after{transform:translateX(-20px)}
+.switch.on{background:#22c55e}.switch.on:after{transform:translateX(20px)}
+[dir="rtl"] .switch.on:after{transform:translateX(-20px)}
 .msg-row.hl .bubble{outline:3px solid #f5d90a;box-shadow:0 0 16px #f5d90a88}
 .fav-btn{font-size:14px;opacity:.85;padding:2px}
 .room-thumb{width:44px;height:44px;border-radius:50%;background-size:cover;background-position:center;flex:none;display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;position:relative}
@@ -1016,6 +1063,8 @@ sticker:'<path d="M5 3h14v11l-5 5H5Z"/><path d="M19 14h-5v5"/><circle cx="9.2" c
 mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
 'mic-off':'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/>',
 video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10.5 5-3v9l-5-3"/>',
+broadcast:'<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M6 18a9 9 0 0 1 0-12M18 6a9 9 0 0 1 0 12"/>',
+tv:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/>',
 film:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/>',
 hand:'<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5v-1a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-4a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1c-2.8 0-4.4-1.2-6-4L4 12.6c-.5-1 .8-2 1.7-1.3L8 13"/>',
 headphones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/>',
@@ -1269,8 +1318,8 @@ function topbar(){
   return `<div class="topbar">${avatar(me,30)}<button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
-function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet');$('#sheetWrap').classList.remove('open');}
+function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet');$('#sheetWrap').classList.remove('open');}
 function closeDrawer(){$('#drawerWrap').classList.remove('open');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
@@ -1596,12 +1645,20 @@ async function openNotifications(scopeCid=null){
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
   const list=cid?boot.notifications.filter(n=>n.communityId===cid):boot.notifications;
   openSheet(`<h3>${cid?'تنبيهات المجتمع':'التنبيهات'} ${icon('bell',18)}</h3>`+(cid?'<p class="muted" style="margin-bottom:9px">تنبيهات هذا المجتمع فقط.</p>':'')+(list.length?list.map(n=>{
-    const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/);
+    const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/),rm=(n.link||'').match(/^room:(\d+)$/);
     return `<div class="comment" style="${n.read?'opacity:.6':''}">${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString(locale())}</span>
     ${inv&&n.type==='game-invite'?`<div class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="btn grow" onclick="rejectGameInvite(${inv[1]})">رفض</button></div>`:''}
-    ${mat?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button>`:''}</div>`;
+    ${mat?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button>`:''}
+    ${tr?`<div class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="btn grow" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></div>`:''}
+    ${rm&&n.communityId?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openRoom(${rm[1]},${n.communityId})">${L('فتح الغرفة','Open room')}</button>`:''}</div>`;
   }).join(''):'<p class="muted">لا تنبيهات بعد</p>'));
   post('/api/notifications/read',cid?{communityId:cid}:{}).then(async()=>{await refreshBoot();syncGlobalNav();}).catch(()=>{});
+}
+async function respondTransfer(roomId,accept,cid){
+  try{await post('/api/rooms/'+roomId+'/transfer-host-respond',{accept});closeSheet();
+    toast(accept?L('صرت هوست الغرفة','You are now the room host'):L('رفضت طلب نقل الهوست','Host transfer declined'));
+    if(cid)openRoomInfo(roomId,cid);
+  }catch(e){toast(e.message);}
 }
 let homeTab='feed', bannerIdx=0;
 function commLogo(c,size=56){
@@ -2729,6 +2786,7 @@ function communityActiveCardsHtml(c,data){
 }
 let commData=null;
 async function openCommunity(id,tabName='trend',keepScroll=false){
+  curRoomFx=null;
   clearTimers();commTab=tabName;
   const y=keepScroll?window.scrollY:0;
   commData=await api('/api/communities/'+id);
@@ -3055,29 +3113,24 @@ async function leaveChat(roomId,cid){
   catch(e){toast(e.message);}
 }
 let quoteMsg=null;
-function roomAnnouncementHtml(r,cid){
+function roomLiveBarHtml(r,cid){
   const live=r.live||{};
-  const btn=(type,ic,ar,en)=>{
-    const s=live[type];
-    const label=L(ar,en);
-    const title=s?L(label+' — جلسة جارية، اضغط للدخول',label+' — live now, tap to join'):label;
-    return `<button class="room-live-btn ${s?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomLive('${type}',${r.id},${cid},${r.joined?1:0},${s?s.id:0},${r.canModerate?1:0},'${r.readOnly||''}')">${icon(ic,16)}<span>${label}</span>${s?`<span class="room-live-count">${s.participants||0}</span>`:''}</button>`;
-  };
-  const actions=`<div class="room-live-actions">${btn('screen','film','غرفة مشاهدة','Watch room')}${btn('voice','headphones','اتصال صوتي','Voice call')}</div>`;
+  const active=['voice','screen','video'].map(t=>live[t]?{type:t,...live[t]}:null).filter(Boolean);
+  const total=active.reduce((sum,x)=>sum+(x.participants||0),0);
+  const first=active[0];
+  const label=first?L('لايف الآن','Live now'):'Go Live';
+  const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
+  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0})">${icon('broadcast',20)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   const text=r.announcement?`${icon('announce',16)} ${esc(r.announcement)}`
     :r.description?`${icon('pin',16)} ${esc(r.description)} <span style="color:#7dd3fc">${L('عرض الكل','See All')}</span>`:'';
-  return `<div class="room-ann-bar ${text?'':'slim'}">${text?`<div class="room-ann-text" onclick="openRoomInfo(${r.id},${cid})">${text}</div>`:''}${actions}</div>`;
+  return `${btn}${text?`<div class="room-ann-bar"><div class="room-ann-text" onclick="openRoomInfo(${r.id},${cid})">${text}</div></div>`:''}`;
 }
-async function openRoomLive(type,roomId,cid,joined,activeId,canModerate,readOnly){
+function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId){
   if(!joined){confirmJoinChat(roomId,cid);return;}
   if(readOnly==='archived'){toast(L('هذه الغرفة مؤرشفة','This room is archived'));return;}
-  if(readOnly==='admin'&&!canModerate){toast(L('غرفة الإعلانات الإدارية للقراءة فقط — الصوت والمشاهدة فيها للقائد والمنسقين','Admin announcements are read-only — voice and watch are for leaders and curators'));return;}
-  let videoUrl='';
-  if(type==='screen'&&!activeId)videoUrl=prompt(L('رابط الفيديو (يوتيوب أو MP4)','Video link (YouTube or MP4)'),'')||'';
-  try{
-    const d=await post('/api/live',{type,communityId:cid,roomId,videoUrl});
-    openLive(d.live.id);
-  }catch(e){toast(e.message);}
+  if(readOnly==='admin'&&!canModerate){toast(L('غرفة الإعلانات الإدارية للقراءة فقط — اللايف فيها للقائد والمنسقين','Admin announcements are read-only — live is for leaders and curators'));return;}
+  if(activeId){openLive(activeId);return;}
+  openStartLiveSheet({cid,roomId});
 }
 async function openRoom(roomId,cid,highlightId=null){
   clearTimers();quoteMsg=null;
@@ -3085,30 +3138,29 @@ async function openRoom(roomId,cid,highlightId=null){
     const nearBottom=window.innerHeight+window.scrollY>=document.body.scrollHeight-160;
     const d=await api('/api/rooms/'+roomId);const r=d.room,c=d.community;
     if(!validateCommunityAccess(c)){clearTimers();if(!isCommunityLocked())openCommunityInfo(c.id);return;}
-    curComm=c;syncGlobalNav();if(first)recordCommunityScreen({type:'room',cid:c.id,roomId});
+    curComm=c;syncGlobalNav();curRoomFx={roomId,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false};if(first)recordCommunityScreen({type:'room',cid:c.id,roomId});
     const msgs=d.messages.map(m=>msgRow(m,roomId,cid)).join('');
     if(first){
-      const banner=r.banner||r.cover;
       view.innerHTML=`
-      <div class="${!banner&&c.saudi?'sadu':''}" style="${banner?`background-image:linear-gradient(180deg,#00000055,#00000088),url(${banner});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#171233)`};padding:11px 12px;position:sticky;top:0;z-index:40">
-        <div class="row"><button class="icon-btn" onclick="openCommunity(${cid},'chats')">‹</button>
-        ${r.host?`<span onclick="openRoomInfo(${roomId},${cid})" style="cursor:pointer">${avatar(r.host,36,'border:2px solid #ffffff88')}</span>`:''}
-        <div class="grow" onclick="openRoomInfo(${roomId},${cid})" style="cursor:pointer"><b style="font-size:14px">${esc(r.name)}</b><div class="muted" style="color:#ffffffbb">${esc(c.name)} • ${c.members} عضو${r.host?' • الهوست: '+esc(r.host.localName||r.host.name):''}</div></div>
-        <button class="icon-btn" onclick="openRoomSearch(${roomId},${cid})" title="بحث في الشات">${icon('search',18)}</button>
-        <button class="icon-btn" onclick="openRoomInfo(${roomId},${cid})" title="معلومات وإعدادات الغرفة">ⓘ</button>
-        <button class="icon-btn" onclick="openRoomInfo(${roomId},${cid})" title="إعدادات الشات">⋯</button></div>
-        <div id="roomLiveBar">${roomAnnouncementHtml(r,cid)}</div>
+      <div class="chat-head-wrap ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#2a1450)`}">
+        <div class="chat-head">
+          <div class="chat-head-title">${esc(r.name)} <span class="cnt">(${r.participantsCount||0})</span></div>
+          <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
+          <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
+          <button class="chat-head-btn" onclick="openCommunity(${cid},'chats')" title="${L('عودة للدردشات','Back to chats')}" aria-label="${L('عودة للدردشات','Back to chats')}">${icon('x',26)}${r.unread?`<span class="badge-n">${r.unread>99?'99+':r.unread}</span>`:''}</button>
+        </div>
+        <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div>
       </div>
       <div class="msgs" id="msgs" style="${bgCss(r.background)};min-height:52vh;border-radius:0">${msgs||'<p class="muted" style="text-align:center">ابدأ المحادثة…</p>'}</div>
       ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
         <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`
-        :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين':r.readOnly==='archived'?'هذه الغرفة مؤرشفة':'ما تقدر ترسل هنا حاليًا'}</div>`:composerHtml('room',roomId,cid)}`;
+        :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?L('غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين','Admin announcements are read-only — only leaders and curators can post'):r.readOnly==='archived'?L('هذه الغرفة مؤرشفة','This room is archived'):r.readOnly==='view-only'?L('هذه الغرفة للعرض فقط — الإرسال للهوست والمساعدين والقائد والمنسقين','This room is view only — only the host, co-hosts, leader, and curators can send'):r.readOnly==='muted'?L('أنت مكتوم في هذه الغرفة','You are muted in this room'):L('ما تقدر ترسل هنا حاليًا','You cannot send here right now')}</div>`:composerHtml('room',roomId,cid)}`;
       if(!r.joined&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
       const sendMsg=async()=>{const v=$('#mbody').value.trim();if(!v)return;$('#mbody').value='';
     try{await post(`/api/rooms/${roomId}/messages`,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);}catch(e){toast(e.message);}};
       if($('#send'))$('#send').onclick=sendMsg;
       if($('#mbody'))$('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
-    }else{const box=$('#msgs');if(box)box.innerHTML=msgs;const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomAnnouncementHtml(r,cid);}
+    }else{const box=$('#msgs');if(box)box.innerHTML=msgs;const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomLiveBarHtml(r,cid);}
     if(highlightId){const el=document.getElementById('msg-'+highlightId);
       if(el){el.classList.add('hl');el.scrollIntoView({block:'center'});highlightId=null;return;}}
     if(first||nearBottom)window.scrollTo(0,document.body.scrollHeight);
@@ -3346,7 +3398,7 @@ async function recordVoice(target,id){
 }
 /* ===== معلومات وإعدادات غرفة الدردشة ===== */
 let roomInfoData=null;
-const notifyLabel=v=>({all:'كل الرسائل',mentions:'المنشن والردود فقط',mute:'مكتومة'}[v]||'المنشن والردود فقط');
+const notifyLabel=v=>({all:L('كل الرسائل','All messages'),mentions:L('المنشن والردود فقط','Mentions & replies only'),mute:L('مكتومة','Muted')}[v]||L('المنشن والردود فقط','Mentions & replies only'));
 function roomBannerHtml(r,c,height=158){
   const banner=r.banner||r.cover;
   return `<div class="room-banner ${!banner&&c.saudi?'sadu':''}" style="height:${height}px;${banner?`background-image:linear-gradient(180deg,#00000033,#00000077),url(${banner})`:c.saudi?'':`background:linear-gradient(150deg,${esc(c.color)},#241a52)`}">
@@ -3358,98 +3410,178 @@ function roomBannerHtml(r,c,height=158){
 function formatRoomText(t){
   return esc(t||'').replace(/\n/g,'<br>');
 }
+const slowLabel=v=>v?L('كل '+v+' ثوانٍ','Every '+v+' seconds'):L('إيقاف','Off');
+const fxLabel=v=>({all:L('كل التأثيرات','All effects'),featured:L('المميز فقط','Featured only'),off:L('إيقاف','Off')}[v]||L('كل التأثيرات','All effects'));
+let curRoomFx=null;
 async function openRoomInfo(roomId,cid){
   clearTimers();
   const d=await api('/api/rooms/'+roomId+'/info');
   roomInfoData=d;const r=d.room,c=d.community;
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(c.id);return;}
   curComm=c;recordCommunityScreen({type:'roomInfo',cid:c.id,roomId});syncGlobalNav();
+  curRoomFx={roomId,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false};
   const host=r.host;
   const prefs=r.myPrefs||{notify:r.notify,pinned:r.pinned,bubble:r.myBubble};
-  const memberCell=m=>`<div onclick="openMemberProfile(${cid},${m.id})" style="cursor:pointer">
-    <div style="position:relative;display:inline-block">${avatar(m,54)}${m.id===r.hostId?'<span style="position:absolute;bottom:-4px;inset-inline-end:-4px;color:#b8860b">'+icon('crown',18)+'</span>':''}</div>
-    <div class="nm">${esc(m.localName||m.name)}</div>${nameBadge(m)}${lvBadge(m.level||1)}</div>`;
+  const canInvite=r.membersCanInvite!==false||r.canModerate;
+  const chev='<span class="chev">›</span>';
+  const row=(ic,label,sub,onclick,extra='')=>`<button class="set-row" onclick="${onclick}"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span>${extra}${chev}</button>`;
+  const switchRow=(ic,label,sub,field,on)=>`<div class="set-row"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span><button class="switch ${on?'on':''}" onclick="toggleRoomSetting(${roomId},${cid},'${field}',this)" aria-label="${label}"></button></div>`;
+  const memberChip=m=>`<button class="room-member-chip" onclick="openMemberProfile(${cid},${m.id})">
+    <span style="position:relative;display:inline-block">${avatar(m,52)}${m.id===r.hostId?'<span style="position:absolute;bottom:-3px;inset-inline-end:-3px;color:#b8860b;background:#fff;border-radius:50%;padding:1px">'+icon('crown',15)+'</span>':''}</span>
+    <span class="nm">${esc(m.localName||m.name)}</span></button>`;
   view.innerHTML=`
   <div class="room-info">
     <div style="position:relative">
-      ${roomBannerHtml(r,c)}
-      <div class="row" style="position:absolute;top:10px;inset-inline:10px">
-        <button class="icon-btn" onclick="openRoom(${roomId},${cid})">‹</button><span class="grow"></span>
-        ${r.canEdit?`<button class="btn gold" onclick="openEditRoom(${roomId},${cid})">${icon('pencil',18)} تحرير الغرفة</button>`:''}
-        <button class="icon-btn" onclick="roomInfoMenu(${roomId},${cid})">⋯</button>
+      ${roomBannerHtml(r,c,190)}
+      <div class="row" style="position:absolute;top:12px;inset-inline:12px">
+        <button class="icon-btn" onclick="openRoom(${roomId},${cid})" aria-label="${L('رجوع','Back')}">${icon('back',19)}</button><span class="grow"></span>
+        <button class="icon-btn" onclick="roomInfoMenu(${roomId},${cid})" aria-label="${L('إجراءات إضافية','More actions')}">⋯</button>
       </div>
     </div>
-    <div class="host-wrap">
+    <div class="host-wrap" style="background:#fff;padding-bottom:18px">
       ${host?avatar(host,92):avatar(null,92)}
-      <div style="margin-top:8px;font-size:16px">${host?nameHtml(host,r.hostLevel):'<b>بدون هوست</b>'}</div>
-      <div style="color:#b8860b;font-weight:900;font-size:15px;margin-top:3px">السمعة (الشعبية) ${r.hostRep||0} REP ${lvBadge(r.hostLevel||1)}</div>
-      <div style="color:#8a8fa3;font-weight:700;margin-top:2px">Host • الهوست</div>
-      <p style="color:#8a8fa3;font-size:11.5px;line-height:1.8;max-width:340px;margin:5px auto 0">الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.</p>
-      <button class="btn primary" style="margin-top:11px" onclick="openRoom(${roomId},${cid})">${icon('chat',18)} ${r.joined?'دخول الشات':'Join Chat'}</button>
+      <div style="margin-top:9px;font-size:17px;font-weight:800;color:#14161c">${host?esc(host.localName||host.name):L('بدون هوست','No host')}</div>
+      <div style="color:#8a8f9c;font-weight:700;margin-top:2px;font-size:13.5px">${L('الهوست','Host')}</div>
+      <p class="room-host-note">${L('الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.','The host manages this room and makes sure everyone follows the community rules and Saudimino chat etiquette.')}</p>
     </div>
-    ${r.announcement?`<div style="margin:16px 16px 0;background:#fff7db;border:1px solid #f5d90a;border-radius:14px;padding:12px 14px;text-align:center">
-      <b>${icon('announce',18)} Announcement • إعلان</b><div style="margin-top:6px;line-height:1.9;white-space:pre-wrap">${esc(r.announcement)}</div></div>`:''}
-    <div class="room-light" style="margin-top:14px">
-      <b style="font-size:15px">${esc(r.name)} | ${esc(c.name)}</b>
-      ${r.longDescription||r.description?`<div style="margin-top:12px">${formatRoomText(r.longDescription||r.description)}</div>`
-        :'<div style="margin-top:12px;color:#8a8fa3">لا يوجد وصف لهذه الغرفة بعد.</div>'}
+    <div class="room-members-row">
+      ${canInvite?`<button class="room-member-chip" onclick="inviteToRoom(${roomId},${cid})"><span class="room-invite-dot">${icon('plus',22)}</span><span class="nm">${L('دعوة','Invite')}</span></button>`:''}
+      ${d.members.map(memberChip).join('')}
     </div>
-    <div class="room-light">
-      <b>(قوانين الشات • Chat rules)</b>
-      <div style="margin-top:10px">${r.rules?formatRoomText(r.rules):'احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.'}</div>
-      <div style="margin-top:16px"><b>(روابط قد تساعدك)</b>
-        <div style="margin-top:8px">1- لمعرفة قوانين المجتمع توجه لـ
-          <button style="color:#1d7fd6;font-weight:800" onclick="openCommunity(${cid},'constitution')">الدستور</button></div>
-        ${d.supportRoomId&&d.supportRoomId!==roomId?`<div>2- في حال كان لديك شكوى توجه لـ
-          <button style="color:#1d7fd6;font-weight:800" onclick="openRoom(${d.supportRoomId},${cid})">الدعم الفني</button></div>`:''}
-      </div>
+    <div class="room-set-group">
+      ${row('search',L('بحث في الشات','Search in chat'),'','openRoomSearch('+roomId+','+cid+')')}
+      ${row('star',L('الرسائل المفضلة','Favorite messages'),'','openFavMessages('+roomId+','+cid+')')}
+      <button class="set-row danger" onclick="openClearChat(${roomId},${cid})"><span class="set-ic">${icon('trash',21)}</span><span class="grow">${L('مسح الشات','Clear chat')}</span>${chev}</button>
     </div>
-    <h2 class="sec" style="color:#222;margin-top:18px">أعضاء الغرفة (${d.members.length})</h2>
-    <div class="mem-grid">
-      <div><button class="add-mem" onclick="inviteToRoom(${roomId},${cid})">+</button><div class="nm">دعوة عضو</div></div>
-      ${d.members.slice(0,19).map(memberCell).join('')}
+    <div class="room-set-group">
+      ${row('bell',L('إشعارات هذه الغرفة','Notifications for this room'),notifyLabel(prefs.notify),'openRoomNotify('+roomId+','+cid+')')}
+      <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="toggleRoomPin(${roomId},${cid},this)" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
+      ${row('chat',L('أسلوب فقاعة الشات','Chat Bubble Style'),'','openRoomBubble('+roomId+','+cid+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble||me.bubble)+'">Aa</span>')}
     </div>
-    ${d.members.length>19?`<div style="text-align:center;background:#fff;padding-bottom:12px"><button class="btn" style="background:#eef1f8;color:#222" onclick="openOnline(${cid})">عرض كل الأعضاء</button></div>`:''}
-    <div class="set-list">
-      <button class="set-row" onclick="openRoomSearch(${roomId},${cid})">${icon('search',18)} Search in chat • بحث في الشات<span class="chev">›</span></button>
-      <button class="set-row" onclick="openFavMessages(${roomId},${cid})">${icon('star',18)} Favorite messages • الرسائل المفضلة<span class="chev">›</span></button>
-      <button class="set-row" style="color:#e5484d" onclick="openClearChat(${roomId},${cid})">${icon('trash',18)} Clear chat • مسح الشات<span class="chev">›</span></button>
-    </div>
-    <div class="set-list">
-      <button class="set-row" onclick="openRoomNotify(${roomId},${cid})"><span>${icon('bell',18)} Notifications for this room • إشعارات الغرفة<small>${notifyLabel(prefs.notify)}</small></span><span class="chev">›</span></button>
-      <div class="set-row"><span>${icon('pin',18)} Pin to My Chats • تثبيت في دردشاتي<small>تظهر الغرفة أعلى قائمة دردشاتي</small></span>
-        <button class="switch ${prefs.pinned?'on':''}" onclick="toggleRoomPin(${roomId},${cid},this)" aria-label="تثبيت الغرفة"></button></div>
-      <button class="set-row" onclick="openRoomBubble(${roomId},${cid})"><span>${icon('chat',18)} Chat Bubble Style • أسلوب فقاعة الشات<small>${prefs.bubble?'فقاعة مخصصة لهذه الغرفة':'فقاعتك العامة'}</small></span>
-        <span class="bubble" style="display:inline-block;${bubbleCss(prefs.bubble||me.bubble)}">Aa</span><span class="chev">›</span></button>
-    </div>
-    <div class="set-list">
-      <button class="set-row" onclick="openRoomAnnouncement(${roomId},${cid})">${icon('announce',18)} Announcement • الإعلان<span class="chev">›</span></button>
-      <button class="set-row" onclick="openRoomRules(${roomId},${cid})">${icon('scroll',18)} Chat rules • قوانين الشات<span class="chev">›</span></button>
-      ${r.joined?`<button class="set-row" style="color:#e5484d" onclick="leaveChat(${roomId},${cid})">${icon('exit',18)} Leave chat • مغادرة الشات<span class="chev">›</span></button>`:''}
-      ${r.canEdit?`<button class="set-row" onclick="openEditRoom(${roomId},${cid})">${icon('pencil',18)} تحرير الغرفة والبانر والوصف<span class="chev">›</span></button>
-      <button class="set-row" onclick="openTransferHost(${roomId},${cid})">${icon('crown',18)} نقل هوست الغرفة<span class="chev">›</span></button>`:''}
-    </div>
+    ${(r.canEdit||r.canModerate)?`<div class="room-set-group">
+      ${row('announce',L('الإعلان','Announcement'),r.announcement?esc(r.announcement.slice(0,60)):'','openRoomAnnouncement('+roomId+','+cid+')')}
+      ${r.canEdit?`
+      ${row('image',L('تغيير الخلفية','Change Background'),'','openRoomBackground('+roomId+','+cid+')','<span class="bg-preview" style="'+(r.background?bgCss(r.background):'background:linear-gradient(150deg,'+esc(c.color)+',#241a52)')+'"></span>')}
+      ${switchRow('eye',L('عرض فقط','View Only'),L('الأعضاء يقرؤون فقط دون إرسال','Members can read but not send'),'viewOnly',r.viewOnly)}
+      ${switchRow('users',L('الأعضاء يقدرون يدعون','Members Can Invite'),'','membersCanInvite',r.membersCanInvite!==false)}
+      ${row('clock',L('الوضع البطيء','Slow mode'),slowLabel(r.slowMode||0),'openSlowMode('+roomId+','+cid+')')}
+      ${row('sparkles',L('تأثيرات ملء الشاشة','Full-screen effects'),fxLabel(r.fullScreenEffects),'openFxMode('+roomId+','+cid+')')}
+      `:''}
+    </div>`:''}
+    ${r.canEdit?`<div class="room-set-group">
+      ${row('crown',L('نقل الهوست','Transfer Host'),r.hostTransferRequest?L('طلب نقل معلّق بانتظار القبول','A transfer request is pending'):L('اطلب من عضو أن يصير الهوست الجديد','Ask a member to become the new host'),'openTransferHost('+roomId+','+cid+')')}
+      ${row('shield',L('إضافة مساعد هوست','Add Co-host'),L('حتى 50 مساعد هوست لإشراف الغرفة','Up to 50 co-hosts to help moderate')+' • '+((r.coHosts||[]).length)+'/50','openCoHosts('+roomId+','+cid+')')}
+      ${switchRow('coins',L('تفعيل الهدايا والتبرع','Enable Props'),L('السماح بالتبرع والهدايا داخل الغرفة','Allow donations and gifts in this room'),'propsEnabled',r.propsEnabled!==false)}
+    </div>`:''}
+    ${r.joined?`<button class="leave-conv" onclick="leaveChat(${roomId},${cid})">${L('مغادرة المحادثة','Leave Conversation')}</button>`:''}
   </div>`;
   window.scrollTo(0,0);
 }
+async function toggleRoomSetting(roomId,cid,field,btn){
+  const on=!btn.classList.contains('on');
+  try{const d=await post('/api/rooms/'+roomId+'/update',{[field]:on});
+    btn.classList.toggle('on',on);
+    if(roomInfoData)roomInfoData.room[field]=on;
+    if(curRoomFx&&curRoomFx.roomId===roomId&&field==='propsEnabled')curRoomFx.propsEnabled=on;
+    toast(L('انحفظ الإعداد','Setting saved'));
+  }catch(e){toast(e.message);}
+}
+function openSlowMode(roomId,cid){
+  const cur=roomInfoData?roomInfoData.room.slowMode||0:0;
+  const opt=v=>`<button class="sheet-item" onclick="setRoomField(${roomId},${cid},'slowMode',${v})">${cur===v?icon('check',18):'○'} ${slowLabel(v)}</button>`;
+  openSheet(`<h3>${icon('clock',18)} ${L('الوضع البطيء','Slow mode')}</h3>
+    <p class="muted" style="line-height:1.8">${L('فاصل إلزامي بين رسائل العضو الواحد. الهوست والمساعدون والقائد والمنسقون مستثنون.','A required gap between one member’s messages. Host, co-hosts, leader, and curators are exempt.')}</p>
+    ${[0,5,10,30,60].map(opt).join('')}
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+function openFxMode(roomId,cid){
+  const cur=roomInfoData?roomInfoData.room.fullScreenEffects||'all':'all';
+  const opt=v=>`<button class="sheet-item" onclick="setRoomField(${roomId},${cid},'fullScreenEffects','${v}')">${cur===v?icon('check',18):'○'} ${fxLabel(v)}</button>`;
+  openSheet(`<h3>${icon('sparkles',18)} ${L('تأثيرات ملء الشاشة','Full-screen effects')}</h3>
+    <p class="muted" style="line-height:1.8">${L('تتحكم بأنميشنات التبرع والاحتفال داخل هذه الغرفة. «المميز فقط» يعني التبرعات الكبيرة (500) فقط.','Controls donation and celebration animations in this room. “Featured only” means big donations (500) only.')}</p>
+    ${['all','featured','off'].map(opt).join('')}
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+async function setRoomField(roomId,cid,field,value){
+  try{await post('/api/rooms/'+roomId+'/update',{[field]:value});closeSheet();
+    if(curRoomFx&&curRoomFx.roomId===roomId&&field==='fullScreenEffects')curRoomFx.fullScreenEffects=value;
+    toast(L('انحفظ الإعداد','Setting saved'));openRoomInfo(roomId,cid);
+  }catch(e){toast(e.message);}
+}
+function openRoomBackground(roomId,cid){
+  const r=roomInfoData?roomInfoData.room:null;if(!r)return;
+  openSheet(`<h3>${icon('image',18)} ${L('تغيير الخلفية','Change Background')}</h3>
+    <p class="muted" style="line-height:1.8">${L('خلفية تظهر خلف رسائل هذه الغرفة للجميع.','A background shown behind this room’s messages for everyone.')}</p>
+    ${bgPickerHtml(r.background||'','pickRoomBg')}
+    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+}
+async function pickRoomBg(val){
+  const d=roomInfoData;if(!d)return;const roomId=d.room.id,cid=d.community.id;
+  if(val==='upload'){pickImage(async img=>{try{await post('/api/rooms/'+roomId+'/update',{background:img});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openRoomInfo(roomId,cid);}catch(e){toast(e.message);}},900);return;}
+  try{await post('/api/rooms/'+roomId+'/update',{background:val});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openRoomInfo(roomId,cid);}
+  catch(e){toast(e.message);}
+}
+async function openCoHosts(roomId,cid){
+  const d=roomInfoData;if(!d)return;const r=d.room;
+  const co=new Set(r.coHosts||[]),muted=new Set(r.mutedUsers||[]);
+  const rows=d.members.filter(m=>m.id!==r.hostId).map(m=>`<div class="mrow">${avatar(m,38)}
+    <span class="grow"><b>${esc(m.localName||m.name)}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):muted.has(m.id)?L('مكتوم في الغرفة','Muted in room'):esc(m.username||'')}</span></span>
+    <button class="btn ${co.has(m.id)?'red':'primary'}" onclick="toggleCoHost(${roomId},${cid},${m.id},'${co.has(m.id)?'remove':'add'}')">${co.has(m.id)?L('إزالة','Remove'):L('إضافة','Add')}</button>
+    ${!co.has(m.id)?`<button class="btn" onclick="toggleRoomMute(${roomId},${cid},${m.id},${muted.has(m.id)?'false':'true'})">${muted.has(m.id)?L('فك كتم','Unmute'):L('كتم','Mute')}</button>`:''}
+  </div>`).join('');
+  openSheet(`<h3>${icon('shield',18)} ${L('مساعدو الهوست','Co-hosts')} (${co.size}/50)</h3>
+    <p class="muted" style="line-height:1.8">${L('مساعد الهوست يقدر يعدل الإعلان والقوانين ويمسح الشات للجميع ويكتم الأعضاء داخل الغرفة.','Co-hosts can edit the announcement and rules, clear the chat for everyone, and mute members in the room.')}</p>
+    ${rows||'<p class="muted" style="text-align:center;padding:14px">'+L('لا أعضاء آخرين بعد','No other members yet')+'</p>'}
+    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+}
+async function toggleCoHost(roomId,cid,userId,action){
+  try{const d=await post('/api/rooms/'+roomId+'/co-hosts',{userId,add:action==='add'});
+    if(roomInfoData&&d.room)roomInfoData.room.coHosts=d.room.coHosts;
+    toast(action==='add'?L('صار مساعد هوست','Now a co-host'):L('أُزيل مساعد الهوست','Co-host removed'));
+    openCoHosts(roomId,cid);
+  }catch(e){toast(e.message);}
+}
+async function toggleRoomMute(roomId,cid,userId,muted){
+  try{const d=await post('/api/rooms/'+roomId+'/mute',{userId,muted});
+    if(roomInfoData&&d.room)roomInfoData.room.mutedUsers=d.room.mutedUsers;
+    toast(muted?L('انكتم في الغرفة','Muted in room'):L('انفك كتمه','Unmuted'));
+    openCoHosts(roomId,cid);
+  }catch(e){toast(e.message);}
+}
+
 function roomInfoMenu(roomId,cid){
   const r=roomInfoData&&roomInfoData.room;
-  openSheet(`<h3>خيارات الغرفة</h3>
-    <button class="sheet-item" onclick="closeSheet();openRoom(${roomId},${cid})">${icon('chat',18)} دخول الشات</button>
-    <button class="sheet-item" onclick="closeSheet();openRoomSearch(${roomId},${cid})">${icon('search',18)} بحث في الشات</button>
-    ${r&&r.canEdit?`<button class="sheet-item" onclick="closeSheet();openEditRoom(${roomId},${cid})">${icon('pencil',18)} تحرير الغرفة</button>`:''}
-    <button class="sheet-item" onclick="closeSheet();openCommunity(${cid},'chats')">دردشات المجتمع</button>
-    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
-}
-function inviteToRoom(roomId,cid){
   const c=roomInfoData?roomInfoData.community:curComm;
-  const link=location.origin+'/#'+(c?c.slug:'');
-  openSheet(`<h3>دعوة عضو ${icon('users',18)}</h3>
-    <p class="muted" style="line-height:1.9">شارك رابط المجتمع، وبعد انضمام العضو يقدر يدخل هذه الغرفة من دردشات المجتمع.</p>
-    <input readonly value="${esc(link)}" onclick="this.select()">
-    <button class="btn primary block" onclick="shareComm('${esc(c?c.slug:'')}')">مشاركة رابط المجتمع</button>
-    <button class="btn block" style="margin-top:9px" onclick="closeSheet();openOnline(${cid})">عرض أعضاء المجتمع</button>`);
+  openSheet(`<h3>${L('إجراءات الغرفة','Room actions')}</h3>
+    ${r&&r.canEdit?`<button class="sheet-item" onclick="closeSheet();openEditRoom(${roomId},${cid})">${icon('pencil',18)} ${L('تحرير الغرفة','Edit room')}</button>`:''}
+    <button class="sheet-item" onclick="closeSheet();inviteToRoom(${roomId},${cid})">${icon('share',18)} ${L('مشاركة ودعوة','Share & invite')}</button>
+    <button class="sheet-item" onclick="closeSheet();openRoomRules(${roomId},${cid})">${icon('scroll',18)} ${L('الوصف والقوانين','Description & rules')}</button>
+    ${r&&r.hostId!==me.id?`<button class="sheet-item" onclick="reportTarget('room',${roomId},${cid})">${icon('flag',18)} ${L('إبلاغ عن الغرفة','Report room')}</button>`:''}
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
+async function inviteToRoom(roomId,cid){
+  const d0=roomInfoData;const c=d0?d0.community:curComm;
+  const joined=new Set((d0?d0.members:[]).map(m=>m.id));
+  let candidates=[];
+  try{const comm=await api('/api/communities/'+cid);candidates=(comm.members||[]).filter(m=>!joined.has(m.id)&&m.id!==me.id);}catch(e){}
+  const link=location.origin+'/#'+(c?c.slug:'');
+  openSheet(`<h3>${icon('users',18)} ${L('دعوة أعضاء','Invite members')}</h3>
+    ${candidates.length?candidates.slice(0,30).map(m=>`<div class="mrow">${avatar(m,38)}
+      <span class="grow"><b>${esc(m.localName||m.name)}</b><br><span class="muted">${esc(m.username||'')}</span></span>
+      <button class="btn primary" id="inv-${m.id}" onclick="sendRoomInvite(${roomId},${m.id},this)">${L('دعوة','Invite')}</button></div>`).join('')
+      :'<p class="muted" style="text-align:center;padding:12px;line-height:1.8">'+L('كل أعضاء المجتمع منضمون لهذه الغرفة، أو لا أعضاء آخرين بعد.','All community members already joined this room, or there are no others yet.')+'</p>'}
+    <p class="muted" style="line-height:1.8;margin-top:12px">${L('أو شارك رابط المجتمع، وبعد انضمام العضو يقدر يدخل هذه الغرفة من دردشات المجتمع.','Or share the community link; after joining, the member can enter this room from community chats.')}</p>
+    <input readonly value="${esc(link)}" onclick="this.select()">
+    <button class="btn primary block" onclick="shareComm('${esc(c?c.slug:'')}')">${L('مشاركة رابط المجتمع','Share community link')}</button>
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+}
+async function sendRoomInvite(roomId,userId,btn){
+  try{await post('/api/rooms/'+roomId+'/invite',{userId});
+    if(btn){btn.disabled=true;btn.textContent=L('أُرسلت','Sent');}
+    toast(L('وصلته الدعوة','Invite sent'));
+  }catch(e){toast(e.message);}
+}
+
 async function toggleFavMessage(roomId,messageId,btn){
   try{const d=await post(`/api/rooms/${roomId}/favorites`,{messageId});
     if(btn)btn.innerHTML=d.favorite?icon('star',18):icon('star-o',18);
@@ -3491,7 +3623,7 @@ function openClearChat(roomId,cid){
   openSheet(`<h3>${icon('trash',18)} Clear chat • مسح الشات</h3>
     <p class="muted" style="line-height:1.9">المسح الافتراضي من عندك فقط: تختفي الرسائل القديمة من شاشتك وتبقى عند بقية الأعضاء.</p>
     <button class="btn red block" style="margin-top:12px" onclick="clearChat(${roomId},${cid},'me')">مسح الشات من عندي فقط</button>
-    ${r&&r.canEdit?`<button class="btn block" style="margin-top:9px;background:#7f1d1d" onclick="clearChat(${roomId},${cid},'all')">مسح الشات للجميع (هوست/قائد فقط)</button>`:''}
+    ${r&&r.canModerate?`<button class="btn block" style="margin-top:9px;background:#7f1d1d" onclick="clearChat(${roomId},${cid},'all')">${L('مسح الشات للجميع (هوست/مساعدون/قائد/منسقون)','Clear chat for everyone (host/co-hosts/leader/curators)')}</button>`:''}
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إلغاء</button>`);
 }
 async function clearChat(roomId,cid,scope){
@@ -3610,18 +3742,23 @@ function openEditRoom(roomId,cid){
 function openTransferHost(roomId,cid){
   const d=roomInfoData;if(!d)return;
   const others=d.members.filter(m=>m.id!==d.room.hostId);
-  openSheet(`<h3>${icon('crown',18)} نقل هوست الغرفة</h3>
-    <p class="muted" style="line-height:1.9">الهوست الجديد يقدر يحرر بانر الغرفة ووصفها وإعلانها وقوانينها.</p>
+  const pending=d.room.hostTransferRequest;
+  openSheet(`<h3>${icon('crown',18)} ${L('نقل الهوست','Transfer Host')}</h3>
+    <p class="muted" style="line-height:1.9">${L('يصل العضو طلب نقل، وإذا قبله يصير هو الهوست الجديد. إذا رفض يبقى الهوست الحالي.','The member gets a transfer request; if they accept they become the new host. If they decline, the current host stays.')}</p>
+    ${pending?`<p class="muted" style="text-align:center;padding:8px">${L('يوجد طلب معلّق حاليًا — إرسال طلب جديد يستبدله.','A request is currently pending — sending a new one replaces it.')}</p>`:''}
     ${others.length?others.map(m=>`<button class="mrow" onclick="transferHost(${roomId},${cid},${m.id})">${avatar(m,38)}
-      <span class="grow"><b>${esc(m.localName||m.name)}</b><br><span class="muted">${esc(m.username)} • ${m.role==='leader'?'قائد':m.role==='curator'?'منسق':'عضو'}</span></span>${lvBadge(m.level||1)}</button>`).join('')
-      :'<p class="muted" style="padding:14px;text-align:center">لا أعضاء آخرين لنقل الهوست إليهم</p>'}
-    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إلغاء</button>`);
+      <span class="grow"><b>${esc(m.localName||m.name)}</b><br><span class="muted">${esc(m.username||'')} • ${m.role==='leader'?L('قائد','Leader'):m.role==='curator'?L('منسق','Curator'):L('عضو','Member')}</span></span>${lvBadge(m.level||1)}</button>`).join('')
+      :'<p class="muted" style="padding:14px;text-align:center">'+L('لا أعضاء آخرين لنقل الهوست إليهم','No other members to transfer to')+'</p>'}
+    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
 async function transferHost(roomId,cid,userId){
-  if(!confirm('متأكد من نقل هوست الغرفة لهذا العضو؟'))return;
- try{await post(`/api/rooms/${roomId}/transfer-host`,{userId});closeSheet();toast('انتقل الهوست ');openRoomInfo(roomId,cid);}
- catch(e){toast(e.message);}
+  if(!confirm(L('إرسال طلب نقل الهوست لهذا العضو؟','Send a host transfer request to this member?')))return;
+  try{await post('/api/rooms/'+roomId+'/transfer-host',{userId});closeSheet();
+    toast(L('أُرسل طلب النقل — بانتظار قبول العضو','Transfer request sent — waiting for the member to accept'));
+    openRoomInfo(roomId,cid);
+  }catch(e){toast(e.message);}
 }
+
 async function openDM(userId,context=null){
   clearTimers();quoteMsg=null;
   if(isCommunityLocked()&&(!context||!context.cid))context={cid:lockedCommunityId,returnTo:context&&context.returnTo||null};
@@ -3660,18 +3797,55 @@ function liveCard(l){
    <span class="muted">${l.type==='voice'?icon('mic',16)+' صوتية':l.type==='video'?icon('video',16)+' فيديو/شاشة':icon('film',16)+' مشاهدة'} • ${l.participants.length} حاضر</span></div>
    <div class="avatars-over" style="margin-top:8px">${l.participants.slice(0,8).map(p=>avatar(p.user,32)).join('')}</div></div>`;
 }
+let liveSheetState=null;
 function openGoLive(cid,dmUserId){
   if(isCommunityLocked())cid=lockedCommunityId;
-  openSheet(`<h3>Go Live <span class="live-dot-ui"></span></h3>
-   <button class="sheet-item" onclick="startLive('voice',${cid||'null'})">${icon('mic',18)} غرفة صوتية</button>
-   <button class="sheet-item" onclick="startLive('screen',${cid||'null'})">${icon('film',18)} غرفة مشاهدة</button>
-   <button class="sheet-item" onclick="startLive('video',${cid||'null'})">${icon('video',18)} فيديو / مشاركة شاشة للمضيف</button>
-   <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+  openStartLiveSheet({cid:cid||null,roomId:null});
+}
+function openStartLiveSheet(ctx){
+  liveSheetState={cid:ctx.cid||null,roomId:ctx.roomId||null,type:'voice',askToTalk:true};
+  renderLiveSheet();
+}
+const LIVE_TYPES=[
+  ['voice','mic','صوتي','Voice','محادثة صوتية مع الأعضاء','Voice Chat with members','بدء لايف صوتي','Start voice live'],
+  ['screen','tv','غرفة مشاهدة','Screening Room','مشاهدة فيديوهات معًا','Watch videos together','بدء غرفة مشاهدة','Start screening room'],
+  ['video','video','بث مباشر','Live Stream','محادثة فيديو مع الأعضاء','Video Chat with members','بدء بث مباشر','Start live stream']
+];
+function renderLiveSheet(){
+  const st=liveSheetState;if(!st)return;
+  const cur=LIVE_TYPES.find(x=>x[0]===st.type)||LIVE_TYPES[0];
+  openSheet(`<div class="ls-handle"></div>
+   <div class="ls-head"><h3>${L('بدء لايف','Start a live')}</h3>
+     <button class="ls-close" onclick="closeSheet()" title="${L('إغلاق','Close')}" aria-label="${L('إغلاق','Close')}">${icon('x',20)}</button></div>
+   <div class="ls-sub">${L('ما نوع اللايف؟','What kind of live?')}</div>
+   ${LIVE_TYPES.map(([type,ic,ar,en,arSub,enSub])=>`<button class="live-opt ${st.type===type?'on':''}" role="radio" aria-checked="${st.type===type}" onclick="selectLiveType('${type}')">
+     <span class="lo-ic">${icon(ic,24)}</span>
+     <span><b>${L(ar,en)}</b><small>${L(arSub,enSub)}</small></span>
+     <span class="lo-radio"></span></button>`).join('')}
+   <div class="live-ask">
+     <span class="lo-ic">${icon('hand',24)}</span>
+     <span><b>${L('طلب التحدث','Ask to talk')}</b>
+     <small>${L('الأعضاء يحتاجون موافقة المضيف ليصبحوا متحدثين صوتيين','Members require approval to be a Voice Participant')}</small></span>
+     <button class="live-switch ${st.askToTalk?'on':''}" role="switch" aria-checked="${st.askToTalk}" aria-label="${L('طلب التحدث','Ask to talk')}" onclick="toggleAskToTalk()"></button>
+   </div>
+   <button class="live-start-btn" onclick="startLiveFromSheet()">${icon('broadcast',20)} ${L(cur[6],cur[7])}</button>`);
+  $('#sheet').classList.add('live-sheet');
+}
+function selectLiveType(type){if(liveSheetState){liveSheetState.type=type;renderLiveSheet();}}
+function toggleAskToTalk(){if(liveSheetState){liveSheetState.askToTalk=!liveSheetState.askToTalk;renderLiveSheet();}}
+async function startLiveFromSheet(){
+  const st=liveSheetState;if(!st)return;
+  let videoUrl='';
+  if(st.type==='screen'){videoUrl=prompt(L('رابط الفيديو (يوتيوب أو MP4)','Video link (YouTube or MP4)'),'')||'';}
+  try{
+    const d=await post('/api/live',{type:st.type,communityId:st.cid,roomId:st.roomId,videoUrl,askToTalk:st.askToTalk});
+    liveSheetState=null;closeSheet();openLive(d.live.id);
+  }catch(e){toast(e.message);}
 }
 async function startLive(type,cid){
   let videoUrl='';
-  if(type==='screen'){videoUrl=prompt('رابط الفيديو (يوتيوب أو MP4)','')||'';}
-  const d=await post('/api/live',{type,communityId:cid,videoUrl,title:type==='voice'?'غرفة صوتية':type==='video'?'بث فيديو / مشاركة شاشة':'غرفة مشاهدة'});
+  if(type==='screen'){videoUrl=prompt(L('رابط الفيديو (يوتيوب أو MP4)','Video link (YouTube or MP4)'),'')||'';}
+  const d=await post('/api/live',{type,communityId:cid,videoUrl,askToTalk:true});
   closeSheet();openLive(d.live.id);
 }
 let rtc={pcs:{},stream:null,videoStream:null,remoteVideoStream:null,liveId:null,muted:false,hand:false};
@@ -3688,6 +3862,8 @@ async function openLive(id){
     }else if(isCommunityLocked()){guardGlobalNavigation();return openCommunity(lockedCommunityId,'chats',true);}
     handleSignals(d.signals||[],l);
     const speakers=l.participants.filter(p=>p.role==='speaker'),listeners=l.participants.filter(p=>p.role!=='speaker');
+    const myPart=l.participants.find(p=>p.userId===me.id);
+    const canTalk=l.hostId===me.id||!l.askToTalk||(myPart&&myPart.role==='speaker');
     const partHtml=p=>`<div class="live-part"><button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${p.userId},${l.communityId||'null'})">${avatar(p.user,54,p.muted?'':'speaking')}</button>
       <span class="ell chat-name-link" onclick="openChatProfile(${p.userId},${l.communityId||'null'})" style="max-width:76px;font-size:11px">${esc(p.user?p.user.localName||p.user.name:'عضو')}</span>${nameBadge(p.user)}
       <span class="muted">${p.muted?icon('mic-off',16):''}${p.hand?icon('hand',16):''}</span>
@@ -3716,10 +3892,11 @@ async function openLive(id){
      <div style="display:flex;gap:12px;flex-wrap:wrap">${speakers.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
      <h2 class="sec" style="margin-inline:0">المستمعون (${listeners.length})</h2>
      <div style="display:flex;gap:12px;flex-wrap:wrap">${listeners.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
+     ${l.askToTalk&&!canTalk?`<p class="muted" style="text-align:center;margin:14px 0 0">${icon('hand',16)} ${L('طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف عشان تتكلم','Ask to talk is on — raise your hand and wait for the host to approve you')}</p>`:''}
      <div class="row" style="justify-content:center;gap:10px;margin:18px 0">
-       <button class="btn ${rtc.muted?'red':'green'}" onclick="toggleMute(${l.id})">${rtc.muted?icon('mic-off',18)+' افتح الميكروفون':icon('mic',18)+' كتم'}</button>
+       <button class="btn ${rtc.muted?'red':'green'}" ${canTalk?'':'disabled style="opacity:.45"'} onclick="toggleMute(${l.id},${canTalk?1:0})">${rtc.muted?icon('mic-off',18)+' افتح الميكروفون':icon('mic',18)+' كتم'}</button>
        <button class="btn" onclick="toggleHand(${l.id})">${icon('hand',18)} رفع يد</button>
-       <button class="btn primary" onclick="startVoice(${l.id})">${icon('headphones',18)} تفعيل الصوت</button>
+       <button class="btn primary" onclick="startVoice(${l.id},${canTalk?1:0})">${icon('headphones',18)} تفعيل الصوت</button>
      </div>
      <h2 class="sec" style="margin-inline:0">دردشة الغرفة</h2>
      <div id="liveMsgs">${l.messages.map(m=>`<div class="comment row" style="align-items:flex-start">
@@ -3743,7 +3920,7 @@ async function openLive(id){
 }
 async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:uid,role});openLive(id);}
 async function setVideo(id){await post(`/api/live/${id}/video`,{videoUrl:$('#vurl').value,playing:true,position:0});openLive(id);}
-async function toggleMute(id){rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
+async function toggleMute(id,canTalk=1){if(!canTalk&&rtc.muted){toast(L('طلب التحدث مفعّل — ارفع يدك أولًا','Ask to talk is on — raise your hand first'));return;}rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
   await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
 async function toggleHand(id){rtc.hand=!rtc.hand;await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
 async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});if(isCommunityLocked())openCommunity(lockedCommunityId,'chats');else if(dmContext&&dmContext.cid)openCommunityDMs(dmContext.cid);else setTab('chats');}
@@ -3783,7 +3960,8 @@ async function stopHostVideo(liveId){
  toast('توقف الفيديو');
   if(liveId)openLive(liveId);
 }
-async function startVoice(liveId){
+async function startVoice(liveId,canTalk=1){
+  if(!canTalk){toast(L('طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف','Ask to talk is on — raise your hand and wait for host approval'));return;}
   try{
     rtc.stream=await navigator.mediaDevices.getUserMedia({audio:true});
     rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
@@ -4105,6 +4283,7 @@ function playCoinSound(){
 }
 function celebrateDonation(toRect,amount){
   stopDonationCelebration();
+  if(curRoomFx&&(curRoomFx.fullScreenEffects==='off'||(curRoomFx.fullScreenEffects==='featured'&&amount<500)))return null;
   const state={overlay:null,timer:null,removeTimer:null,ending:false,amount};
   donateCelebration=state;
   try{
@@ -4161,7 +4340,7 @@ async function submitDonation(){
   const fromRect=sheetEl?sheetEl.getBoundingClientRect():null;
   const toRect=avatarEl?avatarEl.getBoundingClientRect():null;
   try{
-    const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid});
+    const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid,roomId:curRoomFx?curRoomFx.roomId:null});
     me.coins=d.coins;closeSheet();donateState=null;
     const profileAvatar=document.querySelector('.profile2-avatar .avatar');
     const celeb=celebrateDonation(profileAvatar?profileAvatar.getBoundingClientRect():toRect,amount);
@@ -4193,6 +4372,7 @@ async function toggleVisibility(scope,cid,uid){
   }catch(e){toast(e.message);}
 }
 async function openGlobalProfile(uid){
+  curRoomFx=null;
   if(isCommunityLocked()){toast('أنت داخل المجتمع — اخرج بـExit من القائمة الجانبية للبروفايل العام');return openMemberProfile(lockedCommunityId,uid);}
   clearTimers();curComm=null;syncGlobalNav();
   const d=await api('/api/users/'+uid);const u=d.user,isMe=uid===me.id;
@@ -4334,6 +4514,7 @@ async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;aw
 async function doLogout(){stopHeartbeat();await heartbeatBeat({visible:true});await post('/api/logout');me=null;boot=null;curComm=null;navMode='global';lockedCommunityId=null;communityNavStack=[];dmContext=null;gameComm=null;syncGlobalNav();render();}
 let memberProfileTab='posts';
 async function openMemberProfile(cid,uid){
+  curRoomFx=null;
   clearTimers();
   const d=await api('/api/communities/'+cid);const c=d.community;commData=d;
   if(isCommunityLocked()&&lockedCommunityId!==cid){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
@@ -5835,7 +6016,7 @@ function renderWalletGifts(){
 async function walletSendGift(){
   const userId=+($('#giftUser')||{}).value,amount=Math.trunc(+($('#giftAmount')||{}).value||0);
   try{
-    const d=await post('/api/wallet/gift',{userId,amount,communityId:isCommunityLocked()?lockedCommunityId:null});
+    const d=await post('/api/wallet/gift',{userId,amount,communityId:isCommunityLocked()?lockedCommunityId:null,roomId:curRoomFx?curRoomFx.roomId:null});
     walletData=d.wallet;me.coins=d.coins;toast('انرسلت الهدية');walletPage='gifts';renderWallet();
   }catch(e){toast(e.message);}
 }

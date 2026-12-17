@@ -162,7 +162,7 @@ function normalize(){
     const leader=state.memberships.find(m=>m.communityId===r.communityId&&m.role==='leader'&&m.status!=='banned');
     Object.assign(r,{cover:r.cover||r.banner||'',banner:r.banner||r.cover||'',background:sanitizeBackground(r.background),kind:r.kind||'chat',archived:!!r.archived,
       description:r.description||'',longDescription:r.longDescription||r.description||'',announcement:r.announcement||'',
-      rules:r.rules||'',creatorId:r.creatorId||null,
+      rules:r.rules||'',creatorId:r.creatorId||null,viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite===undefined?true:!!r.membersCanInvite,slowMode:[0,5,10,30,60].includes(+r.slowMode)?+r.slowMode:0,fullScreenEffects:['all','featured','off'].includes(r.fullScreenEffects)?r.fullScreenEffects:'all',coHosts:Array.isArray(r.coHosts)?[...new Set(r.coHosts.map(Number).filter(Boolean))].slice(0,50):[],propsEnabled:r.propsEnabled===undefined?true:!!r.propsEnabled,mutedUsers:Array.isArray(r.mutedUsers)?[...new Set(r.mutedUsers.map(Number).filter(Boolean))]:[],hostTransferRequest:r.hostTransferRequest&&r.hostTransferRequest.userId?r.hostTransferRequest:null,
       hostId:r.hostId||r.creatorId||(comm&&comm.ownerId)||(leader&&leader.userId)||null});
   });
   state.roomPrefs.forEach(x=>{Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'mentions',pinned:!!x.pinned,bubble:x.bubble||'',clearedAt:+x.clearedAt||0,clearedBeforeId:+x.clearedBeforeId||0});
@@ -185,7 +185,7 @@ function normalize(){
     state.roomPrefs.push({userId,roomId,notify:'mentions',pinned:false,joined:true,joinedAt:at||now(),bubble:'',clearedAt:0,clearedBeforeId:0,
       lastReadId:state.messages.filter(m=>m.roomId===roomId).reduce((mx,m)=>Math.max(mx,m.id),0)});
   });
-  state.live.forEach(l=>{l.roomId=+l.roomId||null;l.participants=l.participants||[];l.messages=l.messages||[];l.signals=l.signals||[];});
+  state.live.forEach(l=>{l.roomId=+l.roomId||null;l.askToTalk=l.askToTalk===undefined?true:!!l.askToTalk;l.participants=l.participants||[];l.messages=l.messages||[];l.signals=l.signals||[];});
   state.messages.forEach(m=>{m.clearedAll=!!m.clearedAll;});
   state.likes.forEach(l=>{if(!l.createdAt)l.createdAt=(state.posts.find(p=>p.id===l.postId)||{}).createdAt||now();});
   state.reports.forEach(r=>{r.communityId=r.communityId||null;r.status=r.status||'open';});
@@ -695,11 +695,12 @@ const isRoomJoined=(uid,r)=>{
   // normalize() creates joined prefs for legacy hosts/senders.
   return pref?!!pref.joined:r.hostId===uid;
 };
-const canModRoom=(uid,r)=>canEditRoom(uid,r)||isMod(uid,r.communityId);
+const isCoHost=(uid,r)=>!!uid&&Array.isArray(r.coHosts)&&r.coHosts.includes(uid);
+const canModRoom=(uid,r)=>canEditRoom(uid,r)||isMod(uid,r.communityId)||isCoHost(uid,r);
 const liveParticipantCount=s=>s.participants.filter(p=>now()-p.lastSeen<120000).length;
 function roomLiveSummary(roomId){
-  const out={voice:null,screen:null};
-  for(const type of ['voice','screen']){
+  const out={voice:null,screen:null,video:null};
+  for(const type of ['voice','screen','video']){
     const s=state.live.find(l=>!l.ended&&l.roomId===roomId&&l.type===type);
     if(s)out[type]={id:s.id,participants:liveParticipantCount(s),hostId:s.hostId};
   }
@@ -728,10 +729,10 @@ function roomView(r,meId){
   const host=hostM?memberView(hostM,meId):(r.hostId?publicUser(userById(r.hostId),meId):null);
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
-    canEdit:canEditRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,
+    canEdit:canEditRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:r.hostTransferRequest||null,
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||''},
-    canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r)),
-    readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':null)),
+    canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
+    readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
     live:roomLiveSummary(r.id),
     participantsCount:state.roomPrefs.filter(x=>x.roomId===r.id&&x.joined).length+(r.hostId&&!state.roomPrefs.some(x=>x.roomId===r.id&&x.userId===r.hostId)?1:0),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
@@ -1390,11 +1391,12 @@ async function api(req,res,url){
   }
   if(route==='report'&&method==='POST'){
     if(needAuth())return;
-    const targetType=['post','user','message','game-chat'].includes(body.targetType)?body.targetType:'';
+    const targetType=['post','user','message','game-chat','room'].includes(body.targetType)?body.targetType:'';
     const targetId=+body.targetId, reason=clean(body.reason,300)||'إبلاغ عام';
     if(!targetType||!targetId) return send(res,400,{error:'حدد العنصر المُبلّغ عنه'});
     let targetUserId=null,exists=false;
     if(targetType==='user'){exists=!!userById(targetId);targetUserId=targetId;}
+    if(targetType==='room'){const r=state.rooms.find(x=>x.id===targetId);exists=!!r;targetUserId=r?r.hostId:null;if(r)body.communityId=r.communityId;}
     if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);exists=!!p;targetUserId=p?p.authorId:null;}
     if(targetType==='message'){
       const m=state.messages.find(x=>x.id===targetId)||state.dms.flatMap(d=>d.messages||[]).find(x=>x.id===targetId);
@@ -1443,6 +1445,7 @@ async function api(req,res,url){
   }
   if(route==='wallet/gift'&&method==='POST'){
     if(needAuth())return;
+    if(body.roomId){const pr=state.rooms.find(r=>r.id===+body.roomId);if(pr&&pr.propsEnabled===false)return send(res,403,{error:'الهدايا والتبرع معطلة في هذه الغرفة'});}
     const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر لإرسال الهدية'});
     if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر ترسل هدية لهذا العضو'});
@@ -1473,6 +1476,7 @@ async function api(req,res,url){
   }
   if(route==='wallet/donate'&&method==='POST'){
     if(needAuth())return;
+    if(body.roomId){const pr=state.rooms.find(r=>r.id===+body.roomId);if(pr&&pr.propsEnabled===false)return send(res,403,{error:'الهدايا والتبرع معطلة في هذه الغرفة'});}
     const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
     const message=clean(body.message,160);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر للتبرع له'});
@@ -2245,7 +2249,7 @@ async function api(req,res,url){
     if(room&&msg.authorId!==me.id)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
     save();return send(res,200,{ok:true});
   }
-  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|join|leave))?$/);
+  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|join|leave))?$/);
   if(rm){
     const room=state.rooms.find(x=>x.id===+rm[1]); if(!room) return send(res,404,{error:'الغرفة غير موجودة'});
     const sub=rm[3];
@@ -2259,7 +2263,7 @@ async function api(req,res,url){
     if(sub==='info'&&method==='GET'){
       if(needAuth())return;
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
-      const members=state.memberships.filter(m=>m.communityId===room.communityId&&m.status!=='banned')
+      const members=state.memberships.filter(m=>m.communityId===room.communityId&&m.status!=='banned'&&isRoomJoined(m.userId,room))
         .map(m=>memberView(m,me.id)).filter(Boolean)
         .sort((a,b)=>(b.id===room.hostId)-(a.id===room.hostId)||(b.online-a.online)||(b.rep-a.rep));
       return send(res,200,{room:roomView(room,me.id),
@@ -2326,7 +2330,7 @@ async function api(req,res,url){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
       const scope=body.scope==='all'?'all':'me';
       if(scope==='all'){
-        if(!canEditRoom(me.id,room))return send(res,403,{error:'مسح الشات للجميع للهوست أو قائد المجتمع فقط'});
+        if(!canModRoom(me.id,room))return send(res,403,{error:'مسح الشات للجميع للهوست ومساعديه والقائد والمنسقين فقط'});
         state.messages.forEach(m=>{if(m.roomId===room.id)m.clearedAll=true;});
         logAudit(room.communityId,me.id,'room-clear-all','room',room.id,room.name);
       }else{
@@ -2337,13 +2341,59 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true,scope});
     }
     if(sub==='transfer-host'&&method==='POST'){
-      if(!canEditRoom(me.id,room))return send(res,403,{error:'نقل هوست الغرفة للهوست الحالي أو قائد المجتمع فقط'});
+      if(room.hostId!==me.id&&!isLeader(me.id,room.communityId))return send(res,403,{error:'نقل هوست الغرفة للهوست الحالي أو قائد المجتمع فقط'});
       const target=activeMember(+body.userId,room.communityId);
-      if(!target)return send(res,404,{error:'العضو غير موجود أو محظور'});
-      const oldHost=room.hostId;
-      room.hostId=target.userId;
-      logAudit(room.communityId,me.id,'room-transfer-host','room',room.id,`من ${oldHost||'—'} إلى ${target.userId}`);
-      notify(target.userId,'room-host','صرت هوست غرفة '+room.name,'room:'+room.id,room.communityId);
+      if(!target||target.userId===room.hostId)return send(res,404,{error:'العضو غير موجود أو هو الهوست أصلًا'});
+      room.hostTransferRequest={userId:target.userId,fromId:me.id,createdAt:now()};
+      logAudit(room.communityId,me.id,'room-transfer-host-request','room',room.id,'طلب نقل الهوست إلى '+target.userId);
+      notify(target.userId,'room-host-transfer',me.name+' يطلب نقل هوست غرفة '+room.name+' إليك','room-transfer:'+room.id,room.communityId);
+      save();return send(res,200,{room:roomView(room,me.id),requested:true});
+    }
+    if(sub==='transfer-host-respond'&&method==='POST'){
+      const req=room.hostTransferRequest;
+      if(!req||req.userId!==me.id)return send(res,404,{error:'لا يوجد طلب نقل هوست لك في هذه الغرفة'});
+      room.hostTransferRequest=null;
+      if(body.accept){
+        const oldHost=room.hostId;room.hostId=me.id;
+        room.coHosts=(room.coHosts||[]).filter(id=>id!==me.id);
+        const pref=roomPref(me.id,room.id,true);pref.joined=true;pref.joinedAt=pref.joinedAt||now();
+        logAudit(room.communityId,me.id,'room-transfer-host','room',room.id,`من ${oldHost||'—'} إلى ${me.id}`);
+        if(oldHost&&oldHost!==me.id)notify(oldHost,'room-host',me.name+' قبل هوست غرفة '+room.name,'room:'+room.id,room.communityId);
+      }else if(req.fromId)notify(req.fromId,'room-host',me.name+' رفض نقل هوست غرفة '+room.name,'room:'+room.id,room.communityId);
+      save();return send(res,200,{room:roomView(room,me.id),accepted:!!body.accept});
+    }
+    if(sub==='co-hosts'&&method==='POST'){
+      if(room.hostId!==me.id&&!isLeader(me.id,room.communityId))return send(res,403,{error:'إضافة مساعدي الهوست للهوست أو قائد المجتمع فقط'});
+      const target=activeMember(+body.userId,room.communityId);
+      if(!target||target.userId===room.hostId)return send(res,404,{error:'العضو غير موجود أو هو الهوست'});
+      room.coHosts=Array.isArray(room.coHosts)?room.coHosts:[];
+      if(body.add){
+        if(!room.coHosts.includes(target.userId)){
+          if(room.coHosts.length>=50)return send(res,400,{error:'الحد الأقصى 50 مساعد هوست'});
+          room.coHosts.push(target.userId);
+          notify(target.userId,'room-cohost','صرت مساعد هوست في غرفة '+room.name,'room:'+room.id,room.communityId);
+        }
+      }else room.coHosts=room.coHosts.filter(id=>id!==target.userId);
+      logAudit(room.communityId,me.id,body.add?'room-cohost-add':'room-cohost-remove','room',room.id,String(target.userId));
+      save();return send(res,200,{room:roomView(room,me.id)});
+    }
+    if(sub==='invite'&&method==='POST'){
+      if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
+      if(room.membersCanInvite===false&&!canModRoom(me.id,room))return send(res,403,{error:'دعوة الأعضاء مقصورة على الهوست ومساعديه والقائد والمنسقين في هذه الغرفة'});
+      const target=activeMember(+body.userId,room.communityId);
+      if(!target||target.userId===me.id)return send(res,404,{error:'العضو غير موجود'});
+      if(isRoomJoined(target.userId,room))return send(res,400,{error:'هذا العضو منضم للغرفة أصلًا'});
+      notify(target.userId,'room-invite',me.name+' دعاك لغرفة '+room.name,'room:'+room.id,room.communityId);
+      save();return send(res,200,{ok:true});
+    }
+    if(sub==='mute'&&method==='POST'){
+      if(!canModRoom(me.id,room))return send(res,403,{error:'الكتم داخل الغرفة للهوست ومساعديه والقائد والمنسقين فقط'});
+      const target=activeMember(+body.userId,room.communityId);
+      if(!target||target.userId===room.hostId||canModRoom(target.userId,room))return send(res,400,{error:'ما تقدر تكتم هذا العضو'});
+      room.mutedUsers=Array.isArray(room.mutedUsers)?room.mutedUsers:[];
+      if(body.muted){if(!room.mutedUsers.includes(target.userId))room.mutedUsers.push(target.userId);}
+      else room.mutedUsers=room.mutedUsers.filter(id=>id!==target.userId);
+      logAudit(room.communityId,me.id,body.muted?'room-mute':'room-unmute','room',room.id,String(target.userId));
       save();return send(res,200,{room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
@@ -2364,6 +2414,15 @@ async function api(req,res,url){
         room.banner=banner;room.cover=banner;
       }
       if(body.background!==undefined)room.background=sanitizeBackground(body.background);
+      const hostFields=['viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
+      if(hostFields.some(k=>body[k]!==undefined)){
+        if(room.hostId!==me.id&&!isLeader(me.id,room.communityId))return send(res,403,{error:'إعدادات الغرفة هذه للهوست أو قائد المجتمع فقط'});
+        if(body.viewOnly!==undefined)room.viewOnly=!!body.viewOnly;
+        if(body.membersCanInvite!==undefined)room.membersCanInvite=!!body.membersCanInvite;
+        if(body.slowMode!==undefined){if(![0,5,10,30,60].includes(+body.slowMode))return send(res,400,{error:'قيمة الوضع البطيء غير صحيحة'});room.slowMode=+body.slowMode;}
+        if(body.fullScreenEffects!==undefined){if(!['all','featured','off'].includes(body.fullScreenEffects))return send(res,400,{error:'قيمة التأثيرات غير صحيحة'});room.fullScreenEffects=body.fullScreenEffects;}
+        if(body.propsEnabled!==undefined)room.propsEnabled=!!body.propsEnabled;
+      }
       if(body.archived!==undefined){
         if(!isLeader(me.id,room.communityId))return send(res,403,{error:'أرشفة الغرفة لقائد المجتمع فقط'});
         room.archived=!!body.archived;
@@ -2388,6 +2447,13 @@ async function api(req,res,url){
       if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
       if(room.kind==='admin'&&!canModRoom(me.id,room))return send(res,403,{error:'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين'});
       if(!isRoomJoined(me.id,room))return send(res,403,{error:'انضم للشات أولًا عشان ترسل رسائل',code:'join-required'});
+      if((room.mutedUsers||[]).includes(me.id))return send(res,403,{error:'أنت مكتوم داخل هذه الغرفة'});
+      if(room.viewOnly&&!canModRoom(me.id,room))return send(res,403,{error:'هذه الغرفة للعرض فقط — الإرسال للهوست ومساعديه والقائد والمنسقين'});
+      if(room.slowMode>0&&!canModRoom(me.id,room)){
+        const lastMine=state.messages.filter(m=>m.roomId===room.id&&m.authorId===me.id&&!m.clearedAll).sort((a,b)=>b.createdAt-a.createdAt)[0];
+        if(lastMine&&now()-lastMine.createdAt<room.slowMode*1000)
+          return send(res,429,{error:'الوضع البطيء مفعّل — انتظر '+Math.ceil((room.slowMode*1000-(now()-lastMine.createdAt))/1000)+' ثانية قبل رسالتك التالية'});
+      }
       const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
       const quote=body.quoteId?state.messages.find(x=>x.id===+body.quoteId&&x.roomId===room.id):null;
       const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,quoteId:quote?quote.id:null,hidden:false,clearedAll:false,createdAt:now()};
@@ -2500,12 +2566,12 @@ async function api(req,res,url){
     const comm=cid?state.communities.find(c=>c.id===cid):null;
     if(comm&&comm.archived)return send(res,403,{error:'المجتمع مؤرشف'});
     const type=['voice','screen','video'].includes(body.type)?body.type:'voice';
-    if(room&&(type==='voice'||type==='screen')){
+    if(room){
       const existing=state.live.find(l=>!l.ended&&l.roomId===room.id&&l.type===type);
       if(existing)return send(res,200,{live:liveView(existing,me.id),existing:true});
     }
     const defaultTitle=type==='screen'?'غرفة مشاهدة':type==='video'?'بث فيديو / مشاركة شاشة':'غرفة صوتية';
-    const s={id:nextId('live'),communityId:cid,roomId:room?room.id:null,hostId:me.id,type,
+    const s={id:nextId('live'),communityId:cid,roomId:room?room.id:null,hostId:me.id,type,askToTalk:body.askToTalk===undefined?true:!!body.askToTalk,
       title:clean(body.title,80)||(room?defaultTitle+' • '+room.name:defaultTitle),videoUrl:clean(body.videoUrl,500),
       videoState:{playing:false,position:0,updatedAt:now()},ended:false,createdAt:now(),
       participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now()}],messages:[],signals:[]};
@@ -2524,12 +2590,12 @@ async function api(req,res,url){
     if(sub==='join'){
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
-      if(!part){part={userId:me.id,role:s.hostId===me.id?'speaker':'listener',muted:true,hand:false,lastSeen:now()};s.participants.push(part);
+      if(!part){part={userId:me.id,role:(s.hostId===me.id||!s.askToTalk)?'speaker':'listener',muted:true,hand:false,lastSeen:now()};s.participants.push(part);
         if(s.communityId)awardRep(me.id,s.communityId,5,'live','live:'+s.id);}
       part.lastSeen=now();
     }
     if(sub==='leave'){ s.participants=s.participants.filter(p=>p.userId!==me.id); if(s.hostId===me.id)s.ended=true; }
-    if(sub==='presence'&&part){part.muted=!!body.muted;part.hand=!!body.hand;part.lastSeen=now();}
+    if(sub==='presence'&&part){if(body.muted===false&&s.askToTalk&&s.hostId!==me.id&&part.role!=='speaker')return send(res,403,{error:'طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف'});part.muted=!!body.muted;part.hand=!!body.hand;part.lastSeen=now();}
     if(sub==='role'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t)t.role=body.role==='speaker'?'speaker':'listener'; }
     if(sub==='message'){
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId),true);if(err)return send(res,403,{error:err});}
@@ -2548,7 +2614,7 @@ function dmView(d,meId){
     unread:d.messages.filter(m=>m.authorId!==meId&&!m.read).length};
 }
 function liveView(s,meId){
-  return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,title:s.title,videoUrl:s.videoUrl,videoState:s.videoState,
+  return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,videoUrl:s.videoUrl,videoState:s.videoState,
     ended:s.ended,createdAt:s.createdAt,host:publicUser(userById(s.hostId),meId),
     participants:s.participants.filter(p=>now()-p.lastSeen<120000).map(p=>{const membership=s.communityId?memberOf(p.userId,s.communityId):null;
       return {...p,lastSeen:meId===p.userId?p.lastSeen:undefined,user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};}),
