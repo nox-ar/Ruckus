@@ -238,7 +238,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); publishDuePosts(); save();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); publishDuePosts(); save();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
 }
 function save(){
@@ -369,6 +369,47 @@ function applyExistingMembersCoinGrant(){
   }
   if(count)console.log('Granted 1000 coins to '+count+' existing members');
   return count;
+}
+function applyOwnerCheckinReset(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.ownerCheckinResetAt)return 0;
+  // One-time reset of today's check-in for the site owner's account only,
+  // so the check-in button (and its animation) can be tried again today.
+  // The flag is marked on this first boot whether or not a reset was
+  // needed, and persists in the same save, so restarts/redeploys cannot
+  // repeat it. No other account, earlier day, grant or balance is touched.
+  state.grants.ownerCheckinResetAt=now();
+  const owner=state.users.find(u=>isCoinOwner(u));
+  if(!owner)return 0;
+  const today=dayStr();
+  const mine=state.memberships.filter(m=>m.userId===owner.id&&(m.checkins||[]).includes(today));
+  for(const m of mine){
+    m.checkins=(m.checkins||[]).filter(d=>d!==today);
+    // Reverse today's check-in REP for this community only. The reversal
+    // entry lets a fresh check-in today earn the points again (awardRep
+    // nets reversals against its dedupe and daily cap). The streak needs
+    // no stored fix: streakOf() derives it from the remaining days, so
+    // yesterday's chain stays intact until the owner checks in again.
+    const sourceKey='checkin:'+today;
+    const awarded=state.repLedger
+      .filter(e=>e.userId===owner.id&&e.communityId===m.communityId&&e.sourceKey===sourceKey&&e.points>0)
+      .reduce((sum,e)=>sum+e.points,0);
+    const alreadyReversed=state.repLedger
+      .filter(e=>e.userId===owner.id&&e.communityId===m.communityId&&e.sourceKey===sourceKey+':reversed'&&e.points<0)
+      .reduce((sum,e)=>sum-e.points,0);
+    const repToReverse=Math.max(0,(awarded||5)-alreadyReversed);
+    if(repToReverse)awardRep(owner.id,m.communityId,-repToReverse,'checkin',sourceKey+':reversed',{bypassCap:true});
+    // Reverse the 10-coin reward with its own ledger entry. Done manually
+    // (not via changeCoins) so the reversal earns no Supporter points.
+    const comm=state.communities.find(c=>c.id===m.communityId);
+    owner.coins=(+owner.coins||0)-10;
+    state.coinLedger.push({id:nextId('coinLedger'),userId:owner.id,amount:-10,balanceAfter:owner.coins,
+      type:'checkin-reset',title:'إعادة تعيين تسجيل الحضور',
+      description:comm?comm.name:'',communityId:m.communityId,counterpartyId:null,gift:false,createdAt:now()});
+    state.coinLedger=state.coinLedger.filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
+  }
+  if(mine.length)console.log('Reset today check-in for the owner account in '+mine.length+' communities');
+  return mine.length;
 }
 function coinTxView(x,meId){
   const other=x.counterpartyId?userById(x.counterpartyId):null;
@@ -772,11 +813,11 @@ function notify(toId,type,text,link,communityId){
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   const m=memberOf(uid,cid); if(!m||m.status==='banned'||!pts)return 0;
   const rule=REP_RULES.find(r=>r.key===reason);
-  if(pts>0&&sourceKey&&state.repLedger.some(e=>e.userId===uid&&e.communityId===cid&&e.sourceKey===sourceKey&&e.points>0))return 0;
+  if(pts>0&&sourceKey&&state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&(e.sourceKey===sourceKey||e.sourceKey===sourceKey+':reversed')).reduce((sum,e)=>sum+e.points,0)>0)return 0;
   if(pts>0&&rule&&!opts.bypassCap){
     const today=dayStr();
-    const earned=state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&e.reason===reason&&e.points>0&&dayStr(e.createdAt)===today)
-      .reduce((sum,e)=>sum+e.points,0);
+    const earned=Math.max(0,state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&e.reason===reason&&dayStr(e.createdAt)===today)
+      .reduce((sum,e)=>sum+e.points,0));
     pts=Math.min(pts,Math.max(0,rule.dailyCap-earned));
     if(!pts)return 0;
   }
