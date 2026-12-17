@@ -194,6 +194,26 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .checkers button{width:42px;height:42px;font-size:27px;display:flex;align-items:center;justify-content:center}
 .checkers .dark{background:#9a5a2e}.checkers .light{background:#ecd2ac}.checkers .sel{outline:3px solid #22c55e;outline-offset:-3px}
 .checkers .hint{box-shadow:inset 0 0 0 4px #22c55e88}
+.room-info{background:#f6f7fb;color:#222;min-height:100vh;padding-bottom:34px}
+.room-banner{height:158px;position:relative;overflow:hidden;background-size:cover;background-position:center}
+.room-banner .rb-name{position:absolute;inset-inline:14px;bottom:42px;text-align:center;color:#fff;font-size:20px;font-weight:900;text-shadow:0 2px 12px #000}
+.room-banner .rb-sub{position:absolute;inset-inline:14px;bottom:22px;text-align:center;color:#ffffffdd;font-size:11.5px;text-shadow:0 1px 8px #000}
+.host-wrap{text-align:center;margin-top:-46px;position:relative;z-index:2;padding:0 18px}
+.host-wrap .avatar{margin:0 auto;border:4px solid #f6f7fb}
+.room-light{padding:8px 18px;text-align:center;line-height:1.9;font-size:13px;color:#333;white-space:pre-wrap;word-break:break-word}
+.set-list{background:#fff;margin-top:10px}
+.set-row{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:14px 16px;border-bottom:1px solid #e8eaf2;color:#222;font-size:13.5px;font-weight:600}
+.set-row small{display:block;color:#8a8fa3;font-weight:500;font-size:11px;margin-top:2px}
+.set-row .chev{margin-inline-start:auto;color:#b6bacb;font-size:18px}
+.mem-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 6px;background:#fff;padding:16px 12px;text-align:center}
+.mem-grid .nm{font-size:10.5px;color:#333;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.add-mem{width:54px;height:54px;border:2px dashed #c9cdd9;border-radius:50%;color:#9aa0b4;font-size:24px;margin:0 auto;display:flex;align-items:center;justify-content:center;background:#fff}
+.switch{width:48px;height:28px;border-radius:999px;background:#d8dbe6;position:relative;flex:none;transition:.2s}
+.switch:after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0004;transition:.2s}
+.switch.on{background:#22c55e}.switch.on:after{transform:translateX(-20px)}
+.msg-row.hl .bubble{outline:3px solid #f5d90a;box-shadow:0 0 16px #f5d90a88}
+.fav-btn{font-size:14px;opacity:.85;padding:2px}
+.room-thumb{width:44px;height:44px;border-radius:50%;background-size:cover;background-position:center;flex:none;display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;position:relative}
 .apple-btn{width:100%;background:#000;color:#fff;border:1px solid #ffffff33;border-radius:12px;padding:11px;font-size:13px;font-weight:700;margin-top:9px}
 </style>
 </head>
@@ -625,11 +645,14 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
   every(30000,async()=>{if(curComm&&curComm.id===c.id)openCommunity(c.id,commTab,true);});
 }
 function roomCard(r,c){
+  const banner=r.banner||r.cover;
   return `<div class="room-card" onclick="openRoom(${r.id},${c.id})">
-   <div class="room-cover ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(150deg,${esc(c.color)},#241a52)`}">
-   ${r.active?'<span class="live-tag">Live</span>':'<span class="chip">Recommended</span>'}</div>
+   <div class="room-cover ${!banner&&c.saudi?'sadu':''}" style="${banner?`background-image:linear-gradient(180deg,transparent,#00000066),url(${banner});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(150deg,${esc(c.color)},#241a52)`}">
+   ${r.active?'<span class="live-tag">Live</span>':'<span class="chip">Recommended</span>'}
+   ${r.pinned?'<span class="chip" style="margin-inline-start:5px">📌 مثبتة</span>':''}
+   <span style="margin-inline-start:auto">${r.host?avatar(r.host,30,'border:2px solid #fff'):''}</span></div>
    <div style="padding:8px 10px"><b style="font-size:12.5px">${esc(r.name)}</b>
-   <div class="muted">${r.messagesCount} رسالة ${r.lastMessage?'• آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):''}</div></div></div>`;
+   <div class="muted ell">${r.announcement?'📣 '+esc(r.announcement):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'')}</div></div></div>`;
 }
 async function boostComm(id){try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;toast('عطيت المجتمع بوست 🚀');openCommunity(id,commTab,true);}catch(e){toast(e.message);}}
 async function openCommunityInfo(id){
@@ -744,7 +767,7 @@ async function renderChats(){
   let rooms=d.rooms, dms=d.dms;
   if(chatFilter==='unread'){rooms=[];dms=dms.filter(x=>x.unread);}
   if(chatFilter==='live'){rooms=rooms.filter(r=>r.active);}
-  if(chatFilter==='pinned'){rooms=rooms.filter(r=>r.kind==='admin'||r.kind==='chat');dms=[];}
+  if(chatFilter==='pinned'){rooms=rooms.filter(r=>r.pinned);dms=[];}
   view.innerHTML=`
   <div class="topbar"><h2 style="font-size:16px" class="grow">الدردشات</h2>
     <button class="btn green" onclick="openCreateRoomPicker()">+ Create</button></div>
@@ -760,9 +783,10 @@ async function renderChats(){
     <span class="grow"><b>${esc(x.other.name)}</b><br><span class="muted ell" style="display:block">${x.lastMessage?esc(x.lastMessage.body):'ابدأ المحادثة'}</span></span>
     ${x.unread?`<span class="badge-n" style="position:static">${x.unread}</span>`:''}</button>`).join('')}
   ${rooms.map(r=>`<button class="dm-row" onclick="openRoom(${r.id},${r.communityId})">
-    <span class="avatar" style="width:44px;height:44px;background:#22c55e;font-size:19px">💬</span>
-    <span class="grow"><b>${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}<br>
-    <span class="muted ell" style="display:block">${esc(r.communityName)}${r.lastMessage?' • '+esc(r.lastMessage.body):''}</span></span></button>`).join('')}
+    <span class="room-thumb" style="${r.banner||r.cover?`background-image:url(${r.banner||r.cover})`:'background:#22c55e'}">${r.banner||r.cover?'':'💬'}</span>
+    <span class="grow"><b>${r.pinned?'📌 ':''}${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}<br>
+    <span class="muted ell" style="display:block">${esc(r.communityName)}${r.announcement?' • 📣 '+esc(r.announcement):r.lastMessage?' • '+esc(r.lastMessage.body):''}</span></span>
+    ${r.host?avatar(r.host,28):''}</button>`).join('')}
   ${!dms.length&&!rooms.length?'<div class="card muted">لا محادثات هنا — انضم لمجتمع أو راسل عضوًا من بروفايله</div>':''}</div>`;
 }
 async function openCreateRoomPicker(){
@@ -774,19 +798,23 @@ async function openCreateRoomPicker(){
   $('#go').onclick=async()=>{const cid=+$('#rc').value;const d=await post(`/api/communities/${cid}/rooms`,{name:$('#rn').value,description:$('#rd').value});closeSheet();openRoom(d.room.id,cid);};
 }
 let quoteMsg=null;
-async function openRoom(roomId,cid){
+async function openRoom(roomId,cid,highlightId=null){
   clearTimers();quoteMsg=null;
   async function load(first){
     const d=await api('/api/rooms/'+roomId);const r=d.room,c=d.community;curComm=c;
-    const msgs=d.messages.map(m=>msgRow(m)).join('');
+    const msgs=d.messages.map(m=>msgRow(m,roomId)).join('');
     if(first){
+      const banner=r.banner||r.cover;
       view.innerHTML=`
-      <div class="${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#171233)`};padding:11px 12px;position:sticky;top:0;z-index:40">
+      <div class="${!banner&&c.saudi?'sadu':''}" style="${banner?`background-image:linear-gradient(180deg,#00000055,#00000088),url(${banner});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#171233)`};padding:11px 12px;position:sticky;top:0;z-index:40">
         <div class="row"><button class="icon-btn" onclick="openCommunity(${cid},'chats')">‹</button>
-        <div class="grow"><b style="font-size:14px">${esc(r.name)}</b><div class="muted" style="color:#ffffffbb">${esc(c.name)} • ${c.members} عضو</div></div>
-        <button class="icon-btn" onclick="openSearch()">🔍</button>
-        <button class="icon-btn" onclick="toast('${esc(r.description||'غرفة دردشة')}')">⚙️</button></div>
-        ${r.description?`<div style="background:#00000055;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px">📌 ${esc(r.description)} <a href="#" onclick="event.preventDefault();toast('${esc(r.description)}')" style="color:#7dd3fc">See All</a></div>`:''}
+        ${r.host?`<span onclick="openRoomInfo(${roomId},${cid})" style="cursor:pointer">${avatar(r.host,36,'border:2px solid #ffffff88')}</span>`:''}
+        <div class="grow" onclick="openRoomInfo(${roomId},${cid})" style="cursor:pointer"><b style="font-size:14px">${esc(r.name)}</b><div class="muted" style="color:#ffffffbb">${esc(c.name)} • ${c.members} عضو${r.host?' • الهوست: '+esc(r.host.localName||r.host.name):''}</div></div>
+        <button class="icon-btn" onclick="openRoomSearch(${roomId},${cid})" title="بحث في الشات">🔍</button>
+        <button class="icon-btn" onclick="openRoomInfo(${roomId},${cid})" title="معلومات وإعدادات الغرفة">ⓘ</button>
+        <button class="icon-btn" onclick="openRoomInfo(${roomId},${cid})" title="إعدادات الشات">⋯</button></div>
+        ${r.announcement?`<div onclick="openRoomInfo(${roomId},${cid})" style="background:#00000066;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px;cursor:pointer">📣 ${esc(r.announcement)}</div>`
+          :r.description?`<div onclick="openRoomInfo(${roomId},${cid})" style="background:#00000055;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px;cursor:pointer">📌 ${esc(r.description)} <span style="color:#7dd3fc">See All</span></div>`:''}
       </div>
       <div class="msgs" id="msgs">${msgs||'<p class="muted" style="text-align:center">ابدأ المحادثة…</p>'}</div>
       <div class="composer"><span id="quoteBar" class="muted"></span>
@@ -802,20 +830,23 @@ async function openRoom(roomId,cid){
       $('#send').onclick=sendMsg;
       $('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
     }else{const box=$('#msgs');if(box)box.innerHTML=msgs;}
+    if(highlightId){const el=document.getElementById('msg-'+highlightId);
+      if(el){el.classList.add('hl');el.scrollIntoView({block:'center'});highlightId=null;return;}}
     window.scrollTo(0,document.body.scrollHeight);
   }
   await load(true);every(4000,()=>load(false));
 }
-function msgRow(m){
+function msgRow(m,roomId=null){
   const mine=m.authorId===me.id;
-  return `<div class="msg-row ${mine?'me':''}">${mine?'':avatar(m.author,30)}
-   <div class="bubble" style="${bubbleCss(m.author&&m.author.bubble)}" onclick="setQuote(${m.id},'${esc(m.body).replace(/'/g,'')}')">
+  const bub=mine&&m.myBubble?m.myBubble:(m.author&&m.author.bubble);
+  return `<div class="msg-row ${mine?'me':''}" id="msg-${m.id}">${mine?'':avatar(m.author,30)}
+   <div class="bubble" style="${bubbleCss(bub)}" onclick="setQuote(${m.id},'${esc(m.body).replace(/'/g,'')}')">
     ${mine?'':`<div class="who" style="color:${esc(m.author?m.author.accent||m.author.color:'#888')}">${esc(m.author?m.author.name:'عضو')}</div>`}
     ${m.quote?`<div class="quote"><b>${esc(m.quote.authorName)}:</b> ${esc(m.quote.body)}</div>`:''}
     ${m.type==='sticker'?`<div class="sticker-msg">${esc(m.body)}</div>`
       :m.type==='audio'&&m.audio?`<audio controls preload="metadata" src="${m.audio}"></audio><div class="muted" style="color:inherit">🎤 ${m.duration||0} ثانية</div>`
       :esc(m.body)}<div class="muted" style="font-size:9.5px;text-align:end;color:inherit;opacity:.75">${new Date(m.createdAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}${mine?' • Sent':''}</div>
-   </div>${mine?avatar(me,30):''}</div>`;
+   </div>${roomId?`<button class="fav-btn" title="تفضيل الرسالة" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?'⭐':'☆'}</button>`:''}${mine?avatar(me,30):''}</div>`;
 }
 function setQuote(id,body){quoteMsg={id,body};const b=$('#quoteBar');if(b)b.textContent='رد على: '+body.slice(0,24)+'…';const i=$('#mbody');if(i)i.focus();}
 function insertEmoji(){const i=$('#mbody');if(i){i.value+='😊';i.focus();}}
@@ -871,6 +902,277 @@ async function recordVoice(target,id){
     }catch(e){cleanup();toast('ما قدرنا نوصل للميكروفون. اسمح بالميكروفون من إعدادات المتصفح وحاول مرة ثانية.');}
   };
   $('#recStop').onclick=()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();};
+}
+/* ===== معلومات وإعدادات غرفة الدردشة ===== */
+let roomInfoData=null;
+const notifyLabel=v=>({all:'كل الرسائل',mentions:'المنشن والردود فقط',mute:'مكتومة'}[v]||'المنشن والردود فقط');
+function roomBannerHtml(r,c,height=158){
+  const banner=r.banner||r.cover;
+  return `<div class="room-banner ${!banner&&c.saudi?'sadu':''}" style="height:${height}px;${banner?`background-image:linear-gradient(180deg,#00000033,#00000077),url(${banner})`:c.saudi?'':`background:linear-gradient(150deg,${esc(c.color)},#241a52)`}">
+    ${!banner&&c.saudi?`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.9">${saudiIcon(74)}</div>`:''}
+    <div class="rb-name">${esc(r.name)}</div>
+    <div class="rb-sub">${esc(c.name)}${r.description?' • '+esc(r.description):''}</div>
+  </div>`;
+}
+function formatRoomText(t){
+  return esc(t||'').replace(/\n/g,'<br>');
+}
+async function openRoomInfo(roomId,cid){
+  clearTimers();
+  const d=await api('/api/rooms/'+roomId+'/info');
+  roomInfoData=d;const r=d.room,c=d.community;curComm=c;
+  const host=r.host;
+  const prefs=r.myPrefs||{notify:r.notify,pinned:r.pinned,bubble:r.myBubble};
+  const memberCell=m=>`<div onclick="openMemberProfile(${cid},${m.id})" style="cursor:pointer">
+    <div style="position:relative;display:inline-block">${avatar(m,54)}${m.id===r.hostId?'<span style="position:absolute;bottom:-4px;inset-inline-end:-4px;font-size:14px">👑</span>':''}</div>
+    <div class="nm">${esc(m.localName||m.name)}</div>${lvBadge(m.level||1)}</div>`;
+  view.innerHTML=`
+  <div class="room-info">
+    <div style="position:relative">
+      ${roomBannerHtml(r,c)}
+      <div class="row" style="position:absolute;top:10px;inset-inline:10px">
+        <button class="icon-btn" onclick="openRoom(${roomId},${cid})">‹</button><span class="grow"></span>
+        ${r.canEdit?`<button class="btn gold" onclick="openEditRoom(${roomId},${cid})">✏️ تحرير الغرفة</button>`:''}
+        <button class="icon-btn" onclick="roomInfoMenu(${roomId},${cid})">⋯</button>
+      </div>
+    </div>
+    <div class="host-wrap">
+      ${host?avatar(host,92):avatar(null,92)}
+      <div style="margin-top:8px;font-size:16px">${host?nameHtml(host,r.hostLevel):'<b>بدون هوست</b>'}</div>
+      <div style="color:#b8860b;font-weight:900;font-size:15px;margin-top:3px">${r.hostRep||0} REP ${host&&host.plus?'✨':''} ${lvBadge(r.hostLevel||1)}</div>
+      <div style="color:#8a8fa3;font-weight:700;margin-top:2px">Host • الهوست</div>
+      <p style="color:#8a8fa3;font-size:11.5px;line-height:1.8;max-width:340px;margin:5px auto 0">الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.</p>
+      <button class="btn primary" style="margin-top:11px" onclick="openRoom(${roomId},${cid})">💬 دخول الشات</button>
+    </div>
+    ${r.announcement?`<div style="margin:16px 16px 0;background:#fff7db;border:1px solid #f5d90a;border-radius:14px;padding:12px 14px;text-align:center">
+      <b>📣 Announcement • إعلان</b><div style="margin-top:6px;line-height:1.9;white-space:pre-wrap">${esc(r.announcement)}</div></div>`:''}
+    <div class="room-light" style="margin-top:14px">
+      <b style="font-size:15px">${esc(r.name)} | ${esc(c.name)}</b>
+      ${r.longDescription||r.description?`<div style="margin-top:12px">${formatRoomText(r.longDescription||r.description)}</div>`
+        :'<div style="margin-top:12px;color:#8a8fa3">لا يوجد وصف لهذه الغرفة بعد.</div>'}
+    </div>
+    <div class="room-light">
+      <b>(قوانين الشات • Chat rules)</b>
+      <div style="margin-top:10px">${r.rules?formatRoomText(r.rules):'احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.'}</div>
+      <div style="margin-top:16px"><b>(روابط قد تساعدك)</b>
+        <div style="margin-top:8px">1- لمعرفة قوانين المجتمع توجه لـ
+          <button style="color:#1d7fd6;font-weight:800" onclick="openCommunity(${cid},'constitution')">الدستور</button></div>
+        ${d.supportRoomId&&d.supportRoomId!==roomId?`<div>2- في حال كان لديك شكوى توجه لـ
+          <button style="color:#1d7fd6;font-weight:800" onclick="openRoom(${d.supportRoomId},${cid})">الدعم الفني</button></div>`:''}
+      </div>
+    </div>
+    <h2 class="sec" style="color:#222;margin-top:18px">أعضاء الغرفة (${d.members.length})</h2>
+    <div class="mem-grid">
+      <div><button class="add-mem" onclick="inviteToRoom(${roomId},${cid})">+</button><div class="nm">دعوة عضو</div></div>
+      ${d.members.slice(0,19).map(memberCell).join('')}
+    </div>
+    ${d.members.length>19?`<div style="text-align:center;background:#fff;padding-bottom:12px"><button class="btn" style="background:#eef1f8;color:#222" onclick="openOnline(${cid})">عرض كل الأعضاء</button></div>`:''}
+    <div class="set-list">
+      <button class="set-row" onclick="openRoomSearch(${roomId},${cid})">🔍 Search in chat • بحث في الشات<span class="chev">›</span></button>
+      <button class="set-row" onclick="openFavMessages(${roomId},${cid})">⭐ Favorite messages • الرسائل المفضلة<span class="chev">›</span></button>
+      <button class="set-row" style="color:#e5484d" onclick="openClearChat(${roomId},${cid})">🗑️ Clear chat • مسح الشات<span class="chev">›</span></button>
+    </div>
+    <div class="set-list">
+      <button class="set-row" onclick="openRoomNotify(${roomId},${cid})"><span>🔔 Notifications for this room • إشعارات الغرفة<small>${notifyLabel(prefs.notify)}</small></span><span class="chev">›</span></button>
+      <div class="set-row"><span>📌 Pin to My Chats • تثبيت في دردشاتي<small>تظهر الغرفة أعلى قائمة دردشاتي</small></span>
+        <button class="switch ${prefs.pinned?'on':''}" onclick="toggleRoomPin(${roomId},${cid},this)" aria-label="تثبيت الغرفة"></button></div>
+      <button class="set-row" onclick="openRoomBubble(${roomId},${cid})"><span>💬 Chat Bubble Style • أسلوب فقاعة الشات<small>${prefs.bubble?'فقاعة مخصصة لهذه الغرفة':'فقاعتك العامة'}</small></span>
+        <span class="bubble" style="display:inline-block;${bubbleCss(prefs.bubble||me.bubble)}">Aa</span><span class="chev">›</span></button>
+    </div>
+    <div class="set-list">
+      <button class="set-row" onclick="openRoomAnnouncement(${roomId},${cid})">📣 Announcement • الإعلان<span class="chev">›</span></button>
+      <button class="set-row" onclick="openRoomRules(${roomId},${cid})">📜 Chat rules • قوانين الشات<span class="chev">›</span></button>
+      ${r.canEdit?`<button class="set-row" onclick="openEditRoom(${roomId},${cid})">✏️ تحرير الغرفة والبانر والوصف<span class="chev">›</span></button>
+      <button class="set-row" onclick="openTransferHost(${roomId},${cid})">👑 نقل هوست الغرفة<span class="chev">›</span></button>`:''}
+    </div>
+  </div>`;
+  window.scrollTo(0,0);
+}
+function roomInfoMenu(roomId,cid){
+  const r=roomInfoData&&roomInfoData.room;
+  openSheet(`<h3>خيارات الغرفة</h3>
+    <button class="sheet-item" onclick="closeSheet();openRoom(${roomId},${cid})">💬 دخول الشات</button>
+    <button class="sheet-item" onclick="closeSheet();openRoomSearch(${roomId},${cid})">🔍 بحث في الشات</button>
+    ${r&&r.canEdit?`<button class="sheet-item" onclick="closeSheet();openEditRoom(${roomId},${cid})">✏️ تحرير الغرفة</button>`:''}
+    <button class="sheet-item" onclick="closeSheet();openCommunity(${cid},'chats')">دردشات المجتمع</button>
+    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+}
+function inviteToRoom(roomId,cid){
+  const c=roomInfoData?roomInfoData.community:curComm;
+  const link=location.origin+'/#'+(c?c.slug:'');
+  openSheet(`<h3>دعوة عضو 👥</h3>
+    <p class="muted" style="line-height:1.9">شارك رابط المجتمع، وبعد انضمام العضو يقدر يدخل هذه الغرفة من دردشات المجتمع.</p>
+    <input readonly value="${esc(link)}" onclick="this.select()">
+    <button class="btn primary block" onclick="shareComm('${esc(c?c.slug:'')}')">مشاركة رابط المجتمع</button>
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet();openOnline(${cid})">عرض أعضاء المجتمع</button>`);
+}
+async function toggleFavMessage(roomId,messageId,btn){
+  try{const d=await post(`/api/rooms/${roomId}/favorites`,{messageId});
+    if(btn)btn.textContent=d.favorite?'⭐':'☆';
+    toast(d.favorite?'أضيفت للمفضلة ⭐':'أزيلت من المفضلة');
+  }catch(e){toast(e.message);}
+}
+function openRoomSearch(roomId,cid){
+  openSheet(`<h3>🔍 Search in chat • بحث في الشات</h3>
+    <input id="roomQ" placeholder="اكتب كلمة للبحث في رسائل الغرفة">
+    <button class="btn primary block" id="roomSearchGo">بحث</button>
+    <div id="roomSearchRes" style="margin-top:12px"></div>`);
+  const run=async()=>{
+    const q=$('#roomQ').value.trim();if(!q)return;
+    try{const d=await api(`/api/rooms/${roomId}/search?q=${encodeURIComponent(q)}`);
+      $('#roomSearchRes').innerHTML=d.results.length?d.results.map(m=>`
+        <button class="mrow" onclick="closeSheet();openRoom(${roomId},${cid},${m.id})">${avatar(m.author,34)}
+        <span class="grow"><b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span>
+        <span class="muted">${new Date(m.createdAt).toLocaleDateString('ar')}</span></button>`).join('')
+        :'<p class="muted" style="text-align:center;padding:16px">لا نتائج مطابقة</p>';
+    }catch(e){toast(e.message);}
+  };
+  $('#roomSearchGo').onclick=run;
+  $('#roomQ').onkeydown=e=>{if(e.key==='Enter')run();};
+  setTimeout(()=>{const i=$('#roomQ');if(i)i.focus();},60);
+}
+async function openFavMessages(roomId,cid){
+  try{const d=await api(`/api/rooms/${roomId}/favorites`);
+    openSheet(`<h3>⭐ Favorite messages • الرسائل المفضلة</h3>
+      ${d.messages.length?d.messages.map(m=>`<div class="mrow">${avatar(m.author,34)}
+        <span class="grow" onclick="closeSheet();openRoom(${roomId},${cid},${m.id})" style="cursor:pointer">
+        <b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span>
+        <button class="btn" onclick="toggleFavMessage(${roomId},${m.id});setTimeout(()=>openFavMessages(${roomId},${cid}),350)">إلغاء ⭐</button></div>`).join('')
+        :'<p class="muted" style="text-align:center;padding:18px;line-height:1.9">لا رسائل مفضلة بعد.<br>اضغط ☆ بجانب أي رسالة في الغرفة لتفضيلها.</p>'}
+      <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);
+  }catch(e){toast(e.message);}
+}
+function openClearChat(roomId,cid){
+  const r=roomInfoData&&roomInfoData.room;
+  openSheet(`<h3>🗑️ Clear chat • مسح الشات</h3>
+    <p class="muted" style="line-height:1.9">المسح الافتراضي من عندك فقط: تختفي الرسائل القديمة من شاشتك وتبقى عند بقية الأعضاء.</p>
+    <button class="btn red block" style="margin-top:12px" onclick="clearChat(${roomId},${cid},'me')">مسح الشات من عندي فقط</button>
+    ${r&&r.canEdit?`<button class="btn block" style="margin-top:9px;background:#7f1d1d" onclick="clearChat(${roomId},${cid},'all')">مسح الشات للجميع (هوست/قائد فقط)</button>`:''}
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إلغاء</button>`);
+}
+async function clearChat(roomId,cid,scope){
+  if(scope==='all'&&!confirm('متأكد؟ سيُمسح الشات للجميع ولا يمكن التراجع.'))return;
+  try{await post(`/api/rooms/${roomId}/clear`,{scope});closeSheet();
+    toast(scope==='all'?'مُسح الشات للجميع':'مُسح الشات من عندك فقط');
+    openRoom(roomId,cid);
+  }catch(e){toast(e.message);}
+}
+function openRoomNotify(roomId,cid){
+  const cur=roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs.notify:'mentions';
+  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:right" onclick="setRoomNotify(${roomId},${cid},'${v}')">
+    ${cur===v?'✅':'○'} ${l}<br><span class="muted">${sub}</span></button>`;
+  openSheet(`<h3>🔔 Notifications for this room</h3>
+    ${opt('all','كل الرسائل','إشعار عند كل رسالة جديدة في الغرفة')}
+    ${opt('mentions','المنشن والردود فقط','Only mentions and replies — إشعار إذا ذُكرت بـ @ أو رُد على رسالتك')}
+    ${opt('mute','كتم إشعارات الغرفة','لن تصلك إشعارات من هذه الغرفة')}
+    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+}
+async function setRoomNotify(roomId,cid,notify){
+  try{await post(`/api/rooms/${roomId}/settings`,{notify});closeSheet();toast('انحفظ إعداد الإشعارات 🔔');openRoomInfo(roomId,cid);}
+  catch(e){toast(e.message);}
+}
+async function toggleRoomPin(roomId,cid,btn){
+  const on=!btn.classList.contains('on');
+  try{await post(`/api/rooms/${roomId}/settings`,{pinned:on});
+    btn.classList.toggle('on',on);toast(on?'ثُبتت الغرفة في دردشاتي 📌':'أُلغي تثبيت الغرفة');
+    if(roomInfoData)roomInfoData.room.myPrefs.pinned=on;
+  }catch(e){toast(e.message);}
+}
+async function openRoomBubble(roomId,cid){
+  if(!boot||!boot.store)await refreshBoot();
+  const cur=roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs.bubble:'';
+  const bubbles=(boot.store||[]).filter(i=>i.kind==='bubble');
+  const cell=i=>{
+    const owned=me.owned.includes(i.id);
+    return `<div class="store-cell"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">فقاعة الشات</div>
+      <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}</div>
+      <button class="btn ${cur===i.id?'green':'primary'}" style="margin-top:7px" onclick="${owned?`setRoomBubble(${roomId},${cid},'${i.id}')`:`closeSheet();storeTab='Bubbles';setTab('store')`}">
+      ${cur===i.id?'✓ مستخدمة هنا':owned?'استخدام هنا':'شراء من المتجر 🪙 '+i.price}</button></div>`;
+  };
+  openSheet(`<h3>💬 Chat Bubble Style • أسلوب فقاعة الشات</h3>
+    <p class="muted" style="line-height:1.8">اختر فقاعة لرسائلك في هذه الغرفة فقط، أو ارجع لفقاعتك العامة.</p>
+    <button class="btn block" style="margin:10px 0" onclick="setRoomBubble(${roomId},${cid},'')">استخدام فقاعتي العامة ${cur===''?'✓':''}</button>
+    <div class="store-grid" style="padding:0">${bubbles.map(cell).join('')}</div>
+    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);
+}
+async function setRoomBubble(roomId,cid,bubble){
+  try{await post(`/api/rooms/${roomId}/settings`,{bubble});closeSheet();toast('انحفظ أسلوب الفقاعة 💬');openRoomInfo(roomId,cid);}
+  catch(e){toast(e.message);}
+}
+function openRoomAnnouncement(roomId,cid){
+  const r=roomInfoData?roomInfoData.room:null;if(!r)return;
+  openSheet(`<h3>📣 Announcement • الإعلان</h3>
+    ${r.announcement?`<div class="card" style="margin:0 0 12px;white-space:pre-wrap;line-height:1.9">${esc(r.announcement)}</div>`
+      :'<p class="muted" style="line-height:1.9">لا يوجد إعلان مثبت في هذه الغرفة بعد.</p>'}
+    ${r.canModerate?`<textarea id="roomAnn" rows="4" placeholder="اكتب إعلانًا يظهر أعلى الغرفة">${esc(r.announcement||'')}</textarea>
+    <button class="btn primary block" onclick="saveRoomField(${roomId},${cid},'announcement','roomAnn')">حفظ الإعلان</button>`:''}
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إغلاق</button>`);
+}
+function openRoomRules(roomId,cid){
+  const r=roomInfoData?roomInfoData.room:null;if(!r)return;
+  openSheet(`<h3>📜 Chat rules • قوانين الشات</h3>
+    <div class="card" style="margin:0 0 12px;white-space:pre-wrap;line-height:1.9">${esc(r.rules||'احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.')}</div>
+    ${r.canModerate?`<textarea id="roomRules" rows="6" placeholder="اكتب قوانين الشات">${esc(r.rules||'')}</textarea>
+    <button class="btn primary block" onclick="saveRoomField(${roomId},${cid},'rules','roomRules')">حفظ القوانين</button>`:''}
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إغلاق</button>`);
+}
+async function saveRoomField(roomId,cid,field,inputId){
+  try{await post(`/api/rooms/${roomId}/update`,{[field]:document.getElementById(inputId).value});
+    closeSheet();toast('انحفظ ✓');openRoomInfo(roomId,cid);
+  }catch(e){toast(e.message);}
+}
+function openEditRoom(roomId,cid){
+  const d=roomInfoData;if(!d)return;const r=d.room,c=d.community;
+  let bannerData=r.banner||r.cover||'';
+  openSheet(`<h3>✏️ تحرير الغرفة</h3>
+    <div id="roomPreview">${roomBannerHtml(r,c,120)}</div>
+    <label class="muted">اسم الغرفة</label><input id="erName" value="${esc(r.name)}">
+    <label class="muted">وصف قصير يظهر تحت الاسم</label><input id="erDesc" value="${esc(r.description||'')}">
+    <label class="muted">الوصف الطويل في صفحة المعلومات</label>
+    <textarea id="erLong" rows="7" placeholder="اكتب وصف الغرفة وقوانينها وروابطها المساعدة">${esc(r.longDescription||'')}</textarea>
+    <label class="muted">الإعلان المثبت أعلى الغرفة</label>
+    <textarea id="erAnn" rows="3" placeholder="Announcement">${esc(r.announcement||'')}</textarea>
+    <label class="muted">قوانين الشات</label>
+    <textarea id="erRules" rows="5" placeholder="Chat rules">${esc(r.rules||'')}</textarea>
+    <div class="row" style="flex-wrap:wrap">
+      <label class="btn" style="cursor:pointer">🖼️ بانر من الاستديو<input type="file" accept="image/*" id="erBanner" class="hidden"></label>
+      <label class="btn" style="cursor:pointer">📷 كاميرا<input type="file" accept="image/*" capture="environment" id="erBannerCam" class="hidden"></label>
+      <button class="btn red" id="erBannerDel">حذف البانر</button>
+    </div>
+    <p class="muted" style="margin-top:8px;line-height:1.8">المعاينة أعلى النموذج تتحدث مع الاسم والوصف والبانر قبل الحفظ.</p>
+    <button class="btn primary block" id="erSave" style="margin-top:12px">حفظ تحرير الغرفة</button>
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إلغاء</button>`);
+  const preview=()=>{
+    const tmp={...r,name:$('#erName').value||r.name,description:$('#erDesc').value,banner:bannerData,cover:bannerData};
+    $('#roomPreview').innerHTML=roomBannerHtml(tmp,c,120);
+  };
+  $('#erName').oninput=preview;$('#erDesc').oninput=preview;
+  const onFile=async e=>{const f=e.target.files[0];if(!f)return;
+    bannerData=await fileToDataUrl(f,1200);preview();toast('تم اختيار البانر، اضغط حفظ');};
+  $('#erBanner').onchange=onFile;$('#erBannerCam').onchange=onFile;
+  $('#erBannerDel').onclick=()=>{bannerData='';preview();toast('سيُحذف البانر عند الحفظ');};
+  $('#erSave').onclick=async()=>{
+    try{await post(`/api/rooms/${roomId}/update`,{
+      name:$('#erName').value,description:$('#erDesc').value,longDescription:$('#erLong').value,
+      announcement:$('#erAnn').value,rules:$('#erRules').value,banner:bannerData});
+      closeSheet();toast('انحفظ تحرير الغرفة ✓');openRoomInfo(roomId,cid);
+    }catch(e){toast(e.message);}
+  };
+}
+function openTransferHost(roomId,cid){
+  const d=roomInfoData;if(!d)return;
+  const others=d.members.filter(m=>m.id!==d.room.hostId);
+  openSheet(`<h3>👑 نقل هوست الغرفة</h3>
+    <p class="muted" style="line-height:1.9">الهوست الجديد يقدر يحرر بانر الغرفة ووصفها وإعلانها وقوانينها.</p>
+    ${others.length?others.map(m=>`<button class="mrow" onclick="transferHost(${roomId},${cid},${m.id})">${avatar(m,38)}
+      <span class="grow"><b>${esc(m.localName||m.name)}</b><br><span class="muted">${esc(m.username)} • ${m.role==='leader'?'قائد':m.role==='curator'?'منسق':'عضو'}</span></span>${lvBadge(m.level||1)}</button>`).join('')
+      :'<p class="muted" style="padding:14px;text-align:center">لا أعضاء آخرين لنقل الهوست إليهم</p>'}
+    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إلغاء</button>`);
+}
+async function transferHost(roomId,cid,userId){
+  if(!confirm('متأكد من نقل هوست الغرفة لهذا العضو؟'))return;
+  try{await post(`/api/rooms/${roomId}/transfer-host`,{userId});closeSheet();toast('انتقل الهوست 👑');openRoomInfo(roomId,cid);}
+  catch(e){toast(e.message);}
 }
 async function openDM(userId){
   clearTimers();quoteMsg=null;
