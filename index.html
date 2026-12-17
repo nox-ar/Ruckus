@@ -139,6 +139,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .seg{display:flex;background:#ffffff14;border-radius:999px;padding:3px;gap:3px}
 .seg button{flex:1;padding:8px 6px;border-radius:999px;font-size:12px;font-weight:800;color:#cfc9f5}
 .seg button.on{background:#2ea6ff;color:#fff}
+.pe-avatar-btn{border-radius:50%;padding:0;line-height:0;cursor:pointer;display:inline-block}.pe-avatar-btn:focus-visible{outline:3px solid #2ea6ff;outline-offset:3px}.pe-preview .note-bubble{pointer-events:none}
 .pe-preview{text-align:center;border-radius:18px;padding:18px 12px 14px;position:relative;overflow:hidden}
 .pe-label{display:block;font-size:12.5px;font-weight:800;margin:14px 0 6px}
 .pe-label:first-child{margin-top:0}
@@ -193,6 +194,48 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .music-card .music-ic{width:62px;height:62px;border-radius:16px;background:#eef2f5;color:#10b981;display:flex;align-items:center;justify-content:center;flex:none}
 .music-card b{font-size:16px;display:block}.music-card span{color:#777;font-size:13px}
 .music-card .music-plus{margin-left:auto;font-size:30px;color:#555}
+.music-card.has-song{border-style:solid;border-color:#d9f2e6;cursor:default}
+.music-card .music-art{width:62px;height:62px;border-radius:16px;object-fit:cover;flex:none;background:#eef2f5}
+.music-card .music-main{flex:1;min-width:0}.music-card .music-main b,.music-card .music-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-play{width:44px;height:44px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 8px 18px #10b98144}
+.song-actions{display:flex;gap:6px;margin-top:8px}.song-actions button{font-size:11px;font-weight:800;color:#047857;background:#ecfdf5;border-radius:999px;padding:5px 10px}
+.song-progress{height:5px;background:#e5e7eb;border-radius:999px;margin-top:9px;overflow:hidden}.song-progress i{display:block;height:100%;width:0;background:#10b981;border-radius:999px;transition:width .25s}
+.song-time{font-size:10.5px;color:#888;margin-top:4px}
+.spotify-embed{width:100%;height:152px;border:0;border-radius:14px;margin-top:12px}
+.join-chat-bar{position:sticky;bottom:0;background:#100b2af2;backdrop-filter:blur(8px);padding:14px;border-top:1px solid #ffffff1c;text-align:center}
+.join-chat-btn{background:linear-gradient(135deg,#2ea6ff,#7c5cff);color:#fff;font-weight:900;font-size:15px;border-radius:999px;padding:13px 34px;box-shadow:0 10px 24px #2ea6ff44}
+.join-confirm-wrap{position:fixed;inset:0;z-index:140;background:#000a;display:flex;align-items:center;justify-content:center;padding:22px}
+.join-confirm{background:#fff;color:#333;border-radius:22px;width:100%;max-width:400px;overflow:hidden;box-shadow:0 24px 60px #0009;direction:ltr}
+.join-confirm p{font-size:19px;font-weight:700;text-align:center;line-height:1.45;padding:30px 24px 26px;margin:0}
+.join-confirm-btns{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e5e7eb}
+.join-confirm-btns button{padding:17px;font-size:17px;background:#fff}
+.join-confirm-btns button:first-child{color:#b6b8bf;border-right:1px solid #e5e7eb}
+.join-confirm-btns button:last-child{color:#1d7fd6;font-weight:700}
+.sheet.ps-sheet{background:#fff;color:#222;border-radius:22px 22px 0 0;padding:10px 18px 28px;max-height:92dvh;direction:ltr;text-align:left}
+.ps-handle{width:44px;height:5px;border-radius:999px;background:#d4d4d8;margin:2px auto 16px}
+.ps-head{display:flex;align-items:center;justify-content:space-between}.ps-head h3{font-size:21px;margin:0;color:#222}
+.ps-close{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:#555}
+.ps-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:18px;border-bottom:1px solid #eee}
+.ps-tabs button{padding:11px 4px;font-size:15px;color:#9ca3af;border-bottom:3px solid transparent;margin-bottom:-1px}
+.ps-tabs button.on{color:#222;font-weight:800;border-bottom-color:#00c853}
+.ps-search{display:flex;gap:10px;margin-top:20px}.ps-search input{flex:1;min-width:0;margin:0;background:#fff;color:#222;border:1.5px solid #d4d4d8;border-radius:14px;padding:14px 15px;font-size:15px}
+.ps-search-btn{background:#8fe8c8;color:#fff;font-weight:800;border-radius:14px;padding:0 22px;font-size:15px}
+.ps-search-btn[disabled]{opacity:.55}
+.ps-note{color:#777;font-size:12.5px;line-height:1.7;margin-top:14px}
+.ps-error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:12px;padding:11px 12px;font-size:13px;margin-top:14px;display:flex;gap:8px;align-items:center}
+.ps-error button{margin-left:auto;color:#b91c1c;font-weight:900;text-decoration:underline}
+.ps-result{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #f1f1f4}
+.ps-result img,.ps-result .ps-art{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#eef2f5;color:#10b981;display:flex;align-items:center;justify-content:center;flex:none}
+.ps-result b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ps-result span{color:#888;font-size:12px}
+.ps-mini-play{width:38px;height:38px;border-radius:50%;background:#ecfdf5;color:#047857;display:flex;align-items:center;justify-content:center;flex:none}
+.ps-choose{background:#10b981;color:#fff;font-weight:800;border-radius:999px;padding:8px 13px;font-size:12.5px;flex:none}
+.ps-current{background:#ecfdf5;border:1px solid #bbf7d0;border-radius:14px;padding:11px 12px;margin-top:16px;display:flex;align-items:center;gap:9px;font-size:13px}
+.ps-current button{margin-left:auto;color:#b91c1c;font-weight:900}
+.ps-upload{display:block;border:2px dashed #c9c4e8;border-radius:18px;padding:22px 14px;text-align:center;color:#555;margin-top:18px;cursor:pointer}
+.ps-upload b{color:#222;display:block;margin-top:8px}.ps-upload span{font-size:12px;color:#888}
+.ps-field{width:100%;margin:12px 0 0;background:#fff;color:#222;border:1.5px solid #d4d4d8;border-radius:13px;padding:12px 14px;font-size:14px}
+.ps-save{width:100%;background:#10b981;color:#fff;font-weight:900;border-radius:14px;padding:14px;margin-top:16px;font-size:15px}
+.ps-save[disabled]{background:#d1d5db}
 .profile2-title-chip{display:inline-flex;margin-top:18px;border:1.5px solid #d4d4d8;border-radius:999px;padding:7px 18px;color:#555;font-size:13px}
 .redeem-badge{display:flex;margin-top:14px;border:1.5px solid #d4d4d8;border-radius:999px;padding:11px 24px;background:#fff;color:#333;font-size:15px;align-items:center;gap:8px}
 .profile2-bio-head{direction:ltr;display:flex;align-items:baseline;gap:12px;margin-top:28px;flex-wrap:wrap}
@@ -535,6 +578,9 @@ headphones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" he
 screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4"/>',
 camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/>',
 music:'<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>',
+play:'<path d="M8 5v14l11-7Z" fill="currentColor" stroke="none"/>',
+pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
+upload:'<path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 16v4h16v-4"/>',
 ghost:'<path d="M6 20V11a6 6 0 0 1 12 0v9l-3-2.2L12 20l-3-2.2Z"/><circle cx="9.5" cy="11" r=".7" fill="currentColor"/><circle cx="14.5" cy="11" r=".7" fill="currentColor"/>',
 trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3.4 4.6M17 5h3a3 3 0 0 1-3.4 4.6M12 14v3M8.5 21h7M10 17h4l.7 4H9.3Z"/>',
 flame:'<path d="M12 3c.8 3-1.5 4.6-2.8 6.2C8 10.7 7 12 7 14a5 5 0 0 0 10 0c0-1.7-.8-3-1.8-4.3-.5 1-1.2 1.7-2.2 2.2.4-3-.1-6.2-1-8.9Z"/>',
@@ -596,7 +642,7 @@ function every(ms,fn){
   const handle={clear(){stopped=true;clearTimeout(timer);}};
   timers.push(handle);return handle;
 }
-function clearTimers(){timers.forEach(t=>{if(t&&t.clear)t.clear();else clearInterval(t);});timers=[];}
+function clearTimers(){if(typeof stopProfileAudio==='function')stopProfileAudio();timers.forEach(t=>{if(t&&t.clear)t.clear();else clearInterval(t);});timers=[];}
 setTimeout(()=>{const s=$('#splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),450);}},2000);
 const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 const LV_COLORS=l=>l<=4?'#12b5a5':l===5?'#e5484d':l<=9?'#d9a400':l===10?'#7c5cff':l<=14?'#8b2fe0':l===15?'#e5484d':l<=19?'#1d7fd6':'#b8860b';
@@ -642,8 +688,8 @@ function topbar(){
   return `<div class="topbar">${avatar(me,30)}<button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
-function openSheet(html){$('#sheet').innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){$('#sheetWrap').classList.remove('open');}
+function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet');$('#sheetWrap').classList.remove('open');}
 function closeDrawer(){$('#drawerWrap').classList.remove('open');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
@@ -1441,6 +1487,32 @@ async function openCreateRoomPicker(){
    <button class="btn primary block" id="go">إنشاء</button>`);
   $('#go').onclick=async()=>{const cid=+$('#rc').value;const d=await post(`/api/communities/${cid}/rooms`,{name:$('#rn').value,description:$('#rd').value});closeSheet();openRoom(d.room.id,cid);};
 }
+const joinPromptDismissed=new Set();
+function confirmJoinChat(roomId,cid){
+  closeJoinConfirm();
+  const wrap=document.createElement('div');wrap.className='join-confirm-wrap';wrap.id='joinConfirm';
+  wrap.innerHTML=`<div class="join-confirm" role="dialog" aria-modal="true" aria-label="Join chat">
+    <p>Do you want to send messages in this chat?</p>
+    <div class="join-confirm-btns">
+      <button onclick="cancelJoinChat(${roomId})">Cancel</button>
+      <button onclick="joinChat(${roomId},${cid})">Yes</button>
+    </div></div>`;
+  document.body.appendChild(wrap);
+}
+function closeJoinConfirm(){const w=$('#joinConfirm');if(w)w.remove();}
+function cancelJoinChat(roomId){joinPromptDismissed.add(roomId);closeJoinConfirm();}
+async function joinChat(roomId,cid){
+  try{
+    await post(`/api/rooms/${roomId}/join`,{});
+    joinPromptDismissed.delete(roomId);closeJoinConfirm();toast('انضممت للشات — صار في My Chats');
+    openRoom(roomId,cid);
+  }catch(e){closeJoinConfirm();toast(e.message);}
+}
+async function leaveChat(roomId,cid){
+  if(!confirm('مغادرة هذا الشات؟ بيختفي من My Chats.'))return;
+  try{await post(`/api/rooms/${roomId}/leave`,{});closeSheet();toast('غادرت الشات');openCommunity(cid,'chats');}
+  catch(e){toast(e.message);}
+}
 let quoteMsg=null;
 async function openRoom(roomId,cid,highlightId=null){
   clearTimers();quoteMsg=null;
@@ -1464,7 +1536,10 @@ async function openRoom(roomId,cid,highlightId=null){
           :r.description?`<div onclick="openRoomInfo(${roomId},${cid})" style="background:#00000055;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px;cursor:pointer">${icon('pin',18)} ${esc(r.description)} <span style="color:#7dd3fc">See All</span></div>`:''}
       </div>
       <div class="msgs" id="msgs">${msgs||'<p class="muted" style="text-align:center">ابدأ المحادثة…</p>'}</div>
-      ${r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين':r.readOnly==='archived'?'هذه الغرفة مؤرشفة':'ما تقدر ترسل هنا حاليًا'}</div>`:composerHtml('room',roomId,cid)}`;
+      ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
+        <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`
+        :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين':r.readOnly==='archived'?'هذه الغرفة مؤرشفة':'ما تقدر ترسل هنا حاليًا'}</div>`:composerHtml('room',roomId,cid)}`;
+      if(!r.joined&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
       const sendMsg=async()=>{const v=$('#mbody').value.trim();if(!v)return;$('#mbody').value='';
     try{await post(`/api/rooms/${roomId}/messages`,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);}catch(e){toast(e.message);}};
       if($('#send'))$('#send').onclick=sendMsg;
@@ -1738,7 +1813,7 @@ async function openRoomInfo(roomId,cid){
       <div style="color:#b8860b;font-weight:900;font-size:15px;margin-top:3px">السمعة (الشعبية) ${r.hostRep||0} REP ${host&&host.plus?icon('sparkles',16):''} ${lvBadge(r.hostLevel||1)}</div>
       <div style="color:#8a8fa3;font-weight:700;margin-top:2px">Host • الهوست</div>
       <p style="color:#8a8fa3;font-size:11.5px;line-height:1.8;max-width:340px;margin:5px auto 0">الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.</p>
-      <button class="btn primary" style="margin-top:11px" onclick="openRoom(${roomId},${cid})">${icon('chat',18)} دخول الشات</button>
+      <button class="btn primary" style="margin-top:11px" onclick="openRoom(${roomId},${cid})">${icon('chat',18)} ${r.joined?'دخول الشات':'Join Chat'}</button>
     </div>
     ${r.announcement?`<div style="margin:16px 16px 0;background:#fff7db;border:1px solid #f5d90a;border-radius:14px;padding:12px 14px;text-align:center">
       <b>${icon('announce',18)} Announcement • إعلان</b><div style="margin-top:6px;line-height:1.9;white-space:pre-wrap">${esc(r.announcement)}</div></div>`:''}
@@ -1778,6 +1853,7 @@ async function openRoomInfo(roomId,cid){
     <div class="set-list">
       <button class="set-row" onclick="openRoomAnnouncement(${roomId},${cid})">${icon('announce',18)} Announcement • الإعلان<span class="chev">›</span></button>
       <button class="set-row" onclick="openRoomRules(${roomId},${cid})">${icon('scroll',18)} Chat rules • قوانين الشات<span class="chev">›</span></button>
+      ${r.joined?`<button class="set-row" style="color:#e5484d" onclick="leaveChat(${roomId},${cid})">${icon('exit',18)} Leave chat • مغادرة الشات<span class="chev">›</span></button>`:''}
       ${r.canEdit?`<button class="set-row" onclick="openEditRoom(${roomId},${cid})">${icon('pencil',18)} تحرير الغرفة والبانر والوصف<span class="chev">›</span></button>
       <button class="set-row" onclick="openTransferHost(${roomId},${cid})">${icon('crown',18)} نقل هوست الغرفة<span class="chev">›</span></button>`:''}
     </div>
@@ -1870,7 +1946,7 @@ async function setRoomNotify(roomId,cid,notify){
 async function toggleRoomPin(roomId,cid,btn){
   const on=!btn.classList.contains('on');
   try{await post(`/api/rooms/${roomId}/settings`,{pinned:on});
-  btn.classList.toggle('on',on);toast(on?'ثُبتت الغرفة في دردشاتي ':'أُلغي تثبيت الغرفة');
+  btn.classList.toggle('on',on);toast(on?'ثُبتت الغرفة أعلى دردشاتي ':'أُلغي تثبيت الغرفة');
     if(roomInfoData)roomInfoData.room.myPrefs.pinned=on;
  }catch(e){toast(e.message);}
 }
@@ -2216,16 +2292,67 @@ function profile2Stats(rep,following,followers){
     <div><b>${following||0}</b><span>Following</span></div>
     <div><b>${followers||0}</b><span>Followers</span></div>`;
 }
-function profile2Lower({music,musicClick,title,badges,bio,joinedAt,fab,tabs,content}){
+function songSourceLabel(song){return song?(song.source==='audius'?'Audius':song.source==='spotify'?'Spotify':song.source==='upload'?'My audio':'Profile song'):'';}
+function fmtSongTime(sec){sec=Math.max(0,Math.round(+sec||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+let currentProfileSong=null,currentProfileSongCid=null,profileAudio=null,profileAudioKey='';
+function stopProfileAudio(){
+  if(profileAudio){try{profileAudio.pause();}catch(e){}profileAudio=null;profileAudioKey='';}
+  document.querySelectorAll('[data-song-play]').forEach(b=>{b.innerHTML=icon('play',20);b.setAttribute('aria-label','تشغيل الأغنية');});
+}
+function updateSongProgress(){
+  const bar=document.querySelector('[data-song-progress]'),time=document.querySelector('[data-song-time]');
+  if(!profileAudio||!bar)return;
+  const dur=profileAudio.duration||currentProfileSong?.duration||0;
+  bar.style.width=(dur?Math.min(100,profileAudio.currentTime/dur*100):0)+'%';
+  if(time)time.textContent=fmtSongTime(profileAudio.currentTime)+' / '+fmtSongTime(dur);
+}
+function playSongAudio(key,url,btn){
+  if(profileAudio&&profileAudioKey===key&&!profileAudio.paused){stopProfileAudio();return;}
+  stopProfileAudio();
+  profileAudio=new Audio(url);profileAudioKey=key;profileAudio.preload='metadata';
+  profileAudio.ontimeupdate=updateSongProgress;profileAudio.onloadedmetadata=updateSongProgress;
+  profileAudio.onended=()=>{stopProfileAudio();const bar=document.querySelector('[data-song-progress]');if(bar)bar.style.width='0';};
+  profileAudio.onerror=()=>{stopProfileAudio();toast('تعذر تشغيل الأغنية الآن');};
+  if(btn){btn.innerHTML=icon('pause',20);btn.setAttribute('aria-label','إيقاف الأغنية');}
+  profileAudio.play().catch(()=>{stopProfileAudio();toast('تعذر تشغيل الأغنية الآن');});
+}
+function toggleProfileSong(btn){
+  const song=currentProfileSong;if(!song)return;
+  if(song.source==='spotify'){
+    stopProfileAudio();
+    const box=$('#profile-spotify-embed');
+    if(box){box.innerHTML=box.innerHTML?'':`<iframe class="spotify-embed" src="${esc(song.embedUrl||('https://open.spotify.com/embed/track/'+song.id))}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>`;}
+    return;
+  }
+  if(song.streamUrl)playSongAudio('profile:'+song.source+':'+song.id+':'+song.title,song.streamUrl,btn);
+}
+function profileMusicCard({music,song,isMe,cid}){
+  currentProfileSong=song||null;currentProfileSongCid=cid||null;
+  if(!song){
+    if(isMe&&cid)return `<button class="music-card" onclick="openProfileSong(${cid})">
+      <span class="music-ic">${icon('music',30)}</span>
+      <span><b>Add music to your profile</b><span>Audius, Spotify or your own audio</span></span>
+      <span class="music-plus">+</span></button>`;
+    return `<div class="music-card"><span class="music-ic">${icon('music',30)}</span>
+      <span><b>${music?esc(music):'No profile song yet'}</b><span>${music?'Music on this profile':'Audius, Spotify or your own audio'}</span></span></div>`;
+  }
+  const playable=!!(song.streamUrl||song.source==='spotify');
+  return `<div class="music-card has-song">
+    ${song.artwork?`<img class="music-art" src="${esc(song.artwork)}" alt="">`:`<span class="music-ic">${icon('music',30)}</span>`}
+    <span class="music-main"><b>${esc(song.title)}</b>
+      <span>${esc([song.artist,songSourceLabel(song)].filter(Boolean).join(' • '))}</span>
+      ${song.source==='spotify'?'<span>اضغط تشغيل لفتح مشغّل Spotify الرسمي</span>':playable?`<span class="song-progress"><i data-song-progress></i></span><span class="song-time" data-song-time>0:00 / ${fmtSongTime(song.duration)}</span>`:''}
+      ${isMe&&cid?`<span class="song-actions"><button onclick="openProfileSong(${cid})">استبدال</button><button onclick="removeProfileSong(${cid})">إزالة</button></span>`:''}
+    </span>
+    ${playable?`<button class="song-play" data-song-play aria-label="تشغيل الأغنية" onclick="toggleProfileSong(this)">${icon('play',20)}</button>`:''}
+  </div><div id="profile-spotify-embed"></div>`;
+}
+function profile2Lower({music,song,isMe,cid,title,badges,bio,joinedAt,fab,tabs,content}){
   const days=joinedAt?Math.max(0,Math.floor((Date.now()-joinedAt)/864e5)):0;
   const since=joinedAt?new Date(joinedAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'';
   return `<div class="profile2-lower">
     <h3>Music</h3>
-    <button class="music-card" ${musicClick?`onclick="${musicClick}"`:''}>
-      <span class="music-ic">${icon('music',30)}</span>
-      <span><b>${music?esc(music):'Add music to your profile'}</b><span>${music?'Music on this profile':'Audius, Spotify or your own audio'}</span></span>
-      ${musicClick?'<span class="music-plus">+</span>':''}
-    </button>
+    ${profileMusicCard({music,song,isMe,cid})}
     ${title?`<div><span class="profile2-title-chip">${esc(title)}</span></div>`:''}
     ${badges||''}
     <div class="profile2-bio-head"><h3>Bio</h3>${since?`<span>Member since ${since} (${days} days)</span>`:''}</div>
@@ -2288,7 +2415,7 @@ async function openGlobalProfile(uid){
       ribbons:profile2Ribbons(streak,coins,isMe?'global:'+uid:null),
       stats:profile2Stats(u.reputation,u.following,u.followers)
     })+profile2Lower({
-      music:u.music,musicClick:'',title:u.title,
+      music:u.music,song:null,isMe:false,cid:null,title:u.title,
       badges:(u.badges&&u.badges.length)?`<div style="margin-top:14px">${u.badges.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'',
       bio:u.bio,joinedAt:u.createdAt,
       tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${profileTab===t?'on':''}" onclick="profileTab='${t}';openGlobalProfile(${uid})">${l}</button>`).join('')}</div>`,
@@ -2330,8 +2457,7 @@ async function openMemberProfile(cid,uid){
       ribbons:profile2Ribbons(m.streak,isMe?m.coins:null,isMe?'member:'+cid+':'+uid:null),
       stats:profile2Stats(m.rep,m.following,m.followers)
     })+profile2Lower({
-      music:m.musicLocal||m.music,
-      musicClick:isMe?`openProfileEditor('community',${cid},'basics')`:'',
+      music:m.musicLocal||m.music,song:m.profileSong||null,isMe,cid,
       title:m.titleLocal||(m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
       badges:isMe?`<button class="redeem-badge" onclick="openBadges(${cid})">${icon('medal',18)} Redeem badge</button>`
         :((m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:''),
@@ -2341,6 +2467,167 @@ async function openMemberProfile(cid,uid){
       fab:isMe?`<button class="profile2-fab" aria-label="إنشاء محتوى" style="background:${esc(c.color||'#5b1220')}" onclick="openCreatePost(${cid})">${icon('plus',28)}</button>`:''
     });
   bindPosts(()=>openMemberProfile(cid,uid));
+}
+
+/* ---------- Profile song sheet (Audius / My audio / Spotify) ---------- */
+let psState=null;
+function stopSongPreview(){
+  if(profileAudio&&profileAudioKey.startsWith('preview:'))stopProfileAudio();
+}
+function openProfileSong(cid,returnEditor=false){
+  const member=commData&&commData.members?commData.members.find(x=>x.id===me.id):null;
+  psState={cid,tab:'audius',query:'',results:[],loading:false,error:'',searched:false,
+    spotifyUrl:'',spotifyTrack:null,spotifyError:'',upload:null,uploadError:'',saving:false,
+    current:member?member.profileSong||null:null,returnEditor:!!returnEditor};
+  renderProfileSongSheet();
+}
+function psTab(tab){if(!psState)return;stopSongPreview();psState.tab=tab;renderProfileSongSheet();}
+function psCurrentHtml(){
+  const c=psState.current;if(!c)return '';
+  return `<div class="ps-current">${icon('music',18)}<span><b>${esc(c.title)}</b>${c.artist?' — '+esc(c.artist):''}<br><span style="color:#047857">${songSourceLabel(c)}</span></span>
+    <button onclick="removeProfileSong(${psState.cid},true)">Remove</button></div>`;
+}
+function psResultHtml(t,i){
+  return `<div class="ps-result">
+    ${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
+    <span class="grow"><b>${esc(t.title)}</b><span>${esc(t.artist||'Audius')}${t.duration?' • '+fmtSongTime(t.duration):''}</span></span>
+    <button class="ps-mini-play" aria-label="معاينة" onclick="previewAudius(${i},this)">${icon('play',18)}</button>
+    <button class="ps-choose" onclick="chooseProfileSong(psState.results[${i}])" ${psState.saving?'disabled':''}>Choose</button>
+  </div>`;
+}
+function renderProfileSongSheet(){
+  if(!psState)return;
+  const st=psState;let body='';
+  if(st.tab==='audius'){
+    body=`<div class="ps-search">
+      <input id="ps-audius-q" placeholder="Search" value="${esc(st.query)}" maxlength="100"
+        oninput="psState.query=this.value" onkeydown="if(event.key==='Enter')searchAudius()">
+      <button class="ps-search-btn" onclick="searchAudius()" ${st.loading?'disabled':''}>${st.loading?'…':'Search'}</button></div>
+      ${st.error?`<div class="ps-error"><span>${esc(st.error)}</span><button onclick="searchAudius()">Retry</button></div>`:''}
+      ${st.loading?'<p class="ps-note">جارٍ البحث في Audius…</p>':''}
+      ${!st.loading&&st.searched&&!st.error&&!st.results.length?'<p class="ps-note">لا نتائج — جرّب اسم أغنية أو فنان ثاني.</p>':''}
+      <div>${st.results.map(psResultHtml).join('')}</div>
+      ${!st.searched?'<p class="ps-note">ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك في هذا المجتمع.</p>':''}`;
+  }else if(st.tab==='upload'){
+    const u=st.upload;
+    body=`<label class="ps-upload">${icon('upload',30)}<b>${u?esc(u.fileName):'Upload your audio'}</b>
+      <span>MP3, WAV, OGG, M4A, AAC or WebM — up to 1.25MB</span>
+      <input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.webm" class="hidden" onchange="psPickAudio(this)"></label>
+      ${st.uploadError?`<div class="ps-error"><span>${esc(st.uploadError)}</span></div>`:''}
+      ${u?`<input class="ps-field" id="ps-upload-title" maxlength="160" placeholder="Song title" value="${esc(u.title)}" oninput="psState.upload.title=this.value">
+      <input class="ps-field" id="ps-upload-artist" maxlength="120" placeholder="Artist (optional)" value="${esc(u.artist)}" oninput="psState.upload.artist=this.value">
+      <div class="ps-result">${icon('music',24)}<span class="grow"><b>${esc(u.title||u.fileName)}</b><span>${u.duration?fmtSongTime(u.duration)+' • ':''}${Math.round(u.size/1024)} KB</span></span>
+      <button class="ps-mini-play" aria-label="معاينة" onclick="previewUpload(this)">${icon('play',18)}</button></div>
+      <button class="ps-save" onclick="chooseUploadSong()" ${st.saving?'disabled':''}>Use this song</button>`:''}`;
+  }else{
+    const t=st.spotifyTrack;
+    body=`<div class="ps-search">
+      <input id="ps-spotify-url" placeholder="Paste Spotify track link" value="${esc(st.spotifyUrl)}" maxlength="500"
+        oninput="psState.spotifyUrl=this.value" onkeydown="if(event.key==='Enter')loadSpotifyTrack()">
+      <button class="ps-search-btn" onclick="loadSpotifyTrack()" ${st.loading?'disabled':''}>${st.loading?'…':'Search'}</button></div>
+      <p class="ps-note">الصق رابط أغنية من Spotify (Share ← Copy link). بحث كتالوج Spotify الكامل يحتاج حساب مطوّر، فهنا الاختيار بالرابط مع مشغّل Spotify الرسمي للمعاينة والتشغيل.</p>
+      ${st.spotifyError?`<div class="ps-error"><span>${esc(st.spotifyError)}</span><button onclick="loadSpotifyTrack()">Retry</button></div>`:''}
+      ${t?`<div class="ps-result">${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
+        <span class="grow"><b>${esc(t.title)}</b><span>${esc(t.artist||'Spotify')}</span></span></div>
+        <iframe class="spotify-embed" src="${esc(t.embedUrl)}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>
+        <button class="ps-save" onclick="chooseProfileSong(psState.spotifyTrack)" ${st.saving?'disabled':''}>Use this song</button>`:''}`;
+  }
+  const sh=$('#sheet');sh.classList.add('ps-sheet');
+  sh.innerHTML=`<div class="ps-handle"></div>
+    <div class="ps-head"><h3>Profile song</h3><button class="ps-close" aria-label="إغلاق" onclick="closeSheet()">${icon('x',24)}</button></div>
+    ${psCurrentHtml()}
+    <div class="ps-tabs">
+      <button class="${st.tab==='audius'?'on':''}" onclick="psTab('audius')">Audius</button>
+      <button class="${st.tab==='upload'?'on':''}" onclick="psTab('upload')">My audio</button>
+      <button class="${st.tab==='spotify'?'on':''}" onclick="psTab('spotify')">Spotify</button>
+    </div>${body}`;
+  $('#sheetWrap').classList.add('open');
+}
+async function searchAudius(){
+  if(!psState||psState.loading)return;
+  const q=(psState.query||'').trim();
+  if(q.length<2){psState.error='اكتب كلمتين على الأقل للبحث';renderProfileSongSheet();return;}
+  stopSongPreview();psState.loading=true;psState.error='';psState.searched=true;renderProfileSongSheet();
+  try{
+    const d=await api('/api/music/audius/search?q='+encodeURIComponent(q));
+    psState.results=d.tracks||[];
+  }catch(e){psState.results=[];psState.error=e.message||'تعذر الاتصال بـAudius الآن';}
+  psState.loading=false;renderProfileSongSheet();
+}
+function previewAudius(i,btn){
+  const t=psState&&psState.results[i];if(t)playSongAudio('preview:audius:'+t.id,t.streamUrl,btn);
+}
+function previewUpload(btn){
+  const u=psState&&psState.upload;if(u)playSongAudio('preview:upload',u.audioData,btn);
+}
+function psPickAudio(input){
+  const f=input.files&&input.files[0];if(!f||!psState)return;
+  psState.uploadError='';
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  const mimeByExt={mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',aac:'audio/aac',webm:'audio/webm'};
+  const type=f.type||mimeByExt[ext]||'';
+  if(!/^audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm)$/.test(type)){
+    psState.upload=null;psState.uploadError='هذا الملف مو صوتي — اختر MP3 أو WAV أو OGG أو M4A أو AAC أو WebM';
+    renderProfileSongSheet();return;
+  }
+  if(f.size>1250000){
+    psState.upload=null;psState.uploadError='الملف كبير — الحد الأقصى 1.25MB';
+    renderProfileSongSheet();return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    let data=String(reader.result||'');
+    if(data.startsWith('data:;base64,'))data='data:'+type+';base64,'+data.slice('data:;base64,'.length);
+    const title=f.name.replace(/\.[^.]+$/,'').slice(0,160)||'My audio';
+    psState.upload={source:'upload',id:'upload',title,artist:'',artwork:'',duration:0,
+      audioData:data,streamUrl:data,fileName:f.name,size:f.size};
+    const probe=new Audio(data);
+    probe.onloadedmetadata=()=>{if(psState&&psState.upload){psState.upload.duration=Math.round(probe.duration||0);renderProfileSongSheet();}};
+    renderProfileSongSheet();
+  };
+  reader.onerror=()=>{psState.uploadError='تعذر قراءة الملف';renderProfileSongSheet();};
+  reader.readAsDataURL(f);
+}
+async function loadSpotifyTrack(){
+  if(!psState||psState.loading)return;
+  const url=(psState.spotifyUrl||'').trim();
+  if(!url){psState.spotifyError='الصق رابط أغنية Spotify أولًا';renderProfileSongSheet();return;}
+  stopSongPreview();psState.loading=true;psState.spotifyError='';renderProfileSongSheet();
+  try{
+    const d=await api('/api/music/spotify?url='+encodeURIComponent(url));
+    psState.spotifyTrack=d.track;
+  }catch(e){psState.spotifyTrack=null;psState.spotifyError=e.message||'تعذر جلب بيانات الأغنية';}
+  psState.loading=false;renderProfileSongSheet();
+}
+async function chooseProfileSong(track){
+  if(!psState||!track||psState.saving)return;
+  psState.saving=true;renderProfileSongSheet();
+  try{
+    const r=await post(`/api/communities/${psState.cid}/member-profile`,{profileSong:track});
+    const cid=psState.cid,returnEditor=psState.returnEditor;
+    if(commData&&commData.members){const m=commData.members.find(x=>x.id===me.id);if(m&&r.member)Object.assign(m,r.member);}
+    stopSongPreview();closeSheet();toast('انحفظت أغنية بروفايلك في هذا المجتمع');
+    if(returnEditor&&pe){pe.draft.music=track.title;if(pe.member&&r.member)Object.assign(pe.member,r.member);renderProfileEditor();}
+    else openMemberProfile(cid,me.id);
+  }catch(e){
+    psState.saving=false;renderProfileSongSheet();toast(e.message);
+  }
+}
+function chooseUploadSong(){
+  const u=psState&&psState.upload;if(!u)return;
+  if(!u.title.trim()){psState.uploadError='اكتب اسم الأغنية';renderProfileSongSheet();return;}
+  chooseProfileSong({source:'upload',id:'upload',title:u.title.trim(),artist:(u.artist||'').trim(),
+    artwork:'',duration:u.duration||0,audioData:u.audioData});
+}
+async function removeProfileSong(cid,fromSheet=false){
+  if(!confirm('إزالة أغنية البروفايل من هذا المجتمع؟'))return;
+  try{
+    const r=await post(`/api/communities/${cid}/member-profile`,{profileSong:null});
+    if(commData&&commData.members){const m=commData.members.find(x=>x.id===me.id);if(m&&r.member)Object.assign(m,r.member);}
+    stopProfileAudio();toast('أُزيلت أغنية البروفايل');
+    if(fromSheet&&psState){psState.current=null;if(psState.returnEditor&&pe){pe.draft.music='';closeSheet();renderProfileEditor();return;}renderProfileSongSheet();}
+    else openMemberProfile(cid,me.id);
+  }catch(e){toast(e.message);}
 }
 
 /* ---------- community-only profile editor (no global profile editing) ---------- */
@@ -2375,8 +2662,8 @@ async function openProfileEditor(scope,cid=null,tabName='basics'){
   let badgeOptions=[];
   try{const a=await api(`/api/communities/${cid}/achievements`);badgeOptions=a.badges.filter(b=>b.unlocked);}catch(e){}
   const draft={
-    localName:member.localName||'',bio:member.bioLocal||'',title:member.titleLocal||'',music:member.musicLocal||'',
-    note:{...(member.noteLocal||{text:'',color:'#ffffff'})},bg:member.bgLocal||'',
+    localName:member.localName||'',bio:member.bioLocal||'',title:member.titleLocal||'',music:(member.profileSong&&member.profileSong.title)||member.musicLocal||'',
+    avatar:me.avatar||'',note:{...(member.noteLocal||{text:'',color:'#ffffff'})},bg:member.bgLocal||'',
     accent:member.accentLocal||me.accent||'#7c5cff',frame:member.frameLocal||'',
     badges:[...(member.badgesLocal||[])],tint:!!member.tintLocal,notifyMuted:!!community.notifyMuted
   };
@@ -2386,13 +2673,13 @@ async function openProfileEditor(scope,cid=null,tabName='basics'){
 }
 function pePreviewUser(){
   const d=pe.draft;
-  return {...me,localName:d.localName||me.name,accent:d.accent,accentLocal:d.accent,
+  return {...me,avatar:d.avatar,localName:d.localName||me.name,accent:d.accent,accentLocal:d.accent,
     frame:'',frameLocal:d.frame,online:true};
 }
 function pePreview(){
   const d=pe.draft,u=pePreviewUser();
   return `<div class="pe-preview" style="${profileCoverStyle(d.bg,'')}">
-    <div style="position:relative;display:inline-block">${noteBubble(d.note,'')}${avatar(u,78,'margin:0 auto')}</div>
+    <div style="position:relative;display:inline-block">${noteBubble(d.note,'')}<button type="button" class="pe-avatar-btn" title="تغيير صورة البروفايل" aria-label="تغيير صورة البروفايل" onclick="peChooseAvatar()">${avatar(u,78,'margin:0 auto')}</button></div>
     <div style="font-size:16px;margin-top:7px">${nameHtml(u)}</div>
     <div class="muted">${esc(me.username)}${d.title?' • '+esc(d.title):''}</div>
     ${d.bio?`<p style="font-size:12px;line-height:1.7;margin:7px 10px 0">${esc(d.bio)}</p>`:''}
@@ -2428,7 +2715,9 @@ function renderProfileEditor(){
     ${peField('الاسم داخل هذا المجتمع (اختياري)',`<input id="pe-localName" maxlength="40" value="${esc(d.localName)}" placeholder="اتركه فاضي لاستخدام اسم حسابك">`,'خاص بهذا المجتمع فقط','pe-localName')}
     ${peField('النبذة داخل المجتمع',`<textarea id="pe-bio" rows="3" maxlength="500" placeholder="عرّف بنفسك هنا…">${esc(d.bio)}</textarea>`,'','pe-bio')}
     ${peField('اللقب داخل المجتمع',`<input id="pe-title" maxlength="60" value="${esc(d.title)}" placeholder="مثال: قائد، رسّام، محب للأنمي">`,'','pe-title')}
-    ${peField('الموسيقى داخل المجتمع',`<input id="pe-music" maxlength="200" value="${esc(d.music)}" placeholder="اسم أغنيتك أو رابطها">`,'تظهر في بطاقة Music ببروفايلك هنا','pe-music')}`;
+    <label class="pe-label">أغنية البروفايل داخل المجتمع</label>
+    <button type="button" class="btn" style="width:100%;justify-content:center" onclick="peSyncFromInputs();openProfileSong(pe.cid,true)">${icon('music',18)} ${d.music?esc(d.music)+' — استبدال':'اختيار أغنية من Audius أو Spotify أو ملفك'}</button>
+    <div class="pe-hint"><span>تظهر في بطاقة Music ببروفايلك في هذا المجتمع فقط</span></div>`;
   }else if(pe.tab==='look'){
     body=`<label class="pe-label">خلفية بروفايلك في هذا المجتمع</label>
     <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -2480,7 +2769,7 @@ function renderProfileEditor(){
 }
 function peSyncFromInputs(){
   if(!pe)return;const d=pe.draft,get=id=>{const el=$('#'+id);return el?el.value:undefined;};
-  const map={'pe-localName':'localName','pe-bio':'bio','pe-title':'title','pe-music':'music','pe-accent':'accent'};
+  const map={'pe-localName':'localName','pe-bio':'bio','pe-title':'title','pe-accent':'accent'};
   for(const[id,key]of Object.entries(map)){const v=get(id);if(v!==undefined)d[key]=v;}
   const nt=get('pe-noteText');if(nt!==undefined)d.note.text=nt;
   const nc=get('pe-noteColor');if(nc!==undefined)d.note.color=nc;
@@ -2498,7 +2787,7 @@ function peShowErrors(){
   for(const[field,msg]of Object.entries(pe.errors||{})){const el=$('#'+(map[field]||'pe-localName')+'-err');if(el)el.textContent=msg;}
 }
 function peBindInputs(){
-  const limits={'pe-localName':40,'pe-bio':500,'pe-title':60,'pe-music':200,'pe-noteText':60};
+  const limits={'pe-localName':40,'pe-bio':500,'pe-title':60,'pe-noteText':60};
   for(const[id,max]of Object.entries(limits)){
     const el=$('#'+id);if(!el)continue;
     const count=()=>{const c=$('#'+id+'-count');if(c)c.textContent=el.value.length+'/'+max;};
@@ -2519,6 +2808,20 @@ function peCancel(){
   if(peDirty()&&!confirm('عندك تغييرات غير محفوظة. تلغي وترجع بدون حفظ؟'))return;
   const cid=pe.cid;pe=null;openMemberProfile(cid,me.id);
 }
+function peChooseAvatar(){
+  if(!pe)return;peSyncFromInputs();
+  openSheet(`<h3>صورة البروفايل</h3>
+   <label class="sheet-item" style="display:block;cursor:pointer">${icon('image',18)} من الاستديو<input type="file" accept="image/*" class="hidden" onchange="peSetAvatar(this)"></label>
+   <label class="sheet-item" style="display:block;cursor:pointer">${icon('camera',18)} الكاميرا<input type="file" accept="image/*" capture="environment" class="hidden" onchange="peSetAvatar(this)"></label>
+   ${pe.draft.avatar?`<button class="sheet-item" style="color:#ff8a8a" onclick="peRemoveAvatar()">إزالة الصورة الحالية</button>`:''}
+   <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+}
+async function peSetAvatar(input){
+  const f=input.files&&input.files[0];if(!f||!pe)return;
+  try{pe.draft.avatar=await fileToDataUrl(f,512);closeSheet();renderProfileEditor();}
+  catch(e){toast('تعذر قراءة الصورة');}
+}
+function peRemoveAvatar(){if(!pe)return;pe.draft.avatar='';closeSheet();renderProfileEditor();}
 async function peSetImage(field,input,max){
   const f=input.files[0];if(!f)return;peSyncFromInputs();
   pe.draft[field]=await fileToDataUrl(f,max);renderProfileEditor();
@@ -2549,7 +2852,7 @@ async function peSave(){
   const d=pe.draft,cid=pe.cid;pe.saving=true;renderProfileEditor();
   try{
     const r=await post(`/api/communities/${cid}/member-profile`,{
-      localName:d.localName.trim(),bio:d.bio,title:d.title,music:d.music,note:d.note,bg:d.bg,accent:d.accent,
+      localName:d.localName.trim(),bio:d.bio,title:d.title,avatar:d.avatar,note:d.note,bg:d.bg,accent:d.accent,
       frame:d.frame,badges:d.badges,tint:d.tint});
     me=r.user;pe=null;toast('انحفظ بروفايلك في هذا المجتمع');openMemberProfile(cid,me.id);
   }catch(e){

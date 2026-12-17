@@ -2,6 +2,7 @@
 // Render (free) + Neon PostgreSQL via DATABASE_URL; local JSON fallback for testing.
 // State stays in the existing app_state JSONB row; normalize() migrates old data safely.
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -131,7 +132,7 @@ function normalize(){
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0}));
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية'}));
-  state.memberships.forEach(m=>Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()}));
+  state.memberships.forEach(m=>{Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()});m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   state.posts.forEach(p=>Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||''}));
   const normMsg=m=>{ if(m.quoteId===undefined)m.quoteId=null; m.type=m.type||'text'; m.sticker=m.sticker||''; m.audio=m.audio||''; m.duration=+m.duration||0; m.hidden=!!m.hidden; };
   state.messages.forEach(normMsg);
@@ -144,7 +145,10 @@ function normalize(){
       rules:r.rules||'',creatorId:r.creatorId||null,
       hostId:r.hostId||r.creatorId||(comm&&comm.ownerId)||(leader&&leader.userId)||null});
   });
-  state.roomPrefs.forEach(x=>Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'mentions',pinned:!!x.pinned,bubble:x.bubble||'',clearedAt:+x.clearedAt||0,clearedBeforeId:+x.clearedBeforeId||0}));
+  state.roomPrefs.forEach(x=>{Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'mentions',pinned:!!x.pinned,bubble:x.bubble||'',clearedAt:+x.clearedAt||0,clearedBeforeId:+x.clearedBeforeId||0});
+    if(x.joined===undefined){const room=state.rooms.find(r=>r.id===x.roomId);
+      x.joined=!!x.pinned||!!(room&&room.hostId===x.userId)||state.messages.some(m=>m.roomId===x.roomId&&m.authorId===x.userId);}
+    x.joined=!!x.joined;if(!x.joined)x.pinned=false;});
   state.messages.forEach(m=>{m.clearedAll=!!m.clearedAll;});
   state.likes.forEach(l=>{if(!l.createdAt)l.createdAt=(state.posts.find(p=>p.id===l.postId)||{}).createdAt||now();});
   state.reports.forEach(r=>{r.communityId=r.communityId||null;r.status=r.status||'open';});
@@ -205,6 +209,54 @@ const nextId=k=>++state.seq[k];
 const clean=(v,max)=>String(v==null?'':v).trim().slice(0,max);
 const isColor=v=>/^#[0-9a-f]{6}$/i.test(v||'');
 const isImg=v=>typeof v==='string' && (v===''||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<900000;
+const AUDIO_DATA_RE=/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm);base64,([A-Za-z0-9+/=]+)$/;
+const MAX_PROFILE_AUDIO_BYTES=1250000;
+function safeHttpsUrl(v,max=600){const x=clean(v,max);try{const u=new URL(x);return u.protocol==='https:'?u.toString():'';}catch(e){return '';}}
+function sanitizeProfileSong(input){
+  if(input===null||input===undefined||input==='')return {song:null};
+  if(!input||typeof input!=='object'||Array.isArray(input))return {error:'بيانات الأغنية غير صالحة'};
+  const source=clean(input.source,20),title=clean(input.title,160),artist=clean(input.artist,120);
+  const duration=Math.max(0,Math.min(86400,Math.round(+input.duration||0)));
+  const artwork=safeHttpsUrl(input.artwork);
+  if(!title)return {error:'اسم الأغنية مطلوب'};
+  if(source==='audius'){
+    const id=clean(input.id,60);
+    if(!/^[A-Za-z0-9_-]{3,60}$/.test(id))return {error:'معرّف أغنية Audius غير صحيح'};
+    return {song:{source,id,title,artist,artwork,duration,
+      streamUrl:'https://api.audius.co/v1/tracks/'+encodeURIComponent(id)+'/stream?app_name=Saudimino',
+      externalUrl:safeHttpsUrl(input.externalUrl)||'https://audius.co'}};
+  }
+  if(source==='spotify'){
+    const id=clean(input.id,40);
+    if(!/^[A-Za-z0-9]{22}$/.test(id))return {error:'رابط أغنية Spotify غير صحيح'};
+    return {song:{source,id,title,artist,artwork,duration,streamUrl:'',
+      externalUrl:'https://open.spotify.com/track/'+id,
+      embedUrl:'https://open.spotify.com/embed/track/'+id+'?utm_source=generator&theme=0'}};
+  }
+  if(source==='upload'){
+    const audio=String(input.audioData||input.streamUrl||'');
+    const m=audio.match(AUDIO_DATA_RE);
+    if(!m)return {error:'اختر ملفًا صوتيًا صحيحًا (MP3 أو WAV أو OGG أو M4A أو AAC أو WebM)'};
+    const bytes=Math.floor(m[2].length*3/4);
+    if(bytes>MAX_PROFILE_AUDIO_BYTES)return {error:'الملف الصوتي كبير — الحد الأقصى 1.25MB'};
+    return {song:{source,id:'upload',title,artist,artwork:'',duration,streamUrl:audio,externalUrl:'',mime:'audio/'+m[1],size:bytes}};
+  }
+  if(source==='legacy')return {song:{source,id:'',title,artist,artwork:'',duration:0,streamUrl:'',externalUrl:''}};
+  return {error:'مصدر الأغنية غير مدعوم'};
+}
+function fetchJson(url,headers={}){
+  return new Promise((resolve,reject)=>{
+    const req=https.get(url,{headers:{Accept:'application/json','User-Agent':'Saudimino/1.0',...headers}},r=>{
+      let d='';r.setEncoding('utf8');
+      r.on('data',c=>{d+=c;if(d.length>2e6)req.destroy(new Error('response too large'));});
+      r.on('end',()=>{let j=null;try{j=JSON.parse(d);}catch(e){}
+        if(r.statusCode<200||r.statusCode>=300)return reject(Object.assign(new Error('upstream '+r.statusCode),{status:r.statusCode,data:j}));
+        resolve(j);});
+    });
+    req.setTimeout(10000,()=>req.destroy(new Error('timeout')));
+    req.on('error',reject);
+  });
+}
 const normalizeUsername=v=>'@'+String(v||'').trim().replace(/^@+/,'').toLowerCase();
 const validUsername=v=>/^@[a-z0-9_]{3,24}$/.test(v);
 function hashPass(p,s){return crypto.scryptSync(p,s,64).toString('hex');}
@@ -352,7 +404,7 @@ function publicUser(u,meId){
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
   return {...publicUser(u,meId),role:m.role,rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
-    localName:m.localName,bioLocal:m.bio,titleLocal:m.title,musicLocal:m.music||'',coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
+    localName:m.localName,bioLocal:m.bio,titleLocal:m.title,musicLocal:m.music||'',profileSong:m.profileSong||null,coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
     status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
 }
 function communityView(c,meId){
@@ -377,12 +429,13 @@ function postView(p,meId){
     comments:state.comments.filter(cm=>cm.postId===p.id).map(cm=>({...cm,author:publicUser(userById(cm.authorId),meId)}))};
 }
 function roomPref(uid,roomId,create=false){
-  if(!uid)return {notify:'mentions',pinned:false,bubble:'',clearedAt:0,clearedBeforeId:0};
+  if(!uid)return {notify:'mentions',pinned:false,joined:false,bubble:'',clearedAt:0,clearedBeforeId:0};
   let x=state.roomPrefs.find(p=>p.userId===uid&&p.roomId===roomId);
-  if(!x&&create){x={userId:uid,roomId,notify:'mentions',pinned:false,bubble:'',clearedAt:0,clearedBeforeId:0};state.roomPrefs.push(x);}
-  return x||{notify:'mentions',pinned:false,bubble:'',clearedAt:0,clearedBeforeId:0};
+  if(!x&&create){x={userId:uid,roomId,notify:'mentions',pinned:false,joined:false,bubble:'',clearedAt:0,clearedBeforeId:0};state.roomPrefs.push(x);}
+  return x||{notify:'mentions',pinned:false,joined:false,bubble:'',clearedAt:0,clearedBeforeId:0};
 }
 const canEditRoom=(uid,r)=>!!uid&&(r.hostId===uid||isLeader(uid,r.communityId));
+const isRoomJoined=(uid,r)=>!!uid&&(r.hostId===uid||!!roomPref(uid,r.id).joined);
 const canModRoom=(uid,r)=>canEditRoom(uid,r)||isMod(uid,r.communityId);
 function visibleRoomMessages(r,meId){
   const pref=roomPref(meId,r.id);
@@ -398,9 +451,9 @@ function roomView(r,meId){
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
     canEdit:canEditRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,
-    pinned:!!pref.pinned,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,bubble:pref.bubble||''},
-    canPost:!!meId&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r)),
-    readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':null),
+    pinned:!!pref.pinned,joined:isRoomJoined(meId,r),notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),bubble:pref.bubble||''},
+    canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r)),
+    readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':null)),
     messagesCount:msgs.length,lastMessage:last?{body:last.body,createdAt:last.createdAt,authorId:last.authorId}:null,
     active:!!last&&now()-last.createdAt<3600e3};
 }
@@ -416,7 +469,7 @@ function msgView(m,meId){
 }
 function notifyRoomMessage(room,msg,author){
   const quote=msg.quoteId?state.messages.find(x=>x.id===msg.quoteId):null;
-  state.memberships.filter(m=>m.communityId===room.communityId&&m.status!=='banned'&&m.userId!==author.id).forEach(m=>{
+  state.memberships.filter(m=>m.communityId===room.communityId&&m.status!=='banned'&&m.userId!==author.id&&isRoomJoined(m.userId,room)).forEach(m=>{
     if(eitherBlocked(author.id,m.userId))return;
     const u=userById(m.userId); if(!u)return;
     const pref=roomPref(m.userId,room.id);
@@ -844,6 +897,40 @@ async function api(req,res,url){
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
   if(route==='health') return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length});
+  if(route==='music/audius/search'&&method==='GET'){
+    if(needAuth())return;
+    const q=clean(url.searchParams.get('q'),100);
+    if(q.length<2)return send(res,400,{error:'اكتب كلمتين على الأقل للبحث في Audius'});
+    try{
+      const headers=process.env.AUDIUS_API_KEY?{'x-api-key':process.env.AUDIUS_API_KEY}:{};
+      const data=await fetchJson('https://api.audius.co/v1/tracks/search?query='+encodeURIComponent(q)+'&limit=20&app_name=Saudimino',headers);
+      const tracks=(Array.isArray(data&&data.data)?data.data:[]).map(t=>({
+        source:'audius',id:String(t.id||''),title:clean(t.title,160),
+        artist:clean(t.user&&(t.user.name||t.user.handle),120),
+        artwork:safeHttpsUrl(t.artwork&&(t.artwork['480x480']||t.artwork['150x150']||t.artwork['1000x1000'])),
+        duration:Math.max(0,Math.round(+t.duration||0)),
+        streamUrl:'https://api.audius.co/v1/tracks/'+encodeURIComponent(String(t.id||''))+'/stream?app_name=Saudimino',
+        externalUrl:safeHttpsUrl(t.permalink&&('https://audius.co'+t.permalink))||'https://audius.co'
+      })).filter(t=>/^[A-Za-z0-9_-]{3,60}$/.test(t.id)&&t.title);
+      return send(res,200,{tracks});
+    }catch(e){
+      return send(res,502,{error:'تعذر الاتصال بـAudius الآن — جرّب مرة ثانية بعد شوي'});
+    }
+  }
+  if(route==='music/spotify'&&method==='GET'){
+    if(needAuth())return;
+    const raw=clean(url.searchParams.get('url'),500);
+    const m=raw.match(/(?:open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/|spotify:track:)([A-Za-z0-9]{22})/i);
+    if(!m)return send(res,400,{error:'الصق رابط أغنية Spotify صحيحًا من زر المشاركة'});
+    const id=m[1],externalUrl='https://open.spotify.com/track/'+id;
+    let title='Spotify track',artist='',artwork='';
+    try{
+      const o=await fetchJson('https://open.spotify.com/oembed?url='+encodeURIComponent(externalUrl));
+      title=clean(o&&o.title,160)||title;artist=clean(o&&o.author_name,120);artwork=safeHttpsUrl(o&&o.thumbnail_url);
+    }catch(e){/* Embed still works from the validated track id. */}
+    return send(res,200,{track:{source:'spotify',id,title,artist,artwork,duration:0,streamUrl:'',externalUrl,
+      embedUrl:'https://open.spotify.com/embed/track/'+id+'?utm_source=generator&theme=0'}});
+  }
 
   if(route==='signup'&&method==='POST'){
     const name=clean(body.name,40),email=clean(body.email,120).toLowerCase(),pass=String(body.password||'');
@@ -1568,7 +1655,18 @@ async function api(req,res,url){
       if(body.localName!==undefined){local.localName=clean(body.localName,40);if(local.localName&&local.localName.length<2)return send(res,400,{error:'الاسم داخل المجتمع قصير',field:'localName'});}
       if(body.bio!==undefined)local.bio=clean(body.bio,500);
       if(body.title!==undefined)local.title=clean(body.title,60);
-      if(body.music!==undefined)local.music=clean(body.music,200);
+      if(body.profileSong!==undefined){
+        const parsed=sanitizeProfileSong(body.profileSong);
+        if(parsed.error)return send(res,400,{error:parsed.error,field:'profileSong'});
+        local.profileSong=parsed.song;local.music=parsed.song?parsed.song.title:'';
+      }else if(body.music!==undefined){
+        const legacy=clean(body.music,200);
+        // The editor no longer edits music as free text; keep legacy text only
+        // when it matches the already-selected song, so saving other fields
+        // cannot erase/replace a chosen profile song.
+        if(!myM.profileSong||legacy===(myM.profileSong.title||''))local.music=legacy;
+        else if(!legacy&&myM.profileSong&&myM.profileSong.source==='legacy'){local.music='';local.profileSong=null;}
+      }
       if(body.note!==undefined)local.note={text:clean(body.note&&body.note.text,60),color:isColor(body.note&&body.note.color)?body.note.color:'#ffffff'};
       if(body.bg!==undefined){if(!(body.bg===''||isImg(body.bg)||isColor(body.bg)))return send(res,400,{error:'الخلفية غير صالحة',field:'bg'});local.bg=body.bg;}
       if(body.accent!==undefined){if(!isColor(body.accent))return send(res,400,{error:'لون التمييز غير صحيح',field:'accent'});local.accent=body.accent;}
@@ -1577,8 +1675,14 @@ async function api(req,res,url){
         if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Saudimino+',field:'frame'});local.frame=f;}
       if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
       if(body.tint!==undefined)local.tint=!!body.tint;
-      if(body.globalProfile!==undefined||body.avatar!==undefined||body.name!==undefined||body.username!==undefined||body.gallery!==undefined||body.visibility!==undefined)
+      if(body.globalProfile!==undefined||body.name!==undefined||body.username!==undefined||body.gallery!==undefined||body.visibility!==undefined)
         return send(res,400,{error:'هذا المسار لبروفايل المجتمع فقط — الحقول العامة لا تُحرّر من هنا'});
+      // Profile picture: changed only from Edit Profile inside a community
+      // (clicking the circular image itself); drawer avatar stays view-only.
+      if(body.avatar!==undefined){
+        if(!isImg(body.avatar))return send(res,400,{error:'صورة البروفايل غير صالحة أو كبيرة جدًا',field:'avatar'});
+        me.avatar=body.avatar;
+      }
       Object.assign(myM,local);
       save(); return send(res,200,{member:memberView(myM,me.id),user:publicUser(me,me.id)});
     }
@@ -1602,7 +1706,7 @@ async function api(req,res,url){
       const name=clean(body.name,40); if(!name) return send(res,400,{error:'اسم الغرفة مطلوب'});
       const room={id:nextId('room'),communityId:c.id,name,description:clean(body.description,160),longDescription:clean(body.longDescription||body.description,4000),announcement:'',rules:clean(body.rules,4000),kind:'chat',cover:'',banner:'',hostId:me.id,creatorId:me.id,archived:false,createdAt:now()};
       logAudit(c.id,me.id,'room-create','room',room.id,name);
-      state.rooms.push(room); save(); return send(res,201,{room:roomView(room,me.id)});
+      state.rooms.push(room);roomPref(me.id,room.id,true).joined=true; save(); return send(res,201,{room:roomView(room,me.id)});
     }
   }
 
@@ -1680,7 +1784,7 @@ async function api(req,res,url){
     if(room&&msg.authorId!==me.id)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
     save();return send(res,200,{ok:true});
   }
-  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host))?$/);
+  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|join|leave))?$/);
   if(rm){
     const room=state.rooms.find(x=>x.id===+rm[1]); if(!room) return send(res,404,{error:'الغرفة غير موجودة'});
     const sub=rm[3];
@@ -1698,6 +1802,16 @@ async function api(req,res,url){
         supportRoomId:(state.rooms.find(r=>r.communityId===room.communityId&&r.kind==='support')||{}).id||null});
     }
     if(needAuth())return;
+    if(sub==='join'&&method==='POST'){
+      if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
+      if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
+      const pref=roomPref(me.id,room.id,true);pref.joined=true;save();
+      return send(res,200,{room:roomView(room,me.id),joined:true});
+    }
+    if(sub==='leave'&&method==='POST'){
+      const pref=roomPref(me.id,room.id,true);pref.joined=false;pref.pinned=false;save();
+      return send(res,200,{room:roomView(room,me.id),joined:false});
+    }
     if(sub==='settings'&&method==='POST'){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
       const pref=roomPref(me.id,room.id,true);
@@ -1705,7 +1819,7 @@ async function api(req,res,url){
         if(!['all','mentions','mute'].includes(body.notify))return send(res,400,{error:'خيار إشعارات غير صحيح'});
         pref.notify=body.notify;
       }
-      if(body.pinned!==undefined)pref.pinned=!!body.pinned;
+      if(body.pinned!==undefined){if(body.pinned&&!isRoomJoined(me.id,room))return send(res,403,{error:'انضم للشات أولًا ثم ثبّته'});pref.pinned=!!body.pinned;}
       if(body.bubble!==undefined){
         const bid=clean(body.bubble,60);
         if(bid){
@@ -1807,6 +1921,7 @@ async function api(req,res,url){
       if(comm&&comm.archived)return send(res,403,{error:'المجتمع مؤرشف'});
       if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
       if(room.kind==='admin'&&!canModRoom(me.id,room))return send(res,403,{error:'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين'});
+      if(!isRoomJoined(me.id,room))return send(res,403,{error:'انضم للشات أولًا عشان ترسل رسائل',code:'join-required'});
       const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
       const quote=body.quoteId?state.messages.find(x=>x.id===+body.quoteId&&x.roomId===room.id):null;
       const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,quoteId:quote?quote.id:null,hidden:false,clearedAll:false,createdAt:now()};
@@ -1825,7 +1940,7 @@ async function api(req,res,url){
     if(needAuth())return;
     const mine=state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').map(m=>m.communityId);
     const dms=state.dms.filter(d=>d.userIds.includes(me.id)&&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))).map(d=>dmView(d,me.id));
-    return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&roomPref(me.id,r.id).pinned).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0))),dms,
+    return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean)});
   }
