@@ -186,7 +186,31 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .coins-ribbon{background:#19a7e8;color:#fff;font-weight:900;font-size:15px;padding:8px 14px 8px 10px;border-radius:8px 0 0 8px;display:flex;align-items:center;gap:7px}
 .coins-ribbon .coin-ic{width:27px;height:27px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.coins-ribbon .coin-ic img{width:27px;height:27px}
 .profile2-stats{margin:14px 14px 18px;background:linear-gradient(160deg,#17113add,#0b0820e8);border:1px solid #ffffff30;border-radius:24px;display:flex;padding:17px 0;text-align:center;box-shadow:0 18px 36px #0007,inset 0 1px 0 #ffffff26;backdrop-filter:blur(12px)}
-.profile2-stats>div{flex:1}.profile2-stats>div+div{border-left:1px solid #ffffff33}
+.profile2-stats>*{flex:1;min-width:0}.profile2-stats>*+*{border-left:1px solid #ffffff33}
+.profile2-stat-btn{color:inherit;padding:2px 0;border-radius:14px;cursor:pointer;transition:transform .12s,background .12s}
+.profile2-stat-btn:hover{background:#ffffff0d}.profile2-stat-btn:active{transform:scale(.96)}
+.follow-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.follow-head-main{flex:1;min-width:0}.follow-head-main b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.follow-head-main span{color:#b9b3e6;font-size:11.5px}
+.follow-close{width:34px;height:34px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff22;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.follow-tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border-bottom:1px solid #ffffff1c}
+.follow-tabs button{padding:10px 4px;font-size:13.5px;color:#b9b3e6;border-bottom:3px solid transparent;margin-bottom:-1px}
+.follow-tabs button.on{color:#fff;font-weight:900;border-bottom-color:#19b6ff}
+.follow-tabs button span{color:#8f88c4;font-weight:700;font-size:12px}
+.follow-tabs button.on span{color:#7dd3fc}
+.follow-search{position:relative;margin-top:14px}
+.follow-search .ui-icon{position:absolute;top:50%;inset-inline-start:12px;transform:translateY(-50%);color:#8f88c4;pointer-events:none}
+.follow-search input{margin:0;padding-inline-start:38px;border-radius:999px;background:#171233}
+.follow-row{display:flex;align-items:center;gap:11px;width:100%;padding:10px 2px;border-bottom:1px solid #ffffff12;cursor:pointer;text-align:start;color:inherit}
+.follow-row:last-child{border-bottom:0}
+.follow-row-main{flex:1;min-width:0}
+.follow-row-main b{display:flex;align-items:center;gap:5px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.follow-row-main>span{display:block;color:#b9b3e6;font-size:11.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.follow-btn{flex:none;min-width:92px;padding:8px 14px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#7c5cff);border:1px solid #ffffff44;color:#fff;font-size:12px;font-weight:900;box-shadow:0 6px 16px #2ea6ff33}
+.follow-btn.on{background:#ffffff14;border-color:#ffffff33;color:#e5e7eb;box-shadow:none}
+.follow-btn[disabled]{opacity:.55}
+.follow-empty{text-align:center;color:#c9c4e8;padding:30px 12px;line-height:1.9;font-size:13px}
+.follow-empty .ui-icon{color:#8f88c4}
 .profile2-stats b{display:block;font-size:27px;line-height:1.1;color:#fff}
 .profile2-stats span{font-size:12.5px;color:#d1d5db}
 .profile2-lower{background:linear-gradient(180deg,#ffffff,#f7f7fc);color:#222;padding:20px 16px 86px;position:relative;min-height:42vh}
@@ -2287,10 +2311,13 @@ function profile2Ribbons(streak,coins,walletAction){
   return `<div class="streak-ribbon" title="سلسلة الحضور">${icon('trophy',20)} ${streak||0} Day Streak</div>
     ${walletAction?`<div class="coins-ribbon" ${walletAction?`role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet('${walletAction}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWallet('${walletAction}')}"`:''}><span class="coin-ic">${icon('coins',18)}</span>${coins||0}</div>`:''}`;
 }
-function profile2Stats(rep,following,followers){
+function profile2Stats(rep,following,followers,uid,cid){
+  const btn=(kind,count,label)=>uid
+    ?`<button type="button" class="profile2-stat-btn" data-follow-stat="${kind}" data-profile-uid="${uid}" aria-label="عرض قائمة ${label}" onclick="openFollowList(${uid},'${kind}',${cid||'null'})"><b>${count||0}</b><span>${label}</span></button>`
+    :`<div><b>${count||0}</b><span>${label}</span></div>`;
   return `<div><b>${rep||0}</b><span>(الشعبية)</span></div>
-    <div><b>${following||0}</b><span>Following</span></div>
-    <div><b>${followers||0}</b><span>Followers</span></div>`;
+    ${btn('following',following,'Following')}
+    ${btn('followers',followers,'Followers')}`;
 }
 function songSourceLabel(song){return song?(song.source==='audius'?'Audius':song.source==='spotify'?'Spotify':song.source==='upload'?'My audio':'Profile song'):'';}
 function fmtSongTime(sec){sec=Math.max(0,Math.round(+sec||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
@@ -2415,7 +2442,7 @@ async function openGlobalProfile(uid){
       coverStyle:profileCoverStyle(u.bg,u.cover),
       center:profile2Center(u,{note:u.note,noteClick:'',level:{value:level,onclick:best?`openAchievements(${best.community.id},${uid})`:''},pct,role:best?best.role:null,actions:profileActions(u,isMe,null)}),
       ribbons:profile2Ribbons(streak,coins,isMe?'global:'+uid:null),
-      stats:profile2Stats(u.reputation,u.following,u.followers)
+      stats:profile2Stats(u.reputation,u.following,u.followers,uid,null)
     })+profile2Lower({
       music:u.music,song:null,isMe:false,cid:null,title:u.title,
       badges:(u.badges&&u.badges.length)?`<div style="margin-top:14px">${u.badges.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'',
@@ -2426,6 +2453,109 @@ async function openGlobalProfile(uid){
   bindPosts(()=>openGlobalProfile(uid));
 }
 async function toggleFollow(uid){await post(`/api/users/${uid}/follow`);}
+
+/* ---------- Followers / Following lists ---------- */
+let followListState=null;
+function syncFollowStats(uid,counts){
+  if(!counts)return;
+  document.querySelectorAll('[data-follow-stat]').forEach(el=>{
+    if(+el.dataset.profileUid===uid){const b=el.querySelector('b');if(b)b.textContent=counts[el.dataset.followStat]||0;}
+  });
+}
+async function openFollowList(uid,tab='followers',cid=null){
+  if(isCommunityLocked())cid=lockedCommunityId;
+  followListState={uid,tab:tab==='following'?'following':'followers',cid:cid||null,query:'',data:null,loading:true,error:''};
+  renderFollowListSheet();
+  try{
+    const d=await api(`/api/users/${uid}/follows${cid?`?communityId=${cid}`:''}`);
+    if(!followListState||followListState.uid!==uid)return;
+    followListState.data=d;followListState.loading=false;
+    syncFollowStats(uid,d.counts);
+    renderFollowListSheet();
+  }catch(e){
+    if(!followListState||followListState.uid!==uid)return;
+    followListState.loading=false;followListState.error=e.message;
+    renderFollowListSheet();
+  }
+}
+function followListTab(tab){
+  if(!followListState)return;
+  followListState.tab=tab;
+  renderFollowListSheet();
+}
+function followListSearch(value){
+  if(!followListState)return;
+  followListState.query=value;
+  const box=document.querySelector('#followListRows');
+  if(box)box.innerHTML=followRowsHtml();
+}
+function followRowsHtml(){
+  const st=followListState;if(!st)return '';
+  if(st.loading)return '<div class="follow-empty">جارٍ التحميل…</div>';
+  if(st.error)return `<div class="follow-empty">${esc(st.error)}<br><button class="btn primary" style="margin-top:10px" onclick="openFollowList(${st.uid},'${st.tab}',${st.cid||'null'})">إعادة المحاولة</button></div>`;
+  const d=st.data||{},q=st.query.trim().toLowerCase();
+  const all=d[st.tab]||[];
+  const rows=all.filter(u=>!q||((u.localName||'')+' '+u.name+' '+u.username).toLowerCase().includes(q));
+  if(!rows.length)return `<div class="follow-empty">${icon('users',30)}<br>${q?'لا نتائج مطابقة لبحثك':st.tab==='followers'?'لا متابِعين بعد':'لا يتابع أحدًا بعد'}</div>`;
+  return rows.map(u=>{
+    const nm=u.localName||u.name;
+    return `<div class="follow-row" role="button" tabindex="0" aria-label="فتح بروفايل ${esc(nm)}"
+      onclick="openFollowProfile(${u.id},${u.isMember?'true':'false'})"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFollowProfile(${u.id},${u.isMember?'true':'false'})}">
+      ${avatar(u,46)}
+      <span class="follow-row-main">
+        <b style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}${plusBadge(u)}</b>
+        <span>${esc(u.username)}</span>
+      </span>
+      ${u.id===me.id?'<span class="chip">أنت</span>'
+        :`<button type="button" class="follow-btn ${u.isFollowing?'on':''}" title="${u.isFollowing?'Unfollow':'Follow'}"
+            aria-label="${u.isFollowing?'إلغاء متابعة':'متابعة'} ${esc(nm)}"
+            onclick="event.stopPropagation();toggleFollowFromList(${u.id},this)">${u.isFollowing?'Following':'Follow'}</button>`}
+    </div>`;
+  }).join('');
+}
+function renderFollowListSheet(){
+  const st=followListState;if(!st)return;
+  const d=st.data,target=d?d.user:null;
+  const counts=d?d.counts:{followers:0,following:0};
+  openSheet(`
+    <div class="follow-head">
+      ${target?avatar(target,40):''}
+      <span class="follow-head-main">
+        <b>${target?esc(target.localName||target.name):'الحسابات'}</b>
+        <span>${target?esc(target.username):''}</span>
+      </span>
+      <button type="button" class="follow-close" aria-label="إغلاق" onclick="closeSheet()">${icon('x',18)}</button>
+    </div>
+    <div class="follow-tabs" role="tablist">
+      <button type="button" role="tab" class="${st.tab==='followers'?'on':''}" onclick="followListTab('followers')">Followers <span>${counts.followers||0}</span></button>
+      <button type="button" role="tab" class="${st.tab==='following'?'on':''}" onclick="followListTab('following')">Following <span>${counts.following||0}</span></button>
+    </div>
+    <div class="follow-search">${icon('search',18)}
+      <input id="followListSearch" placeholder="Search" maxlength="60" value="${esc(st.query)}"
+        oninput="followListSearch(this.value)" aria-label="بحث في القائمة">
+    </div>
+    <div id="followListRows">${followRowsHtml()}</div>`);
+}
+async function toggleFollowFromList(uid,btn){
+  const st=followListState;if(!st)return;
+  btn.disabled=true;
+  try{
+    await toggleFollow(uid);
+    const d=await api(`/api/users/${st.uid}/follows${st.cid?`?communityId=${st.cid}`:''}`);
+    if(!followListState||followListState.uid!==st.uid)return;
+    st.data=d;
+    syncFollowStats(st.uid,d.counts);
+    renderFollowListSheet();
+  }catch(e){toast(e.message);btn.disabled=false;}
+}
+function openFollowProfile(uid,isMember){
+  const cid=(followListState&&followListState.cid)||(isCommunityLocked()?lockedCommunityId:null);
+  closeSheet();followListState=null;
+  if(cid&&isMember)return openMemberProfile(cid,uid);
+  if(cid)return openChatProfile(uid,cid);
+  return openGlobalProfile(uid);
+}
 async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('تم تحديث المفضلين');}
 async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid);}
 async function doLogout(){await post('/api/logout');me=null;boot=null;curComm=null;navMode='global';lockedCommunityId=null;communityNavStack=[];dmContext=null;gameComm=null;syncGlobalNav();render();}
@@ -2457,7 +2587,7 @@ async function openMemberProfile(cid,uid){
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
         level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,actions:profileActions(m,isMe,cid)}),
       ribbons:profile2Ribbons(m.streak,isMe?m.coins:null,isMe?'member:'+cid+':'+uid:null),
-      stats:profile2Stats(m.rep,m.following,m.followers)
+      stats:profile2Stats(m.rep,m.following,m.followers,uid,cid)
     })+profile2Lower({
       music:m.musicLocal||m.music,song:m.profileSong||null,isMe,cid,
       title:m.titleLocal||(m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),

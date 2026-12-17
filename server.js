@@ -161,6 +161,14 @@ function normalize(){
       type:clean(x.type,40)||'adjustment',title:clean(x.title,80)||'حركة عملات',description:clean(x.description,160),
       communityId:x.communityId||null,counterpartyId:x.counterpartyId||null,gift:!!x.gift,createdAt:+x.createdAt||now()}))
     .filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
+  const followMap=new Map();
+  for(const f of (Array.isArray(state.follows)?state.follows:[])){
+    const fromId=+f.fromId,toId=+f.toId;
+    if(!fromId||!toId||fromId===toId||!userById(fromId)||!userById(toId))continue;
+    const key=fromId+':'+toId,prev=followMap.get(key),createdAt=+f.createdAt||0;
+    if(!prev||createdAt>prev.createdAt)followMap.set(key,{fromId,toId,createdAt:createdAt||now()});
+  }
+  state.follows=[...followMap.values()];
   cleanupGames();
 }
 function ensureRooms(c){
@@ -401,10 +409,44 @@ function postEngagement(p){
 const isRecentlyOnline=u=>!!u&&now()-(u.lastSeen||0)<90000;
 const canSeePresence=(u,meId)=>!!u&&(meId===u.id||u.visibility!=='invisible');
 const presenceOnline=(u,meId)=>isRecentlyOnline(u)&&canSeePresence(u,meId);
+// Follow lists are viewer-aware: accounts in a block relationship with the
+// viewer never appear, and the profile counts match the visible list lengths.
+// A blocked/blocking target exposes empty lists (and zero counts) to the viewer.
+function visibleFollowEdges(uid,meId,kind){
+  if(meId&&meId!==uid&&eitherBlocked(meId,uid))return [];
+  const userIds=new Set(state.users.map(x=>x.id)),seen=new Set(),edges=[];
+  for(const f of state.follows){
+    const otherId=kind==='followers'?(f.toId===uid?f.fromId:null):(f.fromId===uid?f.toId:null);
+    if(!otherId||otherId===uid||seen.has(otherId)||!userIds.has(otherId))continue;
+    if(meId&&eitherBlocked(meId,otherId))continue;
+    seen.add(otherId);edges.push({userId:otherId,createdAt:+f.createdAt||0});
+  }
+  return edges.sort((a,b)=>b.createdAt-a.createdAt||b.userId-a.userId);
+}
+function followCounts(u,meId){
+  return {followers:visibleFollowEdges(u.id,meId,'followers').length,
+    following:visibleFollowEdges(u.id,meId,'following').length};
+}
+// Slim account view for follow lists: identity + presence dot only.
+// Never carries coins, visibility, lastSeen, email, bio or gallery.
+function followUserView(uid,meId,cid,followedAt){
+  const u=userById(uid); if(!u)return null;
+  const m=cid?memberOf(uid,cid):null;
+  const member=m&&m.status!=='banned'?m:null;
+  return {id:u.id,name:u.name,localName:member?member.localName||'':'',username:u.username,
+    avatar:u.avatar,color:u.color,accent:u.accent,accentLocal:member?member.accent||'':'',
+    frame:(u.frame==='frame-plus'&&!isPlus(u))?'':u.frame,frameLocal:member?member.frame||'':'',
+    nameStyle:u.nameStyle,effect:u.effect||'',plus:isPlus(u),online:presenceOnline(u,meId),
+    isMember:!!member,role:member?member.role:null,
+    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,
+    isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,
+    followedAt:+followedAt||0};
+}
 function publicUser(u,meId){
   if(!u) return null;
+  const fc=followCounts(u,meId);
   return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:(u.frame==='frame-plus'&&!isPlus(u))?'':u.frame,nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,coins:meId===u.id?u.coins:undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
-    reputation:state.memberships.filter(m=>m.userId===u.id).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id).map(m=>levelOf(m.rep||0))),followers:state.follows.filter(f=>f.toId===u.id).length,following:state.follows.filter(f=>f.fromId===u.id).length,
+    reputation:state.memberships.filter(m=>m.userId===u.id).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false};
 }
 function memberView(m,meId){
@@ -1046,7 +1088,7 @@ async function api(req,res,url){
     me.visibility=body.visibility;me.lastSeen=now();save();
     return send(res,200,{visibility:me.visibility,user:publicUser(me,me.id)});
   }
-  const um=route.match(/^users\/(\d+)(\/(follow|wall|block))?$/);
+  const um=route.match(/^users\/(\d+)(\/(follow|follows|wall|block))?$/);
   if(um){
     const u=userById(+um[1]); if(!u) return send(res,404,{error:'المستخدم غير موجود'});
     if(!um[3]&&method==='GET'){
@@ -1056,10 +1098,23 @@ async function api(req,res,url){
         wall:state.wall.filter(w=>w.toId===u.id).sort((a,b)=>b.createdAt-a.createdAt).map(w=>({...w,author:publicUser(userById(w.fromId),me&&me.id)}))});
     }
     if(needAuth())return;
+    if(um[3]==='follows'&&method==='GET'){
+      const cid=url.searchParams.get('communityId')?+url.searchParams.get('communityId'):null;
+      if(cid&&!activeMember(me.id,cid))return send(res,403,{error:'قوائم المتابعة بسياق هذا المجتمع للأعضاء فقط'});
+      const followers=visibleFollowEdges(u.id,me.id,'followers').map(e=>followUserView(e.userId,me.id,cid,e.createdAt)).filter(Boolean);
+      const following=visibleFollowEdges(u.id,me.id,'following').map(e=>followUserView(e.userId,me.id,cid,e.createdAt)).filter(Boolean);
+      return send(res,200,{user:followUserView(u.id,me.id,cid),communityId:cid,followers,following,
+        counts:{followers:followers.length,following:following.length}});
+    }
     if(um[3]==='follow'&&method==='POST'){
+      if(u.id===me.id) return send(res,400,{error:'ما تقدر تتابع نفسك'});
       const i=state.follows.findIndex(f=>f.fromId===me.id&&f.toId===u.id);
-      if(i>=0) state.follows.splice(i,1); else {state.follows.push({fromId:me.id,toId:u.id,createdAt:now()}); notify(u.id,'follow',me.name+' بدأ بمتابعتك');}
-      save(); return send(res,200,{user:publicUser(u,me.id)});
+      if(i>=0) state.follows.splice(i,1);
+      else{
+        if(eitherBlocked(me.id,u.id)) return send(res,403,{error:'الحظر يمنع المتابعة'});
+        state.follows.push({fromId:me.id,toId:u.id,createdAt:now()}); notify(u.id,'follow',me.name+' بدأ بمتابعتك');
+      }
+      save(); return send(res,200,{user:publicUser(u,me.id),isFollowing:i<0});
     }
     if(um[3]==='block'&&method==='POST'){
       if(u.id===me.id) return send(res,400,{error:'ما تقدر تحظر نفسك'});
