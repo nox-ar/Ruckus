@@ -352,7 +352,7 @@ function publicUser(u,meId){
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
   return {...publicUser(u,meId),role:m.role,rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
-    localName:m.localName,bioLocal:m.bio,titleLocal:m.title,musicLocal:m.music||'',coins:u.coins,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
+    localName:m.localName,bioLocal:m.bio,titleLocal:m.title,musicLocal:m.music||'',coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
     status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
 }
 function communityView(c,meId){
@@ -399,6 +399,8 @@ function roomView(r,meId){
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
     canEdit:canEditRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,
     pinned:!!pref.pinned,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,bubble:pref.bubble||''},
+    canPost:!!meId&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r)),
+    readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':null),
     messagesCount:msgs.length,lastMessage:last?{body:last.body,createdAt:last.createdAt,authorId:last.authorId}:null,
     active:!!last&&now()-last.createdAt<3600e3};
 }
@@ -1804,6 +1806,7 @@ async function api(req,res,url){
       if(!activeMember(me.id,room.communityId,true)) return send(res,403,{error:isMuted(memberOf(me.id,room.communityId))?'أنت مكتوم مؤقتًا في هذا المجتمع':'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(comm&&comm.archived)return send(res,403,{error:'المجتمع مؤرشف'});
       if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
+      if(room.kind==='admin'&&!canModRoom(me.id,room))return send(res,403,{error:'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين'});
       const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
       const quote=body.quoteId?state.messages.find(x=>x.id===+body.quoteId&&x.roomId===room.id):null;
       const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,quoteId:quote?quote.id:null,hidden:false,clearedAll:false,createdAt:now()};
@@ -1822,7 +1825,7 @@ async function api(req,res,url){
     if(needAuth())return;
     const mine=state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').map(m=>m.communityId);
     const dms=state.dms.filter(d=>d.userIds.includes(me.id)&&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))).map(d=>dmView(d,me.id));
-    return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0))),dms,
+    return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&roomPref(me.id,r.id).pinned).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean)});
   }

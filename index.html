@@ -1464,11 +1464,11 @@ async function openRoom(roomId,cid,highlightId=null){
           :r.description?`<div onclick="openRoomInfo(${roomId},${cid})" style="background:#00000055;border-radius:12px;padding:9px 11px;margin-top:9px;font-size:12px;cursor:pointer">${icon('pin',18)} ${esc(r.description)} <span style="color:#7dd3fc">See All</span></div>`:''}
       </div>
       <div class="msgs" id="msgs">${msgs||'<p class="muted" style="text-align:center">ابدأ المحادثة…</p>'}</div>
-      ${composerHtml('room',roomId,cid)}`;
+      ${r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين':r.readOnly==='archived'?'هذه الغرفة مؤرشفة':'ما تقدر ترسل هنا حاليًا'}</div>`:composerHtml('room',roomId,cid)}`;
       const sendMsg=async()=>{const v=$('#mbody').value.trim();if(!v)return;$('#mbody').value='';
     try{await post(`/api/rooms/${roomId}/messages`,{body:v,quoteId:quoteMsg?quoteMsg.id:null});quoteMsg=null;load(false);}catch(e){toast(e.message);}};
-      $('#send').onclick=sendMsg;
-      $('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
+      if($('#send'))$('#send').onclick=sendMsg;
+      if($('#mbody'))$('#mbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
     }else{const box=$('#msgs');if(box)box.innerHTML=msgs;}
     if(highlightId){const el=document.getElementById('msg-'+highlightId);
       if(el){el.classList.add('hl');el.scrollIntoView({block:'center'});highlightId=null;return;}}
@@ -2209,7 +2209,7 @@ function profile2Center(u,{note,noteClick,level,pct,role,actions}){
 }
 function profile2Ribbons(streak,coins,walletAction){
   return `<div class="streak-ribbon" title="سلسلة الحضور">${icon('trophy',20)} ${streak||0} Day Streak</div>
-    <div class="coins-ribbon" ${walletAction?`role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet('${walletAction}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWallet('${walletAction}')}"`:''}><span class="coin-ic">${icon('coins',18)}</span>${coins||0}</div>`;
+    ${walletAction?`<div class="coins-ribbon" ${walletAction?`role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet('${walletAction}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWallet('${walletAction}')}"`:''}><span class="coin-ic">${icon('coins',18)}</span>${coins||0}</div>`:''}`;
 }
 function profile2Stats(rep,following,followers){
   return `<div><b>${rep||0}</b><span>(الشعبية)</span></div>
@@ -2271,7 +2271,7 @@ async function openGlobalProfile(uid){
   const level=u.level||1,nextRep=REP_LEVELS[level]||200000,prevRep=REP_LEVELS[level-1]||0;
   const pct=Math.min(100,Math.max(8,((u.reputation||0)-prevRep)/Math.max(1,nextRep-prevRep)*100));
   const streak=Math.max(0,...d.memberships.map(m=>m.streak||0));
-  const coins=isMe?u.coins:(best?best.coins||0:0);
+  const coins=isMe?u.coins:null;
   const tabs=[['posts','Posts'],['communities','Communities'],['gallery','Gallery'],['wall','Wall']];
   const content=
     profileTab==='posts'?(d.posts.map(p=>postHtml(p)).join('')||'<p class="muted" style="margin-top:14px">لا منشورات بعد</p>')
@@ -2327,7 +2327,7 @@ async function openMemberProfile(cid,uid){
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
         level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,actions:profileActions(m,isMe,cid)}),
-      ribbons:profile2Ribbons(m.streak,m.coins,isMe?'member:'+cid+':'+uid:null),
+      ribbons:profile2Ribbons(m.streak,isMe?m.coins:null,isMe?'member:'+cid+':'+uid:null),
       stats:profile2Stats(m.rep,m.following,m.followers)
     })+profile2Lower({
       music:m.musicLocal||m.music,
