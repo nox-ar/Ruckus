@@ -370,7 +370,7 @@ function communityActivity(c){
   const add=(t,uid,w)=>{if(t>=since){score+=w*decayWeight(t,72);if(uid)actors.add(uid);}};
   const members=state.memberships.filter(m=>m.communityId===cid&&m.status!=='banned');
   score+=Math.log2(members.length+1)*8;
-  score+=members.filter(m=>{const u=userById(m.userId);return u&&now()-u.lastSeen<90000;}).length*4;
+  score+=members.filter(m=>{const u=userById(m.userId);return u&&u.visibility!=='invisible'&&isRecentlyOnline(u);}).length*4;
   state.posts.filter(p=>p.communityId===cid&&!p.hidden).forEach(p=>add(p.createdAt,p.authorId,6));
   state.comments.filter(cm=>{const p=state.posts.find(x=>x.id===cm.postId);return p&&p.communityId===cid;}).forEach(cm=>add(cm.createdAt,cm.authorId,2));
   state.likes.filter(l=>{const p=state.posts.find(x=>x.id===l.postId);return p&&p.communityId===cid;}).forEach(l=>add(l.createdAt,l.userId,1));
@@ -395,9 +395,15 @@ function postEngagement(p){
   const velocity=recentLikes*2+recentComments*3;
   return Math.round((base*decayWeight(p.createdAt,48)+velocity)*10)/10;
 }
+// Presence privacy: only the account owner may see their visibility setting,
+// raw last-seen time, or that they are online while Invisible. Everyone else
+// receives online=true only for a Visible user who is currently online.
+const isRecentlyOnline=u=>!!u&&now()-(u.lastSeen||0)<90000;
+const canSeePresence=(u,meId)=>!!u&&(meId===u.id||u.visibility!=='invisible');
+const presenceOnline=(u,meId)=>isRecentlyOnline(u)&&canSeePresence(u,meId);
 function publicUser(u,meId){
   if(!u) return null;
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:(u.frame==='frame-plus'&&!isPlus(u))?'':u.frame,nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:u.visibility,coins:meId===u.id?u.coins:undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:u.lastSeen,online:now()-(u.lastSeen||0)<90000,
+  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:(u.frame==='frame-plus'&&!isPlus(u))?'':u.frame,nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,coins:meId===u.id?u.coins:undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id).map(m=>levelOf(m.rep||0))),followers:state.follows.filter(f=>f.toId===u.id).length,following:state.follows.filter(f=>f.fromId===u.id).length,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false};
 }
@@ -416,7 +422,7 @@ function communityView(c,meId){
   return {...c,members:members.filter(x=>x.status!=='banned').length,joined:!!m&&m.status!=='banned',role:m&&m.status!=='banned'?m.role:null,
     banned:!!m&&m.status==='banned',mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
-    online:members.filter(x=>x.status!=='banned'&&(()=>{const u=userById(x.userId);return u&&now()-u.lastSeen<90000;})()).length,
+    online:members.filter(x=>x.status!=='banned'&&presenceOnline(userById(x.userId),meId)).length,
     myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1};
 }
 function postView(p,meId){
@@ -575,7 +581,7 @@ function communityAnalytics(c){
   const act=communityActivity(c);
   return {activity:communityView(c,null).activity,uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,boosts:c.boosts||0,members:members.length,
     joined24:members.filter(m=>m.joinedAt>=since24).length,joined7:members.filter(m=>m.joinedAt>=since7).length,
-    online:members.filter(m=>{const u=userById(m.userId);return u&&now()-u.lastSeen<90000;}).length,
+    online:members.filter(m=>{const u=userById(m.userId);return u&&u.visibility!=='invisible'&&isRecentlyOnline(u);}).length,
     activeUnique7:actors.size,
     posts24:posts.filter(p=>p.createdAt>=since24).length,posts7:posts.filter(p=>p.createdAt>=since7).length,
     comments7:comments.filter(cm=>cm.createdAt>=since7).length,
@@ -623,7 +629,7 @@ function gamePlayerView(uid,meId,cid){
     frame:(m&&m.frame)||u.frame||'',frameLocal:m?m.frame||'':'',nameStyle:u.nameStyle,effect:u.effect||'',plus:isPlus(u),
     level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid).map(x=>levelOf(x.rep||0))),
     rep:m?m.rep:state.memberships.filter(x=>x.userId===uid).reduce((sum,x)=>sum+(x.rep||0),0),
-    online:now()-(u.lastSeen||0)<90000,visibility:u.visibility,lastSeen:u.lastSeen,
+    online:presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
     isMember:!!m&&m.status!=='banned',isFollower:state.follows.some(f=>f.fromId===uid&&f.toId===meId),
     isFollowing:state.follows.some(f=>f.fromId===meId&&f.toId===uid),blocked:eitherBlocked(meId,uid)};
 }
@@ -1007,7 +1013,7 @@ async function api(req,res,url){
     const feed=visiblePosts.slice().sort((a,b)=>(b.pinned-a.pinned)||(b.createdAt-a.createdAt)).slice(0,50).map(p=>postView(p,me&&me.id));
     const globalFeatured=visiblePosts.slice().sort((a,b)=>postEngagement(b)-postEngagement(a)||b.createdAt-a.createdAt).slice(0,8).map(p=>postView(p,me&&me.id));
     const featuredCommunities=comms.slice(0,8);
-    const highlights=state.users.slice().sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,12).map(u=>publicUser(u,me&&me.id));
+    const highlights=state.users.slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     return send(res,200,{user:publicUser(me,me&&me.id),communities:comms,featuredCommunities,globalFeatured,feed,featured:feed.slice().sort((a,b)=>b.likes-a.likes).slice(0,5),plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,permissions:PERMISSIONS,
       highlights,store:STORE,
       notifications:me?state.notifications.filter(n=>n.toId===me.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50):[],
@@ -1033,6 +1039,12 @@ async function api(req,res,url){
   if(route==='profile/privacy'&&method==='GET'){
     if(needAuth())return;
     return send(res,200,{visibility:me.visibility,blocked:state.blocks.filter(b=>b.fromId===me.id).map(b=>publicUser(userById(b.toId),me.id)).filter(Boolean)});
+  }
+  if(route==='profile/privacy'&&method==='POST'){
+    if(needAuth())return;
+    if(body.visibility!=='visible'&&body.visibility!=='invisible')return send(res,400,{error:'حالة الظهور غير صالحة'});
+    me.visibility=body.visibility;me.lastSeen=now();save();
+    return send(res,200,{visibility:me.visibility,user:publicUser(me,me.id)});
   }
   const um=route.match(/^users\/(\d+)(\/(follow|wall|block))?$/);
   if(um){
@@ -1337,7 +1349,7 @@ async function api(req,res,url){
         const since=+url.searchParams.get('sinceVersion')||0;
         if(since&&since===(+match.version||1)&&match.status==='active'){
           const other=match.players.find(x=>x!==me.id);
-          return send(res,200,{unchanged:true,version:match.version,serverNow:now(),opponentLastSeen:(match.lastSeen||{})[other]||0,opponentOnline:now()-(((userById(other)||{}).lastSeen)||0)<90000});
+          return send(res,200,{unchanged:true,version:match.version,serverNow:now(),opponentLastSeen:(match.lastSeen||{})[other]||0,opponentOnline:presenceOnline(userById(other),me.id)});
         }
         return send(res,200,{match:gameMatchView(match,me.id)});
       }
@@ -1433,8 +1445,9 @@ async function api(req,res,url){
       const members=state.memberships.filter(m=>m.communityId===c.id&&m.status!=='banned').map(m=>memberView(m,me&&me.id)).filter(Boolean);
       const chattingIds=new Set(state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<3600e3;}).map(m=>m.authorId));
       const liveIds=new Set(state.live.filter(l=>l.communityId===c.id&&!l.ended).flatMap(l=>l.participants.filter(p=>now()-p.lastSeen<90000).map(p=>p.userId)));
-      return send(res,200,{online:members.filter(m=>m.online&&m.visibility!=='invisible'),
-        chatting:members.filter(m=>chattingIds.has(m.id)),liveChatting:members.filter(m=>liveIds.has(m.id)),
+      const presenceVisible=m=>canSeePresence(userById(m.id),me&&me.id);
+      return send(res,200,{online:members.filter(m=>m.online),
+        chatting:members.filter(m=>chattingIds.has(m.id)&&presenceVisible(m)),liveChatting:members.filter(m=>liveIds.has(m.id)&&presenceVisible(m)),
         leaders:members.filter(m=>m.role==='leader'),curators:members.filter(m=>m.role==='curator'),
         recent:members.slice().sort((a,b)=>b.joinedAt-a.joinedAt).slice(0,20),all:members});
     }
@@ -2027,7 +2040,7 @@ function liveView(s,meId){
   return {id:s.id,communityId:s.communityId,hostId:s.hostId,type:s.type,title:s.title,videoUrl:s.videoUrl,videoState:s.videoState,
     ended:s.ended,createdAt:s.createdAt,host:publicUser(userById(s.hostId),meId),
     participants:s.participants.filter(p=>now()-p.lastSeen<120000).map(p=>{const membership=s.communityId?memberOf(p.userId,s.communityId):null;
-      return {...p,user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};}),
+      return {...p,lastSeen:meId===p.userId?p.lastSeen:undefined,user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};}),
     messages:s.messages.slice(-100).map(m=>{const membership=s.communityId?memberOf(m.authorId,s.communityId):null;
       return {...m,author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId)};})};
 }

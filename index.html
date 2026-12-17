@@ -169,6 +169,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-center{text-align:center;padding:34px 12px 0}
 .profile2-avatar{position:relative;display:inline-block;filter:drop-shadow(0 14px 28px #0008)}.profile2-avatar .avatar{box-shadow:0 0 0 3px #ffffff2b,0 0 34px #7c5cff66}
 .profile2-avatar .note-bubble{top:-24px;inset-inline-start:-42px;max-width:130px}
+.profile2-avatar .online-dot{width:17px;height:17px;left:8px;right:auto;bottom:8px;border:3px solid #1d1547;z-index:2}
 .profile2-name{font-size:24px;font-weight:900;margin-top:15px;display:flex;align-items:center;justify-content:center;gap:8px;text-shadow:0 0 18px #7c5cff88,0 2px 8px #0008}
 .profile2-member-badge{width:32px;height:32px;border-radius:10px;background:linear-gradient(145deg,#8b5cf6,#6d28d9);border:1px solid #ffffff44;display:inline-flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 20px #6d28d966,inset 0 1px 0 #ffffff55}
 .profile2-username{color:#c9c4e8;font-size:12px;margin-top:3px}
@@ -237,7 +238,6 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .ps-save{width:100%;background:#10b981;color:#fff;font-weight:900;border-radius:14px;padding:14px;margin-top:16px;font-size:15px}
 .ps-save[disabled]{background:#d1d5db}
 .profile2-title-chip{display:inline-flex;margin-top:18px;border:1.5px solid #d4d4d8;border-radius:999px;padding:7px 18px;color:#555;font-size:13px}
-.redeem-badge{display:flex;margin-top:14px;border:1.5px solid #d4d4d8;border-radius:999px;padding:11px 24px;background:#fff;color:#333;font-size:15px;align-items:center;gap:8px}
 .profile2-bio-head{direction:ltr;display:flex;align-items:baseline;gap:12px;margin-top:28px;flex-wrap:wrap}
 .profile2-bio-head h3{margin:0}.profile2-bio-head span{color:#888;font-size:13px}
 .profile2-bio{font-size:15px;line-height:1.8;margin-top:10px;white-space:pre-wrap}
@@ -410,6 +410,7 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .pcard::-webkit-scrollbar{display:none}
 .pcard-avatar{position:absolute;top:-46px;left:50%;transform:translateX(-50%);z-index:5;line-height:0}
 .pcard-avatar .avatar{border:4px solid #fff;box-shadow:0 8px 24px #0005}
+.pcard-avatar .online-dot{width:16px;height:16px;left:7px;right:auto;bottom:7px;border:3px solid #fff;z-index:2}
 .pcard-flag{position:absolute;top:14px;left:16px;font-size:19px;color:#9aa0b4;padding:5px}
 .pcard-close{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:50%;background:#eef1f8;color:#555;font-size:16px}
 .pcard-name{font-size:19px;line-height:1.45;word-break:break-word}
@@ -663,7 +664,7 @@ function avatar(u,size=38,extra=''){
   if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
   const name=u.localName||u.name||'؟';
   const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(u.frameLocal||u.frame)}${extra}">${u.avatar?'':esc(name[0])}${u.online?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(u.frameLocal||u.frame)}${extra}">${u.avatar?'':esc(name[0])}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 function nameHtml(u,level){
   if(!u)return '<b>عضو</b>';
@@ -801,9 +802,8 @@ function chatCardName(u){
 function renderChatProfileCard(){
   const d=chatCardData;if(!d)return;
   const u=d.user,isMe=u.id===me.id;
-  const online=u.online&&u.visibility!=='invisible';
-  const status=isMe&&u.visibility==='invisible'?'Invisible • غير مرئي للآخرين'
-    :online?'Currently Online • متصل الآن'
+  const status=!isMe?'':u.visibility==='invisible'?'Invisible • غير مرئي للآخرين'
+    :u.online?'Currently Online • متصل الآن'
     :'آخر ظهور '+(u.lastSeen?new Date(u.lastSeen).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'}):'غير معروف');
   $('#profileCard').innerHTML=`
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
@@ -811,7 +811,7 @@ function renderChatProfileCard(){
     <div class="pcard-avatar">${avatar(u,92)}</div>
     <div class="pcard-name">${chatCardName(u)}</div>
     <div class="pcard-username">${esc(u.username||'')}</div>
-    <div class="pcard-status">${esc(status)}</div>
+    ${isMe?`<div class="pcard-status">${esc(status)}</div>`:''}
     <div class="pcard-actions">
       ${isMe&&d.cid?`<button class="pcard-start" onclick="closeChatProfile();openProfileEditor('community',${d.cid})">${icon('pencil',18)} تعديل بروفايل المجتمع</button>`
         :isMe?''
@@ -2258,13 +2258,13 @@ function noteBubble(note,onclick){
   const n=note||{text:'',color:'#ffffff'};
   return `<span class="note-bubble" style="background:${esc(n.color||'#fff')}" ${onclick?`onclick="${onclick}"`:''}>${esc(n.text||'Note')}</span>`;
 }
-function profile2Top({back,visibility,online,menu,coverStyle,center,ribbons,stats}){
+function profile2Top({back,isMe,visibility,online,menu,visibilityAction,coverStyle,center,ribbons,stats}){
   const invisible=visibility==='invisible';
   return `<div class="profile2-top" style="${coverStyle}">
     <div class="profile2-bar">
       <button class="profile2-back" aria-label="رجوع" onclick="${back}">‹</button>
-      <span class="profile2-status ${online&&!invisible?'on':''}"><i></i>${invisible?'Invisible':'Visible'}</span>
-      <button class="profile2-menu" aria-label="خيارات" onclick="${menu}">•••</button>
+      ${isMe?`<button type="button" class="profile2-status ${online&&!invisible?'on':''}" title="حالة ظهورك — اضغط للتبديل" aria-label="تبديل حالة الظهور" onclick="${visibilityAction}"><i></i>${invisible?'Invisible':'Visible'}</button>
+      <button class="profile2-menu" aria-label="خيارات" onclick="${menu}">•••</button>`:''}
     </div>
     <div class="profile2-center">${center}</div>
     <div class="profile2-ribbons">${ribbons}</div>
@@ -2383,12 +2383,14 @@ function profileAccountMenu(){
    <button class="sheet-item" onclick="closeSheet();doLogout()">تسجيل الخروج</button>
    <p class="muted" style="text-align:center;margin-top:10px">Saudimino — تطوير: عقيل وبروج</p>`);
 }
-function profileMoreMenu(uid,blocked,cid=null){
-  openSheet(`<h3>خيارات</h3>
-   <button class="sheet-item" onclick="closeSheet();toggleFav(${uid})">${icon('star',18)} إضافة/إزالة من المفضلين</button>
-   <button class="sheet-item" onclick="closeSheet();reportTarget('user',${uid},${cid||'null'})">${icon('flag',18)} إبلاغ</button>
-   <button class="sheet-item" style="color:#ff8a8a" onclick="closeSheet();blockUser(${uid},${blocked?'false':'true'})">${blocked?'إلغاء الحظر':icon('ban',18)+' حظر'}</button>
-   <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+async function toggleVisibility(scope,cid,uid){
+  const next=(me.visibility==='invisible')?'visible':'invisible';
+  try{
+    const d=await post('/api/profile/privacy',{visibility:next});
+    me.visibility=d.visibility;
+    toast(d.visibility==='invisible'?'صرت غير مرئي — ما أحد يشوف أنك متصل':'صرت مرئيًا — النقطة الخضراء تظهر عند اتصالك');
+    if(scope==='member')openMemberProfile(cid,uid);else openGlobalProfile(uid);
+  }catch(e){toast(e.message);}
 }
 async function openGlobalProfile(uid){
   if(isCommunityLocked()){toast('أنت داخل المجتمع — اخرج بـExit من القائمة الجانبية للبروفايل العام');return openMemberProfile(lockedCommunityId,uid);}
@@ -2408,8 +2410,8 @@ async function openGlobalProfile(uid){
       ${!isMe?`<div class="row" style="margin-top:9px"><input id="wallBody" placeholder="اكتب على الحائط…" style="margin:0;background:#f3f4f6;color:#222"><button class="btn primary" onclick="postWall(${u.id})">نشر</button></div>`:''}</div>`;
   view.innerHTML=
     profile2Top({
-      back:'render()',visibility:u.visibility,online:u.online,
-      menu:isMe?'profileAccountMenu()':`profileMoreMenu(${u.id},${u.blockedByMe?'true':'false'},null)`,
+      back:'render()',isMe,visibility:u.visibility,online:u.online,
+      menu:'profileAccountMenu()',visibilityAction:`toggleVisibility('global',null,${uid})`,
       coverStyle:profileCoverStyle(u.bg,u.cover),
       center:profile2Center(u,{note:u.note,noteClick:'',level:{value:level,onclick:best?`openAchievements(${best.community.id},${uid})`:''},pct,role:best?best.role:null,actions:profileActions(u,isMe,null)}),
       ribbons:profile2Ribbons(streak,coins,isMe?'global:'+uid:null),
@@ -2449,8 +2451,8 @@ async function openMemberProfile(cid,uid){
     :`<div style="margin-top:14px">${(m.badgesLocal&&m.badgesLocal.length)?m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join(''):'<p class="muted">لا شارات معروضة بعد</p>'}</div>`;
   view.innerHTML=
     profile2Top({
-      back:`openCommunity(${cid})`,visibility:m.visibility,online:m.online,
-      menu:isMe?`profileSelfMenu(${cid})`:`profileMoreMenu(${uid},${m.blockedByMe?'true':'false'},${cid})`,
+      back:`openCommunity(${cid})`,isMe,visibility:m.visibility,online:m.online,
+      menu:`profileSelfMenu(${cid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
         level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,actions:profileActions(m,isMe,cid)}),
@@ -2459,8 +2461,7 @@ async function openMemberProfile(cid,uid){
     })+profile2Lower({
       music:m.musicLocal||m.music,song:m.profileSong||null,isMe,cid,
       title:m.titleLocal||(m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
-      badges:isMe?`<button class="redeem-badge" onclick="openBadges(${cid})">${icon('medal',18)} Redeem badge</button>`
-        :((m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:''),
+      badges:(m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'',
       bio:m.bioLocal||m.bio,joinedAt:m.joinedAt,
       tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid})">${l}</button>`).join('')}</div>`,
       content,
