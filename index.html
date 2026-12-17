@@ -202,6 +202,60 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-tabs button{flex:1;padding:9px;border-radius:999px;background:#f3f4f6;color:#333;font-weight:800;font-size:12.5px}
 .profile2-tabs button.on{background:linear-gradient(135deg,#2a1e63,#7c5cff);color:#fff;box-shadow:0 8px 18px #7c5cff33}
 .profile2-fab{position:absolute;right:18px;bottom:22px;width:62px;height:62px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0005;border:5px solid #ffffff88;z-index:5}
+
+/* wallet */
+.wallet-page{direction:ltr;background:#f6f7f9;color:#222;min-height:100dvh;margin:-0px 0 -62px;padding-bottom:34px}
+.wallet-top{background:linear-gradient(180deg,#25a9f2,#1597e8);color:#fff;padding:14px 16px 22px}
+.wallet-top.compact{padding-bottom:16px}
+.wallet-head{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center}
+.wallet-head h1{font-size:23px;line-height:1.2}
+.wallet-head-btn{width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center}
+.wallet-head-btn:first-child{transform:scaleX(-1)}
+.wallet-balance{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px}
+.wallet-balance b{font-size:58px;line-height:1}
+.wallet-total{text-align:center;color:#cdefff;font-size:16px;margin-top:5px}
+.wallet-plus{width:100%;margin-top:20px;background:linear-gradient(90deg,#ff9f1a,#ff6a00);color:#fff;border-radius:8px;padding:15px 14px;display:flex;align-items:center;gap:12px;text-align:left;font-size:15px;line-height:1.35;box-shadow:0 8px 20px #0002}
+.wallet-plus-badge{background:linear-gradient(180deg,#ffe082,#ffb300);color:#222;border-radius:6px;padding:5px 7px;font-size:11px;font-weight:900;white-space:nowrap}
+.wallet-plus-arrow{margin-left:auto;transform:scaleX(-1);display:flex}
+.wallet-tabs{background:#fff;display:grid;grid-template-columns:1fr 1fr;padding:13px 8px 11px;border-bottom:8px solid #f0f1f4}
+.wallet-tabs button{color:#555;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.wallet-tab-ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.wallet-tab-ic.green{background:#22c55e;color:#fff}.wallet-tab-ic.blue{color:#1597e8}
+.wallet-section-title{font-size:15px;font-weight:800;color:#777;padding:17px 16px 9px}
+.wallet-earn{background:#fff;display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid #e8eaee}
+.wallet-earn b{font-size:13.5px}.wallet-earn .grow div{color:#888;font-size:11.5px;margin-top:2px}
+.wallet-earn-coin{display:flex}.wallet-count{color:#999;font-size:12px;white-space:nowrap}
+.wallet-earn-btn{background:#1597e8;color:#fff;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;white-space:nowrap}
+.wallet-earn-btn[disabled]{background:#e5e7eb;color:#888}
+.wallet-supporter{background:#fff;border-radius:18px;margin:16px 12px 4px;padding:17px 16px;box-shadow:0 4px 18px #0001}
+.wallet-supporter b{font-size:17px}.wallet-supporter p{color:#777;font-size:13px;line-height:1.55;margin-top:10px}
+.wallet-progress{height:9px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin-top:14px}
+.wallet-progress i{display:block;height:100%;background:linear-gradient(90deg,#ff9f1a,#ff6a00);border-radius:999px}
+.wallet-packs{background:#fff}
+.wallet-pack{display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid #e3e6ea}
+.wallet-pack b{font-size:16px}.wallet-pack .grow div{color:#777;font-size:12.5px;margin-top:2px}
+.wallet-pack button{background:linear-gradient(90deg,#ff9f1a,#ff6a00);color:#fff;border-radius:7px;padding:10px 15px;font-weight:800;font-size:14px;min-width:104px}
+.wallet-pack-coin{display:flex}
+.wallet-pay-note{color:#888;font-size:12px;line-height:1.7;padding:12px 16px 2px;direction:rtl;text-align:right}
+.wallet-store-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 28px);margin:18px 14px 0;background:#17113a;color:#fff;border-radius:8px;padding:15px;font-size:16px;font-weight:900}
+.wallet-gifts-row{width:100%;background:#fff;color:#222;display:flex;align-items:center;gap:13px;padding:15px 16px;text-align:left;border-bottom:1px solid #e8eaee}
+.wallet-gifts-row b{font-size:16px}.wallet-gifts-row .grow div{color:#888;font-size:12.5px;margin-top:2px}
+.wallet-gift-ic{width:50px;height:50px;border-radius:14px;background:#fff0f6;color:#ec4899;display:flex;align-items:center;justify-content:center}
+.wallet-chevron{color:#c7ccd6;transform:scaleX(-1);display:flex}
+.wallet-day{background:#f0f1f4;color:#777;font-weight:800;font-size:13px;padding:11px 16px}
+.wallet-tx{background:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #e8eaee}
+.wallet-tx b{font-size:14.5px}.wallet-tx .grow div{color:#888;font-size:12px;margin-top:2px;word-break:break-word}
+.wallet-tx-ic{width:48px;height:48px;border-radius:50%;background:#eef6ff;color:#1597e8;display:flex;align-items:center;justify-content:center;flex:none}
+.wallet-tx-side{text-align:right}.wallet-tx-side span{display:block;color:#999;font-size:11.5px}
+.wallet-tx-side b{font-size:16px}.wallet-tx-side b.plus{color:#14b8a6}.wallet-tx-side b.minus{color:#f04b5a}
+.wallet-empty{text-align:center;color:#777;font-size:14px;padding:28px 18px;line-height:1.8}
+.wallet-sub-card{background:#fff;border-radius:18px;margin:18px 14px;padding:20px 17px;box-shadow:0 4px 18px #0001}
+.wallet-sub-card h2{font-size:20px;margin:13px 0 7px}.wallet-sub-card p,.wallet-sub-card li{color:#666;font-size:13.5px;line-height:1.75}
+.wallet-sub-card ul{padding-left:19px;margin-top:9px}.wallet-sub-card .wallet-store-btn{width:100%;margin:17px 0 0}
+.wallet-gift-send{background:#fff;margin:16px 12px 4px;border-radius:18px;padding:17px 15px;box-shadow:0 4px 18px #0001}
+.wallet-gift-send b{font-size:16px}.wallet-gift-send p{color:#777;font-size:12.5px;line-height:1.75;margin:7px 0 12px;direction:rtl;text-align:right}
+.wallet-gift-send select,.wallet-gift-send input{background:#f3f4f6;color:#222;border-color:#e5e7eb}
+.coins-ribbon[role="button"]{cursor:pointer}
 /* chat */
 .msgs{display:flex;flex-direction:column;gap:7px;padding:10px 12px 92px}
 body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
@@ -309,9 +363,9 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 #profileCardWrap{position:fixed;inset:0;z-index:130;display:none}
 #profileCardWrap.open{display:block}
 .pcard-bg{position:absolute;inset:0;background:#000a}
-.pcard{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:#fff;color:#222;border-radius:22px 22px 0 0;padding:58px 18px 22px;text-align:center;box-shadow:0 -12px 36px #0008;max-height:88vh;overflow-y:auto;scrollbar-width:none}
+.pcard{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:#fff;color:#222;border-radius:22px 22px 0 0;padding:58px 18px calc(22px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 36px #0008;max-height:calc(100dvh - 64px);overflow:visible}
 .pcard::-webkit-scrollbar{display:none}
-.pcard-avatar{position:absolute;top:-46px;left:50%;transform:translateX(-50%);z-index:2}
+.pcard-avatar{position:absolute;top:-46px;left:50%;transform:translateX(-50%);z-index:5;line-height:0}
 .pcard-avatar .avatar{border:4px solid #fff;box-shadow:0 8px 24px #0005}
 .pcard-flag{position:absolute;top:14px;left:16px;font-size:19px;color:#9aa0b4;padding:5px}
 .pcard-close{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:50%;background:#eef1f8;color:#555;font-size:16px}
@@ -507,6 +561,8 @@ ball:'<circle cx="12" cy="12" r="9"/><path d="m12 8 3 2.2-1.1 3.6h-3.8L9 10.2Z"/
 cake:'<path d="M4 21h16M5 21v-7h14v7M5 17c2 1.5 4-1.5 7 0s5-1.5 7 0M12 10V7M9 11V8M15 11V8"/>',
 party:'<path d="m5 19 3.5-11L19 4l-4 10.5Z"/><path d="M5 19l2.5.5L9 22M16 3l.5-1M20 7l1.5-.5M13 2l-.5-1"/>',
 handshake:'<path d="m8 12 3.5 3.5a2 2 0 0 0 3 0L18 12M3 9l5-4 4 3 4-3 5 4-3 3"/>',
+back:'<path d="m15 5-7 7 7 7"/>',
+history:'<path d="M4 12a8 8 0 1 1 2.3 5.6M4 20v-5h5M12 8v5l3.5 2"/>',
 exit:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
 user:'<circle cx="12" cy="8" r="4"/><path d="M5 21c.8-3.8 3.4-5.5 7-5.5s6.2 1.7 7 5.5"/>'
 };
@@ -694,28 +750,22 @@ let chatCardData=null,chatCardTouchY=null;
 function closeChatProfile(){$('#profileCardWrap').classList.remove('open');chatCardData=null;}
 function chatCardName(u){
   const nm=u.localName||u.name||'عضو';
-  return `<b style="${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}</b>${plusBadge(u)}${u.level?lvBadge(u.level):''}${u.role==='leader'?'<span class="role-b">A</span>':u.role==='curator'?'<span class="role-b">M</span>':''}`;
+  return `<b style="${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}</b>`;
 }
 function renderChatProfileCard(){
   const d=chatCardData;if(!d)return;
   const u=d.user,isMe=u.id===me.id;
-  const rep=u.rep!==undefined?u.rep:(u.reputation||0);
   const online=u.online&&u.visibility!=='invisible';
   const status=isMe&&u.visibility==='invisible'?'Invisible • غير مرئي للآخرين'
     :online?'Currently Online • متصل الآن'
     :'آخر ظهور '+(u.lastSeen?new Date(u.lastSeen).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'}):'غير معروف');
-  const bio=(u.bioLocal||u.bio||'').trim();
-  const badges=(u.badgesLocal&&u.badgesLocal.length?u.badgesLocal:(u.badges||[])).slice(0,3);
   $('#profileCard').innerHTML=`
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
     <button class="pcard-close" title="إغلاق" aria-label="إغلاق" onclick="closeChatProfile()">${icon('x',18)}</button>
     <div class="pcard-avatar">${avatar(u,92)}</div>
     <div class="pcard-name">${chatCardName(u)}</div>
     <div class="pcard-username">${esc(u.username||'')}</div>
-    ${badges.length?`<div style="margin-top:8px">${badges.map(b=>`<span class="badge-chip" style="background:#eef1f8;color:#333">${icon('medal',18)} ${esc(b)}</span>`).join('')}</div>`:''}
-    <div><span class="pcard-rep" title="السمعة (الشعبية) REP">${rep} REP</span></div>
     <div class="pcard-status">${esc(status)}</div>
-    ${bio?`<p class="pcard-bio">${esc(bio.length>160?bio.slice(0,160)+'…':bio)}</p>`:''}
     <div class="pcard-actions">
       ${isMe&&d.cid?`<button class="pcard-start" onclick="closeChatProfile();openProfileEditor('community',${d.cid})">${icon('pencil',18)} تعديل بروفايل المجتمع</button>`
         :isMe?''
@@ -1284,6 +1334,7 @@ async function openDrawer(cid){
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'wiki')"><span class="menu-ic" style="background:#f5a623">${icon('star',18)}</span>Wiki</button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'trend')"><span class="menu-ic" style="background:#2ea6ff">${icon('clock',18)}</span>Latest</button>
        <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">${icon('gamepad',18)}</span>ألعاب المجتمع</button>
+       <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic" style="background:#1597e8">${icon('coins',18)}</span><span class="grow">My Wallet</span><b>${me.coins||0}</b></button>
        ${c.role==='leader'?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id})"><span class="menu-ic" style="background:#f5d90a;color:#3a2a00">${icon('tools',18)}</span>استوديو القائد</button>`:''}
        ${c.role==='curator'||c.role==='leader'?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('shield',18)}</span>أدوات الإشراف</button>`:''}
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
@@ -2156,9 +2207,9 @@ function profile2Center(u,{note,noteClick,level,pct,role,actions}){
     </div>
     <div class="profile2-actions">${actions}</div>`;
 }
-function profile2Ribbons(streak,coins){
+function profile2Ribbons(streak,coins,walletAction){
   return `<div class="streak-ribbon" title="سلسلة الحضور">${icon('trophy',20)} ${streak||0} Day Streak</div>
-    <div class="coins-ribbon"><span class="coin-ic">${icon('coins',18)}</span>${coins||0}</div>`;
+    <div class="coins-ribbon" ${walletAction?`role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet('${walletAction}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWallet('${walletAction}')}"`:''}><span class="coin-ic">${icon('coins',18)}</span>${coins||0}</div>`;
 }
 function profile2Stats(rep,following,followers){
   return `<div><b>${rep||0}</b><span>(الشعبية)</span></div>
@@ -2234,7 +2285,7 @@ async function openGlobalProfile(uid){
       menu:isMe?'profileAccountMenu()':`profileMoreMenu(${u.id},${u.blockedByMe?'true':'false'},null)`,
       coverStyle:profileCoverStyle(u.bg,u.cover),
       center:profile2Center(u,{note:u.note,noteClick:'',level:{value:level,onclick:best?`openAchievements(${best.community.id},${uid})`:''},pct,role:best?best.role:null,actions:profileActions(u,isMe,null)}),
-      ribbons:profile2Ribbons(streak,coins),
+      ribbons:profile2Ribbons(streak,coins,isMe?'global:'+uid:null),
       stats:profile2Stats(u.reputation,u.following,u.followers)
     })+profile2Lower({
       music:u.music,musicClick:'',title:u.title,
@@ -2276,7 +2327,7 @@ async function openMemberProfile(cid,uid){
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
         level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,actions:profileActions(m,isMe,cid)}),
-      ribbons:profile2Ribbons(m.streak,m.coins),
+      ribbons:profile2Ribbons(m.streak,m.coins,isMe?'member:'+cid+':'+uid:null),
       stats:profile2Stats(m.rep,m.following,m.followers)
     })+profile2Lower({
       music:m.musicLocal||m.music,
@@ -3422,6 +3473,166 @@ function playConnect(){
   };
   draw();
 }
+/* ---------- My Wallet ---------- */
+let walletData=null,walletPage='main',walletReturn='discover';
+async function openWallet(returnAction){
+  if(returnAction)walletReturn=returnAction;
+  clearTimers();closeDrawer();closeSheet();closeChatProfile();
+  try{const d=await api('/api/wallet');walletData=d.wallet;me.coins=walletData.coins;me.plus=walletData.plus;me.plusUntil=walletData.plusUntil;}
+  catch(e){toast(e.message);return;}
+  walletPage='main';renderWallet();
+}
+function walletBack(){
+  const a=walletReturn||'discover';
+  if(a==='store')return renderStore();
+  if(a.startsWith('member:')){const[,cid,uid]=a.split(':');return openMemberProfile(+cid,+uid);}
+  if(a.startsWith('global:'))return openGlobalProfile(+a.split(':')[1]);
+  if(a.startsWith('community:'))return openCommunity(+a.split(':')[1]);
+  if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
+  return setTab('discover',true);
+}
+function walletHeader(title,backAction){
+  return `<div class="wallet-head"><button class="wallet-head-btn" aria-label="رجوع" onclick="${backAction}">${icon('back',22)}</button>
+    <h1>${esc(title)}</h1><button class="wallet-head-btn" aria-label="مساعدة المحفظة" onclick="walletHelp()">${icon('help',22)}</button></div>`;
+}
+function walletHelp(){
+  openSheet(`<h3>My Wallet</h3><p class="muted" style="line-height:1.9;color:#d8d2ff">عملات Saudimino تنكسب من المكافأة اليومية وتسجيل الحضور والألعاب والهدايا، وتنصرف في المتجر وحزم الملصقات والبوست وSaudimino+. شراء الحزم بالريال غير مفعّل بعد، فما ينخصم منك شيء عند الضغط على أسعار SAR. كل حركة تنحفظ في History.</p>
+  <button class="sheet-item" onclick="closeSheet()">تمام</button>`);
+}
+function renderWallet(){
+  if(!walletData)return;
+  if(walletPage==='history')return renderWalletHistory();
+  if(walletPage==='subscriptions')return renderWalletSubscriptions();
+  if(walletPage==='gifts')return renderWalletGifts();
+  const w=walletData,s=w.supporter,e=w.earn;
+  const earnRow=(title,sub,count,action,label,done)=>`<div class="wallet-earn">
+    <span class="wallet-earn-coin">${icon('coins',24)}</span><div class="grow"><b>${title}</b><div>${sub}</div></div>
+    <span class="wallet-count">${count}</span><button class="wallet-earn-btn" ${done?'disabled':''} onclick="${action}">${label}</button></div>`;
+  view.innerHTML=`<div class="wallet-page">
+   <div class="wallet-top">${walletHeader('My Wallet','walletBack()')}
+    <div class="wallet-balance">${icon('coins',64)}<b>${w.coins}</b></div>
+    <div class="wallet-total">Total Coins</div>
+    <button class="wallet-plus" onclick="walletPage='subscriptions';renderWallet()">
+      <span class="wallet-plus-badge">Saudimino+</span>
+      <span>${w.plus?'Your Saudimino+ is active — tap to see your benefits.':'Tap here to see your Saudimino+ benefits.'}</span>
+      <span class="wallet-plus-arrow">${icon('back',22)}</span></button>
+   </div>
+   <div class="wallet-tabs">
+     <button onclick="walletPage='subscriptions';renderWallet()"><span class="wallet-tab-ic green">${icon('refresh',24)}</span>Subscriptions</button>
+     <button onclick="walletPage='history';renderWallet()"><span class="wallet-tab-ic blue">${icon('history',24)}</span>History</button>
+   </div>
+   <div class="wallet-section-title">Earn Coins</div>
+   ${earnRow('Daily reward','Claim '+(e.dailyAmount)+' coins today',e.dailyClaimed?'1/1 today':'0/1 today','walletClaimDaily()',e.dailyClaimed?'Claimed':'Claim',e.dailyClaimed)}
+   ${earnRow('Check in to communities','Earn 10 coins per community',e.checkinDone+'/'+e.checkinTotal+' today','walletCheckinAll()',e.checkinTotal&&e.checkinDone>=e.checkinTotal?'Done':'Check in',!e.checkinTotal||e.checkinDone>=e.checkinTotal)}
+   ${earnRow('Win games','Play real players or the bot by choice',e.gameCoinsToday+' coins today','walletPlayGames()','Play',false)}
+   <div class="wallet-supporter">
+     <div class="row"><span style="color:#555">${icon('star-o',20)}</span><b>Supporter level</b><span class="grow"></span><span>${s.points} points</span></div>
+     <p>Thanks for supporting Saudimino. Spending coins in the store, on sticker packs, boosts, gifts and Saudimino+ earns supporter points. At 50 points you reach level 1; when real-money coin purchases launch, supporter levels will add bonus coins to those purchases.</p>
+     <div class="wallet-progress"><i style="width:${s.progress}%"></i></div>
+     <p>${s.nextLevel?`${s.pointsToNext} points to level ${s.nextLevel} (+${s.nextBonusPercent}% future purchase bonus). Every documented coin spend adds points.`:`You reached Supporter level ${s.level} (+${s.bonusPercent}% future purchase bonus).`}</p>
+   </div>
+   <div class="wallet-section-title">Buy Coins</div>
+   <div class="wallet-packs">${w.packs.map(p=>`<div class="wallet-pack">
+      <span class="wallet-pack-coin">${icon('coins',32)}</span>
+      <div class="grow"><b>${p.coins} Coins</b>${p.bonus?`<div>${p.base} + ${p.bonus}</div>`:''}</div>
+      <button onclick="walletBuyPack('${p.id}')">SAR ${p.priceSar.toFixed(2)}</button></div>`).join('')}</div>
+   <p class="wallet-pay-note">الدفع الحقيقي غير مفعّل بعد — أسعار SAR للعرض، والضغط عليها ما يخصم ولا يضيف عملات.</p>
+   <button class="wallet-store-btn" onclick="walletVisitStore()">${icon('star',18)} Visit the store ${icon('star',18)}</button>
+  </div>`;
+  window.scrollTo(0,0);
+}
+async function walletReload(page){
+  const d=await api('/api/wallet');walletData=d.wallet;me.coins=walletData.coins;me.plus=walletData.plus;me.plusUntil=walletData.plusUntil;
+  walletPage=page||'main';renderWallet();
+}
+async function walletClaimDaily(){
+  try{const d=await post('/api/store/daily');me.coins=d.coins;toast('أخذت +'+d.added+' عملة');await walletReload('main');}
+  catch(e){toast(e.message);}
+}
+async function walletCheckinAll(){
+  try{const d=await post('/api/checkin-all');me.coins=d.coins;toast(d.count?'سجلت حضورك في '+d.count+' مجتمع وربحت '+(d.count*10)+' عملة':'حضورك مسجل اليوم خلاص');await refreshBoot();await walletReload('main');}
+  catch(e){toast(e.message);}
+}
+function walletPlayGames(){
+  if(isCommunityLocked())return openCommunityGames(lockedCommunityId);
+  gameComm=null;setTab('games',true);
+}
+async function walletBuyPack(id){
+  try{await post('/api/wallet/buy-pack',{packId:id});}
+  catch(e){openSheet(`<h3>Buy Coins</h3><p class="muted" style="line-height:1.9;color:#d8d2ff">${esc(e.message)}</p>
+    <button class="sheet-item" onclick="closeSheet()">تمام</button>`);}
+}
+function walletVisitStore(){
+  if(isCommunityLocked()){toast('المتجر العالمي بعد Exit من القائمة الجانبية — داخل المجتمع تقدر تشتري حزم الملصقات من لوحة الملصقات');return;}
+  tab='store';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='store'));renderStore();
+}
+function walletTxRow(x){
+  const other=x.counterparty;
+  const visual=other?avatar(other,48):`<span class="wallet-tx-ic">${icon(x.gift?'gift':x.amount>0?'coins':'store',24)}</span>`;
+  const time=new Date(x.createdAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  return `<div class="wallet-tx">${visual}<div class="grow"><b>${esc(x.title)}</b><div>${esc(x.description||x.communityName||'')}</div></div>
+    <div class="wallet-tx-side"><span>${time}</span><b class="${x.amount>0?'plus':'minus'}">${x.amount>0?'+':''}${x.amount}</b></div></div>`;
+}
+function walletGroupedHistory(list){
+  if(!list.length)return '<p class="wallet-empty">لا حركات عملات بعد — أول مكافأة أو شراء بيظهر هنا.</p>';
+  const groups={};
+  list.forEach(x=>{
+    const d=new Date(x.createdAt),today=new Date(),yesterday=new Date(Date.now()-864e5);
+    const key=d.toDateString()===today.toDateString()?'Today':d.toDateString()===yesterday.toDateString()?'Yesterday'
+      :d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    (groups[key]=groups[key]||[]).push(x);
+  });
+  return Object.entries(groups).map(([day,rows])=>`<div class="wallet-day">${esc(day)}</div>${rows.map(walletTxRow).join('')}`).join('');
+}
+function renderWalletHistory(){
+  const w=walletData;
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('History',"walletPage='main';renderWallet()")}</div>
+   <button class="wallet-gifts-row" onclick="walletPage='gifts';renderWallet()">
+     <span class="wallet-gift-ic">${icon('gift',30)}</span><span class="grow"><b>Gifts</b><div>Gifts you received and sent</div></span>
+     <span class="wallet-chevron">${icon('back',20)}</span></button>
+   ${walletGroupedHistory(w.history||[])}
+  </div>`;
+  window.scrollTo(0,0);
+}
+function renderWalletGifts(){
+  const w=walletData,candidates=w.giftCandidates||[];
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('Gifts',"walletPage='history';renderWallet()")}</div>
+   <div class="wallet-gift-send"><b>Send a gift</b><p>أرسل عملات لمتابِعينك أو من تتابعهم. الهدية تنحفظ عندك وعند المستلم في History.</p>
+    ${candidates.length?`<select id="giftUser">${candidates.map(u=>`<option value="${u.id}">${esc(u.name)} ${esc(u.username||'')}</option>`).join('')}</select>
+    <div class="row"><input id="giftAmount" type="number" min="1" max="1000" value="10" style="margin:0"><button class="btn gold" onclick="walletSendGift()">Send gift</button></div>`
+    :'<p>تابع عضوًا أو خلّ أحدًا يتابعك عشان تقدر ترسل له هدية.</p>'}
+   </div>
+   ${walletGroupedHistory(w.gifts||[])}
+  </div>`;
+  window.scrollTo(0,0);
+}
+async function walletSendGift(){
+  const userId=+($('#giftUser')||{}).value,amount=Math.trunc(+($('#giftAmount')||{}).value||0);
+  try{
+    const d=await post('/api/wallet/gift',{userId,amount,communityId:isCommunityLocked()?lockedCommunityId:null});
+    walletData=d.wallet;me.coins=d.coins;toast('انرسلت الهدية');walletPage='gifts';renderWallet();
+  }catch(e){toast(e.message);}
+}
+function renderWalletSubscriptions(){
+  const w=walletData,plan=w.plusPlan||{price:300,days:30};
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('My Subscriptions',"walletPage='main';renderWallet()")}</div>
+   ${w.plus?`<div class="wallet-sub-card"><span class="wallet-plus-badge">Saudimino+</span>
+      <h2>Saudimino+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString('ar',{dateStyle:'long'})}</p>
+      <ul><li>شارة + بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>مكافأة يومية مضاعفة (+100 بدل +50)</li></ul>
+      <button class="wallet-store-btn" onclick="walletRenewPlus()">Renew for ${plan.price} coins</button></div>`
+    :`<p class="wallet-empty">You don’t have any subscriptions yet.</p>
+      <div class="wallet-sub-card"><span class="wallet-plus-badge">Saudimino+</span>
+      <h2>Saudimino+</h2><p>${plan.price} عملة لمدة ${plan.days} يومًا — بالعملات داخل الموقع فقط، بدون دفع حقيقي.</p>
+      <ul><li>شارة + بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>مكافأة يومية مضاعفة (+100 بدل +50)</li></ul>
+      <button class="wallet-store-btn" onclick="walletRenewPlus()">Subscribe for ${plan.price} coins</button></div>`}
+  </div>`;
+  window.scrollTo(0,0);
+}
+async function walletRenewPlus(){
+  try{const d=await post('/api/store/plus');me=d.user;toast('تفعّلت عضوية Saudimino+');await walletReload('subscriptions');}
+  catch(e){toast(e.message);}
+}
+
 let storeTab='Featured';
 async function renderStore(){
   if(guardGlobalNavigation())return openCommunity(lockedCommunityId,commTab||'trend',true);
@@ -3471,10 +3682,10 @@ async function renderStore(){
     <h2 class="sec">أساليب الاسم</h2><div class="store-grid">${byKind('style').map(cell).join('')}</div>`;
   }
   view.innerHTML=topbar()+`
-  <div class="card" style="background:linear-gradient(135deg,#7c3aed,#2a1e63)">
+  <div class="card" role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet('store')" style="background:linear-gradient(135deg,#7c3aed,#2a1e63);cursor:pointer">
     <div class="row"><span style="font-size:30px">${icon('coins',18)}</span>
     <div class="grow"><b style="font-size:17px">${me.coins} عملة ${plusBadge(me)}</b><div class="muted" style="color:#ffffffcc">عملات Saudimino${me.plus?' • عضوية + فعّالة':''}</div></div>
-    <button class="btn gold" onclick="claimDaily()">${icon('gift',18)} مكافأة يومية +${me.plus?100:50}</button></div></div>
+    <button class="btn gold" onclick="event.stopPropagation();claimDaily()">${icon('gift',18)} مكافأة يومية +${me.plus?100:50}</button></div></div>
   <div class="tabs">${['Featured','Frames','Bubbles','Sets','Effects'].map(t=>`<button class="tab ${storeTab===t?'on':''}" onclick="storeTab='${t}';renderStore()">${t}</button>`).join('')}</div>
   ${body}
   <p class="muted" style="text-align:center;margin:14px">Saudimino — تطوير: عقيل وبروج</p>`;

@@ -38,6 +38,14 @@ const STORE = [
   {id:'bubble-plus',kind:'bubble',name:'فقاعة Saudimino+ الحصرية',price:0,plus:true,css:'background:linear-gradient(135deg,#7c3aed,#2a1e63);color:#fff;border:1.5px solid #f5d90a;box-shadow:0 0 14px #f5d90a66'},
 ];
 const PLUS_PLAN={price:300,days:30};
+const COIN_PACKS=[
+ {id:'coins-475',coins:475,base:475,bonus:0,priceSar:4.99},
+ {id:'coins-1000',coins:1000,base:950,bonus:50,priceSar:12.99},
+ {id:'coins-2050',coins:2050,base:1900,bonus:150,priceSar:24.99},
+ {id:'coins-3650',coins:3650,base:3325,bonus:325,priceSar:49.99},
+ {id:'coins-5350',coins:5350,base:4750,bonus:600,priceSar:59.99},
+ {id:'coins-11000',coins:11000,base:9500,bonus:1500,priceSar:129.99}];
+const SUPPORTER_LEVELS=[{level:1,points:50,bonus:5},{level:2,points:150,bonus:10},{level:3,points:300,bonus:15},{level:4,points:600,bonus:20},{level:5,points:1000,bonus:25}];
 /* Sticker packs: drawn client-side as unified SVG faces/symbols (no phone emoji, no copied assets).
    Each sticker: [id,label,keywords,faceOrSymbol,bg,fg] — face names render as expressive SVG faces,
    symbol names render through the unified icon() system. */
@@ -109,9 +117,9 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[] };
+    dms:[],live:[],notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 const now = () => Date.now();
@@ -120,8 +128,8 @@ const dayStr = (t=now()) => new Date(t).toISOString().slice(0,10);
 function normalize(){
   const e = emptyState();
   for(const k of Object.keys(e)) if(state[k]==null) state[k]=e[k];
-  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0}));
+  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger'}[k]]||[]).map(x=>x.id||0)), 0);
+  state.users.forEach(u=>Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0}));
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية'}));
   state.memberships.forEach(m=>Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()}));
   state.posts.forEach(p=>Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||''}));
@@ -143,6 +151,12 @@ function normalize(){
   state.gameQueues.forEach(q=>{q.communityId=q.communityId||null;q.status=q.status||'waiting';q.expiresAt=+q.expiresAt||now();});
   state.gameInvites.forEach(i=>{i.communityId=i.communityId||null;i.status=i.status||'pending';i.requiresJoin=!!i.requiresJoin;i.expiresAt=+i.expiresAt||now();i.chat=Array.isArray(i.chat)?i.chat:[];i.chatRead=i.chatRead||{};});
   state.gameMatches.forEach(m=>{m.communityId=m.communityId||null;m.status=m.status||'active';m.state=m.state||{};m.moves=+m.moves||0;m.lastSeen=m.lastSeen||{};m.rematch=m.rematch||{};m.chat=Array.isArray(m.chat)?m.chat:[];m.chatRead=m.chatRead||{};m.version=+m.version||1;m.moveIds=m.moveIds||{};});
+  state.coinLedger=(Array.isArray(state.coinLedger)?state.coinLedger:[])
+    .filter(x=>x&&userById(x.userId)&&Number.isFinite(+x.amount)&&+x.amount!==0)
+    .map(x=>({id:+x.id||nextId('coinLedger'),userId:x.userId,amount:Math.trunc(+x.amount),balanceAfter:+x.balanceAfter||0,
+      type:clean(x.type,40)||'adjustment',title:clean(x.title,80)||'حركة عملات',description:clean(x.description,160),
+      communityId:x.communityId||null,counterpartyId:x.counterpartyId||null,gift:!!x.gift,createdAt:+x.createdAt||now()}))
+    .filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
   cleanupGames();
 }
 function ensureRooms(c){
@@ -212,6 +226,51 @@ function activeMember(uid,cid,forContent=false){
 function logAudit(communityId,actorId,action,targetType,targetId,reason='',meta={}){
   state.auditLog.push({id:nextId('audit'),communityId,actorId,action,targetType,targetId,reason:clean(reason,300),meta,createdAt:now()});
   state.auditLog=state.auditLog.slice(-2000);
+}
+function supporterInfo(u){
+  const points=Math.max(0,+u.supporterPoints||0);
+  let current={level:0,points:0,bonus:0};
+  for(const l of SUPPORTER_LEVELS)if(points>=l.points)current=l;
+  const next=SUPPORTER_LEVELS.find(l=>points<l.points)||null;
+  return {points,level:current.level,bonusPercent:current.bonus,nextLevel:next?next.level:null,
+    nextPoints:next?next.points:null,nextBonusPercent:next?next.bonus:null,
+    pointsToNext:next?next.points-points:0,
+    progress:next?Math.min(100,Math.round((points-current.points)/Math.max(1,next.points-current.points)*100)):100};
+}
+function changeCoins(user,amount,opts={}){
+  amount=Math.trunc(+amount||0);
+  if(!user||!amount)return null;
+  user.coins=(+user.coins||0)+amount;
+  if(amount<0)user.supporterPoints=(+user.supporterPoints||0)+Math.max(1,Math.floor(Math.abs(amount)/10));
+  const entry={id:nextId('coinLedger'),userId:user.id,amount,balanceAfter:user.coins,
+    type:clean(opts.type,40)||'adjustment',title:clean(opts.title,80)||'حركة عملات',
+    description:clean(opts.description,160),communityId:opts.communityId||null,
+    counterpartyId:opts.counterpartyId||null,gift:!!opts.gift,createdAt:now()};
+  state.coinLedger.push(entry);
+  state.coinLedger=state.coinLedger.filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
+  return entry;
+}
+function coinTxView(x,meId){
+  const other=x.counterpartyId?userById(x.counterpartyId):null;
+  const comm=x.communityId?state.communities.find(c=>c.id===x.communityId):null;
+  return {...x,counterparty:other?publicUser(other,meId):null,communityName:comm?comm.name:''};
+}
+function walletData(me){
+  const today=dayStr();
+  const mine=state.coinLedger.filter(x=>x.userId===me.id).sort((a,b)=>b.createdAt-a.createdAt);
+  const todayTx=mine.filter(x=>dayStr(x.createdAt)===today);
+  const joined=state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned');
+  const checkedToday=joined.filter(m=>(m.checkins||[]).includes(today)).length;
+  const candidateIds=[...new Set([...state.follows.filter(f=>f.toId===me.id).map(f=>f.fromId),
+    ...state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId)])].filter(id=>id!==me.id&&!eitherBlocked(me.id,id));
+  return {coins:me.coins,plus:isPlus(me),plusUntil:+me.plusUntil||0,plusPlan:PLUS_PLAN,packs:COIN_PACKS,
+    supporter:supporterInfo(me),paymentEnabled:false,
+    earn:{dailyClaimed:me.dailyClaim===today,dailyAmount:isPlus(me)?100:50,
+      checkinDone:checkedToday,checkinTotal:joined.length,checkinCoins:checkedToday*10,
+      gameCoinsToday:todayTx.filter(x=>['game-match','game-reward'].includes(x.type)).reduce((sum,x)=>sum+Math.max(0,x.amount),0)},
+    history:mine.slice(0,200).map(x=>coinTxView(x,me.id)),
+    gifts:mine.filter(x=>x.gift).slice(0,100).map(x=>coinTxView(x,me.id)),
+    giftCandidates:candidateIds.map(id=>publicUser(userById(id),me.id)).filter(Boolean).slice(0,80)};
 }
 function parseMessage(body,me){
   const type=['text','sticker','audio'].includes(body.type)?body.type:'text';
@@ -598,7 +657,7 @@ function finishGameMatch(match,winnerId,reason='',draw=false){
     match.rewarded=true;
     match.players.forEach(uid=>{
       const u=userById(uid);if(!u)return;
-      const coins=draw?5:(uid===winnerId?10:2);u.coins+=coins;
+      const coins=draw?5:(uid===winnerId?10:2);changeCoins(u,coins,{type:'game-match',title:draw?'مكافأة تعادل مباراة':uid===winnerId?'مكافأة فوز مباراة':'مكافأة مشاركة مباراة',description:GAME_DEFS[match.game].name,communityId:match.communityId||null,counterpartyId:match.players.find(x=>x!==uid)||null});
       if(match.communityId&&activeMember(uid,match.communityId))
         awardRep(uid,match.communityId,draw?1:(uid===winnerId?2:1),'game','game-match:'+match.id+':'+uid);
     });
@@ -795,9 +854,9 @@ async function api(req,res,url){
     if(!validUsername(username)) username='@user'+(state.seq.user+1);
     if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'});
     const user={id:nextId('user'),name,username,email,salt,passHash:hashPass(pass,salt),
-      bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:100,owned:[],title:'',music:'',visibility:'visible',
+      bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',createdAt:now()};
-    state.users.push(user); touch(user,null); save();
+    state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'}); touch(user,null); save();
     return send(res,201,{user:publicUser(user,user.id)},startSession(user.id));
   }
   if(route==='login'&&method==='POST'){
@@ -956,11 +1015,36 @@ async function api(req,res,url){
     logAudit(report.communityId,me.id,'report-'+report.status,'report',report.id,report.resolution);
     save();return send(res,200,{report});
   }
+  // wallet: coin ledger, subscriptions, history, gifts. No real-money gateway yet.
+  if(route==='wallet'&&method==='GET'){
+    if(needAuth())return;
+    return send(res,200,{wallet:walletData(me)});
+  }
+  if(route==='wallet/buy-pack'&&method==='POST'){
+    if(needAuth())return;
+    const pack=COIN_PACKS.find(x=>x.id===body.packId);
+    if(!pack)return send(res,404,{error:'حزمة العملات غير موجودة'});
+    return send(res,402,{error:'الدفع الحقيقي غير مفعّل بعد — ما انخصم منك شيء وما انضافت عملات. بنربط بوابة الدفع لاحقًا.',paymentEnabled:false,pack,coins:me.coins});
+  }
+  if(route==='wallet/gift'&&method==='POST'){
+    if(needAuth())return;
+    const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
+    if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر لإرسال الهدية'});
+    if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر ترسل هدية لهذا العضو'});
+    if(amount<1||amount>1000)return send(res,400,{error:'مبلغ الهدية من 1 إلى 1000 عملة'});
+    if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإرسال الهدية'});
+    const cid=body.communityId?+body.communityId:null;
+    const validCid=cid&&activeMember(me.id,cid)&&activeMember(to.id,cid)?cid:null;
+    changeCoins(me,-amount,{type:'gift-sent',title:'Props Sent',description:to.name,communityId:validCid,counterpartyId:to.id,gift:true});
+    changeCoins(to,amount,{type:'gift-received',title:'Props Received',description:me.name,communityId:validCid,counterpartyId:me.id,gift:true});
+    notify(to.id,'gift',me.name+' أرسل لك هدية '+amount+' عملة','wallet',validCid);
+    save();return send(res,201,{ok:true,coins:me.coins,wallet:walletData(me)});
+  }
   // store
   if(route==='store/daily'&&method==='POST'){
     if(needAuth())return;
     if(me.dailyClaim===dayStr()) return send(res,400,{error:'أخذت مكافأة اليوم، ارجع بكرة'});
-    const added=isPlus(me)?100:50; me.dailyClaim=dayStr(); me.coins+=added; save(); return send(res,200,{coins:me.coins,added,plus:isPlus(me)});
+    const added=isPlus(me)?100:50; me.dailyClaim=dayStr(); changeCoins(me,added,{type:'daily',title:'المكافأة اليومية',description:isPlus(me)?'مكافأة Saudimino+ المضاعفة':'مكافأة تسجيل الدخول اليومية'}); save(); return send(res,200,{coins:me.coins,added,plus:isPlus(me)});
   }
   if(route==='store/buy'&&method==='POST'){
     if(needAuth())return;
@@ -968,7 +1052,7 @@ async function api(req,res,url){
     if(pack){
       if(!me.owned.includes(pack.id)){
         if(me.coins<pack.price) return send(res,400,{error:'عملاتك ما تكفي لشراء حزمة الملصقات'});
-        me.coins-=pack.price; me.owned.push(pack.id);
+        changeCoins(me,-pack.price,{type:'sticker-pack',title:'شراء حزمة ملصقات',description:pack.name}); me.owned.push(pack.id);
       }
       save(); return send(res,200,{user:publicUser(me,me.id),stickerPacks:stickerPacksFor(me),stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)}))});
     }
@@ -976,7 +1060,7 @@ async function api(req,res,url){
     if(item.plus&&!isPlus(me)) return send(res,403,{error:'هذا العنصر حصري لعضوية Saudimino+'});
     if(!me.owned.includes(item.id)){
       if(me.coins<item.price) return send(res,400,{error:'عملاتك ما تكفي'});
-      me.coins-=item.price; me.owned.push(item.id);
+      changeCoins(me,-item.price,{type:'store',title:'شراء من المتجر',description:item.name}); me.owned.push(item.id);
       if(item.kind==='set') Object.values(item.parts||{}).forEach(id=>{if(!me.owned.includes(id))me.owned.push(id);});
     }
     equipItem(me,item);
@@ -999,7 +1083,7 @@ async function api(req,res,url){
   if(route==='store/plus'&&method==='POST'){
     if(needAuth())return;
     if(me.coins<PLUS_PLAN.price) return send(res,400,{error:`تحتاج ${PLUS_PLAN.price} عملة لعضوية Saudimino+ لمدة ${PLUS_PLAN.days} يومًا`});
-    me.coins-=PLUS_PLAN.price;
+    changeCoins(me,-PLUS_PLAN.price,{type:'plus',title:'Saudimino+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
     me.plusUntil=Math.max(now(),+me.plusUntil||0)+PLUS_PLAN.days*864e5;
     ['frame-plus','bubble-plus'].forEach(id=>{if(!me.owned.includes(id))me.owned.push(id);});
     me.frame='frame-plus'; me.bubble='bubble-plus';
@@ -1217,7 +1301,7 @@ async function api(req,res,url){
   if(route==='games/reward'&&method==='POST'){
     if(needAuth())return;
     if(now()-(me.gameRewardAt||0)<60000) return send(res,400,{error:'انتظر شوي قبل مكافأة ثانية'});
-    me.gameRewardAt=now(); me.coins+=5;
+    me.gameRewardAt=now(); changeCoins(me,5,{type:'game-reward',title:'مكافأة لعبة',description:'مكافأة لعب',communityId:body.communityId?+body.communityId:null});
     const cid=body.communityId?+body.communityId:null;
     if(cid&&activeMember(me.id,cid))awardRep(me.id,cid,2,'game','game:'+dayStr()+':'+Math.floor(now()/60000));
     save(); return send(res,200,{coins:me.coins});
@@ -1243,7 +1327,7 @@ async function api(req,res,url){
       const c=state.communities.find(x=>x.id===m.communityId);
       if(c&&!c.archived&&!(m.checkins||[]).includes(dayStr())){m.checkins.push(dayStr());awardRep(me.id,m.communityId,5,'checkin','checkin:'+dayStr());count++;}
     });
-    me.coins+=count*10; save(); return send(res,200,{count,coins:me.coins});
+    if(count)changeCoins(me,count*10,{type:'checkin-all',title:'تسجيل حضور المجتمعات',description:'حضور '+count+' مجتمع'}); save(); return send(res,200,{count,coins:me.coins});
   }
   const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|boost|update|role|online|leaderboard|achievements|member-profile|studio|moderation|moderate|transfer|join-request|notify-mute|announcement|archive|delete))?$/);
   if(cm){
@@ -1347,13 +1431,13 @@ async function api(req,res,url){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       if((myM.checkins||[]).includes(dayStr())) return send(res,400,{error:'سجلت حضورك اليوم خلاص'});
-      myM.checkins.push(dayStr()); awardRep(me.id,c.id,5,'checkin','checkin:'+dayStr()); me.coins+=10; save();
+      myM.checkins.push(dayStr()); awardRep(me.id,c.id,5,'checkin','checkin:'+dayStr()); changeCoins(me,10,{type:'checkin',title:'تسجيل حضور',description:c.name,communityId:c.id}); save();
       return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM)});
     }
     if(sub==='boost'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(me.coins<50) return send(res,400,{error:'تحتاج 50 عملة للبوست'});
-      me.coins-=50; c.boosts=(c.boosts||0)+1; c.boostEvents=[...(c.boostEvents||[]),now()].filter(t=>now()-t<30*864e5);
+      changeCoins(me,-50,{type:'boost',title:'Boost مجتمع',description:c.name,communityId:c.id}); c.boosts=(c.boosts||0)+1; c.boostEvents=[...(c.boostEvents||[]),now()].filter(t=>now()-t<30*864e5);
       awardRep(me.id,c.id,2,'boost','boost:'+dayStr()+':'+c.boosts);
       logAudit(c.id,me.id,'boost','community',c.id,''); save();
       return send(res,200,{community:communityView(c,me.id),coins:me.coins});
