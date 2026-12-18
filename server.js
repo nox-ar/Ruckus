@@ -2507,7 +2507,7 @@ async function api(req,res,url){
     const name=clean(body.name,40); if(name.length<2) return send(res,400,{error:'اسم المجتمع قصير'});
     const c={id:nextId('community'),name,slug:clean(body.slug,40).toLowerCase().replace(/[^a-z0-9-]/g,'-')||('community-'+Date.now()),
       tagline:clean(body.tagline,80),description:clean(body.description,2000),color:isColor(body.color)?body.color:'#5b1220',
-      icon:clean(body.icon,24)||'svg:chat',ownerId:me.id,language:clean(body.language,30)||'Arabic',category:clean(body.category,30)||'عام',
+      icon:clean(body.icon,24)||'svg:chat',ownerId:me.id,language:body.language==='English'?'English':'Arabic',category:clean(body.category,30)||'عام',
       rules:clean(body.rules,1000),boosts:0,boostEvents:[],logo:isImg(body.logo)?body.logo:'',cover:isImg(body.cover)?body.cover:(isImg(body.banner)?body.banner:''),banner:isImg(body.banner)?body.banner:(isImg(body.cover)?body.cover:''),privacy:['public','approval','closed'].includes(body.privacy)?body.privacy:'public',archived:false,saudi:false,roleBadgeColors:{...DEFAULT_ROLE_BADGE_COLORS},tabOrder:[...COMMUNITY_TABS],defaultTab:'trend',welcomeMessage:'',walletCoins:0,donationLedger:[],createdAt:now()};
     state.communities.push(c);
     state.memberships.push({userId:me.id,communityId:c.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
