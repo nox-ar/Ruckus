@@ -12,7 +12,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Saudimino</title>
-<script>if(navigator.standalone)document.documentElement.classList.add('ios-standalone');</script>
+<script>if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
+try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
+if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
+else if(_uv)sessionStorage.removeItem('saudimino-update-veil');}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#0e0a24;color:#fff;font-size:13px}
@@ -55,6 +58,19 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 #splash .splash-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#2ea6ff,#22c55e);animation:splashBar 3.6s ease-out .2s forwards}
 @keyframes splashBar{to{width:100%}}
 #splash .splash-dev{color:#8f89c9;font-size:12px;animation:splashRise .8s ease-out 2.4s both}
+/* app-update veil: the current screen blurs in place under a loading S,
+   then the same screen (community/tab/scroll) comes back — no splash */
+html.app-updating #splash{display:none}
+#appUpdateVeil{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,8,32,.34);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);opacity:0;pointer-events:none;transition:opacity .3s ease}
+#appUpdateVeil.on{opacity:1;pointer-events:auto}
+html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
+#appUpdateVeil .uv-ring{position:relative;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#1b2a6b,#0d1440);border:4px solid #2ea6ff;box-shadow:0 0 34px #2ea6ff99,inset 0 0 24px #19d3ff55;display:flex;align-items:center;justify-content:center}
+#appUpdateVeil .uv-ring span{font-size:58px;font-weight:900;color:#fff;text-shadow:0 0 16px #bfe9ff;transform:rotate(-4deg);line-height:1}
+#appUpdateVeil .uv-spin{position:absolute;inset:-14px;border-radius:50%;border:4px solid #38bdf833;border-top-color:#38bdf8;animation:uvSpin .85s linear infinite}
+@keyframes uvSpin{to{transform:rotate(360deg)}}
+#appUpdateVeil b{font-size:17px;text-shadow:0 2px 10px #000c}
+#appUpdateVeil small{color:#d7d2ff;font-size:12.5px;font-weight:700;text-shadow:0 2px 8px #000c}
+@media (prefers-reduced-motion:reduce){#appUpdateVeil{transition:none}#appUpdateVeil .uv-spin{animation-duration:2.4s}}
 /* top bar */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
 .mini-logo{width:28px;height:28px;border-radius:50%;border:2px solid #2ea6ff;background:#0d1440;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;box-shadow:0 0 10px #2ea6ff66;flex:none}
@@ -2067,7 +2083,7 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
     min-height:100dvh;box-shadow:0 0 0 1px #ffffff1f,0 0 64px #000c;
   }
   /* full-screen fixed layers live inside the phone column */
-  #splash,#createMenu,#drawerWrap,#swipeBackPreview,#sheetWrap,
+  #splash,#appUpdateVeil,#createMenu,#drawerWrap,#swipeBackPreview,#sheetWrap,
   #profileCardWrap,#maintenanceWrap,.color-full,.boost-unlock,
   .checkin-celebration,.donate-celebration,.join-confirm-wrap{
     left:var(--phone-edge);right:var(--phone-edge);
@@ -2178,6 +2194,7 @@ html.ios-standalone{--sat:max(env(safe-area-inset-top,0px),47px)}
 <linearGradient id="splusShine" x1="-1.2" y1="0" x2="-0.2" y2="0.35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fffbe8" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animate attributeName="x1" values="-1.2;-1.2;1.1;1.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="-0.2;-0.2;2.1;2.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/></linearGradient>
 </defs></svg>
 <div id="splash"><div class="logo-ring"><span>S</span></div><h1>Saudimino</h1><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar"><i></i></div><p class="splash-dev">تطوير: عقيل</p></div></div>
+<div id="appUpdateVeil" role="status" aria-live="polite"><div class="uv-ring"><i class="uv-spin"></i><span>S</span></div><b>جارٍ التحديث</b><small>ثوانٍ وترجع لنفس مكانك</small></div>
 <div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
 <nav id="nav" class="hidden">
@@ -2556,6 +2573,33 @@ let deferredInstall=null;
    visible; a mismatch clears caches and reloads into the new build in
    place (same community/tab/scroll), no reinstall needed. */
 let appUpdateChecking=false,appUpdateLastCheck=0,appUpdateReloading=false;
+let appUpdateVeilShown=false;
+function showAppUpdateVeil(){
+  appUpdateVeilShown=true;
+  try{sessionStorage.setItem('saudimino-update-veil',String(Date.now()));}catch(e){}
+  const v=document.getElementById('appUpdateVeil');if(!v)return;
+  const b=v.querySelector('b'),sm=v.querySelector('small');
+  if(b)b.textContent=L('جارٍ التحديث','Updating');
+  if(sm)sm.textContent=L('ثوانٍ وترجع لنفس مكانك','Back to the same place in seconds');
+  void v.offsetWidth;v.classList.add('on');
+}
+function hideAppUpdateVeil(){
+  if(!appUpdateVeilShown&&!document.documentElement.classList.contains('app-updating'))return;
+  appUpdateVeilShown=false;
+  try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
+  document.documentElement.classList.remove('app-updating');
+  const v=document.getElementById('appUpdateVeil');
+  if(v){v.classList.remove('on');}
+  try{toast(L('تم التحديث ✓','Updated ✓'));}catch(e){}
+}
+/* Reloaded into a new build: veil is already up from first paint (head
+   script) and the splash is skipped; drop the splash node and arm a
+   safety hide so a failed boot never leaves the screen blurred. */
+if(document.documentElement.classList.contains('app-updating')){
+  appUpdateVeilShown=true;
+  const sp=document.getElementById('splash');if(sp)sp.remove();
+  setTimeout(hideAppUpdateVeil,10000);
+}
 async function checkForAppUpdate(force){
   if(appUpdateChecking||appUpdateReloading)return;
   const nowMs=Date.now();
@@ -2571,7 +2615,7 @@ async function checkForAppUpdate(force){
     /* Don't yank the page away mid-typing on a background check; the
        next resume/blur check picks it up. Opening/resuming forces it. */
     const ae=document.activeElement;
-    if(!force&&ae&&(/INPUT|TEXTAREA/.test(ae.tagName)||ae.isContentEditable))return;
+    if(ae&&(/INPUT|TEXTAREA/.test(ae.tagName)||ae.isContentEditable))return;
     /* Loop guard: if we already reloaded for this exact version very
        recently and still see a mismatch, wait instead of spinning. */
     try{
@@ -2580,7 +2624,7 @@ async function checkForAppUpdate(force){
       sessionStorage.setItem('saudimino-update-attempt',JSON.stringify({version:latest,at:nowMs}));
     }catch(e){}
     appUpdateReloading=true;
-    try{toast(L('فيه تحديث جديد، يتحمّل الآن…','A new update is loading…'));}catch(e){}
+    showAppUpdateVeil();
     await reloadIntoLatestApp(lockedCommunityId||(curComm&&curComm.id)||null,tab);
   }catch(e){}finally{appUpdateChecking=false;}
 }
@@ -4143,13 +4187,13 @@ async function bootApp(){
           await render();
         }
         if(saved.y)window.scrollTo(0,saved.y);
-        toast(L('تحدّث كل شي ✓','Everything refreshed ✓'));
+        hideAppUpdateVeil();
         return;
       }
     }catch(e){}
   }
   const memberLink=me&&(location.hash||'').match(/^#member\/(\d+)\/(\d+)$/);
-  if(memberLink){await openMemberProfile(+memberLink[1],+memberLink[2]);return;}
+  if(memberLink){await openMemberProfile(+memberLink[1],+memberLink[2]);hideAppUpdateVeil();return;}
   const pushParams=new URLSearchParams(location.search);
   if(me&&pushParams.has('push')){
     const link=pushParams.get('pushLink')||'',pcid=+pushParams.get('pushCid')||null;
@@ -4159,11 +4203,13 @@ async function bootApp(){
     if(rm&&pcid)openRoom(+rm[1],pcid,rm[2]?+rm[2]:undefined);
     else if(dmn)openDM(+dmn[1],pcid?{cid:pcid}:null,dmn[2]?+dmn[2]:undefined);
     else openNotifications(pcid);
+    hideAppUpdateVeil();
     return;
   }
   const userLink=me&&(location.hash||'').match(/^#user\/(\d+)$/);
-  if(userLink){await openGlobalProfile(+userLink[1]);return;}
+  if(userLink){await openGlobalProfile(+userLink[1]);hideAppUpdateVeil();return;}
   render();
+  hideAppUpdateVeil();
 }
 function repRulesHtml(rules,dailyCap){
   const cap=dailyCap||boot?.repDailyCap||400;
@@ -6432,6 +6478,8 @@ function currentAppVersion(){
   return m?m.getAttribute('content'):'';
 }
 async function reloadIntoLatestApp(cid,globalTab=null){
+  showAppUpdateVeil();
+  const veilMin=new Promise(r=>setTimeout(r,300));
   try{sessionStorage.setItem('saudimino-refresh-restore',JSON.stringify(
     {cid,tab:commTab,globalTab,y:window.scrollY,at:Date.now()}));}catch(e){}
   try{
@@ -6447,6 +6495,7 @@ async function reloadIntoLatestApp(cid,globalTab=null){
     }
   }catch(e){}
   try{await fetch('/?refresh='+Date.now(),{cache:'reload',credentials:'same-origin'});}catch(e){}
+  await veilMin;
   location.reload();
 }
 async function refreshCommunity(cid,btn){
@@ -6461,7 +6510,6 @@ async function refreshCommunity(cid,btn){
       if(r.ok)latest=(await r.json()).version||'';
     }catch(e){}
     if(latest&&currentAppVersion()&&latest!==currentAppVersion()){
-      toast(L('فيه تحديث جديد، يتحمّل الآن…','A new update is loading…'));
       await reloadIntoLatestApp(cid);
       return;
     }
@@ -6487,7 +6535,6 @@ async function refreshGlobal(btn){
       if(r.ok)latest=(await r.json()).version||'';
     }catch(e){}
     if(latest&&currentAppVersion()&&latest!==currentAppVersion()){
-      toast(L('فيه تحديث جديد، يتحمّل الآن…','A new update is loading…'));
       await reloadIntoLatestApp(null,tab);
       return;
     }
