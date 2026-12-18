@@ -1206,7 +1206,11 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .sticker-create-cell{width:100%;min-height:104px;border:2px dashed #c7c7d1;border-radius:14px;color:#555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:12px;padding:8px 2px}
 .sticker-create-cell small{font-weight:600;color:#999;font-size:10px}
 .sticker-del{position:absolute;top:0;inset-inline-end:2px;color:#e5484d;padding:3px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0002}
-.chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:14px;margin:2px 0;cursor:zoom-in}
+.chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:14px;margin:2px 0;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.sticker-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.sticker-msg img{-webkit-user-drag:none;pointer-events:none}
+.msg-row.swipe-replying{transition:none}
+.msg-row.swipe-reset{transition:transform .18s ease}
 .chat-image-viewer{position:fixed;inset:0;z-index:400;background:rgba(4,2,14,.96);display:flex;align-items:center;justify-content:center;animation:chatImgIn .18s ease}
 .chat-image-viewer img{max-width:100vw;max-height:100dvh;width:auto;height:auto;object-fit:contain}
 .chat-image-close{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
@@ -6977,23 +6981,61 @@ function bindChatComposer(st){
   input.onblur=()=>setTimeout(()=>{if(chatState===st)hideMentionBox(st);},180);
   const box=$('#msgs');
   if(box&&!box._swipeBound){
-    box._swipeBound=true;let sx=0,sy=0,row=null;
+    box._swipeBound=true;let sx=0,sy=0,row=null,lpTimer=null,lpFired=false,swiping=false,buzzed=false;
+    const rtlDir=()=>document.documentElement.dir==='rtl';
+    const resetRow=()=>{if(row){row.classList.remove('swipe-replying');row.classList.add('swipe-reset');
+      row.style.transform='';const r=row;setTimeout(()=>r.classList.remove('swipe-reset'),200);}};
+    const cancelLp=()=>{if(lpTimer){clearTimeout(lpTimer);lpTimer=null;}};
     box.addEventListener('touchstart',e=>{
-      const t=e.touches[0];sx=t.clientX;sy=t.clientY;
+      const t=e.touches[0];sx=t.clientX;sy=t.clientY;lpFired=false;swiping=false;buzzed=false;
       row=e.target.closest?e.target.closest('.msg-row'):null;
+      const stk=e.target.closest?e.target.closest('[data-sticker-msg]'):null;
+      cancelLp();
+      if(stk&&/^\d+$/.test(stk.dataset.stickerMsg)){
+        const mid=+stk.dataset.stickerMsg;
+        lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;box._suppressClickUntil=Date.now()+600;
+          if(navigator.vibrate)navigator.vibrate(15);openStickerSaveSheet(mid);},500);
+      }
     },{passive:true});
+    box.addEventListener('touchmove',e=>{
+      if(!row)return;
+      const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+      if(Math.abs(dx)>10||Math.abs(dy)>10)cancelLp();
+      /* Swipe-to-reply follows the finger on every message, photos and
+         stickers included; horizontal-dominant movement stops the page
+         scroll and the native image drag from stealing the gesture. */
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.4&&sx>44&&sx<window.innerWidth-44){
+        swiping=true;e.preventDefault();
+        const shift=rtlDir()?Math.max(-92,Math.min(0,dx)):Math.min(92,Math.max(0,dx));
+        row.classList.add('swipe-replying');row.style.transform=`translateX(${shift}px)`;
+        if(Math.abs(shift)>=64&&!buzzed){buzzed=true;if(navigator.vibrate)navigator.vibrate(10);}
+      }
+    },{passive:false});
     box.addEventListener('touchend',e=>{
+      cancelLp();
       if(!row)return;
       const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-      const rtl=document.documentElement.dir==='rtl';
-      const inward=rtl?dx<-64:dx>64;
-      if(inward&&Math.abs(dy)<42&&sx>44&&sx<window.innerWidth-44){
+      const inward=rtlDir()?dx<-64:dx>64;
+      if(!lpFired&&inward&&Math.abs(dy)<64&&sx>44&&sx<window.innerWidth-44){
         const id=row.dataset.msgId,body=row.dataset.msgBody||'',author=row.dataset.msgAuthor||'';
         if(id&&/^\d+$/.test(id)){setQuote(+id,body,author);
+          box._suppressClickUntil=Date.now()+600;
           if(navigator.vibrate)navigator.vibrate(12);}
       }
-      row=null;
+      resetRow();row=null;swiping=false;
     },{passive:true});
+    box.addEventListener('touchcancel',()=>{cancelLp();resetRow();row=null;swiping=false;},{passive:true});
+    /* The tap that ends a swipe/long-press must not also open the photo
+       viewer or set a quote by bubble click. */
+    box.addEventListener('click',e=>{
+      if(box._suppressClickUntil&&Date.now()<box._suppressClickUntil){
+        e.preventDefault();e.stopPropagation();box._suppressClickUntil=0;}
+    },true);
+    /* Desktop equivalent of the sticker long-press. */
+    box.addEventListener('contextmenu',e=>{
+      const stk=e.target.closest?e.target.closest('[data-sticker-msg]'):null;
+      if(stk&&/^\d+$/.test(stk.dataset.stickerMsg)){e.preventDefault();openStickerSaveSheet(+stk.dataset.stickerMsg);}
+    });
   }
 }
 /* Keep the fixed composer above the on-screen keyboard (iOS/Android). */
@@ -7061,8 +7103,8 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
   const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${avatar(author,36)}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
-  const content=m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
-    :m.type==='image'&&m.image?`<img class="chat-image" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
+  const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
+    :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
     :m.type==='audio'&&m.audio?`<audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div>`
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
@@ -7342,6 +7384,54 @@ async function openStickers(target,id){
 async function sendSticker(target,id,sticker){
   stickerPanelState={target,id,cid:isCommunityLocked()?lockedCommunityId:(curComm?curComm.id:null),tab:'faces',query:''};
   return sendStickerFromPanel(sticker);
+}
+/* Long-press a sticker someone sent: save it into «ملصقاتي» so it can
+   be re-sent from the sticker panel. Image (custom) stickers are copied
+   to the account; built-in pack stickers already live in the panel, so
+   those offer adding to favorites instead of a copy. */
+function stickerMsgById(mId){
+  return chatState?(chatState.messages||[]).find(m=>m.id===mId&&m.type==='sticker'):null;
+}
+function openStickerSaveSheet(mId){
+  const m=stickerMsgById(mId);if(!m)return;
+  const obj=m.image?null:stickerById(m.sticker);
+  const preview=m.image?stickerArt({custom:true,image:m.image,label:m.body},128)
+    :obj?stickerArt(obj,110):esc(m.body||'');
+  openSheet(`<h3>${L('ملصق مرسل','Sent sticker')}</h3>
+  <div style="text-align:center;margin:6px 0 14px">${preview}</div>
+  ${m.image?`<button class="sheet-item" onclick="saveStickerToMine(${mId},this)">${icon('plus',20)} ${L('حفظ في ملصقاتي','Save to my stickers')}</button>`
+    :`<div class="muted" style="text-align:center;line-height:1.8;margin-bottom:8px">${L('هذا ملصق جاهز موجود أصلًا في لوحة الملصقات','This is a built-in sticker, already in the sticker panel')}</div>
+  <button class="sheet-item" onclick="closeSheet();addStickerFav('${esc(m.sticker||'')}')">${icon('star',20)} ${L('إضافة إلى المفضلة','Add to favorites')}</button>`}
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+function addStickerFav(id){
+  if(!id)return;
+  const fav=stickerStore.get('fav');
+  if(fav.includes(id)){toast(L('الملصق في مفضلتك أصلًا ⭐','This sticker is already in your favorites ⭐'));return;}
+  stickerStore.set('fav',[id,...fav]);toast(L('أُضيف للمفضلة ⭐','Added to favorites ⭐'));
+}
+async function saveStickerToMine(mId,btn){
+  const m=stickerMsgById(mId);if(!m||!m.image)return;
+  if(btn)btn.disabled=true;
+  try{
+    await loadCustomStickers();
+    if(customStickers.some(x=>x.image===m.image)){
+      closeSheet();toast(L('هذا الملصق محفوظ عندك أصلًا ✓','This sticker is already in your stickers ✓'));return;
+    }
+    if(customStickers.length>=60){toast(L('وصلت حد ملصقاتك (60 ملصقًا) — احذف ملصقًا قديمًا أولًا','You reached your sticker limit (60) — delete an old one first'));return;}
+    let image=m.image;
+    if(!image.startsWith('data:image/')||image.length>350000){
+      const blob=await (await fetch(image)).blob();
+      image=await stickerFileToDataUrl(blob);
+    }
+    if(customStickers.some(x=>x.image===image)){
+      closeSheet();toast(L('هذا الملصق محفوظ عندك أصلًا ✓','This sticker is already in your stickers ✓'));return;
+    }
+    const d=await post('/api/stickers/custom',{image,label:(m.body||L('ملصقي','My sticker')).slice(0,40)});
+    customStickers=d.stickers||[d.sticker,...customStickers];customStickersLoaded=true;customStickersOwnerId=me.id;
+    closeSheet();toast(L('انحفظ في ملصقاتك ✓','Saved to your stickers ✓'));
+  }catch(e){toast(e.message||L('تعذر حفظ الملصق','Could not save the sticker'));}
+  finally{if(btn)btn.disabled=false;}
 }
 function messageActions(mId,mine,roomId,cid){
   openSheet(`<h3>خيارات الرسالة</h3>
