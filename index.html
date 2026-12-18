@@ -977,6 +977,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .explore-row::-webkit-scrollbar{display:none}
 .explore-row .feat-wrap{width:140px;flex:none;scroll-snap-align:start}
 .explore-empty{color:#a79fe0;padding:4px 16px 10px;font-size:13px}
+.explore-dua{margin:18px 12px 22px;padding:14px 16px;border-radius:16px;text-align:center;font-size:17px;font-weight:800;line-height:1.9;color:#ffe9a8;background:linear-gradient(135deg,#14532dcc,#0b3d2ecc 55%,#241a52cc);border:1px solid #d4af3755;box-shadow:0 6px 18px #00000033}
 </style>
 </head>
 <body>
@@ -2039,8 +2040,7 @@ async function renderDiscover(){
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'))}
    <h2 class="sec">${icon('star',18)} مجتمعات مميزة</h2>
    <div class="hscroll">${(boot.featuredCommunities||[]).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||'<p class="muted">لا مجتمعات مميزة بعد</p>'}</div>
-   <h2 class="sec">${icon('globe',18)} المميز عالميًا</h2>
-   <div>${(boot.globalFeatured||[]).map(p=>postHtml(p)).join('')||'<div class="card muted">لا منشورات عالمية مميزة بعد</div>'}</div>
+   <div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>
   </div>`;
   bindPosts(()=>renderDiscover());
   if(comms.length>1)every(4000,async()=>{if(tab==='discover'&&!isCommunityLocked()){bannerIdx=(bannerIdx+1)%comms.length;renderDiscover();}});
