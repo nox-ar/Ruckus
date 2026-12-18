@@ -3668,7 +3668,7 @@ async function blockFromCard(){
   toast(d.blocked?'تم حظر المستخدم ':'تم إلغاء الحظر ');
  }catch(e){toast(e.message);}
 }
-async function refreshBoot(){boot=await api('/api/bootstrap');me=boot.user;if(boot.site)applySiteStatus(boot.site);}
+async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);}
 let lastInteractAt=Date.now();
 /* Interaction-minutes heartbeat. It runs on its OWN interval, deliberately
    outside the `timers` registry: render()/clearTimers() must never kill it
@@ -3936,6 +3936,34 @@ async function currentPushSub(){
   if(!pushSupported())return null;
   try{const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription();}catch(e){return null;}
 }
+/* Repair a silently-dead Push subscription: the browser can hold a
+   subscription bound to an old VAPID public key (or one the server has
+   lost/pruned) while the UI still says "enabled" and nothing arrives.
+   Re-subscribe on key mismatch and always re-register with the server
+   (idempotent) when the notifications sheet opens. */
+async function ensurePushSubscription(){
+  if(!pushSupported()||Notification.permission!=='granted')return currentPushSub();
+  try{
+    if(!pushCfg)pushCfg=await api('/api/push/config',{fresh:true});
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    /* Only repair an EXISTING subscription; never silently re-enable
+       Push for someone who turned it off on this device. */
+    if(!sub)return null;
+    if(pushCfg&&pushCfg.publicKey){
+      const wanted=urlB64ToBytes(pushCfg.publicKey);
+      const bound=sub.options&&sub.options.applicationServerKey
+        ?new Uint8Array(sub.options.applicationServerKey):null;
+      const mismatch=!bound||bound.length!==wanted.length||bound.some((b,i)=>b!==wanted[i]);
+      if(mismatch){
+        await sub.unsubscribe().catch(()=>{});
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:wanted});
+      }
+    }
+    await post('/api/push/subscribe',{subscription:sub.toJSON()});
+    return sub;
+  }catch(e){return currentPushSub();}
+}
 async function loadPushSettings(){
   const box=document.getElementById('pushSettings');if(!box)return;
   if(!pushSupported()){
@@ -3948,7 +3976,7 @@ async function loadPushSettings(){
     return;
   }
   try{pushCfg=await api('/api/push/config',{fresh:true});}catch(e){pushCfg=null;}
-  const sub=await currentPushSub();
+  const sub=await ensurePushSubscription();
   const perm=Notification.permission;
   const prefs=(pushCfg&&pushCfg.prefs)||{};
   box.innerHTML=`<div class="card" style="margin:0 0 12px">
@@ -3973,10 +4001,12 @@ async function enablePush(){
     const perm=await Notification.requestPermission();
     if(perm!=='granted'){toast(L('ما انسمح بالإشعارات','Notification permission was not granted'));loadPushSettings();return;}
     const reg=await navigator.serviceWorker.ready;
-    if(!pushCfg)pushCfg=await api('/api/push/config',{fresh:true});
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToBytes(pushCfg.publicKey)});
-    await post('/api/push/subscribe',{subscription:sub.toJSON()});
+    pushCfg=await api('/api/push/config',{fresh:true});
+    let sub=await ensurePushSubscription();
+    if(!sub){
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToBytes(pushCfg.publicKey)});
+      await post('/api/push/subscribe',{subscription:sub.toJSON()});
+    }
     toast(L('تفعّلت إشعارات Push ✓','Push notifications enabled ✓'));
   }catch(e){toast(e.message||L('تعذر تفعيل الإشعارات','Could not enable notifications'));}
   loadPushSettings();
@@ -3994,7 +4024,9 @@ async function togglePushPref(k,on){
   catch(e){toast(e.message);loadPushSettings();}
 }
 async function openNotifications(scopeCid=null){
-  await refreshBoot();
+  /* Fresh, never the 45s GET cache: a just-sent leader notification
+     must be visible the moment the sheet opens. */
+  await refreshBoot(true);
   if(isCommunityLocked()&&!checkLockedMembershipFromBoot())return;
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
   const list=cid?boot.notifications.filter(n=>n.communityId===cid):boot.notifications;
@@ -12781,7 +12813,17 @@ async function sendLeaderNotify(cid){
   if(!confirm(L('إرسال هذا الإشعار لكل أعضاء المجتمع؟','Send this notification to all community members?')))return;
   if(btn)btn.disabled=true;
   try{const d=await post(`/api/communities/${cid}/notify-members`,{title,body:text});
-    toast(L('أُرسل الإشعار إلى '+d.sent+' عضو ✓','Notification sent to '+d.sent+' members ✓'));
+    const extra=[];
+    if(d.pushAccepted)extra.push(L('Push وصل '+d.pushAccepted+' جهاز','Push accepted by '+d.pushAccepted+' device(s)'));
+    if(d.mutedSkipped)extra.push(L(d.mutedSkipped+' كاتم إشعارات المجتمع',d.mutedSkipped+' muted the community'));
+    if(d.pushNoSubscription)extra.push(L(d.pushNoSubscription+' ما فعّل Push',d.pushNoSubscription+' without Push enabled'));
+    if(d.pushCategoryOff)extra.push(L(d.pushCategoryOff+' موقف بقية التنبيهات',d.pushCategoryOff+' with Other notifications off'));
+    if(d.pushFailed)extra.push(L('تعذر Push لـ'+d.pushFailed+' جهاز','Push failed for '+d.pushFailed+' device(s)'));
+    toast(d.sent
+      ?L('وصل داخل التطبيق إلى '+d.sent+' عضو ✓'+(extra.length?' — '+extra.join('، '):''),
+         'Delivered in-app to '+d.sent+' members ✓'+(extra.length?' — '+extra.join(', '):''))
+      :L('ما وصل لأحد: '+(extra.join('، ')||'لا أعضاء نشطين غيرك'),
+         'Delivered to nobody: '+(extra.join(', ')||'no other active members')));
     if(titleEl){titleEl.value='';lnCount(titleEl,'leaderNotifyTitleCount',60);}
     if(bodyEl){bodyEl.value='';lnCount(bodyEl,'leaderNotifyBodyCount',180);}
   }catch(e){toast(e.message);}

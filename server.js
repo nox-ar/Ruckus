@@ -881,6 +881,22 @@ function save(minGapMs=0){
     try{ await persistState(); }catch(e){ console.error('save failed:',e.message); }
   },delay);
 }
+/* Immediate durable write for actions whose success must survive an
+   instant restart/deploy (leader notifications, Push subscriptions and
+   freshly generated VAPID keys). The normal coalesced save() can leave
+   a 0.9–4s window in which a restart silently loses the change while
+   the client was already told it succeeded. */
+async function persistNow(){
+  if(!storeReady)return; // never flush the empty boot state over the DB
+  clearTimeout(saveTimer);
+  saveDirtySince=0;lastSaveAt=Date.now();
+  for(let i=0;i<200;i++){
+    await persistState();
+    if(!persisting&&!persistAgain)return;
+    await new Promise(r=>setTimeout(r,25));
+  }
+  throw new Error('persist busy');
+}
 /* Ephemeral rows only — never member content: expired sessions (the
    cookie itself lives 30 days), read notifications older than 90 days,
    ended live rooms after a day (and their stale WebRTC signals),
@@ -2084,7 +2100,10 @@ function vapidKeys(){
   const raw=Buffer.concat([Buffer.from([4]),Buffer.from(pubJwk.x,'base64url'),Buffer.from(pubJwk.y,'base64url')]);
   state.site=state.site||{};
   state.site.vapid={publicKey:b64url(raw),privateKey:privJwk.d,createdAt:now()};
-  try{save();}catch(e){}
+  /* Persist immediately: if a restart lands inside the coalesced-save
+     window, a different pair would be generated next boot and every
+     existing Push subscription (bound to this public key) would die. */
+  persistNow().catch(e=>console.error('vapid persist failed:',e.message));
   return state.site.vapid;
 }
 function vapidJwt(endpoint){
@@ -2143,25 +2162,39 @@ function sendPushToSub(user,sub,payload,urgency){
     req.end(body);
   });
 }
-function sendPushNotification(toId,type,text,link,communityId,opts={}){
+async function sendPushNotification(toId,type,text,link,communityId,opts={}){
+  const result={eligible:false,attempted:0,accepted:0,failed:0,skipped:''};
   try{
     const user=userById(toId);
-    if(!user||user.isTestBot||!(user.pushSubs||[]).length)return;
+    if(!user||user.isTestBot){result.skipped='no-user';return result;}
     const cat=pushCategoryOf(type);
-    if(sanitizePushPrefs(user.pushPrefs)[cat]===false)return;
+    if(sanitizePushPrefs(user.pushPrefs)[cat]===false){result.skipped='category-off';return result;}
+    if(!(user.pushSubs||[]).length){result.skipped='no-subscription';return result;}
+    result.eligible=true;
     const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody||text||'').slice(0,180),type,category:cat,
       link:link||'',communityId:communityId||null,
+      tag:String(opts.pushTag||(cat+':'+(link||communityId||''))).slice(0,120),
       url:'/?push=1'+(link?'&pushLink='+encodeURIComponent(link):'')+(communityId?'&pushCid='+communityId:'')};
-    const urgency=(cat==='messages'||cat==='mentions'||cat==='invites')?'high':'normal';
-    for(const sub of user.pushSubs.slice())sendPushToSub(user,sub,payload,urgency).catch(()=>{});
-  }catch(e){}
+    const urgency=opts.urgency||((cat==='messages'||cat==='mentions'||cat==='invites')?'high':'normal');
+    const subs=user.pushSubs.slice();
+    result.attempted=subs.length;
+    const outcomes=await Promise.all(subs.map(sub=>sendPushToSub(user,sub,payload,urgency).catch(()=>false)));
+    result.accepted=outcomes.filter(Boolean).length;
+    result.failed=result.attempted-result.accepted;
+    return result;
+  }catch(e){result.skipped='error';result.failed=result.attempted;return result;}
 }
 function notify(toId,type,text,link,communityId,opts={}){
   if(!toId) return false;
   // Community mute silences both the in-app notification and its push.
-  if(communityId){const m=memberOf(toId,communityId);if(m&&m.notifyMuted)return false;}
-  state.notifications.push({id:nextId('notif'),toId,type,text,link:link||'',communityId:communityId||null,read:false,createdAt:now()});
-  sendPushNotification(toId,type,text,link,communityId,opts);
+  // Check the ACTIVE membership: a stale left/banned duplicate row must
+  // not mute a member who is active again.
+  if(communityId){const m=state.memberships.find(x=>x.userId===toId&&x.communityId===communityId&&isActiveMembership(x));
+    if(m&&m.notifyMuted)return false;}
+  const notification={id:nextId('notif'),toId,type,text,link:link||'',communityId:communityId||null,read:false,createdAt:now()};
+  state.notifications.push(notification);
+  sendPushNotification(toId,type,text,link,communityId,
+    {...opts,pushTag:opts.pushTag||(type==='community-notify'?'community-notify:'+notification.id:undefined)}).catch(()=>{});
   return true;
 }
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
@@ -3135,18 +3168,18 @@ async function api(req,res,url){
       createdAt:now(),ua:String(req.headers['user-agent']||'').slice(0,160)}]);
     if(!cleanSubs.length)return send(res,400,{error:'اشتراك الإشعارات غير صالح'});
     me.pushSubs=sanitizePushSubs([...(me.pushSubs||[]).filter(x=>x.endpoint!==cleanSubs[0].endpoint),cleanSubs[0]]);
-    save();return send(res,200,{ok:true,subscriptions:me.pushSubs.length,prefs:sanitizePushPrefs(me.pushPrefs)});
+    await persistNow();return send(res,200,{ok:true,subscriptions:me.pushSubs.length,prefs:sanitizePushPrefs(me.pushPrefs)});
   }
   if(route==='push/unsubscribe'&&method==='POST'){
     if(needAuth())return;
     const endpoint=String(body.endpoint||'');
     me.pushSubs=(me.pushSubs||[]).filter(x=>x.endpoint!==endpoint);
-    save();return send(res,200,{ok:true,subscriptions:me.pushSubs.length});
+    await persistNow();return send(res,200,{ok:true,subscriptions:me.pushSubs.length});
   }
   if(route==='push/prefs'&&method==='POST'){
     if(needAuth())return;
     me.pushPrefs=sanitizePushPrefs({...sanitizePushPrefs(me.pushPrefs),...(body.prefs||{})});
-    save();return send(res,200,{ok:true,prefs:me.pushPrefs});
+    await persistNow();return send(res,200,{ok:true,prefs:me.pushPrefs});
   }
   if(route==='search'&&method==='GET'){
     const q=clean(url.searchParams.get('q'),60).toLowerCase();
@@ -4274,20 +4307,53 @@ async function api(req,res,url){
     }
     if(sub==='notify-members'&&method==='POST'){
       // Leader -> all members notification (agent/leaders only, from the
-      // leader studio). In-app + Push via notify(), which respects each
-      // member's community mute; Push also respects their category
-      // switches ('other'). The sender does not notify themselves.
+      // leader studio). In-app + Push for every ACTIVE member except the
+      // sender, respecting each member's community mute and Push
+      // category switches ('other'). Delivery is awaited and counted
+      // honestly, and the in-app rows are persisted BEFORE responding:
+      // the old fire-and-forget Push + coalesced save could report
+      // success while a restart/deploy inside the save window (or a
+      // dead Push subscription) meant nothing actually arrived.
       if(!isLeader(me.id,c.id))return send(res,403,{error:'إرسال إشعار للأعضاء لوكيل المجتمع والقادة فقط'});
       const title=clean(body.title,60),text=clean(body.body,180);
       if(!title||!text)return send(res,400,{error:'اكتب عنوان الإشعار ونصه'});
-      const recipients=state.memberships.filter(m=>m.communityId===c.id&&m.userId!==me.id&&isActiveMembership(m));
-      let sent=0;
-      for(const m of recipients){
-        if(notify(m.userId,'community-notify',c.name+': '+title+' — '+text,'',c.id,
-          {pushTitle:c.name+': '+title,pushBody:text}))sent++;
+      const recipientIds=[...new Set(state.memberships
+        .filter(m=>m.communityId===c.id&&m.userId!==me.id&&isActiveMembership(m))
+        .map(m=>m.userId))];
+      const counts={recipients:recipientIds.length,sent:0,mutedSkipped:0,
+        pushAttempted:0,pushAccepted:0,pushFailed:0,pushNoSubscription:0,pushCategoryOff:0};
+      // Create every in-app notification first, persist once, then push
+      // in small parallel chunks so a large community cannot stampede
+      // the push services (or this process) all at once.
+      const pending=[];
+      for(const uid of recipientIds){
+        const m=state.memberships.find(x=>x.userId===uid&&x.communityId===c.id&&isActiveMembership(x));
+        if(m&&m.notifyMuted){counts.mutedSkipped++;continue;}
+        const notification={id:nextId('notif'),toId:uid,type:'community-notify',
+          text:c.name+': '+title+' — '+text,link:'',communityId:c.id,read:false,createdAt:now()};
+        state.notifications.push(notification);
+        counts.sent++;
+        pending.push({uid,notificationId:notification.id});
       }
-      logAudit(c.id,me.id,'notify-members','community',c.id,title,{sent,recipients:recipients.length});
-      save();return send(res,200,{ok:true,sent,recipients:recipients.length});
+      logAudit(c.id,me.id,'notify-members','community',c.id,title,{...counts});
+      let persisted=true;
+      try{await persistNow();}catch(e){persisted=false;console.error('notify-members persist failed:',e.message);}
+      for(let i=0;i<pending.length;i+=20){
+        const chunk=pending.slice(i,i+20);
+        const outcomes=await Promise.all(chunk.map(p=>sendPushNotification(
+          p.uid,'community-notify',c.name+': '+title+' — '+text,'',c.id,
+          {pushTitle:c.name+': '+title,pushBody:text,urgency:'high',
+           pushTag:'community-notify:'+p.notificationId})));
+        for(const o of outcomes){
+          counts.pushAttempted+=o.attempted;counts.pushAccepted+=o.accepted;counts.pushFailed+=o.failed;
+          if(o.skipped==='no-subscription')counts.pushNoSubscription++;
+          if(o.skipped==='category-off')counts.pushCategoryOff++;
+        }
+      }
+      // Dead subscriptions pruned during push, and the audit row, must
+      // survive too; a failure here does not undo delivered pushes.
+      try{await persistNow();}catch(e){persisted=false;console.error('notify-members final persist failed:',e.message);}
+      return send(res,200,{ok:true,...counts,persisted});
     }
     if(sub==='archive'&&method==='POST'){
       if(!isAgent(me.id,c.id))return send(res,403,{error:'أرشفة المجتمع لوكيل المجتمع فقط'});
@@ -11676,7 +11742,7 @@ self.addEventListener('push',e=>{
   const title=d.title||'Saudimino';
   e.waitUntil(self.registration.showNotification(title,{
     body:d.body||'',icon:'/icon-192.png',badge:'/icon-192.png',dir:'rtl',lang:'ar',
-    tag:(d.category||'other')+':'+(d.link||d.communityId||''),renotify:true,
+    tag:d.tag||((d.category||'other')+':'+(d.link||d.communityId||'')),renotify:true,
     data:{url:d.url||'/?push=1'}}));
 });
 self.addEventListener('notificationclick',e=>{
