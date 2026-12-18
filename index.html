@@ -1244,6 +1244,13 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .wiki-entry-comments{padding:4px 16px 18px}
 .wiki-entry-comments .comment{color:#2b2745}
 .wiki-entry-comments input{background:#f4f4f7;color:#17142b;border:1px solid #d9d7e6}
+/* Full post page: every post type opens as its own screen */
+.post-page{min-height:100dvh}
+.post-page-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#17142bee;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff1a}
+.post-page-top h2{flex:1;min-width:0;margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post-page .card.post{margin:12px;cursor:default}
+.post-page-coins{margin:4px 12px 18px}
+.card.post[data-openable]{cursor:pointer}
 .seg{display:flex;background:#ffffff2e;border-radius:999px;padding:3px}
 .seg button{color:#fff;border-radius:999px;padding:6px 20px;font-weight:700;font-size:13.5px}
 .seg button.on{background:#fff;color:#5b1220}
@@ -2732,6 +2739,7 @@ async function restoreNavEntry(entry){
     else if(desc.type==='store')await renderStore(desc.cid||null);
     else if(desc.type==='studio')await openLeaderStudio(desc.cid,desc.tab);
     else if(desc.type==='wikiEntry')await openWikiEntry(desc.pid,desc.cid);
+    else if(desc.type==='postPage')await openPostPage(desc.pid,desc.cid);
     else if(desc.type==='moderation')await openModerationTools(desc.cid);
     else if(desc.type==='developer')await openDeveloperSettings(desc.cid);
     else if(desc.type==='live')await openLive(desc.id);
@@ -3301,7 +3309,7 @@ async function openSearch(scopeCid=null){
     $('#res').innerHTML=
       d.communities.map(c=>`<button class="mrow" onclick="closeSheet();openCommunity(${c.id})">${commIcon(c,38)}<span class="grow"><b>${esc(c.name)}</b><br><span class="muted">${c.members} عضو</span></span></button>`).join('')+
       d.users.map(u=>`<button class="mrow" onclick="closeSheet();${cid?`openMemberProfile(${cid},${u.id})`:`openGlobalProfile(${u.id})`}">${avatar(u,38)}<span class="grow">${nameHtml(u)}<br><span class="muted">${esc(u.username)}</span></span></button>`).join('')+
-      d.posts.map(post=>`<button class="mrow" onclick="closeSheet();${post.type==='wiki'?`openWikiEntry(${post.id},${post.communityId})`:`openCommunity(${post.communityId},'trend')`}"><span class="grow"><b>${esc(post.title||'منشور')}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||'<p class="muted">لا نتائج</p>';};
+      d.posts.map(post=>`<button class="mrow" onclick="closeSheet();openPostPage(${post.id},${post.communityId})"><span class="grow"><b>${esc(post.title||'منشور')}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||'<p class="muted">لا نتائج</p>';};
 }
 async function openNotifications(scopeCid=null){
   await refreshBoot();
@@ -4176,13 +4184,14 @@ async function rejectWiki(pid){
     toast(L('رُفض الطلب','Submission rejected'));openWikiSubmissions(st.cid,st.tab);
   }catch(e){toast(e.message);}
 }
-function postHtml(p){
+function postHtml(p,opts={}){
+  const full=!!opts.full;
   (window._postCache=window._postCache||{})[p.id]=p;
   const total=(p.options||[]).reduce((s,o)=>s+o.votes,0);
   const typeChip=p.type!=='blog'?`<span class="chip">${{poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:'';
-  return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}" style="${bgCss(p.background)}${p.type==='wiki'?';cursor:pointer':''}" ${p.type==='wiki'?`onclick="if(event.target.closest('button,a,input,textarea,select'))return;openWikiEntry(${p.id},${p.communityId})"`:''}>
+  return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}" ${!full&&p.id?'data-openable="1"':''} style="${bgCss(p.background)}" ${!full&&p.id?`onclick="if(event.target.closest('button,a,input,textarea,select,label,.opt'))return;openPostPage(${p.id},${p.communityId})"`:''}>
    <div class="head">${avatar(p.author,34)}
-    <div class="grow"><span onclick="${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${nameHtml(p.author,p.authorLevel,p.authorRole)}</span>
+    <div class="grow"><span onclick="event.stopPropagation();${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${nameHtml(p.author,p.authorLevel,p.authorRole)}</span>
     <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${typeChip} ${p.category?`<span class="chip">${esc(categoryLabel(p.category))}</span>`:''} ${p.scheduled?`<span class="chip" style="background:#f59e0b;color:#3a2a00">${icon('calendar',13)} ${L('مجدول','Scheduled')} ${new Date(p.scheduledAt).toLocaleString(locale())}</span>`:''} ${p.visibility&&p.visibility!=='everyone'?`<span class="chip">${p.visibility==='members'?L('للأعضاء','Members only'):L('للمتابِعين','Followers only')}</span>`:''} ${p.expiresAt&&p.expiresAt>Date.now()?`<span class="chip">${L('ينتهي','Expires')} ${new Date(p.expiresAt).toLocaleDateString(locale())}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
@@ -4207,7 +4216,7 @@ function postHtml(p){
      <button class="btn toggleC">${icon('chat',18)} ${p.comments.length}</button>
      ${!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
    </div>
-   <div class="comments hidden">
+   <div class="comments ${full?'':'hidden'}">
      ${p.comments.map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
      <div class="row" style="margin-top:8px"><input class="cbody" placeholder="اكتب تعليقًا" style="margin:0">
      <button class="btn primary addC">تعليق</button></div>
@@ -4283,11 +4292,42 @@ function trendGridHtml(posts,c){
     return ((b.engagement||0)-(a.engagement||0))||(b.createdAt-a.createdAt);});
   return `<div class="trend-grid" id="posts">${sorted.map((p,i)=>trendTileHtml(p,c,i===0)).join('')}</div>`;
 }
-async function openTrendPost(pid,cid){
-  const p=(window._postCache||{})[pid];if(!p)return;
-  openSheet(postHtml(p));
-  bindPosts(async()=>{await openCommunity(cid,'trend',true);openTrendPost(pid,cid);},$('#sheet'));
+let postPageState=null;
+async function openPostPage(pid,cid){
+  let p=(window._postCache||{})[pid];
+  if(p&&p.type==='wiki')return openWikiEntry(pid,cid);
+  // Always fetch fresh so likes/comments/props totals are current, and so
+  // posts opened from search/profile (not cached) load too.
+  try{const d=await api('/api/communities/'+cid);commData=d;curComm=d.community;
+    const fresh=(d.posts||[]).find(x=>x.id===pid);if(fresh)p=fresh;}catch(e){if(!p){toast(e.message);return;}}
+  if(!p){toast(L('المنشور غير موجود','Post not found'));return;}
+  if(p.type==='wiki')return openWikiEntry(pid,cid);
+  window._postCache=window._postCache||{};window._postCache[pid]=p;
+  postPageState={pid,cid};wikiEntryState=null;
+  closeSheet();
+  recordCommunityScreen({type:'postPage',cid,pid});syncGlobalNav();
+  const typeLabel={blog:L('مدونة','Blog'),poll:L('استطلاع','Poll'),quiz:L('اختبار','Quiz'),story:L('قصة','Story'),question:L('سؤال','Question'),image:L('صورة','Image'),link:L('رابط','Link'),announcement:L('إعلان','Announcement')}[p.type]||L('منشور','Post');
+  const canDonate=!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false;
+  view.innerHTML=`<div class="post-page">
+   <div class="post-page-top">
+    <button class="icon-btn" title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="postPageBack(${cid})">‹</button>
+    <h2>${esc(p.title||typeLabel)}</h2>
+    <span class="chip">${typeLabel}</span>
+    <button class="icon-btn" title="${L('خيارات المنشور','Post options')}" aria-label="${L('خيارات المنشور','Post options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">⋯</button>
+   </div>
+   ${postHtml(p,{full:true})}
+   ${canDonate?`<div class="post-page-coins"><button class="wiki-coins-capsule" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})"><img src="${RIYAL_COIN}" alt=""><span class="props-total">${p.propsTotal||0}</span></button></div>`:''}
+   <div style="height:98px"></div>
+  </div>${floatbarHtml(cid,commData,!!(commData&&commData.community&&commData.community.joined))}`;
+  window.scrollTo(0,0);
+  bindPosts(()=>{if(postPageState&&postPageState.pid===pid)openPostPage(pid,cid);},view);
 }
+async function postPageBack(cid){
+  postPageState=null;
+  if(navStack.length>1&&(await navBack()))return;
+  openCommunity(cid,'trend');
+}
+async function openTrendPost(pid,cid){return openPostPage(pid,cid);}
 async function likeTrendPost(pid,btn){
   if(btn.disabled)return;btn.disabled=true;
   try{
@@ -4309,7 +4349,8 @@ function shareTrendPost(pid){
 }
 async function votePost(pid,choice){
   try{await post(`/api/posts/${pid}/vote`,{choice});
-    if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
+    if(postPageState&&postPageState.pid===pid)openPostPage(pid,postPageState.cid);
+    else if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
  }catch(e){toast(e.message);}
 }
 function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false){
@@ -7746,7 +7787,12 @@ async function submitDonation(){
   if(amount===67)celebrateDonation(toRect,amount);
   try{
     const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid,postId:st.postId||null,roomId:curRoomFx?curRoomFx.roomId:null});
-    me.coins=d.coins;closeSheet();donateState=null;
+    me.coins=d.coins;closeSheet();
+    if(st.postId){const cp=(window._postCache||{})[st.postId];
+      if(cp){cp.propsTotal=(cp.propsTotal||0)+amount;
+        document.querySelectorAll('.props-total').forEach(el=>el.textContent=cp.propsTotal);
+        document.querySelectorAll('.post-donate').forEach(el=>{el.innerHTML=`${icon('coins',18)} ${cp.propsTotal}`;});}}
+    donateState=null;
     const profileAvatar=document.querySelector('.profile2-avatar .avatar');
     const celeb=amount===67?donateCelebration:celebrateDonation(profileAvatar?profileAvatar.getBoundingClientRect():toRect,amount);
     if(amount!==67)playCoinSound();
