@@ -1343,7 +1343,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .dev-head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
 .dev-head h1{font-size:19px}
 .dev-sub{color:#b9b3e6;font-size:12px;line-height:1.8;margin-bottom:12px}
-.dev-card{background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px #0003}
+.dev-frame-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff14}.dev-frame-row:last-child{border-bottom:0}.dev-frame-main{flex:1;min-width:0}.dev-frame-main b{display:block;font-size:14.5px}.dev-frame-main span{font-size:12px;color:#b9b3e6}.dev-card{background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px #0003}
 .dev-card.danger{border-color:#e5484d66}
 .dev-card h2{display:flex;align-items:center;gap:8px;font-size:15.5px;margin-bottom:6px}
 .dev-card p{color:#cfc9f5;font-size:12.5px;line-height:1.8;margin-bottom:10px}
@@ -10593,11 +10593,11 @@ async function renderStore(cid=null){
     ${eq?'':`<button class="btn ${owned||locked?'':'primary'}" style="margin-top:7px" ${locked?'disabled':''} onclick="buyEquip('${i.id}')">
     ${locked?'مقفل +':owned?L('تجهيز','Equip'):L('شراء وتجهيز','Buy & equip')}</button>`}</div>`;
   };
-  const byKind=k=>boot.store.filter(i=>i.kind===k);
+  const byKind=k=>boot.store.filter(i=>i.kind===k&&!i.hidden);
   let body='';
   if(storeTab==='Featured'){
     body=`    <h2 class="sec">${icon('star',18)} Today's pick</h2>
-    <div class="store-grid">${boot.store.filter(i=>i.featured||i.plus).map(cell).join('')}</div>`;
+    <div class="store-grid">${boot.store.filter(i=>(i.featured||i.plus)&&!i.hidden).map(cell).join('')}</div>`;
   }else if(storeTab==='Frames'){
     body=`<h2 class="sec">إطارات البروفايل</h2><div class="store-grid">
       <div class="store-cell bubble-pick-cell${!me.frame?' sel':''}">${!me.frame?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${avatar({...me,frame:'',frameLocal:'none'},54,'margin:0 auto')}
@@ -11622,6 +11622,19 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card">
+     <h2>${icon('store',18)} ${L('إطارات المتجر','Store frames')}</h2>
+     <p>${L('إزالة إطار تخفيه من المتجر فورًا فما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده كما هو. الإرجاع يعيده للمتجر.','Removing a frame hides it from the store instantly so nobody can buy it; members who own or equipped it keep it as is. Restoring brings it back to the store.')}</p>
+     ${(d.storeFrames||[]).map(f=>`<div class="dev-frame-row">
+       ${avatar({...me,frame:f.id,frameLocal:'',plus:true},44,f.img?'margin:11px':'')}
+       <div class="dev-frame-main"><b>${esc(f.name)}${f.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</b>
+       <span>${f.plus?L('حصري Saudimino+','Saudimino+ exclusive'):f.price+' '+L('عملة','coins')} • ${L('يملكه','owned by')} ${f.owners} • ${L('مجهّز عند','equipped by')} ${f.equipped} • ${f.hidden?L('مزال من المتجر','removed from store'):L('ظاهر بالمتجر','in the store')}</span></div>
+       ${f.hidden
+         ?`<button class="dev-btn green" onclick="devToggleStoreFrame('${f.id}',false)">${L('إرجاع للمتجر','Restore')}</button>`
+         :`<button class="dev-btn red" onclick="devToggleStoreFrame('${f.id}',true)">${L('إزالة من المتجر','Remove')}</button>`}
+     </div>`).join('')}
+   </div>
+
+   <div class="dev-card">
      <h2>${icon('announce',18)} ${L('الإعلان العام','Global announcement')}
        <span class="grow"></span><span class="dev-status ${site.announcement?'live':''}">${site.announcement?L('ظاهر الآن','Live now'):L('لا إعلان','No announcement')}</span></h2>
      <p>${L('يظهر شريطًا أعلى الموقع لكل الأعضاء والزوار فور النشر.','Shows as a banner at the top of the site for all members and visitors as soon as you publish.')}</p>
@@ -11699,6 +11712,19 @@ function devTrialSync(){
   if(note)note.innerHTML=m.trial
     ?L('تجربة نشطة: دورك الحالي ','Trial active: your current role is ')+'<b>'+roleLabel(m.role)+'</b>'+L(' ودورك الأصلي المحفوظ ',' and your saved original role is ')+'<b>'+roleLabel(m.originalRole)+'</b>.'
     :L('دورك الحالي في هذا المجتمع: ','Your current role in this community: ')+'<b>'+roleLabel(m.role)+'</b>.';
+}
+async function devToggleStoreFrame(frameId,hidden){
+  const f=((devData&&devData.storeFrames)||[]).find(x=>x.id===frameId);
+  const name=f?f.name:frameId;
+  if(!confirm(hidden
+    ?L('تأكيد إزالة «','Confirm removing “')+name+L('» من المتجر؟ يختفي فورًا وما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده.','” from the store? It disappears instantly and nobody can buy it; owners keep it.')
+    :L('تأكيد إرجاع «','Confirm restoring “')+name+L('» للمتجر؟','” to the store?')))return;
+  try{
+    const d=await post('/api/developer/store-frames',{frameId,hidden});
+    devData=d.developer;if(d.store&&boot)boot.store=d.store;
+    renderDeveloperSettings();
+    toast(hidden?L('أُزيل الإطار من المتجر','Frame removed from the store'):L('رجع الإطار للمتجر','Frame restored to the store'));
+  }catch(e){toast(e.message);}
 }
 async function devApplyRoleTrial(){
   const communityId=+($('#devTrialComm')||{}).value,role=($('#devTrialRole')||{}).value;

@@ -237,6 +237,7 @@ function normalize(){
   state.site=(state.site&&typeof state.site==='object'&&!Array.isArray(state.site))?state.site:{};
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
+  state.site.hiddenStoreFrames=Array.isArray(state.site.hiddenStoreFrames)?[...new Set(state.site.hiddenStoreFrames.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame')) )]:[];
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
@@ -769,6 +770,14 @@ function siteStatusView(){
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
 }
+// Store frames the developer removed from the store (owner-only tool).
+// Hidden frames stay in the store payload with hidden:true so equipped
+// frames keep rendering for owners; the store UI filters them out and
+// buying a hidden frame (or a set containing it) is rejected, while
+// members who already own it keep and can equip it.
+function hiddenStoreFrameIds(){return new Set((state.site&&state.site.hiddenStoreFrames)||[]);}
+function isStoreItemHidden(item){const h=hiddenStoreFrameIds();return !!item&&((item.kind==='frame'&&h.has(item.id))||(item.kind==='set'&&item.parts&&h.has(item.parts.frame)));}
+function storeView(){return STORE.map(i=>isStoreItemHidden(i)?{...i,hidden:true}:i);}
 function developerData(me){
   const accounts=state.users.slice()
     .sort((a,b)=>((+b.createdAt||0)-(+a.createdAt||0))||(b.id-a.id))
@@ -777,6 +786,9 @@ function developerData(me){
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
   return {coins:me.coins,site:siteStatusView(),accounts,
+    storeFrames:STORE.filter(i=>i.kind==='frame').map(i=>({id:i.id,name:i.name,price:i.price,plus:!!i.plus,img:i.img||'',hidden:hiddenStoreFrameIds().has(i.id),
+      owners:state.users.filter(u=>(u.owned||[]).includes(i.id)).length,
+      equipped:state.users.filter(u=>u.frame===i.id).length})),
     accountCounts:{all:accounts.length,
       google:accounts.filter(a=>a.signupMethod==='google'||a.googleLinked).length,
       email:accounts.filter(a=>a.signupMethod==='email').length},
@@ -1977,6 +1989,15 @@ async function api(req,res,url){
       logAudit(cid,me.id,'developer-role-trial-restore','user',me.id,'استعادة الدور الأصلي: '+trial.originalRole);
       save();return send(res,200,{ok:true,communityId:cid,role:mine.role,developer:developerData(me)});
     }
+    if(route==='developer/store-frames'&&method==='POST'){
+      const item=STORE.find(i=>i.id===body.frameId&&i.kind==='frame');
+      if(!item)return send(res,404,{error:'الإطار غير موجود'});
+      const hidden=!!body.hidden;
+      const set=hiddenStoreFrameIds();
+      if(hidden)set.add(item.id);else set.delete(item.id);
+      state.site.hiddenStoreFrames=[...set];
+      save();return send(res,200,{ok:true,frameId:item.id,hidden,store:storeView(),developer:developerData(me)});
+    }
     if(route==='developer/announcement'&&method==='POST'){
       state.site.announcement={text:clean(body.text,500),updatedAt:now()};
       save();return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
@@ -2151,7 +2172,7 @@ async function api(req,res,url){
       .map(c=>communityView(c,me.id)):[];
     const highlights=state.users.slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
-      highlights,store:STORE,boostFrames:BOOST_FRAMES,
+      highlights,store:storeView(),boostFrames:BOOST_FRAMES,
       notifications:me?state.notifications.filter(n=>n.toId===me.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50):[],
       unread:me?state.notifications.filter(n=>n.toId===me.id&&!n.read).length:0});
   }
@@ -2492,6 +2513,7 @@ async function api(req,res,url){
       save(); return send(res,200,{user:publicUser(me,me.id),stickerPacks:stickerPacksFor(me),stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)}))});
     }
     const item=STORE.find(i=>i.id===body.itemId); if(!item) return send(res,404,{error:'العنصر غير موجود'});
+    if(isStoreItemHidden(item)&&!me.owned.includes(item.id)) return send(res,403,{error:'هذا الإطار مو متاح بالمتجر حاليًا'});
     if(item.plus&&!isPlus(me)) return send(res,403,{error:'هذا العنصر حصري لعضوية Saudimino+'});
     if(!me.owned.includes(item.id)){
       if(me.coins<item.price) return send(res,400,{error:'عملاتك ما تكفي'});
