@@ -2666,7 +2666,7 @@ function topbar(){
   <button class="search" onclick="openSearch(${lockedCommunityId})">${icon('search',18)} بحث داخل المجتمع</button>
   <button class="icon-btn" onclick="openNotifications(${lockedCommunityId})">${icon('bell',18)}</button>
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
-  return `<div class="topbar">${avatar(me,30)}<button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
+  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile')}" aria-label="${L('بروفايلي','My profile')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button><button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
@@ -10607,6 +10607,7 @@ async function renderStore(cid=null){
   }
   view.innerHTML=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community')}" aria-label="${L('رجوع للمجتمع','Back to community')}" onclick="navBack()">${icon('back',20)}</button>
   <b class="grow" style="font-size:16px">${L('متجر المجتمع','Community store')}</b>
+  <button type="button" title="${L('بروفايلي','My profile')}" aria-label="${L('بروفايلي','My profile')}" onclick="openMemberProfile(${storeCid},me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>
   <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:topbar())+`
   <div class="card" role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})" style="background:linear-gradient(135deg,#7c3aed,#2a1e63);cursor:pointer">
     <div class="row"><span style="font-size:30px">${icon('coins',18)}</span>
