@@ -2709,6 +2709,19 @@ function syncGlobalNav(){
   document.body.classList.toggle('community-locked',locked);
   document.body.classList.toggle('community-immersive',locked);
   const nav=$('#nav'); if(nav)nav.classList.toggle('hidden',!me||locked);
+  /* Owner account only: the global bottom bar swaps Games for Developer
+     settings. Everyone else keeps Games, and the community bar is a
+     separate element that never changes. */
+  const swapBtn=nav&&nav.querySelector('button[data-tab="games"],button[data-tab="developer"]');
+  if(swapBtn){
+    const dev=!!(me&&me.isDeveloper);
+    const want=dev?'developer':'games';
+    if(swapBtn.dataset.tab!==want||swapBtn.dataset.navLang!==lang){
+      swapBtn.dataset.tab=want;swapBtn.dataset.navLang=lang;
+      swapBtn.setAttribute('aria-label',dev?L('إعدادات المطور','Developer settings'):L('الألعاب','Games'));
+      swapBtn.innerHTML=dev?`<span class="ic">${icon('tools',22)}</span>${L('المطور','Developer')}`:`<span class="ic">${icon('gamepad',22)}</span>${L('الألعاب','Games')}`;
+    }
+  }
 }
 function communityFullscreenAllowed(){
   // Fullscreen is a phone-only immersive mode. A laptop/desktop mouse
@@ -3308,7 +3321,10 @@ function setTab(t,force=false,opts={}){
   const y=tabScrollY[t]||0;
   Promise.resolve(render()).then(()=>requestAnimationFrame(()=>window.scrollTo(0,y)));
 }
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab,false,{reset:true}));
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.tab==='developer'){if(guardGlobalNavigation())return;openDeveloperSettings();return;}
+  setTab(b.dataset.tab,false,{reset:true});
+});
 function render(){
   clearTimers();closeDrawer();syncGlobalNav();
   if(!me)return renderAuth();
@@ -11541,6 +11557,7 @@ function devResetCommOptions(){
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
   recordScreen({type:'developer',cid:devCid});
+  if(!isCommunityLocked()){tab='developer';syncGlobalNav();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='developer'));}
   const site=d.site||siteStatus;
   view.innerHTML=`<div class="dev-page">
    <div class="dev-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="devBack()">${icon('back',20)}</button>
