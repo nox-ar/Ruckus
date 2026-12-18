@@ -12554,7 +12554,7 @@ async function saveStudioRoleColors(cid){
    (drag the grip or use the arrows; saved server-side for everyone). */
 let studioDirty=false,studioLayoutDraft=null;
 const STUDIO_SECTIONS=()=>[
- ['overview',L('المحفظة والنشاط','Wallet & activity'),'chart-up',L('تحليلات محفظة نشاط إحصاءات','analytics wallet activity stats')],
+ ['overview',L('محفظة المجتمع','Community wallet'),'coins',L('محفظة تبرعات رصيد سجل','wallet donations balance history')],
  ['layout',L('ترتيب الصفحات','Page layout'),'layers',L('ترتيب صفحات تبويبات غرف منشورات مميزة مثبتة افتراضية ترحيب','order pages tabs rooms featured pinned default welcome')],
  ['identity',L('الهوية','Identity'),'palette',L('اسم شعار بانر غلاف لون أيقونة تصنيف لغة','name logo banner cover color icon category language')],
  ['rules',L('القوانين والدستور','Rules & constitution'),'scroll',L('وصف قوانين دستور','description rules constitution')],
@@ -12645,7 +12645,7 @@ function studioDashboardHtml(c,d){
   </div>
   ${studioGroupHead(L('المجتمع','Community'))}
   <div class="studio-rows">
-    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع والنشاط','Community wallet & activity'),L('رصيد التبرعات وأكثر الأعضاء تفاعلًا','Donation balance & most active members'))}
+    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع','Community wallet'),L('رصيد التبرعات وسجلها','Donation balance & history'))}
     ${studioRowHtml(c.id,'announce',L('إشعار وإعلان وبوست','Notify, announce & boost'),L('إرسال إشعار لكل الأعضاء ودعم المجتمع','Message all members & boost the community'))}
   </div>`;
 }
@@ -12682,7 +12682,7 @@ function studioCustomizeHtml(c,d){
     ${studioRowHtml(c.id,'rules',L('الوصف والقوانين والدستور','Description, rules & constitution'))}
     ${studioRowHtml(c.id,'identity',L('إعدادات اللغة','Language settings'),'',0,c.language||'')}
     ${studioRowHtml(c.id,'privacy',L('الخصوصية والظهور','Privacy / visibility'),'',0,studioPrivacyLabel(c))}
-    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع','Community wallet'),L('عملات معاد تدويرها من المجتمع يوزعها القادة','Coins recycled from the community, given out by leaders'))}
+    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع','Community wallet'),L('رصيد التبرعات وسجلها','Donation balance & history'))}
     ${studioRowHtml(c.id,'layout',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage||'')}
   </div>
   ${c.role==='agent'?`${studioGroupHead(L('الدعم والخطر','Support & danger'))}
@@ -12785,7 +12785,7 @@ function studioStatsHtml(c,d){
   </div>
   <p class="muted" style="padding:10px 4px;line-height:1.8">${L('الإحصائيات العامة تتحدث باستمرار من نشاط المجتمع الفعلي.','Overall stats update continuously from real community activity.')}</p>
   <div class="studio-rows">
-    ${studioRowHtml(c.id,'overview',L('أكثر الأعضاء تفاعلًا والمحفظة','Most active members & wallet'))}
+    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع','Community wallet'))}
   </div>`;
 }
 function studioCopyText(text){
@@ -12991,36 +12991,45 @@ async function openLeaderStudio(cid,tabName){
   else if(studioTab==='stats'){body=studioStatsHtml(c,d);}
   else if(studioTab==='overview'){
     const cw=d.communityWallet||{coins:0,donations:[]};
-    const pending=(d.joinRequests||[]).length,openReports=(d.reports||[]).filter(r=>r.status==='open').length;
+    const donations=cw.donations||[];
+    const todayStart=new Date();todayStart.setHours(0,0,0,0);
+    const todayIncome=donations.filter(x=>x.createdAt>=todayStart.getTime()).reduce((sum,x)=>sum+(+x.communityShare||0),0);
+    const fmt=n=>Number(n||0).toLocaleString(locale());
     body=`
-    ${(pending||openReports)?`<div class="studio-sec" style="border-color:#e5484d66">
-      <h3>${icon('alert',17)} ${L('يحتاج انتباهك','Needs your attention')}</h3>
-      <div class="row" style="flex-wrap:wrap">
-      ${pending?`<button class="btn gold" onclick="openLeaderStudio(${c.id},'members')">${pending} ${L('طلب انضمام معلّق','pending join requests')}</button>`:''}
-      ${openReports?`<button class="btn red" onclick="openLeaderStudio(${c.id},'reports')">${openReports} ${L('بلاغ مفتوح','open reports')}</button>`:''}
-      </div></div>`:''}
-    <div class="studio-sec" style="border-color:#f5d90a66">
-      <div class="row"><span class="grow"><h3 style="margin:0">${icon('coins',20)} ${L('محفظة المجتمع','Community wallet')}</h3>
-      <span class="muted">${L('رصيدها من 10% من تبرعات الأعضاء داخل المجتمع','Funded by 10% of member donations inside the community')}</span></span>
-      <b style="font-size:21px">${cw.coins||0}</b></div>
-      ${(cw.donations||[]).slice(0,8).map(x=>`<div class="row" style="padding:7px 0;border-top:1px solid #ffffff12">
-        <span class="grow">${esc(x.from?x.from.name:'عضو')} ← ${esc(x.to?x.to.name:'عضو')}
-        <br><span class="muted">${new Date(x.createdAt).toLocaleString(locale())}${x.message?' • '+esc(x.message):''}</span></span>
-        <span class="muted">${L('تبرع','Donation')} ${x.amount} • ${L('وصل','received')} ${x.received} • ${L('للمجتمع','community')} <b style="color:#f5d90a">+${x.communityShare}</b></span></div>`).join('')||`<p class="muted" style="margin-top:8px">${L('لا تبرعات بعد — أول تبرع داخل المجتمع بيضيف 10% هنا.','No donations yet — the first in-community donation adds 10% here.')}</p>`}
+    <div class="studio-sec" style="padding:18px">
+      <div class="row" style="align-items:flex-start;gap:12px">
+        <img src="${RIYAL_COIN}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none">
+        <span class="grow" style="min-width:0">
+          <span class="muted" style="font-size:13px">${L('رصيد محفظة المجتمع','Community wallet balance')}</span>
+          <b style="display:block;font-size:32px;line-height:1.25">${fmt(cw.coins)} ${L('ريال','coins')}</b>
+        </span>
+      </div>
+      <div class="row" style="margin-top:12px;gap:10px">
+        <span style="background:#dcf7e3;color:#137333;font-weight:800;border-radius:999px;padding:7px 14px;font-size:13px">${L('دخل اليوم','Income today')} +${fmt(todayIncome)} ${L('ريال','coins')}</span>
+        <span class="muted grow" style="font-size:12.5px">${L('رصيد جاهز لدعم المجتمع','Ready to support the community')}</span>
+      </div>
     </div>
-    <div class="grid2" style="padding:0;margin-bottom:12px">
-      ${[['chart-up',L('نشاط المجتمع','Community activity'),(a.activity||0)+'/7'],['users',L('الأعضاء','Members'),a.members],['users',L('متصلون الآن','Online now'),a.online],['sparkles',L('متفاعلون فريدون 7 أيام','Unique active 7d'),a.activeUnique7],['note',L('منشورات 7 أيام','Posts 7d'),a.recentPosts7||0],['chat',L('رسائل 7 أيام','Messages 7d'),a.recentMessages7||0],['check',L('حضور 7 أيام','Check-ins 7d'),a.recentCheckins7||0],['rocket',L('بوست','Boosts'),a.boosts||0],
-         ['note',L('منشورات 24 ساعة','Posts 24h'),a.posts24],['chat',L('رسائل 24 ساعة','Messages 24h'),a.messages24],['check',L('حضور اليوم','Check-ins today'),a.checkinsToday],['flag',L('بلاغات مفتوحة','Open reports'),a.reportsOpen],
-         ['plus',L('انضموا 7 أيام','Joined 7d'),a.joined7],['mic',L('لايف 7 أيام','Live 7d'),a.live7]].map(x=>`<div class="card" style="margin:0;text-align:center"><div class="muted">${icon(x[0],16)} ${x[1]}</div><b style="font-size:17px">${x[2]}</b></div>`).join('')}
+    <div class="studio-sec" style="padding:18px">
+      <h3 style="font-size:17px">${L('كيف تتجمّع المحفظة؟','How does the wallet grow?')}</h3>
+      <p class="muted" style="margin:4px 0 14px;font-size:13px">${L('من كل تبرّع داخل المجتمع:','From every donation inside the community:')}</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <span style="background:#efe7ff;color:#6d28d9;font-weight:800;border-radius:14px;padding:11px 16px">${L('تبرّع','Donation')} 100</span>
+        <span class="muted" style="font-weight:800">←</span>
+        <span style="background:#e3f0ff;color:#1d5fb8;font-weight:800;border-radius:14px;padding:11px 16px">90 ${L('للشخص','to the person')}</span>
+        <span class="muted" style="font-weight:800">+</span>
+        <span style="background:#dcf7e3;color:#137333;font-weight:800;border-radius:14px;padding:11px 16px">10 ${L('للمحفظة','to the wallet')}</span>
+      </div>
     </div>
-    <div class="studio-sec"><h3>${icon('chart-up',17)} ${L('اتجاه آخر 7 أيام','Last 7 days trend')}</h3>
-      ${a.trend.map(t=>`<div class="row" style="padding:6px 0;border-bottom:1px solid #ffffff12">
-      <span class="grow">${esc(t.day)}</span><span class="muted">${L('انضمام','joined')} ${t.joined} • ${L('منشورات','posts')} ${t.posts} • ${L('رسائل','messages')} ${t.messages} • ${L('حضور','check-ins')} ${t.checkins}</span></div>`).join('')}</div>
-    <div class="studio-sec"><h3>${icon('flame',17)} ${L('أكثر الأعضاء تفاعلًا آخر 7 أيام','Most active members, last 7 days')}</h3>
-    ${a.topMembers.map(m=>`<button class="mrow" onclick="openMemberProfile(${c.id},${m.id})">${avatar(m,40)}
-      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${L('سمعة (شعبية) آخر 7 أيام','Reputation (popularity) last 7d')} ${m.rep7} REP • ${L('دقائق','minutes')} ${m.minutes7}</span></span></button>`).join('')||`<p class="muted">${L('لا نشاط بعد','No activity yet')}</p>`}</div>
-    <details class="studio-sec"><summary style="font-weight:800;cursor:pointer">${L('مصفوفة الصلاحيات وقواعد السمعة','Permissions matrix & reputation rules')}</summary>
-    ${permissionsHtml(d.permissions)}${repRulesHtml(d.repRules,d.repDailyCap)}</details>`;
+    ${studioGroupHead(L('سجل التبرعات','Donation history'))}
+    <p class="muted" style="padding:0 4px 10px;font-size:12.5px">${L('آخر ما دخل المحفظة، من الأحدث','Latest wallet income, newest first')}</p>
+    <div class="studio-rows">
+      ${donations.slice(0,20).map(x=>`<div class="studio-row" style="cursor:default">
+        ${x.from?avatar(x.from,44):''}
+        <span class="grow" style="min-width:0"><b>${esc(x.from?x.from.name:L('عضو','Member'))} ${L('تبرّع لـ','donated to')} ${esc(x.to?x.to.name:L('عضو','Member'))}</b>
+        <span class="sub">${L('التبرّع','Donation')} ${fmt(x.amount)} ${L('ريال','coins')}، ${L('وصل','received by')} ${esc(x.to?x.to.name:L('العضو','member'))} ${L('منه','')} ${fmt(x.received)} • ${new Date(x.createdAt).toLocaleString(locale())}${x.message?' • '+esc(x.message):''}</span></span>
+        <span style="background:#dcf7e3;color:#137333;font-weight:800;border-radius:999px;padding:7px 13px;white-space:nowrap">+${fmt(x.communityShare)} ${L('ريال','coins')}</span>
+      </div>`).join('')||`<p class="muted" style="padding:16px;line-height:1.8">${L('لا تبرعات بعد — أول تبرع داخل المجتمع بيدخل جزء منه هنا.','No donations yet — part of the first in-community donation will land here.')}</p>`}
+    </div>`;
   }else if(studioTab==='layout'){
     const labels=COMMUNITY_TAB_LABELS(c);
     const allLabels=COMMUNITY_TAB_LABELS_ALL();
