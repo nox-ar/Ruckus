@@ -1902,7 +1902,7 @@ function roomLiveError(uid,room,forCreate=false){
 }
 function visibleRoomMessages(r,meId){
   const pref=roomPref(meId,r.id);
-  return state.messages.filter(m=>m.roomId===r.id&&!m.clearedAll&&m.id>(pref.clearedBeforeId||0)&&m.createdAt>(pref.clearedAt||0)
+  return state.messages.filter(m=>m.roomId===r.id&&!m.deleted&&!m.clearedAll&&m.id>(pref.clearedBeforeId||0)&&m.createdAt>(pref.clearedAt||0)
     &&(!m.hidden||(meId&&(m.authorId===meId||canModRoom(meId,r))))&&(!meId||!hasBlocked(meId,m.authorId)));
 }
 /* Chat smoothness: ephemeral typing presence (never persisted), cursor
@@ -1980,7 +1980,7 @@ function msgView(m,meId){
   return {...m,author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId),
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
     myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,
-    quote:q?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
+    quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
 }
 /* Chat mentions by nickname: the client sends mentionIds picked from the
    @ suggestions; the server validates them against joined room members /
@@ -4635,15 +4635,32 @@ async function api(req,res,url){
   const msgDelete=route.match(/^messages\/(\d+)\/delete$/);
   if(msgDelete&&method==='POST'){
     if(needAuth())return;
-    const msg=state.messages.find(x=>x.id===+msgDelete[1]);
-    if(!msg)return send(res,404,{error:'الرسالة غير موجودة'});
-    const room=state.rooms.find(r=>r.id===msg.roomId);
-    if(msg.authorId!==me.id&&!(room&&isMod(me.id,room.communityId)&&roleRank(roleOf(msg.authorId,room.communityId))<roleRank(roleOf(me.id,room.communityId))))return send(res,403,{error:'ما تقدر تحذف هذه الرسالة'});
-    msg.hidden=true;reverseRep('chat:'+msg.id);
-    if(room&&msg.authorId!==me.id)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
-    save();return send(res,200,{ok:true});
+    /* Delete for everyone: the author can always delete their own
+       message; in a room the host and co-hosts can delete anyone's.
+       Everyone else is refused server-side. The content is scrubbed
+       and the message disappears for all clients (the chat poll
+       carries deletedIds so open chats drop it live). DM messages
+       are author-only. */
+    let msg=state.messages.find(x=>x.id===+msgDelete[1]);
+    let dmConv=null;
+    if(!msg){for(const d of state.dms){const f=(d.messages||[]).find(x=>x.id===+msgDelete[1]);if(f){msg=f;dmConv=d;break;}}}
+    if(!msg||msg.deleted)return send(res,404,{error:'الرسالة غير موجودة'});
+    const room=msg.roomId?state.rooms.find(r=>r.id===msg.roomId):null;
+    const mine=msg.authorId===me.id;
+    const roomManager=!!room&&canManageRoom(me.id,room);
+    if(dmConv&&!dmConv.userIds.includes(me.id))return send(res,404,{error:'الرسالة غير موجودة'});
+    if(!mine&&!roomManager)
+      return send(res,403,{error:room?'حذف رسائل الغير للهوست ومساعديه فقط':'ما تقدر تحذف هذه الرسالة'});
+    if(room&&!mine&&msg.authorId===room.hostId&&room.hostId!==me.id)
+      return send(res,403,{error:'ما تقدر تحذف رسائل الهوست'});
+    msg.deleted=true;msg.hidden=true;msg.deletedAt=now();msg.deletedBy=me.id;
+    msg.body='';msg.image='';msg.audio='';msg.sticker='';msg.mentions=[];
+    state.favMessages=state.favMessages.filter(f=>f.messageId!==msg.id);
+    reverseRep('chat:'+msg.id);
+    if(room&&!mine)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
+    save();return send(res,200,{ok:true,deletedId:msg.id});
   }
-  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|join|leave|typing|read))?$/);
+  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|kick|join|leave|typing|read))?$/);
   if(rm){
     const room=state.rooms.find(x=>x.id===+rm[1]); if(!room) return send(res,404,{error:'الغرفة غير موجودة'});
     const sub=rm[3];
@@ -4663,8 +4680,10 @@ async function api(req,res,url){
       if(url.searchParams.get('lite')==='1'){
         const hostM=room.hostId?memberOf(room.hostId,room.communityId):null;
         return send(res,200,{...meta,live:roomLiveSummary(room.id),hostTransferRequest:hostTransferView(room,me&&me.id),
+          deletedIds:state.messages.filter(m=>m.roomId===room.id&&m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id),
           hostId:room.hostId||null,host:hostM?memberView(hostM,me&&me.id):(room.hostId?publicUser(userById(room.hostId),me&&me.id):null),
-          isHost:!!me&&room.hostId===me.id,joined:!!me&&isRoomJoined(me.id,room),propsEnabled:room.propsEnabled!==false,
+          isHost:!!me&&room.hostId===me.id,isCoHost:!!me&&isCoHost(me.id,room),canManageRoom:!!me&&canManageRoom(me.id,room),coHosts:(room.coHosts||[]).slice(),
+          joined:!!me&&isRoomJoined(me.id,room),propsEnabled:room.propsEnabled!==false,
           unread:me&&isRoomJoined(me.id,room)?msgs.filter(m=>m.authorId!==me.id&&m.id>(roomPref(me.id,room.id).lastReadId||0)).length:0,
           messages:page.messages.map(m=>msgView(m,me&&me.id))});}
       return send(res,200,{room:roomView(room,me&&me.id),
@@ -4736,13 +4755,13 @@ async function api(req,res,url){
     if(sub==='favorites'&&method==='GET'){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
       const ids=new Set(state.favMessages.filter(f=>f.userId===me.id&&f.roomId===room.id).map(f=>f.messageId));
-      const messages=state.messages.filter(m=>ids.has(m.id)&&!m.clearedAll&&!hasBlocked(me.id,m.authorId))
+      const messages=state.messages.filter(m=>ids.has(m.id)&&!m.deleted&&!m.clearedAll&&!hasBlocked(me.id,m.authorId))
         .sort((a,b)=>b.createdAt-a.createdAt).map(m=>msgView(m,me.id));
       return send(res,200,{messages});
     }
     if(sub==='favorites'&&method==='POST'){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
-      const msg=state.messages.find(x=>x.id===+body.messageId&&x.roomId===room.id&&!x.clearedAll);
+      const msg=state.messages.find(x=>x.id===+body.messageId&&x.roomId===room.id&&!x.deleted&&!x.clearedAll);
       if(!msg)return send(res,404,{error:'الرسالة غير موجودة'});
       const i=state.favMessages.findIndex(f=>f.userId===me.id&&f.messageId===msg.id);
       let favorite;
@@ -4823,6 +4842,34 @@ async function api(req,res,url){
       else room.mutedUsers=room.mutedUsers.filter(id=>id!==target.userId);
       logAudit(room.communityId,me.id,body.muted?'room-mute':'room-unmute','room',room.id,String(target.userId));
       save();return send(res,200,{room:roomView(room,me.id)});
+    }
+    if(sub==='kick'&&method==='POST'){
+      /* Kick from the room: host and co-hosts only, enforced here.
+         The host can never be kicked; a co-host cannot kick another
+         co-host. Kicking un-joins the member (they can rejoin later;
+         this is not a community ban), drops co-host/mute state and
+         any live seat in this room, and notifies them. */
+      if(!canManageRoom(me.id,room))
+        return send(res,403,{error:'طرد الأعضاء من الغرفة للهوست ومساعديه فقط'});
+      const target=activeMember(+body.userId,room.communityId);
+      if(!target)return send(res,404,{error:'العضو غير موجود'});
+      if(target.userId===me.id)return send(res,400,{error:'ما تقدر تطرد نفسك — غادر الغرفة بدل ذلك'});
+      if(target.userId===room.hostId)return send(res,403,{error:'ما تقدر تطرد هوست الغرفة'});
+      if(room.hostId!==me.id&&isCoHost(target.userId,room))
+        return send(res,403,{error:'مساعد الهوست ما يقدر يطرد مساعد هوست ثاني'});
+      if(!isRoomJoined(target.userId,room))return send(res,400,{error:'هذا العضو مو منضم للغرفة أصلًا'});
+      const pref=roomPref(target.userId,room.id,true);
+      pref.joined=false;pref.joinedAt=0;pref.pinned=false;
+      room.coHosts=(room.coHosts||[]).filter(id=>id!==target.userId);
+      room.mutedUsers=(room.mutedUsers||[]).filter(id=>id!==target.userId);
+      if(room.hostTransferRequest&&room.hostTransferRequest.userId===target.userId)room.hostTransferRequest=null;
+      state.live.forEach(l=>{if(l.roomId===room.id&&!l.ended){
+        l.participants=(l.participants||[]).filter(pp=>pp.userId!==target.userId);
+        if(l.hostId===target.userId)l.ended=true;}});
+      setTyping('room:'+room.id,target.userId,false);
+      logAudit(room.communityId,me.id,'room-kick','room',room.id,String(target.userId));
+      notify(target.userId,'room-kick','طُردت من غرفة '+room.name+' بواسطة '+(room.hostId===me.id?'الهوست':'مساعد الهوست'),'room:'+room.id,room.communityId);
+      save();return send(res,200,{ok:true,kickedId:target.userId,room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
       const settingFields=['name','description','longDescription','announcement','rules','banner','cover','background','viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
@@ -4968,7 +5015,7 @@ async function api(req,res,url){
     const dmMsgView=(m,ctxCid)=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
       const authorMem=ctxCid?memberOf(m.authorId,ctxCid):null;
       return {...m,author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
-        quote:q?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
+        quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
     if(dm[3]==='typing'&&method==='POST'){
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       setTyping(dmKey,me.id,body.typing!==false);
@@ -4985,21 +5032,22 @@ async function api(req,res,url){
       if(!q)return send(res,200,{results:[]});
       const sCtx=+url.searchParams.get('communityId')||null;
       const sValid=sCtx&&activeMember(me.id,sCtx)&&activeMember(other.id,sCtx)?sCtx:null;
-      return send(res,200,{results:conv.messages.filter(m=>(m.body||'').toLowerCase().includes(q))
+      return send(res,200,{results:conv.messages.filter(m=>!m.deleted&&(m.body||'').toLowerCase().includes(q))
         .slice(-100).reverse().map(m=>dmMsgView(m,sValid))});
     }
     if(method==='GET'&&!dm[3]){
       if(eitherBlocked(me.id,other.id)) return send(res,200,{other:publicUser(other,me.id),blocked:true,messages:[],hasMore:false,typing:[]});
-      const page=pageMessages(conv.messages,url);
-      const firstUnread=(conv.messages.find(m=>m.authorId!==me.id&&!m.read)||{}).id||0;
+      const page=pageMessages(conv.messages.filter(m=>!m.deleted),url);
+      const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
       const wantRead=url.searchParams.get('read')!=='0'
         &&!url.searchParams.get('before')&&!url.searchParams.get('around');
       if(wantRead){conv.messages.forEach(m=>{if(m.authorId!==me.id)m.read=true;});save();}
       const meta={hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,
         latestId:page.latestId,totalLatestId:page.totalLatestId,firstUnreadId:firstUnread,
         typing:typingUsers(dmKey,me.id),
-        readUpTo:conv.messages.filter(m=>m.authorId===me.id&&m.read).reduce((mx,m)=>Math.max(mx,m.id),0),
-        unread:conv.messages.filter(m=>m.authorId!==me.id&&!m.read).length};
+        readUpTo:conv.messages.filter(m=>!m.deleted&&m.authorId===me.id&&m.read).reduce((mx,m)=>Math.max(mx,m.id),0),
+        unread:conv.messages.filter(m=>!m.deleted&&m.authorId!==me.id&&!m.read).length,
+        deletedIds:conv.messages.filter(m=>m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id)};
       const ctxCid=+url.searchParams.get('communityId')||null;
       const validCtx=ctxCid&&activeMember(me.id,ctxCid)&&activeMember(other.id,ctxCid)?ctxCid:null;
       if(url.searchParams.get('lite')==='1')
@@ -5164,11 +5212,11 @@ async function api(req,res,url){
   return send(res,404,{error:'غير موجود'});
 }
 function dmView(d,meId){
-  const otherId=d.userIds.find(id=>id!==meId), last=d.messages[d.messages.length-1];
+  const otherId=d.userIds.find(id=>id!==meId), alive=d.messages.filter(m=>!m.deleted), last=alive[alive.length-1];
   return {id:d.id,other:publicUser(userById(otherId),meId),
     lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
-    unread:d.messages.filter(m=>m.authorId!==meId&&!m.read).length,
-    mentionUnread:d.messages.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
+    unread:alive.filter(m=>m.authorId!==meId&&!m.read).length,
+    mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
 }
 function liveView(s,meId){
   return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,videoUrl:s.videoUrl,queue:Array.isArray(s.queue)?s.queue:[],currentIndex:+s.currentIndex||0,videoState:s.videoState,

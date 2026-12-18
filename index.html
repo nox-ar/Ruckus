@@ -384,7 +384,14 @@ body.swipe-back-active{overflow-x:hidden}
 @keyframes hostTransferIn{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .host-transfer-head{display:flex;align-items:flex-start;gap:12px}
 .host-transfer-avatar{position:relative;flex:none;line-height:0}
-.host-transfer-crown{position:absolute;inset-inline-end:-7px;bottom:-7px;width:27px;height:27px;border-radius:50%;background:#fff7db;color:#d97706;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0003}
+.host-transfer-crown{position:absolute;top:-11px;left:50%;transform:translateX(-50%);z-index:6;width:27px;height:27px;border-radius:50%;background:linear-gradient(180deg,#fff7db,#ffe9a8);color:#b45309;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0004,0 0 0 2px #f5b30155}
+/* Host crown sits ABOVE the avatar frame (top-center, top layer) so
+   image/plus frames never cover it, in every chat host position. */
+.host-avatar-wrap{position:relative;display:inline-block;line-height:0;overflow:visible}
+.host-crown-badge{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:6;width:20px;height:20px;border-radius:50%;background:linear-gradient(180deg,#fff7db,#ffe9a8);color:#b45309;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 7px #0006,0 0 0 1.5px #f5b30166;pointer-events:none}
+.host-crown-badge.big{top:-12px;width:30px;height:30px}
+.chat-avatar-btn{overflow:visible}
+.msg-row .host-crown-badge{top:-7px;width:17px;height:17px}
 .host-transfer-title{font-size:20px;font-weight:900;line-height:1.35}
 .host-transfer-from{color:#4b4568;font-size:14.5px;font-weight:700;line-height:1.7;margin-top:2px}
 .host-transfer-text{color:#4b4568;font-size:14.5px;line-height:1.85;margin:14px 0 16px}
@@ -2181,6 +2188,7 @@ heart:'<path fill="currentColor" stroke="none" d="M12 20.5S3.5 15.3 3.5 9.6A4.6 
 pin:'<path d="M9 4h6l-1 6 3 3H7l3-3Z"/><path d="M12 13v8"/>',
 'eye-off':'<path d="M3 12s3.5-6 9-6c2 0 3.7.8 5.1 1.9M21 12s-3.5 6-9 6c-2 0-3.7-.8-5.1-1.9"/><path d="m4 4 16 16"/>',
 trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+copy:'<rect x="8.5" y="8.5" width="11.5" height="12" rx="2.2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
 chart:'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
 'chart-up':'<path d="M4 20h17M5 16l5-6 4 3 6-8"/><path d="M15 5h5v5"/>',
 help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12v1.5"/><circle cx="12" cy="17" r=".7" fill="currentColor"/>',
@@ -2248,7 +2256,7 @@ const ICON_DISC={
 home:'#1597e8',compass:'#1597e8',chat:'#22c55e',crown:'#e5484d',star:'#f59e0b','star-o':'#f59e0b',
 clock:'#0ea5e9',history:'#0ea5e9',search:'#7c5cff',bell:'#f59e0b','bell-off':'#64748b',settings:'#64748b',
 tools:'#f59e0b',store:'#a855f7',gamepad:'#0ea5a4',users:'#1597e8',user:'#1597e8',shield:'#22c55e',
-trash:'#e5484d',ban:'#e5484d',flag:'#e5484d',alert:'#f59e0b',heart:'#ec4899','heart-o':'#f472b6',
+trash:'#e5484d',copy:'#64748b',ban:'#e5484d',flag:'#e5484d',alert:'#f59e0b',heart:'#ec4899','heart-o':'#f472b6',
 pin:'#f59e0b',pencil:'#1597e8',plus:'#22c55e',check:'#22c55e',x:'#64748b',back:'#475569',chev:'#475569',
 exit:'#e5484d',door:'#e5484d',menu:'#7c5cff',grip:'#64748b',send:'#1597e8',mic:'#22c55e','mic-off':'#e5484d',
 video:'#e5484d',broadcast:'#e5484d',tv:'#a855f7',film:'#6366f1',screen:'#6366f1',camera:'#1597e8',
@@ -2687,6 +2695,13 @@ function avatar(u,size=38,extra=''){
   const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
   const fid=effectiveFrame(u);
   return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${plusFrameLogo(fid,size)}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+}
+/* Host crown above the frame: wrap a host avatar so the crown badge
+   renders on top of any equipped frame, top-center. */
+function hostCrownHtml(big=false){return `<span class="host-crown-badge${big?' big':''}" title="${L('الهوست','Host')}" aria-label="${L('الهوست','Host')}">${icon('crown',big?17:11)}</span>`;}
+function hostAvatar(u,size=38,isHost=false,extra=''){
+  if(!isHost)return avatar(u,size,extra);
+  return `<span class="host-avatar-wrap">${avatar(u,size,extra)}${hostCrownHtml(size>=72)}</span>`;
 }
 /* Floating community bottom bar (Menu / Online / + / Chats / Me).
    Online photos come from memberView.online, which the server already
@@ -3585,7 +3600,7 @@ function renderChatProfileCard(){
   $('#profileCard').innerHTML=`
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
     <button class="pcard-close" title="إغلاق" aria-label="إغلاق" onclick="closeChatProfile()">${icon('x',18)}</button>
-    <div class="pcard-avatar">${avatar(u,92)}</div>
+    <div class="pcard-avatar">${hostAvatar(u,92,!!(d.returnTo&&d.returnTo.type==='room'&&chatState&&chatState.target==='room'&&chatState.id===d.returnTo.roomId&&chatState.room&&chatState.room.hostId===u.id))}</div>
     <div class="pcard-name">${chatCardName(u)}${leftCommunityHtml(u)}</div>
     <div class="pcard-username">${esc(u.username||'')}</div>
     ${isMe?`<div class="pcard-status">${esc(status)}</div>`:''}
@@ -3595,6 +3610,7 @@ function renderChatProfileCard(){
         :`<button class="pcard-start" onclick="closeChatProfile();openDM(${u.id},${d.cid?`{cid:${d.cid},returnTo:${JSON.stringify(d.returnTo||null)}}`:'null'})">Start Chat</button>`}
       <button class="pcard-profile" onclick="closeChatProfile();${d.cid?`openMemberProfile(${d.cid},${u.id})`:`openGlobalProfile(${u.id})`}">Profile</button>
     </div>
+    ${!isMe&&d.returnTo&&d.returnTo.type==='room'&&chatState&&chatState.target==='room'&&chatState.id===d.returnTo.roomId&&chatState.room&&(chatState.room.isHost||chatState.room.isCoHost||chatState.room.canManageRoom)&&chatState.room.hostId!==u.id&&!(!chatState.room.isHost&&(chatState.room.coHosts||[]).includes(u.id))?`<div class="pcard-extra"><button style="color:#e5484d" onclick="kickFromRoom(${d.returnTo.roomId},${d.cid||'null'},${u.id},'${esc(memberDisplayName(u)).replace(/'/g,"\\'")}')">${icon('ban',18)} ${L('طرد من الغرفة','Kick from room')}</button></div>`:''}
     ${!isMe?`<div class="pcard-extra">
       <button onclick="toggleFavFromCard()">${d.favorite?icon('star',18)+' في المفضلين':icon('star-o',18)+' إضافة للمفضلين'}</button>
       <button onclick="blockFromCard()">${u.blockedByMe?'إلغاء الحظر':icon('ban',18)+' حظر'}</button>
@@ -6898,13 +6914,33 @@ async function pollChat(){
     st.room.hostTransferRequest=d.hostTransferRequest;
     maybeHostTransferPrompt(st);
   }
+  if(d.deletedIds&&d.deletedIds.length){
+    /* Delete-for-everyone lands live in open chats, not on re-entry. */
+    const gone=new Set(d.deletedIds);
+    if(st.messages.some(m=>gone.has(m.id))){
+      st.messages=st.messages.filter(m=>!gone.has(m.id));
+      gone.forEach(id=>{st.ids.delete(id);const el=document.getElementById('msg-'+id);if(el)el.remove();});
+    }
+  }
   if(st.target==='room'&&d.live&&st.room){
     /* Host/joined/props can change while the chat stays open (host
        transfer accepted, props toggled): refresh them from the poll so
        the host-donate button appears for the former host and hides for
        the new host without re-entering the room. */
     if('hostId' in d){st.room.hostId=d.hostId;st.room.host=d.host||null;st.room.isHost=!!d.isHost;}
-    if('joined' in d)st.room.joined=!!d.joined;
+    if('isCoHost' in d)st.room.isCoHost=!!d.isCoHost;
+    if('canManageRoom' in d)st.room.canManageRoom=!!d.canManageRoom;
+    if('coHosts' in d)st.room.coHosts=d.coHosts||[];
+    if('joined' in d){
+      const wasJoined=!!st.room.joined;
+      st.room.joined=!!d.joined;
+      if(wasJoined&&!st.room.joined&&!st.leaving){
+        /* Kicked by the host/co-host while inside: land back on the
+           room cover with the Join bar instead of a dead composer. */
+        toast(L('انطردت من هذه الغرفة','You were kicked from this room'));
+        openRoom(st.id,st.cid);return 2500;
+      }
+    }
     if('propsEnabled' in d){st.room.propsEnabled=d.propsEnabled!==false;
       if(curRoomFx&&curRoomFx.roomId===st.id)curRoomFx.propsEnabled=st.room.propsEnabled;}
     st.room.live=d.live;st.room.unread=d.unread||0;
@@ -7144,12 +7180,11 @@ function bindChatComposer(st){
     box.addEventListener('touchstart',e=>{
       const t=e.touches[0];sx=t.clientX;sy=t.clientY;lpFired=false;swiping=false;buzzed=false;
       row=e.target.closest?e.target.closest('.msg-row'):null;
-      const stk=e.target.closest?e.target.closest('[data-sticker-msg]'):null;
       cancelLp();
-      if(stk&&/^\d+$/.test(stk.dataset.stickerMsg)){
-        const mid=+stk.dataset.stickerMsg;
+      if(row&&/^\d+$/.test(row.dataset.msgId||'')){
+        const mid=+row.dataset.msgId;
         lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;box._suppressClickUntil=Date.now()+600;
-          if(navigator.vibrate)navigator.vibrate(15);openStickerSaveSheet(mid);},500);
+          if(navigator.vibrate)navigator.vibrate(15);openMessageMenu(mid);},500);
       }
     },{passive:true});
     box.addEventListener('touchmove',e=>{
@@ -7187,10 +7222,10 @@ function bindChatComposer(st){
       if(box._suppressClickUntil&&Date.now()<box._suppressClickUntil){
         e.preventDefault();e.stopPropagation();box._suppressClickUntil=0;}
     },true);
-    /* Desktop equivalent of the sticker long-press. */
+    /* Desktop equivalent of the message long-press. */
     box.addEventListener('contextmenu',e=>{
-      const stk=e.target.closest?e.target.closest('[data-sticker-msg]'):null;
-      if(stk&&/^\d+$/.test(stk.dataset.stickerMsg)){e.preventDefault();openStickerSaveSheet(+stk.dataset.stickerMsg);}
+      const r=e.target.closest?e.target.closest('.msg-row'):null;
+      if(r&&/^\d+$/.test(r.dataset.msgId||'')){e.preventDefault();openMessageMenu(+r.dataset.msgId);}
     });
   }
 }
@@ -7262,7 +7297,8 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const author=m.author||(mine?me:null);
   const bub=mine&&m.myBubble?(m.myBubble==='basic'?'':m.myBubble):(author&&author.bubble);
   const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
-  const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${avatar(author,36)}</button>`;
+  const isRoomHost=!!roomId&&!!chatState&&chatState.target==='room'&&chatState.id===roomId&&!!chatState.room&&chatState.room.hostId===m.authorId;
+  const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,isRoomHost)}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
@@ -7275,7 +7311,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     :m.failed?`<span style="color:#fda4af">${L('فشل الإرسال','Failed to send')}</span> · `
     :mine?(opts.dm?(m.read?`<span class="read-ticks">✓✓</span> ${L('قُرئت','Read')} · `:`✓ ${L('تم الإرسال','Sent')} · `):`✓ ${L('تم الإرسال','Sent')} · `):'';
   const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
-  return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}">${avatarBtn}
+  return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
@@ -7594,26 +7630,94 @@ async function saveStickerToMine(mId,btn){
   }catch(e){toast(e.message||L('تعذر حفظ الملصق','Could not save the sticker'));}
   finally{if(btn)btn.disabled=false;}
 }
+/* Long-press (or right-click) a message: copy, delete for everyone,
+   and — for the room host / co-hosts on someone else's message —
+   delete for everyone + kick the author from the room. The server
+   enforces the same powers; hiding a button is never the guard. */
+function roomManagerHere(){
+  const st=chatState;
+  return !!(st&&st.target==='room'&&st.room&&(st.room.isHost||st.room.isCoHost||st.room.canManageRoom));
+}
+function openMessageMenu(mId){
+  const st=chatState;if(!st)return;
+  const m=st.messages.find(x=>x.id===mId);if(!m)return;
+  const roomId=st.target==='room'?st.id:null,cid=st.cid||null;
+  messageActions(mId,m.authorId===me.id,roomId,cid);
+}
 function messageActions(mId,mine,roomId,cid){
-  openSheet(`<h3>خيارات الرسالة</h3>
-  ${roomId?`<button class="sheet-item" onclick="closeSheet();toggleFavMessage(${roomId},${mId})">${icon('star',20)} تفضيل / إلغاء التفضيل</button>`:''}
-  ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${icon('flag',20)} إبلاغ عن الرسالة</button>`:''}
-  <button class="sheet-item" style="color:#e5484d" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${icon('trash',20)} حذف الرسالة</button>
-  <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+  const st=chatState;
+  const m=st?st.messages.find(x=>x.id===mId):null;
+  const room=roomId&&st&&st.target==='room'&&st.id===roomId?st.room:null;
+  const manager=!!room&&(room.isHost||room.isCoHost||room.canManageRoom);
+  const authorId=m?m.authorId:null;
+  const authorIsHost=!!room&&authorId===room.hostId;
+  const authorIsCoHost=!!room&&(room.coHosts||[]).includes(authorId);
+  const canDelete=mine||(manager&&!authorIsHost);
+  const canKick=manager&&!mine&&!authorIsHost&&!(!room.isHost&&authorIsCoHost);
+  const authorName=m&&m.author?memberDisplayName(m.author):L('العضو','the member');
+  openSheet(`<h3>${L('خيارات الرسالة','Message options')}</h3>
+  ${m&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${icon('copy',20)} ${L('نسخ','Copy')}</button>`:''}
+  ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${icon('sticker',20)} ${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
+  ${canDelete?`<button class="sheet-item" style="color:#e5484d" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${icon('trash',20)} ${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
+  ${canKick?`<button class="sheet-item" style="color:#e5484d" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"\\'")}')">${icon('ban',20)} ${L('طرد من الغرفة','Kick from room')}</button>`:''}
+  ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${icon('flag',20)} ${L('إبلاغ عن الرسالة','Report message')}</button>`:''}
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+async function copyChatMessage(mId){
+  const st=chatState;
+  const m=st?st.messages.find(x=>x.id===mId):null;
+  const text=m?String(m.body||''):'';
+  closeSheet();
+  if(!text){toast(L('ما فيه نص ينسخ','Nothing to copy'));return;}
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(text);
+    else{
+      const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
+    }
+    toast(L('اننسخت الرسالة ✓','Message copied ✓'));
+  }catch(e){toast(text);}
+}
+function removeChatMessageLocal(mId){
+  const st=chatState;if(!st)return;
+  st.messages=st.messages.filter(m=>m.id!==mId);
+  st.ids.delete(mId);
+  const el=document.getElementById('msg-'+mId);if(el)el.remove();
 }
 async function deleteChatMessage(mId,roomId,cid){
-  if(!confirm('حذف هذه الرسالة؟'))return;
+  if(!confirm(L('حذف هذه الرسالة لدى الجميع؟','Delete this message for everyone?')))return;
   try{
     await post(`/api/messages/${mId}/delete`,{});
     closeSheet();
     if(chatState){
-      chatState.messages=chatState.messages.filter(m=>m.id!==mId);
-      chatState.ids.delete(mId);
-      const el=document.getElementById('msg-'+mId);if(el)el.remove();
-      toast(L('انحذفت الرسالة','Message deleted'));
+      removeChatMessageLocal(mId);
+      toast(L('انحذفت الرسالة لدى الجميع','Message deleted for everyone'));
     }else if(roomId)openRoom(roomId,cid);
-    else toast('انحذفت الرسالة');
+    else toast(L('انحذفت الرسالة لدى الجميع','Message deleted for everyone'));
   }catch(e){toast(e.message);}
+}
+/* Kick a member out of the room (host / co-hosts only; the server
+   refuses everyone else, the host, and co-host-on-co-host). */
+async function kickFromRoom(roomId,cid,userId,name){
+  if(!confirm(L('طرد ','Kick ')+(name||L('هذا العضو','this member'))+L(' من الغرفة؟ يقدر يرجع ينضم بعدين، هذا مو حظر من المجتمع.',' from the room? They can rejoin later; this is not a community ban.')))return;
+  try{
+    await post('/api/rooms/'+roomId+'/kick',{userId});
+    closeSheet();closeChatProfile();
+    toast(L('انطرد من الغرفة','Kicked from the room'));
+    if(roomInfoData&&roomInfoData.room&&roomInfoData.room.id===roomId)openRoomInfo(roomId,cid);
+  }catch(e){toast(e.message);}
+}
+function openRoomKickList(roomId,cid){
+  const d=roomInfoData;if(!d)return;const r=d.room;
+  const co=new Set(r.coHosts||[]);
+  const rows=d.members.filter(m=>m.id!==me.id&&m.id!==r.hostId&&!(!r.isHost&&co.has(m.id))).map(m=>`<div class="mrow">${hostAvatar(m,38,m.id===r.hostId)}
+    <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):esc(m.username||'')}</span></span>
+    <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},'${esc(memberDisplayName(m)).replace(/'/g,"\\'")}')">${L('طرد','Kick')}</button>
+  </div>`).join('');
+  openSheet(`<h3>${icon('ban',18)} ${L('طرد عضو من الغرفة','Kick a member from the room')}</h3>
+    <p class="muted" style="line-height:1.8">${L('للهوست ومساعديه فقط. الطرد يطلّع العضو من هذه الغرفة ويقدر يرجع ينضم بعدين؛ مو حظر من المجتمع.','Host and co-hosts only. Kicking removes the member from this room; they can rejoin later. It is not a community ban.')}</p>
+    ${rows||'<p class="muted" style="text-align:center;padding:14px">'+L('لا أعضاء يقدرون ينطردون','No members who can be kicked')+'</p>'}
+    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
 }
 async function recordVoice(target,id){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
@@ -7703,7 +7807,7 @@ async function openRoomInfo(roomId,cid){
   const row=(ic,label,sub,onclick,extra='')=>`<button class="set-row" onclick="${onclick}"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span>${extra}${chev}</button>`;
   const switchRow=(ic,label,sub,field,on)=>`<div class="set-row"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span><button class="switch ${on?'on':''}" onclick="toggleRoomSetting(${roomId},${cid},'${field}',this)" aria-label="${label}"></button></div>`;
   const memberChip=m=>`<button class="room-member-chip" onclick="openMemberProfile(${cid},${m.id})">
-    <span style="position:relative;display:inline-block">${avatar(m,52)}${m.id===r.hostId?'<span style="position:absolute;bottom:-3px;inset-inline-end:-3px;color:#b8860b;background:#fff;border-radius:50%;padding:1px">'+icon('crown',15)+'</span>':''}</span>
+    ${hostAvatar(m,52,m.id===r.hostId)}
     <span class="nm">${esc(memberDisplayName(m))}</span></button>`;
   view.innerHTML=`
   <div class="room-info">
@@ -7715,7 +7819,7 @@ async function openRoomInfo(roomId,cid){
       </div>
     </div>
     <div class="host-wrap" style="background:#fff;padding-bottom:18px">
-      ${host?avatar(host,92):avatar(null,92)}
+      ${host?hostAvatar(host,92,true):avatar(null,92)}
       <div style="margin-top:9px;font-size:17px;font-weight:800;color:#14161c">${host?esc(memberDisplayName(host)):L('بدون هوست','No host')}</div>
       <div style="color:#8a8f9c;font-weight:700;margin-top:2px;font-size:13.5px">${L('الهوست','Host')}</div>
       <p class="room-host-note">${L('الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.','The host manages this room and makes sure everyone follows the community rules and Saudimino chat etiquette.')}</p>
@@ -7742,6 +7846,7 @@ async function openRoomInfo(roomId,cid){
       ${row('clock',L('الوضع البطيء','Slow mode'),slowLabel(r.slowMode||0),'openSlowMode('+roomId+','+cid+')')}
       ${row('sparkles',L('تأثيرات ملء الشاشة','Full-screen effects'),fxLabel(r.fullScreenEffects),'openFxMode('+roomId+','+cid+')')}
       ${switchRow('coins',L('تفعيل الهدايا والتبرع','Enable Props'),L('السماح بالتبرع والهدايا داخل الغرفة','Allow donations and gifts in this room'),'propsEnabled',r.propsEnabled!==false)}
+      ${row('ban',L('طرد عضو من الغرفة','Kick a member'),L('للهوست ومساعديه فقط','Host and co-hosts only'),'openRoomKickList('+roomId+','+cid+')')}
     </div>`:''}
     ${r.isHost?`<div class="room-set-group">
       ${row('crown',L('نقل الهوست','Transfer Host'),r.hostTransferRequest?L('طلب نقل معلّق بانتظار القبول','A transfer request is pending'):L('اطلب من عضو أن يصير الهوست الجديد','Ask a member to become the new host'),'openTransferHost('+roomId+','+cid+')')}
@@ -7802,6 +7907,7 @@ async function openCoHosts(roomId,cid){
     <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):muted.has(m.id)?L('مكتوم في الغرفة','Muted in room'):esc(m.username||'')}</span></span>
     <button class="btn ${co.has(m.id)?'red':'primary'}" onclick="toggleCoHost(${roomId},${cid},${m.id},'${co.has(m.id)?'remove':'add'}')">${co.has(m.id)?L('إزالة','Remove'):L('إضافة','Add')}</button>
     ${!co.has(m.id)?`<button class="btn" onclick="toggleRoomMute(${roomId},${cid},${m.id},${muted.has(m.id)?'false':'true'})">${muted.has(m.id)?L('فك كتم','Unmute'):L('كتم','Mute')}</button>`:''}
+    <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},'${esc(memberDisplayName(m)).replace(/'/g,"\\'")}')">${L('طرد','Kick')}</button>
   </div>`).join('');
   openSheet(`<h3>${icon('shield',18)} ${L('مساعدو الهوست','Co-hosts')} (${co.size}/50)</h3>
     <p class="muted" style="line-height:1.8">${L('مساعد الهوست يقدر يعدل الإعلان والقوانين ويمسح الشات للجميع ويكتم الأعضاء داخل الغرفة.','Co-hosts can edit the announcement and rules, clear the chat for everyone, and mute members in the room.')}</p>
@@ -8505,7 +8611,7 @@ async function openLive(id){
     const speakers=l.participants.filter(p=>p.role==='speaker'),listeners=l.participants.filter(p=>p.role!=='speaker');
     const myPart=l.participants.find(p=>p.userId===me.id);
     const canTalk=l.hostId===me.id||!l.askToTalk||(myPart&&myPart.role==='speaker');
-    const partHtml=p=>`<div class="live-part"><button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${p.userId},${l.communityId||'null'})">${avatar(p.user,54,p.muted?'':'speaking')}</button>
+    const partHtml=p=>`<div class="live-part"><button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${p.userId},${l.communityId||'null'})">${hostAvatar(p.user,54,p.userId===l.hostId,p.muted?'':'speaking')}</button>
       <span class="ell chat-name-link" onclick="openChatProfile(${p.userId},${l.communityId||'null'})" style="max-width:76px;font-size:11px">${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</span>${nameBadge(p.user)}
       <span class="muted">${p.muted?icon('mic-off',16):''}${p.hand?icon('hand',16):''}</span>
       ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?'إنزال':'تصعيد'}</button>`:''}</div>`;
@@ -8529,7 +8635,7 @@ async function openLive(id){
          <button class="icon-btn" onclick="scrLiveMenu()" title="${L('الإعدادات','Settings')}" aria-label="${L('الإعدادات','Settings')}">${icon('settings',20)}</button>
          <button class="icon-btn" onclick="leaveLive(${l.id})" title="${L('مغادرة','Leave')}" aria-label="${L('مغادرة','Leave')}">${icon('x',20)}</button></div>
        <div class="scr-host-strip">
-         <span class="scr-host-wrap"><button class="chat-avatar-btn" onclick="openChatProfile(${l.hostId},${l.communityId||'null'})">${avatar(hostPart?hostPart.user:l.host,52)}</button>
+         <span class="scr-host-wrap"><button class="chat-avatar-btn" onclick="openChatProfile(${l.hostId},${l.communityId||'null'})">${hostAvatar(hostPart?hostPart.user:l.host,52,true)}</button>
            ${hostPart&&hostPart.muted?`<span class="scr-mute-badge">${icon('mic-off',16)}</span>`:''}
            <span class="scr-host-pill">♛ Host</span></span>
          <span class="scr-count"><i></i>${l.participants.length}</span>
