@@ -2095,24 +2095,26 @@ function sendPushToSub(user,sub,payload,urgency){
     req.end(body);
   });
 }
-function sendPushNotification(toId,type,text,link,communityId){
+function sendPushNotification(toId,type,text,link,communityId,opts={}){
   try{
     const user=userById(toId);
     if(!user||user.isTestBot||!(user.pushSubs||[]).length)return;
     const cat=pushCategoryOf(type);
     if(sanitizePushPrefs(user.pushPrefs)[cat]===false)return;
-    const payload={title:'Saudimino',body:String(text||'').slice(0,180),type,category:cat,
+    const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody||text||'').slice(0,180),type,category:cat,
       link:link||'',communityId:communityId||null,
       url:'/?push=1'+(link?'&pushLink='+encodeURIComponent(link):'')+(communityId?'&pushCid='+communityId:'')};
     const urgency=(cat==='messages'||cat==='mentions'||cat==='invites')?'high':'normal';
     for(const sub of user.pushSubs.slice())sendPushToSub(user,sub,payload,urgency).catch(()=>{});
   }catch(e){}
 }
-function notify(toId,type,text,link,communityId){
-  if(!toId) return;
-  if(communityId){const m=memberOf(toId,communityId);if(m&&m.notifyMuted)return;}
+function notify(toId,type,text,link,communityId,opts={}){
+  if(!toId) return false;
+  // Community mute silences both the in-app notification and its push.
+  if(communityId){const m=memberOf(toId,communityId);if(m&&m.notifyMuted)return false;}
   state.notifications.push({id:nextId('notif'),toId,type,text,link:link||'',communityId:communityId||null,read:false,createdAt:now()});
-  sendPushNotification(toId,type,text,link,communityId);
+  sendPushNotification(toId,type,text,link,communityId,opts);
+  return true;
 }
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   const m=memberOf(uid,cid); if(!isActiveMembership(m)||!pts)return 0;
@@ -3085,13 +3087,6 @@ async function api(req,res,url){
     me.pushPrefs=sanitizePushPrefs({...sanitizePushPrefs(me.pushPrefs),...(body.prefs||{})});
     save();return send(res,200,{ok:true,prefs:me.pushPrefs});
   }
-  if(route==='push/test'&&method==='POST'){
-    if(needAuth())return;
-    if(!(me.pushSubs||[]).length)return send(res,400,{error:'فعّل إشعارات Push أولًا من هذا الجهاز'});
-    const payload={title:'Saudimino',body:'إشعارات Push شغالة على هذا الجهاز ✓',type:'test',category:'other',link:'',communityId:null,url:'/?push=1'};
-    const results=await Promise.all(me.pushSubs.slice().map(sub=>sendPushToSub(me,sub,payload,'high')));
-    return send(res,200,{ok:results.some(Boolean),sent:results.filter(Boolean).length,subscriptions:(me.pushSubs||[]).length});
-  }
   if(route==='search'&&method==='GET'){
     const q=clean(url.searchParams.get('q'),60).toLowerCase();
     const scopeId=url.searchParams.get('communityId')?+url.searchParams.get('communityId'):null;
@@ -3736,7 +3731,7 @@ async function api(req,res,url){
     me.communityOrder=[...wanted,...joinedIds.filter(id=>!wanted.includes(id))];
     save();return send(res,200,{ok:true,order:me.communityOrder});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|announcement|archive|delete))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|announcement|notify-members|archive|delete))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -4200,6 +4195,23 @@ async function api(req,res,url){
         .forEach(m=>notify(m.userId,'announcement','إعلان في '+c.name+': '+(title||text.slice(0,60)),'',c.id));
       logAudit(c.id,me.id,'announcement','post',p.id,title);
       save();return send(res,201,{post:postView(p,me.id)});
+    }
+    if(sub==='notify-members'&&method==='POST'){
+      // Leader -> all members notification (agent/leaders only, from the
+      // leader studio). In-app + Push via notify(), which respects each
+      // member's community mute; Push also respects their category
+      // switches ('other'). The sender does not notify themselves.
+      if(!isLeader(me.id,c.id))return send(res,403,{error:'إرسال إشعار للأعضاء لوكيل المجتمع والقادة فقط'});
+      const title=clean(body.title,60),text=clean(body.body,180);
+      if(!title||!text)return send(res,400,{error:'اكتب عنوان الإشعار ونصه'});
+      const recipients=state.memberships.filter(m=>m.communityId===c.id&&m.userId!==me.id&&isActiveMembership(m));
+      let sent=0;
+      for(const m of recipients){
+        if(notify(m.userId,'community-notify',c.name+': '+title+' — '+text,'',c.id,
+          {pushTitle:c.name+': '+title,pushBody:text}))sent++;
+      }
+      logAudit(c.id,me.id,'notify-members','community',c.id,title,{sent,recipients:recipients.length});
+      save();return send(res,200,{ok:true,sent,recipients:recipients.length});
     }
     if(sub==='archive'&&method==='POST'){
       if(!isAgent(me.id,c.id))return send(res,403,{error:'أرشفة المجتمع لوكيل المجتمع فقط'});

@@ -3791,8 +3791,7 @@ async function loadPushSettings(){
       ?L('الإشعارات محظورة من إعدادات المتصفح لهذا الموقع — اسمح بها من إعدادات الموقع ثم ارجع هنا.','Notifications are blocked in this site\'s browser settings — allow them there, then come back.')
       :L('توصل الرسائل والمنشن والإعجاب والتعليقات والمتابعة والدعوات حتى والموقع مقفل.','Messages, mentions, likes, comments, follows and invites arrive even when the site is closed.')}</p>
     <div class="row" style="gap:8px;margin-top:10px">
-      ${sub?`<button class="btn grow" onclick="disablePush()">${L('إيقاف على هذا الجهاز','Turn off on this device')}</button>
-             <button class="btn grow" onclick="testPush()">${L('إرسال تجريبي','Send a test')}</button>`
+      ${sub?`<button class="btn grow" onclick="disablePush()">${L('إيقاف على هذا الجهاز','Turn off on this device')}</button>`
            :`<button class="btn primary grow" ${perm==='denied'?'disabled':''} onclick="enablePush()">${icon('bell',16)} ${L('تفعيل إشعارات Push','Enable push notifications')}</button>`}
     </div>
     <div style="margin-top:10px;border-top:1px solid #ffffff14;padding-top:8px">
@@ -3826,11 +3825,6 @@ async function disablePush(){
 async function togglePushPref(k,on){
   try{const d=await post('/api/push/prefs',{prefs:{[k]:!!on}});if(pushCfg)pushCfg.prefs=d.prefs;}
   catch(e){toast(e.message);loadPushSettings();}
-}
-async function testPush(){
-  try{const d=await post('/api/push/test',{});
-    toast(d.ok?L('أرسلنا إشعارًا تجريبيًا ✓','Test notification sent ✓'):L('ما وصل الإشعار التجريبي — فعّل الإشعارات من جديد','Test did not arrive — re-enable notifications'));}
-  catch(e){toast(e.message);}
 }
 async function openNotifications(scopeCid=null){
   await refreshBoot();
@@ -11530,7 +11524,7 @@ const STUDIO_SECTIONS=()=>[
  ['rooms',L('الغرف','Rooms'),'chat',L('غرف دردشة إنشاء أرشفة حذف','rooms chat create archive delete')],
  ['content',L('المحتوى','Content'),'note',L('منشورات مثبت مميز مخفي حذف','posts pinned featured hidden delete')],
  ['reports',L('البلاغات والسجل','Reports & log'),'flag',L('بلاغات سجل إجراءات إشراف','reports audit moderation log')],
- ['announce',L('الإعلانات والبوست','Announcements & boost'),'announce',L('إعلان رسمي بوست','announcement boost')],
+ ['announce',L('الإعلانات والبوست','Announcements & boost'),'announce',L('إعلان رسمي بوست إشعار الأعضاء تنبيه','announcement boost notify members')],
 ];
 function studioNavHtml(c,d){
   const badges={members:(d.joinRequests||[]).length,reports:(d.reports||[]).filter(r=>r.status==='open').length};
@@ -11724,7 +11718,7 @@ async function openLeaderStudio(cid,tabName){
          ['identity','palette',L('الهوية','Identity'),L('الاسم والشعار والبانر','Name, logo & banner')],
          ['members','users',L('الأعضاء','Members'),L('حظر وكتم وطلبات انضمام','Ban, mute & join requests')],
          ['roles','shield',L('الأدوار','Roles'),L('قادة ومنسقون وألوان شارات','Leaders, curators & badge colors')],
-         ['announce','announce',L('إعلان وبوست','Announce & boost'),L('إعلان رسمي ودعم المجتمع','Official announcement & boost')],
+         ['announce','announce',L('إعلان وبوست','Announce & boost'),L('إشعار للأعضاء وإعلان رسمي ودعم المجتمع','Member notification, official announcement & boost')],
          ['privacy','lock',L('الخصوصية','Privacy'),L('طريقة الانضمام للمجتمع','How members join')]]
         .map(([t,ic,l,sub])=>`<button onclick="openLeaderStudio(${c.id},'${t}')"><b>${icon(ic,17)} ${l}</b><span>${sub}</span></button>`).join('')}
     </div>
@@ -11940,7 +11934,20 @@ async function openLeaderStudio(cid,tabName){
     body=`<div class="studio-sec"><h3>${icon('flag',17)} ${L('البلاغات','Reports')}</h3>${reportsHtml(d.reports,c.id,true)}</div>
     <div class="studio-sec"><h3>${icon('scroll',17)} ${L('سجل الإجراءات الإشرافية','Moderation action log')}</h3>${auditHtml(d.audit)}</div>`;
   }else if(studioTab==='announce'){
-    body=`<div class="studio-sec"><h3>${icon('announce',17)} ${L('إعلان رسمي','Official announcement')}</h3>
+    body=`<div class="studio-sec"><h3>${icon('bell',17)} ${L('إرسال إشعار للأعضاء','Send a notification to members')}</h3>
+      <p class="hint">${L('يوصل لكل أعضاء المجتمع تنبيه داخل التطبيق، وإشعار جوال لمن فعّل الإشعارات.','Every community member gets an in-app notification, plus a phone push for those who enabled notifications.')}</p>
+      <label class="muted" style="display:block;margin-top:8px">${L('عنوان الإشعار','Notification title')}</label>
+      <input id="leaderNotifyTitle" maxlength="60" placeholder="${L('مثال: فعالية الليلة في المجتمع','e.g. Event tonight in the community')}" oninput="lnCount(this,'leaderNotifyTitleCount',60)">
+      <div id="leaderNotifyTitleCount" class="muted" style="text-align:end;font-size:12px">0 / 60</div>
+      <label class="muted" style="display:block;margin-top:6px">${L('نص الإشعار','Notification text')}</label>
+      <textarea id="leaderNotifyBody" rows="3" maxlength="180" placeholder="${L('اكتب نص الإشعار…','Write the notification text…')}" oninput="lnCount(this,'leaderNotifyBodyCount',180)"></textarea>
+      <div id="leaderNotifyBodyCount" class="muted" style="text-align:end;font-size:12px">0 / 180</div>
+      <div class="row" style="margin:10px 0;padding:10px 12px;border-radius:12px;background:#ffffff10">
+        <span style="color:#4ade80">${icon('users',18)}</span>
+        <b class="grow">${L('المستلمون: كل أعضاء المجتمع','Recipients: all community members')}${c.members?' ('+c.members+')':''}</b></div>
+      <button id="leaderNotifyBtn" class="btn gold block" onclick="sendLeaderNotify(${c.id})">${icon('announce',16)} ${L('إرسال الإشعار لكل الأعضاء','Send to all members')}</button>
+      <p class="hint" style="margin-top:8px">${L('يحترم كتم إشعارات المجتمع وإعدادات الإشعارات عند كل عضو.','Respects each member\'s community mute and notification settings.')}</p></div>
+    <div class="studio-sec"><h3>${icon('announce',17)} ${L('إعلان رسمي','Official announcement')}</h3>
       <input id="annTitle" placeholder="${L('عنوان الإعلان','Announcement title')}" style="margin-top:4px">
       <textarea id="annBody" rows="4" placeholder="${L('نص الإعلان','Announcement text')}"></textarea>
       <button class="btn gold block" onclick="sendAnnouncement(${c.id})">${L('نشر الإعلان وتثبيته','Publish & pin announcement')}</button></div>
@@ -12110,6 +12117,20 @@ async function studioPostAction(cid,pid,action){
   if(reason===null)return;
  try{await post(`/api/posts/${pid}/${action}`,{reason});toast('تم تحديث المنشور');openLeaderStudio(cid,'content');}
  catch(e){toast(e.message);}
+}
+function lnCount(el,id,max){const n=document.getElementById(id);if(n)n.textContent=el.value.length+' / '+max;}
+async function sendLeaderNotify(cid){
+  const titleEl=$('#leaderNotifyTitle'),bodyEl=$('#leaderNotifyBody'),btn=$('#leaderNotifyBtn');
+  const title=(titleEl?titleEl.value:'').trim().slice(0,60),text=(bodyEl?bodyEl.value:'').trim().slice(0,180);
+  if(!title||!text){toast(L('اكتب عنوان الإشعار ونصه أولًا','Write the notification title and text first'));return;}
+  if(!confirm(L('إرسال هذا الإشعار لكل أعضاء المجتمع؟','Send this notification to all community members?')))return;
+  if(btn)btn.disabled=true;
+  try{const d=await post(`/api/communities/${cid}/notify-members`,{title,body:text});
+    toast(L('أُرسل الإشعار إلى '+d.sent+' عضو ✓','Notification sent to '+d.sent+' members ✓'));
+    if(titleEl){titleEl.value='';lnCount(titleEl,'leaderNotifyTitleCount',60);}
+    if(bodyEl){bodyEl.value='';lnCount(bodyEl,'leaderNotifyBodyCount',180);}
+  }catch(e){toast(e.message);}
+  finally{if(btn)btn.disabled=false;}
 }
 async function sendAnnouncement(cid){
   try{await post(`/api/communities/${cid}/announcement`,{title:$('#annTitle').value,body:$('#annBody').value});
