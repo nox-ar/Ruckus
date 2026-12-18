@@ -371,7 +371,9 @@ body.swipe-back-active{overflow-x:hidden}
 .boost-unlock-close{flex:1;background:#ffffff1c;color:#fff;border:1.5px solid #ffffff33;border-radius:999px;padding:15px;font-size:15px;font-weight:900;cursor:pointer}
 .boost-unlock-use:active,.boost-unlock-close:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.boost-unlock,.boost-unlock-card,.boost-unlock-avatar,.boost-unlock-title,.boost-unlock-name,.boost-unlock-sub,.boost-unlock-actions{animation:none}.boost-unlock-rays,.boost-unlock-arc,.boost-unlock-bolt,.boost-unlock-confetti,.boost-unlock-spark{display:none}.boost-unlock-ring{animation:none;opacity:.9}}
-.pe-savebar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px;z-index:80;border-top:1px solid #ffffff22}
+.pe-savebar{position:fixed;bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:85;border-top:1px solid #ffffff22;transition:bottom .18s ease}
+.gpe-head{position:sticky;top:0;z-index:84;background:#120d2ee8;backdrop-filter:blur(10px);padding:8px 2px 10px;margin:-2px -4px 8px;border-radius:0 0 14px 14px}
+.gpe-head .btn.primary{flex:none;padding:9px 20px;border-radius:999px;font-weight:900}
 .pe-savebar .btn[disabled]{opacity:.55}
 .pe-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pe-gallery span{position:relative;display:block}
@@ -8753,8 +8755,9 @@ function renderGlobalProfileEditor(){
   const u={...me,name:d.name,avatar:d.avatar,accent:d.accent,online:true,frame:d.frame==='none'?'':d.frame,frameLocal:d.frame};
   const coverStyle=d.cover?(d.cover.startsWith('#')?`background:linear-gradient(140deg,${esc(d.cover)},#241a52)`:`background-image:url(${d.cover})`):'';
   view.innerHTML=`<div class="gp-page">
-    <div class="row" style="padding:4px 2px 12px"><button class="icon-btn" onclick="gpeCancel()">‹</button>
-      <h2 class="grow" style="font-size:16px;text-align:center">${L('تعديل البروفايل العالمي','Edit global profile')}</h2><span style="width:34px"></span></div>
+    <div class="row gpe-head"><button class="icon-btn" onclick="gpeCancel()">‹</button>
+      <h2 class="grow" style="font-size:16px;text-align:center">${L('تعديل البروفايل العالمي','Edit global profile')}</h2>
+      <button class="btn primary" onclick="gpeSave()" ${gpe.saving?'disabled':''}>${gpe.saving?L('جارٍ الحفظ…','Saving…'):L('حفظ','Save')}</button></div>
     <div class="gp-card"><div class="gp-cover" style="${coverStyle}"></div>
       <div class="gp-body"><div class="gp-avatar"><button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture')}" onclick="gpeChooseAvatar()">${avatar(u,92)}</button></div>
       <div class="gp-name"><span style="color:${esc(d.accent)}">${esc(d.name)}</span></div>
