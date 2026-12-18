@@ -642,7 +642,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); ensureTestBots(); applyOwnerTestBotsPause(); publishDuePosts(); save();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); ensureTestBots(); applyOwnerTestBotsPause(); publishDuePosts(); save();
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
 }
@@ -1013,6 +1013,32 @@ function applyOwnerCheckinReset(){
   mine.forEach(m=>resetCheckinToday(owner,m));
   if(mine.length)console.log('Reset today check-in for the owner account in '+mine.length+' communities');
   return mine.length;
+}
+function applyOwnerSaudiStreakGapTest(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.ownerSaudiStreakGap5dAt)return 0;
+  // One-time test setup requested by the owner: make his check-in streak
+  // in the Saudi community broken by five days (last check-in five days
+  // ago, four missed days) so streak repair can be tried live. Only the
+  // checkins list is touched — rep, level, role, coins and every other
+  // membership field stay exactly as they are, and no REP is awarded or
+  // reversed for the seeded day. The flag is marked on this first boot
+  // whether or not anything needed changing, and persists in the same
+  // save, so restarts/redeploys cannot repeat it.
+  state.grants.ownerSaudiStreakGap5dAt=now();
+  const owner=state.users.find(u=>isCoinOwner(u));
+  const comm=saudiCommunity();
+  if(!owner||!comm)return 0;
+  const m=state.memberships.find(x=>x.userId===owner.id&&x.communityId===comm.id);
+  if(!m)return 0;
+  const fmt=t=>new Date(t).toISOString().slice(0,10);
+  const todayMs=new Date(dayStr()+'T00:00:00Z').getTime();
+  const lastDay=fmt(todayMs-5*864e5);
+  const kept=[...new Set((m.checkins||[]).filter(d=>typeof d==='string'&&d<=lastDay))];
+  if(!kept.includes(lastDay))kept.push(lastDay);
+  m.checkins=kept.sort();
+  console.log('Set owner Saudi check-in gap: last check-in '+lastDay+' (5 days ago)');
+  return 1;
 }
 function siteStatusView(){
   const site=state.site||{};
