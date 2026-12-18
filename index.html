@@ -30,7 +30,7 @@ textarea{resize:vertical}
 .err{color:#ff8a8a;font-size:12px;min-height:15px;margin-bottom:6px}
 h2.sec{font-size:14px;margin:14px 12px 8px}
 .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
-.plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2a1e05f2,#120d02f2);border:1px solid #f5d90a;border-radius:999px;padding:1px 4px;box-shadow:0 2px 8px #000a,0 0 10px #f5d90a66}
+.plus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #f5d90a55)} .plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 4px #000b) drop-shadow(0 0 7px #f5d90a66)} @media (prefers-reduced-motion:reduce){.plus-frame-art .splus-shine{display:none}}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
 .lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px #0006)}
 /* splash */
@@ -1344,6 +1344,11 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .dev-head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
 .dev-head h1{font-size:19px}
 .dev-sub{color:#b9b3e6;font-size:12px;line-height:1.8;margin-bottom:12px}
+.dev-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 16px}
+.dev-tile{display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px 6px 13px;cursor:pointer;color:#fff;box-shadow:0 10px 26px #0003}
+.dev-tile:active{transform:scale(.96)}
+.dev-tile span{font-size:12px;font-weight:900;text-align:center;line-height:1.45}
+.dev-section-back{display:flex;align-items:center;gap:8px;background:#ffffff16;color:#fff;border:0;border-radius:999px;padding:9px 16px;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:12px}
 .dev-frame-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff14}.dev-frame-row:last-child{border-bottom:0}.dev-frame-main{flex:1;min-width:0}.dev-frame-main b{display:block;font-size:14.5px}.dev-frame-main span{font-size:12px;color:#b9b3e6}.dev-card{background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px #0003}
 .dev-card.danger{border-color:#e5484d66}
 .dev-card h2{display:flex;align-items:center;gap:8px;font-size:15.5px;margin-bottom:6px}
@@ -2232,8 +2237,10 @@ function commIconInner(c,size=54){
   if(String(v).startsWith('svg:'))return icon(String(v).slice(4),Math.round(size*.55));
   return esc(v); // legacy user-chosen community symbol stays as chosen
 }
-const frameCss=id=>{if(id==='frame-plus')return 'box-shadow:0 0 0 2px #fff0a6,0 0 0 4px #f5c542,0 0 0 6px #a87408,0 0 18px #f5d90aaa;';const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
-const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(15,Math.round(size*.36)),h=Math.round(w*40/48);return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.45)}px" aria-hidden="true">${plusMark()}</span>`;};
+const frameCss=id=>{if(id==='frame-plus')return 'box-shadow:0 0 18px #f5d90a88;';const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
+const PLUS_FRAME_PATHS=['M14 50C15 27 34 8 60 7c23-1 41 12 47 32-1 5-6 6-10 2C87 25 75 17 60 17c-20 0-36 12-42 32-1 4-4 4-4 1Z','M106 70c-1 23-20 42-46 43-23 1-41-12-47-32 1-5 6-6 10-2 10 16 22 24 37 24 20 0 36-12 42-32 1-4 4-4 4-1Z'];
+const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*1.28);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><g fill="url(#splusGold)">${PLUS_FRAME_PATHS.map(d=>`<path d="${d}"/>`).join('')}</g><g fill="url(#splusShine)">${PLUS_FRAME_PATHS.map(d=>`<path class="splus-shine" d="${d}"/>`).join('')}</g><g fill="none" stroke="#fff3b0" stroke-linecap="round" opacity=".85"><path d="M20 35c11-19 30-27 52-24" stroke-width="2.6"/><path d="M100 85c-11 19-30 27-52 24" stroke-width="2.6"/></g></svg>`;};
+const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(16,Math.round(size*.4)),h=Math.round(w*40/48);return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.38)}px" aria-hidden="true">${plusMark()}</span>`;};
 const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*(it.imgScale||1.45*512/436));return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Saudimino+ frame only
@@ -2298,7 +2305,7 @@ function avatar(u,size=38,extra=''){
   const name=memberDisplayName(u,'؟');
   const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
   const fid=effectiveFrame(u);
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameLogo(fid,size)}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${plusFrameLogo(fid,size)}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Floating community bottom bar (Menu / Online / + / Chats / Me).
    Online photos come from memberView.online, which the server already
@@ -8416,6 +8423,20 @@ function profileCardFrameRings(frame){
   while((m=re.exec(css)))rings.push({width:+m[1],color:m[2]});
   return rings;
 }
+function profileCardDrawPlusFrame(ctx,cx,cy,r){
+  const s=(r*2*1.28)/120;
+  const grad=ctx.createLinearGradient(cx-r,cy-r,cx+r*.7,cy+r);
+  grad.addColorStop(0,'#ffe9a3');grad.addColorStop(0.35,'#f3c94e');
+  grad.addColorStop(0.65,'#d99a16');grad.addColorStop(1,'#f0bd3a');
+  ctx.save();ctx.translate(cx-60*s,cy-60*s);ctx.scale(s,s);
+  ctx.fillStyle=grad;ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
+  PLUS_FRAME_PATHS.forEach(d=>ctx.fill(new Path2D(d)));
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle='rgba(255,243,176,.85)';ctx.lineCap='round';ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.moveTo(20,35);ctx.bezierCurveTo(31,16,50,8,72,11);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(100,85);ctx.bezierCurveTo(89,104,70,112,48,109);ctx.stroke();
+  ctx.restore();
+}
 function profileCardDrawPlus(ctx,x,y,w){
   const h=w*40/48,s=w/48;
   const grad=ctx.createLinearGradient(x,y,x+w*0.7,y+h);
@@ -8423,7 +8444,7 @@ function profileCardDrawPlus(ctx,x,y,w){
   grad.addColorStop(0.65,'#d99a16');grad.addColorStop(1,'#f0bd3a');
   ctx.save();ctx.translate(x,y);ctx.scale(s,s);
   ctx.strokeStyle=grad;ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.shadowColor='rgba(217,154,22,.65)';ctx.shadowBlur=5;
+  ctx.shadowColor='rgba(0,0,0,.82)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;
   ctx.lineWidth=7;ctx.beginPath();
   ctx.moveTo(31.5,8.5);ctx.bezierCurveTo(25,3.8,13.5,4.2,10.8,10.6);
   ctx.bezierCurveTo(8.4,16.4,14.5,19.4,21,22.2);
@@ -8485,7 +8506,9 @@ async function renderProfileCardBlob(data){
     ctx.fillText([...String(data.name||'؟')][0]||'؟',cx,cy+8);
   }
   ctx.restore();
-  if(rings.length){
+  if(data.frame==='frame-plus'){
+    profileCardDrawPlusFrame(ctx,cx,cy,r);
+  }else if(rings.length){
     [...rings].reverse().forEach(ring=>{
       ctx.beginPath();ctx.arc(cx,cy,r+ring.width*3.2,0,Math.PI*2);
       ctx.lineWidth=Math.max(7,ring.width*3.2);ctx.strokeStyle=ring.color;
@@ -11524,16 +11547,17 @@ async function modPostAction(cid,pid,action){
    Entry is the gold drawer item inside a community, shown only when the
    server flags this account as the developer. Every tool re-checks on
    the server; other members never see the item or the page. */
-let devData=null,devCid=null,devAcctFilter='all',devAcctQuery='';
+let devData=null,devCid=null,devAcctFilter='all',devAcctQuery='',devSection=null;
 async function openDeveloperSettings(cid){
   if(!me||!me.isDeveloper){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
   clearTimers();closeDrawer();closeSheet();closeChatProfile();
-  devCid=cid||lockedCommunityId||null;
+  devCid=cid||lockedCommunityId||null;devSection=null;
   try{devData=(await api('/api/developer')).developer;}
   catch(e){toast(e.message);return;}
   renderDeveloperSettings();
 }
 async function devBack(){
+  if(devSection){devShowGrid();return;}
   return navBackInternal(async()=>{
     if(devCid){await openCommunity(devCid,commTab||'trend',true);openDrawer(devCid);}
     else setTab('discover',true,{reset:true});
@@ -11569,7 +11593,21 @@ function renderDeveloperSettings(){
      <span class="grow"></span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></div>
    <p class="dev-sub">${L('أدوات خاصة بحسابك وحدك، ما تظهر لأي عضو آخر. رصيدك الحالي: ','Tools for your account only, invisible to every other member. Your balance: ')}<b>${d.coins}</b> ${icon('coins',16)}</p>
 
-   <div class="dev-card">
+
+   <div class="dev-grid" id="devGrid">${[
+     ['accounts','users',L('سجل الحسابات','Accounts log')],
+     ['roles','crown',L('تجربة الأدوار','Role trial')],
+     ['checkin','calendar',L('رست تسجيل الحضور','Reset check-in')],
+     ['gift','gift',L('إهداء القروش','Gift coins')],
+     ['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],
+     ['coins','coins',L('زيادة قروشي','Add to my coins')],
+     ['frames','store',L('إطارات المتجر','Store frames')],
+     ['announce','announce',L('الإعلان العام','Global announcement')],
+     ['maintenance','tools',L('الصيانة المؤقتة','Temporary maintenance')]
+   ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span></button>`).join('')}</div>
+   <button type="button" class="dev-section-back hidden" id="devSectionBack" onclick="devShowGrid()">${icon('back',18)} ${L('كل الخيارات','All options')}</button>
+
+   <div class="dev-card" data-dev-section="accounts">
      <h2>${icon('users',18)} ${L('سجل الحسابات','Accounts log')}</h2>
      <p>${L('كل الحسابات المسجلة وطريقة تسجيلها، الأحدث أولًا. يظهر لك وحدك.','Every registered account and how it signed up, newest first. Visible to you only.')}</p>
      <input id="devAcctSearch" data-no-i18n placeholder="${L('ابحث بالاسم أو اسم المستخدم أو الإيميل…','Search by name, username, or email…')}" value="${esc(devAcctQuery)}" oninput="devAcctQuery=this.value;devRenderAccounts()">
@@ -11577,7 +11615,7 @@ function renderDeveloperSettings(){
      <div id="devAcctList"></div>
    </div>
 
-   <div class="dev-card">
+   <div class="dev-card" data-dev-section="roles">
      <h2>${icon('crown',18)} ${L('تجربة الأدوار','Role trial')}</h2>
      <p>${L('اختر مجتمعًا من عضوياتك ودورًا لتجربة مميزات كل منصب فورًا في الواجهة والخادم. دورك الأصلي محفوظ، وزر الاستعادة يرجعه كما كان — حتى لو كنت وكيل المجتمع وجرّبت دورًا أدنى.','Pick one of your communities and a role to try each rank’s powers instantly in the UI and on the server. Your original role is saved, and Restore brings it back exactly — even if you are the Agent trying a lower role.')}</p>
      <label>${L('المجتمع','Community')}</label>
@@ -11594,7 +11632,7 @@ function renderDeveloperSettings(){
      <p id="devTrialNote" style="margin-top:8px"></p>
    </div>
 
-   <div class="dev-card">
+   <div class="dev-card" data-dev-section="checkin">
      <h2>${icon('calendar',18)} ${L('رست تسجيل الحضور','Reset check-in')}</h2>
      <p>${L('يرجع زر الحضور الأخضر للعضو اليوم في المجتمع المختار، مع عكس مكافأة اليوم (10 عملات و5 REP) وبقاء سلسلة أمس.','Brings back the green check-in button for the member today in the chosen community, reversing today’s reward (10 coins, 5 REP) and keeping yesterday’s streak.')}</p>
      <label>${L('بحث عن عضو','Search member')}</label>
@@ -11606,7 +11644,7 @@ function renderDeveloperSettings(){
      <button class="dev-btn green" onclick="devResetCheckin()">${L('رست تسجيل الحضور','Reset check-in')}</button>
    </div>
 
-   <div class="dev-card">
+   <div class="dev-card" data-dev-section="gift">
      <h2>${icon('gift',18)} ${L('إهداء القروش','Gift coins')}</h2>
      <p>${L('تصل العملات للعضو فورًا مع إشعار هدية من المطور وسجل في History عنده، دون خصم من رصيدك.','Coins reach the member instantly with a developer-gift notification and a History entry, with nothing deducted from your balance.')}</p>
      <label>${L('بحث عن عضو','Search member')}</label>
@@ -11620,7 +11658,7 @@ function renderDeveloperSettings(){
      <button class="dev-btn gold" onclick="devGiftCoins()">${icon('coins',18)} ${L('إرسال الهدية','Send gift')}</button>
    </div>
 
-   <div class="dev-card">
+   <div class="dev-card" data-dev-section="boosts">
      <h2>${icon('sparkles',18)} ${L('إهداء بوستات للمجتمع','Gift boosts to a community')}</h2>
      <p>${L('تزيد مجموع بوستات المجتمع فعليًا دون خصم من رصيدك ودون مساهمة لأي عضو، وتفتح إطارات البوست عند بلوغ عتباتها مع إشعاراتها، وتنحفظ في سجل المطور.','Raises the community boost total for real, with nothing deducted from your balance and no member contribution credited. Boost frames unlock at their thresholds with their notifications, and the gift is recorded in the developer log.')}</p>
      <label>${L('المجتمع','Community')}</label>
@@ -11632,7 +11670,7 @@ function renderDeveloperSettings(){
      ${(d.boostGifts||[]).map(g=>`<p style="margin:4px 0">${esc(g.communityName)} — <span data-no-i18n>${esc(g.detail)}</span> • ${devAccountDate(g.createdAt)}</p>`).join('')}`:''}
    </div>
 
-   <div class="dev-card">
+   <div class="dev-card" data-dev-section="coins">
      <h2>${icon('coins',18)} ${L('زيادة قروشي','Add to my coins')}</h2>
      <p>${L('نفس أداة محفظتك: أضف أي مبلغ موجب تختاره إلى رصيدك، وتنحفظ الحركة في History.','The same tool as in your wallet: add any positive amount you choose; the entry is saved in History.')}</p>
      <label>${L('المبلغ','Amount')}</label>
@@ -11642,7 +11680,7 @@ function renderDeveloperSettings(){
      <p>${L('رصيدك الحالي: ','Your current balance: ')}<b>${(d.coins??me.coins??0).toLocaleString(locale())}</b> ${L('عملة. تصفير قروشي يخلي رصيدك صفرًا بعد تأكيدك، وتنحفظ الحركة في History.','coins. Zero my coins sets your balance to 0 after your confirmation, and the entry is saved in History.')}</p>
    </div>
 
-   <div class="dev-card">
+   <div class="dev-card" data-dev-section="frames">
      <h2>${icon('store',18)} ${L('إطارات المتجر','Store frames')}</h2>
      <p>${L('إزالة إطار تخفيه من المتجر فورًا فما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده كما هو. الإرجاع يعيده للمتجر.','Removing a frame hides it from the store instantly so nobody can buy it; members who own or equipped it keep it as is. Restoring brings it back to the store.')}</p>
      ${(d.storeFrames||[]).map(f=>`<div class="dev-frame-row">
@@ -11655,7 +11693,7 @@ function renderDeveloperSettings(){
      </div>`).join('')}
    </div>
 
-   <div class="dev-card">
+   <div class="dev-card" data-dev-section="announce">
      <h2>${icon('announce',18)} ${L('الإعلان العام','Global announcement')}
        <span class="grow"></span><span class="dev-status ${site.announcement?'live':''}">${site.announcement?L('ظاهر الآن','Live now'):L('لا إعلان','No announcement')}</span></h2>
      <p>${L('يظهر شريطًا أعلى الموقع لكل الأعضاء والزوار فور النشر.','Shows as a banner at the top of the site for all members and visitors as soon as you publish.')}</p>
@@ -11664,7 +11702,7 @@ function renderDeveloperSettings(){
      <button class="dev-btn ghost" onclick="devClearAnnouncement()">${L('إيقاف الإعلان','Stop announcement')}</button></div>
    </div>
 
-   <div class="dev-card danger">
+   <div class="dev-card danger" data-dev-section="maintenance">
      <h2>${icon('tools',18)} ${L('الصيانة المؤقتة','Temporary maintenance')}
        <span class="grow"></span><span class="dev-status ${site.maintenance.enabled?'on':''}">${site.maintenance.enabled?L('مفعّلة','On'):L('مطفأة','Off')}</span></h2>
      <p>${L('عند التفعيل يشوف كل من عداك صفحة صيانة بشعار Saudimino ورسالتك، وما يقدر يتصفح أو يسجل دخول. أنت تقدر تدخل وتوقفها من هنا.','When on, everyone except you sees a maintenance page with the Saudimino logo and your message, and cannot browse or sign in. You can still enter and switch it off here.')}</p>
@@ -11676,9 +11714,17 @@ function renderDeveloperSettings(){
      <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
    </div>
   </div>`;
-  devResetCommOptions();devTrialSync();devRenderAccounts();
+  devResetCommOptions();devTrialSync();devRenderAccounts();devApplySection();
   window.scrollTo(0,0);
 }
+function devApplySection(){
+  const grid=$('#devGrid'),back=$('#devSectionBack');
+  if(grid)grid.classList.toggle('hidden',!!devSection);
+  if(back)back.classList.toggle('hidden',!devSection);
+  document.querySelectorAll('[data-dev-section]').forEach(el=>el.classList.toggle('hidden',el.dataset.devSection!==devSection));
+}
+function devOpenSection(id){devSection=id;devApplySection();window.scrollTo(0,0);}
+function devShowGrid(){devSection=null;devApplySection();window.scrollTo(0,0);}
 function devAccountMethod(a){
   if(a.signupMethod==='google')return{cls:'google',label:'Google'};
   if(a.signupMethod==='email'&&a.googleLinked)return{cls:'linked',label:L('إيميل + قوقل مرتبط','Email + Google linked')};
