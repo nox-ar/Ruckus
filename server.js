@@ -690,7 +690,7 @@ function resetCheckinToday(user,membership){
     .filter(e=>e.userId===user.id&&e.communityId===membership.communityId&&e.sourceKey===sourceKey&&e.points>0)
     .reduce((sum,e)=>sum+e.points,0);
   const alreadyReversed=state.repLedger
-    .filter(e=>e.userId===user.id&&e.communityId===membership.communityId&&e.sourceKey===sourceKey+':reversed'&&e.points<0)
+    .filter(e=>e.userId===user.id&&e.communityId===membership.communityId&&e.sourceKey.startsWith(sourceKey+':reversed')&&e.points<0)
     .reduce((sum,e)=>sum-e.points,0);
   const repToReverse=Math.max(0,(awarded||10)-alreadyReversed);
   if(repToReverse)awardRep(user.id,membership.communityId,-repToReverse,'checkin',sourceKey+':reversed',{bypassCap:true});
@@ -1335,7 +1335,7 @@ function notify(toId,type,text,link,communityId){
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   const m=memberOf(uid,cid); if(!m||m.status==='banned'||!pts)return 0;
   const rule=REP_RULES.find(r=>r.key===reason);
-  if(pts>0&&sourceKey&&state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&(e.sourceKey===sourceKey||e.sourceKey===sourceKey+':reversed')).reduce((sum,e)=>sum+e.points,0)>0)return 0;
+  if(pts>0&&sourceKey&&state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&(e.sourceKey===sourceKey||e.sourceKey.startsWith(sourceKey+':reversed'))).reduce((sum,e)=>sum+e.points,0)>0)return 0;
   if(pts>0&&!opts.bypassCap){
     const today=dayStr();
     const todays=state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&dayStr(e.createdAt)===today);
@@ -1378,8 +1378,20 @@ function reverseRep(sourceKey,reason='reversal'){
   const entries=state.repLedger.filter(e=>e.sourceKey===sourceKey&&e.points>0);
   let total=0;
   entries.forEach(e=>{
-    if(state.repLedger.some(x=>x.sourceKey===sourceKey+':reversed'&&x.userId===e.userId))return;
-    total+=awardRep(e.userId,e.communityId,-e.points,reason,sourceKey+':reversed',{bypassCap:true});
+    // Reverse the NET still standing for this source: like -> unlike ->
+    // re-like -> delete must take the point back even though a reversal
+    // entry already exists from the unlike. Each reversal gets its own
+    // key suffix so awardRep's dedupe can net them all.
+    const net=state.repLedger
+      .filter(x=>x.userId===e.userId&&x.communityId===e.communityId
+        &&(x.sourceKey===sourceKey||x.sourceKey.startsWith(sourceKey+':reversed')))
+      .reduce((sum,x)=>sum+x.points,0);
+    if(net<=0)return;
+    const n=state.repLedger.filter(x=>x.sourceKey.startsWith(sourceKey+':reversed')).length;
+    // Record the reversal under the original reason so the per-action
+    // daily cap nets out too (deleting then recreating can re-earn the
+    // slot, but never exceed the cap).
+    total+=awardRep(e.userId,e.communityId,-net,e.reason,sourceKey+':reversed'+(n?':'+n:''),{bypassCap:true});
   });
   return total;
 }
@@ -2001,7 +2013,10 @@ async function api(req,res,url){
         const todayEntries=(me.activity||[]).filter(a=>dayStr(a.t)===today);
         const totalToday=todayEntries.reduce((sum,a)=>sum+(a.minutes||0),0);
         const commToday=attrCid?todayEntries.filter(a=>a.communityId===attrCid).reduce((sum,a)=>sum+(a.minutes||0),0):0;
-        credited=Math.min(minutes,Math.max(0,720-totalToday),attrCid?Math.max(0,480-commToday):minutes);
+        // Per-community minutes cap matches the 720 total: the activity
+        // REP cap is 55 (1 per 10 minutes = 550 minutes), so the old
+        // 480-per-community cap made 55 unreachable (max 48).
+        credited=Math.min(minutes,Math.max(0,720-totalToday),attrCid?Math.max(0,720-commToday):minutes);
         if(credited<minutes)me.activityRemainderMs=Math.min(59999,me.activityRemainderMs+(minutes-credited)*60000);
         if(credited>0){
           me.activity.push({t,minutes:credited,communityId:attrCid});
@@ -3324,6 +3339,10 @@ async function api(req,res,url){
     if(pm[2]==='delete'){
       if(p.authorId!==me.id&&(!isMod(me.id,p.communityId)||roleRank(roleOf(p.authorId,p.communityId))>=roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'ما تقدر تحذف هذا المنشور'});
       reverseRep('post:'+p.id);
+      // Deleting an approved wiki entry or a liked post must also take
+      // back the catalog/like REP it earned, like the post REP itself.
+      reverseRep('wiki-approved:'+p.id);
+      state.likes.filter(l=>l.postId===p.id).forEach(l=>reverseRep('like:'+l.userId+':'+p.id));
       state.comments.filter(cm=>cm.postId===p.id).forEach(cm=>reverseRep('comment:'+cm.id));
       if(p.authorId!==me.id)logAudit(p.communityId,me.id,'post-delete','post',p.id,clean(body.reason,300));
       state.comments=state.comments.filter(cm=>cm.postId!==p.id);
@@ -3590,7 +3609,10 @@ async function api(req,res,url){
       const lastPoint=state.repLedger.filter(e=>e.userId===me.id&&e.communityId===room.communityId&&e.reason==='chat'&&e.points>0)
         .sort((a,b)=>b.createdAt-a.createdAt)[0];
       state.messages.push(msg);
-      if(msg.type!=='text'||(msg.body.length>=8&&!duplicate&&(!lastPoint||now()-lastPoint.createdAt>=20000)))
+      // The 20s meaningful-message throttle applies to every chat type:
+      // stickers/voice/images used to bypass it and farm the chat cap
+      // instantly. Text additionally needs 8+ chars and no duplicate.
+      if((!lastPoint||now()-lastPoint.createdAt>=20000)&&(msg.type!=='text'||(msg.body.length>=8&&!duplicate)))
         awardRep(me.id,room.communityId,1,'chat','chat:'+msg.id);
       notifyRoomMessage(room,msg,me);
       save();
