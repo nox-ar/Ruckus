@@ -12,7 +12,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Saudimino</title>
-<script>if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
+<script>/* appearance (idea 11): resolve before first paint, no flash */
+try{var _ap=localStorage.getItem('saudimino-appearance');if(_ap!=='dark'&&_ap!=='light'&&_ap!=='system')_ap='dark';
+document.documentElement.dataset.appearanceChoice=_ap;
+document.documentElement.dataset.appearance=_ap==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):_ap;
+if(document.documentElement.dataset.appearance==='light'){var _mt=document.querySelector('meta[name="theme-color"]');if(_mt)_mt.content='#f4f5fb';}}catch(e){}
+if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
 if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');}catch(e){}</script>
@@ -1585,6 +1590,24 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .post-comments h3 span{color:#9a97a8;font-weight:700;font-size:16px;margin-inline-start:8px}
 .post-comment{display:flex;gap:9px;padding:9px 0;border-top:1px solid #f0eff4;color:#2b2745;font-size:14.5px;line-height:1.7}
 .post-comment b{color:#2563eb}
+.cm-item{display:flex;gap:8px;padding:8px 0;align-items:flex-start;text-align:start}
+.cm-reply{margin-inline-start:32px;border-inline-start:2px solid #ffffff26;padding-inline-start:10px}
+.post-comments .cm-reply,.wiki-entry-comments .cm-reply{border-inline-start-color:#e6e4f2}
+.cm-main{flex:1;min-width:0}
+.cm-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.cm-actions{display:flex;gap:14px;align-items:center;margin-top:2px}
+.cm-act{display:inline-flex;gap:4px;align-items:center;background:none;color:inherit;opacity:.78;font-size:12.5px;font-weight:800;padding:4px 2px;min-height:32px}
+.cm-act.liked{color:#e5484d;opacity:1}
+.cm-time{font-size:11px;opacity:.55}
+.cm-sticker{margin:2px 0}
+.cm-replybox{margin-top:6px}
+.cm-replybox input{margin:0}
+.cm-emoji{background:none;font-size:20px;padding:6px;flex:none}
+.cm-sticker-row{display:flex;gap:6px;overflow-x:auto;padding:8px 2px;scrollbar-width:none}
+.cm-sticker-row button{flex:none;background:#ffffff14;border-radius:12px;padding:4px}
+.post-comments .cm-sticker-row button,.wiki-entry-comments .cm-sticker-row button{background:#f1f2fa}
+html[data-appearance="light"] .cm-reply{border-inline-start-color:#e3e5f2}
+html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
 .post-bottombar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:60;width:min(100%,430px);display:flex;align-items:center;gap:4px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#fffffff2;backdrop-filter:blur(14px);border-top:1px solid #ececf1;direction:ltr}
 .post-bottombar input{flex:1;min-width:0;margin:0;background:#efefef;border:none;border-radius:999px;padding:12px 16px;color:#17142b;font-size:15px}
 .post-bottombar .bb{display:flex;align-items:center;gap:4px;background:none;color:#4a4664;font-size:15px;font-weight:800;padding:8px 6px;min-width:44px;justify-content:center}
@@ -2231,6 +2254,97 @@ html.ios-standalone{--sat:max(env(safe-area-inset-top,0px),47px)}
   /* login form stays a centered column on the full-width backdrop */
   .auth-wrap{max-width:560px;margin-inline:auto;width:100%}
 }
+
+/* ===== Light appearance (idea 11): white, comfortable theme that keeps
+   community/profile/banner/chat-background colors. Dark stays default;
+   choice is dark / light / system, from settings, saved per account+device. */
+html[data-appearance="light"]{color-scheme:light}
+html[data-appearance="light"] body{background:#e9ebf5;color:#1b1830}
+html[data-appearance="light"] #app{background:linear-gradient(180deg,#f7f8fd,#eef0f8 45%);color:#1b1830}
+html[data-appearance="light"] .muted{color:#6b6884}
+html[data-appearance="light"] input,html[data-appearance="light"] textarea,html[data-appearance="light"] select{background:#fff;border-color:#dfe2f0;color:#1b1830}
+html[data-appearance="light"] input::placeholder,html[data-appearance="light"] textarea::placeholder{color:#9a97b3}
+html[data-appearance="light"] .card{background:#fff;border-color:#e3e5f2;box-shadow:0 2px 10px #23233a0d}
+html[data-appearance="light"] .btn{background:#eceef8;color:#2a2650}
+html[data-appearance="light"] .btn.primary,html[data-appearance="light"] .btn.green,html[data-appearance="light"] .btn.red{color:#fff}
+html[data-appearance="light"] .chip{background:#eceef8;color:#2a2650}
+html[data-appearance="light"] .chip.on{background:#7c3aed;color:#fff}
+html[data-appearance="light"] .err{color:#d92d20}
+html[data-appearance="light"] .search{background:#fff;border:1px solid #e3e5f2;color:#6b6884}
+html[data-appearance="light"] .icon-btn{background:#fff;border:1px solid #e3e5f2;color:#2a2650}
+html[data-appearance="light"] #nav{background:#fffffff2;border-top-color:#e3e5f2}
+html[data-appearance="light"] #nav button{color:#8a87a8}
+html[data-appearance="light"] #nav button.on{color:#7c3aed}
+html[data-appearance="light"] .comm-card,html[data-appearance="light"] .room-card,html[data-appearance="light"] .feat-card{background:#fff;border-color:#e3e5f2;box-shadow:0 2px 10px #23233a0d}
+html[data-appearance="light"] .checkin.done{background:#dcfce7;color:#15803d}
+html[data-appearance="light"] .post p{color:#2c2850}
+html[data-appearance="light"] .comment,html[data-appearance="light"] .opt{background:#f1f2fa;border-color:#e3e5f2}
+html[data-appearance="light"] .tab{color:#55517a;background:#e7e9f6}
+html[data-appearance="light"] .tab.on{background:#7c3aed;color:#fff}
+html[data-appearance="light"] .comm-tabs{border-bottom-color:#e3e5f2}
+html[data-appearance="light"] .comm-tab{color:#6b6884}
+html[data-appearance="light"] .comm-tab.on{color:#1b1830;border-bottom-color:#7c3aed}
+html[data-appearance="light"] .floatbar{background:rgba(255,255,255,.97);border-color:#e3e5f2;box-shadow:0 14px 38px #23233a33}
+html[data-appearance="light"] .floatbar button{color:#2a2650}
+html[data-appearance="light"] .floatbar .fb-ic,html[data-appearance="light"] .floatbar .fb-plain{color:#55517a}
+html[data-appearance="light"] .floatbar button.plus{border-color:#7c3aed;color:#7c3aed}
+html[data-appearance="light"] .floatbar button.plus.open{background:#7c3aed;color:#fff;border-color:#7c3aed}
+html[data-appearance="light"] .floatbar .fb-ava.empty{background:#e7e9f6;color:#8a87a8}
+html[data-appearance="light"] .drawer{background:#fff;color:#1b1830}
+html[data-appearance="light"] .rail{background:#eceef8}
+html[data-appearance="light"] .rail .exit{color:#55517a}
+html[data-appearance="light"] .rail .ric.current{outline-color:#7c3aed}
+html[data-appearance="light"] .rail .ric.current::after{background:#7c3aed}
+html[data-appearance="light"] .menu-item{border-bottom-color:#eef0f7}
+html[data-appearance="light"] .levelbar{border-color:#d8dbec}
+html[data-appearance="light"] .levelbar .lt{color:#1b1830}
+html[data-appearance="light"] .week:before{background:#d8dbec}
+html[data-appearance="light"] .wdot{background:#e7e9f6;border-color:#fff;color:#55517a}
+html[data-appearance="light"] .wdot.done,html[data-appearance="light"] .wdot.lost{color:#fff}
+html[data-appearance="light"] .sheet{background:#fff;color:#1b1830}
+html[data-appearance="light"] .sheet-item{border-bottom-color:#eef0f7}
+html[data-appearance="light"] .mrow{border-bottom-color:#eef0f7}
+html[data-appearance="light"] .lang-switch{background:#eceef8;border-color:#e3e5f2}
+html[data-appearance="light"] .lang-switch button{color:#55517a}
+html[data-appearance="light"] .lang-switch button.on{background:#7c3aed;color:#fff}
+html[data-appearance="light"] .explore-empty{color:#8a87a8}
+html[data-appearance="light"] .store-card{background:#fff;border-color:#e3e5f2;box-shadow:0 2px 10px #23233a0d}
+html[data-appearance="light"] .store-preview{background:#f1f2fa}
+html[data-appearance="light"] .store-card-kind{color:#8a87a8}
+html[data-appearance="light"] .profile2-top{background:radial-gradient(circle at 88% -8%,#7c5cff33,transparent 34%),radial-gradient(circle at -12% 34%,#2ea6ff26,transparent 38%),linear-gradient(165deg,#efeaff 0%,#e6e9fb 48%,#f4f5fb 100%)}
+html[data-appearance="light"] .profile2-back,html[data-appearance="light"] .profile2-menu{background:#ffffffcc;border-color:#dfe2f0;color:#2a2650;box-shadow:0 6px 18px #23233a1a}
+html[data-appearance="light"] .profile2-status{background:#ffffffcc;border-color:#dfe2f0;color:#2a2650}
+html[data-appearance="light"] .profile2-name{text-shadow:none}
+html[data-appearance="light"] .profile2-username{color:#6b6884}
+html[data-appearance="light"] .profile2-level{border-color:#c9cdea;background:#fff;box-shadow:0 8px 22px #23233a1a}
+html[data-appearance="light"] .profile2-stats{background:#fff;border-color:#e3e5f2;box-shadow:0 12px 28px #23233a14}
+html[data-appearance="light"] .profile2-stats>*+*{border-left-color:#eef0f7}
+html[data-appearance="light"] .profile2-stats b{color:#1b1830}
+html[data-appearance="light"] .profile2-stats span{color:#6b6884}
+html[data-appearance="light"] .profile2-avatar .online-dot{border-color:#f4f5fb}
+html[data-appearance="light"] .chat-bg-layer{background-color:#eef0f8}
+html[data-appearance="light"] .chat-bg-layer::after{background:linear-gradient(180deg,rgba(244,245,251,.10),rgba(244,245,251,.20) 55%,rgba(244,245,251,.30))}
+html[data-appearance="light"] .chat-screen .chat-head-wrap,html[data-appearance="light"] .chat-screen .dm-head{color:#1b1830;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.42) 72%,rgba(255,255,255,0))}
+html[data-appearance="light"] .chat-screen .chat-head-title{text-shadow:none}
+html[data-appearance="light"] .chat-screen .chat-head-btn{color:#2a2650}
+html[data-appearance="light"] .chat-screen .muted,html[data-appearance="light"] .chat-screen .chat-empty{color:#55517a;text-shadow:none}
+html[data-appearance="light"] .chat-screen .msg-meta-top .who,html[data-appearance="light"] .chat-screen .msg-meta-bottom{text-shadow:none}
+html[data-appearance="light"] .chat-screen .composer{background:linear-gradient(180deg,rgba(244,245,251,0),rgba(244,245,251,.72) 42%,rgba(244,245,251,.92))}
+html[data-appearance="light"] .composer-btn{color:#55517a}
+html[data-appearance="light"] .game-chat-body{border-top-color:#e3e5f2}
+html[data-appearance="light"] .dev-card{background:#fff;border-color:#e3e5f2;color:#1b1830}
+html[data-appearance="light"] .dev-store-card,html[data-appearance="light"] .dev-store-tab{background:#f7f8fd;border-color:#e3e5f2;color:#1b1830}
+html[data-appearance="light"] .dev-store-settings{border-top-color:#eef0f7}
+html[data-appearance="light"] .dev-store-settings label{color:#2a2650}
+html[data-appearance="light"] .dev-store-price-row input{background:#fff;border-color:#dfe2f0;color:#1b1830}
+html[data-appearance="light"] .pe-pick{background:#f1f2fa;color:#2a2650}
+html[data-appearance="light"] .pe-hint{color:#8a87a8}
+html[data-appearance="light"] .pe-savebar{background:#fffffff7;border-top-color:#e3e5f2}
+html[data-appearance="light"] .gpe-head{background:#f4f5fbe8}
+html[data-appearance="light"] .sticker-grid button{background:#f1f2fa}
+html[data-appearance="light"] .sticker-grid small{color:#6b6884}
+html[data-appearance="light"] .lock-note{color:#14532d}
+@media (min-width:600px){html[data-appearance="light"] body{background:#dfe3f2}}
 </style>
 </head>
 <body>
@@ -2390,6 +2504,40 @@ async function setLanguage(next,opts={}){
   }
 }
 function toggleLanguage(){setLanguage(lang==='ar'?'en':'ar');}
+/* Appearance (idea 11): dark (default) / light / system. The choice is
+   saved on the device and the account (like language); "system" follows
+   the device live via prefers-color-scheme. Community, banner, profile
+   and chat-background colors are untouched — only app surfaces change. */
+let appearance=(function(){try{const v=localStorage.getItem('saudimino-appearance');return['dark','light','system'].includes(v)?v:'dark';}catch(e){return 'dark';}})();
+const appearanceMq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
+function resolvedAppearance(){return appearance==='system'?(appearanceMq&&appearanceMq.matches?'light':'dark'):appearance;}
+function applyAppearance(){
+  const r=resolvedAppearance(),de=document.documentElement;
+  de.dataset.appearance=r;de.dataset.appearanceChoice=appearance;
+  const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=r==='light'?'#f4f5fb':'#120d2e';
+  document.querySelectorAll('[data-appearance-choice]').forEach(b=>b.classList.toggle('on',b.dataset.appearanceChoice===appearance));
+}
+if(appearanceMq){const onMq=()=>{if(appearance==='system')applyAppearance();};
+  if(appearanceMq.addEventListener)appearanceMq.addEventListener('change',onMq);else if(appearanceMq.addListener)appearanceMq.addListener(onMq);}
+function appearanceRowHtml(){
+  const opt=(v,label)=>`<button data-appearance-choice="${v}" class="${appearance===v?'on':''}" onclick="setAppearance('${v}')">${label}</button>`;
+  return `<div class="lang-row"><span style="font-weight:800;font-size:13px">${L('المظهر','Appearance')}</span>
+    <div class="lang-switch" role="group" aria-label="${L('المظهر','Appearance')}">${opt('dark',L('داكن','Dark'))}${opt('light',L('نهاري','Light'))}${opt('system',L('حسب الجهاز','System'))}</div></div>`;
+}
+async function setAppearance(next,opts={}){
+  if(!['dark','light','system'].includes(next))return;
+  appearance=next;
+  try{localStorage.setItem('saudimino-appearance',appearance);}catch(e){}
+  applyAppearance(); /* in place: current screen/place is preserved */
+  if(typeof me!=='undefined'&&me){
+    me.appearance=appearance;
+    if(opts.save!==false){
+      try{const d=await post('/api/profile/appearance',{appearance});if(d.user)me=d.user;}
+      catch(e){/* device choice already applied; account save retries next change */}
+    }
+  }
+}
+applyAppearance();
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('.lang-switch button');
   if(b&&!me)langChosenOnAuth=true;
@@ -4212,6 +4360,10 @@ async function bootApp(){
     }
     throw e;
   }
+  if(me&&['dark','light','system'].includes(me.appearance)&&me.appearance!==appearance){
+    appearance=me.appearance;try{localStorage.setItem('saudimino-appearance',appearance);}catch(e){}
+    applyAppearance();
+  }
   if(me){
     if(langChosenOnAuth&&me.language!==lang){langChosenOnAuth=false;await setLanguage(lang);}
     else if(me.language&&(me.language==='ar'||me.language==='en')&&me.language!==lang){
@@ -5275,9 +5427,8 @@ function wikiEntryHtml(p,cid){
    </section>
    <section class="wiki-entry-sec"><h3>${L('التعليقات','Comments')} (${(p.commentsCount??(p.comments||[]).length)})</h3>
     <div class="wiki-entry-comments comments">
-     ${(p.comments||[]).map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
-     <div class="row" style="margin-top:10px"><input class="cbody" placeholder="${L('اكتب تعليقًا','Write a comment')}" style="margin:0">
-     <button class="btn primary addC">${L('تعليق','Comment')}</button></div>
+     ${commentsThreadHtml(p,cid)}
+     ${commentComposerHtml(p,cid)}
     </div>
    </section>
    <div style="height:96px"></div>
@@ -5498,6 +5649,105 @@ async function rejectWiki(pid){
     toast(L('رُفض الطلب','Submission rejected'));openWikiSubmissions(st.cid,st.tab);
   }catch(e){toast(e.message);}
 }
+
+/* ===== Post comments: like + threaded replies (text or sticker, like chat) ===== */
+function commentStickerHtml(cm){
+  if(cm.stickerImage)return stickerArt({custom:true,image:cm.stickerImage,label:cm.body},84);
+  const st=stickerById(cm.sticker);
+  return st?stickerArt(st,84):esc(cm.body||'');
+}
+function commentItemHtml(cm,pid,cid,reply){
+  return `<div class="cm-item ${reply?'cm-reply':''}" data-cm="${cm.id}">${avatar(cm.author,reply?26:30)}
+   <div class="cm-main">
+    <div><b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}</div>
+    ${cm.sticker?`<div class="cm-sticker">${commentStickerHtml(cm)}</div>`:`<div class="cm-body">${esc(cm.body)}</div>`}
+    <div class="cm-actions">
+     <button class="cm-act ${cm.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeComment(${pid},${cm.id},this)">${cm.liked?twemoji('2764',15,'❤️'):icon('heart-o',15)}<span>${cm.likes||0}</span></button>
+     <button class="cm-act" onclick="toggleCommentReply(${pid},${cm.id},${cid},this)">${icon('chat',15)} ${L('رد','Reply')}</button>
+     <span class="cm-time">${postRelTime(cm.createdAt)}</span>
+    </div>
+    <div class="cm-replybox hidden" id="cmReply-${pid}-${cm.id}"></div>
+   </div></div>`;
+}
+function commentsThreadHtml(p,cid){
+  const list=p.comments||[];
+  const byParent={};
+  list.filter(c=>c.parentId).forEach(c=>{(byParent[c.parentId]=byParent[c.parentId]||[]).push(c);});
+  const roots=list.filter(c=>!c.parentId||!list.some(x=>x.id===c.parentId));
+  return roots.map(r=>commentItemHtml(r,p.id,cid,false)
+    +((byParent[r.id]||[]).map(rep=>commentItemHtml(rep,p.id,cid,true)).join(''))).join('');
+}
+function commentComposerHtml(p,cid){
+  return `<div class="row" style="margin-top:8px"><input class="cbody" placeholder="${L('اكتب تعليقًا','Write a comment')}" style="margin:0" onkeydown="if(event.key==='Enter')sendCardComment(${p.id},${cid},this)">
+   <button class="btn primary" onclick="sendCardComment(${p.id},${cid},this)">${L('تعليق','Comment')}</button></div>`;
+}
+async function refreshAfterComment(pid,cid){
+  if(postPageState&&postPageState.pid===pid)return openPostPage(pid,cid);
+  if(wikiEntryState&&wikiEntryState.pid===pid)return openWikiEntry(pid,cid);
+  try{
+    const d=await api('/api/posts/'+pid,{fresh:true});
+    if(d.post){window._postCache[pid]=d.post;
+      document.querySelectorAll(`[data-post="${pid}"] .comments`).forEach(el=>{
+        el.innerHTML=commentsThreadHtml(d.post,cid)+commentComposerHtml(d.post,cid);});
+      document.querySelectorAll(`[data-post="${pid}"] .toggleC`).forEach(el=>{
+        el.innerHTML=`${icon('chat',18)} ${d.post.commentsCount??(d.post.comments||[]).length}`;});
+    }
+  }catch(e){/* next refresh will show it */}
+}
+async function sendCardComment(pid,cid,el){
+  const box=el.closest('.comments');const inp=box?box.querySelector('.cbody'):null;
+  const v=inp?inp.value.trim():'';if(!v)return;
+  try{await post(`/api/posts/${pid}/comments`,{body:v});if(inp)inp.value='';await refreshAfterComment(pid,cid);}
+  catch(e){toast(e.message);}
+}
+async function likeComment(pid,cmid,btn){
+  if(btn.disabled)return;btn.disabled=true;
+  const was=btn.classList.contains('liked');
+  const span=btn.querySelector('span');
+  const paint=(liked,count)=>{btn.classList.toggle('liked',liked);
+    btn.innerHTML=`${liked?twemoji('2764',15,'❤️'):icon('heart-o',15)}<span>${count}</span>`;};
+  paint(!was,Math.max(0,(+span.textContent||0)+(was?-1:1)));
+  try{const d=await post(`/api/posts/${pid}/comments/${cmid}/like`);paint(!!d.liked,d.likes||0);}
+  catch(e){paint(was,+span.textContent||0);toast(e.message);}
+  btn.disabled=false;
+}
+function toggleCommentReply(pid,cmid,cid,btn){
+  const box=document.getElementById(`cmReply-${pid}-${cmid}`);if(!box)return;
+  if(!box.classList.contains('hidden')){box.classList.add('hidden');return;}
+  if(!box.innerHTML){
+    box.innerHTML=`<div class="row"><input class="cm-reply-input" placeholder="${L('اكتب ردك…','Write your reply…')}" onkeydown="if(event.key==='Enter')sendCommentReply(${pid},${cmid},${cid},this)">
+     <button class="cm-emoji" title="${L('رد بملصق','Reply with a sticker')}" aria-label="${L('رد بملصق','Reply with a sticker')}" onclick="toggleCommentStickers(${pid},${cmid},${cid},this)">😊</button>
+     <button class="btn primary" onclick="sendCommentReply(${pid},${cmid},${cid},this)">${L('رد','Reply')}</button></div>
+     <div class="cm-sticker-row hidden"></div>`;
+  }
+  box.classList.remove('hidden');
+  const inp=box.querySelector('.cm-reply-input');if(inp)inp.focus();
+}
+async function toggleCommentStickers(pid,cmid,cid,btn){
+  const box=document.getElementById(`cmReply-${pid}-${cmid}`);if(!box)return;
+  const row=box.querySelector('.cm-sticker-row');if(!row)return;
+  if(!row.classList.contains('hidden')){row.classList.add('hidden');return;}
+  row.classList.remove('hidden');
+  if(row.innerHTML)return;
+  row.innerHTML=`<span class="muted" style="font-size:12px">${L('جارٍ تحميل الملصقات…','Loading stickers…')}</span>`;
+  await loadCustomStickers();
+  const owned=[...customStickers,...((boot&&boot.stickers)||[]).filter(st=>st.owned)];
+  row.innerHTML=owned.length?owned.map(st=>`<button title="${esc(st.label)}" onclick="sendCommentSticker(${pid},${cmid},${cid},'${st.id}',this)">${stickerArt(st,52)}</button>`).join('')
+    :`<span class="muted" style="font-size:12px">${L('لا ملصقات متاحة','No stickers available')}</span>`;
+}
+async function sendCommentReply(pid,cmid,cid,el){
+  const box=document.getElementById(`cmReply-${pid}-${cmid}`);
+  const inp=box?box.querySelector('.cm-reply-input'):null;
+  const v=inp?inp.value.trim():'';if(!v)return;
+  try{await post(`/api/posts/${pid}/comments`,{body:v,parentId:cmid});await refreshAfterComment(pid,cid);}
+  catch(e){toast(e.message);}
+}
+async function sendCommentSticker(pid,cmid,cid,stickerId,btn){
+  if(btn.disabled)return;btn.disabled=true;
+  try{await post(`/api/posts/${pid}/comments`,{sticker:stickerId,parentId:cmid});await refreshAfterComment(pid,cid);}
+  catch(e){toast(e.message);btn.disabled=false;}
+}
+
 function postHtml(p,opts={}){
   const full=!!opts.full;
   (window._postCache=window._postCache||{})[p.id]=p;
@@ -5531,9 +5781,8 @@ function postHtml(p,opts={}){
      ${!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
    </div>
    <div class="comments ${full?'':'hidden'}">
-     ${p.comments.map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
-     <div class="row" style="margin-top:8px"><input class="cbody" placeholder="اكتب تعليقًا" style="margin:0">
-     <button class="btn primary addC">تعليق</button></div>
+     ${commentsThreadHtml(p,p.communityId)}
+     ${commentComposerHtml(p,p.communityId)}
    </div></div>`;
 }
 function bindPosts(refresh,root){
@@ -5541,7 +5790,6 @@ function bindPosts(refresh,root){
     const pid=el.dataset.post;
     const like=el.querySelector('.like'); if(like)like.onclick=async()=>{await post(`/api/posts/${pid}/like`);refresh();};
     const tg=el.querySelector('.toggleC'); if(tg)tg.onclick=()=>el.querySelector('.comments').classList.toggle('hidden');
-    const add=el.querySelector('.addC'); if(add)add.onclick=async()=>{const v=el.querySelector('.cbody').value.trim();if(!v)return;await post(`/api/posts/${pid}/comments`,{body:v});refresh();};
   });
 }
 
@@ -5718,9 +5966,7 @@ async function openPostPage(pid,cid){
       :`<div class="muted">${L('لا إعجاب بعد','No likes yet')}</div>`}
    </section>
    <section class="post-comments"><h3>Comments<span>${(p.commentsCount??(p.comments||[]).length)}</span></h3>
-    ${(p.comments||[]).map(cm=>`<div class="post-comment">${avatar(cm.author,34)}
-      <div><b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}
-      <div>${esc(cm.body)}</div></div></div>`).join('')
+    ${commentsThreadHtml(p,cid)
       ||`<div class="muted">${L('لا تعليقات بعد — اكتب أول تعليق تحت','No comments yet — write the first one below')}</div>`}
    </section>
   </div>
@@ -6887,6 +7133,7 @@ async function openDrawer(cid,prepareOnly=false){
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
        ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>مغادرة عضوية المجتمع</button>`:''}
        <div class="lang-row" style="padding:10px 4px"><span style="font-weight:700;font-size:13px">${t('language')}</span>${languageSwitcherHtml()}</div>
+       ${appearanceRowHtml()}
      </div>
      <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
    </div>`;
@@ -9807,11 +10054,13 @@ function profileSelfMenu(cid,communityName){
    <button class="sheet-item" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})">${icon('image',18)} ${L('صورة البروفايل','Profile image')}</button>
    <button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${cid})">${icon('pencil',18)} Edit</button>
    ${languageRowHtml()}
+   ${appearanceRowHtml()}
    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
 }
 function profileAccountMenu(){
   openSheet(`<h3>${t('account')}</h3>
    ${languageRowHtml()}
+   ${appearanceRowHtml()}
    <button class="sheet-item" onclick="closeSheet();doLogout()">${t('logout')}</button>
    <p class="muted" style="text-align:center;margin-top:10px">Saudimino — تطوير: عقيل وبروج</p>`);
 }
@@ -10454,6 +10703,7 @@ async function shareProfileCard(){
 function globalProfileSettings(){
   openSheet(`<h3>${L('إعدادات الحساب','Account settings')}</h3>
    ${languageRowHtml()}
+   ${appearanceRowHtml()}
    <button class="sheet-item" onclick="closeSheet();toggleVisibility('global',null,me.id)">${me.visibility==='invisible'?L('غير مرئي — اضغط لتصير مرئيًا','Invisible — tap to become Visible'):L('مرئي — اضغط لتصير غير مرئي','Visible — tap to become Invisible')}</button>
    <button class="sheet-item" style="color:#ff8a8a" onclick="closeSheet();doLogout()">${t('logout')}</button>
    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
