@@ -386,6 +386,16 @@ function normalize(){
   state.site.exclusiveStoreItems=Array.isArray(state.site.exclusiveStoreItems)
     ?[...new Set(state.site.exclusiveStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind!=='set')))]
     :STORE.filter(i=>i.featured&&i.kind!=='set').map(i=>i.id);
+  // The lightning/bows bubbles (2026-12-18) were added after the exclusive
+  // list was first seeded, so they only showed under the Bubbles tab and
+  // the owner could not see them on the store's default Exclusive tab.
+  // Add them once; the grant marker keeps a later owner toggle-off final.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(!state.grants.bubbleExclusiveSeededAt){
+    state.grants.bubbleExclusiveSeededAt=now();
+    for(const id of ['bubble-lightning','bubble-bows'])
+      if(!state.site.exclusiveStoreItems.includes(id))state.site.exclusiveStoreItems.push(id);
+  }
   {const rawW=(state.site.wheelWeights&&typeof state.site.wheelWeights==='object'&&!Array.isArray(state.site.wheelWeights))?state.site.wheelWeights:null;
    if(rawW){const vals=WHEEL_PRIZES.map(x=>+rawW[x.id]);
      if(vals.every(v=>Number.isFinite(v)&&v>=0&&v<=100)&&Math.abs(vals.reduce((a,v)=>a+v,0)-100)<0.01)
@@ -11580,7 +11590,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
-  if(u.pathname.startsWith('/icon-')||u.pathname.startsWith('/img/')||u.pathname.startsWith('/frame-')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;}
+  if(u.pathname.startsWith('/icon-')||u.pathname.startsWith('/img/')||u.pathname.startsWith('/frame-')||u.pathname.startsWith('/bubble-')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;}
   e.respondWith(fetch(e.request).catch(()=>caches.match('/')));
 });
 self.addEventListener('push',e=>{
