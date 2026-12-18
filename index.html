@@ -431,6 +431,9 @@ body.swipe-back-active{overflow-x:hidden}
 .donate-celebration{position:fixed;inset:0;z-index:400;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .6s ease}
 .donate-celebration.on{opacity:1}
 .donate-celebration.ending{opacity:0}
+.donate-67-canvas{position:absolute;left:50%;bottom:2dvh;transform:translateX(-50%);height:min(82dvh,640px);aspect-ratio:9/16;filter:drop-shadow(0 24px 44px #000a)}
+.donate-67-video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.donate-thanks.donate-67-thanks{top:auto;bottom:4.5dvh;font-size:24px;padding:11px 28px}
 .donate-fly-coin{position:absolute;border-radius:50%;object-fit:cover;filter:drop-shadow(0 0 14px #ffb300cc);will-change:transform;animation:donateCoinBob var(--bob,1.25s) ease-in-out var(--delay,0ms) infinite alternate}
 @keyframes donateCoinBob{from{transform:translate(calc(-50% + var(--ox)),calc(-50% + var(--oy) + 20px)) scale(.92) rotate(calc(var(--rot) * -1))}to{transform:translate(calc(-50% + var(--ox)),calc(-50% + var(--oy) - 24px)) scale(1.08) rotate(var(--rot))}}
 .donate-thanks{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.82);background:linear-gradient(135deg,#19e3d3,#0fbfae);color:#fff;font-size:30px;font-weight:900;padding:16px 34px;border-radius:999px;box-shadow:0 18px 44px #0fbfae66,0 0 0 2px #ffffff55;opacity:0;white-space:nowrap;animation:donateThanksIn .55s cubic-bezier(.22,.9,.3,1.25) forwards}
@@ -6764,10 +6767,85 @@ function stopDonationCelebration(){
   if(donateCelebration){
     clearTimeout(donateCelebration.timer);clearTimeout(donateCelebration.removeTimer);
     (donateCelebration.pulseTimers||[]).forEach(clearTimeout);
+    if(donateCelebration.raf)cancelAnimationFrame(donateCelebration.raf);
+    if(donateCelebration.video){try{donateCelebration.video.pause();donateCelebration.video.removeAttribute('src');donateCelebration.video.load();}catch(e){}}
     if(donateCelebration.overlay)donateCelebration.overlay.remove();
     donateCelebration=null;
   }
   stopCoinRing();
+}
+// Exactly 67: the wooden character clip plays with its own sound and the
+// green background chroma-keyed away on a canvas, so only the character
+// floats over the UI. The clip is fetched lazily from the server and
+// prepared during the Send tap so iOS allows sound after the donation.
+let donate67Prepared=null;
+function prepareDonation67(){
+  if(donate67Prepared)return donate67Prepared;
+  try{
+    const video=document.createElement('video');
+    video.className='donate-67-video';video.src='/donation-67.mp4?v=1';
+    video.preload='auto';video.playsInline=true;video.muted=true;
+    video.setAttribute('playsinline','');video.setAttribute('aria-hidden','true');
+    document.body.appendChild(video);video.load();
+    const p=video.play();
+    if(p&&p.then)p.then(()=>{try{video.pause();video.currentTime=0;}catch(e){}}).catch(()=>{});
+    donate67Prepared=video;
+  }catch(e){}
+  return donate67Prepared;
+}
+function discardDonation67(){
+  if(!donate67Prepared)return;
+  try{donate67Prepared.pause();donate67Prepared.removeAttribute('src');donate67Prepared.load();donate67Prepared.remove();}catch(e){}
+  donate67Prepared=null;
+}
+function startDonation67(state,overlay,reduced){
+  const thanks=document.createElement('div');thanks.className='donate-thanks donate-67-thanks';
+  thanks.textContent=L('شكرًا لك!','Thank you!');overlay.appendChild(thanks);
+  if(reduced){state.timer=setTimeout(()=>finishDonationCelebration(state),COIN_RING_MS);return;}
+  const canvas=document.createElement('canvas');canvas.className='donate-67-canvas';
+  canvas.width=360;canvas.height=640;overlay.insertBefore(canvas,thanks);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const video=donate67Prepared||prepareDonation67();donate67Prepared=null;
+  if(!video){playCoinSound();state.timer=setTimeout(()=>finishDonationCelebration(state),COIN_RING_MS);return;}
+  state.video=video;overlay.appendChild(video);
+  const draw=()=>{
+    if(donateCelebration!==state||state.ending)return;
+    if(video.readyState>=2){
+      ctx.drawImage(video,0,0,360,640);
+      const frame=ctx.getImageData(0,0,360,640),d=frame.data;
+      for(let i=0;i<d.length;i+=4){
+        const r=d[i],g=d[i+1],b=d[i+2],m=r>b?r:b,dom=g-m;
+        if(dom>8){
+          const a=dom>=38?0:255*(38-dom)/30;
+          d[i+3]=a;
+          d[i+1]=m+dom*(a/255)*0.25;
+        }
+      }
+      ctx.putImageData(frame,0,0);
+    }
+    state.raf=requestAnimationFrame(draw);
+  };
+  let fallbackArmed=false;
+  video.addEventListener('playing',()=>{
+    if(fallbackArmed||donateCelebration!==state)return;fallbackArmed=true;
+    const ms=(isFinite(video.duration)&&video.duration>0?video.duration*1000:14187)+1500;
+    clearTimeout(state.timer);
+    state.timer=setTimeout(()=>finishDonationCelebration(state),ms);
+  });
+  video.addEventListener('ended',()=>finishDonationCelebration(state));
+  video.addEventListener('error',()=>{
+    if(donateCelebration!==state||state.ending)return;
+    playCoinSound();state.timer=setTimeout(()=>finishDonationCelebration(state),COIN_RING_MS);
+  });
+  try{video.muted=false;video.volume=1;video.currentTime=0;}catch(e){}
+  const p=video.play();
+  if(p&&p.catch)p.catch(()=>{
+    if(donateCelebration!==state||state.ending)return;
+    playCoinSound();state.timer=setTimeout(()=>finishDonationCelebration(state),COIN_RING_MS);
+  });
+  state.raf=requestAnimationFrame(draw);
+  // Safety net if neither 'playing' nor 'ended' ever fires.
+  state.timer=setTimeout(()=>finishDonationCelebration(state),20000);
 }
 function finishDonationCelebration(state){
   if(!state||donateCelebration!==state||state.ending)return;
@@ -6803,7 +6881,7 @@ function playCoinSound(){
 }
 function celebrateDonation(toRect,amount){
   stopDonationCelebration();
-  if(curRoomFx&&(curRoomFx.fullScreenEffects==='off'||(curRoomFx.fullScreenEffects==='featured'&&amount<500)))return null;
+  if(curRoomFx&&(curRoomFx.fullScreenEffects==='off'||(curRoomFx.fullScreenEffects==='featured'&&amount<500&&amount!==67)))return null;
   const state={overlay:null,timer:null,removeTimer:null,ending:false,amount};
   donateCelebration=state;
   try{
@@ -6813,6 +6891,13 @@ function celebrateDonation(toRect,amount){
     const endX=toRect?toRect.left+toRect.width/2:window.innerWidth/2;
     const endY=toRect?toRect.top+toRect.height/2:window.innerHeight*0.3;
     const hero=amount>=500;
+    if(amount===67){
+      overlay.classList.add('donate-67');
+      document.body.appendChild(overlay);
+      requestAnimationFrame(()=>overlay.classList.add('on'));
+      startDonation67(state,overlay,reduced);
+      return state;
+    }
     if(hero)overlay.classList.add('hero');
     if(hero){
       const cx=window.innerWidth/2,cy=window.innerHeight*0.38;
@@ -6889,6 +6974,7 @@ async function submitDonation(){
   st.sending=true;const btn=$('#donateSend');if(btn)btn.disabled=true;
   stopDonationCelebration();
   primeDonationAudio(amount);
+  if(amount===67)prepareDonation67();
   const sheetEl=$('#sheet'),avatarEl=document.querySelector('.props-avatar .avatar');
   const fromRect=sheetEl?sheetEl.getBoundingClientRect():null;
   const toRect=avatarEl?avatarEl.getBoundingClientRect():null;
@@ -6897,11 +6983,11 @@ async function submitDonation(){
     me.coins=d.coins;closeSheet();donateState=null;
     const profileAvatar=document.querySelector('.profile2-avatar .avatar');
     const celeb=celebrateDonation(profileAvatar?profileAvatar.getBoundingClientRect():toRect,amount);
-    playCoinSound();
+    if(amount!==67)playCoinSound();
     setTimeout(()=>toast(d.communityShare>0
       ?L('وصل تبرعك: ','Donation sent: ')+d.received+L(' عملة إلى ',' coins to ')+st.target.name+L(' و',' and ')+d.communityShare+L(' لمحفظة المجتمع',' to the community wallet')
       :L('وصل تبرعك ','Your donation of ')+amount+L(' عملة إلى ',' coins reached ')+st.target.name),950);
-  }catch(e){st.sending=false;if(btn)btn.disabled=false;toast(e.message);}
+  }catch(e){discardDonation67();st.sending=false;if(btn)btn.disabled=false;toast(e.message);}
 }
 function profileSelfMenu(cid,communityName){
   openSheet(`<h3>بروفايلي في ${esc(communityName||(commData&&commData.community?commData.community.name:'المجتمع'))}</h3>
