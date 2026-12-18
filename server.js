@@ -158,7 +158,7 @@ function normalize(){
       donationCoinVisible:gp.donationCoinVisible!==undefined?!!gp.donationCoinVisible:state.memberships.some(m=>m.userId===u.id&&m.status!=='banned'&&m.donationCoinVisible!==false)||!state.memberships.some(m=>m.userId===u.id)};
     if(u.globalProfile.profileSong)u.globalProfile.music=u.globalProfile.profileSong.title;});
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),tabOrder:sanitizeTabOrder(c.tabOrder),defaultTab:COMMUNITY_TABS.includes(c.defaultTab)?c.defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300)}));
-  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHidden:!!m.profileHidden,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
+  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Community role hierarchy, scoped to each community only:
   // agent (one per community) > leaders > curators > members.
   // Legacy data had a single leader (the creator/owner): that leader
@@ -783,10 +783,11 @@ function followUserView(uid,meId,cid,followedAt){
   const u=userById(uid); if(!u)return null;
   const m=cid?memberOf(uid,cid):null;
   const member=m&&m.status!=='banned'?m:null;
-  return {id:u.id,name:u.name,localName:member?member.localName||'':'',username:u.username,
-    avatar:u.avatar,color:u.color,accent:u.accent,accentLocal:member?member.accent||'':'',
-    frame:visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
-    nameStyle:u.nameStyle,effect:u.effect||'',plus:isPlus(u),online:presenceOnline(u,meId),
+  const reset=!!(member&&member.profileReset),resetName=reset&&!member.localName;
+  return {id:u.id,name:reset?(member.localName||'عضو مخالف'):u.name,localName:member?(member.localName||(reset?'عضو مخالف':'')):'',username:resetName?'':u.username,
+    avatar:reset?(member.avatar||''):u.avatar,color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
+    frame:reset?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
+    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:presenceOnline(u,meId),
     isMember:!!member,role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,
     isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,
@@ -806,10 +807,32 @@ function globalProfileView(u){
 }
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
-  const hidden=!!m.profileHidden&&meId!==u.id&&!isMod(meId,m.communityId);
-  return {...publicUser(u,meId),avatar:hidden?u.avatar:(m.avatar!==undefined?m.avatar:u.avatar),avatarLocal:hidden?'':(m.avatar||''),role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
-    localName:hidden?'':m.localName,bioLocal:hidden?'':m.bio,titleLocal:hidden?'':m.title,musicLocal:hidden?'':(m.music||''),profileSong:hidden?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:hidden?null:m.note,bgLocal:hidden?'':m.bg,accentLocal:hidden?'':m.accent,frameLocal:hidden?'':visibleFrameLocal(u,m),badgesLocal:hidden?[]:m.badges,tintLocal:hidden?false:m.tint,
-    donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,profileHidden:!!m.profileHidden,notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
+  // Granular profile hide (حجب): chosen parts (name / avatar / background)
+  // are hidden from ordinary members only; the owner and moderation see
+  // the real values. The red bar info (parts + reason) is visible to all.
+  const hide=(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?m.profileHide
+    :(m.profileHidden?{name:true,avatar:true,bg:true,reason:''}:null);
+  const applyHide=!!hide&&meId!==u.id&&!isMod(meId,m.communityId);
+  const hideName=applyHide&&hide.name,hideAvatar=applyHide&&hide.avatar,hideBg=applyHide&&hide.bg;
+  // Profile reset (إعادة تعيين): local identity was wiped and the global
+  // name/avatar/background must not fall back into this community. The
+  // member shows as «عضو مخالف» with no picture/background until they set
+  // their own local name/avatar/background in the community profile editor.
+  const reset=!!m.profileReset,resetName=reset&&!m.localName;
+  return {...publicUser(u,meId),
+    name:hideName?'عضو':(reset?(m.localName||'عضو مخالف'):u.name),username:(hideName||resetName)?'':u.username,
+    avatar:(hideAvatar||reset)?(reset&&!hideAvatar?(m.avatar||''):''):(m.avatar!==undefined?m.avatar:u.avatar),avatarLocal:hideAvatar?'':(m.avatar||''),
+    cover:(hideBg||reset)?'':u.cover,bg:(hideBg||reset)?'':u.bg,
+    bio:reset?(m.bio||''):u.bio,title:reset?(m.title||''):u.title,music:reset?(m.music||''):u.music,
+    note:reset?(m.note||{text:'',color:'#ffffff'}):u.note,color:reset?'#7c5cff':u.color,
+    accent:reset?(m.accent||'#7c5cff'):u.accent,frame:reset?'none':visibleFrame(u,u.frame),
+    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),badges:reset?(m.badges||[]):u.badges,
+    gallery:reset?[]:u.gallery,tint:reset?!!m.tint:u.tint,
+    role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
+    localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
+    donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
+    profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
+    notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
 }
 const roomOrderSort=(a,b)=>((a.sortOrder||0)-(b.sortOrder||0))||((a.createdAt||0)-(b.createdAt||0))||(a.id-b.id);
 // Pinned posts first in the leader-chosen order, then featured in their
@@ -1076,7 +1099,7 @@ function roomView(r,meId){
     participantsCount:state.roomPrefs.filter(x=>x.roomId===r.id&&x.joined).length+(r.hostId&&!state.roomPrefs.some(x=>x.roomId===r.id&&x.userId===r.hostId)?1:0),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
     mentionUnread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)&&(m.mentions||[]).some(x=>x.userId===meId)).length:0,
-    lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
+    lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:nicknameOf(last.authorId,r.communityId)}:null,
     active:!!last&&now()-last.createdAt<3600e3};
 }
 function msgView(m,meId){
@@ -1087,7 +1110,7 @@ function msgView(m,meId){
   return {...m,author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId),
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
     myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,
-    quote:q?{id:q.id,body:q.body,authorId:q.authorId,authorName:(userById(q.authorId)||{}).name||'عضو'}:null};
+    quote:q?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
 }
 /* Chat mentions by nickname: the client sends mentionIds picked from the
    @ suggestions; the server validates them against joined room members /
@@ -1095,6 +1118,7 @@ function msgView(m,meId){
    typed @nickname also resolves when it matches exactly one candidate. */
 function nicknameOf(uid,cid){
   const m=cid?memberOf(uid,cid):null; const u=userById(uid);
+  if(m&&m.profileReset)return m.localName||'عضو مخالف';
   return (m&&m.localName)||(u&&u.name)||'عضو';
 }
 function resolveMentions(text,mentionIds,candidates){
@@ -1123,7 +1147,7 @@ function mentionMembersView(room,meId){
       return {id:v.id,name:v.localName||v.name,localName:v.localName||'',username:v.username,
         avatar:v.avatar,online:v.online,role:v.role,level:v.level,color:v.color,accent:v.accent,
         accentLocal:v.accentLocal,frame:v.frame,frameLocal:v.frameLocal,plus:v.plus,
-        roleBadgeVisible:v.roleBadgeVisible,roleBadgeColors:v.roleBadgeColors};})
+        roleBadgeVisible:v.roleBadgeVisible,roleBadgeColors:v.roleBadgeColors,profileReset:!!v.profileReset};})
     .filter(Boolean)
     .sort((a,b)=>(b.online-a.online)||String(a.name).localeCompare(String(b.name),'ar'));
 }
@@ -1281,8 +1305,9 @@ function gamePlayerView(uid,meId,cid){
   const u=userById(uid); if(!u)return null;
   const m=cid?memberOf(uid,cid):null;
   // Slim view: polling must never carry gallery/cover/checkins/bio payloads.
-  return {id:u.id,name:u.name,localName:m?m.localName||'':'',username:u.username,avatar:u.avatar,accent:(m&&m.accent)||u.accent,
-    frame:(m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||''),frameLocal:visibleFrameLocal(u,m),nameStyle:u.nameStyle,effect:u.effect||'',plus:isPlus(u),
+  const reset=!!(m&&m.profileReset),resetName=reset&&!m.localName;
+  return {id:u.id,name:reset?(m.localName||'عضو مخالف'):u.name,localName:m?(m.localName||(reset?'عضو مخالف':'')):'',username:resetName?'':u.username,avatar:reset?(m.avatar||''):u.avatar,accent:reset?(m.accent||'#7c5cff'):((m&&m.accent)||u.accent),
+    frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,
     level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid).map(x=>levelOf(x.rep||0))),
     rep:m?m.rep:state.memberships.filter(x=>x.userId===uid).reduce((sum,x)=>sum+(x.rep||0),0),
     online:presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
@@ -2411,7 +2436,7 @@ async function api(req,res,url){
         .sort((a,b)=>b.createdAt-a.createdAt).slice(0,10)
         .map(a=>({...a,actor:publicUser(userById(a.actorId),me.id)}));
       return send(res,200,{member:memberView(target,me.id),strikes:+target.strikes||0,warnings:+target.warnings||0,
-        mutedUntil:+target.mutedUntil||0,profileHidden:!!target.profileHidden,recentActions,
+        mutedUntil:+target.mutedUntil||0,profileHidden:!!target.profileHidden,profileReset:!!target.profileReset,profileHide:target.profileHide?{name:!!target.profileHide.name,avatar:!!target.profileHide.avatar,bg:!!target.profileHide.bg,reason:target.profileHide.reason||''}:null,recentActions,
         canStrike:isLeader(me.id,c.id)});
     }
     if(sub==='moderation'&&method==='GET'){
@@ -2585,8 +2610,11 @@ async function api(req,res,url){
       if(['ban','unban'].includes(action)&&!leader)return send(res,403,{error:'الحظر وفك الحظر لوكيل المجتمع والقادة فقط'});
       if(roleRank(target.role)>=roleRank(myM.role))
         return send(res,403,{error:'ما تقدر تطبّق إجراءً على من هو في مستواك أو أعلى منك'});
-      if(['ban','kick','mute','hide-posts','hide-profile','reset-profile'].includes(action)&&reason.length<3)return send(res,400,{error:'اكتب سببًا واضحًا للإجراء'});
+      if(['kick','mute','hide-posts','hide-profile','reset-profile'].includes(action)&&reason.length<3)return send(res,400,{error:'اكتب سببًا واضحًا للإجراء'});
       const message=clean(body.message,1000);
+      const hideParts=(body.hide&&typeof body.hide==='object')?{name:!!body.hide.name,avatar:!!body.hide.avatar,bg:!!body.hide.bg}:{name:true,avatar:true,bg:true};
+      if(action==='hide-profile'&&!hideParts.name&&!hideParts.avatar&&!hideParts.bg)
+        return send(res,400,{error:'اختر ما تريد حجبه: الاسم أو صورة البروفايل أو الخلفية'});
       if(action==='warning'||action==='strike'){
         if(message.length<3)return send(res,400,{error:'اكتب رسالة التحذير/الضربة'});
         if(action==='strike'&&![60,360,1440].includes(+body.durationMinutes))
@@ -2597,10 +2625,15 @@ async function api(req,res,url){
         target.strikes=(+target.strikes||0)+1;
         target.mutedUntil=Math.max(+target.mutedUntil||0,now()+(+body.durationMinutes)*60000);
       }
-      else if(action==='hide-profile'){target.profileHidden=true;}
-      else if(action==='unhide-profile'){target.profileHidden=false;}
+      else if(action==='hide-profile'){target.profileHide={...hideParts,reason,by:me.id,at:now()};target.profileHidden=true;}
+      else if(action==='unhide-profile'){target.profileHide=null;target.profileHidden=false;}
       else if(action==='reset-profile'){
-        Object.assign(target,{localName:'',bio:'',title:'',music:'',profileSong:null,note:null,bg:'',accent:'',frame:'',badges:[],tint:false,avatar:'',wikiOrder:[]});
+        // Wipe the whole community profile: picture, name and background
+        // (plus bio/title/music/note/frame/badges). profileReset stops the
+        // global identity falling back in; the member appears as
+        // «عضو مخالف» with no avatar/background until they edit their own
+        // community profile and set a local name/avatar/background.
+        Object.assign(target,{localName:'',bio:'',title:'',music:'',profileSong:null,note:null,bg:'',accent:'',frame:'none',badges:[],tint:false,avatar:'',wikiOrder:[],profileReset:true});
       }
       else if(action==='mute'){
         const max=30*24*60;
@@ -2618,14 +2651,19 @@ async function api(req,res,url){
           .forEach(p=>{p.hidden=true;p.hideReason=reason;p.hiddenBy=me.id;p.hiddenAt=now();});
       }
       else return send(res,400,{error:'إجراء غير معروف'});
-      const labels={warn:'تحذير',warning:'تحذير',strike:'ضربة',mute:'كتم مؤقت',unmute:'فك كتم',ban:'حظر',unban:'فك حظر',kick:'طرد','hide-posts':'إخفاء منشورات العضو','hide-profile':'إخفاء بروفايل العضو','unhide-profile':'إظهار بروفايل العضو','reset-profile':'إعادة تعيين بروفايل المجتمع'};
-      const notice=(action==='warning'||action==='strike')
+      const labels={warn:'تحذير',warning:'تحذير',strike:'ضربة',mute:'كتم مؤقت',unmute:'فك كتم',ban:'حظر',unban:'فك حظر',kick:'طرد','hide-posts':'إخفاء منشورات العضو','hide-profile':'حجب بروفايل العضو','unhide-profile':'إلغاء حجب بروفايل العضو','reset-profile':'إعادة تعيين بروفايل المجتمع'};
+      const hidePartLabels=[hideParts.name?'الاسم':null,hideParts.avatar?'صورة البروفايل':null,hideParts.bg?'الخلفية':null].filter(Boolean).join('، ');
+      const notice=action==='reset-profile'
+        ?`إجراء إشرافي في ${c.name}: أُعيد تعيين بروفايلك في المجتمع — أُزيلت صورة بروفايلك واسمك وخلفيتك، وصار اسمك الظاهر «عضو مخالف» حتى تعدّل بروفايلك بنفسك${reason?' — السبب: '+reason:''}`
+        :action==='hide-profile'
+        ?`إجراء إشرافي في ${c.name}: حُجب بروفايلك (${hidePartLabels})${reason?' — السبب: '+reason:''}`
+        :(action==='warning'||action==='strike')
         ?`إجراء إشرافي في ${c.name}: ${labels[action]} — ${message}${action==='strike'?` (كتم ${+body.durationMinutes===60?'ساعة':+body.durationMinutes===360?'6 ساعات':'24 ساعة'}، ضرباتك الآن ${target.strikes})`:''}`
         :`إجراء إشرافي في ${c.name}: ${labels[action]}${reason?' — '+reason:''}`;
       notify(target.userId,'moderation',notice,'',c.id);
       logAudit(c.id,me.id,action,'user',target.userId,(action==='warning'||action==='strike')?message:reason,
-        {durationMinutes:+body.durationMinutes||0,template:clean(body.template,80),strikes:+target.strikes||0});
-      save();return send(res,200,{ok:true,action,strikes:+target.strikes||0,warnings:+target.warnings||0,mutedUntil:+target.mutedUntil||0,profileHidden:!!target.profileHidden});
+        {durationMinutes:+body.durationMinutes||0,template:clean(body.template,80),strikes:+target.strikes||0,hide:action==='hide-profile'?hideParts:undefined});
+      save();return send(res,200,{ok:true,action,strikes:+target.strikes||0,warnings:+target.warnings||0,mutedUntil:+target.mutedUntil||0,profileHidden:!!target.profileHidden,profileReset:!!target.profileReset,profileHide:target.profileHide?{name:!!target.profileHide.name,avatar:!!target.profileHide.avatar,bg:!!target.profileHide.bg,reason:target.profileHide.reason||''}:null});
     }
     if(sub==='notify-mute'&&method==='POST'){
       if(!myM)return send(res,403,{error:'انضم للمجتمع أولًا'});
@@ -3251,13 +3289,13 @@ async function api(req,res,url){
       const otherNick=nicknameOf(other.id,validCtx);
       const otherMem=validCtx?memberOf(other.id,validCtx):null;
       const otherView=otherMem?memberView(otherMem,me.id):publicUser(other,me.id);
-      return send(res,200,{other:publicUser(other,me.id),blocked:false,...meta,
-        mentionMembers:[{id:other.id,name:otherNick,localName:otherMem?otherMem.localName||'':'',
-          username:other.username,avatar:otherView?otherView.avatar:other.avatar,
+      return send(res,200,{other:validCtx?otherView:publicUser(other,me.id),blocked:false,...meta,
+        mentionMembers:[{id:other.id,name:otherNick,localName:otherMem?(otherMem.localName||(otherMem.profileReset?'عضو مخالف':'')):'',
+          username:otherView?otherView.username:other.username,avatar:otherView?otherView.avatar:other.avatar,
           online:otherView?otherView.online:false,role:otherMem?otherMem.role:null,
-          level:otherView?otherView.level:1,color:other.color,accent:other.accent,
-          accentLocal:otherMem?otherMem.accent:'',frame:visibleFrame(other,other.frame),
-          frameLocal:visibleFrameLocal(other,otherMem),plus:isPlus(other)}],
+          level:otherView?otherView.level:1,color:otherView?otherView.color:other.color,accent:otherView?otherView.accent:other.accent,
+          accentLocal:otherMem?otherMem.accent:'',frame:otherView?otherView.frame:visibleFrame(other,other.frame),
+          frameLocal:visibleFrameLocal(other,otherMem),plus:isPlus(other),profileReset:!!(otherMem&&otherMem.profileReset)}],
         messages:page.messages.map(dmMsgView)});
     }
     if(method==='POST'&&!dm[3]){
