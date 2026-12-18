@@ -1496,6 +1496,24 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .dev-acct-method.google{background:#fff;color:#202124}
 .dev-acct-method.linked{background:#2ea6ff;color:#fff}
 .dev-acct-empty{color:#b9b3e6;font-size:12.5px;text-align:center;padding:14px 0}
+.dev-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.dev-stat{background:#ffffff0d;border:1px solid #ffffff1c;border-radius:16px;padding:13px 6px;text-align:center}
+.dev-stat b{display:block;font-size:21px;line-height:1.2}
+.dev-stat span{font-size:11.5px;color:#b9b3e6;font-weight:900}
+.dev-bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin:14px 2px 4px}
+.dev-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.dev-bar i{display:block;width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#2ea6ff,#7c5cff);min-height:3px}
+.dev-bar b{font-size:11px}
+.dev-bar span{font-size:10px;color:#b9b3e6;font-weight:800}
+.dev-wheel-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ffffff14}
+.dev-wheel-row:first-of-type{border-top:none}
+.dev-wheel-name{flex:1;min-width:0;font-weight:900;font-size:13.5px}
+.dev-wheel-name span{display:block;font-size:11px;color:#b9b3e6;font-weight:800}
+.dev-wheel-ctl{display:flex;align-items:center;gap:5px;flex:none}
+.dev-wheel-ctl button{width:34px;height:38px;border-radius:10px;background:#ffffff16;color:#fff;font-size:17px;font-weight:900;cursor:pointer}
+.dev-wheel-ctl input{width:64px;background:#00000033;border:1px solid #ffffff2b;border-radius:10px;color:#fff;padding:8px 4px;font-size:14px;text-align:center}
+.dev-wheel-total{font-weight:900;text-align:center;padding:9px;border-radius:12px;background:#22c55e26;color:#4ade80;margin-top:10px}
+.dev-wheel-total.bad{background:#e5484d26;color:#ff8589}
 
 /* Global profile (separate from community profiles) */
 .gp-page{padding:10px 12px 96px;background:radial-gradient(circle at 85% 0%,#7c5cff26,transparent 240px),radial-gradient(circle at 8% 40%,#2ea6ff1a,transparent 220px);min-height:100vh}
@@ -12072,6 +12090,8 @@ function renderDeveloperSettings(){
      ['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],
      ['coins','coins',L('زيادة قروشي','Add to my coins')],
      ['store','store',L('إعدادات المتجر','Store settings')],
+     ['stats','chart',L('إحصائيات الموقع','Site statistics')],
+     ['wheel','wheel',L('إعدادات العجلة','Wheel settings')],
      ['bots','users',L('البوتات التجريبية','Test bots')],
      ['announce','announce',L('الإعلان العام','Global announcement')],
      ['maintenance','tools',L('الصيانة المؤقتة','Temporary maintenance')]
@@ -12164,6 +12184,19 @@ function renderDeveloperSettings(){
    </div>
 
 
+   <div class="dev-card" data-dev-section="stats">
+     <h2>${icon('chart',18)} ${L('إحصائيات الموقع','Site statistics')}</h2>
+     <p>${L('أرقام حقيقية من الخادم الآن، لك وحدك.','Real numbers from the server right now, for you only.')}</p>
+     ${devStatsHtml(d)}
+     <button class="dev-btn blue" onclick="devRefreshStats()">${L('تحديث الإحصائيات','Refresh statistics')}</button>
+   </div>
+
+   <div class="dev-card" data-dev-section="wheel">
+     <h2>${icon('wheel',18)} ${L('إعدادات العجلة','Wheel settings')}</h2>
+     <p>${L('نسب جوائز عجلة الحظ اليومية. عدّل كل نسبة ولازم المجموع يكون 100٪ بالضبط. النسب ما تظهر للأعضاء أبدًا، لا بالواجهة ولا بأي رد.','Daily lucky-wheel prize odds. Edit each percentage; the total must be exactly 100%. Odds are never shown to members, in the UI or any response.')}</p>
+     ${devWheelHtml(d)}
+   </div>
+
    <div class="dev-card" data-dev-section="bots">
      <h2>${icon('users',18)} ${L('البوتات التجريبية','Test bots')}
        <span class="grow"></span><span class="dev-status ${(d.testBots&&d.testBots.enabled)?'live':''}">${(d.testBots&&d.testBots.enabled)?L('مفعّلة وأونلاين','On and online'):(d.testBots&&d.testBots.deleted)?L('محذوفة','Deleted'):L('موقوفة','Paused')}</span></h2>
@@ -12198,7 +12231,7 @@ function renderDeveloperSettings(){
      <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
    </div>
   </div>`;
-  devResetCommOptions();devTrialSync();devRenderAccounts();devApplySection();
+  devResetCommOptions();devTrialSync();devRenderAccounts();devApplySection();devWheelTotal();
   window.scrollTo(0,0);
 }
 function devApplySection(){
@@ -12263,6 +12296,81 @@ function devTrialSync(){
   if(note)note.innerHTML=m.trial
     ?L('تجربة نشطة: دورك الحالي ','Trial active: your current role is ')+'<b>'+roleLabel(m.role)+'</b>'+L(' ودورك الأصلي المحفوظ ',' and your saved original role is ')+'<b>'+roleLabel(m.originalRole)+'</b>.'
     :L('دورك الحالي في هذا المجتمع: ','Your current role in this community: ')+'<b>'+roleLabel(m.role)+'</b>.';
+}
+function devStatsHtml(d){
+  const st=d.stats;if(!st)return `<p>${L('لا إحصائيات بعد.','No statistics yet.')}</p>`;
+  const cards=[['users',st.accounts,L('الحسابات','Accounts')],
+    ['home',st.communities,L('المجتمعات','Communities')],
+    ['note',st.postsToday,L('منشورات اليوم','Posts today')],
+    ['chat',st.messagesToday,L('رسائل اليوم','Messages today')],
+    ['users',st.onlineNow,L('المتصلون الآن','Online now')],
+    ['sparkles',st.plusSubs,L('اشتراكات بلس','Plus subscriptions')]];
+  const days=st.last7Days||[],max=Math.max(1,...days.map(x=>x.total));
+  const dayName=ds=>new Date(ds+'T12:00:00').toLocaleDateString(locale(),{weekday:'short'});
+  const top=st.mostActiveCommunity;
+  return `<div class="dev-stat-grid">${cards.map(([ic,n,label])=>
+    `<div class="dev-stat">${icon(ic,26)}<b>${(+n||0).toLocaleString(locale())}</b><span>${label}</span></div>`).join('')}</div>
+   <label>${L('نشاط آخر 7 أيام (منشورات + رسائل)','Last 7 days activity (posts + messages)')}</label>
+   <div class="dev-bars">${days.map(x=>
+     `<div class="dev-bar"><b>${x.total.toLocaleString(locale())}</b><i style="height:${Math.max(3,Math.round(x.total/max*72))}px"></i><span>${dayName(x.date)}</span></div>`).join('')}</div>
+   <p style="margin-top:10px">${L('أكثر مجتمع نشاطًا آخر 7 أيام: ','Most active community in the last 7 days: ')}
+     ${top?`<b data-no-i18n>${esc(top.name)}</b> — ${top.total.toLocaleString(locale())} (${top.posts.toLocaleString(locale())} ${L('منشور','posts')} + ${top.messages.toLocaleString(locale())} ${L('رسالة','messages')})`
+       :L('لا نشاط بعد','no activity yet')}</p>`;
+}
+async function devRefreshStats(){
+  try{devData=(await api('/api/developer')).developer;renderDeveloperSettings();toast(L('تحدّثت الإحصائيات','Statistics refreshed'));}
+  catch(e){toast(e.message);}
+}
+function devWheelHtml(d){
+  const w=d.wheel;if(!w||!w.prizes)return `<p>${L('لا إعدادات عجلة بعد.','No wheel settings yet.')}</p>`;
+  return `${w.prizes.map(p=>`<div class="dev-wheel-row">
+     <div class="dev-wheel-name">${esc(L(p.label,p.labelEn))}<span>${L('الافتراضي','Default')} ${p.defaultPercent}٪</span></div>
+     <div class="dev-wheel-ctl">
+       <button type="button" aria-label="−" onclick="devWheelStep('${p.id}',-0.5)">−</button>
+       <input id="devWheel-${p.id}" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${p.percent}" oninput="devWheelTotal()">
+       <button type="button" aria-label="+" onclick="devWheelStep('${p.id}',0.5)">+</button>
+       <b>٪</b>
+     </div></div>`).join('')}
+   <div class="dev-wheel-total" id="devWheelTotal"></div>
+   <div class="dev-row"><button class="dev-btn green" id="devWheelSave" onclick="devSaveWheel()">${L('حفظ النسب','Save odds')}</button>
+   <button class="dev-btn ghost" onclick="devResetWheel()">${L('الافتراضي','Defaults')}</button></div>
+`;
+}
+function devWheelValues(){
+  const out={};let total=0,valid=true;
+  ((devData&&devData.wheel&&devData.wheel.prizes)||[]).forEach(p=>{
+    const input=document.getElementById('devWheel-'+p.id);
+    const v=input?Math.round((+input.value)*100)/100:NaN;
+    if(!Number.isFinite(v)||v<0||v>100)valid=false;
+    out[p.id]=v;total+=Number.isFinite(v)?v:0;});
+  return {weights:out,total:Math.round(total*100)/100,valid};
+}
+function devWheelTotal(){
+  const el=document.getElementById('devWheelTotal');if(!el)return;
+  const {total,valid}=devWheelValues(),ok=valid&&Math.abs(total-100)<0.01;
+  el.textContent=L('المجموع: ','Total: ')+total+'٪'+(ok?' ✓':L(' — لازم يكون 100٪ بالضبط',' — must be exactly 100%'));
+  el.classList.toggle('bad',!ok);
+  const save=document.getElementById('devWheelSave');if(save)save.disabled=!ok;
+}
+function devWheelStep(id,delta){
+  const input=document.getElementById('devWheel-'+id);if(!input)return;
+  input.value=Math.max(0,Math.min(100,Math.round(((+input.value||0)+delta)*100)/100));
+  devWheelTotal();
+}
+async function devSaveWheel(){
+  const {weights,total,valid}=devWheelValues();
+  if(!valid||Math.abs(total-100)>=0.01){toast(L('مجموع النسب لازم يكون 100٪ بالضبط','Odds must total exactly 100%'));return;}
+  try{
+    const d=await post('/api/developer/wheel',{weights});
+    devData=d.developer;renderDeveloperSettings();toast(L('انحفظت نسب العجلة','Wheel odds saved'));
+  }catch(e){toast(e.message);}
+}
+async function devResetWheel(){
+  if(!confirm(L('إرجاع نسب العجلة للافتراضي؟','Reset wheel odds to defaults?')))return;
+  try{
+    const d=await post('/api/developer/wheel',{reset:true});
+    devData=d.developer;renderDeveloperSettings();toast(L('رجعت النسب للافتراضي','Odds reset to defaults'));
+  }catch(e){toast(e.message);}
 }
 function devStorePreview(i){
   if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},44,i.img?'margin:11px':'');
