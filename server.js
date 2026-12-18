@@ -660,25 +660,82 @@ function ensureTestBots(force=false){
 }
 function deleteTestBots(){
   const ids=new Set(testBotUsers().map(u=>u.id));
+  if(!ids.size){
+    if(!state.site.testBots)state.site.testBots={seededAt:0,lastMessageAt:0,nextMessageAt:0,messageIndex:0,lastBotId:0};
+    state.site.testBots.enabled=false;state.site.testBots.deleted=true;
+    return 0;
+  }
+  const botPostIds=new Set(state.posts.filter(p=>ids.has(p.authorId)).map(p=>p.id));
+  const botMsgIds=new Set(state.messages.filter(m=>ids.has(m.authorId)).map(m=>m.id));
   state.users=state.users.filter(u=>!ids.has(u.id));
   state.memberships=state.memberships.filter(m=>!ids.has(m.userId));
   state.roomPrefs=state.roomPrefs.filter(x=>!ids.has(x.userId));
   state.messages=state.messages.filter(m=>!ids.has(m.authorId));
+  // Real members' messages stay, minus bot mentions/quotes of bot messages.
+  state.messages.forEach(m=>{
+    if(Array.isArray(m.mentions))m.mentions=m.mentions.filter(id=>!ids.has(id));
+    if(botMsgIds.has(m.quoteId))m.quoteId=null;
+  });
+  state.dms=(state.dms||[]).filter(d=>!(d.userIds||[]).some(id=>ids.has(id)));
   state.follows=state.follows.filter(f=>!ids.has(f.fromId)&&!ids.has(f.toId));
   state.blocks=state.blocks.filter(b=>!ids.has(b.fromId)&&!ids.has(b.toId));
   state.notifications=state.notifications.filter(n=>!ids.has(n.toId)&&!ids.has(n.fromId));
-  state.favMessages=state.favMessages.filter(f=>!ids.has(f.userId));
+  state.wall=(state.wall||[]).filter(w=>!ids.has(w.fromId)&&!ids.has(w.toId));
+  state.favorites=(state.favorites||[]).filter(f=>!ids.has(f.userId)&&!ids.has(f.favId));
+  state.favMessages=state.favMessages.filter(f=>!ids.has(f.userId)&&!botMsgIds.has(f.messageId));
   state.drafts=state.drafts.filter(d=>!ids.has(d.userId));
-  state.likes=state.likes.filter(l=>!ids.has(l.userId));
-  state.reposts=(state.reposts||[]).filter(r=>!ids.has(r.userId));
-  state.comments=state.comments.filter(c=>!ids.has(c.authorId));
+  state.likes=state.likes.filter(l=>!ids.has(l.userId)&&!botPostIds.has(l.postId));
+  state.reposts=(state.reposts||[]).filter(r=>!ids.has(r.userId)&&!botPostIds.has(r.postId));
+  state.comments=state.comments.filter(c=>!ids.has(c.authorId)&&!botPostIds.has(c.postId));
   state.posts=state.posts.filter(p=>!ids.has(p.authorId));
+  state.posts.forEach(p=>{
+    if(Array.isArray(p.votes))p.votes=p.votes.filter(v=>!ids.has(v.userId));
+    if(Array.isArray(p.wikiContributors))p.wikiContributors=p.wikiContributors.filter(id=>!ids.has(id));
+  });
+  state.reports=(state.reports||[]).filter(r=>!ids.has(r.reporterId)&&!ids.has(r.targetUserId)&&!(r.targetType==='post'&&botPostIds.has(r.targetId))&&!(r.targetType==='message'&&botMsgIds.has(r.targetId)));
+  state.joinRequests=(state.joinRequests||[]).filter(r=>!ids.has(r.userId));
+  state.auditLog=(state.auditLog||[]).filter(a=>!ids.has(a.actorId)&&!(a.targetType==='user'&&ids.has(a.targetId)));
   state.repLedger=state.repLedger.filter(e=>!ids.has(e.userId));
-  state.coinLedger=state.coinLedger.filter(e=>!ids.has(e.userId));
-  state.sessions=state.sessions.filter(s=>!ids.has(s.userId));
+  state.coinLedger=state.coinLedger.filter(e=>!ids.has(e.userId)&&!ids.has(e.counterpartyId));
+  state.sessions=state.sessions.filter(x=>!ids.has(x.userId));
+  state.gameQueues=(state.gameQueues||[]).filter(q=>!ids.has(q.userId));
+  state.gameInvites=(state.gameInvites||[]).filter(i=>!ids.has(i.fromId)&&!ids.has(i.toId));
+  state.gameMatches=(state.gameMatches||[]).filter(m=>!(m.players||[]).some(id=>ids.has(id)));
+  state.live=(state.live||[]).filter(l=>!ids.has(l.hostId));
+  state.live.forEach(l=>{
+    if(Array.isArray(l.participants))l.participants=l.participants.filter(p=>!ids.has(p.userId));
+    if(Array.isArray(l.messages))l.messages=l.messages.filter(m=>!ids.has(m.authorId));
+    if(Array.isArray(l.signals))l.signals=l.signals.filter(x=>!ids.has(x.fromId)&&!ids.has(x.toId)&&!ids.has(x.userId));
+  });
+  state.rooms.forEach(r=>{
+    if(ids.has(r.hostId))r.hostId=null;
+    if(ids.has(r.creatorId))r.creatorId=null;
+    if(Array.isArray(r.coHosts))r.coHosts=r.coHosts.filter(id=>!ids.has(id));
+    if(Array.isArray(r.mutedUsers))r.mutedUsers=r.mutedUsers.filter(id=>!ids.has(id));
+    if(r.hostTransferRequest&&ids.has(r.hostTransferRequest.userId))r.hostTransferRequest=null;
+  });
+  state.communities.forEach(c=>{
+    if(ids.has(c.ownerId))c.ownerId=null;
+    if(Array.isArray(c.donationLedger))c.donationLedger=c.donationLedger.filter(x=>!ids.has(x.fromId)&&!ids.has(x.toId));
+  });
   if(!state.site.testBots)state.site.testBots={seededAt:0,lastMessageAt:0,nextMessageAt:0,messageIndex:0,lastBotId:0};
   state.site.testBots.enabled=false;state.site.testBots.deleted=true;
+  state.site.testBots.lastBotId=0;
   return ids.size;
+}
+// Owner asked (2026-12-18) to make it as if the test bots never existed:
+// on the first boot after this deploy, delete the labeled test-bot
+// accounts with their memberships, messages and every other trace, once.
+// The grant flag + testBots.deleted keep later boots from recreating
+// them; only an explicit restore from developer settings brings new
+// labeled bots back. Real members and their content are untouched.
+function applyOwnerTestBotsPurge(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.ownerTestBotsPurgedAt)return 0;
+  state.grants.ownerTestBotsPurgedAt=now();
+  const removed=deleteTestBots();
+  console.log('Test bots purged by owner request ('+removed+' accounts with all traces removed)');
+  return removed;
 }
 // Owner asked to switch the test bots off (2026-12-18): pause them once
 // on the first boot after this deploy — offline, no messages, accounts
@@ -737,7 +794,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); ensureTestBots(); applyOwnerTestBotsPause(); publishDuePosts();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); publishDuePosts();
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
      app_images (or the local sidecar) and the state keeps /img/<hash>
