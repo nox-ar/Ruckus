@@ -147,16 +147,23 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .comm-members b{font-size:14px;font-weight:900}
 .comm-purple-btn{position:relative;z-index:2;display:flex;align-items:center;gap:4px;background:linear-gradient(135deg,#c026d3,#9333ea);color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 5px 14px #9333ea55;white-space:nowrap;flex:none;line-height:1.3}
 .comm-purple-btn:active{transform:scale(.97)}
-/* Boost electric press: short violet/green lightning around the header Boosts button */
+/* Boost electric press: strong violet/green lightning, arcs and sparks */
 .boost-electric{position:fixed;z-index:420;pointer-events:none;overflow:visible}
-.boost-electric-ring{position:absolute;inset:-4px;border-radius:999px;border:3px solid #a855f7;box-shadow:0 0 14px #a855f7,0 0 22px #22c55e88,inset 0 0 12px #22c55e66;animation:boostElectricRing .55s ease-out forwards}
-.boost-electric-bolt{position:absolute;width:13px;height:24px;clip-path:polygon(58% 0,100% 0,64% 42%,96% 42%,28% 100%,42% 56%,8% 56%);animation:boostElectricBolt .55s ease-out forwards;will-change:transform,opacity}
-.boost-electric-bolt.violet{background:#c084fc;filter:drop-shadow(0 0 6px #a855f7) drop-shadow(0 0 12px #7c3aed)}
-.boost-electric-bolt.green{background:#4ade80;filter:drop-shadow(0 0 6px #22c55e) drop-shadow(0 0 12px #16a34a)}
-@keyframes boostElectricRing{0%{opacity:1;transform:scale(.92)}55%{opacity:.95}100%{opacity:0;transform:scale(1.28)}}
-@keyframes boostElectricBolt{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(var(--rot))}18%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot))}}
-.boost-electric-press{animation:boostElectricPress .38s ease;box-shadow:0 0 0 3px #a855f788,0 0 18px #a855f7,0 0 26px #22c55e99!important}
-@keyframes boostElectricPress{0%{transform:scale(1)}30%{transform:scale(.9) rotate(-2deg)}55%{transform:scale(1.07) rotate(1.5deg)}78%{transform:scale(.98) rotate(-1deg)}100%{transform:scale(1)}}
+.boost-electric-ring{position:absolute;inset:-5px;border-radius:999px;border:4px solid #c084fc;box-shadow:0 0 18px #a855f7,0 0 34px #7c3aedcc,0 0 46px #22c55e77,inset 0 0 18px #22c55e88;animation:boostElectricRing .68s ease-out forwards}
+.boost-electric-ring.green{inset:-11px;border-color:#4ade80;border-width:3px;box-shadow:0 0 16px #22c55e,0 0 38px #16a34aaa,inset 0 0 14px #a855f788;animation-delay:.07s}
+.boost-electric-arc{position:absolute;inset:-8px;border-radius:999px;border:3px dashed #e9d5ff;filter:drop-shadow(0 0 7px #a855f7) drop-shadow(0 0 12px #22c55e);animation:boostElectricArc .5s steps(2,end) forwards}
+.boost-electric-bolt{position:absolute;width:18px;height:36px;clip-path:polygon(58% 0,100% 0,64% 42%,96% 42%,28% 100%,42% 56%,8% 56%);animation:boostElectricBolt .68s cubic-bezier(.16,.84,.3,1) forwards;will-change:transform,opacity}
+.boost-electric-bolt.violet{background:linear-gradient(180deg,#f5d0fe,#c084fc 48%,#7c3aed);filter:drop-shadow(0 0 7px #d8b4fe) drop-shadow(0 0 16px #a855f7) drop-shadow(0 0 26px #7c3aed)}
+.boost-electric-bolt.green{background:linear-gradient(180deg,#dcfce7,#4ade80 48%,#16a34a);filter:drop-shadow(0 0 7px #bbf7d0) drop-shadow(0 0 16px #22c55e) drop-shadow(0 0 26px #16a34a)}
+.boost-electric-spark{position:absolute;width:5px;height:5px;border-radius:50%;animation:boostElectricSpark .62s ease-out forwards;will-change:transform,opacity}
+.boost-electric-spark.violet{background:#f5d0fe;box-shadow:0 0 8px #c084fc,0 0 18px #a855f7}
+.boost-electric-spark.green{background:#dcfce7;box-shadow:0 0 8px #4ade80,0 0 18px #22c55e}
+@keyframes boostElectricRing{0%{opacity:1;transform:scale(.9)}28%{opacity:.55}42%{opacity:1}68%{opacity:.8}100%{opacity:0;transform:scale(1.38)}}
+@keyframes boostElectricArc{0%{opacity:0;transform:scale(.94) rotate(0deg)}18%{opacity:1}36%{opacity:.25}52%{opacity:1}74%{opacity:.45}100%{opacity:0;transform:scale(1.22) rotate(24deg)}}
+@keyframes boostElectricBolt{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(var(--rot))}14%{opacity:1}58%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.3) rotate(var(--rot))}}
+@keyframes boostElectricSpark{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}16%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.15)}}
+.boost-electric-press{animation:boostElectricPress .46s ease;box-shadow:0 0 0 4px #c084fcaa,0 0 24px #a855f7,0 0 42px #7c3aed,0 0 58px #22c55eaa!important}
+@keyframes boostElectricPress{0%{transform:scale(1)}18%{transform:scale(.88) rotate(-3deg)}38%{transform:scale(1.1) rotate(2deg)}58%{transform:scale(.96) rotate(-1.5deg)}78%{transform:scale(1.04) rotate(1deg)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.boost-electric{display:none}.boost-electric-press{animation:none;box-shadow:none!important}}
 .comm-games-row{display:flex;margin-top:10px}
 .comm-games-btn{display:flex;align-items:center;gap:5px;background:#ffffff1c;border:1px solid #ffffff2e;color:#fff;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;backdrop-filter:blur(6px)}
@@ -1778,43 +1785,71 @@ function playBoostSound(){
     if(!boostAudioCtx)boostAudioCtx=new AC();
     const ctx=boostAudioCtx;
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-    const t0=ctx.currentTime+0.01,dur=0.34;
-    const master=ctx.createGain();
-    master.gain.setValueAtTime(0.0001,t0);
-    master.gain.exponentialRampToValueAtTime(0.12,t0+0.015);
-    master.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-    master.connect(ctx.destination);
-    /* Electric zap: short filtered noise crackle sweeping down. */
+    const t0=ctx.currentTime+0.01,dur=0.5;
+    /* Polished electric zap: compressed, filtered arc crackle + voltage
+       sweep + body thump, clear and electric without harsh clipping. */
+    const master=ctx.createGain();master.gain.value=0.92;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=8;
+    comp.attack.value=0.002;comp.release.value=0.16;
+    const polish=ctx.createBiquadFilter();
+    polish.type='lowpass';polish.frequency.value=6800;polish.Q.value=0.35;
+    master.connect(polish);polish.connect(comp);comp.connect(ctx.destination);
     const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
     const buf=ctx.createBuffer(1,len,ctx.sampleRate),data=buf.getChannelData(0);
-    for(let i=0;i<len;i++){const k=i/len;data[i]=(Math.random()*2-1)*(1-k)*(Math.random()<0.72?1:0.25);}
-    const noise=ctx.createBufferSource();noise.buffer=buf;
-    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.1;
-    bp.frequency.setValueAtTime(5200,t0);
-    bp.frequency.exponentialRampToValueAtTime(900,t0+dur);
-    const noiseGain=ctx.createGain();noiseGain.gain.value=0.85;
-    noise.connect(bp);bp.connect(noiseGain);noiseGain.connect(master);
-    noise.start(t0);noise.stop(t0+dur);
-    /* Voltage sweep under the crackle. */
-    const zap=ctx.createOscillator(),zapGain=ctx.createGain();
+    let gate=0,level=0;
+    for(let i=0;i<len;i++){
+      const k=i/len;
+      if(i%Math.floor(ctx.sampleRate*0.018)===0){gate=Math.random()<0.78?1:0.12;level=0.45+Math.random()*0.55;}
+      const burst=Math.pow(1-k,1.35)*(0.35+0.65*Math.abs(Math.sin(k*Math.PI*7)));
+      data[i]=(Math.random()*2-1)*gate*level*burst;
+    }
+    const arc=ctx.createBufferSource();arc.buffer=buf;
+    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=0.85;
+    bp.frequency.setValueAtTime(4600,t0);
+    bp.frequency.exponentialRampToValueAtTime(1350,t0+dur);
+    const arcGain=ctx.createGain();
+    arcGain.gain.setValueAtTime(0.0001,t0);
+    arcGain.gain.exponentialRampToValueAtTime(0.34,t0+0.018);
+    arcGain.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    arc.connect(bp);bp.connect(arcGain);arcGain.connect(master);
+    arc.start(t0);arc.stop(t0+dur);
+    const snap=ctx.createOscillator(),snapGain=ctx.createGain();
+    snap.type='square';
+    snap.frequency.setValueAtTime(2900,t0);
+    snap.frequency.exponentialRampToValueAtTime(720,t0+0.075);
+    snapGain.gain.setValueAtTime(0.045,t0);
+    snapGain.gain.exponentialRampToValueAtTime(0.0001,t0+0.09);
+    snap.connect(snapGain);snapGain.connect(master);
+    snap.start(t0);snap.stop(t0+0.1);
+    const zap=ctx.createOscillator(),zapFilter=ctx.createBiquadFilter(),zapGain=ctx.createGain();
     zap.type='sawtooth';
-    zap.frequency.setValueAtTime(1500,t0);
-    zap.frequency.exponentialRampToValueAtTime(220,t0+0.24);
-    zapGain.gain.setValueAtTime(0.16,t0);
-    zapGain.gain.exponentialRampToValueAtTime(0.0001,t0+0.26);
-    zap.connect(zapGain);zapGain.connect(master);
-    zap.start(t0);zap.stop(t0+0.28);
-    /* Bright spark ping to finish. */
+    zap.frequency.setValueAtTime(1750,t0);
+    zap.frequency.exponentialRampToValueAtTime(310,t0+0.34);
+    zapFilter.type='lowpass';zapFilter.frequency.value=2400;zapFilter.Q.value=2.2;
+    zapGain.gain.setValueAtTime(0.0001,t0);
+    zapGain.gain.exponentialRampToValueAtTime(0.055,t0+0.025);
+    zapGain.gain.exponentialRampToValueAtTime(0.0001,t0+0.38);
+    zap.connect(zapFilter);zapFilter.connect(zapGain);zapGain.connect(master);
+    zap.start(t0);zap.stop(t0+0.4);
+    const thump=ctx.createOscillator(),thumpGain=ctx.createGain();
+    thump.type='sine';
+    thump.frequency.setValueAtTime(155,t0);
+    thump.frequency.exponentialRampToValueAtTime(72,t0+0.2);
+    thumpGain.gain.setValueAtTime(0.075,t0);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001,t0+0.24);
+    thump.connect(thumpGain);thumpGain.connect(master);
+    thump.start(t0);thump.stop(t0+0.26);
     const ping=ctx.createOscillator(),pingGain=ctx.createGain();
     ping.type='sine';
-    ping.frequency.setValueAtTime(2600,t0+0.05);
-    ping.frequency.exponentialRampToValueAtTime(3400,t0+0.16);
-    pingGain.gain.setValueAtTime(0.0001,t0+0.05);
-    pingGain.gain.exponentialRampToValueAtTime(0.09,t0+0.07);
-    pingGain.gain.exponentialRampToValueAtTime(0.0001,t0+0.3);
+    ping.frequency.setValueAtTime(2350,t0+0.16);
+    ping.frequency.exponentialRampToValueAtTime(3150,t0+0.34);
+    pingGain.gain.setValueAtTime(0.0001,t0+0.16);
+    pingGain.gain.exponentialRampToValueAtTime(0.035,t0+0.2);
+    pingGain.gain.exponentialRampToValueAtTime(0.0001,t0+0.46);
     ping.connect(pingGain);pingGain.connect(master);
-    ping.start(t0+0.05);ping.stop(t0+0.32);
-    setTimeout(()=>{try{master.disconnect();}catch(e){}},520);
+    ping.start(t0+0.16);ping.stop(t0+0.48);
+    setTimeout(()=>{try{master.disconnect();polish.disconnect();comp.disconnect();}catch(e){}},850);
   }catch(e){}
 }
 function boostElectric(btn){
@@ -1823,25 +1858,35 @@ function boostElectric(btn){
     if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const r=btn.getBoundingClientRect();if(!r.width)return;
     btn.classList.remove('boost-electric-press');void btn.offsetWidth;btn.classList.add('boost-electric-press');
-    setTimeout(()=>btn.classList.remove('boost-electric-press'),420);
+    setTimeout(()=>btn.classList.remove('boost-electric-press'),500);
     const ov=document.createElement('div');ov.className='boost-electric';ov.setAttribute('aria-hidden','true');
     ov.style.left=r.left+'px';ov.style.top=r.top+'px';ov.style.width=r.width+'px';ov.style.height=r.height+'px';
-    ov.innerHTML='<span class="boost-electric-ring"></span>';
-    const n=12;
+    ov.innerHTML='<span class="boost-electric-ring"></span><span class="boost-electric-ring green"></span><span class="boost-electric-arc"></span>';
+    const n=20;
     for(let i=0;i<n;i++){
       const b=document.createElement('i');
       b.className='boost-electric-bolt '+(i%2?'green':'violet');
       const a=(Math.PI*2*i)/n+(Math.random()-.5)*.35;
-      const dist=Math.max(r.width,r.height)*.62+18+Math.random()*22;
+      const dist=Math.max(r.width,r.height)*.78+30+Math.random()*38;
       b.style.left=(50+Math.cos(a)*46)+'%';b.style.top=(50+Math.sin(a)*46)+'%';
       b.style.setProperty('--dx',(Math.cos(a)*dist*.55)+'px');
       b.style.setProperty('--dy',(Math.sin(a)*dist*.55)+'px');
       b.style.setProperty('--rot',((a*180/Math.PI)+90+(Math.random()-.5)*36)+'deg');
-      b.style.animationDelay=Math.round(Math.random()*70)+'ms';
+      b.style.animationDelay=Math.round(Math.random()*90)+'ms';
       ov.appendChild(b);
     }
+    for(let i=0;i<18;i++){
+      const sp=document.createElement('i');
+      sp.className='boost-electric-spark '+(i%2?'green':'violet');
+      const a=Math.random()*Math.PI*2,dist=Math.max(r.width,r.height)*(.55+Math.random()*.65)+24;
+      sp.style.left=(50+Math.cos(a)*44)+'%';sp.style.top=(50+Math.sin(a)*44)+'%';
+      sp.style.setProperty('--dx',(Math.cos(a)*dist*.62)+'px');
+      sp.style.setProperty('--dy',(Math.sin(a)*dist*.62)+'px');
+      sp.style.animationDelay=Math.round(Math.random()*110)+'ms';
+      ov.appendChild(sp);
+    }
     document.body.appendChild(ov);
-    setTimeout(()=>ov.remove(),720);
+    setTimeout(()=>ov.remove(),900);
   }catch(e){}
 }
 async function toggleCreateMenu(cid,trigger){
@@ -3863,7 +3908,7 @@ async function openBoostsPage(cid,keep=false){
     </div>
     <h2 class="sec">${L('إطارات البوست','Boost frames')}</h2>
     ${rows}
-    <p class="muted" style="font-size:12px;line-height:1.9;padding:4px 16px">${L('الإطارات المفتوحة تختارها من تعديل بروفايلك داخل هذا المجتمع. إطار 500 لكل الأعضاء، والباقي لمن شارك بالبوستات.','Pick unlocked frames from your profile editor in this community. The 500 frame is for everyone; the rest are for boost contributors.')}</p>
+    <p class="muted" style="font-size:12px;line-height:1.9;padding:4px 16px">${L('الإطارات المفتوحة تختارها من تعديل بروفايلك داخل هذا المجتمع. إطار 250 لكل الأعضاء، والباقي لمن شارك بالبوستات.','Pick unlocked frames from your profile editor in this community. The 250 frame is for everyone; the rest are for boost contributors.')}</p>
   </div>
   ${floatbarHtml(c.id,commData,c.joined)}`;
   if(!keep)window.scrollTo(0,0);
@@ -7165,7 +7210,7 @@ function peItemPicker(field,kind,label){
     };
     boostSection=`<label class="pe-label">${icon('sparkles',15)} ${L('إطارات البوست','Boost frames')} <span class="muted">(${total.toLocaleString('en-US')} ${L('بوست في هذا المجتمع','boosts in this community')})</span></label>
     <div class="pe-picks">${boot.boostFrames.map(bcell).join('')}</div>
-    <div class="pe-hint"><span>${L('إطار 500 لكل الأعضاء، وإطارات 5,000 و15,000 و30,000 لمن شارك بالبوستات في هذا المجتمع.','The 500 frame is for all members; the 5,000, 15,000 and 30,000 frames are for members who have boosted in this community.')}</span></div>`;
+    <div class="pe-hint"><span>${L('إطار 250 لكل الأعضاء، وإطارات 2,500 و7,500 و15,000 لمن شارك بالبوستات في هذا المجتمع.','The 250 frame is for all members; the 2,500, 7,500 and 15,000 frames are for members who have boosted in this community.')}</span></div>`;
   }
   return `<label class="pe-label">${label}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame'),icon('ban',24),true,0)}
