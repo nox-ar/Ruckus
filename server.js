@@ -1173,11 +1173,12 @@ function streakOf(m){
   return s;
 }
 /* Streak repair: a gap of at most 7 days since the last check-in (up to 6
-   fully missed days) can be repaired for riyals; each repair fills every
-   missed day in that gap and costs 20, doubling with every repair the
-   member has ever made in this community (20, 40, 80, ...). A longer
-   absence cannot be repaired: the streak is gone and restarts from zero
-   (the next check-in is day 1). */
+   fully missed days) can be repaired for riyals; each repair fills ONE
+   missed day only (the day the member tapped, or the oldest missed day
+   when none was chosen) and costs 20, doubling with every repair the
+   member has ever made in this community (20, 40, 80, ...), so repairing
+   a 4-day gap takes four repairs. A longer absence cannot be repaired:
+   the streak is gone and restarts from zero (the next check-in is day 1). */
 function streakRepairInfo(m){
   if(!m)return null;
   const today=dayStr();
@@ -1185,31 +1186,39 @@ function streakRepairInfo(m){
   if(!days.length)return null;
   const dayMs=864e5, toMs=d=>new Date(d+'T00:00:00Z').getTime();
   const fmt=t=>new Date(t).toISOString().slice(0,10);
-  const chainEndingAt=end=>{let n=0,t=toMs(end);const set=new Set(days);while(set.has(fmt(t))){n++;t-=dayMs;}return n;};
   const cost=20*Math.pow(2,Math.min(30,Math.max(0,Math.trunc(+m.streakRepairCount||0))));
-  const last=days[days.length-1];
-  let missed=[],previousStreak=0;
-  if(last===today||last===fmt(toMs(today)-dayMs)){
-    // Current chain is alive; a repairable gap may sit right before it
-    // (member already checked in today after missing some days).
-    const cur=chainEndingAt(last);
-    const chainStart=fmt(toMs(last)-(cur-1)*dayMs);
-    const before=days.filter(d=>d<chainStart);
-    if(!before.length)return null;
-    const prev=before[before.length-1];
-    const gap=Math.round((toMs(chainStart)-toMs(prev))/dayMs);
-    if(gap<=1||gap>7)return null;
-    for(let i=1;i<gap;i++)missed.push(fmt(toMs(prev)+i*dayMs));
-    previousStreak=chainEndingAt(prev);
-    return {available:true,missedDays:missed.length,missed,previousStreak,
-      restoredStreak:previousStreak+missed.length+cur,cost,repairs:+m.streakRepairCount||0};
+  // Consecutive check-in segments, oldest first.
+  const segs=[];
+  for(const d of days){
+    const last=segs[segs.length-1];
+    if(last&&toMs(d)-toMs(last.end)===dayMs){last.end=d;last.len++;}
+    else segs.push({start:d,end:d,len:1});
   }
-  const gap=Math.round((toMs(today)-toMs(last))/dayMs);
-  if(gap<=1||gap>7)return null;
-  for(let i=1;i<gap;i++)missed.push(fmt(toMs(last)+i*dayMs));
-  previousStreak=chainEndingAt(last);
-  return {available:true,missedDays:missed.length,missed,previousStreak,
-    restoredStreak:previousStreak+missed.length,cost,repairs:+m.streakRepairCount||0};
+  const latest=segs[segs.length-1];
+  // Absence longer than 7 days since the last check-in: streak is gone.
+  if(toMs(today)-toMs(latest.end)>7*dayMs)return null;
+  const missed=[];
+  // Days missed after the latest segment (today itself is not missed yet).
+  for(let t=toMs(latest.end)+dayMs;t<toMs(today);t+=dayMs)missed.push(fmt(t));
+  // Gaps between earlier segments and the latest one. Repairing a day in
+  // the middle of a gap splits it into two gaps; both sides stay listed
+  // so every remaining missed day still needs its own repair. Only gaps
+  // of at most 7 days within the last week count.
+  const weekAgo=fmt(toMs(today)-7*dayMs);
+  for(let i=segs.length-1;i>0;i--){
+    const cur=segs[i],prev=segs[i-1];
+    const gap=Math.round((toMs(cur.start)-toMs(prev.end))/dayMs);
+    if(gap<=1||gap>7)break;
+    const firstMissed=fmt(toMs(prev.end)+dayMs);
+    if(firstMissed<weekAgo)break;
+    for(let t=toMs(prev.end)+dayMs;t<toMs(cur.start);t+=dayMs)missed.push(fmt(t));
+  }
+  missed.sort();
+  if(!missed.length)return null;
+  const beforeSeg=segs.filter(sg=>sg.end<missed[0]).pop();
+  return {available:true,missedDays:missed.length,missed,repairDay:missed[0],
+    previousStreak:beforeSeg?beforeSeg.len:0,
+    restoredStreak:streakOf({checkins:[...days,missed[0]]}),cost,repairs:+m.streakRepairCount||0};
 }
 function streakRepairView(m){
   // Self-only view (callers gate on the member themselves): missed day
@@ -3354,20 +3363,25 @@ async function api(req,res,url){
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       const info=streakRepairInfo(myM);
       if(!info) return send(res,400,{error:'ما عندك ستريك قابل للإصلاح — الإصلاح متاح إذا غبت أقل من ٧ أيام، وبعدها يرجع الستريك من الصفر'});
+      // One repair fixes ONE missed day only: the day the member tapped
+      // when it is part of the current gap, otherwise the oldest missed
+      // day. The remaining missed days need further repairs.
+      const repairDay=info.missed.includes(body.day)?body.day:info.missed[0];
       // Free for active Saudimino+ members (no charge, and the doubling
       // counter is not consumed); everyone else pays the current price.
       const plusFree=isPlus(me),cost=plusFree?0:info.cost;
       if(!plusFree&&(+me.coins||0)<cost) return send(res,400,{error:'ما عندك ريالات كافية لإصلاح الستريك',code:'insufficient-coins',coins:me.coins,cost});
-      myM.checkins=[...new Set([...(myM.checkins||[]),...info.missed])].sort();
+      myM.checkins=[...new Set([...(myM.checkins||[]),repairDay])].sort();
       if(!plusFree){
         myM.streakRepairCount=(+myM.streakRepairCount||0)+1;
         changeCoins(me,-cost,{type:'streak-repair',title:'إصلاح الستريك',
-          description:c.name+' — إصلاح '+info.missedDays+' يوم غياب',communityId:c.id,supporter:false});
+          description:c.name+' — إصلاح يوم غياب واحد ('+repairDay+')',communityId:c.id,supporter:false});
       }
-      logAudit(c.id,me.id,'streak-repair','user',me.id,'',{cost,plusFree,missedDays:info.missedDays,repairs:myM.streakRepairCount});
+      logAudit(c.id,me.id,'streak-repair','user',me.id,'',{cost,plusFree,repairDay,missedDays:1,remainingMissedDays:info.missedDays-1,repairs:myM.streakRepairCount});
       save();
       return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM),
-        streakRepair:streakRepairView(myM),cost,plusFree,missedDays:info.missedDays,
+        streakRepair:streakRepairView(myM),cost,plusFree,repairDay,missedDays:1,
+        remainingMissedDays:info.missedDays-1,
         nextCost:20*Math.pow(2,Math.min(30,myM.streakRepairCount||0))});
     }
     if(sub==='checkin'&&method==='POST'){
