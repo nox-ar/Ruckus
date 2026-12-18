@@ -1397,7 +1397,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .gp-name{display:flex;align-items:center;gap:9px;font-size:25px;font-weight:900;margin-top:10px;text-shadow:0 2px 14px #0008}
 .gp-username{color:#b9b3e6;font-size:14px;margin-top:3px}
 .gp-title-chip{display:inline-flex;margin-top:12px;border:1.5px solid #ffffff3d;border-radius:999px;padding:5px 16px;color:#e6e2ff;font-size:13px}
-.gp-plus-capsule{display:inline-flex;align-items:center;gap:7px;margin-top:12px;background:#3a2f14;color:#ffd34d;border-radius:999px;padding:6px 16px;font-size:13.5px;font-weight:800}.gp-plus-capsule .splus{width:23px;height:19px}
+
 .gp-follows{display:flex;gap:26px;margin-top:16px}
 .gp-follows button{color:#b9b3e6;font-size:14.5px;display:flex;gap:7px;align-items:baseline}
 .gp-follows b{color:#fff;font-size:19px}
@@ -8651,7 +8651,6 @@ async function openGlobalProfile(uid){
   if(isMe){me.coins=u.coins;me.visibility=u.visibility;me.plus=!!u.plus;me.plusUntil=+u.plusUntil||0;}
   const plusPlan=(boot&&boot.plusPlan)||{price:300,days:30};
   donateProfileCache[u.id]={id:u.id,name:gu.name,username:u.username||'',avatar:gu.avatar,color:u.color,accent:gu.accent,frame:u.frame,plus:!!u.plus,online:!!u.online};
-  const plusYear=u.plusSince?new Date(u.plusSince).getFullYear():0;
   const byType=t=>d.posts.filter(p=>t.includes(p.type));
   const tabs=[['stories',L('القصص','Stories')],['blogs',L('المدونات','Blogs')],['wikis',L('الويكي','Wikis')],['wall',L('الحائط','Wall')]];
   const postList=list=>list.length?list.map(p=>postHtml(p)).join(''):`<p class="gp-empty">${L('لا محتوى بعد','Nothing here yet')}</p>`;
@@ -8677,7 +8676,6 @@ async function openGlobalProfile(uid){
         <div class="gp-name"><span style="color:${esc(gu.accent)};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${u.plus?nameBadge({plus:true},null,true):''}</div>
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
-        ${u.plus?`<div><span class="gp-plus-capsule">${plusMark()}Saudimino+${plusYear?L(' منذ '+plusYear,' since '+plusYear):''}</span></div>`:''}
         <div class="gp-follows">
           <button type="button" data-follow-stat="followers" data-profile-uid="${uid}" onclick="openFollowList(${uid},'followers',null)"><b>${u.followers||0}</b>${L('متابِع','Followers')}</button>
           <button type="button" data-follow-stat="following" data-profile-uid="${uid}" onclick="openFollowList(${uid},'following',null)"><b>${u.following||0}</b>${L('متابَع','Following')}</button>
