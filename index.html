@@ -598,20 +598,21 @@ body.swipe-back-active{overflow-x:hidden}
 .spotify-embed{width:100%;height:152px;border:0;border-radius:14px;margin-top:12px}
 .join-chat-bar{position:sticky;bottom:0;background:#100b2af2;backdrop-filter:blur(8px);padding:14px;border-top:1px solid #ffffff1c;text-align:center}
 .join-chat-btn{background:linear-gradient(135deg,#2ea6ff,#7c5cff);color:#fff;font-weight:900;font-size:15px;border-radius:999px;padding:13px 34px;box-shadow:0 10px 24px #2ea6ff44}
-.chat-head-wrap{padding:12px 14px 14px;position:sticky;top:0;z-index:40;color:#fff}
-.chat-head{display:flex;align-items:center;gap:4px}
+.chat-head-wrap{padding:12px 14px 12px;position:sticky;top:0;z-index:40;color:#fff;display:flex;flex-direction:column}
+.chat-head{display:flex;align-items:center;gap:4px;min-height:44px;flex:none;width:100%}
 .chat-head-title{flex:1;min-width:0;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #0007}
 .chat-head-title .cnt{font-weight:800;opacity:.95}
 .chat-head-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;position:relative;background:transparent}
 .chat-head-btn:active{background:#ffffff22;transform:scale(.96)}
 .chat-head-btn .badge-n{top:-2px;inset-inline-end:-2px;font-size:10px;padding:2px 6px}
-.go-live-pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:#2a0a5e;color:#fff;border-radius:999px;padding:11px 22px;font-size:15px;font-weight:900;box-shadow:0 8px 20px #0006}
+.go-live-pill{display:inline-flex;align-items:center;gap:8px;margin-top:0;background:#2a0a5e;color:#fff;border-radius:999px;padding:11px 22px;font-size:15px;font-weight:900;box-shadow:0 8px 20px #0006}
 .go-live-pill:active{transform:scale(.97)}
 .go-live-pill.active{background:#e5484d;box-shadow:0 8px 20px #e5484d66}
 .go-live-pill .room-live-count{background:#00000055;border-radius:999px;padding:2px 8px;font-size:11.5px}
-.room-live-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.room-live-actions .go-live-pill{margin-top:16px}
-.host-donate-pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:linear-gradient(135deg,#3a2a05,#1d1503);color:#ffd76a;border:1.5px solid #f5c542;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:900;box-shadow:0 8px 20px #0006,0 0 14px #f5c54255}
+#roomLiveBar{flex:none;width:100%;position:relative;z-index:1}
+.room-live-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.room-live-actions .go-live-pill,.room-live-actions .host-donate-pill{margin-top:0}
+.host-donate-pill{display:inline-flex;align-items:center;gap:8px;margin-top:0;background:linear-gradient(135deg,#3a2a05,#1d1503);color:#ffd76a;border:1.5px solid #f5c542;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:900;box-shadow:0 8px 20px #0006,0 0 14px #f5c54255}
 .host-donate-pill:active{transform:scale(.97)}
 .donation-system-row{display:flex;justify-content:center;padding:8px 14px}
 .donation-system-msg{display:inline-flex;align-items:center;gap:8px;max-width:92%;background:linear-gradient(135deg,#f5c542,#d99a16);color:#2a1c00;font-weight:900;font-size:13.5px;border-radius:999px;padding:8px 16px;box-shadow:0 6px 18px #d99a1655;text-align:center}
@@ -1700,8 +1701,9 @@ button:active{transform:scale(.97)}
 body.community-immersive .chat-bg-layer{max-width:none;width:100vw}
 .chat-bg-layer::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,4,20,.14),rgba(8,4,20,.28) 55%,rgba(8,4,20,.40))}
 .chat-screen>.msgs,.chat-screen>.muted,.chat-screen>.card,.chat-screen>#loadOlderWrap{position:relative;z-index:1}
-.chat-screen .chat-head-wrap,.chat-screen .dm-head{position:sticky;top:0;z-index:40;color:#fff;background:linear-gradient(180deg,rgba(8,4,20,.30),rgba(8,4,20,.14) 72%,rgba(8,4,20,0));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent)}
-.chat-screen .chat-head-wrap{padding-bottom:34px}
+.chat-screen .chat-head-wrap,.chat-screen .dm-head{position:sticky;top:0;z-index:40;color:#fff;background:linear-gradient(180deg,rgba(8,4,20,.30),rgba(8,4,20,.14) 72%,rgba(8,4,20,0));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.chat-screen .dm-head{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent)}
+.chat-screen .chat-head-wrap{padding-bottom:12px}
 .chat-screen .dm-head{padding:11px 12px 34px}
 .chat-screen .msgs{background:transparent;padding-bottom:116px}
 .chat-screen>.muted,.chat-screen .chat-empty{color:#e7e2ff;text-shadow:0 1px 6px #000c}
@@ -7051,7 +7053,6 @@ function bindChatComposer(st){
   const box=$('#msgs');
   if(box&&!box._swipeBound){
     box._swipeBound=true;let sx=0,sy=0,row=null,lpTimer=null,lpFired=false,swiping=false,buzzed=false;
-    const rtlDir=()=>document.documentElement.dir==='rtl';
     const resetRow=()=>{if(row){row.classList.remove('swipe-replying');row.classList.add('swipe-reset');
       row.style.transform='';const r=row;setTimeout(()=>r.classList.remove('swipe-reset'),200);}};
     const cancelLp=()=>{if(lpTimer){clearTimeout(lpTimer);lpTimer=null;}};
@@ -7070,12 +7071,13 @@ function bindChatComposer(st){
       if(!row)return;
       const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
       if(Math.abs(dx)>10||Math.abs(dy)>10)cancelLp();
-      /* Swipe-to-reply follows the finger on every message, photos and
+      /* Swipe-to-reply works in either direction and follows the finger
+         on every message, photos and
          stickers included; horizontal-dominant movement stops the page
          scroll and the native image drag from stealing the gesture. */
       if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.4&&sx>44&&sx<window.innerWidth-44){
         swiping=true;e.preventDefault();
-        const shift=rtlDir()?Math.max(-92,Math.min(0,dx)):Math.min(92,Math.max(0,dx));
+        const shift=Math.max(-92,Math.min(92,dx));
         row.classList.add('swipe-replying');row.style.transform=`translateX(${shift}px)`;
         if(Math.abs(shift)>=64&&!buzzed){buzzed=true;if(navigator.vibrate)navigator.vibrate(10);}
       }
@@ -7084,7 +7086,7 @@ function bindChatComposer(st){
       cancelLp();
       if(!row)return;
       const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-      const inward=rtlDir()?dx<-64:dx>64;
+      const inward=Math.abs(dx)>64;
       if(!lpFired&&inward&&Math.abs(dy)<64&&sx>44&&sx<window.innerWidth-44){
         const id=row.dataset.msgId,body=row.dataset.msgBody||'',author=row.dataset.msgAuthor||'';
         if(id&&/^\d+$/.test(id)){setQuote(+id,body,author);
