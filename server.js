@@ -142,7 +142,7 @@ function normalize(){
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0})});
+  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0})});
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors)}));
   state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()});m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Community role hierarchy, scoped to each community only:
@@ -468,12 +468,14 @@ function googleSignIn(claims,opts={}){
     if(user.email!==claims.email&&!byEmail)user.email=claims.email;
     if(!user.avatar&&claims.picture)user.avatar=claims.picture;
   }else if(byEmail){
-    user=byEmail;user.googleSub=claims.sub;linked=true;
+    user=byEmail;user.googleSub=claims.sub;user.googleLinkedAt=now();
+    if(!user.signupMethod)user.signupMethod='email';
+    linked=true;
     if(!user.avatar&&claims.picture)user.avatar=claims.picture;
   }else{
     const name=claims.name.length>=2?claims.name:claims.email.split('@')[0];
     user={id:nextId('user'),name,username:uniqueUsernameFromEmail(claims.email),
-      email:claims.email,googleSub:claims.sub,salt:null,passHash:null,
+      email:claims.email,googleSub:claims.sub,signupMethod:'google',googleLinkedAt:now(),lastLoginAt:now(),salt:null,passHash:null,
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:claims.picture||'',cover:'',bg:'',
       note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,
       coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',
@@ -608,7 +610,16 @@ function siteStatusView(){
       message:(site.maintenance&&site.maintenance.message)||''}};
 }
 function developerData(me){
-  return {coins:me.coins,site:siteStatusView(),
+  const accounts=state.users.slice()
+    .sort((a,b)=>((+b.createdAt||0)-(+a.createdAt||0))||(b.id-a.id))
+    .map(u=>({id:u.id,name:u.name,username:u.username,email:u.email||'',avatar:u.avatar||'',
+      color:u.color,accent:u.accent,isMe:u.id===me.id,
+      signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
+      googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
+  return {coins:me.coins,site:siteStatusView(),accounts,
+    accountCounts:{all:accounts.length,
+      google:accounts.filter(a=>a.signupMethod==='google'||a.googleLinked).length,
+      email:accounts.filter(a=>a.signupMethod==='email').length},
     communities:state.communities.map(c=>({id:c.id,name:c.name,archived:!!c.archived})),
     users:state.users.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(u=>({
       id:u.id,name:u.name,username:u.username,avatar:u.avatar||'',color:u.color,accent:u.accent,
@@ -1062,6 +1073,7 @@ function currentUser(req){
   return s?userById(s.userId)||null:null;
 }
 function startSession(userId){
+  const u=userById(userId);if(u)u.lastLoginAt=now();
   const token=crypto.randomBytes(32).toString('hex');
   state.sessions.push({tokenHash:tokenHash(token),userId,createdAt:now()}); save();
   return {'Set-Cookie':`sid=${token}; HttpOnly; Path=/; Max-Age=${60*60*24*30}; SameSite=Lax`};
@@ -1578,7 +1590,7 @@ async function api(req,res,url){
     let username=normalizeUsername(body.username||email.split('@')[0].replace(/[^a-z0-9_]/gi,'_'));
     if(!validUsername(username)) username='@user'+(state.seq.user+1);
     if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'});
-    const user={id:nextId('user'),name,username,email,salt,passHash:hashPass(pass,salt),
+    const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',language:(body.language==='en'||body.language==='ar')?body.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
     state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'}); touch(user,null); save();

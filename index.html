@@ -908,6 +908,18 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .dev-switch input:checked+i::after{transform:translateX(-24px)}
 html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .drawer-dev-item{color:#f5d90a!important}
+.dev-acct-filters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 4px}
+.dev-acct-filter{border:1px solid #ffffff2e;background:#ffffff12;color:#e6e1ff;border-radius:999px;padding:6px 13px;font-size:12px;font-weight:900;cursor:pointer}
+.dev-acct-filter.on{background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00;border-color:transparent}
+.dev-acct{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;border-top:1px solid #ffffff14}
+.dev-acct:first-child{border-top:none}
+.dev-acct-main{flex:1;min-width:0}
+.dev-acct-name{font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.dev-acct-sub{color:#b9b3e6;font-size:11.5px;line-height:1.75;overflow-wrap:anywhere}
+.dev-acct-method{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:900;background:#ffffff16;color:#e6e1ff}
+.dev-acct-method.google{background:#fff;color:#202124}
+.dev-acct-method.linked{background:#2ea6ff;color:#fff}
+.dev-acct-empty{color:#b9b3e6;font-size:12.5px;text-align:center;padding:14px 0}
 </style>
 </head>
 <body>
@@ -6759,7 +6771,7 @@ async function modPostAction(cid,pid,action){
    Entry is the gold drawer item inside a community, shown only when the
    server flags this account as the developer. Every tool re-checks on
    the server; other members never see the item or the page. */
-let devData=null,devCid=null;
+let devData=null,devCid=null,devAcctFilter='all',devAcctQuery='';
 async function openDeveloperSettings(cid){
   if(!me||!me.isDeveloper){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
   clearTimers();closeDrawer();closeSheet();closeChatProfile();
@@ -6799,6 +6811,14 @@ function renderDeveloperSettings(){
      <h1>${icon('tools',20)} ${L('إعدادات المطور','Developer settings')}</h1>
      <span class="grow"></span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></div>
    <p class="dev-sub">${L('أدوات خاصة بحسابك وحدك، ما تظهر لأي عضو آخر. رصيدك الحالي: ','Tools for your account only, invisible to every other member. Your balance: ')}<b>${d.coins}</b> ${icon('coins',16)}</p>
+
+   <div class="dev-card">
+     <h2>${icon('users',18)} ${L('سجل الحسابات','Accounts log')}</h2>
+     <p>${L('كل الحسابات المسجلة وطريقة تسجيلها، الأحدث أولًا. يظهر لك وحدك.','Every registered account and how it signed up, newest first. Visible to you only.')}</p>
+     <input id="devAcctSearch" data-no-i18n placeholder="${L('ابحث بالاسم أو اسم المستخدم أو الإيميل…','Search by name, username, or email…')}" value="${esc(devAcctQuery)}" oninput="devAcctQuery=this.value;devRenderAccounts()">
+     <div class="dev-acct-filters" id="devAcctFilters"></div>
+     <div id="devAcctList"></div>
+   </div>
 
    <div class="dev-card">
      <h2>${icon('crown',18)} ${L('تجربة الأدوار','Role trial')}</h2>
@@ -6872,8 +6892,46 @@ function renderDeveloperSettings(){
      <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
    </div>
   </div>`;
-  devResetCommOptions();devTrialSync();
+  devResetCommOptions();devTrialSync();devRenderAccounts();
   window.scrollTo(0,0);
+}
+function devAccountMethod(a){
+  if(a.signupMethod==='google')return{cls:'google',label:'Google'};
+  if(a.signupMethod==='email'&&a.googleLinked)return{cls:'linked',label:L('إيميل + قوقل مرتبط','Email + Google linked')};
+  if(a.signupMethod==='email')return{cls:'',label:L('إيميل','Email')};
+  if(a.googleLinked)return{cls:'linked',label:L('قوقل مرتبط','Google linked')};
+  return{cls:'',label:L('غير معروف','Unknown')};
+}
+function devAccountDate(ts){
+  return ts?new Date(ts).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'}):L('غير معروف','Unknown');
+}
+function devSetAcctFilter(f){devAcctFilter=f;devRenderAccounts();}
+function devRenderAccounts(){
+  const list=$('#devAcctList'),filters=$('#devAcctFilters');
+  if(!list||!filters||!devData)return;
+  const accounts=devData.accounts||[];
+  const counts=devData.accountCounts||{all:accounts.length,google:0,email:0};
+  const defs=[['all',L('الكل','All'),counts.all],['google','Google',counts.google],['email',L('إيميل','Email'),counts.email]];
+  filters.innerHTML=defs.map(([f,label,n])=>
+    `<button class="dev-acct-filter ${devAcctFilter===f?'on':''}" onclick="devSetAcctFilter('${f}')">${label} • ${n}</button>`).join('');
+  const q=devAcctQuery.trim().toLowerCase();
+  const rows=accounts.filter(a=>{
+    if(devAcctFilter==='google'&&!(a.signupMethod==='google'||a.googleLinked))return false;
+    if(devAcctFilter==='email'&&a.signupMethod!=='email')return false;
+    if(q&&!((a.name+' '+(a.username||'')+' '+(a.email||'')).toLowerCase().includes(q)))return false;
+    return true;
+  });
+  list.innerHTML=rows.length?rows.map(a=>{
+    const m=devAccountMethod(a);
+    return `<div class="dev-acct">${avatar(a,42)}
+     <div class="dev-acct-main">
+      <div class="dev-acct-name"><span data-no-i18n>${esc(a.name)}</span>
+       <span class="dev-acct-method ${m.cls}">${m.label}</span>
+       ${a.isMe?`<span class="dev-acct-method" style="background:#f5d90a;color:#3a2a00">${L('حسابي','My account')}</span>`:''}</div>
+      <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>${esc(a.username||'')}</span> • <span dir="ltr" data-no-i18n>${esc(a.email||'—')}</span></div>
+      <div class="dev-acct-sub">${L('أنشئ','Created')}: ${devAccountDate(a.createdAt)} • ${L('آخر دخول','Last login')}: ${devAccountDate(a.lastLoginAt)}${a.googleLinked&&a.signupMethod!=='google'?` • ${L('ربط قوقل','Google linked')}: ${devAccountDate(a.googleLinkedAt)}`:''}</div>
+     </div></div>`;
+  }).join(''):`<div class="dev-acct-empty">${L('لا حسابات مطابقة','No matching accounts')}</div>`;
 }
 function devSelectedName(selectId){
   const sel=$('#'+selectId);return sel&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'';
