@@ -159,18 +159,21 @@ const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
 // stick on the profile after choosing "none" in Edit Profile).
 const visibleFrame=(u,frameId)=>frameId==='none'?'':((frameId==='frame-plus'&&!isPlus(u))?'':(frameId||''));
 const visibleFrameLocal=(u,member)=>!member?'':(member.frame==='none'?'none':visibleFrame(u,member.frame));
+// Popularity (REP) lives on each community membership, so the daily cap
+// is per member per community. The overall cap is 450 and the per-action
+// caps below sum to exactly 450 (boosts earn no REP).
+const REP_DAILY_CAP=450;
 const REP_RULES=[
- {key:'checkin',label:'حضور يومي',points:5,dailyCap:5,note:'مرة واحدة يوميًا لكل مجتمع'},
- {key:'activity',label:'نشاط حقيقي',points:1,dailyCap:12,note:'نقطة كل 10 دقائق نشاط موثقة، والخمول أو إخفاء الصفحة لا يحسب'},
- {key:'post',label:'منشور',points:10,dailyCap:30,note:'المنشور القصير جدًا يعطي 3 نقاط'},
- {key:'comment',label:'تعليق',points:2,dailyCap:20,note:'التعليق أقل من 10 أحرف أو المكرر لا يعطي نقاطًا'},
- {key:'like',label:'إعجاب مستلم',points:1,dailyCap:20,note:'لا نقاط لإعجاب النفس أو تكرار الإعجاب والإلغاء'},
- {key:'poll',label:'تصويت استطلاع',points:1,dailyCap:5,note:'مرة لكل استطلاع'},
- {key:'quiz',label:'اختبار',points:5,dailyCap:25,note:'5 للصحيحة و1 للمشاركة الخاطئة'},
- {key:'chat',label:'رسائل دردشة',points:1,dailyCap:10,note:'رسالة ذات معنى كل 20 ثانية على الأقل، والمكررة لا تعطي'},
- {key:'live',label:'مشاركة لايف',points:5,dailyCap:10,note:'إنشاء أو انضمام لغرفة لايف'},
- {key:'game',label:'ألعاب المجتمع',points:2,dailyCap:10,note:'عند اللعب بسياق مجتمع'},
- {key:'boost',label:'بوست مجتمع',points:2,dailyCap:4,note:'دعم المجتمع بالعملات'}];
+ {key:'checkin',label:'حضور يومي',points:10,dailyCap:10,note:'مرة واحدة يوميًا لكل مجتمع'},
+ {key:'activity',label:'نشاط حقيقي',points:1,dailyCap:55,note:'نقطة كل 10 دقائق نشاط موثقة، والخمول أو إخفاء الصفحة لا يحسب'},
+ {key:'post',label:'منشور',points:10,dailyCap:50,note:'حد 5 منشورات يوميًا لكل مجتمع'},
+ {key:'comment',label:'تعليق',points:3,dailyCap:60,note:'التعليق أقل من 10 أحرف أو المكرر لا يعطي نقاطًا'},
+ {key:'like',label:'إعجاب مستلم',points:1,dailyCap:60,note:'لا نقاط لإعجاب النفس أو تكرار الإعجاب والإلغاء'},
+ {key:'poll',label:'تصويت استطلاع',points:2,dailyCap:10,note:'مرة لكل استطلاع'},
+ {key:'quiz',label:'اختبار',points:10,dailyCap:50,note:'10 لكل اختبار مكتمل، مرة لكل اختبار'},
+ {key:'chat',label:'رسائل دردشة',points:1,dailyCap:30,note:'رسالة ذات معنى كل 20 ثانية على الأقل، والمكررة لا تعطي'},
+ {key:'live',label:'غرفة المشاهدة / اللايف',points:10,dailyCap:100,note:'10 شعبية كل 10 دقائق، وكل شخص إضافي في اللايف يزيد المعدل 10٪، بسقف يومي 100'},
+ {key:'games',label:'ألعاب المجتمع',points:5,dailyCap:25,note:'5 شعبية لكل مباراة مكتملة ذات معنى داخل المجتمع'}];
 const PERMISSIONS={
  agent:['تعيين وإزالة القادة والمنسقين','نقل قيادة المجتمع ونقل الوكالة','تعديل هوية المجتمع وغرفه ومنشوراته','حظر وفك حظر وكتم وطرد الأعضاء والقادة والمنسقين','مراجعة البلاغات وسجل المجتمع ومحفظته','أرشفة أو حذف المجتمع بتأكيد'],
  leader:['تعديل هوية وإعدادات المجتمع','تعيين وإزالة المنسقين','قبول ورفض طلبات الانضمام','حظر وفك حظر وكتم وطرد الأعضاء والمنسقين','إدارة الغرف','تثبيت وتمييز وإخفاء وحذف المحتوى','مراجعة البلاغات','إعلانات وبوست','محفظة المجتمع وسجل التبرعات'],
@@ -648,7 +651,7 @@ function resetCheckinToday(user,membership){
   const alreadyReversed=state.repLedger
     .filter(e=>e.userId===user.id&&e.communityId===membership.communityId&&e.sourceKey===sourceKey+':reversed'&&e.points<0)
     .reduce((sum,e)=>sum-e.points,0);
-  const repToReverse=Math.max(0,(awarded||5)-alreadyReversed);
+  const repToReverse=Math.max(0,(awarded||10)-alreadyReversed);
   if(repToReverse)awardRep(user.id,membership.communityId,-repToReverse,'checkin',sourceKey+':reversed',{bypassCap:true});
   // Reverse the 10-coin reward with its own ledger entry. Done manually
   // (not via changeCoins) so the reversal earns no Supporter points.
@@ -1031,7 +1034,7 @@ function publishDuePosts(){
     if(p.scheduledAt&&!p.publishedAt&&p.scheduledAt<=now()){
       p.publishedAt=p.scheduledAt;p.createdAt=p.scheduledAt;changed=true;
       if(!p.repAwarded){p.repAwarded=true;
-        awardRep(p.authorId,p.communityId,(p.title+p.body).length>=20?10:3,'post','post:'+p.id);}
+        awardRep(p.authorId,p.communityId,10,'post','post:'+p.id);}
       notify(p.authorId,'post','نُشر الويكي المجدول: '+(p.title||''),'',p.communityId);
     }
   }
@@ -1231,17 +1234,43 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   const m=memberOf(uid,cid); if(!m||m.status==='banned'||!pts)return 0;
   const rule=REP_RULES.find(r=>r.key===reason);
   if(pts>0&&sourceKey&&state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&(e.sourceKey===sourceKey||e.sourceKey===sourceKey+':reversed')).reduce((sum,e)=>sum+e.points,0)>0)return 0;
-  if(pts>0&&rule&&!opts.bypassCap){
+  if(pts>0&&!opts.bypassCap){
     const today=dayStr();
-    const earned=Math.max(0,state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&e.reason===reason&&dayStr(e.createdAt)===today)
-      .reduce((sum,e)=>sum+e.points,0));
-    pts=Math.min(pts,Math.max(0,rule.dailyCap-earned));
+    const todays=state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&dayStr(e.createdAt)===today);
+    if(rule){
+      const earned=Math.max(0,todays.filter(e=>e.reason===reason).reduce((sum,e)=>sum+e.points,0));
+      pts=Math.min(pts,Math.max(0,rule.dailyCap-earned));
+    }
+    // Overall daily popularity cap: 450 REP per member per community,
+    // net of today's reversals, across every earning action.
+    const earnedToday=Math.max(0,todays.reduce((sum,e)=>sum+e.points,0));
+    pts=Math.min(pts,Math.max(0,REP_DAILY_CAP-earnedToday));
     if(!pts)return 0;
   }
   m.rep=Math.max(0,(m.rep||0)+pts);
   state.repLedger.push({id:nextId('ledger'),userId:uid,communityId:cid,points:pts,reason,sourceKey,createdAt:now()});
   state.repLedger=state.repLedger.filter(e=>now()-e.createdAt<90*864e5).slice(-5000);
   return pts;
+}
+// Screening-room / live REP: 10 REP per 10 minutes present, and every
+// additional person in the live raises the accrual rate by 10%. Presence
+// heartbeats arrive every ~20s; each interval is weighted by the other
+// active participants and capped so idle gaps cannot farm minutes. The
+// daily live cap (100) and overall cap (450) still apply via awardRep.
+function accrueLiveRep(s,part){
+  if(!s||!part||!s.communityId)return 0;
+  const t=now(), elapsed=t-(+part.lastSeen||t);
+  if(elapsed<=0)return 0;
+  const countedMs=Math.min(elapsed,65000);
+  const others=s.participants.filter(p=>p.userId!==part.userId&&t-p.lastSeen<120000).length;
+  part.repLiveWeightedMs=(+part.repLiveWeightedMs||0)+countedMs*(1+0.1*others);
+  let awarded=0;
+  while(part.repLiveWeightedMs>=600000){
+    part.repLiveWeightedMs-=600000;
+    part.repLiveBlocks=(+part.repLiveBlocks||0)+1;
+    awarded+=awardRep(part.userId,s.communityId,10,'live','live:'+s.id+':'+part.userId+':'+dayStr()+':'+part.repLiveBlocks);
+  }
+  return awarded;
 }
 function reverseRep(sourceKey,reason='reversal'){
   const entries=state.repLedger.filter(e=>e.sourceKey===sourceKey&&e.points>0);
@@ -1455,8 +1484,7 @@ function finishGameMatch(match,winnerId,reason='',draw=false){
     match.players.forEach(uid=>{
       const u=userById(uid);if(!u)return;
       const coins=draw?5:(uid===winnerId?10:2);changeCoins(u,coins,{type:'game-match',title:draw?'مكافأة تعادل مباراة':uid===winnerId?'مكافأة فوز مباراة':'مكافأة مشاركة مباراة',description:GAME_DEFS[match.game].name,communityId:match.communityId||null,counterpartyId:match.players.find(x=>x!==uid)||null});
-      if(match.communityId&&activeMember(uid,match.communityId))
-        awardRep(uid,match.communityId,draw?1:(uid===winnerId?2:1),'game','game-match:'+match.id+':'+uid);
+      if(match.communityId)awardRep(uid,match.communityId,5,'games','game:'+match.id);
     });
   }
   const comm=match.communityId?state.communities.find(c=>c.id===match.communityId):null;
@@ -1901,7 +1929,7 @@ async function api(req,res,url){
     const globalFeatured=visiblePosts.slice().sort((a,b)=>postEngagement(b)-postEngagement(a)||b.createdAt-a.createdAt).slice(0,8).map(p=>postView(p,me&&me.id));
     const featuredCommunities=comms.slice(0,8);
     const highlights=state.users.slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
-    return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,featuredCommunities,globalFeatured,feed,featured:feed.slice().sort((a,b)=>b.likes-a.likes).slice(0,5),plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,permissions:PERMISSIONS,
+    return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,featuredCommunities,globalFeatured,feed,featured:feed.slice().sort((a,b)=>b.likes-a.likes).slice(0,5),plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:STORE,boostFrames:BOOST_FRAMES,
       notifications:me?state.notifications.filter(n=>n.toId===me.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50):[],
       unread:me?state.notifications.filter(n=>n.toId===me.id&&!n.read).length:0});
@@ -2426,8 +2454,6 @@ async function api(req,res,url){
     if(needAuth())return;
     if(now()-(me.gameRewardAt||0)<60000) return send(res,400,{error:'انتظر شوي قبل مكافأة ثانية'});
     me.gameRewardAt=now(); changeCoins(me,5,{type:'game-reward',title:'مكافأة لعبة',description:'مكافأة لعب',communityId:body.communityId?+body.communityId:null});
-    const cid=body.communityId?+body.communityId:null;
-    if(cid&&activeMember(me.id,cid))awardRep(me.id,cid,2,'game','game:'+dayStr()+':'+Math.floor(now()/60000));
     save(); return send(res,200,{coins:me.coins});
   }
 
@@ -2449,7 +2475,7 @@ async function api(req,res,url){
     if(needAuth())return; let count=0;
     state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').forEach(m=>{
       const c=state.communities.find(x=>x.id===m.communityId);
-      if(c&&!c.archived&&!(m.checkins||[]).includes(dayStr())){m.checkins.push(dayStr());awardRep(me.id,m.communityId,5,'checkin','checkin:'+dayStr());count++;}
+      if(c&&!c.archived&&!(m.checkins||[]).includes(dayStr())){m.checkins.push(dayStr());awardRep(me.id,m.communityId,10,'checkin','checkin:'+dayStr());count++;}
     });
     if(count)changeCoins(me,count*10,{type:'checkin-all',title:'تسجيل حضور المجتمعات',description:'حضور '+count+' مجتمع'}); save(); return send(res,200,{count,coins:me.coins});
   }
@@ -2485,7 +2511,7 @@ async function api(req,res,url){
         const u=userById(m.userId),q=quizPoints(m.userId,c.id);
         return {...memberView(m,me&&me.id),minutes24:minutesIn(u,864e5,c.id),minutes7:minutesIn(u,7*864e5,c.id),minutesAll:(u.activityTotals||{})[c.id]||0,quizPoints:q.points,quizCount:q.count};
       }).filter(r=>r.name);
-      return send(res,200,{rows,repRules:REP_RULES});
+      return send(res,200,{rows,repRules:REP_RULES,repDailyCap:REP_DAILY_CAP});
     }
     if(sub==='achievements'&&method==='GET'){
       if(needAuth())return; if(!myM) return send(res,403,{error:'انضم للمجتمع أولًا'});
@@ -2508,7 +2534,7 @@ async function api(req,res,url){
         {id:'vip',label:'VIP',icon:'gem',unlocked:['agent','leader','curator'].includes(targetM.role)}];
       return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:targetM.checkins||[],streak,badges,selected:targetM.badges||[],
         stats:{minutes24:minutesIn(target,864e5,c.id),minutes7:minutesIn(target,7*864e5,c.id),minutesAll:(target.activityTotals||{})[c.id]||0,posts:postsCount},
-        repRules:REP_RULES,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id):[].sort((a,b)=>b.createdAt-a.createdAt).slice(0,20)});
+        repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id):[].sort((a,b)=>b.createdAt-a.createdAt).slice(0,20)});
     }
     if(sub==='studio'&&method==='GET'){
       if(needAuth())return;
@@ -2524,7 +2550,7 @@ async function api(req,res,url){
         reports:relevantReports(c.id),
         audit:state.auditLog.filter(a=>a.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,100)
           .map(a=>({...a,actor:publicUser(userById(a.actorId),me.id)})),
-        permissions:PERMISSIONS,repRules:REP_RULES});
+        permissions:PERMISSIONS,repRules:REP_RULES,repDailyCap:REP_DAILY_CAP});
     }
     if(sub==='moderation-member'&&method==='GET'){
       if(needAuth())return;
@@ -2579,7 +2605,7 @@ async function api(req,res,url){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       if((myM.checkins||[]).includes(dayStr())) return send(res,400,{error:'سجلت حضورك اليوم خلاص'});
-      myM.checkins.push(dayStr()); awardRep(me.id,c.id,5,'checkin','checkin:'+dayStr()); changeCoins(me,10,{type:'checkin',title:'تسجيل حضور',description:c.name,communityId:c.id}); save();
+      myM.checkins.push(dayStr()); awardRep(me.id,c.id,10,'checkin','checkin:'+dayStr()); changeCoins(me,10,{type:'checkin',title:'تسجيل حضور',description:c.name,communityId:c.id}); save();
       return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM)});
     }
     if(sub==='boost'&&method==='POST'){
@@ -2587,7 +2613,6 @@ async function api(req,res,url){
       if(me.coins<50) return send(res,400,{error:'ما عندك ريالات كافية للبوست',code:'insufficient-coins',coins:me.coins,cost:50});
       changeCoins(me,-50,{type:'boost',title:'Boost مجتمع',description:c.name,communityId:c.id}); c.boosts=(c.boosts||0)+1; c.boostEvents=[...(c.boostEvents||[]),now()].filter(t=>now()-t<30*864e5);
       myM.boostCount=Math.max(0,Math.trunc(+myM.boostCount||0))+1;
-      awardRep(me.id,c.id,2,'boost','boost:'+dayStr()+':'+c.boosts);
       logAudit(c.id,me.id,'boost','community',c.id,'');
       const newlyUnlocked=announceBoostFrames(c,me.id);
       save();
@@ -2893,7 +2918,7 @@ async function api(req,res,url){
         repAwarded:false,...rich.fields,createdAt:now()};
       state.posts.push(p);
       if(body.draftId)state.drafts=state.drafts.filter(d=>!(d.id===+body.draftId&&d.userId===me.id));
-      if(!scheduled){p.repAwarded=true;awardRep(me.id,c.id,(title+text).length>=20?10:3,'post','post:'+p.id);}
+      if(!scheduled){p.repAwarded=true;awardRep(me.id,c.id,10,'post','post:'+p.id);}
       save();
       return send(res,201,{post:postView(p,me.id),scheduled});
     }
@@ -2929,7 +2954,7 @@ async function api(req,res,url){
       const duplicate=state.comments.some(cm=>cm.authorId===me.id&&cm.body===text&&now()-cm.createdAt<864e5);
       const comment={id:nextId('comment'),postId:p.id,authorId:me.id,body:text,createdAt:now()};
       state.comments.push(comment);
-      if(text.length>=10&&!duplicate)awardRep(me.id,p.communityId,2,'comment','comment:'+comment.id);
+      if(text.length>=10&&!duplicate)awardRep(me.id,p.communityId,3,'comment','comment:'+comment.id);
       if(p.authorId!==me.id)notify(p.authorId,'comment',me.name+' علّق على منشورك','',p.communityId);
       save(); return send(res,201,{post:postView(p,me.id)});
     }
@@ -2949,7 +2974,7 @@ async function api(req,res,url){
         const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
         const points=correctCount*100+(questions.length-correctCount)*10;
         p.votes.push({userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,createdAt:now()});
-        awardRep(me.id,p.communityId,correctCount===questions.length?5:(correctCount>0?3:1),'quiz','quiz:'+p.id);
+        awardRep(me.id,p.communityId,10,'quiz','quiz:'+p.id);
         save();return send(res,200,{post:postView(p,me.id),correctCount,total:questions.length,points});
       }
       if(p.type==='poll'&&p.pollEndsAt&&p.pollEndsAt<=now())
@@ -2958,7 +2983,7 @@ async function api(req,res,url){
       if(!(choice>=0&&choice<(p.options||[]).length)) return send(res,400,{error:'خيار غير صحيح'});
       if(existing){existing.choice=choice;existing.points=0;}
       else p.votes.push({userId:me.id,choice,points:0,createdAt:now()});
-      if(p.type==='poll') awardRep(me.id,p.communityId,1,'poll','poll:'+p.id);
+      if(p.type==='poll') awardRep(me.id,p.communityId,2,'poll','poll:'+p.id);
       save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='edit'){
@@ -2989,7 +3014,7 @@ async function api(req,res,url){
       }
       if(p.type==='wiki'&&!p.scheduledAt&&!p.publishedAt){
         p.publishedAt=now();p.createdAt=now();
-        if(!p.repAwarded){p.repAwarded=true;awardRep(p.authorId,p.communityId,(title+text).length>=20?10:3,'post','post:'+p.id);}
+        if(!p.repAwarded){p.repAwarded=true;awardRep(p.authorId,p.communityId,10,'post','post:'+p.id);}
       }
       p.editedAt=now();
       if(p.authorId!==me.id){logAudit(p.communityId,me.id,'post-edit','post',p.id,clean(body.reason,300));
@@ -3452,8 +3477,8 @@ async function api(req,res,url){
     const s={id:nextId('live'),communityId:cid,roomId:room?room.id:null,hostId:me.id,type,askToTalk:body.askToTalk===undefined?true:!!body.askToTalk,
       title:clean(body.title,80)||(room?defaultTitle+' • '+room.name:defaultTitle),videoUrl:clean(body.videoUrl,500),
       videoState:{playing:false,position:0,updatedAt:now()},ended:false,createdAt:now(),
-      participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now()}],messages:[],signals:[]};
-    state.live.push(s); if(cid)awardRep(me.id,cid,5,'live','live:'+s.id); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
+      participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
+    state.live.push(s); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
   }
   const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal))?$/);
   if(lm){
@@ -3468,12 +3493,12 @@ async function api(req,res,url){
     if(sub==='join'){
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
-      if(!part){part={userId:me.id,role:(s.hostId===me.id||!s.askToTalk)?'speaker':'listener',muted:true,hand:false,lastSeen:now()};s.participants.push(part);
-        if(s.communityId)awardRep(me.id,s.communityId,5,'live','live:'+s.id);}
+      if(!part){part={userId:me.id,role:(s.hostId===me.id||!s.askToTalk)?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
+      else accrueLiveRep(s,part);
       part.lastSeen=now();
     }
-    if(sub==='leave'){ s.participants=s.participants.filter(p=>p.userId!==me.id); if(s.hostId===me.id)s.ended=true; }
-    if(sub==='presence'&&part){if(body.muted===false&&s.askToTalk&&s.hostId!==me.id&&part.role!=='speaker')return send(res,403,{error:'طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف'});part.muted=!!body.muted;part.hand=!!body.hand;part.lastSeen=now();}
+    if(sub==='leave'){ if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); if(s.hostId===me.id)s.ended=true; }
+    if(sub==='presence'&&part){if(body.muted===false&&s.askToTalk&&s.hostId!==me.id&&part.role!=='speaker')return send(res,403,{error:'طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف'});accrueLiveRep(s,part);part.muted=!!body.muted;part.hand=!!body.hand;part.lastSeen=now();}
     if(sub==='role'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t)t.role=body.role==='speaker'?'speaker':'listener'; }
     if(sub==='message'){
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId),true);if(err)return send(res,403,{error:err});}
