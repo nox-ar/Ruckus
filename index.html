@@ -2257,6 +2257,58 @@ function every(ms,fn){
   timers.push(handle);return handle;
 }
 function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeof stopDonationCelebration==='function')stopDonationCelebration();if(typeof stopCheckinCelebration==='function')stopCheckinCelebration();if(typeof closeCreateMenu==='function')closeCreateMenu();if(typeof stopProfileAudio==='function')stopProfileAudio();timers.forEach(t=>{if(t&&t.clear)t.clear();else clearInterval(t);});timers=[];}
+/* Splash chime: a short, gentle rising WebAudio tone (no audio file).
+   Browsers may block sound before any interaction, so if the context is
+   suspended we wait for the first tap/keypress while the splash is still
+   showing, and never play it late after the splash is gone. */
+(function(){
+  let played=false,ctx=null;
+  const events=['pointerdown','touchstart','keydown'];
+  function cleanup(){events.forEach(ev=>document.removeEventListener(ev,onGesture,true));}
+  function chime(){
+    if(played||!ctx||ctx.state!=='running')return;
+    if(!document.getElementById('splash')){cleanup();return;}
+    played=true;cleanup();
+    try{
+      const t0=ctx.currentTime+0.03;
+      const master=ctx.createGain();master.gain.value=0.5;
+      const comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-24;comp.knee.value=20;comp.ratio.value=6;
+      comp.attack.value=0.004;comp.release.value=0.25;
+      master.connect(comp);comp.connect(ctx.destination);
+      /* E5 -> G#5 -> B5, soft sine bells with a faint octave shimmer. */
+      [[659.25,0],[830.61,0.18],[987.77,0.36]].forEach(([freq,delay])=>{
+        [[freq,0.11],[freq*2,0.025]].forEach(([f,peak])=>{
+          const osc=ctx.createOscillator(),g=ctx.createGain();
+          osc.type='sine';osc.frequency.value=f;
+          const start=t0+delay;
+          g.gain.setValueAtTime(0.0001,start);
+          g.gain.exponentialRampToValueAtTime(peak,start+0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001,start+1.35);
+          osc.connect(g);g.connect(master);
+          osc.start(start);osc.stop(start+1.45);
+        });
+      });
+    }catch(e){}
+  }
+  function onGesture(){
+    if(!ctx)return;
+    if(ctx.state==='suspended')ctx.resume().then(chime).catch(()=>{});
+    else chime();
+  }
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(AC&&document.getElementById('splash')){
+      ctx=new AC();
+      if(ctx.state==='running')chime();
+      else{
+        events.forEach(ev=>document.addEventListener(ev,onGesture,true));
+        ctx.resume().then(chime).catch(()=>{});
+      }
+      setTimeout(cleanup,4000);
+    }
+  }catch(e){}
+})();
 setTimeout(()=>{const s=$('#splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),450);}},4000);
 const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 /* Level badges 1-20: one internal SVG system matching the supplied level sheets.
