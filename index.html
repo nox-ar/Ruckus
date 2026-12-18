@@ -854,9 +854,9 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .wheel-wrap{position:relative;width:min(84vw,340px);aspect-ratio:1;margin:20px auto 8px}
 .wheel-pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:3;width:0;height:0;border-inline:14px solid transparent;border-top:24px solid #f5c542;filter:drop-shadow(0 3px 5px #0009)}
 .wheel-disc{position:absolute;inset:0;border-radius:50%;border:9px solid #f5c542;box-shadow:0 16px 38px #000a,inset 0 0 0 3px #fff8;transition:transform 4.6s cubic-bezier(.12,.75,.08,1);will-change:transform}
-.wheel-label{position:absolute;left:50%;top:50%;width:92px;margin-left:-46px;text-align:center;font-weight:900;font-size:12.5px;line-height:1.25;color:#fff;text-shadow:0 1px 3px #000c;pointer-events:none}
-.wheel-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:82px;height:82px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f5c542 58%,#b8860b);color:#4a2c00;font-weight:900;border:4px solid #fff;box-shadow:0 8px 20px #0009}
-.wheel-hub:disabled{opacity:.65}
+.wheel-label{position:absolute;left:50%;top:50%;width:78px;height:28px;margin:-14px 0 0 -39px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:11.5px;line-height:1.15;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #0009;pointer-events:none;white-space:normal}
+.wheel-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8dc,#f5c542 55%,#c9930a);color:#4a2c00;font-weight:900;font-size:16px;border:4px solid #fff;box-shadow:0 8px 20px #0009}
+.wheel-hub:disabled{opacity:1;filter:saturate(.75) brightness(.96);cursor:default}
 .wheel-result{min-height:30px;text-align:center;font-size:18px;font-weight:900;color:#fde68a;margin:12px 0 4px}
 .wheel-status{text-align:center;color:#d8d2ff;font-size:12.5px;line-height:1.8}
 .wheel-prizes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
@@ -868,6 +868,7 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .wheel-community-chip{display:inline-flex;align-items:center;gap:7px;background:#ffffff12;border:2px solid #ffffff2a;color:#fff;border-radius:999px;padding:7px 13px;font-weight:800;font-size:13px;min-height:40px}
 .wheel-community-chip.on{border-color:#22c55e;background:#22c55e26}
 .wheel-community-chip:disabled{opacity:.55}
+.wheel-pending{display:block;margin:14px auto 2px;max-width:380px;width:100%;background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;border-radius:14px;padding:12px 14px;font-weight:900;font-size:14px;box-shadow:0 8px 22px #ec489955}
 @media (prefers-reduced-motion:reduce){.wheel-disc{transition-duration:.6s}}
 .live-part{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;text-align:center}.live-part .name-badges{margin-inline-start:0;justify-content:center}
 .speaking{box-shadow:0 0 0 3px #22c55e}
@@ -10610,7 +10611,7 @@ async function openWheel(cid=null){
     <span>${icon('coins',20)} <b id="wheelCoins">${me.coins}</b></span></div>
     <p class="wheel-status">${L('جارٍ تحميل العجلة…','Loading the wheel…')}</p></div>`;
   try{
-    const d=await api('/api/store/wheel'+(wheelCid?('?communityId='+wheelCid):''));
+    const d=await api('/api/store/wheel');
     wheelState=d.wheel;renderWheel('');
   }catch(e){toast(e.message);renderStore(wheelCid);}
 }
@@ -10620,14 +10621,12 @@ function renderWheel(result){
   const gradient=w.prizes.map((p,i)=>`${WHEEL_COLORS[i%WHEEL_COLORS.length]} ${i*seg}deg ${(i+1)*seg}deg`).join(',');
   const labels=w.prizes.map((p,i)=>{
     const a=(i+.5)*seg;
-    return `<div class="wheel-label" style="transform:rotate(${a}deg) translateY(calc(min(84vw,340px) / -2 + 52px)) rotate(${-a}deg)">${esc(L(p.label,p.labelEn))}</div>`;
+    return `<div class="wheel-label" style="transform:rotate(${a}deg) translateY(calc(min(84vw,340px) / -2 + 40px))">${esc(L(p.label,p.labelEn))}</div>`;
   }).join('');
   const doubleLeft=w.repDoubleUntil>Date.now()?Math.ceil((w.repDoubleUntil-Date.now())/60000):0;
   const wheelComms=w.communities||[];
-  if(wheelComms.length&&!wheelComms.some(c=>c.id===wheelCid))wheelCid=(w.targetCommunity&&w.targetCommunity.id)||wheelComms[0].id;
-  const wheelPicker=wheelComms.length?`<div class="wheel-community-picker"><b>${L('اختر المجتمع اللي تنضاف له الشعبية','Choose the community for popularity prizes')}</b>
-    <div class="wheel-community-chips">${wheelComms.map(c=>`<button type="button" class="wheel-community-chip ${c.id===wheelCid?'on':''}" ${wheelSpinning?'disabled':''} aria-pressed="${c.id===wheelCid?'true':'false'}" onclick="chooseWheelCommunity(${c.id})">${c.id===wheelCid?icon('check',16):''}${esc(c.name)}</button>`).join('')}</div></div>`
-    :`<p class="wheel-status" style="margin-top:12px">${L('ما انضميت لمجتمع بعد، جوائز الشعبية تتحول لريالات.','You have not joined a community yet; popularity prizes convert to coins.')}</p>`;
+  const pending=w.pendingPrize;
+  const wheelPicker=pending?`<button type="button" class="wheel-pending" onclick="openWheelClaim()">${L('عندك جائزة معلقة: ','Pending prize: ')}${esc(L(pending.label,pending.labelEn))} — ${L('اختر المجتمع','Choose community')}</button>`:'';
   view.innerHTML=`<div class="wheel-page"><div class="topbar" style="background:transparent">
     <button class="icon-btn" aria-label="${L('رجوع للمتجر','Back to store')}" onclick="renderStore(wheelCid)">${icon('back',20)}</button>
     <b class="grow" style="font-size:17px">${L('عجلة الحظ اليومية','Daily lucky wheel')}</b>
@@ -10641,23 +10640,35 @@ function renderWheel(result){
     <p class="wheel-status">${w.spinsAvailable
       ?L('عندك '+w.spinsAvailable+' لفة متاحة'+(w.extraSpins?' (منها '+w.extraSpins+' إضافية)':''),'You have '+w.spinsAvailable+' spin(s) available')
       :L('لفيت اليوم، ارجع بكرة للفة جديدة','You spun today — come back tomorrow')}
-      ${wheelComms.length?'<br>'+L('جوائز الشعبية والمضاعفة تنضاف للمجتمع المختار فوق','Popularity and x2 prizes go to the community chosen above'):''}
+      ${wheelComms.length?'<br>'+L('إذا طلعت لك جائزة شعبية بتختار مجتمعها بعد اللفة','If you win popularity you will pick its community after the spin'):L('ما انضميت لمجتمع بعد، جوائز الشعبية تتحول لريالات.','You have not joined a community yet; popularity prizes convert to coins.')}
       ${doubleLeft?'<br>'+L('مضاعفة الشعبية شغالة، باقي '+doubleLeft+' دقيقة','Popularity x2 active, '+doubleLeft+' min left'):''}</p>
     <div class="wheel-prizes">${w.prizes.map(p=>`<div class="wheel-prize"><b>${esc(L(p.label,p.labelEn))}</b></div>`).join('')}</div>
     <p class="wheel-status" style="margin-top:12px">${L('الجوائز الكبيرة نادرة، والنتيجة تنحسم في الخادم.','Big prizes are rare; the result is decided on the server.')}</p>
   </div>`;
   window.scrollTo(0,0);
 }
-async function chooseWheelCommunity(cid){
-  if(wheelSpinning||cid===wheelCid)return;
-  wheelCid=cid;renderWheel('');
-  try{const d=await api('/api/store/wheel?communityId='+cid);wheelState=d.wheel;renderWheel('');}catch(e){toast(e.message);}
+function openWheelClaim(){
+  const w=wheelState;if(!w||!w.pendingPrize)return;
+  const comms=w.communities||[];
+  openSheet(`<div role="dialog" aria-modal="true" aria-label="${L('اختيار المجتمع','Choose community')}" style="text-align:center">
+    <div style="font-size:34px">🎉</div>
+    <h3 style="margin:6px 0">${L('فزت بـ','You won ')}${esc(L(w.pendingPrize.label,w.pendingPrize.labelEn))}!</h3>
+    <p class="muted" style="line-height:1.8">${L('اختر المجتمع اللي تنضاف له الجائزة','Choose the community this prize goes to')}</p>
+    <div class="wheel-community-chips" style="margin:14px 0">${comms.map(c=>`<button type="button" class="wheel-community-chip" style="background:#7c3aed18;border-color:#7c3aed55;color:inherit" onclick="claimWheelPrize(${c.id})">${esc(c.name)}</button>`).join('')}</div>
+    <button type="button" class="btn ghost" onclick="closeSheet()">${L('بعدين','Later')}</button>
+    <p class="muted" style="font-size:12px;margin-top:8px">${L('جائزتك محفوظة وما تضيع لو أغلقت النافذة','Your prize is saved even if you close this')}</p></div>`);
+}
+async function claimWheelPrize(cid){
+  try{
+    const d=await post('/api/store/wheel/claim',{communityId:cid});
+    wheelState=d.wheel;me.coins=d.coins;closeSheet();renderWheel(d.message);toast(d.message);if(d.pendingPrize)openWheelClaim();
+  }catch(e){toast(e.message);}
 }
 async function spinWheel(){
   if(wheelSpinning||!wheelState||!wheelState.spinsAvailable)return;
   wheelSpinning=true;renderWheel('');
   let d;
-  try{d=await post('/api/store/wheel/spin',{communityId:wheelCid});}
+  try{d=await post('/api/store/wheel/spin',{});}
   catch(e){wheelSpinning=false;toast(e.message);renderWheel('');return;}
   const seg=360/wheelState.prizes.length;
   const targetMod=(360-(d.prize.index+.5)*seg)%360;
@@ -10669,7 +10680,7 @@ async function spinWheel(){
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   setTimeout(()=>{
     wheelSpinning=false;wheelState=d.wheel;me.coins=d.coins;
-    renderWheel(d.message);toast(d.message);
+    renderWheel(d.message);toast(d.message);if(d.pendingPrize)openWheelClaim();
   },reduced?700:4750);
 }
 let studioTab='overview',studioData=null,modData=null;

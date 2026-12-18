@@ -208,7 +208,7 @@ function wheelStatus(me,requestedId){
   const usedToday=me.wheelDay===dayStr();
   const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
   return {prizes:WHEEL_PRIZES.map(wheelPrizeView),usedToday,extraSpins:extra,
-    spinsAvailable:(usedToday?0:1)+extra,repDoubleUntil:target?repDoubleUntilFor(me,target.id):0,
+    spinsAvailable:(usedToday?0:1)+extra,repDoubleUntil:Math.max(0,...wheelCommunities(me).map(c=>repDoubleUntilFor(me,c.id))),pendingPrize:me.wheelPendingPrize||null,
     communities:wheelCommunities(me).map(c=>({id:c.id,name:c.name,logo:c.logo||'',color:c.color||'',saudi:!!c.saudi})),
     targetCommunity:target?{id:target.id,name:target.name}:null,
     lastPrize:me.wheelLastPrize||null,coins:me.coins};
@@ -235,7 +235,7 @@ function normalize(){
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
+  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -2407,38 +2407,51 @@ async function api(req,res,url){
     if(needAuth())return;
     return send(res,200,{wheel:wheelStatus(me,url.searchParams.get('communityId'))});
   }
+  if(route==='store/wheel/claim'&&method==='POST'){
+    if(needAuth())return;
+    const pending=me.wheelPendingPrize;
+    if(!pending||!['rep','double'].includes(pending.kind)) return send(res,400,{error:'ما عندك جائزة شعبية معلقة'});
+    const target=wheelCommunities(me).find(c=>c.id===+body.communityId)||null;
+    if(!target) return send(res,400,{error:'اختر مجتمعًا أنت منضم له عشان تنضاف له الشعبية'});
+    let awarded=0,message='';
+    if(pending.kind==='rep'){
+      awarded=awardRep(me.id,target.id,pending.amount,'wheel','wheel-claim:'+pending.at+':'+Math.random().toString(36).slice(2,8),{bypassCap:true});
+      message='انضافت '+pending.amount+' شعبية في مجتمع '+target.name+'!';
+    }else{
+      if(!me.repDoubleByCommunity||typeof me.repDoubleByCommunity!=='object')me.repDoubleByCommunity={};
+      me.repDoubleByCommunity[String(target.id)]=Math.max(now(),repDoubleUntilFor(me,target.id))+60*60*1000;
+      awarded=60;message='تفعّلت مضاعفة الشعبية لمدة ساعة في مجتمع '+target.name+'!';
+    }
+    me.wheelPendingPrize=null;
+    if(me.wheelLastPrize)me.wheelLastPrize.communityId=target.id;
+    save();
+    return send(res,200,{awarded,message,coins:me.coins,wheel:wheelStatus(me,null)});
+  }
   if(route==='store/wheel/spin'&&method==='POST'){
     if(needAuth())return;
     const today=dayStr(), usedToday=me.wheelDay===today;
     const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
     if(usedToday&&extra<1) return send(res,400,{error:'لفيت عجلة اليوم، ارجع بكرة'});
-    // The user picks which joined community receives popularity prizes.
-    // Validate that choice before consuming the spin.
-    let target=null;
-    if(body.communityId!=null&&body.communityId!==''){
-      target=wheelCommunities(me).find(c=>c.id===+body.communityId)||null;
-      if(!target) return send(res,400,{error:'اختر مجتمعًا أنت منضم له عشان تنضاف له الشعبية'});
-    }else target=wheelTargetCommunity(me,null);
-    // Consume the free daily spin first, then a banked extra spin.
     if(usedToday)me.wheelExtraSpins=extra-1; else me.wheelDay=today;
     const total=WHEEL_PRIZES.reduce((a,x)=>a+x.weight,0);
     let roll=Math.random()*total, prize=WHEEL_PRIZES[WHEEL_PRIZES.length-1];
     for(const x of WHEEL_PRIZES){if(roll<x.weight){prize=x;break;}roll-=x.weight;}
     const index=WHEEL_PRIZES.indexOf(prize);
-    let awarded=0, message='';
+    let awarded=0, message='', pending=null;
+    const hasCommunities=wheelCommunities(me).length>0;
     if(prize.kind==='coins'){
-      changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'فزت بـ'+prize.label,communityId:target?target.id:null});
+      changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'فزت بـ'+prize.label});
       awarded=prize.amount; message='فزت بـ'+prize.label+'!';
-    }else if(prize.kind==='rep'){
-      if(target){awarded=awardRep(me.id,target.id,prize.amount,'wheel','wheel:'+today+':'+now()+':'+Math.random().toString(36).slice(2,8),{bypassCap:true});
-        message='فزت بـ'+prize.label+' في مجتمع '+target.name+'!';}
-      else{changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل '+prize.label+' لعدم الانضمام لمجتمع بعد'});
-        awarded=prize.amount; message='فزت بـ'+prize.label+'، وانضافت '+prize.amount+' ريال بدلها لين تنضم لمجتمع.';}
-    }else if(prize.kind==='double'){
-      if(target){
-        if(!me.repDoubleByCommunity||typeof me.repDoubleByCommunity!=='object')me.repDoubleByCommunity={};
-        me.repDoubleByCommunity[String(target.id)]=Math.max(now(),repDoubleUntilFor(me,target.id))+60*60*1000;
-        awarded=60; message='فزت بمضاعفة الشعبية لمدة ساعة في مجتمع '+target.name+'!';
+    }else if(prize.kind==='rep'||prize.kind==='double'){
+      if(hasCommunities){
+        // Popularity prizes stay pending until the user picks a community
+        // in the popup shown after the spin; closing it never loses them.
+        pending={id:prize.id,kind:prize.kind,amount:prize.amount,label:prize.label,labelEn:prize.labelEn,at:now()};
+        me.wheelPendingPrize=pending;
+        message='فزت بـ'+prize.label+'! اختر المجتمع اللي تنضاف له.';
+      }else if(prize.kind==='rep'){
+        changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل '+prize.label+' لعدم الانضمام لمجتمع بعد'});
+        awarded=prize.amount; message='فزت بـ'+prize.label+'، وانضافت '+prize.amount+' ريال بدلها لين تنضم لمجتمع.';
       }else{
         changeCoins(me,50,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل مضاعفة الشعبية لعدم الانضمام لمجتمع بعد'});
         awarded=50; message='فزت بمضاعفة الشعبية، وانضافت 50 ريال بدلها لين تنضم لمجتمع.';
@@ -2447,9 +2460,9 @@ async function api(req,res,url){
       me.wheelExtraSpins=Math.max(0,Math.trunc(+me.wheelExtraSpins||0))+1;
       awarded=1; message='فزت بلفة إضافية!';
     }
-    me.wheelLastPrize={id:prize.id,label:prize.label,at:now(),communityId:target?target.id:null};
+    me.wheelLastPrize={id:prize.id,label:prize.label,at:now(),communityId:null};
     save();
-    return send(res,200,{prize:wheelPrizeView(prize,index),awarded,message,coins:me.coins,wheel:wheelStatus(me,body.communityId)});
+    return send(res,200,{prize:wheelPrizeView(prize,index),awarded,message,pendingPrize:pending,coins:me.coins,wheel:wheelStatus(me,null)});
   }
   if(route==='store/buy'&&method==='POST'){
     if(needAuth())return;
