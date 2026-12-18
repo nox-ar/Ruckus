@@ -175,6 +175,44 @@ const REP_RULES=[
  {key:'chat',label:'رسائل دردشة',points:1,dailyCap:30,note:'رسالة ذات معنى كل 20 ثانية على الأقل، والمكررة لا تعطي'},
  {key:'live',label:'غرفة المشاهدة / اللايف',points:10,dailyCap:100,note:'10 شعبية كل 10 دقائق، وكل شخص إضافي في اللايف يزيد المعدل 10٪، بسقف يومي 100'},
  {key:'wiki',label:'ويكي مقبول في الكاتالوج',points:25,dailyCap:100,note:'25 للويكي الواحد عند قبوله في الكاتالوج، مرة واحدة لكل مدخل، حد 4 يوميًا'}];
+// Daily lucky wheel (replaces the old daily reward). The server alone
+// draws the prize with these weights out of 1000; big prizes are rare.
+const WHEEL_PRIZES=[
+ {id:'coins-1',kind:'coins',amount:1,weight:340,label:'ريال واحد',labelEn:'1 coin'},
+ {id:'coins-5',kind:'coins',amount:5,weight:250,label:'5 ريال',labelEn:'5 coins'},
+ {id:'coins-10',kind:'coins',amount:10,weight:180,label:'10 ريال',labelEn:'10 coins'},
+ {id:'coins-20',kind:'coins',amount:20,weight:100,label:'20 ريال',labelEn:'20 coins'},
+ {id:'rep-20',kind:'rep',amount:20,weight:60,label:'20 شعبية',labelEn:'20 popularity'},
+ {id:'coins-50',kind:'coins',amount:50,weight:35,label:'50 ريال',labelEn:'50 coins'},
+ {id:'rep-50',kind:'rep',amount:50,weight:15,label:'50 شعبية',labelEn:'50 popularity'},
+ {id:'coins-100',kind:'coins',amount:100,weight:10,label:'100 ريال',labelEn:'100 coins'},
+ {id:'rep-double',kind:'double',amount:60,weight:5,label:'مضاعفة شعبية ساعة',labelEn:'Popularity x2 for 1 hour'},
+ {id:'extra-spin',kind:'extra',amount:1,weight:5,label:'لفة إضافية',labelEn:'Extra spin'}];
+const wheelPrizeView=(x,index)=>({id:x.id,kind:x.kind,amount:x.amount,label:x.label,labelEn:x.labelEn,index});
+function wheelCommunities(me){
+  return state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned')
+    .slice().sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0))
+    .map(m=>state.communities.find(c=>c.id===m.communityId)).filter(c=>c&&!c.archived);
+}
+function wheelTargetCommunity(me,requestedId){
+  const active=wheelCommunities(me);
+  if(requestedId){const c=active.find(x=>x.id===+requestedId);if(c)return c;}
+  return active.find(c=>c.saudi||c.slug==='saudi-arabia'||c.name==='السعودية')||active[0]||null;
+}
+function repDoubleUntilFor(me,cid){
+  const map=(me&&me.repDoubleByCommunity&&typeof me.repDoubleByCommunity==='object')?me.repDoubleByCommunity:{};
+  return Math.max(0,+map[String(cid)]||0);
+}
+function wheelStatus(me,requestedId){
+  const target=wheelTargetCommunity(me,requestedId);
+  const usedToday=me.wheelDay===dayStr();
+  const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
+  return {prizes:WHEEL_PRIZES.map(wheelPrizeView),usedToday,extraSpins:extra,
+    spinsAvailable:(usedToday?0:1)+extra,repDoubleUntil:target?repDoubleUntilFor(me,target.id):0,
+    communities:wheelCommunities(me).map(c=>({id:c.id,name:c.name,logo:c.logo||'',color:c.color||'',saudi:!!c.saudi})),
+    targetCommunity:target?{id:target.id,name:target.name}:null,
+    lastPrize:me.wheelLastPrize||null,coins:me.coins};
+}
 const PERMISSIONS={
  agent:['تعيين وإزالة القادة والمنسقين','نقل قيادة المجتمع ونقل الوكالة','تعديل هوية المجتمع وغرفه ومنشوراته','حظر وفك حظر وكتم وطرد الأعضاء والقادة والمنسقين','مراجعة البلاغات وسجل المجتمع ومحفظته','أرشفة أو حذف المجتمع بتأكيد'],
  leader:['تعديل هوية وإعدادات المجتمع','تعيين وإزالة المنسقين','قبول ورفض طلبات الانضمام','حظر وفك حظر وكتم وطرد الأعضاء والمنسقين','إدارة الغرف','تثبيت وتمييز وإخفاء وحذف المحتوى','مراجعة البلاغات','إعلانات وبوست','محفظة المجتمع وسجل التبرعات'],
@@ -197,7 +235,7 @@ function normalize(){
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
+  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -770,7 +808,7 @@ function walletData(me){
     ...state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId)])].filter(id=>id!==me.id&&!eitherBlocked(me.id,id));
   return {coins:me.coins,...(isCoinOwner(me)?{canMintCoins:true}:{}),plus:isPlus(me),plusUntil:+me.plusUntil||0,plusPlan:PLUS_PLAN,packs:COIN_PACKS,
     supporter:supporterInfo(me),paymentEnabled:false,
-    earn:{dailyClaimed:me.dailyClaim===today,dailyAmount:isPlus(me)?100:50,
+    earn:{wheel:(()=>{const w=wheelStatus(me,null);return {usedToday:w.usedToday,extraSpins:w.extraSpins,spinsAvailable:w.spinsAvailable,repDoubleUntil:w.repDoubleUntil};})(),
       checkinDone:checkedToday,checkinTotal:joined.length,checkinCoins:checkedToday*10,
       gameCoinsToday:todayTx.filter(x=>['game-match','game-reward'].includes(x.type)).reduce((sum,x)=>sum+Math.max(0,x.amount),0)},
     history:mine.slice(0,200).map(x=>coinTxView(x,me.id)),
@@ -1336,6 +1374,11 @@ function notify(toId,type,text,link,communityId){
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   const m=memberOf(uid,cid); if(!m||m.status==='banned'||!pts)return 0;
   const rule=REP_RULES.find(r=>r.key===reason);
+  // Lucky-wheel popularity x2 for one hour: doubles normal earning
+  // before the per-action and 400/day caps, so caps still hold. The
+  // wheel's own popularity prize passes bypassCap and is not doubled.
+  const earner=userById(uid);
+  if(pts>0&&!opts.bypassCap&&earner&&repDoubleUntilFor(earner,cid)>now())pts*=2;
   if(pts>0&&sourceKey&&state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&(e.sourceKey===sourceKey||e.sourceKey.startsWith(sourceKey+':reversed'))).reduce((sum,e)=>sum+e.points,0)>0)return 0;
   if(pts>0&&!opts.bypassCap){
     const today=dayStr();
@@ -1987,7 +2030,7 @@ async function api(req,res,url){
     if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'});
     const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',language:(body.language==='en'||body.language==='ar')?body.language:'ar',
-      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
+      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
     state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'}); touch(user,null); save();
     return send(res,201,{user:publicUser(user,user.id)},startSession(user.id));
   }
@@ -2360,10 +2403,53 @@ async function api(req,res,url){
     save();return send(res,201,{ok:true,coins:0,removed:before,wallet:walletData(me)});
   }
   // store
-  if(route==='store/daily'&&method==='POST'){
+  if(route==='store/wheel'&&method==='GET'){
     if(needAuth())return;
-    if(me.dailyClaim===dayStr()) return send(res,400,{error:'أخذت مكافأة اليوم، ارجع بكرة'});
-    const added=isPlus(me)?100:50; me.dailyClaim=dayStr(); changeCoins(me,added,{type:'daily',title:'المكافأة اليومية',description:isPlus(me)?'مكافأة Saudimino+ المضاعفة':'مكافأة تسجيل الدخول اليومية'}); save(); return send(res,200,{coins:me.coins,added,plus:isPlus(me)});
+    return send(res,200,{wheel:wheelStatus(me,url.searchParams.get('communityId'))});
+  }
+  if(route==='store/wheel/spin'&&method==='POST'){
+    if(needAuth())return;
+    const today=dayStr(), usedToday=me.wheelDay===today;
+    const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
+    if(usedToday&&extra<1) return send(res,400,{error:'لفيت عجلة اليوم، ارجع بكرة'});
+    // The user picks which joined community receives popularity prizes.
+    // Validate that choice before consuming the spin.
+    let target=null;
+    if(body.communityId!=null&&body.communityId!==''){
+      target=wheelCommunities(me).find(c=>c.id===+body.communityId)||null;
+      if(!target) return send(res,400,{error:'اختر مجتمعًا أنت منضم له عشان تنضاف له الشعبية'});
+    }else target=wheelTargetCommunity(me,null);
+    // Consume the free daily spin first, then a banked extra spin.
+    if(usedToday)me.wheelExtraSpins=extra-1; else me.wheelDay=today;
+    const total=WHEEL_PRIZES.reduce((a,x)=>a+x.weight,0);
+    let roll=Math.random()*total, prize=WHEEL_PRIZES[WHEEL_PRIZES.length-1];
+    for(const x of WHEEL_PRIZES){if(roll<x.weight){prize=x;break;}roll-=x.weight;}
+    const index=WHEEL_PRIZES.indexOf(prize);
+    let awarded=0, message='';
+    if(prize.kind==='coins'){
+      changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'فزت بـ'+prize.label,communityId:target?target.id:null});
+      awarded=prize.amount; message='فزت بـ'+prize.label+'!';
+    }else if(prize.kind==='rep'){
+      if(target){awarded=awardRep(me.id,target.id,prize.amount,'wheel','wheel:'+today+':'+now()+':'+Math.random().toString(36).slice(2,8),{bypassCap:true});
+        message='فزت بـ'+prize.label+' في مجتمع '+target.name+'!';}
+      else{changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل '+prize.label+' لعدم الانضمام لمجتمع بعد'});
+        awarded=prize.amount; message='فزت بـ'+prize.label+'، وانضافت '+prize.amount+' ريال بدلها لين تنضم لمجتمع.';}
+    }else if(prize.kind==='double'){
+      if(target){
+        if(!me.repDoubleByCommunity||typeof me.repDoubleByCommunity!=='object')me.repDoubleByCommunity={};
+        me.repDoubleByCommunity[String(target.id)]=Math.max(now(),repDoubleUntilFor(me,target.id))+60*60*1000;
+        awarded=60; message='فزت بمضاعفة الشعبية لمدة ساعة في مجتمع '+target.name+'!';
+      }else{
+        changeCoins(me,50,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل مضاعفة الشعبية لعدم الانضمام لمجتمع بعد'});
+        awarded=50; message='فزت بمضاعفة الشعبية، وانضافت 50 ريال بدلها لين تنضم لمجتمع.';
+      }
+    }else if(prize.kind==='extra'){
+      me.wheelExtraSpins=Math.max(0,Math.trunc(+me.wheelExtraSpins||0))+1;
+      awarded=1; message='فزت بلفة إضافية!';
+    }
+    me.wheelLastPrize={id:prize.id,label:prize.label,at:now(),communityId:target?target.id:null};
+    save();
+    return send(res,200,{prize:wheelPrizeView(prize,index),awarded,message,coins:me.coins,wheel:wheelStatus(me,body.communityId)});
   }
   if(route==='store/buy'&&method==='POST'){
     if(needAuth())return;
