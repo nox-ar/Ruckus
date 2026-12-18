@@ -4354,7 +4354,9 @@ function communityActiveCardsHtml(c,data){
    </button>`).join('')}</div>`;
 }
 let commData=null;
-const COMMUNITY_TAB_LABELS=c=>{const labels={chats:L('دردشات المجتمع','Community chats'),trend:L('الترند','Trend'),constitution:L('الدستور','Constitution'),wiki:L('الويكي','Wiki')};
+const COMMUNITY_TAB_LABELS_ALL=()=>({chats:L('دردشات المجتمع','Community chats'),trend:L('الترند','Trend'),constitution:L('الدستور','Constitution'),wiki:L('الويكي','Wiki')});
+const COMMUNITY_TAB_LABELS=c=>{const labels=COMMUNITY_TAB_LABELS_ALL();
+  for(const t of (c&&Array.isArray(c.hiddenTabs)?c.hiddenTabs:[]))delete labels[t];
   for(const pg of (c&&Array.isArray(c.customPages)?c.customPages:[]))labels['page:'+pg.id]=pg.title;
   return labels;};
 function communityTabsOrdered(c){
@@ -4374,7 +4376,8 @@ async function openCommunity(id,tabName=null,keepScroll=false){
     return openCommunityInfo(c.id);
   }
   if(!tabName&&Object.keys(COMMUNITY_TAB_LABELS(c)).includes(c.defaultTab))commTab=c.defaultTab;
-  if(!Object.keys(COMMUNITY_TAB_LABELS(c)).includes(commTab))commTab='trend';
+  if(!Object.keys(COMMUNITY_TAB_LABELS(c)).includes(commTab))
+    commTab=Object.keys(COMMUNITY_TAB_LABELS(c)).includes(c.defaultTab)?c.defaultTab:(communityTabsOrdered(c)[0]||['trend'])[0];
   curComm=c;recordCommunityScreen({type:'community',cid:c.id,tab:commTab});syncGlobalNav();
   const liveRooms=commData.rooms.filter(r=>r.active);
   let body='';
@@ -9823,6 +9826,25 @@ async function deleteStudioPage(cid,pageId){
     studioDirty=false;openLeaderStudio(cid,'layout');
   }catch(e){toast(e.message);}
 }
+async function deleteStudioTab(cid,tab){
+  const label=(window._studioTabLabels||{})[tab]||tab;
+  const builtIn=!tab.startsWith('page:');
+  if(!confirm(builtIn
+    ?L('حذف صفحة «'+label+'» من المجتمع؟ تقدر تسترجعها من الاستوديو متى ما بغيت.','Delete the "'+label+'" page from the community? You can restore it from the studio anytime.')
+    :L('حذف صفحة «'+label+'» نهائيًا؟','Delete page "'+label+'" permanently?')))return;
+  try{
+    await post(`/api/communities/${cid}/tabs-delete`,{tab});
+    toast(L('انحذفت الصفحة من المجتمع ✓','Page deleted from the community ✓'));
+    studioDirty=false;openLeaderStudio(cid,'layout');
+  }catch(e){toast(e.message);}
+}
+async function restoreStudioTab(cid,tab){
+  try{
+    await post(`/api/communities/${cid}/tabs-restore`,{tab});
+    toast(L('رجعت الصفحة للمجتمع ✓','Page restored to the community ✓'));
+    studioDirty=false;openLeaderStudio(cid,'layout');
+  }catch(e){toast(e.message);}
+}
 async function saveStudioForm(cid){
   const btn=document.getElementById('studioSaveBtn');
   if(btn){btn.disabled=true;btn.textContent=L('جارٍ الحفظ…','Saving…');}
@@ -9914,13 +9936,23 @@ async function openLeaderStudio(cid,tabName){
     ${permissionsHtml(d.permissions)}${repRulesHtml(d.repRules,d.repDailyCap)}</details>`;
   }else if(studioTab==='layout'){
     const labels=COMMUNITY_TAB_LABELS(c);
+    const allLabels=COMMUNITY_TAB_LABELS_ALL();
     const tabOrder=communityTabsOrdered(c).map(([t])=>t);
+    const deletedTabs=(Array.isArray(c.hiddenTabs)?c.hiddenTabs:[]).filter(t=>allLabels[t]);
     window._studioPages=c.customPages||[];
+    window._studioTabLabels={...allLabels,...labels};
     const pinnedFeatured=d.posts.filter(p=>p.pinned||p.featured);
     body=`
     <div class="studio-sec"><h3>${icon('layers',17)} ${L('ترتيب صفحات المجتمع','Community page order')}</h3>
-      <p class="hint">${L('اسحب المقبض ⠿ أو استخدم الأسهم. هذا الترتيب يشوفه كل الأعضاء في صفحة المجتمع، والصفحة الافتراضية هي أول ما يفتح عند دخول المجتمع.','Drag the grip or use the arrows. Every member sees this order on the community home, and the default page is what opens first when entering.')}</p>
-      ${tabOrder.map((t,i)=>orderRowHtml('tab',t,esc(labels[t]),t===(c.defaultTab||'trend')?L('الصفحة الافتراضية عند الدخول','Default page on entry'):'',i,tabOrder.length)).join('')}
+      <p class="hint">${L('اسحب المقبض ⠿ أو استخدم الأسهم، واحذف أي صفحة بكيفك بزر الحذف (حتى الأساسية مثل الترند والويكي). هذا الترتيب يشوفه كل الأعضاء في صفحة المجتمع، والصفحة الافتراضية هي أول ما يفتح عند دخول المجتمع.','Drag the grip or use the arrows, and delete any page your way with the delete button (even built-ins like Trend and Wiki). Every member sees this order on the community home, and the default page is what opens first when entering.')}</p>
+      ${tabOrder.map((t,i)=>orderRowHtml('tab',t,esc(labels[t]),t===(c.defaultTab||'trend')?L('الصفحة الافتراضية عند الدخول','Default page on entry'):'',i,tabOrder.length,
+        `<button type="button" class="btn danger" style="padding:6px 10px" ${tabOrder.length<=1?'disabled':''} title="${tabOrder.length<=1?L('لا يمكن حذف آخر صفحة','Cannot delete the last page'):L('حذف الصفحة','Delete page')}" onclick="deleteStudioTab(${c.id},'${t}')">${icon('trash',15)} ${L('حذف','Delete')}</button>`)).join('')}
+      ${deletedTabs.length?`<h3 style="margin:16px 0 4px">${icon('refresh',16)} ${L('صفحات محذوفة','Deleted pages')}</h3>
+      <p class="hint">${L('الصفحات الأساسية المحذوفة ما تظهر للأعضاء، وتقدر تسترجعها هنا متى ما بغيت.','Deleted built-in pages are hidden from members; restore them here anytime.')}</p>
+      ${deletedTabs.map(t=>`<div class="row" style="padding:8px 0;border-top:1px solid #ffffff12">
+        <span class="grow"><b>${esc(allLabels[t])}</b><br><span class="muted">${L('محذوفة من المجتمع','Deleted from the community')}</span></span>
+        <button class="btn primary" onclick="restoreStudioTab(${c.id},'${t}')">${icon('refresh',15)} ${L('استرجاع','Restore')}</button>
+      </div>`).join('')}`:''}
       <label class="lbl" for="stDefaultTab">${L('الصفحة الافتراضية عند دخول المجتمع','Default page when entering the community')}</label>
       <select id="stDefaultTab" onchange="markStudioDirty()">${tabOrder.map(t=>`<option value="${t}" ${t===(c.defaultTab||'trend')?'selected':''}>${esc(labels[t])}</option>`).join('')}</select>
       <label class="lbl" for="stWelcome">${L('رسالة ترحيب أعلى صفحة المجتمع (اختيارية)','Welcome message on the community home (optional)')}</label>
