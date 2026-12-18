@@ -3892,7 +3892,7 @@ function commCardHtml(c,extra=''){
   </div>`;
 }
 function bannerScene(c){
-  if(c.cover||c.banner)return `<div style="position:absolute;inset:0;background-image:linear-gradient(180deg,#00000022,#00000088),url(${c.cover||c.banner});background-size:cover;background-position:center"></div>`;
+  if(c.banner||c.cover)return `<div style="position:absolute;inset:0;background-image:linear-gradient(180deg,#00000022,#00000088),url(${c.banner||c.cover});background-size:cover;background-position:center"></div>`;
   if(c.saudi)return `<svg viewBox="0 0 400 150" style="position:absolute;inset:0;width:100%;height:100%" preserveAspectRatio="xMidYMid slice">
    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1040"/><stop offset=".6" stop-color="#3b1450"/><stop offset="1" stop-color="#5b1a3a"/></linearGradient></defs>
    <rect width="400" height="150" fill="url(#sky)"/>
@@ -12153,7 +12153,7 @@ async function openLeaderStudio(cid,tabName){
         category:$('#stCat').value||c.category,
         color:$('#stColor').value,icon:$('#stIcon').value||'svg:chat',
         logo:window._studioLogoData===null?c.logo:window._studioLogoData,
-        cover:window._studioBannerData===null?(c.cover||c.banner||''):window._studioBannerData,
+        cover:(c.cover||c.banner||''),
         banner:window._studioBannerData===null?(c.banner||c.cover||''):window._studioBannerData};
       $('#studioPreview').innerHTML=commCardHtml(draft);
       const bp=document.getElementById('studioBannerPreview');
