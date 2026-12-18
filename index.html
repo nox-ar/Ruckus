@@ -301,7 +301,7 @@ body.swipe-back-active{overflow-x:hidden}
 .profile2-status{margin-left:auto;color:#e5e7eb;font-size:13px;display:flex;align-items:center;gap:7px;background:#ffffff12;border:1px solid #ffffff1f;border-radius:999px;padding:7px 12px;backdrop-filter:blur(8px)}
 .profile2-status i{width:9px;height:9px;border-radius:50%;background:#9ca3af;display:block}
 .profile2-status.on i{background:#22c55e}
-.profile2-menu.other{margin-inline-start:auto}.sheet.profile-menu-sheet{background:#f7f7f7;color:#111;border-radius:18px 18px 0 0;padding:8px 0 calc(10px + env(safe-area-inset-bottom));text-align:start}.profile-menu-row{width:100%;display:block;text-align:start;padding:17px 22px;font-size:16px;font-weight:650;color:#111;border-bottom:1px solid #ddd;background:#f7f7f7}.profile-menu-row:last-child{border-bottom:none}.profile-menu-row.danger{color:#c81e1e}.profile-menu-note{padding:17px 22px;color:#555;line-height:1.8}
+.profile2-menu.other{margin-inline-start:auto}.sheet.profile-menu-sheet{background:#f7f7f7;color:#111;border-radius:18px 18px 0 0;padding:8px 0 calc(10px + env(safe-area-inset-bottom));text-align:start}.profile-menu-row{width:100%;display:block;text-align:start;padding:17px 22px;font-size:16px;font-weight:650;color:#111;border-bottom:1px solid #ddd;background:#f7f7f7}.profile-menu-row:last-child{border-bottom:none}.profile-menu-row.danger{color:#c81e1e}.profile-menu-row.orange{color:#f59e0b}.sheet.mod-ws-sheet{background:#fff;color:#111;border-radius:22px;padding:18px 20px calc(16px + env(safe-area-inset-bottom));text-align:start;max-height:92dvh;overflow:auto}.mod-ws-x{font-size:26px;color:#888;background:none;border:0;padding:2px 6px;cursor:pointer}.mod-ws-to{font-weight:900;margin:8px 0}.mod-ws-member{display:flex;align-items:center;gap:10px;font-weight:800}.mod-strikes{display:inline-block;margin-top:10px;background:#00c853;color:#fff;font-weight:800;border-radius:7px;padding:5px 12px}.mod-strikes.amber{background:#f59e0b}.mod-strikes.red{background:#e5484d}.mod-ws-h{font-weight:900;font-size:18px;margin:20px 0 10px}.mod-recent{padding:7px 0}.mod-recent small{color:#888;display:block;margin-top:2px}.mod-type{width:100%;text-align:start;background:#fff;border:1.5px solid #e3e3e3;border-radius:14px;padding:16px;margin:8px 0;cursor:pointer;color:#111}.mod-type b{font-size:19px;display:block}.mod-type span{color:#888}.mod-badge{display:inline-block;color:#fff;font-weight:800;border-radius:7px;padding:6px 14px;margin-top:14px}.mod-badge.warning{background:#ff8a00}.mod-badge.strike{background:#ff5a5a}.mod-templates{display:flex;flex-wrap:wrap;gap:8px}.mod-template{border:1.5px solid #ccc;background:#fff;color:#555;border-radius:999px;padding:9px 15px;font-weight:700;cursor:pointer}.mod-template.sel{background:#3d3d3d;color:#fff;border-color:#3d3d3d}.mod-ws-text{width:100%;box-sizing:border-box;border:1.5px solid #e3e3e3;border-radius:12px;padding:14px;margin-top:14px;font:inherit;color:#111;background:#fff;resize:vertical}.mod-mute-slider{width:100%;accent-color:#00c853}.mod-mute-labels{display:flex;justify-content:space-between;color:#333;font-weight:700}[dir=rtl] .mod-mute-labels{flex-direction:row-reverse}.mod-ws-foot{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.mod-ws-back{background:none;border:0;font-size:17px;color:#333;cursor:pointer}.mod-ws-send{background:none;border:0;font-size:17px;font-weight:900;color:#00b36b;cursor:pointer}.mod-ws-send:disabled{opacity:.45}.profile-menu-note{padding:17px 22px;color:#555;line-height:1.8}
 .profile-card-sheet{text-align:center}.profile-card-preview{width:min(100%,340px);aspect-ratio:4/5;object-fit:cover;border-radius:20px;display:block;margin:4px auto 14px;box-shadow:0 18px 42px #0008;border:1px solid #ffffff2b;background:#171240}.profile-card-actions{display:flex;gap:10px}.profile-card-actions .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 10px;border-radius:999px;font-weight:900}.profile-card-loading{padding:54px 10px;color:#c9c4e8;font-weight:800}.gp-menu-btn{font-size:19px;letter-spacing:2px;line-height:1;padding:6px 2px 9px}
 .profile2-menu{width:38px;height:38px;border-radius:50%;color:#fff;font-size:18px;letter-spacing:2px;padding:0 0 5px;background:#ffffff14;border:1px solid #ffffff22;backdrop-filter:blur(8px);box-shadow:0 6px 18px #0004}
 .profile2-center{text-align:center;padding:34px 12px 0}
@@ -5774,23 +5774,131 @@ function profileModerationMenu(cid,uid){
     $('#sheet').classList.add('profile-menu-sheet');return;
   }
   const leaderTools=['agent','leader'].includes(myRole);
-  const muted=m&&m.mutedUntil>Date.now();
   const banned=m&&m.status==='banned';
   openSheet(`
-    <button type="button" class="profile-menu-row" data-moderation-action="warn" onclick="moderateFromProfile(${cid},${uid},'warn')">${L('تحذير','Warn')}</button>
-    ${leaderTools?(muted
-      ?`<button type="button" class="profile-menu-row" data-moderation-action="unmute" onclick="moderateFromProfile(${cid},${uid},'unmute')">${L('فك الكتم','Unmute')}</button>`
-      :`<button type="button" class="profile-menu-row" data-moderation-action="mute" onclick="moderateFromProfile(${cid},${uid},'mute')">${L('كتم','Mute')}</button>`):''}
+    <button type="button" class="profile-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid})">${L('سجل الإشراف','Moderation History')}</button>
+    <button type="button" class="profile-menu-row orange" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid})">${L('إعطاء تحذير أو ضربة','Give Warning or Strike')}</button>
+    <button type="button" class="profile-menu-row orange" data-moderation-action="hide-profile" onclick="moderateFromProfile(${cid},${uid},'${m&&m.profileHidden?'unhide-profile':'hide-profile'}')">${m&&m.profileHidden?L('إظهار بروفايل هذا العضو','Unhide This User Profile'):L('إخفاء بروفايل هذا العضو','Hide This User Profile')}</button>
+    <button type="button" class="profile-menu-row orange" data-moderation-action="reset-profile" onclick="moderateFromProfile(${cid},${uid},'reset-profile')">${L('إعادة تعيين بروفايل المجتمع','Reset Community Profile')}</button>
     ${leaderTools?(banned
-      ?`<button type="button" class="profile-menu-row" data-moderation-action="unban" onclick="moderateFromProfile(${cid},${uid},'unban')">${L('فك الحظر','Unban')}</button>`
-      :`<button type="button" class="profile-menu-row danger" data-moderation-action="ban" onclick="moderateFromProfile(${cid},${uid},'ban')">${L('حظر','Ban')}</button>`):''}
-    <button type="button" class="profile-menu-row danger" data-moderation-action="kick" onclick="moderateFromProfile(${cid},${uid},'kick')">${L('طرد','Kick')}</button>
-    <button type="button" class="profile-menu-row" data-moderation-action="hide-posts" onclick="moderateFromProfile(${cid},${uid},'hide-posts')">${L('إخفاء منشورات العضو','Hide member posts')}</button>
+      ?`<button type="button" class="profile-menu-row danger" data-moderation-action="unban" onclick="moderateFromProfile(${cid},${uid},'unban')">${L('فك حظر هذا العضو','Unban This Member')}</button>`
+      :`<button type="button" class="profile-menu-row danger" data-moderation-action="ban" onclick="moderateFromProfile(${cid},${uid},'ban')">${L('حظر هذا العضو','Ban This Member')}</button>`):''}
     <button type="button" class="profile-menu-row" onclick="profileOtherMenu(${cid},${uid})">${L('رجوع','Back')}</button>`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
+const MOD_ACTION_LABELS={
+  warning:['تحذير','Warning'],warn:['تحذير','Warning'],strike:['ضربة','Strike'],
+  mute:['كتم','Muted'],unmute:['فك كتم','Unmuted'],ban:['حظر','Banned'],unban:['فك حظر','Unbanned'],
+  kick:['طرد','Kicked'],'hide-posts':['إخفاء منشورات العضو','Hid member posts'],
+  'hide-profile':['إخفاء البروفايل','Profile hidden'],'unhide-profile':['إظهار البروفايل','Profile unhidden'],
+  'reset-profile':['إعادة تعيين بروفايل المجتمع','Community profile reset'],
+  'role-leader':['ترقية إلى قائد','Promoted to Leader'],'role-curator':['ترقية إلى منسق','Promoted to Curator'],
+  'role-member':['تنزيل إلى عضو','Demoted to Member']};
+function modActionLabel(a){const x=MOD_ACTION_LABELS[a];return x?L(x[0],x[1]):a;}
+const WARN_TEMPLATES=[
+ {id:'rules',name:['تنبيه: اقرأ القواعد','Notice: Read the rules'],
+  text:['تذكير بقراءة قواعد المجتمع قبل متابعة النشر. هذا مجرد تنبيه وليس مخالفة.','A reminder to read the community rules before continuing to post. This is just a notice, not a violation.']},
+ {id:'gambling',name:['تنبيه: اليانصيب والرهانات','Notice: Lotteries & betting'],
+  text:['تنبيه: تنظيم اليانصيب أو الرهانات أو سحوبات العملات مقابل مال أو جوائز خارجية غير مسموح في Saudimino.','Notice: Running lotteries, betting, or coin draws for money or external prizes is not allowed in Saudimino.']},
+ {id:'spam',name:['تنبيه: محتوى مزعج','Notice: Spammy content'],
+  text:['تنبيه: المحتوى المزعج أو التكراري يخالف قواعد المجتمع، يرجى التوقف عنه.','Notice: Spammy or repetitive content breaks community rules; please stop.']},
+ {id:'inappropriate',name:['تنبيه: محتوى غير لائق','Notice: Inappropriate content'],
+  text:['تنبيه: المحتوى غير اللائق غير مسموح في هذا المجتمع، يرجى الالتزام بالقواعد.','Notice: Inappropriate content is not allowed in this community; please follow the rules.']},
+ {id:'treatment',name:['تنبيه: معاملة الآخرين','Notice: Treatment of others'],
+  text:['تنبيه: يرجى معاملة الأعضاء الآخرين باحترام والالتزام بقواعد المجتمع.','Notice: Please treat other members with respect and follow the community rules.']}];
+const STRIKE_TEMPLATES=[
+ {id:'gambling',name:['اليانصيب والرهانات','Lotteries & betting'],
+  text:['نظّمت يانصيبًا أو رهانًا أو سحبًا يتطلب عملات أو يعد بمال أو جوائز خارجية. هذا غير مسموح في Saudimino. أُزيل النشاط وسُجّلت هذه المخالفة في ملفك.','You ran a lottery, bet, or draw requiring coins or promising money or external prizes. This is not allowed in Saudimino. The activity was removed and this violation was recorded on your file.']},
+ {id:'harassment',name:['تحرش أو قلة احترام','Harassment or disrespect'],
+  text:['تحرشت بعضو آخر أو عاملته بقلة احترام بما يخالف قواعد المجتمع. سُجّلت هذه المخالفة في ملفك.','You harassed or disrespected another member, breaking community rules. This violation was recorded on your file.']},
+ {id:'spam',name:['محتوى مزعج','Spammy content'],
+  text:['نشرت محتوى مزعجًا أو تكراريًا بما يخالف قواعد المجتمع. سُجّلت هذه المخالفة في ملفك.','You posted spammy or repetitive content, breaking community rules. This violation was recorded on your file.']},
+ {id:'inappropriate',name:['محتوى غير لائق','Inappropriate content'],
+  text:['نشرت محتوى غير لائق بما يخالف قواعد المجتمع. سُجّلت هذه المخالفة في ملفك.','You posted inappropriate content, breaking community rules. This violation was recorded on your file.']},
+ {id:'rules',name:['مخالفة القواعد','Breaking the rules'],
+  text:['خالفت قواعد المجتمع. سُجّلت هذه المخالفة في ملفك، وتكرارها قد يؤدي لإجراءات أشد.','You broke the community rules. This violation was recorded on your file, and repeating it may lead to stronger action.']}];
+let warnStrikeState=null;
+function modStrikesBadge(n){return `<span class="mod-strikes${n>=3?' red':n>0?' amber':''}">${n} ${L('ضربات','Strikes')}</span>`;}
+function modMemberHead(m,strikes){
+  return `<button type="button" class="mod-ws-x" onclick="closeSheet()" aria-label="${L('إغلاق','Close')}">×</button>
+   <div class="mod-ws-to">${L('إلى:','TO:')}</div>
+   <div class="mod-ws-member">${avatar(m,46)}<span>${esc(m.localName||m.name)}</span></div>
+   ${modStrikesBadge(strikes)}`;
+}
+async function openWarningStrike(cid,uid){
+  try{
+    const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
+    warnStrikeState={cid,uid,member:d.member,strikes:d.strikes,recent:d.recentActions||[],canStrike:!!d.canStrike,type:null,template:0,muteIdx:0};
+    renderWarnStrikeChoose();
+  }catch(e){toast(e.message);}
+}
+function renderWarnStrikeChoose(){
+  const st=warnStrikeState;if(!st)return;
+  const recent=st.recent.slice(0,5).map(a=>`<div class="mod-recent">${esc(modActionLabel(a.action))}
+    <small>${esc(a.actor?a.actor.name:L('عضو','Member'))} · ${new Date(a.createdAt).toLocaleString(locale())}</small></div>`).join('')
+    ||`<div class="mod-recent" style="color:#888">${L('لا إجراءات سابقة','No previous actions')}</div>`;
+  openSheet(`${modMemberHead(st.member,st.strikes)}
+   <div class="mod-ws-h">${L('إجراءات حديثة','Recent actions')}</div>${recent}
+   <div class="mod-ws-h">${L('اختر النوع:','Choose type:')}</div>
+   <button type="button" class="mod-type" onclick="chooseWarnStrike('warning')"><b>${L('تحذير','Warning')}</b>
+     <span>${L('إرسال رسالة تحذير دون كتم العضو','Send warning message without muting member')}</span></button>
+   ${st.canStrike?`<button type="button" class="mod-type" onclick="chooseWarnStrike('strike')"><b>${L('ضربة','Strike')}</b>
+     <span>${L('إرسال رسالة ضربة وكتم العضو','Send strike message and mute member')}</span></button>`:''}`);
+  $('#sheet').classList.add('mod-ws-sheet');
+}
+function chooseWarnStrike(type){
+  const st=warnStrikeState;if(!st)return;st.type=type;st.template=0;st.muteIdx=0;
+  const templates=type==='warning'?WARN_TEMPLATES:STRIKE_TEMPLATES;
+  openSheet(`${modMemberHead(st.member,st.strikes)}
+   <div><span class="mod-badge ${type}">${type==='warning'?L('تحذير','Warning'):L('ضربة','Strike')}</span></div>
+   <div class="mod-ws-h">${L('اختر قالب الرسالة:','Choose message template:')}</div>
+   <div class="mod-templates">${templates.map((t,i)=>`<button type="button" class="mod-template${i===0?' sel':''}" data-mod-template="${i}" onclick="pickModTemplate(${i})">${esc(L(t.name[0],t.name[1]))}</button>`).join('')}</div>
+   <textarea id="modWsText" class="mod-ws-text" rows="4">${esc(L(templates[0].text[0],templates[0].text[1]))}</textarea>
+   ${type==='strike'?`<div class="mod-ws-h">${L('كتم العضو','Mute User')}</div>
+     <div style="color:#888">${L('اكتم العضو لمدة معينة','Mute the user for certain time')}</div>
+     <input id="modMuteRange" class="mod-mute-slider" type="range" min="0" max="2" step="1" value="0"
+       oninput="warnStrikeState.muteIdx=+this.value">
+     <div class="mod-mute-labels"><span>1h</span><span>6h</span><span>24h</span></div>`:''}
+   <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="renderWarnStrikeChoose()">${L('رجوع','Back')}</button>
+   <button type="button" id="modWsSend" class="mod-ws-send" onclick="sendWarnStrike()">${L('إرسال','Send')}</button></div>`);
+  $('#sheet').classList.add('mod-ws-sheet');
+}
+function pickModTemplate(i){
+  const st=warnStrikeState;if(!st)return;st.template=i;
+  const t=(st.type==='warning'?WARN_TEMPLATES:STRIKE_TEMPLATES)[i];
+  document.querySelectorAll('[data-mod-template]').forEach(el=>el.classList.toggle('sel',+el.dataset.modTemplate===i));
+  const ta=$('#modWsText');if(ta)ta.value=L(t.text[0],t.text[1]);
+}
+async function sendWarnStrike(){
+  const st=warnStrikeState;if(!st||!st.type)return;
+  const message=($('#modWsText')||{}).value||'';
+  if(message.trim().length<3){toast(L('اكتب رسالة واضحة','Write a clear message'));return;}
+  const btn=$('#modWsSend');if(btn)btn.disabled=true;
+  const templates=st.type==='warning'?WARN_TEMPLATES:STRIKE_TEMPLATES;
+  try{
+    const d=await post(`/api/communities/${st.cid}/moderate`,{action:st.type,userId:st.uid,message:message.trim(),
+      template:templates[st.template].id,durationMinutes:[60,360,1440][st.muteIdx||0]});
+    const cid=st.cid,uid=st.uid;warnStrikeState=null;closeSheet();
+    toast(st.type==='warning'?L('تم إرسال التحذير','Warning sent'):L('تم إرسال الضربة وكتم العضو','Strike sent and member muted'));
+    openMemberProfile(cid,uid);
+  }catch(e){if(btn)btn.disabled=false;toast(e.message);}
+}
+async function openModerationHistory(cid,uid){
+  try{
+    const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
+    const rows=(d.recentActions||[]).map(a=>`<div class="mod-recent">${esc(modActionLabel(a.action))}
+      <small>${esc(a.actor?a.actor.name:L('عضو','Member'))} · ${new Date(a.createdAt).toLocaleString(locale())}</small>
+      ${a.reason?`<div style="color:#555">${esc(a.reason)}</div>`:''}</div>`).join('')
+      ||`<div class="mod-recent" style="color:#888">${L('لا إجراءات مسجلة بعد','No actions recorded yet')}</div>`;
+    openSheet(`${modMemberHead(d.member,d.strikes)}
+     <div class="mod-ws-h">${L('سجل الإشراف','Moderation History')}</div>${rows}
+     <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="profileModerationMenu(${cid},${uid})">${L('رجوع','Back')}</button></div>`);
+    $('#sheet').classList.add('mod-ws-sheet');
+  }catch(e){toast(e.message);}
+}
 async function moderateFromProfile(cid,uid,action){
-  const needsReason=['warn','mute','kick','ban','hide-posts'].includes(action);
+  const needsReason=['warn','mute','kick','ban','hide-posts','hide-profile','reset-profile'].includes(action);
+  if(action==='reset-profile'&&!confirm(L('إعادة تعيين بروفايل هذا العضو في المجتمع؟ سيمسح اسمه المحلي ونبذته ونوته وخلفيته وإطاره.','Reset this member\'s community profile? Their local name, bio, note, background and frame will be cleared.')))return;
   const reason=needsReason?prompt(L('سبب الإجراء','Action reason'),L('مخالفة قوانين المجتمع','Breaking community rules')):'';
   if(reason===null)return;
   if(needsReason&&reason.trim().length<3){toast(L('اكتب سببًا واضحًا للإجراء','Write a clear reason for this action'));return;}
@@ -8445,7 +8553,7 @@ async function openLeaderStudio(cid,tabName){
       return `<div class="card" data-member-row data-state="${state}" data-admin="${['agent','leader','curator'].includes(m.role)?1:0}"
         data-search="${esc(((m.localName||m.name||'')+' '+(m.username||'')+' '+roleLabel(m.role)).toLowerCase())}" style="margin:0 0 9px">
       <div class="row">${avatar(m,42)}<span class="grow">${nameHtml(m,m.level)}<br>
-      <span class="muted">${m.role==='agent'?icon('crown',16)+' '+roleLabel(m.role):m.role==='leader'?icon('crown',16)+' '+roleLabel(m.role):m.role==='curator'?icon('shield',16)+' '+roleLabel(m.role):roleLabel(m.role)} • ${m.status==='banned'?icon('ban',16)+' '+L('محظور','Banned'):m.mutedUntil>Date.now()?icon('mic-off',16)+' '+L('مكتوم حتى ','Muted until ')+new Date(m.mutedUntil).toLocaleString(locale()):L('نشط','Active')} • ${L('تحذيرات','Warnings')} ${m.warnings||0}</span></span></div>
+      <span class="muted">${m.role==='agent'?icon('crown',16)+' '+roleLabel(m.role):m.role==='leader'?icon('crown',16)+' '+roleLabel(m.role):m.role==='curator'?icon('shield',16)+' '+roleLabel(m.role):roleLabel(m.role)} • ${m.status==='banned'?icon('ban',16)+' '+L('محظور','Banned'):m.mutedUntil>Date.now()?icon('mic-off',16)+' '+L('مكتوم حتى ','Muted until ')+new Date(m.mutedUntil).toLocaleString(locale()):L('نشط','Active')} • ${L('تحذيرات','Warnings')} ${m.warnings||0} • ${L('ضربات','Strikes')} ${m.strikes||0}</span></span></div>
       ${m.id!==me.id&&roleRank(m.role)<roleRank(c.role)?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
         <button class="btn" onclick="moderateMember(${c.id},${m.id},'warn',true)">${L('تحذير','Warn')}</button>
         <button class="btn" onclick="moderateMember(${c.id},${m.id},'mute',true)">${L('كتم ساعة','Mute 1h')}</button>
@@ -8615,7 +8723,7 @@ function reportsHtml(reports,cid,inStudio=false){
 }
 function auditHtml(audit){
   return `<div class="card" style="margin:0">${(audit||[]).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #ffffff12">
-    <b>${esc(a.action)}</b> <span class="muted">بواسطة ${esc(a.actor?a.actor.name:'عضو')} • ${new Date(a.createdAt).toLocaleString(locale())}</span>
+    <b>${esc(typeof modActionLabel==='function'?modActionLabel(a.action):a.action)}</b> <span class="muted">بواسطة ${esc(a.actor?a.actor.name:'عضو')} • ${new Date(a.createdAt).toLocaleString(locale())}</span>
     ${a.reason?`<div class="muted">السبب: ${esc(a.reason)}</div>`:''}</div>`).join('')||'<p class="muted">لا إجراءات مسجلة بعد</p>'}</div>`;
 }
 async function resolveReport(cid,rid,status,inStudio){
@@ -8637,6 +8745,7 @@ function filterStudioRoles(q){
   const none=document.getElementById('studioRoleNoResults');if(none)none.style.display=(q&&!any)?'':'none';
 }
 async function moderateMember(cid,uid,action,inStudio=false){
+  if(action==='warn')return openWarningStrike(cid,uid);
   const needsReason=['warn','mute','kick','ban','hide-posts'].includes(action);
   const reason=needsReason?prompt('سبب الإجراء (إلزامي للكتم/الطرد/الحظر)','مخالفة قوانين المجتمع'):''; 
   if(reason===null)return;
@@ -8718,7 +8827,7 @@ async function openModerationTools(cid){
       <button class="btn red" onclick="modPostAction(${c.id},${p.id},'delete')">حذف</button></div></div>`).join('')||'<p class="muted">لا محتوى إشرافي خاص</p>'}
     <h2 class="sec" style="margin-inline:0">أعضاء مكتومون/محظورون/محذّرون</h2>
     ${d.members.map(m=>`<div class="card" style="margin:0 0 9px"><div class="row">${avatar(m,40)}
-      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${m.status==='banned'?icon('ban',16)+' محظور':m.mutedUntil>Date.now()?icon('mic-off',16)+' مكتوم':'نشط'} • تحذيرات ${m.warnings||0}</span></span></div>
+      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${m.status==='banned'?icon('ban',16)+' محظور':m.mutedUntil>Date.now()?icon('mic-off',16)+' مكتوم':'نشط'} • تحذيرات ${m.warnings||0} • ضربات ${m.strikes||0}</span></span></div>
       ${roleRank(m.role)<roleRank(c.role)?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
       <button class="btn" onclick="moderateMember(${c.id},${m.id},'warn')">${L('تحذير','Warn')}</button>
       ${c.role!=='curator'?`<button class="btn" onclick="moderateMember(${c.id},${m.id},'mute')">${L('كتم ساعة','Mute 1h')}</button>
