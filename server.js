@@ -6,6 +6,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
 const DATABASE_URL = process.env.DATABASE_URL || '';
@@ -1395,9 +1396,34 @@ function reverseRep(sourceKey,reason='reversal'){
   });
   return total;
 }
+/* Gzip JSON + HTML when the client accepts it: the single-file page and
+   community payloads shrink several-fold, which is the biggest navigation
+   win on mobile data. Small bodies stay plain (gzip overhead). */
+function acceptsGzip(req){return /\bgzip\b/.test((req&&req.headers['accept-encoding'])||'');}
 function send(res,code,obj,headers){
-  res.writeHead(code,{'Content-Type':'application/json; charset=utf-8',...(headers||{})});
-  res.end(JSON.stringify(obj));
+  const body=Buffer.from(JSON.stringify(obj));
+  const h={'Content-Type':'application/json; charset=utf-8',...(headers||{})};
+  if(body.length>1024&&acceptsGzip(res.req)){
+    const gz=zlib.gzipSync(body,{level:6});
+    h['Content-Encoding']='gzip';h['Vary']='Accept-Encoding';h['Content-Length']=gz.length;
+    res.writeHead(code,h);return res.end(gz);
+  }
+  h['Content-Length']=body.length;
+  res.writeHead(code,h);res.end(body);
+}
+let indexCache=null;
+function serveIndex(req,res){
+  const file=path.join(PUBLIC_DIR,'index.html');
+  const st=fs.statSync(file);
+  const etag='"'+st.size.toString(36)+'-'+Math.floor(st.mtimeMs).toString(36)+'"';
+  if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'no-cache'});return res.end();}
+  if(!indexCache||indexCache.etag!==etag){
+    const raw=fs.readFileSync(file);
+    indexCache={etag,raw,gz:zlib.gzipSync(raw,{level:9})};
+  }
+  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache',ETag:etag,Vary:'Accept-Encoding'};
+  if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
+  h['Content-Length']=indexCache.raw.length;res.writeHead(200,h);res.end(indexCache.raw);
 }
 function readBody(req){
   return new Promise(resolve=>{
@@ -10365,11 +10391,11 @@ function serveStatic(req,res,url){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(privacyPage(url.searchParams.get('lang')==='en'?'en':'ar'));
   }
-  const file=url.pathname==='/'?'/index.html':url.pathname;
+  if(url.pathname==='/')return serveIndex(req,res);
+  const file=url.pathname;
   const full=path.join(PUBLIC_DIR,path.normalize(file));
   if(!full.startsWith(PUBLIC_DIR)||!fs.existsSync(full)||fs.statSync(full).isDirectory()){
-    res.writeHead(200,{'Content-Type':MIME['.html'],'Cache-Control':'no-cache'});
-    return res.end(fs.readFileSync(path.join(PUBLIC_DIR,'index.html')));
+    return serveIndex(req,res);
   }
   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream','Cache-Control':'no-cache'});
   res.end(fs.readFileSync(full));

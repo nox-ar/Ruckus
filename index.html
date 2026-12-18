@@ -1465,6 +1465,8 @@ button:active>.ui-icon,button:active .ui-icon{transform:scale(.94)}
 .trend-tile{content-visibility:auto;contain-intrinsic-size:auto 220px}
 .post img.pimg{background:#171233;min-height:120px;object-fit:cover}
 img{max-width:100%}
+button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#view{will-change:opacity}
 .card{box-shadow:0 6px 20px #0003}
 .comm-card{transition:transform .16s cubic-bezier(.22,.9,.3,1),box-shadow .16s ease}
 .comm-card:active{transform:scale(.975)}
@@ -1659,10 +1661,16 @@ function applyI18n(root){
       b.classList.toggle('on',b.dataset.lang===lang));
   }finally{i18nApplying=false;}
 }
-let i18nQueued=false;
-const i18nObserver=new MutationObserver(()=>{
-  if(i18nApplying||i18nQueued)return; i18nQueued=true;
-  queueMicrotask(()=>{i18nQueued=false;applyI18n(document.body);});
+let i18nQueued=false;const i18nRoots=new Set();
+const i18nObserver=new MutationObserver(muts=>{
+  if(i18nApplying)return;
+  for(const m of muts){
+    if(m.type==='characterData'){if(m.target.parentElement)i18nRoots.add(m.target.parentElement);}
+    else for(const n of m.addedNodes)if(n.nodeType===1)i18nRoots.add(n);
+  }
+  if(i18nQueued||!i18nRoots.size)return; i18nQueued=true;
+  requestAnimationFrame(()=>{i18nQueued=false;const roots=[...i18nRoots];i18nRoots.clear();
+    for(const r of roots)if(r.isConnected)applyI18n(r);});
 });
 function applyLanguageDirection(){
   document.documentElement.lang=lang;
@@ -1863,14 +1871,44 @@ function apiLoading(delta){apiInFlight=Math.max(0,apiInFlight+delta);const bar=d
   if(apiInFlight>0){bar.classList.remove('done');bar.classList.add('on');}
   else{bar.classList.add('done');setTimeout(()=>{if(!apiInFlight){bar.classList.remove('on','done');}},220);}}
 const apiGetInFlight=new Map();
+/* Short GET cache: tab/community back-and-forth renders instantly from the
+   last response instead of refetching. Live surfaces (chat, notifications,
+   live rooms, matches, search) are never cached, and any mutation clears
+   the whole cache so writes are never masked. opts.fresh forces a refetch
+   (manual refresh button). */
+const apiGetCache=new Map();
+const API_CACHE_TTL=8000;
+function apiCacheable(path){
+  return !/\/messages|notifications|\/live\/|\/matches\/|search|heartbeat|username-available|site-status/.test(path);
+}
+function apiCacheClear(){apiGetCache.clear();}
 async function api(path,opts={}){
   const isGet=!opts.method||opts.method==='GET';
   if(isGet&&apiGetInFlight.has(path))return apiGetInFlight.get(path);
-  const run=(async()=>{apiLoading(1);try{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}return d;}finally{apiLoading(-1);}})();
+  if(isGet&&!opts.fresh&&apiCacheable(path)){
+    const hit=apiGetCache.get(path);
+    if(hit&&Date.now()-hit.at<API_CACHE_TTL)return hit.data;
+  }
+  const {fresh:_fresh,...fetchOpts}=opts;
+  const run=(async()=>{apiLoading(1);try{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...fetchOpts});const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}
+    if(isGet&&apiCacheable(path))apiGetCache.set(path,{at:Date.now(),data:d});
+    if(!isGet)apiCacheClear();
+    return d;}finally{apiLoading(-1);}})();
   if(isGet){apiGetInFlight.set(path,run);
     run.then(()=>apiGetInFlight.delete(path),()=>apiGetInFlight.delete(path));}
   return run;
 }
+/* Prefetch on pointerdown: by the time the tap lands (click), the data is
+   already in flight or cached, so the screen opens without a wait. */
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest&&e.target.closest('[onclick]');
+  if(!el)return;
+  const oc=el.getAttribute('onclick')||'';
+  const m=/openCommunity\((\d+)(?:\s*,\s*'[^']*')?\s*\)/.exec(oc);
+  if(m&&me)api('/api/communities/'+m[1]).catch(()=>{});
+  const nav=el.closest('#nav button');
+  if(nav&&me){api('/api/bootstrap').catch(()=>{});if(nav.dataset.tab==='chats')api('/api/my-chats').catch(()=>{});}
+},{passive:true,capture:true});
 /* PWA: register the service worker and offer a real install on Android
    Chrome (beforeinstallprompt). Dismissing hides it for 14 days. */
 let deferredInstall=null;
@@ -3050,14 +3088,24 @@ function openRepRules(){openSheet(`<h3>التفاعل والدقائق والس�
   <div class="card" style="margin:0"><b>نشاط المجتمع وتفاعل المنشور</b>
   <p class="muted" style="line-height:1.9;margin-top:7px">المجتمع ما له شعبية؛ له نشاط. ترتيب المجتمعات المميزة والبانر المتبدل يعتمد على النشاط الحديث المتنوع والأعضاء والبوست المحدود، ويتناوب البانر بين المجتمعات كلها. «المميز عالميًا» يرتب المنشورات بالتفاعل والحداثة. أما الشعبية فهي سمعة العضو REP.</p></div>
   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);}
-function setTab(t,force=false,opts={}){if(!force&&guardGlobalNavigation())return;if(opts.reset)resetNavToTab(t);tab=t;if(!isCommunityLocked())curComm=null;clearTimers();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));const v=document.getElementById('view');if(v){v.classList.remove('view-enter');void v.offsetWidth;v.classList.add('view-enter');}render();}
+const tabScrollY={};
+function setTab(t,force=false,opts={}){
+  if(!force&&guardGlobalNavigation())return;
+  if(tab&&tab!==t)tabScrollY[tab]=window.scrollY;
+  if(opts.reset)resetNavToTab(t);tab=t;if(!isCommunityLocked())curComm=null;clearTimers();
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  const v=document.getElementById('view');
+  if(v){v.classList.remove('view-enter');void v.offsetWidth;v.classList.add('view-enter');}
+  const y=tabScrollY[t]||0;
+  Promise.resolve(render()).then(()=>requestAnimationFrame(()=>window.scrollTo(0,y)));
+}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab,false,{reset:true}));
 function render(){
   clearTimers();closeDrawer();syncGlobalNav();
   if(!me)return renderAuth();
   if(isCommunityLocked()){resetNavToCommunityHome(lockedCommunityId,commTab||'trend');return openCommunity(lockedCommunityId,commTab||'trend',true);}
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  ({discover:renderDiscover,communities:renderCommunities,chats:renderChats,games:renderGames,store:renderStore}[tab]||renderDiscover)();
+  return ({discover:renderDiscover,communities:renderCommunities,chats:renderChats,games:renderGames,store:renderStore}[tab]||renderDiscover)();
 }
 /* ===== Sign in with Google (Google Identity Services) =====
    Official GIS button; the credential (ID token) is verified fully on the
@@ -4903,6 +4951,7 @@ async function refreshCommunity(cid,btn){
   window._commRefreshing=true;
   if(btn){btn.classList.add('spinning');btn.disabled=true;btn.setAttribute('aria-busy','true');}
   try{
+    apiCacheClear();
     await refreshBoot().catch(()=>{});
     await openCommunity(cid,commTab,true);
     toast(L('تحدّث المجتمع ✓','Community refreshed ✓'));
@@ -4911,10 +4960,12 @@ async function refreshCommunity(cid,btn){
     if(btn&&btn.isConnected){btn.classList.remove('spinning');btn.disabled=false;btn.removeAttribute('aria-busy');}
   }finally{window._commRefreshing=false;}
 }
+const commScrollY={};
 async function openCommunity(id,tabName=null,keepScroll=false){
   curRoomFx=null;
+  if(curComm&&commTab)commScrollY[curComm.id+':'+commTab]=window.scrollY;
   clearTimers();commTab=(Object.keys(COMMUNITY_TAB_LABELS()).includes(tabName)||/^page:\d+$/.test(tabName||''))?tabName:'trend';
-  const y=keepScroll?window.scrollY:0;
+  const y=keepScroll?window.scrollY:(commScrollY[id+':'+commTab]||0);
   commData=await api('/api/communities/'+id);
   const c=commData.community;
   if(isCommunityLocked()&&lockedCommunityId!==c.id&&!c.joined){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
