@@ -5094,10 +5094,12 @@ async function copyGlobalProfileLink(uid){
   }catch(e){toast(url);}
 }
 
-/* Profile image card: background + avatar (with frame) + name/badges only.
-   Generated in the browser as a high-resolution PNG; no coins, streak,
-   stats or buttons are drawn on it. Available to the profile owner and
-   to other members from the ⋯ menu, in a community and globally. */
+/* Profile image card: background + avatar (with frame) + name/badges,
+   the Level bar with its hexagonal badge and progress, and the stats bar
+   ((Popularity) / Following / Followers). Generated in the browser as a
+   high-resolution PNG; no coins, streak or buttons are drawn on it.
+   Available to the profile owner and to other members from the ⋯ menu,
+   in a community and globally. */
 let profileCardState=null;
 function globalProfileMenu(uid){
   const isMe=uid===me.id;
@@ -5146,13 +5148,15 @@ async function profileCardData(scope,cid,uid){
       accent:m.accentLocal||m.accent||m.color||'#7c5cff',
       cover:m.cover||'',bg:m.bgLocal||m.bg||'',frame:m.frameLocal||m.frame||'',
       role:m.role||null,roleBadgeVisible:m.roleBadgeVisible!==false,
-      roleBadgeColors:m.roleBadgeColors,plus:!!m.plus};
+      roleBadgeColors:m.roleBadgeColors,plus:!!m.plus,
+      rep:m.rep||0,level:m.level||1,followers:m.followers||0,following:m.following||0};
   }
   const d=await api('/api/users/'+uid),u=d.user,gp=d.globalProfile||{};
   return {name:gp.name||u.name||L('عضو','Member'),avatar:gp.avatar||'',
     accent:gp.accent||u.accent||u.color||'#7c5cff',
     cover:gp.cover||'',bg:'',frame:u.frame||'',
-    role:null,roleBadgeVisible:true,roleBadgeColors:undefined,plus:!!u.plus};
+    role:null,roleBadgeVisible:true,roleBadgeColors:undefined,plus:!!u.plus,
+    rep:u.reputation||0,level:u.level||1,followers:u.followers||0,following:u.following||0};
 }
 function profileCardFrameRings(frame){
   const css=frameCss(frame)||'';
@@ -5209,7 +5213,7 @@ async function renderProfileCardBlob(data){
   shade.addColorStop(1,'rgba(10,6,32,.78)');
   ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
   // Avatar with its frame rings
-  const cx=W/2,cy=470,r=205;
+  const cx=W/2,cy=405,r=185;
   const rings=profileCardFrameRings(data.frame);
   ctx.save();
   ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=54;ctx.shadowOffsetY=24;
@@ -5258,7 +5262,7 @@ async function renderProfileCardBlob(data){
     if(!lines[1])lines=[lines[0]];
     while(size>40&&Math.max(...lines.map(l=>ctx.measureText(l).width))>W-150){size-=5;ctx.font=fontFor(size);}
   }
-  const lineH=size*1.22,nameY=cy+r+118;
+  const lineH=size*1.22,nameY=cy+r+92;
   ctx.fillStyle=profileCardReadable(data.accent);
   ctx.shadowColor='rgba(0,0,0,.72)';ctx.shadowBlur=24;ctx.shadowOffsetY=5;
   lines.forEach((line,i)=>ctx.fillText(line,cx,nameY+i*lineH));
@@ -5288,6 +5292,80 @@ async function renderProfileCardBlob(data){
     bx+=roleW+gap;
   }
   if(data.plus)profileCardDrawPlus(ctx,bx,badgeY-32,plusW);
+  // Level bar: hexagonal badge + progress fill, like the profile level pill
+  const level=Math.max(1,Math.min(20,Math.round(+data.level)||1));
+  const rep=Math.max(0,+data.rep||0);
+  const prevRep=REP_LEVELS[level-1]||0,nextRep=REP_LEVELS[level]||200000;
+  const pct=level>=20?100:Math.min(100,Math.max(8,(rep-prevRep)/Math.max(1,nextRep-prevRep)*100));
+  const hasBadge=!!(roleText||data.plus);
+  const levelY=badgeY+(hasBadge?96:34),levelW=440,levelH=78,levelX=cx-levelW/2;
+  const rtl=lang==='ar';
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=26;ctx.shadowOffsetY=10;
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(levelX,levelY-levelH/2,levelW,levelH,levelH/2);
+  else ctx.rect(levelX,levelY-levelH/2,levelW,levelH);
+  ctx.fillStyle='rgba(10,6,32,.62)';ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(levelX,levelY-levelH/2,levelW,levelH,levelH/2);
+  else ctx.rect(levelX,levelY-levelH/2,levelW,levelH);
+  ctx.clip();
+  const fillW=levelW*pct/100;
+  const fillGrad=ctx.createLinearGradient(rtl?levelX+levelW:levelX,0,rtl?levelX:levelX+levelW,0);
+  fillGrad.addColorStop(0,'#19d3ff');fillGrad.addColorStop(0.55,'#2ea6ff');fillGrad.addColorStop(1,'#7c5cff');
+  ctx.fillStyle=fillGrad;
+  ctx.fillRect(rtl?levelX+levelW-fillW:levelX,levelY-levelH/2,fillW,levelH);
+  ctx.restore();
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(levelX,levelY-levelH/2,levelW,levelH,levelH/2);
+  else ctx.rect(levelX,levelY-levelH/2,levelW,levelH);
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.45)';ctx.stroke();
+  const badgeImg=await profileCardLoadImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(levelBadgeSvg(level,120)));
+  const badgeW=104,badgeH=badgeW*72/64;
+  const badgeCx=rtl?levelX+levelW-6:levelX+6;
+  if(badgeImg)ctx.drawImage(badgeImg,badgeCx-badgeW/2,levelY-badgeH/2,badgeW,badgeH);
+  ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.direction=rtl?'rtl':'ltr';
+  ctx.font='900 42px system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
+  ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=12;ctx.shadowOffsetY=3;
+  ctx.fillText(L('المستوى '+level,'Level '+level),cx+(rtl?-26:26),levelY+2);
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  // Stats bar: (Popularity) / Following / Followers, like the profile card
+  const statsY=levelY+82,statsH=196,statsX=90,statsW=W-180;
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=34;ctx.shadowOffsetY=14;
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(statsX,statsY,statsW,statsH,54);
+  else ctx.rect(statsX,statsY,statsW,statsH);
+  const statsGrad=ctx.createLinearGradient(statsX,statsY,statsX+statsW,statsY+statsH);
+  statsGrad.addColorStop(0,'rgba(23,17,58,.92)');statsGrad.addColorStop(1,'rgba(11,8,32,.94)');
+  ctx.fillStyle=statsGrad;ctx.fill();
+  ctx.restore();
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(statsX,statsY,statsW,statsH,54);
+  else ctx.rect(statsX,statsY,statsW,statsH);
+  ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,255,255,.28)';ctx.stroke();
+  const fmt=n=>Math.max(0,Math.round(+n)||0).toLocaleString('en-US');
+  const stats=[[fmt(rep),L('(الشعبية)','(Popularity)')],
+    [fmt(data.following),L('المتابَعون','Following')],
+    [fmt(data.followers),L('المتابِعون','Followers')]];
+  const colW=statsW/3;
+  stats.forEach(([num,label],i)=>{
+    const colCx=rtl?statsX+statsW-colW*(i+0.5):statsX+colW*(i+0.5);
+    if(i>0){
+      const dx=rtl?statsX+statsW-colW*i:statsX+colW*i;
+      ctx.beginPath();ctx.moveTo(dx,statsY+34);ctx.lineTo(dx,statsY+statsH-34);
+      ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.22)';ctx.stroke();
+    }
+    ctx.fillStyle='#ffffff';ctx.direction='ltr';
+    ctx.font='900 64px system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
+    ctx.fillText(num,colCx,statsY+72);
+    ctx.fillStyle='#d1d5db';ctx.direction=rtl?'rtl':'ltr';
+    ctx.font='700 36px system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
+    ctx.fillText(label,colCx,statsY+140);
+  });
   return new Promise((resolve,reject)=>{
     canvas.toBlob(blob=>blob?resolve(blob):reject(new Error(L('تعذر إنشاء الصورة','Could not create the image'))),'image/png');
   });
