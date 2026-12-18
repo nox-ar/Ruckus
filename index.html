@@ -609,6 +609,20 @@ body.swipe-back-active{overflow-x:hidden}
 .go-live-pill:active{transform:scale(.97)}
 .go-live-pill.active{background:#e5484d;box-shadow:0 8px 20px #e5484d66}
 .go-live-pill .room-live-count{background:#00000055;border-radius:999px;padding:2px 8px;font-size:11.5px}
+.room-top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.room-top-actions .go-live-pill{margin-top:16px}
+.host-donate-pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:linear-gradient(135deg,#3a2a05,#1d1503);color:#ffd76a;border:1.5px solid #f5c542;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:900;box-shadow:0 8px 20px #0006,0 0 14px #f5c54255}
+.host-donate-pill:active{transform:scale(.97)}
+.donation-system-row{display:flex;justify-content:center;padding:8px 14px}
+.donation-system-msg{display:inline-flex;align-items:center;gap:8px;max-width:92%;background:linear-gradient(135deg,#f5c542,#d99a16);color:#2a1c00;font-weight:900;font-size:13.5px;border-radius:999px;padding:8px 16px;box-shadow:0 6px 18px #d99a1655;text-align:center}
+.donation-system-msg .dsm-note{font-weight:700;font-size:12px;opacity:.85}
+.host-donate-banner{position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:50%;transform:translate(-50%,-160%);z-index:390;display:flex;align-items:center;gap:10px;max-width:min(92vw,430px);background:linear-gradient(135deg,#ffe08a,#f5c542 55%,#d99a16);color:#2a1c00;font-weight:900;font-size:15px;border-radius:999px;padding:10px 18px 10px 12px;box-shadow:0 14px 34px #000a,0 0 22px #f5c54288;transition:transform .45s cubic-bezier(.22,.9,.3,1.2);pointer-events:none}
+.host-donate-banner.on{transform:translate(-50%,0)}
+.host-donate-rain{position:fixed;inset:0;z-index:389;pointer-events:none;overflow:hidden}
+.host-donate-rain img{position:absolute;top:-48px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 4px 10px #ffb300aa);animation:hostCoinFall linear forwards}
+.host-donate-rain i{position:absolute;top:-20px;width:7px;height:7px;border-radius:50%;background:#ffd76a;box-shadow:0 0 10px #ffd76a;animation:hostCoinFall linear forwards}
+@keyframes hostCoinFall{to{transform:translateY(112vh) rotate(340deg)}}
+@media (prefers-reduced-motion: reduce){.host-donate-banner{transition:none}.host-donate-rain{display:none}}
 .room-ann-bar{display:flex;align-items:center;gap:8px;background:#00000055;border-radius:10px;padding:7px 10px;margin-top:10px;font-size:12px}
 .room-ann-text{flex:1;min-width:0;line-height:1.55;cursor:pointer;overflow-wrap:anywhere}
 .sheet.live-sheet{background:#17171d;color:#fff;border-radius:26px 26px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));text-align:start}
@@ -6420,9 +6434,47 @@ function roomLiveBarHtml(r,cid){
   const label=first?L('لايف الآن','Live now'):'Go Live';
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0})">${icon('broadcast',20)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
+  const donateBtn=r.hostId&&r.hostId!==me.id&&r.joined&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
+    ?`<button class="host-donate-pill" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})">${icon('coins',22)}<span>${L('دونيشن','Donate')}</span></button>`:'';
+  const topActions=`<div class="room-top-actions">${btn}${donateBtn}</div>`;
   const text=r.announcement?`${icon('announce',16)} ${esc(r.announcement)}`
     :r.description?`${icon('pin',16)} ${esc(r.description)} <span style="color:#7dd3fc">${L('عرض الكل','See All')}</span>`:'';
-  return `${btn}${text?`<div class="room-ann-bar"><div class="room-ann-text" onclick="openRoomInfo(${r.id},${cid})">${text}</div></div>`:''}`;
+  return `${topActions}${text?`<div class="room-ann-bar"><div class="room-ann-text" onclick="openRoomInfo(${r.id},${cid})">${text}</div></div>`:''}`;
+}
+function openHostDonate(roomId,cid){
+  const st=chatState;
+  const room=st&&st.target==='room'&&st.id===roomId?st.room:null;
+  if(!room||!room.hostId){toast(L('الهوست غير متاح الآن','The host is not available right now'));return;}
+  if(room.hostId===me.id){toast(L('أنت هوست الغرفة','You are the room host'));return;}
+  const host=room.host||{};
+  donateProfileCache[room.hostId]={id:room.hostId,name:memberDisplayName(host)||L('الهوست','Host'),
+    username:host.username||'',avatar:host.avatar||'',color:host.color,accent:host.accent,
+    frame:host.frame,plus:!!host.plus,online:!!host.online};
+  openDonate(room.hostId,cid,null,{hostRoomId:roomId});
+}
+const hostDonationFxSeen=new Set();
+function showHostDonationFx(m){
+  if(!m||m.type!=='donation'||hostDonationFxSeen.has(m.id))return;
+  hostDonationFxSeen.add(m.id);
+  const amount=(m.donation&&m.donation.amount)||0;
+  if(curRoomFx&&(curRoomFx.fullScreenEffects==='off'||(curRoomFx.fullScreenEffects==='featured'&&amount<500&&amount!==67)))return;
+  document.querySelectorAll('.host-donate-banner,.host-donate-rain').forEach(el=>el.remove());
+  const banner=document.createElement('div');banner.className='host-donate-banner';
+  banner.innerHTML=avatar(m.author,34)+'<span dir="auto">'+esc(m.body)+'</span>'+icon('coins',26);
+  document.body.appendChild(banner);
+  requestAnimationFrame(()=>banner.classList.add('on'));
+  const rain=document.createElement('div');rain.className='host-donate-rain';rain.setAttribute('aria-hidden','true');
+  let bits='';
+  for(let i=0;i<26;i++){
+    const left=Math.random()*100,delay=(Math.random()*.9).toFixed(2),dur=(1.6+Math.random()*1.4).toFixed(2);
+    if(i%3===2)bits+='<i style="left:'+left+'%;animation-delay:'+delay+'s;animation-duration:'+dur+'s"></i>';
+    else{const size=22+Math.round(Math.random()*20);
+      bits+='<img src="'+RIYAL_COIN+'" alt="" style="left:'+left+'%;width:'+size+'px;height:'+size+'px;animation-delay:'+delay+'s;animation-duration:'+dur+'s">';}
+  }
+  rain.innerHTML=bits;document.body.appendChild(rain);
+  if(navigator.vibrate)navigator.vibrate(30);
+  setTimeout(()=>{banner.classList.remove('on');setTimeout(()=>banner.remove(),500);},3400);
+  setTimeout(()=>rain.remove(),4200);
 }
 function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId){
   if(!joined){confirmJoinChat(roomId,cid);return;}
@@ -6465,7 +6517,8 @@ function chatMessagesHtml(st){
       unreadShown=true;unreadSep=true;
     }
     const grouped=!!prev&&!newDay&&!unreadSep&&prev.authorId===m.authorId
-      &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker';
+      &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker'
+      &&prev.type!=='donation'&&m.type!=='donation';
     html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm'});
     prev=m;
   }
@@ -6706,10 +6759,12 @@ function chatAppendMessages(st,incoming){
     let html='';
     if(newDay)html+='<div class="day-sep"><span>'+esc(chatDayLabel(m.createdAt))+'</span></div>';
     const grouped=!!prev&&!newDay&&prev.authorId===m.authorId
-      &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker'&&!prev.pending;
+      &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker'&&!prev.pending
+      &&prev.type!=='donation'&&m.type!=='donation';
     html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',fresh:true});
     box.insertAdjacentHTML('beforeend',html);
     st.messages.push(m);st.ids.add(m.id);added++;
+    if(m.type==='donation')showHostDonationFx(m);
     if(m.authorId!==me.id)others++;
     if(typeof m.id==='number')st.latestId=Math.max(st.latestId,m.id);
   }
@@ -7097,6 +7152,11 @@ async function openRoom(roomId,cid,highlightId=null){
   st.pollHandle=every(2500,()=>pollChat());
 }
 function msgRow(m,roomId=null,cid=null,opts={}){
+  if(m.type==='donation'){
+    const note=m.donation&&m.donation.message?'<span class="dsm-note" dir="auto">— '+esc(m.donation.message)+'</span>':'';
+    return '<div class="donation-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="donation-system-msg">'
+      +icon('coins',20)+'<span dir="auto">'+esc(m.body)+'</span>'+note+'</span></div>';
+  }
   const mine=m.authorId===me.id;
   const author=m.author||(mine?me:null);
   const bub=mine&&m.myBubble?(m.myBubble==='basic'?'':m.myBubble):(author&&author.bubble);
@@ -8675,9 +8735,9 @@ function profileActions(u,isMe,cid){
     <button class="profile2-message" onclick="openDM(${u.id},${cid?`{cid:${cid}}`:'null'})">${icon('chat',18)} ${L('رسالة','Message')}</button>`;
 }
 let donateState=null;
-async function openDonate(uid,cid,postId=null){
+async function openDonate(uid,cid,postId=null,opts={}){
   const target=donateProfileCache[uid]||{id:uid,name:L('عضو','Member'),username:''};
-  donateState={uid,cid:cid||null,postId:postId||null,target,amount:50,custom:false,customAmount:'',message:'',sending:false,donors:null,donorCount:0};
+  donateState={uid,cid:cid||null,postId:postId||null,hostRoomId:opts.hostRoomId||null,target,amount:50,custom:false,customAmount:'',message:'',sending:false,donors:null,donorCount:0};
   renderDonateSheet();
   preloadDonation67();
   try{
@@ -8713,7 +8773,7 @@ function renderDonateSheet(){
     </div>
     <button type="button" class="props-close" aria-label="${L('إغلاق','Close')}" onclick="closeSheet()">${icon('x',18)}</button>
     <div class="props-avatar">${avatar(st.target,84)}</div>
-    <div class="props-title">${L('تبرع لـ ','Give Props to ')}${esc(st.target.name)}</div>
+    <div class="props-title">${st.hostRoomId?L('تبرع للهوست ','Donate to host '):L('تبرع لـ ','Give Props to ')}${esc(st.target.name)}</div>
     ${donorLine}
     <div class="props-amounts">
       ${amounts.map(a=>`<button type="button" class="props-card ${!st.custom&&st.amount===a?'on':''}" data-amount="${a}" onclick="setDonateAmount(${a})">
@@ -8725,7 +8785,7 @@ function renderDonateSheet(){
     </div>
     ${st.custom?`<div class="props-custom-row">${icon('coins',26)}<input id="donateAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="${L('اكتب مبلغ التبرع','Enter donation amount')}" value="${esc(st.customAmount)}" oninput="donateState.customAmount=this.value"></div>`:''}
     <input id="donateMessage" class="props-message" maxlength="160" placeholder="${L('رسالة اختيارية مع التبرع…','Optional message…')}" value="${esc(st.message)}" oninput="donateState.message=this.value">
-    <button class="props-send" id="donateSend" onclick="submitDonation()">${L('إرسال','Send')}</button>
+    <button class="props-send" id="donateSend" onclick="submitDonation()">${st.hostRoomId?L('إرسال للهوست','Send to host'):L('إرسال','Send')}</button>
     <div class="props-note">${st.cid?L('10% تذهب لمحفظة المجتمع','10% goes to the community wallet'):L('يصل تبرعك كاملًا لهذا الحساب','Your donation goes in full to this account')}</div>
     <div class="props-foot">
       <div><div class="props-balance">${icon('coins',26)}<span id="donateBalance">${me.coins||0}</span></div>
@@ -8980,8 +9040,11 @@ async function submitDonation(){
   // It keeps playing untouched on success and is stopped if the post fails.
   if(amount===67)celebrateDonation(toRect,amount);
   try{
-    const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid,postId:st.postId||null,roomId:curRoomFx?curRoomFx.roomId:null});
+    const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid,postId:st.postId||null,
+      roomId:st.hostRoomId||(curRoomFx?curRoomFx.roomId:null),hostDonation:!!st.hostRoomId});
     me.coins=d.coins;closeSheet();
+    if(d.message&&chatState&&chatState.target==='room'&&chatState.id===st.hostRoomId)
+      chatAppendMessages(chatState,[d.message]);
     if(st.postId){const cp=(window._postCache||{})[st.postId];
       if(cp){cp.propsTotal=(cp.propsTotal||0)+amount;
         document.querySelectorAll('.props-total').forEach(el=>el.textContent=cp.propsTotal);

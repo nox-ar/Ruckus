@@ -3327,6 +3327,9 @@ async function api(req,res,url){
   if(route==='wallet/donate'&&method==='POST'){
     if(needAuth())return;
     if(body.roomId){const pr=state.rooms.find(r=>r.id===+body.roomId);if(pr&&pr.propsEnabled===false)return send(res,403,{error:'الهدايا والتبرع معطلة في هذه الغرفة'});}
+    const hostRoom=body.hostDonation?state.rooms.find(r=>r.id===+body.roomId):null;
+    if(body.hostDonation&&(!hostRoom||hostRoom.hostId!==+body.userId||hostRoom.communityId!==+body.communityId||!activeMember(me.id,hostRoom.communityId)||!isRoomJoined(me.id,hostRoom)))
+      return send(res,400,{error:'التبرع للهوست غير متاح في هذه الغرفة'});
     const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
     const message=clean(body.message,160);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر للتبرع له'});
@@ -3353,7 +3356,16 @@ async function api(req,res,url){
         {id:now()+Math.floor(Math.random()*1000),fromId:me.id,toId:to.id,amount,received,communityShare,message,postId:donatePost?donatePost.id:null,createdAt:now()}].slice(-500);
     }
     notify(to.id,'gift',me.name+' تبرع لك بـ'+received+' عملة'+(communityShare?' و'+communityShare+' راحت لمحفظة المجتمع':'')+(message?' — '+message:''),'wallet',validCid);
-    save();return send(res,201,{ok:true,coins:me.coins,donated:amount,received,communityShare,communityId:validCid});
+    let hostMessage=null;
+    if(hostRoom){
+      hostMessage={id:nextId('message'),roomId:hostRoom.id,authorId:me.id,type:'donation',
+        body:nicknameOf(me.id,validCid)+' تبرع بـ '+amount+' للهوست '+nicknameOf(to.id,validCid),
+        donation:{amount,received,communityShare,fromId:me.id,toId:to.id,message},
+        quoteId:null,sticker:'',audio:'',duration:0,hidden:false,clearedAll:false,createdAt:now()};
+      state.messages.push(hostMessage);
+    }
+    save();return send(res,201,{ok:true,coins:me.coins,donated:amount,received,communityShare,communityId:validCid,
+      message:hostMessage?msgView(hostMessage,me.id):null});
   }
   if(route==='wallet/owner-mint'&&method==='POST'){
     if(needAuth())return;
