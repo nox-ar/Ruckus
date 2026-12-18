@@ -1624,6 +1624,10 @@ function commIconInner(c,size=54){
   return esc(v); // legacy user-chosen community symbol stays as chosen
 }
 const frameCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
+/* Effective avatar frame: 'none' locally means explicitly no frame here
+   (never fall back to the global frame), and the Saudimino+ frame only
+   shows while the subscription is active. */
+const effectiveFrame=u=>{if(!u||u.frameLocal==='none')return '';const f=u.frameLocal||u.frame||'';return (f==='frame-plus'&&!u.plus)?'':f;};
 const styleCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id);return it?it.css:'';};
 const bubbleCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id&&i.kind==='bubble');return it?it.css:'';};
 const effectCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id&&i.kind==='effect');return it?it.css:'';};
@@ -1676,7 +1680,7 @@ function avatar(u,size=38,extra=''){
   if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
   const name=u.localName||u.name||'؟';
   const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(u.frameLocal||u.frame)}${extra}">${u.avatar?'':esc(name[0])}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(effectiveFrame(u))}${extra}">${u.avatar?'':esc(name[0])}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Floating community bottom bar (Menu / Online / + / Chats / Me).
    Online photos come from memberView.online, which the server already
@@ -5862,7 +5866,7 @@ async function profileCardData(scope,cid,uid){
     if(!m)throw new Error(L('هذا العضو مو في المجتمع','This member is not in the community'));
     return {name:m.localName||m.name||L('عضو','Member'),avatar:m.avatar||'',
       accent:m.accentLocal||m.accent||m.color||'#7c5cff',
-      cover:m.cover||'',bg:m.bgLocal||m.bg||'',frame:m.frameLocal||m.frame||'',
+      cover:m.cover||'',bg:m.bgLocal||m.bg||'',frame:effectiveFrame(m),
       role:m.role||null,roleBadgeVisible:m.roleBadgeVisible!==false,
       roleBadgeColors:m.roleBadgeColors,plus:!!m.plus,
       rep:m.rep||0,level:m.level||1,followers:m.followers||0,following:m.following||0};
@@ -5870,7 +5874,7 @@ async function profileCardData(scope,cid,uid){
   const d=await api('/api/users/'+uid),u=d.user,gp=d.globalProfile||{};
   return {name:gp.name||u.name||L('عضو','Member'),avatar:gp.avatar||'',
     accent:gp.accent||u.accent||u.color||'#7c5cff',
-    cover:gp.cover||'',bg:'',frame:u.frame||'',
+    cover:gp.cover||'',bg:'',frame:effectiveFrame(u),
     role:null,roleBadgeVisible:true,roleBadgeColors:undefined,plus:!!u.plus,
     rep:u.reputation||0,level:u.level||1,followers:u.followers||0,following:u.following||0};
 }
@@ -6727,10 +6731,10 @@ function pePreview(){
 function peItemPicker(field,kind,label){
   const items=(boot.store||[]).filter(i=>i.kind===kind),cur=pe.draft[field];
   const cell=(id,name,inner,owned,price)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" onclick="pePickItem('${field}','${id}',${owned?'true':'false'})">
-    ${inner}<span>${esc(name)}</span><small>${id===''?'بدون':owned?(cur===id?icon('check',14)+' مختار':'مملوك'):icon('coins',14)+' '+price}</small></button>`;
+    ${inner}<span>${esc(name)}</span><small>${id==='none'?L('إزالة الإطار','Remove frame'):owned?(cur===id?icon('check',14)+' مختار':'مملوك'):icon('coins',14)+' '+price}</small></button>`;
   return `<label class="pe-label">${label}</label><div class="pe-picks">
-    ${cell('','بدون',icon('ban',24),true,0)}
-    ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id},44,'margin:0 auto'),me.owned.includes(i.id),i.price)).join('')}
+    ${cell('none',L('بدون إطار','No frame'),icon('ban',24),true,0)}
+    ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,'margin:0 auto'),me.owned.includes(i.id),i.price)).join('')}
   </div>`;
 }
 async function pePickItem(field,id,owned){
@@ -8015,7 +8019,7 @@ async function renderStore(cid=null){
     :i.kind==='effect'?me.effect===i.id:i.kind==='style'?me.nameStyle===i.id
     :i.kind==='set'&&i.parts&&me.frame===i.parts.frame&&me.bubble===i.parts.bubble&&me.nameStyle===i.parts.style;
   const preview=i=>{
-    if(i.kind==='frame')return avatar({...me,frame:i.id},54,'margin:0 auto');
+    if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},54,'margin:0 auto');
     if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;${i.css}">أهلًا</div>`;
     if(i.kind==='set')return `${avatar({...me,frame:i.parts.frame},48,'margin:0 auto')}
       <div class="bubble" style="display:inline-block;margin-top:7px;${bubbleCss(i.parts.bubble)}">مجموعة كاملة</div>
@@ -8044,7 +8048,12 @@ async function renderStore(cid=null){
     <h2 class="sec">${icon('star',18)} Today's pick</h2>
     <div class="store-grid">${boot.store.filter(i=>i.featured||i.plus).map(cell).join('')}</div>`;
   }else if(storeTab==='Frames'){
-    body=`<h2 class="sec">إطارات البروفايل</h2><div class="store-grid">${byKind('frame').map(cell).join('')}</div>`;
+    body=`<h2 class="sec">إطارات البروفايل</h2><div class="store-grid">
+      <div class="store-cell">${avatar({...me,frame:'',frameLocal:'none'},54,'margin:0 auto')}
+      <div style="font-size:11.5px;margin-top:7px">${L('بدون إطار','No frame')}</div>
+      <div class="price">${L('إزالة الإطار الحالي','Remove current frame')}</div>
+      <button class="btn" style="margin-top:7px" ${me.frame?'':'disabled'} onclick="removeGlobalFrame()">${me.frame?L('إزالة الإطار','Remove frame'):icon('check',14)+' '+L('بدون إطار','No frame')}</button></div>
+      ${byKind('frame').map(cell).join('')}</div>`;
   }else if(storeTab==='Bubbles'){
     body=`<h2 class="sec">فقاعات الدردشة</h2><div class="store-grid">${byKind('bubble').map(cell).join('')}</div>`;
   }else if(storeTab==='Sets'){
@@ -8071,6 +8080,10 @@ async function buyPlus(){
 }
 async function buyEquip(itemId){
   try{const d=await post('/api/store/buy',{itemId});me=d.user;toast(L('تم الشراء والتجهيز','Bought and equipped'));renderStore(storeCid);}
+  catch(e){toast(e.message);}
+}
+async function removeGlobalFrame(){
+  try{const d=await post('/api/store/equip',{itemId:'',kind:'frame'});me=d.user;toast(L('أُزيل الإطار','Frame removed'));renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
 async function claimDaily(){try{const d=await post('/api/store/daily');me.coins=d.coins;toast('أخذت +'+d.added+' عملة');renderStore(storeCid);}catch(e){toast(e.message);}}

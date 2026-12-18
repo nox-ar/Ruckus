@@ -108,6 +108,12 @@ const STICKER_PACKS=[
 const STICKERS=STICKER_PACKS.flatMap(p=>p.stickers.map(([id,label,keywords,art,bg,fg])=>({id,label,keywords,art,bg,fg,packId:p.id,packName:p.name,price:p.price})));
 const stickerPacksFor=u=>STICKER_PACKS.map(p=>({id:p.id,name:p.name,price:p.price,owned:p.price===0||!!(u&&u.owned&&u.owned.includes(p.id)),count:p.stickers.length}));
 const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
+// The Saudimino+ frame is only visible while the subscription is active.
+// A community frame of 'none' is an explicit "no frame here" choice and
+// must not fall back to the global frame (that fallback made the frame
+// stick on the profile after choosing "none" in Edit Profile).
+const visibleFrame=(u,frameId)=>frameId==='none'?'':((frameId==='frame-plus'&&!isPlus(u))?'':(frameId||''));
+const visibleFrameLocal=(u,member)=>!member?'':(member.frame==='none'?'none':visibleFrame(u,member.frame));
 const REP_RULES=[
  {key:'checkin',label:'حضور يومي',points:5,dailyCap:5,note:'مرة واحدة يوميًا لكل مجتمع'},
  {key:'activity',label:'نشاط حقيقي',points:1,dailyCap:12,note:'نقطة كل 10 دقائق نشاط موثقة، والخمول أو إخفاء الصفحة لا يحسب'},
@@ -779,7 +785,7 @@ function followUserView(uid,meId,cid,followedAt){
   const member=m&&m.status!=='banned'?m:null;
   return {id:u.id,name:u.name,localName:member?member.localName||'':'',username:u.username,
     avatar:u.avatar,color:u.color,accent:u.accent,accentLocal:member?member.accent||'':'',
-    frame:(u.frame==='frame-plus'&&!isPlus(u))?'':u.frame,frameLocal:member?member.frame||'':'',
+    frame:visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
     nameStyle:u.nameStyle,effect:u.effect||'',plus:isPlus(u),online:presenceOnline(u,meId),
     isMember:!!member,role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,
@@ -789,7 +795,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:(u.frame==='frame-plus'&&!isPlus(u))?'':u.frame,nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,coins:meId===u.id?u.coins:undefined,isDeveloper:meId===u.id&&isCoinOwner(u)?true:undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,coins:meId===u.id?u.coins:undefined,isDeveloper:meId===u.id&&isCoinOwner(u)?true:undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -801,7 +807,7 @@ function globalProfileView(u){
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
   return {...publicUser(u,meId),avatar:m.avatar!==undefined?m.avatar:u.avatar,avatarLocal:m.avatar||'',role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
-    localName:m.localName,bioLocal:m.bio,titleLocal:m.title,musicLocal:m.music||'',profileSong:m.profileSong||null,coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:m.frame,badgesLocal:m.badges,tintLocal:m.tint,
+    localName:m.localName,bioLocal:m.bio,titleLocal:m.title,musicLocal:m.music||'',profileSong:m.profileSong||null,coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:m.bg,accentLocal:m.accent,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,notifyMuted:!!m.notifyMuted,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
 }
 const roomOrderSort=(a,b)=>((a.sortOrder||0)-(b.sortOrder||0))||((a.createdAt||0)-(b.createdAt||0))||(a.id-b.id);
@@ -1275,7 +1281,7 @@ function gamePlayerView(uid,meId,cid){
   const m=cid?memberOf(uid,cid):null;
   // Slim view: polling must never carry gallery/cover/checkins/bio payloads.
   return {id:u.id,name:u.name,localName:m?m.localName||'':'',username:u.username,avatar:u.avatar,accent:(m&&m.accent)||u.accent,
-    frame:(m&&m.frame)||u.frame||'',frameLocal:m?m.frame||'':'',nameStyle:u.nameStyle,effect:u.effect||'',plus:isPlus(u),
+    frame:(m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||''),frameLocal:visibleFrameLocal(u,m),nameStyle:u.nameStyle,effect:u.effect||'',plus:isPlus(u),
     level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid).map(x=>levelOf(x.rep||0))),
     rep:m?m.rep:state.memberships.filter(x=>x.userId===uid).reduce((sum,x)=>sum+(x.rep||0),0),
     online:presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
@@ -2660,7 +2666,7 @@ async function api(req,res,url){
       if(body.bg!==undefined){if(!(body.bg===''||isImg(body.bg)||isColor(body.bg)))return send(res,400,{error:'الخلفية غير صالحة',field:'bg'});local.bg=body.bg;}
       if(body.accent!==undefined){if(!isColor(body.accent))return send(res,400,{error:'لون التمييز غير صحيح',field:'accent'});local.accent=body.accent;}
       if(body.frame!==undefined){const f=clean(body.frame,40);const item=STORE.find(i=>i.id===f&&i.kind==='frame');
-        if(f&&(!item||!me.owned.includes(f)))return send(res,400,{error:'هذا الإطار غير مملوك لك',field:'frame'});
+        if(f&&f!=='none'&&(!item||!me.owned.includes(f)))return send(res,400,{error:'هذا الإطار غير مملوك لك',field:'frame'});
         if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Saudimino+',field:'frame'});local.frame=f;}
       if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
       if(body.tint!==undefined)local.tint=!!body.tint;
@@ -3216,8 +3222,8 @@ async function api(req,res,url){
           username:other.username,avatar:otherView?otherView.avatar:other.avatar,
           online:otherView?otherView.online:false,role:otherMem?otherMem.role:null,
           level:otherView?otherView.level:1,color:other.color,accent:other.accent,
-          accentLocal:otherMem?otherMem.accent:'',frame:other.frame,
-          frameLocal:otherMem?otherMem.frame:'',plus:isPlus(other)}],
+          accentLocal:otherMem?otherMem.accent:'',frame:visibleFrame(other,other.frame),
+          frameLocal:visibleFrameLocal(other,otherMem),plus:isPlus(other)}],
         messages:page.messages.map(dmMsgView)});
     }
     if(method==='POST'&&!dm[3]){
