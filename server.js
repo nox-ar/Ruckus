@@ -21,6 +21,10 @@ const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 
 const REP_LEVELS = [0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 function levelOf(rep){ let l=1; REP_LEVELS.forEach((t,i)=>{ if(rep>=t) l=i+1; }); return Math.min(20,l); }
+// A left membership is preserved (rep/level/streak/role/community profile)
+// but is not an active membership: it is excluded from member lists,
+// counts, leaderboards and every other community statistic until return.
+function isActiveMembership(m){return !!m&&m.status!=='banned'&&m.status!=='left';}
 
 const STORE = [
   {id:'frame-gold',kind:'frame',name:'إطار ذهبي',price:100,css:'0 0 0 3px #f5c542,0 0 14px #f5c54288'},
@@ -75,7 +79,7 @@ const LEGACY_BOOST_FRAME_IDS={'frame-boost-500':'frame-boost-spark','frame-boost
 const migrateBoostFrameId=id=>LEGACY_BOOST_FRAME_IDS[id]||id;
 // Is this boost frame unlocked for this member in this community?
 function boostFrameUnlocked(frame,community,member){
-  if(!frame||!community||!member||member.status==='banned')return false;
+  if(!frame||!community||!isActiveMembership(member))return false;
   if((+community.boosts||0)<frame.threshold)return false;
   if(frame.needsContribution&&!(+member.boostCount>0))return false;
   return true;
@@ -90,7 +94,7 @@ function announceBoostFrames(c,actorId){
     const note=f.needsContribution
       ?`انفتح ${f.name} في مجتمع ${c.name} بعد ${f.threshold.toLocaleString('en-US')} بوست! متاح لمن شارك بالبوستات — جهّزه من صفحة Boosts`
       :`انفتح ${f.name} في مجتمع ${c.name} بعد ${f.threshold.toLocaleString('en-US')} بوست! متاح لكل الأعضاء — جهّزه من صفحة Boosts`;
-    state.memberships.filter(m=>m.communityId===c.id&&m.status!=='banned')
+    state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m))
       .forEach(m=>notify(m.userId,'boost-frame',note,'',c.id));
     logAudit(c.id,actorId,'boost-frame-unlocked','community',c.id,f.id);
   }
@@ -234,7 +238,7 @@ const WHEEL_PRIZES=[
  {id:'extra-spin',kind:'extra',amount:1,weight:5,label:'لفة إضافية',labelEn:'Extra spin'}];
 const wheelPrizeView=(x,index)=>({id:x.id,kind:x.kind,amount:x.amount,label:x.label,labelEn:x.labelEn,index});
 function wheelCommunities(me){
-  return state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned')
+  return state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m))
     .slice().sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0))
     .map(m=>state.communities.find(c=>c.id===m.communityId)).filter(c=>c&&!c.archived);
 }
@@ -314,11 +318,11 @@ function normalize(){
       title:typeof gp.title==='string'?gp.title:(u.title||''),cover:typeof gp.cover==='string'?gp.cover:(u.cover||''),
       music:typeof gp.music==='string'?gp.music:(u.music||''),
       profileSong:sanitizeProfileSong(gp.profileSong).song||null,
-      donationCoinVisible:gp.donationCoinVisible!==undefined?!!gp.donationCoinVisible:state.memberships.some(m=>m.userId===u.id&&m.status!=='banned'&&m.donationCoinVisible!==false)||!state.memberships.some(m=>m.userId===u.id)};
+      donationCoinVisible:gp.donationCoinVisible!==undefined?!!gp.donationCoinVisible:state.memberships.some(m=>m.userId===u.id&&isActiveMembership(m)&&m.donationCoinVisible!==false)||!state.memberships.some(m=>m.userId===u.id)};
     if(u.globalProfile.profileSong)u.globalProfile.music=u.globalProfile.profileSong.title;});
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:validCommunityTab(c.defaultTab,c.customPages,c.hiddenTabs)?c.defaultTab:(sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs)[0]||'trend'),welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id)}));
-  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
+  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Backfill per-member boost contribution from the audit log for data
   // created before memberships.boostCount existed (only fills zeros).
   if(Array.isArray(state.auditLog))for(const a of state.auditLog){
@@ -333,7 +337,7 @@ function normalize(){
   for(const c of state.communities){
     const ms=state.memberships.filter(m=>m.communityId===c.id);
     ms.forEach(m=>{if(!['agent','leader','curator','member'].includes(m.role))m.role='member';});
-    const active=ms.filter(m=>m.status!=='banned');
+    const active=ms.filter(m=>isActiveMembership(m));
     let agents=active.filter(m=>m.role==='agent')
       .sort((a,b)=>((b.userId===c.ownerId)-(a.userId===c.ownerId))||(a.joinedAt-b.joinedAt));
     if(agents.length>1){agents.slice(1).forEach(m=>m.role='leader');agents=agents.slice(0,1);}
@@ -347,7 +351,7 @@ function normalize(){
         cand=ms.find(m=>m.userId===owner.id)||null;
         if(!cand){cand={userId:owner.id,communityId:c.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()};
           state.memberships.push(cand);}
-        cand.status='active';
+        if(cand.status!=='left'&&cand.status!=='banned')cand.status='active';
       }
     }
     if(!cand)cand=active.slice().sort((a,b)=>a.joinedAt-b.joinedAt)[0]||null;
@@ -377,7 +381,7 @@ function normalize(){
   state.dms.forEach(d=>(d.messages||[]).forEach(normMsg));
   state.rooms.forEach(r=>{
     const comm=state.communities.find(c=>c.id===r.communityId);
-    const leader=state.memberships.find(m=>m.communityId===r.communityId&&m.role==='agent'&&m.status!=='banned')||state.memberships.find(m=>m.communityId===r.communityId&&m.role==='leader'&&m.status!=='banned');
+    const leader=state.memberships.find(m=>m.communityId===r.communityId&&m.role==='agent'&&isActiveMembership(m))||state.memberships.find(m=>m.communityId===r.communityId&&m.role==='leader'&&isActiveMembership(m));
     Object.assign(r,{cover:r.cover||r.banner||'',banner:r.banner||r.cover||'',background:sanitizeBackground(r.background),kind:r.kind||'chat',archived:!!r.archived,
       description:r.description||'',longDescription:r.longDescription||r.description||'',announcement:r.announcement||'',
       rules:r.rules||'',creatorId:r.creatorId||null,viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite===undefined?true:!!r.membersCanInvite,slowMode:[0,5,10,30,60].includes(+r.slowMode)?+r.slowMode:0,fullScreenEffects:['all','featured','off'].includes(r.fullScreenEffects)?r.fullScreenEffects:'all',coHosts:Array.isArray(r.coHosts)?[...new Set(r.coHosts.map(Number).filter(Boolean))].slice(0,50):[],propsEnabled:r.propsEnabled===undefined?true:!!r.propsEnabled,mutedUsers:Array.isArray(r.mutedUsers)?[...new Set(r.mutedUsers.map(Number).filter(Boolean))]:[],hostTransferRequest:r.hostTransferRequest&&r.hostTransferRequest.userId?r.hostTransferRequest:null,
@@ -901,7 +905,7 @@ function googleSignIn(claims,opts={}){
 const memberOf=(uid,cid)=>state.memberships.find(m=>m.userId===uid&&m.communityId===cid);
 const hasBlocked=(a,b)=>state.blocks.some(x=>x.fromId===a&&x.toId===b);
 const eitherBlocked=(a,b)=>!!a&&!!b&&(hasBlocked(a,b)||hasBlocked(b,a));
-const roleOf=(uid,cid)=>{const m=memberOf(uid,cid);return m&&m.status!=='banned'?m.role:null;};
+const roleOf=(uid,cid)=>{const m=memberOf(uid,cid);return isActiveMembership(m)?m.role:null;};
 const ROLE_RANK={member:0,curator:1,leader:2,agent:3};
 const roleRank=r=>ROLE_RANK[r]??0;
 const isAgent=(uid,cid)=>roleOf(uid,cid)==='agent';
@@ -913,11 +917,11 @@ const isMuted=m=>!!m&&(+m.mutedUntil||0)>now();
 // Donation coin visibility is per community membership (default shown).
 // The global profile shows the coin only if it is enabled in at least
 // one of the member's active (non-banned) memberships.
-const donationCoinVisibleIn=(uid,cid)=>{const m=memberOf(uid,cid);return !!m&&m.status!=='banned'&&m.donationCoinVisible!==false;};
+const donationCoinVisibleIn=(uid,cid)=>{const m=memberOf(uid,cid);return isActiveMembership(m)&&m.donationCoinVisible!==false;};
 const donationCoinVisibleGlobal=uid=>{const u=userById(uid);return !!u&&(!u.globalProfile||u.globalProfile.donationCoinVisible!==false);};
 function activeMember(uid,cid,forContent=false){
   const m=memberOf(uid,cid);
-  if(!m||m.status==='banned')return null;
+  if(!isActiveMembership(m))return null;
   if(forContent&&isMuted(m))return null;
   return m;
 }
@@ -1077,11 +1081,11 @@ function developerData(me){
     users:state.users.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(u=>({
       id:u.id,name:u.name,username:u.username,avatar:u.avatar||'',color:u.color,accent:u.accent,
       isMe:u.id===me.id,
-      memberships:state.memberships.filter(m=>m.userId===u.id&&m.status!=='banned').map(m=>({
+      memberships:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>({
         communityId:m.communityId,
         communityName:(state.communities.find(c=>c.id===m.communityId)||{}).name||'',
         role:m.role,checkedToday:(m.checkins||[]).includes(dayStr()),streak:streakOf(m)}))})),
-    roleTrial:{memberships:state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').map(m=>({
+    roleTrial:{memberships:state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>({
         communityId:m.communityId,communityName:(state.communities.find(c=>c.id===m.communityId)||{}).name||'',
         role:m.role,originalRole:(me.devRoleTrials&&me.devRoleTrials[m.communityId]&&me.devRoleTrials[m.communityId].originalRole)||null,
         trial:!!(me.devRoleTrials&&me.devRoleTrials[m.communityId])}))}};
@@ -1095,7 +1099,7 @@ function walletData(me){
   const today=dayStr();
   const mine=state.coinLedger.filter(x=>x.userId===me.id).sort((a,b)=>b.createdAt-a.createdAt);
   const todayTx=mine.filter(x=>dayStr(x.createdAt)===today);
-  const joined=state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned');
+  const joined=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m));
   const checkedToday=joined.filter(m=>(m.checkins||[]).includes(today)).length;
   const candidateIds=[...new Set([...state.follows.filter(f=>f.toId===me.id).map(f=>f.fromId),
     ...state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId)])].filter(id=>id!==me.id&&!eitherBlocked(me.id,id));
@@ -1142,6 +1146,51 @@ function streakOf(m){
   while(days.has(d.toISOString().slice(0,10))){s++;d=new Date(d-864e5);}
   return s;
 }
+/* Streak repair: a gap of at most 7 days since the last check-in (up to 6
+   fully missed days) can be repaired for riyals; each repair fills every
+   missed day in that gap and costs 20, doubling with every repair the
+   member has ever made in this community (20, 40, 80, ...). A longer
+   absence cannot be repaired: the streak is gone and restarts from zero
+   (the next check-in is day 1). */
+function streakRepairInfo(m){
+  if(!m)return null;
+  const today=dayStr();
+  const days=[...new Set((m.checkins||[]).filter(d=>typeof d==='string'&&d<=today))].sort();
+  if(!days.length)return null;
+  const dayMs=864e5, toMs=d=>new Date(d+'T00:00:00Z').getTime();
+  const fmt=t=>new Date(t).toISOString().slice(0,10);
+  const chainEndingAt=end=>{let n=0,t=toMs(end);const set=new Set(days);while(set.has(fmt(t))){n++;t-=dayMs;}return n;};
+  const cost=20*Math.pow(2,Math.min(30,Math.max(0,Math.trunc(+m.streakRepairCount||0))));
+  const last=days[days.length-1];
+  let missed=[],previousStreak=0;
+  if(last===today||last===fmt(toMs(today)-dayMs)){
+    // Current chain is alive; a repairable gap may sit right before it
+    // (member already checked in today after missing some days).
+    const cur=chainEndingAt(last);
+    const chainStart=fmt(toMs(last)-(cur-1)*dayMs);
+    const before=days.filter(d=>d<chainStart);
+    if(!before.length)return null;
+    const prev=before[before.length-1];
+    const gap=Math.round((toMs(chainStart)-toMs(prev))/dayMs);
+    if(gap<=1||gap>7)return null;
+    for(let i=1;i<gap;i++)missed.push(fmt(toMs(prev)+i*dayMs));
+    previousStreak=chainEndingAt(prev);
+    return {available:true,missedDays:missed.length,missed,previousStreak,
+      restoredStreak:previousStreak+missed.length+cur,cost,repairs:+m.streakRepairCount||0};
+  }
+  const gap=Math.round((toMs(today)-toMs(last))/dayMs);
+  if(gap<=1||gap>7)return null;
+  for(let i=1;i<gap;i++)missed.push(fmt(toMs(last)+i*dayMs));
+  previousStreak=chainEndingAt(last);
+  return {available:true,missedDays:missed.length,missed,previousStreak,
+    restoredStreak:previousStreak+missed.length,cost,repairs:+m.streakRepairCount||0};
+}
+function streakRepairView(m){
+  const info=streakRepairInfo(m);
+  if(!info)return null;
+  const {missed,...pub}=info;
+  return pub;
+}
 function minutesIn(u,ms,communityId){
   const from=now()-ms;
   return (u.activity||[]).filter(a=>a.t>=from&&(!communityId||a.communityId===communityId)).reduce((s,a)=>s+(a.minutes||1),0);
@@ -1157,7 +1206,7 @@ function decayWeight(t,halfLifeHours=72){const age=Math.max(0,now()-t)/3600e3;re
 function communityActivity(c){
   const cid=c.id, since=now()-7*864e5, actors=new Set(); let score=0;
   const add=(t,uid,w)=>{if(t>=since){score+=w*decayWeight(t,72);if(uid)actors.add(uid);}};
-  const members=state.memberships.filter(m=>m.communityId===cid&&m.status!=='banned');
+  const members=state.memberships.filter(m=>m.communityId===cid&&isActiveMembership(m));
   score+=Math.log2(members.length+1)*8;
   score+=members.filter(m=>{const u=userById(m.userId);return u&&u.visibility!=='invisible'&&isRecentlyOnline(u);}).length*4;
   state.posts.filter(p=>p.communityId===cid&&!p.hidden).forEach(p=>add(p.createdAt,p.authorId,6));
@@ -1226,7 +1275,7 @@ function followUserView(uid,meId,cid,followedAt){
     avatar:hideAvatar?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
     frame:reset?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:presenceOnline(u,meId),isTestBot:!!u.isTestBot,
-    isMember:!!member,role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
+    isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,
     isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,
     followedAt:+followedAt||0};
@@ -1235,7 +1284,7 @@ function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
   return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,coins:meId===u.id?u.coins:undefined,isDeveloper:meId===u.id&&isCoinOwner(u)?true:undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
-    reputation:state.memberships.filter(m=>m.userId===u.id).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
+    reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
 function globalProfileView(u){
@@ -1271,7 +1320,7 @@ function memberView(m,meId){
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
-    notifyMuted:!!m.notifyMuted,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
+    notifyMuted:!!m.notifyMuted,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m):undefined};
 }
 const roomOrderSort=(a,b)=>((a.sortOrder||0)-(b.sortOrder||0))||((a.createdAt||0)-(b.createdAt||0))||(a.id-b.id);
 // Pinned posts first in the leader-chosen order, then featured in their
@@ -1287,11 +1336,11 @@ function communityView(c,meId){
     +state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<7*864e5;}).length;
   const act=communityActivity(c);
   const {walletCoins:_wc,donationLedger:_dl,...pub}=c;
-  return {...pub,members:members.filter(x=>x.status!=='banned').length,joined:!!m&&m.status!=='banned',role:m&&m.status!=='banned'?m.role:null,
+  return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),
     banned:!!m&&m.status==='banned',mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
-    online:members.filter(x=>x.status!=='banned'&&presenceOnline(userById(x.userId),meId)).length,
-    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0};
+    online:members.filter(x=>isActiveMembership(x)&&presenceOnline(userById(x.userId),meId)).length,
+    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m):null,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0};
 }
 
 // ---------- rich post editors (quiz/poll/blog/wiki) ----------
@@ -1427,8 +1476,8 @@ function publishDuePosts(){
    liker and commenter made navigation payloads megabytes. */
 function slimUserView(u){
   if(!u)return null;
-  const {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot}=u;
-  return {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot:!!isTestBot};
+  const {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot,left}=u;
+  return {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot:!!isTestBot,left:!!left};
 }
 function postView(p,meId,opts={}){
   const a=userById(p.authorId), m=a?memberOf(a.id,p.communityId):null;
@@ -1634,14 +1683,14 @@ function resolveMentions(text,mentionIds,candidates){
 }
 function roomMentionCandidates(room,authorId){
   return state.memberships
-    .filter(m=>m.communityId===room.communityId&&m.status!=='banned'&&m.userId!==authorId
+    .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==authorId
       &&isRoomJoined(m.userId,room)&&!eitherBlocked(authorId,m.userId))
     .map(m=>({userId:m.userId,name:nicknameOf(m.userId,room.communityId)}));
 }
 function mentionMembersView(room,meId){
   if(!meId)return [];
   return state.memberships
-    .filter(m=>m.communityId===room.communityId&&m.status!=='banned'&&m.userId!==meId
+    .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==meId
       &&isRoomJoined(m.userId,room)&&!eitherBlocked(meId,m.userId))
     .map(m=>{const v=memberView(m,meId);if(!v)return null;
       return {id:v.id,name:v.localName||v.name,localName:v.localName||'',username:v.username,
@@ -1654,7 +1703,7 @@ function mentionMembersView(room,meId){
 function notifyRoomMessage(room,msg,author){
   const quote=msg.quoteId?state.messages.find(x=>x.id===msg.quoteId):null;
   const authorNick=nicknameOf(author.id,room.communityId);
-  state.memberships.filter(m=>m.communityId===room.communityId&&m.status!=='banned'&&m.userId!==author.id&&isRoomJoined(m.userId,room)).forEach(m=>{
+  state.memberships.filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==author.id&&isRoomJoined(m.userId,room)).forEach(m=>{
     if(eitherBlocked(author.id,m.userId))return;
     const u=userById(m.userId); if(!u)return;
     const pref=roomPref(m.userId,room.id);
@@ -1673,7 +1722,7 @@ function notify(toId,type,text,link,communityId){
   state.notifications.push({id:nextId('notif'),toId,type,text,link:link||'',communityId:communityId||null,read:false,createdAt:now()});
 }
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
-  const m=memberOf(uid,cid); if(!m||m.status==='banned'||!pts)return 0;
+  const m=memberOf(uid,cid); if(!isActiveMembership(m)||!pts)return 0;
   const rule=REP_RULES.find(r=>r.key===reason);
   // Lucky-wheel popularity x2 for one hour: doubles normal earning
   // before the per-action and 400/day caps, so caps still hold. The
@@ -1815,7 +1864,7 @@ function equipItem(u,item){
   else u.nameStyle=item.id;
 }
 function communityAnalytics(c){
-  const cid=c.id,members=state.memberships.filter(m=>m.communityId===cid&&m.status!=='banned');
+  const cid=c.id,members=state.memberships.filter(m=>m.communityId===cid&&isActiveMembership(m));
   const since24=now()-864e5,since7=now()-7*864e5;
   const posts=state.posts.filter(p=>p.communityId===cid);
   const postIds=new Set(posts.map(p=>p.id));
@@ -1890,10 +1939,10 @@ function gamePlayerView(uid,meId,cid){
   const reset=!!(m&&m.profileReset),resetName=reset&&!m.localName;
   return {id:u.id,name:reset?(m.localName||'عضو مخالف'):u.name,localName:m?(m.localName||(reset?'عضو مخالف':'')):'',username:resetName?'':u.username,avatar:reset?(m.avatar||''):u.avatar,accent:reset?(m.accent||'#7c5cff'):((m&&m.accent)||u.accent),
     frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,
-    level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid).map(x=>levelOf(x.rep||0))),
-    rep:m?m.rep:state.memberships.filter(x=>x.userId===uid).reduce((sum,x)=>sum+(x.rep||0),0),
+    level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
+    rep:m?m.rep:state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).reduce((sum,x)=>sum+(x.rep||0),0),
     online:presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
-    isMember:!!m&&m.status!=='banned',isFollower:state.follows.some(f=>f.fromId===uid&&f.toId===meId),
+    isMember:isActiveMembership(m),left:!!m&&m.status==='left',isFollower:state.follows.some(f=>f.fromId===uid&&f.toId===meId),
     isFollowing:state.follows.some(f=>f.fromId===meId&&f.toId===uid),blocked:eitherBlocked(meId,uid)};
 }
 function gameChatView(messages,meId,readMap){
@@ -2177,7 +2226,7 @@ async function api(req,res,url){
     if(route==='developer/reset-checkin'&&method==='POST'){
       const target=userById(+body.userId),cid=+body.communityId;
       const membership=target?memberOf(target.id,cid):null;
-      if(!target||!membership||membership.status==='banned')return send(res,404,{error:'العضو أو المجتمع غير موجود'});
+      if(!target||!isActiveMembership(membership))return send(res,404,{error:'العضو أو المجتمع غير موجود'});
       if(!resetCheckinToday(target,membership))return send(res,400,{error:'هذا العضو ما سجل حضوره اليوم في هذا المجتمع'});
       save();return send(res,200,{ok:true,userId:target.id,communityId:cid,developer:developerData(me)});
     }
@@ -2227,13 +2276,13 @@ async function api(req,res,url){
         me.devRoleTrials[cid]=trial;
       }
       if(role==='agent'){
-        const current=state.memberships.find(m=>m.communityId===cid&&m.role==='agent'&&m.status!=='banned'&&m.userId!==me.id);
+        const current=state.memberships.find(m=>m.communityId===cid&&m.role==='agent'&&isActiveMembership(m)&&m.userId!==me.id);
         if(current){trial.displacedAgentId=current.userId;current.role='leader';
           logAudit(cid,me.id,'developer-role-trial-displace','user',current.userId,'تجربة دور وكيل المجتمع');}
         comm.ownerId=me.id;
       }else if(trial.displacedAgentId){
         const displaced=memberOf(trial.displacedAgentId,cid);
-        if(displaced&&displaced.status!=='banned'&&!state.memberships.some(m=>m.communityId===cid&&m.role==='agent'&&m.status!=='banned'&&m.userId!==me.id)){
+        if(displaced&&isActiveMembership(displaced)&&!state.memberships.some(m=>m.communityId===cid&&m.role==='agent'&&isActiveMembership(m)&&m.userId!==me.id)){
           displaced.role='agent';comm.ownerId=displaced.userId;}
         trial.displacedAgentId=null;
       }
@@ -2253,14 +2302,14 @@ async function api(req,res,url){
       mine.status='active';mine.mutedUntil=0;
       if(trial.displacedAgentId&&trial.originalRole!=='agent'){
         const displaced=memberOf(trial.displacedAgentId,cid);
-        if(displaced&&displaced.status!=='banned'){displaced.role='agent';comm.ownerId=displaced.userId;}
+        if(displaced&&isActiveMembership(displaced)){displaced.role='agent';comm.ownerId=displaced.userId;}
       }
       mine.role=trial.originalRole;
       if(trial.originalRole==='agent')comm.ownerId=me.id;
       // Keep exactly one agent: if the displaced agent is gone and the
       // restored role is not agent, promote the senior leader/member.
-      if(!state.memberships.some(m=>m.communityId===cid&&m.role==='agent'&&m.status!=='banned')){
-        const cand=state.memberships.filter(m=>m.communityId===cid&&m.status!=='banned'&&m.userId!==me.id)
+      if(!state.memberships.some(m=>m.communityId===cid&&m.role==='agent'&&isActiveMembership(m))){
+        const cand=state.memberships.filter(m=>m.communityId===cid&&isActiveMembership(m)&&m.userId!==me.id)
           .sort((a,b)=>(roleRank(b.role)-roleRank(a.role))||(a.joinedAt-b.joinedAt))[0]||mine;
         cand.role='agent';comm.ownerId=cand.userId;
       }
@@ -2480,7 +2529,7 @@ async function api(req,res,url){
     // memberships (not the explore ranking), so every community the user
     // actually joined appears with its real logo/icon.
     const commOrderIdx=new Map((me&&Array.isArray(me.communityOrder)?me.communityOrder:[]).map((id,i)=>[id,i]));
-    const myCommunities=me?state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned')
+    const myCommunities=me?state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m))
       .slice().sort((a,b)=>((commOrderIdx.has(a.communityId)?commOrderIdx.get(a.communityId):1e9)-(commOrderIdx.has(b.communityId)?commOrderIdx.get(b.communityId):1e9))||((a.joinedAt||0)-(b.joinedAt||0)))
       .map(m=>state.communities.find(c=>c.id===m.communityId))
       .filter(c=>c&&(!c.archived||isLeader(me.id,c.id)))
@@ -2497,7 +2546,7 @@ async function api(req,res,url){
     const scopeId=url.searchParams.get('communityId')?+url.searchParams.get('communityId'):null;
     const scope=scopeId?state.communities.find(c=>c.id===scopeId):null;
     if(scopeId&&(!scope||!me||!activeMember(me.id,scopeId)))return send(res,403,{error:'البحث داخل المجتمع للأعضاء فقط'});
-    const memberIds=scope?new Set(state.memberships.filter(m=>m.communityId===scope.id&&m.status!=='banned').map(m=>m.userId)):null;
+    const memberIds=scope?new Set(state.memberships.filter(m=>m.communityId===scope.id&&isActiveMembership(m)).map(m=>m.userId)):null;
     return send(res,200,{scopeCommunityId:scopeId,
       communities:state.communities.filter(c=>(scope?c.id===scope.id:!c.archived)&&(c.name+c.tagline).toLowerCase().includes(q)).map(c=>communityView(c,me&&me.id)),
       users:state.users.filter(u=>(!memberIds||memberIds.has(u.id))&&(u.name+u.username).toLowerCase().includes(q)).slice(0,20).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
@@ -2575,7 +2624,7 @@ async function api(req,res,url){
   if(um){
     const u=userById(+um[1]); if(!u) return send(res,404,{error:'المستخدم غير موجود'});
     if(!um[3]&&method==='GET'){
-      const memberships=state.memberships.filter(m=>m.userId===u.id).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
+      const memberships=state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
       return send(res,200,{user:publicUser(u,me&&me.id),globalProfile:globalProfileView(u),memberships,
         posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id&&canSeePost(p,me&&me.id))).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id,{list:true})),
         wall:state.wall.filter(w=>w.toId===u.id).sort((a,b)=>b.createdAt-a.createdAt).map(w=>({...w,author:publicUser(userById(w.fromId),me&&me.id)}))});
@@ -2640,7 +2689,7 @@ async function api(req,res,url){
     state.reports.push(report);
     if(reportCommunityId){
       const comm=state.communities.find(c=>c.id===reportCommunityId);
-      state.memberships.filter(m=>m.communityId===reportCommunityId&&['agent','leader','curator'].includes(m.role)&&m.status!=='banned'&&m.userId!==me.id)
+      state.memberships.filter(m=>m.communityId===reportCommunityId&&['agent','leader','curator'].includes(m.role)&&isActiveMembership(m)&&m.userId!==me.id)
         .forEach(m=>notify(m.userId,'report','بلاغ جديد للمراجعة في '+(comm?comm.name:'المجتمع')+': '+reason,'',reportCommunityId));
     }
     save();
@@ -2896,7 +2945,7 @@ async function api(req,res,url){
       const scope=gameScope(cid,me);if(scope.error)return send(res,403,{error:scope.error});
       const followerIds=state.follows.filter(f=>f.toId===me.id).map(f=>f.fromId);
       const followingIds=state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId);
-      const memberIds=cid?state.memberships.filter(m=>m.communityId===cid&&m.status!=='banned').map(m=>m.userId):[];
+      const memberIds=cid?state.memberships.filter(m=>m.communityId===cid&&isActiveMembership(m)).map(m=>m.userId):[];
       const candidateIds=[...new Set([...followerIds,...followingIds,...memberIds])].filter(id=>id!==me.id);
       const candidates=candidateIds.map(id=>gamePlayerView(id,me.id,cid)).filter(Boolean)
         .sort((a,b)=>(b.isMember-a.isMember)||(b.isFollower-a.isFollower)||(b.online-a.online)||a.name.localeCompare(b.name,'ar'));
@@ -3010,7 +3059,8 @@ async function api(req,res,url){
         if(!comm||comm.archived)return send(res,404,{error:'المجتمع غير موجود أو مؤرشف'});
         if(comm.privacy==='public'){
           const old=memberOf(me.id,comm.id);
-          if(old){old.status='active';old.role=old.role||'member';}
+          if(old&&old.status==='left'){old.status='active';old.leftAt=0;old.role=old.role||'member';}
+          else if(old&&old.status==='banned'){return send(res,403,{error:'أنت محظور من هذا المجتمع'});}
           else state.memberships.push({userId:me.id,communityId:comm.id,role:'member',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
           inv.requiresJoin=false;
           notify(inv.fromId,'game-invite-joined',`${me.name} انضم إلى ${comm.name} وقبل دعوة ${GAME_DEFS[inv.game].name}`,'game-invite:'+inv.id,comm.id);
@@ -3119,7 +3169,7 @@ async function api(req,res,url){
   }
   if(route==='checkin-all'&&method==='POST'){
     if(needAuth())return; let count=0;
-    state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').forEach(m=>{
+    state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).forEach(m=>{
       const c=state.communities.find(x=>x.id===m.communityId);
       if(c&&!c.archived&&!(m.checkins||[]).includes(dayStr())){m.checkins.push(dayStr());awardRep(me.id,m.communityId,10,'checkin','checkin:'+dayStr());count++;}
     });
@@ -3128,13 +3178,13 @@ async function api(req,res,url){
   if(route==='communities/order'&&method==='POST'){
     if(needAuth())return;
     if(!Array.isArray(body.order)||body.order.length>500)return send(res,400,{error:'ترتيب غير صالح'});
-    const joinedIds=state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').map(m=>m.communityId);
+    const joinedIds=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId);
     const joinedSet=new Set(joinedIds);
     const wanted=[...new Set(body.order.map(x=>+x).filter(x=>Number.isInteger(x)&&joinedSet.has(x)))];
     me.communityOrder=[...wanted,...joinedIds.filter(id=>!wanted.includes(id))];
     save();return send(res,200,{ok:true,order:me.communityOrder});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|announcement|archive|delete))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|announcement|archive|delete))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -3142,17 +3192,18 @@ async function api(req,res,url){
       return send(res,200,{community:communityView(c,me&&me.id),
         posts:state.posts.filter(p=>p.communityId===c.id&&canSeePost(p,me&&me.id)&&(!me||!hasBlocked(me.id,p.authorId))).sort(postOrderSort).map(p=>postView(p,me&&me.id,{list:true})),
         rooms:state.rooms.filter(r=>r.communityId===c.id).sort(roomOrderSort).map(r=>roomView(r,me&&me.id)),
-        members:state.memberships.filter(m=>m.communityId===c.id&&m.status!=='banned').map(m=>memberView(m,me&&me.id)).filter(Boolean),
+        members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me&&me.id)).filter(Boolean),
+        leftMembers:state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean),
         // Bottom-nav red dots: real unread counts for this community only.
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)
-          &&state.memberships.some(m=>m.communityId===c.id&&m.userId===d.userIds.find(id=>id!==me.id)&&m.status!=='banned')
+          &&state.memberships.some(m=>m.communityId===c.id&&m.userId===d.userIds.find(id=>id!==me.id)&&isActiveMembership(m))
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))
           .reduce((s,d)=>s+d.messages.filter(m=>m.authorId!==me.id&&!m.read).length,0):0,
         live:state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id))});
     }
     if(sub==='online'&&method==='GET'){
-      const members=state.memberships.filter(m=>m.communityId===c.id&&m.status!=='banned').map(m=>memberView(m,me&&me.id)).filter(Boolean);
+      const members=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me&&me.id)).filter(Boolean);
       const chattingIds=new Set(state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<3600e3;}).map(m=>m.authorId));
       const liveIds=new Set(state.live.filter(l=>l.communityId===c.id&&!l.ended).flatMap(l=>l.participants.filter(p=>now()-p.lastSeen<90000).map(p=>p.userId)));
       const presenceVisible=m=>canSeePresence(userById(m.id),me&&me.id);
@@ -3162,15 +3213,16 @@ async function api(req,res,url){
         recent:members.slice().sort((a,b)=>b.joinedAt-a.joinedAt).slice(0,20),all:members});
     }
     if(sub==='leaderboard'&&method==='GET'){
-      const rows=state.memberships.filter(m=>m.communityId===c.id&&m.status!=='banned').map(m=>{
+      const rows=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>{
         const u=userById(m.userId),q=quizPoints(m.userId,c.id);
         return {...memberView(m,me&&me.id),minutes24:minutesIn(u,864e5,c.id),minutes7:minutesIn(u,7*864e5,c.id),minutesAll:(u.activityTotals||{})[c.id]||0,quizPoints:q.points,quizCount:q.count};
       }).filter(r=>r.name);
       return send(res,200,{rows,repRules:REP_RULES,repDailyCap:REP_DAILY_CAP});
     }
     if(sub==='achievements'&&method==='GET'){
-      if(needAuth())return; if(!myM) return send(res,403,{error:'انضم للمجتمع أولًا'});
+      if(needAuth())return;
       const targetId=url.searchParams.get('userId')?+url.searchParams.get('userId'):me.id;
+      if(!activeMember(me.id,c.id)&&targetId!==me.id) return send(res,403,{error:'انضم للمجتمع أولًا'});
       const targetM=memberOf(targetId,c.id),target=userById(targetId);
       if(!target||!targetM||targetM.status==='banned')return send(res,404,{error:'العضو غير موجود في هذا المجتمع'});
       const rep=targetM.rep,level=levelOf(rep),next=REP_LEVELS[level]||REP_LEVELS[19];
@@ -3187,7 +3239,7 @@ async function api(req,res,url){
         {id:'streak7',label:'7-day streak',icon:'flame',unlocked:streak>=7},{id:'streak30',label:'30-day streak',icon:'flame',unlocked:streak>=30},
         {id:'year1',label:'1 year(s) here',icon:'cake',unlocked:years>=1},{id:'year2',label:'2 year(s) here',icon:'cake',unlocked:years>=2},
         {id:'vip',label:'VIP',icon:'gem',unlocked:['agent','leader','curator'].includes(targetM.role)}];
-      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:targetM.checkins||[],streak,badges,selected:targetM.badges||[],
+      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:targetM.checkins||[],streak,streakRepair:targetId===me.id?streakRepairView(targetM):null,badges,selected:targetM.badges||[],
         stats:{minutes24:minutesIn(target,864e5,c.id),minutes7:minutesIn(target,7*864e5,c.id),minutesAll:(target.activityTotals||{})[c.id]||0,posts:postsCount},
         repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id):[].sort((a,b)=>b.createdAt-a.createdAt).slice(0,20)});
     }
@@ -3198,7 +3250,7 @@ async function api(req,res,url){
         communityWallet:{coins:Math.max(0,Math.trunc(+c.walletCoins||0)),
           donations:(Array.isArray(c.donationLedger)?c.donationLedger:[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,50)
             .map(x=>({...x,from:publicUser(userById(x.fromId),me.id),to:publicUser(userById(x.toId),me.id)}))},
-        members:state.memberships.filter(m=>m.communityId===c.id).map(m=>memberView(m,me.id)).filter(Boolean),
+        members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me.id)).filter(Boolean),
         joinRequests:state.joinRequests.filter(r=>r.communityId===c.id&&r.status==='pending').map(r=>({...r,user:publicUser(userById(r.userId),me.id)})),
         rooms:state.rooms.filter(r=>r.communityId===c.id).sort(roomOrderSort).map(r=>roomView(r,me.id)),
         posts:state.posts.filter(p=>p.communityId===c.id).sort(postOrderSort).slice(0,100).map(p=>postView(p,me.id)),
@@ -3229,19 +3281,27 @@ async function api(req,res,url){
         .map(a=>({...a,actor:publicUser(userById(a.actorId),me.id)}));
       return send(res,200,{community:communityView(c,me.id),reports:relevantReports(c.id),
         posts:state.posts.filter(p=>p.communityId===c.id&&(p.hidden||p.featured||p.pinned)).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me.id)),
-        members:state.memberships.filter(m=>m.communityId===c.id&&(m.status==='banned'||isMuted(m)||m.warnings>0||(+m.strikes||0)>0||m.profileHidden)).map(m=>memberView(m,me.id)).filter(Boolean),
+        members:state.memberships.filter(m=>m.communityId===c.id&&m.status!=='left'&&(m.status==='banned'||isMuted(m)||m.warnings>0||(+m.strikes||0)>0||m.profileHidden)).map(m=>memberView(m,me.id)).filter(Boolean),
         audit,permissions:PERMISSIONS});
     }
     if(needAuth())return;
     if(sub==='join'&&method==='POST'){
       if(c.archived)return send(res,403,{error:'هذا المجتمع مؤرشف حاليًا'});
       if(myM&&myM.status==='banned')return send(res,403,{error:'أنت محظور من هذا المجتمع'});
+      if(myM&&myM.status==='left'){
+        // Return after leaving: everything was preserved (rep, level,
+        // streak, role, community profile) and comes back exactly as it
+        // was, with no approval/closed gate for a returning member.
+        myM.status='active';myM.leftAt=0;
+        if(c.ownerId&&c.ownerId!==me.id) notify(c.ownerId,'join',me.name+' رجع إلى '+c.name,'',c.id);
+        save(); return send(res,200,{community:communityView(c,me.id),returned:true});
+      }
       if(!myM){
         if(c.privacy==='closed'&&c.ownerId)return send(res,403,{error:'هذا المجتمع مغلق حاليًا'});
         if(c.privacy==='approval'&&c.ownerId){
           let req=state.joinRequests.find(r=>r.communityId===c.id&&r.userId===me.id&&r.status==='pending');
           if(!req){req={id:nextId('joinRequest'),communityId:c.id,userId:me.id,status:'pending',createdAt:now()};state.joinRequests.push(req);
-            state.memberships.filter(m=>m.communityId===c.id&&['agent','leader'].includes(m.role)&&m.status!=='banned').forEach(m=>notify(m.userId,'join-request',me.name+' طلب الانضمام إلى '+c.name,'',c.id));}
+            state.memberships.filter(m=>m.communityId===c.id&&['agent','leader'].includes(m.role)&&isActiveMembership(m)).forEach(m=>notify(m.userId,'join-request',me.name+' طلب الانضمام إلى '+c.name,'',c.id));}
           save();return send(res,202,{pending:true,request:req,community:communityView(c,me.id)});
         }
         const role=(!c.ownerId)?'agent':'member';
@@ -3252,16 +3312,40 @@ async function api(req,res,url){
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
     if(sub==='leave'&&method==='POST'){
-      if(myM&&myM.role==='agent') return send(res,400,{error:'وكيل المجتمع ما يقدر يغادر قبل نقل الوكالة من استوديو الوكيل/القائد'});
-      state.memberships=state.memberships.filter(m=>!(m.userId===me.id&&m.communityId===c.id)); if(Array.isArray(me.communityOrder))me.communityOrder=me.communityOrder.filter(id=>id!==c.id); save();
-      return send(res,200,{community:communityView(c,me.id)});
+      if(!myM||myM.status==='left') return send(res,400,{error:'أنت مو عضو في هذا المجتمع'});
+      if(myM.role==='agent') return send(res,400,{error:'وكيل المجتمع ما يقدر يغادر قبل نقل الوكالة من استوديو الوكيل/القائد'});
+      // Leaving preserves the whole membership (rep, level, streak, role
+      // and community profile) for an exact return; while away the member
+      // is excluded from member lists/counts/statistics and shows a small
+      // red «غادر المجتمع» label under their name.
+      myM.status='left';myM.leftAt=now();
+      if(Array.isArray(me.communityOrder))me.communityOrder=me.communityOrder.filter(id=>id!==c.id);
+      logAudit(c.id,me.id,'leave','user',me.id,'');
+      save();
+      return send(res,200,{community:communityView(c,me.id),left:true});
+    }
+    if(sub==='streak-repair'&&method==='POST'){
+      if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
+      if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
+      const info=streakRepairInfo(myM);
+      if(!info) return send(res,400,{error:'ما عندك ستريك قابل للإصلاح — الإصلاح متاح إذا غبت أقل من ٧ أيام، وبعدها يرجع الستريك من الصفر'});
+      if((+me.coins||0)<info.cost) return send(res,400,{error:'ما عندك ريالات كافية لإصلاح الستريك',code:'insufficient-coins',coins:me.coins,cost:info.cost});
+      myM.checkins=[...new Set([...(myM.checkins||[]),...info.missed])].sort();
+      myM.streakRepairCount=(+myM.streakRepairCount||0)+1;
+      changeCoins(me,-info.cost,{type:'streak-repair',title:'إصلاح الستريك',
+        description:c.name+' — إصلاح '+info.missedDays+' يوم غياب',communityId:c.id,supporter:false});
+      logAudit(c.id,me.id,'streak-repair','user',me.id,'',{cost:info.cost,missedDays:info.missedDays,repairs:myM.streakRepairCount});
+      save();
+      return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM),
+        streakRepair:streakRepairView(myM),cost:info.cost,missedDays:info.missedDays,
+        nextCost:20*Math.pow(2,Math.min(30,myM.streakRepairCount))});
     }
     if(sub==='checkin'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       if((myM.checkins||[]).includes(dayStr())) return send(res,400,{error:'سجلت حضورك اليوم خلاص'});
       myM.checkins.push(dayStr()); awardRep(me.id,c.id,10,'checkin','checkin:'+dayStr()); changeCoins(me,10,{type:'checkin',title:'تسجيل حضور',description:c.name,communityId:c.id}); save();
-      return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM)});
+      return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM),streakRepair:streakRepairView(myM)});
     }
     if(sub==='boost'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
@@ -3424,7 +3508,7 @@ async function api(req,res,url){
       // Agent appoints leaders/curators/members; leader appoints
       // curators/members only and cannot touch agent or another leader.
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'تعيين الأدوار لوكيل المجتمع والقادة فقط'});
-      const target=memberOf(+body.userId,c.id); if(!target||target.status==='banned') return send(res,404,{error:'العضو غير موجود'});
+      const target=memberOf(+body.userId,c.id); if(!isActiveMembership(target)) return send(res,404,{error:'العضو غير موجود'});
       if(target.userId===me.id)return send(res,400,{error:'ما تقدر تغيّر دورك بنفسك هنا'});
       if(!['leader','curator','member'].includes(body.role)) return send(res,400,{error:'دور غير صحيح'});
       if(target.role==='agent')return send(res,403,{error:'ما أحد يقدر يغيّر دور وكيل المجتمع'});
@@ -3442,7 +3526,7 @@ async function api(req,res,url){
       // Only the community agent transfers leadership or the agency.
       if(!isAgent(me.id,c.id))return send(res,403,{error:'نقل القيادة والوكالة لوكيل المجتمع فقط'});
       const target=memberOf(+body.userId,c.id);
-      if(!target||target.status==='banned'||target.userId===me.id)return send(res,400,{error:'اختر عضوًا نشطًا آخر'});
+      if(!isActiveMembership(target)||target.userId===me.id)return send(res,400,{error:'اختر عضوًا نشطًا آخر'});
       if(clean(body.confirm,40)!==c.name)return send(res,400,{error:'اكتب اسم المجتمع للتأكيد'});
       if(body.kind==='agent'){
         myM.role='leader';target.role='agent';c.ownerId=target.userId;
@@ -3460,8 +3544,11 @@ async function api(req,res,url){
       const req=state.joinRequests.find(r=>r.id===+body.requestId&&r.communityId===c.id&&r.status==='pending');
       if(!req)return send(res,404,{error:'الطلب غير موجود'});
       req.status=body.decision==='approve'?'approved':'rejected';req.decidedBy=me.id;req.decidedAt=now();
-      if(req.status==='approved'&&!memberOf(req.userId,c.id))
-        state.memberships.push({userId:req.userId,communityId:c.id,role:'member',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
+      if(req.status==='approved'){
+        const existing=memberOf(req.userId,c.id);
+        if(existing&&existing.status==='left'){existing.status='active';existing.leftAt=0;}
+        else if(!existing)state.memberships.push({userId:req.userId,communityId:c.id,role:'member',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
+      }
       notify(req.userId,'join-request',req.status==='approved'?'قُبل طلب انضمامك إلى '+c.name:'رُفض طلب انضمامك إلى '+c.name,'',c.id);
       logAudit(c.id,me.id,'join-'+req.status,'user',req.userId,clean(body.reason,300));
       save();return send(res,200,{request:req});
@@ -3545,7 +3632,7 @@ async function api(req,res,url){
       if(!title&&!text)return send(res,400,{error:'اكتب الإعلان'});
       const p={id:nextId('post'),communityId:c.id,authorId:me.id,type:'announcement',title,body:text,options:[],correct:-1,votes:[],pinned:true,featured:true,hidden:false,image:'',createdAt:now()};
       state.posts.push(p);
-      state.memberships.filter(m=>m.communityId===c.id&&m.userId!==me.id&&m.status!=='banned')
+      state.memberships.filter(m=>m.communityId===c.id&&m.userId!==me.id&&isActiveMembership(m))
         .forEach(m=>notify(m.userId,'announcement','إعلان في '+c.name+': '+(title||text.slice(0,60)),'',c.id));
       logAudit(c.id,me.id,'announcement','post',p.id,title);
       save();return send(res,201,{post:postView(p,me.id)});
@@ -3826,7 +3913,7 @@ async function api(req,res,url){
       if(cat.status==='approved')return send(res,400,{error:'مدخلك مقبول في الكاتالوج أصلًا'});
       p.wikiCatalog={status:'pending',note:clean(body.note,500),folderId:0,submittedAt:now(),reviewedAt:0,reviewedBy:0};
       const comm=state.communities.find(c=>c.id===p.communityId);
-      state.memberships.filter(x=>x.communityId===p.communityId&&['agent','leader','curator'].includes(x.role)&&x.status!=='banned'&&x.userId!==me.id)
+      state.memberships.filter(x=>x.communityId===p.communityId&&['agent','leader','curator'].includes(x.role)&&isActiveMembership(x)&&x.userId!==me.id)
         .forEach(x=>notify(x.userId,'wiki-submission','طلب ويكي جديد للمراجعة في '+(comm?comm.name:'المجتمع')+': '+(p.title||''),'',p.communityId));
       save();return send(res,200,{post:postView(p,me.id)});
     }
@@ -3932,7 +4019,7 @@ async function api(req,res,url){
     if(sub==='info'&&method==='GET'){
       if(needAuth())return;
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
-      const members=state.memberships.filter(m=>m.communityId===room.communityId&&m.status!=='banned'&&isRoomJoined(m.userId,room))
+      const members=state.memberships.filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&isRoomJoined(m.userId,room))
         .map(m=>memberView(m,me.id)).filter(Boolean)
         .sort((a,b)=>(b.id===room.hostId)-(a.id===room.hostId)||(b.online-a.online)||(b.rep-a.rep));
       return send(res,200,{room:roomView(room,me.id),
@@ -4208,7 +4295,7 @@ async function api(req,res,url){
   }
   if(route==='my-chats'&&method==='GET'){
     if(needAuth())return;
-    const mine=state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').map(m=>m.communityId);
+    const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId);
     const dms=state.dms.filter(d=>d.userIds.includes(me.id)&&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))).map(d=>dmView(d,me.id)).sort((a,b)=>((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0));
     return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),

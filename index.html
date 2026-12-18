@@ -304,6 +304,11 @@ body.swipe-back-active{overflow-x:hidden}
 .note-bubble:after{content:'';position:absolute;bottom:-5px;inset-inline-end:16px;width:10px;height:10px;background:inherit;transform:rotate(45deg)}
 .stat-box{display:flex;background:#00000055;border:1px solid #ffffff1c;border-radius:16px;margin:10px 12px;padding:12px 0;text-align:center}
 .stat-box>div{flex:1}.stat-box b{font-size:16px;display:block}.stat-box span{font-size:11px;color:#cfc9f5}
+.left-community-label{display:block;color:#ff4d4f;font-size:10.5px;font-weight:900;line-height:1.3;margin-top:1px}
+.streak-repair-btn{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#ff8a00,#f97316);color:#fff;border:none;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;flex:none;box-shadow:0 6px 16px #f9731666;line-height:1.3}
+.streak-repair-btn:active{transform:scale(.96)}
+.streak-repair-btn.busy{opacity:.85;pointer-events:none}
+.profile-streak-repair{margin-top:8px}
 .streak-tag{display:inline-flex;gap:5px;align-items:center;background:linear-gradient(90deg,#ff8a00,#ffb300);color:#fff;font-weight:900;font-size:11.5px;padding:6px 14px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}
 .coins-tag{display:inline-flex;gap:5px;align-items:center;background:#19a7e8;color:#fff;font-weight:900;font-size:11.5px;padding:6px 14px;border-radius:0 8px 8px 0}
 .editing .ed{outline:1.8px dashed #2ea6ff;outline-offset:3px;border-radius:10px;position:relative;cursor:pointer}
@@ -2813,10 +2818,31 @@ async function deleteDraft(cid,draftId){
   try{await post(`/api/drafts/${draftId}/delete`);toast('حُذفت المسودة');openDrafts(cid);}
   catch(e){toast(e.message);}
 }
+function leftCommunityHtml(u){
+  return u&&u.left?`<span class="left-community-label">${L('غادر المجتمع','Left the community')}</span>`:'';
+}
+function streakRepairBtn(cid,info,extraClass=''){
+  if(!info||!info.available)return '';
+  return `<button type="button" class="streak-repair-btn ${extraClass}" title="${L('إصلاح ستريك الحضور','Repair check-in streak')}" onclick="event.stopPropagation();repairStreak(${cid},${info.cost},${info.missedDays},this)">${icon('flame',14)} ${L('إصلاح الستريك','Repair streak')} · ${info.cost} ${L('ريال','coins')}</button>`;
+}
+async function repairStreak(cid,cost,missedDays,btn){
+  if(btn&&btn.dataset.busy)return;
+  if(!confirm(L('تصلح ستريكك؟ بيتصلح غياب '+missedDays+' يوم مقابل '+cost+' ريال، وكل إصلاح جاي يتضاعف سعره.','Repair your streak? '+missedDays+' missed day(s) will be fixed for '+cost+' coins, and each next repair doubles in price.')))return;
+  if(btn){btn.dataset.busy='1';btn.disabled=true;btn.classList.add('busy');}
+  try{
+    const d=await post(`/api/communities/${cid}/streak-repair`);
+    me.coins=d.coins;
+    toast(L('انصلح ستريكك! سلسلتك الحين '+d.streak+' يوم، والإصلاح الجاي بـ'+d.nextCost+' ريال','Streak repaired! Your streak is now '+d.streak+' day(s); the next repair costs '+d.nextCost+' coins'));
+    render();
+  }catch(e){
+    if(btn&&btn.isConnected){btn.disabled=false;delete btn.dataset.busy;btn.classList.remove('busy');}
+    toast(e.message);
+  }
+}
 function nameHtml(u,level,role){
   if(!u)return '<b>عضو</b>';
   const nm=memberDisplayName(u);
-  return `<b style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}</b>${nameBadge(u,role)}${level?lvBadge(level):''}`;
+  return `<b style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}</b>${nameBadge(u,role)}${level?lvBadge(level):''}${leftCommunityHtml(u)}`;
 }
 function saudiIcon(size=54){
   return `<div class="sadu" style="width:${size}px;height:${size}px;border-radius:${size*.22}px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;border:1px solid #ffffff2a">
@@ -3269,7 +3295,7 @@ function renderChatProfileCard(){
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
     <button class="pcard-close" title="إغلاق" aria-label="إغلاق" onclick="closeChatProfile()">${icon('x',18)}</button>
     <div class="pcard-avatar">${avatar(u,92)}</div>
-    <div class="pcard-name">${chatCardName(u)}</div>
+    <div class="pcard-name">${chatCardName(u)}${leftCommunityHtml(u)}</div>
     <div class="pcard-username">${esc(u.username||'')}</div>
     ${isMe?`<div class="pcard-status">${esc(status)}</div>`:''}
     <div class="pcard-actions">
@@ -3299,7 +3325,7 @@ async function openChatProfile(uid,cid=null,returnTo=null){
     let user=null;
     if(cid){
       const d=await api('/api/communities/'+cid);
-      user=d.members.find(m=>m.id===uid)||null;
+      user=d.members.find(m=>m.id===uid)||(d.leftMembers||[]).find(m=>m.id===uid)||null;
       if(!user)cid=null;
     }
     if(!user){
@@ -3609,7 +3635,7 @@ function commCoverBg(c){
 function commCardHtml(c,extra=''){
   const action=c.archived?`<button class="checkin" style="background:#64748b" onclick="event.stopPropagation();openCommunityInfo(${c.id})">مؤرشف</button>`
     :c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="event.stopPropagation();doCheckin(${c.id},this)">${c.myCheckin?icon('check',14)+' حضرت':'Check In'}</button>`
-    :`<button class="checkin" style="background:#2ea6ff" onclick="event.stopPropagation();joinComm(${c.id})">انضم</button>`;
+    :`<button class="checkin" style="background:#2ea6ff" onclick="event.stopPropagation();joinComm(${c.id})">${c.left?L('العودة للمجتمع','Return'):L('انضم','Join')}</button>`;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;${c.joined?`openCommunity(${c.id})`:`openCommunityInfo(${c.id})`}" title="${esc(c.name)}">
     <div class="comm-card-cover ${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="${commCoverBg(c)}">${!c.cover&&!c.banner&&c.saudi?bannerScene(c):''}</div>
     <span class="comm-card-logo" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
@@ -3974,7 +4000,7 @@ async function commReorderSave(){
 async function leaveCommunityFromMenu(cid){
   const c=(boot.myCommunities||[]).find(x=>x.id===cid)||boot.communities.find(x=>x.id===cid);
   if(c&&c.role==='agent'){toast(L('وكيل المجتمع ما يقدر يغادر قبل نقل الوكالة من استوديو الوكيل/القائد','The agent cannot leave before transferring agency from the Agent/Leader studio'));return;}
-  if(!confirm(L('متأكد تغادر هذا المجتمع؟','Are you sure you want to leave this community?')+(c?' — '+c.name:'')))return;
+  if(!confirm(L('متأكد تغادر هذا المجتمع؟ شعبيتك ولفلك وستريكك ودورك وبروفايلك بينحفظون ويرجعون كما هم إذا رجعت.','Are you sure you want to leave this community? Your popularity, level, streak, role and profile are preserved and restored exactly if you return.')+(c?' — '+c.name:'')))return;
   try{
     await post(`/api/communities/${cid}/leave`);
     await refreshBoot();closeSheet();toast(L('غادرت المجتمع','You left the community'));
@@ -4289,7 +4315,7 @@ function wikiEntryHtml(p,cid){
    </section>
    <section class="wiki-entry-sec"><h3>${L('التعليقات','Comments')} (${(p.commentsCount??(p.comments||[]).length)})</h3>
     <div class="wiki-entry-comments comments">
-     ${(p.comments||[]).map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
+     ${(p.comments||[]).map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
      <div class="row" style="margin-top:10px"><input class="cbody" placeholder="${L('اكتب تعليقًا','Write a comment')}" style="margin:0">
      <button class="btn primary addC">${L('تعليق','Comment')}</button></div>
     </div>
@@ -4545,7 +4571,7 @@ function postHtml(p,opts={}){
      ${!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
    </div>
    <div class="comments ${full?'':'hidden'}">
-     ${p.comments.map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
+     ${p.comments.map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
      <div class="row" style="margin-top:8px"><input class="cbody" placeholder="اكتب تعليقًا" style="margin:0">
      <button class="btn primary addC">تعليق</button></div>
    </div></div>`;
@@ -4715,7 +4741,7 @@ async function openPostPage(pid,cid){
    <div class="post-page-body">
     ${p.title?`<h1 class="post-page-title">${esc(p.title)}</h1>`:''}
     <button class="post-page-author" onclick="openMemberProfile(${cid},${p.authorId})">${avatar(p.author,42)}
-     <span><span class="nm">${esc(p.author?memberDisplayName(p.author):L('عضو','Member'))}</span>${nameBadge(p.author)}${p.authorLevel?lvBadge(p.authorLevel):''}
+     <span><span class="nm">${esc(p.author?memberDisplayName(p.author):L('عضو','Member'))}</span>${nameBadge(p.author)}${p.authorLevel?lvBadge(p.authorLevel):''}${leftCommunityHtml(p.author)}
      <span class="tm">${postRelTime(p.createdAt)}</span></span></button>
     <div class="post-page-counts">${p.likes||0} ${L('إعجاب','likes')} · ${(p.commentsCount??(p.comments||[]).length)} ${L('تعليق','comments')}</div>
     ${postPageContentHtml(p,cid)}
@@ -4733,7 +4759,7 @@ async function openPostPage(pid,cid){
    </section>
    <section class="post-comments"><h3>Comments<span>${(p.commentsCount??(p.comments||[]).length)}</span></h3>
     ${(p.comments||[]).map(cm=>`<div class="post-comment">${avatar(cm.author,34)}
-      <div><b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}
+      <div><b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}
       <div>${esc(cm.body)}</div></div></div>`).join('')
       ||`<div class="muted">${L('لا تعليقات بعد — اكتب أول تعليق تحت','No comments yet — write the first one below')}</div>`}
    </section>
@@ -5643,7 +5669,7 @@ async function openCommunity(id,tabName=null,keepScroll=false){
       <button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button>
       <div class="comm-id-name-wrap"><div class="comm-id-name">${esc(c.name)}</div>${c.joined?(c.myCheckin
         ?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15)}</span>`
-        :`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in')}</button>`):''}</div>
+        :`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in')}</button>`):''}${c.joined?streakRepairBtn(c.id,c.myStreakRepair):''}</div>
     </div>
     <div class="comm-meta-row">
       <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}</button>
@@ -5781,7 +5807,7 @@ async function openCommunityInfo(id){
    <div style="margin-top:20px">${c.joined&&!c.archived?`<button class="btn primary block" onclick="openCommunity(${c.id})">دخول المجتمع</button>`
      :c.role==='agent'&&c.archived?`<button class="btn gold block" onclick="openLeaderStudio(${c.id},'danger')">${icon('tools',18)} ${L('استوديو الوكيل/القائد — إلغاء الأرشفة','Agent/Leader studio — unarchive')}</button>`
      :c.banned?`<button class="btn block" onclick="setTab('communities')">رجوع للمجتمعات</button>`
-     :`<button class="btn green block" onclick="joinComm(${c.id})">انضم للمجتمع</button>`}</div>
+     :`<button class="btn green block" onclick="joinComm(${c.id})">${c.left?L('العودة للمجتمع — كل شي محفوظ كما هو','Return to the community — everything is preserved'):L('انضم للمجتمع','Join community')}</button>`}</div>
    ${c.joined&&c.role!=='agent'?`<button class="btn block" style="margin-top:10px;background:#e5484d" onclick="leaveCommunityMembership(${c.id})">${L('مغادرة عضوية المجتمع','Leave community')}</button>`:''}
   </div>`;
 }
@@ -5900,7 +5926,7 @@ async function openCommunityDMs(cid){
   ${floatbarHtml(cid,comm,true)}`;
 }
 async function leaveCommunityMembership(cid){
-  if(!confirm('متأكد تغادر عضوية هذا المجتمع؟ بعد المغادرة ترجع للعالمي.'))return;
+  if(!confirm(L('متأكد تغادر عضوية هذا المجتمع؟ شعبيتك ولفلك وستريكك ودورك وبروفايلك بينحفظون ويرجعون كما هم إذا رجعت، وبعد المغادرة ترجع للعالمي.','Leave this community? Your popularity, level, streak, role and profile are preserved and restored exactly if you return.')))return;
   try{
     await post(`/api/communities/${cid}/leave`);
     await refreshBoot();
@@ -6527,7 +6553,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}">${avatarBtn}
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}</div>
+    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
@@ -7888,7 +7914,7 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
 function profile2Center(u,{note,noteClick,level,pct,role,actions}){
   const badge=nameBadge(u,role,true);
   return `<div class="profile2-avatar">${(note&&note.text)||noteClick?noteBubble(note||{text:'',color:'#ffffff'},noteClick||''):''}${avatar(u,112,'margin:0 auto')}</div>
-    <div class="profile2-name"><span style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(memberDisplayName(u))}</span>${badge}</div>
+    <div class="profile2-name"><span style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(memberDisplayName(u))}</span>${badge}</div>${u.left?`<div class="left-community-label" style="text-align:center;font-size:12px">${L('غادر المجتمع','Left the community')}</div>`:''}
     <div class="profile2-username" dir="ltr">${esc(u.username||'')}</div>
     <div class="profile2-level" role="button" tabindex="0" title="${L('الإنجازات والسمعة','Achievements & Reputation')}" aria-label="${L('فتح الإنجازات والسمعة','Open achievements & reputation')}" ${level&&level.onclick?`onclick="${level.onclick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${level.onclick}}"`:''}>
       <div class="fill" style="width:${Math.max(8,Math.min(100,pct||8))}%"></div>
@@ -7905,9 +7931,9 @@ function streakLabel(n){
   if(n>=3&&n<=10)return `سلسلة ${n} أيام`;
   return `سلسلة ${n} يومًا`;
 }
-function profile2Ribbons(streak,coins,walletAction,donateAction){
+function profile2Ribbons(streak,coins,walletAction,donateAction,repairCid=null,repairInfo=null){
   return `<div class="profile2-ribbons-start">${donateAction?`<button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="${donateAction}"><img src="${RIYAL_COIN}" alt=""></button>`:''}
-    <div class="streak-ribbon" title="${L('سلسلة الحضور','Check-in streak')}">${icon('trophy',20)}<span>${streakLabel(streak)}</span></div></div>
+    <div class="streak-ribbon" title="${L('سلسلة الحضور','Check-in streak')}">${icon('trophy',20)}<span>${streakLabel(streak)}</span></div>${repairCid?streakRepairBtn(repairCid,repairInfo,'profile-streak-repair'):''}</div>
     ${walletAction?`<div class="coins-ribbon" role="button" tabindex="0" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet')}" onclick="openWallet('${walletAction}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWallet('${walletAction}')}"><span class="coin-ic">${icon('coins',18)}</span><span>${coins||0}</span></div>`:''}`;
 }
 function profile2Stats(rep,following,followers,uid,cid){
@@ -9346,7 +9372,7 @@ async function openMemberProfile(cid,uid){
     return openGlobalProfile(uid);
   }
   curComm=c;recordCommunityScreen({type:'member',cid,uid});syncGlobalNav();
-  const m=d.members.find(x=>x.id===uid);
+  const m=d.members.find(x=>x.id===uid)||(d.leftMembers||[]).find(x=>x.id===uid);
   if(!m){toast('هذا العضو مو في المجتمع');return openCommunity(cid);}
   const isMe=uid===me.id,note=m.noteLocal||{text:'',color:'#ffffff'},bg=m.bgLocal||m.bg;
   const nextRep=REP_LEVELS[m.level]||200000,prevRep=REP_LEVELS[m.level-1]||0;
@@ -9363,7 +9389,7 @@ async function openMemberProfile(cid,uid){
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
         level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,actions:profileActions(m,isMe,cid)}),
-      ribbons:profile2Ribbons(m.streak,isMe?m.coins:null,isMe?'member:'+cid+':'+uid:null,(!isMe&&m.donationCoinVisible!==false)?`openDonate(${uid},${cid})`:null),
+      ribbons:profile2Ribbons(m.streak,isMe?m.coins:null,isMe?'member:'+cid+':'+uid:null,(!isMe&&m.donationCoinVisible!==false)?`openDonate(${uid},${cid})`:null,isMe?cid:null,isMe?m.streakRepair:null),
       stats:profile2Stats(m.rep,m.following,m.followers,uid,cid)
     })+profile2Lower({
       music:m.musicLocal||'',song:m.profileSong||null,isMe,cid,
