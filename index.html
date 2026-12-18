@@ -12665,13 +12665,14 @@ async function saveStudioRoleColors(cid){
 }
 /* ===== Leader studio: one clear control room for the community =====
    Sections in a logical order with settings search, a sticky save bar
-   when a form is dirty, live identity preview, and a Layout section
+   when a form is dirty, and a Layout section
    that reorders community pages, rooms, and pinned/featured posts
    (drag the grip or use the arrows; saved server-side for everyone). */
 let studioDirty=false,studioLayoutDraft=null;
 const STUDIO_SECTIONS=()=>[
  ['overview',L('محفظة المجتمع','Community wallet'),'coins',L('محفظة تبرعات رصيد سجل','wallet donations balance history')],
- ['layout',L('ترتيب الصفحات','Page layout'),'layers',L('ترتيب صفحات تبويبات غرف منشورات مميزة مثبتة افتراضية ترحيب','order pages tabs rooms featured pinned default welcome')],
+ ['layout',L('ترتيب الصفحات','Page layout'),'layers',L('ترتيب صفحات تبويبات غرف منشورات مميزة مثبتة افتراضية','order pages tabs rooms featured pinned default')],
+ ['welcome',L('رسالة الترحيب','Welcome message'),'announce',L('رسالة ترحيب أعضاء جدد أعلى صفحة المجتمع','welcome message new members community home')],
  ['identity',L('الهوية','Identity'),'palette',L('اسم شعار بانر غلاف لون أيقونة تصنيف لغة','name logo banner cover color icon category language')],
  ['commIcon',L('أيقونة المجتمع','Community icon'),'image',L('أيقونة شعار صورة المجتمع تغيير','community icon logo image change')],
  ['commCover',L('صورة الغلاف','Cover image'),'image',L('غلاف صورة تغيير','cover image change')],
@@ -12695,7 +12696,7 @@ const STUDIO_GROUPS=()=>[
 const STUDIO_GROUP_OF={dashboard:'dashboard',overview:'dashboard',
  customize:'customize',layout:'customize',identity:'customize',commIcon:'customize',commCover:'customize',theme:'customize',titleColors:'customize',rules:'customize',
  privacy:'customize',rooms:'customize',content:'customize',danger:'customize',
- membersHub:'membersHub',members:'membersHub',roles:'membersHub',announce:'membersHub',
+ membersHub:'membersHub',members:'membersHub',roles:'membersHub',announce:'membersHub',welcome:'membersHub',
  reports:'membersHub',stats:'stats',modHistory:'stats'};
 const studioGroupOf=tab=>STUDIO_GROUP_OF[tab]||'dashboard';
 const studioIsLanding=tab=>STUDIO_GROUPS().some(([g])=>g===tab);
@@ -12735,7 +12736,7 @@ function studioDashboardHtml(c,d){
    [!!(c.category),L('أضف مواضيع لمجتمعك','Add topics to your community'),'identity'],
    [!!(c.description),L('صِف مجتمعك','Describe your community'),'rules'],
    [(d.rooms||[]).length>0,L('أنشئ غرف دردشة','Create chat rooms'),'rooms'],
-   [!!(c.welcomeMessage),L('اكتب رسالة ترحيب','Write a welcome message'),'layout']];
+   [!!(c.welcomeMessage),L('اكتب رسالة ترحيب','Write a welcome message'),'welcome']];
   return `
   <div class="studio-hero" style="${commCoverBg(c)}">
     <div class="row" style="align-items:center;gap:13px">
@@ -12803,7 +12804,7 @@ function studioCustomizeHtml(c,d){
     ${studioRowHtml(c.id,'rules',L('الوصف والقوانين والدستور','Description, rules & constitution'))}
     ${studioRowHtml(c.id,'identity',L('إعدادات اللغة','Language settings'),'',0,c.language||'')}
     ${studioRowHtml(c.id,'privacy',L('الخصوصية والظهور','Privacy / visibility'),'',0,studioPrivacyLabel(c))}
-    ${studioRowHtml(c.id,'layout',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage||'')}
+    ${studioRowHtml(c.id,'welcome',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage||'')}
   </div>
   ${c.role==='agent'?`${studioGroupHead(L('الدعم والخطر','Support & danger'))}
   <div class="studio-rows">
@@ -12826,7 +12827,7 @@ function studioMembersHubHtml(c,d){
   <div class="studio-rows">
     ${studioRowHtml(c.id,'rules',L('القوانين والدستور','Guidelines & constitution'))}
     ${studioRowHtml(c.id,'announce',L('الفعاليات الرسمية والإعلانات','Official events & announcements'))}
-    ${studioRowHtml(c.id,'layout',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage?L('مفعّلة','On'):L('مطفأة','Off'))}
+    ${studioRowHtml(c.id,'welcome',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage?L('مفعّلة','On'):L('مطفأة','Off'))}
   </div>
   ${studioGroupHead(L('الأعضاء','Members'))}
   <div class="studio-rows">
@@ -13065,8 +13066,7 @@ async function saveStudioForm(cid){
       const roomOrder=orderIds('room').map(Number);
       const postOrder=orderIds('post').map(Number);
       const payload={tabOrder,roomOrder,postOrder,
-        defaultTab:($('#stDefaultTab')||{}).value||'trend',
-        welcomeMessage:($('#stWelcome')||{}).value||''};
+        defaultTab:($('#stDefaultTab')||{}).value||'trend'};
       const d=await post(`/api/communities/${cid}/layout`,payload);
       if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
       toast(L('انحفظ الترتيب وتطبّق على المجتمع ✓','Layout saved and applied to the community ✓'));
@@ -13074,7 +13074,7 @@ async function saveStudioForm(cid){
       const val=id=>{const el=document.getElementById(id);return el?el.value:undefined;};
       const payload={};
       const fields={stName:'name',stTag:'tagline',stIcon:'icon',stColor:'color',stCat:'category',
-        stLang:'language',stDesc:'description',stRules:'rules',stPrivacy:'privacy'};
+        stLang:'language',stDesc:'description',stRules:'rules',stPrivacy:'privacy',stWelcome:'welcomeMessage'};
       for(const [id,key] of Object.entries(fields)){const v=val(id);if(v!==undefined)payload[key]=v;}
       if(window._studioLogoData!=null)payload.logo=window._studioLogoData;
       if(window._studioBannerData!=null)payload.banner=window._studioBannerData;
@@ -13366,6 +13366,15 @@ async function openLeaderStudio(cid,tabName,nav){
         <span style="background:#dcf7e3;color:#137333;font-weight:800;border-radius:999px;padding:7px 13px;white-space:nowrap">+${fmt(x.communityShare)} ${L('ريال','coins')}</span>
       </div>`).join('')||`<p class="muted" style="padding:16px;line-height:1.8">${L('لا تبرعات بعد — أول تبرع داخل المجتمع بيدخل جزء منه هنا.','No donations yet — part of the first in-community donation will land here.')}</p>`}
     </div>`;
+  }else if(studioTab==='welcome'){
+    body=`<div class="studio-sec"><h3>${icon('announce',17)} ${L('رسالة الترحيب','Welcome message')}</h3>
+    <p class="hint">${L('تظهر أعلى صفحة المجتمع لكل الأعضاء. اتركها فاضية إذا ما تبغى رسالة ترحيب، ثم احفظ من الشريط أسفل الشاشة.','Shown at the top of the community home for all members. Leave it empty for no welcome message, then save from the bar at the bottom.')}</p>
+    <label class="lbl" for="stWelcome">${L('رسالة الترحيب (اختيارية)','Welcome message (optional)')}</label>
+    <input id="stWelcome" maxlength="300" value="${esc(c.welcomeMessage||'')}" placeholder="${L('مثال: حياكم الله في مجتمعنا','e.g. Welcome to our community')}" oninput="markStudioDirty();const pv=document.getElementById('welcomePreview');if(pv){pv.textContent=this.value.trim();pv.parentElement.style.display=this.value.trim()?'':'none';}const wc=document.getElementById('welcomeCount');if(wc)wc.textContent=this.value.length+' / 300';">
+    <div class="row"><span class="muted grow" id="welcomeCount">${(c.welcomeMessage||'').length} / 300</span>
+    <span class="muted">${c.welcomeMessage?L('مفعّلة','On'):L('مطفأة','Off')}</span></div>
+    <div class="card" style="margin-top:12px;border-color:#f5c54255;${c.welcomeMessage?'':'display:none'}"><b>${icon('announce',16)} <span id="welcomePreview">${esc(c.welcomeMessage||'')}</span></b></div>
+    </div>`;
   }else if(studioTab==='layout'){
     const labels=COMMUNITY_TAB_LABELS(c);
     const allLabels=COMMUNITY_TAB_LABELS_ALL();
@@ -13387,8 +13396,6 @@ async function openLeaderStudio(cid,tabName,nav){
       </div>`).join('')}`:''}
       <label class="lbl" for="stDefaultTab">${L('الصفحة الافتراضية عند دخول المجتمع','Default page when entering the community')}</label>
       <select id="stDefaultTab" onchange="markStudioDirty()">${tabOrder.map(t=>`<option value="${t}" ${t===(c.defaultTab||'trend')?'selected':''}>${esc(labels[t])}</option>`).join('')}</select>
-      <label class="lbl" for="stWelcome">${L('رسالة ترحيب أعلى صفحة المجتمع (اختيارية)','Welcome message on the community home (optional)')}</label>
-      <input id="stWelcome" maxlength="300" value="${esc(c.welcomeMessage||'')}" placeholder="${L('مثال: حياكم الله في مجتمعنا','e.g. Welcome to our community')}" oninput="markStudioDirty()">
     </div>
     <div class="studio-sec"><h3>${icon('plus',17)} ${L('صفحاتي المخصصة','My custom pages')}</h3>
       <p class="hint">${L('أضف صفحة بكيفك وتظهر تبويبًا في المجتمع، ورتّبها من قسم ترتيب الصفحات فوق، أو احذفها متى ما بغيت. الإضافة والحذف يتطبقان فورًا.','Add a page your way and it shows as a community tab; reorder it in the page order section above, or delete it anytime. Adding and deleting apply immediately.')}</p>
@@ -13416,10 +13423,7 @@ async function openLeaderStudio(cid,tabName,nav){
            <button class="btn primary" onclick="openLeaderStudio(${c.id},'content')">${L('روح لقسم المحتوى','Go to Content')}</button>`}
     </div>`;
   }else if(studioTab==='identity'){
-    body=`<div class="studio-sec"><h3>${icon('eye',17)} ${L('معاينة حية','Live preview')}</h3>
-    <div style="max-width:230px;margin:6px auto" id="studioPreview">${commCardHtml(c)}</div>
-    <p id="prevDesc" class="muted" style="line-height:1.8;text-align:center">${esc(c.description||'')}</p></div>
-    <div class="studio-sec"><h3>${icon('palette',17)} ${L('هوية المجتمع','Community identity')}</h3>
+    body=`<div class="studio-sec"><h3>${icon('palette',17)} ${L('هوية المجتمع','Community identity')}</h3>
     <label class="lbl" for="stName">${L('اسم المجتمع','Community name')}</label><input id="stName" value="${esc(c.name)}">
     <label class="lbl" for="stTag">${L('الشعار / وصف قصير','Tagline / short description')}</label><input id="stTag" value="${esc(c.tagline||'')}">
     <div class="row" style="align-items:flex-end;gap:10px">
@@ -13628,16 +13632,11 @@ async function openLeaderStudio(cid,tabName,nav){
   bindOrderDrag();
   if(studioTab==='identity'){
     const sync=()=>{
-      const nameEl=$('#stName');if(!nameEl)return;
-      const draft={...c,name:nameEl.value||c.name,tagline:$('#stTag').value,
-        category:$('#stCat').value||c.category,
-        color:$('#stColor').value,icon:$('#stIcon').value||'svg:chat',
-        logo:window._studioLogoData===null?c.logo:window._studioLogoData,
-        cover:(c.cover||c.banner||''),
-        banner:window._studioBannerData===null?(c.banner||''):window._studioBannerData};
-      $('#studioPreview').innerHTML=commCardHtml(draft);
+      // No live identity preview in this section: only the banner box
+      // refreshes, showing the banner image alone.
       const bp=document.getElementById('studioBannerPreview');
-      if(bp)bp.innerHTML=studioBannerPreviewHtml(draft);
+      if(bp)bp.innerHTML=studioBannerPreviewHtml({...c,
+        banner:window._studioBannerData===null?(c.banner||''):window._studioBannerData});
       markStudioDirty();
     };
     ['stName','stTag','stIcon','stColor','stCat','stLang'].forEach(id=>{
