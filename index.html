@@ -113,9 +113,9 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .comm-top-icon{position:relative;background:none;border:none;color:#fff;padding:4px;cursor:pointer;line-height:0;filter:drop-shadow(0 2px 6px #000a)}
 .comm-top-icon .badge-n{position:absolute;top:-4px;inset-inline-end:-6px}
 .comm-store-ic{color:#d8b4fe}
-.comm-id-row{display:flex;align-items:flex-end;gap:14px;margin-top:34px}
-.comm-id-logo{background:none;border:none;padding:0;cursor:pointer;line-height:0;flex:none;filter:drop-shadow(0 12px 24px #0009)}
-.comm-id-logo .comm-card-logo{position:relative;top:auto;inset-inline-start:auto;display:block}
+.comm-id-row{display:flex;align-items:flex-end;gap:14px;margin-top:34px;position:relative;z-index:1}
+.comm-id-logo{background:none;border:none;padding:0;cursor:pointer;line-height:0;flex:none;position:relative;z-index:0;filter:drop-shadow(0 3px 7px #0006)}
+.comm-id-logo .comm-card-logo{position:relative;top:auto;inset-inline-start:auto;display:block;box-shadow:0 3px 8px #0005}
 .comm-id-logo img{width:100%;height:100%;object-fit:cover;display:block}
 .comm-id-name-wrap{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding-bottom:10px}
 .comm-id-name{font-size:27px;font-weight:900;line-height:1.25;text-shadow:0 3px 14px #000c;min-width:0;overflow-wrap:anywhere}
@@ -142,11 +142,22 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 @keyframes checkinBanner{0%{opacity:0;transform:translate(-50%,-95%) scale(.8)}14%{opacity:1;transform:translate(-50%,-135%) scale(1.04)}22%{transform:translate(-50%,-135%) scale(1)}82%{opacity:1;transform:translate(-50%,-142%) scale(1)}100%{opacity:0;transform:translate(-50%,-165%) scale(.96)}}
 @media (prefers-reduced-motion:reduce){.comm-checkin-btn.pressing,.comm-checkin-btn.shake,.comm-checkin-done.pop{animation:none}.comm-checkin-done.pop::after{display:none}.checkin-particle{display:none}.checkin-banner{animation:checkinBannerCalm 2.2s ease forwards}}
 @keyframes checkinBannerCalm{0%{opacity:0}15%,82%{opacity:1}100%{opacity:0}}
-.comm-meta-row{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:nowrap}
+.comm-meta-row{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:nowrap;position:relative;z-index:2}
 .comm-members{background:none;border:none;color:#fff;cursor:pointer;padding:2px 1px;font-size:11.5px;font-weight:700;white-space:nowrap;flex:none}
 .comm-members b{font-size:14px;font-weight:900}
-.comm-purple-btn{display:flex;align-items:center;gap:4px;background:linear-gradient(135deg,#c026d3,#9333ea);color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 5px 14px #9333ea55;white-space:nowrap;flex:none;line-height:1.3}
+.comm-purple-btn{position:relative;z-index:2;display:flex;align-items:center;gap:4px;background:linear-gradient(135deg,#c026d3,#9333ea);color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 5px 14px #9333ea55;white-space:nowrap;flex:none;line-height:1.3}
 .comm-purple-btn:active{transform:scale(.97)}
+/* Boost electric press: short violet/green lightning around the header Boosts button */
+.boost-electric{position:fixed;z-index:420;pointer-events:none;overflow:visible}
+.boost-electric-ring{position:absolute;inset:-4px;border-radius:999px;border:3px solid #a855f7;box-shadow:0 0 14px #a855f7,0 0 22px #22c55e88,inset 0 0 12px #22c55e66;animation:boostElectricRing .55s ease-out forwards}
+.boost-electric-bolt{position:absolute;width:13px;height:24px;clip-path:polygon(58% 0,100% 0,64% 42%,96% 42%,28% 100%,42% 56%,8% 56%);animation:boostElectricBolt .55s ease-out forwards;will-change:transform,opacity}
+.boost-electric-bolt.violet{background:#c084fc;filter:drop-shadow(0 0 6px #a855f7) drop-shadow(0 0 12px #7c3aed)}
+.boost-electric-bolt.green{background:#4ade80;filter:drop-shadow(0 0 6px #22c55e) drop-shadow(0 0 12px #16a34a)}
+@keyframes boostElectricRing{0%{opacity:1;transform:scale(.92)}55%{opacity:.95}100%{opacity:0;transform:scale(1.28)}}
+@keyframes boostElectricBolt{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(var(--rot))}18%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot))}}
+.boost-electric-press{animation:boostElectricPress .38s ease;box-shadow:0 0 0 3px #a855f788,0 0 18px #a855f7,0 0 26px #22c55e99!important}
+@keyframes boostElectricPress{0%{transform:scale(1)}30%{transform:scale(.9) rotate(-2deg)}55%{transform:scale(1.07) rotate(1.5deg)}78%{transform:scale(.98) rotate(-1deg)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.boost-electric{display:none}.boost-electric-press{animation:none;box-shadow:none!important}}
 .comm-games-row{display:flex;margin-top:10px}
 .comm-games-btn{display:flex;align-items:center;gap:5px;background:#ffffff1c;border:1px solid #ffffff2e;color:#fff;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;backdrop-filter:blur(6px)}
 .comm-games-btn:active{transform:scale(.97)}
@@ -1744,6 +1755,33 @@ function closeCreateMenu(){
     p.classList.remove('open');p.textContent='+';p.setAttribute('aria-expanded','false');
   });
 }
+function boostElectric(btn){
+  try{
+    if(!btn||!btn.isConnected)return;
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const r=btn.getBoundingClientRect();if(!r.width)return;
+    btn.classList.remove('boost-electric-press');void btn.offsetWidth;btn.classList.add('boost-electric-press');
+    setTimeout(()=>btn.classList.remove('boost-electric-press'),420);
+    const ov=document.createElement('div');ov.className='boost-electric';ov.setAttribute('aria-hidden','true');
+    ov.style.left=r.left+'px';ov.style.top=r.top+'px';ov.style.width=r.width+'px';ov.style.height=r.height+'px';
+    ov.innerHTML='<span class="boost-electric-ring"></span>';
+    const n=12;
+    for(let i=0;i<n;i++){
+      const b=document.createElement('i');
+      b.className='boost-electric-bolt '+(i%2?'green':'violet');
+      const a=(Math.PI*2*i)/n+(Math.random()-.5)*.35;
+      const dist=Math.max(r.width,r.height)*.62+18+Math.random()*22;
+      b.style.left=(50+Math.cos(a)*46)+'%';b.style.top=(50+Math.sin(a)*46)+'%';
+      b.style.setProperty('--dx',(Math.cos(a)*dist*.55)+'px');
+      b.style.setProperty('--dy',(Math.sin(a)*dist*.55)+'px');
+      b.style.setProperty('--rot',((a*180/Math.PI)+90+(Math.random()-.5)*36)+'deg');
+      b.style.animationDelay=Math.round(Math.random()*70)+'ms';
+      ov.appendChild(b);
+    }
+    document.body.appendChild(ov);
+    setTimeout(()=>ov.remove(),720);
+  }catch(e){}
+}
 async function toggleCreateMenu(cid,trigger){
   if($('#createMenu')){closeCreateMenu();return;}
   const p=trigger||document.querySelector('.floatbar button.plus');
@@ -3235,7 +3273,7 @@ function edBack(){
   // not always the community home.
   return navBackInternal(()=>openCommunity(cid,kind==='wiki'?'wiki':'trend',true));
 }
-async function edPublish(publishNow=false){
+async function edPublish(publishNow=false,btn=null){
   const d=ED.data,p=edPayload();
   if(publishNow)p.scheduledAt=0;
   if(!p.title){toast(ED.kind==='wiki'?L('اسم صفحة الويكي مطلوب','Wiki name is required'):L('العنوان مطلوب','Title is required'));return;}
@@ -3276,7 +3314,7 @@ function edHead(title,right){
     <div class="ed-title">${title}</div>${right||''}</div>`;
 }
 const edEyeCheck=`<button class="ed-headbtn" onclick="edPreview()" aria-label="${L('معاينة','Preview')}">${icon('eye',24)}</button>
-  <button class="ed-headbtn" onclick="edPublish()" aria-label="${L('نشر','Publish')}">${icon('check',26)}</button>`;
+  <button class="ed-headbtn" onclick="edPublish(false,this)" aria-label="${L('نشر','Publish')}">${icon('check',26)}</button>`;
 function renderRichEditor(){
   if(!ED)return;
   ({quiz:renderQuizEditor,poll:renderPollEditor,blog:renderBlogEditor,wiki:renderWikiEditor}[ED.kind]||renderBlogEditor)();
@@ -3395,7 +3433,7 @@ function renderBlogEditor(){
     <span class="grow"></span>
     <span class="seg"><button class="${ED.preview?'':'on'}" onclick="ED.preview=false;renderRichEditor()">${L('تحرير','Edit')}</button><button class="${ED.preview?'on':''}" onclick="ED.preview=true;renderRichEditor()">${L('معاينة','Preview')}</button></span>
     <span class="grow"></span>
-    <button class="ed-submit" onclick="edPublish()">${L('نشر','Submit')}</button></div>`;
+    <button class="ed-submit" onclick="edPublish(false,this)">${L('نشر','Submit')}</button></div>`;
   if(ED.preview){
     view.innerHTML=`<div class="ed-screen">${head}
      <div class="ed-card"><h2 style="font-size:20px;margin-bottom:8px">${esc(d.title)||L('بدون عنوان','Untitled')}</h2>
@@ -3485,7 +3523,7 @@ function renderWikiEditor(){
    ${edHead(L('صفحة ويكي جديدة','New Wiki Entry'),
      `<button class="ed-headbtn" onclick="edPreview()" aria-label="${L('معاينة','Preview')}">${icon('eye',24)}</button>
       <button class="ed-headbtn" onclick="edScheduleSheet()">${icon('calendar',18)} ${L('جدولة','Schedule')}</button>
-      <button class="ed-headbtn" onclick="edPublish(true)" aria-label="${L('نشر الآن','Publish now')}">${icon('check',26)}</button>`)}
+      <button class="ed-headbtn" onclick="edPublish(true,this)" aria-label="${L('نشر الآن','Publish now')}">${icon('check',26)}</button>`)}
    ${sched?`<div class="ed-card" style="background:#fff7e6;color:#8a5a00;display:flex;gap:8px;align-items:center">
      ${icon('calendar',18)}<span class="grow">${L('مجدولة للنشر','Scheduled for')} ${new Date(d.scheduledAt).toLocaleString(locale())}</span>
      <button class="btn red" onclick="ED.data.scheduledAt=0;edQueueSave();renderRichEditor()">${L('إلغاء الجدولة','Cancel schedule')}</button></div>`:''}
@@ -3691,7 +3729,7 @@ async function openCommunity(id,tabName=null,keepScroll=false){
     <div class="comm-meta-row">
       <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}</button>
       <button class="comm-purple-btn" onclick="openLeaderboards(${c.id})">${icon('crown',13)} Leaderboards</button>
-      <button class="comm-purple-btn" title="${L('بوست بـ50 عملة','Boost for 50 coins')}" onclick="boostComm(${c.id})">${icon('sparkles',13)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
+      <button class="comm-purple-btn" title="${L('بوست بـ50 عملة','Boost for 50 coins')}" onclick="boostComm(${c.id},this)">${icon('sparkles',13)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
     </div>
     <div class="comm-games-row">
       <button class="comm-games-btn" onclick="openCommunityGames(${c.id})">${icon('gamepad',14)} ${L('ألعاب المجتمع','Community games')}</button>
@@ -3719,7 +3757,7 @@ function roomCard(r,c){
    <div style="padding:8px 10px"><b style="font-size:12.5px">${esc(r.name)}</b>
    <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(r.announcement):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):'')}</div></div></div>`;
 }
-async function boostComm(id){try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;toast('عطيت المجتمع بوست ');openCommunity(id,commTab,true);}catch(e){toast(e.message);}}
+async function boostComm(id,btn){boostElectric(btn);try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;toast('عطيت المجتمع بوست ');openCommunity(id,commTab,true);}catch(e){toast(e.message);}}
 async function openCommunityInfo(id){
   clearTimers();
   const d=await api('/api/communities/'+id);const c=d.community;
