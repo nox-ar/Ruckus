@@ -1212,10 +1212,9 @@ function streakRepairInfo(m){
     restoredStreak:previousStreak+missed.length,cost,repairs:+m.streakRepairCount||0};
 }
 function streakRepairView(m){
-  const info=streakRepairInfo(m);
-  if(!info)return null;
-  const {missed,...pub}=info;
-  return pub;
+  // Self-only view (callers gate on the member themselves): missed day
+  // dates are included so the drawer can mark the lost days in red.
+  return streakRepairInfo(m);
 }
 function minutesIn(u,ms,communityId){
   const from=now()-ms;
@@ -3355,16 +3354,21 @@ async function api(req,res,url){
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       const info=streakRepairInfo(myM);
       if(!info) return send(res,400,{error:'ما عندك ستريك قابل للإصلاح — الإصلاح متاح إذا غبت أقل من ٧ أيام، وبعدها يرجع الستريك من الصفر'});
-      if((+me.coins||0)<info.cost) return send(res,400,{error:'ما عندك ريالات كافية لإصلاح الستريك',code:'insufficient-coins',coins:me.coins,cost:info.cost});
+      // Free for active Saudimino+ members (no charge, and the doubling
+      // counter is not consumed); everyone else pays the current price.
+      const plusFree=isPlus(me),cost=plusFree?0:info.cost;
+      if(!plusFree&&(+me.coins||0)<cost) return send(res,400,{error:'ما عندك ريالات كافية لإصلاح الستريك',code:'insufficient-coins',coins:me.coins,cost});
       myM.checkins=[...new Set([...(myM.checkins||[]),...info.missed])].sort();
-      myM.streakRepairCount=(+myM.streakRepairCount||0)+1;
-      changeCoins(me,-info.cost,{type:'streak-repair',title:'إصلاح الستريك',
-        description:c.name+' — إصلاح '+info.missedDays+' يوم غياب',communityId:c.id,supporter:false});
-      logAudit(c.id,me.id,'streak-repair','user',me.id,'',{cost:info.cost,missedDays:info.missedDays,repairs:myM.streakRepairCount});
+      if(!plusFree){
+        myM.streakRepairCount=(+myM.streakRepairCount||0)+1;
+        changeCoins(me,-cost,{type:'streak-repair',title:'إصلاح الستريك',
+          description:c.name+' — إصلاح '+info.missedDays+' يوم غياب',communityId:c.id,supporter:false});
+      }
+      logAudit(c.id,me.id,'streak-repair','user',me.id,'',{cost,plusFree,missedDays:info.missedDays,repairs:myM.streakRepairCount});
       save();
       return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM),
-        streakRepair:streakRepairView(myM),cost:info.cost,missedDays:info.missedDays,
-        nextCost:20*Math.pow(2,Math.min(30,myM.streakRepairCount))});
+        streakRepair:streakRepairView(myM),cost,plusFree,missedDays:info.missedDays,
+        nextCost:20*Math.pow(2,Math.min(30,myM.streakRepairCount||0))});
     }
     if(sub==='checkin'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});

@@ -263,6 +263,31 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .week:before{content:'';position:absolute;top:50%;inset-inline:18px;height:2px;background:#ffffff44}
 .wdot{width:22px;height:22px;border-radius:50%;background:#ffffff22;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;position:relative;z-index:1;color:#fff}
 .wdot.done{background:#22c55e}.wdot.today{cursor:pointer;box-shadow:0 0 0 3px #22c55e55}
+.wdot.lost{background:#e5484d;cursor:pointer;font-weight:900;box-shadow:0 0 0 3px #e5484d55}
+button.wdot{padding:0;font:inherit}
+.streak-lost-banner{display:block;width:calc(100% - 12px);margin:8px 6px 2px;background:#e5484dcc;color:#fff;border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:13px;font-weight:800;text-align:center;cursor:pointer;line-height:1.45}
+.streak-lost-banner:active{transform:scale(.98)}
+.streak-fix-sheet{background:#fff;color:#222;border-radius:18px;overflow:hidden;text-align:start}
+.streak-fix-head{position:relative;padding:20px 44px 16px;text-align:center}
+.streak-fix-head h3{margin:0;font-size:19px;color:#333}
+.streak-fix-x{position:absolute;top:10px;inset-inline-end:12px;background:none;border:0;font-size:24px;line-height:1;color:#bbb;cursor:pointer;padding:6px}
+.streak-fix-week{background:#4a4a4a;padding:34px 18px 22px}
+.streak-fix-week .week{padding:0}
+.streak-fix-week .wdot{width:30px;height:30px;font-size:15px}
+.streak-fix-week .wdot.lost{position:relative}
+.streak-fix-week .wdot.lost:before{content:'✓';position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);width:30px;height:30px;border-radius:50%;background:#22c55e;border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 10px 14px #22c55e88}
+.streak-fix-body{padding:16px 20px 20px}
+.streak-fix-body p{margin:0 0 14px;color:#999;font-size:14px;line-height:1.55}
+.streak-fix-opt{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:16px;font-weight:800;color:#222;cursor:pointer}
+.streak-fix-opt input{width:24px;height:24px;accent-color:#22c55e;flex:none}
+.streak-fix-opt.disabled{opacity:.55}
+.streak-fix-learn{display:block;margin:-2px 0 6px 34px;background:none;border:0;padding:0;color:#3b5bdb;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+html[dir="rtl"] .streak-fix-learn{margin:-2px 34px 6px 0}
+.streak-fix-go{display:block;width:100%;margin-top:16px;background:#3ddc2e;color:#fff;border:0;border-radius:999px;padding:15px;font:inherit;font-size:17px;font-weight:900;cursor:pointer}
+.streak-fix-go:active{transform:scale(.98)}
+.streak-fix-go.busy{opacity:.7;pointer-events:none}
+.streak-fix-bal{margin-top:12px;text-align:center;color:#aaa;font-size:13px}
+.streak-fix-bal button{background:none;border:0;padding:0;color:#3b5bdb;font:inherit;font-weight:700;cursor:pointer}
 /* edge swipe back + drawer handle */
 #drawerHandle{position:fixed;top:46%;inset-inline-start:0;width:34px;height:72px;z-index:80;display:none;align-items:center;justify-content:flex-start;padding:0;background:transparent;border:0;touch-action:none;cursor:grab}
 body.community-locked #drawerHandle{display:flex}
@@ -2823,19 +2848,64 @@ function leftCommunityHtml(u){
 }
 function streakRepairBtn(cid,info,extraClass=''){
   if(!info||!info.available)return '';
-  return `<button type="button" class="streak-repair-btn ${extraClass}" title="${L('إصلاح ستريك الحضور','Repair check-in streak')}" onclick="event.stopPropagation();repairStreak(${cid},${info.cost},${info.missedDays},this)">${icon('flame',14)} ${L('إصلاح الستريك','Repair streak')} · ${info.cost} ${L('ريال','coins')}</button>`;
+  const price=me&&me.plus?L('مجاني مع Saudimino+','Free with Saudimino+'):info.cost+' '+L('ريال','coins');
+  return `<button type="button" class="streak-repair-btn ${extraClass}" title="${L('إصلاح ستريك الحضور','Repair check-in streak')}" onclick="event.stopPropagation();openStreakRepair(${cid})">${icon('flame',14)} ${L('إصلاح الستريك','Repair streak')} · ${price}</button>`;
 }
-async function repairStreak(cid,cost,missedDays,btn){
+function streakWeekDays(){
+  return [...Array(7)].map((_,i)=>new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10));
+}
+function streakWeekHtml(cid,checkins,info,inModal=false){
+  const checked=new Set(checkins||[]),lost=new Set(info&&info.available?(info.missed||[]):[]);
+  return `<div class="week">${streakWeekDays().map((day,i)=>{
+    if(checked.has(day))return `<span class="wdot done ${i===6?'today':''}">${icon('check',14)}</span>`;
+    if(lost.has(day))return inModal
+      ?`<span class="wdot lost" title="${day}">!</span>`
+      :`<button type="button" class="wdot lost" title="${L('يوم ضائع — اضغط للإصلاح','Missed day — tap to fix')}" aria-label="${L('يوم ضائع — اضغط لإصلاح الستريك','Missed day — tap to repair your streak')}" onclick="event.stopPropagation();openStreakRepair(${cid})">!</button>`;
+    return `<span class="wdot ${i===6?'today':''}" ${i===6&&!inModal?`onclick="closeDrawer();doCheckin(${cid})"`:''}></span>`;
+  }).join('')}</div>`;
+}
+async function openStreakRepair(cid){
+  let ctx=window._streakRepairCtx;
+  if(!ctx||ctx.cid!==cid||!ctx.info){
+    try{
+      const d=await api('/api/communities/'+cid);
+      const myM=(d.members||[]).find(m=>m.id===me.id);
+      ctx={cid,checkins:myM?myM.checkins:[],info:d.community?d.community.myStreakRepair:null};
+      window._streakRepairCtx=ctx;
+    }catch(e){toast(e.message);return;}
+  }
+  const info=ctx.info;
+  if(!info||!info.available){toast(L('ما عندك ستريك قابل للإصلاح','No repairable streak right now'));return;}
+  const plus=!!(me&&me.plus),nextCost=info.cost*2;
+  openSheet(`<div class="streak-fix-sheet">
+    <div class="streak-fix-head"><h3>${L('أصلح ستريك حضورك','Fix Your Check-in Streak')}</h3>
+      <button type="button" class="streak-fix-x" aria-label="${L('إغلاق','Close')}" onclick="closeSheet()">×</button></div>
+    <div class="streak-fix-week">${streakWeekHtml(cid,ctx.checkins,info,true)}</div>
+    <div class="streak-fix-body">
+      <p>${L('خلّ ستريك حضورك عايش. أصلح غياب '+info.missedDays+' يوم في هذا المجتمع:','Keep your Check-In Streak alive. Fix '+info.missedDays+' missing Check-In day(s) in this community:')}</p>
+      <label class="streak-fix-opt ${plus?'':'disabled'}"><input type="radio" name="streakFixPay" value="plus" ${plus?'checked':'disabled'}>
+        <span>${L('مجاني لأعضاء Saudimino+','Free for Saudimino+ members')}</span></label>
+      ${plus?'':`<button type="button" class="streak-fix-learn" onclick="openPlusSheet()">${L('اعرف أكثر','Learn more')}</button>`}
+      <label class="streak-fix-opt"><input type="radio" name="streakFixPay" value="coins" ${plus?'':'checked'}>
+        <span style="display:inline-flex;align-items:center;gap:7px"><img src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${info.cost} ${L('ريال','coins')}</span>
+        <span style="font-size:12px;color:#999;font-weight:700">${L('ويتضاعف مع كل إصلاح: '+nextCost+' ثم '+(nextCost*2),'Doubles with each repair: '+nextCost+' then '+(nextCost*2))}</span></label>
+      <button type="button" class="streak-fix-go" onclick="confirmStreakRepair(${cid},this)">${L('أصلحه','Go Ahead, Fix It')}</button>
+      <div class="streak-fix-bal">${L('رصيدك '+(me.coins||0)+' ريال.','You have '+(me.coins||0)+' coins left.')} <button type="button" onclick="closeSheet();openWallet()">${L('اشحن ريالات','Get Coins')} &gt;</button></div>
+    </div></div>`);
+}
+async function confirmStreakRepair(cid,btn){
   if(btn&&btn.dataset.busy)return;
-  if(!confirm(L('تصلح ستريكك؟ بيتصلح غياب '+missedDays+' يوم مقابل '+cost+' ريال، وكل إصلاح جاي يتضاعف سعره.','Repair your streak? '+missedDays+' missed day(s) will be fixed for '+cost+' coins, and each next repair doubles in price.')))return;
-  if(btn){btn.dataset.busy='1';btn.disabled=true;btn.classList.add('busy');}
+  if(btn){btn.dataset.busy='1';btn.classList.add('busy');}
   try{
     const d=await post(`/api/communities/${cid}/streak-repair`);
-    me.coins=d.coins;
-    toast(L('انصلح ستريكك! سلسلتك الحين '+d.streak+' يوم، والإصلاح الجاي بـ'+d.nextCost+' ريال','Streak repaired! Your streak is now '+d.streak+' day(s); the next repair costs '+d.nextCost+' coins'));
+    me.coins=d.coins;window._streakRepairCtx=null;
+    closeSheet();closeDrawer();
+    toast(d.plusFree
+      ?L('انصلح ستريكك مجانًا مع Saudimino+! سلسلتك الحين '+d.streak+' يوم','Streak repaired free with Saudimino+! Your streak is now '+d.streak+' day(s)')
+      :L('انصلح ستريكك! سلسلتك الحين '+d.streak+' يوم، والإصلاح الجاي بـ'+d.nextCost+' ريال','Streak repaired! Your streak is now '+d.streak+' day(s); the next repair costs '+d.nextCost+' coins'));
     render();
   }catch(e){
-    if(btn&&btn.isConnected){btn.disabled=false;delete btn.dataset.busy;btn.classList.remove('busy');}
+    if(btn&&btn.isConnected){delete btn.dataset.busy;btn.classList.remove('busy');}
     toast(e.message);
   }
 }
@@ -5827,8 +5897,8 @@ async function openDrawer(cid,prepareOnly=false){
   const unread=chats.dms.filter(x=>memberIds.has(x.other.id)).reduce((s,x)=>s+x.unread,0)
     +(chats.rooms||[]).filter(r=>r.communityId===cid).reduce((s,r)=>s+(r.unread||0),0)
     +(boot.notifications||[]).filter(n=>n.communityId===cid&&!n.read).length;
-  const weekDays=[...Array(7)].map((_,i)=>{const dt=new Date(Date.now()-(6-i)*864e5);return dt.toISOString().slice(0,10);});
-  const checked=new Set(myM?myM.checkins:[]);
+  const streakInfo=c.myStreakRepair||(myM?myM.streakRepair:null);
+  window._streakRepairCtx={cid:c.id,checkins:myM?myM.checkins:[],info:streakInfo};
   const support=d.rooms.find(r=>r.kind==='support'),admin=d.rooms.find(r=>r.kind==='admin');
   $('#drawer').innerHTML=`
    <div class="rail">
@@ -5846,7 +5916,8 @@ async function openDrawer(cid,prepareOnly=false){
      <div class="levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer">
        <div class="fillb" style="width:${myM?Math.min(100,myM.rep/Math.max(1,REP_LEVELS[myM.level]||200000)*100):0}%"></div>
        <span class="lt">${lvBadge(myM?myM.level:1,34)} ${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1))}</span></div>
-     <div class="week">${weekDays.map((day,i)=>`<span class="wdot ${checked.has(day)?'done':''} ${i===6?'today':''}" ${i===6&&!checked.has(day)?`onclick="closeDrawer();doCheckin(${c.id})"`:''}>${checked.has(day)?icon('check',14):''}</span>`).join('')}</div>
+     ${streakWeekHtml(c.id,myM?myM.checkins:[],streakInfo)}
+     ${streakInfo&&streakInfo.available?`<button type="button" class="streak-lost-banner" onclick="openStreakRepair(${c.id})">${L('ضاع ستريك الحضور، اضغط هنا للإصلاح!','Check-in streak lost. Tap here to fix it!')}</button>`:''}
      <div style="background:#00000044;border-radius:16px;padding:4px 12px;margin-top:10px">
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id})"><span class="menu-ic" style="background:#2ea6ff">${icon('home',18)}</span>Home</button>
        <button class="menu-item" onclick="closeDrawer();openCommunityDMs(${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span><span class="grow">My Chats هنا</span>${unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>
