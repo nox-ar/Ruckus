@@ -11,6 +11,12 @@ const PORT = process.env.PORT || 3000;
 const DATABASE_URL = process.env.DATABASE_URL || '';
 const DATA_FILE = path.join(__dirname, 'data.json');
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
+// Google sign-in (Google Identity Services). The Client ID is public by
+// design; no Client secret is needed or used. GOOGLE_CLIENT_ID can
+// override it in the deployment environment (its authorized JavaScript
+// origin in Google Cloud must then match the site origin).
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '132141994143-fegr9hsrdu91flsgr1f0evig066unoea.apps.googleusercontent.com';
+const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 
 const REP_LEVELS = [0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 function levelOf(rep){ let l=1; REP_LEVELS.forEach((t,i)=>{ if(rep>=t) l=i+1; }); return Math.min(20,l); }
@@ -136,7 +142,7 @@ function normalize(){
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0})});
+  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:u.frame||'',nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0})});
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors)}));
   state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:m.frame||'',badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,notifyMuted:!!m.notifyMuted,joinedAt:m.joinedAt||now()});m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Community role hierarchy, scoped to each community only:
@@ -343,6 +349,146 @@ const validUsername=v=>/^@[a-z0-9_]{3,24}$/.test(v);
 function hashPass(p,s){return crypto.scryptSync(p,s,64).toString('hex');}
 function tokenHash(t){return crypto.createHash('sha256').update(t).digest('hex');}
 const userById=id=>state.users.find(u=>u.id===id);
+
+// ---------- Google sign-in: ID token verification ----------
+// Full verification with no external dependency: RS256 signature against
+// Google's published JWKS keys (cached per Cache-Control), plus iss, aud,
+// exp/iat and email_verified claim checks. Any failure rejects the token.
+let googleCertsCache={keys:null,expiresAt:0,lastForceRefreshAt:0};
+function fetchGoogleCerts(force=false){
+  const t=now();
+  if(!force&&googleCertsCache.keys&&googleCertsCache.expiresAt>t)
+    return Promise.resolve(googleCertsCache.keys);
+  if(force&&googleCertsCache.keys&&t-googleCertsCache.lastForceRefreshAt<60000)
+    return Promise.resolve(googleCertsCache.keys); // unknown-kid flood guard
+  if(force)googleCertsCache.lastForceRefreshAt=t;
+  return new Promise((resolve,reject)=>{
+    const req=https.get(GOOGLE_JWKS_URL,{headers:{Accept:'application/json','User-Agent':'Saudimino/1.0'}},r=>{
+      let d='';r.setEncoding('utf8');
+      r.on('data',c=>{d+=c;if(d.length>1e6)req.destroy(new Error('response too large'));});
+      r.on('end',()=>{
+        if(r.statusCode<200||r.statusCode>=300)
+          return reject(Object.assign(new Error('google certs '+r.statusCode),{upstream:true}));
+        let j=null;try{j=JSON.parse(d);}catch(e){}
+        const keys=new Map();
+        for(const k of (j&&Array.isArray(j.keys)?j.keys:[]))
+          if(k&&k.kid&&k.kty==='RSA')keys.set(String(k.kid),k);
+        if(!keys.size)return reject(Object.assign(new Error('google certs empty'),{upstream:true}));
+        const m=String(r.headers['cache-control']||'').match(/max-age=(\d+)/);
+        const maxAgeSec=m?Math.max(60,Math.min(86400,+m[1])):3600;
+        googleCertsCache={keys,expiresAt:now()+maxAgeSec*1000,lastForceRefreshAt:googleCertsCache.lastForceRefreshAt};
+        resolve(keys);
+      });
+    });
+    req.setTimeout(5000,()=>req.destroy(new Error('timeout')));
+    req.on('error',e=>reject(Object.assign(e,{upstream:true})));
+  });
+}
+function googleAuthError(message,status=401){return Object.assign(new Error(message),{status});}
+async function verifyGoogleIdToken(token){
+  const invalid=()=>googleAuthError('تعذر التحقق من حساب Google — جرّب مرة ثانية');
+  if(typeof token!=='string'||token.length<20||token.length>10000)throw invalid();
+  const parts=token.split('.');
+  if(parts.length!==3)throw invalid();
+  let header,payload;
+  try{
+    header=JSON.parse(Buffer.from(parts[0],'base64url').toString('utf8'));
+    payload=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8'));
+  }catch(e){throw invalid();}
+  if(!header||header.alg!=='RS256'||typeof header.kid!=='string'||!header.kid)throw invalid();
+  if(!payload||typeof payload!=='object')throw invalid();
+  const nowSec=Math.floor(now()/1000);
+  if(!['accounts.google.com','https://accounts.google.com'].includes(payload.iss))throw invalid();
+  if(payload.aud!==GOOGLE_CLIENT_ID)throw invalid();
+  if(!Number.isFinite(+payload.exp)||+payload.exp<=nowSec-60)throw invalid();
+  if(payload.iat!==undefined&&(!Number.isFinite(+payload.iat)||+payload.iat>nowSec+300))throw invalid();
+  if(payload.nbf!==undefined&&(!Number.isFinite(+payload.nbf)||+payload.nbf>nowSec+60))throw invalid();
+  const sub=clean(payload.sub,255);
+  const email=clean(payload.email,120).toLowerCase();
+  if(!sub||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw invalid();
+  if(!(payload.email_verified===true||payload.email_verified==='true'))
+    throw googleAuthError('إيميل حساب Google غير موثق');
+  let keys;
+  try{keys=await fetchGoogleCerts();}
+  catch(e){throw googleAuthError('تعذر الاتصال بـGoogle للتحقق — جرّب مرة ثانية بعد شوي',502);}
+  let jwk=keys.get(header.kid);
+  if(!jwk){
+    try{keys=await fetchGoogleCerts(true);}catch(e){}
+    jwk=keys.get(header.kid);
+  }
+  if(!jwk)throw invalid();
+  let ok=false;
+  try{
+    const key=crypto.createPublicKey({key:jwk,format:'jwk'});
+    ok=crypto.verify('RSA-SHA256',Buffer.from(parts[0]+'.'+parts[1]),
+      {key,padding:crypto.constants.RSA_PKCS1_PADDING},
+      Buffer.from(parts[2],'base64url'));
+  }catch(e){ok=false;}
+  if(!ok)throw invalid();
+  return {sub,email,name:clean(payload.name,40),picture:safeGooglePicture(payload.picture)};
+}
+function safeGooglePicture(v){
+  const x=safeHttpsUrl(v,600);
+  if(!x||/[()'\"\\]/.test(x))return '';
+  try{
+    const u=new URL(x);
+    if(u.username||u.password)return '';
+    if(u.hostname!=='googleusercontent.com'&&!u.hostname.endsWith('.googleusercontent.com'))return '';
+    return u.toString();
+  }catch(e){return '';}
+}
+function uniqueUsernameFromEmail(email){
+  let base=email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_+|_+$/g,'');
+  if(base.length<3)base=(base+'user').slice(0,20);
+  base=base.slice(0,20);
+  let candidate='@'+base;
+  for(let n=2;state.users.some(u=>normalizeUsername(u.username)===candidate);n++){
+    const suffix=String(n);
+    candidate='@'+base.slice(0,24-suffix.length)+suffix;
+  }
+  return candidate;
+}
+// Resolve a verified Google identity to an account: same googleSub first,
+// then link by verified email, else create. Maintenance and site bans are
+// enforced before any creation/linking mutation.
+function googleSignIn(claims,opts={}){
+  const maintenanceOn=!!(state.site&&state.site.maintenance&&state.site.maintenance.enabled);
+  let user=state.users.find(u=>u.googleSub&&u.googleSub===claims.sub)||null;
+  const byEmail=state.users.find(u=>String(u.email||'').toLowerCase()===claims.email)||null;
+  if(!user&&byEmail&&byEmail.googleSub&&byEmail.googleSub!==claims.sub)
+    throw googleAuthError('هذا الإيميل مرتبط بحساب Google آخر',409);
+  const existing=user||byEmail;
+  if(existing&&(existing.banned||existing.suspended))
+    throw googleAuthError('هذا الحساب محظور من الموقع',403);
+  if(maintenanceOn&&!isCoinOwner(existing))
+    throw Object.assign(googleAuthError('الموقع في صيانة مؤقتة',503),{maintenance:true});
+  let created=false,linked=false;
+  if(user){
+    // Google email changed: follow it only if no other account owns it.
+    if(user.email!==claims.email&&!byEmail)user.email=claims.email;
+    if(!user.avatar&&claims.picture)user.avatar=claims.picture;
+  }else if(byEmail){
+    user=byEmail;user.googleSub=claims.sub;linked=true;
+    if(!user.avatar&&claims.picture)user.avatar=claims.picture;
+  }else{
+    const name=claims.name.length>=2?claims.name:claims.email.split('@')[0];
+    user={id:nextId('user'),name,username:uniqueUsernameFromEmail(claims.email),
+      email:claims.email,googleSub:claims.sub,salt:null,passHash:null,
+      bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:claims.picture||'',cover:'',bg:'',
+      note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,
+      coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',
+      language:(opts.language==='en'||opts.language==='ar')?opts.language:'ar',
+      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',
+      lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',
+      activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
+    state.users.push(user);created=true;
+    changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'});
+  }
+  if(!created&&opts.languageChosen&&(opts.language==='en'||opts.language==='ar'))
+    user.language=opts.language;
+  touch(user,null);save();
+  return {user,created,linked};
+}
 const memberOf=(uid,cid)=>state.memberships.find(m=>m.userId===uid&&m.communityId===cid);
 const hasBlocked=(a,b)=>state.blocks.some(x=>x.fromId===a&&x.toId===b);
 const eitherBlocked=(a,b)=>!!a&&!!b&&(hasBlocked(a,b)||hasBlocked(b,a));
@@ -1287,6 +1433,7 @@ async function api(req,res,url){
 
   if(route==='health') return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
+  if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID});
   // Developer settings: owner account only. Every developer endpoint
   // rejects anyone else with 403 and leaves no trace in their data.
   if(route==='developer'||route.startsWith('developer/')){
@@ -1383,7 +1530,7 @@ async function api(req,res,url){
   // API (health, site-status, login and logout stay reachable so the owner
   // can sign in and switch it off; login itself rejects non-owners below).
   if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isCoinOwner(me)
-     &&!['login','logout','me'].includes(route)){
+     &&!['login','logout','me','auth/google'].includes(route)){
     return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
   }
   if(route==='music/audius/search'&&method==='GET'){
@@ -1440,12 +1587,23 @@ async function api(req,res,url){
   if(route==='login'&&method==='POST'){
     const email=clean(body.email,120).toLowerCase(),pass=String(body.password||'');
     const user=state.users.find(u=>u.email===email);
-    if(!user||hashPass(pass,user.salt)!==user.passHash) return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});
+    if(!user||!user.salt||!user.passHash||hashPass(pass,user.salt)!==user.passHash) return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isCoinOwner(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
     if(body.language==='en'||body.language==='ar')user.language=body.language;
     touch(user,null); save();
     return send(res,200,{user:publicUser(user,user.id)},startSession(user.id));
+  }
+  if(route==='auth/google'&&method==='POST'){
+    let claims;
+    try{claims=await verifyGoogleIdToken(body.credential);}
+    catch(e){return send(res,e.status||401,{error:e.message});}
+    try{
+      const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true});
+      return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},startSession(r.user.id));
+    }catch(e){
+      return send(res,e.status||401,{error:e.message,...(e.maintenance?{maintenance:true,site:siteStatusView()}:{})});
+    }
   }
   if(route==='logout'&&method==='POST'){
     const m=(req.headers.cookie||'').match(/sid=([a-f0-9]+)/);
@@ -2878,9 +3036,60 @@ function liveView(s,meId){
       return {...m,author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId)};})};
 }
 
+// ---------- privacy page (/privacy) ----------
+// Standalone Arabic/English page for the Google OAuth consent screen
+// (Homepage: https://saudimino.onrender.com — Privacy policy:
+// https://saudimino.onrender.com/privacy) and linked from sign-in.
+function privacyPage(lang){
+  const en=lang==='en';
+  const t=en?{
+    title:'Privacy Policy — Saudimino',h:'Privacy Policy',updated:'Last updated: 18 December 2026',
+    intro:'Saudimino is a communities app. This page explains, simply and honestly, what data we store and why.',
+    sections:[
+      ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
+      ['Sign in with Google','If you continue with Google, Google shares your name, email address, profile picture and a Google account identifier (sub) with us. We use them only to create your Saudimino account or link Google to your existing account with the same verified email, and to show your name and picture. We do not receive your Google password, and we do not access your Gmail, Drive, contacts or any other Google data.'],
+      ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
+      ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
+      ['Cookies and device storage','We use one HttpOnly session cookie to keep you signed in, and your language choice is saved on your device (localStorage).'],
+      ['Deleting your account and contact','To request deletion of your account and data, or for any privacy question, contact the site administration from the Technical Support room in the Saudi Arabia community inside Saudimino. We verify that the request comes from the account owner, then delete the account and its profile data; some records may remain for a limited time in backups or moderation logs where needed for safety.'],
+      ['Changes','If this policy changes, the updated version will be published on this page with a new date.']],
+    home:'Back to Saudimino',other:'العربية',otherHref:'/privacy?lang=ar'
+  }:{
+    title:'سياسة الخصوصية — Saudimino',h:'سياسة الخصوصية',updated:'آخر تحديث: 18 ديسمبر 2026',
+    intro:'Saudimino تطبيق مجتمعات. هذه الصفحة تشرح ببساطة وصدق وش البيانات اللي نخزنها وليش.',
+    sections:[
+      ['وش نخزن','اسم حسابك واسم المستخدم وإيميلك؛ بروفايلك (الصورة والنبذة والنوت والخلفية وخيارات مشابهة)؛ المجتمعات اللي تنضم لها ودورك فيها؛ المحتوى اللي تنشئه (المنشورات والتعليقات ورسائل الشات والملصقات والرسائل الصوتية)؛ دقائق النشاط والسمعة REP وتسجيل الحضور والعملات وسجل المحفظة؛ التنبيهات؛ وخيارات اللغة والظهور. إذا سجلت بالإيميل، كلمة مرورك تنحفظ مشفرة بـscrypt فقط ولا تنحفظ كنص واضح أبدًا.'],
+      ['تسجيل الدخول بقوقل','إذا تابعت باستخدام Google، قوقل يشاركنا اسمك وإيميلك وصورة بروفايلك ومعرّف حساب قوقل (sub). نستخدمها فقط لإنشاء حسابك في Saudimino أو ربط قوقل بحسابك الموجود بنفس الإيميل الموثق، ولعرض اسمك وصورتك. ما يوصلنا كلمة مرور قوقل، وما نوصل لبريدك في Gmail أو ملفاتك في Drive أو جهات اتصالك أو أي بيانات قوقل ثانية.'],
+      ['كيف نستخدمها','لتشغيل حسابك ومجتمعاتك، وعرض محتواك للأعضاء اللي تتفاعل معهم، وإرسال التنبيهات، وحساب النشاط والسمعة والعملات، ومنع الإساءة، وتمكين وكيل المجتمع والقادة والمنسقين من الإشراف على مجتمعاتهم. إيميلك ورصيد عملاتك خاصان فيك ولا يظهران لبقية الأعضاء.'],
+      ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Neon، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
+      ['الكوكيز والتخزين على الجهاز','نستخدم كوكي جلسة واحد HttpOnly عشان تبقى مسجل دخولك، واختيار لغتك ينحفظ على جهازك (localStorage).'],
+      ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، تواصل مع إدارة الموقع من غرفة الدعم الفني في مجتمع السعودية داخل Saudimino. نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
+      ['التغييرات','إذا تغيرت هذه السياسة، تنشر النسخة المحدثة في هذه الصفحة بتاريخ جديد.']],
+    home:'العودة إلى Saudimino',other:'English',otherHref:'/privacy?lang=en'
+  };
+  return `<!DOCTYPE html><html lang="${en?'en':'ar'}" dir="${en?'ltr':'rtl'}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title>
+<style>body{margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:26px 18px 44px}.logo{width:72px;height:72px;margin:8px auto 10px;border-radius:50%;
+border:5px solid #2ea6ff;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:#fff;
+box-shadow:0 0 22px #2ea6ff88;background:#171233}h1{text-align:center;font-size:24px;margin:8px 0 4px}
+.updated,.intro{text-align:center;color:#b9b3e6;line-height:1.9}.card{background:#1d1547;border:1px solid #ffffff1f;
+border-radius:18px;padding:18px;margin-top:16px}h2{font-size:16px;margin:18px 0 6px}h2:first-child{margin-top:0}
+p{color:#e6e2ff;line-height:2;margin:0}.links{display:flex;gap:16px;justify-content:center;margin-top:22px}
+a{color:#2ea6ff;font-weight:700;text-decoration:none}</style></head><body><div class="wrap">
+<div class="logo">S</div><h1>${t.h}</h1><p class="updated">${t.updated}</p><p class="intro">${t.intro}</p>
+<div class="card">${t.sections.map(([h,b])=>`<h2>${h}</h2><p>${b}</p>`).join('')}</div>
+<div class="links"><a href="/">${t.home}</a><a href="${t.otherHref}">${t.other}</a></div>
+</div></body></html>`;
+}
+
 // ---------- static ----------
 const MIME={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 function serveStatic(req,res,url){
+  if(url.pathname==='/privacy'||url.pathname==='/privacy/'){
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
+    return res.end(privacyPage(url.searchParams.get('lang')==='en'?'en':'ar'));
+  }
   const file=url.pathname==='/'?'/index.html':url.pathname;
   const full=path.join(PUBLIC_DIR,path.normalize(file));
   if(!full.startsWith(PUBLIC_DIR)||!fs.existsSync(full)||fs.statSync(full).isDirectory()){
