@@ -298,9 +298,6 @@ body.swipe-back-active{overflow-x:hidden}
 .pe-pick small{color:#f5c542;font-size:10px}
 .pe-pick.locked{opacity:.72}
 .pe-pick .pe-lock{position:absolute;top:5px;inset-inline-end:5px;width:20px;height:20px;border-radius:50%;background:#000000aa;color:#f5c542;display:flex;align-items:center;justify-content:center}
-.pe-pick .pe-boost-prog{color:#a79fe0;font-size:9.5px;line-height:1.5}
-.pe-boost-bar{width:86%;height:5px;border-radius:99px;background:#ffffff22;overflow:hidden}
-.pe-boost-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#22c55e)}
 .boosts-hero{text-align:center;padding:18px 14px 6px}
 .boosts-big-btn{position:relative;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:0;border-radius:99px;padding:14px 34px;font-size:17px;font-weight:900;box-shadow:0 0 0 2px #22c55e66,0 10px 28px #7c3aed88;cursor:pointer}
 .boosts-frame{display:flex;gap:12px;align-items:center;background:#ffffff0d;border:1.5px solid #ffffff1c;border-radius:18px;padding:14px;margin:10px 12px}
@@ -321,6 +318,43 @@ body.swipe-back-active{overflow-x:hidden}
 .boost-warn-row+.boost-warn-row{border-top:1px solid #ffffff14}
 .boost-warn-row b{font-size:15px}
 .boost-warn-close{width:100%;background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:0;border-radius:999px;padding:13px;font-size:15px;font-weight:900;cursor:pointer}
+
+.boosts-use-btn{flex:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:13.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px #22c55e55}
+.boosts-use-btn:active{transform:scale(.96)}
+.boosts-using-chip{flex:none;display:inline-flex;align-items:center;gap:5px;background:#22c55e26;color:#4ade80;border:1.5px solid #22c55e88;border-radius:999px;padding:9px 15px;font-size:13px;font-weight:900}
+.boost-unlock{position:fixed;inset:0;z-index:460;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at 50% 38%,#7c3aed55,transparent 55%),radial-gradient(circle at 50% 62%,#22c55e33,transparent 55%),#07041bd9;backdrop-filter:blur(3px);overflow:hidden;animation:boostUnlockBg .45s ease}
+@keyframes boostUnlockBg{from{opacity:0}to{opacity:1}}
+.boost-unlock-card{position:relative;text-align:center;max-width:360px;width:100%;animation:boostUnlockCard .7s cubic-bezier(.18,1.35,.32,1) both}
+@keyframes boostUnlockCard{0%{opacity:0;transform:translateY(46px) scale(.82)}55%{opacity:1;transform:translateY(-8px) scale(1.04)}78%{transform:translateY(3px) scale(.99)}100%{opacity:1;transform:none}}
+.boost-unlock-rays{position:absolute;left:50%;top:118px;width:340px;height:340px;transform:translate(-50%,-50%);border-radius:50%;background:repeating-conic-gradient(from 0deg,#a855f722 0 9deg,transparent 9deg 22deg,#22c55e1e 22deg 31deg,transparent 31deg 45deg);-webkit-mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);animation:boostUnlockRays 9s linear infinite;pointer-events:none}
+@keyframes boostUnlockRays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.boost-unlock-stage{position:relative;width:236px;height:236px;margin:0 auto;display:flex;align-items:center;justify-content:center}
+.boost-unlock-ring{position:absolute;inset:6px;border-radius:50%;border:4px solid #c084fc;box-shadow:0 0 26px #a855f7,0 0 52px #7c3aedbb,inset 0 0 26px #22c55e88;animation:boostUnlockRing 1.15s ease-out both}
+.boost-unlock-ring.green{inset:-8px;border-color:#4ade80;border-width:3px;box-shadow:0 0 22px #22c55e,0 0 48px #16a34aaa,inset 0 0 18px #a855f788;animation-delay:.14s}
+@keyframes boostUnlockRing{0%{opacity:0;transform:scale(.55)}30%{opacity:1}55%{opacity:.55}72%{opacity:1}100%{opacity:.9;transform:scale(1)}}
+.boost-unlock-arc{position:absolute;inset:-2px;border-radius:50%;border:3px dashed #e9d5ff;filter:drop-shadow(0 0 8px #a855f7) drop-shadow(0 0 14px #22c55e);animation:boostUnlockArc 1.5s steps(2,end) both}
+@keyframes boostUnlockArc{0%{opacity:0;transform:scale(.8) rotate(0deg)}18%{opacity:1}36%{opacity:.25}52%{opacity:1}74%{opacity:.45}100%{opacity:.75;transform:scale(1.03) rotate(38deg)}}
+.boost-unlock-avatar{position:relative;animation:boostUnlockAvatar .95s cubic-bezier(.16,1.45,.3,1) .12s both;filter:drop-shadow(0 18px 34px #000a)}
+@keyframes boostUnlockAvatar{0%{opacity:0;transform:scale(.25) rotate(-14deg)}55%{opacity:1;transform:scale(1.14) rotate(4deg)}76%{transform:scale(.97) rotate(-2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+.boost-unlock-bolt{position:absolute;width:22px;height:44px;clip-path:polygon(58% 0,100% 0,64% 42%,96% 42%,28% 100%,42% 56%,8% 56%);animation:boostUnlockBolt 1.05s cubic-bezier(.16,.84,.3,1) both;will-change:transform,opacity;pointer-events:none}
+.boost-unlock-bolt.violet{background:linear-gradient(180deg,#f5d0fe,#c084fc 48%,#7c3aed);filter:drop-shadow(0 0 8px #d8b4fe) drop-shadow(0 0 18px #a855f7)}
+.boost-unlock-bolt.green{background:linear-gradient(180deg,#dcfce7,#4ade80 48%,#16a34a);filter:drop-shadow(0 0 8px #bbf7d0) drop-shadow(0 0 18px #22c55e)}
+@keyframes boostUnlockBolt{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(var(--rot))}16%{opacity:1}62%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.35) rotate(var(--rot))}}
+.boost-unlock-confetti{position:absolute;top:-4vh;pointer-events:none;animation:boostUnlockFall linear both;will-change:transform,opacity}
+@keyframes boostUnlockFall{0%{opacity:0;transform:translateY(0) rotate(0deg)}8%{opacity:1}88%{opacity:1}100%{opacity:0;transform:translateY(112vh) rotate(var(--spin))}}
+.boost-unlock-spark{position:absolute;width:6px;height:6px;border-radius:50%;animation:boostUnlockSpark 1.1s ease-out both;will-change:transform,opacity;pointer-events:none}
+.boost-unlock-spark.violet{background:#f5d0fe;box-shadow:0 0 9px #c084fc,0 0 20px #a855f7}
+.boost-unlock-spark.green{background:#dcfce7;box-shadow:0 0 9px #4ade80,0 0 20px #22c55e}
+@keyframes boostUnlockSpark{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}16%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.15)}}
+.boost-unlock-title{font-size:30px;font-weight:900;line-height:1.35;margin-top:14px;background:linear-gradient(90deg,#e9d5ff,#c084fc 35%,#4ade80 72%,#dcfce7);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 16px #7c3aed88);animation:boostUnlockText .6s cubic-bezier(.18,1.3,.32,1) .38s both}
+.boost-unlock-name{font-size:19px;font-weight:900;color:#fff;margin-top:6px;animation:boostUnlockText .6s cubic-bezier(.18,1.3,.32,1) .5s both}
+.boost-unlock-sub{color:#cfc9f5;font-size:13.5px;line-height:1.85;margin-top:7px;animation:boostUnlockText .6s ease .62s both}
+@keyframes boostUnlockText{0%{opacity:0;transform:translateY(18px) scale(.92)}100%{opacity:1;transform:none}}
+.boost-unlock-actions{display:flex;gap:10px;margin-top:22px;animation:boostUnlockText .6s ease .74s both}
+.boost-unlock-use{flex:1.25;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border:0;border-radius:999px;padding:15px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 10px 26px #22c55e66,0 0 0 2px #4ade8066}
+.boost-unlock-close{flex:1;background:#ffffff1c;color:#fff;border:1.5px solid #ffffff33;border-radius:999px;padding:15px;font-size:15px;font-weight:900;cursor:pointer}
+.boost-unlock-use:active,.boost-unlock-close:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.boost-unlock,.boost-unlock-card,.boost-unlock-avatar,.boost-unlock-title,.boost-unlock-name,.boost-unlock-sub,.boost-unlock-actions{animation:none}.boost-unlock-rays,.boost-unlock-arc,.boost-unlock-bolt,.boost-unlock-confetti,.boost-unlock-spark{display:none}.boost-unlock-ring{animation:none;opacity:.9}}
 .pe-savebar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px;z-index:80;border-top:1px solid #ffffff22}
 .pe-savebar .btn[disabled]{opacity:.55}
 .pe-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1897,6 +1931,174 @@ function boostElectric(btn){
     document.body.appendChild(ov);
     setTimeout(()=>ov.remove(),900);
   }catch(e){}
+}
+
+/* Boost frame unlock celebration: big frame reveal with violet/green
+   electricity, confetti, sparks and an achievement sound. Equipping a
+   boost frame happens here / on the Boosts page, not in profile editor. */
+function playBoostUnlockSound(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!boostAudioCtx)boostAudioCtx=new AC();
+    const ctx=boostAudioCtx;
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    const t0=ctx.currentTime+0.02;
+    const master=ctx.createGain();master.gain.value=0.9;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-16;comp.knee.value=16;comp.ratio.value=7;
+    comp.attack.value=0.002;comp.release.value=0.22;
+    master.connect(comp);comp.connect(ctx.destination);
+    /* Rising electric sweep into the reveal. */
+    const sweep=ctx.createOscillator(),sweepF=ctx.createBiquadFilter(),sweepG=ctx.createGain();
+    sweep.type='sawtooth';
+    sweep.frequency.setValueAtTime(240,t0);
+    sweep.frequency.exponentialRampToValueAtTime(1560,t0+0.42);
+    sweepF.type='lowpass';sweepF.Q.value=4;
+    sweepF.frequency.setValueAtTime(700,t0);
+    sweepF.frequency.exponentialRampToValueAtTime(4200,t0+0.42);
+    sweepG.gain.setValueAtTime(0.0001,t0);
+    sweepG.gain.exponentialRampToValueAtTime(0.045,t0+0.1);
+    sweepG.gain.exponentialRampToValueAtTime(0.0001,t0+0.5);
+    sweep.connect(sweepF);sweepF.connect(sweepG);sweepG.connect(master);
+    sweep.start(t0);sweep.stop(t0+0.52);
+    /* Achievement arpeggio: bright major climb with a sparkle top. */
+    const notes=[523.25,659.25,783.99,1046.5,1318.5];
+    notes.forEach((fq,i)=>{
+      const at=t0+0.34+i*0.11;
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='triangle';o.frequency.value=fq;
+      g.gain.setValueAtTime(0.0001,at);
+      g.gain.exponentialRampToValueAtTime(i===notes.length-1?0.16:0.12,at+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,at+(i===notes.length-1?0.85:0.42));
+      o.connect(g);g.connect(master);o.start(at);o.stop(at+0.9);
+      const h=ctx.createOscillator(),hg=ctx.createGain();
+      h.type='sine';h.frequency.value=fq*2;
+      hg.gain.setValueAtTime(0.0001,at);
+      hg.gain.exponentialRampToValueAtTime(0.035,at+0.02);
+      hg.gain.exponentialRampToValueAtTime(0.0001,at+0.4);
+      h.connect(hg);hg.connect(master);h.start(at);h.stop(at+0.45);
+    });
+    /* Electric crackle burst on the reveal hit. */
+    const dur=0.34,len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate),data=buf.getChannelData(0);
+    let gate=0,level=0;
+    for(let i=0;i<len;i++){
+      const k=i/len;
+      if(i%Math.floor(ctx.sampleRate*0.016)===0){gate=Math.random()<0.8?1:0.1;level=0.45+Math.random()*0.55;}
+      data[i]=(Math.random()*2-1)*gate*level*Math.pow(1-k,1.25);
+    }
+    const arc=ctx.createBufferSource();arc.buffer=buf;
+    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=0.8;
+    bp.frequency.setValueAtTime(4800,t0+0.34);
+    bp.frequency.exponentialRampToValueAtTime(1500,t0+0.34+dur);
+    const arcG=ctx.createGain();
+    arcG.gain.setValueAtTime(0.0001,t0+0.34);
+    arcG.gain.exponentialRampToValueAtTime(0.2,t0+0.36);
+    arcG.gain.exponentialRampToValueAtTime(0.0001,t0+0.34+dur);
+    arc.connect(bp);bp.connect(arcG);arcG.connect(master);
+    arc.start(t0+0.34);arc.stop(t0+0.34+dur);
+    /* Warm body thump under the fanfare. */
+    const thump=ctx.createOscillator(),thumpG=ctx.createGain();
+    thump.type='sine';
+    thump.frequency.setValueAtTime(170,t0+0.34);
+    thump.frequency.exponentialRampToValueAtTime(78,t0+0.62);
+    thumpG.gain.setValueAtTime(0.09,t0+0.34);
+    thumpG.gain.exponentialRampToValueAtTime(0.0001,t0+0.72);
+    thump.connect(thumpG);thumpG.connect(master);
+    thump.start(t0+0.34);thump.stop(t0+0.75);
+    setTimeout(()=>{try{master.disconnect();comp.disconnect();}catch(e){}},2200);
+  }catch(e){}
+}
+let boostUnlockState=null;
+function closeBoostUnlock(){
+  const ov=$('#boostUnlock');if(ov)ov.remove();
+  boostUnlockState=null;
+}
+async function equipBoostFrame(cid,frameId,btn){
+  if(btn){btn.disabled=true;btn.style.opacity='.6';}
+  try{
+    await post(`/api/communities/${cid}/member-profile`,{frame:frameId});
+    const f=(boot.boostFrames||[]).find(x=>x.id===frameId);
+    toast(L('تم استخدام '+(f?f.name:'الإطار')+' في هذا المجتمع','Now using '+(f?(f.nameEn||f.name):'the frame')+' in this community'));
+    const wasUnlock=!!$('#boostUnlock');
+    if(wasUnlock)closeBoostUnlock();
+    await openBoostsPage(cid,true);
+  }catch(e){toast(e.message);if(btn){btn.disabled=false;btn.style.opacity='';}}
+}
+function showBoostUnlock(cid,frames,idx=0){
+  const list=(frames||[]).filter(Boolean);
+  if(!list.length)return;
+  const f=list[Math.min(idx,list.length-1)];
+  boostUnlockState={cid,frames:list,idx:Math.min(idx,list.length-1)};
+  closeBoostUnlockKeepState();
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ov=document.createElement('div');
+  ov.className='boost-unlock';ov.id='boostUnlock';
+  ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
+  ov.setAttribute('aria-label',L('انفتح إطار جديد!','New frame unlocked!'));
+  const fname=esc(L(f.name,f.nameEn||f.name));
+  ov.innerHTML=`<div class="boost-unlock-card">
+    <div class="boost-unlock-rays" aria-hidden="true"></div>
+    <div class="boost-unlock-stage" aria-hidden="true">
+      <span class="boost-unlock-ring"></span><span class="boost-unlock-ring green"></span><span class="boost-unlock-arc"></span>
+      <span class="boost-unlock-avatar">${avatar({...me,frame:f.id,frameLocal:f.id,plus:true},150,'margin:0')}</span>
+    </div>
+    <div class="boost-unlock-title">${icon('sparkles',26)} ${L('انفتح إطار جديد!','New frame unlocked!')}</div>
+    <div class="boost-unlock-name">${fname}</div>
+    <div class="boost-unlock-sub">${f.threshold.toLocaleString('en-US')} ${L('بوست','boosts')} • ${f.needsContribution?L('لمن شارك بالبوستات في هذا المجتمع','For members who boosted in this community'):L('لكل أعضاء المجتمع','For all community members')}${list.length>1?`<br>${L('إطار','Frame')} ${boostUnlockState.idx+1} ${L('من','of')} ${list.length}`:''}</div>
+    <div class="boost-unlock-actions">
+      <button type="button" class="boost-unlock-use" onclick="equipBoostFrame(${cid},'${f.id}',this)">${icon('check',18)} ${L('استخدام الإطار','Use frame')}</button>
+      <button type="button" class="boost-unlock-close" onclick="nextBoostUnlock()">${boostUnlockState.idx<list.length-1?L('التالي','Next'):L('إغلاق','Close')}</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  playBoostUnlockSound();
+  if(reduced)return;
+  const stage=ov.querySelector('.boost-unlock-stage');
+  for(let i=0;i<16;i++){
+    const b=document.createElement('i');
+    b.className='boost-unlock-bolt '+(i%2?'green':'violet');
+    const a=(Math.PI*2*i)/16+(Math.random()-.5)*.3;
+    const dist=118+Math.random()*54;
+    b.style.left=(50+Math.cos(a)*38)+'%';b.style.top=(50+Math.sin(a)*38)+'%';
+    b.style.setProperty('--dx',(Math.cos(a)*dist*.62)+'px');
+    b.style.setProperty('--dy',(Math.sin(a)*dist*.62)+'px');
+    b.style.setProperty('--rot',((a*180/Math.PI)+90+(Math.random()-.5)*34)+'deg');
+    b.style.animationDelay=Math.round(90+Math.random()*220)+'ms';
+    stage.appendChild(b);
+  }
+  for(let i=0;i<26;i++){
+    const sp=document.createElement('i');
+    sp.className='boost-unlock-spark '+(i%2?'green':'violet');
+    const a=Math.random()*Math.PI*2,dist=92+Math.random()*96;
+    sp.style.left='50%';sp.style.top='50%';
+    sp.style.setProperty('--dx',(Math.cos(a)*dist)+'px');
+    sp.style.setProperty('--dy',(Math.sin(a)*dist)+'px');
+    sp.style.animationDelay=Math.round(120+Math.random()*320)+'ms';
+    stage.appendChild(sp);
+  }
+  const colors=['#a855f7','#c084fc','#22c55e','#4ade80','#e9d5ff','#dcfce7','#f5c542'];
+  for(let i=0;i<70;i++){
+    const cf=document.createElement('i');
+    cf.className='boost-unlock-confetti';
+    const w=5+Math.random()*6;
+    cf.style.left=(Math.random()*100)+'%';
+    cf.style.width=w+'px';cf.style.height=(w*(1.4+Math.random()))+'px';
+    cf.style.background=colors[i%colors.length];
+    cf.style.borderRadius=Math.random()<.35?'50%':'2px';
+    cf.style.setProperty('--spin',((Math.random()<.5?-1:1)*(360+Math.random()*540))+'deg');
+    cf.style.animationDuration=(2.1+Math.random()*1.7)+'s';
+    cf.style.animationDelay=(Math.random()*0.85)+'s';
+    ov.appendChild(cf);
+  }
+}
+function closeBoostUnlockKeepState(){
+  const ov=$('#boostUnlock');if(ov)ov.remove();
+}
+function nextBoostUnlock(){
+  const st=boostUnlockState;
+  if(st&&st.idx<st.frames.length-1){showBoostUnlock(st.cid,st.frames,st.idx+1);return;}
+  closeBoostUnlock();
 }
 async function toggleCreateMenu(cid,trigger){
   if($('#createMenu')){closeCreateMenu();return;}
@@ -3892,7 +4094,9 @@ function showBoostInsufficient(balance){
 async function boostComm(id,btn,stay=false){
   if(((me&&me.coins)||0)<BOOST_COST){showBoostInsufficient(me&&me.coins);return;}
   playBoostSound();boostElectric(btn);
-  try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);toast(un.length?L('انفتح '+un.map(f=>f.name).join(' و')+'! اختره من تعديل بروفايلك في المجتمع','Unlocked '+un.map(f=>f.nameEn||f.name).join(' & ')+'! Pick it in your community profile editor'):L('عطيت المجتمع بوست','You boosted the community'));if(stay)await openBoostsPage(id,true);else openCommunity(id,commTab,true);}
+  try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);
+    if(stay)await openBoostsPage(id,true);else await openCommunity(id,commTab,true);
+    if(un.length)showBoostUnlock(id,un);else toast(L('عطيت المجتمع بوست','You boosted the community'));}
   catch(e){if(e.data&&e.data.code==='insufficient-coins'){me.coins=e.data.coins;showBoostInsufficient(e.data.coins);}else toast(e.message);}
 }
 /* Boosts page: big boost button on top, then the four milestone frames.
@@ -3904,6 +4108,8 @@ async function openBoostsPage(cid,keep=false){
   const d=await api('/api/communities/'+cid);commData=d;const c=d.community;
   curComm=c;recordCommunityScreen({type:'boosts',cid});syncGlobalNav();
   const total=+c.boosts||0,mine=+c.myBoosts||0;
+  const myMember=(d.members||[]).find(m=>m.id===me.id);
+  const equippedFrame=myMember?(myMember.frameLocal||''):'';
   const frames=(boot.boostFrames||[]).slice().sort((a,b)=>a.threshold-b.threshold);
   const goalIdx=frames.findIndex(f=>total<f.threshold);
   const rows=frames.map((f,i)=>{
@@ -3924,7 +4130,9 @@ async function openBoostsPage(cid,keep=false){
         <div class="muted" style="font-size:12px;margin-top:3px">${f.threshold.toLocaleString('en-US')} ${L('بوست','boosts')} • ${cond}</div>
         <div class="bf-bar"><i style="width:${pct}%"></i></div>
         <div class="muted" style="font-size:11.5px;margin-top:5px">${total.toLocaleString('en-US')} / ${f.threshold.toLocaleString('en-US')}${reached?'':` • ${L('باقي','left')} ${(f.threshold-total).toLocaleString('en-US')}`}</div>
-      </div></div>`;
+      </div>${unlocked?(equippedFrame===f.id
+        ?`<span class="boosts-using-chip">${icon('check',14)} ${L('مستخدم','In use')}</span>`
+        :`<button type="button" class="boosts-use-btn" onclick="equipBoostFrame(${cid},'${f.id}',this)">${L('استخدام','Use')}</button>`):''}</div>`;
   }).join('');
   view.innerHTML=`
   <div style="padding:12px 0 110px">
@@ -3937,7 +4145,7 @@ async function openBoostsPage(cid,keep=false){
     </div>
     <h2 class="sec">${L('إطارات البوست','Boost frames')}</h2>
     ${rows}
-    <p class="muted" style="font-size:12px;line-height:1.9;padding:4px 16px">${L('الإطارات المفتوحة تختارها من تعديل بروفايلك داخل هذا المجتمع. إطار 250 لكل الأعضاء، والباقي لمن شارك بالبوستات.','Pick unlocked frames from your profile editor in this community. The 250 frame is for everyone; the rest are for boost contributors.')}</p>
+    <p class="muted" style="font-size:12px;line-height:1.9;padding:4px 16px">${L('الإطارات المفتوحة تجهّزها بزر «استخدام» من هنا. إطار 250 لكل الأعضاء، والباقي لمن شارك بالبوستات.','Equip unlocked frames with the Use button here. The 250 frame is for everyone; the rest are for boost contributors.')}</p>
   </div>
   ${floatbarHtml(c.id,commData,c.joined)}`;
   if(!keep)window.scrollTo(0,0);
@@ -7221,35 +7429,10 @@ function peItemPicker(field,kind,label){
   const items=(boot.store||[]).filter(i=>i.kind===kind),cur=pe.draft[field];
   const cell=(id,name,inner,owned,price)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" aria-pressed="${cur===id}" onclick="pePickItem('${field}','${id}',${owned?'true':'false'})">
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame'):owned?L('مملوك','Owned'):icon('coins',14)+' '+price}</small>`}</button>`;
-  let boostSection='';
-  if(kind==='frame'&&(boot.boostFrames||[]).length){
-    const total=+pe.community.boosts||0, mine=+(pe.member.boostCount??pe.community.myBoosts)||0;
-    const bcell=f=>{
-      const reached=total>=f.threshold, unlocked=reached&&(!f.needsContribution||mine>0), sel=cur===f.id;
-      const pct=Math.min(100,Math.round(total/f.threshold*100));
-      const sub=unlocked?(sel?'':`<small style="color:#4ade80">${L('مفتوح','Unlocked')}</small>`)
-        :`<span class="pe-boost-prog">${total.toLocaleString('en-US')} / ${f.threshold.toLocaleString('en-US')} ${L('بوست','boosts')}${f.needsContribution?'<br>'+(reached?L('بوّست مرة ليفتح لك','Boost once to unlock'):L('للمشاركين بالبوستات','For boost contributors')):'<br>'+L('لكل الأعضاء','For all members')}</span>
-          <span class="pe-boost-bar"><i style="width:${pct}%"></i></span>`;
-      return `<button type="button" class="pe-pick ${sel?'sel':''} ${unlocked?'':'locked'}" aria-pressed="${sel}"
-        onclick="${unlocked?`pePickItem('${field}','${f.id}',true)`:`peBoostFrameLocked(${f.threshold},${f.needsContribution?'true':'false'},${reached?'true':'false'})`}">
-        ${sel?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}
-        ${unlocked?'':`<span class="pe-lock" aria-hidden="true">${icon('lock',12)}</span>`}
-        ${avatar({...pePreviewUser(),frame:f.id,frameLocal:f.id,plus:true},44,'margin:0 auto')}
-        <span>${esc(L(f.name,f.nameEn||f.name))}</span>${sub}</button>`;
-    };
-    boostSection=`<label class="pe-label">${icon('sparkles',15)} ${L('إطارات البوست','Boost frames')} <span class="muted">(${total.toLocaleString('en-US')} ${L('بوست في هذا المجتمع','boosts in this community')})</span></label>
-    <div class="pe-picks">${boot.boostFrames.map(bcell).join('')}</div>
-    <div class="pe-hint"><span>${L('إطار 250 لكل الأعضاء، وإطارات 2,500 و7,500 و15,000 لمن شارك بالبوستات في هذا المجتمع.','The 250 frame is for all members; the 2,500, 7,500 and 15,000 frames are for members who have boosted in this community.')}</span></div>`;
-  }
   return `<label class="pe-label">${label}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame'),icon('ban',24),true,0)}
     ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,'margin:0 auto'),me.owned.includes(i.id),i.price)).join('')}
-  </div>${boostSection}`;
-}
-function peBoostFrameLocked(threshold,needsContribution,reached){
-  toast(reached&&needsContribution
-    ?L('هذا الإطار لمن شارك بالبوستات في هذا المجتمع — بوّست مرة واحدة ويفتح لك','This frame is for members who boosted here — boost once to unlock it')
-    :L(`هذا الإطار ينفتح عند ${threshold.toLocaleString('en-US')} بوست في المجتمع${needsContribution?'، وللمشاركين بالبوستات فقط':''}`,`This frame unlocks at ${threshold.toLocaleString('en-US')} community boosts${needsContribution?', for boost contributors only':''}`));
+  </div>`;
 }
 async function pePickItem(field,id,owned){
   if(id&&!owned){
@@ -9339,6 +9522,18 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card">
+     <h2>${icon('sparkles',18)} ${L('إهداء بوستات للمجتمع','Gift boosts to a community')}</h2>
+     <p>${L('تزيد مجموع بوستات المجتمع فعليًا دون خصم من رصيدك ودون مساهمة لأي عضو، وتفتح إطارات البوست عند بلوغ عتباتها مع إشعاراتها، وتنحفظ في سجل المطور.','Raises the community boost total for real, with nothing deducted from your balance and no member contribution credited. Boost frames unlock at their thresholds with their notifications, and the gift is recorded in the developer log.')}</p>
+     <label>${L('المجتمع','Community')}</label>
+     <select id="devBoostComm" data-no-i18n>${(d.communities||[]).map(c=>`<option value="${c.id}" ${c.id===devCid?'selected':''}>${esc(c.name)}${c.archived?' — '+L('مؤرشف','archived'):''} • ${(c.boosts||0).toLocaleString('en-US')} ${L('بوست','boosts')}</option>`).join('')||`<option value="">${L('لا مجتمعات','No communities')}</option>`}</select>
+     <label>${L('عدد البوستات','Number of boosts')}</label>
+     <input id="devBoostAmount" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="250">
+     <button class="dev-btn gold" onclick="devGiftBoosts()">${icon('sparkles',18)} ${L('إهداء البوستات','Gift boosts')}</button>
+     ${(d.boostGifts||[]).length?`<label>${L('آخر إهداءات البوستات','Recent boost gifts')}</label>
+     ${(d.boostGifts||[]).map(g=>`<p style="margin:4px 0">${esc(g.communityName)} — <span data-no-i18n>${esc(g.detail)}</span> • ${devAccountDate(g.createdAt)}</p>`).join('')}`:''}
+   </div>
+
+   <div class="dev-card">
      <h2>${icon('coins',18)} ${L('زيادة قروشي','Add to my coins')}</h2>
      <p>${L('نفس أداة محفظتك: أضف أي مبلغ موجب تختاره إلى رصيدك، وتنحفظ الحركة في History.','The same tool as in your wallet: add any positive amount you choose; the entry is saved in History.')}</p>
      <label>${L('المبلغ','Amount')}</label>
@@ -9467,6 +9662,19 @@ async function devGiftCoins(){
     const d=await post('/api/developer/gift-coins',{userId,amount,message});
     devData=d.developer;renderDeveloperSettings();
     toast(L('وصلت الهدية: ','Gift sent: ')+amount+L(' عملة',' coins'));
+  }catch(e){toast(e.message);}
+}
+async function devGiftBoosts(){
+  const communityId=+($('#devBoostComm')||{}).value,amount=Math.trunc(+(($('#devBoostAmount')||{}).value)||0);
+  if(!communityId){toast(L('اختر مجتمعًا','Choose a community'));return;}
+  if(amount<1||amount>1000000){toast(L('أدخل عدد بوستات موجبًا صحيحًا','Enter a valid positive number of boosts'));return;}
+  if(!confirm(L('تأكيد إهداء ','Confirm gifting ')+amount.toLocaleString('en-US')+L(' بوست إلى ',' boosts to ')+devSelectedName('devBoostComm')+L('؟ بيزيد مجموع بوستات المجتمع وتنفتح الإطارات عند عتباتها.','? The community boost total will rise and frames will unlock at their thresholds.')))return;
+  try{
+    const d=await post('/api/developer/gift-boosts',{communityId,amount});
+    devData=d.developer;await refreshBoot();renderDeveloperSettings();
+    toast(L('انضافت ','Added ')+amount.toLocaleString('en-US')+L(' بوست — المجموع الآن ',' boosts — total is now ')+(d.boosts||0).toLocaleString('en-US'));
+    const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);
+    if(un.length)showBoostUnlock(communityId,un);
   }catch(e){toast(e.message);}
 }
 async function devMintCoins(){

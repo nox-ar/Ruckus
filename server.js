@@ -74,6 +74,22 @@ function boostFrameUnlocked(frame,community,member){
   if(frame.needsContribution&&!(+member.boostCount>0))return false;
   return true;
 }
+// Announce newly unlocked boost frames to every active member once.
+// Shared by member boosts and the developer boost gift.
+function announceBoostFrames(c,actorId){
+  c.boostFramesAnnounced=Array.isArray(c.boostFramesAnnounced)?c.boostFramesAnnounced:[];
+  const newlyUnlocked=BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold&&!c.boostFramesAnnounced.includes(f.id));
+  for(const f of newlyUnlocked){
+    c.boostFramesAnnounced.push(f.id);
+    const note=f.needsContribution
+      ?`انفتح ${f.name} في مجتمع ${c.name} بعد ${f.threshold.toLocaleString('en-US')} بوست! متاح لمن شارك بالبوستات — جهّزه من صفحة Boosts`
+      :`انفتح ${f.name} في مجتمع ${c.name} بعد ${f.threshold.toLocaleString('en-US')} بوست! متاح لكل الأعضاء — جهّزه من صفحة Boosts`;
+    state.memberships.filter(m=>m.communityId===c.id&&m.status!=='banned')
+      .forEach(m=>notify(m.userId,'boost-frame',note,'',c.id));
+    logAudit(c.id,actorId,'boost-frame-unlocked','community',c.id,f.id);
+  }
+  return newlyUnlocked;
+}
 const OWNER_COIN_EMAIL='akeelmarar10@gmail.com';
 const isCoinOwner=u=>!!u&&String(u.email||'').trim().toLowerCase()===OWNER_COIN_EMAIL;
 const COIN_PACKS=[
@@ -678,7 +694,10 @@ function developerData(me){
     accountCounts:{all:accounts.length,
       google:accounts.filter(a=>a.signupMethod==='google'||a.googleLinked).length,
       email:accounts.filter(a=>a.signupMethod==='email').length},
-    communities:state.communities.map(c=>({id:c.id,name:c.name,archived:!!c.archived})),
+    communities:state.communities.map(c=>({id:c.id,name:c.name,archived:!!c.archived,boosts:+c.boosts||0})),
+    boostGifts:state.auditLog.filter(a=>a&&a.action==='developer-gift-boosts').slice(-10).reverse().map(a=>({
+      communityId:a.communityId,communityName:(state.communities.find(c=>c.id===a.communityId)||{}).name||'',
+      detail:a.reason||'',createdAt:+a.createdAt||0})),
     users:state.users.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(u=>({
       id:u.id,name:u.name,username:u.username,avatar:u.avatar||'',color:u.color,accent:u.accent,
       isMe:u.id===me.id,
@@ -1646,6 +1665,23 @@ async function api(req,res,url){
       notify(target.id,'gift','وصلك هدية من المطور: '+amount+' عملة'+(message?' — '+message:''),'wallet',null);
       save();return send(res,201,{ok:true,userId:target.id,added:amount,developer:developerData(me)});
     }
+    if(route==='developer/gift-boosts'&&method==='POST'){
+      const cid=+body.communityId,amount=Math.trunc(+body.amount||0);
+      const comm=state.communities.find(c=>c.id===cid);
+      if(!comm)return send(res,404,{error:'المجتمع غير موجود'});
+      if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)
+        return send(res,400,{error:'أدخل عدد بوستات موجبًا صحيحًا (حتى 1,000,000)'});
+      // Developer gift: raises the community boost total for real (no
+      // coins deducted, no member contribution credited), unlocks boost
+      // frames at thresholds with their notifications, and is recorded
+      // in the audit / developer log.
+      comm.boosts=(+comm.boosts||0)+amount;
+      logAudit(comm.id,me.id,'developer-gift-boosts','community',comm.id,
+        '+'+amount.toLocaleString('en-US')+' بوست هدية من المطور (المجموع '+comm.boosts.toLocaleString('en-US')+')');
+      const newlyUnlocked=announceBoostFrames(comm,me.id);
+      save();return send(res,201,{ok:true,communityId:comm.id,added:amount,boosts:comm.boosts,
+        unlockedBoostFrames:newlyUnlocked.map(f=>f.id),developer:developerData(me)});
+    }
     if(route==='developer/role-trial'&&method==='POST'){
       // Role trial for the owner account only: switch my own role in one
       // of my communities to try each rank's powers live. The original
@@ -2553,18 +2589,7 @@ async function api(req,res,url){
       myM.boostCount=Math.max(0,Math.trunc(+myM.boostCount||0))+1;
       awardRep(me.id,c.id,2,'boost','boost:'+dayStr()+':'+c.boosts);
       logAudit(c.id,me.id,'boost','community',c.id,'');
-      // Announce newly unlocked boost frames to every active member once.
-      c.boostFramesAnnounced=Array.isArray(c.boostFramesAnnounced)?c.boostFramesAnnounced:[];
-      const newlyUnlocked=BOOST_FRAMES.filter(f=>c.boosts>=f.threshold&&!c.boostFramesAnnounced.includes(f.id));
-      for(const f of newlyUnlocked){
-        c.boostFramesAnnounced.push(f.id);
-        const note=f.needsContribution
-          ?`انفتح ${f.name} في مجتمع ${c.name} بعد ${f.threshold.toLocaleString('en-US')} بوست! متاح لمن شارك بالبوستات — اختره من تعديل بروفايلك في المجتمع`
-          :`انفتح ${f.name} في مجتمع ${c.name} بعد ${f.threshold.toLocaleString('en-US')} بوست! متاح لكل الأعضاء — اختره من تعديل بروفايلك في المجتمع`;
-        state.memberships.filter(m=>m.communityId===c.id&&m.status!=='banned')
-          .forEach(m=>notify(m.userId,'boost-frame',note,'',c.id));
-        logAudit(c.id,me.id,'boost-frame-unlocked','community',c.id,f.id);
-      }
+      const newlyUnlocked=announceBoostFrames(c,me.id);
       save();
       return send(res,200,{community:communityView(c,me.id),coins:me.coins,unlockedBoostFrames:newlyUnlocked.map(f=>f.id)});
     }
