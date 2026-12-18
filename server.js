@@ -651,13 +651,24 @@ async function initStore(){
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
 }
-function save(){
+/* Coalesced persistence: stringifying + writing the whole JSONB state on
+   every mutation (and every 15s heartbeat) blocked the event loop and
+   stalled every other request. Writes now batch within ~900ms (max ~4s
+   delay), and heartbeat-only saves pass a 60s minimum gap — presence and
+   minutes live in memory meanwhile, and SIGTERM still flushes. */
+let saveDirtySince=0,lastSaveAt=0;
+function save(minGapMs=0){
+  const t=Date.now();
+  if(!saveDirtySince)saveDirtySince=t;
+  const wait=Math.max(900-(t-saveDirtySince),minGapMs-(t-lastSaveAt),0);
+  const delay=Math.min(wait,Math.max(0,4000-(t-saveDirtySince)));
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async()=>{
+    saveDirtySince=0;lastSaveAt=Date.now();
     try{ if(pool) await pool.query('UPDATE app_state SET data=$1 WHERE id=1',[JSON.stringify(state)]);
       else fs.writeFileSync(DATA_FILE,JSON.stringify(state));
     }catch(e){ console.error('save failed:',e.message); }
-  },150);
+  },delay);
 }
 
 // ---------- helpers ----------
@@ -673,7 +684,7 @@ const COMMUNITY_TABS=['chats','trend','constitution','wiki'];
 // community admins (agent/leaders/curators) and, once approved, placed in
 // a leader-made folder. Folders + the wiki page background live on the
 // community; the submission state lives on the wiki post itself.
-const sanitizeWikiBg=v=>(typeof v==='string'&&(isColor(v)||BG_PRESETS_WIKI.includes(v)||(v.length<450000&&/^data:image\/(png|jpeg|webp);base64,/.test(v))))?v:'';
+const sanitizeWikiBg=v=>(typeof v==='string'&&(isColor(v)||BG_PRESETS_WIKI.includes(v)||(v.length<450000&&/^(data:image\/(png|jpeg|webp);base64,|\/img\/[a-f0-9]{32}$)/.test(v))))?v:'';
 const BG_PRESETS_WIKI=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles'];
 const sanitizeWikiFolders=v=>{const seen=new Set(),out=[];
   for(const f of (Array.isArray(v)?v:[])){
@@ -711,7 +722,7 @@ const sanitizeTabOrder=(v,pages,hidden)=>{const hid=sanitizeHiddenTabs(hidden,pa
   return out;};
 const sanitizeIdOrder=(v,max=300)=>Array.isArray(v)?[...new Set(v.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,max):[];
 const roleBadgeColorsOf=c=>sanitizeRoleBadgeColors(c&&c.roleBadgeColors);
-const isImg=v=>typeof v==='string' && (v===''||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<900000;
+const isImg=v=>typeof v==='string' && (v===''||/^\/img\/[a-f0-9]{32}$/.test(v)||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<900000;
 const AUDIO_DATA_RE=/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm);base64,([A-Za-z0-9+/=]+)$/;
 const MAX_PROFILE_AUDIO_BYTES=1250000;
 function safeHttpsUrl(v,max=600){const x=clean(v,max);try{const u=new URL(x);return u.protocol==='https:'?u.toString():'';}catch(e){return '';}}
@@ -1408,7 +1419,7 @@ function communityView(c,meId){
 // ---------- rich post editors (quiz/poll/blog/wiki) ----------
 const POST_CATEGORIES=['general','discussion','announcements','events','art','games','tech','culture','sports','other'];
 const BG_PRESETS=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles'];
-const isSmallImg=v=>typeof v==='string'&&v.length<450000&&/^data:image\/(png|jpeg|webp);base64,/.test(v);
+const isSmallImg=v=>typeof v==='string'&&v.length<450000&&(/^(data:image\/(png|jpeg|webp);base64,|\/img\/[a-f0-9]{32}$)/.test(v));
 function sanitizeBackground(v){
   if(typeof v!=='string'||!v)return '';
   if(BG_PRESETS.includes(v)||isColor(v))return v;
@@ -1855,8 +1866,56 @@ function reverseRep(sourceKey,reason='reversal'){
    community payloads shrink several-fold, which is the biggest navigation
    win on mobile data. Small bodies stay plain (gzip overhead). */
 function acceptsGzip(req){return /\bgzip\b/.test((req&&req.headers['accept-encoding'])||'');}
+function acceptsBrotli(req){return /\bbr\b/.test((req&&req.headers['accept-encoding'])||'');}
+/* Images live in state as base64 data URIs and were repeated verbatim in
+   every payload (avatar+cover+bg+gallery per member, banner per community
+   list, post images per list) — a community payload could reach many MB
+   and gzipSync of it stalled the server for over a second. Responses now
+   rewrite each unique image to /img/<hash>, served once with immutable
+   caching; the browser/SW cache does the rest. Request bodies resolve
+   /img/<hash> back to the original data URI, so stored data is unchanged. */
+const imgRegistry=new Map(); // hash -> {mime,dataUri,buf}
+const imgUrlCache=new Map(); // dataUri -> url
+const IMG_DATA_RE=/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/;
+function registerImage(dataUri){
+  let url=imgUrlCache.get(dataUri);
+  if(url)return url;
+  const m=IMG_DATA_RE.exec(dataUri); if(!m)return dataUri;
+  const hash=crypto.createHash('sha256').update(dataUri).digest('hex').slice(0,32);
+  if(!imgRegistry.has(hash))imgRegistry.set(hash,{mime:'image/'+m[1],dataUri,buf:null});
+  url='/img/'+hash;
+  if(imgUrlCache.size>4000)imgUrlCache.clear();
+  imgUrlCache.set(dataUri,url);
+  return url;
+}
+function rewriteImages(x){
+  if(typeof x==='string')return x.length>2048&&x.startsWith('data:image/')?registerImage(x):x;
+  if(Array.isArray(x)){let out=null;for(let i=0;i<x.length;i++){const y=rewriteImages(x[i]);if(y!==x[i]){if(!out)out=x.slice();out[i]=y;}}return out||x;}
+  if(x&&typeof x==='object'){let out=null;for(const k in x){const y=rewriteImages(x[k]);if(y!==x[k]){if(!out)out={...x};out[k]=y;}}return out||x;}
+  return x;
+}
+function resolveImages(x){
+  if(typeof x==='string'){
+    const m=/^\/img\/([a-f0-9]{32})$/.exec(x);
+    if(m){const e=imgRegistry.get(m[1]);if(e)return e.dataUri;}
+    return x;
+  }
+  if(Array.isArray(x))return x.map(resolveImages);
+  if(x&&typeof x==='object'){for(const k in x)x[k]=resolveImages(x[k]);return x;}
+  return x;
+}
+let imgRegistryScanned=false;
+function scanStateImages(){
+  if(imgRegistryScanned)return;imgRegistryScanned=true;
+  const walk=x=>{
+    if(typeof x==='string'){if(x.length>2048&&x.startsWith('data:image/'))registerImage(x);}
+    else if(Array.isArray(x))x.forEach(walk);
+    else if(x&&typeof x==='object')Object.values(x).forEach(walk);
+  };
+  try{walk(state);}catch(e){}
+}
 function send(res,code,obj,headers){
-  const body=Buffer.from(JSON.stringify(obj));
+  const body=Buffer.from(JSON.stringify(rewriteImages(obj)));
   const h={'Content-Type':'application/json; charset=utf-8',...(headers||{})};
   if(body.length>1024&&acceptsGzip(res.req)){
     const gz=zlib.gzipSync(body,{level:6});
@@ -1888,16 +1947,20 @@ function serveIndex(req,res){
     let raw=fs.readFileSync(file,'utf8');
     raw=raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
     raw=Buffer.from(raw);
-    indexCache={etag,raw,gz:zlib.gzipSync(raw,{level:9})};
+    indexCache={etag,raw,gz:zlib.gzipSync(raw,{level:9}),br:null};
+    const cacheRef=indexCache;
+    zlib.brotliCompress(raw,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9}},
+      (e,br)=>{if(!e&&indexCache===cacheRef)cacheRef.br=br;});
   }
   const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache',ETag:etag,Vary:'Accept-Encoding'};
+  if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(indexCache.br);}
   if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
   h['Content-Length']=indexCache.raw.length;res.writeHead(200,h);res.end(indexCache.raw);
 }
 function readBody(req){
   return new Promise(resolve=>{
     let d=''; req.on('data',c=>{d+=c; if(d.length>3e6) req.destroy();});
-    req.on('end',()=>{try{resolve(d?JSON.parse(d):{});}catch(e){resolve({});}});
+    req.on('end',()=>{try{resolve(d?resolveImages(JSON.parse(d)):{});}catch(e){resolve({});}});
   });
 }
 function currentUser(req){
@@ -2538,7 +2601,7 @@ async function api(req,res,url){
       minutesAll:validCid?((me.activityTotals||{})[validCid]||0):((me.activityTotals||{}).total||0),
       totalMinutes24:minutesIn(me,864e5,null)});
     if(sessionId&&me.heartbeatSession&&me.heartbeatSession!==sessionId&&t-(me.lastHeartbeatAt||0)<40000){
-      save();return send(res,200,{...minutesPayload(0),owned:false});
+      save(60000);return send(res,200,{...minutesPayload(0),owned:false});
     }
     const prevCid=me.heartbeatCommunityId&&activeMember(me.id,me.heartbeatCommunityId)?me.heartbeatCommunityId:null;
     const elapsed=me.lastHeartbeatAt?t-me.lastHeartbeatAt:0;
@@ -2577,10 +2640,13 @@ async function api(req,res,url){
     me.lastHeartbeatAt=t;
     if(sessionId)me.heartbeatSession=sessionId;
     me.heartbeatCommunityId=validCid;
-    save();return send(res,200,{...minutesPayload(credited),owned:true});
+    save(60000);return send(res,200,{...minutesPayload(credited),owned:true});
   }
   if(route==='bootstrap'&&method==='GET'){
-    const comms=state.communities.filter(c=>!c.archived||(me&&isLeader(me.id,c.id))).slice().sort((a,b)=>communityActivity(b).activityScore-communityActivity(a).activityScore||state.memberships.filter(m=>m.communityId===b.id).length-state.memberships.filter(m=>m.communityId===a.id).length).map(c=>communityView(c,me&&me.id));
+    const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
+    const memberCount=new Map();state.memberships.forEach(m=>memberCount.set(m.communityId,(memberCount.get(m.communityId)||0)+1));
+    const comms=state.communities.filter(c=>!c.archived||(me&&isLeader(me.id,c.id))).slice().sort((a,b)=>actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
+    const commViewById=new Map(comms.map(c=>[c.id,c]));
     const visiblePosts=state.posts.filter(p=>canSeePost(p,me&&me.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId)));
     // feed/globalFeatured/featured were full post payloads duplicated
     // three times and unused by the client; they made every bootstrap
@@ -2593,9 +2659,8 @@ async function api(req,res,url){
     const commOrderIdx=new Map((me&&Array.isArray(me.communityOrder)?me.communityOrder:[]).map((id,i)=>[id,i]));
     const myCommunities=me?state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m))
       .slice().sort((a,b)=>((commOrderIdx.has(a.communityId)?commOrderIdx.get(a.communityId):1e9)-(commOrderIdx.has(b.communityId)?commOrderIdx.get(b.communityId):1e9))||((a.joinedAt||0)-(b.joinedAt||0)))
-      .map(m=>state.communities.find(c=>c.id===m.communityId))
-      .filter(c=>c&&(!c.archived||isLeader(me.id,c.id)))
-      .map(c=>communityView(c,me.id)):[];
+      .map(m=>commViewById.get(m.communityId))
+      .filter(Boolean):[];
     const highlights=state.users.filter(u=>!u.isTestBot).slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:storeView(),boostFrames:BOOST_FRAMES,
@@ -11032,7 +11097,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
-  if(u.pathname.startsWith('/icon-')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));return;}
+  if(u.pathname.startsWith('/icon-')||u.pathname.startsWith('/img/')||u.pathname.startsWith('/frame-')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;}
   e.respondWith(fetch(e.request).catch(()=>caches.match('/')));
 });`;
 const FRAME_CRYSTAL_WEBP=Buffer.from(
@@ -15107,6 +15172,17 @@ IVk3Omz+XWHDR3sWR+7941OK+Bg4yncDUnCg3FBRjF6S/WJYSLGZehn3a23eUHHLP0kdaUdV3PGw4mQi
 AAAAAAAA
 `.replace(/\s/g,''),'base64');
 function serveStatic(req,res,url){
+  const imgMatch=/^\/img\/([a-f0-9]{32})$/.exec(url.pathname);
+  if(imgMatch){
+    let entry=imgRegistry.get(imgMatch[1]);
+    if(!entry){scanStateImages();entry=imgRegistry.get(imgMatch[1]);}
+    if(!entry){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
+    if(!entry.buf)entry.buf=Buffer.from(entry.dataUri.split(',')[1],'base64');
+    const etag='"'+imgMatch[1]+'"';
+    if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
+    res.writeHead(200,{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
+    return res.end(entry.buf);
+  }
   if(url.pathname==='/frame-crystal.webp'){
     res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=604800, immutable','Content-Length':FRAME_CRYSTAL_WEBP.length});
     return res.end(FRAME_CRYSTAL_WEBP);

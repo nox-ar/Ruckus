@@ -974,8 +974,8 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .plus-badge{display:inline-flex;align-items:center;justify-content:center;width:23px;height:19px;margin-inline-start:4px;vertical-align:middle}
 /* Saudimino+ golden S+ badge: thick rounded S joined to a + (user shape),
    periodic shine sweep (SMIL gradient) + soft golden glow pulse. */
-.splus{display:block;width:100%;height:100%;overflow:visible;flex:none;animation:splusGlow 3.2s ease-in-out infinite}
-@keyframes splusGlow{0%,100%{filter:drop-shadow(0 1px 2px #b8860b55) drop-shadow(0 0 2px #ffd34d33)}50%{filter:drop-shadow(0 1px 3px #b8860b77) drop-shadow(0 0 7px #ffd34d88)}}
+.splus{display:block;width:100%;height:100%;overflow:visible;flex:none;filter:drop-shadow(0 1px 3px #b8860b66) drop-shadow(0 0 4px #ffd34d55);animation:splusGlow 3.2s ease-in-out infinite}
+@keyframes splusGlow{0%,100%{opacity:.88}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.splus{animation:none;filter:drop-shadow(0 1px 2px #b8860b55)}.splus .splus-shine{display:none}}
 .feat-card{width:132px;flex:none;background:#211850;border:1px solid #ffffff14;border-radius:16px;padding:11px;text-align:center;cursor:pointer}
 .sticker-msg{font-size:34px;line-height:1.25;text-align:center;padding:4px 8px}
@@ -2310,7 +2310,7 @@ async function pollSiteStatus(){
 function startSitePoll(){
   if(sitePollTimer)return;
   pollSiteStatus();
-  sitePollTimer=setInterval(pollSiteStatus,15000);
+  sitePollTimer=setInterval(()=>{if(!document.hidden)pollSiteStatus();},45000);
 }
 function every(ms,fn){
   let stopped=false,inFlight=false,delay=ms;
@@ -3495,7 +3495,7 @@ async function heartbeatBeat(opts={}){
 function startHeartbeat(){
   if(!me||hbTimer)return;
   heartbeatBeat();
-  hbTimer=setInterval(()=>heartbeatBeat(),15000);
+  hbTimer=setInterval(()=>{if(document.visibilityState==='visible')heartbeatBeat();},15000);
 }
 function stopHeartbeat(){
   if(hbTimer){clearInterval(hbTimer);hbTimer=null;}
@@ -4515,7 +4515,7 @@ function wikiBgPickerHtml(current){
    ${presets.map(([v,col])=>`<button type="button" data-bg="${v}" onclick="pickWikiBg(this,'${v}')" style="width:52px;height:52px;border-radius:14px;background:${col};border:3px solid ${wikiBgChoice===v?'#22c55e':'#ffffff33'};color:#fff;font-weight:900">${wikiBgChoice===v?'✓':''}</button>`).join('')}
    <label class="btn" style="display:inline-flex;align-items:center;gap:6px">${icon('image',16)} ${L('صورة من الجهاز','Image from device')}
      <input type="file" accept="image/*" class="hidden" onchange="wikiBgFile(this)"></label>
-   <span class="muted" id="wikiBgName">${String(wikiBgChoice).startsWith('data:image/')?L('صورة مختارة','Image chosen'):''}</span></div>`;
+   <span class="muted" id="wikiBgName">${/^(data:image\/|\/img\/)/.test(String(wikiBgChoice))?L('صورة مختارة','Image chosen'):''}</span></div>`;
 }
 function pickWikiBg(btn,v){
   wikiBgChoice=v;
@@ -4685,7 +4685,7 @@ function trendPostMedia(p){
     (p.gallery||[])[0],
     (p.quizQuestions||[]).find(q=>q.image)?.image,
     (p.optionImages||[]).find(Boolean),
-    String(p.background||'').startsWith('data:image/')?p.background:''];
+    /^(data:image\/|\/img\/)/.test(String(p.background||''))?p.background:''];
   const src=cands.find(Boolean)||'';
   return src?{src,video:String(src).startsWith('data:video/')}:null;
 }
@@ -5071,7 +5071,7 @@ function bgCss(bg){
   if(!bg)return '';
   if(BG_PRESET_CSS[bg])return BG_PRESET_CSS[bg];
   if(/^#[0-9a-f]{6}$/i.test(bg))return 'background:'+bg;
-  if(String(bg).startsWith('data:image/'))return `background-image:url(${bg});background-size:cover;background-position:center`;
+  if(/^(data:image\/|\/img\/)/.test(String(bg)))return `background-image:url(${bg});background-size:cover;background-position:center`;
   return '';
 }
 
@@ -5619,6 +5619,15 @@ function communityActiveCardsHtml(c,data){
    </button>`).join('')}</div>`;
 }
 let commData=null;
+/* Cheap change signature for the 30s community auto-refresh: volatile
+   presence fields are stripped so an unchanged community never triggers
+   a full-page re-render (the periodic hitch). */
+function commDataSig(d){
+  if(!d)return '';
+  try{const t=JSON.stringify(d,(k,v)=>(k==='online'||k==='lastSeen')?undefined:v);
+    let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
+    return t.length+':'+h;}catch(e){return '';}
+}
 const COMMUNITY_TAB_LABELS_ALL=()=>({chats:L('دردشات المجتمع','Community chats'),trend:L('الترند','Trend'),constitution:L('الدستور','Constitution'),wiki:L('الويكي','Wiki')});
 const COMMUNITY_TAB_LABELS=c=>{const labels=COMMUNITY_TAB_LABELS_ALL();
   for(const t of (c&&Array.isArray(c.hiddenTabs)?c.hiddenTabs:[]))delete labels[t];
@@ -5811,7 +5820,10 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   bindPosts(()=>openCommunity(c.id,commTab,true));
   window.scrollTo(0,y);};
   applyCommunityTransition(transition,applyCommunityView);
-  every(30000,async()=>{if(document.hidden)return;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;const sw=document.getElementById('sheetWrap');if(sw&&sw.classList.contains('open'))return;if(isCommunityLocked()&&lockedCommunityId===c.id)openCommunity(c.id,commTab,true);});
+  every(30000,async()=>{if(document.hidden)return;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;const sw=document.getElementById('sheetWrap');if(sw&&sw.classList.contains('open'))return;if(!isCommunityLocked()||lockedCommunityId!==c.id)return;
+    try{const fresh=await api('/api/communities/'+c.id,{fresh:true});
+      if(commDataSig(fresh)!==commDataSig(commData))openCommunity(c.id,commTab,true);
+    }catch(e){}});
 }
 function roomCard(r,c){
   const banner=r.banner||r.cover;
