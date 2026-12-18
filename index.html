@@ -1741,34 +1741,94 @@ button:active{transform:scale(.97)}
 .skel{border-radius:14px;background:linear-gradient(100deg,#211850 40%,#2c2066 50%,#211850 60%);background-size:200% 100%;animation:skel 1.2s infinite}
 @keyframes skel{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}.skel{animation:none}}
-/* leader studio */
-.studio-wrap{min-height:100vh;background:linear-gradient(180deg,#17110a,#120d2e 340px);padding:12px 12px 96px}
-.studio-head{position:sticky;top:0;z-index:40;background:#17110ae8;backdrop-filter:blur(10px);margin:-12px -12px 10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid #ffffff14}
-.studio-search{margin:10px 0 0!important;background:#ffffff12!important;border-radius:999px!important;padding-inline:16px!important;min-height:42px}
-.studio-nav{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.studio-nav::-webkit-scrollbar{display:none}
-.studio-nav button{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:#ffffff10;color:#cfc9f5;font-size:12.5px;font-weight:800;min-height:40px}
-.studio-nav button.on{background:linear-gradient(135deg,#f5c542,#e8a33d);color:#3a2a00;box-shadow:0 6px 16px #f5c54244}
-.studio-nav .cnt{background:#e5484d;color:#fff;border-radius:999px;font-size:10px;padding:1px 7px;font-weight:900}
-.studio-nav button.on .cnt{background:#3a2a00;color:#f5c542}
-.studio-sec{background:#1d1547;border:1px solid #ffffff14;border-radius:16px;padding:14px;margin:0 0 12px}
-.studio-sec>h3{font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:7px}
-.studio-sec .hint{color:#b9b3e6;font-size:11.5px;line-height:1.8;margin-bottom:10px}
-.studio-sec label.lbl{display:block;color:#b9b3e6;font-size:11.5px;font-weight:700;margin:10px 0 5px}
+/* leader studio: separate app-like control room (dashboard / customize /
+   members / stats bottom tabs, light theme, purple header) */
+.studio-wrap{min-height:100vh;background:#f4f5fb;color:#23233a;padding:0 0 calc(96px + env(safe-area-inset-bottom))}
+.studio-head{position:sticky;top:0;z-index:60;background:linear-gradient(135deg,#7c3aed,#8b5cf6);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;box-shadow:0 4px 18px #7c3aed44}
+.studio-head-row{display:flex;align-items:center;gap:8px}
+.studio-head-title{flex:1;text-align:center;font-size:17px;font-weight:900;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-head-btn{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;color:#fff;font-size:19px;font-weight:900}
+.studio-head-btn:active{background:#ffffff26}
+.studio-search{margin:10px 0 0!important;background:#ffffff!important;border:0!important;border-radius:999px!important;padding-inline:16px!important;min-height:42px;color:#23233a!important}
+.studio-search::placeholder{color:#9a97b8}
+.studio-search-wrap{position:relative}
+.studio-search-results{position:absolute;top:calc(100% + 6px);inset-inline:0;background:#fff;color:#23233a;border-radius:14px;box-shadow:0 16px 40px #1b14404d;overflow:hidden;z-index:70}
+.studio-search-results button{display:flex;align-items:center;gap:9px;width:100%;padding:12px 14px;font-size:13.5px;font-weight:700;text-align:start;color:#23233a;border-bottom:1px solid #eef0f7}
+.studio-search-results button:last-child{border-bottom:0}
+.studio-body{padding:12px}
+.studio-grouphead{color:#7c3aed;font-size:11.5px;font-weight:900;letter-spacing:.4px;padding:16px 4px 8px;text-transform:uppercase}
+.studio-rows{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px #23233a0d}
+.studio-row{display:flex;align-items:center;gap:10px;width:100%;padding:15px 14px;font-size:14.5px;font-weight:600;color:#33334d;text-align:start;border-bottom:1px solid #eef0f7;background:#fff;min-height:54px}
+.studio-row:last-child{border-bottom:0}
+.studio-row:active{background:#f4f1ff}
+.studio-row .sub{display:block;color:#9a97b8;font-size:11.5px;font-weight:500;margin-top:2px;line-height:1.6}
+.studio-row .val{color:#9a97b8;font-size:12.5px;font-weight:600;flex:none;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-chev{color:#c6c9dc;font-size:19px;font-weight:900;flex:none;line-height:1}
+html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
+.studio-badge{background:#e5484d;color:#fff;border-radius:999px;font-size:10.5px;padding:2px 8px;font-weight:900;flex:none}
+.studio-hero{position:relative;border-radius:0 0 20px 20px;overflow:hidden;margin:-12px -12px 12px;padding:26px 16px 18px;color:#fff;background:linear-gradient(155deg,#5b3df0,#241a52 80%);background-size:cover;background-position:center}
+.studio-hero::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#160b3380,#160b33b3)}
+.studio-hero>*{position:relative;z-index:1}
+.studio-hero .comm-card-logo{position:relative;top:auto;inset-inline-start:auto}
+.studio-hero-name{font-size:19px;font-weight:900;text-shadow:0 2px 8px #000a}
+.studio-hero-meta{color:#ffffffd9;font-size:12.5px;margin-top:2px}
+.studio-hero-chip{display:inline-block;background:#160b33cc;color:#fff;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:800;margin-top:7px}
+.studio-idbar{display:flex;align-items:center;gap:8px;background:#eceef6;border-radius:12px;padding:11px 13px;font-size:13px;color:#55556e;margin-bottom:9px}
+.studio-idbar b{color:#23233a;font-size:14px}
+.studio-linkbar{display:flex;align-items:center;gap:8px;width:100%;padding:4px 2px 12px;color:#8a87a8;font-size:12.5px;text-align:start}
+.studio-linkbar .u{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline}
+.studio-bigbtn{display:block;width:100%;padding:15px;border-radius:13px;font-size:15px;font-weight:800;text-align:center;margin-bottom:10px}
+.studio-bigbtn.solid{background:#8b5cf6;color:#fff;box-shadow:0 8px 20px #8b5cf655}
+.studio-bigbtn.outline{background:#fff;color:#8b5cf6;border:1.5px solid #8b5cf6}
+.studio-step-dot{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid #c6c9dc;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900}
+.studio-step-dot.done{background:#22c55e;border-color:#22c55e}
+.studio-modules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.studio-module{border-radius:15px;padding:16px 6px 13px;color:#fff;text-align:center;font-size:12.5px;font-weight:800;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;box-shadow:0 6px 16px #23233a26}
+.studio-module:active{transform:scale(.96)}
+.studio-seg{display:flex;background:#fff;border-radius:0;overflow:hidden;margin:-12px -12px 4px;box-shadow:0 2px 10px #23233a0d}
+.studio-seg button{flex:1;padding:14px 6px;font-size:14px;font-weight:800;color:#55556e;border-bottom:2.5px solid transparent}
+.studio-seg button.on{color:#7c3aed;border-bottom-color:#7c3aed}
+.studio-stat-row{display:flex;align-items:center;gap:10px;width:100%;padding:16px 14px;font-size:14.5px;font-weight:600;color:#33334d;background:#fff;border-bottom:1px solid #eef0f7;text-align:start}
+.studio-stat-row:last-child{border-bottom:0}
+.studio-stat-row .n{margin-inline-start:auto;color:#55556e;font-weight:800;font-size:15px}
+.studio-bars{display:flex;align-items:flex-end;gap:7px;height:104px;padding:14px 14px 6px;background:#fff;border-radius:16px;box-shadow:0 2px 10px #23233a0d}
+.studio-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.studio-bar{width:100%;max-width:30px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#a78bfa,#7c3aed);min-height:4px}
+.studio-bar-col span{color:#9a97b8;font-size:10px;font-weight:700}
+.studio-bottombar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,var(--phone-w,480px));z-index:140;background:#fffffff5;backdrop-filter:blur(12px);border-top:1px solid #e6e8f2;display:flex;padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #23233a14}
+.studio-bottombar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 3px;color:#a3a6bd;font-size:11px;font-weight:800;position:relative;border-radius:12px}
+.studio-bottombar button.on{color:#7c3aed}
+.studio-bottombar .cnt{position:absolute;top:0;inset-inline-end:calc(50% - 24px);background:#e5484d;color:#fff;border-radius:999px;font-size:10px;padding:1px 7px;font-weight:900}
+.studio-wrap .studio-sec{background:#fff;border:1px solid #e9ebf5;border-radius:16px;padding:14px;margin:0 0 12px;box-shadow:0 2px 10px #23233a0d;color:#23233a}
+.studio-wrap .studio-sec>h3{font-size:14.5px;margin-bottom:4px;display:flex;align-items:center;gap:7px;color:#23233a}
+.studio-wrap .studio-sec .hint{color:#8a87a8;font-size:11.5px;line-height:1.8;margin-bottom:10px}
+.studio-wrap .studio-sec label.lbl{display:block;color:#8a87a8;font-size:11.5px;font-weight:700;margin:10px 0 5px}
+.studio-wrap .card{background:#fff;border:1px solid #e9ebf5;color:#23233a;box-shadow:0 2px 10px #23233a0d}
+.studio-wrap .muted{color:#8a87a8}
+.studio-wrap input,.studio-wrap textarea,.studio-wrap select{background:#f4f5fb;border:1px solid #e2e4f0;color:#23233a}
+.studio-wrap .btn{background:#eef0f7;color:#33334d}
+.studio-wrap .btn.primary{background:#2ea6ff;color:#fff}
+.studio-wrap .btn.green{background:#22c55e;color:#fff}
+.studio-wrap .btn.red,.studio-wrap .btn.danger{background:#e5484d;color:#fff}
+.studio-wrap .btn.gold{background:#f5c542;color:#3a2a00}
+.studio-wrap .chip{background:#eef0f7;color:#55556e}
+.studio-wrap .chip.on{background:#7c3aed;color:#fff}
+.studio-wrap .mrow{color:#23233a;border-bottom:1px solid #eef0f7}
+.studio-wrap h2.sec{color:#23233a}
 .studio-banner-preview{border-radius:18px;overflow:hidden;position:relative;aspect-ratio:366/168;background:#241a52;pointer-events:none}
 .studio-banner-preview .sb-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#cfc9f5;font-weight:800;font-size:13px;border:1.5px dashed #ffffff44;border-radius:18px;text-align:center;padding:12px}
-.studio-savebar{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));inset-inline:12px;max-width:456px;margin:0 auto;z-index:120;background:#241a52f2;backdrop-filter:blur(10px);border:1px solid #f5c54266;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px #000a}
-.order-row{display:flex;align-items:center;gap:9px;background:#171233;border:1px solid #ffffff14;border-radius:13px;padding:9px 11px;margin-bottom:8px}
+.studio-savebar{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline:12px;max-width:456px;margin:0 auto;z-index:145;background:#241a52f2;backdrop-filter:blur(10px);border:1px solid #f5c54266;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px #000a;color:#fff}
+.order-row{display:flex;align-items:center;gap:9px;background:#f4f5fb;border:1px solid #e2e4f0;border-radius:13px;padding:9px 11px;margin-bottom:8px;color:#23233a}
 .order-row.dragging{opacity:.55;border-color:#f5c542}
-.order-row .grip{color:#8f87c9;cursor:grab;touch-action:none;padding:6px 2px;font-size:15px;line-height:1}
+.order-row .grip{color:#a3a6bd;cursor:grab;touch-action:none;padding:6px 2px;font-size:15px;line-height:1}
 .order-row .num{background:#f5c542;color:#3a2a00;font-weight:900;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:11.5px;flex:none}
 .order-btns{display:flex;gap:5px;flex:none}
-.order-btns button{width:38px;height:38px;border-radius:11px;background:#ffffff14;color:#fff;font-size:15px;font-weight:900}
+.order-btns button{width:38px;height:38px;border-radius:11px;background:#e6e8f2;color:#33334d;font-size:15px;font-weight:900}
 .order-btns button:disabled{opacity:.3}
 .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.quick-grid button{background:#211850;border:1px solid #ffffff14;border-radius:15px;padding:13px 11px;text-align:start;color:#fff;min-height:74px}
+.quick-grid button{background:#fff;border:1px solid #e9ebf5;border-radius:15px;padding:13px 11px;text-align:start;color:#23233a;min-height:74px;box-shadow:0 2px 10px #23233a0d}
 .quick-grid button b{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:4px}
-.quick-grid button span{color:#b9b3e6;font-size:11px;line-height:1.6;display:block}
+.quick-grid button span{color:#8a87a8;font-size:11px;line-height:1.6;display:block}
 .member-search{margin:0 0 10px!important;border-radius:999px!important;padding-inline:16px!important;min-height:42px}
 
 /* unified chat background: one fixed layer behind header, messages and
@@ -12433,7 +12493,7 @@ async function spinWheel(){
     renderWheel(d.message);toast(d.message);if(d.pendingPrize)openWheelClaim();
   },reduced?700:4750);
 }
-let studioTab='overview',studioData=null,modData=null;
+let studioTab='dashboard',studioData=null,modData=null,studioStatsTab='overall';
 function permissionsHtml(perms){
   const names={agent:icon('crown',18)+' '+L('الوكيل','Agent'),leader:icon('crown',18)+' '+L('القائد','Leader'),curator:icon('shield',18)+' '+L('المنسق','Curator'),member:icon('smile',18)+' '+L('العضو','Member')};
   return `<div class="card" style="margin:12px 0"><b>${L('مصفوفة الصلاحيات — الوكيل ← القادة ← المنسقون ← الأعضاء','Permissions — Agent → Leaders → Curators → Members')}</b>
@@ -12494,7 +12554,7 @@ async function saveStudioRoleColors(cid){
    (drag the grip or use the arrows; saved server-side for everyone). */
 let studioDirty=false,studioLayoutDraft=null;
 const STUDIO_SECTIONS=()=>[
- ['overview',L('نظرة عامة','Overview'),'chart-up',L('تحليلات محفظة نشاط إحصاءات','analytics wallet activity stats')],
+ ['overview',L('المحفظة والنشاط','Wallet & activity'),'chart-up',L('تحليلات محفظة نشاط إحصاءات','analytics wallet activity stats')],
  ['layout',L('ترتيب الصفحات','Page layout'),'layers',L('ترتيب صفحات تبويبات غرف منشورات مميزة مثبتة افتراضية ترحيب','order pages tabs rooms featured pinned default welcome')],
  ['identity',L('الهوية','Identity'),'palette',L('اسم شعار بانر غلاف لون أيقونة تصنيف لغة','name logo banner cover color icon category language')],
  ['rules',L('القوانين والدستور','Rules & constitution'),'scroll',L('وصف قوانين دستور','description rules constitution')],
@@ -12506,25 +12566,263 @@ const STUDIO_SECTIONS=()=>[
  ['reports',L('البلاغات والسجل','Reports & log'),'flag',L('بلاغات سجل إجراءات إشراف','reports audit moderation log')],
  ['announce',L('الإعلانات والبوست','Announcements & boost'),'announce',L('إعلان رسمي بوست إشعار الأعضاء تنبيه','announcement boost notify members')],
 ];
-function studioNavHtml(c,d){
-  const badges={members:(d.joinRequests||[]).length,reports:(d.reports||[]).filter(r=>r.status==='open').length};
-  const secs=[...STUDIO_SECTIONS(),...(c.role==='agent'?[['danger',L('منطقة الخطر','Danger zone'),'alert',L('أرشفة حذف مجتمع','archive delete community')]]:[])];
-  return `<nav class="studio-nav" id="studioNav" aria-label="${L('أقسام الاستوديو','Studio sections')}">
-   ${secs.map(([t,l,ic,kw])=>`<button data-studio-nav="${t}" data-kw="${esc((l+' '+kw).toLowerCase())}" class="${studioTab===t?'on':''}" onclick="openLeaderStudio(${c.id},'${t}')">${icon(ic,16)} ${l}${badges[t]?`<span class="cnt">${badges[t]}</span>`:''}</button>`).join('')}
-  </nav><p id="studioSearchNone" class="muted hidden" style="text-align:center;padding:8px">${L('لا قسم يطابق بحثك','No section matches your search')}</p>`;
+const STUDIO_GROUPS=()=>[
+ ['dashboard',L('لوحة التحكم','Dashboard'),'chart-up'],
+ ['customize',L('التخصيص','Customize'),'tools'],
+ ['membersHub',L('الأعضاء','Members'),'users'],
+ ['stats',L('الإحصائيات','Stats'),'chart']];
+const STUDIO_GROUP_OF={dashboard:'dashboard',overview:'dashboard',
+ customize:'customize',layout:'customize',identity:'customize',rules:'customize',
+ privacy:'customize',rooms:'customize',content:'customize',danger:'customize',
+ membersHub:'membersHub',members:'membersHub',roles:'membersHub',announce:'membersHub',
+ reports:'membersHub',stats:'stats'};
+const studioGroupOf=tab=>STUDIO_GROUP_OF[tab]||'dashboard';
+const studioIsLanding=tab=>STUDIO_GROUPS().some(([g])=>g===tab);
+function studioSectionLabel(tab){
+  const g=STUDIO_GROUPS().find(([x])=>x===tab);if(g)return g[1];
+  const sec=[...STUDIO_SECTIONS(),['danger',L('منطقة الخطر','Danger zone')]].find(([x])=>x===tab);
+  return sec?sec[1]:L('استوديو القادة','Leader studio');
 }
-function filterStudioSections(q){
-  q=String(q||'').trim().toLowerCase();let any=false;
-  document.querySelectorAll('[data-studio-nav]').forEach(b=>{
-    const show=!q||(b.dataset.kw||'').includes(q);
-    b.style.display=show?'':'none';if(show)any=true;});
-  const none=document.getElementById('studioSearchNone');
-  if(none)none.classList.toggle('hidden',any);
+function studioBottomBarHtml(c,d){
+  const group=studioGroupOf(studioTab);
+  const pending=(d.joinRequests||[]).length+(d.reports||[]).filter(r=>r.status==='open').length;
+  return `<nav class="studio-bottombar" aria-label="${L('أقسام استوديو القادة','Leader studio sections')}">
+   ${STUDIO_GROUPS().map(([g,l,ic])=>`<button class="${group===g?'on':''}" onclick="openLeaderStudio(${c.id},'${g}')">${icon(ic,23)}<span>${l}</span>${g==='membersHub'&&pending?`<span class="cnt">${pending}</span>`:''}</button>`).join('')}
+  </nav>`;
+}
+function studioRowHtml(cid,tab,label,sub='',badge=0,val=''){
+  return `<button class="studio-row" onclick="openLeaderStudio(${cid},'${tab}')">
+   <span class="grow" style="min-width:0">${label}${sub?`<span class="sub">${sub}</span>`:''}</span>
+   ${val?`<span class="val">${esc(val)}</span>`:''}
+   ${badge?`<span class="studio-badge">${badge}</span>`:''}
+   <span class="studio-chev">‹</span></button>`;
+}
+function studioGroupHead(title){return `<div class="studio-grouphead">${title}</div>`;}
+function studioPrivacyLabel(c){
+  return c.privacy==='approval'?L('يتطلب موافقة','Approval required')
+    :c.privacy==='closed'?L('مغلق','Closed'):L('عام','Public');
+}
+function studioDashboardHtml(c,d){
+  const pending=(d.joinRequests||[]).length;
+  const openReports=(d.reports||[]).filter(r=>r.status==='open').length;
+  const wikiPending=c.wikiPendingCount||0;
+  const link=location.origin+'/#'+(c.slug||'');
+  const steps=[
+   [!!(c.cover||c.banner),L('أضف صورة غلاف','Add a cover image'),'identity'],
+   [!!c.logo,L('أضف شعار المجتمع','Add the community logo'),'identity'],
+   [!!(c.color),L('أكمل ثيم مجتمعك','Complete your theme'),'identity'],
+   [!!(c.category),L('أضف مواضيع لمجتمعك','Add topics to your community'),'identity'],
+   [!!(c.description),L('صِف مجتمعك','Describe your community'),'rules'],
+   [(d.rooms||[]).length>0,L('أنشئ غرف دردشة','Create chat rooms'),'rooms'],
+   [!!(c.welcomeMessage),L('اكتب رسالة ترحيب','Write a welcome message'),'layout']];
+  return `
+  <div class="studio-hero" style="${commCoverBg(c)}">
+    <div class="row" style="align-items:center;gap:13px">
+      ${commLogo(c,74)}
+      <span class="grow" style="min-width:0">
+        <span class="studio-hero-name">${esc(c.name)}</span>
+        <div class="studio-hero-meta">${c.members||0} ${L('عضو','Members')}</div>
+        <span class="studio-hero-chip">${studioPrivacyLabel(c)}</span>
+      </span>
+    </div>
+  </div>
+  <div class="studio-idbar"><span>${L('معرّف المجتمع:','Community ID:')}</span><b class="grow ell">${esc(c.slug||('community-'+c.id))}</b>
+    <button aria-label="${L('نسخ المعرّف','Copy ID')}" onclick="studioCopyText('${esc(c.slug||('community-'+c.id))}')">${icon('pencil',17)}</button></div>
+  <button class="studio-linkbar" onclick="studioCopyText('${esc(link)}')"><span class="u">${esc(link)}</span>${icon('link',18)}</button>
+  <button class="studio-bigbtn solid" onclick="shareComm('${esc(c.slug||'')}')">${L('دعوة الأعضاء','Invite members')}</button>
+  <button class="studio-bigbtn outline" onclick="studioSwitchCommunity(${c.id})">${L('تبديل المجتمع','Switch community')}</button>
+  ${(pending||openReports||wikiPending)?`${studioGroupHead(L('يحتاج انتباهك','Needs your attention'))}
+  <div class="studio-rows">
+    ${pending?studioRowHtml(c.id,'members',L('طلبات الانضمام','Join requests'),'',pending):''}
+    ${openReports?studioRowHtml(c.id,'reports',L('بلاغات مفتوحة','Open reports'),'',openReports):''}
+    ${wikiPending?`<button class="studio-row" onclick="openWikiSubmissions(${c.id})"><span class="grow">${L('طلبات الويكي','Wiki requests')}</span><span class="studio-badge">${wikiPending}</span><span class="studio-chev">‹</span></button>`:''}
+  </div>`:''}
+  ${studioGroupHead(L('الخطوات التالية','Next steps'))}
+  <div class="studio-rows">
+    ${steps.map(([done,label,tab])=>`<button class="studio-row" onclick="openLeaderStudio(${c.id},'${tab}')">
+      <span class="studio-step-dot ${done?'done':''}">${done?'✓':''}</span>
+      <span class="grow">${label}</span><span class="studio-chev">‹</span></button>`).join('')}
+  </div>
+  ${studioGroupHead(L('المجتمع','Community'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع والنشاط','Community wallet & activity'),L('رصيد التبرعات وأكثر الأعضاء تفاعلًا','Donation balance & most active members'))}
+    ${studioRowHtml(c.id,'announce',L('إشعار وإعلان وبوست','Notify, announce & boost'),L('إرسال إشعار لكل الأعضاء ودعم المجتمع','Message all members & boost the community'))}
+  </div>`;
+}
+function studioCustomizeHtml(c,d){
+  const modules=[
+   ['rooms','chat',L('الدردشة','Chat'),'#3ecf4e'],['content','note',L('المنشورات','Posts'),'#0db5b5'],
+   ['content','star',L('الويكي والمميز','Wiki & featured'),'#f59e0b'],['identity','layers',L('تصنيفات المنشورات','Post categories'),'#f59e0b'],
+   ['roles','crown',L('ترتيب الأعضاء','Member ranking'),'#c026d3'],['layout','folder',L('الصفحات المخصصة','Custom pages'),'#ec2d6b']];
+  return `
+  ${studioGroupHead(L('الوحدات النشطة','Active modules'))}
+  <div class="studio-modules">
+    ${modules.map(([tab,ic,l,color])=>`<button class="studio-module" style="background:${color}" onclick="openLeaderStudio(${c.id},'${tab}')">${icon(ic,27)}<span>${l}</span></button>`).join('')}
+  </div>
+  <button class="studio-bigbtn outline" style="margin-top:12px" onclick="openLeaderStudio(${c.id},'layout')">${L('إدارة الوحدات والصفحات','Manage modules & pages')}</button>
+  ${studioGroupHead(L('التنقل','Navigation'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'layout',L('تخطيط الصفحة الرئيسية','Home page layout'),L('ترتيب الصفحات والغرف والمثبّت والمميز','Order pages, rooms, pinned & featured'))}
+    ${studioRowHtml(c.id,'layout',L('تنقل القائمة الجانبية','Side panel navigation'))}
+    ${studioRowHtml(c.id,'rooms',L('غرف الدردشة','Chat rooms'),L('إنشاء وأرشفة وحذف الغرف','Create, archive & delete rooms'))}
+    ${studioRowHtml(c.id,'content',L('المحتوى','Content'),L('تثبيت وتمييز وإخفاء المنشورات','Pin, feature & hide posts'))}
+  </div>
+  ${studioGroupHead(L('المظهر','Appearance'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'identity',L('الأيقونة والشعار','Icon & logo'))}
+    ${studioRowHtml(c.id,'identity',L('صورة الغلاف والبانر','Cover & banner image'),L('المقاس الموصى به للبانر 1098×504','Recommended banner size 1098×504'))}
+    ${studioRowHtml(c.id,'identity',L('الثيم','Theme'),L('لون المجتمع والخلفية والشعار','Theme color, background & logo'))}
+    ${studioRowHtml(c.id,'roles',L('ألوان الشارات والأدوار المخصصة','Badge colors & custom roles'),L('شارات تظهر بجانب أسماء الأعضاء','Tags shown next to member nicknames'))}
+  </div>
+  ${studioGroupHead(L('عام','General'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'identity',L('الاسم','Name'),'',0,c.name)}
+    ${studioRowHtml(c.id,'identity',L('الشعار النصي','Tagline'),'',0,c.tagline||'')}
+    ${studioRowHtml(c.id,'identity',L('مواضيع المجتمع','Community topics'),'',0,c.category||'')}
+    ${studioRowHtml(c.id,'rules',L('الوصف والقوانين والدستور','Description, rules & constitution'))}
+    ${studioRowHtml(c.id,'identity',L('إعدادات اللغة','Language settings'),'',0,c.language||'')}
+    ${studioRowHtml(c.id,'privacy',L('الخصوصية والظهور','Privacy / visibility'),'',0,studioPrivacyLabel(c))}
+    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع','Community wallet'),L('عملات معاد تدويرها من المجتمع يوزعها القادة','Coins recycled from the community, given out by leaders'))}
+    ${studioRowHtml(c.id,'layout',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage||'')}
+  </div>
+  ${c.role==='agent'?`${studioGroupHead(L('الدعم والخطر','Support & danger'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'danger',L('منطقة الخطر','Danger zone'),L('أرشفة أو حذف المجتمع نهائيًا','Archive or permanently delete the community'))}
+  </div>`:''}`;
+}
+function studioMembersHubHtml(c,d){
+  const pending=(d.joinRequests||[]).length;
+  const openReports=(d.reports||[]).filter(r=>r.status==='open').length;
+  const banned=(d.members||[]).filter(m=>m.status==='banned').length;
+  const leaders=(d.members||[]).filter(m=>m.role==='leader').length;
+  const curators=(d.members||[]).filter(m=>m.role==='curator').length;
+  return `
+  ${studioGroupHead(L('البث عبر إشعارات الجوال','Broadcast via push notifications'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'announce',L('إنشاء إشعار','Compose'),L('أرسل إشعار جوال لكل الأعضاء','Send a push notification to all members'))}
+    ${studioRowHtml(c.id,'reports',L('سجل الإجراءات والإشعارات السابقة','Action log & recent broadcasts'))}
+  </div>
+  ${studioGroupHead(L('المميزات','Features'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'rules',L('القوانين والدستور','Guidelines & constitution'))}
+    ${studioRowHtml(c.id,'announce',L('الفعاليات الرسمية والإعلانات','Official events & announcements'))}
+    ${studioRowHtml(c.id,'layout',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage?L('مفعّلة','On'):L('مطفأة','Off'))}
+  </div>
+  ${studioGroupHead(L('الأعضاء','Members'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'members',L('كل الأعضاء','All members'),'',0,String((d.members||[]).length))}
+    ${studioRowHtml(c.id,'members',L('الأعضاء الجدد والحالات','New members & status'),L('بحث وفلاتر: محظور، مكتوم، محذّر','Search & filters: banned, muted, warned'))}
+    ${studioRowHtml(c.id,'members',L('الأعضاء المحظورون','Banned members'),'',banned)}
+    ${studioRowHtml(c.id,'members',L('طلبات الانضمام','Join requests'),'',pending)}
+    ${studioRowHtml(c.id,'reports',L('البلاغات والالتماسات','Reports & appeals'),'',openReports)}
+  </div>
+  ${studioGroupHead(L('فريق الإدارة','Management team'))}
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'roles',L('الوكيل والقادة','Agent & leaders'),'',0,String(leaders))}
+    ${studioRowHtml(c.id,'roles',L('المنسقون','Curators'),'',0,String(curators))}
+    ${studioRowHtml(c.id,'roles',L('الأدوار المعلقة والترقيات','Pending roles & promotions'),L('الترقية والتنزيل من قسم الأدوار فقط','Promote & demote only from Roles'))}
+  </div>`;
+}
+function studioStatsHtml(c,d){
+  const a=d.analytics||{};
+  const seg=`<div class="studio-seg">
+    <button class="${studioStatsTab==='overall'?'on':''}" onclick="studioStatsTab='overall';openLeaderStudio(${c.id},'stats')">${L('العامة','Overall')}</button>
+    <button class="${studioStatsTab==='moderation'?'on':''}" onclick="studioStatsTab='moderation';openLeaderStudio(${c.id},'stats')">${L('الإشراف','Moderation')}</button>
+  </div>`;
+  if(studioStatsTab==='moderation'){
+    const reports=d.reports||[],members=d.members||[],audit=d.audit||[];
+    const since7=Date.now()-7*864e5;
+    const byActor={};
+    audit.filter(x=>x.createdAt>=since7).forEach(x=>{byActor[x.actorId]=(byActor[x.actorId]||0)+1;});
+    const leaders=Object.entries(byActor).map(([uid,n])=>({m:members.find(m=>m.id===+uid),n}))
+      .filter(x=>x.m).sort((x,y)=>y.n-x.n);
+    const rows=[
+     [L('بلاغات مفتوحة','Open reports'),reports.filter(r=>r.status==='open').length],
+     [L('بلاغات مغلقة','Closed reports'),reports.filter(r=>r.status!=='open').length],
+     [L('مجموع التحذيرات','Total warnings'),members.reduce((s,m)=>s+(m.warnings||0),0)],
+     [L('مجموع الضربات','Total strikes'),members.reduce((s,m)=>s+(m.strikes||0),0)],
+     [L('أعضاء محظورون','Banned members'),members.filter(m=>m.status==='banned').length],
+     [L('أعضاء مكتومون الآن','Muted right now'),members.filter(m=>m.mutedUntil>Date.now()).length],
+     [L('إجراءات إشرافية آخر 7 أيام','Moderation actions, last 7 days'),audit.filter(x=>x.createdAt>=since7).length]];
+    return `${seg}
+    ${studioGroupHead(L('إحصائيات الإشراف','Moderation stats'))}
+    <div class="studio-rows">${rows.map(([l,n])=>`<div class="studio-stat-row"><span>${l}</span><span class="n">${n}</span></div>`).join('')}</div>
+    ${studioGroupHead(L('القادة — عدد الإجراءات آخر 7 أيام','Leaders — actions in the last 7 days'))}
+    <div class="studio-rows">
+      ${leaders.map(({m,n})=>`<button class="studio-row" onclick="openMemberProfile(${c.id},${m.id})">${avatar(m,42)}
+        <span class="grow" style="min-width:0">${nameHtml(m,m.level)}<span class="sub">${roleLabel(m.role)}</span></span>
+        <span class="val" style="font-size:15px;font-weight:800;color:#55556e">${n}</span><span class="studio-chev">‹</span></button>`).join('')
+        ||`<div class="studio-stat-row"><span class="muted">${L('لا إجراءات إشرافية آخر 7 أيام','No moderation actions in the last 7 days')}</span></div>`}
+    </div>
+    <div class="studio-rows" style="margin-top:12px">
+      ${studioRowHtml(c.id,'reports',L('البلاغات وسجل الإجراءات','Reports & action log'))}
+    </div>`;
+  }
+  const trend=a.trend||[];
+  const maxTrend=Math.max(1,...trend.map(t=>(t.joined||0)+(t.posts||0)+(t.messages||0)+(t.checkins||0)));
+  const rows=[
+   [L('أعضاء جدد اليوم','New members today'),a.joined24||0],
+   [L('انضموا آخر 7 أيام','Joined, last 7 days'),a.joined7||0],
+   [L('منشورات آخر 7 أيام','Posts, last 7 days'),a.posts7||0],
+   [L('رسائل آخر 7 أيام','Messages, last 7 days'),a.messages7||0],
+   [L('حضور اليوم','Check-ins today'),a.checkinsToday||0],
+   [L('متصلون الآن','Online now'),a.online||0],
+   [L('متفاعلون فريدون آخر 7 أيام','Unique active, last 7 days'),a.activeUnique7||0],
+   [L('لايف آخر 7 أيام','Live sessions, last 7 days'),a.live7||0],
+   [L('بوستات المجتمع','Community boosts'),a.boosts||0],
+   [L('إجمالي الأعضاء','Total members'),a.members||0]];
+  return `${seg}
+  ${studioGroupHead(L('إحصائياتك العامة','Your overall stats'))}
+  <div class="studio-rows">${rows.map(([l,n])=>`<div class="studio-stat-row"><span>${l}</span><span class="n">${n}</span></div>`).join('')}</div>
+  ${studioGroupHead(L('نشاط آخر 7 أيام','Activity, last 7 days'))}
+  <div class="studio-bars">
+    ${trend.map(t=>{const total=(t.joined||0)+(t.posts||0)+(t.messages||0)+(t.checkins||0);
+      return `<div class="studio-bar-col" title="${esc(t.day)}: ${total}"><div class="studio-bar" style="height:${Math.max(4,Math.round(total/maxTrend*78))}px"></div><span>${esc(String(t.day).slice(5))}</span></div>`;}).join('')}
+  </div>
+  <p class="muted" style="padding:10px 4px;line-height:1.8">${L('الإحصائيات العامة تتحدث باستمرار من نشاط المجتمع الفعلي.','Overall stats update continuously from real community activity.')}</p>
+  <div class="studio-rows">
+    ${studioRowHtml(c.id,'overview',L('أكثر الأعضاء تفاعلًا والمحفظة','Most active members & wallet'))}
+  </div>`;
+}
+function studioCopyText(text){
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(()=>toast(L('تم النسخ ✓','Copied ✓'))).catch(()=>toast(text));
+  else toast(text);
+}
+function studioSwitchCommunity(cid){
+  const mine=((boot&&boot.communities)||[]).filter(x=>x.joined&&!x.archived&&['agent','leader'].includes(x.role));
+  if(mine.length<=1){toast(L('ما عندك مجتمع ثاني تقوده حاليًا','You do not lead another community yet'));return;}
+  openSheet(`<div class="sheet-head"><b>${L('تبديل المجتمع','Switch community')}</b>
+    <button class="icon-btn" onclick="closeSheet()">${icon('x',18)}</button></div>
+   ${mine.map(x=>`<button class="mrow" onclick="closeSheet();openLeaderStudio(${x.id},'dashboard')">${commLogo(x,42)}
+     <span class="grow">${esc(x.name)}<br><span class="muted">${x.members||0} ${L('عضو','Members')} • ${roleLabel(x.role)}</span></span>
+     ${x.id===cid?icon('check',18):'<span class="studio-chev">‹</span>'}</button>`).join('')}`);
+}
+function studioMenu(cid,isAgent){
+  openSheet(`<div class="sheet-head"><b>${L('خيارات الاستوديو','Studio options')}</b>
+    <button class="icon-btn" onclick="closeSheet()">${icon('x',18)}</button></div>
+   <button class="mrow" onclick="closeSheet();studioSwitchCommunity(${cid})">${icon('refresh',19)}<span class="grow">${L('تبديل المجتمع','Switch community')}</span></button>
+   <button class="mrow" onclick="closeSheet();openCommunity(${cid})">${icon('home',19)}<span class="grow">${L('فتح المجتمع','Open community')}</span></button>
+   ${isAgent?`<button class="mrow" style="color:#e5484d" onclick="closeSheet();openLeaderStudio(${cid},'danger')">${icon('alert',19)}<span class="grow">${L('منطقة الخطر','Danger zone')}</span></button>`:''}`);
+}
+function filterStudioSections(q,cid){
+  q=String(q||'').trim().toLowerCase();
+  const box=document.getElementById('studioSearchResults');if(!box)return;
+  if(!q){box.innerHTML='';box.classList.add('hidden');return;}
+  const secs=[...STUDIO_GROUPS().map(([t,l,ic])=>[t,l,ic,l]),
+    ...STUDIO_SECTIONS(),
+    ...(studioData&&studioData.community&&studioData.community.role==='agent'
+      ?[['danger',L('منطقة الخطر','Danger zone'),'alert',L('أرشفة حذف مجتمع','archive delete community')]]:[])];
+  const hits=secs.filter(([t,l,ic,kw])=>(l+' '+kw).toLowerCase().includes(q)).slice(0,6);
+  box.innerHTML=hits.length
+    ?hits.map(([t,l,ic])=>`<button onclick="openLeaderStudio(${cid},'${t}')">${icon(ic,18)} ${l}</button>`).join('')
+    :`<button disabled>${L('لا قسم يطابق بحثك','No section matches your search')}</button>`;
+  box.classList.remove('hidden');
 }
 function studioSearchEnter(cid,input){
   const q=String(input.value||'').trim().toLowerCase();if(!q)return;
-  const first=[...document.querySelectorAll('[data-studio-nav]')].find(b=>b.style.display!=='none');
-  if(first)openLeaderStudio(cid,first.dataset.studioNav);
+  const first=document.querySelector('#studioSearchResults button:not([disabled])');
+  if(first)first.click();
 }
 function markStudioDirty(){
   studioDirty=true;
@@ -12671,7 +12969,7 @@ async function saveStudioForm(cid){
   }
 }
 async function openLeaderStudio(cid,tabName){
-  clearTimers();if(tabName)studioTab=tabName;
+  clearTimers();studioTab=tabName||'dashboard';
   studioDirty=false;window._studioLogoData=null;window._studioBannerData=null;
   let d;
   try{d=studioData=await api(`/api/communities/${cid}/studio`);}
@@ -12680,10 +12978,14 @@ async function openLeaderStudio(cid,tabName){
   if(c.archived&&c.role==='agent'&&lockedCommunityId!==c.id){curComm=c;recordScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
   else if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   else{curComm=c;recordCommunityScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
-  if(studioTab==='danger'&&c.role!=='agent')studioTab='overview';
-  if(!STUDIO_SECTIONS().some(([t])=>t===studioTab)&&studioTab!=='danger')studioTab='overview';
+  if(studioTab==='danger'&&c.role!=='agent')studioTab='customize';
+  if(!studioIsLanding(studioTab)&&!STUDIO_SECTIONS().some(([t])=>t===studioTab)&&studioTab!=='danger')studioTab='dashboard';
   let body='';
-  if(studioTab==='overview'){
+  if(studioTab==='dashboard'){body=studioDashboardHtml(c,d);}
+  else if(studioTab==='customize'){body=studioCustomizeHtml(c,d);}
+  else if(studioTab==='membersHub'){body=studioMembersHubHtml(c,d);}
+  else if(studioTab==='stats'){body=studioStatsHtml(c,d);}
+  else if(studioTab==='overview'){
     const cw=d.communityWallet||{coins:0,donations:[]};
     const pending=(d.joinRequests||[]).length,openReports=(d.reports||[]).filter(r=>r.status==='open').length;
     body=`
@@ -12941,22 +13243,27 @@ async function openLeaderStudio(cid,tabName){
       <button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${esc(c.name).replace(/'/g,'')}')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button></div>
     <p class="muted" style="line-height:1.8">${L('نقل القيادة والوكالة من قسم «الأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Roles; type the community name to confirm.')}</p>`;
   }
+  const landing=studioIsLanding(studioTab);
   view.innerHTML=`<div class="studio-wrap">
     <div class="studio-head">
-      <div class="row"><button class="btn" onclick="navBack()">‹ ${L('رجوع','Back')}</button>
-      <span class="grow" style="min-width:0"><b style="font-size:16px">${icon('tools',18)} ${L('استوديو الوكيل/القائد','Agent/Leader studio')}</b>
-      <br><span class="muted ell" style="display:block">${esc(c.name)} • ${L('تحكم كامل بالمجتمع من مكان واحد','Full community control in one place')}</span></span>
-      <span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${c.role==='agent'?L('للوكيل','Agent'):L('للقادة','Leaders')}</span></div>
-      <input class="studio-search" type="search" placeholder="${L('ابحث في إعدادات القادة… مثال: حظر، ترتيب، ألوان','Search leader settings… e.g. ban, order, colors')}"
-        oninput="filterStudioSections(this.value)" onkeydown="if(event.key==='Enter')studioSearchEnter(${c.id},this)">
-      ${studioNavHtml(c,d)}
+      <div class="studio-head-row">
+        ${landing
+          ?`<button class="studio-head-btn" aria-label="${L('إغلاق الاستوديو','Close studio')}" onclick="navBack()">${icon('x',21)}</button>`
+          :`<button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="openLeaderStudio(${c.id},'${studioGroupOf(studioTab)}')"><span class="studio-chev" style="color:#fff;font-size:24px">‹</span></button>`}
+        <span class="studio-head-title">${studioSectionLabel(studioTab)}</span>
+        <button class="studio-head-btn" aria-label="${L('خيارات الاستوديو','Studio options')}" onclick="studioMenu(${c.id},${c.role==='agent'})">•••</button>
+      </div>
+      <div class="studio-search-wrap">
+        <input class="studio-search" type="search" placeholder="${L('ابحث في إعدادات القادة… مثال: حظر، ترتيب، ألوان','Search leader settings… e.g. ban, order, colors')}"
+          oninput="filterStudioSections(this.value,${c.id})" onkeydown="if(event.key==='Enter')studioSearchEnter(${c.id},this)">
+        <div id="studioSearchResults" class="studio-search-results hidden"></div>
+      </div>
     </div>
-    <div>${body}</div>
+    <div class="studio-body">${body}</div>
     ${studioSaveBarHtml(c.id)}
+    ${studioBottomBarHtml(c,d)}
   </div>`;
-  // keep the active section chip visible in the horizontal nav
-  const activeChip=document.querySelector('[data-studio-nav].on');
-  if(activeChip)activeChip.scrollIntoView({block:'nearest',inline:'center'});
+  window.scrollTo(0,0);
   bindOrderDrag();
   if(studioTab==='identity'){
     const sync=()=>{
