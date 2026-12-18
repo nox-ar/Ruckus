@@ -3851,10 +3851,10 @@ async function openOnline(cid){
      <div class="row"><b class="grow">Live Chatting</b><span>${d.liveChatting.length} members</span></div>
      <div class="avatars-over" style="margin-top:9px">${d.liveChatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dcfce7">لا غرف مباشرة الآن</span>'}</div></div>
    <div class="row" style="margin-top:8px"><b class="grow">All Members</b><span class="muted">${d.all.length}</span></div>
-   <div class="sec-bar">${L('الوكيل','Agent')}</div>${(d.agents||[])}.map(m=>row(m)).join('')||'<p class="muted">—</p>'}
-   <div class="sec-bar">${L('القادة','Leaders')}</div>${d.leaders.map(m=>row(m)).join('')}||'<p class="muted">—</p>'}
-   <div class="sec-bar">${L('المنسقون','Curators')}</div>${d.curators.map(m=>row(m)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
-   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${d.recent.map(m=>row(m)).join('')}`);
+   <div class="sec-bar">${L('الوكيل','Agent')}</div>${(d.agents||[]).map(m=>row(m)).join('')||'<p class="muted">—</p>'}
+   <div class="sec-bar">${L('القادة','Leaders')}</div>${(d.leaders||[]).map(m=>row(m)).join('')||'<p class="muted">—</p>'}
+   <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
+   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}`);
 }
 let chatFilter='all';
 function filterChatList(q){
