@@ -12999,15 +12999,6 @@ async function openLeaderStudio(cid,tabName){
       ${pending?`<button class="btn gold" onclick="openLeaderStudio(${c.id},'members')">${pending} ${L('طلب انضمام معلّق','pending join requests')}</button>`:''}
       ${openReports?`<button class="btn red" onclick="openLeaderStudio(${c.id},'reports')">${openReports} ${L('بلاغ مفتوح','open reports')}</button>`:''}
       </div></div>`:''}
-    <div class="quick-grid" style="margin-bottom:12px">
-      ${[['layout','layers',L('ترتيب الصفحات','Page layout'),L('رتّب التبويبات والغرف والمميزة','Order tabs, rooms & featured')],
-         ['identity','palette',L('الهوية','Identity'),L('الاسم والشعار والبانر','Name, logo & banner')],
-         ['members','users',L('الأعضاء','Members'),L('حظر وكتم وطلبات انضمام','Ban, mute & join requests')],
-         ['roles','shield',L('الأدوار','Roles'),L('قادة ومنسقون وألوان شارات','Leaders, curators & badge colors')],
-         ['announce','announce',L('إعلان وبوست','Announce & boost'),L('إشعار للأعضاء وإعلان رسمي ودعم المجتمع','Member notification, official announcement & boost')],
-         ['privacy','lock',L('الخصوصية','Privacy'),L('طريقة الانضمام للمجتمع','How members join')]]
-        .map(([t,ic,l,sub])=>`<button onclick="openLeaderStudio(${c.id},'${t}')"><b>${icon(ic,17)} ${l}</b><span>${sub}</span></button>`).join('')}
-    </div>
     <div class="studio-sec" style="border-color:#f5d90a66">
       <div class="row"><span class="grow"><h3 style="margin:0">${icon('coins',20)} ${L('محفظة المجتمع','Community wallet')}</h3>
       <span class="muted">${L('رصيدها من 10% من تبرعات الأعضاء داخل المجتمع','Funded by 10% of member donations inside the community')}</span></span>
