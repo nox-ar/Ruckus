@@ -2017,7 +2017,8 @@ const apiGetInFlight=new Map();
    the whole cache so writes are never masked. opts.fresh forces a refetch
    (manual refresh button). */
 const apiGetCache=new Map();
-const API_CACHE_TTL=8000;
+const API_CACHE_TTL=45000;
+const API_CACHE_FRESH=8000;
 function apiCacheable(path){
   return !/\/messages|notifications|\/live\/|\/matches\/|search|heartbeat|username-available|site-status/.test(path);
 }
@@ -2027,7 +2028,12 @@ async function api(path,opts={}){
   if(isGet&&apiGetInFlight.has(path))return apiGetInFlight.get(path);
   if(isGet&&!opts.fresh&&apiCacheable(path)){
     const hit=apiGetCache.get(path);
-    if(hit&&Date.now()-hit.at<API_CACHE_TTL)return hit.data;
+    if(hit&&Date.now()-hit.at<API_CACHE_TTL){
+      // Stale-while-revalidate: navigation renders instantly from the last
+      // response; a background fetch refreshes the cache for next time.
+      if(Date.now()-hit.at>API_CACHE_FRESH)api(path,{fresh:true}).catch(()=>{});
+      return hit.data;
+    }
   }
   const {fresh:_fresh,...fetchOpts}=opts;
   const run=(async()=>{apiLoading(1);try{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...fetchOpts});const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}
@@ -2046,6 +2052,8 @@ document.addEventListener('pointerdown',e=>{
   const oc=el.getAttribute('onclick')||'';
   const m=/openCommunity\((\d+)(?:\s*,\s*'[^']*')?\s*\)/.exec(oc);
   if(m&&me)api('/api/communities/'+m[1]).catch(()=>{});
+  const pm=/open(?:PostPage|WikiEntry|TrendPost|ProfileWikiEntry)\((\d+)/.exec(oc);
+  if(pm&&me)api('/api/posts/'+pm[1]).catch(()=>{});
   const nav=el.closest('#nav button');
   if(nav&&me){api('/api/bootstrap').catch(()=>{});if(nav.dataset.tab==='chats')api('/api/my-chats').catch(()=>{});}
 },{passive:true,capture:true});
@@ -4038,7 +4046,7 @@ function wikiEntryHtml(p,cid){
    <section class="wiki-entry-sec"><h3>${L('المساهمون','Contributors')}</h3>
     ${(p.wikiContributors&&p.wikiContributors.length)?p.wikiContributors.map(u=>person(u,'')).join(''):`<div class="wiki-entry-empty">${L('لا مساهمين بعد','No contributors yet')}</div>`}
    </section>
-   <section class="wiki-entry-sec"><h3>${L('التعليقات','Comments')} (${(p.comments||[]).length})</h3>
+   <section class="wiki-entry-sec"><h3>${L('التعليقات','Comments')} (${(p.commentsCount??(p.comments||[]).length)})</h3>
     <div class="wiki-entry-comments comments">
      ${(p.comments||[]).map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
      <div class="row" style="margin-top:10px"><input class="cbody" placeholder="${L('اكتب تعليقًا','Write a comment')}" style="margin:0">
@@ -4050,10 +4058,7 @@ function wikiEntryHtml(p,cid){
 }
 async function openWikiEntry(pid,cid){
   let p=(window._postCache||{})[pid]||wikiEntries(cid).find(x=>x.id===pid);
-  if(!p||!commData||!commData.community||commData.community.id!==cid){
-    try{const d=await api('/api/communities/'+cid);commData=d;curComm=d.community;
-      p=d.posts.find(x=>x.id===pid)||p;}catch(e){toast(e.message);return;}
-  }
+  try{const d=await api('/api/posts/'+pid);if(d.post)p=d.post;}catch(e){if(!p){toast(e.message);return;}}
   if(!p)return;
   window._postCache=window._postCache||{};window._postCache[pid]=p;
   wikiEntryState={pid,cid};
@@ -4295,7 +4300,7 @@ function postHtml(p,opts={}){
      <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></button>`).join(''):''}
    <div class="actions">
      <button class="btn like">${p.liked?icon('heart',18):icon('heart-o',18)} ${p.likes}</button>
-     <button class="btn toggleC">${icon('chat',18)} ${p.comments.length}</button>
+     <button class="btn toggleC">${icon('chat',18)} ${p.commentsCount??p.comments.length}</button>
      ${!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
    </div>
    <div class="comments ${full?'':'hidden'}">
@@ -4350,7 +4355,7 @@ function trendTileHtml(p,c,hero){
        ${hasMedia&&title?`<div class="trend-hero-title">${esc(title)}</div>`:''}
        <div class="trend-hero-row">${avatar(p.author,34)}
         <button class="trend-hero-act ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="event.stopPropagation();likeTrendPost(${p.id},this)">${icon(p.liked?'heart':'heart-o',22)}<span>${p.likes||0}</span></button>
-        <span class="trend-hero-act">${icon('chat',21)}<span>${(p.comments||[]).length}</span></span>
+        <span class="trend-hero-act">${icon('chat',21)}<span>${(p.commentsCount??(p.comments||[]).length)}</span></span>
         <span class="grow"></span>
         <button class="trend-hero-act" title="${L('مشاركة','Share')}" aria-label="${L('مشاركة','Share')}" onclick="event.stopPropagation();shareTrendPost(${p.id})">${icon('share',22)}</button>
        </div>
@@ -4362,7 +4367,7 @@ function trendTileHtml(p,c,hero){
    <div class="trend-square">${trendSquareInner(p,c,false)}</div>
    <div class="trend-caption">
     ${hasMedia&&title?`<div class="trend-title">${esc(title)}</div>`:''}
-    <div class="trend-meta"><span class="who">${esc(who)}</span><span>${icon(p.liked?'heart':'heart-o',13)} ${p.likes||0}</span><span>${icon('chat',13)} ${(p.comments||[]).length}</span></div>
+    <div class="trend-meta"><span class="who">${esc(who)}</span><span>${icon(p.liked?'heart':'heart-o',13)} ${p.likes||0}</span><span>${icon('chat',13)} ${(p.commentsCount??(p.comments||[]).length)}</span></div>
    </div></div>`;
 }
 function trendGridHtml(posts,c){
@@ -4452,8 +4457,7 @@ function postPageContentHtml(p,cid){
 async function openPostPage(pid,cid){
   let p=(window._postCache||{})[pid];
   if(p&&p.type==='wiki')return openWikiEntry(pid,cid);
-  try{const d=await api('/api/communities/'+cid);commData=d;curComm=d.community;
-    const fresh=(d.posts||[]).find(x=>x.id===pid);if(fresh)p=fresh;}catch(e){if(!p){toast(e.message);return;}}
+  try{const d=await api('/api/posts/'+pid);if(d.post)p=d.post;}catch(e){if(!p){toast(e.message);return;}}
   if(!p){toast(L('المنشور غير موجود','Post not found'));return;}
   if(p.type==='wiki')return openWikiEntry(pid,cid);
   window._postCache=window._postCache||{};window._postCache[pid]=p;
@@ -4472,7 +4476,7 @@ async function openPostPage(pid,cid){
     <button class="post-page-author" onclick="openMemberProfile(${cid},${p.authorId})">${avatar(p.author,42)}
      <span><span class="nm">${esc(p.author?memberDisplayName(p.author):L('عضو','Member'))}</span>${nameBadge(p.author)}${p.authorLevel?lvBadge(p.authorLevel):''}
      <span class="tm">${postRelTime(p.createdAt)}</span></span></button>
-    <div class="post-page-counts">${p.likes||0} ${L('إعجاب','likes')} · ${(p.comments||[]).length} ${L('تعليق','comments')}</div>
+    <div class="post-page-counts">${p.likes||0} ${L('إعجاب','likes')} · ${(p.commentsCount??(p.comments||[]).length)} ${L('تعليق','comments')}</div>
     ${postPageContentHtml(p,cid)}
     ${photos.length?`<section class="post-page-sec"><h3>Photos</h3>
       <div class="post-page-photos">${photos.map(src=>String(src).startsWith('data:video/')
@@ -4486,7 +4490,7 @@ async function openPostPage(pid,cid){
     ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
       :`<div class="muted">${L('لا إعجاب بعد','No likes yet')}</div>`}
    </section>
-   <section class="post-comments"><h3>Comments<span>${(p.comments||[]).length}</span></h3>
+   <section class="post-comments"><h3>Comments<span>${(p.commentsCount??(p.comments||[]).length)}</span></h3>
     ${(p.comments||[]).map(cm=>`<div class="post-comment">${avatar(cm.author,34)}
       <div><b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}
       <div>${esc(cm.body)}</div></div></div>`).join('')
