@@ -1163,6 +1163,23 @@ button:active{transform:scale(.97)}
 .quick-grid button b{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:4px}
 .quick-grid button span{color:#b9b3e6;font-size:11px;line-height:1.6;display:block}
 .member-search{margin:0 0 10px!important;border-radius:999px!important;padding-inline:16px!important;min-height:42px}
+
+/* unified chat background: one fixed layer behind header, messages and
+   composer, so the room/community background never cuts off mid-screen */
+.chat-screen{position:relative;min-height:100dvh}
+.chat-bg-layer{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:0;pointer-events:none;background-color:#171233}
+body.community-immersive .chat-bg-layer{max-width:none;width:100vw}
+.chat-bg-layer::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,4,20,.14),rgba(8,4,20,.28) 55%,rgba(8,4,20,.40))}
+.chat-screen>.msgs,.chat-screen>.muted,.chat-screen>.card,.chat-screen>#loadOlderWrap{position:relative;z-index:1}
+.chat-screen .chat-head-wrap,.chat-screen .dm-head{position:sticky;top:0;z-index:40;color:#fff;background:linear-gradient(180deg,rgba(8,4,20,.30),rgba(8,4,20,.14) 72%,rgba(8,4,20,0));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent)}
+.chat-screen .chat-head-wrap{padding-bottom:34px}
+.chat-screen .dm-head{padding:11px 12px 34px}
+.chat-screen .msgs{background:transparent;padding-bottom:116px}
+.chat-screen>.muted,.chat-screen .chat-empty{color:#e7e2ff;text-shadow:0 1px 6px #000c}
+.chat-screen .msg-meta-top .who,.chat-screen .msg-meta-bottom{text-shadow:0 1px 5px #000c}
+.chat-screen .composer{background:linear-gradient(180deg,rgba(8,4,20,0),rgba(8,4,20,.36) 42%,rgba(8,4,20,.52));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-top:24px;-webkit-mask-image:linear-gradient(180deg,transparent,#000 22px);mask-image:linear-gradient(180deg,transparent,#000 22px)}
+.chat-screen #quoteBar{background:linear-gradient(180deg,rgba(8,4,20,0),rgba(8,4,20,.42));text-shadow:0 1px 5px #000c}
+.chat-screen .join-chat-bar{background:linear-gradient(180deg,rgba(8,4,20,0),rgba(8,4,20,.55) 45%);border-top:0;padding-top:34px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 24px);mask-image:linear-gradient(180deg,transparent,#000 24px)}
 </style>
 </head>
 <body>
@@ -3048,6 +3065,13 @@ function bgCss(bg){
   if(String(bg).startsWith('data:image/'))return `background-image:url(${bg});background-size:cover;background-position:center`;
   return '';
 }
+
+function chatBgLayerHtml(bg,community){
+  if(bg&&bgCss(bg))return `<div class="chat-bg-layer" style="${bgCss(bg)}"></div>`;
+  if(community&&community.saudi)return '<div class="chat-bg-layer sadu"></div>';
+  const color=community&&/^#[0-9a-f]{6}$/i.test(community.color||'')?community.color:'#3b2a7a';
+  return `<div class="chat-bg-layer" style="background:linear-gradient(160deg,${color},#171233)"></div>`;
+}
 function commColor(cid){
   const c=(curComm&&curComm.id===cid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===cid);
   return (c&&c.color)||'#5b1220';
@@ -4396,8 +4420,8 @@ async function openRoom(roomId,cid,highlightId=null){
   st.mentionMembers=d.mentionMembers||[];
   recordCommunityScreen({type:'room',cid:c.id,roomId});
   st.room=r;chatApplyPage(st,d,'initial');
-  view.innerHTML=`
-  <div class="chat-head-wrap ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(160deg,${esc(c.color)},#2a1450)`}">
+  view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml(r.background,c)}
+  <div class="chat-head-wrap">
     <div class="chat-head">
       <div class="chat-head-title">${esc(r.name)} <span class="cnt">(${r.participantsCount||0})</span></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
@@ -4407,12 +4431,12 @@ async function openRoom(roomId,cid,highlightId=null){
     <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div>
   </div>
   <div id="loadOlderWrap"></div>
-  <div class="msgs" id="msgs" style="${bgCss(r.background)};min-height:52vh;border-radius:0"></div>
+  <div class="msgs" id="msgs" style="min-height:52vh"></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
   ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
     <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`
-    :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?L('غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين','Admin announcements are read-only — only leaders and curators can post'):r.readOnly==='archived'?L('هذه الغرفة مؤرشفة','This room is archived'):r.readOnly==='view-only'?L('هذه الغرفة للعرض فقط — الإرسال للهوست والمساعدين والقائد والمنسقين','This room is view only — only the host, co-hosts, leader, and curators can send'):r.readOnly==='muted'?L('أنت مكتوم في هذه الغرفة','You are muted in this room'):L('ما تقدر ترسل هنا حاليًا','You cannot send here right now')}</div>`:composerHtml('room',roomId,cid)}`;
+    :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?L('غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين','Admin announcements are read-only — only leaders and curators can post'):r.readOnly==='archived'?L('هذه الغرفة مؤرشفة','This room is archived'):r.readOnly==='view-only'?L('هذه الغرفة للعرض فقط — الإرسال للهوست والمساعدين والقائد والمنسقين','This room is view only — only the host, co-hosts, leader, and curators can send'):r.readOnly==='muted'?L('أنت مكتوم في هذه الغرفة','You are muted in this room'):L('ما تقدر ترسل هنا حاليًا','You cannot send here right now')}</div>`:composerHtml('room',roomId,cid)}</div>`;
   chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
@@ -5060,8 +5084,9 @@ async function openDM(userId,context=null,highlightId=null){
   const d=await api('/api/dms/'+userId+q);const o=d.other;
   if(chatState!==st)return;
   st.other=o;st.mentionMembers=d.mentionMembers||[];chatApplyPage(st,d,'initial');
-  view.innerHTML=`
-  <div style="background:linear-gradient(160deg,#3b2a7a,#171233);padding:11px 12px;position:sticky;top:0;z-index:40">
+  const dmComm=ctxCid?((curComm&&curComm.id===ctxCid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===ctxCid)):null;
+  view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml('',dmComm)}
+  <div class="dm-head">
     <div class="row"><button class="icon-btn" onclick="navBack()">‹</button>
     <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnTo?JSON.stringify(returnTo):'null'})">${avatar(o,36)}</button>
     <div class="grow chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnTo?JSON.stringify(returnTo):'null'})"><b>${esc(o.name)}</b>${nameBadge(o)}<div class="muted" id="dmPresence">${o.online?'<span class="online-dot-ui"></span> '+L('متصل الآن','Online now'):esc(o.username)}${ctxCid?' • '+L('داخل المجتمع','In community'):''}</div></div>
@@ -5072,7 +5097,7 @@ async function openDM(userId,context=null,highlightId=null){
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
-  ${d.blocked?'':composerHtml('dm',userId,ctxCid)}`;
+  ${d.blocked?'':composerHtml('dm',userId,ctxCid)}</div>`;
   if(!d.blocked)chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
