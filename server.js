@@ -202,6 +202,11 @@ function findStickerForUser(me,id){
   return STICKERS.find(x=>x.id===id)||null;
 }
 const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
+// Saudimino+ includes ONE free streak repair per subscription period:
+// the free repair is keyed to the current plusUntil, so renewing (which
+// extends plusUntil) grants a fresh free repair, and using it in any
+// community consumes it for the whole account until the next renewal.
+const plusStreakRepairFreeAvailable=u=>isPlus(u)&&(+u.plusStreakRepairFreeUsedFor||0)!==(+u.plusUntil||0);
 // The Saudimino+ frame is only visible while the subscription is active.
 // A community frame of 'none' is an explicit "no frame here" choice and
 // must not fall back to the global frame (that fallback made the frame
@@ -311,7 +316,7 @@ function normalize(){
     lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
     messageIndex:Math.max(0,Math.trunc(+tb.messageIndex||0)),lastBotId:+tb.lastBotId||0}:null;
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
+  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -642,7 +647,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); ensureTestBots(); applyOwnerTestBotsPause(); publishDuePosts(); save();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); ensureTestBots(); applyOwnerTestBotsPause(); publishDuePosts(); save();
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
 }
@@ -1040,6 +1045,25 @@ function applyOwnerSaudiStreakGapTest(){
   console.log('Set owner Saudi check-in gap: last check-in '+lastDay+' (5 days ago)');
   return 1;
 }
+function applyPlusStreakRepairFreeOnceMigration(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.plusStreakRepairFreeOnceMigratedAt)return 0;
+  // One-time migration for the new rule (Saudimino+ free streak repair is
+  // once per subscription): anyone currently subscribed who already used
+  // a free repair under the old unlimited rule has consumed this
+  // subscription's free repair. Renewing extends plusUntil and grants a
+  // fresh one. The flag persists in the same save, so this never repeats.
+  state.grants.plusStreakRepairFreeOnceMigratedAt=now();
+  let marked=0;
+  for(const u of state.users){
+    if(!isPlus(u)||(+u.plusStreakRepairFreeUsedFor||0)===(+u.plusUntil||0))continue;
+    if((state.auditLog||[]).some(a=>a&&a.action==='streak-repair'&&a.actorId===u.id&&a.meta&&a.meta.plusFree)){
+      u.plusStreakRepairFreeUsedFor=+u.plusUntil||0;marked++;
+    }
+  }
+  if(marked)console.log('Marked consumed Saudimino+ free streak repair for '+marked+' account(s)');
+  return marked;
+}
 function siteStatusView(){
   const site=state.site||{};
   return {announcement:(site.announcement&&site.announcement.text)||'',
@@ -1177,9 +1201,11 @@ function streakOf(m){
    missed day only (the day the member tapped, or the oldest missed day
    when none was chosen) and costs 20, doubling with every repair the
    member has ever made in this community (20, 40, 80, ...), so repairing
-   a 4-day gap takes four repairs. A longer absence cannot be repaired:
+   a 4-day gap takes four repairs. Saudimino+ covers one repair free per
+   subscription; after that the doubling price applies. A longer absence
+   cannot be repaired:
    the streak is gone and restarts from zero (the next check-in is day 1). */
-function streakRepairInfo(m){
+function streakRepairInfo(m,u=null){
   if(!m)return null;
   const today=dayStr();
   const days=[...new Set((m.checkins||[]).filter(d=>typeof d==='string'&&d<=today))].sort();
@@ -1218,12 +1244,14 @@ function streakRepairInfo(m){
   const beforeSeg=segs.filter(sg=>sg.end<missed[0]).pop();
   return {available:true,missedDays:missed.length,missed,repairDay:missed[0],
     previousStreak:beforeSeg?beforeSeg.len:0,
-    restoredStreak:streakOf({checkins:[...days,missed[0]]}),cost,repairs:+m.streakRepairCount||0};
+    restoredStreak:streakOf({checkins:[...days,missed[0]]}),cost,repairs:+m.streakRepairCount||0,
+    plusFreeAvailable:plusStreakRepairFreeAvailable(u),plusFreeUsed:isPlus(u)&&!plusStreakRepairFreeAvailable(u)};
 }
-function streakRepairView(m){
+function streakRepairView(m,u=null){
   // Self-only view (callers gate on the member themselves): missed day
-  // dates are included so the drawer can mark the lost days in red.
-  return streakRepairInfo(m);
+  // dates are included so the drawer can mark the lost days in red, and
+  // whether this subscription's one free Saudimino+ repair is available.
+  return streakRepairInfo(m,u);
 }
 function minutesIn(u,ms,communityId){
   const from=now()-ms;
@@ -1354,7 +1382,7 @@ function memberView(m,meId){
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
-    notifyMuted:!!m.notifyMuted,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m):undefined};
+    notifyMuted:!!m.notifyMuted,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
 }
 const roomOrderSort=(a,b)=>((a.sortOrder||0)-(b.sortOrder||0))||((a.createdAt||0)-(b.createdAt||0))||(a.id-b.id);
 // Pinned posts first in the leader-chosen order, then featured in their
@@ -1374,7 +1402,7 @@ function communityView(c,meId){
     banned:!!m&&m.status==='banned',mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
     online:members.filter(x=>isActiveMembership(x)&&presenceOnline(userById(x.userId),meId)).length,
-    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m):null,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0};
+    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m,userById(meId)):null,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0};
 }
 
 // ---------- rich post editors (quiz/poll/blog/wiki) ----------
@@ -3273,7 +3301,7 @@ async function api(req,res,url){
         {id:'streak7',label:'7-day streak',icon:'flame',unlocked:streak>=7},{id:'streak30',label:'30-day streak',icon:'flame',unlocked:streak>=30},
         {id:'year1',label:'1 year(s) here',icon:'cake',unlocked:years>=1},{id:'year2',label:'2 year(s) here',icon:'cake',unlocked:years>=2},
         {id:'vip',label:'VIP',icon:'gem',unlocked:['agent','leader','curator'].includes(targetM.role)}];
-      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:targetM.checkins||[],streak,streakRepair:targetId===me.id?streakRepairView(targetM):null,badges,selected:targetM.badges||[],
+      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:targetM.checkins||[],streak,streakRepair:targetId===me.id?streakRepairView(targetM,target):null,badges,selected:targetM.badges||[],
         stats:{minutes24:minutesIn(target,864e5,c.id),minutes7:minutesIn(target,7*864e5,c.id),minutesAll:(target.activityTotals||{})[c.id]||0,posts:postsCount},
         repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id):[].sort((a,b)=>b.createdAt-a.createdAt).slice(0,20)});
     }
@@ -3367,11 +3395,13 @@ async function api(req,res,url){
       // when it is part of the current gap, otherwise the oldest missed
       // day. The remaining missed days need further repairs.
       const repairDay=info.missed.includes(body.day)?body.day:info.missed[0];
-      // Free for active Saudimino+ members (no charge, and the doubling
-      // counter is not consumed); everyone else pays the current price.
-      const plusFree=isPlus(me),cost=plusFree?0:info.cost;
+      // Saudimino+ includes ONE free repair per subscription (no charge,
+      // and the doubling counter is not consumed); after it is used — or
+      // for non-subscribers — the current doubling price applies.
+      const plusFree=plusStreakRepairFreeAvailable(me),cost=plusFree?0:info.cost;
       if(!plusFree&&(+me.coins||0)<cost) return send(res,400,{error:'ما عندك ريالات كافية لإصلاح الستريك',code:'insufficient-coins',coins:me.coins,cost});
       myM.checkins=[...new Set([...(myM.checkins||[]),repairDay])].sort();
+      if(plusFree)me.plusStreakRepairFreeUsedFor=+me.plusUntil||0;
       if(!plusFree){
         myM.streakRepairCount=(+myM.streakRepairCount||0)+1;
         changeCoins(me,-cost,{type:'streak-repair',title:'إصلاح الستريك',
@@ -3380,7 +3410,7 @@ async function api(req,res,url){
       logAudit(c.id,me.id,'streak-repair','user',me.id,'',{cost,plusFree,repairDay,missedDays:1,remainingMissedDays:info.missedDays-1,repairs:myM.streakRepairCount});
       save();
       return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM),
-        streakRepair:streakRepairView(myM),cost,plusFree,repairDay,missedDays:1,
+        streakRepair:streakRepairView(myM,me),cost,plusFree,repairDay,missedDays:1,
         remainingMissedDays:info.missedDays-1,
         nextCost:20*Math.pow(2,Math.min(30,myM.streakRepairCount||0))});
     }
@@ -3389,7 +3419,7 @@ async function api(req,res,url){
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       if((myM.checkins||[]).includes(dayStr())) return send(res,400,{error:'سجلت حضورك اليوم خلاص'});
       myM.checkins.push(dayStr()); awardRep(me.id,c.id,10,'checkin','checkin:'+dayStr()); changeCoins(me,10,{type:'checkin',title:'تسجيل حضور',description:c.name,communityId:c.id}); save();
-      return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM),streakRepair:streakRepairView(myM)});
+      return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM),streakRepair:streakRepairView(myM,me)});
     }
     if(sub==='boost'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
