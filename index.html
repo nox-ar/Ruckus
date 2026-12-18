@@ -1943,7 +1943,7 @@ async function respondTransfer(roomId,accept,cid){
     if(cid)openRoomInfo(roomId,cid);
   }catch(e){toast(e.message);}
 }
-let homeTab='feed', bannerIdx=0;
+let bannerIdx=0;
 function commLogo(c,size=56){
   if(c.logo)return `<span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:${size}px;height:${size}px;display:inline-block"><img src="${c.logo}" alt=""></span>`;
   return commIcon(c,size);
@@ -2031,21 +2031,6 @@ async function renderDiscover(){
      ${comms.map((x,i)=>`<span onclick="bannerIdx=${i};renderDiscover()" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:99px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer"></span>`).join('')}
    </div>`:''}
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'))}
-   <div class="row" style="padding:14px 16px 4px;gap:22px">
-     <button onclick="homeTab='feed';renderDiscover()" style="font-size:14px;font-weight:800;color:${homeTab==='feed'?'#fff':'#a79fe0'};border-bottom:${homeTab==='feed'?'2.5px solid #2ea6ff':'2.5px solid transparent'};padding-bottom:5px">خلاصتي</button>
-     <button onclick="homeTab='mine';renderDiscover()" style="font-size:14px;font-weight:800;color:${homeTab==='mine'?'#fff':'#a79fe0'};border-bottom:${homeTab==='mine'?'2.5px solid #2ea6ff':'2.5px solid transparent'};padding-bottom:5px">مجتمعاتي</button>
-   </div>
-   ${homeTab==='feed'
-     ?(boot.feed.length?`<div style="padding-top:8px">${boot.feed.map(p=>postHtml(p)).join('')}</div>`
-       :`<div style="text-align:center;padding:52px 30px">
-          <div style="font-size:52px">${icon('folder',18)}</div>
-          <div style="width:44px;height:44px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;font-size:21px;margin:-34px auto 14px;position:relative">${icon('file',18)}</div>
-          <h3 style="font-size:15px">خلاصتك فاضية</h3>
-          <p class="muted" style="margin:8px 0 16px;line-height:1.8">منشورات المجتمعات اللي تنضم لها بتطلع هنا.<br>انشر شيئًا وابدأ التفاعل!</p>
-          <button class="btn green" style="padding:10px 26px" onclick="publishSomething()">انشر شيئًا</button>
-        </div>`)
-     :`<div class="comm-grid" style="padding-top:10px">${mine.map(commCard).join('')||'<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0">ما انضميت لأي مجتمع بعد</p>'}</div>
-       <div style="text-align:center;margin:8px 0"><button class="btn primary" onclick="openCreateCommunity()">+ إنشاء مجتمع</button></div>`}
    <h2 class="sec">${icon('star',18)} مجتمعات مميزة</h2>
    <div class="hscroll">${(boot.featuredCommunities||[]).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||'<p class="muted">لا مجتمعات مميزة بعد</p>'}</div>
    <h2 class="sec">${icon('globe',18)} المميز عالميًا</h2>
