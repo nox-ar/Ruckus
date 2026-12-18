@@ -732,6 +732,19 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .msg-retry{display:inline-flex;gap:5px;align-items:center;background:#e5484d;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:4px 10px;margin-top:2px}
 .msg-discard{color:#ffffffaa;font-size:11px;padding:4px 6px}
 .read-ticks{color:#7dd3fc;font-weight:900;letter-spacing:-2px}
+/* chat mentions by nickname */
+.mention-box{margin:0 10px 6px;background:rgba(24,17,48,.97);border:1px solid #ffffff2a;border-radius:18px;box-shadow:0 12px 30px #000a;overflow:hidden;max-height:264px;overflow-y:auto}
+.mention-box.hidden{display:none}
+.mention-head{padding:9px 14px 4px;color:#b9aef5;font-size:11.5px;font-weight:900}
+.mention-item{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:8px 12px;color:#fff}
+.mention-item.on,.mention-item:active{background:#7c3aed55}
+.mention-item .mn-name{flex:1;min-width:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mention-item .mn-user{color:#b9aef5;font-size:11.5px;flex:none}
+.mention-chip{display:inline;background:#7c3aed2e;color:#6d28d9;font-weight:900;border-radius:7px;padding:0 5px;cursor:pointer;unicode-bidi:plaintext}
+.msg-row.me .mention-chip{background:#ffffff38;color:#fff}
+.msg-row.mentioned-me .bubble{outline:2px solid #f5b301;box-shadow:0 0 0 3px #f5b30133,0 6px 18px #0006}
+.msg-row.mentioned-me{background:linear-gradient(90deg,#f5b30114,transparent 70%);border-radius:16px}
+.mention-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#f5b301;color:#3a2a00;font-size:11px;font-weight:900;margin-inline-start:4px;vertical-align:2px}
 .chat-image{aspect-ratio:4/3;object-fit:cover;background:#00000033}
 .load-older-btn{display:block;margin:10px auto 0;background:#ffffff1c;color:#fff;font-weight:800;font-size:12.5px;padding:8px 18px;border-radius:999px}
 .typing-bar{position:fixed;bottom:calc(74px + var(--kb,0px) + env(safe-area-inset-bottom));inset-inline-start:14px;z-index:64;background:rgba(24,17,48,.92);color:#e7e2ff;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;box-shadow:0 6px 18px #0008;opacity:0;transform:translateY(6px);pointer-events:none;transition:.2s;max-width:82vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2407,12 +2420,13 @@ async function openNotifications(scopeCid=null){
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
   const list=cid?boot.notifications.filter(n=>n.communityId===cid):boot.notifications;
   openSheet(`<h3>${cid?'تنبيهات المجتمع':'التنبيهات'} ${icon('bell',18)}</h3>`+(cid?'<p class="muted" style="margin-bottom:9px">تنبيهات هذا المجتمع فقط.</p>':'')+(list.length?list.map(n=>{
-    const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/),rm=(n.link||'').match(/^room:(\d+)$/);
+    const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/),rm=(n.link||'').match(/^room:(\d+)(?::(\d+))?$/),dmn=(n.link||'').match(/^dm:(\d+)(?::(\d+))?$/);
     return `<div class="comment" style="${n.read?'opacity:.6':''}">${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString(locale())}</span>
     ${inv&&n.type==='game-invite'?`<div class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="btn grow" onclick="rejectGameInvite(${inv[1]})">رفض</button></div>`:''}
     ${mat?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button>`:''}
     ${tr?`<div class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="btn grow" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></div>`:''}
-    ${rm&&n.communityId?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openRoom(${rm[1]},${n.communityId})">${L('فتح الغرفة','Open room')}</button>`:''}</div>`;
+    ${rm&&n.communityId?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openRoom(${rm[1]},${n.communityId}${rm[2]?','+rm[2]:''})">${rm[2]?L('فتح الرسالة','Open message'):L('فتح الغرفة','Open room')}</button>`:''}
+    ${dmn?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openDM(${dmn[1]},${n.communityId?'{cid:'+n.communityId+'}':'null'}${dmn[2]?','+dmn[2]:''})">${dmn[2]?L('فتح الرسالة','Open message'):L('فتح المحادثة','Open conversation')}</button>`:''}</div>`;
   }).join(''):'<p class="muted">لا تنبيهات بعد</p>'));
   post('/api/notifications/read',cid?{communityId:cid}:{}).then(async()=>{await refreshBoot();syncGlobalNav();}).catch(()=>{});
 }
@@ -3764,7 +3778,7 @@ function myChatRoomRow(r,showCommunity=false){
     <span class="grow"><b>${r.pinned?icon('pin',14)+' ':''}${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}<br>
     <span class="muted ell" style="display:block">${showCommunity?esc(r.communityName)+' • ':''}${esc(lastMessagePreview(r.lastMessage))}</span></span>
     <span style="text-align:center;flex:none"><span class="muted" style="display:block;font-size:10.5px">${chatListTime(when)}</span>
-    ${r.unread?`<span class="badge-n" style="position:static;margin-top:4px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
+    ${r.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:4px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
 }
 async function openCommunityDMs(cid){
   clearTimers();
@@ -3787,7 +3801,7 @@ async function openCommunityDMs(cid){
   <h2 class="sec">المحادثات الخاصة</h2>
   <div>${dms.map(x=>`<button class="dm-row ${x.unread?'unread':''}" data-search="${esc((x.other.name+' '+(x.lastMessage?x.lastMessage.body:'')).toLowerCase())}" onclick="openDM(${x.other.id},{cid:${cid}})">${avatar(x.other,44)}
     <span class="grow"><b>${esc(x.other.name)}</b>${nameBadge(x.other)}<br><span class="muted ell" style="display:block">${x.lastMessage?esc(x.lastMessage.body):'ابدأ المحادثة'}</span></span>
-    ${x.unread?`<span class="badge-n" style="position:static">${x.unread}</span>`:''}</button>`).join('')||'<div class="card muted">لا محادثات خاصة مع أعضاء هذا المجتمع بعد — اضغط صورة أي عضو في الشات ثم Start Chat</div>'}</div>
+    ${x.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?`<span class="badge-n" style="position:static">${x.unread}</span>`:''}</button>`).join('')||'<div class="card muted">لا محادثات خاصة مع أعضاء هذا المجتمع بعد — اضغط صورة أي عضو في الشات ثم Start Chat</div>'}</div>
   <div style="height:98px"></div>
   ${floatbarHtml(cid,comm,true)}`;
 }
@@ -3857,7 +3871,7 @@ async function renderChats(fresh=false){
   <div>${dms.map(x=>`<button class="dm-row ${x.unread?'unread':''}" data-search="${esc((x.other.name+' '+lastMessagePreview(x.lastMessage)).toLowerCase())}" onclick="openDM(${x.other.id})">${avatar(x.other,44)}
     <span class="grow"><b>${esc(x.other.name)}</b>${nameBadge(x.other)}<br><span class="muted ell" style="display:block">${x.lastMessage?esc(lastMessagePreview(x.lastMessage)):'ابدأ المحادثة'}</span></span>
     <span style="text-align:center;flex:none"><span class="muted" style="display:block;font-size:10.5px">${chatListTime(x.lastMessage&&x.lastMessage.createdAt)}</span>
-    ${x.unread?`<span class="badge-n" style="position:static;margin-top:4px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`).join('')||'<div class="card muted">لا محادثات خاصة بعد — راسل عضوًا من بروفايله</div>'}</div>`;
+    ${x.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?`<span class="badge-n" style="position:static;margin-top:4px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`).join('')||'<div class="card muted">لا محادثات خاصة بعد — راسل عضوًا من بروفايله</div>'}</div>`;
 }
 async function openCreateRoomPicker(){
   if(isCommunityLocked())return openCreateRoomIn(lockedCommunityId);
@@ -4005,6 +4019,7 @@ function chatInitState(target,id,cid){
   const st={target,id,cid:cid||null,messages:[],ids:new Set(),hasMore:false,hasNewer:false,
     detached:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,newCount:0,
     atBottom:true,loadingOlder:false,typing:[],unreadPending:false,room:null,other:null,
+    mentionMembers:[],selectedMentions:[],mentionQuery:null,mentionIndex:0,mentionMatches:[],
     lastTypingSent:0,onScroll:null};
   chatState=st;
   st.onScroll=()=>chatOnScroll();
@@ -4191,6 +4206,91 @@ function chatSendTyping(st){
   const path=st.target==='room'?'/api/rooms/'+st.id+'/typing':'/api/dms/'+st.id+'/typing';
   post(path,{typing:true}).catch(()=>{});
 }
+/* Mentions by nickname: typing @ opens suggestions of room members / the DM
+   partner by their displayed nickname; picking one inserts @nickname and
+   records the user id so duplicate nicknames still notify the right person. */
+function mentionNickname(u){return u?(u.localName||u.name||''):'';}
+function chatMentionQuery(input){
+  const pos=input.selectionStart==null?input.value.length:input.selectionStart;
+  const before=input.value.slice(0,pos);
+  const at=before.lastIndexOf('@');
+  if(at<0)return null;
+  if(at>0&&!/\s/.test(before[at-1]))return null;
+  const q=before.slice(at+1);
+  if(q.length>40||q.includes('\n')||q.includes('@'))return null;
+  return {start:at,end:pos,query:q};
+}
+function chatMentionMatches(st,q){
+  const needle=String(q||'').trim().toLowerCase();
+  return (st.mentionMembers||[])
+    .filter(u=>u.id!==me.id&&(!needle
+      ||mentionNickname(u).toLowerCase().includes(needle)
+      ||String(u.username||'').toLowerCase().includes(needle)))
+    .slice(0,8);
+}
+function hideMentionBox(st){
+  if(st){st.mentionQuery=null;st.mentionMatches=[];st.mentionIndex=0;}
+  const box=$('#mentionBox');if(box){box.classList.add('hidden');box.innerHTML='';}
+}
+function renderMentionBox(st){
+  const box=$('#mentionBox');if(!box)return;
+  if(!st.mentionQuery||!st.mentionMatches.length){box.classList.add('hidden');box.innerHTML='';return;}
+  box.innerHTML='<div class="mention-head">'+L('اذكر عضوًا بالنيك نيم','Mention a member by nickname')+'</div>'
+    +st.mentionMatches.map((u,i)=>`<button type="button" class="mention-item ${i===st.mentionIndex?'on':''}" data-mention-id="${u.id}">${avatar(u,34)}<span class="mn-name" dir="auto">@${esc(mentionNickname(u))}</span>${nameBadge(u)}<span class="mn-user" dir="ltr">${esc(u.username||'')}</span></button>`).join('');
+  box.classList.remove('hidden');
+  box.querySelectorAll('[data-mention-id]').forEach(btn=>{
+    btn.addEventListener('mousedown',e=>e.preventDefault());
+    btn.addEventListener('click',()=>pickMention(st,+btn.dataset.mentionId));
+  });
+}
+function updateMentionBox(st,input){
+  const q=chatMentionQuery(input);
+  if(!q){hideMentionBox(st);return;}
+  st.mentionQuery=q;
+  st.mentionMatches=chatMentionMatches(st,q.query);
+  if(st.mentionIndex>=st.mentionMatches.length)st.mentionIndex=0;
+  renderMentionBox(st);
+}
+function pickMention(st,userId){
+  const input=$('#mbody');if(!input||!st.mentionQuery)return;
+  const u=(st.mentionMembers||[]).find(x=>x.id===userId);if(!u)return;
+  const nick=mentionNickname(u);
+  const {start,end}=st.mentionQuery;
+  input.value=input.value.slice(0,start)+'@'+nick+' '+input.value.slice(end);
+  if(!st.selectedMentions.some(x=>x.userId===userId))
+    st.selectedMentions.push({userId,name:nick});
+  hideMentionBox(st);
+  chatComposerGrow(input);
+  try{localStorage.setItem(chatDraftKey(st),input.value);}catch(e){}
+  const caret=start+nick.length+2;
+  input.focus();try{input.setSelectionRange(caret,caret);}catch(e){}
+}
+function deriveMentions(st,text){
+  const out=[],seen=new Set();
+  const add=(userId,name)=>{if(userId&&userId!==me.id&&!seen.has(userId)){seen.add(userId);out.push({userId,name});}};
+  (st.selectedMentions||[]).forEach(x=>{if(text.includes('@'+x.name))add(x.userId,x.name);});
+  const counts={};(st.mentionMembers||[]).forEach(u=>{const n=mentionNickname(u);counts[n]=(counts[n]||0)+1;});
+  [...(st.mentionMembers||[])].sort((a,b)=>mentionNickname(b).length-mentionNickname(a).length)
+    .forEach(u=>{const n=mentionNickname(u);if(n&&counts[n]===1&&text.includes('@'+n))add(u.id,n);});
+  return out.slice(0,20);
+}
+function msgTextHtml(m,cid,profileCtx){
+  const body=String(m.body||'');
+  const mentions=(m.mentions||[]).filter(x=>x&&x.name&&body.includes('@'+x.name))
+    .sort((a,b)=>b.name.length-a.name.length);
+  if(!mentions.length)return esc(body);
+  let html='',rest=body;
+  while(rest){
+    let best=null,bestAt=-1;
+    for(const x of mentions){const at=rest.indexOf('@'+x.name);
+      if(at>=0&&(bestAt<0||at<bestAt||(at===bestAt&&x.name.length>best.name.length))){best=x;bestAt=at;}}
+    if(!best){html+=esc(rest);break;}
+    html+=esc(rest.slice(0,bestAt));
+    html+=`<button type="button" class="mention-chip" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${best.userId},${cid||'null'},${profileCtx})">@${esc(best.name)}</button>`;
+    rest=rest.slice(bestAt+best.name.length+1);
+  }
+  return html;
+}
 function bindChatComposer(st){
   const input=$('#mbody'),send=$('#send');
   if(!input)return;
@@ -4199,24 +4299,37 @@ function bindChatComposer(st){
   chatComposerGrow(input);
   const doSend=async()=>{
     const v=input.value.trim();if(!v)return;
+    const mentions=deriveMentions(st,v);
+    st.selectedMentions=[];hideMentionBox(st);
     input.value='';chatComposerGrow(input);
     try{localStorage.removeItem(chatDraftKey(st));}catch(e){}
     const q=quoteMsg;clearQuote();
-    try{await sendChatPayload({body:v,quoteId:q?q.id:null},{type:'text',body:v});}
+    try{await sendChatPayload({body:v,quoteId:q?q.id:null,mentionIds:mentions.map(x=>x.userId)},
+      {type:'text',body:v,mentions});}
     catch(e){/* failed bubble stays with retry */}
     input.focus();
   };
   if(send)send.onclick=doSend;
   input.onkeydown=e=>{
+    if(st.mentionQuery&&st.mentionMatches.length){
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+        st.mentionIndex=(st.mentionIndex+(e.key==='ArrowDown'?1:-1)+st.mentionMatches.length)%st.mentionMatches.length;
+        renderMentionBox(st);return;}
+      if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();
+        pickMention(st,st.mentionMatches[st.mentionIndex].id);return;}
+      if(e.key==='Escape'){e.preventDefault();hideMentionBox(st);return;}
+    }
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doSend();}
   };
   input.oninput=()=>{
     chatComposerGrow(input);
+    updateMentionBox(st,input);
     try{if(input.value)localStorage.setItem(chatDraftKey(st),input.value);
       else localStorage.removeItem(chatDraftKey(st));}catch(e){}
     if(input.value.trim())chatSendTyping(st);
   };
   input.onfocus=()=>setTimeout(()=>{if(st.atBottom)chatScrollBottom(false);},300);
+  input.onblur=()=>setTimeout(()=>{if(chatState===st)hideMentionBox(st);},180);
   const box=$('#msgs');
   if(box&&!box._swipeBound){
     box._swipeBound=true;let sx=0,sy=0,row=null;
@@ -4258,6 +4371,7 @@ async function openRoom(roomId,cid,highlightId=null){
   if(chatState!==st)return;
   if(!validateCommunityAccess(c)){clearTimers();if(!isCommunityLocked())openCommunityInfo(c.id);return;}
   curComm=c;syncGlobalNav();curRoomFx={roomId,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false};
+  st.mentionMembers=d.mentionMembers||[];
   recordCommunityScreen({type:'room',cid:c.id,roomId});
   st.room=r;chatApplyPage(st,d,'initial');
   view.innerHTML=`
@@ -4302,14 +4416,15 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const content=m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<img class="chat-image" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}">`
     :m.type==='audio'&&m.audio?`<audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div>`
-    :`<span class="msg-text" dir="auto">${esc(m.body)}</span>`;
+    :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
   const authorName=author?author.localName||author.name:'عضو';
   const realId=typeof m.id==='number';
   const status=m.pending?`◷ ${L('جارٍ الإرسال…','Sending…')} · `
     :m.failed?`<span style="color:#fda4af">${L('فشل الإرسال','Failed to send')}</span> · `
     :mine?(opts.dm?(m.read?`<span class="read-ticks">✓✓</span> ${L('قُرئت','Read')} · `:`✓ ${L('تم الإرسال','Sent')} · `):`✓ ${L('تم الإرسال','Sent')} · `):'';
-  return `<div class="msg-row ${mine?'me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}">${avatarBtn}
+  const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
+  return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}</div>
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
@@ -4363,7 +4478,7 @@ const stickerStore={
 };
 let stickerPanelState=null;
 function composerHtml(target,id,cid){
-  return `<div class="composer-wrap"><div id="quoteBar"></div>
+  return `<div class="composer-wrap"><div id="mentionBox" class="mention-box hidden"></div><div id="quoteBar"></div>
   <div class="composer">
     <button class="composer-btn" id="stickerToggle" title="${L('لوحة الملصقات','Stickers')}" aria-label="${L('لوحة الملصقات','Stickers')}" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})"><span class="composer-emoji" aria-hidden="true">😊</span></button>
     <textarea id="mbody" rows="1" placeholder="${L('رسالة','Message')}" autocomplete="off" enterkeyhint="send"></textarea>
@@ -4919,10 +5034,10 @@ async function openDM(userId,context=null,highlightId=null){
   const returnTo=dmContext?dmContext.returnTo:null;
   recordScreen({type:'dm',cid:ctxCid,uid:userId,returnTo});
   const st=chatInitState('dm',userId,ctxCid);
-  const q=highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80';
+  const q=(highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80')+(ctxCid?'&communityId='+ctxCid:'');
   const d=await api('/api/dms/'+userId+q);const o=d.other;
   if(chatState!==st)return;
-  st.other=o;chatApplyPage(st,d,'initial');
+  st.other=o;st.mentionMembers=d.mentionMembers||[];chatApplyPage(st,d,'initial');
   view.innerHTML=`
   <div style="background:linear-gradient(160deg,#3b2a7a,#171233);padding:11px 12px;position:sticky;top:0;z-index:40">
     <div class="row"><button class="icon-btn" onclick="navBack()">‹</button>
