@@ -239,7 +239,10 @@ function normalize(){
   state.site=(state.site&&typeof state.site==='object'&&!Array.isArray(state.site))?state.site:{};
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
-  state.site.hiddenStoreFrames=Array.isArray(state.site.hiddenStoreFrames)?[...new Set(state.site.hiddenStoreFrames.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame')) )]:[];
+  const hiddenStoreIds=[...(Array.isArray(state.site.hiddenStoreItems)?state.site.hiddenStoreItems:[]),
+    ...(Array.isArray(state.site.hiddenStoreFrames)?state.site.hiddenStoreFrames:[])];
+  state.site.hiddenStoreItems=[...new Set(hiddenStoreIds.filter(id=>STORE.some(i=>i.id===id)))];
+  state.site.hiddenStoreFrames=state.site.hiddenStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame'));
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
@@ -772,14 +775,27 @@ function siteStatusView(){
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
 }
-// Store frames the developer removed from the store (owner-only tool).
-// Hidden frames stay in the store payload with hidden:true so equipped
-// frames keep rendering for owners; the store UI filters them out and
-// buying a hidden frame (or a set containing it) is rejected, while
-// members who already own it keep and can equip it.
-function hiddenStoreFrameIds(){return new Set((state.site&&state.site.hiddenStoreFrames)||[]);}
-function isStoreItemHidden(item){const h=hiddenStoreFrameIds();return !!item&&((item.kind==='frame'&&h.has(item.id))||(item.kind==='set'&&item.parts&&h.has(item.parts.frame)));}
+// Store items the developer removed from the store (owner-only tool):
+// frames, bubbles, sets, effects and name styles. Hidden items stay in
+// the store payload with hidden:true so equipped items keep rendering
+// for owners; the store UI filters them out and buying a hidden item
+// (or a set containing a hidden part) is rejected, while members who
+// already own it keep and can equip it.
+function hiddenStoreItemIds(){return new Set((state.site&&state.site.hiddenStoreItems)||[]);}
+function isStoreItemHidden(item){const h=hiddenStoreItemIds();
+  return !!item&&(h.has(item.id)||(item.kind==='set'&&item.parts&&Object.values(item.parts).some(id=>h.has(id))));}
 function storeView(){return STORE.map(i=>isStoreItemHidden(i)?{...i,hidden:true}:i);}
+function storeItemEquippedCount(item){
+  return state.users.filter(u=>{
+    if(item.kind==='frame')return u.frame===item.id;
+    if(item.kind==='bubble')return u.bubble===item.id;
+    if(item.kind==='effect')return u.effect===item.id;
+    if(item.kind==='style')return u.nameStyle===item.id;
+    if(item.kind==='set'&&item.parts)return u.frame===item.parts.frame&&u.bubble===item.parts.bubble
+      &&u.nameStyle===item.parts.style&&u.effect===item.parts.effect;
+    return false;
+  }).length;
+}
 function developerData(me){
   const accounts=state.users.slice()
     .sort((a,b)=>((+b.createdAt||0)-(+a.createdAt||0))||(b.id-a.id))
@@ -788,9 +804,11 @@ function developerData(me){
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
   return {coins:me.coins,site:siteStatusView(),accounts,
-    storeFrames:STORE.filter(i=>i.kind==='frame').map(i=>({id:i.id,name:i.name,price:i.price,plus:!!i.plus,img:i.img||'',hidden:hiddenStoreFrameIds().has(i.id),
+    storeItems:STORE.map(i=>({id:i.id,kind:i.kind,name:i.name,price:i.price,plus:!!i.plus,
+      img:i.img||'',imgScale:i.imgScale||0,css:i.css||'',parts:i.parts||null,
+      hidden:hiddenStoreItemIds().has(i.id),hiddenByPart:isStoreItemHidden(i)&&!hiddenStoreItemIds().has(i.id),
       owners:state.users.filter(u=>(u.owned||[]).includes(i.id)).length,
-      equipped:state.users.filter(u=>u.frame===i.id).length})),
+      equipped:storeItemEquippedCount(i)})),
     accountCounts:{all:accounts.length,
       google:accounts.filter(a=>a.signupMethod==='google'||a.googleLinked).length,
       email:accounts.filter(a=>a.signupMethod==='email').length},
@@ -1991,14 +2009,15 @@ async function api(req,res,url){
       logAudit(cid,me.id,'developer-role-trial-restore','user',me.id,'استعادة الدور الأصلي: '+trial.originalRole);
       save();return send(res,200,{ok:true,communityId:cid,role:mine.role,developer:developerData(me)});
     }
-    if(route==='developer/store-frames'&&method==='POST'){
-      const item=STORE.find(i=>i.id===body.frameId&&i.kind==='frame');
-      if(!item)return send(res,404,{error:'الإطار غير موجود'});
+    if((route==='developer/store-items'||route==='developer/store-frames')&&method==='POST'){
+      const item=STORE.find(i=>i.id===(body.itemId||body.frameId));
+      if(!item)return send(res,404,{error:'عنصر المتجر غير موجود'});
       const hidden=!!body.hidden;
-      const set=hiddenStoreFrameIds();
+      const set=hiddenStoreItemIds();
       if(hidden)set.add(item.id);else set.delete(item.id);
-      state.site.hiddenStoreFrames=[...set];
-      save();return send(res,200,{ok:true,frameId:item.id,hidden,store:storeView(),developer:developerData(me)});
+      state.site.hiddenStoreItems=[...set];
+      state.site.hiddenStoreFrames=state.site.hiddenStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame'));
+      save();return send(res,200,{ok:true,itemId:item.id,frameId:item.id,hidden,store:storeView(),developer:developerData(me)});
     }
     if(route==='developer/announcement'&&method==='POST'){
       state.site.announcement={text:clean(body.text,500),updatedAt:now()};
@@ -2515,7 +2534,7 @@ async function api(req,res,url){
       save(); return send(res,200,{user:publicUser(me,me.id),stickerPacks:stickerPacksFor(me),stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)}))});
     }
     const item=STORE.find(i=>i.id===body.itemId); if(!item) return send(res,404,{error:'العنصر غير موجود'});
-    if(isStoreItemHidden(item)&&!me.owned.includes(item.id)) return send(res,403,{error:'هذا الإطار مو متاح بالمتجر حاليًا'});
+    if(isStoreItemHidden(item)&&!me.owned.includes(item.id)) return send(res,403,{error:'هذا العنصر مو متاح بالمتجر حاليًا'});
     if(item.plus&&!isPlus(me)) return send(res,403,{error:'هذا العنصر حصري لعضوية Saudimino+'});
     if(!me.owned.includes(item.id)){
       if(me.coins<item.price) return send(res,400,{error:'عملاتك ما تكفي'});

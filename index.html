@@ -30,7 +30,7 @@ textarea{resize:vertical}
 .err{color:#ff8a8a;font-size:12px;min-height:15px;margin-bottom:6px}
 h2.sec{font-size:14px;margin:14px 12px 8px}
 .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
-.plus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #f5d90a55)} .plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 4px #000b) drop-shadow(0 0 7px #f5d90a66)} @media (prefers-reduced-motion:reduce){.plus-frame-art .splus-shine{display:none}}
+.plus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #f5d90a55)} .plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 4px #000b) drop-shadow(0 0 7px #f5d90a66);animation:plusFrameLogoSway 7s ease-in-out infinite;will-change:transform} @keyframes plusFrameLogoSway{0%,50%,100%{transform:translate(-50%,0) rotate(0deg)}25%{transform:translate(calc(-50% - var(--sway,10px)),-24%) rotate(-7deg)}75%{transform:translate(calc(-50% + var(--sway,10px)),-24%) rotate(7deg)}} @media (prefers-reduced-motion:reduce){.plus-frame-art .splus-shine{display:none}.plus-frame-logo{animation:none}}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
 .lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px #0006)}
 /* splash */
@@ -1349,7 +1349,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .dev-tile:active{transform:scale(.96)}
 .dev-tile span{font-size:12px;font-weight:900;text-align:center;line-height:1.45}
 .dev-section-back{display:flex;align-items:center;gap:8px;background:#ffffff16;color:#fff;border:0;border-radius:999px;padding:9px 16px;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:12px}
-.dev-frame-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff14}.dev-frame-row:last-child{border-bottom:0}.dev-frame-main{flex:1;min-width:0}.dev-frame-main b{display:block;font-size:14.5px}.dev-frame-main span{font-size:12px;color:#b9b3e6}.dev-card{background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px #0003}
+.dev-frame-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff14}.dev-frame-row:last-child{border-bottom:0}.dev-frame-main{flex:1;min-width:0}.dev-frame-main b{display:block;font-size:14.5px}.dev-frame-main span{font-size:12px;color:#b9b3e6}.dev-store-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}.dev-store-tab{display:flex;flex-direction:column;align-items:center;gap:5px;background:#ffffff0d;border:1px solid #ffffff1c;border-radius:14px;padding:10px 2px;cursor:pointer;color:#fff;font-size:11.5px;font-weight:900}.dev-store-tab.on{background:#f5d90a;color:#3a2a00;border-color:#f5d90a}.dev-store-preview{width:66px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:visible}.dev-store-preview .bubble{font-size:12px;padding:6px 9px}.dev-card{background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px #0003}
 .dev-card.danger{border-color:#e5484d66}
 .dev-card h2{display:flex;align-items:center;gap:8px;font-size:15.5px;margin-bottom:6px}
 .dev-card p{color:#cfc9f5;font-size:12.5px;line-height:1.8;margin-bottom:10px}
@@ -2238,8 +2238,8 @@ function commIconInner(c,size=54){
   return esc(v); // legacy user-chosen community symbol stays as chosen
 }
 const frameCss=id=>{if(id==='frame-plus')return 'box-shadow:0 0 18px #f5d90a88;';const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
-const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*1.28);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusGold)" stroke-width="7.5"/><circle class="splus-shine" cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusShine)" stroke-width="7.5"/><circle cx="60" cy="60" r="46.4" fill="none" stroke="#fff3b0" stroke-width="1.1" opacity=".55"/><circle cx="60" cy="60" r="54.6" fill="none" stroke="#b8860b" stroke-width="1" opacity=".45"/></svg>`;};
-const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(16,Math.round(size*.4)),h=Math.round(w*40/48);return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.38)}px" aria-hidden="true">${plusMark()}</span>`;};
+const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*1.28);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusGold)" stroke-width="4.2"/><circle class="splus-shine" cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusShine)" stroke-width="4.2"/><circle cx="60" cy="60" r="47.9" fill="none" stroke="#fff3b0" stroke-width=".8" opacity=".55"/><circle cx="60" cy="60" r="53.1" fill="none" stroke="#b8860b" stroke-width=".8" opacity=".45"/></svg>`;};
+const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(16,Math.round(size*.4)),h=Math.round(w*40/48),sway=Math.max(5,Math.round(size*.22));return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.38)}px;--sway:${sway}px" aria-hidden="true">${plusMark()}</span>`;};
 const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*(it.imgScale||1.45*512/436));return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Saudimino+ frame only
@@ -8430,12 +8430,12 @@ function profileCardDrawPlusFrame(ctx,cx,cy,r){
   ctx.save();ctx.translate(cx-60*s,cy-60*s);ctx.scale(s,s);
   ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
   ctx.beginPath();ctx.arc(60,60,50.5,0,Math.PI*2);
-  ctx.strokeStyle=grad;ctx.lineWidth=7.5;ctx.stroke();
+  ctx.strokeStyle=grad;ctx.lineWidth=4.2;ctx.stroke();
   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  ctx.beginPath();ctx.arc(60,60,46.4,0,Math.PI*2);
-  ctx.strokeStyle='rgba(255,243,176,.55)';ctx.lineWidth=1.1;ctx.stroke();
-  ctx.beginPath();ctx.arc(60,60,54.6,0,Math.PI*2);
-  ctx.strokeStyle='rgba(184,134,11,.45)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.arc(60,60,47.9,0,Math.PI*2);
+  ctx.strokeStyle='rgba(255,243,176,.55)';ctx.lineWidth=.8;ctx.stroke();
+  ctx.beginPath();ctx.arc(60,60,53.1,0,Math.PI*2);
+  ctx.strokeStyle='rgba(184,134,11,.45)';ctx.lineWidth=.8;ctx.stroke();
   ctx.restore();
 }
 function profileCardDrawPlus(ctx,x,y,w){
@@ -11548,7 +11548,7 @@ async function modPostAction(cid,pid,action){
    Entry is the gold drawer item inside a community, shown only when the
    server flags this account as the developer. Every tool re-checks on
    the server; other members never see the item or the page. */
-let devData=null,devCid=null,devAcctFilter='all',devAcctQuery='',devSection=null;
+let devData=null,devCid=null,devAcctFilter='all',devAcctQuery='',devSection=null,devStoreTab='frame';
 async function openDeveloperSettings(cid){
   if(!me||!me.isDeveloper){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
   clearTimers();closeDrawer();closeSheet();closeChatProfile();
@@ -11602,7 +11602,7 @@ function renderDeveloperSettings(){
      ['gift','gift',L('إهداء القروش','Gift coins')],
      ['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],
      ['coins','coins',L('زيادة قروشي','Add to my coins')],
-     ['frames','store',L('إطارات المتجر','Store frames')],
+     ['store','store',L('إعدادات المتجر','Store settings')],
      ['announce','announce',L('الإعلان العام','Global announcement')],
      ['maintenance','tools',L('الصيانة المؤقتة','Temporary maintenance')]
    ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span></button>`).join('')}</div>
@@ -11681,17 +11681,16 @@ function renderDeveloperSettings(){
      <p>${L('رصيدك الحالي: ','Your current balance: ')}<b>${(d.coins??me.coins??0).toLocaleString(locale())}</b> ${L('عملة. تصفير قروشي يخلي رصيدك صفرًا بعد تأكيدك، وتنحفظ الحركة في History.','coins. Zero my coins sets your balance to 0 after your confirmation, and the entry is saved in History.')}</p>
    </div>
 
-   <div class="dev-card" data-dev-section="frames">
-     <h2>${icon('store',18)} ${L('إطارات المتجر','Store frames')}</h2>
-     <p>${L('إزالة إطار تخفيه من المتجر فورًا فما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده كما هو. الإرجاع يعيده للمتجر.','Removing a frame hides it from the store instantly so nobody can buy it; members who own or equipped it keep it as is. Restoring brings it back to the store.')}</p>
-     ${(d.storeFrames||[]).map(f=>`<div class="dev-frame-row">
-       ${avatar({...me,frame:f.id,frameLocal:'',plus:true},44,f.img?'margin:11px':'')}
-       <div class="dev-frame-main"><b>${esc(f.name)}${f.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</b>
-       <span>${f.plus?L('حصري Saudimino+','Saudimino+ exclusive'):f.price+' '+L('عملة','coins')} • ${L('يملكه','owned by')} ${f.owners} • ${L('مجهّز عند','equipped by')} ${f.equipped} • ${f.hidden?L('مزال من المتجر','removed from store'):L('ظاهر بالمتجر','in the store')}</span></div>
-       ${f.hidden
-         ?`<button class="dev-btn green" onclick="devToggleStoreFrame('${f.id}',false)">${L('إرجاع للمتجر','Restore')}</button>`
-         :`<button class="dev-btn red" onclick="devToggleStoreFrame('${f.id}',true)">${L('إزالة من المتجر','Remove')}</button>`}
-     </div>`).join('')}
+   <div class="dev-card" data-dev-section="store">
+     <h2>${icon('store',18)} ${L('إعدادات المتجر','Store settings')}</h2>
+     <p>${L('إزالة أي عنصر تخفيه من المتجر فورًا فما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده كما هو ويقدر يجهّزه. الإرجاع يعيده للمتجر.','Removing any item hides it from the store instantly so nobody can buy it; members who own or equipped it keep it as is and can still equip it. Restoring brings it back to the store.')}</p>
+     <div class="dev-store-tabs">${[
+       ['frame','image',L('الإطارات','Frames')],
+       ['bubble','chat',L('الفقاعات','Bubbles')],
+       ['set','gift',L('المجموعات','Sets')],
+       ['effect','sparkles',L('التأثيرات','Effects')]
+     ].map(([id,ic,label])=>`<button type="button" class="dev-store-tab${devStoreTab===id?' on':''}" onclick="devOpenStoreTab('${id}')">${icon(ic,26)}<span>${label}</span></button>`).join('')}</div>
+     ${devStoreItemsHtml(d)}
    </div>
 
    <div class="dev-card" data-dev-section="announce">
@@ -11781,17 +11780,39 @@ function devTrialSync(){
     ?L('تجربة نشطة: دورك الحالي ','Trial active: your current role is ')+'<b>'+roleLabel(m.role)+'</b>'+L(' ودورك الأصلي المحفوظ ',' and your saved original role is ')+'<b>'+roleLabel(m.originalRole)+'</b>.'
     :L('دورك الحالي في هذا المجتمع: ','Your current role in this community: ')+'<b>'+roleLabel(m.role)+'</b>.';
 }
-async function devToggleStoreFrame(frameId,hidden){
-  const f=((devData&&devData.storeFrames)||[]).find(x=>x.id===frameId);
-  const name=f?f.name:frameId;
+function devStorePreview(i){
+  if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},44,i.img?'margin:11px':'');
+  if(i.kind==='bubble')return `<div class="bubble" style="${i.css||''}">${L('أهلًا','Hello')}</div>`;
+  if(i.kind==='set'&&i.parts)return `${avatar({...me,frame:i.parts.frame,frameLocal:'',plus:true},38)}
+    <div class="bubble" style="margin-top:5px;${bubbleCss(i.parts.bubble)}">${L('مجموعة','Set')}</div>
+    <div style="margin-top:4px;font-size:12px;font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div>`;
+  return `<div style="font-size:14px;font-weight:900;padding:10px 0;${i.css||''}">${esc(me.name)}</div>`;
+}
+function devStoreItemsHtml(d){
+  const kinds=devStoreTab==='effect'?['effect','style']:[devStoreTab];
+  const items=(d.storeItems||[]).filter(i=>kinds.includes(i.kind));
+  if(!items.length)return `<p>${L('لا عناصر هنا بعد.','No items here yet.')}</p>`;
+  return items.map(i=>`<div class="dev-frame-row">
+    <div class="dev-store-preview">${devStorePreview(i)}</div>
+    <div class="dev-frame-main"><b>${esc(i.name)}${i.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</b>
+    <span>${i.plus?L('حصري Saudimino+','Saudimino+ exclusive'):i.price+' '+L('عملة','coins')} • ${L('يملكه','owned by')} ${i.owners} • ${L('مجهّز عند','equipped by')} ${i.equipped} • ${i.hidden?L('مزال من المتجر','removed from store'):i.hiddenByPart?L('مخفي لأن جزءًا منه مزال','hidden because one of its parts is removed'):L('ظاهر بالمتجر','in the store')}</span></div>
+    ${i.hidden
+      ?`<button class="dev-btn green" onclick="devToggleStoreItem('${i.id}',false)">${L('إرجاع للمتجر','Restore')}</button>`
+      :`<button class="dev-btn red" onclick="devToggleStoreItem('${i.id}',true)">${L('إزالة من المتجر','Remove')}</button>`}
+  </div>`).join('');
+}
+function devOpenStoreTab(id){devStoreTab=id;renderDeveloperSettings();}
+async function devToggleStoreItem(itemId,hidden){
+  const i=((devData&&devData.storeItems)||[]).find(x=>x.id===itemId);
+  const name=i?i.name:itemId;
   if(!confirm(hidden
     ?L('تأكيد إزالة «','Confirm removing “')+name+L('» من المتجر؟ يختفي فورًا وما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده.','” from the store? It disappears instantly and nobody can buy it; owners keep it.')
     :L('تأكيد إرجاع «','Confirm restoring “')+name+L('» للمتجر؟','” to the store?')))return;
   try{
-    const d=await post('/api/developer/store-frames',{frameId,hidden});
+    const d=await post('/api/developer/store-items',{itemId,hidden});
     devData=d.developer;if(d.store&&boot)boot.store=d.store;
     renderDeveloperSettings();
-    toast(hidden?L('أُزيل الإطار من المتجر','Frame removed from the store'):L('رجع الإطار للمتجر','Frame restored to the store'));
+    toast(hidden?L('أُزيل العنصر من المتجر','Item removed from the store'):L('رجع العنصر للمتجر','Item restored to the store'));
   }catch(e){toast(e.message);}
 }
 async function devApplyRoleTrial(){
