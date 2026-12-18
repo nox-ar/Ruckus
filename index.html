@@ -995,8 +995,19 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .room-banner{height:158px;position:relative;overflow:hidden;background-size:cover;background-position:center}
 .room-banner .rb-name{position:absolute;inset-inline:14px;bottom:42px;text-align:center;color:#fff;font-size:20px;font-weight:900;text-shadow:0 2px 12px #000}
 .room-banner .rb-sub{position:absolute;inset-inline:14px;bottom:22px;text-align:center;color:#ffffffdd;font-size:11.5px;text-shadow:0 1px 8px #000}
-.host-wrap{text-align:center;margin-top:-46px;position:relative;z-index:2;padding:0 18px}
-.host-wrap .avatar{margin:0 auto;border:4px solid #f6f7fb}
+.host-wrap{text-align:center;margin-top:-30px;position:relative;z-index:2;padding:0 18px}
+.host-wrap .avatar{margin:0 auto;border:2px solid #fff}
+/* Room settings: keep the chat name fully above the host overlap (it was
+   clipped at the banner edge), the S+ frame a thin circle hugging the
+   photo, and the back/menu buttons big and below the status bar. */
+.room-info .rb-name{bottom:66px;line-height:1.35}
+.room-info .rb-sub{bottom:46px;line-height:1.4}
+.room-info .plus-frame-art{width:122%;height:122%}
+.room-info .plus-frame-art circle:nth-child(-n+2){stroke-width:2.7}
+.room-info .plus-frame-art circle:nth-child(n+3){display:none}
+.room-info .plus-frame-logo{width:33%!important;height:auto!important;aspect-ratio:48/40;bottom:-10%!important;--sway:6px!important}
+.room-top-actions{position:absolute;top:calc(10px + var(--sat,0px));inset-inline:10px;z-index:5}
+.room-top-actions .icon-btn{width:48px;height:48px;min-width:48px;min-height:48px;background:#00000059;border:1px solid #ffffff40;color:#fff;font-size:20px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .room-light{padding:8px 18px;text-align:center;line-height:1.9;font-size:13px;color:#333;white-space:pre-wrap;word-break:break-word}
 .set-list{background:#fff;margin-top:10px}
 .set-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:none;border-bottom:1px solid #f0f1f6;padding:15px 18px;color:#14161c;font-size:15.5px;cursor:pointer}
@@ -7167,6 +7178,17 @@ function formatRoomText(t){
 const slowLabel=v=>v?L('كل '+v+' ثوانٍ','Every '+v+' seconds'):L('إيقاف','Off');
 const fxLabel=v=>({all:L('كل التأثيرات','All effects'),featured:L('المميز فقط','Featured only'),off:L('إيقاف','Off')}[v]||L('كل التأثيرات','All effects'));
 let curRoomFx=null;
+/* One tap from room settings straight back to the chat itself: unwind the
+   nav stack to that room's entry when it is below, otherwise replace the
+   settings entry with the chat so Back there never returns here. */
+async function backToRoomChat(roomId,cid){
+  for(let i=navStack.length-1;i>=0;i--){
+    const d=navStack[i].desc;
+    if(d&&d.type==='room'&&d.roomId===roomId){navStack=navStack.slice(0,i+1);await restoreNavEntry(navTop());return;}
+  }
+  if(navStack.length)navStack.pop();
+  await openRoom(roomId,cid);
+}
 async function openRoomInfo(roomId,cid){
   clearTimers();
   const d=await api('/api/rooms/'+roomId+'/info');
@@ -7187,8 +7209,8 @@ async function openRoomInfo(roomId,cid){
   <div class="room-info">
     <div style="position:relative">
       ${roomBannerHtml(r,c,190)}
-      <div class="row" style="position:absolute;top:12px;inset-inline:12px">
-        <button class="icon-btn" onclick="navBack()" aria-label="${L('رجوع','Back')}">${icon('back',19)}</button><span class="grow"></span>
+      <div class="row room-top-actions">
+        <button class="icon-btn" onclick="backToRoomChat(${roomId},${cid})" title="${L('عودة للشات','Back to chat')}" aria-label="${L('عودة للشات','Back to chat')}">${icon('back',22)}</button><span class="grow"></span>
         <button class="icon-btn" onclick="roomInfoMenu(${roomId},${cid})" aria-label="${L('إجراءات إضافية','More actions')}">⋯</button>
       </div>
     </div>
