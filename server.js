@@ -2548,7 +2548,7 @@ async function api(req,res,url){
     }
     if(sub==='boost'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
-      if(me.coins<50) return send(res,400,{error:'تحتاج 50 عملة للبوست'});
+      if(me.coins<50) return send(res,400,{error:'ما عندك ريالات كافية للبوست',code:'insufficient-coins',coins:me.coins,cost:50});
       changeCoins(me,-50,{type:'boost',title:'Boost مجتمع',description:c.name,communityId:c.id}); c.boosts=(c.boosts||0)+1; c.boostEvents=[...(c.boostEvents||[]),now()].filter(t=>now()-t<30*864e5);
       myM.boostCount=Math.max(0,Math.trunc(+myM.boostCount||0))+1;
       awardRep(me.id,c.id,2,'boost','boost:'+dayStr()+':'+c.boosts);

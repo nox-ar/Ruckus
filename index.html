@@ -312,6 +312,15 @@ body.swipe-back-active{overflow-x:hidden}
 .boosts-chip.open{background:#22c55e26;color:#4ade80}
 .boosts-chip.lock{background:#ffffff14;color:#a79fe0}
 .boosts-chip.goal{background:#7c3aed33;color:#c4b5fd}
+.sheet.boost-warn-sheet{top:50%;bottom:auto;transform:translate(-50%,-50%);width:calc(100% - 40px);max-width:360px;border-radius:22px;padding:24px 20px 18px;text-align:center;background:linear-gradient(165deg,#2a1c5e,#17103a);border:1.5px solid #f59e0b66;box-shadow:0 18px 50px #000c}
+.boost-warn-ic{width:58px;height:58px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f59e0b22;border:1.5px solid #f59e0b88;color:#fbbf24}
+.boost-warn-title{font-size:19px;font-weight:900;margin-bottom:8px}
+.boost-warn-text{color:#cfc9f5;font-size:13.5px;line-height:1.8}
+.boost-warn-rows{background:#ffffff0d;border:1px solid #ffffff1c;border-radius:14px;padding:6px 14px;margin:16px 0;text-align:start}
+.boost-warn-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px}
+.boost-warn-row+.boost-warn-row{border-top:1px solid #ffffff14}
+.boost-warn-row b{font-size:15px}
+.boost-warn-close{width:100%;background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:0;border-radius:999px;padding:13px;font-size:15px;font-weight:900;cursor:pointer}
 .pe-savebar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px;z-index:80;border-top:1px solid #ffffff22}
 .pe-savebar .btn[disabled]{opacity:.55}
 .pe-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1959,8 +1968,8 @@ function topbar(){
   return `<div class="topbar">${avatar(me,30)}<button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
-function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet');$('#sheetWrap').classList.remove('open');}
+function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');$('#sheetWrap').classList.remove('open');}
 function closeDrawer(){const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d)d.style.transform='';const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
@@ -3865,7 +3874,27 @@ function roomCard(r,c){
    <div style="padding:8px 10px"><b style="font-size:12.5px">${esc(r.name)}</b>
    <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(r.announcement):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):'')}</div></div></div>`;
 }
-async function boostComm(id,btn,stay=false){playBoostSound();boostElectric(btn);try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);toast(un.length?L('انفتح '+un.map(f=>f.name).join(' و')+'! اختره من تعديل بروفايلك في المجتمع','Unlocked '+un.map(f=>f.nameEn||f.name).join(' & ')+'! Pick it in your community profile editor'):L('عطيت المجتمع بوست','You boosted the community'));if(stay)await openBoostsPage(id,true);else openCommunity(id,commTab,true);}catch(e){toast(e.message);}}
+const BOOST_COST=50;
+function showBoostInsufficient(balance){
+  const bal=Math.max(0,Math.trunc(+balance||0));
+  openSheet(`<div role="alertdialog" aria-modal="true" aria-labelledby="boostWarnTitle">
+    <div class="boost-warn-ic">${icon('coins',32)}</div>
+    <div class="boost-warn-title" id="boostWarnTitle">${L('ما عندك ريالات كافية','Not enough riyals')}</div>
+    <div class="boost-warn-text">${L('البوست يحتاج 50 ريال، ورصيدك الحالي ما يكفي. ما انخصم منك شيء.','A boost costs 50 riyals and your current balance is not enough. Nothing was charged.')}</div>
+    <div class="boost-warn-rows">
+      <div class="boost-warn-row"><span>${L('رصيدك الحالي','Your balance')}</span><b>${bal.toLocaleString('en-US')} ${L('ريال','riyals')}</b></div>
+      <div class="boost-warn-row"><span>${L('تكلفة البوست','Boost cost')}</span><b>${BOOST_COST.toLocaleString('en-US')} ${L('ريال','riyals')}</b></div>
+    </div>
+    <button type="button" class="boost-warn-close" onclick="closeSheet()">${L('إغلاق','Close')}</button>
+  </div>`);
+  $('#sheet').classList.add('boost-warn-sheet');
+}
+async function boostComm(id,btn,stay=false){
+  if(((me&&me.coins)||0)<BOOST_COST){showBoostInsufficient(me&&me.coins);return;}
+  playBoostSound();boostElectric(btn);
+  try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);toast(un.length?L('انفتح '+un.map(f=>f.name).join(' و')+'! اختره من تعديل بروفايلك في المجتمع','Unlocked '+un.map(f=>f.nameEn||f.name).join(' & ')+'! Pick it in your community profile editor'):L('عطيت المجتمع بوست','You boosted the community'));if(stay)await openBoostsPage(id,true);else openCommunity(id,commTab,true);}
+  catch(e){if(e.data&&e.data.code==='insufficient-coins'){me.coins=e.data.coins;showBoostInsufficient(e.data.coins);}else toast(e.message);}
+}
 /* Boosts page: big boost button on top, then the four milestone frames.
    The first unfinished frame is the current goal with its progress bar;
    later frames stay locked until the current goal is done, then the bar
