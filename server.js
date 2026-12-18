@@ -241,7 +241,18 @@ const WHEEL_PRIZES=[
  {id:'coins-100',kind:'coins',amount:100,weight:10,label:'100 ريال',labelEn:'100 coins'},
  {id:'rep-double',kind:'double',amount:60,weight:10,label:'مضاعفة شعبية ساعة',labelEn:'Popularity x2 for 1 hour'},
  {id:'extra-spin',kind:'extra',amount:1,weight:5,label:'لفة إضافية',labelEn:'Extra spin'}];
-const wheelPrizeView=(x,index)=>({id:x.id,kind:x.kind,amount:x.amount,label:x.label,labelEn:x.labelEn,index});
+// Owner-renamed wheel prizes, stored in state.site.wheelLabels
+// ({prizeId: custom name}); the custom name shows on the wheel and in
+// the prize popup for members, in both languages.
+function wheelLabel(x){
+  const raw=(typeof state!=='undefined'&&state&&state.site&&state.site.wheelLabels
+    &&typeof state.site.wheelLabels==='object'&&!Array.isArray(state.site.wheelLabels))
+    ?state.site.wheelLabels[x.id]:null;
+  const v=typeof raw==='string'?raw.trim().slice(0,40):'';
+  return v||x.label;
+}
+const wheelPrizeView=(x,index)=>{const label=wheelLabel(x);
+  return {id:x.id,kind:x.kind,amount:x.amount,label,labelEn:label===x.label?x.labelEn:label,index};};
 // Owner-tunable wheel odds, stored as percentages in state.site.wheelWeights
 // ({prizeId: percent}, summing to 100). Developer settings only: the
 // percentages are never sent to members (wheelPrizeView has no weight).
@@ -260,9 +271,9 @@ function wheelPercents(){
 function wheelSettingsView(){
   const pct=wheelPercents();
   return {prizes:WHEEL_PRIZES.map(x=>({id:x.id,kind:x.kind,amount:x.amount,
-      label:x.label,labelEn:x.labelEn,percent:pct[x.id],defaultPercent:x.weight/10})),
+      label:wheelLabel(x),defaultLabel:x.label,labelEn:x.labelEn,percent:pct[x.id],defaultPercent:x.weight/10})),
     total:Math.round(WHEEL_PRIZES.reduce((a,x)=>a+pct[x.id],0)*100)/100,
-    custom:!!(state.site&&state.site.wheelWeights)};
+    custom:!!(state.site&&(state.site.wheelWeights||state.site.wheelLabels))};
 }
 function developerStats(){
   const today=dayStr(),realUsers=state.users.filter(u=>!u.isTestBot);
@@ -317,10 +328,10 @@ function wheelStatus(me,requestedId){
   // Owner/developer account alone gets unlimited spins for testing.
   const unlimited=isCoinOwner(me);
   return {prizes:WHEEL_PRIZES.map(wheelPrizeView),usedToday,extraSpins:extra,unlimited,
-    spinsAvailable:unlimited?999999:(usedToday?0:1)+extra,repDoubleUntil:Math.max(0,...wheelCommunities(me).map(c=>repDoubleUntilFor(me,c.id))),pendingPrize:me.wheelPendingPrize||null,
+    spinsAvailable:unlimited?999999:(usedToday?0:1)+extra,repDoubleUntil:Math.max(0,...wheelCommunities(me).map(c=>repDoubleUntilFor(me,c.id))),pendingPrize:me.wheelPendingPrize?{...me.wheelPendingPrize,...(()=>{const x=WHEEL_PRIZES.find(y=>y.id===me.wheelPendingPrize.id);return x?{label:wheelLabel(x),labelEn:wheelLabel(x)===x.label?x.labelEn:wheelLabel(x)}:{};})()}:null,
     communities:wheelCommunities(me).map(c=>({id:c.id,name:c.name,logo:c.logo||'',icon:c.icon||'',color:c.color||'',saudi:!!c.saudi})),
     targetCommunity:target?{id:target.id,name:target.name}:null,
-    lastPrize:me.wheelLastPrize||null,coins:me.coins};
+    lastPrize:me.wheelLastPrize?{...me.wheelLastPrize,label:(()=>{const x=WHEEL_PRIZES.find(y=>y.id===me.wheelLastPrize.id);return x?wheelLabel(x):me.wheelLastPrize.label;})()}:null,coins:me.coins};
 }
 const PERMISSIONS={
  agent:['تعيين وإزالة القادة والمنسقين','نقل قيادة المجتمع ونقل الوكالة','تعديل هوية المجتمع وغرفه ومنشوراته','حظر وفك حظر وكتم وطرد الأعضاء والقادة والمنسقين','مراجعة البلاغات وسجل المجتمع ومحفظته','أرشفة أو حذف المجتمع بتأكيد'],
@@ -370,6 +381,11 @@ function normalize(){
      if(vals.every(v=>Number.isFinite(v)&&v>=0&&v<=100)&&Math.abs(vals.reduce((a,v)=>a+v,0)-100)<0.01)
        state.site.wheelWeights=Object.fromEntries(WHEEL_PRIZES.map((x,i)=>[x.id,Math.round(vals[i]*100)/100]));
      else delete state.site.wheelWeights;}}
+  {const rawL=(state.site.wheelLabels&&typeof state.site.wheelLabels==='object'&&!Array.isArray(state.site.wheelLabels))?state.site.wheelLabels:null;
+   if(rawL){const out={};
+     for(const x of WHEEL_PRIZES){const v=typeof rawL[x.id]==='string'?rawL[x.id].trim().slice(0,40):'';
+       if(v&&v!==x.label)out[x.id]=v;}
+     if(Object.keys(out).length)state.site.wheelLabels=out; else delete state.site.wheelLabels;}}
   const tb=(state.site.testBots&&typeof state.site.testBots==='object'&&!Array.isArray(state.site.testBots))?state.site.testBots:null;
   state.site.testBots=tb?{enabled:!!tb.enabled,deleted:!!tb.deleted,seededAt:+tb.seededAt||0,
     lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
@@ -2546,7 +2562,7 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true,action,testBots:testBotsView(),developer:developerData(me)});
     }
     if(route==='developer/wheel'&&method==='POST'){
-      if(body.reset){delete state.site.wheelWeights;}
+      if(body.reset){delete state.site.wheelWeights;delete state.site.wheelLabels;}
       else{
         const raw=(body.weights&&typeof body.weights==='object'&&!Array.isArray(body.weights))?body.weights:null;
         if(!raw)return send(res,400,{error:'أرسل نسب الجوائز'});
@@ -2556,9 +2572,20 @@ async function api(req,res,url){
         const total=Math.round(vals.reduce((a,v)=>a+v,0)*100)/100;
         if(Math.abs(total-100)>=0.01)
           return send(res,400,{error:'مجموع النسب لازم يكون 100٪ بالضبط، والمجموع الحالي '+total+'٪',total});
+        const rawLabels=(body.labels&&typeof body.labels==='object'&&!Array.isArray(body.labels))?body.labels:null;
+        let labels=null;
+        if(rawLabels){
+          labels={};
+          for(const x of WHEEL_PRIZES){
+            const v=typeof rawLabels[x.id]==='string'?rawLabels[x.id].trim().slice(0,40):'';
+            if(!v)return send(res,400,{error:'اسم كل جائزة لازم يكون مكتوبًا'});
+            if(v!==x.label)labels[x.id]=v;
+          }
+        }
         state.site.wheelWeights=Object.fromEntries(WHEEL_PRIZES.map((x,i)=>[x.id,vals[i]]));
+        if(labels){if(Object.keys(labels).length)state.site.wheelLabels=labels;else delete state.site.wheelLabels;}
       }
-      logAudit(null,me.id,'developer-wheel-settings','site',0,body.reset?'إرجاع نسب عجلة الحظ للافتراضي':'تعديل نسب عجلة الحظ');
+      logAudit(null,me.id,'developer-wheel-settings','site',0,body.reset?'إرجاع أسماء ونسب عجلة الحظ للافتراضي':'تعديل أسماء ونسب عجلة الحظ');
       save();return send(res,200,{ok:true,wheel:wheelSettingsView(),developer:developerData(me)});
     }
     if(route==='developer/announcement'&&method==='POST'){
@@ -3045,18 +3072,18 @@ async function api(req,res,url){
     let awarded=0, message='', pending=null;
     const hasCommunities=wheelCommunities(me).length>0;
     if(prize.kind==='coins'){
-      changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'فزت بـ'+prize.label});
-      awarded=prize.amount; message='فزت بـ'+prize.label+'!';
+      changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'فزت بـ'+wheelLabel(prize)});
+      awarded=prize.amount; message='فزت بـ'+wheelLabel(prize)+'!';
     }else if(prize.kind==='rep'||prize.kind==='double'){
       if(hasCommunities){
         // Popularity prizes stay pending until the user picks a community
         // in the popup shown after the spin; closing it never loses them.
-        pending={id:prize.id,kind:prize.kind,amount:prize.amount,label:prize.label,labelEn:prize.labelEn,at:now()};
+        pending={id:prize.id,kind:prize.kind,amount:prize.amount,label:wheelLabel(prize),labelEn:wheelLabel(prize)===prize.label?prize.labelEn:wheelLabel(prize),at:now()};
         me.wheelPendingPrize=pending;
-        message='فزت بـ'+prize.label+'! اختر المجتمع اللي تنضاف له.';
+        message='فزت بـ'+wheelLabel(prize)+'! اختر المجتمع اللي تنضاف له.';
       }else if(prize.kind==='rep'){
-        changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل '+prize.label+' لعدم الانضمام لمجتمع بعد'});
-        awarded=prize.amount; message='فزت بـ'+prize.label+'، وانضافت '+prize.amount+' ريال بدلها لين تنضم لمجتمع.';
+        changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل '+wheelLabel(prize)+' لعدم الانضمام لمجتمع بعد'});
+        awarded=prize.amount; message='فزت بـ'+wheelLabel(prize)+'، وانضافت '+prize.amount+' ريال بدلها لين تنضم لمجتمع.';
       }else{
         changeCoins(me,50,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل مضاعفة الشعبية لعدم الانضمام لمجتمع بعد'});
         awarded=50; message='فزت بمضاعفة الشعبية، وانضافت 50 ريال بدلها لين تنضم لمجتمع.';
@@ -3065,7 +3092,7 @@ async function api(req,res,url){
       me.wheelExtraSpins=Math.max(0,Math.trunc(+me.wheelExtraSpins||0))+1;
       awarded=1; message='فزت بلفة إضافية!';
     }
-    me.wheelLastPrize={id:prize.id,label:prize.label,at:now(),communityId:null};
+    me.wheelLastPrize={id:prize.id,label:wheelLabel(prize),at:now(),communityId:null};
     save();
     return send(res,200,{prize:wheelPrizeView(prize,index),awarded,message,pendingPrize:pending,coins:me.coins,wheel:wheelStatus(me,null)});
   }

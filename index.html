@@ -1508,7 +1508,9 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .dev-wheel-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ffffff14}
 .dev-wheel-row:first-of-type{border-top:none}
 .dev-wheel-name{flex:1;min-width:0;font-weight:900;font-size:13.5px}
-.dev-wheel-name span{display:block;font-size:11px;color:#b9b3e6;font-weight:800}
+.dev-wheel-name span{display:block;font-size:11px;color:#b9b3e6;font-weight:800;margin-top:3px}
+.dev-wheel-name input{width:100%;background:#00000033;border:1px solid #ffffff2b;border-radius:10px;color:#fff;padding:8px 10px;font-size:13.5px;font-weight:900}
+.dev-wheel-name input:focus{border-color:#22c55e;outline:none}
 .dev-wheel-ctl{display:flex;align-items:center;gap:5px;flex:none}
 .dev-wheel-ctl button{width:34px;height:38px;border-radius:10px;background:#ffffff16;color:#fff;font-size:17px;font-weight:900;cursor:pointer}
 .dev-wheel-ctl input{width:64px;background:#00000033;border:1px solid #ffffff2b;border-radius:10px;color:#fff;padding:8px 4px;font-size:14px;text-align:center}
@@ -12324,7 +12326,7 @@ async function devRefreshStats(){
 function devWheelHtml(d){
   const w=d.wheel;if(!w||!w.prizes)return `<p>${L('لا إعدادات عجلة بعد.','No wheel settings yet.')}</p>`;
   return `${w.prizes.map(p=>`<div class="dev-wheel-row">
-     <div class="dev-wheel-name">${esc(L(p.label,p.labelEn))}<span>${L('الافتراضي','Default')} ${p.defaultPercent}٪</span></div>
+     <div class="dev-wheel-name"><input id="devWheelName-${p.id}" type="text" maxlength="40" value="${esc(p.label)}" aria-label="${L('اسم الجائزة','Prize name')}"><span>${L('الافتراضي','Default')}: ${esc(p.defaultLabel||p.label)} · ${p.defaultPercent}٪</span></div>
      <div class="dev-wheel-ctl">
        <button type="button" aria-label="−" onclick="devWheelStep('${p.id}',-0.5)">−</button>
        <input id="devWheel-${p.id}" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${p.percent}" oninput="devWheelTotal()">
@@ -12332,7 +12334,7 @@ function devWheelHtml(d){
        <b>٪</b>
      </div></div>`).join('')}
    <div class="dev-wheel-total" id="devWheelTotal"></div>
-   <div class="dev-row"><button class="dev-btn green" id="devWheelSave" onclick="devSaveWheel()">${L('حفظ النسب','Save odds')}</button>
+   <div class="dev-row"><button class="dev-btn green" id="devWheelSave" onclick="devSaveWheel()">${L('حفظ الأسماء والنسب','Save names and odds')}</button>
    <button class="dev-btn ghost" onclick="devResetWheel()">${L('الافتراضي','Defaults')}</button></div>
 `;
 }
@@ -12360,16 +12362,23 @@ function devWheelStep(id,delta){
 async function devSaveWheel(){
   const {weights,total,valid}=devWheelValues();
   if(!valid||Math.abs(total-100)>=0.01){toast(L('مجموع النسب لازم يكون 100٪ بالضبط','Odds must total exactly 100%'));return;}
+  const labels={};
+  for(const p of ((devData&&devData.wheel&&devData.wheel.prizes)||[])){
+    const input=document.getElementById('devWheelName-'+p.id);
+    const v=input?input.value.trim().slice(0,40):'';
+    if(!v){toast(L('اسم كل جائزة لازم يكون مكتوبًا','Every prize needs a name'));if(input)input.focus();return;}
+    labels[p.id]=v;
+  }
   try{
-    const d=await post('/api/developer/wheel',{weights});
-    devData=d.developer;renderDeveloperSettings();toast(L('انحفظت نسب العجلة','Wheel odds saved'));
+    const d=await post('/api/developer/wheel',{weights,labels});
+    devData=d.developer;renderDeveloperSettings();toast(L('انحفظت أسماء ونسب العجلة','Wheel names and odds saved'));
   }catch(e){toast(e.message);}
 }
 async function devResetWheel(){
-  if(!confirm(L('إرجاع نسب العجلة للافتراضي؟','Reset wheel odds to defaults?')))return;
+  if(!confirm(L('إرجاع أسماء ونسب العجلة للافتراضي؟','Reset wheel names and odds to defaults?')))return;
   try{
     const d=await post('/api/developer/wheel',{reset:true});
-    devData=d.developer;renderDeveloperSettings();toast(L('رجعت النسب للافتراضي','Odds reset to defaults'));
+    devData=d.developer;renderDeveloperSettings();toast(L('رجعت الأسماء والنسب للافتراضي','Names and odds reset to defaults'));
   }catch(e){toast(e.message);}
 }
 function devStorePreview(i){
