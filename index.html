@@ -1673,6 +1673,27 @@ button:active>.ui-icon,button:active .ui-icon{transform:scale(.94)}
 /* view enter: opacity only, so fixed composers/bars never jump */
 #view.view-enter{animation:viewEnter .22s ease-out}
 @keyframes viewEnter{from{opacity:.35}to{opacity:1}}
+/* community entry transitions (approved preview): drawer switch slides
+   the new community in pushing the current one out; entering from
+   Explore / the communities tab zooms + fades. View Transitions snapshot
+   the whole viewport (fixed bars included); fallback animates #view. */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.34s;animation-timing-function:cubic-bezier(.32,.72,.24,1);animation-fill-mode:both}
+html[data-comm-transition="slide"]::view-transition-old(root){animation-name:commSlideOutL}
+html[data-comm-transition="slide"]::view-transition-new(root){animation-name:commSlideInR;box-shadow:-18px 0 42px #000a}
+html[dir="ltr"][data-comm-transition="slide"]::view-transition-old(root){animation-name:commSlideOutR}
+html[dir="ltr"][data-comm-transition="slide"]::view-transition-new(root){animation-name:commSlideInL;box-shadow:18px 0 42px #000a}
+@keyframes commSlideInR{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes commSlideOutL{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@keyframes commSlideInL{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@keyframes commSlideOutR{from{transform:translateX(0)}to{transform:translateX(100%)}}
+html[data-comm-transition="zoom"]::view-transition-old(root){animation-name:commZoomOut}
+html[data-comm-transition="zoom"]::view-transition-new(root){animation-name:commZoomIn}
+@keyframes commZoomOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.07)}}
+@keyframes commZoomIn{from{opacity:.35;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+#view.comm-enter-slide{animation:commSlideInR .34s cubic-bezier(.32,.72,.24,1);box-shadow:-18px 0 42px #000a}
+html[dir="ltr"] #view.comm-enter-slide{animation-name:commSlideInL;box-shadow:18px 0 42px #000a}
+#view.comm-enter-zoom{animation:commZoomIn .34s cubic-bezier(.32,.72,.24,1);transform-origin:50% 38%}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root),#view.comm-enter-slide,#view.comm-enter-zoom{animation:none}}
 /* sheets glide up; the centered boost warning keeps its own transform */
 .sheet-bg{animation:sheetFade .2s ease-out}
 #sheetWrap.open .sheet:not(.boost-warn-sheet){animation:sheetUp .3s cubic-bezier(.22,.9,.3,1)}
@@ -3705,10 +3726,10 @@ function commCoverBg(c){
   return `background:linear-gradient(155deg,${esc(c.color||'#5b3df0')},#171233 78%)`;
 }
 function commCardHtml(c,extra=''){
-  const action=c.archived?`<button class="checkin" style="background:#64748b" onclick="event.stopPropagation();openCommunityInfo(${c.id})">مؤرشف</button>`
+  const action=c.archived?`<button class="checkin" style="background:#64748b" onclick="event.stopPropagation();openCommunityInfo(${c.id},'zoom')">مؤرشف</button>`
     :c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="event.stopPropagation();doCheckin(${c.id},this)">${c.myCheckin?icon('check',14)+' حضرت':'Check In'}</button>`
     :`<button class="checkin" style="background:#2ea6ff" onclick="event.stopPropagation();joinComm(${c.id})">${c.left?L('العودة للمجتمع','Return'):L('انضم','Join')}</button>`;
-  return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;${c.joined?`openCommunity(${c.id})`:`openCommunityInfo(${c.id})`}" title="${esc(c.name)}">
+  return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;${c.joined?`openCommunity(${c.id})`:`openCommunityInfo(${c.id},'zoom')`}" title="${esc(c.name)}">
     <div class="comm-card-cover ${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="${commCoverBg(c)}">${!c.cover&&!c.banner&&c.saudi?bannerScene(c):''}</div>
     <span class="comm-card-logo" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
     <div class="comm-card-bottom"><div class="comm-card-name">${esc(c.name)}</div>
@@ -4001,7 +4022,7 @@ async function doCheckin(id,btn){
 async function joinComm(id){
   try{const d=await post(`/api/communities/${id}/join`);
   if(d.pending){toast('انرسل طلب انضمامك، بانتظار موافقة القائد ⏳');openCommunityInfo(id);return;}
-    openCommunity(id);
+    openCommunity(id,null,false,'zoom');
  }catch(e){toast(e.message);}
 }
 async function renderCommunities(){
@@ -5691,7 +5712,34 @@ async function refreshGlobal(btn){
   }finally{window._globalRefreshing=false;}
 }
 const commScrollY={};
-async function openCommunity(id,tabName=null,keepScroll=false){
+/* Community entry transition: 'slide' from the side drawer (new page
+   slides in pushing the current one out), 'zoom' from Explore / the
+   communities tab (zoom + fade). Runs only around the DOM swap after
+   data is ready, so navigation is never delayed; reduced motion and
+   same-community/tab/refresh navigation skip it entirely. */
+function applyCommunityTransition(kind,apply){
+  const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!kind||reduced){apply();return;}
+  if(document.startViewTransition){
+    document.documentElement.dataset.commTransition=kind;
+    try{
+      const vt=document.startViewTransition(()=>apply());
+      const done=()=>{if(document.documentElement.dataset.commTransition===kind)delete document.documentElement.dataset.commTransition;};
+      if(vt.finished)vt.finished.then(done,done);else setTimeout(done,450);
+      if(vt.ready&&vt.ready.catch)vt.ready.catch(()=>{});
+      return;
+    }catch(e){delete document.documentElement.dataset.commTransition;}
+  }
+  apply();
+  const v=document.getElementById('view');if(!v)return;
+  const cls=kind==='slide'?'comm-enter-slide':'comm-enter-zoom';
+  v.classList.remove('comm-enter-slide','comm-enter-zoom');void v.offsetWidth;v.classList.add(cls);
+  setTimeout(()=>v.classList.remove(cls),380);
+}
+async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
+  const prevCommId=curComm?curComm.id:null;
+  if(!transition&&!tabName&&!keepScroll&&prevCommId!==id)transition='zoom';
+  if(transition==='slide'&&prevCommId===id)transition=null;
   curRoomFx=null;
   if(curComm&&commTab)commScrollY[curComm.id+':'+commTab]=window.scrollY;
   clearTimers();commTab=(Object.keys(COMMUNITY_TAB_LABELS()).includes(tabName)||/^page:\d+$/.test(tabName||''))?tabName:'trend';
@@ -5701,7 +5749,7 @@ async function openCommunity(id,tabName=null,keepScroll=false){
   if(isCommunityLocked()&&lockedCommunityId!==c.id&&!c.joined){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
   if(!validateCommunityAccess(c)){
     if(isCommunityLocked())return;
-    return openCommunityInfo(c.id);
+    return openCommunityInfo(c.id,transition);
   }
   if(!tabName&&Object.keys(COMMUNITY_TAB_LABELS(c)).includes(c.defaultTab))commTab=c.defaultTab;
   if(!Object.keys(COMMUNITY_TAB_LABELS(c)).includes(commTab))
@@ -5727,7 +5775,7 @@ async function openCommunity(id,tabName=null,keepScroll=false){
       ${['agent','leader'].includes(c.role)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
   }
   const activeCards=communityActiveCardsHtml(c,commData);
-  view.innerHTML=`
+  const applyCommunityView=()=>{view.innerHTML=`
   <div class="comm-top ${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="${commCoverBg(c)}">
    <div class="comm-top-shade">
     <div class="comm-top-row">
@@ -5761,7 +5809,8 @@ async function openCommunity(id,tabName=null,keepScroll=false){
   <div style="height:98px"></div>
   ${floatbarHtml(c.id,commData,c.joined)}`;
   bindPosts(()=>openCommunity(c.id,commTab,true));
-  window.scrollTo(0,y);
+  window.scrollTo(0,y);};
+  applyCommunityTransition(transition,applyCommunityView);
   every(30000,async()=>{if(document.hidden)return;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;const sw=document.getElementById('sheetWrap');if(sw&&sw.classList.contains('open'))return;if(isCommunityLocked()&&lockedCommunityId===c.id)openCommunity(c.id,commTab,true);});
 }
 function roomCard(r,c){
@@ -5848,7 +5897,7 @@ async function openBoostsPage(cid,keep=false){
   ${floatbarHtml(c.id,commData,c.joined)}`;
   if(!keep)window.scrollTo(0,0);
 }
-async function openCommunityInfo(id){
+async function openCommunityInfo(id,transition=null){
   clearTimers();
   const d=await api('/api/communities/'+id);const c=d.community;
   if(isCommunityLocked()&&lockedCommunityId!==c.id){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
@@ -5857,7 +5906,7 @@ async function openCommunityInfo(id){
   else recordScreen({type:'info',cid:c.id});
   curComm=c;syncGlobalNav();
   const bars=Array.from({length:7},(_,i)=>`<i style="display:inline-block;width:17px;height:15px;margin-inline-start:2px;border:1px solid #ffffff88;background:${i<c.activity?['#19d3a5','#3ecf8e','#8bd450','#d8c93a','#e8a33d','#e87a3d','#e5484d'][i]:'transparent'}"></i>`).join('');
-  view.innerHTML=`
+  const applyInfoView=()=>{view.innerHTML=`
   <div class="${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    <button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>
@@ -5876,12 +5925,13 @@ async function openCommunityInfo(id){
    <p style="line-height:1.9;font-size:13px;white-space:pre-wrap">${esc(c.description||'..')}</p>
    ${c.archived?'<div class="lock-note" style="margin-top:16px">هذا المجتمع مؤرشف حاليًا.</div>':''}
    ${c.banned?'<div class="lock-note" style="margin-top:16px;background:#e5484d22;border-color:#e5484d66">أنت محظور من هذا المجتمع.</div>':''}
-   <div style="margin-top:20px">${c.joined&&!c.archived?`<button class="btn primary block" onclick="openCommunity(${c.id})">دخول المجتمع</button>`
+   <div style="margin-top:20px">${c.joined&&!c.archived?`<button class="btn primary block" onclick="openCommunity(${c.id},null,false,'zoom')">دخول المجتمع</button>`
      :c.role==='agent'&&c.archived?`<button class="btn gold block" onclick="openLeaderStudio(${c.id},'danger')">${icon('tools',18)} ${L('استوديو الوكيل/القائد — إلغاء الأرشفة','Agent/Leader studio — unarchive')}</button>`
      :c.banned?`<button class="btn block" onclick="setTab('communities')">رجوع للمجتمعات</button>`
      :`<button class="btn green block" onclick="joinComm(${c.id})">${c.left?L('العودة للمجتمع — كل شي محفوظ كما هو','Return to the community — everything is preserved'):L('انضم للمجتمع','Join community')}</button>`}</div>
    ${c.joined&&c.role!=='agent'?`<button class="btn block" style="margin-top:10px;background:#e5484d" onclick="leaveCommunityMembership(${c.id})">${L('مغادرة عضوية المجتمع','Leave community')}</button>`:''}
-  </div>`;
+  </div>`;};
+  applyCommunityTransition(transition,applyInfoView);
 }
 function shareComm(slug){
   const url=location.origin+'/#'+slug;
@@ -5906,7 +5956,7 @@ async function openDrawer(cid,prepareOnly=false){
    <div class="rail">
      <button class="exit" title="Exit — الخروج للعالمي" onclick="exitCommunityMode('discover')">${icon('exit',20)}<br>Exit</button>
      <div style="width:26px;height:1.5px;background:#ffffff44"></div>
-     ${(()=>{const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(x=>x.joined&&!x.archived)).slice();if(c.joined&&!mine.some(x=>x.id===c.id))mine.push(c);return mine.map(x=>`<button type="button" class="ric ${x.saudi?'sadu':''} ${x.id===c.id?'current':''}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-current="${x.id===c.id?'true':'false'}" style="${x.saudi?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id})">${x.saudi&&!x.logo?saudiIcon(42):commIconInner(x,42)}</button>`).join('');})()}
+     ${(()=>{const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(x=>x.joined&&!x.archived)).slice();if(c.joined&&!mine.some(x=>x.id===c.id))mine.push(c);return mine.map(x=>`<button type="button" class="ric ${x.saudi?'sadu':''} ${x.id===c.id?'current':''}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-current="${x.id===c.id?'true':'false'}" style="${x.saudi?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id},null,false,'slide')">${x.saudi&&!x.logo?saudiIcon(42):commIconInner(x,42)}</button>`).join('');})()}
    </div>
    <div class="drawer-main ${c.saudi?'sadu':''}" style="${c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`}">
      <div class="row"><span class="muted" style="letter-spacing:2px;color:#ffffffaa">READ&nbsp; WRITE&nbsp; CHAT</span><span class="grow"></span>
