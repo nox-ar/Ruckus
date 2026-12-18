@@ -556,6 +556,80 @@ body.swipe-back-active{overflow-x:hidden}
 [dir="rtl"] .live-switch.on:after{transform:translateX(-24px)}
 .live-start-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;background:#3b0764;color:#fff;border-radius:16px;padding:16px;font-size:16px;font-weight:900}
 .live-start-btn:active{transform:scale(.99)}
+
+/* Screening room (Add Videos / Add to the list / live watch) */
+.sheet.screen-sheet{background:#fff;color:#222;border-radius:26px 26px 0 0;padding:0 0 calc(18px + env(safe-area-inset-bottom));max-height:94dvh;text-align:start;overflow-y:auto}
+.scr-head{position:sticky;top:0;background:#fff;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 14px 12px;border-bottom:1px solid #ececf1}
+.scr-head h3{margin:0;font-size:19px;font-weight:900;color:#333;text-align:center}
+.scr-clear{justify-self:start;color:#1d7fd6;font-size:16px;font-weight:700;padding:6px 2px;background:none}
+.scr-clear:disabled{color:#c9c9d1}
+.scr-chev{justify-self:end;width:42px;height:42px;border-radius:50%;background:#d8d8de;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.scr-chev svg{transform:rotate(90deg)}
+.scr-rows{padding:2px 0}
+.scr-row{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px 18px;border-bottom:1px solid #ececf1;background:#fff;color:#222}
+.scr-thumb{width:104px;height:64px;border-radius:4px;background:#d4d4d8;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;position:relative;overflow:hidden}
+.scr-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.scr-thumb .scr-dur{position:absolute;inset-inline-start:5px;bottom:4px;background:#000a;color:#fff;font-size:11px;font-weight:800;border-radius:4px;padding:1px 5px;direction:ltr}
+.scr-row-main{flex:1;min-width:0}
+.scr-row-main b{display:block;font-size:16.5px;font-weight:700;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-row-main span{display:block;font-size:13.5px;color:#8a8a94;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-empty-label{font-size:17px;color:#a8a8b3}
+.scr-grip{color:#c4c4cc;flex:none;display:flex;flex-direction:column;gap:2px;align-items:center}
+.scr-grip button{color:#b9b9c4;padding:2px 6px;font-size:13px;line-height:1;background:none}
+.scr-remove{color:#c4c4cc;flex:none;padding:8px 2px;background:none}
+.scr-now{color:#16a34a;font-size:11px;font-weight:900}
+.scr-start{display:block;width:calc(100% - 36px);margin:22px auto 4px;border-radius:10px;padding:17px;font-size:18px;font-weight:900;background:#a8a8b3;color:#fff}
+.scr-start.on{background:#5ee10a;color:#fff;box-shadow:0 8px 22px #5ee10a55}
+.scr-note{color:#8a8a94;font-size:12.5px;line-height:1.7;text-align:center;padding:10px 26px 0}
+.scr-add-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 14px 6px}
+.scr-add-card{background:#f2f2f5;border-radius:18px;padding:18px 16px;text-align:start;color:#222;min-height:150px}
+.scr-add-ic{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:14px}
+.scr-add-card b{display:block;font-size:18px;font-weight:900}
+.scr-add-card span{display:block;color:#8a8a94;font-size:14px;line-height:1.5;margin-top:5px}
+.scr-cancel{display:block;width:100%;padding:18px;font-size:18px;color:#555;background:none}
+.scr-search{padding:16px 14px}
+.scr-search-row{display:flex;gap:9px}
+.scr-search-row input{flex:1;margin:0;background:#f2f2f5;color:#222;border:1px solid #e2e2e9}
+.scr-search-row button{background:#e5484d;color:#fff;border-radius:12px;padding:0 20px;font-weight:900}
+.scr-result{display:flex;gap:12px;align-items:center;width:100%;text-align:start;padding:12px 2px;border-bottom:1px solid #ececf1;background:#fff;color:#222}
+.scr-result .scr-thumb{width:92px;height:56px}
+.scr-add-btn{flex:none;background:#5ee10a;color:#fff;font-weight:900;border-radius:999px;padding:9px 16px}
+.scr-add-btn.added{background:#e7f9d8;color:#3f9e06}
+.scr-link{padding:16px 14px}
+.scr-link input{background:#f2f2f5;color:#222;border:1px solid #e2e2e9}
+.scr-live{padding:10px 12px 0}
+.scr-live-head{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
+.scr-live-head b{font-size:19px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-live-head .icon-btn{width:40px;height:40px}
+.scr-host-strip{display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:999px;padding:6px 8px;margin-bottom:10px}
+.scr-host-wrap{position:relative;flex:none}
+.scr-host-pill{position:absolute;left:50%;transform:translateX(-50%);bottom:-9px;background:#2a0a5e;color:#fff;font-size:10px;font-weight:900;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.scr-mute-badge{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#e5484dcc;border-radius:50%;width:30px;height:30px;margin:auto}
+.scr-count{width:52px;height:52px;border-radius:50%;background:#00000033;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;flex:none}
+.scr-count i{width:8px;height:8px;border-radius:50%;background:#3b0764;display:block}
+.scr-plus{width:52px;height:52px;border-radius:50%;background:#00000033;color:#fff;font-size:28px;font-weight:300;flex:none}
+.scr-player{border-radius:10px;overflow:hidden;background:#000}
+.scr-player iframe,.scr-player video{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
+.scr-audio-box{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(150deg,#3b0764,#120d2e);color:#fff;padding:18px;text-align:center}
+.scr-audio-box audio{width:100%}
+.scr-queue-strip{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}
+.scr-queue-strip::-webkit-scrollbar{display:none}
+.scr-qchip{flex:none;max-width:190px;background:#ffffff14;border:1.5px solid transparent;color:#fff;border-radius:12px;padding:8px 12px;text-align:start}
+.scr-qchip.on{border-color:#5ee10a}
+.scr-qchip b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-qchip span{font-size:11px;color:#cfc9f5}
+.scr-controls{display:flex;justify-content:center;gap:9px;margin:12px 0 2px;flex-wrap:wrap}
+.scr-parts{display:flex;gap:14px;overflow-x:auto;padding:8px 2px;scrollbar-width:none}
+.scr-parts::-webkit-scrollbar{display:none}
+.scr-bottom{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding:10px 2px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#120d2ef5 34%);z-index:5}
+.scr-bottom input{flex:1;margin:0;border-radius:999px;background:#ffffff22;color:#fff;border:0;padding:13px 18px;min-width:0}
+.scr-bottom input::placeholder{color:#ffffffb3}
+.scr-round{width:44px;height:44px;border-radius:50%;background:#ffffff22;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;font-size:20px}
+.scr-round.coin{width:48px;height:48px;background:#f5b301;padding:0;overflow:hidden}
+.scr-round.coin img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.scr-round.muted{background:#fff;color:#e5484d}
+.scr-round.leave{background:#00000055;color:#e5484d}
+.scr-plus-txt{font-size:30px;font-weight:300;background:none;color:#fff;padding:0 2px;flex:none}
 .join-confirm-wrap{position:fixed;inset:0;z-index:140;background:#000a;display:flex;align-items:center;justify-content:center;padding:22px}
 .join-confirm{background:#fff;color:#333;border-radius:22px;width:100%;max-width:400px;overflow:hidden;box-shadow:0 24px 60px #0009}
 .join-confirm p{font-size:19px;font-weight:700;text-align:center;line-height:1.45;padding:30px 24px 26px;margin:0}
@@ -1534,6 +1608,7 @@ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
 door:'<path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="13" cy="12" r=".8" fill="currentColor"/>',
 smile:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".7" fill="currentColor"/><circle cx="15" cy="10" r=".7" fill="currentColor"/><path d="M8 14.5c1 1.4 2.4 2.1 4 2.1s3-.7 4-2.1"/>',
 sticker:'<path d="M5 3h14v11l-5 5H5Z"/><path d="M19 14h-5v5"/><circle cx="9.2" cy="8.6" r=".85" fill="currentColor" stroke="none"/><circle cx="13.8" cy="8.6" r=".85" fill="currentColor" stroke="none"/><path d="M8.8 11.6c.8 1.1 1.7 1.6 2.7 1.6s1.9-.5 2.7-1.6"/>',
+phone:'<path d="M6.6 3.8h2.7l1.5 4.2-1.9 1.6a12.6 12.6 0 0 0 5.5 5.5l1.6-1.9 4.2 1.5v2.7a2.4 2.4 0 0 1-2.6 2.4C10.4 19.3 4.7 13.6 4.2 6.4A2.4 2.4 0 0 1 6.6 3.8Z"/>',
 mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
 'mic-off':'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/>',
 video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10.5 5-3v9l-5-3"/>',
@@ -2228,8 +2303,8 @@ function topbar(){
   return `<div class="topbar">${avatar(me,30)}<button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
-function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');$('#sheetWrap').classList.remove('open');}
+function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');$('#sheetWrap').classList.remove('open');}
 function closeDrawer(){const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d)d.style.transform='';const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
@@ -5717,20 +5792,345 @@ function selectLiveType(type){if(liveSheetState){liveSheetState.type=type;render
 function toggleAskToTalk(){if(liveSheetState){liveSheetState.askToTalk=!liveSheetState.askToTalk;renderLiveSheet();}}
 async function startLiveFromSheet(){
   const st=liveSheetState;if(!st)return;
-  let videoUrl='';
-  if(st.type==='screen'){videoUrl=prompt(L('رابط الفيديو (يوتيوب أو MP4)','Video link (YouTube or MP4)'),'')||'';}
+  if(st.type==='screen'){openScreenQueueCreate({cid:st.cid,roomId:st.roomId,askToTalk:st.askToTalk});return;}
   try{
-    const d=await post('/api/live',{type:st.type,communityId:st.cid,roomId:st.roomId,videoUrl,askToTalk:st.askToTalk});
+    const d=await post('/api/live',{type:st.type,communityId:st.cid,roomId:st.roomId,askToTalk:st.askToTalk});
     liveSheetState=null;closeSheet();openLive(d.live.id);
   }catch(e){toast(e.message);}
 }
 async function startLive(type,cid){
-  let videoUrl='';
-  if(type==='screen'){videoUrl=prompt(L('رابط الفيديو (يوتيوب أو MP4)','Video link (YouTube or MP4)'),'')||'';}
-  const d=await post('/api/live',{type,communityId:cid,videoUrl,askToTalk:true});
+  if(type==='screen'){openScreenQueueCreate({cid:cid||null,roomId:null,askToTalk:true});return;}
+  const d=await post('/api/live',{type,communityId:cid,askToTalk:true});
   closeSheet();openLive(d.live.id);
 }
+/* ---------- Screening room playlist (Add Videos flow) ---------- */
+let scrState=null;
+const SCR_FILE_MAX=900*1024;
+function scrFmtDur(sec){sec=Math.max(0,Math.round(+sec||0));if(!sec)return '';const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'):m+':'+String(x).padStart(2,'0');}
+function scrYtId(url){const m=String(url||'').match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{6,20})/);return m?m[1]:'';}
+function scrKindOf(url){
+  const u=String(url||'');
+  if(/^data:video\//i.test(u))return 'phone-video';
+  if(/^data:audio\//i.test(u))return 'phone-music';
+  if(scrYtId(u))return 'youtube';
+  if(/soundcloud\.com\//i.test(u))return 'soundcloud';
+  if(/twitch\.tv\//i.test(u))return 'twitch';
+  if(/kick\.com\//i.test(u))return 'kick';
+  if(/drive\.google\.com\//i.test(u))return 'drive';
+  if(/\.(mp4|webm|mov)(\?|#|$)/i.test(u))return 'video-file';
+  if(/\.(mp3|m4a|ogg|wav)(\?|#|$)/i.test(u))return 'audio-file';
+  return 'link';
+}
+function scrSourceLabel(item){
+  const k=item.kind||scrKindOf(item.url);
+  return {youtube:'YouTube',soundcloud:'SoundCloud',twitch:'Twitch',kick:'Kick',drive:'Drive',
+    'phone-video':L('فيديو من الجهاز','Phone video'),'phone-music':L('موسيقى من الجهاز','Phone music'),
+    'video-file':L('ملف فيديو','Video file'),'audio-file':L('ملف صوتي','Audio file'),link:L('رابط','Link')}[k]||'Link';
+}
+function scrThumbHtml(item){
+  const yt=scrYtId(item.url);
+  const thumb=item.thumbnail||(yt?'https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg':'');
+  const audio=(item.kind||'').includes('music')||(item.kind||'').includes('audio')||item.kind==='soundcloud';
+  return `<span class="scr-thumb">${thumb?`<img src="${esc(thumb)}" alt="" loading="lazy">`:icon(audio?'music':'video',30)}${item.duration?`<span class="scr-dur">${scrFmtDur(item.duration)}</span>`:''}</span>`;
+}
+function openScreenQueueCreate(ctx){
+  scrState={mode:'create',ctx:ctx||{},liveId:null,queue:[],view:'list',results:[],query:'',error:'',currentIndex:0,readonly:false};
+  renderScreenSheet();
+}
+function openScreenQueueEdit(live,readonly){
+  scrState={mode:'edit',ctx:{},liveId:live.id,queue:JSON.parse(JSON.stringify(live.queue||[])),
+    view:'list',results:[],query:'',error:'',currentIndex:live.currentIndex||0,readonly:!!readonly};
+  renderScreenSheet();
+}
+function scrHead(title,backFn){
+  const st=scrState;
+  return `<div class="scr-head">
+    ${st.view==='list'
+      ?`<button class="scr-clear" ${st.queue.length&&!st.readonly?'':'disabled'} onclick="scrClearAll()">${st.queue.length?L('مسح الكل','Clear All'):''}</button>`
+      :`<button class="scr-clear" onclick="${backFn||'scrBackToList()'}">${L('رجوع','Back')}</button>`}
+    <h3>${title}</h3>
+    <button class="scr-chev" onclick="closeSheet()" title="${L('إغلاق','Close')}" aria-label="${L('إغلاق','Close')}">${icon('chev',22)}</button></div>`;
+}
+function renderScreenSheet(){
+  const st=scrState;if(!st)return;
+  let html='';
+  if(st.view==='add'){
+    const cards=[
+      ['phone-video','#00c853','video',L('فيديوهات الجهاز','Phone videos'),L('اختر عدة مرة واحدة','Pick several at once')],
+      ['youtube','#ff0033','search',L('بحث يوتيوب','Search YouTube'),L('أضف عدة دون مغادرة','Add several without leaving')],
+      ['link','#1d7fd6','link',L('لصق رابط','Paste a link'),'YouTube, SoundCloud, Twitch, Kick or Drive'],
+      ['phone-music','#a855f7','music',L('موسيقى الجهاز','Phone music'),L('أغنية واحدة كل مرة','One song at a time')]
+    ];
+    html=scrHead(L('إضافة إلى القائمة','Add to the list'))+`
+     <div class="scr-add-grid">${cards.map(([kind,color,ic,t,sub])=>`
+       <button class="scr-add-card" onclick="scrPickSource('${kind}')">
+         <span class="scr-add-ic" style="background:${color}">${icon(ic,26)}</span>
+         <b>${t}</b><span>${sub}</span></button>`).join('')}</div>
+     <p class="scr-note">${L('حد الويب الصريح: ملف الجهاز حتى 900KB للملف عشان يتزامن للكل؛ الملفات الكبيرة حطها برابط.','Explicit web limit: a phone file up to 900KB each so it syncs to everyone; use a link for larger files.')}</p>
+     <button class="scr-cancel" onclick="scrBackToList()">${L('إلغاء','Cancel')}</button>`;
+  }else if(st.view==='search'){
+    html=scrHead(L('بحث يوتيوب','Search YouTube'))+`
+     <div class="scr-search">
+       <div class="scr-search-row"><input id="scrQ" value="${esc(st.query)}" placeholder="${L('ابحث في يوتيوب…','Search YouTube…')}"
+         oninput="scrState.query=this.value" onkeydown="if(event.key==='Enter')scrSearch()">
+       <button onclick="scrSearch()">${st.searching?'…':L('بحث','Search')}</button></div>
+       ${st.error?`<p class="scr-note" style="color:#e5484d">${esc(st.error)}</p>`:''}
+       <div>${st.results.map((r,i)=>{
+         const added=st.queue.some(q=>q.url===r.url);
+         return `<div class="scr-result">${scrThumbHtml(r)}
+           <span class="scr-row-main"><b>${esc(r.title)}</b><span>YouTube - ${esc(r.channel||'')}</span></span>
+           <button class="scr-add-btn ${added?'added':''}" onclick="scrToggleResult(${i})">${added?L('أُضيف ✓','Added ✓'):L('إضافة','Add')}</button></div>`;}).join('')}
+       </div>
+       ${st.results.length?`<p class="scr-note">${L('تقدر تضيف عدة فيديوهات دون مغادرة هذي الورقة.','You can add several videos without leaving this sheet.')}</p>`:''}
+     </div>`;
+  }else if(st.view==='link'){
+    html=scrHead(L('لصق رابط','Paste a link'))+`
+     <div class="scr-link">
+       <input id="scrLink" dir="ltr" placeholder="https://www.youtube.com/watch?v=…" onkeydown="if(event.key==='Enter')scrPasteAdd()">
+       <p class="scr-note">YouTube, SoundCloud, Twitch, Kick, Drive${L(' أو رابط MP4/MP3 مباشر',' or a direct MP4/MP3 link')}</p>
+       ${st.error?`<p class="scr-note" style="color:#e5484d">${esc(st.error)}</p>`:''}
+       <button class="scr-start on" style="width:100%;margin:16px 0 0" onclick="scrPasteAdd()">${L('إضافة إلى القائمة','Add to the list')}</button>
+     </div>`;
+  }else{
+    const rows=st.queue.map((item,i)=>`
+      <div class="scr-row">${scrThumbHtml(item)}
+        <span class="scr-row-main"><b>${esc(item.title||L('فيديو','Video'))}</b>
+        <span>${esc(scrSourceLabel(item))}${item.channel?' - '+esc(item.channel):''}</span>
+        ${st.mode==='edit'&&i===st.currentIndex?`<span class="scr-now">${L('يُشغَّل الآن','Now playing')}</span>`:''}</span>
+        ${st.readonly?'':`<span class="scr-grip">
+          <button onclick="scrMove(${i},-1)" aria-label="${L('نقل لأعلى','Move up')}">▲</button>
+          ${icon('menu',20)}
+          <button onclick="scrMove(${i},1)" aria-label="${L('نقل لأسفل','Move down')}">▼</button></span>
+        <button class="scr-remove" onclick="scrRemove(${i})" aria-label="${L('حذف','Remove')}">${icon('x',18)}</button>`}
+      </div>`).join('');
+    const emptyCount=Math.max(1,3-st.queue.length);
+    const empties=st.readonly&&!st.queue.length
+      ?`<p class="scr-note" style="padding:26px">${L('القائمة فاضية — المضيف ما أضاف فيديوهات بعد.','The list is empty — the host has not added videos yet.')}</p>`
+      :Array.from({length:emptyCount},()=>`
+        <button class="scr-row" onclick="scrOpenAdd()">
+          <span class="scr-thumb">${icon('video',30)}</span>
+          <span class="scr-empty-label">${L('إضافة فيديو','Add a Video')}</span></button>`).join('');
+    html=scrHead(L('إضافة فيديوهات','Add Videos'))+`
+     <div class="scr-rows">${rows}${empties}</div>
+     ${st.readonly?'':`<button class="scr-start ${st.queue.length?'on':''}" ${st.queue.length?'':'disabled'} onclick="scrStart()">
+       ${st.mode==='edit'?L('تشغيل للكل','Play for everyone'):L('ابدأ','Start')}</button>`}`;
+  }
+  openSheet(html);
+  $('#sheet').classList.add('screen-sheet');
+  if(st.view==='search'){const i=$('#scrQ');if(i&&!st.results.length)setTimeout(()=>i.focus(),60);}
+  if(st.view==='link'){const i=$('#scrLink');if(i)setTimeout(()=>i.focus(),60);}
+}
+function scrOpenAdd(){if(scrState&&!scrState.readonly){scrState.view='add';scrState.error='';renderScreenSheet();}}
+function scrBackToList(){if(scrState){scrState.view='list';scrState.error='';renderScreenSheet();}}
+function scrClearAll(){if(scrState){scrState.queue=[];renderScreenSheet();}}
+function scrRemove(i){if(scrState){scrState.queue.splice(i,1);renderScreenSheet();}}
+function scrMove(i,dir){
+  const st=scrState;if(!st)return;const j=i+dir;
+  if(j<0||j>=st.queue.length)return;
+  [st.queue[i],st.queue[j]]=[st.queue[j],st.queue[i]];
+  if(st.currentIndex===i)st.currentIndex=j;else if(st.currentIndex===j)st.currentIndex=i;
+  renderScreenSheet();
+}
+function scrPickSource(kind){
+  const st=scrState;if(!st)return;
+  if(kind==='youtube'){st.view='search';st.error='';renderScreenSheet();return;}
+  if(kind==='link'){st.view='link';st.error='';renderScreenSheet();return;}
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept=kind==='phone-music'?'audio/*':'video/*';
+  input.multiple=kind!=='phone-music';
+  input.onchange=()=>scrAddFiles([...input.files],kind);
+  input.click();
+}
+function scrFileDuration(file,kind){
+  return new Promise(resolve=>{
+    try{
+      const el=document.createElement(kind==='phone-music'?'audio':'video');
+      const url=URL.createObjectURL(file);
+      el.preload='metadata';el.src=url;
+      el.onloadedmetadata=()=>{URL.revokeObjectURL(url);resolve(Math.round(el.duration||0));};
+      el.onerror=()=>{URL.revokeObjectURL(url);resolve(0);};
+      setTimeout(()=>resolve(0),2500);
+    }catch(e){resolve(0);}
+  });
+}
+async function scrAddFiles(files,kind){
+  const st=scrState;if(!st||!files.length)return;
+  const picked=kind==='phone-music'?files.slice(0,1):files;
+  let skipped=0;
+  for(const file of picked){
+    if(file.size>SCR_FILE_MAX){skipped++;continue;}
+    const dataUrl=await new Promise((resolve,reject)=>{
+      const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);
+    }).catch(()=>null);
+    if(!dataUrl){skipped++;continue;}
+    const duration=await scrFileDuration(file,kind);
+    st.queue.push({id:'q'+Date.now()+'-'+st.queue.length,url:dataUrl,kind,source:kind,
+      title:file.name.replace(/\.[^.]+$/,''),channel:'',thumbnail:'',duration});
+  }
+  st.view='list';renderScreenSheet();
+  if(skipped)toast(L('تخطينا '+skipped+' ملف أكبر من حد الويب 900KB — حطه برابط','Skipped '+skipped+' file(s) over the 900KB web limit — use a link'));
+}
+async function scrSearch(){
+  const st=scrState;if(!st||st.searching)return;
+  const q=(st.query||'').trim();if(!q)return;
+  st.searching=true;st.error='';renderScreenSheet();
+  try{
+    const d=await api('/api/youtube-search?q='+encodeURIComponent(q));
+    st.results=d.results||[];
+    if(!st.results.length)st.error=L('لا نتائج — جرّب كلمة ثانية أو الصق الرابط','No results — try another word or paste the link');
+  }catch(e){st.results=[];st.error=e.message;}
+  st.searching=false;renderScreenSheet();
+}
+function scrToggleResult(i){
+  const st=scrState;if(!st)return;const r=st.results[i];if(!r)return;
+  const at=st.queue.findIndex(q=>q.url===r.url);
+  if(at>=0)st.queue.splice(at,1);
+  else st.queue.push({...r,id:'q'+Date.now()+'-'+st.queue.length});
+  renderScreenSheet();
+}
+async function scrPasteAdd(){
+  const st=scrState;if(!st)return;
+  const url=($('#scrLink')?$('#scrLink').value:'').trim();
+  if(!/^https:\/\//i.test(url)){st.error=L('الصق رابط https صحيح','Paste a valid https link');renderScreenSheet();return;}
+  const kind=scrKindOf(url);
+  const yt=scrYtId(url);
+  const item={id:'q'+Date.now()+'-'+st.queue.length,url,kind,source:kind,
+    title:yt?'YouTube':(url.split('/').filter(Boolean).pop()||'Video').slice(0,80),
+    channel:'',thumbnail:yt?'https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg':'',duration:0};
+  /* Best-effort title/channel from the public oEmbed endpoints; the item
+     is added either way with a sensible fallback title. */
+  try{
+    const ep=kind==='youtube'?'https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(url)
+      :kind==='soundcloud'?'https://soundcloud.com/oembed?format=json&url='+encodeURIComponent(url):'';
+    if(ep){
+      const r=await fetch(ep);if(r.ok){const d=await r.json();
+        if(d.title)item.title=d.title;
+        if(d.author_name)item.channel=d.author_name;
+        if(d.thumbnail_url)item.thumbnail=d.thumbnail_url;}
+    }
+  }catch(e){}
+  st.queue.push(item);st.view='list';st.error='';renderScreenSheet();
+}
+async function scrStart(){
+  const st=scrState;if(!st||!st.queue.length)return;
+  try{
+    if(st.mode==='edit'){
+      await post('/api/live/'+st.liveId+'/video',{queue:st.queue,currentIndex:st.currentIndex,playing:true,position:0});
+      scrState=null;closeSheet();openLive(st.liveId);
+    }else{
+      const d=await post('/api/live',{type:'screen',communityId:st.ctx.cid||null,roomId:st.ctx.roomId||null,
+        queue:st.queue,askToTalk:st.ctx.askToTalk!==false});
+      scrState=null;liveSheetState=null;closeSheet();openLive(d.live.id);
+    }
+  }catch(e){toast(e.message);}
+}
 let rtc={pcs:{},stream:null,videoStream:null,remoteVideoStream:null,liveId:null,muted:false,hand:false};
+/* ---------- Screening live screen helpers ---------- */
+let scrLiveCache=null;
+function scrSyncPosition(l){
+  const vs=l.videoState||{};
+  return Math.max(0,Math.floor((+vs.position||0)+(vs.playing?Math.max(0,(Date.now()-(+vs.updatedAt||Date.now()))/1000):0)));
+}
+function scrEmbedUrl(item,l){
+  const url=item.url,kind=item.kind||scrKindOf(url),playing=l.videoState&&l.videoState.playing;
+  const start=scrSyncPosition(l);
+  if(kind==='youtube'){const id=scrYtId(url);return id?'https://www.youtube.com/embed/'+id+'?autoplay='+(playing?1:0)+'&start='+start+'&rel=0&playsinline=1':'';}
+  if(kind==='soundcloud')return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(url)+'&auto_play='+(playing?'true':'false')+'&visual=true';
+  if(kind==='twitch'){
+    const m=url.match(/twitch\.tv\/(?:videos\/(\d+)|([\w]+))/i);
+    if(!m)return '';
+    return 'https://player.twitch.tv/?'+(m[1]?'video='+m[1]:'channel='+m[2])+'&parent='+encodeURIComponent(location.hostname)+'&autoplay='+(playing?'true':'false');
+  }
+  if(kind==='kick'){const m=url.match(/kick\.com\/([\w-]+)/i);return m?'https://player.kick.com/'+m[1]+'?autoplay='+(playing?'true':'false'):'';}
+  if(kind==='drive'){const m=url.match(/drive\.google\.com\/file\/d\/([\w-]+)/);return m?'https://drive.google.com/file/d/'+m[1]+'/preview':'';}
+  return '';
+}
+function scrPlayerHtml(l){
+  const queue=l.queue||[],item=queue[l.currentIndex||0];
+  if(!item)return `<div class="scr-player"><div class="scr-audio-box">${icon('tv',40)}
+    <b>${L('المضيف ما أضاف فيديوهات بعد','The host has not added videos yet')}</b>
+    ${l.hostId===me.id?`<button class="btn green" onclick="scrOpenQueue()">${L('إضافة فيديوهات','Add Videos')}</button>`:''}</div></div>`;
+  const kind=item.kind||scrKindOf(item.url);
+  const key=esc((l.currentIndex||0)+'|'+item.url.slice(0,120)+'|'+(l.videoState&&l.videoState.playing?1:0)+'|'+(l.videoState&&l.videoState.updatedAt||0));
+  const embed=scrEmbedUrl(item,l);
+  let inner='';
+  if(embed)inner=`<iframe src="${esc(embed)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen title="${esc(item.title||'Video')}"></iframe>`;
+  else if(kind==='phone-video'||kind==='video-file')inner=`<video src="${esc(item.url)}" controls playsinline ${l.videoState.playing?'autoplay':''} data-scr-media></video>`;
+  else if(kind==='phone-music'||kind==='audio-file')inner=`<div class="scr-audio-box">${icon('music',44)}<b>${esc(item.title||'')}</b><audio src="${esc(item.url)}" controls ${l.videoState.playing?'autoplay':''} data-scr-media></audio></div>`;
+  else inner=`<div class="scr-audio-box">${icon('link',40)}<b>${esc(item.title||L('رابط','Link'))}</b>
+    <a class="btn green" href="${esc(item.url)}" target="_blank" rel="noopener">${L('فتح الرابط','Open link')}</a></div>`;
+  return `<div class="scr-player" data-scr-player="${key}">${inner}</div>
+   <div class="row" style="margin-top:9px;gap:8px"><span class="live-tag">LIVE</span>
+     <b class="grow ell">${esc(item.title||L('فيديو','Video'))}</b>
+     <span class="muted">${esc(scrSourceLabel(item))}${item.channel?' - '+esc(item.channel):''}</span></div>`;
+}
+function scrOpenQueue(){
+  if(!scrLiveCache)return;
+  openScreenQueueEdit(scrLiveCache,scrLiveCache.hostId!==me.id);
+}
+async function scrHostControl(action){
+  const l=scrLiveCache;if(!l||l.hostId!==me.id)return;
+  const queue=l.queue||[];let idx=l.currentIndex||0;
+  let playing=l.videoState&&l.videoState.playing,position=scrSyncPosition(l);
+  if(action==='next'){if(idx>=queue.length-1){toast(L('هذا آخر عنصر في القائمة','This is the last item'));return;}idx++;playing=true;position=0;}
+  if(action==='prev'){if(idx<=0){toast(L('هذا أول عنصر في القائمة','This is the first item'));return;}idx--;playing=true;position=0;}
+  if(action==='toggle'){playing=!playing;}
+  try{
+    await post('/api/live/'+l.id+'/video',{currentIndex:idx,playing,position});
+    openLive(l.id);
+  }catch(e){toast(e.message);}
+}
+async function scrPlayIndex(i){
+  const l=scrLiveCache;if(!l||l.hostId!==me.id)return;
+  try{await post('/api/live/'+l.id+'/video',{currentIndex:i,playing:true,position:0});openLive(l.id);}
+  catch(e){toast(e.message);}
+}
+function scrLiveMenu(){
+  const l=scrLiveCache;if(!l)return;
+  const canTalk=l.hostId===me.id||!l.askToTalk||(l.participants.find(p=>p.userId===me.id)||{}).role==='speaker';
+  openSheet(`<h3>${esc(l.title)}</h3>
+   <button class="sheet-item" onclick="scrOpenQueue()">${icon('film',18)} ${l.hostId===me.id?L('إضافة فيديوهات / تعديل القائمة','Add Videos / edit list'):L('قائمة التشغيل','Playlist')}</button>
+   <button class="sheet-item" onclick="closeSheet();toggleHand(${l.id})">${icon('hand',18)} ${L('رفع يد','Raise hand')}</button>
+   <button class="sheet-item" onclick="closeSheet();startVoice(${l.id},${canTalk?1:0})">${icon('headphones',18)} ${L('تفعيل الصوت','Enable sound')}</button>
+   <button class="sheet-item" onclick="scrMembers()">${icon('users',18)} ${L('الأعضاء والمتحدثون','Members & speakers')}</button>
+   ${l.askToTalk?`<p class="muted" style="text-align:center;padding:10px">${L('طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف','Ask to talk is on — raise your hand and wait for host approval')}</p>`:''}`);
+}
+function scrMembers(){
+  const l=scrLiveCache;if(!l)return;
+  const row=p=>`<div class="mrow">${avatar(p.user,40)}
+    <span class="grow"><b>${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</b>${nameBadge(p.user)}<br>
+    <span class="muted">${p.userId===l.hostId?'Host':p.role==='speaker'?L('متحدث','Speaker'):L('مستمع','Listener')}${p.muted?' • '+L('مكتوم','Muted'):''}${p.hand?' • '+L('رافع يده','Hand raised'):''}</span></span>
+    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button>`:''}</div>`;
+  openSheet(`<h3>${L('الأعضاء','Members')} (${l.participants.length})</h3>
+   <h2 class="sec" style="margin-inline:0">${L('المتحدثون','Speakers')}</h2>
+   ${l.participants.filter(p=>p.role==='speaker').map(row).join('')||'<p class="muted">—</p>'}
+   <h2 class="sec" style="margin-inline:0">${L('المستمعون','Listeners')} (${l.participants.filter(p=>p.role!=='speaker').length})</h2>
+   ${l.participants.filter(p=>p.role!=='speaker').map(row).join('')||'<p class="muted">—</p>'}`);
+}
+function scrSearchChat(){
+  const l=scrLiveCache;if(!l)return;
+  openSheet(`<h3>${icon('search',18)} ${L('بحث في دردشة الغرفة','Search room chat')}</h3>
+   <input id="scrChatQ" placeholder="${L('اكتب كلمة للبحث','Type a word to search')}">
+   <div id="scrChatRes"></div>`);
+  const run=()=>{
+    const q=($('#scrChatQ').value||'').trim().toLowerCase();
+    const hits=q?l.messages.filter(m=>(m.body||'').toLowerCase().includes(q)):[];
+    $('#scrChatRes').innerHTML=hits.length?hits.map(m=>`<div class="comment row" style="align-items:flex-start">
+      ${avatar(m.author,28)}<span class="grow"><b>${esc(m.author?memberDisplayName(m.author):L('عضو','Member'))}</b><br>
+      <span class="msg-text" dir="auto">${esc(m.body)}</span></span></div>`).join('')
+      :'<p class="muted" style="text-align:center;padding:14px">'+(q?L('لا نتائج مطابقة','No matching results'):L('ابحث في رسائل هذي الغرفة','Search this room\'s messages'))+'</p>';
+  };
+  $('#scrChatQ').oninput=run;run();
+  setTimeout(()=>{const i=$('#scrChatQ');if(i)i.focus();},60);
+}
+function scrCoinTap(){
+  const l=scrLiveCache;if(!l)return;
+  if(l.hostId===me.id){openWallet(l.communityId?'community:'+l.communityId:'global:'+me.id);return;}
+  const host=l.participants.find(p=>p.userId===l.hostId);
+  if(host&&host.user)donateProfileCache[l.hostId]={id:l.hostId,name:memberDisplayName(host.user),username:host.user.username||'',avatar:host.user.avatar||'',color:host.user.color,accent:host.user.accent,frame:host.user.frame,plus:!!host.user.plus,online:true};
+  openDonate(l.hostId,l.communityId||null);
+}
 async function openLive(id){
   recordScreen({type:'live',id});
   clearTimers();rtc.liveId=id;
@@ -5751,16 +6151,75 @@ async function openLive(id){
       <span class="ell chat-name-link" onclick="openChatProfile(${p.userId},${l.communityId||'null'})" style="max-width:76px;font-size:11px">${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</span>${nameBadge(p.user)}
       <span class="muted">${p.muted?icon('mic-off',16):''}${p.hand?icon('hand',16):''}</span>
       ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?'إنزال':'تصعيد'}</button>`:''}</div>`;
-    const yt=l.videoUrl&&l.videoUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
+    scrLiveCache=l;
+    const oldPlayer=document.querySelector('[data-scr-player]');
+    const queue=l.queue||[],isHost=l.hostId===me.id;
+    const hostPart=l.participants.find(p=>p.userId===l.hostId);
+    const chatHtml=l.messages.map(m=>`<div class="comment row" style="align-items:flex-start">
+       <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${avatar(m.author,28)}</button>
+       <span class="grow"><b class="chat-name-link" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${esc(m.author?memberDisplayName(m.author):L('عضو','Member'))}</b>${m.author&&m.author.level?' '+lvBadge(m.author.level):''}${nameBadge(m.author)}<br><span class="msg-text" dir="auto">${esc(m.body)}</span></span></div>`).join('');
+    const partsHtml=`<h2 class="sec" style="margin-inline:0">${L('المتحدثون','Speakers')}</h2>
+     <div class="scr-parts">${speakers.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
+     <h2 class="sec" style="margin-inline:0">${L('المستمعون','Listeners')} (${listeners.length})</h2>
+     <div class="scr-parts">${listeners.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
+     ${l.askToTalk&&!canTalk?`<p class="muted" style="text-align:center;margin:8px 0 0">${icon('hand',16)} ${L('طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف عشان تتكلم','Ask to talk is on — raise your hand and wait for the host to approve you')}</p>`:''}`;
+    if(l.type==='screen'){
+      const roomName=l.title.replace(/^غرفة مشاهدة • /,'');
+      view.innerHTML=`<div class="scr-live">
+       <div class="scr-live-head"><b>${esc(roomName)} (${l.participants.length})</b>
+         <button class="icon-btn" onclick="scrSearchChat()" title="${L('بحث','Search')}" aria-label="${L('بحث','Search')}">${icon('search',20)}</button>
+         <button class="icon-btn" onclick="scrLiveMenu()" title="${L('الإعدادات','Settings')}" aria-label="${L('الإعدادات','Settings')}">${icon('settings',20)}</button>
+         <button class="icon-btn" onclick="leaveLive(${l.id})" title="${L('مغادرة','Leave')}" aria-label="${L('مغادرة','Leave')}">${icon('x',20)}</button></div>
+       <div class="scr-host-strip">
+         <span class="scr-host-wrap"><button class="chat-avatar-btn" onclick="openChatProfile(${l.hostId},${l.communityId||'null'})">${avatar(hostPart?hostPart.user:l.host,52)}</button>
+           ${hostPart&&hostPart.muted?`<span class="scr-mute-badge">${icon('mic-off',16)}</span>`:''}
+           <span class="scr-host-pill">♛ Host</span></span>
+         <span class="scr-count"><i></i>${l.participants.length}</span>
+         <button class="scr-plus" onclick="scrOpenQueue()" title="${isHost?L('إضافة فيديوهات','Add Videos'):L('قائمة التشغيل','Playlist')}" aria-label="${isHost?L('إضافة فيديوهات','Add Videos'):L('قائمة التشغيل','Playlist')}">+</button>
+         <span class="grow"></span><span class="live-tag">LIVE</span></div>
+       <div id="scrPlayerSlot">${scrPlayerHtml(l)}</div>
+       ${queue.length?`<div class="scr-queue-strip">${queue.map((q,i)=>`
+         <button class="scr-qchip ${i===(l.currentIndex||0)?'on':''}" ${isHost?`onclick="scrPlayIndex(${i})"`:''}>
+           <b>${i===(l.currentIndex||0)?'▶ ':''}${esc(q.title||L('فيديو','Video'))}</b>
+           <span>${esc(scrSourceLabel(q))}${q.duration?' • '+scrFmtDur(q.duration):''}</span></button>`).join('')}</div>`:''}
+       ${isHost&&queue.length?`<div class="scr-controls">
+         <button class="btn" onclick="scrHostControl('prev')">${L('السابق','Previous')}</button>
+         <button class="btn primary" onclick="scrHostControl('toggle')">${l.videoState.playing?icon('pause',18)+' '+L('إيقاف للكل','Pause for everyone'):icon('play',18)+' '+L('تشغيل للكل','Play for everyone')}</button>
+         <button class="btn" onclick="scrHostControl('next')">${L('التالي','Next')}</button>
+         <button class="btn green" onclick="scrOpenQueue()">${icon('film',18)} ${L('إضافة فيديوهات','Add Videos')}</button></div>`:''}
+       ${partsHtml}
+       <h2 class="sec" style="margin-inline:0">${L('دردشة الغرفة','Room chat')}</h2>
+       <div id="liveMsgs">${chatHtml}</div>
+       <div class="scr-bottom">
+         <button class="scr-plus-txt" onclick="scrOpenQueue()" aria-label="${isHost?L('إضافة فيديوهات','Add Videos'):L('قائمة التشغيل','Playlist')}">+</button>
+         <input id="lbody" placeholder="Message">
+         <button class="scr-round coin" onclick="scrCoinTap()" title="${L('تبرع للمضيف','Donate to host')}" aria-label="${L('تبرع للمضيف','Donate to host')}"><img src="${RIYAL_COIN}" alt=""></button>
+         <button class="scr-round" onclick="scrLiveMenu()" aria-label="${L('خيارات','Options')}">•••</button>
+         <button class="scr-round" onclick="scrMembers()" aria-label="${L('الأعضاء','Members')}">${icon('users',20)}</button>
+         <button class="scr-round ${rtc.muted?'muted':''}" onclick="toggleMute(${l.id},${canTalk?1:0})" aria-label="${rtc.muted?L('إلغاء الكتم','Unmute'):L('كتم','Mute')}">${icon(rtc.muted?'mic-off':'mic',20)}</button>
+         <button class="scr-round leave" onclick="leaveLive(${l.id})" aria-label="${L('مغادرة','Leave')}">${icon('phone',20)}</button>
+       </div>
+      </div>`;
+      /* Keep the playing element across the 3.5s poll when nothing changed,
+         so the video does not restart on every refresh. */
+      const newPlayer=document.querySelector('[data-scr-player]');
+      if(oldPlayer&&newPlayer&&oldPlayer.dataset.scrPlayer===newPlayer.dataset.scrPlayer){
+        newPlayer.replaceWith(oldPlayer);
+      }
+      const media=document.querySelector('[data-scr-media]');
+      if(media){
+        if(!media.dataset.scrBound){
+          media.dataset.scrBound='1';
+          media.addEventListener('ended',()=>{if(scrLiveCache&&scrLiveCache.hostId===me.id)scrHostControl('next');});
+        }
+        const pos=scrSyncPosition(l);
+        if(Math.abs((media.currentTime||0)-pos)>4&&pos>0){try{media.currentTime=pos;}catch(e){}}
+      }
+    }else{
     view.innerHTML=`
     <div style="padding:12px">
      <div class="row"><span class="live-tag">LIVE</span><b class="grow" style="font-size:15px">${esc(l.title)}</b>
      <button class="btn red" onclick="leaveLive(${l.id})">مغادرة</button></div>
-     ${l.type==='screen'?`<div style="margin:12px 0">${yt?`<iframe class="screen" src="https://www.youtube.com/embed/${yt[1]}?autoplay=${l.videoState.playing?1:0}" allowfullscreen></iframe>`
-        :l.videoUrl?`<video class="screen" src="${esc(l.videoUrl)}" controls ${l.videoState.playing?'autoplay':''}></video>`
-        :'<div class="card muted" style="margin:0">المضيف ما حط رابط فيديو بعد</div>'}
-       ${l.hostId===me.id?`<div class="row" style="margin-top:9px"><input id="vurl" placeholder="رابط فيديو جديد" style="margin:0" value="${esc(l.videoUrl)}">
-       <button class="btn primary" onclick="setVideo(${l.id})">تشغيل للكل</button></div>`:''}</div>`:''}
      ${l.type==='video'?`<div style="margin:12px 0">
        <video id="remoteVideo" class="screen" autoplay playsinline controls></video>
        <div class="muted" style="margin:6px 0">فيديو/شاشة المضيف تظهر هنا عند بدء البث.</div>
@@ -5771,30 +6230,25 @@ async function openLive(id){
          <button class="btn red" onclick="stopHostVideo(${l.id})">إيقاف الفيديو</button>
        </div>`:'<p class="muted">المضيف فقط يقدر يشغّل الكاميرا أو يشارك الشاشة.</p>'}
      </div>`:''}
-     <h2 class="sec" style="margin-inline:0">المتحدثون</h2>
-     <div style="display:flex;gap:12px;flex-wrap:wrap">${speakers.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
-     <h2 class="sec" style="margin-inline:0">المستمعون (${listeners.length})</h2>
-     <div style="display:flex;gap:12px;flex-wrap:wrap">${listeners.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
-     ${l.askToTalk&&!canTalk?`<p class="muted" style="text-align:center;margin:14px 0 0">${icon('hand',16)} ${L('طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف عشان تتكلم','Ask to talk is on — raise your hand and wait for the host to approve you')}</p>`:''}
+     ${partsHtml}
      <div class="row" style="justify-content:center;gap:10px;margin:18px 0">
        <button class="btn ${rtc.muted?'red':'green'}" ${canTalk?'':'disabled style="opacity:.45"'} onclick="toggleMute(${l.id},${canTalk?1:0})">${rtc.muted?icon('mic-off',18)+' افتح الميكروفون':icon('mic',18)+' كتم'}</button>
        <button class="btn" onclick="toggleHand(${l.id})">${icon('hand',18)} رفع يد</button>
        <button class="btn primary" onclick="startVoice(${l.id},${canTalk?1:0})">${icon('headphones',18)} تفعيل الصوت</button>
      </div>
      <h2 class="sec" style="margin-inline:0">دردشة الغرفة</h2>
-     <div id="liveMsgs">${l.messages.map(m=>`<div class="comment row" style="align-items:flex-start">
-       <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${avatar(m.author,28)}</button>
-       <span class="grow"><b class="chat-name-link" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${esc(m.author?memberDisplayName(m.author):L('عضو','Member'))}</b>${m.author&&m.author.level?' '+lvBadge(m.author.level):''}${nameBadge(m.author)}<br><span class="msg-text" dir="auto">${esc(m.body)}</span></span></div>`).join('')}</div>
+     <div id="liveMsgs">${chatHtml}</div>
      <div style="height:70px"></div>
      <div class="composer"><input id="lbody" placeholder="اكتب في الغرفة…">
        <button class="btn primary" id="lsend">إرسال</button></div>
     </div>`;
+    }
     if(draft){const input=$('#lbody');if(input)input.value=draft;}
     if(!first)window.scrollTo(0,scrollY);
     const lv=$('#localVideo');if(lv&&rtc.videoStream)lv.srcObject=rtc.videoStream;
     const rv=$('#remoteVideo');if(rv&&rtc.remoteVideoStream)rv.srcObject=rtc.remoteVideoStream;
     const sendMsg=async()=>{const v=$('#lbody').value.trim();if(!v)return;await post(`/api/live/${l.id}/message`,{body:v});load(false);};
-    $('#lsend').onclick=sendMsg;$('#lbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
+    const sendBtn=$('#lsend');if(sendBtn)sendBtn.onclick=sendMsg;$('#lbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
     if(first)post(`/api/live/${l.id}/presence`,{muted:rtc.muted,hand:rtc.hand});
   }
   await load(true);
@@ -5802,7 +6256,7 @@ async function openLive(id){
   every(20000,async()=>{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});});
 }
 async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:uid,role});openLive(id);}
-async function setVideo(id){await post(`/api/live/${id}/video`,{videoUrl:$('#vurl').value,playing:true,position:0});openLive(id);}
+async function setVideo(id){scrOpenQueue();}
 async function toggleMute(id,canTalk=1){if(!canTalk&&rtc.muted){toast(L('طلب التحدث مفعّل — ارفع يدك أولًا','Ask to talk is on — raise your hand first'));return;}rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
   await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
 async function toggleHand(id){rtc.hand=!rtc.hand;await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
