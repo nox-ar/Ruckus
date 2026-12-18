@@ -853,13 +853,20 @@ function followCounts(u,meId){
 }
 // Slim account view for follow lists: identity + presence dot only.
 // Never carries coins, visibility, lastSeen, email, bio or gallery.
+function profileHideOf(m){
+  if(!m)return null;
+  if(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))return m.profileHide;
+  return m.profileHidden?{name:true,avatar:true,bg:true,reason:''}:null;
+}
 function followUserView(uid,meId,cid,followedAt){
   const u=userById(uid); if(!u)return null;
   const m=cid?memberOf(uid,cid):null;
   const member=m&&m.status!=='banned'?m:null;
   const reset=!!(member&&member.profileReset),resetName=reset&&!member.localName;
-  return {id:u.id,name:reset?(member.localName||'عضو مخالف'):u.name,localName:member?(member.localName||(reset?'عضو مخالف':'')):'',username:resetName?'':u.username,
-    avatar:reset?(member.avatar||''):u.avatar,color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
+  const hide=profileHideOf(member),applyHide=!!hide&&meId!==u.id;
+  const hideName=applyHide&&hide.name,hideAvatar=applyHide&&hide.avatar;
+  return {id:u.id,name:hideName?'عضو':(reset?(member.localName||'عضو مخالف'):u.name),localName:hideName?'':(member?(member.localName||(reset?'عضو مخالف':'')):''),username:(hideName||resetName)?'':u.username,
+    avatar:hideAvatar?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
     frame:reset?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:presenceOnline(u,meId),
     isMember:!!member,role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
@@ -882,11 +889,12 @@ function globalProfileView(u){
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
   // Granular profile hide (حجب): chosen parts (name / avatar / background)
-  // are hidden from ordinary members only; the owner and moderation see
-  // the real values. The red bar info (parts + reason) is visible to all.
-  const hide=(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?m.profileHide
-    :(m.profileHidden?{name:true,avatar:true,bg:true,reason:''}:null);
-  const applyHide=!!hide&&meId!==u.id&&!isMod(meId,m.communityId);
+  // are blanked server-side for everyone except the profile owner —
+  // including moderation, so the hidden state is what admins actually see
+  // (the red bar + unhide button stay). Only the owner keeps real values
+  // so they can still edit their profile.
+  const hide=profileHideOf(m);
+  const applyHide=!!hide&&meId!==u.id;
   const hideName=applyHide&&hide.name,hideAvatar=applyHide&&hide.avatar,hideBg=applyHide&&hide.bg;
   // Profile reset (إعادة تعيين): local identity was wiped and the global
   // name/avatar/background must not fall back into this community. The
@@ -901,7 +909,7 @@ function memberView(m,meId){
     note:reset?(m.note||{text:'',color:'#ffffff'}):u.note,color:reset?'#7c5cff':u.color,
     accent:reset?(m.accent||'#7c5cff'):u.accent,frame:reset?'none':visibleFrame(u,u.frame),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),badges:reset?(m.badges||[]):u.badges,
-    gallery:reset?[]:u.gallery,tint:reset?!!m.tint:u.tint,
+    gallery:(reset||hideAvatar||hideBg)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
     role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
@@ -1235,6 +1243,7 @@ function msgView(m,meId){
    typed @nickname also resolves when it matches exactly one candidate. */
 function nicknameOf(uid,cid){
   const m=cid?memberOf(uid,cid):null; const u=userById(uid);
+  const hide=profileHideOf(m); if(hide&&hide.name)return 'عضو';
   if(m&&m.profileReset)return m.localName||'عضو مخالف';
   return (m&&m.localName)||(u&&u.name)||'عضو';
 }
@@ -3468,9 +3477,10 @@ async function api(req,res,url){
     let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id));
     if(!conv){conv={id:nextId('dm'),userIds:[me.id,other.id],messages:[],createdAt:now()};state.dms.push(conv);save();}
     const dmKey='dm:'+[me.id,other.id].sort((a,b)=>a-b).join(':');
-    const dmMsgView=m=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
-      return {...m,author:publicUser(userById(m.authorId),me.id),
-        quote:q?{id:q.id,body:q.body,authorId:q.authorId,authorName:(userById(q.authorId)||{}).name||'عضو'}:null};};
+    const dmMsgView=(m,ctxCid)=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
+      const authorMem=ctxCid?memberOf(m.authorId,ctxCid):null;
+      return {...m,author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
+        quote:q?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
     if(dm[3]==='typing'&&method==='POST'){
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       setTyping(dmKey,me.id,body.typing!==false);
@@ -3485,8 +3495,10 @@ async function api(req,res,url){
       if(eitherBlocked(me.id,other.id))return send(res,200,{results:[]});
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
       if(!q)return send(res,200,{results:[]});
+      const sCtx=+url.searchParams.get('communityId')||null;
+      const sValid=sCtx&&activeMember(me.id,sCtx)&&activeMember(other.id,sCtx)?sCtx:null;
       return send(res,200,{results:conv.messages.filter(m=>(m.body||'').toLowerCase().includes(q))
-        .slice(-100).reverse().map(dmMsgView)});
+        .slice(-100).reverse().map(m=>dmMsgView(m,sValid))});
     }
     if(method==='GET'&&!dm[3]){
       if(eitherBlocked(me.id,other.id)) return send(res,200,{other:publicUser(other,me.id),blocked:true,messages:[],hasMore:false,typing:[]});
@@ -3500,11 +3512,11 @@ async function api(req,res,url){
         typing:typingUsers(dmKey,me.id),
         readUpTo:conv.messages.filter(m=>m.authorId===me.id&&m.read).reduce((mx,m)=>Math.max(mx,m.id),0),
         unread:conv.messages.filter(m=>m.authorId!==me.id&&!m.read).length};
-      if(url.searchParams.get('lite')==='1')
-        return send(res,200,{...meta,other:publicUser(other,me.id),blocked:false,
-          messages:page.messages.map(dmMsgView)});
       const ctxCid=+url.searchParams.get('communityId')||null;
       const validCtx=ctxCid&&activeMember(me.id,ctxCid)&&activeMember(other.id,ctxCid)?ctxCid:null;
+      if(url.searchParams.get('lite')==='1')
+        return send(res,200,{...meta,other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
+          messages:page.messages.map(m=>dmMsgView(m,validCtx))});
       const otherNick=nicknameOf(other.id,validCtx);
       const otherMem=validCtx?memberOf(other.id,validCtx):null;
       const otherView=otherMem?memberView(otherMem,me.id):publicUser(other,me.id);
@@ -3515,17 +3527,17 @@ async function api(req,res,url){
           level:otherView?otherView.level:1,color:otherView?otherView.color:other.color,accent:otherView?otherView.accent:other.accent,
           accentLocal:otherMem?otherMem.accent:'',frame:otherView?otherView.frame:visibleFrame(other,other.frame),
           frameLocal:visibleFrameLocal(other,otherMem),plus:isPlus(other),profileReset:!!(otherMem&&otherMem.profileReset)}],
-        messages:page.messages.map(dmMsgView)});
+        messages:page.messages.map(m=>dmMsgView(m,validCtx))});
     }
     if(method==='POST'&&!dm[3]){
       if(eitherBlocked(me.id,other.id)) return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       const clientId=clean(body.clientId,80);
-      if(clientId){const dup=conv.messages.find(x=>x.authorId===me.id&&x.clientId===clientId);
-        if(dup)return send(res,200,{message:dmMsgView(dup),duplicate:true});}
-      const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
-      const quote=body.quoteId?conv.messages.find(x=>x.id===+body.quoteId):null;
       const ctxCid=body.communityId?+body.communityId:null;
       const validCtx=ctxCid&&activeMember(me.id,ctxCid)&&activeMember(other.id,ctxCid)?ctxCid:null;
+      if(clientId){const dup=conv.messages.find(x=>x.authorId===me.id&&x.clientId===clientId);
+        if(dup)return send(res,200,{message:dmMsgView(dup,validCtx),duplicate:true});}
+      const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
+      const quote=body.quoteId?conv.messages.find(x=>x.id===+body.quoteId):null;
       const mentions=parsed.type==='text'
         ?resolveMentions(parsed.body,body.mentionIds,[{userId:other.id,name:nicknameOf(other.id,validCtx)}]):[];
       const msg={id:nextId('message'),authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',read:false,createdAt:now()};
@@ -3537,7 +3549,7 @@ async function api(req,res,url){
           :me.name+' أرسل لك رسالة خاصة',
         'dm:'+me.id+':'+msg.id,validCtx);
       save();
-      return send(res,201,{message:dmMsgView(msg)});
+      return send(res,201,{message:dmMsgView(msg,validCtx)});
     }
   }
 
