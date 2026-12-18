@@ -1412,13 +1412,27 @@ function send(res,code,obj,headers){
   res.writeHead(code,h);res.end(body);
 }
 let indexCache=null;
+/* App version = identity of the deployed index.html + server.js. The
+   community refresh button compares it with the version baked into the
+   page it is running; a mismatch means a newer deploy exists, so the
+   client clears caches and reloads into the new build in place. */
+function appVersion(){
+  try{
+    const a=fs.statSync(path.join(PUBLIC_DIR,'index.html'));
+    const b=fs.statSync(__filename);
+    return a.size.toString(36)+'-'+Math.floor(a.mtimeMs).toString(36)+'-'+b.size.toString(36)+'-'+Math.floor(b.mtimeMs).toString(36);
+  }catch(e){return 'unknown';}
+}
 function serveIndex(req,res){
   const file=path.join(PUBLIC_DIR,'index.html');
   const st=fs.statSync(file);
-  const etag='"'+st.size.toString(36)+'-'+Math.floor(st.mtimeMs).toString(36)+'"';
+  const version=appVersion();
+  const etag='"'+version+'"';
   if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'no-cache'});return res.end();}
   if(!indexCache||indexCache.etag!==etag){
-    const raw=fs.readFileSync(file);
+    let raw=fs.readFileSync(file,'utf8');
+    raw=raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
+    raw=Buffer.from(raw);
     indexCache={etag,raw,gz:zlib.gzipSync(raw,{level:9})};
   }
   const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache',ETag:etag,Vary:'Accept-Encoding'};
@@ -1807,6 +1821,7 @@ async function api(req,res,url){
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
   if(route==='health') return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length});
+  if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
   if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID});
   // Developer settings: owner account only. Every developer endpoint
@@ -10381,7 +10396,7 @@ function serveStatic(req,res,url){
   }
   if(url.pathname==='/sw.js'){
     res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','Service-Worker-Allowed':'/'});
-    return res.end(PWA_SW);
+    return res.end(PWA_SW.replace('saudimino-v1','saudimino-'+appVersion()));
   }
   if(url.pathname==='/icon-192.png'||url.pathname==='/icon-512.png'){
     res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=604800, immutable'});

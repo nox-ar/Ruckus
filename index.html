@@ -1979,7 +1979,7 @@ document.addEventListener('pointerdown',e=>{
    Chrome (beforeinstallprompt). Dismissing hides it for 14 days. */
 let deferredInstall=null;
 if('serviceWorker' in navigator&&location.protocol==='https:'){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{}));
 }
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();deferredInstall=e;
@@ -3154,6 +3154,18 @@ async function bootApp(){
     }
   }
   if(me)startHeartbeat();else stopHeartbeat();
+  if(me){
+    try{
+      const saved=JSON.parse(sessionStorage.getItem('saudimino-refresh-restore')||'null');
+      sessionStorage.removeItem('saudimino-refresh-restore');
+      if(saved&&saved.cid&&Date.now()-(saved.at||0)<120000){
+        await openCommunity(+saved.cid,saved.tab||'trend',true);
+        if(saved.y)window.scrollTo(0,saved.y);
+        toast(L('تحدّث كل شي ✓','Everything refreshed ✓'));
+        return;
+      }
+    }catch(e){}
+  }
   const memberLink=me&&(location.hash||'').match(/^#member\/(\d+)\/(\d+)$/);
   if(memberLink){await openMemberProfile(+memberLink[1],+memberLink[2]);return;}
   const userLink=me&&(location.hash||'').match(/^#user\/(\d+)$/);
@@ -5031,19 +5043,55 @@ function communityTabsOrdered(c){
   const order=[...(Array.isArray(c&&c.tabOrder)?c.tabOrder:[]).filter(t=>all.includes(t)),...all.filter(t=>!(c&&c.tabOrder||[]).includes(t))];
   return order.map(t=>[t,labels[t]]);
 }
-/* Manual community refresh: re-fetch this community (posts, rooms,
-   members, banner/cover, boosts, unread counts) and re-render in place
-   on the same tab at the same scroll position — no full page reload.
-   The button spins while loading and ignores repeat taps. */
+/* Manual refresh = refresh EVERYTHING. First ask the server (bypassing
+   every cache) whether a newer build of the app itself was deployed:
+   if so, clear Cache Storage, update/unregister the service worker and
+   reload straight into the new version, restoring the same community,
+   tab and scroll position. Login (cookie) and drafts (localStorage /
+   server drafts) are untouched. If the build is current, just re-fetch
+   the community data in place as before. */
+function currentAppVersion(){
+  const m=document.querySelector('meta[name="app-version"]');
+  return m?m.getAttribute('content'):'';
+}
+async function reloadIntoLatestApp(cid){
+  try{sessionStorage.setItem('saudimino-refresh-restore',JSON.stringify(
+    {cid,tab:commTab,y:window.scrollY,at:Date.now()}));}catch(e){}
+  try{
+    if('caches' in window){
+      const keys=await caches.keys();
+      await Promise.all(keys.map(k=>caches.delete(k)));
+    }
+  }catch(e){}
+  try{
+    if('serviceWorker' in navigator){
+      const reg=await navigator.serviceWorker.getRegistration();
+      if(reg){await reg.update().catch(()=>{});await reg.unregister().catch(()=>{});}
+    }
+  }catch(e){}
+  try{await fetch('/?refresh='+Date.now(),{cache:'reload',credentials:'same-origin'});}catch(e){}
+  location.reload();
+}
 async function refreshCommunity(cid,btn){
   if(window._commRefreshing)return;
   window._commRefreshing=true;
   if(btn){btn.classList.add('spinning');btn.disabled=true;btn.setAttribute('aria-busy','true');}
   try{
+    let latest='';
+    try{
+      const r=await fetch('/api/app-version?_='+Date.now(),
+        {cache:'no-store',credentials:'same-origin',headers:{'Cache-Control':'no-cache'}});
+      if(r.ok)latest=(await r.json()).version||'';
+    }catch(e){}
+    if(latest&&currentAppVersion()&&latest!==currentAppVersion()){
+      toast(L('فيه تحديث جديد، يتحمّل الآن…','A new update is loading…'));
+      await reloadIntoLatestApp(cid);
+      return;
+    }
     apiCacheClear();
     await refreshBoot().catch(()=>{});
     await openCommunity(cid,commTab,true);
-    toast(L('تحدّث المجتمع ✓','Community refreshed ✓'));
+    toast(L('تحدّث كل شي ✓','Everything refreshed ✓'));
   }catch(e){
     toast(e.message||L('تعذر التحديث، جرّب مرة ثانية','Refresh failed, try again'));
     if(btn&&btn.isConnected){btn.classList.remove('spinning');btn.disabled=false;btn.removeAttribute('aria-busy');}
@@ -5091,7 +5139,7 @@ async function openCommunity(id,tabName=null,keepScroll=false){
    <div class="comm-top-shade">
     <div class="comm-top-row">
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>
-      <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث المجتمع دون تحديث الصفحة','Refresh the community without reloading the page')}" aria-label="${L('تحديث المجتمع','Refresh community')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
+      <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث كل شي: المجتمع وأحدث نسخة من التطبيق','Refresh everything: the community and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
       <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="openWallet('community:${c.id}')"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
       <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store')}" aria-label="${L('المتجر','Store')}" onclick="openCommunityStore(${c.id})">${icon('store',32)}</button>
       <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications')}" aria-label="${L('تنبيهات المجتمع','Community notifications')}" onclick="openNotifications(${c.id})">${icon('bell',32)}${commData.unreadNotifications?`<span class="badge-n">${commData.unreadNotifications}</span>`:''}</button>
