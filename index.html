@@ -1482,8 +1482,9 @@ function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();c
 function closeDrawer(){$('#drawerWrap').classList.remove('open');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
-   that joined community. The only voluntary way back to global is Exit in
-   the community drawer; forced exits happen on leave/kick/ban/archive. */
+   that joined community. Voluntary ways back to global are the community
+   header back button and Exit in the drawer; forced exits happen on
+   leave/kick/ban/archive. */
 const isCommunityLocked=()=>navMode==='community'&&!!lockedCommunityId;
 function syncGlobalNav(){
   const locked=isCommunityLocked();
@@ -1539,7 +1540,7 @@ function exitCommunityMode(nextTab='discover',reason=''){
 }
 function guardGlobalNavigation(){
   if(!isCommunityLocked())return false;
- toast('أنت داخل المجتمع الآن — للخروج للعالمي اضغط Exit من القائمة الجانبية');
+ toast(L('أنت داخل المجتمع الآن — للخروج للعالمي اضغط زر العودة أعلى المجتمع أو Exit من القائمة الجانبية','You are inside the community — tap the back button at the top or Exit in the side menu to go global'));
   syncGlobalNav();return true;
 }
 function validateCommunityAccess(c,opts={}){
@@ -2985,11 +2986,9 @@ async function createRoomSubmit(){
 }
 
 function communityBack(cid){
-  if(isCommunityLocked()&&lockedCommunityId===cid){
-    if(communityNavStack.length>1){communityNavStack.pop();restoreCommunityScreen(communityNavStack[communityNavStack.length-1]);}
-    else toast(L('أنت داخل المجتمع — للخروج للعالمي اضغط Exit من القائمة الجانبية','You are inside the community — tap Exit in the side menu to go global'));
-    return;
-  }
+  // Header back always leaves the community (any tab, incl. Trend):
+  // unlock, exit fullscreen, and land on global Discover — same as drawer Exit.
+  if(isCommunityLocked()&&lockedCommunityId===cid){exitCommunityMode('discover');return;}
   setTab('communities',true);
 }
 function communityActiveCardsHtml(c,data){
@@ -3051,7 +3050,7 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
   <div class="comm-top ${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="${commCoverBg(c)}">
    <div class="comm-top-shade">
     <div class="comm-top-row">
-      <button class="comm-top-back" title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="communityBack(${c.id})">${icon('back',30)}</button>
+      <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',30)}</button>
       <span class="grow"></span>
       <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')}" aria-label="${L('محفظتي','My Wallet')}" onclick="openWallet('community:${c.id}')"><img src="${RIYAL_COIN}" alt="">${me?me.coins:0}</button>
       <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store')}" aria-label="${L('المتجر','Store')}" onclick="openCommunityStore(${c.id})">${icon('store',30)}</button>
