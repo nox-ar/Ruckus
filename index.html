@@ -2554,7 +2554,29 @@ function syncGlobalNav(){
   document.body.classList.toggle('community-immersive',locked);
   const nav=$('#nav'); if(nav)nav.classList.toggle('hidden',!me||locked);
 }
+function communityFullscreenAllowed(){
+  // Fullscreen is a phone-only immersive mode. A laptop/desktop mouse
+  // (primary pointer: fine) must never trigger it, even when the browser
+  // window itself is phone-sized (e.g. Edge --app at 390x844); the CSS
+  // immersive layout still applies there. Real touch phones report a
+  // coarse primary pointer and a phone-sized screen (short side <= 600px,
+  // which also covers landscape), so their behavior is unchanged.
+  try{
+    if(window.matchMedia){
+      if(window.matchMedia('(pointer: fine)').matches)return false;
+      if(!window.matchMedia('(pointer: coarse)').matches)return false;
+    }else if(!('ontouchstart' in window)||!(navigator.maxTouchPoints>0))return false;
+    const sw=(window.screen&&screen.width)||window.innerWidth||0;
+    const sh=(window.screen&&screen.height)||window.innerHeight||0;
+    return Math.min(sw,sh)>0&&Math.min(sw,sh)<=600;
+  }catch(e){return false;}
+}
 async function requestCommunityFullscreen(){
+  if(!communityFullscreenAllowed()){
+    // Recover if an older build already put this page into fullscreen.
+    if(document.fullscreenElement===document.documentElement||document.webkitFullscreenElement===document.documentElement)exitCommunityFullscreen();
+    return;
+  }
   if(document.fullscreenElement||document.webkitFullscreenElement)return;
   const el=document.documentElement;
   try{
