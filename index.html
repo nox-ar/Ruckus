@@ -12767,7 +12767,6 @@ function studioDashboardHtml(c,d){
   ${studioGroupHead(L('المجتمع','Community'))}
   <div class="studio-rows">
     ${studioRowHtml(c.id,'overview',L('محفظة المجتمع','Community wallet'),L('رصيد التبرعات وسجلها','Donation balance & history'))}
-    ${studioRowHtml(c.id,'announce',L('إشعار وإعلان وبوست','Notify, announce & boost'),L('إرسال إشعار لكل الأعضاء ودعم المجتمع','Message all members & boost the community'))}
   </div>`;
 }
 function studioCustomizeHtml(c,d){
@@ -12804,7 +12803,6 @@ function studioCustomizeHtml(c,d){
     ${studioRowHtml(c.id,'rules',L('الوصف والقوانين والدستور','Description, rules & constitution'))}
     ${studioRowHtml(c.id,'identity',L('إعدادات اللغة','Language settings'),'',0,c.language||'')}
     ${studioRowHtml(c.id,'privacy',L('الخصوصية والظهور','Privacy / visibility'),'',0,studioPrivacyLabel(c))}
-    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع','Community wallet'),L('رصيد التبرعات وسجلها','Donation balance & history'))}
     ${studioRowHtml(c.id,'layout',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage||'')}
   </div>
   ${c.role==='agent'?`${studioGroupHead(L('الدعم والخطر','Support & danger'))}
@@ -12907,9 +12905,7 @@ function studioStatsHtml(c,d){
       return `<div class="studio-bar-col" title="${esc(t.day)}: ${total}"><div class="studio-bar" style="height:${Math.max(4,Math.round(total/maxTrend*78))}px"></div><span>${esc(String(t.day).slice(5))}</span></div>`;}).join('')}
   </div>
   <p class="muted" style="padding:10px 4px;line-height:1.8">${L('الإحصائيات العامة تتحدث باستمرار من نشاط المجتمع الفعلي.','Overall stats update continuously from real community activity.')}</p>
-  <div class="studio-rows">
-    ${studioRowHtml(c.id,'overview',L('محفظة المجتمع','Community wallet'))}
-  </div>`;
+`;
 }
 function studioCopyText(text){
   if(navigator.clipboard&&navigator.clipboard.writeText)
