@@ -1206,6 +1206,39 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .wiki-tabs{display:flex;gap:8px;padding:0 12px 12px}
 .wiki-tabs button{flex:1;padding:11px;border-radius:12px;background:#ffffff14;color:#fff;font-weight:900}
 .wiki-tabs button.on{background:#7c5cff}
+/* Wiki entry page: dark hero, portrait card, light About/Author/Contributors */
+.wiki-entry-page{margin:-12px -12px 0;background:#f4f4f7;color:#17142b;min-height:100dvh}
+.wiki-entry-hero{position:relative;padding:calc(14px + env(safe-area-inset-top)) 16px 34px;background:radial-gradient(circle at 85% -10%,#7c5cff66,transparent 42%),linear-gradient(180deg,#0b0820 0%,#1d154d 58%,#8f8aa8 88%,#f4f4f7 100%);color:#fff}
+.wiki-entry-top{display:flex;align-items:center;justify-content:space-between}
+.wiki-entry-top button{width:44px;height:44px;border-radius:50%;background:#ffffff14;color:#fff;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.wiki-entry-cardbig{width:min(46vw,190px);aspect-ratio:3/4.1;margin:86px auto 0;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#34246f,#0b0820);border:2px solid #ffffffcc;box-shadow:0 22px 44px #0009;display:flex;flex-direction:column}
+.wiki-entry-cardbig .pic{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:#f5a623}
+.wiki-entry-cardbig .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.wiki-entry-cardbig .name{background:#fff;color:#17142b;font-weight:900;font-size:15px;text-align:center;padding:10px 8px;overflow-wrap:anywhere}
+.wiki-entry-status{display:flex;justify-content:center;margin-top:14px}
+.wiki-like-btn{display:flex;align-items:center;gap:9px;margin:20px auto 4px;padding:12px 34px;border-radius:999px;background:#fff;color:#3f3a5c;font-size:16px;font-weight:800;box-shadow:0 10px 26px #17142b26}
+.wiki-like-btn.liked{color:#e5484d}
+.wiki-like-btn .cnt{font-weight:900}
+.wiki-entry-sec{margin-top:22px;background:#fff}
+.wiki-entry-sec>h3{margin:0;padding:13px 16px;background:#ececf1;color:#8a8798;font-size:17px;font-weight:800}
+.wiki-entry-sec .body{padding:18px 16px}
+.wiki-entry-about{font-size:15px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;color:#2b2745}
+.wiki-add-desc{display:block;margin:2px auto;padding:13px 34px;border-radius:999px;border:1.5px solid #8a8798;background:#fff;color:#4a4664;font-size:15.5px;font-weight:700}
+.wiki-coins-capsule{display:flex;align-items:center;justify-content:center;gap:10px;width:min(72vw,300px);margin:0 auto;padding:20px 16px 16px;border-radius:26px 26px 10px 10px;background:linear-gradient(100deg,#7c3aed,#d946ef 70%,#ec4899);color:#fff;font-size:21px;font-weight:900;box-shadow:0 16px 34px #a21caf44;position:relative}
+.wiki-coins-capsule::before{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:42%;height:6px;border-radius:99px;background:#00000033}
+.wiki-coins-capsule img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.wiki-entry-person{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid #ececf1;width:100%;text-align:start;background:#fff;color:#2b2745}
+.wiki-entry-person:first-of-type{border-top:none}
+.wiki-entry-person b{flex:1;min-width:0;overflow-wrap:anywhere;color:#2563eb}
+.wiki-entry-person .when{color:#9a97a8;font-size:13px;flex:none}
+.wiki-entry-empty{padding:16px;color:#9a97a8;font-size:14px}
+.wiki-entry-extra{padding:0 16px 4px}
+.wiki-entry-extra .wiki-gallery img{width:92px;height:92px}
+.wiki-entry-extra .wiki-info-table td{border-color:#e3e1ee}
+.wiki-entry-extra .wiki-info-table td:first-child{color:#6d28d9}
+.wiki-entry-comments{padding:4px 16px 18px}
+.wiki-entry-comments .comment{color:#2b2745}
+.wiki-entry-comments input{background:#f4f4f7;color:#17142b;border:1px solid #d9d7e6}
 .seg{display:flex;background:#ffffff2e;border-radius:999px;padding:3px}
 .seg button{color:#fff;border-radius:999px;padding:6px 20px;font-weight:700;font-size:13.5px}
 .seg button.on{background:#fff;color:#5b1220}
@@ -2572,6 +2605,7 @@ async function restoreNavEntry(entry){
     else if(desc.type==='wallet'){walletPage=desc.page||'main';if(walletData)renderWallet();else{await openWallet(desc.returnAction);walletPage=desc.page||'main';renderWallet();}}
     else if(desc.type==='store')await renderStore(desc.cid||null);
     else if(desc.type==='studio')await openLeaderStudio(desc.cid,desc.tab);
+    else if(desc.type==='wikiEntry')await openWikiEntry(desc.pid,desc.cid);
     else if(desc.type==='moderation')await openModerationTools(desc.cid);
     else if(desc.type==='developer')await openDeveloperSettings(desc.cid);
     else if(desc.type==='live')await openLive(desc.id);
@@ -3010,6 +3044,8 @@ function repRulesHtml(rules,dailyCap){
   ${list.map(r=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
     <span class="grow"><b>${esc(r.label)}</b><br><span class="muted">${esc(r.note)}</span></span>
     <span class="chip">+${r.points} REP</span><span class="muted">حد يومي ${r.dailyCap}</span></div>`).join('')}
+  <div class="row" style="padding:7px 0"><span class="grow"><b>${L('قبول ويكي في الكاتالوج','Wiki entry accepted into the catalog')}</b><br><span class="muted">${L('مرة واحدة لكل مدخل مقبول، ضمن الحد اليومي الإجمالي','Once per accepted entry, inside the total daily cap')}</span></span>
+    <span class="chip">+25 REP</span></div>
   </div>`;
 }
 function openRepRules(){openSheet(`<h3>التفاعل والدقائق والسمعة</h3>${repRulesHtml()}
@@ -3725,11 +3761,107 @@ async function openWikiFolder(cid,kind,folderId){
   <div style="padding:4px 12px">${list.map(wikiEntryCardHtml).join('')||`<div class="card muted">${L('لا مداخل هنا بعد','No entries here yet')}</div>`}</div>
   <div style="height:98px"></div>${floatbarHtml(cid,d,c.joined)}`;
 }
-function openWikiEntry(pid,cid){
-  const p=(window._postCache||{})[pid]||wikiEntries(cid).find(x=>x.id===pid);if(!p)return;
+let wikiEntryState=null;
+function wikiEntryHtml(p,cid){
+  const m=typeof trendPostMedia==='function'?trendPostMedia(p):null;
+  const mine=p.authorId===me.id;
+  const desc=(p.body||'').trim();
+  const person=(u,when)=>`<button class="wiki-entry-person" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,42)}<b>${esc(memberDisplayName(u))}</b>${when?`<span class="when">${when}</span>`:''}</button>`;
+  return `<div class="wiki-entry-page" data-post="${p.id}" data-comm="${cid}">
+   <div class="wiki-entry-hero" style="${bgCss(p.background)}">
+    <div class="wiki-entry-top">
+     <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="wikiEntryBack(${cid})">${icon('back',26)}</button>
+     <button title="${L('خيارات المدخل','Entry options')}" aria-label="${L('خيارات المدخل','Entry options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">•••</button>
+    </div>
+    <div class="wiki-entry-cardbig">
+     <div class="pic">${m&&!m.video?`<img src="${esc(m.src)}" alt="">`:icon('book',54)}</div>
+     <div class="name">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>
+    </div>
+    ${p.wikiCatalog&&p.wikiCatalog.status!=='none'?`<div class="wiki-entry-status">${wikiCatalogStatusHtml(p)}</div>`:''}
+    <button class="wiki-like-btn ${p.liked?'liked':''}" onclick="likeWikiEntry(${p.id},${cid},this)">${icon(p.liked?'heart':'heart-o',24)} ${L('إعجاب','Like')} <span class="cnt">${p.likes||0}</span></button>
+   </div>
+   <section class="wiki-entry-sec"><h3>${L('حول المدخل','About')}</h3>
+    <div class="body">
+     ${desc?`<div class="wiki-entry-about">${esc(desc)}</div>`:''}
+     ${mine?`<button class="wiki-add-desc" style="${desc?'margin-top:16px':''}" onclick="openWikiDescription(${p.id},${cid})">+ ${desc?L('تعديل الوصف','Edit Description'):L('إضافة وصف','Add Description')}</button>`
+       :desc?'':`<div class="wiki-entry-empty" style="text-align:center">${L('لا وصف بعد','No description yet')}</div>`}
+     ${(p.gallery&&p.gallery.length)||(p.keywords&&p.keywords.length)||(p.infoFields&&p.infoFields.length)?`<div class="wiki-entry-extra" style="margin-top:14px">
+       ${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img src="${g}" alt="">`).join('')}</div>`:''}
+       ${p.keywords&&p.keywords.length?`<div style="margin-top:9px">${p.keywords.map(k=>`<span class="kw-chip" style="margin-bottom:4px">${esc(k)}</span>`).join('')}</div>`:''}
+       ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value).map(f=>`<tr><td>${esc(f.label)}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}
+      </div>`:''}
+    </div>
+    <div class="body" style="padding-top:2px">
+     <button class="wiki-coins-capsule" title="${mine?L('مجموع دعم هذا المدخل','Total support for this entry'):L('ادعم هذا المدخل بالعملات','Support this entry with coins')}" aria-label="${L('دعم المدخل','Support entry')} ${p.propsTotal||0}" onclick="wikiEntryDonate(${p.id},${cid})"><img src="${RIYAL_COIN}" alt=""><span>${p.propsTotal||0}</span></button>
+    </div>
+   </section>
+   <section class="wiki-entry-sec"><h3>${L('الكاتب','Author')}</h3>
+    ${p.author?person(p.author,new Date(p.createdAt).toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'})):`<div class="wiki-entry-empty">${L('عضو','Member')}</div>`}
+   </section>
+   <section class="wiki-entry-sec"><h3>${L('المساهمون','Contributors')}</h3>
+    ${(p.wikiContributors&&p.wikiContributors.length)?p.wikiContributors.map(u=>person(u,'')).join(''):`<div class="wiki-entry-empty">${L('لا مساهمين بعد','No contributors yet')}</div>`}
+   </section>
+   <section class="wiki-entry-sec"><h3>${L('التعليقات','Comments')} (${(p.comments||[]).length})</h3>
+    <div class="wiki-entry-comments comments">
+     ${(p.comments||[]).map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}
+     <div class="row" style="margin-top:10px"><input class="cbody" placeholder="${L('اكتب تعليقًا','Write a comment')}" style="margin:0">
+     <button class="btn primary addC">${L('تعليق','Comment')}</button></div>
+    </div>
+   </section>
+   <div style="height:34px"></div>
+  </div>`;
+}
+async function openWikiEntry(pid,cid){
+  let p=(window._postCache||{})[pid]||wikiEntries(cid).find(x=>x.id===pid);
+  if(!p||!commData||!commData.community||commData.community.id!==cid){
+    try{const d=await api('/api/communities/'+cid);commData=d;curComm=d.community;
+      p=d.posts.find(x=>x.id===pid)||p;}catch(e){toast(e.message);return;}
+  }
+  if(!p)return;
   window._postCache=window._postCache||{};window._postCache[pid]=p;
-  openSheet(postHtml(p));
-  bindPosts(async()=>{await openCommunity(cid,'wiki',true);openWikiEntry(pid,cid);},$('#sheet'));
+  wikiEntryState={pid,cid};
+  closeSheet();
+  recordCommunityScreen({type:'wikiEntry',cid,pid});syncGlobalNav();
+  view.innerHTML=wikiEntryHtml(p,cid);
+  window.scrollTo(0,0);
+  bindPosts(async()=>{
+    try{const d=await api('/api/communities/'+cid);commData=d;curComm=d.community;
+      const fresh=d.posts.find(x=>x.id===pid);if(fresh)window._postCache[pid]=fresh;}catch(e){}
+    if(wikiEntryState&&wikiEntryState.pid===pid)openWikiEntry(pid,cid);
+  },view);
+}
+async function wikiEntryBack(cid){
+  wikiEntryState=null;
+  if(navStack.length>1&&(await navBack()))return;
+  openCommunity(cid,'wiki');
+}
+async function likeWikiEntry(pid,cid,btn){
+  if(btn.disabled)return;btn.disabled=true;
+  try{const d=await post(`/api/posts/${pid}/like`);
+    if(d.post){window._postCache[pid]=d.post;openWikiEntry(pid,cid);return;}
+  }catch(e){toast(e.message);}
+  btn.disabled=false;
+}
+function wikiEntryDonate(pid,cid){
+  const p=(window._postCache||{})[pid];if(!p)return;
+  if(p.authorId===me.id){toast(L('هذا مجموع عملات دعم مدخلك','This is the total coin support for your entry'));return;}
+  if(p.author)donateProfileCache[p.authorId]={id:p.authorId,name:memberDisplayName(p.author),username:p.author.username||'',avatar:p.author.avatar||'',color:p.author.color,accent:p.author.accent,frame:p.author.frame,plus:!!p.author.plus,online:!!p.author.online};
+  openDonate(p.authorId,cid,pid);
+}
+function openWikiDescription(pid,cid){
+  const p=(window._postCache||{})[pid];if(!p)return;
+  openSheet(`<h3>${L('وصف المدخل','Entry description')}</h3>
+   <textarea id="wikiDesc" rows="5" maxlength="4000" placeholder="${L('اكتب وصف المدخل…','Write the entry description…')}">${esc(p.body||'')}</textarea>
+   <div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
+   <button class="btn primary grow" onclick="saveWikiDescription(${pid},${cid})">${L('حفظ الوصف','Save description')}</button></div>`);
+  const t=$('#wikiDesc');if(t)t.focus();
+}
+async function saveWikiDescription(pid,cid){
+  const p=(window._postCache||{})[pid];if(!p)return;
+  try{const d=await post(`/api/posts/${pid}/edit`,{title:p.title||'',body:$('#wikiDesc').value,scheduledAt:p.scheduledAt||0});
+    if(d.post)window._postCache[pid]=d.post;
+    closeSheet();toast(L('انحفظ الوصف','Description saved'));openWikiEntry(pid,cid);
+  }catch(e){toast(e.message);}
 }
 async function toggleWikiPin(pid,cid){
   try{const d=await post(`/api/posts/${pid}/wiki-pin`,{});
@@ -7108,9 +7240,9 @@ function profileActions(u,isMe,cid){
     <button class="profile2-message" onclick="openDM(${u.id},${cid?`{cid:${cid}}`:'null'})">${icon('chat',18)} ${L('رسالة','Message')}</button>`;
 }
 let donateState=null;
-async function openDonate(uid,cid){
+async function openDonate(uid,cid,postId=null){
   const target=donateProfileCache[uid]||{id:uid,name:L('عضو','Member'),username:''};
-  donateState={uid,cid:cid||null,target,amount:50,custom:false,customAmount:'',message:'',sending:false,donors:null,donorCount:0};
+  donateState={uid,cid:cid||null,postId:postId||null,target,amount:50,custom:false,customAmount:'',message:'',sending:false,donors:null,donorCount:0};
   renderDonateSheet();
   preloadDonation67();
   try{
@@ -7413,7 +7545,7 @@ async function submitDonation(){
   // It keeps playing untouched on success and is stopped if the post fails.
   if(amount===67)celebrateDonation(toRect,amount);
   try{
-    const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid,roomId:curRoomFx?curRoomFx.roomId:null});
+    const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid,postId:st.postId||null,roomId:curRoomFx?curRoomFx.roomId:null});
     me.coins=d.coins;closeSheet();donateState=null;
     const profileAvatar=document.querySelector('.profile2-avatar .avatar');
     const celeb=amount===67?donateCelebration:celebrateDonation(profileAvatar?profileAvatar.getBoundingClientRect():toRect,amount);
@@ -8915,7 +9047,7 @@ async function openAchievements(cid,uid=me.id){
    ${repRulesHtml(d.repRules,d.repDailyCap)}
    <h3 style="text-align:center;font-size:15px;margin-top:20px">آخر أسباب كسب السمعة (الشعبية) REP</h3>
    <div class="card" style="background:#00000044">${(d.ledger||[]).map(e=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff14">
-     <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||e.reason)}<br><span class="muted">${new Date(e.createdAt).toLocaleString(locale())}</span></span>
+     <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||(e.reason==='wiki'?L('قبول ويكي في الكاتالوج','Wiki entry accepted into the catalog'):e.reason))}<br><span class="muted">${new Date(e.createdAt).toLocaleString(locale())}</span></span>
      <b style="color:${e.points>=0?'#22c55e':'#ff8a8a'}">${e.points>0?'+':''}${e.points} REP</b></div>`).join('')||'<p class="muted">لا نقاط مسجلة بعد</p>'}</div>
   </div>`;
 }

@@ -247,7 +247,7 @@ function normalize(){
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
     blogBlocks:sanitizeBlogBlocks(p.blogBlocks),visibility:['everyone','members','followers'].includes(p.visibility)?p.visibility:'everyone',
     expiresAt:+p.expiresAt||0,gallery:sanitizeGallery(p.gallery),keywords:sanitizeKeywords(p.keywords),infoFields:sanitizeInfoFields(p.infoFields),
-    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0,wikiCatalog:sanitizeWikiCatalog(p.wikiCatalog),wikiContributors:Array.isArray(p.wikiContributors)?[...new Set(p.wikiContributors.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0&&x!==p.authorId))].slice(0,100):[]});
+    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,wikiRepAwarded:!!p.wikiRepAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0,wikiCatalog:sanitizeWikiCatalog(p.wikiCatalog),wikiContributors:Array.isArray(p.wikiContributors)?[...new Set(p.wikiContributors.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0&&x!==p.authorId))].slice(0,100):[]});
     p.quizQuestions=sanitizeQuizQuestions(p.quizQuestions,{lenient:true}).questions;
     if(p.type==='quiz'&&!p.quizQuestions.length&&(p.options||[]).length>=2)
       p.quizQuestions=[{id:'legacy-'+p.id,text:p.title||'',image:'',options:p.options.slice(),correct:Math.max(0,Math.min(p.options.length-1,+p.correct||0))}];
@@ -654,7 +654,7 @@ function changeCoins(user,amount,opts={}){
   const entry={id:nextId('coinLedger'),userId:user.id,amount,balanceAfter:user.coins,
     type:clean(opts.type,40)||'adjustment',title:clean(opts.title,80)||'حركة عملات',
     description:clean(opts.description,160),communityId:opts.communityId||null,
-    counterpartyId:opts.counterpartyId||null,gift:!!opts.gift,createdAt:now()};
+    counterpartyId:opts.counterpartyId||null,postId:opts.postId||null,gift:!!opts.gift,createdAt:now()};
   state.coinLedger.push(entry);
   state.coinLedger=state.coinLedger.filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
   return entry;
@@ -1108,7 +1108,7 @@ function postView(p,meId){
   const myMembership=meId?memberOf(meId,p.communityId):null;
   return {...p,wikiCatalog:{...catalog,note:seeNote?catalog.note:'',folderLabel:folder?folder.label:''},
     wikiContributors:(p.wikiContributors||[]).map(uid=>{const cm=memberOf(uid,p.communityId);return cm?memberView(cm,meId):publicUser(userById(uid),meId);}).filter(Boolean),
-    canContribute,wikiPinnedByMe:!!(myMembership&&(myMembership.wikiPins||[]).includes(p.id)),
+    canContribute,propsTotal:state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent').reduce((sum,x)=>sum+Math.abs(x.amount||0),0),wikiPinnedByMe:!!(myMembership&&(myMembership.wikiPins||[]).includes(p.id)),
     communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
     quizQuestions,quizResult,rawQuizQuestions:canEdit?(p.quizQuestions||[]):undefined,
     pollClosed:p.type==='poll'&&!!p.pollEndsAt&&p.pollEndsAt<=now(),
@@ -2269,18 +2269,20 @@ async function api(req,res,url){
     if(!Number.isSafeInteger(amount)||amount<1)return send(res,400,{error:'مبلغ التبرع لازم يكون عملة واحدة على الأقل'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإتمام التبرع'});
     const cid=body.communityId?+body.communityId:null;
+    const donatePost=body.postId?state.posts.find(x=>x.id===+body.postId&&x.type==='wiki'&&x.authorId===to.id&&(!cid||x.communityId===cid)):null;
+    if(body.postId&&!donatePost)return send(res,400,{error:'مدخل الويكي غير صالح للدعم'});
     const comm=cid?state.communities.find(c=>c.id===cid):null;
     const validCid=comm&&activeMember(me.id,cid)&&activeMember(to.id,cid)?cid:null;
     // Inside a community 10% goes to the community wallet; rounding down
     // keeps recipient + community === amount, so no coin is lost.
     const communityShare=validCid?Math.floor(amount*0.10):0;
     const received=amount-communityShare;
-    changeCoins(me,-amount,{type:'donation-sent',title:'تبرع مرسل',description:(message?to.name+' — '+message:to.name)+(communityShare?' (وصل '+received+' و'+communityShare+' لمحفظة المجتمع)':''),communityId:validCid,counterpartyId:to.id,gift:true});
-    changeCoins(to,received,{type:'donation-received',title:'تبرع مستلم',description:message?me.name+' — '+message:me.name,communityId:validCid,counterpartyId:me.id,gift:true});
+    changeCoins(me,-amount,{type:'donation-sent',title:'تبرع مرسل',description:(message?to.name+' — '+message:to.name)+(communityShare?' (وصل '+received+' و'+communityShare+' لمحفظة المجتمع)':''),communityId:validCid,counterpartyId:to.id,postId:donatePost?donatePost.id:null,gift:true});
+    changeCoins(to,received,{type:'donation-received',title:'تبرع مستلم',description:message?me.name+' — '+message:me.name,communityId:validCid,counterpartyId:me.id,postId:donatePost?donatePost.id:null,gift:true});
     if(validCid){
       comm.walletCoins=Math.max(0,Math.trunc(+comm.walletCoins||0))+communityShare;
       comm.donationLedger=[...(Array.isArray(comm.donationLedger)?comm.donationLedger:[]),
-        {id:now()+Math.floor(Math.random()*1000),fromId:me.id,toId:to.id,amount,received,communityShare,message,createdAt:now()}].slice(-500);
+        {id:now()+Math.floor(Math.random()*1000),fromId:me.id,toId:to.id,amount,received,communityShare,message,postId:donatePost?donatePost.id:null,createdAt:now()}].slice(-500);
     }
     notify(to.id,'gift',me.name+' تبرع لك بـ'+received+' عملة'+(communityShare?' و'+communityShare+' راحت لمحفظة المجتمع':'')+(message?' — '+message:''),'wallet',validCid);
     save();return send(res,201,{ok:true,coins:me.coins,donated:amount,received,communityShare,communityId:validCid});
@@ -3286,7 +3288,13 @@ async function api(req,res,url){
         if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});
         p.wikiCatalog={...cat,status:'approved',folderId:folder.id,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,action==='move'?'wiki-move':'wiki-approve','post',p.id,folder.label);
-        if(action==='approve')notify(p.authorId,'wiki','قُبل مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId);
+        if(action==='approve'){
+          // +25 popularity for an accepted wiki entry, once per entry
+          // (flag + unique sourceKey), inside the overall 450/day cap.
+          let wikiRep=0;
+          if(!p.wikiRepAwarded){p.wikiRepAwarded=true;wikiRep=awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);}
+          notify(p.authorId,'wiki','قُبل مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label+(wikiRep?' وكسبت +'+wikiRep+' شعبية':''),'',p.communityId);
+        }
       }else if(action==='reject'){
         p.wikiCatalog={...cat,status:'rejected',folderId:0,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));
