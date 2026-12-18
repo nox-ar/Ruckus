@@ -178,15 +178,15 @@ const REP_RULES=[
 // Daily lucky wheel (replaces the old daily reward). The server alone
 // draws the prize with these weights out of 1000; big prizes are rare.
 const WHEEL_PRIZES=[
- {id:'coins-1',kind:'coins',amount:1,weight:340,label:'ريال واحد',labelEn:'1 coin'},
- {id:'coins-5',kind:'coins',amount:5,weight:250,label:'5 ريال',labelEn:'5 coins'},
- {id:'coins-10',kind:'coins',amount:10,weight:180,label:'10 ريال',labelEn:'10 coins'},
+ {id:'coins-1',kind:'coins',amount:1,weight:315,label:'ريال واحد',labelEn:'1 coin'},
+ {id:'coins-5',kind:'coins',amount:5,weight:235,label:'5 ريال',labelEn:'5 coins'},
+ {id:'coins-10',kind:'coins',amount:10,weight:175,label:'10 ريال',labelEn:'10 coins'},
  {id:'coins-20',kind:'coins',amount:20,weight:100,label:'20 ريال',labelEn:'20 coins'},
- {id:'rep-20',kind:'rep',amount:20,weight:60,label:'20 شعبية',labelEn:'20 popularity'},
+ {id:'rep-20',kind:'rep',amount:20,weight:90,label:'20 شعبية',labelEn:'20 popularity'},
  {id:'coins-50',kind:'coins',amount:50,weight:35,label:'50 ريال',labelEn:'50 coins'},
- {id:'rep-50',kind:'rep',amount:50,weight:15,label:'50 شعبية',labelEn:'50 popularity'},
+ {id:'rep-50',kind:'rep',amount:50,weight:25,label:'50 شعبية',labelEn:'50 popularity'},
  {id:'coins-100',kind:'coins',amount:100,weight:10,label:'100 ريال',labelEn:'100 coins'},
- {id:'rep-double',kind:'double',amount:60,weight:5,label:'مضاعفة شعبية ساعة',labelEn:'Popularity x2 for 1 hour'},
+ {id:'rep-double',kind:'double',amount:60,weight:10,label:'مضاعفة شعبية ساعة',labelEn:'Popularity x2 for 1 hour'},
  {id:'extra-spin',kind:'extra',amount:1,weight:5,label:'لفة إضافية',labelEn:'Extra spin'}];
 const wheelPrizeView=(x,index)=>({id:x.id,kind:x.kind,amount:x.amount,label:x.label,labelEn:x.labelEn,index});
 function wheelCommunities(me){
