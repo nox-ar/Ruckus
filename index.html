@@ -4459,7 +4459,7 @@ async function openRoom(roomId,cid,highlightId=null){
 function msgRow(m,roomId=null,cid=null,opts={}){
   const mine=m.authorId===me.id;
   const author=m.author||(mine?me:null);
-  const bub=mine&&m.myBubble?m.myBubble:(author&&author.bubble);
+  const bub=mine&&m.myBubble?(m.myBubble==='basic'?'':m.myBubble):(author&&author.bubble);
   const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
   const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${avatar(author,36)}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
@@ -4773,7 +4773,7 @@ async function openRoomInfo(roomId,cid){
     <div class="room-set-group">
       ${row('bell',L('إشعارات هذه الغرفة','Notifications for this room'),notifyLabel(prefs.notify),'openRoomNotify('+roomId+','+cid+')')}
       <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="toggleRoomPin(${roomId},${cid},this)" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
-      ${row('chat',L('أسلوب فقاعة الشات','Chat Bubble Style'),'','openRoomBubble('+roomId+','+cid+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble||me.bubble)+'">Aa</span>')}
+      ${row('chat',L('أسلوب فقاعة الشات','Chat Bubble Style'),'','openRoomBubble('+roomId+','+cid+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||me.bubble))+'">Aa</span>')}
     </div>
     ${(r.canEdit||r.canModerate)?`<div class="room-set-group">
       ${row('announce',L('الإعلان','Announcement'),r.announcement?esc(r.announcement.slice(0,60)):'','openRoomAnnouncement('+roomId+','+cid+')')}
@@ -4974,26 +4974,31 @@ async function toggleRoomPin(roomId,cid,btn){
 async function openRoomBubble(roomId,cid){
   if(!boot||!boot.store)await refreshBoot();
   const cur=roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs.bubble:'';
-  const bubbles=(boot.store||[]).filter(i=>i.kind==='bubble');
-  const cell=i=>{
-    const owned=me.owned.includes(i.id);
-    return `<div class="store-cell"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">فقاعة الشات</div>
+  const basicOn=cur==='basic'||(!cur&&!me.bubble);
+  const owned=(boot.store||[]).filter(i=>i.kind==='bubble'&&(me.owned.includes(i.id)||(i.plus&&me.plus))&&(!i.plus||me.plus));
+  const cell=i=>`<div class="store-cell"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div>
       <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}</div>
-      <button class="btn ${cur===i.id?'green':'primary'}" style="margin-top:7px" onclick="${owned?`setRoomBubble(${roomId},${cid},'${i.id}')`:`buyRoomBubble(${roomId},${cid},'${i.id}')`}">
-      ${cur===i.id?icon('check',16)+' مستخدمة هنا':owned?'استخدام هنا':icon('coins',16)+' شراء من المتجر '+i.price}</button></div>`;
-  };
-  openSheet(`<h3>${icon('chat',18)} Chat Bubble Style • أسلوب فقاعة الشات</h3>
-    <p class="muted" style="line-height:1.8">اختر فقاعة لرسائلك في هذه الغرفة فقط، أو ارجع لفقاعتك العامة.</p>
-    <button class="btn block" style="margin:10px 0" onclick="setRoomBubble(${roomId},${cid},'')">استخدام فقاعتي العامة ${cur===''?icon('check',16):''}</button>
-    <div class="store-grid" style="padding:0">${bubbles.map(cell).join('')}</div>
-    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);
+      <button class="btn ${cur===i.id?'green':'primary'}" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}')">
+      ${cur===i.id?icon('check',16)+' '+L('مستخدمة هنا','In use here'):L('استخدام هنا','Use here')}</button></div>`;
+  openSheet(`<h3>${icon('chat',18)} ${L('أسلوب فقاعة الشات','Chat Bubble Style')}</h3>
+    <p class="muted" style="line-height:1.8">${L('اختر من فقاعاتك، أو ارجع للفقاعة الأساسية.','Pick from your bubbles, or go back to the basic bubble.')}</p>
+    <div class="store-grid" style="padding:0">
+      <div class="store-cell"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div>
+      <div style="font-size:11.5px;margin-top:7px">${L('الفقاعة الأساسية','Basic bubble')}</div>
+      <button class="btn ${basicOn?'green':'primary'}" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">
+      ${basicOn?icon('check',16)+' '+L('مستخدمة','In use'):L('استخدام الأساسية','Use basic')}</button></div>
+      ${owned.map(cell).join('')}
+    </div>
+    <button class="btn block" style="margin-top:14px;background:#2b2b2b;color:#fff" onclick="closeSheet();storeTab='Bubbles';openCommunityStore(${cid})">${icon('store',16)} ${L('المزيد من الفقاعات','More Chat Bubbles')}</button>
+    <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
 }
-async function buyRoomBubble(roomId,cid,itemId){
- try{const d=await post('/api/store/buy',{itemId});me=d.user;toast('اشتريت الفقاعة ');await setRoomBubble(roomId,cid,itemId);}
+async function setBasicBubble(roomId,cid){
+ try{const d=await post('/api/store/equip',{itemId:'',kind:'bubble'});me=d.user;
+  await setRoomBubble(roomId,cid,'basic');}
  catch(e){toast(e.message);}
 }
 async function setRoomBubble(roomId,cid,bubble){
- try{await post(`/api/rooms/${roomId}/settings`,{bubble});closeSheet();toast('انحفظ أسلوب الفقاعة ');openRoomInfo(roomId,cid);}
+ try{await post(`/api/rooms/${roomId}/settings`,{bubble});closeSheet();toast(L('انحفظ أسلوب الفقاعة','Bubble style saved'));openRoomInfo(roomId,cid);}
  catch(e){toast(e.message);}
 }
 function openRoomAnnouncement(roomId,cid){
@@ -8063,7 +8068,12 @@ async function renderStore(cid=null){
       <button class="btn" style="margin-top:7px" ${me.frame?'':'disabled'} onclick="removeGlobalFrame()">${me.frame?L('إزالة الإطار','Remove frame'):icon('check',14)+' '+L('بدون إطار','No frame')}</button></div>
       ${byKind('frame').map(cell).join('')}</div>`;
   }else if(storeTab==='Bubbles'){
-    body=`<h2 class="sec">فقاعات الدردشة</h2><div class="store-grid">${byKind('bubble').map(cell).join('')}</div>`;
+    body=`<h2 class="sec">${L('فقاعات الدردشة','Chat bubbles')}</h2><div class="store-grid">
+      <div class="store-cell"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('أهلًا','Hello')}</div>
+      <div style="font-size:11.5px;margin-top:7px">${L('الفقاعة الأساسية','Basic bubble')}</div>
+      <div class="price">${L('الافتراضية','Default')}</div>
+      <button class="btn" style="margin-top:7px" ${me.bubble?'':'disabled'} onclick="removeGlobalBubble()">${me.bubble?L('استخدام الأساسية','Use basic'):icon('check',14)+' '+L('مستخدمة','In use')}</button></div>
+      ${byKind('bubble').map(cell).join('')}</div>`;
   }else if(storeTab==='Sets'){
     body=`<h2 class="sec">مجموعات كاملة</h2><p class="muted" style="padding:0 12px">المجموعة تجهّز الإطار والفقاعة وأسلوب الاسم والتأثير معًا.</p>
     <div class="store-grid">${byKind('set').map(cell).join('')}</div>`;
@@ -8092,6 +8102,10 @@ async function buyEquip(itemId){
 }
 async function removeGlobalFrame(){
   try{const d=await post('/api/store/equip',{itemId:'',kind:'frame'});me=d.user;toast(L('أُزيل الإطار','Frame removed'));renderStore(storeCid);}
+  catch(e){toast(e.message);}
+}
+async function removeGlobalBubble(){
+  try{const d=await post('/api/store/equip',{itemId:'',kind:'bubble'});me=d.user;toast(L('رجعت للفقاعة الأساسية','Back to the basic bubble'));renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
 async function claimDaily(){try{const d=await post('/api/store/daily');me.coins=d.coins;toast('أخذت +'+d.added+' عملة');renderStore(storeCid);}catch(e){toast(e.message);}}

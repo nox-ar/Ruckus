@@ -2926,7 +2926,7 @@ async function api(req,res,url){
       if(body.pinned!==undefined){if(body.pinned&&!isRoomJoined(me.id,room))return send(res,403,{error:'انضم للشات أولًا ثم ثبّته'});pref.pinned=!!body.pinned;}
       if(body.bubble!==undefined){
         const bid=clean(body.bubble,60);
-        if(bid){
+        if(bid&&bid!=='basic'){
           const item=STORE.find(i=>i.id===bid&&i.kind==='bubble');
           if(!item||!me.owned.includes(bid))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});
           if(item.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Saudimino+ النشطة'});
