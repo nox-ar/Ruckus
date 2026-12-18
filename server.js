@@ -190,7 +190,7 @@ function sanitizeCustomStickers(v){
   for(const s of (Array.isArray(v)?v:[])){
     const id=typeof (s&&s.id)==='string'?s.id:'';
     if(!/^custom-[a-z0-9-]{6,60}$/.test(id)||seen.has(id))continue;
-    if(customStickerImageError(s.image))continue;
+    if(!/^\/img\/[a-f0-9]{32}$/.test(String(s.image||''))&&customStickerImageError(s.image))continue;
     seen.add(id);out.push({id,label:String(s.label||'ملصقي').trim().slice(0,40)||'ملصقي',image:s.image,createdAt:+s.createdAt||0});
     if(out.length>=CUSTOM_STICKER_MAX)break;
   }
@@ -714,15 +714,27 @@ async function initStore(){
     const {Pool}=require('pg');
     pool=new Pool({connectionString:DATABASE_URL,ssl:{rejectUnauthorized:false}});
     await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL)');
+    await pool.query('CREATE TABLE IF NOT EXISTS app_images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL)');
     const r=await pool.query('SELECT data FROM app_state WHERE id=1');
     if(r.rows.length) state=Object.assign(emptyState(),r.rows[0].data);
     else await pool.query('INSERT INTO app_state (id,data) VALUES (1,$1)',[JSON.stringify(state)]);
     console.log('Store: PostgreSQL (Neon)');
   }else{
+    loadLocalImages();
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); ensureTestBots(); applyOwnerTestBotsPause(); publishDuePosts(); save();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); ensureTestBots(); applyOwnerTestBotsPause(); publishDuePosts();
+  pruneEphemeral();
+  /* One-time migration: images embedded as base64 in the state move to
+     app_images (or the local sidecar) and the state keeps /img/<hash>
+     references, so every later save stringifies/writes a slim state no
+     matter how many photos members upload. Images persist first; the
+     slim state is written only after they are safely stored. */
+  extractStateImages();
+  try{ await persistImages(); }catch(e){ console.error('image migration failed:',e.message); }
+  save();
+  setInterval(()=>{try{if(pruneEphemeral())save();}catch(e){}},3600e3).unref();
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
 }
@@ -731,7 +743,24 @@ async function initStore(){
    stalled every other request. Writes now batch within ~900ms (max ~4s
    delay), and heartbeat-only saves pass a 60s minimum gap — presence and
    minutes live in memory meanwhile, and SIGTERM still flushes. */
-let saveDirtySince=0,lastSaveAt=0;
+let saveDirtySince=0,lastSaveAt=0,lastPersistedHash='',persisting=false,persistAgain=false;
+async function persistState(){
+  if(persisting){persistAgain=true;return;}
+  persisting=true;
+  try{
+    do{
+      persistAgain=false;
+      extractStateImages();
+      await persistImages(); // images first: state refs must never dangle
+      const json=JSON.stringify(state);
+      const hash=crypto.createHash('sha256').update(json).digest('hex');
+      if(hash===lastPersistedHash)continue; // heartbeat-only: nothing changed
+      if(pool) await pool.query('UPDATE app_state SET data=$1 WHERE id=1',[json]);
+      else await fs.promises.writeFile(DATA_FILE,json);
+      lastPersistedHash=hash;
+    }while(persistAgain);
+  }finally{ persisting=false; }
+}
 function save(minGapMs=0){
   const t=Date.now();
   if(!saveDirtySince)saveDirtySince=t;
@@ -740,10 +769,37 @@ function save(minGapMs=0){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async()=>{
     saveDirtySince=0;lastSaveAt=Date.now();
-    try{ if(pool) await pool.query('UPDATE app_state SET data=$1 WHERE id=1',[JSON.stringify(state)]);
-      else fs.writeFileSync(DATA_FILE,JSON.stringify(state));
-    }catch(e){ console.error('save failed:',e.message); }
+    try{ await persistState(); }catch(e){ console.error('save failed:',e.message); }
   },delay);
+}
+/* Ephemeral rows only — never member content: expired sessions (the
+   cookie itself lives 30 days), read notifications older than 90 days,
+   ended live rooms after a day (and their stale WebRTC signals),
+   decided join requests after 90 days, closed reports after 180 days,
+   and the already-capped ledgers/audit/activity windows. Runs at boot
+   and hourly so a long-lived process does not accumulate dead weight
+   in every save. Returns true when something was pruned. */
+function pruneEphemeral(){
+  const t=now();let changed=false;
+  const cut=(arr,keep)=>{const a=Array.isArray(arr)?arr:[];const n=a.filter(keep);if(n.length!==a.length)changed=true;return n;};
+  state.sessions=cut(state.sessions,s=>t-(+s.createdAt||0)<30*864e5);
+  state.notifications=cut(state.notifications,n=>!n.read||t-(+n.createdAt||0)<90*864e5);
+  if(state.notifications.length>20000){
+    const unread=state.notifications.filter(n=>!n.read);
+    const read=state.notifications.filter(n=>n.read).sort((a,b)=>b.createdAt-a.createdAt)
+      .slice(0,Math.max(0,20000-unread.length));
+    state.notifications=[...unread,...read].sort((a,b)=>a.createdAt-b.createdAt);changed=true;
+  }
+  state.live=cut(state.live,l=>!l.ended||t-(+l.createdAt||0)<864e5);
+  state.live.forEach(l=>{if(Array.isArray(l.signals)&&l.signals.length)l.signals=l.signals.filter(x=>t-(+x.createdAt||0)<600e3);});
+  state.joinRequests=cut(state.joinRequests,r=>r.status==='pending'||t-(+r.createdAt||0)<90*864e5);
+  state.reports=cut(state.reports,r=>r.status==='open'||t-(+r.createdAt||0)<180*864e5);
+  state.repLedger=cut(state.repLedger,e=>t-(+e.createdAt||0)<90*864e5).slice(-5000);
+  state.coinLedger=cut(state.coinLedger,e=>t-(+e.createdAt||0)<365*864e5).slice(-10000);
+  if(Array.isArray(state.auditLog)&&state.auditLog.length>2000){state.auditLog=state.auditLog.slice(-2000);changed=true;}
+  state.users.forEach(u=>{if(Array.isArray(u.activity)&&u.activity.length)u.activity=u.activity.filter(a=>t-(+a.t||0)<8*864e5).slice(-3000);});
+  cleanupGames();
+  return changed;
 }
 
 // ---------- helpers ----------
@@ -797,7 +853,7 @@ const sanitizeTabOrder=(v,pages,hidden)=>{const hid=sanitizeHiddenTabs(hidden,pa
   return out;};
 const sanitizeIdOrder=(v,max=300)=>Array.isArray(v)?[...new Set(v.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,max):[];
 const roleBadgeColorsOf=c=>sanitizeRoleBadgeColors(c&&c.roleBadgeColors);
-const isImg=v=>typeof v==='string' && (v===''||/^\/img\/[a-f0-9]{32}$/.test(v)||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<900000;
+const isImg=v=>typeof v==='string' && (v===''||/^\/img\/[a-f0-9]{32}$/.test(v)||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<700000;
 const AUDIO_DATA_RE=/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm);base64,([A-Za-z0-9+/=]+)$/;
 const MAX_PROFILE_AUDIO_BYTES=1250000;
 function safeHttpsUrl(v,max=600){const x=clean(v,max);try{const u=new URL(x);return u.protocol==='https:'?u.toString():'';}catch(e){return '';}}
@@ -1949,15 +2005,16 @@ function acceptsBrotli(req){return /\bbr\b/.test((req&&req.headers['accept-encod
    rewrite each unique image to /img/<hash>, served once with immutable
    caching; the browser/SW cache does the rest. Request bodies resolve
    /img/<hash> back to the original data URI, so stored data is unchanged. */
-const imgRegistry=new Map(); // hash -> {mime,dataUri,buf}
+const imgRegistry=new Map(); // hash -> {mime,buf,persisted}
 const imgUrlCache=new Map(); // dataUri -> url
 const IMG_DATA_RE=/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/;
+const IMAGES_FILE=path.join(__dirname,'images.json');
 function registerImage(dataUri){
   let url=imgUrlCache.get(dataUri);
   if(url)return url;
   const m=IMG_DATA_RE.exec(dataUri); if(!m)return dataUri;
   const hash=crypto.createHash('sha256').update(dataUri).digest('hex').slice(0,32);
-  if(!imgRegistry.has(hash))imgRegistry.set(hash,{mime:'image/'+m[1],dataUri,buf:null});
+  if(!imgRegistry.has(hash))imgRegistry.set(hash,{mime:'image/'+m[1],buf:Buffer.from(m[2],'base64'),persisted:false});
   url='/img/'+hash;
   if(imgUrlCache.size>4000)imgUrlCache.clear();
   imgUrlCache.set(dataUri,url);
@@ -1969,25 +2026,69 @@ function rewriteImages(x){
   if(x&&typeof x==='object'){let out=null;for(const k in x){const y=rewriteImages(x[k]);if(y!==x[k]){if(!out)out={...x};out[k]=y;}}return out||x;}
   return x;
 }
-function resolveImages(x){
-  if(typeof x==='string'){
-    const m=/^\/img\/([a-f0-9]{32})$/.exec(x);
-    if(m){const e=imgRegistry.get(m[1]);if(e)return e.dataUri;}
-    return x;
-  }
-  if(Array.isArray(x))return x.map(resolveImages);
-  if(x&&typeof x==='object'){for(const k in x)x[k]=resolveImages(x[k]);return x;}
-  return x;
-}
-let imgRegistryScanned=false;
-function scanStateImages(){
-  if(imgRegistryScanned)return;imgRegistryScanned=true;
+/* Request bodies keep /img/<hash> references as references (the image
+   itself lives in app_images); only brand-new uploads arrive as data
+   URIs and are extracted on the next save. */
+function resolveImages(x){return x;}
+/* Move every embedded image out of the in-memory state, replacing it
+   with its /img/<hash> reference. Identical photos uploaded by many
+   members collapse to one stored copy. */
+function extractStateImages(){
   const walk=x=>{
-    if(typeof x==='string'){if(x.length>2048&&x.startsWith('data:image/'))registerImage(x);}
-    else if(Array.isArray(x))x.forEach(walk);
-    else if(x&&typeof x==='object')Object.values(x).forEach(walk);
+    if(Array.isArray(x)){for(let i=0;i<x.length;i++){const v=x[i];
+      if(typeof v==='string'){if(v.length>2048&&v.startsWith('data:image/'))x[i]=registerImage(v);}
+      else walk(v);}}
+    else if(x&&typeof x==='object'){for(const k in x){const v=x[k];
+      if(typeof v==='string'){if(v.length>2048&&v.startsWith('data:image/'))x[k]=registerImage(v);}
+      else walk(v);}}
   };
   try{walk(state);}catch(e){}
+}
+function loadLocalImages(){
+  try{
+    const all=JSON.parse(fs.readFileSync(IMAGES_FILE,'utf8'));
+    for(const hash of Object.keys(all||{})){
+      const e=all[hash];
+      if(e&&e.mime&&e.data)imgRegistry.set(hash,{mime:e.mime,buf:Buffer.from(e.data,'base64'),persisted:true});
+    }
+  }catch(e){}
+}
+async function persistImages(){
+  const pending=[...imgRegistry.entries()].filter(([,e])=>!e.persisted);
+  if(!pending.length)return;
+  if(pool){
+    const values=[],params=[];
+    pending.forEach(([hash,e],i)=>{values.push(`($${i*3+1},$${i*3+2},$${i*3+3})`);params.push(hash,e.mime,e.buf.toString('base64'));});
+    await pool.query(`INSERT INTO app_images (hash,mime,data) VALUES ${values.join(',')} ON CONFLICT (hash) DO NOTHING`,params);
+  }else{
+    const all={};
+    for(const [hash,e] of imgRegistry)all[hash]={mime:e.mime,data:e.buf.toString('base64')};
+    await fs.promises.writeFile(IMAGES_FILE,JSON.stringify(all));
+  }
+  pending.forEach(([,e])=>{e.persisted=true;});
+  /* Bound memory: evict oldest persisted images past 600 entries; they
+     reload lazily from app_images on the next /img request. */
+  if(imgRegistry.size>600){
+    for(const [hash,e] of imgRegistry){
+      if(imgRegistry.size<=600)break;
+      if(e.persisted)imgRegistry.delete(hash);
+    }
+  }
+}
+async function loadImage(hash){
+  let entry=imgRegistry.get(hash);
+  if(entry)return entry;
+  if(pool){
+    try{
+      const r=await pool.query('SELECT mime,data FROM app_images WHERE hash=$1',[hash]);
+      if(r.rows.length){
+        entry={mime:r.rows[0].mime,buf:Buffer.from(r.rows[0].data,'base64'),persisted:true};
+        imgRegistry.set(hash,entry);
+        return entry;
+      }
+    }catch(e){}
+  }
+  return null;
 }
 function send(res,code,obj,headers){
   const body=Buffer.from(JSON.stringify(rewriteImages(obj)));
@@ -15274,13 +15375,11 @@ I1fZ49ubwuwMhQ4ObO2cIQWXV/hIE4xVI3fxuOXiY+UHO+uT8CqlUBBUmJG6cjDX744WHdt/MvTyv3H9
 IVk3Omz+XWHDR3sWR+7941OK+Bg4yncDUnCg3FBRjF6S/WJYSLGZehn3a23eUHHLP0kdaUdV3PGw4mQiQvRHo+JGd+wAlHqSgAAA
 AAAAAAAA
 `.replace(/\s/g,''),'base64');
-function serveStatic(req,res,url){
+async function serveStatic(req,res,url){
   const imgMatch=/^\/img\/([a-f0-9]{32})$/.exec(url.pathname);
   if(imgMatch){
-    let entry=imgRegistry.get(imgMatch[1]);
-    if(!entry){scanStateImages();entry=imgRegistry.get(imgMatch[1]);}
+    const entry=await loadImage(imgMatch[1]);
     if(!entry){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
-    if(!entry.buf)entry.buf=Buffer.from(entry.dataUri.split(',')[1],'base64');
     const etag='"'+imgMatch[1]+'"';
     if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
     res.writeHead(200,{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
@@ -15348,13 +15447,13 @@ function serveStatic(req,res,url){
   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream','Cache-Control':'no-cache'});
   res.end(fs.readFileSync(full));
 }
-async function flushSave(){clearTimeout(saveTimer);try{if(pool)await pool.query('UPDATE app_state SET data=$1 WHERE id=1',[JSON.stringify(state)]);else fs.writeFileSync(DATA_FILE,JSON.stringify(state));}catch(e){}}
+async function flushSave(){clearTimeout(saveTimer);try{await persistState();}catch(e){}}
 process.on('SIGTERM',async()=>{await flushSave();process.exit(0);});
 process.on('SIGINT',async()=>{await flushSave();process.exit(0);});
 initStore().then(()=>{
   http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://localhost');
-    try{ if(url.pathname.startsWith('/api/')) await api(req,res,url); else serveStatic(req,res,url); }
+    try{ if(url.pathname.startsWith('/api/')) await api(req,res,url); else await serveStatic(req,res,url); }
     catch(e){ console.error(e); send(res,500,{error:'خطأ في الخادم'}); }
   }).listen(PORT,()=>console.log(`Saudimino running on http://localhost:${PORT}`));
 }).catch(e=>{console.error('Failed to init store:',e.message);process.exit(1);});
