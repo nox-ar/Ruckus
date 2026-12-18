@@ -2335,11 +2335,21 @@ let indexCache=null;
    community refresh button compares it with the version baked into the
    page it is running; a mismatch means a newer deploy exists, so the
    client clears caches and reloads into the new build in place. */
+let appVersionCache=null;
 function appVersion(){
   try{
-    const a=fs.statSync(path.join(PUBLIC_DIR,'index.html'));
-    const b=fs.statSync(__filename);
-    return a.size.toString(36)+'-'+Math.floor(a.mtimeMs).toString(36)+'-'+b.size.toString(36)+'-'+Math.floor(b.mtimeMs).toString(36);
+    const indexFile=path.join(PUBLIC_DIR,'index.html');
+    const a=fs.statSync(indexFile), b=fs.statSync(__filename);
+    const stamp=a.size+':'+Math.floor(a.mtimeMs)+':'+b.size+':'+Math.floor(b.mtimeMs);
+    if(appVersionCache&&appVersionCache.stamp===stamp)return appVersionCache.version;
+    /* Content hash, not just size/mtime: any deployed change to the page
+       or server yields a different version, so installed apps can tell
+       for certain that a newer build exists. */
+    const hash=crypto.createHash('sha256')
+      .update(fs.readFileSync(indexFile)).update(fs.readFileSync(__filename))
+      .digest('hex').slice(0,20);
+    appVersionCache={stamp,version:hash};
+    return hash;
   }catch(e){return 'unknown';}
 }
 function serveIndex(req,res){
@@ -2347,7 +2357,7 @@ function serveIndex(req,res){
   const st=fs.statSync(file);
   const version=appVersion();
   const etag='"'+version+'"';
-  if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'no-cache'});return res.end();}
+  if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'no-store, must-revalidate'});return res.end();}
   if(!indexCache||indexCache.etag!==etag){
     let raw=fs.readFileSync(file,'utf8');
     raw=raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
@@ -2357,7 +2367,7 @@ function serveIndex(req,res){
     zlib.brotliCompress(raw,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9}},
       (e,br)=>{if(!e&&indexCache===cacheRef)cacheRef.br=br;});
   }
-  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache',ETag:etag,Vary:'Accept-Encoding'};
+  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-store, must-revalidate',ETag:etag,Vary:'Accept-Encoding'};
   if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(indexCache.br);}
   if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
   h['Content-Length']=indexCache.raw.length;res.writeHead(200,h);res.end(indexCache.raw);
@@ -2744,7 +2754,7 @@ async function api(req,res,url){
   publishDuePosts(); maybeTestBotMessage();
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
-  if(route==='health') return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length});
+  if(route==='health') return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
   if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID});
@@ -11591,8 +11601,19 @@ self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
   if(u.pathname.startsWith('/icon-')||u.pathname.startsWith('/img/')||u.pathname.startsWith('/frame-')||u.pathname.startsWith('/bubble-')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;}
-  e.respondWith(fetch(e.request).catch(()=>caches.match('/')));
+  if(e.request.mode==='navigate'||u.pathname==='/'||u.pathname==='/api/app-version'){
+    /* App shell and version checks must never come from any cache, or an
+       installed app keeps running the old build. The cached shell is
+       only an offline fallback. */
+    e.respondWith(fetch(e.request,{cache:'no-store'}).then(resp=>{
+      if(resp.ok&&e.request.mode==='navigate'){const cp=resp.clone();caches.open(C).then(c=>c.put('/',cp)).catch(()=>{});}
+      return resp;
+    }).catch(()=>caches.match('/')));
+    return;
+  }
+  e.respondWith(fetch(e.request,{cache:'no-cache'}).catch(()=>caches.match(e.request)));
 });
+self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting();});
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{};}catch(_){d={body:e.data?e.data.text():''};}
   const title=d.title||'Saudimino';
@@ -16913,7 +16934,7 @@ async function serveStatic(req,res,url){
     return res.end(PWA_MANIFEST);
   }
   if(url.pathname==='/sw.js'){
-    res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','Service-Worker-Allowed':'/'});
+    res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store, must-revalidate','Service-Worker-Allowed':'/'});
     return res.end(PWA_SW.replace('saudimino-v1','saudimino-'+appVersion()));
   }
   if(url.pathname==='/icon-192.png'||url.pathname==='/icon-512.png'){

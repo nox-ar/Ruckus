@@ -2327,9 +2327,74 @@ document.addEventListener('pointerdown',e=>{
 /* PWA: register the service worker and offer a real install on Android
    Chrome (beforeinstallprompt). Dismissing hides it for 14 days. */
 let deferredInstall=null;
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{}));
+/* Auto-update for the installed app: an iPhone home-screen app is usually
+   RESUMED, not reloaded, so without this it keeps running whatever build
+   it first opened with. Check the deployed version on open, on resume
+   (pageshow / visibility / focus / back online) and once a minute while
+   visible; a mismatch clears caches and reloads into the new build in
+   place (same community/tab/scroll), no reinstall needed. */
+let appUpdateChecking=false,appUpdateLastCheck=0,appUpdateReloading=false;
+async function checkForAppUpdate(force){
+  if(appUpdateChecking||appUpdateReloading)return;
+  const nowMs=Date.now();
+  if(!force&&nowMs-appUpdateLastCheck<10000)return;
+  appUpdateLastCheck=nowMs;appUpdateChecking=true;
+  try{
+    const r=await fetch('/api/app-version?_='+nowMs,
+      {cache:'no-store',credentials:'same-origin',headers:{'Cache-Control':'no-cache'}});
+    if(!r.ok)return;
+    const latest=(await r.json()).version||'';
+    const current=currentAppVersion();
+    if(!latest||!current||latest===current)return;
+    /* Don't yank the page away mid-typing on a background check; the
+       next resume/blur check picks it up. Opening/resuming forces it. */
+    const ae=document.activeElement;
+    if(!force&&ae&&(/INPUT|TEXTAREA/.test(ae.tagName)||ae.isContentEditable))return;
+    /* Loop guard: if we already reloaded for this exact version very
+       recently and still see a mismatch, wait instead of spinning. */
+    try{
+      const prev=JSON.parse(sessionStorage.getItem('saudimino-update-attempt')||'null');
+      if(prev&&prev.version===latest&&nowMs-(prev.at||0)<90000)return;
+      sessionStorage.setItem('saudimino-update-attempt',JSON.stringify({version:latest,at:nowMs}));
+    }catch(e){}
+    appUpdateReloading=true;
+    try{toast(L('فيه تحديث جديد، يتحمّل الآن…','A new update is loading…'));}catch(e){}
+    await reloadIntoLatestApp(lockedCommunityId||(curComm&&curComm.id)||null,tab);
+  }catch(e){}finally{appUpdateChecking=false;}
 }
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    /* A new worker took over an already-controlled page: a deploy just
+       landed, so verify the build and reload into it if needed. */
+    if(hadController)checkForAppUpdate(true);
+  });
+  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none',scope:'/'})
+    .then(reg=>{
+      const poke=()=>{try{reg.update().catch(()=>{});}catch(e){}};
+      poke();
+      reg.addEventListener('updatefound',()=>{
+        const nw=reg.installing;if(!nw)return;
+        nw.addEventListener('statechange',()=>{
+          if(nw.state==='installed'&&navigator.serviceWorker.controller){
+            try{nw.postMessage({type:'SKIP_WAITING'});}catch(e){}
+          }
+        });
+      });
+      window.addEventListener('pageshow',poke);
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='visible')poke();
+      });
+    }).catch(()=>{});
+}
+window.addEventListener('pageshow',()=>checkForAppUpdate(true));
+window.addEventListener('focus',()=>checkForAppUpdate(false));
+window.addEventListener('online',()=>checkForAppUpdate(true));
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')checkForAppUpdate(true);
+});
+setInterval(()=>{if(document.visibilityState==='visible')checkForAppUpdate(false);},60000);
+checkForAppUpdate(true);
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();deferredInstall=e;
   try{if(Date.now()-(+localStorage.getItem('installDismissedAt')||0)<14*864e5)return;}catch(_){}
