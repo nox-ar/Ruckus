@@ -111,6 +111,12 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 [dir="rtl"] .comm-coins-capsule{padding:5px 6px 5px 16px}
 .comm-coins-capsule img{width:30px;height:30px;border-radius:50%;object-fit:cover}
 .comm-top-icon{position:relative;background:none;border:none;color:#fff;padding:4px;cursor:pointer;line-height:0;filter:drop-shadow(0 2px 6px #000a)}
+.comm-refresh-btn{display:inline-flex;align-items:center;gap:5px;background:#00000066;border:1px solid #ffffff44;color:#fff;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:900;cursor:pointer;min-height:36px;backdrop-filter:blur(6px)}
+.comm-refresh-btn:active{transform:scale(.96)}
+.comm-refresh-btn.spinning{opacity:.75;pointer-events:none}
+.comm-refresh-btn.spinning .ui-icon{animation:commRefreshSpin .7s linear infinite}
+@keyframes commRefreshSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.comm-refresh-btn.spinning .ui-icon{animation:none}}
 .comm-top-icon .badge-n{position:absolute;top:-4px;inset-inline-end:-6px}
 .comm-store-ic{color:#d8b4fe}
 .comm-id-row{display:flex;align-items:flex-end;gap:14px;margin-top:34px;position:relative;z-index:1}
@@ -1323,6 +1329,8 @@ button:active{transform:scale(.97)}
 .studio-sec>h3{font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:7px}
 .studio-sec .hint{color:#b9b3e6;font-size:11.5px;line-height:1.8;margin-bottom:10px}
 .studio-sec label.lbl{display:block;color:#b9b3e6;font-size:11.5px;font-weight:700;margin:10px 0 5px}
+.studio-banner-preview{border-radius:18px;overflow:hidden;position:relative;aspect-ratio:366/168;background:#241a52;pointer-events:none}
+.studio-banner-preview .sb-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#cfc9f5;font-weight:800;font-size:13px;border:1.5px dashed #ffffff44;border-radius:18px;text-align:center;padding:12px}
 .studio-savebar{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));inset-inline:12px;max-width:456px;margin:0 auto;z-index:120;background:#241a52f2;backdrop-filter:blur(10px);border:1px solid #f5c54266;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px #000a}
 .order-row{display:flex;align-items:center;gap:9px;background:#171233;border:1px solid #ffffff14;border-radius:13px;padding:9px 11px;margin-bottom:8px}
 .order-row.dragging{opacity:.55;border-color:#f5c542}
@@ -3876,6 +3884,39 @@ function fileToDataUrl(file,max=512){
     img.onerror=reject;img.src=url;
   });
 }
+/* Community banner: center-crop to the explore banner ratio (366x168,
+   about 2.2:1), cap at the recommended 1098x504, and step JPEG quality
+   (then width) down until the data URL stays light for the database. */
+function bannerFileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const ratio=1098/504;
+      let sw=img.width,sh=img.width/ratio;
+      if(sh>img.height){sh=img.height;sw=img.height*ratio;}
+      const sx=(img.width-sw)/2,sy=(img.height-sh)/2;
+      let w=Math.min(1098,Math.round(sw)),out='';
+      for(let attempt=0;attempt<6;attempt++){
+        const cv=document.createElement('canvas');
+        cv.width=w;cv.height=Math.max(1,Math.round(w/ratio));
+        cv.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
+        for(const q of [.85,.78,.7,.62,.54]){
+          out=cv.toDataURL('image/jpeg',q);
+          if(out.length<=450000)break;
+        }
+        if(out.length<=450000)break;
+        w=Math.round(w*.8);
+      }
+      URL.revokeObjectURL(url);resolve(out);
+    };
+    img.onerror=reject;img.src=url;
+  });
+}
+function studioBannerPreviewHtml(c){
+  const img=c.banner||c.cover;
+  if(!img)return `<div class="sb-empty">${icon('image',30)}<span>${L('لا بانر بعد — ارفع صورة وبتظهر هنا مثل ما تظهر في استكشف','No banner yet — upload an image and it will show here as in Explore')}</span></div>`;
+  return homeBannerInner({...c,cover:img,banner:img});
+}
 
 /* ===== Rich editors: Public Chatroom / Quiz / Poll / Blog / Wiki =====
    Full-screen editors matching the reference layouts, bilingual (L()),
@@ -4456,6 +4497,23 @@ function communityTabsOrdered(c){
   const order=[...(Array.isArray(c&&c.tabOrder)?c.tabOrder:[]).filter(t=>all.includes(t)),...all.filter(t=>!(c&&c.tabOrder||[]).includes(t))];
   return order.map(t=>[t,labels[t]]);
 }
+/* Manual community refresh: re-fetch this community (posts, rooms,
+   members, banner/cover, boosts, unread counts) and re-render in place
+   on the same tab at the same scroll position — no full page reload.
+   The button spins while loading and ignores repeat taps. */
+async function refreshCommunity(cid,btn){
+  if(window._commRefreshing)return;
+  window._commRefreshing=true;
+  if(btn){btn.classList.add('spinning');btn.disabled=true;btn.setAttribute('aria-busy','true');}
+  try{
+    await refreshBoot().catch(()=>{});
+    await openCommunity(cid,commTab,true);
+    toast(L('تحدّث المجتمع ✓','Community refreshed ✓'));
+  }catch(e){
+    toast(e.message||L('تعذر التحديث، جرّب مرة ثانية','Refresh failed, try again'));
+    if(btn&&btn.isConnected){btn.classList.remove('spinning');btn.disabled=false;btn.removeAttribute('aria-busy');}
+  }finally{window._commRefreshing=false;}
+}
 async function openCommunity(id,tabName=null,keepScroll=false){
   curRoomFx=null;
   clearTimers();commTab=(Object.keys(COMMUNITY_TAB_LABELS()).includes(tabName)||/^page:\d+$/.test(tabName||''))?tabName:'trend';
@@ -4499,6 +4557,7 @@ async function openCommunity(id,tabName=null,keepScroll=false){
     <div class="comm-top-row">
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',30)}</button>
       <span class="grow"></span>
+      <button class="comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث المجتمع دون تحديث الصفحة','Refresh the community without reloading the page')}" aria-label="${L('تحديث المجتمع','Refresh community')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',18)} ${L('تحديث','Refresh')}</button>
       <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')}" aria-label="${L('محفظتي','My Wallet')}" onclick="openWallet('community:${c.id}')"><img src="${RIYAL_COIN}" alt="">${me?me.coins:0}</button>
       <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store')}" aria-label="${L('المتجر','Store')}" onclick="openCommunityStore(${c.id})">${icon('store',30)}</button>
       <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications')}" aria-label="${L('تنبيهات المجتمع','Community notifications')}" onclick="openNotifications(${c.id})">${icon('bell',28)}${commData.unreadNotifications?`<span class="badge-n">${commData.unreadNotifications}</span>`:''}</button>
@@ -9798,7 +9857,7 @@ let studioDirty=false,studioLayoutDraft=null;
 const STUDIO_SECTIONS=()=>[
  ['overview',L('نظرة عامة','Overview'),'chart-up',L('تحليلات محفظة نشاط إحصاءات','analytics wallet activity stats')],
  ['layout',L('ترتيب الصفحات','Page layout'),'layers',L('ترتيب صفحات تبويبات غرف منشورات مميزة مثبتة افتراضية ترحيب','order pages tabs rooms featured pinned default welcome')],
- ['identity',L('الهوية','Identity'),'palette',L('اسم شعار غلاف لون أيقونة تصنيف لغة','name logo cover color icon category language')],
+ ['identity',L('الهوية','Identity'),'palette',L('اسم شعار بانر غلاف لون أيقونة تصنيف لغة','name logo banner cover color icon category language')],
  ['rules',L('القوانين والدستور','Rules & constitution'),'scroll',L('وصف قوانين دستور','description rules constitution')],
  ['privacy',L('الخصوصية والانضمام','Privacy & joining'),'lock',L('خصوصية انضمام موافقة مغلق عام طلبات','privacy join approval closed public requests')],
  ['members',L('الأعضاء والحالات','Members & status'),'users',L('أعضاء حظر كتم طرد تحذير طلبات انضمام','members ban mute kick warn join requests')],
@@ -9958,10 +10017,10 @@ async function saveStudioForm(cid){
         stLang:'language',stDesc:'description',stRules:'rules',stPrivacy:'privacy'};
       for(const [id,key] of Object.entries(fields)){const v=val(id);if(v!==undefined)payload[key]=v;}
       if(window._studioLogoData!=null)payload.logo=window._studioLogoData;
-      if(window._studioCoverData!=null)payload.cover=window._studioCoverData;
+      if(window._studioBannerData!=null)payload.banner=window._studioBannerData;
       const d=await post(`/api/communities/${cid}/update`,payload);
       if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
-      window._studioLogoData=null;window._studioCoverData=null;
+      window._studioLogoData=null;window._studioBannerData=null;
       toast(L('انحفظت إعدادات المجتمع ✓','Community settings saved ✓'));
     }
     studioDirty=false;
@@ -9974,7 +10033,7 @@ async function saveStudioForm(cid){
 }
 async function openLeaderStudio(cid,tabName){
   clearTimers();if(tabName)studioTab=tabName;
-  studioDirty=false;window._studioLogoData=null;window._studioCoverData=null;
+  studioDirty=false;window._studioLogoData=null;window._studioBannerData=null;
   let d;
   try{d=studioData=await api(`/api/communities/${cid}/studio`);}
   catch(e){toast(e.message);return;}
@@ -9997,7 +10056,7 @@ async function openLeaderStudio(cid,tabName){
       </div></div>`:''}
     <div class="quick-grid" style="margin-bottom:12px">
       ${[['layout','layers',L('ترتيب الصفحات','Page layout'),L('رتّب التبويبات والغرف والمميزة','Order tabs, rooms & featured')],
-         ['identity','palette',L('الهوية','Identity'),L('الاسم والشعار والغلاف','Name, logo & cover')],
+         ['identity','palette',L('الهوية','Identity'),L('الاسم والشعار والبانر','Name, logo & banner')],
          ['members','users',L('الأعضاء','Members'),L('حظر وكتم وطلبات انضمام','Ban, mute & join requests')],
          ['roles','shield',L('الأدوار','Roles'),L('قادة ومنسقون وألوان شارات','Leaders, curators & badge colors')],
          ['announce','announce',L('إعلان وبوست','Announce & boost'),L('إعلان رسمي ودعم المجتمع','Official announcement & boost')],
@@ -10094,11 +10153,14 @@ async function openLeaderStudio(cid,tabName){
       <label class="btn grow" style="text-align:center">${icon('camera',18)} ${L('كاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" id="stLogoCam"></label>
       <button class="btn" id="stLogoDel">${icon('trash',16)} ${L('حذف الشعار','Delete logo')}</button>
     </div>
-    <label class="lbl">${L('الغلاف Cover','Cover')}</label>
-    <div class="row" style="gap:8px;flex-wrap:wrap">
-      <label class="btn grow" style="text-align:center">${icon('image',18)} ${L('من الاستديو','From gallery')}<input type="file" accept="image/*" class="hidden" id="stCover"></label>
-      <label class="btn grow" style="text-align:center">${icon('camera',18)} ${L('كاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" id="stCoverCam"></label>
-      <button class="btn" id="stCoverDel">${icon('trash',16)} ${L('حذف الغلاف','Delete cover')}</button>
+    </div>
+    <div class="studio-sec"><h3>${icon('image',17)} ${L('بانر المجتمع','Community banner')}</h3>
+    <p class="hint">${L('هذا البانر يظهر في بانر صفحة استكشف المتبدل وفي أعلى صفحة المجتمع. المقاس الموصى به 1098×504 بكسل (نسبة 2.2:1 تقريبًا، ويظهر على الجوال بنحو 366×168)، وخَل النص والعناصر المهمة في الوسط. أي صورة ترفعها تُقص من الوسط بنسبة البانر وتُضغط تلقائيًا قبل الحفظ.','This banner shows in the rotating Explore banner and at the top of the community page. Recommended size 1098x504 px (about 2.2:1, shown on phones at about 366x168); keep text and key elements centered. Any image you upload is center-cropped to the banner ratio and compressed automatically before saving.')}</p>
+    <div class="studio-banner-preview" id="studioBannerPreview">${studioBannerPreviewHtml(c)}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+      <label class="btn primary grow" style="text-align:center">${icon('image',18)} ${L('رفع بانر من الجهاز','Upload banner')}<input type="file" accept="image/*" class="hidden" id="stBanner"></label>
+      <label class="btn grow" style="text-align:center">${icon('camera',18)} ${L('كاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" id="stBannerCam"></label>
+      <button class="btn danger" id="stBannerDel">${icon('trash',16)} ${L('حذف البانر','Delete banner')}</button>
     </div></div>`;
   }else if(studioTab==='rules'){
     body=`<div class="studio-sec"><h3>${icon('scroll',17)} ${L('الوصف والقوانين والدستور','Description, rules & constitution')}</h3>
@@ -10247,22 +10309,31 @@ async function openLeaderStudio(cid,tabName){
   if(studioTab==='identity'){
     const sync=()=>{
       const nameEl=$('#stName');if(!nameEl)return;
-      $('#studioPreview').innerHTML=commCardHtml({...c,name:nameEl.value||c.name,
+      const draft={...c,name:nameEl.value||c.name,tagline:$('#stTag').value,
+        category:$('#stCat').value||c.category,
         color:$('#stColor').value,icon:$('#stIcon').value||'svg:chat',
         logo:window._studioLogoData===null?c.logo:window._studioLogoData,
-        cover:window._studioCoverData===null?c.cover:window._studioCoverData,banner:''});
+        cover:window._studioBannerData===null?(c.cover||c.banner||''):window._studioBannerData,
+        banner:window._studioBannerData===null?(c.banner||c.cover||''):window._studioBannerData};
+      $('#studioPreview').innerHTML=commCardHtml(draft);
+      const bp=document.getElementById('studioBannerPreview');
+      if(bp)bp.innerHTML=studioBannerPreviewHtml(draft);
       markStudioDirty();
     };
     ['stName','stTag','stIcon','stColor','stCat','stLang'].forEach(id=>{
       const el=document.getElementById(id);if(el)el.oninput=sync;});
-    const bindImg=(id,set,label)=>{const el=document.getElementById(id);if(!el)return;
-      el.onchange=async e=>{if(e.target.files[0]){set(await fileToDataUrl(e.target.files[0],900));sync();toast(L('تم اختيار ','Selected ')+label);}};};
+    const bindImg=(id,set,label,proc)=>{const el=document.getElementById(id);if(!el)return;
+      el.onchange=async e=>{const f=e.target.files[0];if(!f)return;
+        try{set(proc?await proc(f):await fileToDataUrl(f,900));sync();
+          toast(L('تم اختيار ','Selected ')+label+L(' — اضغط حفظ عشان يتطبق',' — tap Save to apply'));}
+        catch(err){toast(L('تعذر قراءة الصورة','Could not read the image'));}
+        e.target.value='';};};
     bindImg('stLogo',v=>window._studioLogoData=v,L('الشعار','logo'));
     bindImg('stLogoCam',v=>window._studioLogoData=v,L('الشعار','logo'));
-    bindImg('stCover',v=>window._studioCoverData=v,L('الغلاف','cover'));
-    bindImg('stCoverCam',v=>window._studioCoverData=v,L('الغلاف','cover'));
+    bindImg('stBanner',v=>window._studioBannerData=v,L('البانر','banner'),bannerFileToDataUrl);
+    bindImg('stBannerCam',v=>window._studioBannerData=v,L('البانر','banner'),bannerFileToDataUrl);
     $('#stLogoDel').onclick=()=>{window._studioLogoData='';sync();toast(L('سيُحذف الشعار عند الحفظ','Logo will be deleted on save'));};
-    $('#stCoverDel').onclick=()=>{window._studioCoverData='';sync();toast(L('سيُحذف الغلاف عند الحفظ','Cover will be deleted on save'));};
+    $('#stBannerDel').onclick=()=>{window._studioBannerData='';sync();toast(L('سيُحذف البانر عند الحفظ','Banner will be deleted on save'));};
   }
   if(studioTab==='rules'){
     const count=()=>{const el=document.getElementById('rulesCount');if(!el)return;

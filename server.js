@@ -2721,8 +2721,17 @@ async function api(req,res,url){
       if(body.defaultTab!==undefined&&validCommunityTab(body.defaultTab,c.customPages,c.hiddenTabs))c.defaultTab=body.defaultTab;
       if(!c.tabOrder.includes(c.defaultTab))c.defaultTab=c.tabOrder[0];
       if(body.logo!==undefined&&isImg(body.logo))c.logo=body.logo;
-      if(body.cover!==undefined&&isImg(body.cover)){c.cover=body.cover;c.banner=body.cover;}
-      if(body.banner!==undefined&&isImg(body.banner))c.banner=body.banner;
+      // Community banner (studio identity): one image drives the rotating
+      // Explore banner and the community cover, so banner/cover stay in
+      // sync whichever field the client sends. '' deletes both. The studio
+      // center-crops to 1098x504 and compresses to ~450k chars; the server
+      // cap below keeps the JSONB state light even for direct API calls.
+      const bannerIn=body.banner!==undefined?body.banner:body.cover;
+      if(bannerIn!==undefined){
+        if(!isImg(bannerIn)||bannerIn.length>650000)
+          return send(res,400,{error:'صورة البانر غير صالحة أو كبيرة جدًا — المقاس الموصى به 1098×504',field:'banner'});
+        c.banner=bannerIn;c.cover=bannerIn;
+      }
       logAudit(c.id,me.id,'community-update','community',c.id,'تعديل هوية/إعدادات المجتمع');
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
