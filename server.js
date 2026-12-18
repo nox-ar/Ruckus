@@ -33,7 +33,7 @@ const STORE = [
   {id:'frame-spider',kind:'frame',name:'إطار العنكبوت الأسود',price:250,featured:true,img:'/frame-spider.webp',imgScale:1.48,css:'0 0 0 3px #2b2f3a,0 0 16px #000000aa'},
   {id:'frame-princess',kind:'frame',name:'إطار الأميرة الوردي',price:250,featured:true,img:'/frame-princess.webp',imgScale:1.68,css:'0 0 0 3px #ff8fc0,0 0 16px #ff8fc088'},
   {id:'frame-mooncat',kind:'frame',name:'إطار قطة القمر',price:250,featured:true,img:'/frame-mooncat.webp',imgScale:1.45,css:'0 0 0 2px #d9a441,0 0 14px #d9a44188'},
-  {id:'frame-roses',kind:'frame',name:'إطار الورد',price:250,featured:true,img:'/frame-roses.webp',imgScale:1.2,css:'0 0 0 2px #d977a6,0 0 14px #ff9ec488'},
+  {id:'frame-roses',kind:'frame',name:'إطار الورد',price:250,featured:true,img:'/frame-roses.webp',imgScale:1.2,css:'none'},
   {id:'style-gold',kind:'style',name:'اسم ذهبي',price:100,css:'color:#f5c542;text-shadow:0 0 8px #f5c54266'},
   {id:'style-neon',kind:'style',name:'اسم نيون',price:120,css:'color:#19d3ff;text-shadow:0 0 10px #19d3ff88'},
   {id:'style-rose',kind:'style',name:'اسم وردي',price:80,css:'color:#ff6fae'},
