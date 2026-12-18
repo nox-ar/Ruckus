@@ -1855,6 +1855,28 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
   .streak-ribbon{max-width:calc(var(--phone-w) - 28px)}
   .profile2-ribbons:has(.coins-ribbon) .streak-ribbon{max-width:calc(var(--phone-w) - 150px)}
 }
+
+/* iPhone status-bar safe area (2026-12-18): with viewport-fit=cover and a
+   translucent status bar, every screen's top controls sit below the clock
+   and battery instead of under them. Backgrounds still extend to the top
+   edge; only the controls move down by the inset (0 on devices without
+   one, so nothing changes there). */
+:root{--sat:env(safe-area-inset-top,0px)}
+.topbar{padding-top:calc(10px + var(--sat))}
+.comm-head{padding-top:calc(14px + var(--sat))}
+.profile2-top{padding-top:calc(14px + var(--sat))}
+.chat-head-wrap{padding-top:calc(12px + var(--sat))}
+.dm-head{padding-top:calc(11px + var(--sat))}
+.store-head{padding-top:calc(10px + var(--sat))}
+.wallet-top{padding-top:calc(14px + var(--sat))}
+.auth-wrap{padding-top:calc(18px + var(--sat))}
+.drawer-main{padding-top:calc(14px + var(--sat))}
+.rail{padding-top:calc(14px + var(--sat))}
+.ed-head{padding-top:calc(12px + var(--sat))}
+.gpe-head{padding-top:calc(8px + var(--sat))}
+.scr-head{padding-top:calc(16px + var(--sat))}
+.scr-live{padding-top:calc(10px + var(--sat))}
+.dev-head{margin-top:calc(4px + var(--sat))}
 </style>
 </head>
 <body>
