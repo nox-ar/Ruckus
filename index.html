@@ -850,8 +850,8 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .store-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;padding:6px 12px;text-align:center}
 /* new store design: exclusive tab + two-column cards */
 .store-head{display:flex;align-items:center;gap:7px;padding:10px 12px 2px}
-.store-title{font-size:22px;font-weight:900;flex:1}
-.store-balance{display:flex;align-items:center;gap:5px;background:linear-gradient(90deg,#1597e8,#0ea5e9);border:0;border-radius:99px;padding:4px 5px 4px 11px;color:#fff;font-weight:900;font-size:14px;cursor:pointer}
+.store-title{font-size:22px;font-weight:900;flex:1;min-width:0}
+.store-balance{flex:none;display:flex;align-items:center;gap:5px;background:linear-gradient(90deg,#1597e8,#0ea5e9);border:0;border-radius:99px;padding:4px 11px;color:#fff;font-weight:900;font-size:14px;cursor:pointer}
 .store-balance img{width:22px;height:22px;border-radius:50%;object-fit:cover}
 .store-balance .sb-plus{width:24px;height:24px;border-radius:50%;background:#fff;color:#1597e8;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900}
 .store-round{flex:none;width:36px;height:36px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff1c;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -899,7 +899,7 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .bubble-pick-check{position:absolute;top:-9px;inset-inline-end:-9px;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0008;z-index:1}
 .price{color:#f5c542;font-weight:900;font-size:12px}
 /* daily lucky wheel */
-.wheel-mini{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#ffffff1f;border:1.5px solid #ffffff3d;padding:0;cursor:pointer}
+.wheel-mini{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;border-radius:99px;background:#ffffff1f;border:1.5px solid #ffffff3d;padding:0 10px;cursor:pointer;color:#fff;font-size:12.5px;font-weight:900;white-space:nowrap}
 .wheel-mini:active{transform:scale(.94)}
 .wheel-page{min-height:100%;padding:0 14px 34px;background:radial-gradient(420px 320px at 50% 0,#7c3aed55,transparent),linear-gradient(180deg,#17113a,#0d0a24);color:#fff}
 .wheel-wrap{position:relative;width:min(84vw,340px);aspect-ratio:1;margin:20px auto 8px}
@@ -10706,10 +10706,10 @@ async function renderStore(cid=null){
       <div class="store-card-name">${name}</div>
       <div class="store-card-kind">${kind}</div>
       <div class="store-price-row">${rowHtml}</div></div>`;
-  const visible=items=>storeFavOnly?items.filter(i=>favs.has(i.id)):items;
+  const visible=items=>items;
   const grid=items=>{const v=visible(items);
     return `<div class="store-grid2">${v.length?v.map(cell).join('')
-      :`<div class="store-empty">${storeFavOnly?L('ما عندك عناصر بالمفضلة هنا بعد.','No favorites here yet.'):L('لا عناصر هنا بعد.','No items here yet.')}</div>`}</div>`;};
+      :`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.')}</div>`}</div>`;};
   const byKind=k=>boot.store.filter(i=>i.kind===k&&!i.hidden);
   let body='';
   if(storeTab==='Exclusive'){
@@ -10742,18 +10742,14 @@ async function renderStore(cid=null){
   <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:'')+`
   <div class="store-head">
     <div class="store-title">${L('المتجر','Store')}</div>
-    <button type="button" class="store-round" title="${L('المفضلة','Favorites')}" aria-label="${L('المفضلة','Favorites')}" onclick="storeFavOnly=!storeFavOnly;renderStore(storeCid)">${icon('heart-o',18)}</button>
-    <button type="button" class="store-round" title="${L('محفظتي','My wallet')}" aria-label="${L('محفظتي','My wallet')}" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})">${icon('plus',19)}</button>
-    <button type="button" class="wheel-mini" title="${L('عجلة الحظ اليومية','Daily lucky wheel')}" aria-label="${L('عجلة الحظ اليومية','Daily lucky wheel')}" onclick="openWheel(storeCid)">${icon('wheel',24)}</button>
+    <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel')}" aria-label="${L('عجلة الحظ','Lucky wheel')}" onclick="openWheel(storeCid)">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel')}</span></button>
     <button type="button" class="store-balance" title="${L('محفظتي','My wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet')}" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})">
-      <img src="${RIYAL_COIN}" alt=""><span>${Number(me.coins||0).toLocaleString(locale())}</span><span class="sb-plus">+</span></button>
+      <img src="${RIYAL_COIN}" alt=""><span>${Number(me.coins||0).toLocaleString(locale())}</span></button>
     ${storeCid?'':`<button type="button" title="${L('بروفايلي','My profile')}" aria-label="${L('بروفايلي','My profile')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>`}
   </div>
   <div class="store-cats">${cats.map(([t,glyph,label,color])=>`<button type="button" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';renderStore(storeCid)"><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
   ${body}
   <p class="muted" style="text-align:center;margin:14px">Saudimino — تطوير: عقيل وبروج</p>`;
-  const favBtn=view.querySelector('.store-round');
-  if(favBtn&&storeFavOnly)favBtn.classList.add('on');
 }
 function openPlusSheet(){
   const plan=(boot&&boot.plusPlan)||{price:300,days:30};
