@@ -112,7 +112,10 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .comm-coins-capsule{display:flex;align-items:center;gap:6px;height:40px;flex:0 1 auto;min-width:0;background:#19a7e8;color:#fff;border:none;border-radius:999px;padding-block:5px;padding-inline:6px 14px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px #0007}
 .comm-coins-capsule img{width:28px;height:28px;flex:none;border-radius:50%;object-fit:cover}
 .comm-coins-num{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
-.comm-refresh-btn:active{transform:scale(.94)}
+.comm-refresh-btn:active,.global-refresh-btn:active{transform:scale(.94)}
+.global-refresh-btn.spinning{opacity:.75;pointer-events:none}
+.global-refresh-btn.spinning .ui-icon{animation:commRefreshSpin .7s linear infinite}
+@media (prefers-reduced-motion:reduce){.global-refresh-btn.spinning .ui-icon{animation:none}}
 .comm-refresh-btn.spinning{opacity:.75;pointer-events:none}
 .comm-refresh-btn.spinning .ui-icon{animation:commRefreshSpin .7s linear infinite}
 @keyframes commRefreshSpin{to{transform:rotate(360deg)}}
@@ -2651,12 +2654,16 @@ function commIcon(c,size=54){
   if(c.saudi)return saudiIcon(size);
   return `<div style="width:${size}px;height:${size}px;border-radius:${size*.22}px;background:${esc(c.color)};display:flex;align-items:center;justify-content:center;font-size:${size*.48}px;flex:none">${commIconInner(c,size)}</div>`;
 }
+function globalRefreshBtn(){
+  return `<button class="icon-btn global-refresh-btn" title="${L('تحديث كل شي: البيانات وأحدث نسخة من التطبيق','Refresh everything: data and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshGlobal(this)">${icon('refresh',20)}</button>`;
+}
 function topbar(){
   if(isCommunityLocked())return `<div class="topbar"><button class="icon-btn" onclick="navBack()">‹</button>
   <button class="search" onclick="openSearch(${lockedCommunityId})">${icon('search',18)} بحث داخل المجتمع</button>
   <button class="icon-btn" onclick="openNotifications(${lockedCommunityId})">${icon('bell',18)}</button>
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
   return `<div class="topbar">${avatar(me,30)}<button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
+  ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
 function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
@@ -3226,8 +3233,13 @@ async function bootApp(){
     try{
       const saved=JSON.parse(sessionStorage.getItem('saudimino-refresh-restore')||'null');
       sessionStorage.removeItem('saudimino-refresh-restore');
-      if(saved&&saved.cid&&Date.now()-(saved.at||0)<120000){
-        await openCommunity(+saved.cid,saved.tab||'trend',true);
+      if(saved&&Date.now()-(saved.at||0)<120000&&(saved.cid||saved.globalTab)){
+        if(saved.cid){
+          await openCommunity(+saved.cid,saved.tab||'trend',true);
+        }else{
+          if(['discover','communities','chats','games','store'].includes(saved.globalTab))tab=saved.globalTab;
+          await render();
+        }
         if(saved.y)window.scrollTo(0,saved.y);
         toast(L('تحدّث كل شي ✓','Everything refreshed ✓'));
         return;
@@ -3575,6 +3587,7 @@ async function renderDiscover(){
    <div style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
      <span onclick="openGlobalProfile(${me.id})" style="cursor:pointer">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,30)}</span>
      <button class="icon-btn" style="background:transparent" onclick="openNotifications()">${icon('bell',18)}${boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button>
+     <span style="display:flex">${globalRefreshBtn()}</span>
      <button class="grow" style="text-align:start;color:#cfc9f5;font-size:12.5px" onclick="openSearch()">${t('searchPh')}</button>
      <button class="chip" data-no-i18n style="background:#ffffff22" onclick="toggleLanguage()" aria-label="${t('language')}">${lang==='ar'?'العربية':'English'}</button>
    </div>
@@ -5259,9 +5272,9 @@ function currentAppVersion(){
   const m=document.querySelector('meta[name="app-version"]');
   return m?m.getAttribute('content'):'';
 }
-async function reloadIntoLatestApp(cid){
+async function reloadIntoLatestApp(cid,globalTab=null){
   try{sessionStorage.setItem('saudimino-refresh-restore',JSON.stringify(
-    {cid,tab:commTab,y:window.scrollY,at:Date.now()}));}catch(e){}
+    {cid,tab:commTab,globalTab,y:window.scrollY,at:Date.now()}));}catch(e){}
   try{
     if('caches' in window){
       const keys=await caches.keys();
@@ -5301,6 +5314,34 @@ async function refreshCommunity(cid,btn){
     toast(e.message||L('تعذر التحديث، جرّب مرة ثانية','Refresh failed, try again'));
     if(btn&&btn.isConnected){btn.classList.remove('spinning');btn.disabled=false;btn.removeAttribute('aria-busy');}
   }finally{window._commRefreshing=false;}
+}
+async function refreshGlobal(btn){
+  if(window._globalRefreshing)return;
+  window._globalRefreshing=true;
+  if(btn){btn.classList.add('spinning');btn.disabled=true;btn.setAttribute('aria-busy','true');}
+  const y=window.scrollY;
+  try{
+    let latest='';
+    try{
+      const r=await fetch('/api/app-version?_='+Date.now(),
+        {cache:'no-store',credentials:'same-origin',headers:{'Cache-Control':'no-cache'}});
+      if(r.ok)latest=(await r.json()).version||'';
+    }catch(e){}
+    if(latest&&currentAppVersion()&&latest!==currentAppVersion()){
+      toast(L('فيه تحديث جديد، يتحمّل الآن…','A new update is loading…'));
+      await reloadIntoLatestApp(null,tab);
+      return;
+    }
+    apiCacheClear();
+    myChatsCache=null;
+    await refreshBoot().catch(()=>{});
+    await render();
+    window.scrollTo(0,y);
+    toast(L('تحدّث كل شي ✓','Everything refreshed ✓'));
+  }catch(e){
+    toast(e.message||L('تعذر التحديث، جرّب مرة ثانية','Refresh failed, try again'));
+    if(btn&&btn.isConnected){btn.classList.remove('spinning');btn.disabled=false;btn.removeAttribute('aria-busy');}
+  }finally{window._globalRefreshing=false;}
 }
 const commScrollY={};
 async function openCommunity(id,tabName=null,keepScroll=false){
@@ -5661,6 +5702,7 @@ async function renderChats(fresh=false){
   if(chatFilter==='pinned'){rooms=rooms.filter(r=>r.pinned);dms=[];}
   view.innerHTML=`
   <div class="topbar"><h2 style="font-size:16px" class="grow">My Chats</h2>
+    ${globalRefreshBtn()}
     <button class="btn green" onclick="openCreateRoomPicker()">+ Create</button></div>
   <div style="padding:2px 12px"><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('ابحث في دردشاتك…','Search your chats…')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
   <div class="hscroll" style="padding-top:10px">
@@ -10380,7 +10422,7 @@ function renderWallet(){
        <button class="wallet-owner-btn" onclick="walletOwnerMint()">${L('إضافة','Add')}</button>
      </div></div>`:''}
    <div class="wallet-section-title">Earn Coins</div>
-   ${earnRow(L('عجلة الحظ اليومية','Daily lucky wheel'),L('لفة واحدة كل يوم وجوائز ريالات وشعبية','One spin a day for coin and popularity prizes'),e.wheel&&e.wheel.spinsAvailable?e.wheel.spinsAvailable+' '+L('لفة متاحة','spin available'):L('رجع بكرة','Come back tomorrow'),'openWheel(isCommunityLocked()?lockedCommunityId:null)',L('العب','Spin'),!(e.wheel&&e.wheel.spinsAvailable))}
+   ${earnRow(L('عجلة الحظ اليومية','Daily lucky wheel'),L('لفة واحدة كل يوم وجوائز ريالات وشعبية','One spin a day for coin and popularity prizes'),e.wheel&&e.wheel.unlimited?L('لانهائية ∞','Unlimited ∞'):e.wheel&&e.wheel.spinsAvailable?e.wheel.spinsAvailable+' '+L('لفة متاحة','spin available'):L('رجع بكرة','Come back tomorrow'),'openWheel(isCommunityLocked()?lockedCommunityId:null)',L('العب','Spin'),!(e.wheel&&e.wheel.spinsAvailable))}
    ${earnRow('Check in to communities','Earn 10 coins per community',e.checkinDone+'/'+e.checkinTotal+' today','walletCheckinAll()',e.checkinTotal&&e.checkinDone>=e.checkinTotal?'Done':'Check in',!e.checkinTotal||e.checkinDone>=e.checkinTotal)}
    ${earnRow('Win games','Play real players or the bot by choice',e.gameCoinsToday+' coins today','walletPlayGames()','Play',false)}
    <div class="wallet-supporter">
@@ -10637,7 +10679,9 @@ function renderWheel(result){
     </div>
     ${wheelPicker}
     <div class="wheel-result" id="wheelResult">${esc(result||'')}</div>
-    <p class="wheel-status">${w.spinsAvailable
+    <p class="wheel-status">${w.unlimited
+      ?L('عجلة لانهائية لحساب المطور ∞ جرّب براحتك','Unlimited spins for the developer account ∞')
+      :w.spinsAvailable
       ?L('عندك '+w.spinsAvailable+' لفة متاحة'+(w.extraSpins?' (منها '+w.extraSpins+' إضافية)':''),'You have '+w.spinsAvailable+' spin(s) available')
       :L('لفيت اليوم، ارجع بكرة للفة جديدة','You spun today — come back tomorrow')}
       ${wheelComms.length?'<br>'+L('إذا طلعت لك جائزة شعبية بتختار مجتمعها بعد اللفة','If you win popularity you will pick its community after the spin'):L('ما انضميت لمجتمع بعد، جوائز الشعبية تتحول لريالات.','You have not joined a community yet; popularity prizes convert to coins.')}

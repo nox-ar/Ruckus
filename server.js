@@ -207,8 +207,10 @@ function wheelStatus(me,requestedId){
   const target=wheelTargetCommunity(me,requestedId);
   const usedToday=me.wheelDay===dayStr();
   const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
-  return {prizes:WHEEL_PRIZES.map(wheelPrizeView),usedToday,extraSpins:extra,
-    spinsAvailable:(usedToday?0:1)+extra,repDoubleUntil:Math.max(0,...wheelCommunities(me).map(c=>repDoubleUntilFor(me,c.id))),pendingPrize:me.wheelPendingPrize||null,
+  // Owner/developer account alone gets unlimited spins for testing.
+  const unlimited=isCoinOwner(me);
+  return {prizes:WHEEL_PRIZES.map(wheelPrizeView),usedToday,extraSpins:extra,unlimited,
+    spinsAvailable:unlimited?999999:(usedToday?0:1)+extra,repDoubleUntil:Math.max(0,...wheelCommunities(me).map(c=>repDoubleUntilFor(me,c.id))),pendingPrize:me.wheelPendingPrize||null,
     communities:wheelCommunities(me).map(c=>({id:c.id,name:c.name,logo:c.logo||'',color:c.color||'',saudi:!!c.saudi})),
     targetCommunity:target?{id:target.id,name:target.name}:null,
     lastPrize:me.wheelLastPrize||null,coins:me.coins};
@@ -808,7 +810,7 @@ function walletData(me){
     ...state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId)])].filter(id=>id!==me.id&&!eitherBlocked(me.id,id));
   return {coins:me.coins,...(isCoinOwner(me)?{canMintCoins:true}:{}),plus:isPlus(me),plusUntil:+me.plusUntil||0,plusPlan:PLUS_PLAN,packs:COIN_PACKS,
     supporter:supporterInfo(me),paymentEnabled:false,
-    earn:{wheel:(()=>{const w=wheelStatus(me,null);return {usedToday:w.usedToday,extraSpins:w.extraSpins,spinsAvailable:w.spinsAvailable,repDoubleUntil:w.repDoubleUntil};})(),
+    earn:{wheel:(()=>{const w=wheelStatus(me,null);return {usedToday:w.usedToday,extraSpins:w.extraSpins,unlimited:w.unlimited,spinsAvailable:w.spinsAvailable,repDoubleUntil:w.repDoubleUntil};})(),
       checkinDone:checkedToday,checkinTotal:joined.length,checkinCoins:checkedToday*10,
       gameCoinsToday:todayTx.filter(x=>['game-match','game-reward'].includes(x.type)).reduce((sum,x)=>sum+Math.max(0,x.amount),0)},
     history:mine.slice(0,200).map(x=>coinTxView(x,me.id)),
@@ -2431,8 +2433,9 @@ async function api(req,res,url){
     if(needAuth())return;
     const today=dayStr(), usedToday=me.wheelDay===today;
     const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
-    if(usedToday&&extra<1) return send(res,400,{error:'لفيت عجلة اليوم، ارجع بكرة'});
-    if(usedToday)me.wheelExtraSpins=extra-1; else me.wheelDay=today;
+    const unlimited=isCoinOwner(me);
+    if(!unlimited&&usedToday&&extra<1) return send(res,400,{error:'لفيت عجلة اليوم، ارجع بكرة'});
+    if(!unlimited){if(usedToday)me.wheelExtraSpins=extra-1; else me.wheelDay=today;}
     const total=WHEEL_PRIZES.reduce((a,x)=>a+x.weight,0);
     let roll=Math.random()*total, prize=WHEEL_PRIZES[WHEEL_PRIZES.length-1];
     for(const x of WHEEL_PRIZES){if(roll<x.weight){prize=x;break;}roll-=x.weight;}
