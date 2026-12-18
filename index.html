@@ -611,9 +611,10 @@ body.swipe-back-active{overflow-x:hidden}
 .go-live-pill .room-live-count{background:#00000055;border-radius:999px;padding:2px 8px;font-size:11.5px}
 #roomLiveBar{flex:none;width:100%;position:relative;z-index:1}
 .room-live-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
-.room-live-actions .go-live-pill,.room-live-actions .host-donate-pill{margin-top:0}
-.host-donate-pill{display:inline-flex;align-items:center;gap:8px;margin-top:0;background:linear-gradient(135deg,#3a2a05,#1d1503);color:#ffd76a;border:1.5px solid #f5c542;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:900;box-shadow:0 8px 20px #0006,0 0 14px #f5c54255}
-.host-donate-pill:active{transform:scale(.97)}
+.room-live-actions .go-live-pill{margin-top:0}
+.host-donate-coin{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;margin-top:0;padding:0;background:none;border:none;border-radius:50%;cursor:pointer;line-height:0;filter:drop-shadow(0 6px 14px #ffb30088);transition:transform .12s}
+.host-donate-coin img{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block}
+.host-donate-coin:active{transform:scale(.93)}
 .donation-system-row{display:flex;justify-content:center;padding:8px 14px}
 .donation-system-msg{display:inline-flex;align-items:center;gap:8px;max-width:92%;background:linear-gradient(135deg,#f5c542,#d99a16);color:#2a1c00;font-weight:900;font-size:13.5px;border-radius:999px;padding:8px 16px;box-shadow:0 6px 18px #d99a1655;text-align:center}
 .donation-system-msg .dsm-note{font-weight:700;font-size:12px;opacity:.85}
@@ -6442,7 +6443,7 @@ function roomLiveBarHtml(r,cid){
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0})">${icon('broadcast',20)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   const donateBtn=r.hostId&&r.hostId!==me.id&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
-    ?`<button class="host-donate-pill" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})">${icon('coins',22)}<span>${L('دونيشن','Donate')}</span></button>`:'';
+    ?`<button class="host-donate-coin" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:'';
   const topActions=`<div class="room-live-actions">${btn}${donateBtn}</div>`;
   const text=r.announcement?`${icon('announce',16)} ${esc(r.announcement)}`
     :r.description?`${icon('pin',16)} ${esc(r.description)} <span style="color:#7dd3fc">${L('عرض الكل','See All')}</span>`:'';
@@ -7848,17 +7849,22 @@ async function openRoomBubble(roomId,cid){
   if(!boot||!boot.store)await refreshBoot();
   const cur=roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs.bubble:'';
   const basicOn=cur==='basic'||(!cur&&!me.bubble);
-  const owned=(boot.store||[]).filter(i=>i.kind==='bubble'&&(me.owned.includes(i.id)||(i.plus&&me.plus))&&(!i.plus||me.plus));
-  const cell=i=>`<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div>
+  const NEW_BUBBLES=['bubble-lightning','bubble-bows'];
+  const all=(boot.store||[]).filter(i=>i.kind==='bubble'&&!i.hidden&&(!i.plus||me.plus))
+    .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
+  const cell=i=>{const owned=me.owned.includes(i.id)||(i.plus&&me.plus);
+    return `<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div>
       <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}</div>
-      ${cur===i.id?'':`<button class="btn primary" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}')">${L('استخدام هنا','Use here')}</button>`}</div>`;
+      ${cur===i.id?'':owned
+        ?`<button class="btn primary" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}')">${L('استخدام هنا','Use here')}</button>`
+        :`<button class="btn primary" style="margin-top:7px" onclick="buyRoomBubble(${roomId},${cid},'${i.id}')">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
   openSheet(`<h3>${icon('chat',18)} ${L('أسلوب فقاعة الشات','Chat Bubble Style')}</h3>
-    <p class="muted" style="line-height:1.8">${L('اختر من فقاعاتك، أو ارجع للفقاعة الأساسية.','Pick from your bubbles, or go back to the basic bubble.')}</p>
+    <p class="muted" style="line-height:1.8">${L('اختر فقاعة، أو ارجع للفقاعة الأساسية.','Pick a bubble, or go back to the basic bubble.')}</p>
     <div class="store-grid" style="padding:0">
       <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div>
       <div style="font-size:11.5px;margin-top:7px">${L('الفقاعة الأساسية','Basic bubble')}</div>
       ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">${L('استخدام الأساسية','Use basic')}</button>`}</div>
-      ${owned.map(cell).join('')}
+      ${all.map(cell).join('')}
     </div>
     <button class="btn block" style="margin-top:14px;background:#2b2b2b;color:#fff" onclick="closeSheet();storeTab='Bubbles';openCommunityStore(${cid})">${icon('store',16)} ${L('المزيد من الفقاعات','More Chat Bubbles')}</button>
     <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
@@ -7870,6 +7876,11 @@ async function setBasicBubble(roomId,cid){
 }
 async function setRoomBubble(roomId,cid,bubble){
  try{await post(`/api/rooms/${roomId}/settings`,{bubble});closeSheet();toast(L('انحفظ أسلوب الفقاعة','Bubble style saved'));openRoomInfo(roomId,cid);}
+ catch(e){toast(e.message);}
+}
+async function buyRoomBubble(roomId,cid,itemId){
+ try{const d=await post('/api/store/buy',{itemId});me=d.user;await refreshBoot();
+  await setRoomBubble(roomId,cid,itemId);}
  catch(e){toast(e.message);}
 }
 function openRoomAnnouncement(roomId,cid){
@@ -11705,10 +11716,13 @@ async function renderStore(cid=null){
   const grid=items=>{const v=visible(items);
     return `<div class="store-grid2">${v.length?v.map(cell).join('')
       :`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.')}</div>`}</div>`;};
-  const byKind=k=>boot.store.filter(i=>i.kind===k&&!i.hidden);
+  const NEW_BUBBLES=['bubble-lightning','bubble-bows'];
+  const byKind=k=>boot.store.filter(i=>i.kind===k&&!i.hidden)
+    .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
   let body='';
   if(storeTab==='Exclusive'){
-    body=grid(boot.store.filter(i=>i.exclusive&&!i.hidden&&['frame','bubble','effect','style'].includes(i.kind)));
+    body=grid(boot.store.filter(i=>i.exclusive&&!i.hidden&&['frame','bubble','effect','style'].includes(i.kind))
+      .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0)));
   }else if(storeTab==='Frames'){
     body=`<div class="store-grid2">${plainCard(avatar({...me,frame:'',frameLocal:'none'},72,'margin:0 auto'),
         L('بدون إطار','No frame'),L('إطار أفتار','Avatar frame'),
