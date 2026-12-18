@@ -8839,8 +8839,8 @@ function gpeFramePicker(){
   return `<label class="pe-label">${L('إطار البروفايل العالمي','Global profile frame')}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame'),avatar({...me,avatar:d.avatar,frame:'',frameLocal:'none'},44,'margin:0 auto'))}
     ${owned.map(i=>cell(i.id,i.name,avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto'))).join('')}
-  </div>
-  <button type="button" class="btn block" style="margin-top:10px;background:#2b2b2b;color:#fff" onclick="gpeSync();storeTab='Frames';renderStore(null)">${icon('store',16)} ${L('المزيد من الإطارات','More Frames')}</button>`;
+    <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="gpeSync();storeCid=null;storeTab='Frames';renderStore(null)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
+  </div>`;
 }
 function gpeSync(){
   if(!gpe)return;const d=gpe.draft,get=id=>{const el=$('#'+id);return el?el.value:undefined;};
@@ -9384,12 +9384,13 @@ function pePreview(){
   </div>`;
 }
 function peItemPicker(field,kind,label){
-  const items=(boot.store||[]).filter(i=>i.kind===kind),cur=pe.draft[field];
-  const cell=(id,name,inner,owned,price)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" aria-pressed="${cur===id}" onclick="pePickItem('${field}','${id}',${owned?'true':'false'})">
-    ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame'):owned?L('مملوك','Owned'):icon('coins',14)+' '+price}</small>`}</button>`;
+  const items=(boot.store||[]).filter(i=>i.kind===kind&&(me.owned||[]).includes(i.id)&&(!i.plus||me.plus)),cur=pe.draft[field];
+  const cell=(id,name,inner)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" aria-pressed="${cur===id}" onclick="pePickItem('${field}','${id}',true)">
+    ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame'):L('مملوك','Owned')}</small>`}</button>`;
   return `<label class="pe-label">${label}</label><div class="pe-picks">
-    ${cell('none',L('بدون إطار','No frame'),icon('ban',24),true,0)}
-    ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,'margin:0 auto'),me.owned.includes(i.id),i.price)).join('')}
+    ${cell('none',L('بدون إطار','No frame'),icon('ban',24))}
+    ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto'))).join('')}
+    <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="peSyncFromInputs();storeTab='Frames';openCommunityStore(pe.cid)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
   </div>`;
 }
 async function pePickItem(field,id,owned){
