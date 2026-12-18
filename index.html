@@ -439,7 +439,7 @@ body.swipe-back-active{overflow-x:hidden}
 .boost-unlock-use:active,.boost-unlock-close:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.boost-unlock,.boost-unlock-card,.boost-unlock-avatar,.boost-unlock-title,.boost-unlock-name,.boost-unlock-sub,.boost-unlock-actions{animation:none}.boost-unlock-rays,.boost-unlock-arc,.boost-unlock-bolt,.boost-unlock-confetti,.boost-unlock-spark{display:none}.boost-unlock-ring{animation:none;opacity:.9}}
 
-/* Per-community join welcome (first: «فيديو قيمز» gamer character).
+/* Per-community join welcome («فيديو قيمز» character, «السعودية» palm).
    Full-screen celebration shown right after a successful Join press,
    before entering the community. */
 .join-welcome{position:fixed;inset:0;z-index:465;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow:hidden;text-align:center;background:#170d28;animation:joinWelcomeBg .45s ease}
@@ -464,13 +464,30 @@ body.swipe-back-active{overflow-x:hidden}
 .vg-btn{animation:vgBtnGlow 1.15s ease-in-out infinite}
 .vg-btn.b2{animation-delay:.28s}.vg-btn.b3{animation-delay:.56s}.vg-btn.b4{animation-delay:.84s}
 @keyframes vgBtnGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.75) drop-shadow(0 0 5px currentColor)}}
+
+/* «السعودية» join welcome variant: palm + crossed swords on green
+   with burgundy Sadu strips top and bottom. */
+.join-welcome.saudi{background:linear-gradient(180deg,#0a4d2e,#06331d 70%,#04240f)}
+.join-welcome.saudi .join-welcome-shade{background:radial-gradient(circle at 50% 36%,#ffffff14 0 30%,#04240fb8 80%),linear-gradient(180deg,#06331d66,#04240fe6 88%)}
+.join-welcome.saudi .join-welcome-tag,.join-welcome.saudi .join-welcome-sub{color:#f3d9a4}
+.join-welcome.saudi .join-welcome-bubble{color:#5b1220}
+.join-welcome.saudi .join-welcome-enter{background:linear-gradient(135deg,#128a4c,#0a5c31);box-shadow:0 14px 34px #128a4c66,0 0 0 2px #e8c15a66;animation:boostUnlockText .6s cubic-bezier(.18,1.3,.32,1) 1.1s both,saudiEnterPulse 1.7s ease-in-out 1.9s infinite}
+@keyframes saudiEnterPulse{0%,100%{box-shadow:0 14px 34px #128a4c66,0 0 0 2px #e8c15a66}50%{box-shadow:0 14px 40px #1db86688,0 0 0 6px #e8c15a44}}
+.sadu-strip{position:absolute;left:0;right:0;height:26px;background:repeating-linear-gradient(45deg,#5b1220 0 14px,#e8c15a 14px 18px,#7a1a2e 18px 32px,#f7ead2 32px 36px,#0a5c31 36px 50px,#e8c15a 50px 54px);box-shadow:0 2px 10px #0008}
+.sadu-strip.top{top:0}.sadu-strip.bottom{bottom:0}
+.sa-sword-l{animation:saSwordL .8s cubic-bezier(.18,1.25,.32,1) .45s both}
+.sa-sword-r{animation:saSwordR .8s cubic-bezier(.18,1.25,.32,1) .45s both}
+@keyframes saSwordL{from{opacity:0;transform:translate(-46px,26px) rotate(-7deg)}to{opacity:1;transform:none}}
+@keyframes saSwordR{from{opacity:0;transform:translate(46px,26px) rotate(7deg)}to{opacity:1;transform:none}}
+.sa-fronds{animation:saFronds 3.4s ease-in-out 1.2s infinite;transform-origin:50% 42%}
+@keyframes saFronds{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
 .join-welcome-pixel{position:absolute;top:-3vh;pointer-events:none;animation:boostUnlockFall linear both;will-change:transform,opacity}
 .join-welcome-title{font-size:27px;font-weight:900;color:#fff;margin-top:20px;text-shadow:0 4px 18px #000d;animation:boostUnlockText .6s cubic-bezier(.18,1.3,.32,1) .8s both}
 .join-welcome-sub{font-size:15px;font-weight:700;color:#ffd9a8;margin-top:5px;text-shadow:0 2px 12px #000d;animation:boostUnlockText .6s ease .95s both}
 .join-welcome-enter{margin-top:22px;min-width:min(300px,80vw);background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;border:0;border-radius:999px;padding:16px 34px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 14px 34px #7c3aed77,0 0 0 2px #e8c15a66;animation:boostUnlockText .6s cubic-bezier(.18,1.3,.32,1) 1.1s both,joinWelcomePulse 1.7s ease-in-out 1.9s infinite}
 .join-welcome-enter:active{transform:scale(.96)}
 @keyframes joinWelcomePulse{0%,100%{box-shadow:0 14px 34px #7c3aed77,0 0 0 2px #e8c15a66}50%{box-shadow:0 14px 40px #a855f7aa,0 0 0 6px #e8c15a44}}
-@media (prefers-reduced-motion:reduce){.join-welcome,.join-welcome-head,.join-welcome-bubble,.join-welcome-char,.join-welcome-char svg,.join-welcome-title,.join-welcome-sub,.join-welcome-enter,.vg-visor,.vg-btn{animation:none}.join-welcome-pixel{display:none}}
+@media (prefers-reduced-motion:reduce){.join-welcome,.join-welcome-head,.join-welcome-bubble,.join-welcome-char,.join-welcome-char svg,.join-welcome-title,.join-welcome-sub,.join-welcome-enter,.vg-visor,.vg-btn,.sa-sword-l,.sa-sword-r,.sa-fronds{animation:none}.join-welcome-pixel{display:none}}
 .pe-savebar{position:fixed;bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:85;border-top:1px solid #ffffff22;transition:bottom .18s ease}
 .gpe-head{position:sticky;top:0;z-index:84;background:#120d2ee8;backdrop-filter:blur(10px);padding:8px 2px 10px;margin:-2px -4px 8px;border-radius:0 0 14px 14px}
 .gpe-head .btn.primary{flex:none;padding:9px 20px;border-radius:999px;font-weight:900}
@@ -3114,17 +3131,57 @@ function nextBoostUnlock(){
 function isVideoGamesCommunity(c){
   return !!(c&&typeof c.name==='string'&&c.name.includes('فيديو قيمز'));
 }
-function playJoinWelcomeSound(){
+function isSaudiCommunity(c){
+  return !!(c&&(c.saudi||c.slug==='saudi-arabia'||c.name==='السعودية'));
+}
+function saudiPalmSvg(){
+  /* Palm with date clusters over two crossed swords with gold hilts —
+     the «السعودية» emblem as the welcome centerpiece, no character. */
+  const frond=(d)=>`<path d="${d}" fill="none" stroke="#1db866" stroke-width="11" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#0a7a40" stroke-width="5" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 300 300" role="img" aria-label="${L('نخلة وسيفان متقاطعان','Palm tree and crossed swords')}">
+    <ellipse cx="150" cy="288" rx="92" ry="10" fill="#000" opacity=".45"/>
+    <g class="sa-sword-l">
+      <path d="M52 196c44 34 96 52 152 54l34 1-8 12c-62 4-124-16-172-52z" fill="#e8eef4"/>
+      <path d="M52 196c44 34 96 52 152 54" fill="none" stroke="#b9c6d4" stroke-width="4"/>
+      <path d="M40 182l22 16-9 13-22-16z" fill="#c9a24b"/>
+      <circle cx="34" cy="176" r="9" fill="#e8c15a" stroke="#8a6a1f" stroke-width="2.5"/>
+    </g>
+    <g class="sa-sword-r">
+      <path d="M248 196c-44 34-96 52-152 54l-34 1 8 12c62 4 124-16 172-52z" fill="#e8eef4"/>
+      <path d="M248 196c-44 34-96 52-152 54" fill="none" stroke="#b9c6d4" stroke-width="4"/>
+      <path d="M260 182l-22 16 9 13 22-16z" fill="#c9a24b"/>
+      <circle cx="266" cy="176" r="9" fill="#e8c15a" stroke="#8a6a1f" stroke-width="2.5"/>
+    </g>
+    <path d="M141 252c3-44 5-84 4-122l12 0c-1 38 1 78 4 122z" fill="#8a5a2b"/>
+    <path d="M143 226h15M144 202h14M145 178h13M146 154h12" stroke="#6e451e" stroke-width="4" stroke-linecap="round"/>
+    <g fill="#e8a13a">
+      <circle cx="128" cy="140" r="7"/><circle cx="140" cy="150" r="7"/><circle cx="124" cy="154" r="6"/><circle cx="136" cy="164" r="6"/>
+      <circle cx="172" cy="140" r="7"/><circle cx="160" cy="150" r="7"/><circle cx="176" cy="154" r="6"/><circle cx="164" cy="164" r="6"/>
+    </g>
+    <g class="sa-fronds">
+      ${frond('M150 128C118 96 84 86 48 96')}
+      ${frond('M150 128C128 88 102 66 68 58')}
+      ${frond('M150 128C146 84 136 54 116 32')}
+      ${frond('M150 128C154 84 164 54 184 32')}
+      ${frond('M150 128C172 88 198 66 232 58')}
+      ${frond('M150 128C182 96 216 86 252 96')}
+      ${frond('M150 130C122 116 92 116 64 130')}
+      ${frond('M150 130C178 116 208 116 236 130')}
+    </g>
+    <circle cx="150" cy="130" r="11" fill="#0a7a40"/>
+  </svg>`;
+}
+function playJoinWelcomeSound(saudi){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     if(!boostAudioCtx)boostAudioCtx=new AC();
     const ctx=boostAudioCtx;
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
     const t0=ctx.currentTime+0.03;
-    /* Short chiptune climb: square-wave blips, kept quiet. */
-    [523.25,659.25,783.99,1046.5].forEach((fq,i)=>{
-      const at=t0+i*0.11,o=ctx.createOscillator(),g=ctx.createGain();
-      o.type='square';o.frequency.value=fq;
+    /* Video Games: short chiptune climb. Saudi: soft plucked notes. */
+    (saudi?[392,466.16,587.33,783.99]:[523.25,659.25,783.99,1046.5]).forEach((fq,i)=>{
+      const at=t0+i*(saudi?0.16:0.11),o=ctx.createOscillator(),g=ctx.createGain();
+      o.type=saudi?'triangle':'square';o.frequency.value=fq;
       g.gain.setValueAtTime(0.0001,at);
       g.gain.exponentialRampToValueAtTime(0.045,at+0.015);
       g.gain.exponentialRampToValueAtTime(0.0001,at+0.16);
@@ -3205,32 +3262,34 @@ function showJoinWelcome(c){
   joinWelcomeCid=c.id;
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ov=document.createElement('div');
-  ov.className='join-welcome';ov.id='joinWelcome';
+  const saudi=isSaudiCommunity(c);
+  ov.className='join-welcome'+(saudi?' saudi':'');ov.id='joinWelcome';
   ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
   ov.setAttribute('aria-label',L('مرحبًا بك!','Welcome!'));
   const cover=c.cover||c.banner||'';
-  const tag=esc(c.tagline||c.description||L('مجتمع الألعاب والقيمنق','Gaming community'));
+  const tag=esc(c.tagline||c.description||(saudi?L('مجتمع السعوديين في Saudimino','Saudis community on Saudimino'):L('مجتمع الألعاب والقيمنق','Gaming community')));
   ov.innerHTML=`
-    ${cover?`<div class="join-welcome-bg" style="background-image:url(${cover})"></div>`:`<div class="join-welcome-bg" style="background:linear-gradient(160deg,#3b1450,#170d28 75%)"></div>`}
+    ${cover?`<div class="join-welcome-bg" style="background-image:url(${cover})"></div>`:`<div class="join-welcome-bg" style="background:linear-gradient(160deg,${saudi?'#0a5c31,#04240f':'#3b1450,#170d28'} 75%)"></div>`}
     <div class="join-welcome-shade"></div>
+    ${saudi?'<div class="sadu-strip top"></div><div class="sadu-strip bottom"></div>':''}
     <div class="join-welcome-head">
       <span class="comm-card-logo">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,58)}</span>
       <span><div class="join-welcome-name">${esc(c.name)}</div><div class="join-welcome-tag">${tag}</div></span>
     </div>
     <div class="join-welcome-stage">
       <div class="join-welcome-bubble">${L('مرحبًا بك!','Welcome!')}</div>
-      <div class="join-welcome-char">${gamerCharacterSvg()}</div>
+      <div class="join-welcome-char">${saudi?saudiPalmSvg():gamerCharacterSvg()}</div>
     </div>
     <div class="join-welcome-title">${L('أهلاً بك في ','Welcome to ')}${esc(c.name)}</div>
-    <div class="join-welcome-sub">${L('جهّز يدّك… اللعب بدأ','Grab your controller… game on')}</div>
+    <div class="join-welcome-sub">${saudi?L('حيّاك الله بين أهلك وناسك','Welcome among your people'):L('جهّز يدّك… اللعب بدأ','Grab your controller… game on')}</div>
     <button type="button" class="join-welcome-enter" onclick="enterJoinWelcome()">${L('دخول المجتمع','Enter community')}</button>`;
   document.body.appendChild(ov);
-  playJoinWelcomeSound();
+  playJoinWelcomeSound(saudi);
   try{if(navigator.vibrate)navigator.vibrate(35);}catch(e){}
   const btn=ov.querySelector('.join-welcome-enter');
   if(btn)setTimeout(()=>{try{btn.focus({preventScroll:true});}catch(e){}},reduced?60:1250);
   if(reduced)return;
-  const colors=['#a855f7','#e8c15a','#7c3aed','#f5c542','#c084fc','#fff3e2','#38bdf8'];
+  const colors=saudi?['#e8c15a','#7a1a2e','#1db866','#f7ead2','#c9a24b','#5b1220']:['#a855f7','#e8c15a','#7c3aed','#f5c542','#c084fc','#fff3e2','#38bdf8'];
   for(let i=0;i<64;i++){
     const px=document.createElement('i');
     px.className='join-welcome-pixel';
@@ -3238,6 +3297,7 @@ function showJoinWelcome(c){
     px.style.left=(Math.random()*100)+'%';
     px.style.width=s+'px';px.style.height=s+'px';
     px.style.background=colors[i%colors.length];
+    if(saudi)px.style.clipPath='polygon(50% 0,100% 50%,50% 100%,0 50%)';
     px.style.setProperty('--spin',((Math.random()<.5?-1:1)*(180+Math.random()*420))+'deg');
     px.style.animationDuration=(2.4+Math.random()*1.9)+'s';
     px.style.animationDelay=(0.35+Math.random()*1.1)+'s';
@@ -4628,9 +4688,9 @@ async function doCheckin(id,btn){
 async function joinComm(id){
   try{const d=await post(`/api/communities/${id}/join`);
   if(d.pending){toast('انرسل طلب انضمامك، بانتظار موافقة القائد ⏳');openCommunityInfo(id);return;}
-    /* Communities with their own join welcome (فيديو قيمز first) show
-       the celebration screen; its enter button opens the community. */
-    if(isVideoGamesCommunity(d.community)){showJoinWelcome(d.community);return;}
+    /* Communities with their own join welcome (فيديو قيمز, السعودية)
+       show the celebration screen; its enter button opens it. */
+    if(isVideoGamesCommunity(d.community)||isSaudiCommunity(d.community)){showJoinWelcome(d.community);return;}
     openCommunity(id,null,false,'zoom');
  }catch(e){toast(e.message);}
 }
