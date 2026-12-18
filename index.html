@@ -1206,7 +1206,12 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .sticker-create-cell{width:100%;min-height:104px;border:2px dashed #c7c7d1;border-radius:14px;color:#555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:12px;padding:8px 2px}
 .sticker-create-cell small{font-weight:600;color:#999;font-size:10px}
 .sticker-del{position:absolute;top:0;inset-inline-end:2px;color:#e5484d;padding:3px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0002}
-.chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:14px;margin:2px 0}
+.chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:14px;margin:2px 0;cursor:zoom-in}
+.chat-image-viewer{position:fixed;inset:0;z-index:400;background:rgba(4,2,14,.96);display:flex;align-items:center;justify-content:center;animation:chatImgIn .18s ease}
+.chat-image-viewer img{max-width:100vw;max-height:100dvh;width:auto;height:auto;object-fit:contain}
+.chat-image-close{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
+@keyframes chatImgIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.chat-image-viewer{animation:none}}
 .sticker-pack-title{font-size:13px;margin:14px 2px 8px;color:#333}
 .sticker-pack-title:first-child{margin-top:0}
 .sticker-locked{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:10px}
@@ -3923,7 +3928,7 @@ function maybeHostTransferPrompt(st){
   const fromName=from?memberDisplayName(from):(req.fromName||L('عضو','Member'));
   openSheet(`<div role="alertdialog" aria-modal="true" aria-label="${L('طلب نقل الهوست','Host transfer request')}">
     <div class="host-transfer-head">
-      <span class="host-transfer-avatar">${avatar(from,58)}<span class="host-transfer-crown">${icon('crown',17)}</span></span>
+      <span class="host-transfer-avatar">${avatar(from?{...from,online:false}:from,58)}<span class="host-transfer-crown">${icon('crown',17)}</span></span>
       <span class="grow"><span class="host-transfer-title">${L('طلب نقل الهوست','Host transfer request')}</span>
       <span class="host-transfer-from" style="display:block"><bdi>${esc(fromName)}</bdi> ${L('يطلب نقل هوست الغرفة إليك','asks to transfer the room host to you')}</span></span>
     </div>
@@ -7057,7 +7062,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${avatar(author,36)}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
-    :m.type==='image'&&m.image?`<img class="chat-image" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}">`
+    :m.type==='image'&&m.image?`<img class="chat-image" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
     :m.type==='audio'&&m.audio?`<audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div>`
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
@@ -7078,6 +7083,24 @@ function msgRow(m,roomId=null,cid=null,opts={}){
    </div>${m.type==='sticker'&&realId?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId&&realId?`<button class="fav-btn" title="${L('تفضيل الرسالة','Favorite message')}" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',16):icon('star-o',16)}</button>`:''}</div>`;
 }
 function setQuote(id,body,authorName=''){quoteMsg={id,body,authorName};renderQuoteBar();const i=$('#mbody');if(i)i.focus();}
+/* Tap a chat photo to see it full-screen, uncropped; tap anywhere,
+   the X, or Escape closes it back to the conversation. */
+function openChatImage(img){
+  const src=img&&(img.currentSrc||img.src);if(!src)return;
+  closeChatImage();
+  const v=document.createElement('div');
+  v.className='chat-image-viewer';v.id='chatImageViewer';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');
+  v.setAttribute('aria-label',L('صورة كاملة','Full photo'));
+  v.innerHTML=`<button class="chat-image-close" aria-label="${L('إغلاق','Close')}">${icon('x',24)}</button><img src="${src}" alt="${L('صورة مرسلة','Sent photo')}">`;
+  v.addEventListener('click',closeChatImage);
+  document.body.appendChild(v);
+  document.addEventListener('keydown',chatImageEsc);
+}
+function chatImageEsc(e){if(e.key==='Escape')closeChatImage();}
+function closeChatImage(){
+  const v=document.getElementById('chatImageViewer');if(v)v.remove();
+  document.removeEventListener('keydown',chatImageEsc);
+}
 function insertEmoji(){const i=$('#mbody');if(i){i.value+='😊';i.focus();}}
 const chatEndpoint=(target,id)=>target==='room'?`/api/rooms/${id}/messages`:'/api/dms/'+id;
 /* Twemoji SVG set (user-supplied codes), embedded inline — graphics CC-BY 4.0, see README. */
@@ -7192,6 +7215,7 @@ function composerHtml(target,id,cid){
   <div class="composer">
     <button class="composer-btn" id="stickerToggle" title="${L('لوحة الملصقات','Stickers')}" aria-label="${L('لوحة الملصقات','Stickers')}" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})"><span class="composer-emoji" aria-hidden="true">😊</span></button>
     <textarea id="mbody" rows="1" placeholder="${L('رسالة','Message')}" autocomplete="off" enterkeyhint="send"></textarea>
+    <button class="composer-btn" title="${L('إرسال صورة','Send photo')}" aria-label="${L('إرسال صورة','Send photo')}" onclick="attachComposerImage('${target}',${id},${cid||'null'})">${icon('image',24)}</button>
     <button class="composer-btn" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
     <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}">${icon('send',22)}</button>
   </div><div id="stickerPanel" class="sticker-panel hidden"></div></div>`;
@@ -7279,8 +7303,11 @@ function attachChatImage(){
   if(!stickerPanelState)return;
   pickImage(img=>sendChatImage(img),900);
 }
-async function sendChatImage(image){
-  const st=stickerPanelState; if(!st||!image)return;
+function attachComposerImage(target,id,cid){
+  pickImage(img=>sendChatImage(img,{target,id,cid:cid||null}),900);
+}
+async function sendChatImage(image,ctx){
+  const st=ctx||stickerPanelState; if(!st||!image)return;
   if(!chatState||chatState.target!==st.target||chatState.id!==st.id){
     try{await post(chatEndpoint(st.target,st.id),{type:'image',image,quoteId:quoteMsg?quoteMsg.id:null,communityId:st.cid||undefined});
       clearQuote();closeStickerPanel();
