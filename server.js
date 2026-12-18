@@ -1016,16 +1016,16 @@ function applyOwnerCheckinReset(){
 }
 function applyOwnerSaudiStreakGapTest(){
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
-  if(state.grants.ownerSaudiStreakGap5dAt)return 0;
-  // One-time test setup requested by the owner: make his check-in streak
-  // in the Saudi community broken by five days (last check-in five days
-  // ago, four missed days) so streak repair can be tried live. Only the
-  // checkins list is touched — rep, level, role, coins and every other
-  // membership field stay exactly as they are, and no REP is awarded or
-  // reversed for the seeded day. The flag is marked on this first boot
-  // whether or not anything needed changing, and persists in the same
+  if(state.grants.ownerSaudiStreakGap5dAgainAt)return 0;
+  // One-time test setup requested by the owner again: make his check-in
+  // streak in the Saudi community broken by five days (last check-in five
+  // days ago, four missed days) so streak repair can be tried live again.
+  // Only the checkins list is touched — rep, level, role, coins and every
+  // other membership field stay exactly as they are, and no REP is awarded
+  // or reversed for the seeded day. The new flag is marked on this first
+  // boot whether or not anything needed changing, and persists in the same
   // save, so restarts/redeploys cannot repeat it.
-  state.grants.ownerSaudiStreakGap5dAt=now();
+  state.grants.ownerSaudiStreakGap5dAgainAt=now();
   const owner=state.users.find(u=>isCoinOwner(u));
   const comm=saudiCommunity();
   if(!owner||!comm)return 0;
