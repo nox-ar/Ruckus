@@ -111,8 +111,6 @@ html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
 .comm-card{border-radius:14px;overflow:hidden;background:#211850;cursor:pointer;text-align:center;padding-bottom:8px}
 .comm-cover{height:86px;display:flex;align-items:center;justify-content:center;font-size:34px;position:relative}
 .comm-card b{font-size:12px;display:block;margin-top:6px;padding:0 4px}
-.checkin{margin-top:6px;background:#22c55e;color:#fff;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:800}
-.checkin.done{background:#ffffff22;color:#a7f3c9}
 /* sadu pattern */
 .sadu{background-color:#4a0e1c;background-image:repeating-linear-gradient(45deg,#ffffff10 0 2px,transparent 2px 14px),repeating-linear-gradient(-45deg,#ffffff10 0 2px,transparent 2px 14px),repeating-linear-gradient(0deg,#00000033 0 3px,transparent 3px 26px)}
 /* posts */
@@ -1358,12 +1356,8 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .comm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:4px 12px}
 .comm-grid .comm-card{border-radius:15px;aspect-ratio:3/4.25;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .comm-grid .comm-card-logo{top:7px;width:38px!important;height:38px!important;border-radius:11px}
-.comm-grid .comm-card-bottom{padding:24px 7px 8px}
+.comm-grid .comm-card-bottom{padding:24px 7px 9px}
 .comm-grid .comm-card-name{font-size:12.5px}
-.comm-grid .comm-card-meta{gap:4px;flex-wrap:wrap;margin-top:3px}
-.comm-grid .comm-card-meta .muted{font-size:9.5px}
-.comm-grid .comm-lang{font-size:9px;padding:2px 6px}
-.comm-grid .comm-card .checkin{font-size:10px;padding:3px 8px}
 .comm-new-card{border:1.5px dashed #ffffff44;background:#ffffff08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#cfc9f5;font-weight:800;font-size:12px;cursor:pointer;border-radius:15px;aspect-ratio:3/4.25;min-width:0}
 .comm-new-card .plus{width:38px;height:38px;border-radius:50%;background:#2ea6ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900}
 .sheet.comm-menu-sheet{background:transparent;box-shadow:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));overflow:visible}
@@ -1380,11 +1374,8 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .comm-card-cover{position:absolute;inset:0;background-size:cover;background-position:center}
 .comm-card-logo{position:absolute;top:10px;inset-inline-start:10px;border-radius:16px;overflow:hidden;border:2px solid #ffffff55;box-shadow:0 8px 22px #0009;background:#171233}
 .comm-card-logo img{width:100%;height:100%;object-fit:cover;display:block}
-.comm-card-bottom{position:absolute;inset-inline:0;bottom:0;padding:34px 12px 11px;background:linear-gradient(180deg,transparent,#000000c9 55%)}
-.comm-card-name{font-size:17px;font-weight:900;text-shadow:0 2px 10px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.comm-card-meta{display:flex;align-items:center;gap:8px;margin-top:5px}
-.comm-card-meta .muted{color:#ffffffcc;font-size:11px}
-.comm-card .checkin{margin:0;padding:5px 12px}
+.comm-card-bottom{position:absolute;inset-inline:0;bottom:0;padding:34px 12px 12px;background:linear-gradient(180deg,transparent,#000000c9 55%);text-align:center}
+.comm-card-name{font-size:17px;font-weight:900;text-shadow:0 2px 10px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .feat-wrap{width:158px;flex:none}
 
 /* language direction: Arabic RTL (Menu right, drawer from right), English LTR */
@@ -2133,7 +2124,6 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .cc-priv .tick{float:inline-end;font-size:30px;font-weight:900}
 .cc-terms{line-height:1.75;font-size:16.5px}.cc-terms li{margin-bottom:20px}
 .cc-agree{width:100%;background:transparent;border:2px solid #fff;color:#fff;border-radius:10px;padding:17px;font-size:20px;font-weight:800;cursor:pointer;margin-top:10px}
-.comm-lang{font-size:11.5px;background:#ffffff22;border-radius:99px;padding:2px 8px}
 
 /* ===== phone frame on wide screens (laptop/desktop) =====
    Below 600px nothing changes: the phone layout is untouched.
@@ -2276,7 +2266,6 @@ html[data-appearance="light"] #nav{background:#fffffff2;border-top-color:#e3e5f2
 html[data-appearance="light"] #nav button{color:#8a87a8}
 html[data-appearance="light"] #nav button.on{color:#7c3aed}
 html[data-appearance="light"] .comm-card,html[data-appearance="light"] .room-card,html[data-appearance="light"] .feat-card{background:#fff;border-color:#e3e5f2;box-shadow:0 2px 10px #23233a0d}
-html[data-appearance="light"] .checkin.done{background:#dcfce7;color:#15803d}
 html[data-appearance="light"] .post p{color:#2c2850}
 html[data-appearance="light"] .comment,html[data-appearance="light"] .opt{background:#f1f2fa;border-color:#e3e5f2}
 html[data-appearance="light"] .tab{color:#55517a;background:#e7e9f6}
@@ -4742,14 +4731,10 @@ function commCoverBg(c){
   return `background:linear-gradient(155deg,${esc(c.color||'#5b3df0')},#171233 78%)`;
 }
 function commCardHtml(c,extra=''){
-  const action=c.archived?`<button class="checkin" style="background:#64748b" onclick="event.stopPropagation();openCommunityInfo(${c.id},'zoom')">مؤرشف</button>`
-    :c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="event.stopPropagation();doCheckin(${c.id},this)">${c.myCheckin?icon('check',14)+' حضرت':'Check In'}</button>`
-    :`<button class="checkin" style="background:#2ea6ff" onclick="event.stopPropagation();joinComm(${c.id})">${c.left?L('العودة للمجتمع','Return'):L('انضم','Join')}</button>`;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;${c.joined?`openCommunity(${c.id})`:`openCommunityInfo(${c.id},'zoom')`}" title="${esc(c.name)}">
     <div class="comm-card-cover ${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="${commCoverBg(c)}">${!c.cover&&!c.banner&&c.saudi?bannerScene(c):''}</div>
     <span class="comm-card-logo" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
-    <div class="comm-card-bottom"><div class="comm-card-name">${esc(c.name)}</div>
-    <div class="comm-card-meta"><span class="muted">${icon('users',14)} ${c.members} عضو</span>${c.language?`<span class="comm-lang">${c.language==='English'?'English':'عربي'}</span>`:''}<span class="grow"></span>${action}</div></div>
+    <div class="comm-card-bottom"><div class="comm-card-name">${esc(c.name)}</div></div>
   </div>`;
 }
 function bannerScene(c){
