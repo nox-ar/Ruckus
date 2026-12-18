@@ -256,6 +256,8 @@ body.swipe-back-active #app{box-shadow:0 0 42px #000c;will-change:transform}
 body.swipe-back-active{overflow-x:hidden}
 #app{touch-action:pan-y}
 .hscroll,.comm-tabs,.tabs,.props-amounts,.profile-wiki-row,.game-chat-quick,.game-chat-stickers,.room-members-row,.bg-row,.gallery-row,.wiki-gallery,.gp-tabs,.explore-row{touch-action:pan-x pan-y}
+#homeBanner{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;will-change:transform,opacity}
+#homeBanner img{-webkit-user-drag:none;pointer-events:none}
 /* sheet / modal */
 #sheetWrap{position:fixed;inset:0;z-index:95;display:none}
 #sheetWrap.open{display:block}
@@ -1909,7 +1911,7 @@ function every(ms,fn){
     if(!stopped)timer=setTimeout(tick,document.hidden?Math.max(delay,15000):delay);
   };
   let timer=setTimeout(tick,ms);
-  const handle={clear(){stopped=true;clearTimeout(timer);}};
+  const handle={clear(){stopped=true;clearTimeout(timer);},reset(){if(stopped)return;delay=ms;clearTimeout(timer);timer=setTimeout(tick,ms);}};
   timers.push(handle);return handle;
 }
 function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeof stopDonationCelebration==='function')stopDonationCelebration();if(typeof stopCheckinCelebration==='function')stopCheckinCelebration();if(typeof closeCreateMenu==='function')closeCreateMenu();if(typeof stopProfileAudio==='function')stopProfileAudio();timers.forEach(t=>{if(t&&t.clear)t.clear();else clearInterval(t);});timers=[];}
@@ -3104,7 +3106,7 @@ async function respondTransfer(roomId,accept,cid){
     if(cid)openRoomInfo(roomId,cid);
   }catch(e){toast(e.message);}
 }
-let bannerIdx=0;
+let bannerIdx=0,bannerTimer=null,bannerDragging=false,bannerSwapToken=0;
 function commLogo(c,size=56){
   if(c.logo)return `<span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:${size}px;height:${size}px;display:inline-block"><img src="${c.logo}" alt=""></span>`;
   return commIcon(c,size);
@@ -3163,18 +3165,102 @@ function homeBannerInner(c){
       </div>
     </div>`;
 }
-function showHomeBanner(i){
+function showHomeBanner(i,manual=false,dir=0){
   const comms=(boot&&boot.communities||[]).filter(c=>!c.archived);
   const el=document.getElementById('homeBanner');
   if(!el||!comms.length)return;
+  if(manual&&bannerTimer&&bannerTimer.reset)bannerTimer.reset();
   bannerIdx=((i%comms.length)+comms.length)%comms.length;
   const c=comms[bannerIdx];
-  const swap=()=>{el.innerHTML=homeBannerInner(c);el.onclick=()=>openCommunity(c.id);el.style.opacity='1';};
-  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)swap();
-  else{el.style.opacity='.25';setTimeout(swap,160);}
+  const token=++bannerSwapToken;
+  const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const swap=()=>{
+    if(token!==bannerSwapToken)return;
+    el.innerHTML=homeBannerInner(c);el.onclick=()=>openCommunity(c.id);
+    if(dir&&!reduced){
+      // New banner enters from the side the swipe came from.
+      el.style.transition='none';
+      el.style.transform=`translateX(${dir*72}px)`;el.style.opacity='.25';
+      requestAnimationFrame(()=>{if(token!==bannerSwapToken)return;
+        el.style.transition='transform .28s cubic-bezier(.22,.9,.3,1),opacity .28s ease';
+        el.style.transform='translateX(0)';el.style.opacity='1';});
+    }else{
+      el.style.transition='opacity .28s ease';
+      el.style.transform='';el.style.opacity='1';
+    }
+  };
+  if(reduced)swap();
+  else if(dir){
+    el.style.transition='transform .18s ease-in,opacity .18s ease-in';
+    el.style.transform=`translateX(${-dir*72}px)`;el.style.opacity='.25';
+    setTimeout(swap,170);
+  }
+  else{el.style.transition='opacity .28s ease';el.style.transform='';el.style.opacity='.25';setTimeout(swap,160);}
   document.querySelectorAll('#homeBannerDots span').forEach(d=>{
     const on=+d.dataset.i===bannerIdx;
     d.style.width=on?'18px':'7px';d.style.background=on?'#2ea6ff':'#ffffff33';});
+}
+/* Swipe the discover banner left/right to change it by hand: the banner
+   follows the finger, a committed swipe slides to the next (swipe left)
+   or previous (swipe right) banner and resets the 4.5s auto-rotate timer.
+   touch-action:pan-y keeps vertical page scrolling native, a mostly
+   vertical drag is handed back to the page, taps still open the community,
+   and the click after a real swipe is swallowed. Starting within 28px of
+   a screen edge is left to the edge swipe-back gesture. */
+function bindHomeBannerSwipe(){
+  const el=document.getElementById('homeBanner');
+  const comms=(boot&&boot.communities||[]).filter(c=>!c.archived);
+  if(!el||comms.length<2)return;
+  let active=false,claimed=false,pid=null,x0=0,y0=0,dx=0,points=[],suppressClickUntil=0;
+  const reduced=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(e.clientX<28||e.clientX>window.innerWidth-28)return;
+    active=true;claimed=false;pid=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;
+    points=[{x:e.clientX,t:Date.now()}];
+  },{passive:true});
+  el.addEventListener('pointermove',e=>{
+    if(!active||e.pointerId!==pid)return;
+    dx=e.clientX-x0;const dy=e.clientY-y0;
+    points.push({x:e.clientX,t:Date.now()});
+    if(points.length>8)points.shift();
+    if(!claimed){
+      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){active=false;return;}
+      if(Math.abs(dx)<10)return;
+      claimed=true;bannerDragging=true;
+      try{el.setPointerCapture(pid);}catch(err){}
+    }
+    if(e.cancelable)e.preventDefault();
+    if(!reduced()){
+      const drag=Math.max(-180,Math.min(180,dx));
+      el.style.transition='none';
+      el.style.transform=`translateX(${drag}px)`;
+      el.style.opacity=String(1-Math.min(.3,Math.abs(drag)/600));
+    }
+  },{passive:false});
+  const finish=cancelled=>{
+    if(!active)return;
+    active=false;
+    if(!claimed)return;
+    claimed=false;bannerDragging=false;
+    suppressClickUntil=Date.now()+350;
+    const first=points[0],last=points[points.length-1];
+    const velocity=last&&first&&last.t>first.t?(last.x-first.x)/(last.t-first.t):0;
+    const commit=!cancelled&&(Math.abs(dx)>=48||(Math.abs(dx)>=28&&Math.abs(velocity)>.45&&Math.sign(velocity)===Math.sign(dx)));
+    if(commit){
+      const dir=dx<0?1:-1; // swipe left = next, swipe right = previous
+      showHomeBanner(bannerIdx+dir,true,dir);
+    }else if(!reduced()){
+      el.style.transition='transform .24s cubic-bezier(.22,.9,.3,1),opacity .24s ease';
+      el.style.transform='translateX(0)';el.style.opacity='1';
+    }else{el.style.transform='';el.style.opacity='1';}
+  };
+  el.addEventListener('pointerup',()=>finish(false),{passive:true});
+  el.addEventListener('pointercancel',()=>finish(true),{passive:true});
+  el.addEventListener('click',e=>{
+    if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();}
+  },true);
+  el.addEventListener('dragstart',e=>e.preventDefault());
 }
 async function renderDiscover(){
   if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
@@ -3219,7 +3305,7 @@ async function renderDiscover(){
        </div>
      </div></div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
-     ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i})" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:99px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
+     ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:99px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'))}
    <h2 class="sec">${icon('star',18)} مجتمعات مميزة</h2>
@@ -3227,7 +3313,8 @@ async function renderDiscover(){
    <div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>
   </div>`;
   bindPosts(()=>renderDiscover());
-  if(comms.length>1)every(4500,()=>{if(tab==='discover'&&!isCommunityLocked()&&!document.hidden)showHomeBanner(bannerIdx+1);});
+  bindHomeBannerSwipe();
+  if(comms.length>1)bannerTimer=every(4500,()=>{if(tab==='discover'&&!isCommunityLocked()&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
 }
 function publishSomething(){
   if(isCommunityLocked())return toggleCreateMenu(lockedCommunityId);
