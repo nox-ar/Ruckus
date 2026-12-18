@@ -212,6 +212,25 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .week:before{content:'';position:absolute;top:50%;inset-inline:18px;height:2px;background:#ffffff44}
 .wdot{width:22px;height:22px;border-radius:50%;background:#ffffff22;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;position:relative;z-index:1;color:#fff}
 .wdot.done{background:#22c55e}.wdot.today{cursor:pointer;box-shadow:0 0 0 3px #22c55e55}
+/* edge swipe back + drawer handle */
+#drawerHandle{position:fixed;top:44%;inset-inline-start:0;width:30px;height:84px;z-index:80;display:none;align-items:center;justify-content:flex-start;padding:0;background:transparent;border:0;touch-action:none;cursor:grab}
+body.community-locked #drawerHandle{display:flex}
+#drawerHandle .dh-pill{width:7px;height:58px;border-radius:999px;background:linear-gradient(180deg,#ffffffcc,#ffffff66);box-shadow:0 2px 10px #0009,inset 0 0 0 1px #0002;margin-inline-start:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#drawerHandle .dh-pill i{width:3px;height:3px;border-radius:50%;background:#241a52aa;display:block}
+#drawerHandle:active{cursor:grabbing}
+#drawerHandle:active .dh-pill{background:linear-gradient(180deg,#fff,#cfc8ff)}
+.drawer{background:#17113a}
+body.drawer-dragging .drawer{animation:none!important;transition:none!important}
+body.drawer-dragging #drawerWrap{display:block}
+#swipeBackPreview{position:fixed;inset:0;z-index:0;display:none;overflow:hidden;background:linear-gradient(180deg,#241a52,#120d2e);pointer-events:none}
+#swipeBackPreview .sbp-inner{max-width:480px;margin:0 auto;min-height:100%;transform:scale(.985);opacity:.75;pointer-events:none}
+body.community-immersive #swipeBackPreview .sbp-inner{max-width:none}
+#swipeBackPreview .sbp-shade{position:absolute;inset:0;background:#000;opacity:.35}
+#swipeBackPreview .sbp-fallback{height:100%;display:flex;align-items:center;justify-content:center;color:#ffffff88;font-size:54px}
+body.swipe-back-active #app{box-shadow:0 0 42px #000c;will-change:transform}
+body.swipe-back-active{overflow-x:hidden}
+#app{touch-action:pan-y}
+.hscroll,.comm-tabs,.tabs,.props-amounts,.profile-wiki-row,.game-chat-quick,.game-chat-stickers,.room-members-row,.bg-row,.gallery-row,.wiki-gallery,.gp-tabs,.explore-row{touch-action:pan-x pan-y}
 /* sheet / modal */
 #sheetWrap{position:fixed;inset:0;z-index:95;display:none}
 #sheetWrap.open{display:block}
@@ -470,6 +489,25 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .profile2-bio-head{display:flex;align-items:baseline;gap:12px;margin-top:28px;flex-wrap:wrap}
 .profile2-bio-head h3{margin:0}.profile2-bio-head span{color:#888;font-size:13px}
 .profile2-bio{font-size:15px;line-height:1.8;margin-top:10px;white-space:pre-wrap}
+.profile-wiki{margin-top:26px}
+.profile-wiki-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.profile-wiki-head h3{margin:0;font-size:16px;color:#777;font-weight:700}
+.profile-wiki-reorder{display:flex;align-items:center;gap:5px;color:#777;font-size:14px;font-weight:700;padding:6px 2px}
+.profile-wiki-reorder .pw-chev{display:flex;transform:scaleX(-1)}
+html[dir="rtl"] .profile-wiki-reorder .pw-chev{transform:none}
+.profile-wiki-row{display:flex;gap:10px;overflow-x:auto;padding:14px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.profile-wiki-row::-webkit-scrollbar{display:none}
+.profile-wiki-card{flex:0 0 118px;width:118px;height:168px;border-radius:14px;overflow:hidden;background:#fff;border:1px solid #e5e7eb;box-shadow:0 3px 12px #0001;display:flex;flex-direction:column;text-align:start;padding:0;scroll-snap-align:start}
+.profile-wiki-media{flex:1;min-height:0;width:100%;object-fit:cover;background:linear-gradient(150deg,#34246f,#120d2e);display:flex;align-items:center;justify-content:center;color:#f5c542}
+.profile-wiki-media img,.profile-wiki-media video{width:100%;height:100%;object-fit:cover;display:block}
+.profile-wiki-name{background:#fff;color:#333;font-size:12.5px;font-weight:700;line-height:1.35;padding:8px 9px;min-height:34px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.profile-wiki-add{flex:0 0 118px;width:118px;height:168px;border-radius:14px;border:2px dashed #c9ccd4;background:#fff;color:#b9bcc4;font-size:52px;font-weight:300;display:flex;align-items:center;justify-content:center;scroll-snap-align:start}
+.profile-wiki-empty{flex:1;border:1.5px dashed #d8dae0;border-radius:14px;color:#999;font-size:13px;padding:24px 14px;text-align:center;background:#fafafa}
+.profile-wiki-order-row{display:flex;align-items:center;gap:11px;padding:10px 2px;border-bottom:1px solid #eee}
+.profile-wiki-order-row img,.profile-wiki-order-thumb{width:44px;height:58px;border-radius:8px;object-fit:cover;background:linear-gradient(150deg,#34246f,#120d2e);color:#f5c542;display:flex;align-items:center;justify-content:center;flex:none}
+.profile-wiki-order-row b{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.profile-wiki-move{width:38px;height:38px;border-radius:50%;background:#f3f4f6;color:#333;font-size:17px;font-weight:900;flex:none}
+.profile-wiki-move[disabled]{opacity:.35}
 .profile2-tabs{display:flex;gap:8px;margin-top:26px;border-top:1px solid #e5e7eb;padding-top:14px}
 .profile2-tabs button{flex:1;padding:9px;border-radius:999px;background:#f3f4f6;color:#333;font-weight:800;font-size:12.5px}
 .profile2-tabs button.on{background:linear-gradient(135deg,#2a1e63,#7c5cff);color:#fff;box-shadow:0 8px 18px #7c5cff33}
@@ -1013,6 +1051,8 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 <button data-tab="games"><span class="ic" data-icon="gamepad" data-size="22"></span>الألعاب</button>
 <button data-tab="store"><span class="ic" data-icon="store" data-size="22"></span>المتجر</button>
 </nav></div>
+<button id="drawerHandle" type="button" aria-label="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open" title="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open"><span class="dh-pill"><i></i><i></i><i></i></span></button>
+<div id="swipeBackPreview" aria-hidden="true"></div>
 <div id="drawerWrap"><div class="drawer-bg" onclick="closeDrawer()"></div><div class="drawer" id="drawer"></div></div>
 <div id="sheetWrap"><div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet" id="sheet"></div></div>
 <div id="profileCardWrap"><div class="pcard-bg" onclick="closeChatProfile()"></div><div class="pcard" id="profileCard"></div></div>
@@ -1564,7 +1604,7 @@ function topbar(){
 }
 function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','profile-menu-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
 function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','profile-menu-sheet');$('#sheetWrap').classList.remove('open');}
-function closeDrawer(){$('#drawerWrap').classList.remove('open');}
+function closeDrawer(){const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d)d.style.transform='';const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
    that joined community. Voluntary ways back to global are the community
@@ -1612,7 +1652,7 @@ function enterCommunityMode(c){
   if(switching){communityNavStack=[{type:'community',cid:c.id,tab:commTab||'trend'}];dmContext=null;gameComm=null;
     try{history.pushState({saudiminoCommunityLock:c.id},'',location.href);}catch(e){}}
   syncGlobalNav();requestCommunityFullscreen();
-  if(switching&&me)setTimeout(()=>heartbeatBeat(),0);
+  if(switching&&me){setTimeout(()=>heartbeatBeat(),0);setTimeout(()=>{if(isCommunityLocked()&&lockedCommunityId===c.id&&typeof prepareDrawer==='function')prepareDrawer(c.id);},700);}
   return true;
 }
 function exitCommunityMode(nextTab='discover',reason=''){
@@ -1670,6 +1710,212 @@ window.addEventListener('popstate',()=>{
   if(communityNavStack.length>1){communityNavStack.pop();restoreCommunityScreen(communityNavStack[communityNavStack.length-1]);}
  else toast('أنت داخل المجتمع — للخروج للعالمي اضغط Exit من القائمة الجانبية');
 });
+
+/* ===== Edge swipe back + drawer handle =====
+   Arabic RTL: start from the right edge, swipe leftwards (inward).
+   English LTR: start from the left edge, swipe rightwards (inward).
+   - On the community home screen the edge swipe (and the small handle)
+     pulls the side drawer in with the finger.
+   - On internal screens (member/global profile, rooms, editors, wallet…)
+     the edge swipe goes back one step, like the back button, while the
+     handle still opens the drawer inside a community.
+   - Vertical scrolling wins when the movement is mostly vertical, and
+     horizontal lists keep their scroll unless the touch starts at the
+     extreme edge. */
+let drawerPreparedCid=null,drawerPreparing=null;
+async function prepareDrawer(cid){
+  if(!cid||drawerPreparedCid===cid||drawerPreparing===cid)return;
+  drawerPreparing=cid;
+  try{await openDrawer(cid,true);}catch(e){}
+  if(drawerPreparing===cid)drawerPreparing=null;
+}
+const swipeRtl=()=>document.documentElement.dir==='rtl'||lang==='ar';
+const swipeInwardDx=(x0,x1)=>swipeRtl()?x0-x1:x1-x0;
+const swipeEdgeDist=x=>swipeRtl()?window.innerWidth-x:x;
+let swipeSnapshots=[],swipePendingSnapshot=null;
+function swipeIsBackButton(el){
+  if(!el||!el.getAttribute)return false;
+  const label=(el.getAttribute('aria-label')||'')+' '+(el.getAttribute('title')||'');
+  if(/رجوع|Back|الخروج من المجتمع|Exit community/.test(label))return true;
+  if(el.classList&&['profile2-back','gp-back','comm-top-back','wallet-head-btn','ed-headbtn'].some(c=>el.classList.contains(c)))return true;
+  const txt=(el.textContent||'').trim();
+  return txt==='‹'||txt.startsWith('‹ ');
+}
+document.addEventListener('click',e=>{
+  if(!me||!view||!view.innerHTML)return;
+  const el=e.target.closest&&e.target.closest('button,a,[onclick],[role="button"]');
+  if(!el||el.id==='drawerHandle')return;
+  if(el.closest('#drawerWrap,#sheetWrap,#profileCardWrap,#nav'))return;
+  swipePendingSnapshot={html:view.innerHTML.length<420000?view.innerHTML:'',at:Date.now(),isBack:swipeIsBackButton(el)};
+},true);
+if(window.MutationObserver){
+  new MutationObserver(()=>{
+    if(!swipePendingSnapshot)return;
+    if(Date.now()-swipePendingSnapshot.at>4000){swipePendingSnapshot=null;return;}
+    if(view.innerHTML===swipePendingSnapshot.html)return;
+    if(swipePendingSnapshot.isBack)swipeSnapshots.pop();
+    else if(swipePendingSnapshot.html){swipeSnapshots.push(swipePendingSnapshot.html);if(swipeSnapshots.length>20)swipeSnapshots.shift();}
+    swipePendingSnapshot=null;
+  }).observe(view,{childList:true});
+}
+function findSwipeBackButton(){
+  return [...view.querySelectorAll('button[onclick]')].find(b=>swipeIsBackButton(b)&&b.offsetParent!==null)||null;
+}
+function swipeBackAction(){
+  if(!me)return null;
+  if($('#drawerWrap').classList.contains('open'))return null;
+  if($('#profileCardWrap').classList.contains('open'))return()=>closeChatProfile();
+  if($('#sheetWrap').classList.contains('open'))return()=>closeSheet();
+  if($('#createMenu'))return()=>closeCreateMenu();
+  const backBtn=findSwipeBackButton();
+  const backOnclick=backBtn?(backBtn.getAttribute('onclick')||''):'';
+  if(isCommunityLocked()){
+    // Editors/cancel buttons keep their own back behaviour (unsaved checks).
+    if(backBtn&&/edBack|peCancel|gpeCancel|devBack/.test(backOnclick))return()=>backBtn.click();
+    if(communityNavStack.length>1)return()=>{
+      communityNavStack.pop();
+      restoreCommunityScreen(communityNavStack[communityNavStack.length-1]);
+    };
+    if(backBtn&&!/communityBack/.test(backOnclick))return()=>backBtn.click();
+    return null; // community home: edge swipe opens the drawer instead
+  }
+  if(backBtn)return()=>backBtn.click();
+  return null;
+}
+const swipeOnCommunityHome=()=>isCommunityLocked()&&communityNavStack.length<=1&&!!view.querySelector('.comm-top-back')
+  &&!$('#sheetWrap').classList.contains('open')&&!$('#profileCardWrap').classList.contains('open')&&!$('#createMenu');
+function swipeInHorizontalScroller(target,edgeDist){
+  let el=target;
+  while(el&&el!==document.body){
+    if(el.scrollWidth>el.clientWidth+8){
+      const ox=getComputedStyle(el).overflowX;
+      if(ox==='auto'||ox==='scroll')return edgeDist>12;
+    }
+    el=el.parentElement;
+  }
+  return false;
+}
+let edgeGesture=null;
+function drawerDragSet(progress){
+  const wrap=$('#drawerWrap'),drawer=$('#drawer');
+  const w=drawer.offsetWidth||Math.min(window.innerWidth*.84,340);
+  const hidden=swipeRtl()?100:-100;
+  drawer.style.transform=`translateX(${hidden*(1-progress)}%)`;
+  const bg=wrap.querySelector('.drawer-bg');
+  if(bg)bg.style.opacity=String(Math.max(0,Math.min(1,progress)));
+  return w;
+}
+function startDrawerDrag(x,y,pointerId){
+  if(!isCommunityLocked())return false;
+  prepareDrawer(lockedCommunityId);
+  document.body.classList.add('drawer-dragging');
+  $('#drawerWrap').classList.add('open');
+  const w=drawerDragSet(0);
+  edgeGesture={kind:'drawer',x0:x,y0:y,x,y,pointerId,claimed:false,progress:0,width:w,points:[{x,t:Date.now()}]};
+  return true;
+}
+function finishDrawerDrag(commit){
+  const drawer=$('#drawer');
+  drawer.style.transition='transform .22s ease';
+  drawerDragSet(commit?1:0);
+  setTimeout(()=>{
+    drawer.style.transition='';
+    document.body.classList.remove('drawer-dragging');
+    if(commit){drawer.style.transform='';openDrawer(lockedCommunityId);}
+    else closeDrawer();
+  },230);
+}
+function showSwipePreview(){
+  const prev=$('#swipeBackPreview');
+  const snap=swipeSnapshots[swipeSnapshots.length-1];
+  prev.innerHTML=(snap?`<div class="sbp-inner">${snap}</div>`:`<div class="sbp-fallback">${swipeRtl()?'›':'‹'}</div>`)+'<div class="sbp-shade"></div>';
+  prev.style.display='block';
+}
+function hideSwipePreview(){
+  const prev=$('#swipeBackPreview');prev.style.display='none';prev.innerHTML='';
+  document.body.classList.remove('swipe-back-active');
+  const app=$('#app');app.style.transform='';app.style.transition='';
+}
+function edgeGestureStart(x,y,pointerId,target,fromHandle){
+  if(edgeGesture||!me)return false;
+  if($('#drawerWrap').classList.contains('open'))return false;
+  if(target&&target.closest&&target.closest('input,textarea,select,[contenteditable="true"]'))return false;
+  const edgeDist=swipeEdgeDist(x);
+  if(fromHandle)return startDrawerDrag(x,y,pointerId);
+  if(edgeDist>26)return false;
+  if(swipeOnCommunityHome())return startDrawerDrag(x,y,pointerId);
+  const action=swipeBackAction();
+  if(!action)return false;
+  if(swipeInHorizontalScroller(target,edgeDist))return false;
+  const slideEl=$('#sheetWrap').classList.contains('open')?$('#sheetWrap')
+    :$('#profileCardWrap').classList.contains('open')?$('#profileCardWrap')
+    :($('#createMenu')||$('#app'));
+  edgeGesture={kind:'back',x0:x,y0:y,x,y,pointerId,claimed:false,action,slideEl,points:[{x,t:Date.now()}]};
+  return true;
+}
+function edgeGestureMove(x,y,ev){
+  const g=edgeGesture;if(!g)return;
+  const dx=swipeInwardDx(g.x0,x),dy=y-g.y0;
+  g.x=x;g.y=y;g.points.push({x,t:Date.now()});
+  if(g.points.length>8)g.points.shift();
+  if(!g.claimed){
+    if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){edgeGesture=null;if(g.kind==='drawer')finishDrawerDrag(false);return;}
+    if(dx<10)return;
+    g.claimed=true;
+    if(g.kind==='back'){showSwipePreview();document.body.classList.add('swipe-back-active');}
+  }
+  if(ev&&ev.cancelable)ev.preventDefault();
+  if(g.kind==='drawer'){
+    g.progress=Math.max(0,Math.min(1,dx/g.width));
+    drawerDragSet(g.progress);
+  }else{
+    const shift=Math.max(0,dx)*(swipeRtl()?-1:1);
+    const app=g.slideEl||$('#app');app.style.transition='none';
+    app.style.transform=`translateX(${shift}px)`;
+    const shade=$('#swipeBackPreview .sbp-shade');
+    if(shade)shade.style.opacity=String(Math.max(0,.35-Math.min(.35,dx/window.innerWidth*.5)));
+  }
+}
+function edgeGestureEnd(cancelled){
+  const g=edgeGesture;edgeGesture=null;if(!g)return;
+  const dx=swipeInwardDx(g.x0,g.x);
+  const first=g.points[0],last=g.points[g.points.length-1];
+  const velocity=last&&first&&last.t>first.t?swipeInwardDx(first.x,last.x)/(last.t-first.t):0;
+  if(g.kind==='drawer'){
+    if(!g.claimed){ // a tap on the handle opens the drawer
+      document.body.classList.remove('drawer-dragging');
+      openDrawer(lockedCommunityId);return;
+    }
+    finishDrawerDrag(!cancelled&&(g.progress>.32||(velocity>.45&&dx>36)));
+    return;
+  }
+  const commit=!cancelled&&g.claimed&&(dx>72||(velocity>.5&&dx>36));
+  const app=g.slideEl||$('#app');
+  app.style.transition='transform .22s ease';
+  if(commit){
+    app.style.transform=`translateX(${(swipeRtl()?-1:1)*window.innerWidth}px)`;
+    setTimeout(()=>{app.style.transform='';app.style.transition='';hideSwipePreview();g.action();},200);
+  }else{
+    app.style.transform='translateX(0)';
+    setTimeout(()=>{app.style.transform='';app.style.transition='';hideSwipePreview();},230);
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&!(e.target.closest&&e.target.closest('#drawerHandle')))return;
+  const fromHandle=!!(e.target.closest&&e.target.closest('#drawerHandle'));
+  if(edgeGestureStart(e.clientX,e.clientY,e.pointerId,e.target,fromHandle)&&fromHandle){
+    try{$('#drawerHandle').setPointerCapture(e.pointerId);}catch(err){}
+  }
+},{passive:true});
+document.addEventListener('pointermove',e=>{
+  if(edgeGesture&&e.pointerId===edgeGesture.pointerId)edgeGestureMove(e.clientX,e.clientY,e);
+},{passive:false});
+document.addEventListener('pointerup',e=>{
+  if(edgeGesture&&e.pointerId===edgeGesture.pointerId)edgeGestureEnd(false);
+},{passive:true});
+document.addEventListener('pointercancel',e=>{
+  if(edgeGesture&&e.pointerId===edgeGesture.pointerId)edgeGestureEnd(true);
+},{passive:true});
 let chatCardData=null,chatCardTouchY=null;
 function closeChatProfile(){$('#profileCardWrap').classList.remove('open');chatCardData=null;}
 function chatCardName(u){
@@ -3221,7 +3467,7 @@ function shareComm(slug){
   if(navigator.share)navigator.share({title:'Saudimino',url}).catch(()=>{});
  else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('انسخ الرابط: '+url);}
 }
-async function openDrawer(cid){
+async function openDrawer(cid,prepareOnly=false){
   await refreshBoot();
   const d=await api('/api/communities/'+cid);const c=d.community;
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
@@ -3273,7 +3519,8 @@ async function openDrawer(cid){
      </div>
      <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
    </div>`;
-  $('#drawerWrap').classList.add('open');
+  drawerPreparedCid=cid;
+  if(!prepareOnly)$('#drawerWrap').classList.add('open');
 }
 async function toggleNotifyMute(cid){
  try{const d=await post(`/api/communities/${cid}/notify-mute`,{});toast(d.notifyMuted?'كُتمت إشعارات المجتمع ':'فُعّلت إشعارات المجتمع ');closeDrawer();openCommunity(cid,commTab,true);}
@@ -4424,7 +4671,7 @@ function profileMusicCard({music,song,isMe,cid}){
     ${playable?`<button class="song-play" data-song-play aria-label="تشغيل الأغنية" onclick="toggleProfileSong(this)">${icon('play',20)}</button>`:''}
   </div><div id="profile-spotify-embed"></div>`;
 }
-function profile2Lower({music,song,isMe,cid,title,badges,bio,joinedAt,fab,tabs,content}){
+function profile2Lower({music,song,isMe,cid,title,badges,bio,joinedAt,fab,tabs,content,wiki}){
   const days=joinedAt?Math.max(0,Math.floor((Date.now()-joinedAt)/864e5)):0;
   const since=joinedAt?new Date(joinedAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'';
   return `<div class="profile2-lower">
@@ -4434,6 +4681,7 @@ function profile2Lower({music,song,isMe,cid,title,badges,bio,joinedAt,fab,tabs,c
     ${badges||''}
     <div class="profile2-bio-head"><h3>Bio</h3>${since?`<span>Member since ${since} (${days} days)</span>`:''}</div>
     <p class="profile2-bio">${esc(bio||'لا نبذة بعد')}</p>
+    ${wiki||''}
     ${tabs||''}${content||''}${fab||''}
   </div>`;
 }
@@ -5037,6 +5285,76 @@ async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('ت
 async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid);}
 async function doLogout(){stopHeartbeat();await heartbeatBeat({visible:true});await post('/api/logout');me=null;boot=null;curComm=null;navMode='global';lockedCommunityId=null;communityNavStack=[];dmContext=null;gameComm=null;syncGlobalNav();render();}
 let memberProfileTab='posts';
+function profileWikiEntries(cid,uid,m){
+  const order=(m&&m.wikiOrder)||[];
+  return (commData&&commData.posts?commData.posts:[])
+    .filter(p=>p.communityId===cid&&p.authorId===uid&&p.type==='wiki')
+    .slice().sort((a,b)=>{
+      const ia=order.indexOf(a.id),ib=order.indexOf(b.id);
+      if(ia<0&&ib<0)return b.createdAt-a.createdAt;
+      if(ia<0)return -1;
+      if(ib<0)return 1;
+      return ia-ib;
+    });
+}
+function profileWikiMedia(p){
+  const media=typeof trendPostMedia==='function'?trendPostMedia(p):null;
+  if(media&&media.video)return `<span class="profile-wiki-media"><video src="${esc(media.src)}" muted playsinline preload="metadata"></video></span>`;
+  if(media)return `<span class="profile-wiki-media"><img src="${esc(media.src)}" alt="" loading="lazy"></span>`;
+  return `<span class="profile-wiki-media">${icon('book',38)}</span>`;
+}
+function profileWikiSection(cid,uid,m,isMe){
+  const entries=profileWikiEntries(cid,uid,m);
+  const cards=entries.map(p=>{window._postCache=window._postCache||{};window._postCache[p.id]=p;
+    return `<button class="profile-wiki-card" onclick="openProfileWikiEntry(${p.id},${cid},${uid})" aria-label="${esc(p.title||L('مدخل ويكي','Wiki entry'))}">${profileWikiMedia(p)}<span class="profile-wiki-name">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</span></button>`;}).join('');
+  return `<section class="profile-wiki">
+    <div class="profile-wiki-head"><h3>${L('الويكي','Wiki')}</h3>
+    ${isMe&&entries.length?`<button class="profile-wiki-reorder" onclick="openProfileWikiReorder(${cid},${uid})"><span class="pw-chev">${icon('back',17)}</span>${L('إعادة ترتيب','Reorder')}</button>`:''}</div>
+    <div class="profile-wiki-row">
+      ${isMe?`<button class="profile-wiki-add" onclick="openCreatePost(${cid},'wiki')" aria-label="${L('إنشاء مدخل ويكي جديد','Create a new wiki entry')}" title="${L('إنشاء مدخل ويكي جديد','Create a new wiki entry')}">+</button>`:''}
+      ${cards||(isMe?'':`<div class="profile-wiki-empty">${L('لا مداخل ويكي بعد','No wiki entries yet')}</div>`)}
+    </div></section>`;
+}
+function openProfileWikiEntry(pid,cid,uid){
+  const p=(window._postCache||{})[pid];if(!p)return;
+  openSheet(postHtml(p));
+  bindPosts(async()=>{await openMemberProfile(cid,uid);openProfileWikiEntry(pid,cid,uid);},$('#sheet'));
+}
+let profileWikiOrderState=null;
+function openProfileWikiReorder(cid,uid){
+  const m=commData&&commData.members?commData.members.find(x=>x.id===uid):null;
+  profileWikiOrderState={cid,uid,ids:profileWikiEntries(cid,uid,m).map(p=>p.id),saving:false};
+  renderProfileWikiReorder();
+}
+function renderProfileWikiReorder(){
+  const st=profileWikiOrderState;if(!st)return;
+  const byId=id=>(window._postCache||{})[id]||(commData.posts||[]).find(p=>p.id===id);
+  openSheet(`<h3>${L('إعادة ترتيب مداخل الويكي','Reorder wiki entries')}</h3>
+    <p class="muted" style="line-height:1.7">${L('قدّم أو أخّر كل مدخل، ثم احفظ. بيظهر الترتيب نفسه لكل من يفتح بروفايلك.','Move each entry earlier or later, then save. Everyone who opens your profile will see the same order.')}</p>
+    ${st.ids.map((id,i)=>{const p=byId(id);if(!p)return '';const media=typeof trendPostMedia==='function'?trendPostMedia(p):null;
+      return `<div class="profile-wiki-order-row">${media&&!media.video?`<img src="${esc(media.src)}" alt="">`:`<span class="profile-wiki-order-thumb">${icon('book',22)}</span>`}
+      <b>${esc(p.title||L('مدخل ويكي','Wiki entry'))}</b>
+      <button class="profile-wiki-move" ${i===0?'disabled':''} onclick="moveProfileWiki(${i},-1)" aria-label="${L('تقديم','Move earlier')}" title="${L('تقديم','Move earlier')}">↑</button>
+      <button class="profile-wiki-move" ${i===st.ids.length-1?'disabled':''} onclick="moveProfileWiki(${i},1)" aria-label="${L('تأخير','Move later')}" title="${L('تأخير','Move later')}">↓</button></div>`;}).join('')||`<p class="muted">${L('لا مداخل ويكي بعد','No wiki entries yet')}</p>`}
+    <button class="btn primary" style="width:100%;margin-top:16px" ${st.saving?'disabled':''} onclick="saveProfileWikiOrder()">${st.saving?L('جارٍ الحفظ…','Saving…'):L('حفظ الترتيب','Save order')}</button>
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+function moveProfileWiki(i,dir){
+  const st=profileWikiOrderState;if(!st)return;
+  const j=i+dir;if(j<0||j>=st.ids.length)return;
+  [st.ids[i],st.ids[j]]=[st.ids[j],st.ids[i]];
+  renderProfileWikiReorder();
+}
+async function saveProfileWikiOrder(){
+  const st=profileWikiOrderState;if(!st||st.saving)return;
+  st.saving=true;renderProfileWikiReorder();
+  try{
+    await post('/api/communities/'+st.cid+'/wiki-order',{order:st.ids});
+    const cid=st.cid,uid=st.uid;profileWikiOrderState=null;closeSheet();
+    toast(L('انحفظ ترتيب الويكي','Wiki order saved'));
+    openMemberProfile(cid,uid);
+  }catch(e){st.saving=false;renderProfileWikiReorder();toast(e.message);}
+}
 async function openMemberProfile(cid,uid){
   curRoomFx=null;
   clearTimers();
@@ -5070,7 +5388,7 @@ async function openMemberProfile(cid,uid){
       music:m.musicLocal||'',song:m.profileSong||null,isMe,cid,
       title:m.titleLocal||(m.roleBadgeVisible===false?'':m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
       badges:(m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'',
-      bio:m.bioLocal||'',joinedAt:m.joinedAt,
+      bio:m.bioLocal||'',joinedAt:m.joinedAt,wiki:profileWikiSection(cid,uid,m,isMe),
       tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid})">${l}</button>`).join('')}</div>`,
       content,
       fab:isMe?`<button class="profile2-fab create-plus-trigger" aria-label="${L('إنشاء محتوى','Create content')}" aria-expanded="false" style="background:${esc(c.color||'#5b1220')}" onclick="toggleCreateMenu(${cid},this)">+</button>`:''
