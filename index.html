@@ -1423,6 +1423,19 @@ body.community-immersive .chat-bg-layer{max-width:none;width:100vw}
 .chat-screen .composer{background:linear-gradient(180deg,rgba(8,4,20,0),rgba(8,4,20,.36) 42%,rgba(8,4,20,.52));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-top:24px;-webkit-mask-image:linear-gradient(180deg,transparent,#000 22px);mask-image:linear-gradient(180deg,transparent,#000 22px)}
 .chat-screen #quoteBar{background:linear-gradient(180deg,rgba(8,4,20,0),rgba(8,4,20,.42));text-shadow:0 1px 5px #000c}
 .chat-screen .join-chat-bar{background:linear-gradient(180deg,rgba(8,4,20,0),rgba(8,4,20,.55) 45%);border-top:0;padding-top:34px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 24px);mask-image:linear-gradient(180deg,transparent,#000 24px)}
+/* chat layout: header pinned top, messages scroll alone, composer pinned
+   bottom — page itself never scrolls inside a conversation */
+body.chat-open{overflow:hidden}
+body.chat-open #app{padding-bottom:0}
+.chat-screen{display:flex;flex-direction:column;height:calc(100dvh - var(--kb,0px));min-height:0}
+.chat-screen .chat-head-wrap,.chat-screen .dm-head{position:relative;top:auto;flex:none}
+.chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative;z-index:1;scrollbar-width:none}
+.chat-scroll::-webkit-scrollbar{display:none}
+.chat-screen .msgs{padding-bottom:18px}
+body.sticker-open .chat-screen .msgs{padding-bottom:18px}
+.chat-screen .composer-wrap{position:relative;bottom:auto;left:auto;transform:none;flex:none;z-index:65}
+.chat-screen .join-chat-bar{position:relative;bottom:auto;flex:none}
+.chat-screen>.card{flex:none}
 
 /* ===== global smoothness + refined icon system (2026-12-18) =====
    One optical icon grid: consistent round caps/joins, size-aware stroke
@@ -5403,9 +5416,11 @@ function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId){
 let chatState=null;
 const pendingSends=new Map();
 function chatDraftKey(st){return 'saudimino-draft-'+st.target+'-'+st.id;}
-function chatIsNearBottom(){return window.innerHeight+window.scrollY>=document.body.scrollHeight-220;}
+function chatScrollEl(){return document.querySelector('.chat-scroll');}
+function chatIsNearBottom(){const el=chatScrollEl();return !el||el.scrollHeight-el.scrollTop-el.clientHeight<220;}
 function chatScrollBottom(smooth=false){
-  window.scrollTo({top:document.body.scrollHeight,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'});
+  const el=chatScrollEl();if(!el)return;
+  el.scrollTo({top:el.scrollHeight,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'});
 }
 function chatDayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();}
 function chatDayLabel(ts){
@@ -5434,7 +5449,10 @@ function chatMessagesHtml(st){
 }
 function chatRenderAll(st){
   const box=$('#msgs');if(!box)return;
+  const sc=chatScrollEl();
+  if(sc&&!sc._chatBound){sc._chatBound=true;sc.addEventListener('scroll',st.onScroll,{passive:true});}
   box.innerHTML=chatMessagesHtml(st);
+  box.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},{once:true});});
   const older=$('#loadOlderWrap');
   if(older)older.innerHTML=st.hasMore
     ?'<button class="load-older-btn" onclick="loadOlderChat()">'+(st.loadingOlder?L('جارٍ التحميل…','Loading…'):L('تحميل رسائل أقدم','Load older messages'))+'</button>':'';
@@ -5469,10 +5487,11 @@ function chatOnScroll(){
   st.atBottom=chatIsNearBottom();
   if(st.atBottom&&!wasBottom){st.newCount=0;chatUpdatePill(st);chatMarkRead(st);}
   else chatUpdatePill(st);
-  if(window.scrollY<320&&st.hasMore&&!st.loadingOlder&&!st.detached)loadOlderChat();
+  const el=chatScrollEl();if(el&&el.scrollTop<320&&st.hasMore&&!st.loadingOlder&&!st.detached)loadOlderChat();
 }
 function cleanupChat(){
-  if(chatState&&chatState.onScroll)window.removeEventListener('scroll',chatState.onScroll);
+  if(chatState&&chatState.onScroll){window.removeEventListener('scroll',chatState.onScroll);
+    const el=chatScrollEl();if(el)el.removeEventListener('scroll',chatState.onScroll);}
   chatState=null;
   document.body.classList.remove('chat-open');
 }
@@ -5485,7 +5504,6 @@ function chatInitState(target,id,cid){
     lastTypingSent:0,onScroll:null};
   chatState=st;
   st.onScroll=()=>chatOnScroll();
-  window.addEventListener('scroll',st.onScroll,{passive:true});
   document.body.classList.add('chat-open');
   return st;
 }
@@ -5541,14 +5559,14 @@ async function loadOlderChat(){
   st.loadingOlder=true;
   const olderBtn=$('#loadOlderWrap');
   if(olderBtn)olderBtn.innerHTML='<button class="load-older-btn" disabled>'+L('جارٍ التحميل…','Loading…')+'</button>';
-  const prevH=document.body.scrollHeight,prevY=window.scrollY;
+  const sc=chatScrollEl(),prevH=sc?sc.scrollHeight:0,prevY=sc?sc.scrollTop:0;
   try{
     const base=st.target==='room'?'/api/rooms/'+st.id:'/api/dms/'+st.id;
     const d=await api(base+'?before='+st.oldestId+'&limit=80&read=0');
     if(chatState!==st)return;
     chatApplyPage(st,d,'older');
     chatRenderAll(st);
-    window.scrollTo(0,prevY+(document.body.scrollHeight-prevH));
+    if(sc)sc.scrollTop=prevY+(sc.scrollHeight-prevH);
   }catch(e){/* keep position; user can retry with the button */}
   st.loadingOlder=false;
   const older=$('#loadOlderWrap');
@@ -5846,8 +5864,8 @@ async function openRoom(roomId,cid,highlightId=null){
     </div>
     <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div>
   </div>
-  <div id="loadOlderWrap"></div>
-  <div class="msgs" id="msgs" style="min-height:52vh"></div>
+  <div class="chat-scroll"><div id="loadOlderWrap"></div>
+  <div class="msgs" id="msgs"></div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
   ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
@@ -5864,7 +5882,8 @@ async function openRoom(roomId,cid,highlightId=null){
     chatUpdatePill(st);
   }else{
     st.atBottom=true;chatScrollBottom(false);
-    requestAnimationFrame(()=>chatScrollBottom(false));
+    requestAnimationFrame(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);});
+    setTimeout(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},160);
   }
   every(2500,()=>pollChat());
 }
@@ -6511,9 +6530,9 @@ async function openDM(userId,context=null,highlightId=null){
     <div class="grow chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnTo?JSON.stringify(returnTo):'null'})"><b>${esc(memberDisplayName(o))}</b>${nameBadge(o)}<div class="muted" id="dmPresence">${o.online?'<span class="online-dot-ui"></span> '+L('متصل الآن','Online now'):esc(o.username)}${ctxCid?' • '+L('داخل المجتمع','In community'):''}</div></div>
     <button class="icon-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',18)}</button>
     <button class="btn green" onclick="openGoLive(${ctxCid||'null'},${o.id})">Go Live</button></div></div>
-  <p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بسياق المجتمع، والرجوع يبقيك داخله','private chat in the community context; back stays inside'):''}</p>
+  <div class="chat-scroll"><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بسياق المجتمع، والرجوع يبقيك داخله','private chat in the community context; back stays inside'):''}</p>
   <div id="loadOlderWrap"></div>
-  <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div>
+  <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
   ${d.blocked?'':composerHtml('dm',userId,ctxCid)}</div>`;
@@ -6527,7 +6546,8 @@ async function openDM(userId,context=null,highlightId=null){
     chatUpdatePill(st);
   }else{
     st.atBottom=true;chatScrollBottom(false);
-    requestAnimationFrame(()=>chatScrollBottom(false));
+    requestAnimationFrame(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);});
+    setTimeout(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},160);
   }
   every(2500,()=>pollChat());
 }
