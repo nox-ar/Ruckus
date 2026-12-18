@@ -2445,7 +2445,7 @@ function serveIndex(req,res){
       (e,br)=>{if(!e&&indexCache===cacheRef)cacheRef.br=br;});
     raw=null; // compressed copies only; plain clients re-read the file
   }
-  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-store, must-revalidate',ETag:etag,Vary:'Accept-Encoding'};
+  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-store, must-revalidate',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
   if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(indexCache.br);}
   if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
   let plain=fs.readFileSync(file,'utf8').replace('</head>','<meta name="app-version" content="'+version+'"></head>');
