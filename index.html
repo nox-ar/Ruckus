@@ -3995,6 +3995,12 @@ function wikiEntryDonate(pid,cid){
   if(p.author)donateProfileCache[p.authorId]={id:p.authorId,name:memberDisplayName(p.author),username:p.author.username||'',avatar:p.author.avatar||'',color:p.author.color,accent:p.author.accent,frame:p.author.frame,plus:!!p.author.plus,online:!!p.author.online};
   openDonate(p.authorId,cid,pid);
 }
+function postDonate(pid){
+  const p=(window._postCache||{})[pid];if(!p)return;
+  if(p.authorId===me.id){toast(L('هذا مجموع عملات دعم منشورك: ','This is the total coin support for your post: ')+(p.propsTotal||0));return;}
+  if(p.author)donateProfileCache[p.authorId]={id:p.authorId,name:memberDisplayName(p.author),username:p.author.username||'',avatar:p.author.avatar||'',color:p.author.color,accent:p.author.accent,frame:p.author.frame,plus:!!p.author.plus,online:!!p.author.online};
+  openDonate(p.authorId,p.communityId,pid);
+}
 function openWikiDescription(pid,cid){
   const p=(window._postCache||{})[pid];if(!p)return;
   openSheet(`<h3>${L('وصف المدخل','Entry description')}</h3>
@@ -4199,6 +4205,7 @@ function postHtml(p){
    <div class="actions">
      <button class="btn like">${p.liked?icon('heart',18):icon('heart-o',18)} ${p.likes}</button>
      <button class="btn toggleC">${icon('chat',18)} ${p.comments.length}</button>
+     ${!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
    </div>
    <div class="comments hidden">
      ${p.comments.map(cm=>`<div class="comment">${avatar(cm.author,22)} <b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}<b>:</b> ${esc(cm.body)}</div>`).join('')}

@@ -2324,8 +2324,8 @@ async function api(req,res,url){
     if(!Number.isSafeInteger(amount)||amount<1)return send(res,400,{error:'مبلغ التبرع لازم يكون عملة واحدة على الأقل'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإتمام التبرع'});
     const cid=body.communityId?+body.communityId:null;
-    const donatePost=body.postId?state.posts.find(x=>x.id===+body.postId&&x.type==='wiki'&&x.authorId===to.id&&(!cid||x.communityId===cid)):null;
-    if(body.postId&&!donatePost)return send(res,400,{error:'مدخل الويكي غير صالح للدعم'});
+    const donatePost=body.postId?state.posts.find(x=>x.id===+body.postId&&x.authorId===to.id&&(!cid||x.communityId===cid)):null;
+    if(body.postId&&!donatePost)return send(res,400,{error:'المنشور غير صالح للدعم'});
     const comm=cid?state.communities.find(c=>c.id===cid):null;
     const validCid=comm&&activeMember(me.id,cid)&&activeMember(to.id,cid)?cid:null;
     // Inside a community 10% goes to the community wallet; rounding down
