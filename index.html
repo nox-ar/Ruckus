@@ -3044,8 +3044,6 @@ function repRulesHtml(rules,dailyCap){
   ${list.map(r=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
     <span class="grow"><b>${esc(r.label)}</b><br><span class="muted">${esc(r.note)}</span></span>
     <span class="chip">+${r.points} REP</span><span class="muted">حد يومي ${r.dailyCap}</span></div>`).join('')}
-  <div class="row" style="padding:7px 0"><span class="grow"><b>${L('قبول ويكي في الكاتالوج','Wiki entry accepted into the catalog')}</b><br><span class="muted">${L('مرة واحدة لكل مدخل مقبول، ضمن الحد اليومي الإجمالي','Once per accepted entry, inside the total daily cap')}</span></span>
-    <span class="chip">+25 REP</span></div>
   </div>`;
 }
 function openRepRules(){openSheet(`<h3>التفاعل والدقائق والسمعة</h3>${repRulesHtml()}
@@ -9047,7 +9045,7 @@ async function openAchievements(cid,uid=me.id){
    ${repRulesHtml(d.repRules,d.repDailyCap)}
    <h3 style="text-align:center;font-size:15px;margin-top:20px">آخر أسباب كسب السمعة (الشعبية) REP</h3>
    <div class="card" style="background:#00000044">${(d.ledger||[]).map(e=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff14">
-     <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||(e.reason==='wiki'?L('قبول ويكي في الكاتالوج','Wiki entry accepted into the catalog'):e.reason))}<br><span class="muted">${new Date(e.createdAt).toLocaleString(locale())}</span></span>
+     <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||e.reason)}<br><span class="muted">${new Date(e.createdAt).toLocaleString(locale())}</span></span>
      <b style="color:${e.points>=0?'#22c55e':'#ff8a8a'}">${e.points>0?'+':''}${e.points} REP</b></div>`).join('')||'<p class="muted">لا نقاط مسجلة بعد</p>'}</div>
   </div>`;
 }

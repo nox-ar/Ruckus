@@ -247,7 +247,7 @@ function normalize(){
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
     blogBlocks:sanitizeBlogBlocks(p.blogBlocks),visibility:['everyone','members','followers'].includes(p.visibility)?p.visibility:'everyone',
     expiresAt:+p.expiresAt||0,gallery:sanitizeGallery(p.gallery),keywords:sanitizeKeywords(p.keywords),infoFields:sanitizeInfoFields(p.infoFields),
-    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,wikiRepAwarded:!!p.wikiRepAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0,wikiCatalog:sanitizeWikiCatalog(p.wikiCatalog),wikiContributors:Array.isArray(p.wikiContributors)?[...new Set(p.wikiContributors.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0&&x!==p.authorId))].slice(0,100):[]});
+    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0,wikiCatalog:sanitizeWikiCatalog(p.wikiCatalog),wikiContributors:Array.isArray(p.wikiContributors)?[...new Set(p.wikiContributors.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0&&x!==p.authorId))].slice(0,100):[]});
     p.quizQuestions=sanitizeQuizQuestions(p.quizQuestions,{lenient:true}).questions;
     if(p.type==='quiz'&&!p.quizQuestions.length&&(p.options||[]).length>=2)
       p.quizQuestions=[{id:'legacy-'+p.id,text:p.title||'',image:'',options:p.options.slice(),correct:Math.max(0,Math.min(p.options.length-1,+p.correct||0))}];
@@ -3288,13 +3288,7 @@ async function api(req,res,url){
         if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});
         p.wikiCatalog={...cat,status:'approved',folderId:folder.id,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,action==='move'?'wiki-move':'wiki-approve','post',p.id,folder.label);
-        if(action==='approve'){
-          // +25 popularity for an accepted wiki entry, once per entry
-          // (flag + unique sourceKey), inside the overall 450/day cap.
-          let wikiRep=0;
-          if(!p.wikiRepAwarded){p.wikiRepAwarded=true;wikiRep=awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);}
-          notify(p.authorId,'wiki','قُبل مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label+(wikiRep?' وكسبت +'+wikiRep+' شعبية':''),'',p.communityId);
-        }
+        if(action==='approve')notify(p.authorId,'wiki','قُبل مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId);
       }else if(action==='reject'){
         p.wikiCatalog={...cat,status:'rejected',folderId:0,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));
