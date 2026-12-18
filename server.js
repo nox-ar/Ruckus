@@ -243,8 +243,12 @@ function normalize(){
     ...(Array.isArray(state.site.hiddenStoreFrames)?state.site.hiddenStoreFrames:[])];
   state.site.hiddenStoreItems=[...new Set(hiddenStoreIds.filter(id=>STORE.some(i=>i.id===id)))];
   state.site.hiddenStoreFrames=state.site.hiddenStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame'));
+  const tb=(state.site.testBots&&typeof state.site.testBots==='object'&&!Array.isArray(state.site.testBots))?state.site.testBots:null;
+  state.site.testBots=tb?{enabled:!!tb.enabled,deleted:!!tb.deleted,seededAt:+tb.seededAt||0,
+    lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
+    messageIndex:Math.max(0,Math.trunc(+tb.messageIndex||0)),lastBotId:+tb.lastBotId||0}:null;
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
+  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -385,6 +389,168 @@ function seed(){
   c.saudi=true; c.slug=c.slug||'saudi-arabia'; c.logo=c.logo||''; c.cover=c.cover||c.banner||''; c.banner=c.banner||c.cover||'';
   state.communities.forEach(ensureRooms);
 }
+
+/* ===== Labeled test bots (بوت تجريبي) =====
+   50 clearly-labeled test accounts in the Saudi community's official
+   chat, requested by the owner for testing. Every account's name,
+   username, title, note and bio say it is a test bot — they never
+   pretend to be real people, cannot sign in (no password), earn no
+   REP/coins, and send no notifications. They appear online only while
+   enabled, and post one spaced test message every few minutes.
+   The owner can pause, delete or restore them from developer settings;
+   a deletion is remembered so restarts never recreate them. */
+const TEST_BOT_COUNT=50;
+const TEST_BOT_COLORS=['#7c5cff','#0ea5e9','#22c55e','#f59e0b','#ec4899','#14b8a6','#f43f5e','#6366f1','#84cc16','#06b6d4'];
+const TEST_BOT_MESSAGES=[
+ 'سلام عليكم 👋 أنا بوت تجريبي، أختبر الدردشة الرسمية.',
+ 'رسالة تجريبية: كيف أجواء مجتمع السعودية اليوم؟',
+ 'أنا بوت تجريبي 🤖 أجرّب إرسال الرسائل هنا، لا ترد عليّ كأني شخص حقيقي.',
+ 'اختبار بسيط للدردشة: وصلتكم رسالتي؟',
+ 'بوت تجريبي يمرّ من هنا للاختبار فقط، يومكم سعيد 🌴',
+ 'رسالة اختبار: جرّبوا زر الإعجاب والتعليقات على المنشورات.',
+ 'أنا حساب تجريبي موسوم، أتحقق أن الشات يشتغل بسلاسة.',
+ 'اختبار حضور: البوتات التجريبية ظاهرة أونلاين الآن للتجربة.',
+ 'رسالة تجريبية هادية، بدون إزعاج 🙂',
+ 'بوت تجريبي: من جرّب عجلة الحظ اليومية؟',
+ 'اختبار: تذكير تجريبي أن هذا الحساب بوت وليس عضوًا حقيقيًا.',
+ 'رسالة للاختبار فقط — كيف تجربتكم مع التطبيق؟',
+ 'أنا بوت تجريبي أختبر ترتيب الرسائل في الغرفة.',
+ 'سلام من بوت تجريبي 👋 اختبار سريع وانتهى.',
+ 'رسالة تجريبية: جرّبوا إنشاء منشور أو استطلاع في المجتمع.',
+ 'بوت للاختبار: أتحقق من ظهور الأسماء والألوان في الشات.',
+ 'اختبار متباعد عشان ما نزعج أحد، أنا بوت تجريبي.',
+ 'رسالة تجريبية: الله يحفظ بلدنا ويبارك في مجتمعنا 🇸🇦 (من بوت تجريبي)',
+ 'أنا بوت تجريبي، وجودي هنا لاختبار النشاط فقط.',
+ 'اختبار أخير لهالمرة: كل شيء يبدو شغالًا من جهتي 🤖'];
+function testBotsEnabled(){return !!(state.site&&state.site.testBots&&state.site.testBots.enabled&&!state.site.testBots.deleted);}
+function saudiCommunity(){return state.communities.find(c=>c.saudi||c.slug==='saudi-arabia'||c.name==='السعودية')||null;}
+function officialRoom(cid){return state.rooms.find(r=>r.communityId===cid&&r.kind==='chat'&&r.name==='الدردشة الرسمية')
+  ||state.rooms.find(r=>r.communityId===cid&&r.kind==='chat')||null;}
+function testBotUsers(){return state.users.filter(u=>u.isTestBot);}
+function testBotsView(){
+  const comm=saudiCommunity(),room=comm?officialRoom(comm.id):null,bots=testBotUsers();
+  const tb=(state.site&&state.site.testBots)||null;
+  return {count:bots.length,target:TEST_BOT_COUNT,enabled:testBotsEnabled(),
+    deleted:!!(tb&&tb.deleted),communityName:comm?comm.name:'',roomName:room?room.name:'',
+    messages:state.messages.filter(m=>bots.some(b=>b.id===m.authorId)).length,
+    lastMessageAt:tb?+tb.lastMessageAt||0:0};
+}
+function ensureTestBots(force=false){
+  if(!state.site.testBots){
+    state.site.testBots={enabled:true,deleted:false,seededAt:now(),lastMessageAt:0,
+      nextMessageAt:now()+3*60e3,messageIndex:0,lastBotId:0};
+  }
+  const tb=state.site.testBots;
+  if(tb.deleted||(!tb.enabled&&!force))return 0;
+  const comm=saudiCommunity(); if(!comm)return 0;
+  ensureRooms(comm);
+  const room=officialRoom(comm.id); if(!room)return 0;
+  let created=0;
+  for(let i=1;i<=TEST_BOT_COUNT;i++){
+    const num=String(i).padStart(2,'0'),username='@testbot'+num;
+    let u=state.users.find(x=>x.username===username);
+    if(!u){
+      const color=TEST_BOT_COLORS[(i-1)%TEST_BOT_COLORS.length];
+      u={id:nextId('user'),name:'بوت تجريبي '+num,username,
+        email:'testbot'+num+'@saudimino-test.example.com',isTestBot:true,
+        signupMethod:'',googleLinkedAt:0,lastLoginAt:0,salt:'',passHash:'',
+        bio:'حساب بوت تجريبي للاختبار في Saudimino — ليس شخصًا حقيقيًا.',
+        color,accent:color,avatar:'',cover:'',bg:'',
+        note:{text:'بوت تجريبي 🤖',color:'#ffffff'},frame:'',frameOptOut:false,
+        nameStyle:'',bubble:'',effect:'',plusUntil:0,plusSince:0,coins:0,
+        supporterPoints:0,owned:[],title:'بوت تجريبي',music:'',visibility:'visible',
+        language:'ar',badges:[],gallery:[],tint:false,activity:[],activityTotals:{},
+        dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,
+        wheelPendingPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},
+        lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',
+        activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now(),
+        globalProfile:{name:'بوت تجريبي '+num,avatar:'',accent:color,
+          bio:'حساب بوت تجريبي للاختبار في Saudimino — ليس شخصًا حقيقيًا.',
+          title:'بوت تجريبي',cover:'',music:'',profileSong:null,donationCoinVisible:false}};
+      state.users.push(u);created++;
+    }
+    u.isTestBot=true;
+    if(!memberOf(u.id,comm.id)){
+      state.memberships.push({userId:u.id,communityId:comm.id,role:'member',rep:0,
+        checkins:[],localName:'بوت تجريبي '+num,bio:'حساب بوت تجريبي للاختبار — ليس شخصًا حقيقيًا.',
+        title:'بوت تجريبي',music:'',note:{text:'بوت تجريبي 🤖',color:'#ffffff'},bg:'',
+        accent:u.accent,frame:'',badges:[],tint:false,donationCoinVisible:false,
+        roleBadgeVisible:true,status:'active',mutedUntil:0,warnings:0,strikes:0,
+        profileHide:null,profileHidden:false,profileReset:false,notifyMuted:true,
+        boostCount:0,joinedAt:now(),wikiOrder:[],wikiPins:[],profileSong:null});
+    }
+    const pref=roomPref(u.id,room.id,true);
+    if(!pref.joined){pref.joined=true;pref.joinedAt=now();}
+    pref.notify='mute';
+    pref.lastReadId=state.messages.filter(m=>m.roomId===room.id).reduce((mx,m)=>Math.max(mx,m.id),0);
+  }
+  if(created)console.log('Seeded '+created+' labeled test bots in مجتمع السعودية');
+  // A short, clearly-labeled starter conversation with staggered times
+  // so the room does not look empty; only on first seeding.
+  const bots=testBotUsers();
+  if(created&&bots.length&&!state.messages.some(m=>bots.some(b=>b.id===m.authorId))){
+    const starters=[0,1,4,5,9,13];
+    starters.forEach((idx,k)=>{
+      const bot=bots[(k*7)%bots.length];
+      state.messages.push({id:nextId('message'),roomId:room.id,authorId:bot.id,type:'text',
+        body:TEST_BOT_MESSAGES[idx],sticker:'',audio:'',image:'',duration:0,
+        mentions:[],quoteId:null,clientId:'',hidden:false,clearedAll:false,
+        createdAt:now()-(starters.length-k)*4*60e3});
+    });
+    tb.lastMessageAt=now();tb.messageIndex=starters.length;
+    tb.nextMessageAt=now()+3*60e3;
+  }
+  return created;
+}
+function deleteTestBots(){
+  const ids=new Set(testBotUsers().map(u=>u.id));
+  state.users=state.users.filter(u=>!ids.has(u.id));
+  state.memberships=state.memberships.filter(m=>!ids.has(m.userId));
+  state.roomPrefs=state.roomPrefs.filter(x=>!ids.has(x.userId));
+  state.messages=state.messages.filter(m=>!ids.has(m.authorId));
+  state.follows=state.follows.filter(f=>!ids.has(f.fromId)&&!ids.has(f.toId));
+  state.blocks=state.blocks.filter(b=>!ids.has(b.fromId)&&!ids.has(b.toId));
+  state.notifications=state.notifications.filter(n=>!ids.has(n.toId)&&!ids.has(n.fromId));
+  state.favMessages=state.favMessages.filter(f=>!ids.has(f.userId));
+  state.drafts=state.drafts.filter(d=>!ids.has(d.userId));
+  state.likes=state.likes.filter(l=>!ids.has(l.userId));
+  state.reposts=(state.reposts||[]).filter(r=>!ids.has(r.userId));
+  state.comments=state.comments.filter(c=>!ids.has(c.authorId));
+  state.posts=state.posts.filter(p=>!ids.has(p.authorId));
+  state.repLedger=state.repLedger.filter(e=>!ids.has(e.userId));
+  state.coinLedger=state.coinLedger.filter(e=>!ids.has(e.userId));
+  state.sessions=state.sessions.filter(s=>!ids.has(s.userId));
+  if(!state.site.testBots)state.site.testBots={seededAt:0,lastMessageAt:0,nextMessageAt:0,messageIndex:0,lastBotId:0};
+  state.site.testBots.enabled=false;state.site.testBots.deleted=true;
+  return ids.size;
+}
+function maybeTestBotMessage(){
+  if(!testBotsEnabled())return;
+  const tb=state.site.testBots,t=now();
+  if(tb.nextMessageAt&&t<tb.nextMessageAt)return;
+  const comm=saudiCommunity(); if(!comm)return;
+  const room=officialRoom(comm.id); if(!room||room.archived)return;
+  const bots=testBotUsers().filter(u=>memberOf(u.id,comm.id)&&isRoomJoined(u.id,room));
+  if(!bots.length)return;
+  let bot=bots[Math.floor(Math.random()*bots.length)];
+  if(bots.length>1&&bot.id===tb.lastBotId)bot=bots[(bots.indexOf(bot)+1)%bots.length];
+  const body=TEST_BOT_MESSAGES[tb.messageIndex%TEST_BOT_MESSAGES.length];
+  tb.messageIndex++;tb.lastBotId=bot.id;tb.lastMessageAt=t;
+  tb.nextMessageAt=t+(2+Math.random()*3)*60e3; // one message every 2-5 minutes
+  bot.lastSeen=t;
+  state.messages.push({id:nextId('message'),roomId:room.id,authorId:bot.id,type:'text',
+    body,sticker:'',audio:'',image:'',duration:0,mentions:[],quoteId:null,
+    clientId:'',hidden:false,clearedAll:false,createdAt:t});
+  // Keep the JSONB state lean: retain only the newest 300 bot messages.
+  const botIds=new Set(bots.map(b=>b.id));
+  const botMsgs=state.messages.filter(m=>botIds.has(m.authorId));
+  if(botMsgs.length>300){
+    const drop=new Set(botMsgs.slice(0,botMsgs.length-300).map(m=>m.id));
+    state.messages=state.messages.filter(m=>!drop.has(m.id));
+  }
+  save();
+}
+
 async function initStore(){
   if(DATABASE_URL){
     const {Pool}=require('pg');
@@ -398,7 +564,8 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); publishDuePosts(); save();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); ensureTestBots(); publishDuePosts(); save();
+  setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
 }
 function save(){
@@ -800,10 +967,10 @@ function developerData(me){
   const accounts=state.users.slice()
     .sort((a,b)=>((+b.createdAt||0)-(+a.createdAt||0))||(b.id-a.id))
     .map(u=>({id:u.id,name:u.name,username:u.username,email:u.email||'',avatar:u.avatar||'',
-      color:u.color,accent:u.accent,isMe:u.id===me.id,
+      color:u.color,accent:u.accent,isMe:u.id===me.id,isTestBot:!!u.isTestBot,
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
-  return {coins:me.coins,site:siteStatusView(),accounts,
+  return {coins:me.coins,site:siteStatusView(),accounts,testBots:testBotsView(),
     storeItems:STORE.map(i=>({id:i.id,kind:i.kind,name:i.name,price:i.price,plus:!!i.plus,
       img:i.img||'',imgScale:i.imgScale||0,css:i.css||'',parts:i.parts||null,
       hidden:hiddenStoreItemIds().has(i.id),hiddenByPart:isStoreItemHidden(i)&&!hiddenStoreItemIds().has(i.id),
@@ -929,7 +1096,7 @@ function postEngagement(p){
 // Presence privacy: only the account owner may see their visibility setting,
 // raw last-seen time, or that they are online while Invisible. Everyone else
 // receives online=true only for a Visible user who is currently online.
-const isRecentlyOnline=u=>!!u&&now()-(u.lastSeen||0)<90000;
+const isRecentlyOnline=u=>!!u&&((u.isTestBot&&testBotsEnabled())||now()-(u.lastSeen||0)<90000);
 const canSeePresence=(u,meId)=>!!u&&(meId===u.id||u.visibility!=='invisible');
 const presenceOnline=(u,meId)=>isRecentlyOnline(u)&&canSeePresence(u,meId);
 // Follow lists are viewer-aware: accounts in a block relationship with the
@@ -967,7 +1134,7 @@ function followUserView(uid,meId,cid,followedAt){
   return {id:u.id,name:hideName?'عضو':(reset?(member.localName||'عضو مخالف'):u.name),localName:hideName?'':(member?(member.localName||(reset?'عضو مخالف':'')):''),username:(hideName||resetName)?'':u.username,
     avatar:hideAvatar?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
     frame:reset?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
-    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:presenceOnline(u,meId),
+    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:presenceOnline(u,meId),isTestBot:!!u.isTestBot,
     isMember:!!member,role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,
     isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,
@@ -976,7 +1143,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,coins:meId===u.id?u.coins:undefined,isDeveloper:meId===u.id&&isCoinOwner(u)?true:undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,coins:meId===u.id?u.coins:undefined,isDeveloper:meId===u.id&&isCoinOwner(u)?true:undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -1169,8 +1336,8 @@ function publishDuePosts(){
    liker and commenter made navigation payloads megabytes. */
 function slimUserView(u){
   if(!u)return null;
-  const {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName}=u;
-  return {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName};
+  const {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot}=u;
+  return {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot:!!isTestBot};
 }
 function postView(p,meId,opts={}){
   const a=userById(p.authorId), m=a?memberOf(a.id,p.communityId):null;
@@ -1903,7 +2070,7 @@ async function api(req,res,url){
   const route=parts.slice(1).join('/'), method=req.method, me=currentUser(req);
   const body=method==='POST'?await readBody(req):{};
   const needAuth=()=>{ if(!me){send(res,401,{error:'سجّل دخولك أولًا'});return true;} return false; };
-  publishDuePosts();
+  publishDuePosts(); maybeTestBotMessage();
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
   if(route==='health') return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length});
@@ -2018,6 +2185,16 @@ async function api(req,res,url){
       state.site.hiddenStoreItems=[...set];
       state.site.hiddenStoreFrames=state.site.hiddenStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame'));
       save();return send(res,200,{ok:true,itemId:item.id,frameId:item.id,hidden,store:storeView(),developer:developerData(me)});
+    }
+    if(route==='developer/test-bots'&&method==='POST'){
+      const action=clean(body.action,20);
+      if(action==='pause'){if(state.site.testBots)state.site.testBots.enabled=false;}
+      else if(action==='resume'||action==='restore'){
+        if(!state.site.testBots)state.site.testBots={enabled:true,deleted:false,seededAt:0,lastMessageAt:0,nextMessageAt:0,messageIndex:0,lastBotId:0};
+        state.site.testBots.enabled=true;state.site.testBots.deleted=false;ensureTestBots(true);}
+      else if(action==='delete'){deleteTestBots();}
+      else return send(res,400,{error:'إجراء غير صحيح'});
+      save();return send(res,200,{ok:true,action,testBots:testBotsView(),developer:developerData(me)});
     }
     if(route==='developer/announcement'&&method==='POST'){
       state.site.announcement={text:clean(body.text,500),updatedAt:now()};
@@ -2191,7 +2368,7 @@ async function api(req,res,url){
       .map(m=>state.communities.find(c=>c.id===m.communityId))
       .filter(c=>c&&(!c.archived||isLeader(me.id,c.id)))
       .map(c=>communityView(c,me.id)):[];
-    const highlights=state.users.slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
+    const highlights=state.users.filter(u=>!u.isTestBot).slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:storeView(),boostFrames:BOOST_FRAMES,
       notifications:me?state.notifications.filter(n=>n.toId===me.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50):[],

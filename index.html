@@ -11603,6 +11603,7 @@ function renderDeveloperSettings(){
      ['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],
      ['coins','coins',L('زيادة قروشي','Add to my coins')],
      ['store','store',L('إعدادات المتجر','Store settings')],
+     ['bots','users',L('البوتات التجريبية','Test bots')],
      ['announce','announce',L('الإعلان العام','Global announcement')],
      ['maintenance','tools',L('الصيانة المؤقتة','Temporary maintenance')]
    ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span></button>`).join('')}</div>
@@ -11691,6 +11692,20 @@ function renderDeveloperSettings(){
        ['effect','sparkles',L('التأثيرات','Effects')]
      ].map(([id,ic,label])=>`<button type="button" class="dev-store-tab${devStoreTab===id?' on':''}" onclick="devOpenStoreTab('${id}')">${icon(ic,26)}<span>${label}</span></button>`).join('')}</div>
      ${devStoreItemsHtml(d)}
+   </div>
+
+
+   <div class="dev-card" data-dev-section="bots">
+     <h2>${icon('users',18)} ${L('البوتات التجريبية','Test bots')}
+       <span class="grow"></span><span class="dev-status ${(d.testBots&&d.testBots.enabled)?'live':''}">${(d.testBots&&d.testBots.enabled)?L('مفعّلة وأونلاين','On and online'):(d.testBots&&d.testBots.deleted)?L('محذوفة','Deleted'):L('موقوفة','Paused')}</span></h2>
+     <p>${L('50 حسابًا موسومًا بوضوح «بوت تجريبي» في مجتمع السعودية والدردشة الرسمية، يظهرون أونلاين ويرسلون رسالة تجريبية متباعدة كل بضع دقائق. لا يتظاهرون بأنهم أشخاص حقيقيون ولا يقدر أحد يسجل دخولهم.','50 clearly labeled test-bot accounts in the Saudi community official chat, shown online and posting one spaced test message every few minutes. They never pretend to be real people and nobody can sign in as them.')}</p>
+     <p>${L('العدد الحالي: ','Current count: ')}<b>${(d.testBots&&d.testBots.count)||0}</b> • ${esc((d.testBots&&d.testBots.communityName)||'')} • ${esc((d.testBots&&d.testBots.roomName)||'')} • ${L('رسائلهم: ','Their messages: ')}<b>${(d.testBots&&d.testBots.messages)||0}</b></p>
+     <div class="dev-row">
+       ${(d.testBots&&d.testBots.enabled)
+         ?`<button class="dev-btn ghost" onclick="devTestBots('pause')">${L('إيقافهم (أوفلاين)','Pause (offline)')}</button>`
+         :`<button class="dev-btn green" onclick="devTestBots('${(d.testBots&&d.testBots.deleted)?'restore':'resume'}')">${(d.testBots&&d.testBots.deleted)?L('استعادتهم','Restore them'):L('تشغيلهم','Resume')}</button>`}
+       ${!(d.testBots&&d.testBots.deleted)?`<button class="dev-btn red" onclick="devTestBots('delete')">${L('حذفهم نهائيًا','Delete permanently')}</button>`:''}
+     </div>
    </div>
 
    <div class="dev-card" data-dev-section="announce">
@@ -11813,6 +11828,20 @@ async function devToggleStoreItem(itemId,hidden){
     devData=d.developer;if(d.store&&boot)boot.store=d.store;
     renderDeveloperSettings();
     toast(hidden?L('أُزيل العنصر من المتجر','Item removed from the store'):L('رجع العنصر للمتجر','Item restored to the store'));
+  }catch(e){toast(e.message);}
+}
+
+async function devTestBots(action){
+  const prompts={
+    pause:L('تأكيد إيقاف البوتات التجريبية؟ بيصيرون أوفلاين وتوقف رسائلهم، وحساباتهم تبقى.','Pause the test bots? They go offline and stop posting; their accounts stay.'),
+    resume:L('تأكيد تشغيل البوتات التجريبية؟ بيرجعون أونلاين ورسائلهم المتباعدة.','Resume the test bots? They come back online with spaced messages.'),
+    restore:L('تأكيد استعادة 50 بوتًا تجريبيًا موسومًا في مجتمع السعودية والدردشة الرسمية؟','Restore 50 labeled test bots in the Saudi community official chat?'),
+    delete:L('تأكيد حذف البوتات التجريبية نهائيًا مع عضوياتهم ورسائلهم؟ ما بيرجعون إلا بزر الاستعادة من هنا.','Permanently delete the test bots with their memberships and messages? They only return via Restore here.')};
+  if(!confirm(prompts[action]||''))return;
+  try{
+    const d=await post('/api/developer/test-bots',{action});
+    devData=d.developer;renderDeveloperSettings();
+    toast(action==='delete'?L('انحذفت البوتات التجريبية','Test bots deleted'):action==='pause'?L('توقفت البوتات التجريبية','Test bots paused'):L('اشتغلت البوتات التجريبية','Test bots on'));
   }catch(e){toast(e.message);}
 }
 async function devApplyRoleTrial(){
