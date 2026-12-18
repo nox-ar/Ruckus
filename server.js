@@ -158,6 +158,45 @@ const STICKER_PACKS=[
 ];
 const STICKERS=STICKER_PACKS.flatMap(p=>p.stickers.map(([id,label,keywords,art,bg,fg])=>({id,label,keywords,art,bg,fg,packId:p.id,packName:p.name,price:p.price})));
 const stickerPacksFor=u=>STICKER_PACKS.map(p=>({id:p.id,name:p.name,price:p.price,owned:p.price===0||!!(u&&u.owned&&u.owned.includes(p.id)),count:p.stickers.length}));
+/* Custom stickers: a member turns a photo from their library into a
+   sticker saved on their own account (user.customStickers). The client
+   compresses to at most 512px; the server enforces the real limits:
+   60 stickers per account, 256KB per image, png/jpeg/webp only with a
+   matching file signature. Sent messages snapshot the image so every
+   reader sees it and deleting the sticker never breaks old messages.
+   The list is fetched on demand (GET /api/stickers/custom) when the
+   sticker panel opens, so bootstrap never carries the images. */
+const CUSTOM_STICKER_MAX=60;
+const CUSTOM_STICKER_MAX_BYTES=256*1024;
+function customStickerImageError(image){
+  const m=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(image||''));
+  if(!m)return 'الصورة غير صالحة — اختر صورة PNG أو JPG أو WebP من الاستديو';
+  let buf; try{buf=Buffer.from(m[2],'base64');}catch(e){return 'الصورة تالفة، جرّب صورة ثانية';}
+  if(!buf.length)return 'الصورة تالفة، جرّب صورة ثانية';
+  if(buf.length>CUSTOM_STICKER_MAX_BYTES)return 'الملصق كبير — الحد 256KB بعد الضغط، اختر صورة أبسط أو أصغر';
+  const sig=m[1]==='png'?buf.length>8&&buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47
+    :m[1]==='jpeg'?buf.length>3&&buf[0]===0xff&&buf[1]===0xd8
+    :buf.length>12&&buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP';
+  return sig?'':'الصورة غير صالحة — اختر صورة PNG أو JPG أو WebP من الاستديو';
+}
+const customStickersOf=u=>(u&&Array.isArray(u.customStickers))?u.customStickers:[];
+const customStickerView=s=>({id:s.id,label:s.label||'ملصقي',keywords:'ملصقي مخصص custom mine',art:'custom',image:s.image,bg:'transparent',fg:'',packId:'pack-custom',packName:'ملصقاتي',price:0,owned:true,custom:true,createdAt:+s.createdAt||0});
+function sanitizeCustomStickers(v){
+  const seen=new Set(),out=[];
+  for(const s of (Array.isArray(v)?v:[])){
+    const id=typeof (s&&s.id)==='string'?s.id:'';
+    if(!/^custom-[a-z0-9-]{6,60}$/.test(id)||seen.has(id))continue;
+    if(customStickerImageError(s.image))continue;
+    seen.add(id);out.push({id,label:String(s.label||'ملصقي').trim().slice(0,40)||'ملصقي',image:s.image,createdAt:+s.createdAt||0});
+    if(out.length>=CUSTOM_STICKER_MAX)break;
+  }
+  return out;
+}
+function findStickerForUser(me,id){
+  const own=customStickersOf(me).find(s=>s.id===id);
+  if(own)return {...customStickerView(own)};
+  return STICKERS.find(x=>x.id===id)||null;
+}
 const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
 // The Saudimino+ frame is only visible while the subscription is active.
 // A community frame of 'none' is an explicit "no frame here" choice and
@@ -268,7 +307,7 @@ function normalize(){
     lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
     messageIndex:Math.max(0,Math.trunc(+tb.messageIndex||0)),lastBotId:+tb.lastBotId||0}:null;
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
+  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -1072,10 +1111,10 @@ function walletData(me){
 function parseMessage(body,me){
   const type=['text','sticker','audio','image'].includes(body.type)?body.type:'text';
   if(type==='sticker'){
-    const st=STICKERS.find(x=>x.id===body.sticker);
+    const st=findStickerForUser(me,body.sticker);
     if(!st) return {error:'ملصق غير معروف'};
     if(st.price>0&&!(me&&me.owned&&me.owned.includes(st.packId)))return {error:'هذه الحزمة غير مملوكة، اشترها من لوحة الملصقات بالعملات'};
-    return {type,body:st.label,sticker:st.id,audio:'',image:'',duration:0};
+    return {type,body:st.label,sticker:st.id,audio:'',image:st.custom?st.image:'',duration:0};
   }
   if(type==='audio'){
     const audio=String(body.audio||'');
@@ -1870,15 +1909,16 @@ function appendGameChat(owner,me,body){
   const allowedQuick=['لعبة حلوة!','دورك يا بطل','قربت أفوز','حظ أوفر','ريماتش؟','شكرًا على اللعب'];
   let type='text',text=clean(body.text||body.body,300),sticker='';
   if(quick){if(!allowedQuick.includes(quick))return{error:'رسالة سريعة غير معروفة'};type='quick';text=quick;}
-  if(body.sticker){const st=STICKERS.find(x=>x.id===body.sticker);if(!st)return{error:'ملصق غير معروف'};
-    if(st.price>0&&!me.owned.includes(st.packId))return{error:'هذه الحزمة غير مملوكة، اشترها من لوحة الملصقات'};type='sticker';text=st.label;sticker=st.id;}
+  let stickerImage='';
+  if(body.sticker){const st=findStickerForUser(me,body.sticker);if(!st)return{error:'ملصق غير معروف'};
+    if(st.price>0&&!me.owned.includes(st.packId))return{error:'هذه الحزمة غير مملوكة، اشترها من لوحة الملصقات'};type='sticker';text=st.label;sticker=st.id;stickerImage=st.custom?st.image:'';}
   if(!text)return{error:'اكتب رسالة أولًا'};
   owner.chat=owner.chat||[];
   const scope=owner.players?'match':'invite';
   const lastMine=[...owner.chat].reverse().find(m=>m.authorId===me.id&&(m.scope||scope)===scope);
   if(lastMine&&now()-lastMine.createdAt<250)return{error:'اهدأ شوي — رسالة كل ثانية تقريبًا'};
   if(lastMine&&lastMine.body===text&&lastMine.type===type&&now()-lastMine.createdAt<5000)return{error:'أرسلت نفس الرسالة قبل شوي'};
-  const msg={id:(owner.chat.length?owner.chat[owner.chat.length-1].id:0)+1,authorId:me.id,type,body:text,sticker,scope,createdAt:now()};
+  const msg={id:(owner.chat.length?owner.chat[owner.chat.length-1].id:0)+1,authorId:me.id,type,body:text,sticker,image:stickerImage,scope,createdAt:now()};
   owner.chat.push(msg);owner.chat=owner.chat.slice(-200);
   owner.chatRead=owner.chatRead||{};owner.chatRead[me.id]=msg.id;
   return{message:msg};
@@ -2775,6 +2815,31 @@ async function api(req,res,url){
     me.wheelLastPrize={id:prize.id,label:prize.label,at:now(),communityId:null};
     save();
     return send(res,200,{prize:wheelPrizeView(prize,index),awarded,message,pendingPrize:pending,coins:me.coins,wheel:wheelStatus(me,null)});
+  }
+  if(route==='stickers/custom'&&method==='GET'){
+    if(needAuth())return;
+    return send(res,200,{stickers:customStickersOf(me).map(customStickerView),limit:CUSTOM_STICKER_MAX,maxBytes:CUSTOM_STICKER_MAX_BYTES});
+  }
+  if(route==='stickers/custom'&&method==='POST'){
+    if(needAuth())return;
+    me.customStickers=customStickersOf(me);
+    if(me.customStickers.length>=CUSTOM_STICKER_MAX)
+      return send(res,400,{error:'وصلت حد ملصقاتك ('+CUSTOM_STICKER_MAX+' ملصقًا) — احذف ملصقًا قديمًا أولًا'});
+    const image=String(body.image||'');
+    const imgErr=customStickerImageError(image);
+    if(imgErr)return send(res,400,{error:imgErr});
+    const sticker={id:'custom-'+Date.now().toString(36)+'-'+crypto.randomBytes(4).toString('hex'),
+      label:clean(body.label,40)||'ملصقي',image,createdAt:now()};
+    me.customStickers.unshift(sticker);
+    save(); return send(res,201,{sticker:customStickerView(sticker),stickers:me.customStickers.map(customStickerView),limit:CUSTOM_STICKER_MAX});
+  }
+  if(route==='stickers/custom/delete'&&method==='POST'){
+    if(needAuth())return;
+    const id=String(body.id||'');
+    const before=customStickersOf(me).length;
+    me.customStickers=customStickersOf(me).filter(s=>s.id!==id);
+    if(me.customStickers.length===before)return send(res,404,{error:'الملصق غير موجود عندك'});
+    save(); return send(res,200,{ok:true,stickers:me.customStickers.map(customStickerView)});
   }
   if(route==='store/buy'&&method==='POST'){
     if(needAuth())return;

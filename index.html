@@ -1131,6 +1131,11 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .sticker-attach{display:flex;align-items:center;gap:10px;padding:10px 12px 2px}
 .sticker-attach button{display:flex;align-items:center;gap:7px;background:#7c3aed;color:#fff;font-weight:800;border-radius:999px;padding:9px 16px;font-size:13px}
 .sticker-attach span{color:#888;font-size:11px}
+.sticker-attach button.create{background:#0a9d58}
+.custom-sticker-img{display:block;object-fit:contain;border-radius:12px}
+.sticker-create-cell{width:100%;min-height:104px;border:2px dashed #c7c7d1;border-radius:14px;color:#555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:12px;padding:8px 2px}
+.sticker-create-cell small{font-weight:600;color:#999;font-size:10px}
+.sticker-del{position:absolute;top:0;inset-inline-end:2px;color:#e5484d;padding:3px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0002}
 .chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:14px;margin:2px 0}
 .sticker-pack-title{font-size:13px;margin:14px 2px 8px;color:#333}
 .sticker-pack-title:first-child{margin-top:0}
@@ -6358,7 +6363,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
   const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${avatar(author,36)}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
-  const content=m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
+  const content=m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<img class="chat-image" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}">`
     :m.type==='audio'&&m.audio?`<audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div>`
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
@@ -6391,6 +6396,7 @@ function emojiTextHtml(html){let out=html;for(const [ch,code] of Object.entries(
 const STICKER_FACES=['smile','grin','wink','cool','shy','think','tongue','laugh','rofl','sweat','xd','party','love','kiss','hug','sad','cry','tear','plead','tired','sigh','angry','steam','wow','shock','sleep','calm','yawn'];
 function stickerArt(st,size=72){
   if(!st)return '';
+  if(st.custom&&st.image)return `<img class="custom-sticker-img" src="${st.image}" alt="${esc(st.label||'ملصق')}" loading="lazy" decoding="async" style="width:${size}px;height:${size}px">`;
   const bg=st.bg||'#ffd93b',fg=st.fg||'#7a4a00',art=st.art||'smile';
   if(art.startsWith('tw:'))return twemoji(art.slice(3),size,st.label||'');
   if(art==='sadu')return `<span class="sticker-art sadu" style="width:${size}px;height:${size}px;border-radius:${size*.24}px;display:inline-flex;align-items:center;justify-content:center;color:#f3e2c7">${icon('palm',Math.round(size*.62))}</span>`;
@@ -6422,7 +6428,67 @@ function stickerArt(st,size=72){
   if(art==='hug')extra=`<path d="M8 42q-6 8 2 13M56 42q6 8-2 13" stroke="${fg}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
   return `<svg class="sticker-art" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${esc(st.label||'ملصق')}"><circle cx="32" cy="32" r="29" fill="${bg}"/>${extra}${eyes}${mouth}</svg>`;
 }
-function stickerById(id){return (boot&&boot.stickers||[]).find(s=>s.id===id)||null;}
+let customStickers=[],customStickersOwnerId=null,customStickersLoaded=false;
+function stickerById(id){return customStickers.find(s=>s.id===id)||(boot&&boot.stickers||[]).find(s=>s.id===id)||null;}
+async function loadCustomStickers(force=false){
+  if(!me)return;
+  if(customStickersOwnerId!==me.id){customStickers=[];customStickersLoaded=false;customStickersOwnerId=me.id;}
+  if(customStickersLoaded&&!force)return;
+  try{const d=await api('/api/stickers/custom',{fresh:true});customStickers=d.stickers||[];customStickersLoaded=true;}
+  catch(e){/* panel still works with built-in stickers */}
+}
+/* Compress a library photo into a sticker: keep transparency (WebP,
+   PNG fallback), cap at 512px, and step size/quality down until the
+   data URL fits the server limit (256KB). Throws a clear Arabic error
+   when even the smallest version is too big. */
+function stickerFileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      for(const max of [512,448,384,320,256,192]){
+        const scale=Math.min(1,max/Math.max(img.width,img.height));
+        const cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
+        cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+        for(const q of [.88,.78,.68,.58]){
+          const out=cv.toDataURL('image/webp',q);
+          if(out.startsWith('data:image/webp')&&out.length<=350000)return resolve(out);
+          if(!out.startsWith('data:image/webp'))break;
+        }
+        const png=cv.toDataURL('image/png');
+        if(png.length<=350000)return resolve(png);
+      }
+      reject(new Error(L('الصورة كبيرة مرة حتى بعد الضغط — الحد 256KB، اختر صورة أبسط أو أصغر','Image is too large even after compression — 256KB max, pick a simpler or smaller photo')));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error(L('تعذر قراءة الصورة','Could not read the image')));};
+    img.src=url;
+  });
+}
+function createCustomSticker(){
+  if(customStickers.length>=60){toast(L('وصلت حد ملصقاتك (60 ملصقًا) — احذف ملصقًا قديمًا أولًا','You reached your sticker limit (60) — delete an old one first'));return;}
+  pickFile('image/*',async f=>{
+    if(!f.type.startsWith('image/')){toast(L('اختر صورة من الاستديو','Pick a photo from your library'));return;}
+    if(f.size>15*1024*1024){toast(L('الصورة كبيرة مرة — الحد 15MB قبل الضغط، اختر صورة أصغر','Photo is too large — 15MB max before compression'));return;}
+    try{
+      const image=await stickerFileToDataUrl(f);
+      const d=await post('/api/stickers/custom',{image,label:L('ملصقي','My sticker')});
+      customStickers=d.stickers||[d.sticker,...customStickers];customStickersLoaded=true;customStickersOwnerId=me.id;
+      if(stickerPanelState){stickerPanelState.tab='mine';renderStickerPanel();}
+      toast(L('انحفظ الملصق عندك ✓','Sticker saved to your stickers ✓'));
+    }catch(e){toast(e.message);}
+  });
+}
+async function deleteCustomSticker(id){
+  if(!confirm(L('حذف هذا الملصق من ملصقاتك؟ الرسائل القديمة اللي أرسلته فيها تبقى كما هي.','Delete this sticker? Old messages you sent it in stay as they are.')))return;
+  try{
+    const d=await post('/api/stickers/custom/delete',{id});
+    customStickers=d.stickers||customStickers.filter(s=>s.id!==id);
+    stickerStore.set('fav',stickerStore.get('fav').filter(x=>x!==id));
+    stickerStore.set('recent',stickerStore.get('recent').filter(x=>x!==id));
+    renderStickerPanel();toast(L('انحذف الملصق','Sticker deleted'));
+  }catch(e){toast(e.message);}
+}
 const stickerStore={
   get(k){try{return JSON.parse(localStorage.getItem('saudimino-sticker-'+k)||'[]');}catch(e){return[];}},
   set(k,v){try{localStorage.setItem('saudimino-sticker-'+k,JSON.stringify(v.slice(0,40)));}catch(e){}}
@@ -6444,6 +6510,7 @@ async function toggleStickerPanel(target,id,cid,forceOpen=false){
     const input=$('#mbody'); if(input)input.focus(); return;
   }
   if(!boot||!boot.stickers)await refreshBoot();
+  await loadCustomStickers();
   stickerPanelState={target,id,cid:cid||null,tab:'faces',query:''};
   const input=$('#mbody'); if(input)input.blur();
   panel.classList.remove('hidden');document.body.classList.add('sticker-open');
@@ -6457,7 +6524,8 @@ function stickerCell(st){
   const fav=stickerStore.get('fav').includes(st.id);
   return `<div class="sticker-cell">
     <button class="sticker-pick" title="${esc(st.label)}" onclick="sendStickerFromPanel('${st.id}')">${stickerArt(st,72)}<small>${esc(st.label)}</small></button>
-    <button class="sticker-fav ${fav?'on':''}" title="مفضلة" onclick="toggleStickerFav('${st.id}')">${icon(fav?'star':'star-o',16)}</button>
+    ${st.custom?`<button class="sticker-del" title="${L('حذف الملصق','Delete sticker')}" onclick="deleteCustomSticker('${st.id}')">${icon('trash',15)}</button>`
+      :`<button class="sticker-fav ${fav?'on':''}" title="مفضلة" onclick="toggleStickerFav('${st.id}')">${icon(fav?'star':'star-o',16)}</button>`}
   </div>`;
 }
 function renderStickerPanel(){
@@ -6476,21 +6544,28 @@ function renderStickerPanel(){
       ${p.owned?`<div class="sticker-grid">${all.filter(x=>x.packId===p.id).map(stickerCell).join('')}</div>`
         :`<div class="sticker-locked">${all.filter(x=>x.packId===p.id).slice(0,4).map(x=>stickerArt(x,56)).join('')}
           <button class="btn gold" onclick="buyStickerPack('${p.id}')">${icon('coins',16)} شراء الحزمة بـ${p.price}</button></div>`}`).join('');
+  }else if(st.tab==='mine'){
+    body=`<div class="sticker-grid">
+      <div class="sticker-cell"><button class="sticker-create-cell" onclick="createCustomSticker()">${icon('plus',26)}${L('إنشاء ملصق','Create sticker')}<small>${L('صورة من الاستديو • حد 256KB','Photo from library • 256KB max')}</small></button></div>
+      ${customStickers.map(stickerCell).join('')}
+      ${customStickers.length?'':`<p class="sticker-empty">${L('ما عندك ملصقات بعد — اضغط «إنشاء ملصق» واختر صورة من الاستديو وتتحول ملصقًا محفوظًا عندك.','No stickers yet — tap Create sticker and pick a photo from your library.')}</p>`}
+    </div>
+    <p class="muted" style="color:#888;font-size:11px;text-align:center;margin-top:10px">${customStickers.length}/60 ${L('ملصقًا محفوظًا عندك','stickers saved')}</p>`;
   }else{
     let list=all.filter(x=>x.owned);
     if(st.tab==='faces'){const seen=new Set();list=list.filter(x=>x.art&&x.art.startsWith('tw:')&&!seen.has(x.art)&&seen.add(x.art));}
     else if(st.tab==='fav')list=stickerStore.get('fav').map(stickerById).filter(Boolean);
     else if(st.tab==='recent')list=stickerStore.get('recent').map(stickerById).filter(Boolean);
     else if(st.tab==='community')list=list.filter(x=>x.packId==='pack-saudi');
-    else if(st.tab==='search'&&st.query){const q=st.query.toLowerCase();list=all.filter(x=>x.owned&&(x.label+' '+x.keywords+' '+x.packName).toLowerCase().includes(q));}
+    else if(st.tab==='search'&&st.query){const q=st.query.toLowerCase();list=[...customStickers,...all].filter(x=>x.owned&&(x.label+' '+x.keywords+' '+x.packName).toLowerCase().includes(q));}
     body=`${st.tab==='search'?`<input class="sticker-search" placeholder="ابحث بالعربي أو الإنجليزي… مثال: ضحك / laugh" value="${esc(st.query)}" oninput="stickerPanelState.query=this.value;renderStickerPanel();const i=document.querySelector('.sticker-search');i.focus();i.setSelectionRange(i.value.length,i.value.length)">`:''}
     <div class="sticker-grid">${list.map(stickerCell).join('')||'<p class="sticker-empty">لا ملصقات هنا بعد — جرّب البحث أو أضف للمفضلة بالنجمة.</p>'}</div>`;
   }
   const tab=(id,ic,label)=>`<button class="${st.tab===id?'on':''}" title="${label}" onclick="stickerPanelState.tab='${id}';renderStickerPanel()">${icon(ic,22)}<small>${label}</small></button>`;
-  panel.innerHTML=`<div class="sticker-attach"><button onclick="attachChatImage()">${icon('image',20)} ${L('إرفاق صورة','Attach image')}</button><span>${L('من الاستديو أو الكاميرا','From your library or camera')}</span></div><div class="sticker-panel-body">${body}</div>
+  panel.innerHTML=`<div class="sticker-attach"><button onclick="attachChatImage()">${icon('image',20)} ${L('إرفاق صورة','Attach image')}</button><button class="create" onclick="createCustomSticker()">${icon('plus',18)} ${L('إنشاء ملصق','Create sticker')}</button><span>${L('من الاستديو','From your library')}</span></div><div class="sticker-panel-body">${body}</div>
   <div class="sticker-tabs">
     ${tab('store','store','المتجر')}${tab('search','search','بحث')}${tab('faces','smile','وجوه')}
-    ${tab('fav','star','مفضلة')}${tab('recent','clock','حديثة')}${tab('packs','sticker','حزم')}
+    ${tab('mine','sticker','ملصقاتي')}${tab('fav','star','مفضلة')}${tab('recent','clock','حديثة')}${tab('packs','layers','حزم')}
     ${st.cid?tab('community','palm','المجتمع'):''}
   </div>`;
 }
@@ -6537,7 +6612,7 @@ async function sendStickerFromPanel(stickerId){
   const q=quoteMsg;clearQuote();closeStickerPanel();
   const obj=stickerById(stickerId);
   try{await sendChatPayload({type:'sticker',sticker:stickerId,quoteId:q?q.id:null},
-    {type:'sticker',body:obj?obj.label:'ملصق',sticker:stickerId});}
+    {type:'sticker',body:obj?obj.label:'ملصق',sticker:stickerId,image:obj&&obj.custom?obj.image:''});}
   catch(e){/* failed bubble stays with retry */}
 }
 async function openStickers(target,id){
@@ -9704,7 +9779,7 @@ function gameChatMessagesHtml(chat){
     const mine=m.authorId===me.id;
     const st=m.type==='sticker'?stickerById(m.sticker):null;
     return `<div class="game-chat-msg ${mine?'me':''}"><small>${esc(mine?'أنت':((m.author&&memberDisplayName(m.author))||'خصمك'))}</small>
-      ${st?stickerArt(st,64):`<span class="msg-text" dir="auto">${esc(m.body)}</span>`}
+      ${m.image?stickerArt({custom:true,image:m.image,label:m.body},72):st?stickerArt(st,64):`<span class="msg-text" dir="auto">${esc(m.body)}</span>`}
       ${!mine&&gameMatch?`<button title="إبلاغ عن الرسالة" style="float:left;opacity:.75" onclick="reportGameChat(${gameMatch.id},${m.id})">${icon('flag',14)}</button>`:''}
     </div>`;
   }).join('');
