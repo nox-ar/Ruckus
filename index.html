@@ -289,6 +289,22 @@ body.swipe-back-active{overflow-x:hidden}
 .pe-pick{position:relative;background:#ffffff0d;border:1.5px solid transparent;border-radius:14px;padding:9px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:#fff;min-height:82px;justify-content:center}
 .pe-pick.sel{border-color:#22c55e;background:#22c55e1c}
 .pe-pick small{color:#f5c542;font-size:10px}
+.pe-pick.locked{opacity:.72}
+.pe-pick .pe-lock{position:absolute;top:5px;inset-inline-end:5px;width:20px;height:20px;border-radius:50%;background:#000000aa;color:#f5c542;display:flex;align-items:center;justify-content:center}
+.pe-pick .pe-boost-prog{color:#a79fe0;font-size:9.5px;line-height:1.5}
+.pe-boost-bar{width:86%;height:5px;border-radius:99px;background:#ffffff22;overflow:hidden}
+.pe-boost-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#22c55e)}
+.boosts-hero{text-align:center;padding:18px 14px 6px}
+.boosts-big-btn{position:relative;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:0;border-radius:99px;padding:14px 34px;font-size:17px;font-weight:900;box-shadow:0 0 0 2px #22c55e66,0 10px 28px #7c3aed88;cursor:pointer}
+.boosts-frame{display:flex;gap:12px;align-items:center;background:#ffffff0d;border:1.5px solid #ffffff1c;border-radius:18px;padding:14px;margin:10px 12px}
+.boosts-frame.current{border-color:#22c55e;background:#22c55e14}
+.boosts-frame.locked{opacity:.68}
+.boosts-frame .bf-bar{height:9px;border-radius:99px;background:#ffffff22;overflow:hidden;margin-top:8px}
+.boosts-frame .bf-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#22c55e);transition:width .5s}
+.boosts-chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800}
+.boosts-chip.open{background:#22c55e26;color:#4ade80}
+.boosts-chip.lock{background:#ffffff14;color:#a79fe0}
+.boosts-chip.goal{background:#7c3aed33;color:#c4b5fd}
 .pe-savebar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px;z-index:80;border-top:1px solid #ffffff22}
 .pe-savebar .btn[disabled]{opacity:.55}
 .pe-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1646,7 +1662,7 @@ function commIconInner(c,size=54){
   if(String(v).startsWith('svg:'))return icon(String(v).slice(4),Math.round(size*.55));
   return esc(v); // legacy user-chosen community symbol stays as chosen
 }
-const frameCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
+const frameCss=id=>{const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Saudimino+ frame only
    shows while the subscription is active. */
@@ -2008,6 +2024,7 @@ async function restoreNavEntry(entry){
     else if(desc.type==='achievements')await openAchievements(desc.cid,desc.uid||me.id);
     else if(desc.type==='ranks')openRanks(desc.cid,desc.level,desc.uid||me.id);
     else if(desc.type==='leaderboards')await openLeaderboards(desc.cid);
+    else if(desc.type==='boosts')await openBoostsPage(desc.cid);
     else if(desc.type==='games'){if(desc.cid)await openCommunityGames(desc.cid);else await renderGames();}
     else if(desc.type==='gameLobby'){if(currentGame===desc.game&&gameLobby)renderGameLobby();else await openGameLobby(desc.game,true);}
     else if(desc.type==='gameMatch')await openGameMatch(desc.id);
@@ -3775,7 +3792,7 @@ async function openCommunity(id,tabName=null,keepScroll=false){
     <div class="comm-meta-row">
       <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}</button>
       <button class="comm-purple-btn" onclick="openLeaderboards(${c.id})">${icon('crown',13)} Leaderboards</button>
-      <button class="comm-purple-btn" title="${L('بوست بـ50 عملة','Boost for 50 coins')}" onclick="boostComm(${c.id},this)">${icon('sparkles',13)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
+      <button class="comm-purple-btn" title="${L('صفحة البوستات وإطاراتها','Boosts & boost frames')}" onclick="openBoostsPage(${c.id})">${icon('sparkles',13)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
     </div>
     <div class="comm-games-row">
       <button class="comm-games-btn" onclick="openCommunityGames(${c.id})">${icon('gamepad',14)} ${L('ألعاب المجتمع','Community games')}</button>
@@ -3803,7 +3820,54 @@ function roomCard(r,c){
    <div style="padding:8px 10px"><b style="font-size:12.5px">${esc(r.name)}</b>
    <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(r.announcement):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):'')}</div></div></div>`;
 }
-async function boostComm(id,btn){playBoostSound();boostElectric(btn);try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;toast('عطيت المجتمع بوست ');openCommunity(id,commTab,true);}catch(e){toast(e.message);}}
+async function boostComm(id,btn,stay=false){playBoostSound();boostElectric(btn);try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);toast(un.length?L('انفتح '+un.map(f=>f.name).join(' و')+'! اختره من تعديل بروفايلك في المجتمع','Unlocked '+un.map(f=>f.nameEn||f.name).join(' & ')+'! Pick it in your community profile editor'):L('عطيت المجتمع بوست','You boosted the community'));if(stay)await openBoostsPage(id,true);else openCommunity(id,commTab,true);}catch(e){toast(e.message);}}
+/* Boosts page: big boost button on top, then the four milestone frames.
+   The first unfinished frame is the current goal with its progress bar;
+   later frames stay locked until the current goal is done, then the bar
+   moves to the next goal. */
+async function openBoostsPage(cid,keep=false){
+  clearTimers();
+  const d=await api('/api/communities/'+cid);commData=d;const c=d.community;
+  curComm=c;recordCommunityScreen({type:'boosts',cid});syncGlobalNav();
+  const total=+c.boosts||0,mine=+c.myBoosts||0;
+  const frames=(boot.boostFrames||[]).slice().sort((a,b)=>a.threshold-b.threshold);
+  const goalIdx=frames.findIndex(f=>total<f.threshold);
+  const rows=frames.map((f,i)=>{
+    const reached=total>=f.threshold;
+    const unlocked=reached&&(!f.needsContribution||mine>0);
+    const isGoal=i===goalIdx;
+    const pct=Math.min(100,Math.round(total/f.threshold*100));
+    const chip=unlocked?`<span class="boosts-chip open">${icon('check',12)} ${L('مفتوح لك','Unlocked for you')}</span>`
+      :reached?`<span class="boosts-chip goal">${icon('sparkles',12)} ${L('بوّست مرة ليفتح لك','Boost once to unlock')}</span>`
+      :isGoal?`<span class="boosts-chip goal">${icon('sparkles',12)} ${L('الهدف الحالي','Current goal')}</span>`
+      :`<span class="boosts-chip lock">${icon('lock',12)} ${L('مقفل','Locked')}</span>`;
+    const cond=f.needsContribution?L('لمن شارك بالبوستات في هذا المجتمع','For members who boosted in this community'):L('لكل أعضاء المجتمع','For all community members');
+    return `<div class="boosts-frame ${isGoal?'current':''} ${reached?'':'locked'}">
+      <div style="position:relative;flex:none">${avatar({...me,frame:f.id,frameLocal:f.id,plus:true},58,'margin:0')}
+      ${reached?'':`<span class="pe-lock" aria-hidden="true">${icon('lock',12)}</span>`}</div>
+      <div class="grow" style="min-width:0">
+        <div class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:14.5px">${esc(L(f.name,f.nameEn||f.name))}</b>${chip}</div>
+        <div class="muted" style="font-size:12px;margin-top:3px">${f.threshold.toLocaleString('en-US')} ${L('بوست','boosts')} • ${cond}</div>
+        <div class="bf-bar"><i style="width:${pct}%"></i></div>
+        <div class="muted" style="font-size:11.5px;margin-top:5px">${total.toLocaleString('en-US')} / ${f.threshold.toLocaleString('en-US')}${reached?'':` • ${L('باقي','left')} ${(f.threshold-total).toLocaleString('en-US')}`}</div>
+      </div></div>`;
+  }).join('');
+  view.innerHTML=`
+  <div style="padding:12px 0 110px">
+    <div class="row" style="padding:0 12px"><button class="icon-btn" onclick="navBack()">‹</button>
+      <h2 class="grow" style="font-size:16px;text-align:center">${icon('sparkles',17)} Boosts — ${esc(c.name)}</h2><span style="width:34px"></span></div>
+    <div class="boosts-hero">
+      <button class="boosts-big-btn" title="${L('بوست بـ50 عملة','Boost for 50 coins')}" onclick="boostComm(${c.id},this,true)">${icon('sparkles',20)} Boosts (${total.toLocaleString('en-US')})</button>
+      <div class="muted" style="font-size:12.5px;margin-top:10px;line-height:1.9">${L('البوست بـ50 عملة ويدعم مجتمعك ويقرّبه من الإطار الجاي','A boost costs 50 coins, supports your community and moves it toward the next frame')}<br>
+      ${L('مساهمتك','Your contribution')}: <b style="color:#4ade80">${mine.toLocaleString('en-US')}</b> ${L('بوست','boosts')}</div>
+    </div>
+    <h2 class="sec">${L('إطارات البوست','Boost frames')}</h2>
+    ${rows}
+    <p class="muted" style="font-size:12px;line-height:1.9;padding:4px 16px">${L('الإطارات المفتوحة تختارها من تعديل بروفايلك داخل هذا المجتمع. إطار 500 لكل الأعضاء، والباقي لمن شارك بالبوستات.','Pick unlocked frames from your profile editor in this community. The 500 frame is for everyone; the rest are for boost contributors.')}</p>
+  </div>
+  ${floatbarHtml(c.id,commData,c.joined)}`;
+  if(!keep)window.scrollTo(0,0);
+}
 async function openCommunityInfo(id){
   clearTimers();
   const d=await api('/api/communities/'+id);const c=d.community;
@@ -7083,10 +7147,35 @@ function peItemPicker(field,kind,label){
   const items=(boot.store||[]).filter(i=>i.kind===kind),cur=pe.draft[field];
   const cell=(id,name,inner,owned,price)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" aria-pressed="${cur===id}" onclick="pePickItem('${field}','${id}',${owned?'true':'false'})">
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame'):owned?L('مملوك','Owned'):icon('coins',14)+' '+price}</small>`}</button>`;
+  let boostSection='';
+  if(kind==='frame'&&(boot.boostFrames||[]).length){
+    const total=+pe.community.boosts||0, mine=+(pe.member.boostCount??pe.community.myBoosts)||0;
+    const bcell=f=>{
+      const reached=total>=f.threshold, unlocked=reached&&(!f.needsContribution||mine>0), sel=cur===f.id;
+      const pct=Math.min(100,Math.round(total/f.threshold*100));
+      const sub=unlocked?(sel?'':`<small style="color:#4ade80">${L('مفتوح','Unlocked')}</small>`)
+        :`<span class="pe-boost-prog">${total.toLocaleString('en-US')} / ${f.threshold.toLocaleString('en-US')} ${L('بوست','boosts')}${f.needsContribution?'<br>'+(reached?L('بوّست مرة ليفتح لك','Boost once to unlock'):L('للمشاركين بالبوستات','For boost contributors')):'<br>'+L('لكل الأعضاء','For all members')}</span>
+          <span class="pe-boost-bar"><i style="width:${pct}%"></i></span>`;
+      return `<button type="button" class="pe-pick ${sel?'sel':''} ${unlocked?'':'locked'}" aria-pressed="${sel}"
+        onclick="${unlocked?`pePickItem('${field}','${f.id}',true)`:`peBoostFrameLocked(${f.threshold},${f.needsContribution?'true':'false'},${reached?'true':'false'})`}">
+        ${sel?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}
+        ${unlocked?'':`<span class="pe-lock" aria-hidden="true">${icon('lock',12)}</span>`}
+        ${avatar({...pePreviewUser(),frame:f.id,frameLocal:f.id,plus:true},44,'margin:0 auto')}
+        <span>${esc(L(f.name,f.nameEn||f.name))}</span>${sub}</button>`;
+    };
+    boostSection=`<label class="pe-label">${icon('sparkles',15)} ${L('إطارات البوست','Boost frames')} <span class="muted">(${total.toLocaleString('en-US')} ${L('بوست في هذا المجتمع','boosts in this community')})</span></label>
+    <div class="pe-picks">${boot.boostFrames.map(bcell).join('')}</div>
+    <div class="pe-hint"><span>${L('إطار 500 لكل الأعضاء، وإطارات 5,000 و15,000 و30,000 لمن شارك بالبوستات في هذا المجتمع.','The 500 frame is for all members; the 5,000, 15,000 and 30,000 frames are for members who have boosted in this community.')}</span></div>`;
+  }
   return `<label class="pe-label">${label}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame'),icon('ban',24),true,0)}
     ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,'margin:0 auto'),me.owned.includes(i.id),i.price)).join('')}
-  </div>`;
+  </div>${boostSection}`;
+}
+function peBoostFrameLocked(threshold,needsContribution,reached){
+  toast(reached&&needsContribution
+    ?L('هذا الإطار لمن شارك بالبوستات في هذا المجتمع — بوّست مرة واحدة ويفتح لك','This frame is for members who boosted here — boost once to unlock it')
+    :L(`هذا الإطار ينفتح عند ${threshold.toLocaleString('en-US')} بوست في المجتمع${needsContribution?'، وللمشاركين بالبوستات فقط':''}`,`This frame unlocks at ${threshold.toLocaleString('en-US')} community boosts${needsContribution?', for boost contributors only':''}`));
 }
 async function pePickItem(field,id,owned){
   if(id&&!owned){
