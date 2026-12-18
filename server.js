@@ -316,7 +316,12 @@ function normalize(){
   cleanupGames();
 }
 function ensureRooms(c){
-  const want=[['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat'],['الإعلانات الإدارية','إعلانات إدارة المجتمع','admin'],['الدعم الفني','تواصل مع إدارة المجتمع','support']];
+  // A new community starts with exactly one chat: «الدردشة الرسمية».
+  // Only the seeded Saudi community keeps its admin/support rooms; rooms
+  // that already exist elsewhere are never deleted here.
+  const want=c.saudi
+    ? [['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat'],['الإعلانات الإدارية','إعلانات إدارة المجتمع','admin'],['الدعم الفني','تواصل مع إدارة المجتمع','support']]
+    : [['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat']];
   for(const [name,description,kind] of want)
     if(!state.rooms.some(r=>r.communityId===c.id&&r.kind===kind))
       state.rooms.push({id:++state.seq.room,communityId:c.id,name,description,longDescription:description,announcement:'',rules:'',kind,cover:'',banner:'',background:'',hostId:c.ownerId||null,creatorId:c.ownerId||null,archived:false,createdAt:now()});
