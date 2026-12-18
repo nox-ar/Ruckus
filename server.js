@@ -1012,6 +1012,47 @@ function visibleRoomMessages(r,meId){
   return state.messages.filter(m=>m.roomId===r.id&&!m.clearedAll&&m.id>(pref.clearedBeforeId||0)&&m.createdAt>(pref.clearedAt||0)
     &&(!m.hidden||(meId&&(m.authorId===meId||canModRoom(meId,r))))&&(!meId||!hasBlocked(meId,m.authorId)));
 }
+/* Chat smoothness: ephemeral typing presence (never persisted), cursor
+   pagination for older/newer messages, and idempotent sends via clientId
+   so an optimistic retry can never duplicate a message. */
+const typingState=new Map();
+function setTyping(key,uid,on=true){
+  let m=typingState.get(key); if(!m){m=new Map();typingState.set(key,m);}
+  if(on)m.set(uid,now()+4500); else m.delete(uid);
+  if(!m.size)typingState.delete(key);
+}
+function typingUsers(key,meId,cid=null){
+  const m=typingState.get(key); if(!m)return [];
+  const t=now(); const out=[];
+  for(const [uid,exp] of m){ if(exp<t){m.delete(uid);continue;}
+    if(uid===meId)continue;
+    const mem=cid?memberOf(uid,cid):null; const u=userById(uid);
+    if(u)out.push({id:uid,name:(mem&&mem.localName)||u.name}); }
+  if(!m.size)typingState.delete(key);
+  return out.slice(0,5);
+}
+function pageMessages(list,url){
+  const limit=Math.min(100,Math.max(20,+url.searchParams.get('limit')||80));
+  const before=+url.searchParams.get('before')||0;
+  const after=+url.searchParams.get('after')||0;
+  const around=+url.searchParams.get('around')||0;
+  let slice,hasMore=false,hasNewer=false;
+  if(around){
+    const idx=list.findIndex(m=>m.id===around);
+    if(idx<0){slice=list.slice(-limit);hasMore=list.length>limit;}
+    else{const start=Math.max(0,Math.min(idx-Math.floor(limit/2),Math.max(0,list.length-limit)));
+      slice=list.slice(start,start+limit);hasMore=start>0;hasNewer=start+slice.length<list.length;}
+  }else if(after){
+    const newer=list.filter(m=>m.id>after);
+    slice=newer.slice(0,limit);hasNewer=newer.length>limit;
+  }else if(before){
+    const older=list.filter(m=>m.id<before);
+    slice=older.slice(-limit);hasMore=older.length>limit;
+  }else{slice=list.slice(-limit);hasMore=list.length>limit;}
+  return {messages:slice,hasMore,hasNewer,
+    oldestId:slice.length?slice[0].id:0,latestId:slice.length?slice[slice.length-1].id:0,
+    totalLatestId:list.length?list[list.length-1].id:0};
+}
 function roomView(r,meId){
   const msgs=visibleRoomMessages(r,meId);
   const last=msgs[msgs.length-1];
@@ -2770,17 +2811,30 @@ async function api(req,res,url){
     if(room&&msg.authorId!==me.id)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
     save();return send(res,200,{ok:true});
   }
-  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|join|leave))?$/);
+  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|join|leave|typing|read))?$/);
   if(rm){
     const room=state.rooms.find(x=>x.id===+rm[1]); if(!room) return send(res,404,{error:'الغرفة غير موجودة'});
     const sub=rm[3];
     if(method==='GET'&&!sub){
       const msgs=visibleRoomMessages(room,me&&me.id);
-      if(me&&isRoomJoined(me.id,room)){const pref=roomPref(me.id,room.id,true);
+      const page=pageMessages(msgs,url);
+      const pref0=me?roomPref(me.id,room.id):null;
+      const firstUnread=me&&isRoomJoined(me.id,room)
+        ?(msgs.find(m=>m.authorId!==me.id&&m.id>((pref0&&pref0.lastReadId)||0))||{}).id||0:0;
+      const wantRead=url.searchParams.get('read')!=='0'
+        &&!url.searchParams.get('before')&&!url.searchParams.get('around');
+      if(me&&isRoomJoined(me.id,room)&&wantRead){const pref=roomPref(me.id,room.id,true);
         pref.lastReadId=Math.max(pref.lastReadId||0,msgs.reduce((mx,m)=>Math.max(mx,m.id),0));save();}
+      const meta={hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,
+        latestId:page.latestId,totalLatestId:page.totalLatestId,firstUnreadId:firstUnread,
+        typing:typingUsers('room:'+room.id,me&&me.id,room.communityId)};
+      if(url.searchParams.get('lite')==='1')
+        return send(res,200,{...meta,live:roomLiveSummary(room.id),
+          unread:me&&isRoomJoined(me.id,room)?msgs.filter(m=>m.authorId!==me.id&&m.id>(roomPref(me.id,room.id).lastReadId||0)).length:0,
+          messages:page.messages.map(m=>msgView(m,me&&me.id))});
       return send(res,200,{room:roomView(room,me&&me.id),
       community:communityView(state.communities.find(c=>c.id===room.communityId),me&&me.id),
-      messages:msgs.slice(-150).map(m=>msgView(m,me&&me.id))});}
+      ...meta,messages:page.messages.map(m=>msgView(m,me&&me.id))});}
     if(sub==='info'&&method==='GET'){
       if(needAuth())return;
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
@@ -2797,6 +2851,19 @@ async function api(req,res,url){
       if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
       const pref=roomPref(me.id,room.id,true);pref.joined=true;pref.joinedAt=now();save();
       return send(res,200,{room:roomView(room,me.id),joined:true});
+    }
+    if(sub==='typing'&&method==='POST'){
+      if(!activeMember(me.id,room.communityId)||!isRoomJoined(me.id,room))
+        return send(res,403,{error:'انضم للشات أولًا'});
+      setTyping('room:'+room.id,me.id,body.typing!==false);
+      return send(res,200,{ok:true,typing:typingUsers('room:'+room.id,me.id,room.communityId)});
+    }
+    if(sub==='read'&&method==='POST'){
+      const pref=roomPref(me.id,room.id,true);
+      const msgs=visibleRoomMessages(room,me.id);
+      const upto=+body.lastId||msgs.reduce((mx,m)=>Math.max(mx,m.id),0);
+      pref.lastReadId=Math.max(pref.lastReadId||0,upto);save();
+      return send(res,200,{ok:true,unread:msgs.filter(m=>m.authorId!==me.id&&m.id>pref.lastReadId).length});
     }
     if(sub==='leave'&&method==='POST'){
       const pref=roomPref(me.id,room.id,true);pref.joined=false;pref.joinedAt=0;pref.pinned=false;save();
@@ -2973,6 +3040,9 @@ async function api(req,res,url){
       if(room.kind==='admin'&&!canModRoom(me.id,room))return send(res,403,{error:'غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها لوكيل المجتمع والقادة والمنسقين'});
       if(!isRoomJoined(me.id,room))return send(res,403,{error:'انضم للشات أولًا عشان ترسل رسائل',code:'join-required'});
       if((room.mutedUsers||[]).includes(me.id))return send(res,403,{error:'أنت مكتوم داخل هذه الغرفة'});
+      const clientId=clean(body.clientId,80);
+      if(clientId){const dup=state.messages.find(x=>x.roomId===room.id&&x.authorId===me.id&&x.clientId===clientId);
+        if(dup)return send(res,200,{message:msgView(dup,me.id),duplicate:true});}
       if(room.viewOnly&&!canModRoom(me.id,room))return send(res,403,{error:'هذه الغرفة للعرض فقط — الإرسال للهوست ومساعديه ووكيل المجتمع والقادة والمنسقين'});
       if(room.slowMode>0&&!canModRoom(me.id,room)){
         const lastMine=state.messages.filter(m=>m.roomId===room.id&&m.authorId===me.id&&!m.clearedAll).sort((a,b)=>b.createdAt-a.createdAt)[0];
@@ -2981,7 +3051,8 @@ async function api(req,res,url){
       }
       const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
       const quote=body.quoteId?state.messages.find(x=>x.id===+body.quoteId&&x.roomId===room.id):null;
-      const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,quoteId:quote?quote.id:null,hidden:false,clearedAll:false,createdAt:now()};
+      const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,quoteId:quote?quote.id:null,clientId:clientId||'',hidden:false,clearedAll:false,createdAt:now()};
+      setTyping('room:'+room.id,me.id,false);
       const duplicate=state.messages.some(x=>x.authorId===me.id&&x.body===msg.body&&now()-x.createdAt<3600e3);
       const lastPoint=state.repLedger.filter(e=>e.userId===me.id&&e.communityId===room.communityId&&e.reason==='chat'&&e.points>0)
         .sort((a,b)=>b.createdAt-a.createdAt)[0];
@@ -3040,7 +3111,7 @@ async function api(req,res,url){
   if(route==='my-chats'&&method==='GET'){
     if(needAuth())return;
     const mine=state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned').map(m=>m.communityId);
-    const dms=state.dms.filter(d=>d.userIds.includes(me.id)&&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))).map(d=>dmView(d,me.id));
+    const dms=state.dms.filter(d=>d.userIds.includes(me.id)&&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))).map(d=>dmView(d,me.id)).sort((a,b)=>((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0));
     return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean)});
@@ -3051,26 +3122,62 @@ async function api(req,res,url){
     if(i>=0)state.favorites.splice(i,1); else state.favorites.push({userId:me.id,favId:+body.userId});
     save(); return send(res,200,{ok:true});
   }
-  const dm=route.match(/^dms\/(\d+)$/);
+  const dm=route.match(/^dms\/(\d+)(\/(typing|read|search))?$/);
   if(dm){
     if(needAuth())return;
     const other=userById(+dm[1]); if(!other) return send(res,404,{error:'المستخدم غير موجود'});
     let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id));
     if(!conv){conv={id:nextId('dm'),userIds:[me.id,other.id],messages:[],createdAt:now()};state.dms.push(conv);save();}
-    if(method==='GET'){
-      if(eitherBlocked(me.id,other.id)) return send(res,200,{other:publicUser(other,me.id),blocked:true,messages:[]});
-      conv.messages.forEach(m=>{if(m.authorId!==me.id)m.read=true;}); save();
-      return send(res,200,{other:publicUser(other,me.id),blocked:false,messages:conv.messages.map(m=>{
-        const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
-        return {...m,author:publicUser(userById(m.authorId),me.id),quote:q?{id:q.id,body:q.body,authorName:(userById(q.authorId)||{}).name||'عضو'}:null};
-      })}); }
-    if(method==='POST'){
+    const dmKey='dm:'+[me.id,other.id].sort((a,b)=>a-b).join(':');
+    const dmMsgView=m=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
+      return {...m,author:publicUser(userById(m.authorId),me.id),
+        quote:q?{id:q.id,body:q.body,authorId:q.authorId,authorName:(userById(q.authorId)||{}).name||'عضو'}:null};};
+    if(dm[3]==='typing'&&method==='POST'){
+      if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+      setTyping(dmKey,me.id,body.typing!==false);
+      return send(res,200,{ok:true,typing:typingUsers(dmKey,me.id)});
+    }
+    if(dm[3]==='read'&&method==='POST'){
+      const upto=+body.lastId||0;
+      conv.messages.forEach(m=>{if(m.authorId!==me.id&&(!upto||m.id<=upto))m.read=true;});save();
+      return send(res,200,{ok:true,unread:conv.messages.filter(m=>m.authorId!==me.id&&!m.read).length});
+    }
+    if(dm[3]==='search'&&method==='GET'){
+      if(eitherBlocked(me.id,other.id))return send(res,200,{results:[]});
+      const q=clean(url.searchParams.get('q'),80).toLowerCase();
+      if(!q)return send(res,200,{results:[]});
+      return send(res,200,{results:conv.messages.filter(m=>(m.body||'').toLowerCase().includes(q))
+        .slice(-100).reverse().map(dmMsgView)});
+    }
+    if(method==='GET'&&!dm[3]){
+      if(eitherBlocked(me.id,other.id)) return send(res,200,{other:publicUser(other,me.id),blocked:true,messages:[],hasMore:false,typing:[]});
+      const page=pageMessages(conv.messages,url);
+      const firstUnread=(conv.messages.find(m=>m.authorId!==me.id&&!m.read)||{}).id||0;
+      const wantRead=url.searchParams.get('read')!=='0'
+        &&!url.searchParams.get('before')&&!url.searchParams.get('around');
+      if(wantRead){conv.messages.forEach(m=>{if(m.authorId!==me.id)m.read=true;});save();}
+      const meta={hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,
+        latestId:page.latestId,totalLatestId:page.totalLatestId,firstUnreadId:firstUnread,
+        typing:typingUsers(dmKey,me.id),
+        readUpTo:conv.messages.filter(m=>m.authorId===me.id&&m.read).reduce((mx,m)=>Math.max(mx,m.id),0),
+        unread:conv.messages.filter(m=>m.authorId!==me.id&&!m.read).length};
+      if(url.searchParams.get('lite')==='1')
+        return send(res,200,{...meta,other:publicUser(other,me.id),blocked:false,
+          messages:page.messages.map(dmMsgView)});
+      return send(res,200,{other:publicUser(other,me.id),blocked:false,...meta,
+        messages:page.messages.map(dmMsgView)});
+    }
+    if(method==='POST'&&!dm[3]){
       if(eitherBlocked(me.id,other.id)) return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+      const clientId=clean(body.clientId,80);
+      if(clientId){const dup=conv.messages.find(x=>x.authorId===me.id&&x.clientId===clientId);
+        if(dup)return send(res,200,{message:dmMsgView(dup),duplicate:true});}
       const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
       const quote=body.quoteId?conv.messages.find(x=>x.id===+body.quoteId):null;
-      const msg={id:nextId('message'),authorId:me.id,...parsed,quoteId:quote?quote.id:null,read:false,createdAt:now()};
+      const msg={id:nextId('message'),authorId:me.id,...parsed,quoteId:quote?quote.id:null,clientId:clientId||'',read:false,createdAt:now()};
+      setTyping(dmKey,me.id,false);
       conv.messages.push(msg); const ctxCid=body.communityId?+body.communityId:null; const validCtx=ctxCid&&activeMember(me.id,ctxCid)&&activeMember(other.id,ctxCid)?ctxCid:null; notify(other.id,'dm',me.name+' أرسل لك رسالة خاصة','',validCtx); save();
-      return send(res,201,{message:{...msg,author:publicUser(me,me.id)}});
+      return send(res,201,{message:dmMsgView(msg)});
     }
   }
   // Go Live
@@ -3135,7 +3242,8 @@ async function api(req,res,url){
 }
 function dmView(d,meId){
   const otherId=d.userIds.find(id=>id!==meId), last=d.messages[d.messages.length-1];
-  return {id:d.id,other:publicUser(userById(otherId),meId),lastMessage:last||null,
+  return {id:d.id,other:publicUser(userById(otherId),meId),
+    lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
     unread:d.messages.filter(m=>m.authorId!==meId&&!m.read).length};
 }
 function liveView(s,meId){
