@@ -160,20 +160,20 @@ const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
 const visibleFrame=(u,frameId)=>frameId==='none'?'':((frameId==='frame-plus'&&!isPlus(u))?'':(frameId||''));
 const visibleFrameLocal=(u,member)=>!member?'':(member.frame==='none'?'none':visibleFrame(u,member.frame));
 // Popularity (REP) lives on each community membership, so the daily cap
-// is per member per community. The overall cap is 450 and the per-action
-// caps below sum to exactly 450 (boosts earn no REP).
-const REP_DAILY_CAP=450;
+// is per member per community. The overall cap is 400 and the per-action
+// caps below sum to exactly 400 (boosts and games earn no REP).
+const REP_DAILY_CAP=400;
 const REP_RULES=[
  {key:'checkin',label:'حضور يومي',points:10,dailyCap:10,note:'مرة واحدة يوميًا لكل مجتمع'},
  {key:'activity',label:'نشاط حقيقي',points:1,dailyCap:55,note:'نقطة كل 10 دقائق نشاط موثقة، والخمول أو إخفاء الصفحة لا يحسب'},
- {key:'post',label:'منشور',points:10,dailyCap:50,note:'حد 5 منشورات يوميًا لكل مجتمع'},
- {key:'comment',label:'تعليق',points:3,dailyCap:60,note:'التعليق أقل من 10 أحرف أو المكرر لا يعطي نقاطًا'},
- {key:'like',label:'إعجاب مستلم',points:1,dailyCap:60,note:'لا نقاط لإعجاب النفس أو تكرار الإعجاب والإلغاء'},
+ {key:'post',label:'منشور',points:10,dailyCap:30,note:'10 للمنشور، حد 3 منشورات يوميًا لكل مجتمع'},
+ {key:'comment',label:'تعليق',points:2,dailyCap:20,note:'2 للتعليق، والتعليق أقل من 10 أحرف أو المكرر لا يعطي نقاطًا'},
+ {key:'like',label:'إعجاب مستلم',points:1,dailyCap:20,note:'لا نقاط لإعجاب النفس أو تكرار الإعجاب والإلغاء'},
  {key:'poll',label:'تصويت استطلاع',points:2,dailyCap:10,note:'مرة لكل استطلاع'},
- {key:'quiz',label:'اختبار',points:10,dailyCap:50,note:'10 لكل اختبار مكتمل، مرة لكل اختبار'},
+ {key:'quiz',label:'اختبار',points:5,dailyCap:25,note:'5 لكل اختبار مكتمل، مرة لكل اختبار'},
  {key:'chat',label:'رسائل دردشة',points:1,dailyCap:30,note:'رسالة ذات معنى كل 20 ثانية على الأقل، والمكررة لا تعطي'},
  {key:'live',label:'غرفة المشاهدة / اللايف',points:10,dailyCap:100,note:'10 شعبية كل 10 دقائق، وكل شخص إضافي في اللايف يزيد المعدل 10٪، بسقف يومي 100'},
- {key:'games',label:'ألعاب المجتمع',points:5,dailyCap:25,note:'5 شعبية لكل مباراة مكتملة ذات معنى داخل المجتمع'}];
+ {key:'wiki',label:'ويكي مقبول في الكاتالوج',points:25,dailyCap:100,note:'25 للويكي الواحد عند قبوله في الكاتالوج، مرة واحدة لكل مدخل، حد 4 يوميًا'}];
 const PERMISSIONS={
  agent:['تعيين وإزالة القادة والمنسقين','نقل قيادة المجتمع ونقل الوكالة','تعديل هوية المجتمع وغرفه ومنشوراته','حظر وفك حظر وكتم وطرد الأعضاء والقادة والمنسقين','مراجعة البلاغات وسجل المجتمع ومحفظته','أرشفة أو حذف المجتمع بتأكيد'],
  leader:['تعديل هوية وإعدادات المجتمع','تعيين وإزالة المنسقين','قبول ورفض طلبات الانضمام','حظر وفك حظر وكتم وطرد الأعضاء والمنسقين','إدارة الغرف','تثبيت وتمييز وإخفاء وحذف المحتوى','مراجعة البلاغات','إعلانات وبوست','محفظة المجتمع وسجل التبرعات'],
@@ -1343,7 +1343,7 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
       const earned=Math.max(0,todays.filter(e=>e.reason===reason).reduce((sum,e)=>sum+e.points,0));
       pts=Math.min(pts,Math.max(0,rule.dailyCap-earned));
     }
-    // Overall daily popularity cap: 450 REP per member per community,
+    // Overall daily popularity cap: 400 REP per member per community,
     // net of today's reversals, across every earning action.
     const earnedToday=Math.max(0,todays.reduce((sum,e)=>sum+e.points,0));
     pts=Math.min(pts,Math.max(0,REP_DAILY_CAP-earnedToday));
@@ -1358,7 +1358,7 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
 // additional person in the live raises the accrual rate by 10%. Presence
 // heartbeats arrive every ~20s; each interval is weighted by the other
 // active participants and capped so idle gaps cannot farm minutes. The
-// daily live cap (100) and overall cap (450) still apply via awardRep.
+// daily live cap (100) and overall cap (400) still apply via awardRep.
 function accrueLiveRep(s,part){
   if(!s||!part||!s.communityId)return 0;
   const t=now(), elapsed=t-(+part.lastSeen||t);
@@ -1586,7 +1586,6 @@ function finishGameMatch(match,winnerId,reason='',draw=false){
     match.players.forEach(uid=>{
       const u=userById(uid);if(!u)return;
       const coins=draw?5:(uid===winnerId?10:2);changeCoins(u,coins,{type:'game-match',title:draw?'مكافأة تعادل مباراة':uid===winnerId?'مكافأة فوز مباراة':'مكافأة مشاركة مباراة',description:GAME_DEFS[match.game].name,communityId:match.communityId||null,counterpartyId:match.players.find(x=>x!==uid)||null});
-      if(match.communityId)awardRep(uid,match.communityId,5,'games','game:'+match.id);
     });
   }
   const comm=match.communityId?state.communities.find(c=>c.id===match.communityId):null;
@@ -3185,7 +3184,7 @@ async function api(req,res,url){
       const duplicate=state.comments.some(cm=>cm.authorId===me.id&&cm.body===text&&now()-cm.createdAt<864e5);
       const comment={id:nextId('comment'),postId:p.id,authorId:me.id,body:text,createdAt:now()};
       state.comments.push(comment);
-      if(text.length>=10&&!duplicate)awardRep(me.id,p.communityId,3,'comment','comment:'+comment.id);
+      if(text.length>=10&&!duplicate)awardRep(me.id,p.communityId,2,'comment','comment:'+comment.id);
       if(p.authorId!==me.id)notify(p.authorId,'comment',me.name+' علّق على منشورك','',p.communityId);
       save(); return send(res,201,{post:postView(p,me.id)});
     }
@@ -3205,7 +3204,7 @@ async function api(req,res,url){
         const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
         const points=correctCount*100+(questions.length-correctCount)*10;
         p.votes.push({userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,createdAt:now()});
-        awardRep(me.id,p.communityId,10,'quiz','quiz:'+p.id);
+        awardRep(me.id,p.communityId,5,'quiz','quiz:'+p.id);
         save();return send(res,200,{post:postView(p,me.id),correctCount,total:questions.length,points});
       }
       if(p.type==='poll'&&p.pollEndsAt&&p.pollEndsAt<=now())
@@ -3288,7 +3287,7 @@ async function api(req,res,url){
         if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});
         p.wikiCatalog={...cat,status:'approved',folderId:folder.id,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,action==='move'?'wiki-move':'wiki-approve','post',p.id,folder.label);
-        if(action==='approve')notify(p.authorId,'wiki','قُبل مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId);
+        if(action==='approve'){awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);notify(p.authorId,'wiki','قُبل مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId);}
       }else if(action==='reject'){
         p.wikiCatalog={...cat,status:'rejected',folderId:0,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));

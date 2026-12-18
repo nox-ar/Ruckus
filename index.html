@@ -3035,7 +3035,7 @@ async function bootApp(){
   render();
 }
 function repRulesHtml(rules,dailyCap){
-  const cap=dailyCap||boot?.repDailyCap||450;
+  const cap=dailyCap||boot?.repDailyCap||400;
   const list=rules||boot?.repRules||[];
   const capsSum=list.reduce((sum,r)=>sum+(+r.dailyCap||0),0);
   return `<div class="card" style="margin:12px 0"><b>كيف تُحسب الدقائق والسمعة (الشعبية)؟</b>
