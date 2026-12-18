@@ -2003,8 +2003,16 @@ async function api(req,res,url){
     const feed=visiblePosts.slice().sort((a,b)=>(b.pinned-a.pinned)||(b.createdAt-a.createdAt)).slice(0,50).map(p=>postView(p,me&&me.id));
     const globalFeatured=visiblePosts.slice().sort((a,b)=>postEngagement(b)-postEngagement(a)||b.createdAt-a.createdAt).slice(0,8).map(p=>postView(p,me&&me.id));
     const featuredCommunities=comms.slice(0,8);
+    // Authoritative joined list for the side rail: built straight from
+    // memberships (not the explore ranking), so every community the user
+    // actually joined appears with its real logo/icon.
+    const myCommunities=me?state.memberships.filter(m=>m.userId===me.id&&m.status!=='banned')
+      .slice().sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0))
+      .map(m=>state.communities.find(c=>c.id===m.communityId))
+      .filter(c=>c&&(!c.archived||isLeader(me.id,c.id)))
+      .map(c=>communityView(c,me.id)):[];
     const highlights=state.users.slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
-    return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,featuredCommunities,globalFeatured,feed,featured:feed.slice().sort((a,b)=>b.likes-a.likes).slice(0,5),plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
+    return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:feed.slice().sort((a,b)=>b.likes-a.likes).slice(0,5),plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:STORE,boostFrames:BOOST_FRAMES,
       notifications:me?state.notifications.filter(n=>n.toId===me.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50):[],
       unread:me?state.notifications.filter(n=>n.toId===me.id&&!n.read).length:0});
