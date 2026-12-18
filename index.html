@@ -3188,7 +3188,7 @@ async function restoreNavEntry(entry){
     else if(desc.cid)await openCommunity(desc.cid,'trend',true);
     else await renderDiscover();
   }finally{navRestoring=false;}
-  if(entry.scrollY&&!['room','dm','live'].includes(desc.type))window.scrollTo(0,entry.scrollY);
+  if(entry.scrollY&&!['room','dm','live','member','globalProfile'].includes(desc.type))window.scrollTo(0,entry.scrollY);
 }
 function navOverlayOpen(){
   return $('#drawerWrap').classList.contains('open')||$('#profileCardWrap').classList.contains('open')
@@ -8479,7 +8479,7 @@ function profileActions(u,isMe,cid){
   if(isMe&&cid)return `<button class="profile2-edit" onclick="openProfileEditor('community',${cid})">${icon('pencil',20)} Edit</button>`;
   if(isMe)return '';
   donateProfileCache[u.id]={id:u.id,name:memberDisplayName(u),username:u.username||'',avatar:u.avatar||'',color:u.color,accent:u.accent,frame:u.frame,plus:!!u.plus,online:!!u.online};
-  return `<button class="profile2-follow" onclick="toggleFollow(${u.id}).then(()=>${cid?`openMemberProfile(${cid},${u.id})`:`openGlobalProfile(${u.id})`})">${u.isFollowing?L('تتابعه','Following'):L('متابعة','Follow')}</button>
+  return `<button class="profile2-follow" onclick="toggleFollow(${u.id}).then(()=>${cid?`openMemberProfile(${cid},${u.id},{keepScroll:true})`:`openGlobalProfile(${u.id},{keepScroll:true})`})">${u.isFollowing?L('تتابعه','Following'):L('متابعة','Follow')}</button>
     <button class="profile2-message" onclick="openDM(${u.id},${cid?`{cid:${cid}}`:'null'})">${icon('chat',18)} ${L('رسالة','Message')}</button>`;
 }
 let donateState=null;
@@ -9091,7 +9091,7 @@ async function toggleVisibility(scope,cid,uid){
     const d=await post('/api/profile/privacy',{visibility:next});
     me.visibility=d.visibility;
     toast(d.visibility==='invisible'?'صرت غير مرئي — ما أحد يشوف أنك متصل':'صرت مرئيًا — النقطة الخضراء تظهر عند اتصالك');
-    if(scope==='member')openMemberProfile(cid,uid);else openGlobalProfile(uid);
+    if(scope==='member')openMemberProfile(cid,uid,{keepScroll:true});else openGlobalProfile(uid,{keepScroll:true});
   }catch(e){toast(e.message);}
 }
 let globalProfileTab='stories';
@@ -9440,9 +9440,20 @@ function globalProfileSettings(){
    <button class="sheet-item" style="color:#ff8a8a" onclick="closeSheet();doLogout()">${t('logout')}</button>
    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
-async function openGlobalProfile(uid){
+/* Entering a profile always starts at the top: the previous screen's
+   scroll position must not carry over. Instant (not smooth) so the
+   profile is already at its cover on the first frame. In-profile
+   refreshes (tab switch, follow, visibility, wall post) pass
+   {keepScroll:true} so they don't yank the member back up. */
+function profileScrollTop(opts){
+  if(opts&&opts.keepScroll)return;
+  const de=document.documentElement,prev=de.style.scrollBehavior;
+  de.style.scrollBehavior='auto';window.scrollTo(0,0);de.style.scrollBehavior=prev;
+  requestAnimationFrame(()=>{de.style.scrollBehavior='auto';window.scrollTo(0,0);de.style.scrollBehavior=prev;});
+}
+async function openGlobalProfile(uid,opts={}){
   curRoomFx=null;
-  if(isCommunityLocked()){toast(L('أنت داخل المجتمع — اخرج بزر العودة أعلى المجتمع أو Exit من القائمة الجانبية للبروفايل العالمي','You are inside the community — exit to view the global profile'));return openMemberProfile(lockedCommunityId,uid);}
+  if(isCommunityLocked()){toast(L('أنت داخل المجتمع — اخرج بزر العودة أعلى المجتمع أو Exit من القائمة الجانبية للبروفايل العالمي','You are inside the community — exit to view the global profile'));return openMemberProfile(lockedCommunityId,uid,opts);}
   clearTimers();curComm=null;syncGlobalNav();stopProfileAudio();
   const d=await api('/api/users/'+uid);recordScreen({type:'globalProfile',uid});const u=d.user,gp=d.globalProfile||{},isMe=uid===me.id;
   const gu={...u,name:gp.name||u.name,avatar:gp.avatar||'',accent:gp.accent||u.accent,online:u.online};
@@ -9481,7 +9492,7 @@ async function openGlobalProfile(uid){
         ${isMe
           ?`<button class="gp-edit" onclick="openGlobalProfileEditor()">${icon('pencil',19)} ${L('تعديل البروفايل','Edit Profile')}</button>`
           :`<div class="gp-actions">
-              <button class="profile2-follow" onclick="toggleFollow(${u.id}).then(()=>openGlobalProfile(${u.id}))">${u.isFollowing?L('تتابعه','Following'):L('متابعة','Follow')}</button>
+              <button class="profile2-follow" onclick="toggleFollow(${u.id}).then(()=>openGlobalProfile(${u.id},{keepScroll:true}))">${u.isFollowing?L('تتابعه','Following'):L('متابعة','Follow')}</button>
               <button class="profile2-message" onclick="openDM(${u.id},null)">${icon('chat',18)} ${L('رسالة','Message')}</button>
             </div>
             ${gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
@@ -9493,11 +9504,12 @@ async function openGlobalProfile(uid){
       </div>
     </div>
     <div class="gp-tabs-card">
-      <div class="gp-tabs">${tabs.map(([t,l])=>`<button class="${globalProfileTab===t?'on':''}" onclick="globalProfileTab='${t}';openGlobalProfile(${uid})">${l}</button>`).join('')}</div>
+      <div class="gp-tabs">${tabs.map(([t,l])=>`<button class="${globalProfileTab===t?'on':''}" onclick="globalProfileTab='${t}';openGlobalProfile(${uid},{keepScroll:true})">${l}</button>`).join('')}</div>
       <div class="gp-tab-content">${content}</div>
     </div>
   </div>`;
-  bindPosts(()=>openGlobalProfile(uid));
+  bindPosts(()=>openGlobalProfile(uid,{keepScroll:true}));
+  profileScrollTop(opts);
 }
 /* Global profile editor: edits ONLY the global profile data. */
 let gpe=null;
@@ -9744,7 +9756,7 @@ function openFollowProfile(uid,isMember){
   return openGlobalProfile(uid);
 }
 async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('تم تحديث المفضلين');}
-async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid);}
+async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid,{keepScroll:true});}
 async function doLogout(){stopHeartbeat();await heartbeatBeat({visible:true});await post('/api/logout');me=null;boot=null;curComm=null;navMode='global';lockedCommunityId=null;navStack=[];dmContext=null;gameComm=null;syncGlobalNav();render();}
 let memberProfileTab='posts';
 function profileWikiEntries(cid,uid,m){
@@ -9814,14 +9826,14 @@ async function saveProfileWikiOrder(){
     openMemberProfile(cid,uid);
   }catch(e){st.saving=false;renderProfileWikiReorder();toast(e.message);}
 }
-async function openMemberProfile(cid,uid){
+async function openMemberProfile(cid,uid,opts={}){
   curRoomFx=null;
   clearTimers();
   const d=await api('/api/communities/'+cid);const c=d.community;commData=d;
   if(isCommunityLocked()&&lockedCommunityId!==cid){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
   if(!validateCommunityAccess(c)){
     if(isCommunityLocked())return;
-    return openGlobalProfile(uid);
+    return openGlobalProfile(uid,opts);
   }
   curComm=c;recordCommunityScreen({type:'member',cid,uid});syncGlobalNav();
   const m=d.members.find(x=>x.id===uid)||(d.leftMembers||[]).find(x=>x.id===uid);
@@ -9848,11 +9860,12 @@ async function openMemberProfile(cid,uid){
       title:m.titleLocal||(m.roleBadgeVisible===false?'':m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
       badges:(m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'',
       bio:m.bioLocal||'',joinedAt:m.joinedAt,wiki:profileWikiSection(cid,uid,m,isMe),
-      tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid})">${l}</button>`).join('')}</div>`,
+      tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid},{keepScroll:true})">${l}</button>`).join('')}</div>`,
       content,
       fab:isMe?`<button class="profile2-fab create-plus-trigger" aria-label="${L('إنشاء محتوى','Create content')}" aria-expanded="false" style="background:${esc(c.color||'#5b1220')}" onclick="toggleCreateMenu(${cid},this)">+</button>`:''
     });
-  bindPosts(()=>openMemberProfile(cid,uid));
+  bindPosts(()=>openMemberProfile(cid,uid,{keepScroll:true}));
+  profileScrollTop(opts);
 }
 
 /* ---------- Profile song sheet (Audius / My audio / Spotify) ---------- */
