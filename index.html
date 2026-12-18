@@ -29,6 +29,7 @@ textarea{resize:vertical}
 .chip.on{background:#fff;color:#1d7fd6}
 .err{color:#ff8a8a;font-size:12px;min-height:15px;margin-bottom:6px}
 h2.sec{font-size:14px;margin:14px 12px 8px}
+.avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
 .lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px #0006)}
 /* splash */
@@ -278,7 +279,7 @@ body.swipe-back-active{overflow-x:hidden}
 /* members */
 .mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
 .sec-bar{background:#ffffff14;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;margin:14px 0 4px}
-.online-dot{position:absolute;bottom:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #1d1547}
+.online-dot{z-index:3;position:absolute;bottom:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #1d1547}
 .big-card{border-radius:16px;padding:13px;margin:10px 0;color:#fff}
 .avatars-over{display:flex}.avatars-over .avatar{margin-inline-start:-8px;border:2px solid #1d1547}.avatars-over .avatar:first-child{margin-inline-start:0}
 /* profile */
@@ -2217,6 +2218,7 @@ function commIconInner(c,size=54){
   return esc(v); // legacy user-chosen community symbol stays as chosen
 }
 const frameCss=id=>{const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
+const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*1.45*512/436);return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Saudimino+ frame only
    shows while the subscription is active. */
@@ -2279,7 +2281,8 @@ function avatar(u,size=38,extra=''){
   if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
   const name=memberDisplayName(u,'؟');
   const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(effectiveFrame(u))}${extra}">${u.avatar?'':esc(name[0])}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  const fid=effectiveFrame(u);
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Floating community bottom bar (Menu / Online / + / Chats / Me).
    Online photos come from memberView.online, which the server already
@@ -8735,7 +8738,7 @@ function gpeFramePicker(){
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span></button>`;
   return `<label class="pe-label">${L('إطار البروفايل العالمي','Global profile frame')}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame'),avatar({...me,avatar:d.avatar,frame:'',frameLocal:'none'},44,'margin:0 auto'))}
-    ${owned.map(i=>cell(i.id,i.name,avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,'margin:0 auto'))).join('')}
+    ${owned.map(i=>cell(i.id,i.name,avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto'))).join('')}
   </div>
   <button type="button" class="btn block" style="margin-top:10px;background:#2b2b2b;color:#fff" onclick="gpeSync();storeTab='Frames';renderStore(null)">${icon('store',16)} ${L('المزيد من الإطارات','More Frames')}</button>`;
 }
@@ -10567,7 +10570,7 @@ async function renderStore(cid=null){
     :i.kind==='effect'?me.effect===i.id:i.kind==='style'?me.nameStyle===i.id
     :i.kind==='set'&&i.parts&&me.frame===i.parts.frame&&me.bubble===i.parts.bubble&&me.nameStyle===i.parts.style;
   const preview=i=>{
-    if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},54,'margin:0 auto');
+    if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},54,i.img?'margin:13px auto':'margin:0 auto');
     if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;${i.css}">أهلًا</div>`;
     if(i.kind==='set')return `${avatar({...me,frame:i.parts.frame},48,'margin:0 auto')}
       <div class="bubble" style="display:inline-block;margin-top:7px;${bubbleCss(i.parts.bubble)}">مجموعة كاملة</div>
