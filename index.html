@@ -249,7 +249,7 @@ body.swipe-back-active{overflow-x:hidden}
 .big-card{border-radius:16px;padding:13px;margin:10px 0;color:#fff}
 .avatars-over{display:flex}.avatars-over .avatar{margin-inline-start:-8px;border:2px solid #1d1547}.avatars-over .avatar:first-child{margin-inline-start:0}
 /* profile */
-.note-bubble{position:absolute;top:-14px;inset-inline-start:-34px;max-width:120px;border-radius:14px;padding:6px 11px;font-size:11.5px;font-weight:700;color:#222;box-shadow:0 4px 14px #0007;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3}
+.note-bubble{position:absolute;top:-14px;inset-inline-start:-34px;max-width:120px;border-radius:14px;padding:6px 11px;font-size:11.5px;font-weight:900;color:#000;opacity:1;box-shadow:0 4px 14px #0007;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3}
 .note-bubble:after{content:'';position:absolute;bottom:-5px;inset-inline-end:16px;width:10px;height:10px;background:inherit;transform:rotate(45deg)}
 .stat-box{display:flex;background:#00000055;border:1px solid #ffffff1c;border-radius:16px;margin:10px 12px;padding:12px 0;text-align:center}
 .stat-box>div{flex:1}.stat-box b{font-size:16px;display:block}.stat-box span{font-size:11px;color:#cfc9f5}
@@ -5349,9 +5349,17 @@ async function handleSignals(signals,l){
     }catch(e){}
   }
 }
+function noteTextColor(color){
+  const m=String(color||'').trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if(!m)return '#000';
+  let h=m[1];if(h.length===3)h=h.split('').map(c=>c+c).join('');
+  const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+  return (0.299*r+0.587*g+0.114*b)<128?'#fff':'#000';
+}
 function noteBubble(note,onclick){
   const n=note||{text:'',color:'#ffffff'};
-  return `<span class="note-bubble" style="background:${esc(n.color||'#fff')}" ${onclick?`onclick="${onclick}"`:''}>${esc(n.text||L('النوت','Note'))}</span>`;
+  const bg=n.color||'#fff';
+  return `<span class="note-bubble" style="background:${esc(bg)};color:${noteTextColor(bg)}" ${onclick?`onclick="${onclick}"`:''}>${esc(n.text||L('النوت','Note'))}</span>`;
 }
 function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats}){
   const invisible=visibility==='invisible';
