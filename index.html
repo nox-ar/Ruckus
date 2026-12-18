@@ -530,22 +530,36 @@ html[dir="rtl"] .wallet-head-btn:first-child{transform:scaleX(-1)}
 .wallet-gift-send b{font-size:16px}.wallet-gift-send p{color:#777;font-size:12.5px;line-height:1.75;margin:7px 0 12px}
 .wallet-gift-send select,.wallet-gift-send input{background:#f3f4f6;color:#222;border-color:#e5e7eb}
 .coins-ribbon[role="button"]{cursor:pointer}
-/* chat */
-.msgs{display:flex;flex-direction:column;gap:7px;padding:10px 12px 92px}
+/* chat: natural rows — small avatar beside the bubble top, name/badges above
+   the bubble and time below it, bubble holds only the message content.
+   Others sit on the left, my messages on the right, in Arabic and English. */
+.msgs{display:flex;flex-direction:column;gap:14px;padding:14px 12px 92px}
 body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
-.msg-row{display:flex;gap:7px;align-items:flex-end;width:100%;max-width:100%;min-width:0}
-.msg-row.me{align-self:flex-end;flex-direction:row-reverse}
-.bubble{background:#fff;color:#222;border-radius:16px;padding:9px 12px;font-size:12.5px;line-height:1.55;cursor:pointer;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
-.msg-row .bubble{flex:0 1 auto;width:fit-content;max-width:min(75%,360px)}
+.msg-row{display:flex;gap:8px;align-items:flex-start;width:100%;max-width:100%;min-width:0;direction:ltr}
+.msg-row.me{flex-direction:row-reverse}
+.msg-row .chat-avatar-btn{margin-top:14px}
+.msg-main{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;max-width:min(72%,360px)}
+.msg-row.me .msg-main{align-items:flex-end}
+.msg-meta-top{display:flex;align-items:center;gap:5px;max-width:100%;min-height:16px;padding-inline:4px;font-size:11px;line-height:1.3}
+.msg-row.me .msg-meta-top{flex-direction:row-reverse}
+.msg-meta-top .who{font-size:11.5px;font-weight:900;min-width:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.msg-meta-top .lv-badge{display:inline-flex;line-height:0;flex:none}
+.msg-meta-top .name-badges{margin-inline-start:0}
+.msg-meta-bottom{font-size:10px;color:#ffffff99;padding-inline:6px;line-height:1.3;white-space:nowrap}
+.bubble{position:relative;background:#fff;color:#222;border-radius:18px;border-top-left-radius:6px;padding:9px 12px;font-size:14.5px;line-height:1.5;cursor:pointer;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word;box-shadow:0 2px 8px #0003}
+.msg-row .bubble{width:fit-content;max-width:100%}
+.msg-row .bubble::before{content:'';position:absolute;top:9px;left:-6px;width:9px;height:12px;background:inherit;clip-path:polygon(100% 0,0 38%,100% 78%)}
+.msg-row.me .bubble{background:#2ea6ff;color:#fff;border-top-left-radius:18px;border-top-right-radius:6px}
+.msg-row.me .bubble::before{left:auto;right:-6px;clip-path:polygon(0 0,100% 38%,0 78%)}
+.msg-row .bubble.sticker-bubble::before{display:none}
 .msg-text{display:block;min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;unicode-bidi:plaintext;text-align:start}
 .quote-text{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;unicode-bidi:plaintext}
 .bubble a,.game-chat-msg a,#liveMsgs .comment a{overflow-wrap:anywhere;word-break:break-all}
 #liveMsgs .comment{width:fit-content;max-width:75%;min-width:0;padding:9px 12px;overflow-wrap:anywhere;word-break:break-word}
 #liveMsgs .comment .grow{min-width:0}
-.msg-row.me .bubble{background:#2ea6ff;color:#fff}
-.bubble .who{font-size:10.5px;font-weight:900;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
-.bubble .quote{background:#00000014;border-radius:8px;padding:6px 9px;font-size:11px;margin-bottom:5px;color:#555;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.bubble .quote{background:#00000014;border-radius:10px;padding:6px 9px;font-size:12px;margin-bottom:6px;color:#555;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 .msg-row.me .bubble .quote{color:#dff2ff;background:#ffffff26}
+.msg-row .fav-btn,.msg-row .msg-actions-btn{align-self:center;opacity:.55;flex:none}
 .composer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:7px;padding:9px 12px;background:#120d2ef2;z-index:65;align-items:center}
 .composer input{margin:0;border-radius:999px}
 .dm-row{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;border-bottom:1px solid #ffffff0d;width:100%;text-align:right}
@@ -3452,17 +3466,22 @@ function msgRow(m,roomId=null,cid=null){
   const mine=m.authorId===me.id;
   const author=m.author||(mine?me:null);
   const bub=mine&&m.myBubble?m.myBubble:(author&&author.bubble);
-  const avatarBtn=`<button class="chat-avatar-btn" title="عرض البروفايل" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null'})">${avatar(author,30)}</button>`;
+  const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
+  const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${avatar(author,36)}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
-  return `<div class="msg-row ${mine?'me':''}" id="msg-${m.id}">${mine?'':avatarBtn}
-   <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" onclick="setQuote(${m.id},'${esc(m.body).replace(/'/g,'')}')">
-    <div class="who chat-name-link" title="عرض البروفايل" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null'})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#888')}">${esc(author?author.localName||author.name:'عضو')}${author&&author.level?' '+lvBadge(author.level):''}${nameBadge(author)}</div>
-    ${m.quote?`<div class="quote" dir="auto"><b>${esc(m.quote.authorName)}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}
-    ${m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
-      :m.type==='image'&&m.image?`<img class="chat-image" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}">`
-      :m.type==='audio'&&m.audio?`<audio controls preload="metadata" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ثانية</div>`
-      :`<span class="msg-text" dir="auto">${esc(m.body)}</span>`}<div class="muted" style="font-size:9.5px;text-align:end;color:inherit;opacity:.75">${new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}${mine?' • Sent':''}</div>
-   </div>${m.type==='sticker'?`<button class="msg-actions-btn" title="خيارات الرسالة" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId?`<button class="fav-btn" title="تفضيل الرسالة" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',18):icon('star-o',18)}</button>`:''}${mine?avatarBtn:''}</div>`;
+  const content=m.type==='sticker'?`<div class="sticker-msg" title="${esc(stickerObj?stickerObj.label:m.body)}">${stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
+    :m.type==='image'&&m.image?`<img class="chat-image" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}">`
+    :m.type==='audio'&&m.audio?`<audio controls preload="metadata" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div>`
+    :`<span class="msg-text" dir="auto">${esc(m.body)}</span>`;
+  const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
+  return `<div class="msg-row ${mine?'me':''}" id="msg-${m.id}">${avatarBtn}
+   <div class="msg-main">
+    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(author?author.localName||author.name:'عضو')}</span>${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}</div>
+    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" onclick="setQuote(${m.id},'${esc(m.body).replace(/'/g,'')}')">
+     ${m.quote?`<div class="quote" dir="auto"><b>${esc(m.quote.authorName)}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
+    </div>
+    <div class="msg-meta-bottom">${mine?`✓ ${L('تم الإرسال','Sent')} · `:''}${time}</div>
+   </div>${m.type==='sticker'?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId?`<button class="fav-btn" title="${L('تفضيل الرسالة','Favorite message')}" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',16):icon('star-o',16)}</button>`:''}</div>`;
 }
 function setQuote(id,body){quoteMsg={id,body};const b=$('#quoteBar');if(b)b.textContent='رد على: '+body.slice(0,24)+'…';const i=$('#mbody');if(i)i.focus();}
 function insertEmoji(){const i=$('#mbody');if(i){i.value+='😊';i.focus();}}
