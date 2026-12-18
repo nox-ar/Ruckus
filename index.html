@@ -1162,7 +1162,27 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .bubble.sticker-bubble{background:transparent!important;box-shadow:none;border:0;padding:2px 4px}
 .msg-actions-btn{color:#cfc9f5;padding:4px;align-self:center}
 /* community Logo + Cover cards */
-.comm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:4px 12px}
+.comm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:4px 12px}
+.comm-grid .comm-card{border-radius:15px;aspect-ratio:3/4.25;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.comm-grid .comm-card-logo{top:7px;width:38px!important;height:38px!important;border-radius:11px}
+.comm-grid .comm-card-bottom{padding:24px 7px 8px}
+.comm-grid .comm-card-name{font-size:12.5px}
+.comm-grid .comm-card-meta{gap:4px;flex-wrap:wrap;margin-top:3px}
+.comm-grid .comm-card-meta .muted{font-size:9.5px}
+.comm-grid .comm-lang{font-size:9px;padding:2px 6px}
+.comm-grid .comm-card .checkin{font-size:10px;padding:3px 8px}
+.comm-new-card{border:1.5px dashed #ffffff44;background:#ffffff08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#cfc9f5;font-weight:800;font-size:12px;cursor:pointer;border-radius:15px;aspect-ratio:3/4.25;min-width:0}
+.comm-new-card .plus{width:38px;height:38px;border-radius:50%;background:#2ea6ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900}
+.sheet.comm-menu-sheet{background:transparent;box-shadow:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));overflow:visible}
+.comm-menu-group{background:#f2f2f7;border-radius:14px;overflow:hidden}
+.comm-menu-row{width:100%;display:block;text-align:center;padding:16px 12px;font-size:17px;font-weight:650;color:#0a6cff;background:#f2f2f7;border:0;border-bottom:1px solid #d9d9de;cursor:pointer}
+.comm-menu-row:last-child{border-bottom:0}
+.comm-menu-row.danger{color:#e11d1d}
+.comm-menu-cancel{width:100%;display:block;text-align:center;padding:16px 12px;font-size:17px;font-weight:800;color:#0a6cff;background:#fff;border:0;border-radius:14px;margin-top:9px;cursor:pointer}
+.comm-reorder-row{display:flex;align-items:center;gap:10px;background:#ffffff0d;border:1px solid #ffffff14;border-radius:14px;padding:8px 10px;margin:8px 0}
+.comm-reorder-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.comm-reorder-btn{width:38px;height:38px;border-radius:11px;background:#ffffff16;color:#fff;font-size:17px;font-weight:900;flex:none}
+.comm-reorder-btn:disabled{opacity:.3}
 .comm-card{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;aspect-ratio:3/4.1;background:#211850;border:1px solid #ffffff14}
 .comm-card-cover{position:absolute;inset:0;background-size:cover;background-position:center}
 .comm-card-logo{position:absolute;top:10px;inset-inline-start:10px;border-radius:16px;overflow:hidden;border:2px solid #ffffff55;box-shadow:0 8px 22px #0009;background:#171233}
@@ -2820,8 +2840,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
-function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet');$('#sheetWrap').classList.remove('open');}
+function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet');$('#sheetWrap').classList.remove('open');}
 function closeDrawer(){const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d)d.style.transform='';const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
@@ -3590,7 +3610,7 @@ function commCardHtml(c,extra=''){
   const action=c.archived?`<button class="checkin" style="background:#64748b" onclick="event.stopPropagation();openCommunityInfo(${c.id})">مؤرشف</button>`
     :c.joined?`<button class="checkin ${c.myCheckin?'done':''}" onclick="event.stopPropagation();doCheckin(${c.id},this)">${c.myCheckin?icon('check',14)+' حضرت':'Check In'}</button>`
     :`<button class="checkin" style="background:#2ea6ff" onclick="event.stopPropagation();joinComm(${c.id})">انضم</button>`;
-  return `<div class="comm-card" ${extra} onclick="${c.joined?`openCommunity(${c.id})`:`openCommunityInfo(${c.id})`}" title="${esc(c.name)}">
+  return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;${c.joined?`openCommunity(${c.id})`:`openCommunityInfo(${c.id})`}" title="${esc(c.name)}">
     <div class="comm-card-cover ${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="${commCoverBg(c)}">${!c.cover&&!c.banner&&c.saudi?bannerScene(c):''}</div>
     <span class="comm-card-logo" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
     <div class="comm-card-bottom"><div class="comm-card-name">${esc(c.name)}</div>
@@ -3889,15 +3909,78 @@ async function joinComm(id){
 async function renderCommunities(){
   if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
   await refreshBoot();syncGlobalNav();recordScreen({type:'tab',tab:'communities'});
-  const mine=boot.communities.filter(c=>c.joined), others=boot.communities.filter(c=>!c.joined);
+  const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(c=>c.joined)).filter(c=>c.joined&&!c.archived);
+  const mineIds=new Set(mine.map(c=>c.id));
+  const others=boot.communities.filter(c=>!c.joined&&!mineIds.has(c.id));
   view.innerHTML=topbar()+`
   <div class="row" style="padding:4px 12px"><h2 class="sec grow" style="margin:0">مجتمعاتي</h2>
   <button class="btn green" onclick="checkinAll()">Check In للكل</button>
   <button class="btn primary" onclick="openCreateCommunity()">+ مجتمع</button></div>
-  <div class="comm-grid">${mine.map(commCard).join('')||'<p class="muted" style="grid-column:1/-1">ما انضميت لأي مجتمع بعد</p>'}</div>
+  <div class="comm-grid">${mine.map(c=>commCardHtml(c,`onpointerdown="commLongPressStart(event,${c.id})" onpointerup="commLongPressCancel()" onpointercancel="commLongPressCancel()" onpointerleave="commLongPressCancel()" oncontextmenu="event.preventDefault();openCommMenu(${c.id})"`)).join('')}<button type="button" class="comm-new-card" onclick="openCreateCommunity()"><span class="plus">+</span>${L('مجتمع جديد','New community')}</button></div>
+  ${mine.length?'':'<p class="muted" style="padding:2px 14px">ما انضميت لأي مجتمع بعد</p>'}
   ${others.length?`<h2 class="sec">اكتشف مجتمعات</h2><div class="comm-grid">${others.map(commCard).join('')}</div>`:''}`;
 }
 async function checkinAll(){const d=await post('/api/checkin-all');me.coins=d.coins;toast(d.count?`سجلت حضورك في ${d.count} مجتمع`:'حضورك مسجل اليوم خلاص');render();}
+let commPressTimer=null,commPressAt=0,commMenuCid=null,commReorderIds=[];
+function commSuppressClick(){return Date.now()-commPressAt<700;}
+function commLongPressStart(ev,cid){
+  if(ev.target.closest('button'))return;
+  commLongPressCancel();
+  const x=ev.clientX,y=ev.clientY;
+  const move=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>12)commLongPressCancel();};
+  document.addEventListener('pointermove',move,{passive:true});
+  commPressTimer=setTimeout(()=>{document.removeEventListener('pointermove',move);commPressAt=Date.now();if(navigator.vibrate)navigator.vibrate(12);openCommMenu(cid);},500);
+  commPressTimer._move=move;
+}
+function commLongPressCancel(){if(commPressTimer){clearTimeout(commPressTimer);if(commPressTimer._move)document.removeEventListener('pointermove',commPressTimer._move);commPressTimer=null;}}
+function openCommMenu(cid){
+  commMenuCid=cid;commPressAt=Date.now();
+  const c=(boot.myCommunities||[]).find(x=>x.id===cid)||boot.communities.find(x=>x.id===cid);
+  openSheet(`<div class="comm-menu-group">
+    <button class="comm-menu-row" onclick="closeSheet();openCommunityInfo(${cid})">${L('التفاصيل','Details')}</button>
+    <button class="comm-menu-row" onclick="openCommReorder()">${L('إعادة الترتيب','Reorder')}</button>
+    <button class="comm-menu-row danger" onclick="leaveCommunityFromMenu(${cid})">${L('مغادرة هذا المجتمع','Leave This Community')}</button>
+  </div>
+  <button class="comm-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+  $('#sheet').classList.add('comm-menu-sheet');
+}
+function openCommReorder(){
+  const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(c=>c.joined)).filter(c=>c.joined&&!c.archived);
+  commReorderIds=mine.map(c=>c.id);
+  commReorderRender();
+}
+function commReorderRender(){
+  const byId=new Map((boot.myCommunities||boot.communities).map(c=>[c.id,c]));
+  openSheet(`<h3>${L('إعادة ترتيب مجتمعاتي','Reorder my communities')}</h3>
+  <p class="muted" style="font-size:12px;margin-bottom:6px">${L('حرّك كل مجتمع بالأسهم ثم احفظ الترتيب.','Move each community with the arrows, then save the order.')}</p>
+  ${commReorderIds.map((id,i)=>{const c=byId.get(id);if(!c)return '';return `<div class="comm-reorder-row">${commLogo(c,38)}<b>${esc(c.name)}</b>
+    <button class="comm-reorder-btn" ${i===0?'disabled':''} onclick="commReorderMove(${i},-1)" aria-label="up">↑</button>
+    <button class="comm-reorder-btn" ${i===commReorderIds.length-1?'disabled':''} onclick="commReorderMove(${i},1)" aria-label="down">↓</button></div>`;}).join('')||`<p class="muted">${L('لا مجتمعات بعد','No communities yet')}</p>`}
+  <button class="btn primary block" style="margin-top:12px" onclick="commReorderSave()">${L('حفظ الترتيب','Save order')}</button>
+  <button class="btn block" style="margin-top:8px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+function commReorderMove(i,dir){
+  const j=i+dir;if(j<0||j>=commReorderIds.length)return;
+  [commReorderIds[i],commReorderIds[j]]=[commReorderIds[j],commReorderIds[i]];
+  commReorderRender();
+}
+async function commReorderSave(){
+  try{
+    await post('/api/communities/order',{order:commReorderIds});
+    await refreshBoot();closeSheet();toast(L('انحفظ ترتيب مجتمعاتك','Your community order was saved'));
+    renderCommunities();
+  }catch(e){toast(e.message);}
+}
+async function leaveCommunityFromMenu(cid){
+  const c=(boot.myCommunities||[]).find(x=>x.id===cid)||boot.communities.find(x=>x.id===cid);
+  if(c&&c.role==='agent'){toast(L('وكيل المجتمع ما يقدر يغادر قبل نقل الوكالة من استوديو الوكيل/القائد','The agent cannot leave before transferring agency from the Agent/Leader studio'));return;}
+  if(!confirm(L('متأكد تغادر هذا المجتمع؟','Are you sure you want to leave this community?')+(c?' — '+c.name:'')))return;
+  try{
+    await post(`/api/communities/${cid}/leave`);
+    await refreshBoot();closeSheet();toast(L('غادرت المجتمع','You left the community'));
+    renderCommunities();
+  }catch(e){toast(e.message);}
+}
 const CC_TYPES=[
  {id:'internet',ar:'أصدقاء الإنترنت',en:'Internet Friends',dAr:'أصدقاء المنصات والمجتمعات الرقمية',dEn:'Instagram, Tumblr, Twitter, Discord, Reddit Friends',icon:'users',bg:'linear-gradient(135deg,#3aa7e8,#1d6fd1)',feats:['Voice Chat','Polls','Wiki']},
  {id:'irl',ar:'أصدقاء الواقع',en:'Real World Friends (IRL)',dAr:'أصدقاء مقربون وزملاء',dEn:'BFFs, Classmates, Roommates',icon:'users',bg:'linear-gradient(135deg,#a98a5f,#6d5636)',feats:['Voice Chat','Polls','Wiki']},
