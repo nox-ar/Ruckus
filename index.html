@@ -3749,7 +3749,7 @@ async function restoreNavEntry(entry){
     else if(desc.type==='gameMatch')await openGameMatch(desc.id);
     else if(desc.type==='wallet'){walletPage=desc.page||'main';if(walletData)renderWallet();else{await openWallet(desc.returnAction);walletPage=desc.page||'main';renderWallet();}}
     else if(desc.type==='store')await renderStore(desc.cid||null);
-    else if(desc.type==='studio')await openLeaderStudio(desc.cid,desc.tab);
+    else if(desc.type==='studio')await openLeaderStudio(desc.cid,desc.tab,'reset');
     else if(desc.type==='wikiEntry')await openWikiEntry(desc.pid,desc.cid);
     else if(desc.type==='postPage')await openPostPage(desc.pid,desc.cid);
     else if(desc.type==='moderation')await openModerationTools(desc.cid);
@@ -5873,9 +5873,11 @@ function bannerFileToDataUrl(file){
   });
 }
 function studioBannerPreviewHtml(c){
-  const img=c.banner||c.cover;
-  if(!img)return `<div class="sb-empty">${icon('image',30)}<span>${L('لا بانر بعد — ارفع صورة وبتظهر هنا مثل ما تظهر في استكشف','No banner yet — upload an image and it will show here as in Explore')}</span></div>`;
-  return homeBannerInner({...c,cover:img,banner:img});
+  /* Banner box shows the banner image only — no community name, logo,
+     or cover preview overlaid on it. */
+  const img=c.banner||'';
+  if(!img)return `<div class="sb-empty">${icon('image',30)}<span>${L('لا بانر بعد','No banner yet')}</span></div>`;
+  return `<img src="${esc(img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
 }
 
 /* ===== Rich editors: Public Chatroom / Quiz / Poll / Blog / Wiki =====
@@ -6825,7 +6827,7 @@ async function openDrawer(cid,prepareOnly=false){
        <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">${icon('gamepad',18)}</span>ألعاب المجتمع</button>
        <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic" style="background:#1597e8">${icon('coins',18)}</span><span class="grow">My Wallet</span><b>${me.coins||0}</b></button>
        ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',18)}</span><span class="grow">${L('إعدادات المطور','Developer settings')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></button>`:''}
-       ${['agent','leader'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id})"><span class="menu-ic" style="background:#f5d90a;color:#3a2a00">${icon('tools',18)}</span>${L('استوديو الوكيل/القائد','Agent/Leader studio')}</button>`:''}
+       ${['agent','leader'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic" style="background:#f5d90a;color:#3a2a00">${icon('tools',18)}</span>${L('استوديو الوكيل/القائد','Agent/Leader studio')}</button>`:''}
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('shield',18)}</span>أدوات الإشراف</button>`:''}
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
        ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>مغادرة عضوية المجتمع</button>`:''}
@@ -12599,6 +12601,15 @@ async function spinWheel(){
   },reduced?700:4750);
 }
 let studioTab='dashboard',studioData=null,modData=null,studioStatsTab='overall';
+/* Studio back stack: the back arrow goes one step back and restores the
+   previous page's scroll position instead of jumping to its top. */
+let studioStack=[],studioCurrent=null,studioRestoreY=null;
+function studioBack(cid,fallbackTab){
+  let entry=null;
+  while(studioStack.length){const e=studioStack.pop();if(e.cid===cid){entry=e;break;}}
+  if(entry){studioRestoreY=entry.y||0;openLeaderStudio(cid,entry.tab,'back');}
+  else{studioRestoreY=0;openLeaderStudio(cid,fallbackTab||'dashboard','back');}
+}
 function permissionsHtml(perms){
   const names={agent:icon('crown',18)+' '+L('الوكيل','Agent'),leader:icon('crown',18)+' '+L('القائد','Leader'),curator:icon('shield',18)+' '+L('المنسق','Curator'),member:icon('smile',18)+' '+L('العضو','Member')};
   return `<div class="card" style="margin:12px 0"><b>${L('مصفوفة الصلاحيات — الوكيل ← القادة ← المنسقون ← الأعضاء','Permissions — Agent → Leaders → Curators → Members')}</b>
@@ -12697,7 +12708,7 @@ function studioBottomBarHtml(c,d){
   const group=studioGroupOf(studioTab);
   const pending=(d.joinRequests||[]).length+(d.reports||[]).filter(r=>r.status==='open').length;
   return `<nav class="studio-bottombar" aria-label="${L('أقسام استوديو القادة','Leader studio sections')}">
-   ${STUDIO_GROUPS().map(([g,l,ic])=>`<button class="${group===g?'on':''}" onclick="openLeaderStudio(${c.id},'${g}')">${icon(ic,23)}<span>${l}</span>${g==='membersHub'&&pending?`<span class="cnt">${pending}</span>`:''}</button>`).join('')}
+   ${STUDIO_GROUPS().map(([g,l,ic])=>`<button class="${group===g?'on':''}" onclick="openLeaderStudio(${c.id},'${g}','reset')">${icon(ic,23)}<span>${l}</span>${g==='membersHub'&&pending?`<span class="cnt">${pending}</span>`:''}</button>`).join('')}
   </nav>`;
 }
 function studioRowHtml(cid,tab,label,sub='',badge=0,val=''){
@@ -12910,7 +12921,7 @@ function studioSwitchCommunity(cid){
   if(mine.length<=1){toast(L('ما عندك مجتمع ثاني تقوده حاليًا','You do not lead another community yet'));return;}
   openSheet(`<div class="sheet-head"><b>${L('تبديل المجتمع','Switch community')}</b>
     <button class="icon-btn" onclick="closeSheet()">${icon('x',18)}</button></div>
-   ${mine.map(x=>`<button class="mrow" onclick="closeSheet();openLeaderStudio(${x.id},'dashboard')">${commLogo(x,42)}
+   ${mine.map(x=>`<button class="mrow" onclick="closeSheet();openLeaderStudio(${x.id},'dashboard','reset')">${commLogo(x,42)}
      <span class="grow">${esc(x.name)}<br><span class="muted">${x.members||0} ${L('عضو','Members')} • ${roleLabel(x.role)}</span></span>
      ${x.id===cid?icon('check',18):'<span class="studio-chev">‹</span>'}</button>`).join('')}`);
 }
@@ -13088,7 +13099,7 @@ async function saveStudioForm(cid){
 /* ===== Studio inner menus: community icon / cover / theme / title
    colors / moderation history (grouped by day) ===== */
 function studioMenuBack(cid,tab){
-  return `<button class="studio-black-back" aria-label="${L('رجوع','Back')}" onclick="openLeaderStudio(${cid},'${tab}')"><span class="studio-chev" style="color:#fff;font-size:26px">‹</span></button>`;
+  return `<button class="studio-black-back" aria-label="${L('رجوع','Back')}" onclick="studioBack(${cid},'${tab}')"><span class="studio-chev" style="color:#fff;font-size:26px">‹</span></button>`;
 }
 async function studioMenuImage(cid,field,input,max,tab){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
@@ -13196,8 +13207,15 @@ function modHistoryHtml(audit,actorId=null){
   return html;
 }
 
-async function openLeaderStudio(cid,tabName){
+async function openLeaderStudio(cid,tabName,nav){
   clearTimers();studioTab=tabName||'dashboard';
+  const inStudio=!!document.querySelector('.studio-wrap,.studio-menu-wrap,.studio-black');
+  if(nav==='reset'||!inStudio)studioStack=[];
+  else if(nav!=='back'&&studioCurrent&&studioCurrent.cid===cid&&studioCurrent.tab!==studioTab)
+    studioStack.push({cid:studioCurrent.cid,tab:studioCurrent.tab,y:window.scrollY});
+  else if(studioCurrent&&studioCurrent.cid!==cid)studioStack=[];
+  if(nav!=='back'&&inStudio&&studioCurrent&&studioCurrent.cid===cid&&studioCurrent.tab===studioTab)
+    studioRestoreY=window.scrollY;
   studioDirty=false;window._studioLogoData=null;window._studioBannerData=null;
   let d;
   try{d=studioData=await api(`/api/communities/${cid}/studio`);}
@@ -13208,6 +13226,7 @@ async function openLeaderStudio(cid,tabName){
   else{curComm=c;recordCommunityScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
   if(studioTab==='danger'&&c.role!=='agent')studioTab='customize';
   if(!studioIsLanding(studioTab)&&!STUDIO_SECTIONS().some(([t])=>t===studioTab)&&studioTab!=='danger')studioTab='dashboard';
+  studioCurrent={cid,tab:studioTab};
   let body='';
   if(studioTab==='dashboard'){body=studioDashboardHtml(c,d);}
   else if(studioTab==='customize'){body=studioCustomizeHtml(c,d);}
@@ -13421,12 +13440,12 @@ async function openLeaderStudio(cid,tabName){
     </div>
     </div>
     <div class="studio-sec"><h3>${icon('image',17)} ${L('بانر المجتمع','Community banner')}</h3>
-    <p class="hint">${L('هذا البانر يظهر في بانر صفحة استكشف المتبدل وفي أعلى صفحة المجتمع. المقاس الموصى به 1098×504 بكسل (نسبة 2.2:1 تقريبًا، ويظهر على الجوال بنحو 366×168)، وخَل النص والعناصر المهمة في الوسط. أي صورة ترفعها تُقص من الوسط بنسبة البانر وتُضغط تلقائيًا قبل الحفظ.','This banner shows in the rotating Explore banner and at the top of the community page. Recommended size 1098x504 px (about 2.2:1, shown on phones at about 366x168); keep text and key elements centered. Any image you upload is center-cropped to the banner ratio and compressed automatically before saving.')}</p>
     <div class="studio-banner-preview" id="studioBannerPreview">${studioBannerPreviewHtml(c)}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
-      <label class="btn primary grow" style="text-align:center">${icon('image',18)} ${L('رفع بانر من الجهاز','Upload banner')}<input type="file" accept="image/*" class="hidden" id="stBanner"></label>
-      <label class="btn grow" style="text-align:center">${icon('camera',18)} ${L('كاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" id="stBannerCam"></label>
-      <button class="btn danger" id="stBannerDel">${icon('trash',16)} ${L('حذف البانر','Delete banner')}</button>
+    <p class="muted" style="text-align:center;margin:10px 0 12px;font-size:13px">${L('المقاس الموصى به','Recommended size')} 1098 × 504</p>
+    <label class="btn primary block" style="text-align:center">${L('رفع بانر من الجهاز','Upload banner')}<input type="file" accept="image/*" class="hidden" id="stBanner"></label>
+    <div class="row" style="gap:8px;margin-top:8px">
+      <label class="btn grow" style="text-align:center">${L('كاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" id="stBannerCam"></label>
+      <button class="btn danger grow" id="stBannerDel">${L('حذف البانر','Delete banner')}</button>
     </div></div>`;
   }else if(studioTab==='rules'){
     body=`<div class="studio-sec"><h3>${icon('scroll',17)} ${L('الوصف والقوانين والدستور','Description, rules & constitution')}</h3>
@@ -13577,14 +13596,15 @@ async function openLeaderStudio(cid,tabName){
       const menuBackTab=studioTab==='modHistory'?'stats':'customize';
       view.innerHTML=`<div class="studio-menu-wrap">
         <header class="studio-menu-head">
-          <button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="openLeaderStudio(${c.id},'${menuBackTab}')"><span class="studio-chev" style="color:#fff;font-size:24px">‹</span></button>
+          <button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="studioBack(${c.id},'${menuBackTab}')"><span class="studio-chev" style="color:#fff;font-size:24px">‹</span></button>
           <span class="studio-head-title" style="flex:1;text-align:center">${studioSectionLabel(studioTab)}</span>
           <span style="width:44px"></span>
         </header>
         <div style="padding:6px 14px 0">${body}</div>
       </div>`;
     }
-    window.scrollTo(0,0);
+    {const y=studioRestoreY;studioRestoreY=null;window.scrollTo(0,y||0);
+     requestAnimationFrame(()=>window.scrollTo(0,y||0));}
     return;
   }
   const landing=studioIsLanding(studioTab);
@@ -13593,7 +13613,7 @@ async function openLeaderStudio(cid,tabName){
       <div class="studio-head-row">
         ${landing
           ?`<button class="studio-head-btn" aria-label="${L('إغلاق الاستوديو','Close studio')}" onclick="navBack()">${icon('x',21)}</button>`
-          :`<button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="openLeaderStudio(${c.id},'${studioGroupOf(studioTab)}')"><span class="studio-chev" style="color:#fff;font-size:24px">‹</span></button>`}
+          :`<button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="studioBack(${c.id},'${studioGroupOf(studioTab)}')"><span class="studio-chev" style="color:#fff;font-size:24px">‹</span></button>`}
         <span class="studio-head-title">${studioSectionLabel(studioTab)}</span>
         <button class="studio-head-btn" aria-label="${L('خيارات الاستوديو','Studio options')}" onclick="studioMenu(${c.id},${c.role==='agent'})">•••</button>
       </div>
@@ -13607,7 +13627,8 @@ async function openLeaderStudio(cid,tabName){
     ${studioSaveBarHtml(c.id)}
     ${studioBottomBarHtml(c,d)}
   </div>`;
-  window.scrollTo(0,0);
+  {const y=studioRestoreY;studioRestoreY=null;window.scrollTo(0,y||0);
+   requestAnimationFrame(()=>window.scrollTo(0,y||0));}
   bindOrderDrag();
   if(studioTab==='identity'){
     const sync=()=>{
@@ -13617,7 +13638,7 @@ async function openLeaderStudio(cid,tabName){
         color:$('#stColor').value,icon:$('#stIcon').value||'svg:chat',
         logo:window._studioLogoData===null?c.logo:window._studioLogoData,
         cover:(c.cover||c.banner||''),
-        banner:window._studioBannerData===null?(c.banner||c.cover||''):window._studioBannerData};
+        banner:window._studioBannerData===null?(c.banner||''):window._studioBannerData};
       $('#studioPreview').innerHTML=commCardHtml(draft);
       const bp=document.getElementById('studioBannerPreview');
       if(bp)bp.innerHTML=studioBannerPreviewHtml(draft);
