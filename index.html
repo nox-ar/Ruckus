@@ -8,7 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Saudimino">
-<link rel="manifest" href='data:application/manifest+json,{"name":"Saudimino","short_name":"Saudimino","start_url":"/","scope":"/","display":"fullscreen","orientation":"portrait","background_color":"%23120d2e","theme_color":"%23120d2e","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 192 192%22%3E%3Crect width=%22192%22 height=%22192%22 rx=%2240%22 fill=%22%23120d2e%22/%3E%3Ccircle cx=%2296%22 cy=%2296%22 r=%2268%22 fill=%22none%22 stroke=%22%232ea6ff%22 stroke-width=%2210%22/%3E%3Ctext x=%2296%22 y=%22128%22 font-size=%2296%22 font-family=%22Arial%22 font-weight=%22900%22 fill=%22white%22 text-anchor=%22middle%22%3ES%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml","purpose":"any"}]}'>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <title>Saudimino</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -1037,6 +1039,51 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .explore-row .feat-wrap{width:140px;flex:none;scroll-snap-align:start}
 .explore-empty{color:#a79fe0;padding:4px 16px 10px;font-size:13px}
 .explore-dua{margin:18px 12px 22px;padding:14px 16px;border-radius:16px;text-align:center;font-size:17px;font-weight:800;line-height:1.9;color:#ffe9a8;background:linear-gradient(135deg,#14532dcc,#0b3d2ecc 55%,#241a52cc);border:1px solid #d4af3755;box-shadow:0 6px 18px #00000033}
+
+/* ===== smoothness pass: loading bar, install banner, studio ===== */
+html{scroll-behavior:smooth}
+body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
+button{transition:transform .12s ease,background .15s ease,opacity .15s ease}
+button:active{transform:scale(.97)}
+.btn{min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.icon-btn{min-width:36px;min-height:36px}
+:focus-visible{outline:2px solid #2ea6ff;outline-offset:2px}
+@media(pointer:coarse){input,textarea,select{font-size:16px}.tab{min-height:38px}}
+#loadBar{position:fixed;top:0;inset-inline-start:0;height:3px;width:0;background:linear-gradient(90deg,#2ea6ff,#7c5cff,#f5c542);z-index:500;opacity:0;transition:width .25s ease,opacity .2s ease;pointer-events:none}
+#loadBar.on{opacity:1;width:72%}
+#loadBar.done{width:100%}
+#installBar{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));inset-inline:12px;max-width:456px;margin:0 auto;z-index:240;background:linear-gradient(135deg,#241a52,#171233);border:1px solid #2ea6ff66;border-radius:16px;padding:11px 13px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px #000a}
+#installBar img{width:42px;height:42px;border-radius:11px;flex:none}
+.skel{border-radius:14px;background:linear-gradient(100deg,#211850 40%,#2c2066 50%,#211850 60%);background-size:200% 100%;animation:skel 1.2s infinite}
+@keyframes skel{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}.skel{animation:none}}
+/* leader studio */
+.studio-wrap{min-height:100vh;background:linear-gradient(180deg,#17110a,#120d2e 340px);padding:12px 12px 96px}
+.studio-head{position:sticky;top:0;z-index:40;background:#17110ae8;backdrop-filter:blur(10px);margin:-12px -12px 10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid #ffffff14}
+.studio-search{margin:10px 0 0!important;background:#ffffff12!important;border-radius:999px!important;padding-inline:16px!important;min-height:42px}
+.studio-nav{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.studio-nav::-webkit-scrollbar{display:none}
+.studio-nav button{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:#ffffff10;color:#cfc9f5;font-size:12.5px;font-weight:800;min-height:40px}
+.studio-nav button.on{background:linear-gradient(135deg,#f5c542,#e8a33d);color:#3a2a00;box-shadow:0 6px 16px #f5c54244}
+.studio-nav .cnt{background:#e5484d;color:#fff;border-radius:999px;font-size:10px;padding:1px 7px;font-weight:900}
+.studio-nav button.on .cnt{background:#3a2a00;color:#f5c542}
+.studio-sec{background:#1d1547;border:1px solid #ffffff14;border-radius:16px;padding:14px;margin:0 0 12px}
+.studio-sec>h3{font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:7px}
+.studio-sec .hint{color:#b9b3e6;font-size:11.5px;line-height:1.8;margin-bottom:10px}
+.studio-sec label.lbl{display:block;color:#b9b3e6;font-size:11.5px;font-weight:700;margin:10px 0 5px}
+.studio-savebar{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));inset-inline:12px;max-width:456px;margin:0 auto;z-index:120;background:#241a52f2;backdrop-filter:blur(10px);border:1px solid #f5c54266;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px #000a}
+.order-row{display:flex;align-items:center;gap:9px;background:#171233;border:1px solid #ffffff14;border-radius:13px;padding:9px 11px;margin-bottom:8px}
+.order-row.dragging{opacity:.55;border-color:#f5c542}
+.order-row .grip{color:#8f87c9;cursor:grab;touch-action:none;padding:6px 2px;font-size:15px;line-height:1}
+.order-row .num{background:#f5c542;color:#3a2a00;font-weight:900;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:11.5px;flex:none}
+.order-btns{display:flex;gap:5px;flex:none}
+.order-btns button{width:38px;height:38px;border-radius:11px;background:#ffffff14;color:#fff;font-size:15px;font-weight:900}
+.order-btns button:disabled{opacity:.3}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.quick-grid button{background:#211850;border:1px solid #ffffff14;border-radius:15px;padding:13px 11px;text-align:start;color:#fff;min-height:74px}
+.quick-grid button b{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:4px}
+.quick-grid button span{color:#b9b3e6;font-size:11px;line-height:1.6;display:block}
+.member-search{margin:0 0 10px!important;border-radius:999px!important;padding-inline:16px!important;min-height:42px}
 </style>
 </head>
 <body>
@@ -1045,6 +1092,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 <linearGradient id="splusShine" x1="-1.2" y1="0" x2="-0.2" y2="0.35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fffbe8" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animate attributeName="x1" values="-1.2;-1.2;1.1;1.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="-0.2;-0.2;2.1;2.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/></linearGradient>
 </defs></svg>
 <div id="splash"><div class="logo-ring"><span>S</span></div><h1>Saudimino</h1><p>تطوير: عقيل</p></div>
+<div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
 <nav id="nav" class="hidden">
 <button data-tab="discover"><span class="ic" data-icon="compass" data-size="22"></span>اكتشف</button>
@@ -1060,6 +1108,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 <div id="profileCardWrap"><div class="pcard-bg" onclick="closeChatProfile()"></div><div class="pcard" id="profileCard"></div></div>
 <div id="maintenanceWrap" class="hidden"></div>
 <div id="toast"></div>
+<div id="installBar" class="hidden"></div>
 <script>
 const $=s=>document.querySelector(s), view=$('#view');
 
@@ -1196,6 +1245,9 @@ applyLanguageDirection();
 /* Unified SVG icon system: 24x24 grid, 2px round stroke, currentColor.
    UI icons must use icon(name,size); emoji remain only in user content/stickers. */
 const ICON_PATHS={
+layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/>',
+alert:'<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
 eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/>',
 palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2.1 0-1.2 1-1.9 2.2-1.9H18a3.5 3.5 0 0 0 3.5-3.5C21.5 7.6 17.2 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.1" fill="currentColor"/>',
 grip:'<path d="M4 8h16M4 12h16M4 16h16"/>',
@@ -1310,7 +1362,46 @@ applyI18n(document.body);i18nObserver.observe(document.body,{childList:true,subt
 let me=null, boot=null, tab='discover', timers=[], curComm=null, commTab='trend';
 let navMode='global', lockedCommunityId=null, navStack=[], navRestoring=false, navReplaceNext=false, dmContext=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}return d;}
+let apiInFlight=0;
+function apiLoading(delta){apiInFlight=Math.max(0,apiInFlight+delta);const bar=document.getElementById('loadBar');if(!bar)return;
+  if(apiInFlight>0){bar.classList.remove('done');bar.classList.add('on');}
+  else{bar.classList.add('done');setTimeout(()=>{if(!apiInFlight){bar.classList.remove('on','done');}},220);}}
+const apiGetInFlight=new Map();
+async function api(path,opts={}){
+  const isGet=!opts.method||opts.method==='GET';
+  if(isGet&&apiGetInFlight.has(path))return apiGetInFlight.get(path);
+  const run=(async()=>{apiLoading(1);try{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}return d;}finally{apiLoading(-1);}})();
+  if(isGet){apiGetInFlight.set(path,run);
+    run.then(()=>apiGetInFlight.delete(path),()=>apiGetInFlight.delete(path));}
+  return run;
+}
+/* PWA: register the service worker and offer a real install on Android
+   Chrome (beforeinstallprompt). Dismissing hides it for 14 days. */
+let deferredInstall=null;
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredInstall=e;
+  try{if(Date.now()-(+localStorage.getItem('installDismissedAt')||0)<14*864e5)return;}catch(_){}
+  const bar=document.getElementById('installBar');if(!bar)return;
+  bar.innerHTML=`<img src="/icon-192.png" alt=""><span class="grow"><b style="font-size:13px">${L('ثبّت Saudimino كتطبيق','Install Saudimino as an app')}</b><br><span class="muted">${L('أيقونة على شاشتك وفتح أسرع بملء الشاشة','Home-screen icon and faster full-screen opening')}</span></span>
+  <button class="btn gold" onclick="installApp()">${L('تثبيت','Install')}</button>
+  <button class="icon-btn" aria-label="${L('إغلاق','Close')}" onclick="dismissInstall()">${icon('x',16)}</button>`;
+  bar.classList.remove('hidden');
+});
+async function installApp(){const bar=document.getElementById('installBar');if(bar)bar.classList.add('hidden');
+  if(!deferredInstall)return;deferredInstall.prompt();
+  try{await deferredInstall.userChoice;}catch(_){}deferredInstall=null;}
+new MutationObserver(muts=>{
+  for(const m of muts)for(const n of m.addedNodes){
+    if(n.nodeType!==1)continue;
+    const imgs=n.tagName==='IMG'?[n]:n.querySelectorAll?n.querySelectorAll('img'):[];
+    imgs.forEach(img=>{if(!img.loading)img.loading='lazy';img.decoding='async';});
+  }
+}).observe(document.body,{childList:true,subtree:true});
+function dismissInstall(){const bar=document.getElementById('installBar');if(bar)bar.classList.add('hidden');
+  try{localStorage.setItem('installDismissedAt',String(Date.now()));}catch(_){}}
 const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b||{})});
 function toast(msg){const el=$('#toast');el.textContent=translatePhrase(msg);el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2600);}
 
@@ -2696,7 +2787,11 @@ function trendTileHtml(p,c,hero){
 }
 function trendGridHtml(posts,c){
   if(!posts.length)return `<div class="card muted" style="margin-top:12px">${L('لا منشورات بعد','No posts yet')}</div>`;
-  const sorted=posts.slice().sort((a,b)=>((b.engagement||0)-(a.engagement||0))||(b.createdAt-a.createdAt));
+  const sorted=posts.slice().sort((a,b)=>{
+    const rank=p=>p.pinned?0:p.featured?1:2;
+    if(rank(a)!==rank(b))return rank(a)-rank(b);
+    if(rank(a)<2)return ((a.studioOrder||0)-(b.studioOrder||0))||(b.createdAt-a.createdAt);
+    return ((b.engagement||0)-(a.engagement||0))||(b.createdAt-a.createdAt);});
   return `<div class="trend-grid" id="posts">${sorted.map((p,i)=>trendTileHtml(p,c,i===0)).join('')}</div>`;
 }
 async function openTrendPost(pid,cid){
@@ -3411,9 +3506,15 @@ function communityActiveCardsHtml(c,data){
    </button>`).join('')}</div>`;
 }
 let commData=null;
-async function openCommunity(id,tabName='trend',keepScroll=false){
+const COMMUNITY_TAB_LABELS=()=>({locations:L('المواقع','Locations'),chats:L('دردشات المجتمع','Community chats'),trend:L('الترند','Trend'),constitution:L('الدستور','Constitution'),wiki:L('الويكي','Wiki')});
+function communityTabsOrdered(c){
+  const labels=COMMUNITY_TAB_LABELS(),all=Object.keys(labels);
+  const order=[...(Array.isArray(c&&c.tabOrder)?c.tabOrder:[]).filter(t=>all.includes(t)),...all.filter(t=>!(c&&c.tabOrder||[]).includes(t))];
+  return order.map(t=>[t,labels[t]]);
+}
+async function openCommunity(id,tabName=null,keepScroll=false){
   curRoomFx=null;
-  clearTimers();commTab=tabName;
+  clearTimers();commTab=tabName||'trend';
   const y=keepScroll?window.scrollY:0;
   commData=await api('/api/communities/'+id);
   const c=commData.community;
@@ -3422,7 +3523,8 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
     if(isCommunityLocked())return;
     return openCommunityInfo(c.id);
   }
-  curComm=c;recordCommunityScreen({type:'community',cid:c.id,tab:tabName});syncGlobalNav();
+  if(!tabName&&c.defaultTab)commTab=c.defaultTab;
+  curComm=c;recordCommunityScreen({type:'community',cid:c.id,tab:commTab});syncGlobalNav();
   const liveRooms=commData.rooms.filter(r=>r.active);
   let body='';
   if(commTab==='trend'){
@@ -3471,7 +3573,8 @@ async function openCommunity(id,tabName='trend',keepScroll=false){
    </div>
   </div>
   ${activeCards}
-  <div class="comm-tabs">${[['locations',L('المواقع','Locations')],['chats',L('دردشات المجتمع','Community chats')],['trend',L('الترند','Trend')],['constitution',L('الدستور','Constitution')],['wiki',L('الويكي','Wiki')]]
+  ${c.welcomeMessage?`<div class="card" style="margin-top:12px;border-color:#f5c54255"><b>${icon('announce',16)} ${esc(c.welcomeMessage)}</b></div>`:''}
+  <div class="comm-tabs">${communityTabsOrdered(c)
     .map(([t,l])=>`<button class="comm-tab ${commTab===t?'on':''}" onclick="openCommunity(${c.id},'${t}')">${l}</button>`).join('')}</div>
   ${body}
   <div style="height:98px"></div>
@@ -7412,73 +7515,286 @@ async function saveStudioRoleColors(cid){
     openLeaderStudio(cid,'roles');
   }catch(e){toast(e.message);}
 }
+/* ===== Leader studio: one clear control room for the community =====
+   Sections in a logical order with settings search, a sticky save bar
+   when a form is dirty, live identity preview, and a Layout section
+   that reorders community pages, rooms, and pinned/featured posts
+   (drag the grip or use the arrows; saved server-side for everyone). */
+let studioDirty=false,studioLayoutDraft=null;
+const STUDIO_SECTIONS=()=>[
+ ['overview',L('نظرة عامة','Overview'),'chart-up',L('تحليلات محفظة نشاط إحصاءات','analytics wallet activity stats')],
+ ['layout',L('ترتيب الصفحات','Page layout'),'layers',L('ترتيب صفحات تبويبات غرف منشورات مميزة مثبتة افتراضية ترحيب','order pages tabs rooms featured pinned default welcome')],
+ ['identity',L('الهوية','Identity'),'palette',L('اسم شعار غلاف لون أيقونة تصنيف لغة','name logo cover color icon category language')],
+ ['rules',L('القوانين والدستور','Rules & constitution'),'scroll',L('وصف قوانين دستور','description rules constitution')],
+ ['privacy',L('الخصوصية والانضمام','Privacy & joining'),'lock',L('خصوصية انضمام موافقة مغلق عام طلبات','privacy join approval closed public requests')],
+ ['members',L('الأعضاء والحالات','Members & status'),'users',L('أعضاء حظر كتم طرد تحذير طلبات انضمام','members ban mute kick warn join requests')],
+ ['roles',L('الأدوار','Roles'),'shield',L('وكيل قائد منسق ترقية ألوان شارات نقل قيادة وكالة','agent leader curator promote badge colors transfer')],
+ ['rooms',L('الغرف','Rooms'),'chat',L('غرف دردشة إنشاء أرشفة حذف','rooms chat create archive delete')],
+ ['content',L('المحتوى','Content'),'note',L('منشورات مثبت مميز مخفي حذف','posts pinned featured hidden delete')],
+ ['reports',L('البلاغات والسجل','Reports & log'),'flag',L('بلاغات سجل إجراءات إشراف','reports audit moderation log')],
+ ['announce',L('الإعلانات والبوست','Announcements & boost'),'announce',L('إعلان رسمي بوست','announcement boost')],
+];
+function studioNavHtml(c,d){
+  const badges={members:(d.joinRequests||[]).length,reports:(d.reports||[]).filter(r=>r.status==='open').length};
+  const secs=[...STUDIO_SECTIONS(),...(c.role==='agent'?[['danger',L('منطقة الخطر','Danger zone'),'alert',L('أرشفة حذف مجتمع','archive delete community')]]:[])];
+  return `<nav class="studio-nav" id="studioNav" aria-label="${L('أقسام الاستوديو','Studio sections')}">
+   ${secs.map(([t,l,ic,kw])=>`<button data-studio-nav="${t}" data-kw="${esc((l+' '+kw).toLowerCase())}" class="${studioTab===t?'on':''}" onclick="openLeaderStudio(${c.id},'${t}')">${icon(ic,16)} ${l}${badges[t]?`<span class="cnt">${badges[t]}</span>`:''}</button>`).join('')}
+  </nav><p id="studioSearchNone" class="muted hidden" style="text-align:center;padding:8px">${L('لا قسم يطابق بحثك','No section matches your search')}</p>`;
+}
+function filterStudioSections(q){
+  q=String(q||'').trim().toLowerCase();let any=false;
+  document.querySelectorAll('[data-studio-nav]').forEach(b=>{
+    const show=!q||(b.dataset.kw||'').includes(q);
+    b.style.display=show?'':'none';if(show)any=true;});
+  const none=document.getElementById('studioSearchNone');
+  if(none)none.classList.toggle('hidden',any);
+}
+function studioSearchEnter(cid,input){
+  const q=String(input.value||'').trim().toLowerCase();if(!q)return;
+  const first=[...document.querySelectorAll('[data-studio-nav]')].find(b=>b.style.display!=='none');
+  if(first)openLeaderStudio(cid,first.dataset.studioNav);
+}
+function markStudioDirty(){
+  studioDirty=true;
+  const bar=document.getElementById('studioSaveBar');
+  if(bar)bar.classList.remove('hidden');
+}
+function studioSaveBarHtml(cid){
+  return `<div class="studio-savebar ${studioDirty?'':'hidden'}" id="studioSaveBar">
+   <span class="grow" style="font-size:12px;font-weight:800">${L('عندك تغييرات غير محفوظة','You have unsaved changes')}</span>
+   <button class="btn" onclick="openLeaderStudio(${cid},studioTab)">${L('تجاهل','Discard')}</button>
+   <button class="btn gold" id="studioSaveBtn" onclick="saveStudioForm(${cid})">${icon('check',16)} ${L('حفظ','Save')}</button></div>`;
+}
+function orderRowHtml(kind,id,title,sub,idx,total,extra=''){
+  return `<div class="order-row" data-order-kind="${kind}" data-order-id="${esc(String(id))}">
+   <span class="grip" data-grip title="${L('اسحب للترتيب','Drag to reorder')}" aria-hidden="true">⠿</span>
+   <span class="num">${idx+1}</span>
+   <span class="grow" style="min-width:0"><b style="font-size:13px">${title}</b>${sub?`<br><span class="muted">${sub}</span>`:''}</span>
+   ${extra}
+   <span class="order-btns">
+    <button type="button" aria-label="${L('تقديم','Move up')}" ${idx===0?'disabled':''} onclick="moveOrderRow(this,-1)">↑</button>
+    <button type="button" aria-label="${L('تأخير','Move down')}" ${idx===total-1?'disabled':''} onclick="moveOrderRow(this,1)">↓</button>
+   </span></div>`;
+}
+function refreshOrderRows(kind){
+  const rows=[...document.querySelectorAll(`[data-order-kind="${kind}"]`)];
+  rows.forEach((r,i)=>{
+    r.querySelector('.num').textContent=i+1;
+    const btns=r.querySelectorAll('.order-btns button');
+    if(btns[0])btns[0].disabled=i===0;
+    if(btns[1])btns[1].disabled=i===rows.length-1;
+  });
+}
+function moveOrderRow(btn,dir){
+  const row=btn.closest('[data-order-kind]');if(!row)return;
+  const sib=dir<0?row.previousElementSibling:row.nextElementSibling;
+  if(!sib||sib.dataset.orderKind!==row.dataset.orderKind)return;
+  if(dir<0)row.parentNode.insertBefore(row,sib);else row.parentNode.insertBefore(sib,row);
+  refreshOrderRows(row.dataset.orderKind);markStudioDirty();
+}
+function bindOrderDrag(){
+  document.querySelectorAll('[data-grip]').forEach(grip=>{
+    grip.addEventListener('pointerdown',e=>{
+      const row=grip.closest('[data-order-kind]');if(!row)return;
+      e.preventDefault();row.classList.add('dragging');
+      const kind=row.dataset.orderKind;
+      const move=ev=>{
+        const rows=[...document.querySelectorAll(`[data-order-kind="${kind}"]`)];
+        for(const other of rows){
+          if(other===row)continue;
+          const r=other.getBoundingClientRect(),mid=r.top+r.height/2;
+          if(ev.clientY<mid&&row.compareDocumentPosition(other)&Node.DOCUMENT_POSITION_FOLLOWING){
+            row.parentNode.insertBefore(row,other);break;}
+          if(ev.clientY>mid&&row.compareDocumentPosition(other)&Node.DOCUMENT_POSITION_PRECEDING){
+            row.parentNode.insertBefore(other,row);break;}
+        }
+        refreshOrderRows(kind);
+      };
+      const up=()=>{row.classList.remove('dragging');markStudioDirty();
+        document.removeEventListener('pointermove',move);
+        document.removeEventListener('pointerup',up);};
+      document.addEventListener('pointermove',move);
+      document.addEventListener('pointerup',up);
+    });
+  });
+}
+const orderIds=kind=>[...document.querySelectorAll(`[data-order-kind="${kind}"]`)].map(r=>r.dataset.orderId);
+async function saveStudioForm(cid){
+  const btn=document.getElementById('studioSaveBtn');
+  if(btn){btn.disabled=true;btn.textContent=L('جارٍ الحفظ…','Saving…');}
+  try{
+    if(studioTab==='layout'){
+      const tabOrder=orderIds('tab');
+      const roomOrder=orderIds('room').map(Number);
+      const postOrder=orderIds('post').map(Number);
+      const payload={tabOrder,roomOrder,postOrder,
+        defaultTab:($('#stDefaultTab')||{}).value||'trend',
+        welcomeMessage:($('#stWelcome')||{}).value||''};
+      const d=await post(`/api/communities/${cid}/layout`,payload);
+      if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
+      toast(L('انحفظ الترتيب وتطبّق على المجتمع ✓','Layout saved and applied to the community ✓'));
+    }else{
+      const val=id=>{const el=document.getElementById(id);return el?el.value:undefined;};
+      const payload={};
+      const fields={stName:'name',stTag:'tagline',stIcon:'icon',stColor:'color',stCat:'category',
+        stLang:'language',stDesc:'description',stRules:'rules',stPrivacy:'privacy'};
+      for(const [id,key] of Object.entries(fields)){const v=val(id);if(v!==undefined)payload[key]=v;}
+      if(window._studioLogoData!=null)payload.logo=window._studioLogoData;
+      if(window._studioCoverData!=null)payload.cover=window._studioCoverData;
+      const d=await post(`/api/communities/${cid}/update`,payload);
+      if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
+      window._studioLogoData=null;window._studioCoverData=null;
+      toast(L('انحفظت إعدادات المجتمع ✓','Community settings saved ✓'));
+    }
+    studioDirty=false;
+    await refreshBoot().catch(()=>{});
+    openLeaderStudio(cid,studioTab);
+  }catch(e){
+    toast(e.message);
+    if(btn){btn.disabled=false;btn.textContent=L('حفظ','Save');}
+  }
+}
 async function openLeaderStudio(cid,tabName){
   clearTimers();if(tabName)studioTab=tabName;
-  try{studioData=await api(`/api/communities/${cid}/studio`);}
- catch(e){toast(e.message);return;}
-  const d=studioData,c=d.community,a=d.analytics;
+  studioDirty=false;window._studioLogoData=null;window._studioCoverData=null;
+  let d;
+  try{d=studioData=await api(`/api/communities/${cid}/studio`);}
+  catch(e){toast(e.message);return;}
+  const c=d.community,a=d.analytics;
   if(c.archived&&c.role==='agent'&&lockedCommunityId!==c.id){curComm=c;recordScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
   else if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   else{curComm=c;recordCommunityScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
-  const tabs=[['overview',L('نظرة عامة','Overview')],['identity',L('الهوية','Identity')],['rules',L('القوانين','Rules')],['privacy',L('الخصوصية','Privacy')],['members',L('الأعضاء والحالات','Members & status')],['roles',L('الأدوار','Roles')],['rooms',L('الغرف','Rooms')],['content',L('المحتوى','Content')],['reports',L('البلاغات والسجل','Reports & log')],['announce',L('الإعلانات والبوست','Announcements & boost')],...(c.role==='agent'?[['danger',L('منطقة الخطر','Danger zone')]]:[])];
   if(studioTab==='danger'&&c.role!=='agent')studioTab='overview';
+  if(!STUDIO_SECTIONS().some(([t])=>t===studioTab)&&studioTab!=='danger')studioTab='overview';
   let body='';
   if(studioTab==='overview'){
     const cw=d.communityWallet||{coins:0,donations:[]};
-    body=`<div class="card" style="margin:0 0 12px;border:1px solid #f5d90a66">
-      <div class="row"><span class="grow"><b>${icon('coins',22)} محفظة المجتمع</b>
-      <br><span class="muted">رصيدها من 10% من تبرعات الأعضاء داخل المجتمع</span></span>
-      <b style="font-size:20px">${cw.coins||0}</b></div>
+    const pending=(d.joinRequests||[]).length,openReports=(d.reports||[]).filter(r=>r.status==='open').length;
+    body=`
+    ${(pending||openReports)?`<div class="studio-sec" style="border-color:#e5484d66">
+      <h3>${icon('alert',17)} ${L('يحتاج انتباهك','Needs your attention')}</h3>
+      <div class="row" style="flex-wrap:wrap">
+      ${pending?`<button class="btn gold" onclick="openLeaderStudio(${c.id},'members')">${pending} ${L('طلب انضمام معلّق','pending join requests')}</button>`:''}
+      ${openReports?`<button class="btn red" onclick="openLeaderStudio(${c.id},'reports')">${openReports} ${L('بلاغ مفتوح','open reports')}</button>`:''}
+      </div></div>`:''}
+    <div class="quick-grid" style="margin-bottom:12px">
+      ${[['layout','layers',L('ترتيب الصفحات','Page layout'),L('رتّب التبويبات والغرف والمميزة','Order tabs, rooms & featured')],
+         ['identity','palette',L('الهوية','Identity'),L('الاسم والشعار والغلاف','Name, logo & cover')],
+         ['members','users',L('الأعضاء','Members'),L('حظر وكتم وطلبات انضمام','Ban, mute & join requests')],
+         ['roles','shield',L('الأدوار','Roles'),L('قادة ومنسقون وألوان شارات','Leaders, curators & badge colors')],
+         ['announce','announce',L('إعلان وبوست','Announce & boost'),L('إعلان رسمي ودعم المجتمع','Official announcement & boost')],
+         ['privacy','lock',L('الخصوصية','Privacy'),L('طريقة الانضمام للمجتمع','How members join')]]
+        .map(([t,ic,l,sub])=>`<button onclick="openLeaderStudio(${c.id},'${t}')"><b>${icon(ic,17)} ${l}</b><span>${sub}</span></button>`).join('')}
+    </div>
+    <div class="studio-sec" style="border-color:#f5d90a66">
+      <div class="row"><span class="grow"><h3 style="margin:0">${icon('coins',20)} ${L('محفظة المجتمع','Community wallet')}</h3>
+      <span class="muted">${L('رصيدها من 10% من تبرعات الأعضاء داخل المجتمع','Funded by 10% of member donations inside the community')}</span></span>
+      <b style="font-size:21px">${cw.coins||0}</b></div>
       ${(cw.donations||[]).slice(0,8).map(x=>`<div class="row" style="padding:7px 0;border-top:1px solid #ffffff12">
         <span class="grow">${esc(x.from?x.from.name:'عضو')} ← ${esc(x.to?x.to.name:'عضو')}
         <br><span class="muted">${new Date(x.createdAt).toLocaleString(locale())}${x.message?' • '+esc(x.message):''}</span></span>
-        <span class="muted">تبرع ${x.amount} • وصل ${x.received} • للمجتمع <b style="color:#f5d90a">+${x.communityShare}</b></span></div>`).join('')||'<p class="muted" style="margin-top:8px">لا تبرعات بعد — أول تبرع داخل المجتمع بيضيف 10% هنا.</p>'}
+        <span class="muted">${L('تبرع','Donation')} ${x.amount} • ${L('وصل','received')} ${x.received} • ${L('للمجتمع','community')} <b style="color:#f5d90a">+${x.communityShare}</b></span></div>`).join('')||`<p class="muted" style="margin-top:8px">${L('لا تبرعات بعد — أول تبرع داخل المجتمع بيضيف 10% هنا.','No donations yet — the first in-community donation adds 10% here.')}</p>`}
     </div>
-    <div class="grid2" style="padding:0">
-      ${[['chart-up','نشاط المجتمع',(a.activity||0)+'/7'],['users','الأعضاء',a.members],['users','متصلون الآن',a.online],['sparkles','متفاعلون فريدون 7 أيام',a.activeUnique7],['note','منشورات 7 أيام',a.recentPosts7||0],['chat','رسائل 7 أيام',a.recentMessages7||0],['check','حضور اليوم (7 أيام)',a.recentCheckins7||0],['rocket','بوست',a.boosts||0],
-         ['note','منشورات 24 ساعة',a.posts24],['chat','رسائل 24 ساعة',a.messages24],['check','حضور اليوم',a.checkinsToday],['flag','بلاغات مفتوحة',a.reportsOpen],
-         ['plus','انضموا 7 أيام',a.joined7],['mic','لايف 7 أيام',a.live7]].map(x=>`<div class="card" style="margin:0;text-align:center"><div class="muted">${icon(x[0],16)} ${x[1]}</div><b style="font-size:17px">${x[2]}</b></div>`).join('')}
+    <div class="grid2" style="padding:0;margin-bottom:12px">
+      ${[['chart-up',L('نشاط المجتمع','Community activity'),(a.activity||0)+'/7'],['users',L('الأعضاء','Members'),a.members],['users',L('متصلون الآن','Online now'),a.online],['sparkles',L('متفاعلون فريدون 7 أيام','Unique active 7d'),a.activeUnique7],['note',L('منشورات 7 أيام','Posts 7d'),a.recentPosts7||0],['chat',L('رسائل 7 أيام','Messages 7d'),a.recentMessages7||0],['check',L('حضور 7 أيام','Check-ins 7d'),a.recentCheckins7||0],['rocket',L('بوست','Boosts'),a.boosts||0],
+         ['note',L('منشورات 24 ساعة','Posts 24h'),a.posts24],['chat',L('رسائل 24 ساعة','Messages 24h'),a.messages24],['check',L('حضور اليوم','Check-ins today'),a.checkinsToday],['flag',L('بلاغات مفتوحة','Open reports'),a.reportsOpen],
+         ['plus',L('انضموا 7 أيام','Joined 7d'),a.joined7],['mic',L('لايف 7 أيام','Live 7d'),a.live7]].map(x=>`<div class="card" style="margin:0;text-align:center"><div class="muted">${icon(x[0],16)} ${x[1]}</div><b style="font-size:17px">${x[2]}</b></div>`).join('')}
     </div>
-    <h2 class="sec" style="margin-inline:0">اتجاه آخر 7 أيام</h2>
-    <div class="card" style="margin:0">${a.trend.map(t=>`<div class="row" style="padding:6px 0;border-bottom:1px solid #ffffff12">
-      <span class="grow">${esc(t.day)}</span><span class="muted">انضمام ${t.joined} • منشورات ${t.posts} • رسائل ${t.messages} • حضور ${t.checkins}</span></div>`).join('')}</div>
-    <h2 class="sec" style="margin-inline:0">أكثر الأعضاء تفاعلًا آخر 7 أيام</h2>
+    <div class="studio-sec"><h3>${icon('chart-up',17)} ${L('اتجاه آخر 7 أيام','Last 7 days trend')}</h3>
+      ${a.trend.map(t=>`<div class="row" style="padding:6px 0;border-bottom:1px solid #ffffff12">
+      <span class="grow">${esc(t.day)}</span><span class="muted">${L('انضمام','joined')} ${t.joined} • ${L('منشورات','posts')} ${t.posts} • ${L('رسائل','messages')} ${t.messages} • ${L('حضور','check-ins')} ${t.checkins}</span></div>`).join('')}</div>
+    <div class="studio-sec"><h3>${icon('flame',17)} ${L('أكثر الأعضاء تفاعلًا آخر 7 أيام','Most active members, last 7 days')}</h3>
     ${a.topMembers.map(m=>`<button class="mrow" onclick="openMemberProfile(${c.id},${m.id})">${avatar(m,40)}
-      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">سمعة (شعبية) آخر 7 أيام ${m.rep7} REP • دقائق ${m.minutes7}</span></span></button>`).join('')||'<p class="muted">لا نشاط بعد</p>'}
-    ${permissionsHtml(d.permissions)}${repRulesHtml(d.repRules)}`;
-  }else if(studioTab==='identity'||studioTab==='rules'||studioTab==='privacy'){
-    body=`<div style="max-width:230px;margin:0 auto 13px" id="studioPreview">${commCardHtml(c)}</div>
-    <p id="prevDesc" class="muted" style="line-height:1.8;margin-bottom:10px">${esc(c.description||'')}</p>
-    <label class="muted">اسم المجتمع</label><input id="stName" value="${esc(c.name)}">
-    <label class="muted">الشعار / وصف قصير</label><input id="stTag" value="${esc(c.tagline||'')}">
-    <label class="muted">الأيقونة</label><input id="stIcon" value="${esc(c.icon||'svg:chat')}" maxlength="24">
-    <div class="row"><span class="muted grow">لون المجتمع</span><input type="color" id="stColor" value="${esc(c.color)}" style="width:64px;height:40px;padding:3px"></div>
-    <label class="muted">التصنيف</label><input id="stCat" value="${esc(c.category||'')}">
-    <label class="muted">اللغة</label><input id="stLang" value="${esc(c.language||'Arabic')}">
-    <label class="muted">الوصف</label><textarea id="stDesc" rows="4">${esc(c.description||'')}</textarea>
-    <label class="muted">القوانين والدستور</label><textarea id="stRules" rows="5">${esc(c.rules||'')}</textarea>
-    <label class="muted">الخصوصية والانضمام</label>
-    <select id="stPrivacy">
-      <option value="public" ${c.privacy==='public'?'selected':''}>عام — انضمام مباشر</option>
-      <option value="approval" ${c.privacy==='approval'?'selected':''}>بموافقة القائد</option>
-      <option value="closed" ${c.privacy==='closed'?'selected':''}>مغلق — لا انضمام جديد</option>
-    </select>
-    <div class="row" style="gap:8px;flex-wrap:wrap">
-      <label class="btn grow" style="text-align:center">${icon('image',18)} شعار Logo<input type="file" accept="image/*" class="hidden" id="stLogo"></label>
-      <label class="btn grow" style="text-align:center">${icon('camera',18)} كاميرا<input type="file" accept="image/*" capture="environment" class="hidden" id="stLogoCam"></label>
-      <button class="btn" id="stLogoDel">${icon('trash',16)} حذف الشعار</button>
-      <label class="btn grow" style="text-align:center">${icon('image',18)} غلاف Cover<input type="file" accept="image/*" class="hidden" id="stCover"></label>
-      <label class="btn grow" style="text-align:center">${icon('camera',18)} كاميرا<input type="file" accept="image/*" capture="environment" class="hidden" id="stCoverCam"></label>
-      <button class="btn" id="stCoverDel">${icon('trash',16)} حذف الغلاف</button>
+      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${L('سمعة (شعبية) آخر 7 أيام','Reputation (popularity) last 7d')} ${m.rep7} REP • ${L('دقائق','minutes')} ${m.minutes7}</span></span></button>`).join('')||`<p class="muted">${L('لا نشاط بعد','No activity yet')}</p>`}</div>
+    <details class="studio-sec"><summary style="font-weight:800;cursor:pointer">${L('مصفوفة الصلاحيات وقواعد السمعة','Permissions matrix & reputation rules')}</summary>
+    ${permissionsHtml(d.permissions)}${repRulesHtml(d.repRules)}</details>`;
+  }else if(studioTab==='layout'){
+    const labels=COMMUNITY_TAB_LABELS();
+    const tabOrder=communityTabsOrdered(c).map(([t])=>t);
+    const pinnedFeatured=d.posts.filter(p=>p.pinned||p.featured);
+    body=`
+    <div class="studio-sec"><h3>${icon('layers',17)} ${L('ترتيب صفحات المجتمع','Community page order')}</h3>
+      <p class="hint">${L('اسحب المقبض ⠿ أو استخدم الأسهم. هذا الترتيب يشوفه كل الأعضاء في صفحة المجتمع، والصفحة الافتراضية هي أول ما يفتح عند دخول المجتمع.','Drag the grip or use the arrows. Every member sees this order on the community home, and the default page is what opens first when entering.')}</p>
+      ${tabOrder.map((t,i)=>orderRowHtml('tab',t,esc(labels[t]),t===(c.defaultTab||'trend')?L('الصفحة الافتراضية عند الدخول','Default page on entry'):'',i,tabOrder.length)).join('')}
+      <label class="lbl" for="stDefaultTab">${L('الصفحة الافتراضية عند دخول المجتمع','Default page when entering the community')}</label>
+      <select id="stDefaultTab" onchange="markStudioDirty()">${tabOrder.map(t=>`<option value="${t}" ${t===(c.defaultTab||'trend')?'selected':''}>${esc(labels[t])}</option>`).join('')}</select>
+      <label class="lbl" for="stWelcome">${L('رسالة ترحيب أعلى صفحة المجتمع (اختيارية)','Welcome message on the community home (optional)')}</label>
+      <input id="stWelcome" maxlength="300" value="${esc(c.welcomeMessage||'')}" placeholder="${L('مثال: حياكم الله في مجتمعنا','e.g. Welcome to our community')}" oninput="markStudioDirty()">
     </div>
-    <button class="btn gold block" style="margin-top:13px" id="stSave">حفظ إعدادات المجتمع</button>`;
+    <div class="studio-sec"><h3>${icon('chat',17)} ${L('ترتيب الغرف','Room order')}</h3>
+      <p class="hint">${L('ترتيب غرف الدردشة في صفحة المجتمع وبطاقات النشاط.','Order of chat rooms on the community home and activity cards.')}</p>
+      ${d.rooms.map((r,i)=>orderRowHtml('room',r.id,esc(r.name),esc(r.description||'')+(r.archived?' • '+L('مؤرشفة','archived'):''),i,d.rooms.length)).join('')||`<p class="muted">${L('لا غرف بعد','No rooms yet')}</p>`}
+    </div>
+    <div class="studio-sec"><h3>${icon('star',17)} ${L('ترتيب المثبّت والمميز','Pinned & featured order')}</h3>
+      <p class="hint">${L('المثبّت يظهر أولًا ثم المميز، وبهذا الترتيب في الترند والقوائم. ثبّت أو ميّز منشورات من قسم المحتوى.','Pinned shows first, then featured, in this order in Trend and lists. Pin or feature posts from Content.')}</p>
+      ${pinnedFeatured.map((p,i)=>orderRowHtml('post',p.id,esc(p.title||(p.body||'').slice(0,60)||L('منشور','Post')),
+        (p.pinned?L('مثبّت','Pinned'):L('مميز','Featured'))+' • '+esc(p.author?p.author.name:''),i,pinnedFeatured.length)).join('')
+        ||`<p class="muted">${L('لا منشورات مثبّتة أو مميزة بعد','No pinned or featured posts yet')}</p>
+           <button class="btn primary" onclick="openLeaderStudio(${c.id},'content')">${L('روح لقسم المحتوى','Go to Content')}</button>`}
+    </div>`;
+  }else if(studioTab==='identity'){
+    body=`<div class="studio-sec"><h3>${icon('eye',17)} ${L('معاينة حية','Live preview')}</h3>
+    <div style="max-width:230px;margin:6px auto" id="studioPreview">${commCardHtml(c)}</div>
+    <p id="prevDesc" class="muted" style="line-height:1.8;text-align:center">${esc(c.description||'')}</p></div>
+    <div class="studio-sec"><h3>${icon('palette',17)} ${L('هوية المجتمع','Community identity')}</h3>
+    <label class="lbl" for="stName">${L('اسم المجتمع','Community name')}</label><input id="stName" value="${esc(c.name)}">
+    <label class="lbl" for="stTag">${L('الشعار / وصف قصير','Tagline / short description')}</label><input id="stTag" value="${esc(c.tagline||'')}">
+    <div class="row" style="align-items:flex-end;gap:10px">
+      <span class="grow"><label class="lbl" for="stIcon">${L('الأيقونة','Icon')}</label><input id="stIcon" value="${esc(c.icon||'svg:chat')}" maxlength="24" style="margin:0"></span>
+      <span><label class="lbl" for="stColor">${L('لون المجتمع','Community color')}</label><input type="color" id="stColor" value="${esc(c.color)}" style="width:64px;height:42px;padding:3px;margin:0"></span>
+    </div>
+    <label class="lbl" for="stCat">${L('التصنيف','Category')}</label><input id="stCat" value="${esc(c.category||'')}">
+    <label class="lbl" for="stLang">${L('اللغة','Language')}</label><input id="stLang" value="${esc(c.language||'Arabic')}">
+    <label class="lbl">${L('الشعار Logo','Logo')}</label>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <label class="btn grow" style="text-align:center">${icon('image',18)} ${L('من الاستديو','From gallery')}<input type="file" accept="image/*" class="hidden" id="stLogo"></label>
+      <label class="btn grow" style="text-align:center">${icon('camera',18)} ${L('كاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" id="stLogoCam"></label>
+      <button class="btn" id="stLogoDel">${icon('trash',16)} ${L('حذف الشعار','Delete logo')}</button>
+    </div>
+    <label class="lbl">${L('الغلاف Cover','Cover')}</label>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <label class="btn grow" style="text-align:center">${icon('image',18)} ${L('من الاستديو','From gallery')}<input type="file" accept="image/*" class="hidden" id="stCover"></label>
+      <label class="btn grow" style="text-align:center">${icon('camera',18)} ${L('كاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" id="stCoverCam"></label>
+      <button class="btn" id="stCoverDel">${icon('trash',16)} ${L('حذف الغلاف','Delete cover')}</button>
+    </div></div>`;
+  }else if(studioTab==='rules'){
+    body=`<div class="studio-sec"><h3>${icon('scroll',17)} ${L('الوصف والقوانين والدستور','Description, rules & constitution')}</h3>
+    <p class="hint">${L('الوصف والقوانين يظهران في صفحة الدستور ومعلومات المجتمع لكل الأعضاء والزوار.','Description and rules show on the Constitution page and community info for members and visitors.')}</p>
+    <label class="lbl" for="stDesc">${L('وصف المجتمع','Community description')}</label>
+    <textarea id="stDesc" rows="5">${esc(c.description||'')}</textarea>
+    <label class="lbl" for="stRules">${L('القوانين والدستور','Rules & constitution')}</label>
+    <textarea id="stRules" rows="7">${esc(c.rules||'')}</textarea>
+    <div class="row"><span class="muted grow" id="rulesCount"></span>
+    <button class="btn" onclick="openCommunity(${c.id},'constitution')">${icon('eye',16)} ${L('معاينة صفحة الدستور','Preview constitution page')}</button></div>
+    </div>`;
+  }else if(studioTab==='privacy'){
+    const opt=(v,l,sub)=>`<label class="order-row" style="cursor:pointer;align-items:flex-start">
+      <input type="radio" name="stPrivacyRadio" value="${v}" ${c.privacy===v?'checked':''} style="width:auto;margin-top:3px" onchange="document.getElementById('stPrivacy').value=this.value;markStudioDirty()">
+      <span class="grow"><b style="font-size:13px">${l}</b><br><span class="muted">${sub}</span></span></label>`;
+    body=`<div class="studio-sec"><h3>${icon('lock',17)} ${L('الخصوصية والانضمام','Privacy & joining')}</h3>
+    <p class="hint">${L('اختر طريقة انضمام الأعضاء الجدد، ثم احفظ من الشريط أسفل الشاشة.','Choose how new members join, then save from the bar at the bottom.')}</p>
+    <input type="hidden" id="stPrivacy" value="${esc(c.privacy||'public')}">
+    ${opt('public',L('عام — انضمام مباشر','Public — join directly'),L('أي عضو يقدر ينضم فورًا.','Anyone can join instantly.'))}
+    ${opt('approval',L('بموافقة القائد','Leader approval'),L('طلبات الانضمام توصلك في قسم الأعضاء لقبولها أو رفضها.','Join requests land in Members for you to approve or reject.'))}
+    ${opt('closed',L('مغلق — لا انضمام جديد','Closed — no new joins'),L('الأعضاء الحاليون يبقون، ولا أحد جديد يقدر ينضم.','Current members stay; nobody new can join.'))}
+    ${(d.joinRequests||[]).length?`<button class="btn gold block" style="margin-top:10px" onclick="openLeaderStudio(${c.id},'members')">${d.joinRequests.length} ${L('طلب انضمام بانتظارك في قسم الأعضاء','join requests waiting in Members')}</button>`:''}
+    </div>`;
   }else if(studioTab==='members'){
-    body=`<h2 class="sec" style="margin-inline:0">طلبات الانضمام (${d.joinRequests.length})</h2>
+    body=`<div class="studio-sec"><h3>${icon('plus',17)} ${L('طلبات الانضمام','Join requests')} (${d.joinRequests.length})</h3>
     ${d.joinRequests.map(r=>`<div class="mrow">${avatar(r.user,40)}<span class="grow">${nameHtml(r.user)}<br><span class="muted">${new Date(r.createdAt).toLocaleString(locale())}</span></span>
-      <button class="btn green" onclick="joinDecision(${c.id},${r.id},'approve')">قبول</button>
-      <button class="btn red" onclick="joinDecision(${c.id},${r.id},'reject')">رفض</button></div>`).join('')||'<p class="muted">لا طلبات معلقة</p>'}
-    <h2 class="sec" style="margin-inline:0">${L('الأعضاء والحالات','Members & status')}</h2>
-    ${d.members.map(m=>`<div class="card" style="margin:0 0 9px">
+      <button class="btn green" onclick="joinDecision(${c.id},${r.id},'approve')">${L('قبول','Accept')}</button>
+      <button class="btn red" onclick="joinDecision(${c.id},${r.id},'reject')">${L('رفض','Reject')}</button></div>`).join('')||`<p class="muted">${L('لا طلبات معلقة','No pending requests')}</p>`}</div>
+    <div class="studio-sec"><h3>${icon('users',17)} ${L('الأعضاء والحالات','Members & status')} (${d.members.length})</h3>
+    <input class="member-search" type="search" placeholder="${L('ابحث عن عضو…','Search members…')}" oninput="filterStudioMembers(this.value)">
+    <div class="row" style="flex-wrap:wrap;margin-bottom:11px" id="memberFilterChips">
+      ${[['all',L('الكل','All')],['banned',L('محظورون','Banned')],['muted',L('مكتومون','Muted')],['warned',L('محذّرون','Warned')],['admin',L('الإدارة','Admins')]]
+        .map(([f,l],i)=>`<button class="chip ${i===0?'on':''}" data-member-filter="${f}" onclick="setStudioMemberFilter('${f}',this)">${l}</button>`).join('')}
+    </div>
+    <div id="studioMemberList">
+    ${d.members.map(m=>{
+      const state=m.status==='banned'?'banned':m.mutedUntil>Date.now()?'muted':(m.warnings>0?'warned':'active');
+      return `<div class="card" data-member-row data-state="${state}" data-admin="${['agent','leader','curator'].includes(m.role)?1:0}"
+        data-search="${esc(((m.localName||m.name||'')+' '+(m.username||'')+' '+roleLabel(m.role)).toLowerCase())}" style="margin:0 0 9px">
       <div class="row">${avatar(m,42)}<span class="grow">${nameHtml(m,m.level)}<br>
       <span class="muted">${m.role==='agent'?icon('crown',16)+' '+roleLabel(m.role):m.role==='leader'?icon('crown',16)+' '+roleLabel(m.role):m.role==='curator'?icon('shield',16)+' '+roleLabel(m.role):roleLabel(m.role)} • ${m.status==='banned'?icon('ban',16)+' '+L('محظور','Banned'):m.mutedUntil>Date.now()?icon('mic-off',16)+' '+L('مكتوم حتى ','Muted until ')+new Date(m.mutedUntil).toLocaleString(locale()):L('نشط','Active')} • ${L('تحذيرات','Warnings')} ${m.warnings||0}</span></span></div>
       ${m.id!==me.id&&roleRank(m.role)<roleRank(c.role)?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
@@ -7488,7 +7804,10 @@ async function openLeaderStudio(cid,tabName){
         <button class="btn red" onclick="moderateMember(${c.id},${m.id},'kick',true)">${L('طرد','Kick')}</button>
         ${m.status==='banned'?`<button class="btn green" onclick="moderateMember(${c.id},${m.id},'unban',true)">${L('فك حظر','Unban')}</button>`
           :`<button class="btn red" onclick="moderateMember(${c.id},${m.id},'ban',true)">${L('حظر','Ban')}</button>`}
-      </div>`:''}</div>`).join('')}`;
+      </div>`:''}</div>`;}).join('')}
+    </div>
+    <p id="studioMemberNone" class="muted hidden" style="text-align:center;padding:12px">${L('لا أعضاء يطابقون البحث أو الفلتر','No members match the search or filter')}</p>
+    </div>`;
   }else if(studioTab==='roles'){
     const roleRow=m=>`<div class="card" data-role-row data-search="${esc(((m.localName||m.name||'')+' '+(m.username||'')+' '+roleLabel(m.role)).toLowerCase())}" style="margin:0 0 9px">
       <div class="row">${avatar(m,42)}<span class="grow">${nameHtml(m,m.level)}<br>
@@ -7501,11 +7820,11 @@ async function openLeaderStudio(cid,tabName){
     const roleGroup=(role,title,empty)=>{const list=d.members.filter(m=>m.role===role);
       return `<div data-role-group><h2 class="sec" style="margin-inline:0">${title} (${list.length})</h2>
       ${list.map(roleRow).join('')||`<p class="muted" data-role-empty>${empty}</p>`}</div>`;};
-    body=`<div class="card" style="margin:0 0 12px;border:1px solid #f5d90a66">
-      <b>${icon('shield',18)} ${L('الأدوار','Roles')}</b>
-      <p class="muted" style="line-height:1.8;margin:7px 0">${c.role==='agent'
-        ?L('من هنا فقط ترقّي وتنزّل القادة والمنسقين وتنقل القيادة أو الوكالة، وتتطبق الصلاحيات فورًا.','Only here can you promote/demote Leaders and Curators and transfer leadership or agency; powers apply instantly.')
-        :L('من هنا فقط ترقّي وتنزّل المنسقين، وتتطبق الصلاحيات فورًا. تعيين القادة ونقل القيادة لوكيل المجتمع فقط.','Only here can you promote/demote Curators; powers apply instantly. Appointing Leaders and transferring leadership are for the Agent only.')}</p>
+    body=`<div class="studio-sec" style="border-color:#f5d90a66">
+      <h3>${icon('shield',17)} ${L('الأدوار','Roles')}</h3>
+      <p class="hint">${c.role==='agent'
+        ?L('من هنا فقط ترقّي وتنزّل القادة والمنسقين وتنقل القيادة أو الوكالة، وتتطبق الصلاحيات فورًا. المنسق لا يقدر يكتم أحدًا.','Only here can you promote/demote Leaders and Curators and transfer leadership or agency; powers apply instantly. Curators cannot mute anyone.')
+        :L('من هنا فقط ترقّي وتنزّل المنسقين، وتتطبق الصلاحيات فورًا. تعيين القادة ونقل القيادة لوكيل المجتمع فقط، والمنسق لا يقدر يكتم أحدًا.','Only here can you promote/demote Curators; powers apply instantly. Appointing Leaders and transferring leadership are for the Agent only, and Curators cannot mute anyone.')}</p>
       <input id="studioRoleSearch" type="search" placeholder="${L('ابحث بالاسم أو اسم المستخدم…','Search by name or username…')}" oninput="filterStudioRoles(this.value)" style="margin:0">
     </div>
     ${studioRoleColorsHtml(c)}
@@ -7515,70 +7834,126 @@ async function openLeaderStudio(cid,tabName){
     ${roleGroup('member',L('الأعضاء','Members'),L('لا أعضاء','No members'))}
     <p id="studioRoleNoResults" class="muted" style="display:none;text-align:center;padding:14px">${L('لا نتائج مطابقة','No matching results')}</p>`;
   }else if(studioTab==='rooms'){
-    body=`<div class="card" style="margin:0 0 11px"><b>غرفة جديدة</b>
-      <input id="stRoomName" placeholder="اسم الغرفة" style="margin-top:9px"><input id="stRoomDesc" placeholder="الوصف">
-      <button class="btn primary block" onclick="studioCreateRoom(${c.id})">إنشاء غرفة</button></div>
+    body=`<div class="studio-sec"><h3>${icon('plus',17)} ${L('غرفة جديدة','New room')}</h3>
+      <input id="stRoomName" placeholder="${L('اسم الغرفة','Room name')}" style="margin-top:4px">
+      <input id="stRoomDesc" placeholder="${L('الوصف','Description')}">
+      <button class="btn primary block" onclick="studioCreateRoom(${c.id})">${L('إنشاء غرفة','Create room')}</button>
+      <p class="hint" style="margin:9px 0 0">${L('ترتيب ظهور الغرف من قسم «ترتيب الصفحات».','Room display order lives in Page layout.')}</p></div>
     ${d.rooms.map(r=>`<div class="card" style="margin:0 0 9px"><div class="row"><span class="grow"><b>${esc(r.name)}</b>
-      <br><span class="muted">${esc(r.description||'')} • ${r.messagesCount} رسالة ${r.archived?'• مؤرشفة':''}</span></span></div>
+      <br><span class="muted">${esc(r.description||'')} • ${r.messagesCount} ${L('رسالة','messages')} ${r.archived?'• '+L('مؤرشفة','archived'):''}</span></span></div>
       <div class="row" style="flex-wrap:wrap;margin-top:9px">
-      <button class="btn" onclick="openRoom(${r.id},${c.id})">فتح</button>
-      <button class="btn" onclick="renameRoom(${r.id},${c.id})">تعديل الاسم/الوصف</button>
-      <button class="btn" onclick="archiveRoom(${r.id},${c.id},${r.archived?'false':'true'})">${r.archived?'إلغاء الأرشفة':'أرشفة'}</button>
-      <button class="btn red" onclick="deleteRoom(${r.id},${c.id})">حذف</button></div></div>`).join('')}`;
+      <button class="btn" onclick="openRoom(${r.id},${c.id})">${L('فتح','Open')}</button>
+      <button class="btn" onclick="renameRoom(${r.id},${c.id})">${L('تعديل الاسم/الوصف','Edit name/description')}</button>
+      <button class="btn" onclick="archiveRoom(${r.id},${c.id},${r.archived?'false':'true'})">${r.archived?L('إلغاء الأرشفة','Unarchive'):L('أرشفة','Archive')}</button>
+      <button class="btn red" onclick="deleteRoom(${r.id},${c.id})">${L('حذف','Delete')}</button></div></div>`).join('')}`;
   }else if(studioTab==='content'){
-    body=`<h2 class="sec" style="margin-inline:0">المحتوى المميز والمثبت والمخفي وكل المنشورات</h2>
-    ${d.posts.map(p=>`<div class="card" style="margin:0 0 9px">
-      <b>${esc(p.title||p.body.slice(0,60)||'منشور')}</b>
-      <div class="muted" style="margin:5px 0">${esc(p.author?p.author.name:'عضو')} • ${icon('flame',18)} تفاعل ${p.engagement||0} ${p.pinned?'• '+icon('pin',14)+' مثبت':''} ${p.featured?'• '+icon('star',14)+' مميز':''} ${p.hidden?'• '+icon('eye-off',14)+' مخفي':''}</div>
+    body=`<div class="studio-sec"><h3>${icon('note',17)} ${L('المحتوى','Content')}</h3>
+    <div class="row" style="flex-wrap:wrap;margin-bottom:11px">
+      ${[['all',L('الكل','All')],['pinned',L('المثبّت','Pinned')],['featured',L('المميز','Featured')],['hidden',L('المخفي','Hidden')]]
+        .map(([f,l],i)=>`<button class="chip ${i===0?'on':''}" data-content-filter="${f}" onclick="setStudioContentFilter('${f}',this)">${l}</button>`).join('')}
+      <span class="grow"></span>
+      <button class="btn" onclick="openLeaderStudio(${c.id},'layout')">${icon('layers',15)} ${L('ترتيب المثبّت والمميز','Order pinned & featured')}</button>
+    </div>
+    <div id="studioContentList">
+    ${d.posts.map(p=>`<div class="card" data-content-row data-pinned="${p.pinned?1:0}" data-featured="${p.featured?1:0}" data-hidden="${p.hidden?1:0}" style="margin:0 0 9px">
+      <b>${esc(p.title||(p.body||'').slice(0,60)||L('منشور','Post'))}</b>
+      <div class="muted" style="margin:5px 0">${esc(p.author?p.author.name:'عضو')} • ${icon('flame',18)} ${L('تفاعل','engagement')} ${p.engagement||0} ${p.pinned?'• '+icon('pin',14)+' '+L('مثبت','Pinned'):''} ${p.featured?'• '+icon('star',14)+' '+L('مميز','Featured'):''} ${p.hidden?'• '+icon('eye-off',14)+' '+L('مخفي','Hidden'):''}</div>
       <div class="row" style="flex-wrap:wrap">
-      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'pin')">${p.pinned?'إلغاء التثبيت':'تثبيت'}</button>
-      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'feature')">${p.featured?'إلغاء التمييز':'تمييز'}</button>
-      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'hide')">${p.hidden?'إظهار':'إخفاء'}</button>
-      <button class="btn red" onclick="studioPostAction(${c.id},${p.id},'delete')">حذف</button></div></div>`).join('')||'<p class="muted">لا منشورات</p>'}`;
+      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'pin')">${p.pinned?L('إلغاء التثبيت','Unpin'):L('تثبيت','Pin')}</button>
+      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'feature')">${p.featured?L('إلغاء التمييز','Unfeature'):L('تمييز','Feature')}</button>
+      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'hide')">${p.hidden?L('إظهار','Show'):L('إخفاء','Hide')}</button>
+      <button class="btn red" onclick="studioPostAction(${c.id},${p.id},'delete')">${L('حذف','Delete')}</button></div></div>`).join('')||`<p class="muted">${L('لا منشورات','No posts')}</p>`}
+    </div>
+    <p id="studioContentNone" class="muted hidden" style="text-align:center;padding:12px">${L('لا محتوى في هذا الفلتر','Nothing in this filter')}</p>
+    </div>`;
   }else if(studioTab==='reports'){
-    body=`<h2 class="sec" style="margin-inline:0">البلاغات</h2>${reportsHtml(d.reports,c.id,true)}
-    <h2 class="sec" style="margin-inline:0">سجل الإجراءات الإشرافية</h2>${auditHtml(d.audit)}`;
+    body=`<div class="studio-sec"><h3>${icon('flag',17)} ${L('البلاغات','Reports')}</h3>${reportsHtml(d.reports,c.id,true)}</div>
+    <div class="studio-sec"><h3>${icon('scroll',17)} ${L('سجل الإجراءات الإشرافية','Moderation action log')}</h3>${auditHtml(d.audit)}</div>`;
   }else if(studioTab==='announce'){
-    body=`<div class="card" style="margin:0"><b>إعلان رسمي</b>
-      <input id="annTitle" placeholder="عنوان الإعلان" style="margin-top:10px">
-      <textarea id="annBody" rows="4" placeholder="نص الإعلان"></textarea>
-      <button class="btn gold block" onclick="sendAnnouncement(${c.id})">نشر الإعلان وتثبيته</button></div>
-    <div class="card" style="margin:12px 0"><b>بوست المجتمع ${icon('rocket',18)}</b>
-      <p class="muted" style="line-height:1.8;margin:7px 0">البوست الحالي: ${c.boosts||0}. البوست يدعم نشاط المجتمع وترتيبه في المميزة بوزن محدود ويتناقص مع الوقت.</p>
-      <button class="btn primary block" onclick="boostComm(${c.id}).then(()=>openLeaderStudio(${c.id},'announce'))">بوست بـ50 عملة</button></div>`;
+    body=`<div class="studio-sec"><h3>${icon('announce',17)} ${L('إعلان رسمي','Official announcement')}</h3>
+      <input id="annTitle" placeholder="${L('عنوان الإعلان','Announcement title')}" style="margin-top:4px">
+      <textarea id="annBody" rows="4" placeholder="${L('نص الإعلان','Announcement text')}"></textarea>
+      <button class="btn gold block" onclick="sendAnnouncement(${c.id})">${L('نشر الإعلان وتثبيته','Publish & pin announcement')}</button></div>
+    <div class="studio-sec"><h3>${icon('rocket',17)} ${L('بوست المجتمع','Community boost')}</h3>
+      <p class="hint">${L('البوست الحالي:','Current boosts:')} ${c.boosts||0}. ${L('البوست يدعم نشاط المجتمع وترتيبه في المميزة بوزن محدود ويتناقص مع الوقت.','Boosting supports community activity and featured ranking with a capped, decaying weight.')}</p>
+      <button class="btn primary block" onclick="boostComm(${c.id}).then(()=>openLeaderStudio(${c.id},'announce'))">${L('بوست بـ50 عملة','Boost for 50 coins')}</button></div>`;
   }else if(studioTab==='danger'){
-    body=`<div class="card" style="margin:0;border:1.5px solid #e5484d"><b style="color:#ff8a8a">منطقة الخطر</b>
-      <p class="muted" style="line-height:1.9;margin:9px 0">الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.</p>
-      <button class="btn block" onclick="archiveCommunity(${c.id},${c.archived?'false':'true'},'${esc(c.name).replace(/'/g,'')}')">${c.archived?'إلغاء أرشفة المجتمع':'أرشفة المجتمع'}</button>
-      <button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${esc(c.name).replace(/'/g,'')}')">حذف المجتمع نهائيًا</button></div>
-    <p class="muted" style="line-height:1.8;margin-top:12px">${L('نقل القيادة والوكالة من قسم «الأعضاء والأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Members & roles; type the community name to confirm.')}</p>`;
+    body=`<div class="studio-sec" style="border:1.5px solid #e5484d"><h3 style="color:#ff8a8a">${icon('alert',17)} ${L('منطقة الخطر','Danger zone')}</h3>
+      <p class="hint">${L('الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.','Archiving stops joining, posting, and chatting while keeping data. Deletion is permanent and removes the community, its posts, rooms, messages, and memberships.')}</p>
+      <button class="btn block" onclick="archiveCommunity(${c.id},${c.archived?'false':'true'},'${esc(c.name).replace(/'/g,'')}')">${c.archived?L('إلغاء أرشفة المجتمع','Unarchive community'):L('أرشفة المجتمع','Archive community')}</button>
+      <button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${esc(c.name).replace(/'/g,'')}')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button></div>
+    <p class="muted" style="line-height:1.8">${L('نقل القيادة والوكالة من قسم «الأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Roles; type the community name to confirm.')}</p>`;
   }
-  view.innerHTML=`<div style="min-height:100vh;background:linear-gradient(180deg,#17110a,#120d2e 340px);padding:12px 12px 80px">
-    <div class="row"><button class="btn" onclick="navBack()">‹ رجوع</button>
-    <span class="grow"></span><span class="chip" style="background:#f5d90a;color:#3a2a00">${c.role==='agent'?L('للوكيل','Agent'):L('للقادة','Leaders')}</span></div>
-    <div style="text-align:center;margin:18px 0 12px"><div style="font-size:38px">${icon('tools',18)}</div>
-    <h1 style="font-size:20px">${L('استوديو الوكيل/القائد','Agent/Leader studio')}</h1>
-    <p class="muted">${esc(c.name)} • إدارة وتحليلات وإشراف في مكان منفصل</p></div>
-    <div class="tabs" style="padding-inline:0">${tabs.map(([t,l])=>`<button class="tab ${studioTab===t?'on':''}" onclick="openLeaderStudio(${c.id},'${t}')">${l}</button>`).join('')}</div>
-    <div style="margin-top:12px">${body}</div></div>`;
-  if($('#stSave')){
-    let coverData=null,logoData=null;
-  const sync=()=>{$('#prevDesc').textContent=$('#stDesc').value;
-      $('#studioPreview').innerHTML=commCardHtml({...c,name:$('#stName').value||c.name,color:$('#stColor').value,icon:$('#stIcon').value||'svg:chat',logo:logoData===null?c.logo:logoData,cover:coverData===null?c.cover:coverData,banner:''});};
-    ['stName','stTag','stIcon','stDesc','stColor'].forEach(id=>$('#'+id).oninput=sync);
-  const bindStudioImg=(id,set,label)=>{$('#'+id).onchange=async e=>{if(e.target.files[0]){set(await fileToDataUrl(e.target.files[0],900));sync();toast('تم اختيار '+label);}};};
-  bindStudioImg('stLogo',v=>logoData=v,'الشعار');bindStudioImg('stLogoCam',v=>logoData=v,'الشعار');
-  bindStudioImg('stCover',v=>coverData=v,'الغلاف');bindStudioImg('stCoverCam',v=>coverData=v,'الغلاف');
-  $('#stLogoDel').onclick=()=>{logoData='';sync();toast('سيُحذف الشعار عند الحفظ');};
-  $('#stCoverDel').onclick=()=>{coverData='';sync();toast('سيُحذف الغلاف عند الحفظ');};
-    $('#stSave').onclick=async()=>{
-      const payload={name:$('#stName').value,tagline:$('#stTag').value,icon:$('#stIcon').value,color:$('#stColor').value,
-        category:$('#stCat').value,language:$('#stLang').value,description:$('#stDesc').value,rules:$('#stRules').value,privacy:$('#stPrivacy').value};
-      if(coverData!==null)payload.cover=coverData;if(logoData!==null)payload.logo=logoData;
-   try{await post(`/api/communities/${c.id}/update`,payload);toast('انحفظت إعدادات المجتمع ');openLeaderStudio(c.id,studioTab);}
-   catch(e){toast(e.message);}
+  view.innerHTML=`<div class="studio-wrap">
+    <div class="studio-head">
+      <div class="row"><button class="btn" onclick="navBack()">‹ ${L('رجوع','Back')}</button>
+      <span class="grow" style="min-width:0"><b style="font-size:16px">${icon('tools',18)} ${L('استوديو الوكيل/القائد','Agent/Leader studio')}</b>
+      <br><span class="muted ell" style="display:block">${esc(c.name)} • ${L('تحكم كامل بالمجتمع من مكان واحد','Full community control in one place')}</span></span>
+      <span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${c.role==='agent'?L('للوكيل','Agent'):L('للقادة','Leaders')}</span></div>
+      <input class="studio-search" type="search" placeholder="${L('ابحث في إعدادات القادة… مثال: حظر، ترتيب، ألوان','Search leader settings… e.g. ban, order, colors')}"
+        oninput="filterStudioSections(this.value)" onkeydown="if(event.key==='Enter')studioSearchEnter(${c.id},this)">
+      ${studioNavHtml(c,d)}
+    </div>
+    <div>${body}</div>
+    ${studioSaveBarHtml(c.id)}
+  </div>`;
+  // keep the active section chip visible in the horizontal nav
+  const activeChip=document.querySelector('[data-studio-nav].on');
+  if(activeChip)activeChip.scrollIntoView({block:'nearest',inline:'center'});
+  bindOrderDrag();
+  if(studioTab==='identity'){
+    const sync=()=>{
+      const nameEl=$('#stName');if(!nameEl)return;
+      $('#studioPreview').innerHTML=commCardHtml({...c,name:nameEl.value||c.name,
+        color:$('#stColor').value,icon:$('#stIcon').value||'svg:chat',
+        logo:window._studioLogoData===null?c.logo:window._studioLogoData,
+        cover:window._studioCoverData===null?c.cover:window._studioCoverData,banner:''});
+      markStudioDirty();
     };
+    ['stName','stTag','stIcon','stColor','stCat','stLang'].forEach(id=>{
+      const el=document.getElementById(id);if(el)el.oninput=sync;});
+    const bindImg=(id,set,label)=>{const el=document.getElementById(id);if(!el)return;
+      el.onchange=async e=>{if(e.target.files[0]){set(await fileToDataUrl(e.target.files[0],900));sync();toast(L('تم اختيار ','Selected ')+label);}};};
+    bindImg('stLogo',v=>window._studioLogoData=v,L('الشعار','logo'));
+    bindImg('stLogoCam',v=>window._studioLogoData=v,L('الشعار','logo'));
+    bindImg('stCover',v=>window._studioCoverData=v,L('الغلاف','cover'));
+    bindImg('stCoverCam',v=>window._studioCoverData=v,L('الغلاف','cover'));
+    $('#stLogoDel').onclick=()=>{window._studioLogoData='';sync();toast(L('سيُحذف الشعار عند الحفظ','Logo will be deleted on save'));};
+    $('#stCoverDel').onclick=()=>{window._studioCoverData='';sync();toast(L('سيُحذف الغلاف عند الحفظ','Cover will be deleted on save'));};
   }
+  if(studioTab==='rules'){
+    const count=()=>{const el=document.getElementById('rulesCount');if(!el)return;
+      el.textContent=L('الوصف ','Description ')+($('#stDesc').value.length)+' • '+L('القوانين ','Rules ')+($('#stRules').value.length)+L(' حرف',' chars');};
+    ['stDesc','stRules'].forEach(id=>{const el=document.getElementById(id);
+      if(el)el.oninput=()=>{count();markStudioDirty();};});
+    count();
+  }
+}
+let studioMemberFilter='all',studioMemberQuery='';
+function setStudioMemberFilter(f,btn){
+  studioMemberFilter=f;
+  document.querySelectorAll('[data-member-filter]').forEach(b=>b.classList.toggle('on',b===btn));
+  applyStudioMemberFilter();
+}
+function filterStudioMembers(q){studioMemberQuery=String(q||'').trim().toLowerCase();applyStudioMemberFilter();}
+function applyStudioMemberFilter(){
+  let any=false;
+  document.querySelectorAll('[data-member-row]').forEach(r=>{
+    const f=studioMemberFilter;
+    const showF=f==='all'||(f==='admin'?r.dataset.admin==='1':r.dataset.state===f);
+    const show=showF&&(!studioMemberQuery||(r.dataset.search||'').includes(studioMemberQuery));
+    r.style.display=show?'':'none';if(show)any=true;});
+  const none=document.getElementById('studioMemberNone');
+  if(none)none.classList.toggle('hidden',any);
+}
+function setStudioContentFilter(f,btn){
+  document.querySelectorAll('[data-content-filter]').forEach(b=>b.classList.toggle('on',b===btn));
+  let any=false;
+  document.querySelectorAll('[data-content-row]').forEach(r=>{
+    const show=f==='all'||r.dataset[f]==='1';
+    r.style.display=show?'':'none';if(show)any=true;});
+  const none=document.getElementById('studioContentNone');
+  if(none)none.classList.toggle('hidden',any);
 }
 function reportsHtml(reports,cid,inStudio=false){
   return (reports||[]).map(r=>`<div class="card" style="margin:0 0 9px">
