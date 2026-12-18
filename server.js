@@ -18,6 +18,14 @@ const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ?
 // origin in Google Cloud must then match the site origin).
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '132141994143-fegr9hsrdu91flsgr1f0evig066unoea.apps.googleusercontent.com';
 const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
+// Web Push (VAPID). Keys come from VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY
+// (base64url raw public point / private scalar) when set; otherwise a
+// pair is generated once and kept in site.vapid inside the stored state
+// so subscriptions survive restarts. The private key is never sent to
+// clients. VAPID_SUBJECT overrides the mailto: contact in the JWT.
+const VAPID_PUBLIC_ENV=(process.env.VAPID_PUBLIC_KEY||'').trim();
+const VAPID_PRIVATE_ENV=(process.env.VAPID_PRIVATE_KEY||'').trim();
+const VAPID_SUBJECT=(process.env.VAPID_SUBJECT||'mailto:admin@saudimino.onrender.com').trim();
 
 const REP_LEVELS = [0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 function levelOf(rep){ let l=1; REP_LEVELS.forEach((t,i)=>{ if(rep>=t) l=i+1; }); return Math.min(20,l); }
@@ -386,6 +394,10 @@ function normalize(){
      for(const x of WHEEL_PRIZES){const v=typeof rawL[x.id]==='string'?rawL[x.id].trim().slice(0,40):'';
        if(v&&v!==x.label)out[x.id]=v;}
      if(Object.keys(out).length)state.site.wheelLabels=out; else delete state.site.wheelLabels;}}
+  {const v=(state.site.vapid&&typeof state.site.vapid==='object')?state.site.vapid:null;
+   const okPub=v&&typeof v.publicKey==='string'&&/^[A-Za-z0-9_-]{80,100}$/.test(v.publicKey);
+   const okPriv=v&&typeof v.privateKey==='string'&&/^[A-Za-z0-9_-]{40,60}$/.test(v.privateKey);
+   state.site.vapid=(okPub&&okPriv)?{publicKey:v.publicKey,privateKey:v.privateKey,createdAt:+v.createdAt||0}:null;}
   const tb=(state.site.testBots&&typeof state.site.testBots==='object'&&!Array.isArray(state.site.testBots))?state.site.testBots:null;
   state.site.testBots=tb?{enabled:!!tb.enabled,deleted:!!tb.deleted,seededAt:+tb.seededAt||0,
     lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
@@ -413,6 +425,7 @@ function normalize(){
   // agent (one per community) > leaders > curators > members.
   // Legacy data had a single leader (the creator/owner): that leader
   // becomes the community agent, any other leaders stay leaders.
+  state.users.forEach(u=>{u.pushSubs=sanitizePushSubs(u.pushSubs);u.pushPrefs=sanitizePushPrefs(u.pushPrefs);});
   state.users.forEach(u=>{u.devRoleTrials=(u.devRoleTrials&&typeof u.devRoleTrials==='object'&&!Array.isArray(u.devRoleTrials))?u.devRoleTrials:{};});
   for(const c of state.communities){
     const ms=state.memberships.filter(m=>m.communityId===c.id);
@@ -1920,10 +1933,129 @@ function notifyRoomMessage(room,msg,author){
     notify(m.userId,kind,`${authorNick} ${label} في غرفة ${room.name}: ${(msg.body||'').slice(0,60)}`,'room:'+room.id+':'+msg.id,room.communityId);
   });
 }
+
+/* ===== Web Push (real push notifications, no external dependency) =====
+   VAPID (RFC 8292) ES256 JWT + payload encryption aes128gcm (RFC 8291),
+   implemented with Node crypto only. Subscriptions live on the user
+   (pushSubs, capped), category switches in pushPrefs. notify() below is
+   the single funnel: every in-app notification also pushes, filtered by
+   the recipient's category switch. Dead endpoints (404/410) are pruned. */
+const PUSH_CATEGORIES=['messages','mentions','likes','comments','follows','invites','other'];
+function sanitizePushPrefs(raw){
+  const out={};const src=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:{};
+  for(const k of PUSH_CATEGORIES)out[k]=src[k]!==false;
+  return out;
+}
+function sanitizePushSubs(raw){
+  if(!Array.isArray(raw))return [];
+  const seen=new Set(),out=[];
+  for(const x of raw){
+    if(!x||typeof x!=='object')continue;
+    const endpoint=typeof x.endpoint==='string'?x.endpoint.slice(0,1000):'';
+    const p256dh=x.keys&&typeof x.keys.p256dh==='string'?x.keys.p256dh.slice(0,200):'';
+    const auth=x.keys&&typeof x.keys.auth==='string'?x.keys.auth.slice(0,100):'';
+    if(!/^https:\/\//.test(endpoint)||!/^[A-Za-z0-9_-]+$/.test(p256dh)||!/^[A-Za-z0-9_-]+$/.test(auth))continue;
+    if(seen.has(endpoint))continue;seen.add(endpoint);
+    out.push({endpoint,keys:{p256dh,auth},createdAt:+x.createdAt||0,ua:String(x.ua||'').slice(0,160)});
+    if(out.length>=10)break;
+  }
+  return out;
+}
+function pushCategoryOf(type){
+  if(type==='mention')return 'mentions';
+  if(['dm','room-message','reply'].includes(type))return 'messages';
+  if(['like','repost'].includes(type))return 'likes';
+  if(['comment','wall'].includes(type))return 'comments';
+  if(type==='follow')return 'follows';
+  if(['game-invite','room-invite','join-request','room-host-transfer'].includes(type))return 'invites';
+  return 'other';
+}
+const b64url=buf=>Buffer.from(buf).toString('base64url');
+function vapidKeys(){
+  if(VAPID_PUBLIC_ENV&&VAPID_PRIVATE_ENV)return {publicKey:VAPID_PUBLIC_ENV,privateKey:VAPID_PRIVATE_ENV};
+  if(state.site&&state.site.vapid&&state.site.vapid.publicKey)return state.site.vapid;
+  const {publicKey,privateKey}=crypto.generateKeyPairSync('ec',{namedCurve:'P-256'});
+  const pubJwk=publicKey.export({format:'jwk'}),privJwk=privateKey.export({format:'jwk'});
+  const raw=Buffer.concat([Buffer.from([4]),Buffer.from(pubJwk.x,'base64url'),Buffer.from(pubJwk.y,'base64url')]);
+  state.site=state.site||{};
+  state.site.vapid={publicKey:b64url(raw),privateKey:privJwk.d,createdAt:now()};
+  try{save();}catch(e){}
+  return state.site.vapid;
+}
+function vapidJwt(endpoint){
+  const keys=vapidKeys();
+  const pub=Buffer.from(keys.publicKey,'base64url');
+  if(pub.length!==65||pub[0]!==4)throw new Error('bad vapid public key');
+  const header=b64url(JSON.stringify({typ:'JWT',alg:'ES256'}));
+  const payload=b64url(JSON.stringify({aud:new URL(endpoint).origin,
+    exp:Math.floor(now()/1000)+12*3600,sub:VAPID_SUBJECT}));
+  const signingInput=header+'.'+payload;
+  const key=crypto.createPrivateKey({format:'jwk',key:{kty:'EC',crv:'P-256',
+    x:b64url(pub.subarray(1,33)),y:b64url(pub.subarray(33,65)),d:keys.privateKey}});
+  const sig=crypto.sign('sha256',Buffer.from(signingInput),{key,dsaEncoding:'ieee-p1363'});
+  return signingInput+'.'+b64url(sig);
+}
+function encryptPushPayload(sub,payloadBuf){
+  const uaPublic=Buffer.from(sub.keys.p256dh,'base64url');
+  const authSecret=Buffer.from(sub.keys.auth,'base64url');
+  if(uaPublic.length!==65||authSecret.length<16)throw new Error('bad subscription keys');
+  const ecdh=crypto.createECDH('prime256v1');
+  const asPublic=ecdh.generateKeys();
+  const shared=ecdh.computeSecret(uaPublic);
+  const prkKey=crypto.hkdfSync('sha256',shared,authSecret,
+    Buffer.concat([Buffer.from('WebPush: info\0'),uaPublic,asPublic]),32);
+  const salt=crypto.randomBytes(16);
+  const cek=crypto.hkdfSync('sha256',prkKey,salt,Buffer.from('Content-Encoding: aes128gcm\0'),16);
+  const nonce=crypto.hkdfSync('sha256',prkKey,salt,Buffer.from('Content-Encoding: nonce\0'),12);
+  const cipher=crypto.createCipheriv('aes-128-gcm',Buffer.from(cek),Buffer.from(nonce));
+  const ct=Buffer.concat([cipher.update(Buffer.concat([payloadBuf,Buffer.from([2])])),cipher.final(),cipher.getAuthTag()]);
+  const rs=Buffer.alloc(4);rs.writeUInt32BE(4096,0);
+  return Buffer.concat([salt,rs,Buffer.from([asPublic.length]),asPublic,ct]);
+}
+function sendPushToSub(user,sub,payload,urgency){
+  return new Promise(resolve=>{
+    let body,headers;
+    try{
+      body=encryptPushPayload(sub,Buffer.from(JSON.stringify(payload)));
+      headers={'Authorization':'vapid t='+vapidJwt(sub.endpoint)+', k='+vapidKeys().publicKey,
+        'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',
+        'Content-Length':body.length,'TTL':'86400','Urgency':urgency||'normal'};
+    }catch(e){return resolve(false);}
+    let url;try{url=new URL(sub.endpoint);}catch(e){return resolve(false);}
+    const req=https.request({method:'POST',hostname:url.hostname,port:url.port||443,
+      path:url.pathname+url.search,headers,timeout:10000},res=>{
+      res.resume();
+      res.on('end',()=>{
+        if(res.statusCode===404||res.statusCode===410){
+          user.pushSubs=(user.pushSubs||[]).filter(x=>x.endpoint!==sub.endpoint);
+          try{save();}catch(e){}
+        }
+        resolve(res.statusCode>=200&&res.statusCode<300);
+      });
+    });
+    req.on('timeout',()=>req.destroy());
+    req.on('error',()=>resolve(false));
+    req.end(body);
+  });
+}
+function sendPushNotification(toId,type,text,link,communityId){
+  try{
+    const user=userById(toId);
+    if(!user||user.isTestBot||!(user.pushSubs||[]).length)return;
+    const cat=pushCategoryOf(type);
+    if(sanitizePushPrefs(user.pushPrefs)[cat]===false)return;
+    const payload={title:'Saudimino',body:String(text||'').slice(0,180),type,category:cat,
+      link:link||'',communityId:communityId||null,
+      url:'/?push=1'+(link?'&pushLink='+encodeURIComponent(link):'')+(communityId?'&pushCid='+communityId:'')};
+    const urgency=(cat==='messages'||cat==='mentions'||cat==='invites')?'high':'normal';
+    for(const sub of user.pushSubs.slice())sendPushToSub(user,sub,payload,urgency).catch(()=>{});
+  }catch(e){}
+}
 function notify(toId,type,text,link,communityId){
   if(!toId) return;
   if(communityId){const m=memberOf(toId,communityId);if(m&&m.notifyMuted)return;}
   state.notifications.push({id:nextId('notif'),toId,type,text,link:link||'',communityId:communityId||null,read:false,createdAt:now()});
+  sendPushNotification(toId,type,text,link,communityId);
 }
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   const m=memberOf(uid,cid); if(!isActiveMembership(m)||!pts)return 0;
@@ -2871,6 +3003,38 @@ async function api(req,res,url){
       unread:me?state.notifications.filter(n=>n.toId===me.id&&!n.read).length:0});
   }
   if(route==='notifications/read'&&method==='POST'){ if(needAuth())return; const cid=body.communityId?+body.communityId:null; state.notifications.forEach(n=>{if(n.toId===me.id&&(!cid||n.communityId===cid))n.read=true;}); save(); return send(res,200,{ok:true,communityId:cid}); }
+  if(route==='push/config'&&method==='GET'){
+    if(needAuth())return;
+    return send(res,200,{publicKey:vapidKeys().publicKey,prefs:sanitizePushPrefs(me.pushPrefs),
+      subscriptions:(me.pushSubs||[]).length,categories:PUSH_CATEGORIES});
+  }
+  if(route==='push/subscribe'&&method==='POST'){
+    if(needAuth())return;
+    const sub=body.subscription||body;
+    const cleanSubs=sanitizePushSubs([{endpoint:sub&&sub.endpoint,keys:sub&&sub.keys,
+      createdAt:now(),ua:String(req.headers['user-agent']||'').slice(0,160)}]);
+    if(!cleanSubs.length)return send(res,400,{error:'اشتراك الإشعارات غير صالح'});
+    me.pushSubs=sanitizePushSubs([...(me.pushSubs||[]).filter(x=>x.endpoint!==cleanSubs[0].endpoint),cleanSubs[0]]);
+    save();return send(res,200,{ok:true,subscriptions:me.pushSubs.length,prefs:sanitizePushPrefs(me.pushPrefs)});
+  }
+  if(route==='push/unsubscribe'&&method==='POST'){
+    if(needAuth())return;
+    const endpoint=String(body.endpoint||'');
+    me.pushSubs=(me.pushSubs||[]).filter(x=>x.endpoint!==endpoint);
+    save();return send(res,200,{ok:true,subscriptions:me.pushSubs.length});
+  }
+  if(route==='push/prefs'&&method==='POST'){
+    if(needAuth())return;
+    me.pushPrefs=sanitizePushPrefs({...sanitizePushPrefs(me.pushPrefs),...(body.prefs||{})});
+    save();return send(res,200,{ok:true,prefs:me.pushPrefs});
+  }
+  if(route==='push/test'&&method==='POST'){
+    if(needAuth())return;
+    if(!(me.pushSubs||[]).length)return send(res,400,{error:'فعّل إشعارات Push أولًا من هذا الجهاز'});
+    const payload={title:'Saudimino',body:'إشعارات Push شغالة على هذا الجهاز ✓',type:'test',category:'other',link:'',communityId:null,url:'/?push=1'};
+    const results=await Promise.all(me.pushSubs.slice().map(sub=>sendPushToSub(me,sub,payload,'high')));
+    return send(res,200,{ok:results.some(Boolean),sent:results.filter(Boolean).length,subscriptions:(me.pushSubs||[]).length});
+  }
   if(route==='search'&&method==='GET'){
     const q=clean(url.searchParams.get('q'),60).toLowerCase();
     const scopeId=url.searchParams.get('communityId')?+url.searchParams.get('communityId'):null;
@@ -11303,6 +11467,22 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
   if(u.pathname.startsWith('/icon-')||u.pathname.startsWith('/img/')||u.pathname.startsWith('/frame-')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;}
   e.respondWith(fetch(e.request).catch(()=>caches.match('/')));
+});
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data?e.data.json():{};}catch(_){d={body:e.data?e.data.text():''};}
+  const title=d.title||'Saudimino';
+  e.waitUntil(self.registration.showNotification(title,{
+    body:d.body||'',icon:'/icon-192.png',badge:'/icon-192.png',dir:'rtl',lang:'ar',
+    tag:(d.category||'other')+':'+(d.link||d.communityId||''),renotify:true,
+    data:{url:d.url||'/?push=1'}}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const target=(e.notification.data&&e.notification.data.url)||'/?push=1';
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    for(const c of list){if('focus' in c){c.navigate(target).catch(()=>{});return c.focus();}}
+    return clients.openWindow(target);
+  }));
 });`;
 const FRAME_CRYSTAL_WEBP=Buffer.from(
 `UklGRiTmAABXRUJQVlA4WAoAAAAQAAAA/wEA/wEAQUxQSE42AAABN6EmYBqGi/j3DB0OIkJt2gbMaKccIkPQ8wkKxLZtBEmy5f6b3vndOeALiIgJ4L/tz+cv
