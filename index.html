@@ -213,12 +213,13 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .wdot{width:22px;height:22px;border-radius:50%;background:#ffffff22;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;position:relative;z-index:1;color:#fff}
 .wdot.done{background:#22c55e}.wdot.today{cursor:pointer;box-shadow:0 0 0 3px #22c55e55}
 /* edge swipe back + drawer handle */
-#drawerHandle{position:fixed;top:44%;inset-inline-start:0;width:30px;height:84px;z-index:80;display:none;align-items:center;justify-content:flex-start;padding:0;background:transparent;border:0;touch-action:none;cursor:grab}
+#drawerHandle{position:fixed;top:46%;inset-inline-start:0;width:34px;height:72px;z-index:80;display:none;align-items:center;justify-content:flex-start;padding:0;background:transparent;border:0;touch-action:none;cursor:grab}
 body.community-locked #drawerHandle{display:flex}
-#drawerHandle .dh-pill{width:7px;height:58px;border-radius:999px;background:linear-gradient(180deg,#ffffffcc,#ffffff66);box-shadow:0 2px 10px #0009,inset 0 0 0 1px #0002;margin-inline-start:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
-#drawerHandle .dh-pill i{width:3px;height:3px;border-radius:50%;background:#241a52aa;display:block}
+#drawerHandle .dh-pill{width:21px;height:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#8b5cf6,#5b3df0);box-shadow:0 3px 14px #000a,inset 0 0 0 1px #ffffff55;color:#fff;display:flex;align-items:center;justify-content:center}
+html[dir="rtl"] #drawerHandle .dh-pill{border-radius:14px 0 0 14px}
+#drawerHandle .dh-pill svg{width:14px;height:14px;pointer-events:none}
 #drawerHandle:active{cursor:grabbing}
-#drawerHandle:active .dh-pill{background:linear-gradient(180deg,#fff,#cfc8ff)}
+#drawerHandle:active .dh-pill{background:linear-gradient(180deg,#a78bfa,#7c5cff)}
 .drawer{background:#17113a}
 body.drawer-dragging .drawer{animation:none!important;transition:none!important}
 body.drawer-dragging #drawerWrap{display:block}
@@ -1051,7 +1052,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 <button data-tab="games"><span class="ic" data-icon="gamepad" data-size="22"></span>الألعاب</button>
 <button data-tab="store"><span class="ic" data-icon="store" data-size="22"></span>المتجر</button>
 </nav></div>
-<button id="drawerHandle" type="button" aria-label="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open" title="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open"><span class="dh-pill"><i></i><i></i><i></i></span></button>
+<button id="drawerHandle" type="button" aria-label="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open" title="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open"><span class="dh-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></button>
 <div id="swipeBackPreview" aria-hidden="true"></div>
 <div id="drawerWrap"><div class="drawer-bg" onclick="closeDrawer()"></div><div class="drawer" id="drawer"></div></div>
 <div id="sheetWrap"><div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet" id="sheet"></div></div>
@@ -1305,7 +1306,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.datas
 applyI18n(document.body);i18nObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 
 let me=null, boot=null, tab='discover', timers=[], curComm=null, commTab='trend';
-let navMode='global', lockedCommunityId=null, communityNavStack=[], restoringCommunityNav=false, dmContext=null;
+let navMode='global', lockedCommunityId=null, navStack=[], navRestoring=false, navReplaceNext=false, dmContext=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}return d;}
 const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b||{})});
@@ -1595,7 +1596,7 @@ function commIcon(c,size=54){
   return `<div style="width:${size}px;height:${size}px;border-radius:${size*.22}px;background:${esc(c.color)};display:flex;align-items:center;justify-content:center;font-size:${size*.48}px;flex:none">${commIconInner(c,size)}</div>`;
 }
 function topbar(){
-  if(isCommunityLocked())return `<div class="topbar"><button class="icon-btn" onclick="openCommunity(${lockedCommunityId})">‹</button>
+  if(isCommunityLocked())return `<div class="topbar"><button class="icon-btn" onclick="navBack()">‹</button>
   <button class="search" onclick="openSearch(${lockedCommunityId})">${icon('search',18)} بحث داخل المجتمع</button>
   <button class="icon-btn" onclick="openNotifications(${lockedCommunityId})">${icon('bell',18)}</button>
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
@@ -1638,18 +1639,147 @@ document.addEventListener('fullscreenchange',()=>{
 document.addEventListener('webkitfullscreenchange',()=>{
   if(isCommunityLocked())syncGlobalNav();
 });
-function recordCommunityScreen(desc){
-  if(!isCommunityLocked()||restoringCommunityNav||!desc||desc.cid!==lockedCommunityId)return;
-  const top=communityNavStack[communityNavStack.length-1];
-  if(top&&JSON.stringify(top)===JSON.stringify(desc))return;
-  communityNavStack.push(desc);
-  if(communityNavStack.length>40)communityNavStack.splice(1,communityNavStack.length-40);
+/* ===== Unified navigation stack (inside + outside communities) =====
+   Every full screen records a descriptor here. The back button, the
+   edge swipe, and the browser back gesture all pop exactly one entry
+   and restore that previous screen with its context. The snapshot
+   stored on each entry is captured as you leave it, so the swipe
+   preview always shows the actual destination of the back step.
+   Overlays (sheet / profile card / drawer / create menu) are not
+   stack entries: back closes the overlay first. */
+function navKey(desc){
+  if(!desc)return '';
+  const d={...desc};
+  if(d.type==='community'||d.type==='studio')delete d.tab; // tab switches replace, not stack
+  if(d.type==='live')delete d.cid;
+  if(d.type==='wallet')delete d.returnAction;
+  return JSON.stringify(d);
+}
+function navTop(){return navStack[navStack.length-1]||null;}
+function navSnapshotTop(){
+  const top=navTop();if(!top||!view)return;
+  const html=view.innerHTML||'';
+  if(html&&html.length<420000&&!/جاري فتح|Loading…/.test(html.slice(0,120)))top.html=html;
+  top.scrollY=window.scrollY||0;
+}
+function recordScreen(desc,opts={}){
+  if(!me||!desc)return;
+  if(navRestoring){const top=navTop();if(top)top.desc=desc;return;}
+  const entry={desc,html:'',scrollY:0};
+  if(opts.reset){navStack=[entry];navReplaceNext=false;return;}
+  const top=navTop();
+  if(top&&navKey(top.desc)===navKey(desc)){top.desc=desc;navReplaceNext=false;return;}
+  if(top&&top.desc.type==='gameMatch'&&desc.type==='gameMatch'){top.desc=desc;top.html='';navReplaceNext=false;return;}
+  if(navReplaceNext&&navStack.length){
+    navReplaceNext=false;
+    const below=navStack[navStack.length-2];
+    if(below&&navKey(below.desc)===navKey(desc)){navStack.pop();below.desc=desc;return;}
+    navStack[navStack.length-1]=entry;return;
+  }
+  if(opts.replace&&navStack.length){navStack[navStack.length-1]=entry;return;}
+  navSnapshotTop();
+  navStack.push(entry);
+  if(navStack.length>40)navStack.splice(1,navStack.length-40);
+  // Keep preview snapshots only for the most recent steps.
+  navStack.forEach((e,i)=>{if(i<navStack.length-7)e.html='';});
+}
+function recordCommunityScreen(desc){recordScreen(desc);}
+function resetNavToTab(t){navStack=[{desc:{type:'tab',tab:t},html:'',scrollY:0}];}
+function resetNavToCommunityHome(cid,tabName){
+  const prefix=[];
+  for(const e of navStack){if(e.desc&&e.desc.cid)break;prefix.push(e);}
+  navStack=[...prefix,{desc:{type:'community',cid,tab:tabName||'trend'},html:'',scrollY:0}];
+}
+async function restoreNavEntry(entry){
+  if(!entry)return;
+  const desc=entry.desc;
+  navRestoring=true;
+  try{
+    if(desc.type==='tab'){
+      if(isCommunityLocked()){exitCommunityFullscreen();navMode='global';lockedCommunityId=null;dmContext=null;gameComm=null;curComm=null;}
+      tab=desc.tab;syncGlobalNav();
+      await ({discover:renderDiscover,communities:renderCommunities,chats:renderChats,games:renderGames,store:renderStore}[desc.tab]||renderDiscover)();
+    }
+    else if(desc.type==='community')await openCommunity(desc.cid,desc.tab||'trend',true);
+    else if(desc.type==='info')await openCommunityInfo(desc.cid);
+    else if(desc.type==='communityDms')await openCommunityDMs(desc.cid);
+    else if(desc.type==='room')await openRoom(desc.roomId,desc.cid);
+    else if(desc.type==='roomInfo')await openRoomInfo(desc.roomId,desc.cid);
+    else if(desc.type==='dm')await openDM(desc.uid,desc.cid?{cid:desc.cid,returnTo:desc.returnTo||null}:null);
+    else if(desc.type==='member')await openMemberProfile(desc.cid,desc.uid);
+    else if(desc.type==='globalProfile')await openGlobalProfile(desc.uid);
+    else if(desc.type==='globalEditor'){if(gpe)renderGlobalProfileEditor();else await openGlobalProfileEditor();}
+    else if(desc.type==='profileEditor'){if(pe)renderProfileEditor();else await openProfileEditor('community',desc.cid,desc.tab||'basics');}
+    else if(desc.type==='achievements')await openAchievements(desc.cid,desc.uid||me.id);
+    else if(desc.type==='ranks')openRanks(desc.cid,desc.level,desc.uid||me.id);
+    else if(desc.type==='leaderboards')await openLeaderboards(desc.cid);
+    else if(desc.type==='games'){if(desc.cid)await openCommunityGames(desc.cid);else await renderGames();}
+    else if(desc.type==='gameLobby'){if(currentGame===desc.game&&gameLobby)renderGameLobby();else await openGameLobby(desc.game,true);}
+    else if(desc.type==='gameMatch')await openGameMatch(desc.id);
+    else if(desc.type==='wallet'){walletPage=desc.page||'main';if(walletData)renderWallet();else{await openWallet(desc.returnAction);walletPage=desc.page||'main';renderWallet();}}
+    else if(desc.type==='store')await renderStore(desc.cid||null);
+    else if(desc.type==='studio')await openLeaderStudio(desc.cid,desc.tab);
+    else if(desc.type==='moderation')await openModerationTools(desc.cid);
+    else if(desc.type==='developer')await openDeveloperSettings(desc.cid);
+    else if(desc.type==='live')await openLive(desc.id);
+    else if(desc.type==='richEditor'){if(ED)renderRichEditor();else await openCommunity(desc.cid,'trend',true);}
+    else if(desc.type==='roomCreate'){if(RC)renderRoomCreate();else await openCommunity(desc.cid,'chats',true);}
+    else if(desc.cid)await openCommunity(desc.cid,'trend',true);
+    else await renderDiscover();
+  }finally{navRestoring=false;}
+  if(entry.scrollY&&!['room','dm','live'].includes(desc.type))window.scrollTo(0,entry.scrollY);
+}
+function navOverlayOpen(){
+  return $('#drawerWrap').classList.contains('open')||$('#profileCardWrap').classList.contains('open')
+    ||$('#sheetWrap').classList.contains('open')||!!$('#createMenu')||!!$('#joinConfirm');
+}
+function navCanBack(){
+  if(!me)return false;
+  if(navOverlayOpen())return true;
+  const top=navTop();
+  if(top&&top.desc.type==='richEditor'&&ED&&(ED.qIndex!==null||ED.preview))return true;
+  return navStack.length>1;
+}
+async function navBackInternal(fallback){
+  if(navStack.length>1){
+    navStack.pop();
+    await restoreNavEntry(navTop());
+    return true;
+  }
+  if(fallback){await fallback();return true;}
+  return false;
+}
+/* One back step, shared by every back button and the edge swipe.
+   Editors keep their unsaved-changes checks; overlays close first. */
+async function navBack(){
+  if(!me)return false;
+  if($('#drawerWrap').classList.contains('open')){closeDrawer();return true;}
+  if($('#profileCardWrap').classList.contains('open')){closeChatProfile();return true;}
+  if($('#joinConfirm')){closeJoinConfirm();return true;}
+  if($('#createMenu')){closeCreateMenu();return true;}
+  if($('#sheetWrap').classList.contains('open')){closeSheet();return true;}
+  const top=navTop(),type=top&&top.desc.type;
+  if(type==='richEditor'&&ED){
+    if(ED.qIndex!==null){ED.qIndex=null;edQueueSave();renderRichEditor();return true;}
+    if(ED.preview){ED.preview=false;renderRichEditor();return true;}
+    edBack();return true;
+  }
+  if(type==='profileEditor'&&pe){peCancel();return true;}
+  if(type==='globalEditor'&&gpe){gpeCancel();return true;}
+  if(type==='developer'){devBack();return true;}
+  if(type==='wallet'){walletBack();return true;}
+  if(type==='live'){leaveLive(top.desc.id);return true;}
+  return navBackInternal();
 }
 function enterCommunityMode(c){
   if(!c||!c.joined||c.archived||c.banned)return false;
   const switching=lockedCommunityId!==c.id;
   navMode='community';lockedCommunityId=c.id;curComm=c;
-  if(switching){communityNavStack=[{type:'community',cid:c.id,tab:commTab||'trend'}];dmContext=null;gameComm=null;
+  if(switching){
+    // Keep the global pages beneath; drop only the previous community's
+    // segment when switching communities from the drawer.
+    const prefix=[];for(const e of navStack){if(e.desc&&e.desc.cid)break;prefix.push(e);}
+    navStack=prefix;dmContext=null;gameComm=null;
     try{history.pushState({saudiminoCommunityLock:c.id},'',location.href);}catch(e){}}
   syncGlobalNav();requestCommunityFullscreen();
   if(switching&&me){setTimeout(()=>heartbeatBeat(),0);setTimeout(()=>{if(isCommunityLocked()&&lockedCommunityId===c.id&&typeof prepareDrawer==='function')prepareDrawer(c.id);},700);}
@@ -1658,7 +1788,7 @@ function enterCommunityMode(c){
 function exitCommunityMode(nextTab='discover',reason=''){
   exitCommunityFullscreen();
   if(me)setTimeout(()=>heartbeatBeat(),0);
-  navMode='global';lockedCommunityId=null;communityNavStack=[];dmContext=null;gameComm=null;curComm=null;gameMatch=null;currentGame=null;
+  navMode='global';lockedCommunityId=null;dmContext=null;gameComm=null;curComm=null;gameMatch=null;currentGame=null;resetNavToTab(nextTab);
   closeDrawer();closeSheet();closeChatProfile();syncGlobalNav();
  if(reason)toast(reason);
   setTab(nextTab,true);
@@ -1683,42 +1813,23 @@ function checkLockedMembershipFromBoot(){
  exitCommunityMode('communities',c&&c.banned?'تم حظرك من هذا المجتمع، رجعناك للعالمي':c&&c.archived?'هذا المجتمع مؤرشف، رجعناك للعالمي':'ما عادك عضو في هذا المجتمع، رجعناك للعالمي');
   return false;
 }
-async function restoreCommunityScreen(desc){
-  if(!desc)return openCommunity(lockedCommunityId,commTab||'trend');
-  restoringCommunityNav=true;
-  try{
-    if(desc.type==='room')await openRoom(desc.roomId,desc.cid);
-    else if(desc.type==='roomInfo')await openRoomInfo(desc.roomId,desc.cid);
-    else if(desc.type==='member')await openMemberProfile(desc.cid,desc.uid);
-    else if(desc.type==='dm')await openDM(desc.uid,{cid:desc.cid,returnTo:desc.returnTo||null});
-    else if(desc.type==='leaderboards')await openLeaderboards(desc.cid);
-    else if(desc.type==='achievements')await openAchievements(desc.cid,desc.uid||me.id);
-    else if(desc.type==='games')await openCommunityGames(desc.cid);
-    else if(desc.type==='studio')await openLeaderStudio(desc.cid,desc.tab);
-    else if(desc.type==='moderation')await openModerationTools(desc.cid);
-    else if(desc.type==='info')await openCommunityInfo(desc.cid);
-    else if(desc.type==='communityDms')await openCommunityDMs(desc.cid);
-    else await openCommunity(desc.cid,desc.tab||'trend');
-  }finally{restoringCommunityNav=false;}
-}
 window.addEventListener('popstate',()=>{
-  if(!isCommunityLocked())return;
-  try{history.pushState({saudiminoCommunityLock:lockedCommunityId},'',location.href);}catch(e){}
-  if($('#profileCardWrap').classList.contains('open')){closeChatProfile();return;}
-  if($('#drawerWrap').classList.contains('open')){closeDrawer();return;}
-  if($('#sheetWrap').classList.contains('open')){closeSheet();return;}
-  if(communityNavStack.length>1){communityNavStack.pop();restoreCommunityScreen(communityNavStack[communityNavStack.length-1]);}
- else toast('أنت داخل المجتمع — للخروج للعالمي اضغط Exit من القائمة الجانبية');
+  if(!me)return;
+  if(isCommunityLocked()){try{history.pushState({saudiminoCommunityLock:lockedCommunityId},'',location.href);}catch(e){}}
+  navBack();
 });
 
-/* ===== Edge swipe back + drawer handle =====
+/* ===== Edge swipe back + drawer handle (two separate gestures) =====
    Arabic RTL: start from the right edge, swipe leftwards (inward).
    English LTR: start from the left edge, swipe rightwards (inward).
-   - On the community home screen the edge swipe (and the small handle)
-     pulls the side drawer in with the finger.
-   - On internal screens (member/global profile, rooms, editors, wallet…)
-     the edge swipe goes back one step, like the back button, while the
-     handle still opens the drawer inside a community.
+   - Swiping the screen itself from the edge (anywhere except the small
+     handle) ONLY goes back one step to the previous screen, exactly
+     like the back button, on every internal screen. It never opens
+     the drawer, not even on the community home screen.
+   - The small purple menu handle fixed mid-edge inside a community is
+     ONLY for pulling the side drawer in with the finger (tap opens it
+     too). It never goes back. Its fixed spot and menu icon keep it
+     distinct from the rest of the edge, so the two never conflict.
    - Vertical scrolling wins when the movement is mostly vertical, and
      horizontal lists keep their scroll unless the touch starts at the
      extreme edge. */
@@ -1732,58 +1843,6 @@ async function prepareDrawer(cid){
 const swipeRtl=()=>document.documentElement.dir==='rtl'||lang==='ar';
 const swipeInwardDx=(x0,x1)=>swipeRtl()?x0-x1:x1-x0;
 const swipeEdgeDist=x=>swipeRtl()?window.innerWidth-x:x;
-let swipeSnapshots=[],swipePendingSnapshot=null;
-function swipeIsBackButton(el){
-  if(!el||!el.getAttribute)return false;
-  const label=(el.getAttribute('aria-label')||'')+' '+(el.getAttribute('title')||'');
-  if(/رجوع|Back|الخروج من المجتمع|Exit community/.test(label))return true;
-  if(el.classList&&['profile2-back','gp-back','comm-top-back','wallet-head-btn','ed-headbtn'].some(c=>el.classList.contains(c)))return true;
-  const txt=(el.textContent||'').trim();
-  return txt==='‹'||txt.startsWith('‹ ');
-}
-document.addEventListener('click',e=>{
-  if(!me||!view||!view.innerHTML)return;
-  const el=e.target.closest&&e.target.closest('button,a,[onclick],[role="button"]');
-  if(!el||el.id==='drawerHandle')return;
-  if(el.closest('#drawerWrap,#sheetWrap,#profileCardWrap,#nav'))return;
-  swipePendingSnapshot={html:view.innerHTML.length<420000?view.innerHTML:'',at:Date.now(),isBack:swipeIsBackButton(el)};
-},true);
-if(window.MutationObserver){
-  new MutationObserver(()=>{
-    if(!swipePendingSnapshot)return;
-    if(Date.now()-swipePendingSnapshot.at>4000){swipePendingSnapshot=null;return;}
-    if(view.innerHTML===swipePendingSnapshot.html)return;
-    if(swipePendingSnapshot.isBack)swipeSnapshots.pop();
-    else if(swipePendingSnapshot.html){swipeSnapshots.push(swipePendingSnapshot.html);if(swipeSnapshots.length>20)swipeSnapshots.shift();}
-    swipePendingSnapshot=null;
-  }).observe(view,{childList:true});
-}
-function findSwipeBackButton(){
-  return [...view.querySelectorAll('button[onclick]')].find(b=>swipeIsBackButton(b)&&b.offsetParent!==null)||null;
-}
-function swipeBackAction(){
-  if(!me)return null;
-  if($('#drawerWrap').classList.contains('open'))return null;
-  if($('#profileCardWrap').classList.contains('open'))return()=>closeChatProfile();
-  if($('#sheetWrap').classList.contains('open'))return()=>closeSheet();
-  if($('#createMenu'))return()=>closeCreateMenu();
-  const backBtn=findSwipeBackButton();
-  const backOnclick=backBtn?(backBtn.getAttribute('onclick')||''):'';
-  if(isCommunityLocked()){
-    // Editors/cancel buttons keep their own back behaviour (unsaved checks).
-    if(backBtn&&/edBack|peCancel|gpeCancel|devBack/.test(backOnclick))return()=>backBtn.click();
-    if(communityNavStack.length>1)return()=>{
-      communityNavStack.pop();
-      restoreCommunityScreen(communityNavStack[communityNavStack.length-1]);
-    };
-    if(backBtn&&!/communityBack/.test(backOnclick))return()=>backBtn.click();
-    return null; // community home: edge swipe opens the drawer instead
-  }
-  if(backBtn)return()=>backBtn.click();
-  return null;
-}
-const swipeOnCommunityHome=()=>isCommunityLocked()&&communityNavStack.length<=1&&!!view.querySelector('.comm-top-back')
-  &&!$('#sheetWrap').classList.contains('open')&&!$('#profileCardWrap').classList.contains('open')&&!$('#createMenu');
 function swipeInHorizontalScroller(target,edgeDist){
   let el=target;
   while(el&&el!==document.body){
@@ -1827,7 +1886,10 @@ function finishDrawerDrag(commit){
 }
 function showSwipePreview(){
   const prev=$('#swipeBackPreview');
-  const snap=swipeSnapshots[swipeSnapshots.length-1];
+  // The entry below the current one is exactly where navBack() lands.
+  const below=navStack[navStack.length-2];
+  // With an overlay open, back closes it onto the current screen.
+  const snap=navOverlayOpen()?(view?view.innerHTML:''):(below&&below.html);
   prev.innerHTML=(snap?`<div class="sbp-inner">${snap}</div>`:`<div class="sbp-fallback">${swipeRtl()?'›':'‹'}</div>`)+'<div class="sbp-shade"></div>';
   prev.style.display='block';
 }
@@ -1841,11 +1903,11 @@ function edgeGestureStart(x,y,pointerId,target,fromHandle){
   if($('#drawerWrap').classList.contains('open'))return false;
   if(target&&target.closest&&target.closest('input,textarea,select,[contenteditable="true"]'))return false;
   const edgeDist=swipeEdgeDist(x);
+  // The small handle is drawer-only; the rest of the edge is back-only.
   if(fromHandle)return startDrawerDrag(x,y,pointerId);
   if(edgeDist>26)return false;
-  if(swipeOnCommunityHome())return startDrawerDrag(x,y,pointerId);
-  const action=swipeBackAction();
-  if(!action)return false;
+  if(!navCanBack())return false;
+  const action=()=>navBack();
   if(swipeInHorizontalScroller(target,edgeDist))return false;
   const slideEl=$('#sheetWrap').classList.contains('open')?$('#sheetWrap')
     :$('#profileCardWrap').classList.contains('open')?$('#profileCardWrap')
@@ -2097,12 +2159,12 @@ function openRepRules(){openSheet(`<h3>التفاعل والدقائق والس�
   <div class="card" style="margin:0"><b>نشاط المجتمع وتفاعل المنشور</b>
   <p class="muted" style="line-height:1.9;margin-top:7px">المجتمع ما له شعبية؛ له نشاط. ترتيب المجتمعات المميزة والبانر المتبدل يعتمد على النشاط الحديث المتنوع والأعضاء والبوست المحدود، ويتناوب البانر بين المجتمعات كلها. «المميز عالميًا» يرتب المنشورات بالتفاعل والحداثة. أما الشعبية فهي سمعة العضو REP.</p></div>
   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);}
-function setTab(t,force=false){if(!force&&guardGlobalNavigation())return;tab=t;if(!isCommunityLocked())curComm=null;clearTimers();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function setTab(t,force=false,opts={}){if(!force&&guardGlobalNavigation())return;if(opts.reset)resetNavToTab(t);tab=t;if(!isCommunityLocked())curComm=null;clearTimers();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab,false,{reset:true}));
 function render(){
   clearTimers();closeDrawer();syncGlobalNav();
   if(!me)return renderAuth();
-  if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
+  if(isCommunityLocked()){resetNavToCommunityHome(lockedCommunityId,commTab||'trend');return openCommunity(lockedCommunityId,commTab||'trend',true);}
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   ({discover:renderDiscover,communities:renderCommunities,chats:renderChats,games:renderGames,store:renderStore}[tab]||renderDiscover)();
 }
@@ -2267,7 +2329,7 @@ function bannerScene(c){
 }
 async function renderDiscover(){
   if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
-  await refreshBoot();syncGlobalNav();
+  await refreshBoot();syncGlobalNav();recordScreen({type:'tab',tab:'discover'});
   const comms=boot.communities.filter(c=>!c.archived);
   if(bannerIdx>=comms.length)bannerIdx=0;
   const c=comms[bannerIdx];
@@ -2420,7 +2482,7 @@ async function joinComm(id){
 }
 async function renderCommunities(){
   if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
-  await refreshBoot();syncGlobalNav();
+  await refreshBoot();syncGlobalNav();recordScreen({type:'tab',tab:'communities'});
   const mine=boot.communities.filter(c=>c.joined), others=boot.communities.filter(c=>!c.joined);
   view.innerHTML=topbar()+`
   <div class="row" style="padding:4px 12px"><h2 class="sec grow" style="margin:0">مجتمعاتي</h2>
@@ -2905,6 +2967,7 @@ function richDataFrom(kind,src){
 }
 let ED=null;
 function openRichEditor(cid,kind,src,opts={}){
+  recordScreen({type:'richEditor',cid,kind});
   clearTimers();closeSheet();closeCreateMenu();
   ED={cid,kind,postId:opts.postId||null,draftId:opts.draftId||null,
     data:richDataFrom(kind,src),qIndex:null,bgOpen:false,preview:false,activeBlock:0,
@@ -2943,8 +3006,11 @@ function edQueueSave(){
   },1500);
 }
 function edBack(){
+  if(!ED)return navBackInternal();
   const cid=ED.cid,kind=ED.kind;clearTimeout(ED.saveTimer);ED=null;
-  openCommunity(cid,kind==='wiki'?'wiki':'trend',true);
+  // Back to wherever the editor was opened from (profile, trend, wiki…),
+  // not always the community home.
+  return navBackInternal(()=>openCommunity(cid,kind==='wiki'?'wiki':'trend',true));
 }
 async function edPublish(publishNow=false){
   const d=ED.data,p=edPayload();
@@ -2962,7 +3028,7 @@ async function edPublish(publishNow=false){
     let scheduled=false;
     if(ED.postId)await post(`/api/posts/${ED.postId}/edit`,p);
     else{const r=await post(`/api/communities/${ED.cid}/posts`,{...p,draftId:ED.draftId});scheduled=!!r.scheduled;}
-    const cid=ED.cid,kind=ED.kind;ED=null;
+    const cid=ED.cid,kind=ED.kind;ED=null;resetNavToCommunityHome(cid,kind==='wiki'?'wiki':'trend');
     toast(scheduled?L('انحفظ الويكي مجدولًا وبينشر في وقته','Wiki scheduled — it will publish on time')
       :L('نُشر بنجاح','Published'));
     openCommunity(cid,kind==='wiki'?'wiki':'trend',true);
@@ -3272,6 +3338,7 @@ function edScheduleConfirm(){
 /* ---- Public Chatroom create ---- */
 let RC=null;
 function openCreateRoomIn(cid){
+  recordScreen({type:'roomCreate',cid});
   clearTimers();closeSheet();closeCreateMenu();
   RC={cid,name:'',desc:'',cover:'',background:''};
   renderRoomCreate();window.scrollTo(0,0);
@@ -3285,7 +3352,7 @@ function renderRoomCreate(){
    <div class="rc-blur" style="${RC.cover?`background-image:url(${RC.cover})`:bgCss(RC.background)}"></div>
    <div class="rc-content">
     <div class="ed-head" style="background:transparent;box-shadow:none">
-      <button class="ed-headbtn" onclick="openCommunity(${RC.cid},'chats',true)" aria-label="${L('رجوع','Back')}">${icon('back',24)}</button>
+      <button class="ed-headbtn" onclick="navBack()" aria-label="${L('رجوع','Back')}">${icon('back',24)}</button>
       <div class="ed-title">Public Chatroom</div>
       <button class="ed-headbtn" onclick="createRoomSubmit()">${L('إنشاء','Create')}</button></div>
     <div class="rc-cover" style="${RC.cover?`background-image:linear-gradient(180deg,#00000022,#00000055),url(${RC.cover})`:''}"
@@ -3308,7 +3375,7 @@ async function createRoomSubmit(){
     const d=await post(`/api/communities/${RC.cid}/rooms`,{name:RC.name.trim(),
       description:RC.desc.trim().slice(0,160),longDescription:RC.desc.trim(),
       cover:RC.cover,background:RC.background});
-    const cid=RC.cid;RC=null;
+    const cid=RC.cid;RC=null;navReplaceNext=true;
     toast(L('انشئت الغرفة — صارت في My Chats','Chatroom created — it is in My Chats'));
     openRoom(d.room.id,cid);
   }catch(e){toast(e.message);}
@@ -3426,13 +3493,14 @@ async function openCommunityInfo(id){
   clearTimers();
   const d=await api('/api/communities/'+id);const c=d.community;
   if(isCommunityLocked()&&lockedCommunityId!==c.id){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
-  if(c.joined&&!c.archived&&!c.banned){enterCommunityMode(c);recordCommunityScreen({type:'info',cid:c.id});}
+  if(c.joined&&!c.archived&&!c.banned){enterCommunityMode(c);recordScreen({type:'info',cid:c.id});}
   else if(lockedCommunityId===c.id){validateCommunityAccess(c);return;}
+  else recordScreen({type:'info',cid:c.id});
   curComm=c;syncGlobalNav();
   const bars=Array.from({length:7},(_,i)=>`<i style="display:inline-block;width:17px;height:15px;margin-inline-start:2px;border:1px solid #ffffff88;background:${i<c.activity?['#19d3a5','#3ecf8e','#8bd450','#d8c93a','#e8a33d','#e87a3d','#e5484d'][i]:'transparent'}"></i>`).join('');
   view.innerHTML=`
   <div class="${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:12px">
-   <div class="row"><button class="icon-btn" onclick="${isCommunityLocked()&&lockedCommunityId===c.id?`openCommunity(${c.id})`:`setTab('communities')`}">‹</button><span class="grow"></span>
+   <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    <button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>
   <button class="icon-btn" onclick="toast('خيارات المجتمع')">⋯</button></div>
    <div class="row" style="margin-top:22px;align-items:flex-start"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:96px;height:96px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,96)}</span>
@@ -3559,7 +3627,7 @@ async function openCommunityDMs(cid){
   const rooms=(d.rooms||[]).filter(r=>r.communityId===cid);
   const dms=d.dms.filter(x=>memberIds.has(x.other.id));
   const favs=(d.favorites||[]).filter(u=>memberIds.has(u.id));
-  view.innerHTML=`<div class="topbar"><button class="icon-btn" onclick="openCommunity(${cid},'chats')">‹</button>
+  view.innerHTML=`<div class="topbar"><button class="icon-btn" onclick="navBack()">‹</button>
     <h2 style="font-size:16px" class="grow">My Chats في ${esc(c.name)}</h2>
     <button class="icon-btn" onclick="openSearch(${cid})">${icon('search',18)}</button></div>
   <p class="muted" style="padding:2px 14px 8px">الدردشات المنضم إليها ومحادثاتك الخاصة في هذا المجتمع، والرجوع منها يبقى داخل المجتمع.</p>
@@ -3603,7 +3671,7 @@ async function openOnline(cid){
 let chatFilter='all';
 async function renderChats(){
   if(isCommunityLocked())return openCommunityDMs(lockedCommunityId);
-  const d=await api('/api/my-chats');
+  const d=await api('/api/my-chats');recordScreen({type:'tab',tab:'chats'});
   const unread=d.dms.reduce((s,x)=>s+x.unread,0)+d.rooms.reduce((s,r)=>s+(r.unread||0),0);
   const filters=[['all','All'],['unread','Unread'],['live','Live'],['pinned','Pinned']];
   let rooms=d.rooms, dms=d.dms;
@@ -3702,7 +3770,7 @@ async function openRoom(roomId,cid,highlightId=null){
           <div class="chat-head-title">${esc(r.name)} <span class="cnt">(${r.participantsCount||0})</span></div>
           <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
           <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
-          <button class="chat-head-btn" onclick="openCommunity(${cid},'chats')" title="${L('عودة للدردشات','Back to chats')}" aria-label="${L('عودة للدردشات','Back to chats')}">${icon('x',26)}${r.unread?`<span class="badge-n">${r.unread>99?'99+':r.unread}</span>`:''}</button>
+          <button class="chat-head-btn" onclick="navBack()" title="${L('عودة للدردشات','Back to chats')}" aria-label="${L('عودة للدردشات','Back to chats')}">${icon('x',26)}${r.unread?`<span class="badge-n">${r.unread>99?'99+':r.unread}</span>`:''}</button>
         </div>
         <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div>
       </div>
@@ -3994,7 +4062,7 @@ async function openRoomInfo(roomId,cid){
     <div style="position:relative">
       ${roomBannerHtml(r,c,190)}
       <div class="row" style="position:absolute;top:12px;inset-inline:12px">
-        <button class="icon-btn" onclick="openRoom(${roomId},${cid})" aria-label="${L('رجوع','Back')}">${icon('back',19)}</button><span class="grow"></span>
+        <button class="icon-btn" onclick="navBack()" aria-label="${L('رجوع','Back')}">${icon('back',19)}</button><span class="grow"></span>
         <button class="icon-btn" onclick="roomInfoMenu(${roomId},${cid})" aria-label="${L('إجراءات إضافية','More actions')}">⋯</button>
       </div>
     </div>
@@ -4325,9 +4393,8 @@ async function openDM(userId,context=null){
   dmContext=context&&context.cid?{cid:context.cid,returnTo:context.returnTo||null}:null;
   const ctxCid=dmContext?dmContext.cid:null;
   const returnTo=dmContext?dmContext.returnTo:null;
-  if(ctxCid)recordCommunityScreen({type:'dm',cid:ctxCid,uid:userId,returnTo});
-  const backAction=returnTo&&returnTo.type==='room'?`openRoom(${returnTo.roomId},${returnTo.cid})`
-    :ctxCid?`openCommunityDMs(${ctxCid})`:`setTab('chats')`;
+  recordScreen({type:'dm',cid:ctxCid,uid:userId,returnTo});
+  const backAction='navBack()';
   async function load(first){
     const nearBottom=window.innerHeight+window.scrollY>=document.body.scrollHeight-160;
     const d=await api('/api/dms/'+userId);const o=d.other;
@@ -4410,6 +4477,7 @@ async function startLive(type,cid){
 }
 let rtc={pcs:{},stream:null,videoStream:null,remoteVideoStream:null,liveId:null,muted:false,hand:false};
 async function openLive(id){
+  recordScreen({type:'live',id});
   clearTimers();rtc.liveId=id;
   await post(`/api/live/${id}/join`).catch(()=>{});
   async function load(first){
@@ -4483,7 +4551,7 @@ async function setVideo(id){await post(`/api/live/${id}/video`,{videoUrl:$('#vur
 async function toggleMute(id,canTalk=1){if(!canTalk&&rtc.muted){toast(L('طلب التحدث مفعّل — ارفع يدك أولًا','Ask to talk is on — raise your hand first'));return;}rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
   await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
 async function toggleHand(id){rtc.hand=!rtc.hand;await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
-async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});if(isCommunityLocked())openCommunity(lockedCommunityId,'chats');else if(dmContext&&dmContext.cid)openCommunityDMs(dmContext.cid);else setTab('chats');}
+async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});return navBackInternal(()=>{if(isCommunityLocked())openCommunity(lockedCommunityId,'chats');else if(dmContext&&dmContext.cid)openCommunityDMs(dmContext.cid);else setTab('chats',true,{reset:true});});}
 function stopVoice(){Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};
   if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}
   if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
@@ -5032,7 +5100,7 @@ async function openGlobalProfile(uid){
   curRoomFx=null;
   if(isCommunityLocked()){toast(L('أنت داخل المجتمع — اخرج بزر العودة أعلى المجتمع أو Exit من القائمة الجانبية للبروفايل العالمي','You are inside the community — exit to view the global profile'));return openMemberProfile(lockedCommunityId,uid);}
   clearTimers();curComm=null;syncGlobalNav();stopProfileAudio();
-  const d=await api('/api/users/'+uid);const u=d.user,gp=d.globalProfile||{},isMe=uid===me.id;
+  const d=await api('/api/users/'+uid);recordScreen({type:'globalProfile',uid});const u=d.user,gp=d.globalProfile||{},isMe=uid===me.id;
   const gu={...u,name:gp.name||u.name,avatar:gp.avatar||'',accent:gp.accent||u.accent,online:u.online};
   if(isMe){me.coins=u.coins;me.visibility=u.visibility;}
   donateProfileCache[u.id]={id:u.id,name:gu.name,username:u.username||'',avatar:gu.avatar,color:u.color,accent:gu.accent,frame:u.frame,plus:!!u.plus,online:!!u.online};
@@ -5049,7 +5117,7 @@ async function openGlobalProfile(uid){
   const coverStyle=gp.cover?(gp.cover.startsWith('#')?`background:linear-gradient(140deg,${esc(gp.cover)},#241a52)`:`background-image:url(${gp.cover})`):'';
   view.innerHTML=`<div class="gp-page">
     <div class="gp-topbar">
-      <button class="gp-icon-btn gp-back" aria-label="${L('رجوع','Back')}" onclick="render()">${icon('back',24)}</button>
+      <button class="gp-icon-btn gp-back" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',24)}</button>
       ${isMe?`<button class="gp-coins" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet')}" onclick="openWallet('global:${uid}')"><img src="${RIYAL_COIN}" alt="">${u.coins||0}</button>`:''}
       <button class="gp-icon-btn" aria-label="${L('مشاركة البروفايل','Share profile')}" title="${L('مشاركة البروفايل','Share profile')}" onclick="copyGlobalProfileLink(${uid})">${icon('share',25)}</button>
       ${isMe?`<button class="gp-icon-btn" aria-label="${L('الإعدادات','Settings')}" title="${L('الإعدادات','Settings')}" onclick="globalProfileSettings()">${icon('settings',26)}</button>`:''}
@@ -5104,7 +5172,7 @@ function gpeSync(){
   const dc=$('#gpe-donationCoin');if(dc)d.donationCoinVisible=dc.checked;
 }
 function renderGlobalProfileEditor(){
-  if(!gpe)return;const d=gpe.draft;
+  if(!gpe)return;recordScreen({type:'globalEditor'});const d=gpe.draft;
   const u={...me,name:d.name,avatar:d.avatar,accent:d.accent,online:true};
   const coverStyle=d.cover?(d.cover.startsWith('#')?`background:linear-gradient(140deg,${esc(d.cover)},#241a52)`:`background-image:url(${d.cover})`):'';
   view.innerHTML=`<div class="gp-page">
@@ -5146,7 +5214,7 @@ function renderGlobalProfileEditor(){
     const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{gpeSync();};
   }
 }
-function gpeCancel(){gpe=null;openGlobalProfile(me.id);}
+function gpeCancel(){gpe=null;return navBackInternal(()=>openGlobalProfile(me.id));}
 function gpeChooseAvatar(){
   if(!gpe)return;gpeSync();
   openSheet(`<h3>${L('صورة البروفايل العالمي','Global profile picture')}</h3>
@@ -5174,7 +5242,7 @@ async function gpeSave(){
       accent:gpe.draft.accent,avatar:gpe.draft.avatar,cover:gpe.draft.cover,
       donationCoinVisible:gpe.draft.donationCoinVisible});
     if(r.globalProfile)me.globalProfile=r.globalProfile;
-    gpe=null;toast(L('انحفظ بروفايلك العالمي','Global profile saved'));openGlobalProfile(me.id);
+    gpe=null;navReplaceNext=true;toast(L('انحفظ بروفايلك العالمي','Global profile saved'));openGlobalProfile(me.id);
   }catch(e){gpe.saving=false;renderGlobalProfileEditor();toast(e.message);}
 }
 async function toggleFollow(uid){await post(`/api/users/${uid}/follow`);}
@@ -5283,7 +5351,7 @@ function openFollowProfile(uid,isMember){
 }
 async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('تم تحديث المفضلين');}
 async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid);}
-async function doLogout(){stopHeartbeat();await heartbeatBeat({visible:true});await post('/api/logout');me=null;boot=null;curComm=null;navMode='global';lockedCommunityId=null;communityNavStack=[];dmContext=null;gameComm=null;syncGlobalNav();render();}
+async function doLogout(){stopHeartbeat();await heartbeatBeat({visible:true});await post('/api/logout');me=null;boot=null;curComm=null;navMode='global';lockedCommunityId=null;navStack=[];dmContext=null;gameComm=null;syncGlobalNav();render();}
 let memberProfileTab='posts';
 function profileWikiEntries(cid,uid,m){
   const order=(m&&m.wikiOrder)||[];
@@ -5377,7 +5445,7 @@ async function openMemberProfile(cid,uid){
     :`<div style="margin-top:14px">${(m.badgesLocal&&m.badgesLocal.length)?m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join(''):'<p class="muted">لا شارات معروضة بعد</p>'}</div>`;
   view.innerHTML=
     profile2Top({
-      back:`openCommunity(${cid})`,isMe,visibility:m.visibility,online:m.online,
+      back:`navBack()`,isMe,visibility:m.visibility,online:m.online,
       menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
@@ -5645,7 +5713,7 @@ async function pePickItem(field,id,owned){
   pe.draft[field]=id;renderProfileEditor();
 }
 function renderProfileEditor(){
-  if(!pe)return;
+  if(!pe)return;recordScreen({type:'profileEditor',cid:pe.cid,tab:pe.tab});
   const d=pe.draft;
   const tabs=[['basics','الأساسيات'],['look','المظهر'],['note','النوت'],['privacy','الخصوصية']];
   let body='';
@@ -5751,7 +5819,7 @@ function peSetTab(t){peSyncFromInputs();pe.tab=t;renderProfileEditor();}
 function peCancel(){
   peSyncFromInputs();
   if(peDirty()&&!confirm('عندك تغييرات غير محفوظة. تلغي وترجع بدون حفظ؟'))return;
-  const cid=pe.cid;pe=null;openMemberProfile(cid,me.id);
+  const cid=pe.cid;pe=null;return navBackInternal(()=>openMemberProfile(cid,me.id));
 }
 function peChooseAvatar(){
   if(!pe)return;peSyncFromInputs();
@@ -5800,7 +5868,7 @@ async function peSave(){
       localName:d.localName.trim(),bio:d.bio,title:d.title,avatar:d.avatar,note:d.note,bg:d.bg,accent:d.accent,
       frame:d.frame,badges:d.badges,tint:d.tint,donationCoinVisible:d.donationCoinVisible,
       ...(['agent','leader','curator'].includes(pe.member.role)?{roleBadgeVisible:d.roleBadgeVisible}:{})});
-    me=r.user;pe=null;toast('انحفظ بروفايلك في هذا المجتمع');openMemberProfile(cid,me.id);
+    me=r.user;pe=null;navReplaceNext=true;toast('انحفظ بروفايلك في هذا المجتمع');openMemberProfile(cid,me.id);
   }catch(e){
     pe.saving=false;pe.errors=e.field?{[e.field]:e.message}:{};
     if(e.field==='localName'||e.field==='bio')pe.tab='basics';
@@ -5825,7 +5893,7 @@ async function openAchievements(cid,uid=me.id){
   const pct=Math.min(100,(d.rep-d.prevRep)/Math.max(1,d.nextRep-d.prevRep)*100);
   view.innerHTML=`
   <div class="${c.saudi?'sadu':''}" style="min-height:100vh;${c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`};padding:12px">
-   <div class="row"><button class="icon-btn" onclick="openMemberProfile(${cid},${uid})">‹</button>
+   <div class="row"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:16px">Achievements</h2><span style="width:30px"></span></div>
    <div style="text-align:center;margin-top:18px">
      <div style="display:flex;justify-content:center;margin:0 auto">${lvBadge(d.level,104)}</div>
@@ -5857,9 +5925,10 @@ async function openAchievements(cid,uid=me.id){
 }
 function openRanks(cid,myLevel,uid=me.id){
   if(isCommunityLocked()&&lockedCommunityId!==cid){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
+  recordScreen({type:'ranks',cid,uid,level:myLevel});
   view.innerHTML=`
   <div style="padding:12px 0">
-   <div class="row" style="padding:0 12px"><button class="icon-btn" onclick="openAchievements(${cid},${uid})">‹</button>
+   <div class="row" style="padding:0 12px"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:16px">All Ranks</h2><span style="width:30px"></span></div>
    <div style="margin-top:12px">${REP_LEVELS.map((rep,i)=>{const l=i+1;return `
      <div class="rank-row" style="${l===myLevel?'background:#2ea6ff22':''}">
@@ -5917,7 +5986,7 @@ async function openLeaderboards(cid){
   }
   view.innerHTML=`
   <div data-lb-cid="${cid}" style="background:linear-gradient(180deg,${cur[3]},#2e2350 340px);min-height:100vh;padding-bottom:70px">
-   <div class="row" style="padding:12px"><button class="icon-btn" onclick="openCommunity(${cid})">‹</button>
+   <div class="row" style="padding:12px"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:16px">Leaderboards</h2><span style="width:30px"></span></div>
    <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
    <p style="text-align:center;color:#ffffffcc;font-size:12px;margin-top:4px">${sub}</p>
@@ -6111,6 +6180,7 @@ function gameInviteButtons(inv){
     <button class="btn grow" onclick="rejectGameInvite(${inv.id})">رفض</button></div>`;
 }
 async function renderGames(){
+  recordScreen(isCommunityLocked()?{type:'games',cid:lockedCommunityId}:{type:'tab',tab:'games'});
   clearTimers();
   if(isCommunityLocked()&&(!gameComm||gameComm.id!==lockedCommunityId))gameComm=curComm&&curComm.id===lockedCommunityId?curComm:{id:lockedCommunityId,name:'المجتمع'};
   syncGlobalNav();
@@ -6122,7 +6192,7 @@ async function renderGames(){
     {id:'checkers',cat:'Board',icon:'checkers',name:'الداما',bg:'linear-gradient(150deg,#9a5a2e,#3b2110)'},
     {id:'crazy',cat:'Cards',icon:'cards',name:'ثمانية مجنونة',bg:'linear-gradient(150deg,#db2777,#500724)'}];
   const shown=games.filter(g=>gameFilter==='All'||g.cat===gameFilter);
-  view.innerHTML=(gameComm&&isCommunityLocked()?gameHeader('ألعاب '+gameComm.name,`openCommunity(${gameComm.id})`):topbar())
+  view.innerHTML=(gameComm&&isCommunityLocked()?gameHeader('ألعاب '+gameComm.name,'navBack()'):topbar())
   +`<h2 class="sec">الألعاب ${icon('gamepad',18)}${gameComm?` — ألعاب مجتمع ${esc(gameComm.name)}`:''}</h2>
   <p class="muted" style="padding:0 12px;line-height:1.8">كل لعبة تبدأ من لوبي لاعبين حقيقيين: مطابقة، دعوة متابِعينك، أو تحدّي عضو. البوت خيار صريح أخير، ما يبدأ من نفسه.</p>
   <div id="gameLobbySummary"><div class="card muted">جاري تحميل دعواتك ومبارياتك…</div></div>
@@ -6173,11 +6243,12 @@ function filterGameCandidates(q){
   });
 }
 async function openGameLobby(game,keepSelection=false){
+  recordScreen({type:'gameLobby',game,cid:isCommunityLocked()?lockedCommunityId:null});
   clearTimers();gameLobbyPollKey='';currentGame=game;gameMatch=null;gameChatOpen=false;gameChatDraft='';
   if(!keepSelection){gameInviteSelection=new Set();gameInviteSearch='';}
-  view.innerHTML=gameHeader(GAME_META[game].name,'renderGames()')+'<div class="card muted">جاري فتح اللوبي…</div>';
+  view.innerHTML=gameHeader(GAME_META[game].name,'navBack()')+'<div class="card muted">جاري فتح اللوبي…</div>';
   try{await fetchGameLobby();renderGameLobby();}
-  catch(e){view.innerHTML=gameHeader(GAME_META[game].name,'renderGames()')+`<div class="card muted">${esc(e.message)}</div>`;}
+  catch(e){view.innerHTML=gameHeader(GAME_META[game].name,'navBack()')+`<div class="card muted">${esc(e.message)}</div>`;}
 }
 function renderGameLobby(){
   const d=gameLobby,meta=GAME_META[currentGame],cid=gameScopeId();
@@ -6190,7 +6261,7 @@ function renderGameLobby(){
   const followerOutside=cid?followers.filter(u=>!u.isMember):[];
   const challenge=d.candidates.filter(u=>!cid||u.isMember);
   const elapsed=queue?Math.floor((Date.now()-queue.createdAt)/1000):0;
-  view.innerHTML=gameHeader(meta.name,'renderGames()',meta.icon)+`
+  view.innerHTML=gameHeader(meta.name,'navBack()',meta.icon)+`
   <div style="padding:4px 12px 24px">
     <div class="card" style="margin-inline:0;background:linear-gradient(150deg,#3b2a7a,#171233)">
       <h2 style="font-size:18px;text-align:center">${icon(meta.icon,24)} ${meta.name}</h2>
@@ -6309,6 +6380,7 @@ function startBotGame(game){
   ({xo:playXO,memory:playMemory,dice:playDice,connect:playConnect,checkers:playCheckers,crazy:playCrazyEights}[game]||playXO)();
 }
 async function openGameMatch(id){
+  recordScreen({type:'gameMatch',id,cid:isCommunityLocked()?lockedCommunityId:null});
   clearTimers();gameCheckersSelected=null;gameCrazyPending=null;
   view.innerHTML='<div class="card muted">جاري فتح المباراة…</div>';
   try{
@@ -6341,7 +6413,7 @@ async function openGameMatch(id){
       else updateGameChatDom(gameMatch.chat);
       return document.hidden?15000:(gameMatch.status!=='active'?5000:gameMatch.turn===me.id?2600:900);
     });
-  }catch(e){view.innerHTML=`<div class="card muted">${esc(e.message)}</div><div style="padding:0 12px"><button class="btn green" onclick="openGameMatch(${id})">إعادة المحاولة</button> <button class="btn" onclick="renderGames()">رجوع للألعاب</button></div>`;}
+  }catch(e){view.innerHTML=`<div class="card muted">${esc(e.message)}</div><div style="padding:0 12px"><button class="btn green" onclick="openGameMatch(${id})">إعادة المحاولة</button> <button class="btn" onclick="navBack()">رجوع</button></div>`;}
 }
 function matchPlayerCard(p,match){
   const turn=match.status==='active'&&match.turn===p.id;
@@ -6401,7 +6473,7 @@ function renderGameMatch(){
     <p class="muted" style="margin:12px 0">ارمِ واجمع النقاط، والـ6 يعطيك رمية إضافية</p>
     <button class="btn green" style="padding:12px 28px" ${!mine?'disabled':''} onclick="gameMove({action:'roll'})">${icon('dice',18)} ارمِ النرد</button></div>`;
   }
-  view.innerHTML=gameHeader(meta.name,`openGameLobby('${m.game}',true)`,meta.icon)+`
+  view.innerHTML=gameHeader(meta.name,'navBack()',meta.icon)+`
   <div style="padding:4px 12px 26px">
     <div class="row" style="gap:8px">${m.players.map(p=>matchPlayerCard(p,m)).join('<div style="align-self:center;font-weight:900">ضد</div>')}</div>
     <h3 style="text-align:center;margin:12px 0 4px">${status}</h3>
@@ -6411,7 +6483,7 @@ function renderGameMatch(){
     ${m.status==='active'?`<div style="text-align:center;margin-top:16px"><button class="btn red" onclick="resignGameMatch()">${icon('flag',18)} انسحاب / استسلام</button></div>`
     :`<div class="row" style="justify-content:center;margin-top:16px;flex-wrap:wrap">
         <button class="btn green" onclick="rematchGame()">${m.rematch&&m.rematch[me.id]?'بانتظار موافقة الخصم على الريماتش…':icon('refresh',18)+' ريماتش'}</button>
-        <button class="btn primary" onclick="openGameLobby('${m.game}',true)">رجوع للوبي</button>
+        <button class="btn primary" onclick="navBack()">رجوع للوبي</button>
         <button class="btn" onclick="${m.communityId?`openCommunity(${m.communityId})`:'renderGames()'}">${m.communityId?'رجوع للمجتمع':'كل الألعاب'}</button></div>
       ${m.rewarded?'<p class="muted" style="text-align:center;margin-top:10px">'+icon('coins',16)+' انحسبت مكافأة العملات والسمعة لهذه المباراة</p>':''}`}
   </div>`;
@@ -6730,13 +6802,17 @@ async function openWallet(returnAction){
   walletPage='main';renderWallet();
 }
 function walletBack(){
-  const a=walletReturn||'discover';
-  if(a==='store')return renderStore();
-  if(a.startsWith('member:')){const[,cid,uid]=a.split(':');return openMemberProfile(+cid,+uid);}
-  if(a.startsWith('global:'))return openGlobalProfile(+a.split(':')[1]);
-  if(a.startsWith('community:'))return openCommunity(+a.split(':')[1]);
-  if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
-  return setTab('discover',true);
+  // One step back to wherever the wallet was opened from; the stored
+  // return action is only a fallback when there is no previous screen.
+  return navBackInternal(()=>{
+    const a=walletReturn||'discover';
+    if(a==='store')return renderStore();
+    if(a.startsWith('member:')){const[,cid,uid]=a.split(':');return openMemberProfile(+cid,+uid);}
+    if(a.startsWith('global:'))return openGlobalProfile(+a.split(':')[1]);
+    if(a.startsWith('community:'))return openCommunity(+a.split(':')[1]);
+    if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
+    return setTab('discover',true,{reset:true});
+  });
 }
 function walletHeader(title,backAction){
   return `<div class="wallet-head"><button class="wallet-head-btn" aria-label="رجوع" onclick="${backAction}">${icon('back',22)}</button>
@@ -6748,6 +6824,7 @@ function walletHelp(){
 }
 function renderWallet(){
   if(!walletData)return;
+  recordScreen({type:'wallet',page:walletPage||'main',returnAction:walletReturn,cid:isCommunityLocked()?lockedCommunityId:null});
   if(walletPage==='history')return renderWalletHistory();
   if(walletPage==='subscriptions')return renderWalletSubscriptions();
   if(walletPage==='gifts')return renderWalletGifts();
@@ -6850,7 +6927,7 @@ function walletGroupedHistory(list){
 }
 function renderWalletHistory(){
   const w=walletData;
-  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('History',"walletPage='main';renderWallet()")}</div>
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('History','navBack()')}</div>
    <button class="wallet-gifts-row" onclick="walletPage='gifts';renderWallet()">
      <span class="wallet-gift-ic">${icon('gift',30)}</span><span class="grow"><b>Gifts</b><div>Gifts you received and sent</div></span>
      <span class="wallet-chevron">${icon('back',20)}</span></button>
@@ -6860,7 +6937,7 @@ function renderWalletHistory(){
 }
 function renderWalletGifts(){
   const w=walletData,candidates=w.giftCandidates||[];
-  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('Gifts',"walletPage='history';renderWallet()")}</div>
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('Gifts','navBack()')}</div>
    <div class="wallet-gift-send"><b>Send a gift</b><p>أرسل عملات لمتابِعينك أو من تتابعهم. الهدية تنحفظ عندك وعند المستلم في History.</p>
     ${candidates.length?`<select id="giftUser">${candidates.map(u=>`<option value="${u.id}">${esc(u.name)} ${esc(u.username||'')}</option>`).join('')}</select>
     <div class="row"><input id="giftAmount" type="number" min="1" max="1000" value="10" style="margin:0"><button class="btn gold" onclick="walletSendGift()">Send gift</button></div>`
@@ -6879,7 +6956,7 @@ async function walletSendGift(){
 }
 function renderWalletSubscriptions(){
   const w=walletData,plan=w.plusPlan||{price:300,days:30};
-  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('My Subscriptions',"walletPage='main';renderWallet()")}</div>
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('My Subscriptions','navBack()')}</div>
    ${w.plus?`<div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Saudimino+</span>
       <h2>Saudimino+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
       <ul><li>شارة S+ الذهبية اللامعة بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>مكافأة يومية مضاعفة (+100 بدل +50)</li></ul>
@@ -6903,6 +6980,7 @@ async function renderStore(cid=null){
   if(cid)storeCid=cid;
   if(isCommunityLocked()&&storeCid!==lockedCommunityId){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
   await refreshBoot();syncGlobalNav();
+  recordScreen(storeCid?{type:'store',cid:storeCid}:{type:'tab',tab:'store'});
   const plan=boot.plusPlan||{price:300,days:30};
   const equipped=i=>i.kind==='frame'?me.frame===i.id:i.kind==='bubble'?me.bubble===i.id
     :i.kind==='effect'?me.effect===i.id:i.kind==='style'?me.nameStyle===i.id
@@ -6947,7 +7025,7 @@ async function renderStore(cid=null){
     body=`<h2 class="sec">تأثيرات الاسم والبروفايل</h2><div class="store-grid">${byKind('effect').map(cell).join('')}</div>
     <h2 class="sec">أساليب الاسم</h2><div class="store-grid">${byKind('style').map(cell).join('')}</div>`;
   }
-  view.innerHTML=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community')}" aria-label="${L('رجوع للمجتمع','Back to community')}" onclick="openCommunity(${storeCid},commTab||'trend',true)">${icon('back',20)}</button>
+  view.innerHTML=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community')}" aria-label="${L('رجوع للمجتمع','Back to community')}" onclick="navBack()">${icon('back',20)}</button>
   <b class="grow" style="font-size:16px">${L('متجر المجتمع','Community store')}</b>
   <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:topbar())+`
   <div class="card" role="button" tabindex="0" title="My Wallet" aria-label="فتح محفظة العملات" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})" style="background:linear-gradient(135deg,#7c3aed,#2a1e63);cursor:pointer">
@@ -7026,7 +7104,7 @@ async function openLeaderStudio(cid,tabName){
   try{studioData=await api(`/api/communities/${cid}/studio`);}
  catch(e){toast(e.message);return;}
   const d=studioData,c=d.community,a=d.analytics;
-  if(c.archived&&c.role==='agent'&&lockedCommunityId!==c.id){curComm=c;syncGlobalNav();}
+  if(c.archived&&c.role==='agent'&&lockedCommunityId!==c.id){curComm=c;recordScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
   else if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   else{curComm=c;recordCommunityScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
   const tabs=[['overview',L('نظرة عامة','Overview')],['identity',L('الهوية','Identity')],['rules',L('القوانين','Rules')],['privacy',L('الخصوصية','Privacy')],['members',L('الأعضاء والحالات','Members & status')],['roles',L('الأدوار','Roles')],['rooms',L('الغرف','Rooms')],['content',L('المحتوى','Content')],['reports',L('البلاغات والسجل','Reports & log')],['announce',L('الإعلانات والبوست','Announcements & boost')],...(c.role==='agent'?[['danger',L('منطقة الخطر','Danger zone')]]:[])];
@@ -7163,7 +7241,7 @@ async function openLeaderStudio(cid,tabName){
     <p class="muted" style="line-height:1.8;margin-top:12px">${L('نقل القيادة والوكالة من قسم «الأعضاء والأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Members & roles; type the community name to confirm.')}</p>`;
   }
   view.innerHTML=`<div style="min-height:100vh;background:linear-gradient(180deg,#17110a,#120d2e 340px);padding:12px 12px 80px">
-    <div class="row"><button class="btn" onclick="openCommunity(${c.id})">‹ خروج للمجتمع</button>
+    <div class="row"><button class="btn" onclick="navBack()">‹ رجوع</button>
     <span class="grow"></span><span class="chip" style="background:#f5d90a;color:#3a2a00">${c.role==='agent'?L('للوكيل','Agent'):L('للقادة','Leaders')}</span></div>
     <div style="text-align:center;margin:18px 0 12px"><div style="font-size:38px">${icon('tools',18)}</div>
     <h1 style="font-size:20px">${L('استوديو الوكيل/القائد','Agent/Leader studio')}</h1>
@@ -7288,7 +7366,7 @@ async function openModerationTools(cid){
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   curComm=c;recordCommunityScreen({type:'moderation',cid});syncGlobalNav();
   view.innerHTML=`<div style="padding:12px 12px 80px">
-    <div class="row"><button class="btn" onclick="openCommunity(${c.id})">‹ رجوع للمجتمع</button><span class="grow"></span>
+    <div class="row"><button class="btn" onclick="navBack()">‹ رجوع</button><span class="grow"></span>
     ${['agent','leader'].includes(c.role)?`<button class="btn gold" onclick="openLeaderStudio(${c.id})">${L('استوديو الوكيل/القائد','Agent/Leader studio')}</button>`:''}</div>
     <h1 style="font-size:19px;text-align:center;margin:16px 0 4px">${icon('shield',18)} أدوات الإشراف</h1>
     <p class="muted" style="text-align:center">${esc(c.name)} • بلاغات ومحتوى وأعضاء، بدون إعدادات هوية المجتمع</p>
@@ -7335,8 +7413,10 @@ async function openDeveloperSettings(cid){
   renderDeveloperSettings();
 }
 async function devBack(){
-  if(devCid){await openCommunity(devCid,commTab||'trend',true);openDrawer(devCid);}
-  else setTab('discover',true);
+  return navBackInternal(async()=>{
+    if(devCid){await openCommunity(devCid,commTab||'trend',true);openDrawer(devCid);}
+    else setTab('discover',true,{reset:true});
+  });
 }
 function devUserOptions(selectedId,excludeMe){
   return (devData.users||[]).filter(u=>!excludeMe||u.id!==me.id)
@@ -7359,6 +7439,7 @@ function devResetCommOptions(){
 }
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
+  recordScreen({type:'developer',cid:devCid});
   const site=d.site||siteStatus;
   view.innerHTML=`<div class="dev-page">
    <div class="dev-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="devBack()">${icon('back',20)}</button>
@@ -7422,7 +7503,9 @@ function renderDeveloperSettings(){
      <p>${L('نفس أداة محفظتك: أضف أي مبلغ موجب تختاره إلى رصيدك، وتنحفظ الحركة في History.','The same tool as in your wallet: add any positive amount you choose; the entry is saved in History.')}</p>
      <label>${L('المبلغ','Amount')}</label>
      <input id="devMintAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="${L('المبلغ','Amount')}">
-     <button class="dev-btn gold" onclick="devMintCoins()">${L('إضافة','Add')}</button>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devMintCoins()">${L('إضافة','Add')}</button>
+     <button class="dev-btn" style="background:#dc2626;color:#fff" onclick="devZeroCoins()">${icon('coins',18)} ${L('تصفير قروشي','Zero my coins')}</button></div>
+     <p>${L('رصيدك الحالي: ','Your current balance: ')}<b>${(d.coins??me.coins??0).toLocaleString(locale())}</b> ${L('عملة. تصفير قروشي يخلي رصيدك صفرًا بعد تأكيدك، وتنحفظ الحركة في History.','coins. Zero my coins sets your balance to 0 after your confirmation, and the entry is saved in History.')}</p>
    </div>
 
    <div class="dev-card">
@@ -7555,6 +7638,16 @@ async function devMintCoins(){
     me.coins=d.coins;if(devData)devData.coins=d.coins;
     renderDeveloperSettings();
     toast(L('انضافت ','Added ')+amount+L(' عملة إلى رصيدك',' coins to your balance'));
+  }catch(e){toast(e.message);}
+}
+async function devZeroCoins(){
+  const current=(devData&&devData.coins!=null)?devData.coins:(me.coins||0);
+  if(!confirm(L('تأكيد تصفير قروشك؟ رصيدك الحالي ','Confirm zeroing your coins? Your current balance is ')+current.toLocaleString(locale())+L(' عملة، وبيصير صفرًا. تنحفظ الحركة في History.',' coins and will become 0. The entry is saved in History.')))return;
+  try{
+    const d=await post('/api/wallet/owner-zero',{});
+    me.coins=d.coins;if(devData)devData.coins=d.coins;
+    renderDeveloperSettings();
+    toast(L('تصفّرت قروشك — رصيدك الآن صفر','Your coins are zeroed — your balance is now 0'));
   }catch(e){toast(e.message);}
 }
 async function devPublishAnnouncement(){

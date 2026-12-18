@@ -540,7 +540,7 @@ function changeCoins(user,amount,opts={}){
   amount=Math.trunc(+amount||0);
   if(!user||!amount)return null;
   user.coins=(+user.coins||0)+amount;
-  if(amount<0)user.supporterPoints=(+user.supporterPoints||0)+Math.max(1,Math.floor(Math.abs(amount)/10));
+  if(amount<0&&opts.supporter!==false)user.supporterPoints=(+user.supporterPoints||0)+Math.max(1,Math.floor(Math.abs(amount)/10));
   const entry={id:nextId('coinLedger'),userId:user.id,amount,balanceAfter:user.coins,
     type:clean(opts.type,40)||'adjustment',title:clean(opts.title,80)||'حركة عملات',
     description:clean(opts.description,160),communityId:opts.communityId||null,
@@ -1926,6 +1926,14 @@ async function api(req,res,url){
       return send(res,400,{error:'أدخل مبلغًا موجبًا صحيحًا من العملات'});
     changeCoins(me,amount,{type:'owner-mint',title:'زيادة عملات خاصة',description:'إضافة يدوية من صاحب الحساب'});
     save();return send(res,201,{ok:true,coins:me.coins,added:amount,wallet:walletData(me)});
+  }
+  if(route==='wallet/owner-zero'&&method==='POST'){
+    if(needAuth())return;
+    if(!isCoinOwner(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    const before=Math.max(0,Math.trunc(+me.coins||0));
+    if(before>0)changeCoins(me,-before,{type:'owner-zero',title:'تصفير قروشي',description:'تصفير يدوي من صاحب الحساب — كان الرصيد '+before+' عملة',supporter:false});
+    me.coins=0;
+    save();return send(res,201,{ok:true,coins:0,removed:before,wallet:walletData(me)});
   }
   // store
   if(route==='store/daily'&&method==='POST'){
