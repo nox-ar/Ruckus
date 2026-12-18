@@ -12732,10 +12732,14 @@ function studioStatsHtml(c,d){
   if(studioStatsTab==='moderation'){
     const reports=d.reports||[],members=d.members||[],audit=d.audit||[];
     const since7=Date.now()-7*864e5;
+    // Leaders list = management team only (agent/leaders/curators).
+    // Regular members' audit actions never enter this list or its total.
+    const staffIds=new Set(members.filter(m=>['agent','leader','curator'].includes(m.role)).map(m=>m.id));
+    const staffAudit7=audit.filter(x=>x.createdAt>=since7&&staffIds.has(x.actorId));
     const byActor={};
-    audit.filter(x=>x.createdAt>=since7).forEach(x=>{byActor[x.actorId]=(byActor[x.actorId]||0)+1;});
+    staffAudit7.forEach(x=>{byActor[x.actorId]=(byActor[x.actorId]||0)+1;});
     const leaders=Object.entries(byActor).map(([uid,n])=>({m:members.find(m=>m.id===+uid),n}))
-      .filter(x=>x.m).sort((x,y)=>y.n-x.n);
+      .filter(x=>x.m&&staffIds.has(x.m.id)).sort((x,y)=>y.n-x.n);
     const rows=[
      [L('بلاغات مفتوحة','Open reports'),reports.filter(r=>r.status==='open').length],
      [L('بلاغات مغلقة','Closed reports'),reports.filter(r=>r.status!=='open').length],
@@ -12743,7 +12747,7 @@ function studioStatsHtml(c,d){
      [L('مجموع الضربات','Total strikes'),members.reduce((s,m)=>s+(m.strikes||0),0)],
      [L('أعضاء محظورون','Banned members'),members.filter(m=>m.status==='banned').length],
      [L('أعضاء مكتومون الآن','Muted right now'),members.filter(m=>m.mutedUntil>Date.now()).length],
-     [L('إجراءات إشرافية آخر 7 أيام','Moderation actions, last 7 days'),audit.filter(x=>x.createdAt>=since7).length]];
+     [L('إجراءات إشرافية آخر 7 أيام','Moderation actions, last 7 days'),staffAudit7.length]];
     return `${seg}
     ${studioGroupHead(L('إحصائيات الإشراف','Moderation stats'))}
     <div class="studio-rows">${rows.map(([l,n])=>`<div class="studio-stat-row"><span>${l}</span><span class="n">${n}</span></div>`).join('')}</div>
