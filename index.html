@@ -1177,6 +1177,35 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .wiki-info-table td:first-child{font-weight:800;color:#c4b5fd;width:36%}
 .wiki-gallery{display:flex;gap:8px;overflow-x:auto;margin-top:9px;scrollbar-width:none}
 .wiki-gallery img{width:104px;height:104px;border-radius:11px;object-fit:cover;flex:none}
+/* Wiki catalog: folders, curated/all entries, submissions review */
+.wiki-cat{margin:0 12px;border-radius:18px;overflow:hidden;background:#0d0a1f;border:1px solid #ffffff1a}
+.wiki-cat-head{padding:16px 14px 12px;position:relative;background:linear-gradient(160deg,#3b2a7a,#120d2e)}
+.wiki-cat-head h2{margin:0;font-size:20px;display:flex;align-items:center;gap:9px}
+.wiki-cat-new{display:block;margin:12px auto 4px;padding:11px 22px;border-radius:999px;border:2px solid #f5a623;color:#f5a623;font-weight:900;font-size:14px;background:#f5a62314}
+.wiki-cat-note{text-align:center;color:#ffffff99;font-size:12px;line-height:1.7;padding:6px 22px 14px}
+.wiki-folder-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:13px 14px;border-top:1px solid #ffffff14;background:none;color:#fff}
+.wiki-folder-row b{font-size:17px;flex:1;min-width:0;overflow-wrap:anywhere}
+.wiki-folder-row .cnt{color:#ffffff88;font-weight:700;font-size:13px}
+.wiki-folder-row.curated b{color:#f5a623}
+.wiki-stack{display:flex;flex:none}
+.wiki-stack .stk{width:52px;height:72px;border-radius:9px;overflow:hidden;border:2px solid #f5a623;background:linear-gradient(150deg,#34246f,#120d2e);display:flex;align-items:center;justify-content:center;color:#f5a623;margin-inline-start:-16px}
+.wiki-stack .stk:first-child{margin-inline-start:0}
+.wiki-stack .stk img{width:100%;height:100%;object-fit:cover}
+.wiki-entry-card{display:flex;gap:12px;width:100%;text-align:start;background:#1a1433;border:1px solid #ffffff1a;border-radius:16px;padding:11px;margin:0 0 10px;color:#fff;align-items:center}
+.wiki-entry-thumb{width:64px;height:88px;border-radius:10px;overflow:hidden;flex:none;background:linear-gradient(150deg,#34246f,#120d2e);display:flex;align-items:center;justify-content:center;color:#f5a623;border:2px solid #ffffff2a}
+.wiki-entry-thumb img{width:100%;height:100%;object-fit:cover}
+.wiki-status{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px}
+.wiki-status.pending{background:#f59e0b;color:#3a2a00}.wiki-status.approved{background:#22c55e;color:#06280f}.wiki-status.rejected{background:#e5484d;color:#fff}
+.wiki-review-btns{display:flex;gap:10px;margin-top:9px}
+.wiki-review-btns .btn{flex:1;padding:12px;font-weight:900;font-size:15px}
+.wiki-approve{background:#12b76a!important;color:#fff!important}.wiki-reject{background:#e5484d!important;color:#fff!important}
+.wiki-pick-row{display:flex;align-items:center;gap:11px;width:100%;text-align:start;padding:13px 6px;border-bottom:1px solid #ffffff1a;background:none;color:inherit;font-size:15px;font-weight:700}
+.wiki-pick-radio{width:24px;height:24px;border-radius:50%;border:2px solid #ffffff55;flex:none;display:flex;align-items:center;justify-content:center;color:#22c55e;font-weight:900}
+.wiki-pick-row.on .wiki-pick-radio{border-color:#22c55e}
+.wiki-contrib{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:#ffffffaa}
+.wiki-tabs{display:flex;gap:8px;padding:0 12px 12px}
+.wiki-tabs button{flex:1;padding:11px;border-radius:12px;background:#ffffff14;color:#fff;font-weight:900}
+.wiki-tabs button.on{background:#7c5cff}
 .seg{display:flex;background:#ffffff2e;border-radius:999px;padding:3px}
 .seg button{color:#fff;border-radius:999px;padding:6px 20px;font-weight:700;font-size:13.5px}
 .seg button.on{background:#fff;color:#5b1220}
@@ -3610,24 +3639,257 @@ async function answerQuiz(pid,choice){
     if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
   }catch(e){toast(e.message);startQuiz(pid);}
 }
+function wikiCatalogStatusHtml(p){
+  const cat=p.wikiCatalog||{status:'none'};
+  if(cat.status==='none')return '';
+  const label=cat.status==='approved'
+    ?L('في الكاتالوج','In the catalog')+(cat.folderLabel?' • '+esc(cat.folderLabel):'')
+    :cat.status==='pending'?L('طلب الكاتالوج معلّق عند الإدارة','Catalog request pending review')
+    :L('رُفض طلب الكاتالوج','Catalog request rejected');
+  return `<span class="wiki-status ${cat.status}">${label}</span>`;
+}
 function wikiSectionHtml(p){
-  return `${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img src="${g}" alt="">`).join('')}</div>`:''}
+  const cat=p.wikiCatalog||{status:'none'};
+  return `${cat.status!=='none'?`<div style="margin-top:9px">${wikiCatalogStatusHtml(p)}</div>`:''}
+   ${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img src="${g}" alt="">`).join('')}</div>`:''}
    ${p.keywords&&p.keywords.length?`<div style="margin-top:9px">${p.keywords.map(k=>`<span class="kw-chip" style="margin-bottom:4px">${esc(k)}</span>`).join('')}</div>`:''}
    ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value)
-     .map(f=>`<tr><td>${esc(f.label)}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}`;
+     .map(f=>`<tr><td>${esc(f.label)}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}
+   ${(p.wikiContributors&&p.wikiContributors.length)?`<div class="wiki-contrib"><b>${L('المساهمون','Contributors')}:</b>${p.wikiContributors.map(u=>`<span style="display:inline-flex;align-items:center;gap:4px">${avatar(u,20)}${esc(memberDisplayName(u))}</span>`).join('')}</div>`:''}
+   ${cat.status==='approved'?`<div style="margin-top:10px"><button class="btn" onclick="toggleWikiPin(${p.id},${p.communityId})">${icon('pin',16)} ${p.wikiPinnedByMe?L('إزالة من بروفايلي','Remove from my profile'):L('ثبّته في بروفايلي','Pin to my profile')}</button></div>`:''}`;
 }
-function wikiListHtml(cid,q){
-  const query=(q||'').trim().toLowerCase();
-  const list=(commData?commData.posts:[]).filter(p=>p.type==='wiki'&&(!query||
-    (p.title+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' '))
-      .toLowerCase().includes(query)));
-  return list.map(p=>postHtml(p)).join('')||
-    `<div class="card muted">${query?L('لا نتائج مطابقة','No matching wiki entries'):L('لا صفحات ويكي بعد — انشر منشورًا من نوع ويكي','No wiki entries yet')}</div>`;
+function wikiEntries(cid){
+  return (commData&&commData.posts?commData.posts:[]).filter(p=>p.type==='wiki'&&p.communityId===cid);
+}
+function wikiApprovedEntries(cid){return wikiEntries(cid).filter(p=>p.wikiCatalog&&p.wikiCatalog.status==='approved');}
+function wikiEntryThumb(p,cls='wiki-entry-thumb'){
+  const m=typeof trendPostMedia==='function'?trendPostMedia(p):null;
+  return `<span class="${cls}">${m&&!m.video?`<img src="${esc(m.src)}" alt="" loading="lazy">`:icon('book',30)}</span>`;
+}
+function wikiStackHtml(list){
+  if(!list.length)return `<span class="wiki-stack"><span class="stk">${icon('folder',26)}</span></span>`;
+  return `<span class="wiki-stack">${list.slice(0,3).map(p=>{
+    const m=typeof trendPostMedia==='function'?trendPostMedia(p):null;
+    return `<span class="stk">${m&&!m.video?`<img src="${esc(m.src)}" alt="" loading="lazy">`:icon('book',24)}</span>`;}).join('')}</span>`;
+}
+function wikiCatalogHtml(c){
+  const isAdmin=['agent','leader','curator'].includes(c.role);
+  const folders=c.wikiFolders||[],approved=wikiApprovedEntries(c.id),all=wikiEntries(c.id);
+  const folderRow=f=>{
+    const list=approved.filter(p=>p.wikiCatalog.folderId===f.id);
+    return `<button class="wiki-folder-row" style="${bgCss(f.background)}" onclick="openWikiFolder(${c.id},'folder',${f.id})">
+      ${wikiStackHtml(list)}<b>${esc(f.label)}</b><span class="cnt">(${list.length})</span></button>`;};
+  return `<div class="wiki-cat">
+   <div class="wiki-cat-head" style="${bgCss(c.wikiBackground)}">
+     <div class="row"><h2 class="grow"><span class="menu-ic" style="background:#f5a623">${icon('star',18)}</span>Wiki</h2>
+     ${isAdmin?`<button class="icon-btn" title="${L('خيارات الويكي','Wiki options')}" aria-label="${L('خيارات الويكي','Wiki options')}" onclick="wikiCatalogMenu(${c.id})">⋯</button>`:''}</div>
+     <div style="margin-top:11px"><input id="wikiQ" placeholder="${L('ابحث بالاسم أو الكلمات المفتاحية…','Search by name or keywords…')}" oninput="wikiSearch(this.value,${c.id})" style="margin:0"></div>
+   </div>
+   <div id="wikiCatBody">
+   ${folders.map(folderRow).join('')}
+   <button class="wiki-folder-row curated" onclick="openWikiFolder(${c.id},'curated',0)">
+     ${wikiStackHtml(approved)}<b>${L('الكل المميز','All Curated')}</b><span class="cnt">(${approved.length})</span></button>
+   <button class="wiki-folder-row" onclick="openWikiFolder(${c.id},'all',0)">
+     ${wikiStackHtml(all)}<b>${L('كل المداخل','All Entries')}</b><span class="cnt">(${all.length})</span></button>
+   ${c.joined?`<button class="wiki-cat-new" onclick="openWikiSubmitPicker(${c.id})">${L('أرسل مدخل الويكي حقك','Submit your wiki entry')}</button>
+   <div class="wiki-cat-note">${L('شارك مجتمعك بمدخل ويكي من صنعك، وإذا قبلته الإدارة صار في الكاتالوج ويقدر الأعضاء يساهمون فيه ويثبتونه في بروفايلاتهم.','Share a wiki entry you made; once the admins approve it, it joins the catalog and members can contribute to it and pin it to their profiles.')}</div>`:''}
+   </div></div>`;
+}
+function wikiEntryCardHtml(p){
+  window._postCache=window._postCache||{};window._postCache[p.id]=p;
+  return `<button class="wiki-entry-card" onclick="openWikiEntry(${p.id},${p.communityId})">
+    ${wikiEntryThumb(p)}
+    <span class="grow" style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</b>
+    <span class="muted" style="display:block;margin-top:4px">${esc(p.author?memberDisplayName(p.author):'')} • ${icon('heart',13)} ${p.likes||0}</span>
+    <span style="display:block;margin-top:6px">${wikiCatalogStatusHtml(p)}</span></span></button>`;
 }
 function wikiSearch(q,cid){
-  const box=$('#wikiList');if(!box)return;
-  box.innerHTML=wikiListHtml(cid,q);
-  bindPosts(()=>openCommunity(cid,'wiki',true));
+  const box=$('#wikiCatBody');if(!box)return;
+  const query=(q||'').trim().toLowerCase();
+  if(!query){if(box.dataset.orig)box.innerHTML=box.dataset.orig;return;}
+  if(!box.dataset.orig)box.dataset.orig=box.innerHTML;
+  const list=wikiEntries(cid).filter(p=>(p.title+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).toLowerCase().includes(query));
+  box.innerHTML=`<div style="padding:12px">${list.map(wikiEntryCardHtml).join('')||`<div class="muted" style="text-align:center;padding:16px">${L('لا نتائج مطابقة','No matching wiki entries')}</div>`}</div>`;
+}
+async function openWikiFolder(cid,kind,folderId){
+  const d=await api('/api/communities/'+cid);commData=d;const c=d.community;curComm=c;
+  const isAdmin=['agent','leader','curator'].includes(c.role);
+  const folder=(c.wikiFolders||[]).find(f=>f.id===folderId);
+  const list=kind==='folder'?wikiApprovedEntries(cid).filter(p=>p.wikiCatalog.folderId===folderId)
+    :kind==='curated'?wikiApprovedEntries(cid):wikiEntries(cid);
+  const title=kind==='folder'?(folder?folder.label:''):kind==='curated'?L('الكل المميز','All Curated'):L('كل المداخل','All Entries');
+  recordCommunityScreen({type:'wikiFolder',cid,kind,folderId});syncGlobalNav();
+  view.innerHTML=`<div class="topbar"><button class="icon-btn" onclick="openCommunity(${cid},'wiki')">‹</button>
+    <h2 style="font-size:16px" class="grow">${esc(title)} <span class="muted">(${list.length})</span></h2>
+    ${isAdmin&&kind==='folder'&&folder?`<button class="icon-btn" title="${L('حذف المجلد','Delete folder')}" aria-label="${L('حذف المجلد','Delete folder')}" onclick="deleteWikiFolder(${cid},${folder.id})">${icon('trash',18)}</button>`:''}</div>
+  <div style="padding:4px 12px">${list.map(wikiEntryCardHtml).join('')||`<div class="card muted">${L('لا مداخل هنا بعد','No entries here yet')}</div>`}</div>
+  <div style="height:98px"></div>${floatbarHtml(cid,d,c.joined)}`;
+}
+function openWikiEntry(pid,cid){
+  const p=(window._postCache||{})[pid]||wikiEntries(cid).find(x=>x.id===pid);if(!p)return;
+  window._postCache=window._postCache||{};window._postCache[pid]=p;
+  openSheet(postHtml(p));
+  bindPosts(async()=>{await openCommunity(cid,'wiki',true);openWikiEntry(pid,cid);},$('#sheet'));
+}
+async function toggleWikiPin(pid,cid){
+  try{const d=await post(`/api/posts/${pid}/wiki-pin`,{});
+    if(window._postCache)window._postCache[pid]=d.post;
+    toast(d.post.wikiPinnedByMe?L('ثُبّت في بروفايلك','Pinned to your profile'):L('أُزيل من بروفايلك','Removed from your profile'));
+    openWikiEntry(pid,cid);
+  }catch(e){toast(e.message);}
+}
+function openWikiSubmit(pid,cid){
+  openSheet(`<h3>${L('إرسال المدخل للكاتالوج','Submit entry to the catalog')}</h3>
+   <p class="muted" style="line-height:1.8">${L('إذا قبلت الإدارة مدخلك بيظهر في مجلد بالكاتالوج، ويقدر الأعضاء يساهمون فيه ويثبتونه في بروفايلاتهم.','If the admins approve your entry it will appear in a catalog folder, and members can contribute to it and pin it to their profiles.')}</p>
+   <textarea id="wikiNote" rows="3" maxlength="500" placeholder="${L('ملاحظة للإدارة (اختياري)','Note to the admins (optional)')}"></textarea>
+   <div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
+   <button class="btn primary grow" onclick="sendWikiSubmit(${pid},${cid})">${L('إرسال','Submit')}</button></div>`);
+}
+async function sendWikiSubmit(pid,cid){
+  try{await post(`/api/posts/${pid}/wiki-submit`,{note:$('#wikiNote').value});
+    closeSheet();toast(L('وصل طلبك للإدارة، بنعلمك بالنتيجة','Your request reached the admins; we will let you know the result'));
+    openCommunity(cid,'wiki',true);
+  }catch(e){toast(e.message);}
+}
+function openWikiSubmitPicker(cid){
+  const mine=wikiEntries(cid).filter(p=>p.authorId===me.id&&(!p.wikiCatalog||['none','rejected'].includes(p.wikiCatalog.status)));
+  openSheet(`<h3>${L('أرسل مدخل الويكي حقك','Submit your wiki entry')}</h3>
+   ${mine.map(p=>`<button class="wiki-pick-row" onclick="openWikiSubmit(${p.id},${cid})">${wikiEntryThumb(p)}<span class="grow">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</span>${icon('chev',18)}</button>`).join('')
+     ||`<p class="muted" style="line-height:1.8">${L('ما عندك مدخل ويكي جاهز للإرسال بعد. اصنع واحدًا أولًا ثم أرسله للكاتالوج.','You have no wiki entry ready to submit yet. Create one first, then submit it to the catalog.')}</p>`}
+   <button class="btn primary block" style="margin-top:14px" onclick="closeSheet();openCreatePost(${cid},'wiki')">${icon('plus',16)} ${L('مدخل ويكي جديد','New wiki entry')}</button>
+   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+function wikiCatalogMenu(cid){
+  openSheet(`<h3>${L('خيارات الويكي','Wiki options')}</h3>
+   <button class="sheet-item" onclick="openWikiFolderCreate(${cid})">${icon('folder',18)} ${L('إضافة مجلد','Add a folder')}</button>
+   <button class="sheet-item" onclick="openWikiBackground(${cid})">${icon('image',18)} ${L('تغيير خلفية صفحة الويكي','Change wiki page background')}</button>
+   <button class="sheet-item" onclick="closeSheet();openWikiSubmissions(${cid})">${icon('check',18)} ${L('طلبات الويكي','Wiki submissions')}</button>
+   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+let wikiBgChoice='';
+function wikiBgPickerHtml(current){
+  wikiBgChoice=current||'';
+  const presets=[['','#3b2a7a',L('الافتراضية','Default')],['preset:violet-stars','#4c1d95',''],['preset:pink-waves','#9d174d',''],['preset:sky','#0369a1',''],['preset:navy-circles','#1e3a8a',''],
+    ['#5b1220','#5b1220',''],['#14532d','#14532d',''],['#7c2d12','#7c2d12',''],['#111827','#111827','']];
+  return `<div class="row" style="flex-wrap:wrap;gap:9px;margin:10px 0" id="wikiBgRow">
+   ${presets.map(([v,col])=>`<button type="button" data-bg="${v}" onclick="pickWikiBg(this,'${v}')" style="width:52px;height:52px;border-radius:14px;background:${col};border:3px solid ${wikiBgChoice===v?'#22c55e':'#ffffff33'};color:#fff;font-weight:900">${wikiBgChoice===v?'✓':''}</button>`).join('')}
+   <label class="btn" style="display:inline-flex;align-items:center;gap:6px">${icon('image',16)} ${L('صورة من الجهاز','Image from device')}
+     <input type="file" accept="image/*" class="hidden" onchange="wikiBgFile(this)"></label>
+   <span class="muted" id="wikiBgName">${String(wikiBgChoice).startsWith('data:image/')?L('صورة مختارة','Image chosen'):''}</span></div>`;
+}
+function pickWikiBg(btn,v){
+  wikiBgChoice=v;
+  document.querySelectorAll('#wikiBgRow [data-bg]').forEach(b=>{b.style.borderColor=b===btn?'#22c55e':'#ffffff33';b.textContent=b===btn?'✓':'';});
+  const n=$('#wikiBgName');if(n)n.textContent='';
+}
+async function wikiBgFile(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  wikiBgChoice=await fileToDataUrl(f,900);
+  document.querySelectorAll('#wikiBgRow [data-bg]').forEach(b=>{b.style.borderColor='#ffffff33';b.textContent='';});
+  const n=$('#wikiBgName');if(n)n.textContent=L('صورة مختارة','Image chosen');
+}
+function openWikiFolderCreate(cid){
+  openSheet(`<h3>${L('مجلد ويكي جديد','New wiki folder')}</h3>
+   <input id="wikiFolderLabel" maxlength="40" placeholder="${L('اسم المجلد','Folder name')}">
+   <p class="muted" style="margin-top:8px">${L('خلفية المجلد','Folder background')}</p>
+   ${wikiBgPickerHtml('')}
+   <div class="row"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
+   <button class="btn primary grow" onclick="saveWikiFolder(${cid})">${L('حفظ المجلد','Save folder')}</button></div>`);
+}
+async function saveWikiFolder(cid){
+  const label=$('#wikiFolderLabel').value.trim();
+  if(!label){toast(L('اسم المجلد مطلوب','Folder name is required'));return;}
+  try{await post(`/api/communities/${cid}/wiki-folders`,{label,background:wikiBgChoice});
+    closeSheet();toast(L('انصنع المجلد','Folder created'));openCommunity(cid,'wiki',true);
+  }catch(e){toast(e.message);}
+}
+async function deleteWikiFolder(cid,fid){
+  if(!confirm(L('حذف هذا المجلد؟ المداخل المقبولة تبقى في الكل المميز دون مجلد.','Delete this folder? Approved entries stay in All Curated without a folder.')))return;
+  try{await post(`/api/communities/${cid}/wiki-folders`,{deleteId:fid});
+    toast(L('انحذف المجلد','Folder deleted'));openCommunity(cid,'wiki',true);
+  }catch(e){toast(e.message);}
+}
+function openWikiBackground(cid){
+  const c=commData&&commData.community;
+  openSheet(`<h3>${L('خلفية صفحة الويكي','Wiki page background')}</h3>
+   ${wikiBgPickerHtml(c?c.wikiBackground||'':'')}
+   <div class="row"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
+   <button class="btn primary grow" onclick="saveWikiBackground(${cid})">${L('حفظ الخلفية','Save background')}</button></div>`);
+}
+async function saveWikiBackground(cid){
+  try{await post(`/api/communities/${cid}/wiki-background`,{background:wikiBgChoice});
+    closeSheet();toast(L('انحفظت الخلفية','Background saved'));openCommunity(cid,'wiki',true);
+  }catch(e){toast(e.message);}
+}
+let wikiSubState=null;
+async function openWikiSubmissions(cid,tab='pending'){
+  try{
+    const d=await api(`/api/communities/${cid}/wiki-submissions`);
+    wikiSubState={cid,tab,...d};
+    renderWikiSubmissions();
+  }catch(e){toast(e.message);}
+}
+function renderWikiSubmissions(){
+  const st=wikiSubState;if(!st)return;
+  const list=st.tab==='pending'?st.pending:st.all;
+  const card=p=>{
+    window._postCache=window._postCache||{};window._postCache[p.id]=p;
+    const cat=p.wikiCatalog||{};
+    return `<div class="card" style="margin:0 12px 12px">
+     <div class="row" style="align-items:flex-start"><button style="background:none" onclick="openWikiEntry(${p.id},${st.cid})">${wikiEntryThumb(p)}</button>
+      <div class="grow" style="min-width:0"><b style="overflow-wrap:anywhere">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</b>
+      <div class="muted" style="margin-top:5px;display:flex;align-items:center;gap:6px">${avatar(p.author,22)}${esc(p.author?memberDisplayName(p.author):'')} • ${cat.submittedAt?new Date(cat.submittedAt).toLocaleString(locale()):''}</div>
+      <div style="margin-top:7px">${wikiCatalogStatusHtml(p)}</div>
+      ${cat.note?`<p class="muted" style="line-height:1.7;margin-top:7px">${L('ملاحظة الكاتب','Author note')}: ${esc(cat.note)}</p>`:''}</div></div>
+     ${cat.status==='pending'?`<div class="wiki-review-btns">
+       <button class="btn wiki-reject" onclick="rejectWiki(${p.id})">${L('رفض','Reject')}</button>
+       <button class="btn wiki-approve" onclick="openWikiPickFolder(${p.id})">${L('قبول','Approve')}</button></div>`
+     :cat.status==='approved'?`<div class="wiki-review-btns"><button class="btn" onclick="openWikiPickFolder(${p.id},true)">${icon('folder',16)} ${L('نقل لمجلد ثانٍ','Move to another folder')}</button></div>`:''}
+    </div>`;};
+  recordCommunityScreen({type:'wikiSubmissions',cid:st.cid});syncGlobalNav();
+  view.innerHTML=`<div class="topbar"><button class="icon-btn" onclick="openCommunity(${st.cid},'wiki')">‹</button>
+    <h2 style="font-size:16px" class="grow">${L('طلبات الويكي','Wiki submissions')}</h2></div>
+  <div class="wiki-tabs">
+    <button class="${st.tab==='pending'?'on':''}" onclick="openWikiSubmissions(${st.cid},'pending')">${L('المعلقة','Pending')} (${st.pending.length})</button>
+    <button class="${st.tab==='all'?'on':''}" onclick="openWikiSubmissions(${st.cid},'all')">${L('الكل','All')} (${st.all.length})</button></div>
+  ${list.map(card).join('')||`<div class="card muted" style="margin:0 12px">${st.tab==='pending'?L('لا طلبات معلقة','No pending submissions'):L('لا طلبات بعد','No submissions yet')}</div>`}
+  <div style="height:98px"></div>${floatbarHtml(st.cid,commData,true)}`;
+}
+let wikiPickState=null;
+function openWikiPickFolder(pid,move=false){
+  const st=wikiSubState;if(!st)return;
+  wikiPickState={pid,move,folderId:0};
+  const folders=st.folders||[];
+  openSheet(`<h3>${L('اختر المجلد','Pick a folder')}</h3>
+   ${folders.map(f=>`<button class="wiki-pick-row" data-folder="${f.id}" onclick="pickWikiFolder(${f.id})">
+     <span class="menu-ic" style="background:#f59e0b">${icon('folder',18)}</span>
+     <span class="grow">${esc(f.label)}</span><span class="wiki-pick-radio"></span></button>`).join('')
+     ||`<p class="muted" style="line-height:1.8">${L('ما فيه مجلدات بعد. اصنع مجلدًا أولًا ثم اقبل المدخل فيه.','No folders yet. Create a folder first, then approve the entry into it.')}</p>`}
+   <button class="btn block" style="margin-top:12px" onclick="openWikiFolderCreate(${st.cid})">${icon('plus',16)} ${L('مجلد جديد','New folder')}</button>
+   <div class="row" style="margin-top:12px"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
+   <button class="btn wiki-approve grow" onclick="confirmWikiApprove()">${move?L('نقل','Move'):L('قبول ووضع في المجلد','Approve into folder')}</button></div>`);
+}
+function pickWikiFolder(fid){
+  if(wikiPickState)wikiPickState.folderId=fid;
+  document.querySelectorAll('[data-folder]').forEach(b=>{
+    const on=+b.dataset.folder===fid;b.classList.toggle('on',on);
+    const r=b.querySelector('.wiki-pick-radio');if(r)r.textContent=on?'✓':'';});
+}
+async function confirmWikiApprove(){
+  const st=wikiSubState,pk=wikiPickState;if(!st||!pk)return;
+  if(!pk.folderId){toast(L('اختر مجلدًا أولًا','Pick a folder first'));return;}
+  try{await post(`/api/posts/${pk.pid}/wiki-review`,{action:pk.move?'move':'approve',folderId:pk.folderId});
+    closeSheet();toast(pk.move?L('اننقل المدخل','Entry moved'):L('قُبل المدخل وانحط في المجلد','Entry approved into the folder'));
+    openWikiSubmissions(st.cid,st.tab);
+  }catch(e){toast(e.message);}
+}
+async function rejectWiki(pid){
+  const st=wikiSubState;if(!st)return;
+  const reason=prompt(L('سبب الرفض (اختياري، يوصل للكاتب)','Rejection reason (optional, sent to the author)'),'');
+  if(reason===null)return;
+  try{await post(`/api/posts/${pid}/wiki-review`,{action:'reject',reason});
+    toast(L('رُفض الطلب','Submission rejected'));openWikiSubmissions(st.cid,st.tab);
+  }catch(e){toast(e.message);}
 }
 function postHtml(p){
   (window._postCache=window._postCache||{})[p.id]=p;
@@ -3765,8 +4027,13 @@ async function votePost(pid,choice){
  }catch(e){toast(e.message);}
 }
 function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false){
+  const mp=(window._postCache||{})[pid];
+  const isWiki=!!mp&&mp.type==='wiki';
+  const cat=isWiki?(mp.wikiCatalog||{status:'none'}):{status:'none'};
   openSheet(`<h3>خيارات المنشور</h3>
-  ${(authorId===me.id||canModerate)?`<button class="sheet-item" onclick="openEditPost(${pid},${cid})">${icon('pencil',18)} Edit — تعديل المنشور</button>`:''}
+  ${(authorId===me.id||canModerate||(isWiki&&mp.canContribute))?`<button class="sheet-item" onclick="openEditPost(${pid},${cid})">${icon('pencil',18)} ${isWiki&&mp.canContribute&&authorId!==me.id&&!canModerate?L('المساهمة في المدخل','Contribute to this entry'):'Edit — تعديل المنشور'}</button>`:''}
+  ${isWiki&&authorId===me.id&&['none','rejected'].includes(cat.status)?`<button class="sheet-item" onclick="openWikiSubmit(${pid},${cid})">${icon('book',18)} ${L('إرسال المدخل للكاتالوج','Submit entry to the catalog')}</button>`:''}
+  ${isWiki&&cat.status==='approved'?`<button class="sheet-item" onclick="closeSheet();toggleWikiPin(${pid},${cid})">${icon('pin',18)} ${mp.wikiPinnedByMe?L('إزالة من بروفايلي','Remove from my profile'):L('ثبّته في بروفايلي','Pin to my profile')}</button>`:''}
   <button class="sheet-item" onclick="openCommunity(${cid})">فتح المجتمع</button>
   <button class="sheet-item" onclick="pinPost(${pid})">${icon('pin',18)} تثبيت / إلغاء التثبيت</button>
   ${canModerate?`<button class="sheet-item" onclick="featurePost(${pid})">${featured?'إلغاء التمييز':icon('star',18)+' تمييز المنشور'}</button>
@@ -4541,9 +4808,7 @@ async function openCommunity(id,tabName=null,keepScroll=false){
     ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}
     ${commData.live.length?`<h2 class="sec">مباشر الآن</h2>${commData.live.map(l=>liveCard(l)).join('')}`:''}`;
   }else if(commTab==='wiki'){
-    body=`<h2 class="sec">Wiki</h2>
-    <div style="padding:0 12px 10px"><input id="wikiQ" placeholder="${L('ابحث بالاسم أو الكلمات المفتاحية…','Search by name or keywords…')}" oninput="wikiSearch(this.value,${c.id})" style="margin:0"></div>
-    <div id="wikiList">${wikiListHtml(c.id,'')}</div>`;
+    body=wikiCatalogHtml(c);
   }else if(commTab==='constitution'){
     body=`<div class="card"><h3 style="margin-bottom:7px">${icon('scroll',18)} دستور ${esc(c.name)}</h3>
       <p style="line-height:1.8;font-size:12.5px">${esc(c.description||'')}</p>
@@ -4751,6 +5016,7 @@ async function openDrawer(cid,prepareOnly=false){
        ${admin?`<button class="menu-item" onclick="closeDrawer();openRoom(${admin.id},${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span>الاعلانات الادارية</button>`:''}
        <button class="menu-item" onclick="closeDrawer();openLeaderboards(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('crown',18)}</span>Leaderboards</button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'wiki')"><span class="menu-ic" style="background:#f5a623">${icon('star',18)}</span>Wiki</button>
+       ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic" style="background:#f59e0b">${icon('check',18)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
        <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic" style="background:#64748b">${icon('help',18)}</span>${L('معلومات المجتمع','Community info')}</button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'trend')"><span class="menu-ic" style="background:#2ea6ff">${icon('clock',18)}</span>Latest</button>
        <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">${icon('gamepad',18)}</span>ألعاب المجتمع</button>
@@ -8083,8 +8349,9 @@ async function doLogout(){stopHeartbeat();await heartbeatBeat({visible:true});aw
 let memberProfileTab='posts';
 function profileWikiEntries(cid,uid,m){
   const order=(m&&m.wikiOrder)||[];
+  const pins=(m&&m.wikiPins)||[];
   return (commData&&commData.posts?commData.posts:[])
-    .filter(p=>p.communityId===cid&&p.authorId===uid&&p.type==='wiki')
+    .filter(p=>p.communityId===cid&&p.type==='wiki'&&(p.authorId===uid||pins.includes(p.id)))
     .slice().sort((a,b)=>{
       const ia=order.indexOf(a.id),ib=order.indexOf(b.id);
       if(ia<0&&ib<0)return b.createdAt-a.createdAt;

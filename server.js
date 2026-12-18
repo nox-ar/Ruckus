@@ -181,7 +181,7 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],comments:[],rooms:[],messages:[],
     dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[] };
 }
@@ -195,7 +195,7 @@ function normalize(){
   state.site=(state.site&&typeof state.site==='object'&&!Array.isArray(state.site))?state.site:{};
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
-  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts'}[k]]||[]).map(x=>x.id||0)), 0);
+  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>{delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
@@ -205,9 +205,9 @@ function normalize(){
       profileSong:sanitizeProfileSong(gp.profileSong).song||null,
       donationCoinVisible:gp.donationCoinVisible!==undefined?!!gp.donationCoinVisible:state.memberships.some(m=>m.userId===u.id&&m.status!=='banned'&&m.donationCoinVisible!==false)||!state.memberships.some(m=>m.userId===u.id)};
     if(u.globalProfile.profileSong)u.globalProfile.music=u.globalProfile.profileSong.title;});
-  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:validCommunityTab(c.defaultTab,c.customPages,c.hiddenTabs)?c.defaultTab:(sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs)[0]||'trend'),welcomeMessage:clean(c.welcomeMessage,300),
+  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:c.cover||c.banner||'',banner:c.banner||c.cover||'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:validCommunityTab(c.defaultTab,c.customPages,c.hiddenTabs)?c.defaultTab:(sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs)[0]||'trend'),welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id)}));
-  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
+  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,status:m.status||'active',mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Backfill per-member boost contribution from the audit log for data
   // created before memberships.boostCount existed (only fills zeros).
   if(Array.isArray(state.auditLog))for(const a of state.auditLog){
@@ -247,7 +247,7 @@ function normalize(){
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
     blogBlocks:sanitizeBlogBlocks(p.blogBlocks),visibility:['everyone','members','followers'].includes(p.visibility)?p.visibility:'everyone',
     expiresAt:+p.expiresAt||0,gallery:sanitizeGallery(p.gallery),keywords:sanitizeKeywords(p.keywords),infoFields:sanitizeInfoFields(p.infoFields),
-    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0});
+    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0,wikiCatalog:sanitizeWikiCatalog(p.wikiCatalog),wikiContributors:Array.isArray(p.wikiContributors)?[...new Set(p.wikiContributors.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0&&x!==p.authorId))].slice(0,100):[]});
     p.quizQuestions=sanitizeQuizQuestions(p.quizQuestions,{lenient:true}).questions;
     if(p.type==='quiz'&&!p.quizQuestions.length&&(p.options||[]).length>=2)
       p.quizQuestions=[{id:'legacy-'+p.id,text:p.title||'',image:'',options:p.options.slice(),correct:Math.max(0,Math.min(p.options.length-1,+p.correct||0))}];
@@ -371,6 +371,24 @@ const sanitizeRoleBadgeColors=v=>({agent:isColor(v&&v.agent)?v.agent.toLowerCase
 // Community page tabs a leader can reorder in the studio; the stored
 // order is what every member sees on the community home.
 const COMMUNITY_TABS=['chats','trend','constitution','wiki'];
+// Wiki catalog: entries are submitted by their author, reviewed by the
+// community admins (agent/leaders/curators) and, once approved, placed in
+// a leader-made folder. Folders + the wiki page background live on the
+// community; the submission state lives on the wiki post itself.
+const sanitizeWikiBg=v=>(typeof v==='string'&&(isColor(v)||BG_PRESETS_WIKI.includes(v)||(v.length<450000&&/^data:image\/(png|jpeg|webp);base64,/.test(v))))?v:'';
+const BG_PRESETS_WIKI=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles'];
+const sanitizeWikiFolders=v=>{const seen=new Set(),out=[];
+  for(const f of (Array.isArray(v)?v:[])){
+    const id=Math.trunc(+(f&&f.id)),label=clean(f&&f.label,40);
+    if(!Number.isInteger(id)||id<=0||seen.has(id)||!label)continue;
+    seen.add(id);out.push({id,label,background:sanitizeWikiBg(f.background),createdAt:+f.createdAt||0,createdBy:+f.createdBy||0});
+    if(out.length>=30)break;
+  }return out;};
+const sanitizeWikiCatalog=v=>{const o=(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
+  return {status:['pending','approved','rejected'].includes(o.status)?o.status:'none',
+    note:clean(o.note,500),folderId:Math.trunc(+o.folderId)||0,
+    submittedAt:+o.submittedAt||0,reviewedAt:+o.reviewedAt||0,reviewedBy:+o.reviewedBy||0};};
+const wikiPendingCount=cid=>state.posts.filter(p=>p.communityId===cid&&p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status==='pending').length;
 // Leader-made custom pages live on the community and appear as extra
 // tabs ('page:<id>') that can be reordered/defaulted like built-in tabs.
 const sanitizeCustomPages=v=>{const seen=new Set(),out=[];
@@ -919,7 +937,7 @@ function memberView(m,meId){
     gallery:(reset||hideAvatar||hideBg)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
     role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
-    donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
+    donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
     notifyMuted:!!m.notifyMuted,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[]};
 }
@@ -941,7 +959,7 @@ function communityView(c,meId){
     banned:!!m&&m.status==='banned',mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
     online:members.filter(x=>x.status!=='banned'&&presenceOnline(userById(x.userId),meId)).length,
-    myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0};
+    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0};
 }
 
 // ---------- rich post editors (quiz/poll/blog/wiki) ----------
@@ -1076,13 +1094,22 @@ function postView(p,meId){
   const a=userById(p.authorId), m=a?memberOf(a.id,p.communityId):null;
   const counts=(p.options||[]).map((o,i)=>({text:o,votes:(p.votes||[]).filter(v=>v.choice===i).length}));
   const myVote=meId?(p.votes||[]).find(v=>v.userId===meId):null;
-  const canEdit=!!meId&&(p.authorId===meId||isMod(meId,p.communityId));
+  const wikiApproved=p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status==='approved';
+  const canContribute=wikiApproved&&!!meId&&p.authorId!==meId&&!!activeMember(meId,p.communityId,true);
+  const canEdit=!!meId&&(p.authorId===meId||isMod(meId,p.communityId)||canContribute);
   const revealAnswers=canEdit||!!myVote;
   const quizQuestions=(p.quizQuestions||[]).map(q=>({id:q.id,text:q.text,image:q.image||'',options:q.options,
     correct:revealAnswers?q.correct:undefined}));
   const quizResult=myVote&&p.type==='quiz'?{correctCount:+myVote.correctCount||0,
     total:+myVote.total||quizQuestions.length,points:myVote.points||0,answers:myVote.answers||null}:null;
-  return {...p,communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
+  const catalog=sanitizeWikiCatalog(p.wikiCatalog);
+  const seeNote=!!meId&&(p.authorId===meId||isMod(meId,p.communityId));
+  const folder=catalog.folderId?sanitizeWikiFolders((state.communities.find(c=>c.id===p.communityId)||{}).wikiFolders).find(f=>f.id===catalog.folderId):null;
+  const myMembership=meId?memberOf(meId,p.communityId):null;
+  return {...p,wikiCatalog:{...catalog,note:seeNote?catalog.note:'',folderLabel:folder?folder.label:''},
+    wikiContributors:(p.wikiContributors||[]).map(uid=>{const cm=memberOf(uid,p.communityId);return cm?memberView(cm,meId):publicUser(userById(uid),meId);}).filter(Boolean),
+    canContribute,wikiPinnedByMe:!!(myMembership&&(myMembership.wikiPins||[]).includes(p.id)),
+    communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
     quizQuestions,quizResult,rawQuizQuestions:canEdit?(p.quizQuestions||[]):undefined,
     pollClosed:p.type==='poll'&&!!p.pollEndsAt&&p.pollEndsAt<=now(),
     scheduled:!!(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt),
@@ -2562,7 +2589,7 @@ async function api(req,res,url){
     });
     if(count)changeCoins(me,count*10,{type:'checkin-all',title:'تسجيل حضور المجتمعات',description:'حضور '+count+' مجتمع'}); save(); return send(res,200,{count,coins:me.coins});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|announcement|archive|delete))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|announcement|archive|delete))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -3008,10 +3035,44 @@ async function api(req,res,url){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(!Array.isArray(body.order))return send(res,400,{error:'ترتيب الويكي غير صحيح'});
       const order=[...new Set(body.order.map(x=>+x))];
-      if(order.length>200||order.some(id=>!Number.isInteger(id)||!state.posts.some(p=>p.id===id&&p.communityId===c.id&&p.authorId===me.id&&p.type==='wiki')))
+      if(order.length>200||order.some(id=>!Number.isInteger(id)||!state.posts.some(p=>p.id===id&&p.communityId===c.id&&p.type==='wiki'&&(p.authorId===me.id||(myM.wikiPins||[]).includes(id)))))
         return send(res,400,{error:'الترتيب يحتوي مدخل ويكي غير صالح'});
       myM.wikiOrder=order;save();
       return send(res,200,{wikiOrder:order.slice(),member:memberView(myM,me.id)});
+    }
+    if(sub==='wiki-submissions'&&method==='GET'){
+      if(!isMod(me.id,c.id))return send(res,403,{error:'طلبات الويكي لوكيل المجتمع والقادة والمنسقين فقط'});
+      const all=state.posts.filter(p=>p.communityId===c.id&&p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status!=='none')
+        .sort((a,b)=>(b.wikiCatalog.submittedAt||0)-(a.wikiCatalog.submittedAt||0));
+      return send(res,200,{community:communityView(c,me.id),folders:sanitizeWikiFolders(c.wikiFolders),
+        pending:all.filter(p=>p.wikiCatalog.status==='pending').map(p=>postView(p,me.id)),
+        all:all.map(p=>postView(p,me.id))});
+    }
+    if(sub==='wiki-folders'&&method==='POST'){
+      if(!isMod(me.id,c.id))return send(res,403,{error:'مجلدات الويكي لوكيل المجتمع والقادة والمنسقين فقط'});
+      c.wikiFolders=sanitizeWikiFolders(c.wikiFolders);
+      if(body.deleteId){
+        const fid=Math.trunc(+body.deleteId);
+        if(!c.wikiFolders.some(f=>f.id===fid))return send(res,404,{error:'المجلد غير موجود'});
+        c.wikiFolders=c.wikiFolders.filter(f=>f.id!==fid);
+        state.posts.forEach(p=>{if(p.communityId===c.id&&p.wikiCatalog&&p.wikiCatalog.folderId===fid)p.wikiCatalog.folderId=0;});
+        logAudit(c.id,me.id,'wiki-folder-delete','community',c.id,String(fid));
+        save();return send(res,200,{folders:c.wikiFolders,community:communityView(c,me.id)});
+      }
+      const label=clean(body.label,40);if(!label)return send(res,400,{error:'اسم المجلد مطلوب'});
+      if(c.wikiFolders.length>=30)return send(res,400,{error:'وصلت حد مجلدات الويكي (30)'});
+      if(body.background&&!sanitizeWikiBg(body.background))return send(res,400,{error:'خلفية المجلد غير صالحة أو كبيرة جدًا'});
+      const folder={id:nextId('wikiFolder'),label,background:sanitizeWikiBg(body.background),createdAt:now(),createdBy:me.id};
+      c.wikiFolders.push(folder);
+      logAudit(c.id,me.id,'wiki-folder-create','community',c.id,label);
+      save();return send(res,201,{folder,folders:c.wikiFolders,community:communityView(c,me.id)});
+    }
+    if(sub==='wiki-background'&&method==='POST'){
+      if(!isMod(me.id,c.id))return send(res,403,{error:'خلفية صفحة الويكي لوكيل المجتمع والقادة والمنسقين فقط'});
+      if(body.background&&!sanitizeWikiBg(body.background))return send(res,400,{error:'الخلفية غير صالحة أو كبيرة جدًا'});
+      c.wikiBackground=sanitizeWikiBg(body.background);
+      logAudit(c.id,me.id,'wiki-background','community',c.id,'');
+      save();return send(res,200,{community:communityView(c,me.id)});
     }
     if(sub==='member-profile'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
@@ -3102,7 +3163,7 @@ async function api(req,res,url){
     }
   }
 
-  const pm=route.match(/^posts\/(\d+)\/(like|comments|vote|pin|delete|feature|hide|edit)$/);
+  const pm=route.match(/^posts\/(\d+)\/(like|comments|vote|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin)$/);
   if(pm&&method==='POST'){
     if(needAuth())return;
     const p=state.posts.find(x=>x.id===+pm[1]); if(!p) return send(res,404,{error:'المنشور غير موجود'});
@@ -3157,7 +3218,10 @@ async function api(req,res,url){
     if(pm[2]==='edit'){
       // Post editing was missing entirely (no route, no UI). Owner may edit;
       // leader/curator may edit as a moderation action, audited + notified.
-      if(p.authorId!==me.id&&(!isMod(me.id,p.communityId)||roleRank(roleOf(p.authorId,p.communityId))>=roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'ما تقدر تعدّل منشور غيرك'});
+      const wikiContribution=p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status==='approved'&&p.authorId!==me.id&&!isMod(me.id,p.communityId);
+      if(wikiContribution&&!activeMember(me.id,p.communityId,true))
+        return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'المساهمة في الويكي للأعضاء النشطين فقط'});
+      if(!wikiContribution&&p.authorId!==me.id&&(!isMod(me.id,p.communityId)||roleRank(roleOf(p.authorId,p.communityId))>=roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'ما تقدر تعدّل منشور غيرك'});
       if(p.authorId===me.id&&!activeMember(me.id,p.communityId,true))
         return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
       const title=clean(body.title,120),text=clean(body.body,4000),link=clean(body.link,500);
@@ -3185,9 +3249,59 @@ async function api(req,res,url){
         if(!p.repAwarded){p.repAwarded=true;awardRep(p.authorId,p.communityId,10,'post','post:'+p.id);}
       }
       p.editedAt=now();
-      if(p.authorId!==me.id){logAudit(p.communityId,me.id,'post-edit','post',p.id,clean(body.reason,300));
+      if(wikiContribution){
+        p.wikiContributors=[...new Set([...(p.wikiContributors||[]),me.id])].slice(0,100);
+        logAudit(p.communityId,me.id,'wiki-contribute','post',p.id,'');
+        notify(p.authorId,'wiki',me.name+' ساهم في مدخل الويكي «'+(p.title||'')+'»','',p.communityId);
+      }else if(p.authorId!==me.id){logAudit(p.communityId,me.id,'post-edit','post',p.id,clean(body.reason,300));
         notify(p.authorId,'moderation','عدّل المشرف منشورك في المجتمع','',p.communityId);}
       save(); return send(res,200,{post:postView(p,me.id)});
+    }
+    if(pm[2]==='wiki-submit'){
+      if(p.type!=='wiki')return send(res,400,{error:'الإرسال للكاتالوج لمداخل الويكي فقط'});
+      if(p.authorId!==me.id)return send(res,403,{error:'صاحب المدخل هو من يرسله للكاتالوج'});
+      if(!activeMember(me.id,p.communityId,true))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
+      if(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt)return send(res,400,{error:'المدخل مجدول ولم يُنشر بعد'});
+      const cat=sanitizeWikiCatalog(p.wikiCatalog);
+      if(cat.status==='pending')return send(res,400,{error:'مدخلك معلّق عند الإدارة أصلًا'});
+      if(cat.status==='approved')return send(res,400,{error:'مدخلك مقبول في الكاتالوج أصلًا'});
+      p.wikiCatalog={status:'pending',note:clean(body.note,500),folderId:0,submittedAt:now(),reviewedAt:0,reviewedBy:0};
+      const comm=state.communities.find(c=>c.id===p.communityId);
+      state.memberships.filter(x=>x.communityId===p.communityId&&['agent','leader','curator'].includes(x.role)&&x.status!=='banned'&&x.userId!==me.id)
+        .forEach(x=>notify(x.userId,'wiki-submission','طلب ويكي جديد للمراجعة في '+(comm?comm.name:'المجتمع')+': '+(p.title||''),'',p.communityId));
+      save();return send(res,200,{post:postView(p,me.id)});
+    }
+    if(pm[2]==='wiki-review'){
+      if(p.type!=='wiki')return send(res,400,{error:'المراجعة لمداخل الويكي فقط'});
+      if(!isMod(me.id,p.communityId))return send(res,403,{error:'مراجعة طلبات الويكي لوكيل المجتمع والقادة والمنسقين فقط'});
+      const cat=sanitizeWikiCatalog(p.wikiCatalog);
+      const action=body.action;
+      if(action==='move'){
+        if(cat.status!=='approved')return send(res,400,{error:'النقل للمداخل المقبولة فقط'});
+      }else if(cat.status!=='pending')return send(res,400,{error:'هذا الطلب مو معلّق'});
+      const comm=state.communities.find(c=>c.id===p.communityId);
+      if(action==='approve'||action==='move'){
+        const folders=sanitizeWikiFolders(comm&&comm.wikiFolders);
+        const folder=folders.find(f=>f.id===Math.trunc(+body.folderId));
+        if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});
+        p.wikiCatalog={...cat,status:'approved',folderId:folder.id,reviewedAt:now(),reviewedBy:me.id};
+        logAudit(p.communityId,me.id,action==='move'?'wiki-move':'wiki-approve','post',p.id,folder.label);
+        if(action==='approve')notify(p.authorId,'wiki','قُبل مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId);
+      }else if(action==='reject'){
+        p.wikiCatalog={...cat,status:'rejected',folderId:0,reviewedAt:now(),reviewedBy:me.id};
+        logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));
+        notify(p.authorId,'wiki','رُفض طلب مدخل الويكي «'+(p.title||'')+'» من كاتالوج '+(comm?comm.name:'المجتمع')+(body.reason?' — '+clean(body.reason,200):''),'',p.communityId);
+      }else return send(res,400,{error:'إجراء مراجعة غير صحيح'});
+      save();return send(res,200,{post:postView(p,me.id),wikiPendingCount:wikiPendingCount(p.communityId)});
+    }
+    if(pm[2]==='wiki-pin'){
+      if(p.type!=='wiki'||!p.wikiCatalog||p.wikiCatalog.status!=='approved')
+        return send(res,400,{error:'التثبيت في البروفايل للمداخل المقبولة في الكاتالوج فقط'});
+      if(!activeMember(me.id,p.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
+      m.wikiPins=Array.isArray(m.wikiPins)?m.wikiPins:[];
+      const i=m.wikiPins.indexOf(p.id);
+      if(i>=0)m.wikiPins.splice(i,1);else m.wikiPins.push(p.id);
+      save();return send(res,200,{post:postView(p,me.id),wikiPins:m.wikiPins.slice()});
     }
     if(pm[2]==='pin'){
       if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'التثبيت لوكيل المجتمع والقادة والمنسقين فقط'});
