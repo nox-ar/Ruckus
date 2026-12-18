@@ -1415,9 +1415,12 @@ const plusMark=()=>`<svg class="splus" viewBox="0 0 48 40" aria-hidden="true" fo
 const nameBadge=(u,role,profile=false)=>{
   const r=role||(u&&u.role);
   const items=[];
-  if(r==='agent')items.push({cls:'agent',body:L('الوكيل','Agent'),label:L('الوكيل','Agent'),style:roleBadgeStyle(u,'agent')});
-  else if(r==='leader')items.push({cls:'leader',body:L('قائد','Leader'),label:L('قائد المجتمع','Community leader'),style:roleBadgeStyle(u,'leader')});
-  else if(r==='curator')items.push({cls:'curator',body:L('منسق','Curator'),label:L('منسق المجتمع','Community curator'),style:roleBadgeStyle(u,'curator')});
+  // An admin may hide their role chip in a community (cosmetic only);
+  // the Saudimino+ S+ mark below is unaffected.
+  const showRole=!(u&&u.roleBadgeVisible===false);
+  if(showRole&&r==='agent')items.push({cls:'agent',body:L('الوكيل','Agent'),label:L('الوكيل','Agent'),style:roleBadgeStyle(u,'agent')});
+  else if(showRole&&r==='leader')items.push({cls:'leader',body:L('قائد','Leader'),label:L('قائد المجتمع','Community leader'),style:roleBadgeStyle(u,'leader')});
+  else if(showRole&&r==='curator')items.push({cls:'curator',body:L('منسق','Curator'),label:L('منسق المجتمع','Community curator'),style:roleBadgeStyle(u,'curator')});
   if(u&&u.plus)items.push({cls:'plus',body:plusMark(),label:L('مشترك Saudimino+','Saudimino+ subscriber')});
   if(!items.length)return '';
   return `<span class="name-badges">${items.map(x=>profile
@@ -4057,7 +4060,7 @@ function openTransferHost(roomId,cid){
     <p class="muted" style="line-height:1.9">${L('يصل العضو طلب نقل، وإذا قبله يصير هو الهوست الجديد. إذا رفض يبقى الهوست الحالي.','The member gets a transfer request; if they accept they become the new host. If they decline, the current host stays.')}</p>
     ${pending?`<p class="muted" style="text-align:center;padding:8px">${L('يوجد طلب معلّق حاليًا — إرسال طلب جديد يستبدله.','A request is currently pending — sending a new one replaces it.')}</p>`:''}
     ${others.length?others.map(m=>`<button class="mrow" onclick="transferHost(${roomId},${cid},${m.id})">${avatar(m,38)}
-      <span class="grow"><b>${esc(m.localName||m.name)}</b><br><span class="muted">${esc(m.username||'')} • ${roleLabel(m.role)}</span></span>${lvBadge(m.level||1)}</button>`).join('')
+      <span class="grow"><b>${esc(m.localName||m.name)}</b><br><span class="muted">${esc(m.username||'')}${m.roleBadgeVisible===false?'':' • '+roleLabel(m.role)}</span></span>${lvBadge(m.level||1)}</button>`).join('')
       :'<p class="muted" style="padding:14px;text-align:center">'+L('لا أعضاء آخرين لنقل الهوست إليهم','No other members to transfer to')+'</p>'}
     <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
@@ -5065,7 +5068,7 @@ async function openMemberProfile(cid,uid){
       stats:profile2Stats(m.rep,m.following,m.followers,uid,cid)
     })+profile2Lower({
       music:m.musicLocal||'',song:m.profileSong||null,isMe,cid,
-      title:m.titleLocal||(m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
+      title:m.titleLocal||(m.roleBadgeVisible===false?'':m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
       badges:(m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'',
       bio:m.bioLocal||'',joinedAt:m.joinedAt,
       tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid})">${l}</button>`).join('')}</div>`,
@@ -5281,7 +5284,7 @@ async function openProfileEditor(scope,cid=null,tabName='basics'){
     localName:member.localName||'',bio:member.bioLocal||'',title:member.titleLocal||'',music:(member.profileSong&&member.profileSong.title)||member.musicLocal||'',
     avatar:member.avatar||'',note:{...(member.noteLocal||{text:'',color:'#ffffff'})},bg:member.bgLocal||'',
     accent:member.accentLocal||me.accent||'#7c5cff',frame:member.frameLocal||'',
-    badges:[...(member.badgesLocal||[])],tint:!!member.tintLocal,donationCoinVisible:member.donationCoinVisible!==false,notifyMuted:!!community.notifyMuted
+    badges:[...(member.badgesLocal||[])],tint:!!member.tintLocal,donationCoinVisible:member.donationCoinVisible!==false,roleBadgeVisible:member.roleBadgeVisible!==false,notifyMuted:!!community.notifyMuted
   };
   pe={scope:'community',cid,community,member,badgeOptions,privacy,tab:tabName,draft,
     initial:JSON.parse(JSON.stringify(draft)),saving:false,errors:{}};
@@ -5290,7 +5293,8 @@ async function openProfileEditor(scope,cid=null,tabName='basics'){
 function pePreviewUser(){
   const d=pe.draft;
   return {...me,avatar:d.avatar,localName:d.localName||me.name,accent:d.accent,accentLocal:d.accent,
-    frame:'',frameLocal:d.frame,online:true};
+    frame:'',frameLocal:d.frame,online:true,roleBadgeVisible:d.roleBadgeVisible,
+    roleBadgeColors:pe.member.roleBadgeColors};
 }
 function pePreview(){
   const d=pe.draft,u=pePreviewUser();
@@ -5336,7 +5340,9 @@ function renderProfileEditor(){
     <button type="button" class="btn" style="width:100%;justify-content:center" onclick="peSyncFromInputs();openProfileSong(pe.cid,true)">${icon('music',18)} ${d.music?esc(d.music)+' — استبدال':'اختيار أغنية من Audius أو Spotify أو ملفك'}</button>
     <div class="pe-hint"><span>تظهر في بطاقة Music ببروفايلك في هذا المجتمع فقط</span></div>
     <div class="row" style="margin-top:16px;align-items:center"><span class="grow"><b style="font-size:13.5px">${L('عملة التبرع','Donation coin')}</b><br><span class="muted" style="font-size:12px;line-height:1.7">${L('إظهار عملة الريال في بروفايلك داخل هذا المجتمع ليتمكن الأعضاء من التبرع لك. إخفاؤها يمنع التبرعات الجديدة هنا.','Show the riyal coin on your profile in this community so members can donate to you. Hiding it blocks new donations here.')}</span></span>
-      <label class="pe-switch" title="${L('عملة التبرع','Donation coin')}"><input type="checkbox" id="pe-donationCoin" ${d.donationCoinVisible?'checked':''} aria-label="${L('عملة التبرع','Donation coin')}"><i></i></label></div>`;
+      <label class="pe-switch" title="${L('عملة التبرع','Donation coin')}"><input type="checkbox" id="pe-donationCoin" ${d.donationCoinVisible?'checked':''} aria-label="${L('عملة التبرع','Donation coin')}"><i></i></label></div>
+    ${['agent','leader','curator'].includes(pe.member.role)?`<div class="row" style="margin-top:16px;align-items:center"><span class="grow"><b style="font-size:13.5px">${L('إظهار شارة الدور','Show role badge')}</b><br><span class="muted" style="font-size:12px;line-height:1.7">${L('إظهار شريحة دورك بجانب اسمك في هذا المجتمع. إخفاؤها شكلي فقط، وصلاحياتك وأدوات الإدارة تبقى كما هي.','Show your role chip next to your name in this community. Hiding it is cosmetic only; your powers and admin tools stay the same.')}</span></span>
+      <label class="pe-switch" title="${L('إظهار شارة الدور','Show role badge')}"><input type="checkbox" id="pe-roleBadge" ${d.roleBadgeVisible?'checked':''} aria-label="${L('إظهار شارة الدور','Show role badge')}"><i></i></label></div>`:''}`;
   }else if(pe.tab==='look'){
     body=`<label class="pe-label">خلفية بروفايلك في هذا المجتمع</label>
     <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -5394,6 +5400,7 @@ function peSyncFromInputs(){
   const nc=get('pe-noteColor');if(nc!==undefined)d.note.color=nc;
   const tint=$('#pe-tint');if(tint)d.tint=tint.checked;
   const dc=$('#pe-donationCoin');if(dc)d.donationCoinVisible=dc.checked;
+  const rb=$('#pe-roleBadge');if(rb)d.roleBadgeVisible=rb.checked;
 }
 function peValidate(){
   const d=pe.draft,errors={};
@@ -5417,7 +5424,7 @@ function peBindInputs(){
       const dirty=$('#pe-dirty');if(dirty)dirty.textContent=peDirty()?'● تغييرات غير محفوظة':'لا تغييرات';
       document.querySelectorAll('.pe-err').forEach(x=>x.textContent='');peShowErrors();};
   }
-  for(const id of['pe-accent','pe-noteColor','pe-tint','pe-donationCoin']){
+  for(const id of['pe-accent','pe-noteColor','pe-tint','pe-donationCoin','pe-roleBadge']){
     const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{peSyncFromInputs();const pv=$('#pe-preview');if(pv)pv.innerHTML=pePreview();
       const dirty=$('#pe-dirty');if(dirty)dirty.textContent=peDirty()?'● تغييرات غير محفوظة':'لا تغييرات';};
   }
@@ -5473,7 +5480,8 @@ async function peSave(){
   try{
     const r=await post(`/api/communities/${cid}/member-profile`,{
       localName:d.localName.trim(),bio:d.bio,title:d.title,avatar:d.avatar,note:d.note,bg:d.bg,accent:d.accent,
-      frame:d.frame,badges:d.badges,tint:d.tint,donationCoinVisible:d.donationCoinVisible});
+      frame:d.frame,badges:d.badges,tint:d.tint,donationCoinVisible:d.donationCoinVisible,
+      ...(['agent','leader','curator'].includes(pe.member.role)?{roleBadgeVisible:d.roleBadgeVisible}:{})});
     me=r.user;pe=null;toast('انحفظ بروفايلك في هذا المجتمع');openMemberProfile(cid,me.id);
   }catch(e){
     pe.saving=false;pe.errors=e.field?{[e.field]:e.message}:{};
