@@ -1924,6 +1924,13 @@ function pageMessages(list,url){
     oldestId:slice.length?slice[0].id:0,latestId:slice.length?slice[slice.length-1].id:0,
     totalLatestId:list.length?list[list.length-1].id:0};
 }
+function hostTransferView(r,meId){
+  const req=r.hostTransferRequest;
+  if(!req||!req.userId)return null;
+  const fromM=req.fromId?memberOf(req.fromId,r.communityId):null;
+  const from=fromM?memberView(fromM,meId):(req.fromId?publicUser(userById(req.fromId),meId):null);
+  return {...req,from,fromName:nicknameOf(req.fromId,r.communityId)};
+}
 function roomView(r,meId){
   const msgs=visibleRoomMessages(r,meId);
   const last=msgs[msgs.length-1];
@@ -1932,7 +1939,7 @@ function roomView(r,meId){
   const host=hostM?memberView(hostM,meId):(r.hostId?publicUser(userById(r.hostId),meId):null);
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
-    canEdit:canEditRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:r.hostTransferRequest||null,
+    canEdit:canEditRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||''},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
     readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
@@ -4607,7 +4614,7 @@ async function api(req,res,url){
         latestId:page.latestId,totalLatestId:page.totalLatestId,firstUnreadId:firstUnread,
         typing:typingUsers('room:'+room.id,me&&me.id,room.communityId)};
       if(url.searchParams.get('lite')==='1')
-        return send(res,200,{...meta,live:roomLiveSummary(room.id),
+        return send(res,200,{...meta,live:roomLiveSummary(room.id),hostTransferRequest:hostTransferView(room,me&&me.id),
           unread:me&&isRoomJoined(me.id,room)?msgs.filter(m=>m.authorId!==me.id&&m.id>(roomPref(me.id,room.id).lastReadId||0)).length:0,
           messages:page.messages.map(m=>msgView(m,me&&me.id))});
       return send(res,200,{room:roomView(room,me&&me.id),

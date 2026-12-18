@@ -378,6 +378,22 @@ body.swipe-back-active{overflow-x:hidden}
 .boost-warn-row+.boost-warn-row{border-top:1px solid #ffffff14}
 .boost-warn-row b{font-size:15px}
 .boost-warn-close{width:100%;background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:0;border-radius:999px;padding:13px;font-size:15px;font-weight:900;cursor:pointer}
+/* Host transfer request: centered card over the chat (approved preview) */
+.sheet.host-transfer-sheet{top:50%;bottom:auto;transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:400px;border-radius:22px;padding:22px 18px 18px;background:#fff;color:#171233;border-top:5px solid #f5b301;box-shadow:0 22px 60px #000c;text-align:start;overflow:visible}
+#sheetWrap.open .sheet.host-transfer-sheet{animation:hostTransferIn .32s cubic-bezier(.18,1.25,.32,1)}
+@keyframes hostTransferIn{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.host-transfer-head{display:flex;align-items:flex-start;gap:12px}
+.host-transfer-avatar{position:relative;flex:none;line-height:0}
+.host-transfer-crown{position:absolute;inset-inline-end:-7px;bottom:-7px;width:27px;height:27px;border-radius:50%;background:#fff7db;color:#d97706;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0003}
+.host-transfer-title{font-size:20px;font-weight:900;line-height:1.35}
+.host-transfer-from{color:#4b4568;font-size:14.5px;font-weight:700;line-height:1.7;margin-top:2px}
+.host-transfer-text{color:#4b4568;font-size:14.5px;line-height:1.85;margin:14px 0 16px}
+.host-transfer-actions{display:flex;gap:10px}
+.host-transfer-actions .btn{flex:1;min-height:52px;border-radius:15px;font-size:16px;font-weight:900}
+.host-transfer-actions .btn.green{background:linear-gradient(135deg,#16c784,#0da968);color:#fff}
+.host-transfer-decline{background:#f1f0f6!important;color:#e11d48!important}
+.host-transfer-actions .btn:disabled{opacity:.55}
+@media(prefers-reduced-motion:reduce){#sheetWrap.open .sheet.host-transfer-sheet{animation:none}}
 
 .boosts-use-btn{flex:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:13.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px #22c55e55}
 .boosts-use-btn:active{transform:scale(.96)}
@@ -1737,7 +1753,7 @@ html[dir="ltr"] #view.comm-enter-slide{animation-name:commSlideInL;box-shadow:18
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root),#view.comm-enter-slide,#view.comm-enter-zoom{animation:none}}
 /* sheets glide up; the centered boost warning keeps its own transform */
 .sheet-bg{animation:sheetFade .2s ease-out}
-#sheetWrap.open .sheet:not(.boost-warn-sheet){animation:sheetUp .3s cubic-bezier(.22,.9,.3,1)}
+#sheetWrap.open .sheet:not(.boost-warn-sheet):not(.host-transfer-sheet){animation:sheetUp .3s cubic-bezier(.22,.9,.3,1)}
 @keyframes sheetFade{from{opacity:0}to{opacity:1}}
 @keyframes sheetUp{from{opacity:.55;transform:translate(-50%,26px)}to{opacity:1;transform:translate(-50%,0)}}
 .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -1757,7 +1773,7 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .comm-card:active{transform:scale(.975)}
 @media(hover:hover){.comm-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px #0006}}
 @media(prefers-reduced-motion:reduce){
-  #view.view-enter,.sheet-bg,#sheetWrap.open .sheet:not(.boost-warn-sheet){animation:none}
+  #view.view-enter,.sheet-bg,#sheetWrap.open .sheet:not(.boost-warn-sheet):not(.host-transfer-sheet){animation:none}
   .ui-icon,#nav .ic,#nav button,.comm-card{transition:none}
   button:active,#nav button.on .ic,.comm-card:active{transform:none}
 }
@@ -3026,8 +3042,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
-function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet');$('#sheetWrap').classList.remove('open');}
+function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet');$('#sheetWrap').classList.remove('open');}
 function closeDrawer(){const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d)d.style.transform='';const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
@@ -3863,11 +3879,60 @@ async function openNotifications(scopeCid=null){
   loadPushSettings();
   post('/api/notifications/read',cid?{communityId:cid}:{}).then(async()=>{await refreshBoot();syncGlobalNav();}).catch(()=>{});
 }
-async function respondTransfer(roomId,accept,cid){
-  try{await post('/api/rooms/'+roomId+'/transfer-host-respond',{accept});closeSheet();
+async function respondTransfer(roomId,accept,cid,btn){
+  const st=chatState;
+  const inChat=!!(st&&st.target==='room'&&st.id===roomId);
+  if(btn){btn.disabled=true;const sib=btn.parentElement&&btn.parentElement.querySelectorAll('button');if(sib)sib.forEach(b=>b.disabled=true);}
+  try{
+    const d=await post('/api/rooms/'+roomId+'/transfer-host-respond',{accept});
+    closeSheet();
     toast(accept?L('صرت هوست الغرفة','You are now the room host'):L('رفضت طلب نقل الهوست','Host transfer declined'));
-    if(cid)openRoomInfo(roomId,cid);
-  }catch(e){toast(e.message);}
+    if(inChat&&chatState===st){
+      if(d.room)st.room=d.room;
+      st.hostTransferShownKey='';
+      const bar=$('#roomLiveBar');if(bar&&st.room)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);
+    }else if(cid)openRoomInfo(roomId,cid);
+  }catch(e){
+    toast(e.message);
+    if(btn){const sib=btn.parentElement&&btn.parentElement.querySelectorAll('button');if(sib)sib.forEach(b=>b.disabled=false);}
+    /* The request may have been replaced or withdrawn meanwhile. */
+    if(inChat&&chatState===st)pollChat().catch(()=>{});
+  }
+}
+/* Host transfer request inside the room itself: when a transfer request
+   for me is pending in the open chat, a centered card (approved preview)
+   shows the sender with Accept/Decline, instead of only a notification.
+   It appears on entering the room and live via the chat poll when the
+   request arrives while I am already inside. Dismissing it (backdrop /
+   back) leaves the notification entry as the fallback. */
+function hostTransferKey(req){return req?[req.userId,req.fromId||0,req.createdAt||0].join(':'):'';}
+function maybeHostTransferPrompt(st){
+  if(!st||chatState!==st||st.target!=='room'||!st.room)return;
+  const req=st.room.hostTransferRequest;
+  const sheet=$('#sheet'),wrap=$('#sheetWrap');
+  const promptOpen=!!(sheet&&wrap&&wrap.classList.contains('open')&&sheet.classList.contains('host-transfer-sheet'));
+  if(!req||req.userId!==me.id){
+    if(promptOpen)closeSheet();
+    return;
+  }
+  const key=hostTransferKey(req);
+  if(st.hostTransferShownKey===key)return;
+  if(wrap&&wrap.classList.contains('open')&&!promptOpen)return; /* another sheet is up; the poll retries */
+  st.hostTransferShownKey=key;
+  const from=req.from||st.room.host||null;
+  const fromName=from?memberDisplayName(from):(req.fromName||L('عضو','Member'));
+  openSheet(`<div role="alertdialog" aria-modal="true" aria-label="${L('طلب نقل الهوست','Host transfer request')}">
+    <div class="host-transfer-head">
+      <span class="host-transfer-avatar">${avatar(from,58)}<span class="host-transfer-crown">${icon('crown',17)}</span></span>
+      <span class="grow"><span class="host-transfer-title">${L('طلب نقل الهوست','Host transfer request')}</span>
+      <span class="host-transfer-from" style="display:block"><bdi>${esc(fromName)}</bdi> ${L('يطلب نقل هوست الغرفة إليك','asks to transfer the room host to you')}</span></span>
+    </div>
+    <p class="host-transfer-text">${L('إذا قبلت، تصير هوست غرفة','If you accept, you become the host of')} «<bdi>${esc(st.room.name||'')}</bdi>».</p>
+    <div class="host-transfer-actions">
+      <button class="btn green" onclick="respondTransfer(${st.id},true,${st.cid||'null'},this)">${L('قبول الهوست','Accept host')}</button>
+      <button class="btn host-transfer-decline" onclick="respondTransfer(${st.id},false,${st.cid||'null'},this)">${L('رفض','Decline')}</button>
+    </div></div>`);
+  if(sheet)sheet.classList.add('host-transfer-sheet');
 }
 let bannerIdx=0,bannerTimer=null,bannerDragging=false,bannerSwapToken=0;
 function commLogo(c,size=56){
@@ -6497,7 +6562,8 @@ async function refreshChat(){
       chatApplyPage(st,d,'initial');
       st.detached=false;st.newCount=0;
       st.messages=st.messages.concat(pending.filter(m=>!st.ids.has(m.id)));
-      chatRenderAll(st);chatUpdatePill(st);
+      if(st.target==='room'&&d.room)st.room=d.room;
+      chatRenderAll(st);chatUpdatePill(st);maybeHostTransferPrompt(st);
       st.atBottom=true;chatScrollBottom(false);
       if(st.unreadPending)chatMarkRead(st);
     }else{
@@ -6522,7 +6588,8 @@ async function refreshChat(){
       st.oldestId=real.length?real[0].id:0;
       st.latestId=real.length?real[real.length-1].id:0;
       if(st.target==='room'&&d.room){st.room=d.room;
-        const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);}
+        const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);
+        maybeHostTransferPrompt(st);}
       if(st.target==='dm'&&d.other)st.other=d.other;
       if(d.mentionMembers)st.mentionMembers=d.mentionMembers;
       chatRenderAll(st);
@@ -6577,6 +6644,8 @@ function chatOnScroll(){
   const el=chatScrollEl();if(el&&el.scrollTop<320&&st.hasMore&&!st.loadingOlder&&!st.detached)loadOlderChat();
 }
 function cleanupChat(){
+  const sheet=$('#sheet');
+  if(sheet&&sheet.classList.contains('host-transfer-sheet'))closeSheet();
   if(chatState&&chatState.onScroll){window.removeEventListener('scroll',chatState.onScroll);
     const el=chatScrollEl();if(el)el.removeEventListener('scroll',chatState.onScroll);}
   chatState=null;
@@ -6588,7 +6657,7 @@ function chatInitState(target,id,cid){
     detached:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,newCount:0,
     atBottom:true,loadingOlder:false,typing:[],unreadPending:false,room:null,other:null,
     mentionMembers:[],selectedMentions:[],mentionQuery:null,mentionIndex:0,mentionMatches:[],
-    lastTypingSent:0,onScroll:null,refreshing:false,pollHandle:null};
+    lastTypingSent:0,onScroll:null,refreshing:false,pollHandle:null,hostTransferShownKey:''};
   chatState=st;
   st.onScroll=()=>chatOnScroll();
   document.body.classList.add('chat-open');
@@ -6668,6 +6737,10 @@ async function pollChat(){
   if(chatState!==st)return 2500;
   st.totalLatestId=d.totalLatestId||st.totalLatestId;
   if(d.typing)chatSetTyping(st,d.typing);
+  if(st.target==='room'&&st.room&&'hostTransferRequest' in d){
+    st.room.hostTransferRequest=d.hostTransferRequest;
+    maybeHostTransferPrompt(st);
+  }
   if(st.target==='room'&&d.live&&st.room){
     st.room.live=d.live;st.room.unread=d.unread||0;
     const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);
@@ -6961,7 +7034,9 @@ async function openRoom(roomId,cid,highlightId=null){
   chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
-  if(!r.joined&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
+  const transferForMe=!!(r.hostTransferRequest&&r.hostTransferRequest.userId===me.id);
+  if(!transferForMe&&!r.joined&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
+  maybeHostTransferPrompt(st);
   if(highlightId){
     const el=document.getElementById('msg-'+highlightId);
     if(el){el.classList.add('hl');st.atBottom=false;
