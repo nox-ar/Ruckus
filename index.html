@@ -1398,7 +1398,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .gp-follows{display:flex;gap:26px;margin-top:16px}
 .gp-follows button{color:#b9b3e6;font-size:14.5px;display:flex;gap:7px;align-items:baseline}
 .gp-follows b{color:#fff;font-size:19px}
-.gp-sub{margin-top:16px;text-align:start;background:linear-gradient(135deg,#7c3aed,#2a1e63);border:1.5px solid #f5d90a;border-radius:18px;padding:15px;color:#fff}.gp-sub h3{margin:0 0 6px;font-size:16px;display:flex;align-items:center;gap:8px}.gp-sub p{margin:4px 0;color:#ffffffdd;line-height:1.7;font-size:13.5px}.gp-sub ul{margin:8px 0;padding-inline-start:20px;color:#ffffffdd;line-height:1.8;font-size:13.5px}.gp-sub .btn{width:100%;margin-top:10px}
+.gp-sub{margin-top:14px;text-align:start;background:linear-gradient(120deg,#7c3aed,#2a1e63);border:1.5px solid #f5d90a;border-radius:16px;padding:12px 14px;color:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px #7c3aed44;overflow:hidden}.gp-sub-logo{width:56px;height:46px;flex:none;display:flex;align-items:center;justify-content:center}.gp-sub-logo .splus{width:56px;height:46px}.gp-sub-main{flex:1;min-width:0}.gp-sub h3{margin:0 0 3px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.gp-sub p{margin:2px 0;color:#ffffffdd;line-height:1.55;font-size:12.5px;overflow-wrap:anywhere}.gp-sub .gp-sub-perks{color:#ffe9a8;font-size:11.5px}.gp-sub .btn{flex:none;width:auto;margin:0;padding:10px 14px;font-size:13px;white-space:nowrap}@media(max-width:380px){.gp-sub{flex-wrap:wrap}.gp-sub .btn{width:100%}}
 .gp-edit{width:100%;margin-top:18px;padding:15px;border-radius:999px;background:#ffffff1f;color:#fff;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
 .gp-actions{display:flex;gap:10px;margin-top:18px}
 .gp-actions .profile2-follow,.gp-actions .profile2-message{flex:1}
@@ -8667,12 +8667,12 @@ async function openGlobalProfile(uid){
         </div>
         ${isMe
           ?`<button class="gp-edit" onclick="openGlobalProfileEditor()">${icon('pencil',19)} ${L('تعديل البروفايل','Edit Profile')}</button>`
-          +`<div class="gp-sub"><h3>${plusMark()} ${L('اشتراكي العالمي — Saudimino+','My global subscription — Saudimino+')}</h3>
+          +`<div class="gp-sub"><div class="gp-sub-logo">${plusMark()}</div><div class="gp-sub-main"><h3>${L('اشتراكي العالمي — Saudimino+','My global subscription — Saudimino+')}</h3>
             ${u.plus?`<p>${L('عضويتك فعّالة حتى','Your membership is active until')} ${new Date(u.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`
               :`<p>${L('ما عندك اشتراك فعال حاليًا.','You don’t have an active subscription yet.')}</p>`}
-            <p>${L('السعر:','Price:')} <b>${plusPlan.price} ${L('عملة','coins')}</b> ${L('لمدة','for')} <b>${plusPlan.days} ${L('يومًا','days')}</b> — ${L('بالعملات داخل الموقع فقط، بدون دفع حقيقي.','with in-site coins only, no real payment.')}</p>
-            <ul><li>${L('شارة S+ الذهبية اللامعة بجانب اسمك','Shiny golden S+ badge next to your name')}</li><li>${L('إطار وفقاعة حصريان','Exclusive frame & bubble')}</li><li>${L('عجلة حظ يومية بجوائز ريالات وشعبية','Daily lucky wheel with coin and popularity prizes')}</li></ul>
-            <button class="btn gold" onclick="renewGlobalPlus()">${u.plus?L('تجديد / تمديد Saudimino+','Renew / extend Saudimino+'):L('اشترك في Saudimino+','Subscribe to Saudimino+')}</button></div>`
+            <p>${L('السعر:','Price:')} <b>${plusPlan.price} ${L('عملة','coins')}</b> ${L('لمدة','for')} <b>${plusPlan.days} ${L('يومًا','days')}</b></p>
+            <p class="gp-sub-perks">${L('شارة S+ ذهبية • إطار وفقاعة حصريان • عجلة حظ يومية','Golden S+ badge • Exclusive frame & bubble • Daily lucky wheel')}</p></div>
+            <button class="btn gold" onclick="renewGlobalPlus()">${u.plus?L('تجديد','Renew'):L('اشترك','Subscribe')}</button></div>`
           :`<div class="gp-actions">
               <button class="profile2-follow" onclick="toggleFollow(${u.id}).then(()=>openGlobalProfile(${u.id}))">${u.isFollowing?L('تتابعه','Following'):L('متابعة','Follow')}</button>
               <button class="profile2-message" onclick="openDM(${u.id},null)">${icon('chat',18)} ${L('رسالة','Message')}</button>
