@@ -104,15 +104,15 @@ const COIN_PACKS=[
  {id:'coins-5350',coins:5350,base:4750,bonus:600,priceSar:59.99},
  {id:'coins-11000',coins:11000,base:9500,bonus:1500,priceSar:129.99}];
 const SUPPORTER_LEVELS=[{level:1,points:50,bonus:5},{level:2,points:150,bonus:10},{level:3,points:300,bonus:15},{level:4,points:600,bonus:20},{level:5,points:1000,bonus:25}];
-/* Sticker packs: drawn client-side as unified SVG faces/symbols (no phone emoji, no copied assets).
-   Each sticker: [id,label,keywords,faceOrSymbol,bg,fg] — face names render as expressive SVG faces,
-   symbol names render through the unified icon() system. */
+/* Sticker packs: face stickers are drawn client-side as expressive SVG faces, other symbols
+   through the unified icon() system. Each sticker: [id,label,keywords,faceOrSymbol,bg,fg] —
+   face names render as faces, symbol names render through the unified icon() system. */
 const STICKER_PACKS=[
  {id:'pack-faces',name:'وجوه',price:0,stickers:[
   ['face-smile','ابتسامة','smile happy سعيد','smile','#ffd93b','#7a4a00'],['face-grin','ضحكة واسعة','grin teeth أسنان','grin','#ffd93b','#7a4a00'],
   ['face-wink','غمزة','wink غمزة','wink','#ffd93b','#7a4a00'],['face-cool','كول','cool sunglasses نظارة','cool','#ffd93b','#222'],
   ['face-shy','خجلان','shy blush خجل','shy','#ffd93b','#7a4a00'],['face-think','يفكر','think hmm تفكير','think','#ffd93b','#7a4a00'],
-  ['face-tongue','لسان','tongue لسان','tongue','#ffd93b','#7a4a00'],['face-ok','تمام','ok good تمام','smile','#b8f1cc','#14532d']]},
+  ['face-tongue','لسان','tongue لسان','tongue','#ffd93b','#7a4a00'],['face-ok','تمام','ok good تمام','ok','#b8f1cc','#14532d']]},
  {id:'pack-laugh',name:'ضحك',price:0,stickers:[
   ['laugh-tears','ضحك بدموع','laugh tears lol ضحك دموع','laugh','#ffd93b','#7a4a00'],['laugh-rofl','ميت ضحك','rofl rolling ضحك','rofl','#ffd93b','#7a4a00'],
   ['laugh-grin','ابتسامة عريضة','grin laugh ضحك','grin','#ffe066','#7a4a00'],['laugh-sweat','ضحك متوتر','sweat nervous توتر','sweat','#ffd93b','#7a4a00'],
@@ -243,6 +243,17 @@ function normalize(){
     ...(Array.isArray(state.site.hiddenStoreFrames)?state.site.hiddenStoreFrames:[])];
   state.site.hiddenStoreItems=[...new Set(hiddenStoreIds.filter(id=>STORE.some(i=>i.id===id)))];
   state.site.hiddenStoreFrames=state.site.hiddenStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame'));
+  state.site.deletedStoreItems=[...new Set((Array.isArray(state.site.deletedStoreItems)?state.site.deletedStoreItems:[])
+    .filter(id=>STORE.some(i=>i.id===id)))];
+  state.site.hiddenStoreItems=state.site.hiddenStoreItems.filter(id=>!state.site.deletedStoreItems.includes(id));
+  state.site.hiddenStoreFrames=state.site.hiddenStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame'));
+  const rawPrices=(state.site.storeItemPrices&&typeof state.site.storeItemPrices==='object'&&!Array.isArray(state.site.storeItemPrices))
+    ?state.site.storeItemPrices:{};
+  state.site.storeItemPrices={};
+  for(const item of STORE){
+    const v=rawPrices[item.id];
+    if(Number.isInteger(v)&&v>=0&&v<=1000000&&v!==item.price)state.site.storeItemPrices[item.id]=v;
+  }
   const tb=(state.site.testBots&&typeof state.site.testBots==='object'&&!Array.isArray(state.site.testBots))?state.site.testBots:null;
   state.site.testBots=tb?{enabled:!!tb.enabled,deleted:!!tb.deleted,seededAt:+tb.seededAt||0,
     lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
@@ -524,6 +535,21 @@ function deleteTestBots(){
   state.site.testBots.enabled=false;state.site.testBots.deleted=true;
   return ids.size;
 }
+// Owner asked to switch the test bots off (2026-12-18): pause them once
+// on the first boot after this deploy — offline, no messages, accounts
+// kept. The grant flag persists, so resuming from developer settings
+// afterwards stays resumed across restarts/redeploys.
+function applyOwnerTestBotsPause(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.ownerTestBotsPausedAt)return 0;
+  state.grants.ownerTestBotsPausedAt=now();
+  if(state.site&&state.site.testBots&&state.site.testBots.enabled&&!state.site.testBots.deleted){
+    state.site.testBots.enabled=false;
+    console.log('Test bots paused by owner request (accounts kept, resumable in developer settings)');
+    return 1;
+  }
+  return 0;
+}
 function maybeTestBotMessage(){
   if(!testBotsEnabled())return;
   const tb=state.site.testBots,t=now();
@@ -564,7 +590,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); ensureTestBots(); publishDuePosts(); save();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); ensureTestBots(); applyOwnerTestBotsPause(); publishDuePosts(); save();
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
 }
@@ -942,16 +968,27 @@ function siteStatusView(){
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
 }
-// Store items the developer removed from the store (owner-only tool):
-// frames, bubbles, sets, effects and name styles. Hidden items stay in
-// the store payload with hidden:true so equipped items keep rendering
-// for owners; the store UI filters them out and buying a hidden item
-// (or a set containing a hidden part) is rejected, while members who
-// already own it keep and can equip it.
+// Store item settings (owner-only developer tool): every frame, bubble,
+// set, effect and name style has a card with price change, temporary
+// hide/restore, and permanent delete. Prices/hidden/deleted persist in
+// state.site. Hidden and deleted items stay in the store payload with
+// hidden:true (deleted also deleted:true) so equipped items keep
+// rendering for owners; the store UI filters them out and buying one
+// (or a set containing a hidden/deleted part) is rejected, while
+// members who already own it keep and can equip it. Deleted items
+// cannot be restored from the tool.
 function hiddenStoreItemIds(){return new Set((state.site&&state.site.hiddenStoreItems)||[]);}
-function isStoreItemHidden(item){const h=hiddenStoreItemIds();
-  return !!item&&(h.has(item.id)||(item.kind==='set'&&item.parts&&Object.values(item.parts).some(id=>h.has(id))));}
-function storeView(){return STORE.map(i=>isStoreItemHidden(i)?{...i,hidden:true}:i);}
+function deletedStoreItemIds(){return new Set((state.site&&state.site.deletedStoreItems)||[]);}
+function storeItemPrice(item){
+  const v=state.site&&state.site.storeItemPrices?state.site.storeItemPrices[item.id]:undefined;
+  return Number.isInteger(v)?v:item.price;
+}
+function isStoreItemHidden(item){const h=hiddenStoreItemIds(),d=deletedStoreItemIds();
+  return !!item&&(h.has(item.id)||d.has(item.id)
+    ||(item.kind==='set'&&item.parts&&Object.values(item.parts).some(id=>h.has(id)||d.has(id))));}
+function storeView(){return STORE.map(i=>({...i,price:storeItemPrice(i),
+  ...(isStoreItemHidden(i)?{hidden:true}:{}),
+  ...(deletedStoreItemIds().has(i.id)?{deleted:true}:{})}));}
 function storeItemEquippedCount(item){
   return state.users.filter(u=>{
     if(item.kind==='frame')return u.frame===item.id;
@@ -971,9 +1008,10 @@ function developerData(me){
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
   return {coins:me.coins,site:siteStatusView(),accounts,testBots:testBotsView(),
-    storeItems:STORE.map(i=>({id:i.id,kind:i.kind,name:i.name,price:i.price,plus:!!i.plus,
+    storeItems:STORE.map(i=>({id:i.id,kind:i.kind,name:i.name,price:storeItemPrice(i),basePrice:i.price,plus:!!i.plus,
       img:i.img||'',imgScale:i.imgScale||0,css:i.css||'',parts:i.parts||null,
-      hidden:hiddenStoreItemIds().has(i.id),hiddenByPart:isStoreItemHidden(i)&&!hiddenStoreItemIds().has(i.id),
+      hidden:hiddenStoreItemIds().has(i.id),deleted:deletedStoreItemIds().has(i.id),
+      hiddenByPart:isStoreItemHidden(i)&&!hiddenStoreItemIds().has(i.id)&&!deletedStoreItemIds().has(i.id),
       owners:state.users.filter(u=>(u.owned||[]).includes(i.id)).length,
       equipped:storeItemEquippedCount(i)})),
     accountCounts:{all:accounts.length,
@@ -2179,12 +2217,30 @@ async function api(req,res,url){
     if((route==='developer/store-items'||route==='developer/store-frames')&&method==='POST'){
       const item=STORE.find(i=>i.id===(body.itemId||body.frameId));
       if(!item)return send(res,404,{error:'عنصر المتجر غير موجود'});
-      const hidden=!!body.hidden;
-      const set=hiddenStoreItemIds();
-      if(hidden)set.add(item.id);else set.delete(item.id);
-      state.site.hiddenStoreItems=[...set];
+      const action=clean(body.action,20)||(body.hidden?'hide':'restore');
+      const hiddenSet=hiddenStoreItemIds(),deletedSet=deletedStoreItemIds();
+      if(action==='price'){
+        if(deletedSet.has(item.id))return send(res,400,{error:'العنصر محذوف نهائيًا من المتجر'});
+        const price=body.price;
+        if(!Number.isInteger(price)||price<0||price>1000000)
+          return send(res,400,{error:'السعر لازم يكون عددًا صحيحًا من 0 إلى 1000000'});
+        state.site.storeItemPrices=(state.site.storeItemPrices&&typeof state.site.storeItemPrices==='object')
+          ?state.site.storeItemPrices:{};
+        if(price===item.price)delete state.site.storeItemPrices[item.id];
+        else state.site.storeItemPrices[item.id]=price;
+      }else if(action==='hide'||action==='restore'){
+        if(deletedSet.has(item.id))return send(res,400,{error:'العنصر محذوف نهائيًا من المتجر وما يقدر يرجع'});
+        if(action==='hide')hiddenSet.add(item.id);else hiddenSet.delete(item.id);
+        state.site.hiddenStoreItems=[...hiddenSet];
+      }else if(action==='delete'){
+        deletedSet.add(item.id);hiddenSet.delete(item.id);
+        state.site.deletedStoreItems=[...deletedSet];
+        state.site.hiddenStoreItems=[...hiddenSet];
+      }else return send(res,400,{error:'إجراء غير صحيح'});
       state.site.hiddenStoreFrames=state.site.hiddenStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame'));
-      save();return send(res,200,{ok:true,itemId:item.id,frameId:item.id,hidden,store:storeView(),developer:developerData(me)});
+      save();return send(res,200,{ok:true,itemId:item.id,frameId:item.id,action,
+        price:storeItemPrice(item),hidden:hiddenSet.has(item.id),deleted:deletedSet.has(item.id),
+        store:storeView(),developer:developerData(me)});
     }
     if(route==='developer/test-bots'&&method==='POST'){
       const action=clean(body.action,20);
@@ -2714,8 +2770,9 @@ async function api(req,res,url){
     if(isStoreItemHidden(item)&&!me.owned.includes(item.id)) return send(res,403,{error:'هذا العنصر مو متاح بالمتجر حاليًا'});
     if(item.plus&&!isPlus(me)) return send(res,403,{error:'هذا العنصر حصري لعضوية Saudimino+'});
     if(!me.owned.includes(item.id)){
-      if(me.coins<item.price) return send(res,400,{error:'عملاتك ما تكفي'});
-      changeCoins(me,-item.price,{type:'store',title:'شراء من المتجر',description:item.name}); me.owned.push(item.id);
+      const price=storeItemPrice(item);
+      if(me.coins<price) return send(res,400,{error:'عملاتك ما تكفي'});
+      changeCoins(me,-price,{type:'store',title:'شراء من المتجر',description:item.name}); me.owned.push(item.id);
       if(item.kind==='set') Object.values(item.parts||{}).forEach(id=>{if(!me.owned.includes(id))me.owned.push(id);});
     }
     equipItem(me,item);

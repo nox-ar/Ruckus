@@ -1349,7 +1349,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .dev-tile:active{transform:scale(.96)}
 .dev-tile span{font-size:12px;font-weight:900;text-align:center;line-height:1.45}
 .dev-section-back{display:flex;align-items:center;gap:8px;background:#ffffff16;color:#fff;border:0;border-radius:999px;padding:9px 16px;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:12px}
-.dev-frame-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff14}.dev-frame-row:last-child{border-bottom:0}.dev-frame-main{flex:1;min-width:0}.dev-frame-main b{display:block;font-size:14.5px}.dev-frame-main span{font-size:12px;color:#b9b3e6}.dev-store-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}.dev-store-tab{display:flex;flex-direction:column;align-items:center;gap:5px;background:#ffffff0d;border:1px solid #ffffff1c;border-radius:14px;padding:10px 2px;cursor:pointer;color:#fff;font-size:11.5px;font-weight:900}.dev-store-tab.on{background:#f5d90a;color:#3a2a00;border-color:#f5d90a}.dev-store-preview{width:66px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:visible}.dev-store-preview .bubble{font-size:12px;padding:6px 9px}.dev-card{background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px #0003}
+.dev-store-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.dev-store-card{background:#ffffff0d;border:1px solid #ffffff1c;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}.dev-store-card.deleted{opacity:.55;border-color:#e5484d66}.dev-store-card .dev-frame-main b{display:block;font-size:14px}.dev-store-card .dev-frame-main span{font-size:11.5px;color:#b9b3e6;line-height:1.5}.dev-store-settings{width:100%;border-top:1px solid #ffffff14;padding-top:9px;margin-top:2px;display:flex;flex-direction:column;gap:7px}.dev-store-settings label{font-size:11.5px;font-weight:900;color:#d8d2ff;text-align:start}.dev-store-price-row{display:flex;gap:6px}.dev-store-price-row input{flex:1;min-width:0;background:#00000033;border:1px solid #ffffff2b;border-radius:10px;color:#fff;padding:8px;font-size:14px;text-align:center}.dev-store-settings .dev-btn{width:100%;padding:9px 6px;font-size:12.5px}.dev-store-badge{font-size:11px;font-weight:900;border-radius:99px;padding:3px 10px;background:#22c55e26;color:#4ade80}.dev-store-badge.hidden-b{background:#f5d90a26;color:#f5d90a}.dev-store-badge.deleted-b{background:#e5484d26;color:#ff8589}.dev-store-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}.dev-store-tab{display:flex;flex-direction:column;align-items:center;gap:5px;background:#ffffff0d;border:1px solid #ffffff1c;border-radius:14px;padding:10px 2px;cursor:pointer;color:#fff;font-size:11.5px;font-weight:900}.dev-store-tab.on{background:#f5d90a;color:#3a2a00;border-color:#f5d90a}.dev-store-preview{width:66px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:visible}.dev-store-preview .bubble{font-size:12px;padding:6px 9px}.dev-card{background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px #0003}
 .dev-card.danger{border-color:#e5484d66}
 .dev-card h2{display:flex;align-items:center;gap:8px;font-size:15.5px;margin-bottom:6px}
 .dev-card p{color:#cfc9f5;font-size:12.5px;line-height:1.8;margin-bottom:10px}
@@ -11684,7 +11684,7 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="store">
      <h2>${icon('store',18)} ${L('إعدادات المتجر','Store settings')}</h2>
-     <p>${L('إزالة أي عنصر تخفيه من المتجر فورًا فما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده كما هو ويقدر يجهّزه. الإرجاع يعيده للمتجر.','Removing any item hides it from the store instantly so nobody can buy it; members who own or equipped it keep it as is and can still equip it. Restoring brings it back to the store.')}</p>
+     <p>${L('كل عنصر في مربع وتحته إعداداته: تغيير السعر ينعكس بالمتجر فورًا، الإخفاء المؤقت يخفيه فما يقدر أحد يشتريه ويرجع بزر الإرجاع، والحذف نهائي ما يرجع. من يملك العنصر أو جهّزه يبقى عنده كما هو في كل الحالات ويقدر يجهّزه.','Every item sits in a card with its settings underneath: price changes reflect in the store instantly, temporary hide removes it from sale until restored, and delete is permanent. Owners keep and can equip the item in all cases.')}</p>
      <div class="dev-store-tabs">${[
        ['frame','image',L('الإطارات','Frames')],
        ['bubble','chat',L('الفقاعات','Bubbles')],
@@ -11807,28 +11807,62 @@ function devStoreItemsHtml(d){
   const kinds=devStoreTab==='effect'?['effect','style']:[devStoreTab];
   const items=(d.storeItems||[]).filter(i=>kinds.includes(i.kind));
   if(!items.length)return `<p>${L('لا عناصر هنا بعد.','No items here yet.')}</p>`;
-  return items.map(i=>`<div class="dev-frame-row">
-    <div class="dev-store-preview">${devStorePreview(i)}</div>
-    <div class="dev-frame-main"><b>${esc(i.name)}${i.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</b>
-    <span>${i.plus?L('حصري Saudimino+','Saudimino+ exclusive'):i.price+' '+L('عملة','coins')} • ${L('يملكه','owned by')} ${i.owners} • ${L('مجهّز عند','equipped by')} ${i.equipped} • ${i.hidden?L('مزال من المتجر','removed from store'):i.hiddenByPart?L('مخفي لأن جزءًا منه مزال','hidden because one of its parts is removed'):L('ظاهر بالمتجر','in the store')}</span></div>
-    ${i.hidden
-      ?`<button class="dev-btn green" onclick="devToggleStoreItem('${i.id}',false)">${L('إرجاع للمتجر','Restore')}</button>`
-      :`<button class="dev-btn red" onclick="devToggleStoreItem('${i.id}',true)">${L('إزالة من المتجر','Remove')}</button>`}
-  </div>`).join('');
+  return `<div class="dev-store-grid">${items.map(i=>{
+    const status=i.deleted?`<span class="dev-store-badge deleted-b">${L('محذوف نهائيًا','Deleted')}</span>`
+      :i.hidden?`<span class="dev-store-badge hidden-b">${L('مخفي مؤقتًا','Temporarily hidden')}</span>`
+      :i.hiddenByPart?`<span class="dev-store-badge hidden-b">${L('مخفي لأن جزءًا منه مخفي/محذوف','Hidden because a part is hidden/deleted')}</span>`
+      :`<span class="dev-store-badge">${L('ظاهر بالمتجر','In the store')}</span>`;
+    const settings=i.deleted
+      ?`<div class="dev-store-settings"><span style="font-size:11.5px;color:#b9b3e6">${L('انحذف من المتجر نهائيًا، ومن يملكه أو جهّزه يبقى عنده.','Deleted from the store for good; owners keep it.')}</span></div>`
+      :`<div class="dev-store-settings">
+        <label for="devPrice-${i.id}">${L('السعر (عملة)','Price (coins)')}${i.plus?' — '+L('حصري Saudimino+','Saudimino+ exclusive'):''}${i.basePrice!==undefined&&i.price!==i.basePrice?' • '+L('الأصلي','was')+' '+i.basePrice:''}</label>
+        <div class="dev-store-price-row">
+          <input id="devPrice-${i.id}" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="${i.price}">
+          <button class="dev-btn gold" style="width:auto" onclick="devStoreItemPrice('${i.id}')">${L('تغيير السعر','Set price')}</button>
+        </div>
+        ${i.hidden
+          ?`<button class="dev-btn green" onclick="devStoreItemAction('${i.id}','restore')">${L('إرجاع للمتجر','Restore to store')}</button>`
+          :`<button class="dev-btn ghost" onclick="devStoreItemAction('${i.id}','hide')">${L('إخفاء مؤقت','Hide temporarily')}</button>`}
+        <button class="dev-btn red" onclick="devStoreItemAction('${i.id}','delete')">${L('حذف نهائي','Delete permanently')}</button>
+      </div>`;
+    return `<div class="dev-store-card${i.deleted?' deleted':''}">
+      <div class="dev-store-preview">${devStorePreview(i)}</div>
+      <div class="dev-frame-main"><b>${esc(i.name)}${i.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</b>
+      <span>${i.plus?L('حصري Saudimino+','Saudimino+ exclusive')+' • ':''}${i.price} ${L('عملة','coins')} • ${L('يملكه','owned by')} ${i.owners} • ${L('مجهّز عند','equipped by')} ${i.equipped}</span></div>
+      ${status}
+      ${settings}
+    </div>`;
+  }).join('')}</div>`;
 }
 function devOpenStoreTab(id){devStoreTab=id;renderDeveloperSettings();}
-async function devToggleStoreItem(itemId,hidden){
+async function devStoreItemPost(itemId,payload,okMsg){
+  try{
+    const d=await post('/api/developer/store-items',{itemId,...payload});
+    devData=d.developer;if(d.store&&boot)boot.store=d.store;
+    renderDeveloperSettings();toast(okMsg);
+  }catch(e){toast(e.message);}
+}
+async function devStoreItemPrice(itemId){
+  const i=((devData&&devData.storeItems)||[]).find(x=>x.id===itemId);
+  const input=document.getElementById('devPrice-'+itemId);
+  const price=input?Number(input.value):NaN;
+  if(!Number.isInteger(price)||price<0||price>1000000){toast(L('السعر لازم يكون عددًا صحيحًا من 0 إلى 1000000','Price must be a whole number from 0 to 1000000'));return;}
+  if(i&&price===i.price){toast(L('هذا هو السعر الحالي أصلًا','That is already the current price'));return;}
+  if(!confirm(L('تأكيد تغيير سعر «','Confirm changing the price of “')+(i?i.name:itemId)+L('» إلى ','” to ')+price+L(' عملة؟ ينعكس بالمتجر فورًا.',' coins? It reflects in the store instantly.')))return;
+  await devStoreItemPost(itemId,{action:'price',price},L('تغيّر السعر وصار ','Price updated to ')+price+L(' عملة',' coins'));
+}
+async function devStoreItemAction(itemId,action){
   const i=((devData&&devData.storeItems)||[]).find(x=>x.id===itemId);
   const name=i?i.name:itemId;
-  if(!confirm(hidden
-    ?L('تأكيد إزالة «','Confirm removing “')+name+L('» من المتجر؟ يختفي فورًا وما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده.','” from the store? It disappears instantly and nobody can buy it; owners keep it.')
-    :L('تأكيد إرجاع «','Confirm restoring “')+name+L('» للمتجر؟','” to the store?')))return;
-  try{
-    const d=await post('/api/developer/store-items',{itemId,hidden});
-    devData=d.developer;if(d.store&&boot)boot.store=d.store;
-    renderDeveloperSettings();
-    toast(hidden?L('أُزيل العنصر من المتجر','Item removed from the store'):L('رجع العنصر للمتجر','Item restored to the store'));
-  }catch(e){toast(e.message);}
+  const prompts={
+    hide:L('تأكيد إخفاء «','Confirm hiding “')+name+L('» مؤقتًا؟ يختفي من المتجر فما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده، وتقدر ترجعه أي وقت.','” temporarily? It leaves the store so nobody can buy it; owners keep it, and you can restore it anytime.'),
+    restore:L('تأكيد إرجاع «','Confirm restoring “')+name+L('» للمتجر؟','” to the store?'),
+    delete:L('تأكيد حذف «','Confirm deleting “')+name+L('» نهائيًا من المتجر؟ ما يقدر يرجع بعدها، وما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده كما هو.','” permanently from the store? It cannot come back and nobody can buy it; owners keep it as is.')};
+  if(!confirm(prompts[action]||''))return;
+  const ok={hide:L('انخفى العنصر مؤقتًا','Item hidden temporarily'),
+    restore:L('رجع العنصر للمتجر','Item restored to the store'),
+    delete:L('انحذف العنصر نهائيًا من المتجر','Item deleted permanently from the store')};
+  await devStoreItemPost(itemId,{action},ok[action]||'');
 }
 
 async function devTestBots(action){
