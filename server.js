@@ -355,6 +355,13 @@ function emptyState(){
     dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
+// The HTTP port opens immediately at boot (Render's deploy port scan
+// must not wait on Neon waking up); API requests queue on storeReady
+// until the state is loaded, and a transient store failure retries
+// instead of exiting — exit(1) here is what failed the 2026-12-18
+// bubbles deploy and left the old build live.
+let storeReady = false, resolveStoreReady = null;
+const storeReadyPromise = new Promise(r=>{ resolveStoreReady = r; });
 const now = () => Date.now();
 const dayStr = (t=now()) => new Date(t).toISOString().slice(0,10);
 
@@ -813,7 +820,8 @@ function maybeTestBotMessage(){
 async function initStore(){
   if(DATABASE_URL){
     const {Pool}=require('pg');
-    pool=new Pool({connectionString:DATABASE_URL,ssl:{rejectUnauthorized:false}});
+    pool=new Pool({connectionString:DATABASE_URL,ssl:{rejectUnauthorized:false},
+      max:5,connectionTimeoutMillis:10000,idleTimeoutMillis:30000,query_timeout:30000});
     await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL)');
     await pool.query('CREATE TABLE IF NOT EXISTS app_images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL)');
     const r=await pool.query('SELECT data FROM app_state WHERE id=1');
@@ -2754,7 +2762,10 @@ async function api(req,res,url){
   publishDuePosts(); maybeTestBotMessage();
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
-  if(route==='health') return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion()},{'Cache-Control':'no-store'});
+  if(route==='health'){
+    if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion()},{'Cache-Control':'no-store'});
+  }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
   if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID});
@@ -16954,13 +16965,39 @@ async function serveStatic(req,res,url){
   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream','Cache-Control':'no-cache'});
   res.end(fs.readFileSync(full));
 }
-async function flushSave(){clearTimeout(saveTimer);try{await persistState();}catch(e){}}
+async function flushSave(){
+  // Never persist before the stored state has loaded: flushing the
+  // empty boot state over the database would erase everything.
+  if(!storeReady)return;
+  clearTimeout(saveTimer);try{await persistState();}catch(e){}
+}
 process.on('SIGTERM',async()=>{await flushSave();process.exit(0);});
 process.on('SIGINT',async()=>{await flushSave();process.exit(0);});
-initStore().then(()=>{
-  http.createServer(async(req,res)=>{
-    const url=new URL(req.url,'http://localhost');
-    try{ if(url.pathname.startsWith('/api/')) await api(req,res,url); else await serveStatic(req,res,url); }
-    catch(e){ console.error(e); send(res,500,{error:'خطأ في الخادم'}); }
-  }).listen(PORT,()=>console.log(`Saudimino running on http://localhost:${PORT}`));
-}).catch(e=>{console.error('Failed to init store:',e.message);process.exit(1);});
+process.on('unhandledRejection',e=>{console.error('unhandled rejection:',e&&e.message||e);});
+async function initStoreWithRetry(){
+  for(let attempt=1;;attempt++){
+    try{
+      await initStore();
+      storeReady=true; resolveStoreReady();
+      console.log('Store ready');
+      return;
+    }catch(e){
+      console.error(`Store init failed (attempt ${attempt}), retrying:`,e.message);
+      if(pool){ const p=pool; pool=null; p.end().catch(()=>{}); }
+      await new Promise(r=>setTimeout(r,Math.min(30000,2000*attempt)));
+    }
+  }
+}
+http.createServer(async(req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  try{
+    if(url.pathname.startsWith('/api/')){
+      // Health and version answer during boot; everything else waits
+      // for the stored state so no request sees the empty boot state.
+      if(url.pathname!=='/api/health'&&url.pathname!=='/api/app-version') await storeReadyPromise;
+      await api(req,res,url);
+    } else await serveStatic(req,res,url);
+  }
+  catch(e){ console.error(e); send(res,500,{error:'خطأ في الخادم'}); }
+}).listen(PORT,()=>console.log(`Saudimino running on http://localhost:${PORT}`));
+initStoreWithRetry();
