@@ -183,7 +183,7 @@ const PERMISSIONS={
 
 function emptyState(){
   return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0},
-    users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],comments:[],rooms:[],messages:[],
+    users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
     dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
@@ -1116,7 +1116,7 @@ function postView(p,meId){
     scheduled:!!(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt),
     canEdit,rawOptions:canEdit?(p.options||[]):undefined,correctIndex:canEdit?p.correct:undefined,editedAt:+p.editedAt||0,
     author:a?(m?memberView(m,meId):publicUser(a,meId)):null,authorLevel:m?levelOf(m.rep):1,authorRole:m?m.role:null,
-    engagement:postEngagement(p),canModerate:meId?isMod(meId,p.communityId):false,likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,
+    engagement:postEngagement(p),canModerate:meId?isMod(meId,p.communityId):false,likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,likers:state.likes.filter(l=>l.postId===p.id).slice(-30).map(l=>{const lm=memberOf(l.userId,p.communityId);return lm?memberView(lm,meId):publicUser(userById(l.userId),meId);}).filter(Boolean),reposts:(state.reposts||[]).filter(r=>r.postId===p.id).length,reposted:meId?(state.reposts||[]).some(r=>r.postId===p.id&&r.userId===meId):false,
     comments:state.comments.filter(cm=>cm.postId===p.id).map(cm=>{const cmM=memberOf(cm.authorId,p.communityId);return {...cm,author:cmM?memberView(cmM,meId):publicUser(userById(cm.authorId),meId)};})};
 }
 function roomPref(uid,roomId,create=false){
@@ -3220,19 +3220,27 @@ async function api(req,res,url){
     }
   }
 
-  const pm=route.match(/^posts\/(\d+)\/(like|comments|vote|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin)$/);
+  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin)$/);
   if(pm&&method==='POST'){
     if(needAuth())return;
     const p=state.posts.find(x=>x.id===+pm[1]); if(!p) return send(res,404,{error:'المنشور غير موجود'});
     const m=memberOf(me.id,p.communityId);
     if(!canSeePost(p,me.id)&&!['edit','delete','pin','feature','hide'].includes(pm[2]))return send(res,404,{error:'المنشور غير موجود'});
-    if(['like','comments','vote'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
+    if(['like','repost','comments','vote'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
       return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
     if(pm[2]==='like'){
       const i=state.likes.findIndex(l=>l.postId===p.id&&l.userId===me.id);
       if(i>=0){state.likes.splice(i,1);reverseRep('like:'+me.id+':'+p.id);}
       else {state.likes.push({userId:me.id,postId:p.id,createdAt:now()});
         if(p.authorId!==me.id){awardRep(p.authorId,p.communityId,1,'like','like:'+me.id+':'+p.id);notify(p.authorId,'like',me.name+' أعجب بمنشورك','',p.communityId);}}
+      save(); return send(res,200,{post:postView(p,me.id)});
+    }
+    if(pm[2]==='repost'){
+      state.reposts=state.reposts||[];
+      const i=state.reposts.findIndex(r=>r.postId===p.id&&r.userId===me.id);
+      if(i>=0)state.reposts.splice(i,1);
+      else{state.reposts.push({userId:me.id,postId:p.id,createdAt:now()});
+        if(p.authorId!==me.id)notify(p.authorId,'repost',me.name+' أعاد نشر منشورك','',p.communityId);}
       save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='comments'){
