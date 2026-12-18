@@ -30,6 +30,7 @@ textarea{resize:vertical}
 .err{color:#ff8a8a;font-size:12px;min-height:15px;margin-bottom:6px}
 h2.sec{font-size:14px;margin:14px 12px 8px}
 .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
+.plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2a1e05f2,#120d02f2);border:1px solid #f5d90a;border-radius:999px;padding:1px 4px;box-shadow:0 2px 8px #000a,0 0 10px #f5d90a66}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
 .lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px #0006)}
 /* splash */
@@ -2231,7 +2232,8 @@ function commIconInner(c,size=54){
   if(String(v).startsWith('svg:'))return icon(String(v).slice(4),Math.round(size*.55));
   return esc(v); // legacy user-chosen community symbol stays as chosen
 }
-const frameCss=id=>{const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
+const frameCss=id=>{if(id==='frame-plus')return 'box-shadow:0 0 0 2px #fff0a6,0 0 0 4px #f5c542,0 0 0 6px #a87408,0 0 18px #f5d90aaa;';const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
+const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(15,Math.round(size*.36)),h=Math.round(w*40/48);return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.45)}px" aria-hidden="true">${plusMark()}</span>`;};
 const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*(it.imgScale||1.45*512/436));return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Saudimino+ frame only
@@ -2264,7 +2266,7 @@ const nameBadge=(u,role,profile=false)=>{
   if(showRole&&r==='agent')items.push({cls:'agent',body:L('الوكيل','Agent'),label:L('الوكيل','Agent'),style:roleBadgeStyle(u,'agent')});
   else if(showRole&&r==='leader')items.push({cls:'leader',body:L('قائد','Leader'),label:L('قائد المجتمع','Community leader'),style:roleBadgeStyle(u,'leader')});
   else if(showRole&&r==='curator')items.push({cls:'curator',body:L('منسق','Curator'),label:L('منسق المجتمع','Community curator'),style:roleBadgeStyle(u,'curator')});
-  if(u&&u.plus)items.push({cls:'plus',body:plusMark(),label:L('مشترك Saudimino+','Saudimino+ subscriber')});
+  if(u&&u.plus&&effectiveFrame(u)!=='frame-plus')items.push({cls:'plus',body:plusMark(),label:L('مشترك Saudimino+','Saudimino+ subscriber')});
   if(!items.length)return '';
   return `<span class="name-badges">${items.map(x=>profile
     ?`<button type="button" class="name-badge ${x.cls} profile" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${x.label}" aria-label="${x.label}" onclick="event.stopPropagation();toast('${x.label}')">${x.body}</button>`
@@ -2284,7 +2286,7 @@ function roleButtonsHtml(cid,m,myRole,fn='studioRole'){
   }
   return '';
 }
-const plusBadge=u=>u&&u.plus?nameBadge({plus:true},null):'';
+const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null},null):'';
 function resetNameLabel(name){return name==='عضو مخالف'?L('عضو مخالف','Violating Member'):name;}
 function memberDisplayName(u,fallback=''){
   if(!u)return fallback;
@@ -2296,7 +2298,7 @@ function avatar(u,size=38,extra=''){
   const name=memberDisplayName(u,'؟');
   const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
   const fid=effectiveFrame(u);
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameLogo(fid,size)}${u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Floating community bottom bar (Menu / Online / + / Chats / Me).
    Online photos come from memberView.online, which the server already
@@ -8493,6 +8495,7 @@ async function renderProfileCardBlob(data){
     ctx.beginPath();ctx.arc(cx,cy,r+5,0,Math.PI*2);
     ctx.lineWidth=10;ctx.strokeStyle='rgba(255,255,255,.88)';ctx.stroke();
   }
+  if(data.frame==='frame-plus')profileCardDrawPlus(ctx,cx-58,cy+r-44,116);
   // Name (wrapped/shrunk to fit), then role chip and/or S+ below it
   const name=String(data.name||'').trim()||L('عضو','Member');
   const arabic=/[\u0600-\u06FF]/.test(name);
@@ -8523,7 +8526,8 @@ async function renderProfileCardBlob(data){
   let roleW=0;
   ctx.font='900 40px system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
   if(roleText)roleW=ctx.measureText(roleText).width+58;
-  const plusW=data.plus?76:0,gap=(roleText&&data.plus)?22:0;
+  const showPlus=!!data.plus&&data.frame!=='frame-plus';
+  const plusW=showPlus?76:0,gap=(roleText&&showPlus)?22:0;
   let bx=cx-(roleW+gap+plusW)/2;
   if(roleText){
     const color=roleBadgeColor(data,data.role);
@@ -8541,13 +8545,13 @@ async function renderProfileCardBlob(data){
     ctx.fillText(roleText,bx+roleW/2,badgeY+2);
     bx+=roleW+gap;
   }
-  if(data.plus)profileCardDrawPlus(ctx,bx,badgeY-32,plusW);
+  if(showPlus)profileCardDrawPlus(ctx,bx,badgeY-32,plusW);
   // Level bar: hexagonal badge + progress fill, like the profile level pill
   const level=Math.max(1,Math.min(20,Math.round(+data.level)||1));
   const rep=Math.max(0,+data.rep||0);
   const prevRep=REP_LEVELS[level-1]||0,nextRep=REP_LEVELS[level]||200000;
   const pct=level>=20?100:Math.min(100,Math.max(8,(rep-prevRep)/Math.max(1,nextRep-prevRep)*100));
-  const hasBadge=!!(roleText||data.plus);
+  const hasBadge=!!(roleText||showPlus);
   const levelY=badgeY+(hasBadge?96:34),levelW=440,levelH=78,levelX=cx-levelW/2;
   const rtl=lang==='ar';
   ctx.save();
@@ -8689,7 +8693,7 @@ async function openGlobalProfile(uid){
       <div class="gp-cover" style="${coverStyle}">${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Saudimino+','Saudimino+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Saudimino+</span></button>`:''}</div>
       <div class="gp-body">
         <div class="gp-avatar">${avatar(gu,92)}</div>
-        <div class="gp-name"><span style="color:${esc(gu.accent)};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${u.plus?nameBadge({plus:true},null,true):''}</div>
+        <div class="gp-name"><span style="color:${esc(gu.accent)};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${u.plus?nameBadge({...u,role:null},null,true):''}</div>
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
         <div class="gp-follows">
