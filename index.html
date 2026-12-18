@@ -275,7 +275,7 @@ body.swipe-back-active{overflow-x:hidden}
 .pe-err{color:#ff8a8a;font-size:11.5px;min-height:14px;margin-top:2px}
 .pe-note{background:#2ea6ff1c;border:1px solid #2ea6ff44;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.9}
 .pe-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.pe-pick{background:#ffffff0d;border:1.5px solid transparent;border-radius:14px;padding:9px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:#fff;min-height:82px;justify-content:center}
+.pe-pick{position:relative;background:#ffffff0d;border:1.5px solid transparent;border-radius:14px;padding:9px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:#fff;min-height:82px;justify-content:center}
 .pe-pick.sel{border-color:#22c55e;background:#22c55e1c}
 .pe-pick small{color:#f5c542;font-size:10px}
 .pe-savebar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px;z-index:80;border-top:1px solid #ffffff22}
@@ -678,6 +678,7 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .store-cell{background:#211850;border-radius:16px;padding:13px 6px}
 .bubble-pick-cell{position:relative}
 .bubble-pick-cell.sel{outline:2.5px solid #22c55e;outline-offset:-2.5px}
+.pick-check{position:absolute;top:-9px;inset-inline-end:-9px;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0008;z-index:1}
 .bubble-pick-check{position:absolute;top:-9px;inset-inline-end:-9px;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0008;z-index:1}
 .price{color:#f5c542;font-weight:900;font-size:12px}
 .live-part{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;text-align:center}.live-part .name-badges{margin-inline-start:0;justify-content:center}
@@ -1099,6 +1100,14 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .gp-bio h3{font-size:13px;letter-spacing:1.5px;color:#9d97d6;margin:0 0 8px}
 .gp-bio p{color:#e6e2ff;line-height:1.8;margin:0;white-space:pre-wrap}
 .gp-bio .gp-bio-empty{color:#8f89c4;font-style:italic}
+.bio-tap{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 2px;margin:0;color:#8f89c4;font:inherit;font-style:italic;cursor:pointer;min-height:44px}
+.bio-tap:hover,.bio-tap:focus-visible{color:#c9c4ff;text-decoration:underline}
+.profile2-bio .bio-tap{color:#888;padding-inline:0}
+.gpe-username{display:flex;align-items:center;gap:0;direction:ltr}
+.gpe-username span{background:#ffffff14;border:1px solid #ffffff2b;border-inline-end:0;border-radius:12px 0 0 12px;padding:12px 4px 12px 12px;font-weight:800;color:#c9c4e8}
+.gpe-username input{border-radius:0 12px 12px 0!important;margin:0!important;text-align:left}
+.gpe-user-status{font-size:12px;margin-top:5px;min-height:17px}
+.gpe-user-status.ok{color:#4ade80}.gpe-user-status.bad{color:#ff8a8a}
 .gp-music{margin-top:18px}
 .gp-music>h3{font-size:14px;color:#b9b3e6;margin:0 0 10px;font-weight:700}
 .gp-music .music-card{background:transparent;border-color:#ffffff38;color:#fff;box-shadow:none;text-align:start}
@@ -5480,7 +5489,8 @@ function profile2Lower({music,song,isMe,cid,title,badges,bio,joinedAt,fab,tabs,c
     ${title?`<div><span class="profile2-title-chip">${esc(title)}</span></div>`:''}
     ${badges||''}
     <div class="profile2-bio-head"><h3>Bio</h3>${since?`<span>Member since ${since} (${days} days)</span>`:''}</div>
-    <p class="profile2-bio">${esc(bio||'لا نبذة بعد')}</p>
+    ${isMe&&cid?`<p class="profile2-bio"><button type="button" class="bio-tap" onclick="openProfileEditor('community',${cid},'basics','pe-bio')" aria-label="${L('تعديل النبذة','Edit bio')}">${bio?esc(bio):L('اضغط هنا لإضافة نبذتك!','Tap here to add your bio!')}</button></p>`
+      :`<p class="profile2-bio">${esc(bio||L('لا نبذة بعد','No bio yet'))}</p>`}
     ${wiki||''}
     ${tabs||''}${content||''}${fab||''}
   </div>`;
@@ -6382,7 +6392,8 @@ async function openGlobalProfile(uid){
             </div>
             ${gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
         <div class="gp-bio"><h3>BIO</h3>
-          ${gp.bio?`<p>${esc(gp.bio)}</p>`:`<p class="gp-bio-empty">${isMe?L('اضغط هنا لإضافة نبذتك!','Tap here to add your bio!'):L('لا نبذة بعد','No bio yet')}</p>`}
+          ${isMe?`<button type="button" class="bio-tap" onclick="openGlobalProfileEditor('gpe-bio')" aria-label="${L('تعديل النبذة','Edit bio')}">${gp.bio?esc(gp.bio):L('اضغط هنا لإضافة نبذتك!','Tap here to add your bio!')}</button>`
+            :gp.bio?`<p>${esc(gp.bio)}</p>`:`<p class="gp-bio-empty">${L('لا نبذة بعد','No bio yet')}</p>`}
         </div>
         <div class="gp-music"><h3>Music</h3>${profileMusicCard({music:gp.music,song:gp.profileSong||null,isMe,cid:'global'})}</div>
       </div>
@@ -6396,24 +6407,60 @@ async function openGlobalProfile(uid){
 }
 /* Global profile editor: edits ONLY the global profile data. */
 let gpe=null;
-async function openGlobalProfileEditor(){
+async function openGlobalProfileEditor(focusId=''){
   if(isCommunityLocked())return guardGlobalNavigation();
   clearTimers();
+  if(!boot||!boot.store)await refreshBoot();
   const d=await api('/api/users/'+me.id);const gp=d.globalProfile||{};
-  gpe={draft:{name:gp.name||me.name,avatar:gp.avatar||'',accent:gp.accent||'#7c5cff',bio:gp.bio||'',title:gp.title||'',
+  if(d.user){me.username=d.user.username;me.frame=d.user.frame||'';me.owned=d.user.owned||me.owned;me.plus=!!d.user.plus;}
+  gpe={draft:{name:gp.name||me.name,username:String(me.username||'').replace(/^@/,''),frame:me.frame||'none',
+    avatar:gp.avatar||'',accent:gp.accent||'#7c5cff',bio:gp.bio||'',title:gp.title||'',
     cover:gp.cover||'',music:(gp.profileSong&&gp.profileSong.title)||gp.music||'',donationCoinVisible:gp.donationCoinVisible!==false},
-    saving:false};
+    saving:false,usernameStatus:'',usernameState:''};
   renderGlobalProfileEditor();
+  if(focusId){const el=document.getElementById(focusId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus({preventScroll:true}),350);}}
+}
+let gpeUsernameTimer=null;
+function gpeCheckUsername(){
+  if(!gpe)return;gpeSync();
+  const raw=String(gpe.draft.username||'').trim().replace(/^@+/,'').toLowerCase();
+  const st=$('#gpe-username-status');
+  const set=(cls,msg)=>{gpe.usernameState=cls;gpe.usernameStatus=msg;if(st){st.className='gpe-user-status '+cls;st.textContent=msg;}};
+  clearTimeout(gpeUsernameTimer);
+  if(!/^[a-z0-9_]{3,24}$/.test(raw)){set('bad',L('3-24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _','3-24 lowercase letters, numbers or _'));return;}
+  if('@'+raw===String(me.username||'').toLowerCase()){set('ok',L('هذا يوزرك الأساسي الحالي','This is your current main username'));return;}
+  set('',L('جارٍ فحص التوفر…','Checking availability…'));
+  gpeUsernameTimer=setTimeout(async()=>{
+    try{
+      const r=await api('/api/profile/username-available?username='+encodeURIComponent(raw));
+      if(!gpe||String(gpe.draft.username||'').trim().replace(/^@+/,'').toLowerCase()!==raw)return;
+      if(r.mine)set('ok',L('هذا يوزرك الأساسي الحالي','This is your current main username'));
+      else if(r.available)set('ok','@'+raw+' '+L('متاح','is available'));
+      else set('bad','@'+raw+' '+L('مستخدم من قبل، جرّب غيره','is taken, try another'));
+    }catch(e){set('bad',e.message);}
+  },400);
+}
+function gpePickFrame(id){if(!gpe)return;gpeSync();gpe.draft.frame=id;renderGlobalProfileEditor();}
+function gpeFramePicker(){
+  const d=gpe.draft,cur=d.frame||'none';
+  const owned=(boot&&boot.store||[]).filter(i=>i.kind==='frame'&&(me.owned||[]).includes(i.id)&&(!i.plus||me.plus));
+  const cell=(id,name,inner)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" aria-pressed="${cur===id}" onclick="gpePickFrame('${id}')">
+    ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span></button>`;
+  return `<label class="pe-label">${L('إطار البروفايل العالمي','Global profile frame')}</label><div class="pe-picks">
+    ${cell('none',L('بدون إطار','No frame'),avatar({...me,avatar:d.avatar,frame:'',frameLocal:'none'},44,'margin:0 auto'))}
+    ${owned.map(i=>cell(i.id,i.name,avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,'margin:0 auto'))).join('')}
+  </div>
+  <button type="button" class="btn block" style="margin-top:10px;background:#2b2b2b;color:#fff" onclick="gpeSync();storeTab='Frames';renderStore(null)">${icon('store',16)} ${L('المزيد من الإطارات','More Frames')}</button>`;
 }
 function gpeSync(){
   if(!gpe)return;const d=gpe.draft,get=id=>{const el=$('#'+id);return el?el.value:undefined;};
-  const map={'gpe-name':'name','gpe-bio':'bio','gpe-title':'title','gpe-accent':'accent'};
+  const map={'gpe-name':'name','gpe-username':'username','gpe-bio':'bio','gpe-title':'title','gpe-accent':'accent'};
   for(const[id,key]of Object.entries(map)){const v=get(id);if(v!==undefined)d[key]=v;}
   const dc=$('#gpe-donationCoin');if(dc)d.donationCoinVisible=dc.checked;
 }
 function renderGlobalProfileEditor(){
   if(!gpe)return;recordScreen({type:'globalEditor'});const d=gpe.draft;
-  const u={...me,name:d.name,avatar:d.avatar,accent:d.accent,online:true};
+  const u={...me,name:d.name,avatar:d.avatar,accent:d.accent,online:true,frame:d.frame==='none'?'':d.frame,frameLocal:d.frame};
   const coverStyle=d.cover?(d.cover.startsWith('#')?`background:linear-gradient(140deg,${esc(d.cover)},#241a52)`:`background-image:url(${d.cover})`):'';
   view.innerHTML=`<div class="gp-page">
     <div class="row" style="padding:4px 2px 12px"><button class="icon-btn" onclick="gpeCancel()">‹</button>
@@ -6421,13 +6468,18 @@ function renderGlobalProfileEditor(){
     <div class="gp-card"><div class="gp-cover" style="${coverStyle}"></div>
       <div class="gp-body"><div class="gp-avatar"><button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture')}" onclick="gpeChooseAvatar()">${avatar(u,92)}</button></div>
       <div class="gp-name"><span style="color:${esc(d.accent)}">${esc(d.name)}</span></div>
-      <div class="gp-username" dir="ltr">${esc(me.username||'')}</div>
+      <div class="gp-username" dir="ltr" id="gpe-username-preview">@${esc(String(d.username||'').replace(/^@/,''))}</div>
       ${d.title?`<div><span class="gp-title-chip">${esc(d.title)}</span></div>`:''}
       ${d.bio?`<div class="gp-bio"><h3>BIO</h3><p>${esc(d.bio)}</p></div>`:''}
       </div></div>
     <div class="card" style="margin:14px 0 0">
       <div class="pe-note">${icon('home',18)} ${L('هذا بروفايلك العالمي المستقل — تعديله ما يغيّر بروفايلك داخل أي مجتمع، وتعديل بروفايل المجتمع ما يغيّره.','This is your independent global profile — editing it does not change your profile inside any community, and vice versa.')}</div>
       ${peField(L('الاسم العالمي','Global name'),`<input id="gpe-name" maxlength="40" value="${esc(d.name)}">`,'','gpe-name')}
+      <label class="pe-label" for="gpe-username">${L('اسم المستخدم الأساسي','Main username')}</label>
+      <div class="gpe-username"><span>@</span><input id="gpe-username" dir="ltr" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(String(d.username||'').replace(/^@/,''))}" placeholder="username" aria-label="${L('اسم المستخدم الأساسي','Main username')}"></div>
+      <div class="pe-hint"><span>${L('هذا يوزرك الأساسي في كل Saudimino — 3-24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _','Your main username across Saudimino — 3-24 lowercase letters, numbers or _')}</span></div>
+      <div id="gpe-username-status" class="gpe-user-status ${esc(gpe.usernameState||'')}">${esc(gpe.usernameStatus||'')}</div>
+      ${gpeFramePicker()}
       ${peField(L('النبذة','Bio'),`<textarea id="gpe-bio" rows="3" maxlength="500" placeholder="${L('عرّف بنفسك…','Tell people about yourself…')}">${esc(d.bio)}</textarea>`,'','gpe-bio')}
       ${peField(L('اللقب','Title'),`<input id="gpe-title" maxlength="60" value="${esc(d.title)}" placeholder="${L('مثال: ريال','e.g. Riyal')}">`,'','gpe-title')}
       <div class="row" style="margin-top:13px"><span class="grow"><b style="font-size:13px">${L('لون الاسم','Name color')}</b></span>
@@ -6453,6 +6505,8 @@ function renderGlobalProfileEditor(){
   for(const id of['gpe-name','gpe-bio','gpe-title','gpe-accent','gpe-donationCoin']){
     const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{gpeSync();};
   }
+  const un=$('#gpe-username');
+  if(un)un.oninput=()=>{gpeSync();const pv=$('#gpe-username-preview');if(pv)pv.textContent='@'+String(gpe.draft.username||'').trim().replace(/^@+/,'').toLowerCase();gpeCheckUsername();};
 }
 function gpeCancel(){gpe=null;return navBackInternal(()=>openGlobalProfile(me.id));}
 function gpeChooseAvatar(){
@@ -6476,11 +6530,16 @@ async function gpeSetCover(input){
 async function gpeSave(){
   if(!gpe||gpe.saving)return;gpeSync();
   if(gpe.draft.name.trim().length<2){toast(L('الاسم قصير','Name is too short'));return;}
+  const username=String(gpe.draft.username||'').trim().replace(/^@+/,'').toLowerCase();
+  if(!/^[a-z0-9_]{3,24}$/.test(username)){toast(L('اسم المستخدم الأساسي: 3-24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _','Main username: 3-24 lowercase letters, numbers or _'));const el=$('#gpe-username');if(el)el.focus();return;}
+  if(gpe.usernameState==='bad'&&'@'+username!==String(me.username||'').toLowerCase()){toast(gpe.usernameStatus||L('اسم المستخدم غير متاح','Username unavailable'));return;}
   gpe.saving=true;renderGlobalProfileEditor();
   try{
-    const r=await post('/api/profile',{name:gpe.draft.name.trim(),bio:gpe.draft.bio,title:gpe.draft.title,
+    const r=await post('/api/profile',{name:gpe.draft.name.trim(),username,frame:gpe.draft.frame||'none',
+      bio:gpe.draft.bio,title:gpe.draft.title,
       accent:gpe.draft.accent,avatar:gpe.draft.avatar,cover:gpe.draft.cover,
       donationCoinVisible:gpe.draft.donationCoinVisible});
+    if(r.user)me={...me,...r.user};
     if(r.globalProfile)me.globalProfile=r.globalProfile;
     gpe=null;navReplaceNext=true;toast(L('انحفظ بروفايلك العالمي','Global profile saved'));openGlobalProfile(me.id);
   }catch(e){gpe.saving=false;renderGlobalProfileEditor();toast(e.message);}
@@ -6892,7 +6951,7 @@ async function chooseCommunityProfileToEdit(tabName='basics'){
     ${joined.map(c=>`<button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${c.id},'${tabName}')">${esc(c.name)}</button>`).join('')}
     <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
 }
-async function openProfileEditor(scope,cid=null,tabName='basics'){
+async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
   if(isCommunityLocked())cid=lockedCommunityId;
   if(!cid)return chooseCommunityProfileToEdit(tabName);
   clearTimers();await refreshBoot();
@@ -6915,6 +6974,7 @@ async function openProfileEditor(scope,cid=null,tabName='basics'){
   pe={scope:'community',cid,community,member,badgeOptions,privacy,tab:tabName,draft,
     initial:JSON.parse(JSON.stringify(draft)),saving:false,errors:{}};
   renderProfileEditor();
+  if(focusId){const el=document.getElementById(focusId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus({preventScroll:true}),350);}}
 }
 function pePreviewUser(){
   const d=pe.draft;
@@ -6937,8 +6997,8 @@ function pePreview(){
 }
 function peItemPicker(field,kind,label){
   const items=(boot.store||[]).filter(i=>i.kind===kind),cur=pe.draft[field];
-  const cell=(id,name,inner,owned,price)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" onclick="pePickItem('${field}','${id}',${owned?'true':'false'})">
-    ${inner}<span>${esc(name)}</span><small>${id==='none'?L('إزالة الإطار','Remove frame'):owned?(cur===id?icon('check',14)+' مختار':'مملوك'):icon('coins',14)+' '+price}</small></button>`;
+  const cell=(id,name,inner,owned,price)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" aria-pressed="${cur===id}" onclick="pePickItem('${field}','${id}',${owned?'true':'false'})">
+    ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame'):owned?L('مملوك','Owned'):icon('coins',14)+' '+price}</small>`}</button>`;
   return `<label class="pe-label">${label}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame'),icon('ban',24),true,0)}
     ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,'margin:0 auto'),me.owned.includes(i.id),i.price)).join('')}
@@ -8235,11 +8295,12 @@ async function renderStore(cid=null){
   };
   const cell=i=>{
     const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus;
-    return `<div class="store-cell">${preview(i)}
+    const eq=equipped(i);
+    return `<div class="store-cell bubble-pick-cell${eq?' sel':''}">${eq?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${preview(i)}
     <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}${i.plus?' <span class="plus-badge" title="Saudimino+" aria-label="Saudimino+">${plusMark()}</span>':''}</div>
     <div class="price">${locked?'حصري Saudimino+':icon('coins',16)+' '+i.price}</div>
-    <button class="btn ${owned||locked?'':'primary'}" style="margin-top:7px" ${locked?'disabled':''} onclick="buyEquip('${i.id}')">
-    ${locked?'مقفل +':owned?(equipped(i)?icon('check',14)+' مجهّز':'تجهيز'):'شراء وتجهيز'}</button></div>`;
+    ${eq?'':`<button class="btn ${owned||locked?'':'primary'}" style="margin-top:7px" ${locked?'disabled':''} onclick="buyEquip('${i.id}')">
+    ${locked?'مقفل +':owned?L('تجهيز','Equip'):L('شراء وتجهيز','Buy & equip')}</button>`}</div>`;
   };
   const byKind=k=>boot.store.filter(i=>i.kind===k);
   let body='';
@@ -8256,17 +8317,17 @@ async function renderStore(cid=null){
     <div class="store-grid">${boot.store.filter(i=>i.featured||i.plus).map(cell).join('')}</div>`;
   }else if(storeTab==='Frames'){
     body=`<h2 class="sec">إطارات البروفايل</h2><div class="store-grid">
-      <div class="store-cell">${avatar({...me,frame:'',frameLocal:'none'},54,'margin:0 auto')}
+      <div class="store-cell bubble-pick-cell${!me.frame?' sel':''}">${!me.frame?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${avatar({...me,frame:'',frameLocal:'none'},54,'margin:0 auto')}
       <div style="font-size:11.5px;margin-top:7px">${L('بدون إطار','No frame')}</div>
       <div class="price">${L('إزالة الإطار الحالي','Remove current frame')}</div>
-      <button class="btn" style="margin-top:7px" ${me.frame?'':'disabled'} onclick="removeGlobalFrame()">${me.frame?L('إزالة الإطار','Remove frame'):icon('check',14)+' '+L('بدون إطار','No frame')}</button></div>
+      ${me.frame?`<button class="btn" style="margin-top:7px" onclick="removeGlobalFrame()">${L('إزالة الإطار','Remove frame')}</button>`:''}</div>
       ${byKind('frame').map(cell).join('')}</div>`;
   }else if(storeTab==='Bubbles'){
     body=`<h2 class="sec">${L('فقاعات الدردشة','Chat bubbles')}</h2><div class="store-grid">
-      <div class="store-cell"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('أهلًا','Hello')}</div>
+      <div class="store-cell bubble-pick-cell${!me.bubble?' sel':''}">${!me.bubble?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('أهلًا','Hello')}</div>
       <div style="font-size:11.5px;margin-top:7px">${L('الفقاعة الأساسية','Basic bubble')}</div>
       <div class="price">${L('الافتراضية','Default')}</div>
-      <button class="btn" style="margin-top:7px" ${me.bubble?'':'disabled'} onclick="removeGlobalBubble()">${me.bubble?L('استخدام الأساسية','Use basic'):icon('check',14)+' '+L('مستخدمة','In use')}</button></div>
+      ${me.bubble?`<button class="btn" style="margin-top:7px" onclick="removeGlobalBubble()">${L('استخدام الأساسية','Use basic')}</button>`:''}</div>
       ${byKind('bubble').map(cell).join('')}</div>`;
   }else if(storeTab==='Sets'){
     body=`<h2 class="sec">مجموعات كاملة</h2><p class="muted" style="padding:0 12px">المجموعة تجهّز الإطار والفقاعة وأسلوب الاسم والتأثير معًا.</p>
