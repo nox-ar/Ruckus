@@ -973,7 +973,26 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .dev-switch input:checked+i::after{transform:translateX(-20px)}
 [dir=ltr] .dev-switch input:checked+i::after{transform:translateX(20px)}
 .store-cell{background:#211850;border-radius:16px;padding:13px 6px}
-.bubble-pick-cell{position:relative}
+.bubble-pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:11px;text-align:center}
+.bubble-pick-cell{position:relative;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0;padding:12px 8px}
+.bubble-pick-preview{min-height:96px;width:100%;display:flex;align-items:center;justify-content:center;min-width:0}
+.bubble-pick-preview .bubble{max-width:100%;text-align:center;white-space:normal;overflow-wrap:normal;word-break:normal}
+.bubble-pick-name{font-size:11.5px;margin-top:7px;min-height:28px;display:flex;align-items:center;justify-content:center}
+.bubble-pick-cell .btn{margin-top:auto;width:100%}
+/* Image bubbles carry wide nine-slice borders sized for chat; scale the
+   border down in small previews so the sample text stays horizontal and
+   inside the artwork instead of collapsing into a vertical column. */
+.bubble-pick-cell .bubble[style*="bubble-lightning"]{border-width:18px 22px 26px!important;padding:2px 4px!important;font-size:14px;min-width:132px}
+.bubble-pick-cell .bubble[style*="bubble-bows"]{border-width:13px 19px 15px!important;padding:2px 3px!important;font-size:13.5px;min-width:112px}
+.store-preview .bubble[style*="bubble-lightning"]{border-width:20px 25px 29px!important;padding:2px 4px!important;min-width:128px;white-space:nowrap}
+.store-preview .bubble[style*="bubble-bows"]{border-width:14px 21px 17px!important;padding:2px 3px!important;min-width:110px;white-space:nowrap}
+.dev-store-preview .bubble[style*="bubble-lightning"],.dev-store-preview .bubble[style*="bubble-bows"]{border-width:12px 15px 16px!important;padding:1px 2px!important;font-size:11px;min-width:64px}
+.bubble-preview[style*="bubble-lightning"],.bubble-preview[style*="bubble-bows"]{border-width:7px 11px 9px!important;padding:0 3px!important;border-radius:0}
+/* In chat keep a sane minimum so short messages never squeeze the text
+   between the artwork borders; long text wraps inside the bubble. */
+.msg-row .bubble[style*="bubble-lightning"]{min-width:124px}
+.msg-row .bubble[style*="bubble-bows"]{min-width:104px}
+.msg-row .bubble[style*="bubble-lightning"]::before,.msg-row .bubble[style*="bubble-bows"]::before{display:none}
 .bubble-pick-cell.sel{outline:2.5px solid #22c55e;outline-offset:-2.5px}
 .pick-check{position:absolute;top:-9px;inset-inline-end:-9px;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0008;z-index:1}
 .bubble-pick-check{position:absolute;top:-9px;inset-inline-end:-9px;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0008;z-index:1}
@@ -7678,7 +7697,8 @@ async function openRoomInfo(roomId,cid){
   curRoomFx={roomId,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false};
   const host=r.host;
   const prefs=r.myPrefs||{notify:r.notify,pinned:r.pinned,bubble:r.myBubble};
-  const canInvite=r.membersCanInvite!==false||r.canModerate;
+  const canManageRoom=!!(r.canManageRoom||r.isHost||r.isCoHost);
+  const canInvite=r.membersCanInvite!==false||canManageRoom;
   const chev='<span class="chev">›</span>';
   const row=(ic,label,sub,onclick,extra='')=>`<button class="set-row" onclick="${onclick}"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span>${extra}${chev}</button>`;
   const switchRow=(ic,label,sub,field,on)=>`<div class="set-row"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span><button class="switch ${on?'on':''}" onclick="toggleRoomSetting(${roomId},${cid},'${field}',this)" aria-label="${label}"></button></div>`;
@@ -7714,20 +7734,18 @@ async function openRoomInfo(roomId,cid){
       <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="toggleRoomPin(${roomId},${cid},this)" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
       ${row('chat',L('أسلوب فقاعة الشات','Chat Bubble Style'),'','openRoomBubble('+roomId+','+cid+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||me.bubble))+'">Aa</span>')}
     </div>
-    ${(r.canEdit||r.canModerate)?`<div class="room-set-group">
+    ${canManageRoom?`<div class="room-set-group">
       ${row('announce',L('الإعلان','Announcement'),r.announcement?esc(r.announcement.slice(0,60)):'','openRoomAnnouncement('+roomId+','+cid+')')}
-      ${r.canEdit?`
       ${row('image',L('تغيير الخلفية','Change Background'),'','openRoomBackground('+roomId+','+cid+')','<span class="bg-preview" style="'+(r.background?bgCss(r.background):'background:linear-gradient(150deg,'+esc(c.color)+',#241a52)')+'"></span>')}
       ${switchRow('eye',L('عرض فقط','View Only'),L('الأعضاء يقرؤون فقط دون إرسال','Members can read but not send'),'viewOnly',r.viewOnly)}
       ${switchRow('users',L('الأعضاء يقدرون يدعون','Members Can Invite'),'','membersCanInvite',r.membersCanInvite!==false)}
       ${row('clock',L('الوضع البطيء','Slow mode'),slowLabel(r.slowMode||0),'openSlowMode('+roomId+','+cid+')')}
       ${row('sparkles',L('تأثيرات ملء الشاشة','Full-screen effects'),fxLabel(r.fullScreenEffects),'openFxMode('+roomId+','+cid+')')}
-      `:''}
+      ${switchRow('coins',L('تفعيل الهدايا والتبرع','Enable Props'),L('السماح بالتبرع والهدايا داخل الغرفة','Allow donations and gifts in this room'),'propsEnabled',r.propsEnabled!==false)}
     </div>`:''}
-    ${r.canEdit?`<div class="room-set-group">
+    ${r.isHost?`<div class="room-set-group">
       ${row('crown',L('نقل الهوست','Transfer Host'),r.hostTransferRequest?L('طلب نقل معلّق بانتظار القبول','A transfer request is pending'):L('اطلب من عضو أن يصير الهوست الجديد','Ask a member to become the new host'),'openTransferHost('+roomId+','+cid+')')}
       ${row('shield',L('إضافة مساعد هوست','Add Co-host'),L('حتى 50 مساعد هوست لإشراف الغرفة','Up to 50 co-hosts to help moderate')+' • '+((r.coHosts||[]).length)+'/50','openCoHosts('+roomId+','+cid+')')}
-      ${switchRow('coins',L('تفعيل الهدايا والتبرع','Enable Props'),L('السماح بالتبرع والهدايا داخل الغرفة','Allow donations and gifts in this room'),'propsEnabled',r.propsEnabled!==false)}
     </div>`:''}
     ${r.joined?`<button class="leave-conv" onclick="leaveChat(${roomId},${cid})">${L('مغادرة المحادثة','Leave Conversation')}</button>`:''}
   </div>`;
@@ -7809,7 +7827,7 @@ function roomInfoMenu(roomId,cid){
   const r=roomInfoData&&roomInfoData.room;
   const c=roomInfoData?roomInfoData.community:curComm;
   openSheet(`<h3>${L('إجراءات الغرفة','Room actions')}</h3>
-    ${r&&r.canEdit?`<button class="sheet-item" onclick="closeSheet();openEditRoom(${roomId},${cid})">${icon('pencil',18)} ${L('تحرير الغرفة','Edit room')}</button>`:''}
+    ${r&&(r.canManageRoom||r.isHost||r.isCoHost)?`<button class="sheet-item" onclick="closeSheet();openEditRoom(${roomId},${cid})">${icon('pencil',18)} ${L('تحرير الغرفة','Edit room')}</button>`:''}
     <button class="sheet-item" onclick="closeSheet();inviteToRoom(${roomId},${cid})">${icon('share',18)} ${L('مشاركة ودعوة','Share & invite')}</button>
     <button class="sheet-item" onclick="closeSheet();openRoomRules(${roomId},${cid})">${icon('scroll',18)} ${L('الوصف والقوانين','Description & rules')}</button>
     ${r&&r.hostId!==me.id?`<button class="sheet-item" onclick="reportTarget('room',${roomId},${cid})">${icon('flag',18)} ${L('إبلاغ عن الغرفة','Report room')}</button>`:''}
@@ -7918,16 +7936,16 @@ async function openRoomBubble(roomId,cid){
   const all=(boot.store||[]).filter(i=>i.kind==='bubble'&&!i.hidden&&(!i.plus||me.plus))
     .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
   const cell=i=>{const owned=me.owned.includes(i.id)||(i.plus&&me.plus);
-    return `<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div>
-      <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}</div>
+    return `<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div></div>
+      <div class="bubble-pick-name">${esc(i.name)}</div>
       ${cur===i.id?'':owned
         ?`<button class="btn primary" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}')">${L('استخدام هنا','Use here')}</button>`
         :`<button class="btn primary" style="margin-top:7px" onclick="buyRoomBubble(${roomId},${cid},'${i.id}')">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
   openSheet(`<h3>${icon('chat',18)} ${L('أسلوب فقاعة الشات','Chat Bubble Style')}</h3>
     <p class="muted" style="line-height:1.8">${L('اختر فقاعة، أو ارجع للفقاعة الأساسية.','Pick a bubble, or go back to the basic bubble.')}</p>
-    <div class="store-grid" style="padding:0">
-      <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div>
-      <div style="font-size:11.5px;margin-top:7px">${L('الفقاعة الأساسية','Basic bubble')}</div>
+    <div class="bubble-pick-grid">
+      <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div></div>
+      <div class="bubble-pick-name">${L('الفقاعة الأساسية','Basic bubble')}</div>
       ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">${L('استخدام الأساسية','Use basic')}</button>`}</div>
       ${all.map(cell).join('')}
     </div>
@@ -7953,7 +7971,7 @@ function openRoomAnnouncement(roomId,cid){
   openSheet(`<h3>${icon('announce',18)} Announcement • الإعلان</h3>
     ${r.announcement?`<div class="card" style="margin:0 0 12px;white-space:pre-wrap;line-height:1.9">${esc(r.announcement)}</div>`
       :'<p class="muted" style="line-height:1.9">لا يوجد إعلان مثبت في هذه الغرفة بعد.</p>'}
-    ${r.canModerate?`<textarea id="roomAnn" rows="4" placeholder="اكتب إعلانًا يظهر أعلى الغرفة">${esc(r.announcement||'')}</textarea>
+    ${(r.canManageRoom||r.isHost||r.isCoHost)?`<textarea id="roomAnn" rows="4" placeholder="اكتب إعلانًا يظهر أعلى الغرفة">${esc(r.announcement||'')}</textarea>
     <button class="btn primary block" onclick="saveRoomField(${roomId},${cid},'announcement','roomAnn')">حفظ الإعلان</button>`:''}
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إغلاق</button>`);
 }
@@ -7961,7 +7979,7 @@ function openRoomRules(roomId,cid){
   const r=roomInfoData?roomInfoData.room:null;if(!r)return;
   openSheet(`<h3>${icon('scroll',18)} Chat rules • قوانين الشات</h3>
     <div class="card" style="margin:0 0 12px;white-space:pre-wrap;line-height:1.9">${esc(r.rules||'احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.')}</div>
-    ${r.canModerate?`<textarea id="roomRules" rows="6" placeholder="اكتب قوانين الشات">${esc(r.rules||'')}</textarea>
+    ${(r.canManageRoom||r.isHost||r.isCoHost)?`<textarea id="roomRules" rows="6" placeholder="اكتب قوانين الشات">${esc(r.rules||'')}</textarea>
     <button class="btn primary block" onclick="saveRoomField(${roomId},${cid},'rules','roomRules')">حفظ القوانين</button>`:''}
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إغلاق</button>`);
 }
@@ -12438,7 +12456,7 @@ async function openLeaderStudio(cid,tabName){
       <br><span class="muted">${esc(r.description||'')} • ${r.messagesCount} ${L('رسالة','messages')} ${r.archived?'• '+L('مؤرشفة','archived'):''}</span></span></div>
       <div class="row" style="flex-wrap:wrap;margin-top:9px">
       <button class="btn" onclick="openRoom(${r.id},${c.id})">${L('فتح','Open')}</button>
-      <button class="btn" onclick="renameRoom(${r.id},${c.id})">${L('تعديل الاسم/الوصف','Edit name/description')}</button>
+      ${r.canManageRoom?`<button class="btn" onclick="renameRoom(${r.id},${c.id})">${L('تعديل الاسم/الوصف','Edit name/description')}</button>`:''}
       <button class="btn" onclick="archiveRoom(${r.id},${c.id},${r.archived?'false':'true'})">${r.archived?L('إلغاء الأرشفة','Unarchive'):L('أرشفة','Archive')}</button>
       <button class="btn red" onclick="deleteRoom(${r.id},${c.id})">${L('حذف','Delete')}</button></div></div>`).join('')}`;
   }else if(studioTab==='content'){

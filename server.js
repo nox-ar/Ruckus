@@ -55,7 +55,7 @@ const STORE = [
   {id:'bubble-night',kind:'bubble',name:'فقاعة ليلية',price:80,featured:true,css:'background:linear-gradient(135deg,#241a52,#120d2e);color:#fff;border:1.5px solid #7c5cff;box-shadow:0 0 12px #7c5cff55'},
   {id:'bubble-saudi',kind:'bubble',name:'فقاعة سعودية',price:90,css:'background:linear-gradient(135deg,#5b1220,#2e0a12);color:#f3e2c7;border:1.5px solid #0a7a42'},
   {id:'bubble-lightning',kind:'bubble',name:'فقاعة البرق',price:150,featured:true,img:'/bubble-lightning.webp',css:'background:transparent;color:#fff;border:28px solid transparent;border-width:28px 34px 40px;border-image:url(/bubble-lightning.webp) 95 110 150 150 fill stretch;box-shadow:none;padding:4px 2px'},
-  {id:'bubble-bows',kind:'bubble',name:'فقاعة الفيونكات الوردية',price:150,featured:true,img:'/bubble-bows.webp',css:'background:transparent;color:#7c1d3f;border:26px solid transparent;border-width:26px 38px 30px;border-image:url(/bubble-bows.webp) 130 190 145 200 fill stretch;box-shadow:none;padding:6px 4px'},
+  {id:'bubble-bows',kind:'bubble',name:'فقاعة الفيونكات الوردية',price:150,featured:true,img:'/bubble-bows.webp',css:'background:transparent;color:#7c1d3f;border:18px solid transparent;border-width:18px 27px 21px;border-image:url(/bubble-bows.webp) 130 190 145 200 fill stretch;box-shadow:none;padding:2px 2px'},
   {id:'effect-sparkle',kind:'effect',name:'تأثير لمعة',price:50,featured:true,css:'text-shadow:0 0 8px #f5d90a,0 0 16px #f5d90a66'},
   {id:'effect-neon',kind:'effect',name:'تأثير نيون',price:80,css:'text-shadow:0 0 6px #19d3ff,0 0 14px #19d3ff,0 0 22px #2ea6ff88'},
   {id:'effect-fire',kind:'effect',name:'تأثير ناري',price:110,css:'text-shadow:0 0 6px #ffb300,0 0 14px #ff7a18,0 0 22px #ff3d0088'},
@@ -1826,7 +1826,9 @@ function roomPref(uid,roomId,create=false){
   if(!x&&create){x={userId:uid,roomId,notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:state.messages.filter(m=>m.roomId===roomId).reduce((mx,m)=>Math.max(mx,m.id),0)};state.roomPrefs.push(x);}
   return x||{notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:0};
 }
-const canEditRoom=(uid,r)=>!!uid&&(r.hostId===uid||isLeader(uid,r.communityId));
+const isCoHostEarly=(uid,r)=>!!uid&&Array.isArray(r.coHosts)&&r.coHosts.includes(uid);
+const canManageRoom=(uid,r)=>!!uid&&(r.hostId===uid||isCoHostEarly(uid,r));
+const canEditRoom=canManageRoom;
 const isRoomJoined=(uid,r)=>{
   if(!uid)return false;
   const pref=state.roomPrefs.find(p=>p.userId===uid&&p.roomId===r.id);
@@ -1959,7 +1961,7 @@ function roomView(r,meId){
   const host=hostM?memberView(hostM,meId):(r.hostId?publicUser(userById(r.hostId),meId):null);
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
-    canEdit:canEditRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
+    canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||''},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
     readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
@@ -4763,7 +4765,7 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true,scope});
     }
     if(sub==='transfer-host'&&method==='POST'){
-      if(room.hostId!==me.id&&!isLeader(me.id,room.communityId))return send(res,403,{error:'نقل هوست الغرفة للهوست الحالي أو وكيل المجتمع/القادة فقط'});
+      if(room.hostId!==me.id&&!(!room.hostId&&isLeader(me.id,room.communityId)))return send(res,403,{error:'نقل هوست الغرفة للهوست الحالي فقط'});
       const target=activeMember(+body.userId,room.communityId);
       if(!target||target.userId===room.hostId)return send(res,404,{error:'العضو غير موجود أو هو الهوست أصلًا'});
       room.hostTransferRequest={userId:target.userId,fromId:me.id,createdAt:now()};
@@ -4785,7 +4787,7 @@ async function api(req,res,url){
       save();return send(res,200,{room:roomView(room,me.id),accepted:!!body.accept});
     }
     if(sub==='co-hosts'&&method==='POST'){
-      if(room.hostId!==me.id&&!isLeader(me.id,room.communityId))return send(res,403,{error:'إضافة مساعدي الهوست للهوست أو وكيل المجتمع/القادة فقط'});
+      if(room.hostId!==me.id&&!(!room.hostId&&isLeader(me.id,room.communityId)))return send(res,403,{error:'إضافة مساعدي الهوست للهوست فقط'});
       const target=activeMember(+body.userId,room.communityId);
       if(!target||target.userId===room.hostId)return send(res,404,{error:'العضو غير موجود أو هو الهوست'});
       room.coHosts=Array.isArray(room.coHosts)?room.coHosts:[];
@@ -4823,12 +4825,9 @@ async function api(req,res,url){
       save();return send(res,200,{room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
-      const identityFields=['name','description','longDescription','banner','cover','background','archived'];
-      const touchesIdentity=identityFields.some(k=>body[k]!==undefined);
-      if(touchesIdentity&&!canEditRoom(me.id,room))
-        return send(res,403,{error:'تعديل هوية الغرفة وبانرها ووصفها للهوست أو وكيل المجتمع/القادة فقط'});
-      if(!touchesIdentity&&!canModRoom(me.id,room))
-        return send(res,403,{error:'تعديل إعلان وقوانين الغرفة للهوست ووكيل المجتمع والقادة والمنسقين فقط'});
+      const settingFields=['name','description','longDescription','announcement','rules','banner','cover','background','viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
+      if(settingFields.some(k=>body[k]!==undefined)&&!canManageRoom(me.id,room))
+        return send(res,403,{error:'إعدادات الغرفة الكاملة للهوست ومساعديه فقط'});
       if(body.name!==undefined)room.name=clean(body.name,40)||room.name;
       if(body.description!==undefined)room.description=clean(body.description,160);
       if(body.longDescription!==undefined)room.longDescription=clean(body.longDescription,4000);
@@ -4842,7 +4841,6 @@ async function api(req,res,url){
       if(body.background!==undefined)room.background=sanitizeBackground(body.background);
       const hostFields=['viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
       if(hostFields.some(k=>body[k]!==undefined)){
-        if(room.hostId!==me.id&&!isLeader(me.id,room.communityId))return send(res,403,{error:'إعدادات الغرفة هذه للهوست أو وكيل المجتمع/القادة فقط'});
         if(body.viewOnly!==undefined)room.viewOnly=!!body.viewOnly;
         if(body.membersCanInvite!==undefined)room.membersCanInvite=!!body.membersCanInvite;
         if(body.slowMode!==undefined){if(![0,5,10,30,60].includes(+body.slowMode))return send(res,400,{error:'قيمة الوضع البطيء غير صحيحة'});room.slowMode=+body.slowMode;}
