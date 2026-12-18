@@ -254,6 +254,13 @@ function normalize(){
     const v=rawPrices[item.id];
     if(Number.isInteger(v)&&v>=0&&v<=1000000&&v!==item.price)state.site.storeItemPrices[item.id]=v;
   }
+  // Exclusive store tab membership, toggled per item from developer
+  // store settings. Seeded once from the featured frames/bubbles/effects
+  // so the tab is not empty on first deploy; an explicitly emptied list
+  // (owner toggled everything off) stays empty.
+  state.site.exclusiveStoreItems=Array.isArray(state.site.exclusiveStoreItems)
+    ?[...new Set(state.site.exclusiveStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind!=='set')))]
+    :STORE.filter(i=>i.featured&&i.kind!=='set').map(i=>i.id);
   const tb=(state.site.testBots&&typeof state.site.testBots==='object'&&!Array.isArray(state.site.testBots))?state.site.testBots:null;
   state.site.testBots=tb?{enabled:!!tb.enabled,deleted:!!tb.deleted,seededAt:+tb.seededAt||0,
     lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
@@ -983,10 +990,14 @@ function storeItemPrice(item){
   const v=state.site&&state.site.storeItemPrices?state.site.storeItemPrices[item.id]:undefined;
   return Number.isInteger(v)?v:item.price;
 }
+function exclusiveStoreItemIds(){return new Set((state.site&&state.site.exclusiveStoreItems)||[]);}
+// Saudimino+ members pay 30% less in the store (the S+ price on cards).
+function storeItemPlusPrice(item){return Math.round(storeItemPrice(item)*0.7);}
 function isStoreItemHidden(item){const h=hiddenStoreItemIds(),d=deletedStoreItemIds();
   return !!item&&(h.has(item.id)||d.has(item.id)
     ||(item.kind==='set'&&item.parts&&Object.values(item.parts).some(id=>h.has(id)||d.has(id))));}
-function storeView(){return STORE.map(i=>({...i,price:storeItemPrice(i),
+function storeView(){const ex=exclusiveStoreItemIds();return STORE.map(i=>({...i,price:storeItemPrice(i),
+  plusPrice:storeItemPlusPrice(i),exclusive:ex.has(i.id),
   ...(isStoreItemHidden(i)?{hidden:true}:{}),
   ...(deletedStoreItemIds().has(i.id)?{deleted:true}:{})}));}
 function storeItemEquippedCount(item){
@@ -1009,6 +1020,7 @@ function developerData(me){
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
   return {coins:me.coins,site:siteStatusView(),accounts,testBots:testBotsView(),
     storeItems:STORE.map(i=>({id:i.id,kind:i.kind,name:i.name,price:storeItemPrice(i),basePrice:i.price,plus:!!i.plus,
+      exclusive:exclusiveStoreItemIds().has(i.id),
       img:i.img||'',imgScale:i.imgScale||0,css:i.css||'',parts:i.parts||null,
       hidden:hiddenStoreItemIds().has(i.id),deleted:deletedStoreItemIds().has(i.id),
       hiddenByPart:isStoreItemHidden(i)&&!hiddenStoreItemIds().has(i.id)&&!deletedStoreItemIds().has(i.id),
@@ -2236,10 +2248,16 @@ async function api(req,res,url){
         deletedSet.add(item.id);hiddenSet.delete(item.id);
         state.site.deletedStoreItems=[...deletedSet];
         state.site.hiddenStoreItems=[...hiddenSet];
+      }else if(action==='exclusive'){
+        if(deletedSet.has(item.id))return send(res,400,{error:'العنصر محذوف نهائيًا من المتجر'});
+        const exSet=exclusiveStoreItemIds();
+        if(body.exclusive)exSet.add(item.id);else exSet.delete(item.id);
+        state.site.exclusiveStoreItems=[...exSet];
       }else return send(res,400,{error:'إجراء غير صحيح'});
       state.site.hiddenStoreFrames=state.site.hiddenStoreItems.filter(id=>STORE.some(i=>i.id===id&&i.kind==='frame'));
       save();return send(res,200,{ok:true,itemId:item.id,frameId:item.id,action,
         price:storeItemPrice(item),hidden:hiddenSet.has(item.id),deleted:deletedSet.has(item.id),
+        exclusive:exclusiveStoreItemIds().has(item.id),
         store:storeView(),developer:developerData(me)});
     }
     if(route==='developer/test-bots'&&method==='POST'){
@@ -2770,7 +2788,7 @@ async function api(req,res,url){
     if(isStoreItemHidden(item)&&!me.owned.includes(item.id)) return send(res,403,{error:'هذا العنصر مو متاح بالمتجر حاليًا'});
     if(item.plus&&!isPlus(me)) return send(res,403,{error:'هذا العنصر حصري لعضوية Saudimino+'});
     if(!me.owned.includes(item.id)){
-      const price=storeItemPrice(item);
+      const price=isPlus(me)?storeItemPlusPrice(item):storeItemPrice(item);
       if(me.coins<price) return send(res,400,{error:'عملاتك ما تكفي'});
       changeCoins(me,-price,{type:'store',title:'شراء من المتجر',description:item.name}); me.owned.push(item.id);
       if(item.kind==='set') Object.values(item.parts||{}).forEach(id=>{if(!me.owned.includes(id))me.owned.push(id);});
