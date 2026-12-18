@@ -12,6 +12,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Saudimino</title>
+<script>if(navigator.standalone)document.documentElement.classList.add('ios-standalone');</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#0e0a24;color:#fff;font-size:13px}
@@ -1862,6 +1863,10 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
    edge; only the controls move down by the inset (0 on devices without
    one, so nothing changes there). */
 :root{--sat:env(safe-area-inset-top,0px)}
+/* Installed iOS PWA: black-translucent puts content under the status bar;
+   guarantee at least the notch inset even if env() reports 0 there. */
+html.ios-standalone{--sat:max(env(safe-area-inset-top,0px),47px)}
+.gp-page{padding-top:calc(10px + var(--sat))}
 .topbar{padding-top:calc(10px + var(--sat))}
 .comm-head{padding-top:calc(14px + var(--sat))}
 .profile2-top{padding-top:calc(14px + var(--sat))}
@@ -4028,7 +4033,7 @@ async function renderDiscover(){
      :`<p class="explore-empty">${emptyText}</p>`}`;
   view.innerHTML=`
   <div style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh">
-   <h1 style="text-align:center;font-size:17px;padding:14px 0 9px">Saudimino</h1>
+   <h1 style="text-align:center;font-size:17px;padding:calc(14px + var(--sat)) 0 9px">Saudimino</h1>
    <div style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
      <span onclick="openGlobalProfile(${me.id})" style="cursor:pointer">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,30)}</span>
      <button class="icon-btn" style="background:transparent" onclick="openNotifications()">${icon('bell',18)}${boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button>
@@ -6044,7 +6049,7 @@ async function openBoostsPage(cid,keep=false){
         :`<button type="button" class="boosts-use-btn" onclick="equipBoostFrame(${cid},'${f.id}',this)">${L('استخدام','Use')}</button>`):''}</div>`;
   }).join('');
   view.innerHTML=`
-  <div style="padding:12px 0 110px">
+  <div style="padding:calc(12px + var(--sat)) 0 110px">
     <div class="row" style="padding:0 12px"><button class="icon-btn" onclick="navBack()">‹</button>
       <h2 class="grow" style="font-size:16px;text-align:center">${icon('sparkles',17)} Boosts — ${esc(c.name)}</h2><span style="width:34px"></span></div>
     <div class="boosts-hero">
@@ -6069,7 +6074,7 @@ async function openCommunityInfo(id,transition=null){
   curComm=c;syncGlobalNav();
   const bars=Array.from({length:7},(_,i)=>`<i style="display:inline-block;width:17px;height:15px;margin-inline-start:2px;border:1px solid #ffffff88;background:${i<c.activity?['#19d3a5','#3ecf8e','#8bd450','#d8c93a','#e8a33d','#e87a3d','#e5484d'][i]:'transparent'}"></i>`).join('');
   const applyInfoView=()=>{view.innerHTML=`
-  <div class="${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:12px">
+  <div class="${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    <button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>
   <button class="icon-btn" onclick="toast('خيارات المجتمع')">⋯</button></div>
@@ -8046,7 +8051,7 @@ async function openLive(id){
       }
     }else{
     view.innerHTML=`
-    <div style="padding:12px">
+    <div style="padding:calc(12px + var(--sat)) 12px 12px">
      <div class="row"><span class="live-tag">LIVE</span><b class="grow" style="font-size:15px">${esc(l.title)}</b>
      <button class="btn red" onclick="leaveLive(${l.id})">مغادرة</button></div>
      ${l.type==='video'?`<div style="margin:12px 0">
@@ -9990,7 +9995,7 @@ function renderProfileEditor(){
       <button class="btn green" onclick="peUnblock(${u.id})">إلغاء الحظر</button></div>`).join(''):'<p class="muted">ما حظرت أحدًا.</p>'}`;
   }
   view.innerHTML=`
-  <div style="padding:12px 12px 96px">
+  <div style="padding:calc(12px + var(--sat)) 12px 96px">
     <div class="row"><button class="icon-btn" onclick="peCancel()">‹</button>
       <h2 class="grow" style="font-size:16px;text-align:center">تعديل بروفايلي في ${esc(pe.community.name)}</h2><span style="width:34px"></span></div>
     <div id="pe-preview" style="margin-top:12px">${pePreview()}</div>
@@ -10118,7 +10123,7 @@ async function openAchievements(cid,uid=me.id){
   const checked=new Set(d.checkins);
   const pct=Math.min(100,(d.rep-d.prevRep)/Math.max(1,d.nextRep-d.prevRep)*100);
   view.innerHTML=`
-  <div class="${c.saudi?'sadu':''}" style="min-height:100vh;${c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`};padding:12px">
+  <div class="${c.saudi?'sadu':''}" style="min-height:100vh;${c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:16px">Achievements</h2><span style="width:30px"></span></div>
    <div style="text-align:center;margin-top:18px">
@@ -10153,7 +10158,7 @@ function openRanks(cid,myLevel,uid=me.id){
   if(isCommunityLocked()&&lockedCommunityId!==cid){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
   recordScreen({type:'ranks',cid,uid,level:myLevel});
   view.innerHTML=`
-  <div style="padding:12px 0">
+  <div style="padding:calc(12px + var(--sat)) 0 12px">
    <div class="row" style="padding:0 12px"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:16px">All Ranks</h2><span style="width:30px"></span></div>
    <div style="margin-top:12px">${REP_LEVELS.map((rep,i)=>{const l=i+1;return `
@@ -10212,7 +10217,7 @@ async function openLeaderboards(cid){
   }
   view.innerHTML=`
   <div data-lb-cid="${cid}" style="background:linear-gradient(180deg,${cur[3]},#2e2350 340px);min-height:100vh;padding-bottom:70px">
-   <div class="row" style="padding:12px"><button class="icon-btn" onclick="navBack()">‹</button>
+   <div class="row" style="padding:calc(12px + var(--sat)) 12px 12px"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:16px">Leaderboards</h2><span style="width:30px"></span></div>
    <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
    <p style="text-align:center;color:#ffffffcc;font-size:12px;margin-top:4px">${sub}</p>
@@ -12129,7 +12134,7 @@ async function openModerationTools(cid){
   const d=modData,c=d.community;
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   curComm=c;recordCommunityScreen({type:'moderation',cid});syncGlobalNav();
-  view.innerHTML=`<div style="padding:12px 12px 80px">
+  view.innerHTML=`<div style="padding:calc(12px + var(--sat)) 12px 80px">
     <div class="row"><button class="btn" onclick="navBack()">‹ رجوع</button><span class="grow"></span>
     ${['agent','leader'].includes(c.role)?`<button class="btn gold" onclick="openLeaderStudio(${c.id})">${L('استوديو الوكيل/القائد','Agent/Leader studio')}</button>`:''}</div>
     <h1 style="font-size:19px;text-align:center;margin:16px 0 4px">${icon('shield',18)} أدوات الإشراف</h1>
