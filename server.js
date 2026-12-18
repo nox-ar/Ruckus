@@ -105,42 +105,42 @@ const COIN_PACKS=[
  {id:'coins-5350',coins:5350,base:4750,bonus:600,priceSar:59.99},
  {id:'coins-11000',coins:11000,base:9500,bonus:1500,priceSar:129.99}];
 const SUPPORTER_LEVELS=[{level:1,points:50,bonus:5},{level:2,points:150,bonus:10},{level:3,points:300,bonus:15},{level:4,points:600,bonus:20},{level:5,points:1000,bonus:25}];
-/* Sticker packs: face stickers are drawn client-side as expressive SVG faces, other symbols
-   through the unified icon() system. Each sticker: [id,label,keywords,faceOrSymbol,bg,fg] —
-   face names render as faces, symbol names render through the unified icon() system. */
+/* Sticker packs: face stickers use the user-supplied Twemoji SVG codes (art 'tw:<code>', embedded client-side; graphics CC-BY 4.0 — see README), other symbols drawn client-side as unified SVG icons.
+   Each sticker: [id,label,keywords,faceOrSymbol,bg,fg] — face names render as expressive SVG faces,
+   symbol names render through the unified icon() system. */
 const STICKER_PACKS=[
  {id:'pack-faces',name:'وجوه',price:0,stickers:[
-  ['face-smile','ابتسامة','smile happy سعيد','smile','#ffd93b','#7a4a00'],['face-grin','ضحكة واسعة','grin teeth أسنان','grin','#ffd93b','#7a4a00'],
-  ['face-wink','غمزة','wink غمزة','wink','#ffd93b','#7a4a00'],['face-cool','كول','cool sunglasses نظارة','cool','#ffd93b','#222'],
-  ['face-shy','خجلان','shy blush خجل','shy','#ffd93b','#7a4a00'],['face-think','يفكر','think hmm تفكير','think','#ffd93b','#7a4a00'],
-  ['face-tongue','لسان','tongue لسان','tongue','#ffd93b','#7a4a00'],['face-ok','تمام','ok good تمام','ok','#b8f1cc','#14532d']]},
+  ['face-smile','ابتسامة','smile happy سعيد','tw:1f600','#ffd93b','#7a4a00'],['face-grin','ضحكة واسعة','grin teeth أسنان','tw:1f601','#ffd93b','#7a4a00'],
+  ['face-wink','غمزة','wink غمزة','tw:1f609','#ffd93b','#7a4a00'],['face-cool','كول','cool sunglasses نظارة','tw:1f60e','#ffd93b','#222'],
+  ['face-shy','خجلان','shy blush خجل','tw:1f633','#ffd93b','#7a4a00'],['face-think','يفكر','think hmm تفكير','tw:1f610','#ffd93b','#7a4a00'],
+  ['face-tongue','لسان','tongue لسان','tw:1f61b','#ffd93b','#7a4a00'],['face-ok','تمام','ok good تمام','tw:1f44d','#b8f1cc','#14532d']]},
  {id:'pack-laugh',name:'ضحك',price:0,stickers:[
-  ['laugh-tears','ضحك بدموع','laugh tears lol ضحك دموع','laugh','#ffd93b','#7a4a00'],['laugh-rofl','ميت ضحك','rofl rolling ضحك','rofl','#ffd93b','#7a4a00'],
-  ['laugh-grin','ابتسامة عريضة','grin laugh ضحك','grin','#ffe066','#7a4a00'],['laugh-sweat','ضحك متوتر','sweat nervous توتر','sweat','#ffd93b','#7a4a00'],
-  ['laugh-xd','XD','xd laugh ضحك','xd','#ffd93b','#7a4a00'],['laugh-clap','تصفيق','clap bravo تصفيق','clap','#ffe9a8','#7a4a00'],
-  ['laugh-party','احتفال ضحك','party laugh احتفال','party','#ffd93b','#7a4a00'],['laugh-star','نجم الضحك','star laugh نجمة','star','#fff3bf','#b8860b']]},
+  ['laugh-tears','ضحك بدموع','laugh tears lol ضحك دموع','tw:1f602','#ffd93b','#7a4a00'],['laugh-rofl','ميت ضحك','rofl rolling ضحك','tw:1f602','#ffd93b','#7a4a00'],
+  ['laugh-grin','ابتسامة عريضة','grin laugh ضحك','tw:1f60a','#ffe066','#7a4a00'],['laugh-sweat','ضحك متوتر','sweat nervous توتر','tw:1f605','#ffd93b','#7a4a00'],
+  ['laugh-xd','XD','xd laugh ضحك','tw:1f601','#ffd93b','#7a4a00'],['laugh-clap','تصفيق','clap bravo تصفيق','clap','#ffe9a8','#7a4a00'],
+  ['laugh-party','احتفال ضحك','party laugh احتفال','tw:1f929','#ffd93b','#7a4a00'],['laugh-star','نجم الضحك','star laugh نجمة','star','#fff3bf','#b8860b']]},
  {id:'pack-love',name:'حب',price:0,stickers:[
-  ['love-hearts','عيون قلوب','love hearts حب قلوب','love','#ffd6e0','#c2185b'],['love-kiss','قبلة','kiss love قبلة','kiss','#ffd6e0','#c2185b'],
-  ['love-heart','قلب','heart love قلب','heart','#ffe0e6','#e5484d'],['love-hug','حضن','hug love حضن','hug','#ffd6e0','#c2185b'],
+  ['love-hearts','عيون قلوب','love hearts حب قلوب','tw:1f60d','#ffd6e0','#c2185b'],['love-kiss','قبلة','kiss love قبلة','tw:1f618','#ffd6e0','#c2185b'],
+  ['love-heart','قلب','heart love قلب','tw:2764','#ffe0e6','#e5484d'],['love-hug','حضن','hug love حضن','tw:1f970','#ffd6e0','#c2185b'],
   ['love-rose','وردة','rose flower وردة','flower','#ffe0e6','#c2185b'],['love-sparkle','لمعة حب','sparkle love لمعة','sparkles','#fff0f6','#d6336c'],
-  ['love-shy','خجل حب','shy love خجل','shy','#ffd6e0','#c2185b'],['love-thanks','شكرًا بحب','thanks love شكرا','heart','#ffe0e6','#e5484d']]},
+  ['love-shy','خجل حب','shy love خجل','tw:1f633','#ffd6e0','#c2185b'],['love-thanks','شكرًا بحب','thanks love شكرا','tw:2764','#ffe0e6','#e5484d']]},
  {id:'pack-sad',name:'حزن',price:0,stickers:[
-  ['sad-face','حزين','sad حزن','sad','#dbeafe','#1e40af'],['sad-cry','بكاء','cry tears بكاء دموع','cry','#dbeafe','#1e40af'],
-  ['sad-tear','دمعة','tear sad دمعة','tear','#dbeafe','#1e40af'],['sad-plead','رجاء','plead please رجاء','plead','#e0e7ff','#3730a3'],
-  ['sad-tired','تعبان','tired تعب','tired','#e5e7eb','#374151'],['sad-rain','مطر حزين','rain sad مطر','sad','#bfdbfe','#1d4ed8'],
-  ['sad-broken','قلب مكسور','broken heart مكسور','broken','#ffe0e6','#9f1239'],['sad-sigh','تنهيدة','sigh تنهيدة','sigh','#e0e7ff','#3730a3']]},
+  ['sad-face','حزين','sad حزن','tw:1f61f','#dbeafe','#1e40af'],['sad-cry','بكاء','cry tears بكاء دموع','tw:1f62d','#dbeafe','#1e40af'],
+  ['sad-tear','دمعة','tear sad دمعة','tw:1f622','#dbeafe','#1e40af'],['sad-plead','رجاء','plead please رجاء','tw:1f622','#e0e7ff','#3730a3'],
+  ['sad-tired','تعبان','tired تعب','tw:1f634','#e5e7eb','#374151'],['sad-rain','مطر حزين','rain sad مطر','tw:1f61f','#bfdbfe','#1d4ed8'],
+  ['sad-broken','قلب مكسور','broken heart مكسور','broken','#ffe0e6','#9f1239'],['sad-sigh','تنهيدة','sigh تنهيدة','tw:1f610','#e0e7ff','#3730a3']]},
  {id:'pack-angry',name:'غضب ودهشة',price:0,stickers:[
-  ['angry-face','غاضب','angry mad غضب','angry','#fecaca','#991b1b'],['angry-fire','نار غضب','fire angry نار','flame','#fee2e2','#dc2626'],
-  ['angry-steam','بخار','steam angry بخار','steam','#fecaca','#991b1b'],['wow-face','واو','wow surprised دهشة','wow','#fef9c3','#854d0e'],
-  ['wow-shock','صدمة','shock surprised صدمة','shock','#fef9c3','#854d0e'],['wow-eyes','عيون واسعة','eyes surprised عيون','wow','#ffedd5','#9a3412'],
+  ['angry-face','غاضب','angry mad غضب','tw:1f620','#fecaca','#991b1b'],['angry-fire','نار غضب','fire angry نار','flame','#fee2e2','#dc2626'],
+  ['angry-steam','بخار','steam angry بخار','steam','#fecaca','#991b1b'],['wow-face','واو','wow surprised دهشة','tw:1f62e','#fef9c3','#854d0e'],
+  ['wow-shock','صدمة','shock surprised صدمة','tw:1f631','#fef9c3','#854d0e'],['wow-eyes','عيون واسعة','eyes surprised عيون','tw:1f62e','#ffedd5','#9a3412'],
   ['angry-no','لا','no stop لا ممنوع','ban','#fee2e2','#b91c1c'],['wow-question','استفهام','question what سؤال','help','#e0e7ff','#3730a3']]},
  {id:'pack-sleep',name:'نوم وهدوء',price:0,stickers:[
-  ['sleep-face','نعسان','sleep sleepy نوم نعسان','sleep','#e0e7ff','#3730a3'],['sleep-moon','قمر','moon night قمر ليل','moon','#1e1b4b','#fde68a'],
-  ['sleep-zzz','Zzz','zzz sleep نوم','sleep','#ede9fe','#5b21b6'],['sleep-coffee','قهوة الصباح','coffee morning قهوة صباح','coffee','#fef3c7','#92400e'],
-  ['sleep-calm','هادئ','calm relax هدوء','calm','#dcfce7','#166534'],['sleep-ghost','شبح لطيف','ghost شبح','ghost','#f3f4f6','#374151'],
-  ['sleep-star','نجمة الليل','star night نجمة','star','#312e81','#fde68a'],['sleep-yawn','تثاؤب','yawn tired تثاؤب','yawn','#e0e7ff','#3730a3']]},
+  ['sleep-face','نعسان','sleep sleepy نوم نعسان','tw:1f634','#e0e7ff','#3730a3'],['sleep-moon','قمر','moon night قمر ليل','moon','#1e1b4b','#fde68a'],
+  ['sleep-zzz','Zzz','zzz sleep نوم','tw:1f634','#ede9fe','#5b21b6'],['sleep-coffee','قهوة الصباح','coffee morning قهوة صباح','coffee','#fef3c7','#92400e'],
+  ['sleep-calm','هادئ','calm relax هدوء','tw:1f60a','#dcfce7','#166534'],['sleep-ghost','شبح لطيف','ghost شبح','ghost','#f3f4f6','#374151'],
+  ['sleep-star','نجمة الليل','star night نجمة','star','#312e81','#fde68a'],['sleep-yawn','تثاؤب','yawn tired تثاؤب','tw:1f634','#e0e7ff','#3730a3']]},
  {id:'pack-party',name:'احتفال',price:40,stickers:[
-  ['party-face','حفلة','party celebrate احتفال','party','#fde68a','#92400e'],['party-cake','كيكة','cake birthday كيكة عيد','cake','#fce7f3','#9d174d'],
+  ['party-face','حفلة','party celebrate احتفال','tw:1f929','#fde68a','#92400e'],['party-cake','كيكة','cake birthday كيكة عيد','cake','#fce7f3','#9d174d'],
   ['party-gift','هدية','gift هدية','gift','#ede9fe','#5b21b6'],['party-trophy','كأس','trophy win كأس فوز','trophy','#fef9c3','#a16207'],
   ['party-rocket','انطلاق','rocket launch انطلاق','rocket','#dbeafe','#1d4ed8'],['party-crown','ملك','crown king تاج ملك','crown','#fef9c3','#a16207'],
   ['party-gem','جوهرة','gem diamond جوهرة','gem','#cffafe','#155e75'],['party-sparkle','لمعات','sparkles party لمعات','sparkles','#fae8ff','#86198f']]},
@@ -148,9 +148,9 @@ const STICKER_PACKS=[
   ['saudi-palm','نخلة','palm saudi نخلة سعودي','palm','#dcfce7','#166534'],['saudi-coffee','قهوة عربية','coffee arabic قهوة عربية دلة','coffee','#fef3c7','#92400e'],
   ['saudi-dates','تمر','dates تمر','dates','#ffedd5','#9a3412'],['saudi-camel','جمل','camel جمل','camel','#fef3c7','#92400e'],
   ['saudi-falcon','صقر','falcon صقر','falcon','#e0e7ff','#3730a3'],['saudi-sadu','سدو','sadu pattern سدو','sadu','#4a0e1c','#f3e2c7'],
-  ['saudi-moon','هلال','crescent moon هلال','moon','#14532d','#fef9c3'],['saudi-welcome','حياكم','welcome حياكم أهلا','smile','#dcfce7','#14532d']]},
+  ['saudi-moon','هلال','crescent moon هلال','moon','#14532d','#fef9c3'],['saudi-welcome','حياكم','welcome حياكم أهلا','tw:1f60a','#dcfce7','#14532d']]},
  {id:'pack-hearts',name:'قلوب ونجوم',price:40,stickers:[
-  ['hearts-red','قلب أحمر','heart red قلب أحمر','heart','#ffe0e6','#e5484d'],['hearts-pink','قلب وردي','heart pink قلب وردي','heart','#fce7f3','#ec4899'],
+  ['hearts-red','قلب أحمر','heart red قلب أحمر','tw:2764','#ffe0e6','#e5484d'],['hearts-pink','قلب وردي','heart pink قلب وردي','heart','#fce7f3','#ec4899'],
   ['hearts-gold','قلب ذهبي','heart gold قلب ذهبي','heart','#fef9c3','#d97706'],['hearts-star','نجمة','star نجمة','star','#fef9c3','#b8860b'],
   ['hearts-sparkle','لمعة','sparkles لمعة','sparkles','#fae8ff','#a21caf'],['hearts-flower','وردة','flower وردة','flower','#fce7f3','#be185d'],
   ['hearts-fire','نار','fire flame نار','flame','#fee2e2','#ea580c'],['hearts-gem','ألماسة','gem diamond ألماسة','gem','#cffafe','#0e7490']]}
