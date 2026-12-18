@@ -2439,6 +2439,9 @@ async function api(req,res,url){
     const total=WHEEL_PRIZES.reduce((a,x)=>a+x.weight,0);
     let roll=Math.random()*total, prize=WHEEL_PRIZES[WHEEL_PRIZES.length-1];
     for(const x of WHEEL_PRIZES){if(roll<x.weight){prize=x;break;}roll-=x.weight;}
+    // Owner/developer testing: always land on 50 popularity so the
+    // community-picker popup can be tried every spin.
+    if(unlimited)prize=WHEEL_PRIZES.find(x=>x.id==='rep-50')||prize;
     const index=WHEEL_PRIZES.indexOf(prize);
     let awarded=0, message='', pending=null;
     const hasCommunities=wheelCommunities(me).length>0;
