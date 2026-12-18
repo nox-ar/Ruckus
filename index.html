@@ -676,6 +676,9 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .mem button.open{background:#fff}
 .store-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;padding:6px 12px;text-align:center}
 .store-cell{background:#211850;border-radius:16px;padding:13px 6px}
+.bubble-pick-cell{position:relative}
+.bubble-pick-cell.sel{outline:2.5px solid #22c55e;outline-offset:-2.5px}
+.bubble-pick-check{position:absolute;top:-9px;inset-inline-end:-9px;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0008;z-index:1}
 .price{color:#f5c542;font-weight:900;font-size:12px}
 .live-part{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;text-align:center}.live-part .name-badges{margin-inline-start:0;justify-content:center}
 .speaking{box-shadow:0 0 0 3px #22c55e}
@@ -1417,7 +1420,7 @@ flower:'<circle cx="12" cy="12" r="2.4"/><path d="M12 9.6c-2-2.2-2-5 0-6.6 2 1.6
 bot:'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9.5" cy="13" r=".8" fill="currentColor"/><circle cx="14.5" cy="13" r=".8" fill="currentColor"/><path d="M9.5 16.5h5"/>',
 refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/>',
 announce:'<path d="m3 11 14-6v14L3 13Z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-3.2M20 9a4 4 0 0 1 0 6"/>',
-settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+settings:'<path d="M18.7 10 21.5 10.3v3.4L18.7 14l-.5 1.3 1.7 2.2-2.4 2.4-2.2-1.7-1.3.5-.3 2.8h-3.4L10 18.7l-1.3-.5-2.2 1.7-2.4-2.4 1.7-2.2L5.3 14l-2.8-.3v-3.4L5.3 10l.5-1.3L4.1 6.5l2.4-2.4 2.2 1.7 1.3-.5.3-2.8h3.4l.3 2.8 1.3.5 2.2-1.7 2.4 2.4-1.7 2.2.5 1.3Z"/><circle cx="12" cy="12" r="3"/>',
 share:'<circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="5.5" r="2.5"/><circle cx="17" cy="18.5" r="2.5"/><path d="m8.2 10.8 6.5-4M8.2 13.2l6.5 4"/>',
 send:'<path d="m21 3-9.5 9.5M21 3l-6.8 18-2.7-8.5L3 9.8Z"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
@@ -4976,17 +4979,15 @@ async function openRoomBubble(roomId,cid){
   const cur=roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs.bubble:'';
   const basicOn=cur==='basic'||(!cur&&!me.bubble);
   const owned=(boot.store||[]).filter(i=>i.kind==='bubble'&&(me.owned.includes(i.id)||(i.plus&&me.plus))&&(!i.plus||me.plus));
-  const cell=i=>`<div class="store-cell"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div>
+  const cell=i=>`<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div>
       <div style="font-size:11.5px;margin-top:7px">${esc(i.name)}</div>
-      <button class="btn ${cur===i.id?'green':'primary'}" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}')">
-      ${cur===i.id?icon('check',16)+' '+L('مستخدمة هنا','In use here'):L('استخدام هنا','Use here')}</button></div>`;
+      ${cur===i.id?'':`<button class="btn primary" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}')">${L('استخدام هنا','Use here')}</button>`}</div>`;
   openSheet(`<h3>${icon('chat',18)} ${L('أسلوب فقاعة الشات','Chat Bubble Style')}</h3>
     <p class="muted" style="line-height:1.8">${L('اختر من فقاعاتك، أو ارجع للفقاعة الأساسية.','Pick from your bubbles, or go back to the basic bubble.')}</p>
     <div class="store-grid" style="padding:0">
-      <div class="store-cell"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div>
+      <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div>
       <div style="font-size:11.5px;margin-top:7px">${L('الفقاعة الأساسية','Basic bubble')}</div>
-      <button class="btn ${basicOn?'green':'primary'}" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">
-      ${basicOn?icon('check',16)+' '+L('مستخدمة','In use'):L('استخدام الأساسية','Use basic')}</button></div>
+      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">${L('استخدام الأساسية','Use basic')}</button>`}</div>
       ${owned.map(cell).join('')}
     </div>
     <button class="btn block" style="margin-top:14px;background:#2b2b2b;color:#fff" onclick="closeSheet();storeTab='Bubbles';openCommunityStore(${cid})">${icon('store',16)} ${L('المزيد من الفقاعات','More Chat Bubbles')}</button>
