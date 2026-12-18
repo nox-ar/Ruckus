@@ -1673,6 +1673,15 @@ body.chat-open #app{padding-bottom:0}
 .chat-screen .chat-head-wrap,.chat-screen .dm-head{position:relative;top:auto;flex:none}
 .chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative;z-index:1;scrollbar-width:none}
 .chat-scroll::-webkit-scrollbar{display:none}
+/* pull-to-refresh in chat: pill drops from under the header while pulling
+   down from the very top of the messages; releasing past the threshold
+   force-refreshes the conversation (fresh fetch + poll restart). */
+.chat-ptr{position:absolute;top:calc(var(--sat,0px) + 84px);left:50%;z-index:70;display:flex;align-items:center;gap:7px;background:rgba(24,17,48,.94);color:#e7e2ff;font-size:12.5px;font-weight:800;padding:8px 15px;border-radius:999px;box-shadow:0 8px 22px #0009;opacity:0;transform:translate(-50%,-14px);pointer-events:none;transition:opacity .18s ease,transform .18s ease;white-space:nowrap}
+.chat-ptr .ui-icon{transition:transform .18s ease}
+.chat-ptr.ready .ui-icon{transform:rotate(180deg)}
+.chat-ptr.spin .ui-icon{animation:chatPtrSpin .8s linear infinite}
+@keyframes chatPtrSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.chat-ptr,.chat-ptr .ui-icon{transition:none}.chat-ptr.spin .ui-icon{animation:none}}
 .chat-screen .msgs{padding-bottom:18px}
 body.sticker-open .chat-screen .msgs{padding-bottom:18px}
 .chat-screen .composer-wrap{position:relative;bottom:auto;left:auto;transform:none;flex:none;z-index:65}
@@ -6391,12 +6400,149 @@ function chatMessagesHtml(st){
 function chatRenderAll(st){
   const box=$('#msgs');if(!box)return;
   const sc=chatScrollEl();
-  if(sc&&!sc._chatBound){sc._chatBound=true;sc.addEventListener('scroll',st.onScroll,{passive:true});}
+  if(sc&&!sc._chatBound){sc._chatBound=true;sc.addEventListener('scroll',st.onScroll,{passive:true});bindChatPullRefresh(sc);}
   box.innerHTML=chatMessagesHtml(st);
   box.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},{once:true});});
   const older=$('#loadOlderWrap');
   if(older)older.innerHTML=st.hasMore
     ?'<button class="load-older-btn" onclick="loadOlderChat()">'+(st.loadingOlder?L('جارٍ التحميل…','Loading…'):L('تحميل رسائل أقدم','Load older messages'))+'</button>':'';
+}
+
+/* ===== Pull-to-refresh (chat) =====
+   Pulling the messages down from the very top force-refreshes the
+   conversation: a fresh (uncached) fetch of the latest page merged into
+   what is already loaded, a full re-render, and a restarted poll timer —
+   so a hung poll/fetch or a stale DOM recovers without leaving the chat.
+   Scrolling and load-older are untouched: the gesture only arms at
+   scrollTop 0, and older messages already loaded stay loaded. */
+function chatPtrEl(){
+  let el=document.getElementById('chatPtr');
+  if(!el){
+    const screen=document.querySelector('.chat-screen');if(!screen)return null;
+    el=document.createElement('div');el.id='chatPtr';el.className='chat-ptr';
+    screen.appendChild(el);
+  }
+  return el;
+}
+function chatPtrShow(pull,ready,busy){
+  const el=chatPtrEl();if(!el)return;
+  const label=busy?L('جارٍ تحديث الشات…','Refreshing chat…')
+    :ready?L('اترك للتحديث','Release to refresh')
+    :L('اسحب للتحديث','Pull to refresh');
+  el.innerHTML=icon('refresh',16)+'<span>'+esc(label)+'</span>';
+  el.classList.toggle('ready',!!ready&&!busy);
+  el.classList.toggle('spin',!!busy);
+  const shown=busy?1:Math.min(1,pull/72);
+  el.style.opacity=shown;
+  el.style.transform='translate(-50%,'+(busy?0:Math.round(-14+shown*14))+'px)';
+}
+function chatPtrHide(){
+  const el=document.getElementById('chatPtr');if(!el)return;
+  el.style.opacity=0;el.style.transform='translate(-50%,-14px)';
+  el.classList.remove('ready','spin');
+}
+function bindChatPullRefresh(sc){
+  if(!sc||sc._ptrBound)return;sc._ptrBound=true;
+  let startX=0,anchorY=0,pull=0,tracking=false;
+  sc.addEventListener('touchstart',e=>{
+    const st=chatState;if(!st||st.refreshing||e.touches.length!==1){tracking=false;return;}
+    const t=e.touches[0];startX=t.clientX;anchorY=t.clientY;pull=0;tracking=true;
+  },{passive:true});
+  sc.addEventListener('touchmove',e=>{
+    if(!tracking||e.touches.length!==1)return;
+    const st=chatState;if(!st||st.refreshing){tracking=false;chatPtrHide();return;}
+    const t=e.touches[0];
+    if(sc.scrollTop>2){anchorY=t.clientY;startX=t.clientX;pull=0;chatPtrHide();return;}
+    const dy=t.clientY-anchorY,dx=t.clientX-startX;
+    if(dy<=0){pull=0;chatPtrHide();return;}
+    if(Math.abs(dx)>Math.abs(dy)*1.2){pull=0;chatPtrHide();return;}
+    pull=dy*0.55;
+    if(pull>6&&e.cancelable)e.preventDefault();
+    chatPtrShow(pull,pull>=72,false);
+  },{passive:false});
+  const end=()=>{
+    if(!tracking)return;tracking=false;
+    const should=pull>=72;pull=0;
+    if(should)refreshChat();
+    else chatPtrHide();
+  };
+  sc.addEventListener('touchend',end,{passive:true});
+  sc.addEventListener('touchcancel',()=>{tracking=false;pull=0;chatPtrHide();},{passive:true});
+}
+async function refreshChat(){
+  const st=chatState;if(!st||st.refreshing)return;
+  st.refreshing=true;chatPtrShow(72,true,true);
+  if(navigator.vibrate)navigator.vibrate(10);
+  const sc=chatScrollEl();
+  const wasAtBottom=st.atBottom;
+  const prevTop=sc?sc.scrollTop:0,prevH=sc?sc.scrollHeight:0;
+  const base=st.target==='room'?'/api/rooms/'+st.id:'/api/dms/'+st.id;
+  const path=base+'?limit=80'+(st.target==='dm'&&st.cid?'&communityId='+st.cid:'');
+  try{
+    /* Drop any hung in-flight GET for this chat so the refresh (and the
+       restarted poll below) never joins a dead request, and bypass the
+       short GET cache entirely. */
+    for(const key of [...apiGetInFlight.keys()])
+      if(key.startsWith(base))apiGetInFlight.delete(key);
+    apiCacheClear();
+    const d=await Promise.race([
+      api(path,{fresh:true}),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error(L('انتهت مهلة التحديث، حاول مرة ثانية','Refresh timed out, try again'))),15000))
+    ]);
+    if(chatState!==st)return;
+    const pending=st.messages.filter(m=>m.pending||m.failed);
+    if(st.detached){
+      /* Was viewing an old window (highlight jump): refresh lands on the
+         latest messages, fully replacing the detached window. */
+      chatApplyPage(st,d,'initial');
+      st.detached=false;st.newCount=0;
+      st.messages=st.messages.concat(pending.filter(m=>!st.ids.has(m.id)));
+      chatRenderAll(st);chatUpdatePill(st);
+      st.atBottom=true;chatScrollBottom(false);
+      if(st.unreadPending)chatMarkRead(st);
+    }else{
+      /* Merge the fresh latest page into what is loaded: edits update,
+         deletions inside the page window disappear, new messages arrive,
+         and older messages already loaded (load-older) stay put. */
+      const fresh=d.messages||[];
+      const pageOldest=fresh.length?fresh[0].id:0;
+      const kept=st.messages.filter(m=>
+        m.pending||m.failed||
+        (typeof m.id==='number'&&pageOldest&&m.id<pageOldest));
+      const byId=new Map();
+      kept.concat(fresh).forEach(m=>byId.set(m.id,m));
+      st.messages=[...byId.values()].sort((a,b)=>
+        (typeof a.id==='number'&&typeof b.id==='number')?a.id-b.id:(a.createdAt||0)-(b.createdAt||0));
+      st.ids=new Set(st.messages.map(m=>typeof m.id==='number'?m.id:null).filter(x=>x!==null));
+      const hadOlder=kept.some(m=>typeof m.id==='number'&&pageOldest&&m.id<pageOldest);
+      st.hasMore=hadOlder?st.hasMore:!!d.hasMore;
+      st.hasNewer=false;
+      st.totalLatestId=d.totalLatestId||st.totalLatestId;
+      const real=st.messages.filter(m=>typeof m.id==='number');
+      st.oldestId=real.length?real[0].id:0;
+      st.latestId=real.length?real[real.length-1].id:0;
+      if(st.target==='room'&&d.room){st.room=d.room;
+        const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);}
+      if(st.target==='dm'&&d.other)st.other=d.other;
+      if(d.mentionMembers)st.mentionMembers=d.mentionMembers;
+      chatRenderAll(st);
+      if(d.typing)chatSetTyping(st,d.typing);
+      if(wasAtBottom){st.atBottom=true;chatScrollBottom(false);
+        if(st.unreadPending)chatMarkRead(st);}
+      else if(sc){sc.scrollTop=prevTop+(sc.scrollHeight-prevH);chatUpdatePill(st);}
+    }
+    /* Restart polling from scratch: a hung poll fetch leaves its timer
+       stuck in-flight forever, which is exactly the "chat is stuck" case
+       this gesture exists to fix. */
+    if(st.pollHandle)st.pollHandle.clear();
+    st.pollHandle=every(2500,()=>pollChat());
+    toast(L('تم تحديث الشات','Chat refreshed'));
+  }catch(e){
+    if(chatState===st)toast(e.message||L('تعذّر تحديث الشات','Could not refresh the chat'));
+  }finally{
+    st.refreshing=false;
+    if(chatState===st)chatPtrHide();
+  }
 }
 function chatUpdatePill(st){
   const pill=$('#newMsgPill');if(!pill||!st)return;
@@ -6442,7 +6588,7 @@ function chatInitState(target,id,cid){
     detached:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,newCount:0,
     atBottom:true,loadingOlder:false,typing:[],unreadPending:false,room:null,other:null,
     mentionMembers:[],selectedMentions:[],mentionQuery:null,mentionIndex:0,mentionMatches:[],
-    lastTypingSent:0,onScroll:null};
+    lastTypingSent:0,onScroll:null,refreshing:false,pollHandle:null};
   chatState=st;
   st.onScroll=()=>chatOnScroll();
   document.body.classList.add('chat-open');
@@ -6826,7 +6972,7 @@ async function openRoom(roomId,cid,highlightId=null){
     requestAnimationFrame(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);});
     setTimeout(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},160);
   }
-  every(2500,()=>pollChat());
+  st.pollHandle=every(2500,()=>pollChat());
 }
 function msgRow(m,roomId=null,cid=null,opts={}){
   const mine=m.authorId===me.id;
@@ -7577,7 +7723,7 @@ async function openDM(userId,context=null,highlightId=null){
     requestAnimationFrame(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);});
     setTimeout(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},160);
   }
-  every(2500,()=>pollChat());
+  st.pollHandle=every(2500,()=>pollChat());
 }
 function openDmSearch(userId,cid){
   openSheet(`<h3>${icon('search',18)} ${L('بحث في المحادثة','Search in conversation')}</h3>
