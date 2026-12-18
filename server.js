@@ -211,7 +211,7 @@ function wheelStatus(me,requestedId){
   const unlimited=isCoinOwner(me);
   return {prizes:WHEEL_PRIZES.map(wheelPrizeView),usedToday,extraSpins:extra,unlimited,
     spinsAvailable:unlimited?999999:(usedToday?0:1)+extra,repDoubleUntil:Math.max(0,...wheelCommunities(me).map(c=>repDoubleUntilFor(me,c.id))),pendingPrize:me.wheelPendingPrize||null,
-    communities:wheelCommunities(me).map(c=>({id:c.id,name:c.name,logo:c.logo||'',color:c.color||'',saudi:!!c.saudi})),
+    communities:wheelCommunities(me).map(c=>({id:c.id,name:c.name,logo:c.logo||'',icon:c.icon||'',color:c.color||'',saudi:!!c.saudi})),
     targetCommunity:target?{id:target.id,name:target.name}:null,
     lastPrize:me.wheelLastPrize||null,coins:me.coins};
 }
