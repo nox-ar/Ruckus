@@ -864,21 +864,21 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .store-cat.on::after{content:'';position:absolute;bottom:0;inset-inline:14px;height:3.5px;border-radius:99px;background:#fff}
 .store-cat.on .sc-tile{background:var(--sc,#7c3aed);box-shadow:0 8px 20px #0007}
 .sc-ring{width:30px;height:30px;border-radius:50%;border:3.5px dashed #fff}
-.store-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:12px 14px 20px}
-.store-card{background:#1d1547;border:1px solid #ffffff14;border-radius:24px;padding:10px 12px 14px;position:relative;text-align:start}
+.store-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 12px 20px;width:100%;max-width:100%}
+.store-card{background:#1d1547;border:1px solid #ffffff14;border-radius:24px;padding:10px 10px 14px;position:relative;text-align:start;min-width:0;max-width:100%;overflow:hidden}
 .store-card.sel{outline:2.5px solid #22c55e;outline-offset:-2.5px}
-.store-preview{background:#2a1e63;border-radius:18px;min-height:158px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:18px 8px;overflow:hidden}
+.store-preview{background:#2a1e63;border-radius:18px;min-height:158px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:18px 6px;overflow:hidden;min-width:0;max-width:100%;width:100%}.store-preview>*{max-width:100%}.store-preview .bubble{max-width:100%;overflow-wrap:anywhere;text-align:center}
 .store-new{position:absolute;top:10px;inset-inline-start:10px;background:#22c55e;color:#06281a;font-size:11px;font-weight:900;border-radius:99px;padding:3px 10px;z-index:2}
 .store-fav{position:absolute;top:8px;inset-inline-end:8px;width:38px;height:38px;border-radius:50%;background:#fff;border:0;color:#2a1e63;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;padding:0}
 .store-fav.on{color:#e5484d}
 .store-card-name{font-size:16.5px;font-weight:900;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .store-card-kind{color:#9d94d8;font-size:13px;margin-top:2px}
-.store-price-row{display:flex;align-items:center;gap:7px;margin-top:12px;min-height:42px}
+.store-price-row{display:flex;align-items:center;gap:5px;margin-top:12px;min-height:42px;min-width:0;max-width:100%}
 .store-old-price{color:#9d94d8;text-decoration:line-through;font-weight:800;font-size:14px}
 .store-price{color:#f5c542;font-weight:900;font-size:17px;display:flex;align-items:center;gap:5px}
 .store-price img{width:21px;height:21px;border-radius:50%;object-fit:cover}
 .store-splus{background:#f5c542;color:#3a2a00;font-size:11.5px;font-weight:900;border-radius:7px;padding:2.5px 7px}
-.store-buy{margin-inline-start:auto;flex:none;width:42px;height:42px;border-radius:50%;background:#22c55e;border:0;color:#fff;font-size:24px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.store-buy{margin-inline-start:auto;flex:none;width:38px;height:38px;border-radius:50%;background:#22c55e;border:0;color:#fff;font-size:24px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .store-buy:active{transform:scale(.93)}
 .store-owned{background:#22c55e26;color:#4ade80;font-weight:900;border-radius:99px;padding:7px 14px;font-size:13.5px}
 .store-free{background:#ffffff1a;color:#d8d2ff;font-weight:900;border-radius:99px;padding:7px 14px;font-size:13.5px}
