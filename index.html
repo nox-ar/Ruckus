@@ -609,8 +609,8 @@ body.swipe-back-active{overflow-x:hidden}
 .go-live-pill:active{transform:scale(.97)}
 .go-live-pill.active{background:#e5484d;box-shadow:0 8px 20px #e5484d66}
 .go-live-pill .room-live-count{background:#00000055;border-radius:999px;padding:2px 8px;font-size:11.5px}
-.room-top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.room-top-actions .go-live-pill{margin-top:16px}
+.room-live-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.room-live-actions .go-live-pill{margin-top:16px}
 .host-donate-pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:linear-gradient(135deg,#3a2a05,#1d1503);color:#ffd76a;border:1.5px solid #f5c542;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:900;box-shadow:0 8px 20px #0006,0 0 14px #f5c54255}
 .host-donate-pill:active{transform:scale(.97)}
 .donation-system-row{display:flex;justify-content:center;padding:8px 14px}
@@ -869,6 +869,11 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 #liveMsgs .comment .grow{min-width:0}
 .bubble .quote{background:#00000014;border-radius:10px;padding:6px 9px;font-size:12px;margin-bottom:6px;color:#555;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 .msg-row.me .bubble .quote{color:#dff2ff;background:#ffffff26}
+/* Image chat bubbles (store): nine-slice border-image keeps the lightning
+   and bows undistorted; text sits inside the border box. Quote chips get
+   readable colours on each artwork. */
+.bubble[style*="bubble-lightning"] .quote{background:#ffffff26;color:#e8f4ff}
+.bubble[style*="bubble-bows"] .quote{background:#7c1d3f1f;color:#7c1d3f}
 .msg-row .fav-btn,.msg-row .msg-actions-btn{align-self:center;opacity:.55;flex:none}
 .composer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:7px;padding:9px 12px;background:#120d2ef2;z-index:65;align-items:center}
 .composer input{margin:0;border-radius:999px}
@@ -6434,9 +6439,9 @@ function roomLiveBarHtml(r,cid){
   const label=first?L('لايف الآن','Live now'):'Go Live';
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0})">${icon('broadcast',20)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
-  const donateBtn=r.hostId&&r.hostId!==me.id&&r.joined&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
+  const donateBtn=r.hostId&&r.hostId!==me.id&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
     ?`<button class="host-donate-pill" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})">${icon('coins',22)}<span>${L('دونيشن','Donate')}</span></button>`:'';
-  const topActions=`<div class="room-top-actions">${btn}${donateBtn}</div>`;
+  const topActions=`<div class="room-live-actions">${btn}${donateBtn}</div>`;
   const text=r.announcement?`${icon('announce',16)} ${esc(r.announcement)}`
     :r.description?`${icon('pin',16)} ${esc(r.description)} <span style="color:#7dd3fc">${L('عرض الكل','See All')}</span>`:'';
   return `${topActions}${text?`<div class="room-ann-bar"><div class="room-ann-text" onclick="openRoomInfo(${r.id},${cid})">${text}</div></div>`:''}`;
@@ -6446,6 +6451,7 @@ function openHostDonate(roomId,cid){
   const room=st&&st.target==='room'&&st.id===roomId?st.room:null;
   if(!room||!room.hostId){toast(L('الهوست غير متاح الآن','The host is not available right now'));return;}
   if(room.hostId===me.id){toast(L('أنت هوست الغرفة','You are the room host'));return;}
+  if(!room.joined){confirmJoinChat(roomId,cid);return;}
   const host=room.host||{};
   donateProfileCache[room.hostId]={id:room.hostId,name:memberDisplayName(host)||L('الهوست','Host'),
     username:host.username||'',avatar:host.avatar||'',color:host.color,accent:host.accent,
@@ -6806,6 +6812,14 @@ async function pollChat(){
     maybeHostTransferPrompt(st);
   }
   if(st.target==='room'&&d.live&&st.room){
+    /* Host/joined/props can change while the chat stays open (host
+       transfer accepted, props toggled): refresh them from the poll so
+       the host-donate button appears for the former host and hides for
+       the new host without re-entering the room. */
+    if('hostId' in d){st.room.hostId=d.hostId;st.room.host=d.host||null;st.room.isHost=!!d.isHost;}
+    if('joined' in d)st.room.joined=!!d.joined;
+    if('propsEnabled' in d){st.room.propsEnabled=d.propsEnabled!==false;
+      if(curRoomFx&&curRoomFx.roomId===st.id)curRoomFx.propsEnabled=st.room.propsEnabled;}
     st.room.live=d.live;st.room.unread=d.unread||0;
     const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);
     const badge=$('#roomUnreadBadge');
