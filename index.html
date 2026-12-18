@@ -1556,6 +1556,54 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .cc-terms{line-height:1.75;font-size:16.5px}.cc-terms li{margin-bottom:20px}
 .cc-agree{width:100%;background:transparent;border:2px solid #fff;color:#fff;border-radius:10px;padding:17px;font-size:20px;font-weight:800;cursor:pointer;margin-top:10px}
 .comm-lang{font-size:11.5px;background:#ffffff22;border-radius:99px;padding:2px 8px}
+
+/* ===== phone frame on wide screens (laptop/desktop) =====
+   Below 600px nothing changes: the phone layout is untouched.
+   On wide windows the whole app — including immersive community mode,
+   bottom bars, sheets, drawer and overlays — stays a centered
+   phone-width column (max 430px) full height, with a backdrop around
+   it, however wide the window gets. */
+@media (min-width:600px){
+  :root{--phone-w:430px;--phone-edge:calc((100vw - var(--phone-w))/2)}
+  html{background:#07041b}
+  body{background:radial-gradient(900px 600px at 50% 0%,#241a52 0%,#0e0a24 55%,#07041b 100%)}
+  body.community-immersive{background:radial-gradient(900px 600px at 50% 0%,#241a52 0%,#0e0a24 55%,#07041b 100%)}
+  #app,body.community-immersive #app,:fullscreen #app{
+    width:var(--phone-w);max-width:var(--phone-w);margin-inline:auto;
+    min-height:100dvh;box-shadow:0 0 0 1px #ffffff1f,0 0 64px #000c;
+  }
+  /* full-screen fixed layers live inside the phone column */
+  #splash,#createMenu,#drawerWrap,#swipeBackPreview,#sheetWrap,
+  #profileCardWrap,#maintenanceWrap,.color-full,.boost-unlock,
+  .checkin-celebration,.donate-celebration,.join-confirm-wrap{
+    left:var(--phone-edge);right:var(--phone-edge);
+  }
+  #swipeBackPreview .sbp-inner,body.community-immersive #swipeBackPreview .sbp-inner{max-width:var(--phone-w)}
+  /* bottom bars and composers match the phone width */
+  #nav,.floatbar,body.community-immersive .floatbar,
+  .composer-wrap,body.community-immersive .composer-wrap,
+  .edit-bar,.pe-savebar,
+  body.community-immersive .composer,body.community-immersive .edit-bar,body.community-immersive .pe-savebar,
+  .chat-bg-layer,body.community-immersive .chat-bg-layer{
+    width:var(--phone-w);max-width:var(--phone-w);
+  }
+  .floatbar,body.community-immersive .floatbar{width:calc(var(--phone-w) - 16px)}
+  #installBar,.studio-savebar{max-width:calc(var(--phone-w) - 24px)}
+  /* sheets / profile card / create grid inside the column */
+  .sheet,.pcard,body.community-immersive .sheet,body.community-immersive .pcard{max-width:var(--phone-w)}
+  #createMenu .cm-grid{width:var(--phone-w)}
+  /* edge-anchored pieces follow the phone edges, not the window */
+  #drawerHandle{inset-inline-start:var(--phone-edge)}
+  .typing-bar{inset-inline-start:calc(var(--phone-edge) + 14px);max-width:calc(var(--phone-w) - 28px)}
+  .profile2-fab.open{inset-inline-end:calc(var(--phone-edge) + 18px)}
+  #loadBar{inset-inline-start:var(--phone-edge);max-width:var(--phone-w)}
+  #loadBar.on{width:calc(var(--phone-w)*.72)}
+  #loadBar.done{width:var(--phone-w)}
+  #toast{max-width:calc(var(--phone-w) - 32px)}
+  .blog-toolbar{max-width:calc(var(--phone-w) - 24px)}
+  .streak-ribbon{max-width:calc(var(--phone-w) - 28px)}
+  .profile2-ribbons:has(.coins-ribbon) .streak-ribbon{max-width:calc(var(--phone-w) - 150px)}
+}
 </style>
 </head>
 <body>
