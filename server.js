@@ -465,7 +465,7 @@ function normalize(){
       profileSong:sanitizeProfileSong(gp.profileSong).song||null,
       donationCoinVisible:gp.donationCoinVisible!==undefined?!!gp.donationCoinVisible:state.memberships.some(m=>m.userId===u.id&&isActiveMembership(m)&&m.donationCoinVisible!==false)||!state.memberships.some(m=>m.userId===u.id)};
     if(u.globalProfile.profileSong)u.globalProfile.music=u.globalProfile.profileSong.title;});
-  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),searchable:c.searchable!==false,listing:['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed',listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:validCommunityTab(c.defaultTab,c.customPages,c.hiddenTabs)?c.defaultTab:(sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs)[0]||'trend'),welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
+  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),searchable:c.searchable!==false,listing:['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed',listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:c.slug==='saudimino-ar'?'ar':c.slug==='saudimino-en'?'en':(['ar','en'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:validCommunityTab(c.defaultTab,c.customPages,c.hiddenTabs)?c.defaultTab:(sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs)[0]||'trend'),welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id)}));
   state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,wallCommentPolicy:['all','following','self'].includes(m.wallCommentPolicy)?m.wallCommentPolicy:'all',roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profilePostPins=Array.isArray(m.profilePostPins)?[...new Set(m.profilePostPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.savedPosts=Array.isArray(m.savedPosts)?[...new Set(m.savedPosts.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[];m.titles=sanitizeTitles(m.titles);if(!m.titles.length&&m.title)m.titles=[{text:clean(m.title,40),color:TITLE_COLORS[0]}];m.title=m.titles.length?m.titles[0].text:'';m.featuredMember=!!m.featuredMember;m.featuredAt=+m.featuredAt||0;m.featuredUntil=+m.featuredUntil||(m.featuredMember?(m.featuredAt||now())+2*864e5:0);if(m.featuredMember&&m.featuredUntil<=now()){m.featuredMember=false;m.featuredAt=0;m.featuredUntil=0;}m.pendingModNotice=sanitizeModNotice(m.pendingModNotice);m.pendingRoleOffer=sanitizeRoleOffer(m.pendingRoleOffer);m.modNoticeAckedAuditId=+m.modNoticeAckedAuditId||0;m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Backfill a pending warning/strike notice from the audit log so a
@@ -505,7 +505,7 @@ function normalize(){
     let cand=active.find(m=>m.userId===c.ownerId)
       ||active.filter(m=>m.role==='leader').sort((a,b)=>a.joinedAt-b.joinedAt)[0]
       ||null;
-    if(!cand&&(c.saudi||c.name==='السعودية')){
+    if(!cand&&(c.saudi||c.name==='السعودية'||c.official)){
       const owner=state.users.find(u=>isCoinOwner(u));
       if(owner){
         cand=ms.find(m=>m.userId===owner.id)||null;
@@ -604,7 +604,11 @@ function ensureRooms(c){
   // A new community starts with exactly one chat: «الدردشة الرسمية».
   // Only the seeded Saudi community keeps its admin/support rooms; rooms
   // that already exist elsewhere are never deleted here.
-  const want=c.saudi
+  const want=c.official==='en'
+    ? [['Official Chat','The main community chat','chat'],['Official Announcements','Announcements from the Saudimino team','admin'],['Support','Contact the Saudimino team','support']]
+    : c.official==='ar'
+    ? [['الدردشة الرسمية','الدردشة الرئيسية للمنتدى الرسمي','chat'],['الإعلانات الرسمية','إعلانات فريق Saudimino','admin'],['الدعم الفني','تواصل مع فريق Saudimino','support']]
+    : c.saudi
     ? [['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat'],['الإعلانات الإدارية','إعلانات إدارة المجتمع','admin'],['الدعم الفني','تواصل مع إدارة المجتمع','support']]
     : [['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat']];
   for(const [name,description,kind] of want)
@@ -616,10 +620,46 @@ function seed(){
   if(!c){
     c={id:++state.seq.community,name:'السعودية',slug:'saudi-arabia',tagline:'مجتمع السعوديين في Saudimino',
       description:'أهلًا وسهلًا بالجميع في مجتمع السعودية الأكبر',color:'#5b1220',icon:'🌴',ownerId:null,
-      language:'Arabic',category:'ثقافة',topics:['ثقافة'],searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',rules:'احترام جميع الأعضاء، ممنوع الإساءة أو السبام.',boosts:0,boostEvents:[],logo:'',cover:'',banner:'',privacy:'public',archived:false,saudi:true,createdAt:now()};
+      language:'Arabic',category:'ثقافة',topics:['ثقافة'],searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',rules:'احترام جميع الأعضاء، ممنوع الإساءة أو السبام.',boosts:0,boostEvents:[],logo:'',cover:'',banner:'',privacy:'public',archived:false,saudi:true,official:'',createdAt:now()};
     state.communities.push(c); console.log('Seeded community: السعودية');
   }
   c.saudi=true; c.slug=c.slug||'saudi-arabia'; c.logo=c.logo||''; c.cover=c.cover||c.banner||''; c.banner=c.banner||c.cover||'';
+  // Official forum for each language section, seeded once and kept
+  // listed/searchable in its own section only (language filter).
+  const officialForums=[
+    {official:'ar',name:'Saudimino AR',slug:'saudimino-ar',language:'Arabic',color:'#7c3aed',
+     tagline:'المنتدى الرسمي لقسم العربية في Saudimino',
+     description:'أهلًا بك في المنتدى الرسمي لقسم العربية في Saudimino. هنا إعلانات التطبيق وأخباره ومسابقاته، ونقاشات الأعضاء واقتراحاتهم لتطوير Saudimino.',
+     category:'رسمي',topics:['رسمي','إعلانات','نقاش'],
+     rules:'احترام جميع الأعضاء، ممنوع الإساءة أو السبام أو نشر الروابط المزعجة.',
+     welcomeMessage:'أهلًا وسهلًا بك في المنتدى الرسمي لقسم العربية في Saudimino!'},
+    {official:'en',name:'Saudimino EN',slug:'saudimino-en',language:'English',color:'#0284c7',
+     tagline:'The official forum of the English section on Saudimino',
+     description:'Welcome to the official forum of the English section on Saudimino. App announcements, news, events, and member discussions and suggestions to improve Saudimino all live here.',
+     category:'Official',topics:['Official','Announcements','Discussion'],
+     rules:'Respect all members. No abuse, spam, or unsolicited links.',
+     welcomeMessage:'Welcome to the official forum of the English section on Saudimino!'}];
+  const siteOwner=state.users.find(u=>isCoinOwner(u));
+  for(const f of officialForums){
+    let oc=state.communities.find(x=>x.slug===f.slug||x.official===f.official);
+    if(!oc){
+      oc={id:++state.seq.community,name:f.name,slug:f.slug,tagline:f.tagline,description:f.description,
+        color:f.color,icon:'svg:chat',ownerId:siteOwner?siteOwner.id:null,language:f.language,
+        category:f.category,topics:f.topics,searchable:true,listing:'listed',listingSubmittedAt:0,
+        listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',rules:f.rules,boosts:0,
+        boostEvents:[],logo:'',cover:'',banner:'',privacy:'public',archived:false,saudi:false,
+        official:f.official,welcomeMessage:f.welcomeMessage,createdAt:now()};
+      state.communities.push(oc); console.log('Seeded official forum: '+f.name);
+    }
+    oc.official=f.official; oc.slug=f.slug; oc.language=f.language; oc.archived=false;
+    oc.listing='listed'; oc.searchable=true;
+    if(siteOwner){
+      let m=state.memberships.find(x=>x.userId===siteOwner.id&&x.communityId===oc.id);
+      if(!m){m={userId:siteOwner.id,communityId:oc.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()};
+        state.memberships.push(m);}
+      if(m.status!=='banned'){m.status='active'; if(!state.memberships.some(x=>x.communityId===oc.id&&x.role==='agent'&&isActiveMembership(x)&&x.userId!==siteOwner.id)){m.role='agent';oc.ownerId=siteOwner.id;}}
+    }
+  }
   state.communities.forEach(ensureRooms);
 }
 
@@ -4025,7 +4065,7 @@ async function api(req,res,url){
   if(route==='bootstrap'&&method==='GET'){
     const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
     const memberCount=new Map();state.memberships.forEach(m=>memberCount.set(m.communityId,(memberCount.get(m.communityId)||0)+1));
-    const comms=state.communities.filter(c=>inMySection(c,me)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id))))).slice().sort((a,b)=>actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
+    const comms=state.communities.filter(c=>inMySection(c,me)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id))))).slice().sort((a,b)=>((b.official?1:0)-(a.official?1:0))||actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
     const commViewById=new Map(comms.map(c=>[c.id,c]));
     const visiblePosts=state.posts.filter(p=>canSeePost(p,me&&me.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId)));
     // feed/globalFeatured/featured were full post payloads duplicated
@@ -4764,7 +4804,7 @@ async function api(req,res,url){
     const c={id:nextId('community'),name,slug:clean(body.slug,40).toLowerCase().replace(/[^a-z0-9-]/g,'-')||('community-'+Date.now()),
       tagline:clean(body.tagline,80),description:clean(body.description,2000),color:isColor(body.color)?body.color:'#5b1220',
       icon:clean(body.icon,24)||'svg:chat',ownerId:me.id,language:userSection(me)==='en'?'English':'Arabic',category:clean(body.category,30)||'عام',
-      rules:clean(body.rules,1000),boosts:0,boostEvents:[],logo:isImg(body.logo)?body.logo:'',cover:isImg(body.cover)?body.cover:(isImg(body.banner)?body.banner:''),banner:isImg(body.banner)?body.banner:(isImg(body.cover)?body.cover:''),themePrimaryBg:'',themeSecondaryBg:'',topics:sanitizeTopics(body.topics,body.category),searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',privacy:['public','approval','closed'].includes(body.privacy)?body.privacy:'public',archived:false,saudi:false,roleBadgeColors:{...DEFAULT_ROLE_BADGE_COLORS},customPages:[],hiddenTabs:[],tabOrder:[...COMMUNITY_TABS],defaultTab:'trend',welcomeMessage:'',walletCoins:0,donationLedger:[],createdAt:now()};
+      rules:clean(body.rules,1000),boosts:0,boostEvents:[],logo:isImg(body.logo)?body.logo:'',cover:isImg(body.cover)?body.cover:(isImg(body.banner)?body.banner:''),banner:isImg(body.banner)?body.banner:(isImg(body.cover)?body.cover:''),themePrimaryBg:'',themeSecondaryBg:'',topics:sanitizeTopics(body.topics,body.category),searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',privacy:['public','approval','closed'].includes(body.privacy)?body.privacy:'public',archived:false,saudi:false,official:'',roleBadgeColors:{...DEFAULT_ROLE_BADGE_COLORS},customPages:[],hiddenTabs:[],tabOrder:[...COMMUNITY_TABS],defaultTab:'trend',welcomeMessage:'',walletCoins:0,donationLedger:[],createdAt:now()};
     state.communities.push(c);
     state.memberships.push({userId:me.id,communityId:c.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
     ensureRooms(c); save();
