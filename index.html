@@ -509,12 +509,11 @@ html[data-appearance="light"] .notif-badge{border-color:#fff}
 .bc-notif .ago{margin-inline-start:auto;color:#8a86a3;font-size:11.5px;font-weight:700;flex:none}
 .bc-submit{width:100%;margin-top:16px;padding:16px;border-radius:16px;background:#7c3aed;color:#fff;font-size:17px;font-weight:900;box-shadow:0 8px 22px #7c3aed55}
 .bc-submit:disabled{opacity:.55}
-.pinned-rows{padding:10px 14px 2px;display:flex;flex-direction:column;gap:8px}
-.pinned-row{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff22;color:inherit;font-size:14.5px;font-weight:800;text-align:start}
-.pinned-row .pin-ic{width:28px;height:28px;border-radius:50%;background:#f5c54233;color:#f5c542;display:flex;align-items:center;justify-content:center;flex:none}
+.pinned-rows{padding:3px 16px 7px;display:flex;flex-direction:column}
+.pinned-row{width:100%;display:flex;align-items:center;gap:7px;padding:5px 0;background:none;border:none;color:inherit;font-size:13.5px;font-weight:700;line-height:1.35;text-align:start;cursor:pointer}
+.pinned-row .pin-ic{color:#f5c542;display:flex;align-items:center;justify-content:center;flex:none}
 .pinned-row .pt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pinned-row .chev{opacity:.55;font-size:17px;flex:none}
-html[data-appearance="light"] .pinned-row{background:#fff;border-color:#e7e4f5;color:#1b1830;box-shadow:0 4px 14px #1b183012}
+html[data-appearance="light"] .pinned-row{color:#1b1830}
 .mod-hist-row b{font-size:14px}.mod-hist-row span{display:block;font-size:11.5px;color:#8a86a3;font-weight:600;margin-top:1px}
 .seg{display:flex;background:#ffffff14;border-radius:999px;padding:3px;gap:3px}
 .seg button{flex:1;padding:8px 6px;border-radius:999px;font-size:12px;font-weight:800;color:#cfc9f5}
@@ -6993,7 +6992,7 @@ function pinnedRowsHtml(posts,c){
   const pinned=posts.filter(p=>p.pinned).sort((a,b)=>((a.studioOrder||0)-(b.studioOrder||0))||(b.createdAt-a.createdAt));
   if(!pinned.length)return '';
   return `<div class="pinned-rows">${pinned.map(p=>{const t=p.title||(p.body||'').slice(0,80)||L('منشور مثبّت','Pinned post');
-    return `<button class="pinned-row" onclick="openTrendPost(${p.id},${c.id})"><span class="pin-ic">${icon('pin',15)}</span><span class="pt">${esc(t)}</span><span class="chev">${lang==='ar'?'‹':'›'}</span></button>`;}).join('')}</div>`;
+    return `<button class="pinned-row" onclick="openTrendPost(${p.id},${c.id})"><span class="pin-ic">${icon('pin',13)}</span><span class="pt">${esc(t)}</span></button>`;}).join('')}</div>`;
 }
 function trendGridHtml(posts,c){
   if(!posts.length)return `<div class="card muted" style="margin-top:12px">${L('لا منشورات بعد','No posts yet')}</div>`;
