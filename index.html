@@ -2219,17 +2219,31 @@ html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
  background:linear-gradient(90deg,#f5d90a,#ff9f1a);color:#3a2a00;font-weight:900;font-size:13px;line-height:1.55;
  padding:calc(8px + env(safe-area-inset-top)) 14px 8px;box-shadow:0 8px 22px #0007;white-space:pre-wrap;overflow-wrap:anywhere}
 #siteBanner .ui-icon{flex:none}
-#maintenanceWrap{position:fixed;inset:0;z-index:190;background:radial-gradient(circle at 50% 38%,#1b2a6b,#0a0f33 72%);
- display:flex;align-items:center;justify-content:center;padding:22px;overflow-y:auto}
-.maint-card{width:min(92vw,400px);text-align:center;color:#fff}
-.maint-card .logo-ring{margin:0 auto;width:104px;height:104px}
-.maint-card .logo-ring span{font-size:58px}
-.maint-card h1{font-size:24px;margin-top:16px}
-.maint-card h2{font-size:17px;margin-top:6px;color:#f5d90a}
-.maint-msg{color:#d8d2ff;font-size:14px;line-height:1.9;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-.maint-login{margin-top:20px;text-align:start}
-.maint-login summary{cursor:pointer;text-align:center;color:#a79fe0;font-size:12.5px;font-weight:800;list-style:none}
-.maint-login summary::-webkit-details-marker{display:none}
+#maintenanceWrap{position:fixed;inset:0;z-index:190;background:radial-gradient(circle at 18% 30%,#4c1d95cc,transparent 46%),radial-gradient(circle at 88% 72%,#0e4a7acc,transparent 44%),radial-gradient(circle at 50% 38%,#1b2a6b,#070b28 74%);
+ display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden}
+#maintenanceWrap::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#ffffffcc 50%,transparent 51%),radial-gradient(1px 1px at 84% 12%,#ffffff99 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 30%,#ffffffb3 50%,transparent 51%),radial-gradient(1px 1px at 24% 42%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 52%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 8% 64%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 66% 78%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 36% 88%,#ffffff80 50%,transparent 51%),radial-gradient(1px 1px at 52% 8%,#ffffff99 50%,transparent 51%),radial-gradient(1.5px 1.5px at 94% 84%,#ffffff80 50%,transparent 51%);pointer-events:none}
+.maint-bg-logo{position:absolute;left:50%;top:47%;width:min(140vw,640px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.1;pointer-events:none;animation:maintBgDrift 14s ease-in-out infinite alternate}
+.maint-bg-logo i{position:absolute;inset:0;border:10px solid #7dd3fc;border-radius:50%}
+.maint-bg-logo i:nth-child(2){inset:9%;border-width:5px;border-color:#a855f7}
+.maint-bg-logo b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(62vw,300px);font-weight:900;color:#fff;transform:rotate(-4deg);line-height:1}
+@keyframes maintBgDrift{from{transform:translate(-54%,-52%) rotate(-3deg) scale(1)}to{transform:translate(-46%,-48%) rotate(3deg) scale(1.06)}}
+.maint-card{position:relative;z-index:1;width:min(92vw,400px);text-align:center;color:#fff}
+.maint-card .logo-ring{margin:0 auto;width:92px;height:92px;animation:maintLogoPulse 2.6s ease-in-out infinite}
+.maint-card .logo-ring span{font-size:52px}
+@keyframes maintLogoPulse{0%,100%{box-shadow:0 0 26px #2ea6ff88,inset 0 0 24px #19d3ff55}50%{box-shadow:0 0 44px #2ea6ffcc,inset 0 0 30px #19d3ff88}}
+.maint-card h1{font-size:30px;margin-top:14px;letter-spacing:.4px}
+.maint-chip{display:inline-block;margin-top:12px;padding:7px 26px;border:1.5px solid #f5c542;border-radius:999px;background:#3a2a0088;color:#f5c542;font-size:16px;font-weight:900}
+.maint-gear-wrap{width:min(64vw,238px);margin:24px auto 4px;filter:drop-shadow(0 14px 30px #0009)}
+.maint-gear{transform-origin:120px 120px;animation:maintGear 4s linear infinite}
+@keyframes maintGear{0%{transform:rotate(0)}5%{transform:rotate(30deg)}12.5%{transform:rotate(30deg)}17.5%{transform:rotate(60deg)}25%{transform:rotate(60deg)}30%{transform:rotate(90deg)}37.5%{transform:rotate(90deg)}42.5%{transform:rotate(120deg)}50%{transform:rotate(120deg)}55%{transform:rotate(150deg)}62.5%{transform:rotate(150deg)}67.5%{transform:rotate(180deg)}75%{transform:rotate(180deg)}80%{transform:rotate(210deg)}87.5%{transform:rotate(210deg)}92.5%{transform:rotate(240deg)}100%{transform:rotate(270deg)}}
+.maint-wrench{transform-origin:156px 156px;animation:maintWrench .5s ease-in-out infinite}
+@keyframes maintWrench{0%{transform:rotate(0)}40%{transform:rotate(-7deg)}72%{transform:rotate(3deg)}100%{transform:rotate(0)}}
+.maint-card h2{font-size:34px;margin-top:14px;font-weight:900}
+.maint-msg{color:#cfc9f5;font-size:15.5px;line-height:1.9;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.maint-progress{width:min(78vw,310px);height:13px;margin:22px auto 0;border-radius:999px;background:#ffffff1f;overflow:hidden;position:relative}
+.maint-progress i{position:absolute;top:0;bottom:0;width:42%;border-radius:999px;background:linear-gradient(90deg,#2ea6ff,#38bdf8);animation:maintProgress 2.2s ease-in-out infinite}
+@keyframes maintProgress{0%{inset-inline-start:-42%}55%{inset-inline-start:58%}100%{inset-inline-start:100%}}
+@media (prefers-reduced-motion:reduce){.maint-bg-logo,.maint-card .logo-ring,.maint-gear,.maint-wrench,.maint-progress i{animation:none}.maint-progress i{inset-inline-start:29%}}
 .dev-page{padding:12px 12px 90px}
 .dev-head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
 .dev-head h1{font-size:19px}
@@ -3920,10 +3934,13 @@ function toast(msg){const el=$('#toast');el.textContent=translatePhrase(msg);el.
 /* ===== Site announcement + temporary maintenance =====
    Announcement shows as a top banner for members and visitors alike.
    Maintenance locks everyone except the developer account out (server
-   enforces it on the API); the overlay offers developer sign-in so the
-   owner can get in and switch it off from Developer settings. */
+   enforces it on the API). The overlay is the approved animated page:
+   a stepping gear with a gold wrench (ratchet clicks after the first
+   tap, since browsers block autoplay sound), a big transparent logo
+   drifting behind it, no retry button and no developer sign-in; it
+   polls site status and lifts itself when maintenance ends. */
 let siteStatus={announcement:'',maintenance:{enabled:false,message:''}};
-let maintenanceShown=false,sitePollTimer=null;
+let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
 function applySiteStatus(site){
   if(!site)return;
   siteStatus={announcement:site.announcement||'',
@@ -3941,38 +3958,74 @@ function applySiteStatus(site){
   const locked=siteStatus.maintenance.enabled&&!(me&&me.isDeveloper);
   if(locked){maintenanceShown=true;renderMaintenance();}
   else{
+    stopMaintenanceFx();
     const wrap=$('#maintenanceWrap');if(wrap){wrap.classList.add('hidden');wrap.innerHTML='';}
     if(maintenanceShown){maintenanceShown=false;if(me)bootApp().catch(()=>renderAuth());}
   }
 }
+function stopMaintenanceFx(){
+  maintRenderedKey='';
+  if(maintPollTimer){clearInterval(maintPollTimer);maintPollTimer=null;}
+  if(maintSoundTimer){clearInterval(maintSoundTimer);maintSoundTimer=null;}
+  if(maintAudio){try{maintAudio.close();}catch(e){}maintAudio=null;maintNoiseBuf=null;}
+}
+function maintClick(){
+  if(!maintAudio||maintAudio.state!=='running'||document.hidden)return;
+  const ctx=maintAudio,t=ctx.currentTime;
+  const src=ctx.createBufferSource();src.buffer=maintNoiseBuf;
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2300+Math.random()*500;bp.Q.value=7;
+  const g=ctx.createGain();g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+.055);
+  src.connect(bp);bp.connect(g);g.connect(ctx.destination);src.start(t);src.stop(t+.07);
+  const osc=ctx.createOscillator();osc.type='triangle';
+  osc.frequency.setValueAtTime(640,t);osc.frequency.exponentialRampToValueAtTime(190,t+.06);
+  const og=ctx.createGain();og.gain.setValueAtTime(.045,t);og.gain.exponentialRampToValueAtTime(.001,t+.07);
+  osc.connect(og);og.connect(ctx.destination);osc.start(t);osc.stop(t+.08);
+}
+function startMaintenanceSound(){
+  if(maintSoundTimer)return;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{
+    if(!maintAudio){
+      maintAudio=new AC();
+      maintNoiseBuf=maintAudio.createBuffer(1,maintAudio.sampleRate*.08,maintAudio.sampleRate);
+      const d=maintNoiseBuf.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+    }
+    const begin=()=>{if(maintSoundTimer||!maintAudio||maintAudio.state!=='running')return;
+      maintClick();maintSoundTimer=setInterval(maintClick,500);};
+    if(maintAudio.state==='running')begin();
+    else maintAudio.resume().then(begin).catch(()=>{});
+  }catch(e){}
+}
 function renderMaintenance(){
   const wrap=$('#maintenanceWrap');if(!wrap)return;
-  const msg=siteStatus.maintenance.message||L('نشتغل على تحسينات سريعة ونرجع لكم قريبًا.','We are making quick improvements and will be back soon.');
-  wrap.innerHTML=`<div class="maint-card">
+  const msg=siteStatus.maintenance.message||L('نشتغل على تحسينات سريعة للموقع ونرجع أول ما نخلص، شكرًا لصبركم','We are making quick improvements and will be back as soon as we finish. Thanks for your patience.','Estamos haciendo mejoras rápidas y volveremos en cuanto terminemos. Gracias por tu paciencia.');
+  const key=lang+'|'+msg;
+  if(maintRenderedKey===key&&!wrap.classList.contains('hidden'))return;
+  maintRenderedKey=key;
+  const teeth=Array.from({length:8},(_,i)=>`<rect x="108" y="36" width="24" height="36" rx="4" fill="#a855f7" transform="rotate(${i*45} 120 120)"/>`).join('');
+  const bolts=Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<circle cx="${(120+94*Math.cos(a)).toFixed(1)}" cy="${(120+94*Math.sin(a)).toFixed(1)}" r="5" fill="#7c5cff"/>`;}).join('');
+  wrap.innerHTML=`<div class="maint-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div>
+  <div class="maint-card">
     <div class="logo-ring"><span>S</span></div>
     <h1>Saudimino</h1>
-    <h2>${icon('tools',18)} ${L('صيانة مؤقتة','Temporary maintenance')}</h2>
+    <div><span class="maint-chip">${L('صيانة مؤقتة','Temporary maintenance','Mantenimiento temporal')}</span></div>
+    <div class="maint-gear-wrap" aria-hidden="true"><svg viewBox="0 0 240 240" width="100%" height="100%">
+      <defs><radialGradient id="maintGearGrad" cx="42%" cy="38%"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#7c3aed"/></radialGradient></defs>
+      <circle cx="120" cy="120" r="113" fill="#17113a88" stroke="#7c5cff" stroke-width="2"/>
+      ${bolts}
+      <g class="maint-gear">${teeth}<circle cx="120" cy="120" r="63" fill="url(#maintGearGrad)"/><circle cx="120" cy="120" r="27" fill="#0a0f33" stroke="#fff" stroke-width="4"/></g>
+      <g class="maint-wrench"><path d="M156 156 L203 203" stroke="#f5c542" stroke-width="15" stroke-linecap="round"/><circle cx="210" cy="210" r="16" fill="#f5c542"/><circle cx="210" cy="210" r="6" fill="#0a0f33"/></g>
+    </svg></div>
+    <h2>${L('نرجع لكم قريبًا','We will be back soon','Volveremos pronto')}</h2>
     <p class="maint-msg" data-no-i18n>${esc(msg)}</p>
-    ${me&&!me.isDeveloper?`<button class="btn block" style="margin-top:20px" onclick="maintenanceLogout()">${t('logout')}</button>`:''}
-    ${!me?`<details class="maint-login"><summary>${L('دخول المطور','Developer sign-in')}</summary>
-      <div class="err" id="maintErr" style="margin-top:12px"></div>
-      <input id="maintEmail" type="email" placeholder="${t('email')}" autocomplete="email">
-      <input id="maintPass" type="password" placeholder="${t('password')}" autocomplete="current-password">
-      <button class="btn primary block" onclick="maintenanceLogin()">${t('login')}</button></details>`:''}
+    <div class="maint-progress" aria-hidden="true"><i></i></div>
   </div>`;
   wrap.classList.remove('hidden');
-}
-async function maintenanceLogin(){
-  try{
-    const d=await post('/api/login',{email:$('#maintEmail').value,password:$('#maintPass').value});
-    me=d.user;maintenanceShown=false;
-    const wrap=$('#maintenanceWrap');wrap.classList.add('hidden');wrap.innerHTML='';
-    await bootApp();
-  }catch(e){const el=$('#maintErr');if(el)el.textContent=e.message;else toast(e.message);}
-}
-async function maintenanceLogout(){
-  try{await post('/api/logout');}catch(e){}
-  me=null;boot=null;stopHeartbeat();syncGlobalNav();renderAuth();renderMaintenance();
+  wrap.onpointerdown=()=>startMaintenanceSound();
+  startMaintenanceSound();
+  if(!maintPollTimer)maintPollTimer=setInterval(()=>{if(!document.hidden)pollSiteStatus();},12000);
 }
 async function pollSiteStatus(){
   try{const r=await fetch('/api/site-status');const d=await r.json().catch(()=>null);
