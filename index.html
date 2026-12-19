@@ -1997,6 +1997,8 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .studio-gen-img{width:100%;border-radius:14px;display:block;margin-top:12px}
 .dev-tile{position:relative}
 .dev-tile .dev-badge{position:absolute;top:8px;inset-inline-end:10px;background:#e5484d;color:#fff;border-radius:999px;font-size:10.5px;padding:2px 8px;font-weight:900}
+.dev-tile-assistant{border:2px solid #38bdf8;box-shadow:0 0 0 1px #38bdf855,0 10px 26px #0003}
+.dev-tile .dev-badge-new{inset-inline-end:auto;inset-inline-start:10px;background:#38bdf8;color:#06283d}
 .studio-savebar{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline:12px;max-width:456px;margin:0 auto;z-index:145;background:#241a52f2;backdrop-filter:blur(10px);border:1px solid #f5c54266;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px #000a;color:#fff}
 .order-row{display:flex;align-items:center;gap:9px;background:#f4f5fb;border:1px solid #e2e4f0;border-radius:13px;padding:9px 11px;margin-bottom:8px;color:#23233a}
 .order-row.dragging{opacity:.55;border-color:#f5c542}
@@ -4518,7 +4520,7 @@ function maybeShowAssistant(){
   if(!document.querySelector('#homeBanner,.explore-row')){retry(700);return;}
   showAssistant();
 }
-function showAssistant(){
+function showAssistant(replay=false){
   assistantShowing=true;
   const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const steps=[
@@ -4663,10 +4665,16 @@ function showAssistant(){
   window.addEventListener('scroll',onScroll,{passive:true,capture:true});
   function finish(){
     trackToken=-1;
-    try{localStorage.setItem(assistantSeenKey(),'1');}catch(e){}
-    if(me)me.assistantPending=false;
-    if(boot&&boot.user)boot.user.assistantPending=false;
-    post('/api/assistant/complete',{}).catch(()=>{});
+    /* A developer replay (from developer settings) is just a trial:
+       it must not consume the new-account flag or the seen key, so
+       the owner can run it again any time and new members are
+       unaffected. */
+    if(!replay){
+      try{localStorage.setItem(assistantSeenKey(),'1');}catch(e){}
+      if(me)me.assistantPending=false;
+      if(boot&&boot.user)boot.user.assistantPending=false;
+      post('/api/assistant/complete',{}).catch(()=>{});
+    }
     document.documentElement.classList.remove('assistant-lock');
     document.removeEventListener('touchmove',blockScroll,{capture:true});
     document.removeEventListener('wheel',blockScroll,{capture:true});
@@ -4700,6 +4708,27 @@ function showAssistant(){
   };
   update();
   nextBtn.focus();
+}
+/* Developer-only replay: one tap in developer settings runs the
+   starter assistant for the owner any time (e.g. after tweaking it),
+   without showing it to existing members — it stays new-accounts
+   only for everyone else. Goes to Explore first, since the tour
+   highlights Explore and then the store balance. */
+function devReplayAssistant(){
+  if(!me||!me.isDeveloper||assistantShowing||document.getElementById('assistantGuide'))return;
+  clearTimeout(assistantTimer);
+  if(typeof isCommunityLocked==='function'&&isCommunityLocked())exitCommunityMode('discover');
+  else setTab('discover',true,{reset:true});
+  let tries=0;
+  const wait=()=>{
+    if(assistantShowing||document.getElementById('assistantGuide'))return;
+    const ready=tab==='discover'&&!(typeof isCommunityLocked==='function'&&isCommunityLocked())
+      &&document.querySelector('#homeBanner,.explore-row')
+      &&!document.getElementById('splash')&&!document.getElementById('welcomeGift');
+    if(ready||++tries>40){showAssistant(true);return;}
+    setTimeout(wait,200);
+  };
+  setTimeout(wait,250);
 }
 async function bootApp(){
   startSitePoll();
@@ -14838,7 +14867,23 @@ function renderDeveloperSettings(){
      ['bots','users',L('البوتات التجريبية','Test bots')],
      ['announce','announce',L('الإعلان العام','Global announcement')],
      ['maintenance','tools',L('الصيانة المؤقتة','Temporary maintenance')]
-   ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span>${id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:''}</button>`).join('')}</div>
+   ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span>${id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:''}</button>`).join('')}
+     <button type="button" class="dev-tile dev-tile-assistant" onclick="devReplayAssistant()">
+       <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
+         <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
+           <stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/>
+         </radialGradient></defs>
+         <circle cx="60" cy="62" r="46" fill="url(#devAgBall)" stroke="#93c5fd" stroke-width="2"/>
+         <ellipse cx="44" cy="38" rx="15" ry="9" fill="#fff" opacity=".35" transform="rotate(-20 44 38)"/>
+         <text x="60" y="42" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">S</text>
+         <circle cx="46" cy="64" r="5" fill="#0b1026"/><circle cx="74" cy="64" r="5" fill="#0b1026"/>
+         <ellipse cx="36" cy="77" rx="7" ry="4.5" fill="#f9a8d4" opacity=".9"/>
+         <ellipse cx="84" cy="77" rx="7" ry="4.5" fill="#f9a8d4" opacity=".9"/>
+         <path d="M49 79 Q60 88 71 79" stroke="#0b1026" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+       </svg>
+       <span>${L('تجربة مساعد البداية','Try the starter assistant')}</span>
+       <span class="dev-badge dev-badge-new">${L('جديد','New')}</span>
+     </button></div>
    <button type="button" class="dev-section-back hidden" id="devSectionBack" onclick="devShowGrid()">${icon('back',18)} ${L('كل الخيارات','All options')}</button>
 
    <div class="dev-card" data-dev-section="accounts">
