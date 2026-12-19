@@ -774,6 +774,8 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .profile2-actions{margin-top:10px;display:flex;justify-content:center;gap:8px}
 .profile2-edit{width:104px;min-width:104px;padding:7px 10px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#19b6ff 55%,#7c5cff);border:1px solid #ffffff55;color:#fff;font-size:13px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 20px #2ea6ff55,inset 0 1px 0 #ffffff66}
 .profile2-follow{min-width:118px;padding:9px 18px;font-size:13.5px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#7c5cff);border:1px solid #ffffff55;color:#fff;font-weight:900;box-shadow:0 10px 24px #2ea6ff44}
+.profile2-follow.friends{background:linear-gradient(135deg,#8b00ff,#6d00e6);box-shadow:0 10px 24px #7c00ff55;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.profile2-follow .friends-face{font-size:17px;line-height:1}
 .profile2-message{min-width:118px;padding:9px 18px;font-size:13.5px;border-radius:999px;background:#16a34a;color:#fff;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .profile2-actions{flex-wrap:wrap;max-width:420px;margin-inline:auto}
 .profile2-follow,.profile2-message{flex:1 1 118px;max-width:170px}
@@ -11778,11 +11780,16 @@ function profileCoverStyle(bg,cover){
   return 'background:radial-gradient(circle at 88% -8%,#7c5cff55,transparent 34%),radial-gradient(circle at -12% 34%,#2ea6ff33,transparent 38%),linear-gradient(165deg,#34246f 0%,#1d154d 48%,#120d2e 100%)';
 }
 let donateProfileCache={};
+function profileFollowBtn(u,after){
+  const friends=!!(u.isFollowing&&u.isFollower);
+  const label=friends?`<span class="friends-face" aria-hidden="true">😊</span>${L('أصدقاء','Friends')}`:(u.isFollowing?L('تتابعه','Following'):L('متابعة','Follow'));
+  return `<button class="profile2-follow${friends?' friends':''}" title="${u.isFollowing?L('إلغاء المتابعة','Unfollow'):L('متابعة','Follow')}" aria-label="${u.isFollowing?L('إلغاء متابعة','Unfollow'):L('متابعة','Follow')}" onclick="toggleFollow(${u.id}).then(()=>${after})">${label}</button>`;
+}
 function profileActions(u,isMe,cid){
   if(isMe&&cid)return `<button class="profile2-edit" onclick="openProfileEditor('community',${cid})">${icon('pencil',17)} Edit</button>`;
   if(isMe)return '';
   donateProfileCache[u.id]={id:u.id,name:memberDisplayName(u),username:u.username||'',avatar:u.avatar||'',color:u.color,accent:u.accent,frame:u.frame,plus:!!u.plus,online:!!u.online};
-  return `<button class="profile2-follow" onclick="toggleFollow(${u.id}).then(()=>${cid?`openMemberProfile(${cid},${u.id},{keepScroll:true})`:`openGlobalProfile(${u.id},{keepScroll:true})`})">${u.isFollowing?L('تتابعه','Following'):L('متابعة','Follow')}</button>
+  return `${profileFollowBtn(u,cid?`openMemberProfile(${cid},${u.id},{keepScroll:true})`:`openGlobalProfile(${u.id},{keepScroll:true})`)}
     <button class="profile2-message" onclick="openDM(${u.id},${cid?`{cid:${cid}}`:'null'})">${icon('chat',16)} ${L('رسالة','Message')}</button>`;
 }
 let donateState=null;
@@ -12881,7 +12888,7 @@ async function openGlobalProfile(uid,opts={}){
         ${isMe
           ?`<button class="gp-edit" onclick="openGlobalProfileEditor()">${icon('pencil',19)} ${L('تعديل البروفايل','Edit Profile')}</button>`
           :`<div class="gp-actions">
-              <button class="profile2-follow" onclick="toggleFollow(${u.id}).then(()=>openGlobalProfile(${u.id},{keepScroll:true}))">${u.isFollowing?L('تتابعه','Following'):L('متابعة','Follow')}</button>
+              ${profileFollowBtn(u,`openGlobalProfile(${u.id},{keepScroll:true})`)}
               <button class="profile2-message" onclick="openDM(${u.id},null)">${icon('chat',18)} ${L('رسالة','Message')}</button>
             </div>
             ${gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
