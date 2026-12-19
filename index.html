@@ -9164,7 +9164,8 @@ async function openRecentMembers(cid=null){
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
-  /* Members list: under the agent/leaders/curators only the note shows —
+  /* Members list: no separate agent section — the agent is merged into
+     Leaders, always first; under leaders/curators only the note shows —
      titles never appear in this list (owner request). */
   const row=(m,extra='',lg=false)=>{const note=lg?((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||''):'';return `<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?36:40)}</span>
     <span class="grow">${nameHtml(m,m.level)}${note?`<br><span class="muted">${esc(note)}</span>`:''}</span>${extra}</button>`;};
@@ -9183,8 +9184,7 @@ async function openOnline(cid){
    <div class="row" style="margin-top:8px"><b class="grow">All Members</b><span class="muted">${d.all.length}</span></div>
    ${(d.featured||[]).length?`<div class="sec-bar" style="background:#f59e0b22;color:#fbbf24">★ ${L('المميّزون','Featured')}</div>
    <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,48,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')}</div>`:''}
-   <div class="sec-bar">${L('الوكيل','Agent')}</div>${(d.agents||[]).map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
-   <div class="sec-bar">${L('القادة','Leaders')}</div>${(d.leaders||[]).map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
+   <div class="sec-bar">${L('القادة','Leaders')}</div>${[...(d.agents||[]),...(d.leaders||[])].map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m,'',true)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
    <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`);
 }
