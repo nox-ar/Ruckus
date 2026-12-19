@@ -2782,7 +2782,12 @@ body.chat-open #app,body.chat-open #view{height:100dvh;min-height:0;overflow:hid
 body.community-immersive .chat-screen{width:100vw;max-width:none}
 .chat-screen>.chat-bg-layer,body.community-immersive .chat-screen>.chat-bg-layer{position:absolute;inset:0;width:auto;max-width:none;transform:none;z-index:0}
 .chat-screen>.chat-head-wrap,.chat-screen>.dm-head{position:relative;top:auto;z-index:40;flex:none;transform:none}
-.chat-screen>.chat-scroll{flex:1;min-height:0}
+/* transparent floating header: messages scroll underneath the title,
+   search, settings and Go Live and stay visible through the gaps —
+   no opaque block clipping them at the header's bottom edge */
+.chat-screen>.chat-head-wrap,.chat-screen>.dm-head{position:absolute;top:0;left:0;right:0;z-index:40;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+.chat-screen>.chat-head-wrap button,.chat-screen>.dm-head button,.chat-screen>.dm-head .chat-name-link,.chat-screen .room-ann-text{pointer-events:auto}
+.chat-screen>.chat-scroll{flex:1;min-height:0;padding-top:var(--chat-head-h,calc(var(--sat,0px) + 116px));scroll-padding-top:var(--chat-head-h,calc(var(--sat,0px) + 116px))}
 .chat-screen .typing-bar{position:absolute;bottom:calc(74px + env(safe-area-inset-bottom))}
 .chat-screen .new-msg-pill{position:absolute;bottom:calc(78px + env(safe-area-inset-bottom))}
 @media (min-width:600px){
@@ -9088,6 +9093,9 @@ let chatState=null;
 const pendingSends=new Map();
 function chatDraftKey(st){return 'saudimino-draft-'+(me?me.id:0)+'-'+st.target+'-'+st.id;}
 function chatScrollEl(){return document.querySelector('.chat-scroll');}
+/* reserve exactly the floating header's height at the top of the scroll
+   area so the oldest messages start below it, then pass behind it */
+function syncChatHeadSpace(){const scr=document.querySelector('.chat-screen');if(!scr)return;const head=scr.querySelector(':scope>.chat-head-wrap,:scope>.dm-head');if(!head)return;const apply=()=>{if(head.isConnected)scr.style.setProperty('--chat-head-h',head.offsetHeight+'px')};apply();if(window.ResizeObserver){if(scr._headRO)scr._headRO.disconnect();scr._headRO=new ResizeObserver(apply);scr._headRO.observe(head);}}
 function chatIsNearBottom(){const el=chatScrollEl();return !el||el.scrollHeight-el.scrollTop-el.clientHeight<70;}
 function chatScrollBottom(smooth=false){
   const el=chatScrollEl();if(!el)return;
@@ -9817,6 +9825,7 @@ async function openRoom(roomId,cid,highlightId=null){
   ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
     <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`
     :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?L('غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين','Admin announcements are read-only — only leaders and curators can post'):r.readOnly==='archived'?L('هذه الغرفة مؤرشفة','This room is archived'):r.readOnly==='view-only'?L('هذه الغرفة للعرض فقط — الإرسال للهوست والمساعدين والقائد والمنسقين','This room is view only — only the host, co-hosts, leader, and curators can send'):r.readOnly==='muted'?L('أنت مكتوم في هذه الغرفة','You are muted in this room'):L('ما تقدر ترسل هنا حاليًا','You cannot send here right now')}</div>`:composerHtml('room',roomId,cid)}</div>`;
+  syncChatHeadSpace();
   chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
@@ -10905,6 +10914,7 @@ async function openDM(userId,context=null,highlightId=null){
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
   ${d.blocked?'':composerHtml('dm',userId,ctxCid)}</div>`;
+  syncChatHeadSpace();
   if(!d.blocked)chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
