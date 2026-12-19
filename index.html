@@ -2520,6 +2520,29 @@ html[data-appearance="light"] .sticker-grid button{background:#f1f2fa}
 html[data-appearance="light"] .sticker-grid small{color:#6b6884}
 html[data-appearance="light"] .lock-note{color:#14532d}
 @media (min-width:600px){html[data-appearance="light"] body{background:#dfe3f2}}
+
+/* ===== press feedback (approved preview, toned down) =====
+   Every tappable thing visibly reacts so the press is felt, without a
+   big animation: buttons shrink ~3% and darken for a moment, big cards
+   ~1.5%, and a small ripple spreads from the touch point (JS below).
+   The old 1.5% button shrink was too subtle to feel. */
+button{transition:transform .13s cubic-bezier(.22,.9,.3,1),background-color .16s ease,color .16s ease,opacity .16s ease,box-shadow .16s ease,filter .13s ease}
+button:active:not(:disabled),a[href]:active,[role="button"]:active,input[type="button"]:active,input[type="submit"]:active,summary:active{transform:scale(.97);filter:brightness(.92)}
+button:active:not(:disabled) .ui-icon{transform:scale(.98)}
+#nav button{transition:color .18s ease,transform .13s cubic-bezier(.22,.9,.3,1),filter .13s ease}
+#nav button:active .ic{transform:scale(.96)}
+[onclick]:active{filter:brightness(.94)}
+.comm-card:active,.feat-card:active,.room-card:active,.trend-tile:active,.game-card:active,.post-online-card:active{transform:scale(.985);filter:brightness(.94)}
+/* the few old extra-big shrinks, calmed to match */
+.store-buy:active,.donate-coin-btn:active,.host-donate-coin:active,.comm-refresh-btn:active,.global-refresh-btn:active,.wheel-mini:active{transform:scale(.96)}
+/* drag surfaces and backdrops are not buttons */
+.drawer-bg:active,.sheet-bg:active,.pcard-bg:active,.bubble:active,#drawerHandle:active{filter:none}
+.press-ripple-host{position:fixed;overflow:hidden;pointer-events:none;z-index:99999}
+.press-ripple{position:absolute;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(0);opacity:.55}
+@media(prefers-reduced-motion:reduce){
+  button:active:not(:disabled),a[href]:active,[role="button"]:active,[onclick]:active,.comm-card:active,.feat-card:active,.room-card:active,.trend-tile:active,.game-card:active,.post-online-card:active,#nav button:active .ic{transform:none}
+  .press-ripple-host{display:none}
+}
 </style>
 </head>
 <body>
@@ -15887,6 +15910,92 @@ async function devSaveMaintenance(){
     toast(enabled?L('تفعّلت الصيانة المؤقتة','Temporary maintenance is on'):L('توقفت الصيانة ورجع الموقع','Maintenance is off, site is back'));
   }catch(e){toast(e.message);}
 }
+
+/* Press ripple: a small wave from the exact touch point, clipped to the
+   pressed element's shape, so every press is felt. Deliberately small
+   and short (the user approved the preview but asked for no big
+   animation). The host is a fixed overlay copy of the element's rect,
+   so nothing in the layout is touched and badges never get clipped. */
+(function(){
+  const SEL='button,a[href],[role="button"],input[type="button"],input[type="submit"],summary,[onclick]';
+  const EXCLUDE='.drawer-bg,.sheet-bg,.pcard-bg,.bubble,#drawerHandle';
+  let active=null;
+  function pressable(t){
+    if(!t||!t.closest)return null;
+    const el=t.closest(SEL);
+    if(!el||el.matches(EXCLUDE))return null;
+    if(el.disabled||el.getAttribute('aria-disabled')==='true')return null;
+    const field=t.closest('input,textarea,select,audio,video');
+    if(field&&field!==el)return null;
+    return el;
+  }
+  function rippleColor(el){
+    try{
+      const cs=getComputedStyle(el);
+      let c=cs.backgroundColor,m=/rgba?\(([^)]+)\)/.exec(c||'');
+      let parts=m?m[1].split(',').map(Number):null;
+      if(!parts||(parts.length>3&&parts[3]<0.05)){
+        m=/rgba?\(([^)]+)\)/.exec(cs.color||'');
+        parts=m?m[1].split(',').map(Number):null;
+      }
+      if(parts){
+        const lum=(0.299*parts[0]+0.587*parts[1]+0.114*parts[2])/255;
+        if(lum>0.72)return 'rgba(24,18,54,.22)';
+      }
+    }catch(e){}
+    return 'rgba(255,255,255,.40)';
+  }
+  function endActive(fade){
+    if(!active)return;
+    const host=active.host;active=null;
+    if(fade&&host&&host.isConnected){
+      host.style.transition='opacity .12s ease';host.style.opacity='0';
+      setTimeout(()=>host.remove(),140);
+    }
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const el=pressable(e.target);
+    if(!el)return;
+    const r=el.getBoundingClientRect();
+    if(r.width<8||r.height<8)return;
+    if(r.width>innerWidth*0.98&&r.height>innerHeight*0.6)return;
+    endActive(true);
+    const host=document.createElement('div');
+    host.className='press-ripple-host';
+    host.style.left=r.left+'px';host.style.top=r.top+'px';
+    host.style.width=r.width+'px';host.style.height=r.height+'px';
+    try{host.style.borderRadius=getComputedStyle(el).borderRadius;}catch(err){}
+    host.style.transform='scale('+(el.tagName==='BUTTON'?0.97:0.985)+')';
+    const d=Math.max(56,Math.min(190,Math.max(r.width,r.height)*1.35));
+    const dot=document.createElement('div');
+    dot.className='press-ripple';
+    dot.style.width=d+'px';dot.style.height=d+'px';
+    dot.style.left=(e.clientX-r.left)+'px';dot.style.top=(e.clientY-r.top)+'px';
+    const col=rippleColor(el);
+    dot.style.background='radial-gradient(circle,'+col+' 0%,'+col+' 55%,transparent 72%)';
+    host.appendChild(dot);
+    document.body.appendChild(host);
+    active={id:e.pointerId,x:e.clientX,y:e.clientY,host:host};
+    if(dot.animate){
+      const anim=dot.animate([
+        {transform:'translate(-50%,-50%) scale(0)',opacity:0.55},
+        {transform:'translate(-50%,-50%) scale(1)',opacity:0}
+      ],{duration:420,easing:'cubic-bezier(.22,.9,.3,1)'});
+      anim.onfinish=()=>host.remove();
+    }
+    setTimeout(()=>host.remove(),520);
+    if(e.pointerType==='touch'&&navigator.vibrate){try{navigator.vibrate(6);}catch(err){}}
+  },{passive:true,capture:true});
+  document.addEventListener('pointermove',e=>{
+    if(active&&e.pointerId===active.id&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>14)endActive(true);
+  },{passive:true,capture:true});
+  ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,e=>{
+    if(active&&e.pointerId===active.id)active=null;
+  },{passive:true,capture:true}));
+  document.addEventListener('scroll',()=>endActive(true),{passive:true,capture:true});
+})();
 
 bootApp().catch(()=>renderAuth());
 </script>

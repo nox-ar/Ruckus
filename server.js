@@ -2216,7 +2216,8 @@ function notifyRoomMessage(room,msg,author){
     if(pref.notify==='mentions'&&!mentioned&&!replied)return;
     const kind=mentioned?'mention':replied?'reply':'room-message';
     const label=mentioned?'ذكرك':replied?'رد عليك':'كتب';
-    notify(m.userId,kind,`${authorNick} ${label} في غرفة ${room.name}: ${(msg.body||'').slice(0,60)}`,'room:'+room.id+':'+msg.id,room.communityId,{fromId:author.id});
+    notify(m.userId,kind,`${authorNick} ${label} في غرفة ${room.name}: ${(msg.body||'').slice(0,60)}`,'room:'+room.id+':'+msg.id,room.communityId,
+      {fromId:author.id,pushTitle:room.name,pushBody:`${authorNick}: ${(msg.body||'').slice(0,140)}`});
   });
 }
 
@@ -2359,7 +2360,8 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
         if(np.all===false||(grp&&np[grp]===false)){result.skipped='community-off';return result;}}}
     if(!(user.pushSubs||[]).length){result.skipped='no-subscription';return result;}
     result.eligible=true;
-    const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody||text||'').slice(0,180),type,category:cat,
+    const pushIcon=/^(\/img\/[A-Za-z0-9._-]+|https:\/\/[^\s]{1,480})$/.test(String(opts.pushIcon||''))?String(opts.pushIcon):'';
+    const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody||text||'').slice(0,180),type,category:cat,icon:pushIcon,
       link:link||'',communityId:communityId||null,
       tag:String(opts.pushTag||(cat+':'+(link||communityId||''))).slice(0,120),
       url:'/?push=1'+(link?'&pushLink='+encodeURIComponent(link):'')+(communityId?'&pushCid='+communityId:'')};
@@ -5594,10 +5596,15 @@ async function api(req,res,url){
       setTyping(dmKey,me.id,false);
       conv.messages.push(msg);
       const mentioned=mentions.some(x=>x.userId===other.id);
+      const senderMem=validCtx?memberOf(me.id,validCtx):null;
+      const senderView=senderMem?memberView(senderMem,other.id):publicUser(me,other.id);
       notify(other.id,mentioned?'mention':'dm',
         mentioned?nicknameOf(me.id,validCtx)+' ذكرك في محادثة خاصة: '+(msg.body||'').slice(0,60)
           :me.name+' أرسل لك رسالة خاصة',
-        'dm:'+me.id+':'+msg.id,validCtx);
+        'dm:'+me.id+':'+msg.id,validCtx,
+        {fromId:me.id,pushTitle:nicknameOf(me.id,validCtx),
+         pushBody:(msg.body||'').slice(0,160),
+         pushIcon:senderView?senderView.avatar||'':''});
       save();
       return send(res,201,{message:dmMsgView(msg,validCtx)});
     }
@@ -12189,7 +12196,7 @@ self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{};}catch(_){d={body:e.data?e.data.text():''};}
   const title=d.title||'Saudimino';
   e.waitUntil(self.registration.showNotification(title,{
-    body:d.body||'',icon:'/icon-192.png',badge:'/icon-192.png',dir:'rtl',lang:'ar',
+    body:d.body||'',icon:d.icon||'/icon-192.png',badge:'/icon-192.png',dir:'rtl',lang:'ar',
     tag:d.tag||((d.category||'other')+':'+(d.link||d.communityId||'')),renotify:true,
     data:{url:d.url||'/?push=1'}}));
 });
