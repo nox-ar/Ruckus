@@ -1872,11 +1872,11 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .msg-actions-btn{color:#cfc9f5;padding:4px;align-self:center}
 /* community Logo + Cover cards */
 .comm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:4px 12px}
-.comm-grid .comm-card{border-radius:15px;aspect-ratio:3/4.25;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.comm-grid .comm-card{border-radius:15px;aspect-ratio:2/3;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .comm-grid .comm-card-logo{top:7px;width:38px!important;height:38px!important;border-radius:11px}
 .comm-grid .comm-card-bottom{padding:24px 7px 9px}
 .comm-grid .comm-card-name{font-size:12.5px}
-.comm-new-card{border:1.5px dashed #ffffff44;background:#ffffff08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#cfc9f5;font-weight:800;font-size:12px;cursor:pointer;border-radius:15px;aspect-ratio:3/4.25;min-width:0}
+.comm-new-card{border:1.5px dashed #ffffff44;background:#ffffff08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#cfc9f5;font-weight:800;font-size:12px;cursor:pointer;border-radius:15px;aspect-ratio:2/3;min-width:0}
 .comm-new-card .plus{width:38px;height:38px;border-radius:50%;background:#2ea6ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900}
 .sheet.comm-menu-sheet{background:transparent;box-shadow:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));overflow:visible}
 .comm-menu-group{background:#f2f2f7;border-radius:14px;overflow:hidden}
@@ -1888,7 +1888,7 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .comm-reorder-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .comm-reorder-btn{width:38px;height:38px;border-radius:11px;background:#ffffff16;color:#fff;font-size:17px;font-weight:900;flex:none}
 .comm-reorder-btn:disabled{opacity:.3}
-.comm-card{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;aspect-ratio:3/4.1;background:#211850;border:1px solid #ffffff14}
+.comm-card{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;aspect-ratio:2/3;background:#211850;border:1px solid #ffffff14}
 .comm-card-cover{position:absolute;inset:0;background-size:cover;background-position:center}
 .comm-card-logo{position:absolute;top:10px;inset-inline-start:10px;border-radius:16px;overflow:hidden;border:2px solid #ffffff55;box-shadow:0 8px 22px #0009;background:#171233}
 .comm-card-logo img{width:100%;height:100%;object-fit:cover;display:block}
@@ -2486,7 +2486,7 @@ html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
 .role-add-sheet-head{padding:2px 2px 10px}
 .role-add-row{display:flex;align-items:center;gap:11px;width:100%;padding:10px 4px;text-align:start;color:#23233a;border-bottom:1px solid #eef0f7;background:#fff}
 .role-add-row:last-child{border-bottom:0}
-.studio-banner-preview{border-radius:18px;overflow:hidden;position:relative;aspect-ratio:366/168;background:#241a52;pointer-events:none}
+.studio-banner-preview{border-radius:18px;overflow:hidden;position:relative;aspect-ratio:16/9;background:#241a52;pointer-events:none}
 .studio-banner-preview .sb-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#cfc9f5;font-weight:800;font-size:13px;border:1.5px dashed #ffffff44;border-radius:18px;text-align:center;padding:12px}
 .studio-black{min-height:100vh;background:#000;color:#fff;display:flex;flex-direction:column;padding:0 0 calc(26px + env(safe-area-inset-bottom))}
 .studio-black-head{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px}
@@ -2497,7 +2497,7 @@ html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
 .studio-black-main{flex:1;display:flex;align-items:center;justify-content:center;padding:18px 34px}
 .studio-black-icon{width:min(72vw,300px);aspect-ratio:1;border-radius:22%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#1a1a22}
 .studio-black-icon img{width:100%;height:100%;object-fit:cover;display:block}
-.studio-black-cover{width:min(66vw,280px);aspect-ratio:1170/2532;max-height:62vh;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#5b3df0,#171233);text-align:center;padding:14px}
+.studio-black-cover{width:min(66vw,280px);aspect-ratio:9/16;max-height:62vh;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#5b3df0,#171233);text-align:center;padding:14px}
 .studio-black-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .studio-black-cap{text-align:center;font-size:17px;font-weight:700;padding:8px 16px 0}
 .studio-black-size{text-align:center;color:#9a9aa8;font-size:12.5px;margin-top:5px}
@@ -2513,6 +2513,37 @@ html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
 .studio-theme-panel .tp-bar{height:7px;border-radius:99px;background:#ffffffd9;margin:0 auto 9px}
 .studio-theme-cap{text-align:center;color:#8a87a8;font-size:12.5px;font-weight:700;padding:8px 0 2px}
 .studio-publish{display:block;width:100%;padding:16px;border-radius:13px;background:#8b5cf6;color:#fff;font-size:16px;font-weight:900;text-align:center;margin-top:16px;box-shadow:0 8px 20px #8b5cf655}
+/* design sizes page + theme/banners (app dark theme, approved preview) */
+.dsizes-wrap{background:linear-gradient(180deg,#1b1245,#120d2e 220px);margin:-12px -12px -96px;padding:14px 12px calc(110px + env(safe-area-inset-bottom));min-height:100vh;color:#fff}
+.dsizes-sub{color:#b9b3e6;font-size:12.5px;text-align:center;margin:2px 0 6px}
+.dsizes-head{color:#a855f7;font-size:12px;font-weight:900;letter-spacing:.4px;padding:16px 4px 8px;text-transform:uppercase}
+.dsizes-row{display:flex;align-items:center;gap:11px;background:#171233;border:1px solid #ffffff1a;border-radius:15px;padding:11px 13px;margin-bottom:8px}
+.dsizes-shape{flex:none;border:1.8px solid;border-radius:6px;background:#ffffff14}
+.dsizes-name{font-weight:800;font-size:14.5px}
+.dsizes-where{color:#b9b3e6;font-size:11.5px;margin-top:2px;line-height:1.6}
+.dsizes-size{flex:none;text-align:center}
+.dsizes-pill{display:inline-block;border:1.5px solid;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;direction:ltr}
+.dsizes-ratio{color:#b9b3e6;font-size:11px;font-weight:800;margin-top:3px;direction:ltr}
+.dsizes-note{background:#171233;border:1px solid #ffffff1a;border-radius:15px;padding:13px;font-size:13px;line-height:1.9;text-align:center;margin-top:14px}
+.studio-row-gold{border:1.8px solid #f5c542!important;border-radius:15px;margin:8px 0;background:#241a52!important;color:#fff!important;box-shadow:0 0 0 1px #f5c54233,0 8px 22px #0006}
+.studio-row-gold .sub{color:#cfc9f5!important}
+.studio-new-badge{background:#f5c542;color:#3a2a00;border-radius:999px;font-size:10.5px;padding:2px 9px;font-weight:900;flex:none}
+.studio-size-pill{flex:none;border:1.5px solid;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:900;direction:ltr}
+.theme-dark{background:linear-gradient(180deg,#1b1245,#120d2e 240px);margin:-12px -12px -96px;padding:6px 12px calc(110px + env(safe-area-inset-bottom));min-height:100vh;color:#fff}
+.theme-dark .studio-grouphead{color:#a855f7}
+.theme-dark .studio-rows{background:#171233;border:1px solid #ffffff1a;box-shadow:none}
+.theme-dark .studio-row{background:#171233;color:#fff;border-bottom:1px solid #ffffff14}
+.theme-dark .studio-row:active{background:#211850}
+.theme-dark .studio-row .sub{color:#b9b3e6}
+.theme-dark .studio-row .val{color:#b9b3e6}
+.theme-ic{width:40px;height:40px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.theme-thumb{width:44px;height:44px;flex:none;border-radius:11px;overflow:hidden;background:#ffffff14;border:1px solid #ffffff2a;display:flex;align-items:center;justify-content:center;color:#cfc9f5}
+.theme-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.theme-mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.theme-mini{background:#171233;border:1px solid #ffffff1a;border-radius:15px;padding:12px;display:flex;align-items:center;gap:10px;color:#fff;text-align:start;width:100%}
+.theme-mini b{font-size:13.5px;display:block}
+.theme-mini .sz{font-size:12px;font-weight:900;direction:ltr;display:inline-block;margin-top:3px}
+
 .studio-publish:active{transform:scale(.98)}
 .title-color-sq{width:44px;height:44px;border-radius:9px;border:2px solid #e2e4f0;padding:0;flex:none;cursor:pointer;background:none}
 .title-color-sq::-webkit-color-swatch-wrapper{padding:2px}
@@ -3499,6 +3530,7 @@ alert:'<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5"/><circle cx="12" 
 eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/>',
 palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2.1 0-1.2 1-1.9 2.2-1.9H18a3.5 3.5 0 0 0 3.5-3.5C21.5 7.6 17.2 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.1" fill="currentColor"/>',
 grip:'<path d="M4 8h16M4 12h16M4 16h16"/>',
+ruler:'<rect x="2.8" y="9" width="18.4" height="6.4" rx="1.6" transform="rotate(-24 12 12)"/><path d="m7.2 13.8 1.4-2.4M10.6 12.2l1.4-2.4M14 10.6l1.4-2.4"/>',
 chev:'<path d="m9 5 7 7-7 7"/>',
 calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 compass:'<circle cx="12" cy="12" r="8.6"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/>',
@@ -6562,8 +6594,9 @@ function commCoverBg(c){
 }
 function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
+  const cardImg=c.cardBanner||c.cover||c.banner;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(c.name)}">
-    <div class="comm-card-cover ${!c.cover&&!c.banner&&c.saudi?'sadu':!c.cover&&!c.banner&&c.official?'official-cover official-cover-'+c.official:''}" style="${commCoverBg(c)}">${!c.cover&&!c.banner&&(c.saudi||c.official)?bannerScene(c):''}</div>
+    <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg?`background-image:url(${cardImg});background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c):''}</div>
     <span class="comm-card-logo" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
     <div class="comm-card-bottom${active?' has-active':''}"><div class="comm-card-name">${esc(c.name)}</div>${active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('نشط الآن','Active now')} ${active}</div>`:''}</div>
   </div>`;
@@ -6743,7 +6776,7 @@ async function renderDiscover(){
      ${languageSwitcherHtml()}
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
-   ${c?`<div id="homeBanner" style="margin:12px;border-radius:18px;overflow:hidden;position:relative;min-height:168px;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
+   ${c?`<div id="homeBanner" style="margin:12px;border-radius:18px;overflow:hidden;position:relative;aspect-ratio:16/9;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
      ${bannerScene(c)}
      <div style="position:relative;padding:14px">
        <div class="row"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:54px;height:54px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,54)}</span>
@@ -8284,27 +8317,27 @@ function fileToDataUrl(file,max=512){
     img.onerror=reject;img.src=url;
   });
 }
-/* Community banner: center-crop to the explore banner ratio (366x168,
-   about 2.2:1), cap at the recommended 1098x504, and step JPEG quality
-   (then width) down until the data URL stays light for the database. */
-function bannerFileToDataUrl(file){
+/* Adopted design sizes: uploads center-crop to the slot ratio and cap
+   at the recommended size, stepping JPEG quality (then width) down so
+   the data URL stays light for the database / Render bandwidth. */
+function cropFileToDataUrl(file,maxW,maxH,light=220000){
   return new Promise((resolve,reject)=>{
     const img=new Image(),url=URL.createObjectURL(file);
     img.onload=()=>{
-      const ratio=1098/504;
+      const ratio=maxW/maxH;
       let sw=img.width,sh=img.width/ratio;
       if(sh>img.height){sh=img.height;sw=img.height*ratio;}
       const sx=(img.width-sw)/2,sy=(img.height-sh)/2;
-      let w=Math.min(1098,Math.round(sw)),out='';
+      let w=Math.min(maxW,Math.round(sw)),out='';
       for(let attempt=0;attempt<6;attempt++){
         const cv=document.createElement('canvas');
-        cv.width=w;cv.height=Math.max(1,Math.round(w/ratio));
+        cv.width=Math.max(1,w);cv.height=Math.max(1,Math.round(w/ratio));
         cv.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
         for(const q of [.85,.78,.7,.62,.54]){
           out=cv.toDataURL('image/jpeg',q);
-          if(out.length<=320000)break;
+          if(out.length<=light)break;
         }
-        if(out.length<=320000)break;
+        if(out.length<=light)break;
         w=Math.round(w*.8);
       }
       URL.revokeObjectURL(url);resolve(out);
@@ -8312,6 +8345,8 @@ function bannerFileToDataUrl(file){
     img.onerror=reject;img.src=url;
   });
 }
+/* Header banner: 1600x900 (16:9). */
+function bannerFileToDataUrl(file){return cropFileToDataUrl(file,1600,900,320000);}
 function studioBannerPreviewHtml(c){
   /* Banner box shows the banner image only — no community name, logo,
      or cover preview overlaid on it. */
@@ -9080,7 +9115,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
-      <div class="comm-id-name-wrap">${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15)}</span>`:''}</div></div>
+      <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15)}</span>`:''}</div></div>
     </div>
     <div class="comm-meta-row">
       <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
@@ -9398,7 +9433,7 @@ async function openCommunityInfo(id,transition=null){
   curComm=c;syncGlobalNav();
   const bars=Array.from({length:7},(_,i)=>`<i style="display:inline-block;width:17px;height:15px;margin-inline-start:2px;border:1px solid #ffffff88;background:${i<c.activity?['#19d3a5','#3ecf8e','#8bd450','#d8c93a','#e8a33d','#e87a3d','#e5484d'][i]:'transparent'}"></i>`).join('');
   const applyInfoView=()=>{view.innerHTML=`
-  <div class="${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
+  <div class="${!c.infoBanner&&!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.infoBanner||c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.infoBanner||c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    ${(c.invitePermission!=='leaders'||['agent','leader'].includes(c.role))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
@@ -9490,7 +9525,7 @@ async function openDrawer(cid,prepareOnly=false){
      <div style="width:26px;height:1.5px;background:#ffffff44"></div>
      ${(()=>{const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(x=>x.joined&&!x.archived)).slice();if(c.joined&&!mine.some(x=>x.id===c.id))mine.push(c);return mine.map(x=>`<button type="button" class="ric ${x.saudi?'sadu':''} ${x.id===c.id?'current':''}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-current="${x.id===c.id?'true':'false'}" style="${x.saudi?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id},null,false,'slide')">${x.saudi&&!x.logo?saudiIcon(42):commIconInner(x,42)}</button>`).join('');})()}
    </div>
-   <div class="drawer-main ${c.saudi&&!c.themeSecondaryBg?'sadu':''}" style="${c.themeSecondaryBg?`background-image:linear-gradient(180deg,#120d2e59,#120d2eb3),url(${c.themeSecondaryBg});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`}">
+   <div class="drawer-main ${c.saudi&&!c.sideBanner&&!c.themeSecondaryBg?'sadu':''}" style="${c.sideBanner||c.themeSecondaryBg?`background-image:linear-gradient(180deg,#120d2e59,#120d2eb3),url(${c.sideBanner||c.themeSecondaryBg});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},${esc(c.themeGradient||'#120d2e')})`}">
      <div class="row"><span class="muted" style="letter-spacing:2px;color:#ffffffaa">READ&nbsp; WRITE&nbsp; CHAT</span><span class="grow"></span>
      <button class="icon-btn" title="بحث داخل المجتمع" onclick="closeDrawer();openSearch(${c.id})">${icon('search',18)}</button>
      <button class="icon-btn" title="تنبيهات المجتمع" onclick="closeDrawer();openNotifications(${c.id})">${icon('bell',18)}</button></div>
@@ -15021,7 +15056,7 @@ async function openLeaderboards(cid){
     ${rows.length<=3?'<p class="muted" style="text-align:center;padding:14px">الترتيب يكبر مع نشاط الأعضاء</p>':''}</div>`;
   }
   view.innerHTML=`
-  <div data-lb-cid="${cid}" style="background:linear-gradient(180deg,${cur[3]},#2e2350 340px);min-height:100vh;padding-bottom:70px">
+  <div data-lb-cid="${cid}" style="${comm.community.leaderboardBg?`background-image:linear-gradient(180deg,#120d2e66,#120d2ecc 420px),url(${comm.community.leaderboardBg});background-size:cover;background-position:top center`:`background:linear-gradient(180deg,${cur[3]},#2e2350 340px)`};min-height:100vh;padding-bottom:70px">
    <div class="row" style="padding:calc(12px + var(--sat)) 12px 12px"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:16px">Leaderboards</h2><span style="width:30px"></span></div>
    <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
@@ -16347,7 +16382,8 @@ const STUDIO_SECTIONS=()=>[
  ['identity',L('الهوية','Identity'),'palette',L('اسم شعار بانر غلاف لون أيقونة تصنيف لغة','name logo banner cover color icon category language')],
  ['commIcon',L('أيقونة المجتمع','Community icon'),'image',L('أيقونة شعار صورة المجتمع تغيير','community icon logo image change')],
  ['commCover',L('صورة الغلاف','Cover image'),'image',L('غلاف صورة تغيير','cover image change')],
- ['theme',L('الثيم','Theme'),'palette',L('ثيم لون خلفية أساسية ثانوية شعار نشر','theme color primary secondary background logo publish')],
+ ['theme',L('الثيم والبانرات','Theme & banners'),'palette',L('ثيم لون خلفية أساسية ثانوية شعار بانرات تدرج نشر','theme color primary secondary background logo banners gradient publish')],
+ ['designSizes',L('مقاسات التصاميم','Design sizes'),'ruler',L('مقاسات تصاميم أيقونة غلاف بانر بطاقة معلومات فقاعة إطار','design sizes icon cover banner card info bubble frame')],
  ['titleColors',L('ألوان الألقاب','Title colors'),'palette',L('ألوان ألقاب شارات وكيل قائد منسق','title badge colors agent leader curator')],
  ['modHistory',L('سجل الإشراف','Moderation history'),'scroll',L('سجل إشراف إجراءات تاريخ أيام','moderation history actions log days')],
  ['rules',L('القوانين والدستور','Rules & constitution'),'scroll',L('وصف قوانين دستور','description rules constitution')],
@@ -16373,7 +16409,7 @@ const STUDIO_GROUPS=()=>[
  ['membersHub',L('الأعضاء','Members'),'users'],
  ['stats',L('الإحصائيات','Stats'),'chart']];
 const STUDIO_GROUP_OF={dashboard:'dashboard',overview:'dashboard',
- customize:'customize',layout:'customize',identity:'customize',commIcon:'customize',commCover:'customize',theme:'customize',titleColors:'customize',rules:'customize',
+ customize:'customize',layout:'customize',identity:'customize',commIcon:'customize',commCover:'customize',theme:'customize',designSizes:'customize',titleColors:'customize',rules:'customize',
  privacy:'customize',genName:'customize',genId:'customize',genTagline:'customize',genTopics:'customize',genDesc:'customize',genLang:'customize',rooms:'customize',content:'customize',danger:'customize',
  membersHub:'membersHub',members:'membersHub',roles:'membersHub',leaders:'membersHub',curators:'membersHub',announce:'membersHub',welcome:'membersHub',
  reports:'membersHub',stats:'stats',modHistory:'stats'};
@@ -16471,10 +16507,16 @@ function studioCustomizeHtml(c,d){
   </div>
   ${studioGroupHead(L('المظهر','Appearance'))}
   <div class="studio-rows">
-    ${studioRowHtml(c.id,'commIcon',L('أيقونة المجتمع','Community icon'))}
-    ${studioRowHtml(c.id,'commCover',L('صورة الغلاف','Cover image'),L('المقاس الموصى به 1170×2532','Recommended size 1170×2532'))}
-    ${studioRowHtml(c.id,'identity',L('بانر المجتمع','Community banner'),L('المقاس الموصى به للبانر 1098×504','Recommended banner size 1098×504'))}
+    ${studioRowHtml(c.id,'commIcon',L('أيقونة المجتمع','Community icon'),L('المقاس المعتمد','Adopted size'),0,'1024×1024')}
+    ${studioRowHtml(c.id,'commCover',L('صورة الغلاف','Cover image'),L('صورة بداية المجتمع','Community start image'),0,'900×1600')}
+    ${studioRowHtml(c.id,'theme',L('بانر المجتمع','Community banner'),L('البانرات والتدرج','Banners & gradient'),0,'1600×900')}
     ${studioRowHtml(c.id,'theme',L('الثيم','Theme'),L('لون الثيم والخلفيتان والشعار','Theme color, backgrounds & logo'))}
+  </div>
+  <button class="studio-row studio-row-gold" onclick="openLeaderStudio(${c.id},'designSizes')">
+    <span class="theme-ic" style="background:#22c55e">${icon('ruler',20)}</span>
+    <span class="grow" style="min-width:0">${L('مقاسات التصاميم','Design sizes')}<span class="sub">${L('صفحة خاصة بكل المقاسات المعتمدة','A dedicated page with every adopted size')}</span></span>
+    <span class="studio-new-badge">${L('جديد','New')}</span><span class="studio-chev">‹</span></button>
+  <div class="studio-rows">
     ${studioRowHtml(c.id,'titleColors',L('ألوان الألقاب','Title colors'),L('لون شارة كل دور بجانب الاسم','Badge color for each role next to the name'))}
   </div>
   ${studioGroupHead(L('عام','General'))}
@@ -16783,7 +16825,9 @@ function studioMenuBack(cid,tab){
 async function studioMenuImage(cid,field,input,max,tab){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
   try{
-    const data=await fileToDataUrl(f,max);
+    const data=field==='logo'?await cropFileToDataUrl(f,1024,1024)
+      :field==='cover'?await cropFileToDataUrl(f,900,1600)
+      :await fileToDataUrl(f,max);
     const d=await post(`/api/communities/${cid}/update`,{[field]:data});
     if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
     await refreshBoot().catch(()=>{});
@@ -16801,15 +16845,22 @@ async function studioMenuDelete(cid,field,tab){
     openLeaderStudio(cid,tab);
   }catch(e){toast(e.message);}
 }
+const THEME_SLOTS={primary:[900,1600],secondary:[900,1600],headerLogo:[1000,200],
+  headerBanner:[1600,900],sideBanner:[900,1600],cardBanner:[1000,1500],
+  infoBanner:[900,1600],leaderboardBg:[900,1600]};
 function studioThemeDraft(c){
   if(!window._thDraft||window._thDraft.cid!==c.id)
-    window._thDraft={cid:c.id,color:c.color||'#5b3df0',primary:c.themePrimaryBg||'',secondary:c.themeSecondaryBg||''};
+    window._thDraft={cid:c.id,color:c.color||'#5b3df0',gradient:c.themeGradient||'#120d2e',
+      primary:c.themePrimaryBg||'',secondary:c.themeSecondaryBg||'',
+      headerLogo:c.headerLogo||'',headerBanner:c.banner||'',sideBanner:c.sideBanner||'',
+      cardBanner:c.cardBanner||'',infoBanner:c.infoBanner||'',leaderboardBg:c.leaderboardBg||''};
   return window._thDraft;
 }
 async function studioThemePick(cid,which,input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
   try{
-    const data=await fileToDataUrl(f,1170);
+    const slot=THEME_SLOTS[which]||[900,1600];
+    const data=await cropFileToDataUrl(f,slot[0],slot[1],which==='headerBanner'?320000:220000);
     if(window._thDraft&&window._thDraft.cid===cid)window._thDraft[which]=data;
     openLeaderStudio(cid,'theme');
   }catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
@@ -16823,7 +16874,9 @@ async function studioThemePublish(cid,btn){
   if(btn)btn.disabled=true;
   try{
     const d=await post(`/api/communities/${cid}/update`,
-      {color:t.color,themePrimaryBg:t.primary,themeSecondaryBg:t.secondary});
+      {color:t.color,themeGradient:t.gradient,themePrimaryBg:t.primary,themeSecondaryBg:t.secondary,
+       headerLogo:t.headerLogo,banner:t.headerBanner,sideBanner:t.sideBanner,
+       cardBanner:t.cardBanner,infoBanner:t.infoBanner,leaderboardBg:t.leaderboardBg});
     if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
     window._thDraft=null;
     await refreshBoot().catch(()=>{});
@@ -17138,8 +17191,35 @@ async function openLeaderStudio(cid,tabName,nav){
         </div>
       </div>
       <div class="studio-black-cap">${isIcon?L('غيّر أيقونة مجتمعك','Change your community icon'):L('غيّر صورة الغلاف','Change the cover image')}</div>
-      <div class="studio-black-size">${L('المقاس الموصى به','Recommended size')} ${isIcon?'1024×1024':'1170×2532'}</div>
+      <div class="studio-black-size">${L('المقاس الموصى به','Recommended size')} ${isIcon?'1024×1024':'900×1600'}</div>
       ${img?`<button class="studio-black-del" onclick="studioMenuDelete(${c.id},'${isIcon?'logo':'cover'}','${studioTab}')">${L('حذف الصورة الحالية','Delete current image')}</button>`:''}
+    </div>`;
+  }
+  else if(studioTab==='designSizes'){
+    const S=(name,where,size,ratio,color,w,hh)=>`<div class="dsizes-row">
+      <span class="dsizes-shape" style="width:${w}px;height:${hh}px;border-color:${color};background:${color}33"></span>
+      <span class="grow" style="min-width:0"><span class="dsizes-name">${name}</span>
+      <span class="dsizes-where" style="display:block">${where}</span></span>
+      <span class="dsizes-size"><span class="dsizes-pill" style="color:${color};border-color:${color};background:${color}22">${size}</span>
+      <span class="dsizes-ratio" style="display:block">${ratio}</span></span></div>`;
+    body=`<div class="dsizes-wrap">
+    <p class="dsizes-sub">${L('المقاسات المعتمدة لتصاميم المجتمع','The adopted sizes for community designs')}</p>
+    <div class="dsizes-head">${L('المجتمع','Community')}</div>
+    ${S(L('أيقونة المجتمع','Community icon'),L('أيقونة المجتمع في كل مكان','The community icon everywhere'),'1024×1024','1:1','#2ea6ff',34,34)}
+    ${S(L('صورة الغلاف','Cover image'),L('صورة بداية المجتمع','Community start image'),'900×1600','9:16','#ec4899',20,36)}
+    ${S(L('بانر الرأس','Header banner'),L('أعلى صفحة المجتمع واستكشف','Top of the community page & Explore'),'1600×900','16:9','#f59e0b',40,23)}
+    ${S(L('بانر البطاقة','Card banner'),L('بطاقة المجتمع في القوائم واستكشف','Community card in lists & Explore'),'1000×1500','2:3','#14b8a6',24,36)}
+    ${S(L('بانر المعلومات','Info banner'),L('خلفية صفحة معلومات المجتمع','Background of the community info page'),'900×1600','9:16','#a855f7',20,36)}
+    <div class="dsizes-head">${L('الثيم','Theme')}</div>
+    ${S(L('الخلفية الأساسية','Primary background'),L('خلفية شريط عنوان المجتمع','Background of the community title bar'),'900×1600','9:16','#8b5cf6',20,36)}
+    ${S(L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'900×1600','9:16','#2ea6ff',20,36)}
+    ${S(L('شعار الرأس','Header logo'),L('لوقو عريض أعلى المجتمع','Wide logo at the top of the community'),'1000×200','5:1','#f5c542',42,9)}
+    ${S(L('خلفية الليدربورد','Leaderboard background'),L('خلفية صفحة المتصدرين','Background of the leaderboard page'),'900×1600','9:16','#22c55e',20,36)}
+    <div class="dsizes-head">${L('عناصر','Elements')}</div>
+    ${S(L('فقاعة شات','Chat bubble'),L('شفافة، والذيل أسفل اليمين','Transparent, tail at bottom right'),'512×384','4:3','#ec4899',34,26)}
+    ${S(L('إطار أفتار','Avatar frame'),L('شفاف الوسط','Transparent center'),'320×320','1:1','#f59e0b',30,30)}
+    <div class="dsizes-note"><b>${L('الرفع يقصّ تلقائيًا على النسبة،','Uploads auto-crop to the ratio,')}</b><br>
+    ${L('والضغط خفيف عشان ما تثقل البيانات.','and compression stays light so data stays light.')}</div>
     </div>`;
   }
   else if(studioTab==='theme'){
@@ -17150,31 +17230,61 @@ async function openLeaderStudio(cid,tabName,nav){
         <span class="tp-bars"><span class="tp-bar" data-theme-accent style="background:${esc(t.color)}"></span>
         <span class="tp-bar"></span><span class="tp-bar" style="margin-bottom:2px"></span></span>
       </div><div class="studio-theme-cap">${cap}</div></div>`;
-    const bgOf=(img)=>img?`url(${img}) center/cover`:`linear-gradient(160deg,${esc(t.color)},#171233)`;
-    const pickRow=(which,label,sub)=>`<div class="studio-sec" style="margin-bottom:10px">
-      <h3>${icon('image',17)} ${label}</h3><p class="hint">${sub}</p>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <label class="btn grow" style="text-align:center">${L('اختيار صورة','Choose image')}
-          <input type="file" accept="image/*" class="hidden" onchange="studioThemePick(${c.id},'${which}',this)"></label>
-        ${t[which]?`<button class="btn danger" onclick="studioThemeClear(${c.id},'${which}')">${L('حذف','Delete')}</button>`:''}
-      </div></div>`;
-    body=`
-    <div class="studio-sec"><h3>${icon('palette',17)} ${L('لون الثيم','Theme color')}</h3>
-      <p class="hint">${L('لون مجتمعك الأساسي في البطاقات والعناوين. التغييرات مسودة حتى تنشر الثيم.','Your community main color on cards and headers. Changes are a draft until you publish the theme.')}</p>
-      <div class="row" style="align-items:center;gap:12px">
-        <input type="color" value="${esc(t.color)}" style="width:72px;height:48px;padding:3px;margin:0"
+    const bgOf=(img)=>img?`url(${img}) center/cover`:`linear-gradient(160deg,${esc(t.color)},${esc(t.gradient||'#171233')})`;
+    const imgRow=(which,ic,color,label,sub,size)=>`<div class="studio-row" style="cursor:default">
+      <span class="theme-ic" style="background:${color}">${icon(ic,20)}</span>
+      <span class="grow" style="min-width:0">${label}<span class="sub">${sub}</span></span>
+      <span class="theme-thumb">${t[which]?`<img src="${esc(t[which])}" alt="">`:icon('image',18)}</span>
+      <span class="studio-size-pill" style="color:${color};border-color:${color};background:${color}22">${size}</span>
+      <label class="btn" style="flex:none;padding:8px 11px">${t[which]?L('تغيير','Change'):L('اختيار','Choose')}
+        <input type="file" accept="image/*" class="hidden" onchange="studioThemePick(${c.id},'${which}',this)"></label>
+      ${t[which]?`<button class="btn danger" style="flex:none;padding:8px 10px" onclick="studioThemeClear(${c.id},'${which}')">${icon('trash',15)}</button>`:''}
+    </div>`;
+    body=`<div class="theme-dark">
+    ${studioGroupHead(L('تعديل الثيم','Edit theme'))}
+    <div class="studio-rows">
+      <div class="studio-row" style="cursor:default">
+        <span class="theme-ic" style="background:#8b5cf6">${icon('palette',20)}</span>
+        <span class="grow" style="min-width:0">${L('لون الثيم','Theme color')}<span class="sub">${L('لون مجتمعك الأساسي','Your community main color')}</span></span>
+        <input type="color" value="${esc(t.color)}" style="width:52px;height:40px;padding:3px;margin:0;flex:none"
           oninput="window._thDraft.color=this.value;document.querySelectorAll('[data-theme-accent]').forEach(el=>el.style.background=this.value)">
-        <b dir="ltr">${esc(t.color)}</b>
+        <b dir="ltr" style="font-size:12px">${esc(t.color)}</b>
+      </div>
+      ${imgRow('primary','image','#2ea6ff',L('الخلفية الأساسية','Primary background'),L('خلفية شريط عنوان المجتمع','Background of the community title bar'),'900×1600')}
+      ${imgRow('secondary','image','#a855f7',L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'900×1600')}
+      ${imgRow('headerLogo','star','#f5c542',L('شعار الرأس','Header logo'),L('لوقو عريض أعلى المجتمع','Wide logo at the top of the community'),'1000×200')}
+      ${imgRow('leaderboardBg','crown','#22c55e',L('خلفية الليدربورد','Leaderboard background'),L('خلفية صفحة المتصدرين','Background of the leaderboard page'),'900×1600')}
+    </div>
+    ${studioGroupHead(L('البانرات والتدرج','Banners & gradient'))}
+    <div class="studio-rows">
+      ${imgRow('headerBanner','image','#f59e0b',L('بانر الرأس','Header banner'),L('أعلى صفحة المجتمع واستكشف','Top of the community page & Explore'),'1600×900')}
+      ${imgRow('sideBanner','image','#14b8a6',L('بانر القائمة الجانبية','Side menu banner'),L('خلفية القائمة الجانبية','The side menu background'),'900×1600')}
+      ${imgRow('cardBanner','image','#ec4899',L('بانر البطاقة','Card banner'),L('بطاقة المجتمع في استكشف','The community card in Explore'),'1000×1500')}
+      ${imgRow('infoBanner','image','#22c55e',L('بانر المعلومات','Info banner'),L('خلفية صفحة معلومات المجتمع','Background of the community info page'),'900×1600')}
+      <div class="studio-row" style="cursor:default">
+        <span class="theme-ic" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">${icon('palette',20)}</span>
+        <span class="grow" style="min-width:0">${L('تدرج الثيم','Theme gradient')}<span class="sub">${L('من لون الثيم لهذا اللون، على الخلفية والقائمة الجانبية','From the theme color to this one, on the background and side menu')}</span></span>
+        <input type="color" value="${esc(t.gradient||'#120d2e')}" style="width:52px;height:40px;padding:3px;margin:0;flex:none"
+          oninput="window._thDraft.gradient=this.value">
+        <b dir="ltr" style="font-size:12px">${esc(t.gradient||'#120d2e')}</b>
       </div>
     </div>
-    ${pickRow('primary',L('الخلفية الأساسية','Primary background'),L('خلفية شريط عنوان المجتمع أعلى صفحته.','Background of the community header bar.'))}
-    ${pickRow('secondary',L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية داخل المجتمع.','Background of the side panel inside the community.'))}
-    <div class="studio-sec"><h3>${icon('eye',17)} ${L('معاينة حية','Live preview')}</h3>
+    <div class="theme-mini-grid">
+      <button class="theme-mini" onclick="openLeaderStudio(${c.id},'commCover')">
+        <span class="theme-thumb" style="width:30px;height:44px">${c.cover?`<img src="${esc(c.cover)}" alt="">`:icon('image',16)}</span>
+        <span><b>${L('صورة الغلاف','Cover image')}</b><span class="sz" style="color:#ec4899">900×1600</span></span></button>
+      <button class="theme-mini" onclick="openLeaderStudio(${c.id},'commIcon')">
+        <span class="theme-thumb">${c.logo?`<img src="${esc(c.logo)}" alt="">`:icon('image',16)}</span>
+        <span><b>${L('أيقونة المجتمع','Community icon')}</b><span class="sz" style="color:#2ea6ff">1024×1024</span></span></button>
+    </div>
+    <div class="studio-sec" style="margin-top:14px;background:#171233;border-color:#ffffff1a;color:#fff"><h3 style="color:#fff">${icon('eye',17)} ${L('معاينة حية','Live preview')}</h3>
       <div class="studio-theme-prev">
         ${panel(bgOf(t.primary||c.cover),L('رأس المجتمع','Community header'))}
-        ${panel(bgOf(t.secondary),L('القائمة الجانبية','Side panel'))}
+        ${panel(bgOf(t.sideBanner||t.secondary),L('القائمة الجانبية','Side panel'))}
       </div>
+      <p class="hint" style="color:#b9b3e6">${L('التغييرات مسودة حتى تنشر الثيم.','Changes are a draft until you publish the theme.')}</p>
       <button class="studio-publish" onclick="studioThemePublish(${c.id},this)">${L('انشر الثيم','Publish theme')}</button>
+    </div>
     </div>`;
   }
   else if(studioTab==='titleColors'){
@@ -17281,7 +17391,7 @@ async function openLeaderStudio(cid,tabName,nav){
     </div>
     <div class="studio-sec"><h3>${icon('image',17)} ${L('بانر المجتمع','Community banner')}</h3>
     <div class="studio-banner-preview" id="studioBannerPreview">${studioBannerPreviewHtml(c)}</div>
-    <p class="muted" style="text-align:center;margin:10px 0 12px;font-size:13px">${L('المقاس الموصى به','Recommended size')} 1098 × 504</p>
+    <p class="muted" style="text-align:center;margin:10px 0 12px;font-size:13px">${L('المقاس المعتمد','Adopted size')} 1600 × 900</p>
     <label class="btn primary block" style="text-align:center">${L('رفع بانر من الجهاز','Upload banner')}<input type="file" accept="image/*" class="hidden" id="stBanner"></label>
     <div class="row" style="gap:8px;margin-top:8px">
       <label class="btn grow" style="text-align:center">${L('كاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" id="stBannerCam"></label>
