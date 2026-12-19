@@ -452,7 +452,7 @@ function normalize(){
     if(u.globalProfile.profileSong)u.globalProfile.music=u.globalProfile.profileSong.title;});
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),searchable:c.searchable!==false,listing:['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed',listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:validCommunityTab(c.defaultTab,c.customPages,c.hiddenTabs)?c.defaultTab:(sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs)[0]||'trend'),welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id)}));
-  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
+  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,wallCommentPolicy:['all','following','self'].includes(m.wallCommentPolicy)?m.wallCommentPolicy:'all',roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Backfill per-member boost contribution from the audit log for data
   // created before memberships.boostCount existed (only fills zeros).
   if(Array.isArray(state.auditLog))for(const a of state.auditLog){
@@ -2104,6 +2104,30 @@ function postView(p,meId,opts={}){
     author:a?(()=>{const v=m?memberView(m,meId):publicUser(a,meId);return opts.list?slimUserView(v):v;})():null,authorLevel:m?levelOf(m.rep):1,authorRole:m?m.role:null,
     engagement:postEngagement(p),canModerate:meId?isMod(meId,p.communityId):false,likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,likers:opts.list?[]:state.likes.filter(l=>l.postId===p.id).slice(-30).map(l=>{const lm=memberOf(l.userId,p.communityId);return slimUserView(lm?memberView(lm,meId):publicUser(userById(l.userId),meId));}).filter(Boolean),reposts:(state.reposts||[]).filter(r=>r.postId===p.id).length,reposted:meId?(state.reposts||[]).some(r=>r.postId===p.id&&r.userId===meId):false,
     commentsCount:state.comments.filter(cm=>cm.postId===p.id).length,comments:opts.list?[]:state.comments.filter(cm=>cm.postId===p.id).map(cm=>{const cmM=memberOf(cm.authorId,p.communityId);return {...cm,likes:(cm.likes||[]).length,liked:!!(meId&&(cm.likes||[]).includes(meId)),author:slimUserView(cmM?memberView(cmM,meId):publicUser(userById(cm.authorId),meId))};})};
+}
+
+/* Community profile wall: comments live on a member's profile inside one
+   community (communityId set); legacy global wall rows have none. The
+   profile owner chooses who may comment: everyone, members they follow,
+   or only themselves. Blocks hide comments both ways. */
+const wallPolicyOf=m=>m&&['all','following','self'].includes(m.wallCommentPolicy)?m.wallCommentPolicy:'all';
+function wallCanComment(meId,cid,ownerId){
+  if(!meId||!activeMember(meId,cid,true))return false;
+  if(meId===ownerId)return true;
+  if(eitherBlocked(meId,ownerId))return false;
+  const ownerM=memberOf(ownerId,cid);
+  if(!isActiveMembership(ownerM))return false;
+  const policy=wallPolicyOf(ownerM);
+  if(policy==='self')return false;
+  if(policy==='following')return state.follows.some(f=>f.fromId===ownerId&&f.toId===meId);
+  return true;
+}
+function wallCommentView(w,meId){
+  const am=memberOf(w.fromId,w.communityId);
+  const author=am?memberView(am,meId):publicUser(userById(w.fromId),meId);
+  return {id:w.id,fromId:w.fromId,toId:w.toId,communityId:w.communityId,body:w.body,createdAt:w.createdAt,
+    likes:(w.likes||[]).length,liked:!!(meId&&(w.likes||[]).includes(meId)),
+    author:slimUserView(author),canDelete:!!meId&&(meId===w.fromId||meId===w.toId)};
 }
 function roomPref(uid,roomId,create=false){
   if(!uid)return {notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:0};
@@ -3965,6 +3989,7 @@ async function api(req,res,url){
       save(); return send(res,200,{blocked:want,user:publicUser(u,me.id)});
     }
     if(um[3]==='wall'&&method==='POST'){
+      if(eitherBlocked(me.id,u.id)) return send(res,403,{error:'الحظر يمنع التعليق على الحائط'});
       const text=clean(body.body,500); if(!text) return send(res,400,{error:'اكتب شيئًا'});
       state.wall.push({id:nextId('wall'),fromId:me.id,toId:u.id,body:text,createdAt:now()});
       notify(u.id,'wall',me.name+' كتب على حائطك','',null,{fromId:me.id}); save(); return send(res,201,{ok:true});
@@ -4557,7 +4582,7 @@ async function api(req,res,url){
     if(!c)return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -4676,6 +4701,63 @@ async function api(req,res,url){
         audit,permissions:PERMISSIONS});
     }
     if(needAuth())return;
+
+    if(sub==='profile-tabs'&&method==='GET'){
+      const targetId=+url.searchParams.get('userId');
+      const cv=communityView(c,me.id);
+      if(!cv.joined&&!cv.previewable)return send(res,403,{error:'لازم تنضم للمجتمع أول!'});
+      const targetM=memberOf(targetId,c.id),target=userById(targetId);
+      if(!target||!targetM||targetM.status==='banned')return send(res,404,{error:'العضو غير موجود في هذا المجتمع'});
+      const blocked=eitherBlocked(me.id,targetId);
+      const reposts=(state.reposts||[]).filter(r=>r.userId===targetId)
+        .map(r=>({r,p:state.posts.find(p=>p.id===r.postId)}))
+        .filter(x=>x.p&&x.p.communityId===c.id&&canSeePost(x.p,me.id)&&!hasBlocked(me.id,x.p.authorId)&&!eitherBlocked(me.id,x.p.authorId))
+        .sort((a,b)=>b.r.createdAt-a.r.createdAt)
+        .map(x=>({...postView(x.p,me.id,{list:true}),repostedAt:x.r.createdAt}));
+      const wall=blocked?[]:state.wall.filter(w=>w.communityId===c.id&&w.toId===targetId&&!eitherBlocked(me.id,w.fromId))
+        .sort((a,b)=>b.createdAt-a.createdAt).map(w=>wallCommentView(w,me.id));
+      return send(res,200,{reposts,wall,wallCount:wall.length,wallPolicy:wallPolicyOf(targetM),
+        canComment:wallCanComment(me.id,c.id,targetId),isOwner:me.id===targetId,blocked,previewing:!cv.joined});
+    }
+    if(sub==='wall'&&method==='POST'){
+      const targetId=+body.toId,targetM=memberOf(targetId,c.id),target=userById(targetId);
+      if(!target||!isActiveMembership(targetM))return send(res,404,{error:'العضو غير موجود في هذا المجتمع'});
+      if(!activeMember(me.id,c.id))return send(res,403,{error:'لازم تنضم للمجتمع أول!'});
+      if(isMuted(myM))return send(res,403,{error:'أنت مكتوم في هذا المجتمع'});
+      if(eitherBlocked(me.id,targetId))return send(res,403,{error:'الحظر يمنع التعليق على الحائط'});
+      if(!wallCanComment(me.id,c.id,targetId)){
+        const policy=wallPolicyOf(targetM);
+        return send(res,403,{error:policy==='self'?'صاحب البروفايل مقفل التعليقات على نفسه فقط':'التعليق على هذا الحائط للأعضاء اللي يتابعهم صاحب البروفايل فقط'});
+      }
+      const text=clean(body.body,500);if(!text)return send(res,400,{error:'اكتب شيئًا'});
+      const w={id:nextId('wall'),fromId:me.id,toId:targetId,communityId:c.id,body:text,createdAt:now(),likes:[]};
+      state.wall.push(w);
+      if(targetId!==me.id)notify(targetId,'wall',me.name+' كتب على حائطك','',c.id,{fromId:me.id});
+      save();return send(res,201,{ok:true,comment:wallCommentView(w,me.id)});
+    }
+    if(sub==='wall-settings'&&method==='POST'){
+      if(!activeMember(me.id,c.id))return send(res,403,{error:'لازم تنضم للمجتمع أول!'});
+      if(!['all','following','self'].includes(body.policy))return send(res,400,{error:'إعداد غير صالح'});
+      myM.wallCommentPolicy=body.policy;save();
+      return send(res,200,{ok:true,wallPolicy:myM.wallCommentPolicy});
+    }
+    if(sub==='wall-delete'&&method==='POST'){
+      const w=state.wall.find(x=>x.id===+body.id&&x.communityId===c.id);
+      if(!w)return send(res,404,{error:'التعليق غير موجود'});
+      if(me.id!==w.fromId&&me.id!==w.toId)return send(res,403,{error:'حذف تعليق الحائط لكاتبه وصاحب البروفايل فقط'});
+      state.wall=state.wall.filter(x=>x.id!==w.id);save();
+      return send(res,200,{ok:true});
+    }
+    if(sub==='wall-like'&&method==='POST'){
+      if(!activeMember(me.id,c.id))return send(res,403,{error:'لازم تنضم للمجتمع أول!'});
+      const w=state.wall.find(x=>x.id===+body.id&&x.communityId===c.id);
+      if(!w)return send(res,404,{error:'التعليق غير موجود'});
+      if(eitherBlocked(me.id,w.fromId)||eitherBlocked(me.id,w.toId))return send(res,403,{error:'الحظر يمنع التفاعل مع هذا التعليق'});
+      w.likes=Array.isArray(w.likes)?w.likes:[];
+      const i=w.likes.indexOf(me.id);
+      if(i>=0)w.likes.splice(i,1);else w.likes.push(me.id);
+      save();return send(res,200,{ok:true,likes:w.likes.length,liked:i<0});
+    }
     if(sub==='join'&&method==='POST'){
       if(c.archived)return send(res,403,{error:'هذا المجتمع مؤرشف حاليًا'});
       if(myM&&myM.status==='banned')return send(res,403,{error:'أنت محظور من هذا المجتمع'});

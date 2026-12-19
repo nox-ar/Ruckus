@@ -1032,6 +1032,36 @@ html[dir="rtl"] .profile-wiki-reorder .pw-chev{transform:none}
 .profile2-tabs{display:flex;gap:8px;margin-top:26px;border-top:1px solid #e5e7eb;padding-top:14px}
 .profile2-tabs button{flex:1;padding:9px;border-radius:999px;background:#f3f4f6;color:#333;font-weight:800;font-size:12.5px}
 .profile2-tabs button.on{background:linear-gradient(135deg,#2a1e63,#7c5cff);color:#fff;box-shadow:0 8px 18px #7c5cff33}
+
+/* Profile posts / reposts / wall (approved preview) */
+.pp-card{background:#fff;border:1px solid #e8e6f2;border-radius:18px;padding:14px;margin-top:14px;box-shadow:0 4px 16px #2a1e630d;cursor:pointer}
+.pp-meta{display:flex;align-items:center;gap:8px;color:#8a87a3;font-size:12px;font-weight:700}
+.pp-verified{color:#b8860b;background:#fdf3d7;border:1px solid #f0d98c;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:900;display:inline-flex;align-items:center;gap:4px}
+.pp-reposted{color:#7c5cff;font-weight:900}
+.pp-cover{margin-top:10px;border-radius:14px;overflow:hidden;height:170px;background:linear-gradient(150deg,#34246f,#120d2e);display:flex;align-items:center;justify-content:center;color:#f5c542}
+.pp-cover img,.pp-cover video{width:100%;height:100%;object-fit:cover;display:block}
+.pp-title{font-size:19px;font-weight:900;color:#222;margin-top:12px;line-height:1.45;overflow-wrap:anywhere}
+.pp-read{color:#2ea6ff;font-size:13px;font-weight:800;margin-top:5px}
+.pp-actions{display:flex;align-items:center;gap:6px;margin-top:12px;border-top:1px solid #f0eef7;padding-top:10px}
+.pp-act{display:flex;align-items:center;gap:5px;color:#6b6884;font-weight:800;font-size:13px;padding:7px 10px;border-radius:999px;background:#f6f5fb}
+.pp-act.liked{color:#e0245e;background:#fdeef4}
+.pp-act.reposted{color:#12b76a;background:#e9f9f1}
+.pp-act.share{margin-inline-start:auto}
+.pp-foot{text-align:center;color:#8a87a3;font-weight:800;font-size:13px;margin:18px 0 4px}
+.pp-empty{text-align:center;color:#999;padding:30px 12px;font-size:14px}
+.wall-composer{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #e3e0f2;border-radius:18px;padding:10px 12px;margin-top:14px}
+.wall-composer input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#222;font-size:15px;margin:0;padding:8px 2px}
+.wall-send{background:linear-gradient(135deg,#2a1e63,#7c5cff);color:#fff;border-radius:999px;padding:9px 18px;font-weight:900;font-size:13px;flex:none}
+.wall-note{background:#f6f5fb;border:1px dashed #d8d3ee;color:#6b6884;border-radius:16px;padding:14px;margin-top:14px;text-align:center;font-size:13.5px;line-height:1.8}
+.wall-tools{display:flex;gap:9px;margin-top:12px}
+.wall-tool{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:#f3f2fa;color:#3c3860;font-weight:900;font-size:13px;border-radius:14px;padding:12px}
+.wall-comment{background:#fff;border:1px solid #e8e6f2;border-radius:18px;padding:13px 14px;margin-top:12px;box-shadow:0 4px 16px #2a1e630a}
+.wall-comment-head{display:flex;align-items:center;gap:10px}
+.wall-comment-head b{font-size:14.5px;color:#222}
+.wall-comment-head span{color:#9a97b3;font-size:11.5px;display:block}
+.wall-comment-body{margin-top:9px;font-size:15px;line-height:1.8;color:#333;overflow-wrap:anywhere;white-space:pre-wrap}
+.wall-comment-actions{display:flex;align-items:center;gap:6px;margin-top:9px}
+.wall-del{color:#d92d20;font-weight:800;font-size:12.5px;padding:7px 10px;border-radius:999px;background:#fef1f0;margin-inline-start:auto}
 .profile2-fab{position:absolute;right:18px;bottom:22px;width:62px;height:62px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0005;border:5px solid #ffffff88;z-index:5;font-size:34px;font-weight:400;line-height:1;padding:0 0 3px}
 .profile2-fab.open{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));inset-inline-end:max(18px,calc((100vw - 480px)/2 + 18px));right:auto;z-index:56;background:#fff!important;color:#5b1220;font-size:26px;font-weight:800}
 body.community-immersive .profile2-fab.open{inset-inline-end:18px}
@@ -12402,7 +12432,7 @@ function profileWikiSection(cid,uid,m,isMe){
   const cards=entries.map(p=>{window._postCache=window._postCache||{};window._postCache[p.id]=p;
     return `<button class="profile-wiki-card" onclick="openProfileWikiEntry(${p.id},${cid},${uid})" aria-label="${esc(p.title||L('مدخل ويكي','Wiki entry'))}">${profileWikiMedia(p)}<span class="profile-wiki-name">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</span></button>`;}).join('');
   return `<section class="profile-wiki">
-    <div class="profile-wiki-head"><h3>${L('الويكي','Wiki')}</h3>
+    <div class="profile-wiki-head"><h3>${L('مداخل الويكي','Wiki entries')}</h3>
     ${isMe&&entries.length?`<button class="profile-wiki-reorder" onclick="openProfileWikiReorder(${cid},${uid})"><span class="pw-chev">${icon('back',17)}</span>${L('إعادة ترتيب','Reorder')}</button>`:''}</div>
     <div class="profile-wiki-row">
       ${isMe?`<button class="profile-wiki-add" onclick="openCreatePost(${cid},'wiki')" aria-label="${L('إنشاء مدخل ويكي جديد','Create a new wiki entry')}" title="${L('إنشاء مدخل ويكي جديد','Create a new wiki entry')}">+</button>`:''}
@@ -12445,6 +12475,129 @@ async function saveProfileWikiOrder(){
     openMemberProfile(cid,uid);
   }catch(e){st.saving=false;renderProfileWikiReorder();toast(e.message);}
 }
+
+/* ---- Profile tabs: posts / reposts / wall ---- */
+let memberProfileExtra=null,wallSort='newest';
+function profileReadMinutes(p){
+  const text=[p.title||'',p.body||'',...(p.blogBlocks||[]).map(b=>b.text||'')].join(' ');
+  const words=text.trim()?text.trim().split(/\s+/).length:0;
+  return Math.max(1,Math.ceil(words/180));
+}
+function profilePostCard(p,cid,opts={}){
+  (window._postCache=window._postCache||{})[p.id]=p;
+  const media=trendPostMedia(p);
+  const title=p.title||(p.body||'').slice(0,90)||L('منشور','Post');
+  const mins=profileReadMinutes(p);
+  return `<article class="pp-card" onclick="openTrendPost(${p.id},${cid})">
+    <div class="pp-meta"><span>${postRelTime(p.createdAt)}</span>
+      ${p.type==='blog'?`<span class="pp-verified">${icon('check',12)}${L('موثّق','Verified')}</span>`:''}
+      ${opts.reposted?`<span class="pp-reposted">${icon('refresh',13)} ${L('أعاد نشرها','Reposted')} · ${postRelTime(p.repostedAt||p.createdAt)}</span>`:''}</div>
+    <div class="pp-cover">${media?(media.video?`<video src="${esc(media.src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(media.src)}" alt="" loading="lazy">`):icon(trendTypeIcon(p.type),46)}</div>
+    <div class="pp-title">${esc(title)}</div>
+    <div class="pp-read">${L('اقرأ المزيد','Read more')}، ${mins===1?L('دقيقة قراءة','1 minute read'):L(mins+' دقائق قراءة',mins+' minute read')}</div>
+    <div class="pp-actions">
+      <button class="pp-act ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="event.stopPropagation();profileLikePost(${p.id},${cid},this)">${p.liked?twemoji('2764',17,'❤️'):icon('heart-o',17)}<span>${p.likes||0}</span></button>
+      <button class="pp-act ${p.reposted?'reposted':''}" title="${L('إعادة نشر','Repost')}" aria-label="${L('إعادة نشر','Repost')}" onclick="event.stopPropagation();profileRepostPost(${p.id},${cid},this)">${icon('refresh',17)}<span>${p.reposts||0}</span></button>
+      <button class="pp-act" title="${L('التعليقات','Comments')}" aria-label="${L('التعليقات','Comments')}" onclick="event.stopPropagation();openTrendPost(${p.id},${cid})">${icon('chat',17)}<span>${p.commentsCount??(p.comments||[]).length}</span></button>
+      <button class="pp-act share" title="${L('مشاركة','Share')}" aria-label="${L('مشاركة','Share')}" onclick="event.stopPropagation();shareTrendPost(${p.id})">${icon('share',17)}</button>
+    </div></article>`;
+}
+async function profileLikePost(pid,cid,btn){
+  if(previewGate(cid)||btn.disabled)return;btn.disabled=true;
+  try{const d=await post(`/api/posts/${pid}/like`);if(d.post)window._postCache[pid]=d.post;
+    const cur=memberProfileExtra;if(cur)openMemberProfile(cur.cid,cur.uid,{keepScroll:true});
+  }catch(e){toast(e.message);btn.disabled=false;}
+}
+async function profileRepostPost(pid,cid,btn){
+  if(previewGate(cid)||btn.disabled)return;btn.disabled=true;
+  try{const d=await post(`/api/posts/${pid}/repost`);if(d.post)window._postCache[pid]=d.post;
+    toast(d.post&&d.post.reposted?L('أعدت نشر المنشور','Reposted'):L('ألغيت إعادة النشر','Repost removed'));
+    const cur=memberProfileExtra;if(cur)openMemberProfile(cur.cid,cur.uid,{keepScroll:true});
+  }catch(e){toast(e.message);btn.disabled=false;}
+}
+function wallSorted(list){
+  const arr=(list||[]).slice();
+  if(wallSort==='oldest')arr.sort((a,b)=>a.createdAt-b.createdAt);
+  else if(wallSort==='top')arr.sort((a,b)=>((b.likes||0)-(a.likes||0))||(b.createdAt-a.createdAt));
+  else arr.sort((a,b)=>b.createdAt-a.createdAt);
+  return arr;
+}
+function wallTabHtml(cid,uid,isMe,extra){
+  const wall=extra?extra.wall:[];
+  const canComment=extra&&extra.canComment;
+  const policy=extra?extra.wallPolicy:'all';
+  let composer='';
+  if(canComment){
+    composer=`<div class="wall-composer">${avatar(me,38)}
+      <input id="wallInput" maxlength="500" placeholder="${L('اكتب شيئًا…','Write something…')}" onkeydown="if(event.key==='Enter')sendWallComment(${cid},${uid})">
+      <button class="wall-send" onclick="sendWallComment(${cid},${uid})">${L('نشر','Post')}</button></div>`;
+  }else if(extra&&extra.previewing){
+    composer=`<div class="wall-note">${L('لازم تنضم للمجتمع أول عشان تكتب على الحائط','Join the community first to write on the wall')}</div>`;
+  }else if(extra&&extra.blocked){
+    composer=`<div class="wall-note">${L('التعليق على الحائط موقوف بسبب الحظر','Wall comments are stopped because of a block')}</div>`;
+  }else{
+    composer=`<div class="wall-note">${policy==='self'?L('صاحب البروفايل مقفل التعليقات على نفسه فقط','The profile owner allows only themselves to comment'):L('التعليق على هذا الحائط للأعضاء اللي يتابعهم صاحب البروفايل فقط','Only members the profile owner follows can comment here')}</div>`;
+  }
+  const tools=`<div class="wall-tools">
+    ${isMe?`<button class="wall-tool" onclick="openWallSettings(${cid},${uid})">${icon('settings',19)}${L('إعدادات الحائط','Wall settings')}</button>`:''}
+    <button class="wall-tool" onclick="openWallSort(${cid},${uid})">${icon('menu',19)}${L('ترتيب التعليقات','Sort comments')}</button></div>`;
+  const comments=wallSorted(wall).map(w=>`<div class="wall-comment">
+    <div class="wall-comment-head">
+      <button onclick="openMemberProfile(${cid},${w.fromId})" aria-label="${esc(w.author?memberDisplayName(w.author):'')}">${avatar(w.author,40)}</button>
+      <div><b>${esc(w.author?memberDisplayName(w.author):L('عضو','Member'))}</b><span>${postRelTime(w.createdAt)}</span></div>
+    </div>
+    <div class="wall-comment-body">${esc(w.body)}</div>
+    <div class="wall-comment-actions">
+      <button class="pp-act ${w.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeWallComment(${cid},${uid},${w.id},this)">${w.liked?twemoji('2764',16,'❤️'):icon('heart-o',16)}<span>${w.likes||0}</span></button>
+      ${w.canDelete?`<button class="wall-del" onclick="deleteWallComment(${cid},${uid},${w.id})">${icon('trash',14)} ${L('حذف','Delete')}</button>`:''}
+    </div></div>`).join('');
+  return composer+tools+(comments||`<div class="pp-empty">${L('لا تعليقات على الحائط بعد','No wall comments yet')}</div>`);
+}
+async function sendWallComment(cid,uid){
+  if(previewGate(cid))return;
+  const inp=$('#wallInput');const v=inp?inp.value.trim():'';
+  if(!v){toast(L('اكتب شيئًا','Write something'));return;}
+  try{await post(`/api/communities/${cid}/wall`,{toId:uid,body:v});
+    toast(L('انكتب على الحائط','Posted to the wall'));
+    openMemberProfile(cid,uid,{keepScroll:true});
+  }catch(e){toast(e.message);}
+}
+async function likeWallComment(cid,uid,wid,btn){
+  if(previewGate(cid)||btn.disabled)return;btn.disabled=true;
+  try{const d=await post(`/api/communities/${cid}/wall-like`,{id:wid});
+    btn.classList.toggle('liked',!!d.liked);
+    btn.innerHTML=`${d.liked?twemoji('2764',16,'❤️'):icon('heart-o',16)}<span>${d.likes||0}</span>`;
+    if(memberProfileExtra){const w=(memberProfileExtra.wall||[]).find(x=>x.id===wid);if(w){w.likes=d.likes;w.liked=d.liked;}}
+  }catch(e){toast(e.message);}
+  btn.disabled=false;
+}
+async function deleteWallComment(cid,uid,wid){
+  if(!confirm(L('حذف تعليق الحائط؟','Delete this wall comment?')))return;
+  try{await post(`/api/communities/${cid}/wall-delete`,{id:wid});
+    toast(L('انحذف التعليق','Comment deleted'));
+    openMemberProfile(cid,uid,{keepScroll:true});
+  }catch(e){toast(e.message);}
+}
+function openWallSettings(cid,uid){
+  const cur=memberProfileExtra?memberProfileExtra.wallPolicy:'all';
+  const opts=[['all',L('الجميع','Everyone')],['following',L('الأعضاء اللي أتابعهم','Members I follow')],['self',L('أنا فقط','Only me')]];
+  openSheet(`<h3>${L('السماح بالتعليق على بروفايلي','Who can comment on my profile')}</h3>
+    ${opts.map(([v,l])=>`<button class="sheet-item" onclick="saveWallSettings(${cid},${uid},'${v}')">${l}${cur===v?` <span style="color:#12b76a;font-weight:900">✓</span>`:''}</button>`).join('')}
+    <button class="sheet-item" style="color:#d92d20" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+async function saveWallSettings(cid,uid,policy){
+  try{await post(`/api/communities/${cid}/wall-settings`,{policy});closeSheet();
+    toast(L('انحفظت إعدادات الحائط','Wall settings saved'));
+    openMemberProfile(cid,uid,{keepScroll:true});
+  }catch(e){toast(e.message);}
+}
+function openWallSort(cid,uid){
+  const opts=[['top',L('الأبرز','Top')],['newest',L('الأحدث أولًا','Newest first')],['oldest',L('الأقدم أولًا','Oldest first')]];
+  openSheet(`<h3>${L('ترتيب التعليقات','Sort comments')}</h3>
+    ${opts.map(([v,l])=>`<button class="sheet-item" onclick="wallSort='${v}';closeSheet();openMemberProfile(${cid},${uid},{keepScroll:true})">${l}${wallSort===v?` <span style="color:#12b76a;font-weight:900">✓</span>`:''}</button>`).join('')}
+    <button class="sheet-item" onclick="closeSheet();openMemberProfile(${cid},${uid},{keepScroll:true})">${L('تحديث','Refresh')}</button>
+    <button class="sheet-item" style="color:#d92d20" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
 async function openMemberProfile(cid,uid,opts={}){
   curRoomFx=null;
   clearTimers();
@@ -12461,11 +12614,19 @@ async function openMemberProfile(cid,uid,opts={}){
   const isMe=uid===me.id,note=m.noteLocal||{text:'',color:'#ffffff'},bg=m.bgLocal||m.bg;
   const nextRep=REP_LEVELS[m.level]||200000,prevRep=REP_LEVELS[m.level-1]||0;
   const pct=Math.min(100,Math.max(8,(m.rep-prevRep)/Math.max(1,nextRep-prevRep)*100));
-  const myPosts=(d.posts||[]).filter(p=>p.authorId===uid);
-  const tabs=[['posts','Posts'],['badges','Badges']];
+  const myPosts=(d.posts||[]).filter(p=>p.authorId===uid).slice().sort((a,b)=>b.createdAt-a.createdAt);
+  let extra=null;
+  try{extra=await api(`/api/communities/${cid}/profile-tabs?userId=${uid}`);}catch(e){extra={reposts:[],wall:[],wallCount:0,wallPolicy:m.wallCommentPolicy||'all',canComment:false,isOwner:isMe,blocked:false,previewing:isPreviewing(cid)};}
+  memberProfileExtra={cid,uid,...extra};
+  if(!['posts','reposts','wall'].includes(memberProfileTab))memberProfileTab='posts';
+  const tabs=[['posts',L('المنشورات','Posts')+' '+myPosts.length],['reposts',L('إعادة النشر','Reposts')],['wall',L('الحائط','Wall')+' '+(extra.wallCount||0)]];
   const content=memberProfileTab==='posts'
-    ?(myPosts.map(p=>postHtml(p)).join('')||'<p class="muted" style="margin-top:14px">لا منشورات في هذا المجتمع بعد</p>')
-    :`<div style="margin-top:14px">${(m.badgesLocal&&m.badgesLocal.length)?m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join(''):'<p class="muted">لا شارات معروضة بعد</p>'}</div>`;
+    ?(myPosts.length?myPosts.map(p=>profilePostCard(p,cid)).join('')+`<div class="pp-foot">${myPosts.length} ${myPosts.length===1?L('منشور','post'):L('منشورات','posts')}</div>`
+      :`<div class="pp-empty">${L('لا منشورات في هذا المجتمع بعد','No posts in this community yet')}</div>`)
+    :memberProfileTab==='reposts'
+    ?((extra.reposts||[]).length?extra.reposts.map(p=>profilePostCard(p,cid,{reposted:true})).join('')+`<div class="pp-foot">${extra.reposts.length} ${L('إعادة نشر','reposts')}</div>`
+      :`<div class="pp-empty">${L('لا إعادة نشر بعد','No reposts yet')}</div>`)
+    :wallTabHtml(cid,uid,isMe,extra);
   view.innerHTML=profileHideBar(cid,uid,m,c.role)+
     profile2Top({
       back:`navBack()`,isMe,visibility:m.visibility,online:m.online,
