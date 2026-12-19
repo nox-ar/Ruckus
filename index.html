@@ -1779,12 +1779,14 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .post-page-photos{padding:14px 0 4px}
 .post-page-photos img,.post-page-photos video{width:100%;display:block;border-radius:4px;margin-bottom:12px}
 .post-stars{display:flex;justify-content:space-around;color:#9a97a8;font-size:20px;padding:14px 30px 16px;border-bottom:1px solid #ececf1}
-.give-props-wrap{padding:40px 18px 8px;text-align:center}
+.give-props-wrap{padding:52px 18px 8px;text-align:center}
 .give-props-btn{position:relative;display:block;width:min(72vw,300px);margin:0 auto;padding:24px 16px 16px;border-radius:26px 26px 6px 6px;background:linear-gradient(100deg,#8b00ff,#e600e6 75%,#ff00c8);color:#fff;font-size:19px;font-weight:900;box-shadow:0 14px 30px #e600e633}
-/* The riyal coin sits half inside a slot in the top of the support box,
-   as if dropping into it: only its top half shows above the box. */
-.give-props-btn .props-coin{position:absolute;top:-29px;left:50%;transform:translateX(-50%);width:58px;height:29px;overflow:hidden;pointer-events:none}
-.give-props-btn .props-coin img{display:block;width:58px;height:58px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 -4px 10px #ffb30066)}
+/* The riyal coin drops into a slot in the top of the support box:
+   more than half of it shows above the box, the rest inside the slot.
+   No drop-shadow filter: its glow was clipped by the coin container
+   into a visible light square on light backgrounds. */
+.give-props-btn .props-coin{position:absolute;top:-40px;left:50%;transform:translateX(-50%);width:58px;height:40px;overflow:hidden;pointer-events:none;background:transparent}
+.give-props-btn .props-coin img{display:block;width:58px;height:58px;border-radius:50%;object-fit:cover;background:transparent}
 .give-props-btn::before{content:'';position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:92px;height:9px;border-radius:99px;background:#2a0452;box-shadow:inset 0 2px 3px #000c,0 1px 0 #ffffff44;z-index:1;pointer-events:none}
 .give-props-btn .props-total{font-size:14px;opacity:.92}
 .post-likes{padding:16px 18px 4px}
