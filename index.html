@@ -3181,19 +3181,13 @@ async function setLanguage(next,opts={}){
   }
 }
 /* Section switch (flag switchers): communities/chats/notifications
-   switch to the new section; the app language follows unless
-   keepAppLang (entering a community from another section). */
+   switch to the new section only; the app language never changes
+   with the section — it changes only from "App language". */
 async function setSection(next,opts={}){
   if(!['ar','en','es'].includes(next))return;
   const changed=next!==section;
   section=next;
   try{localStorage.setItem('saudimino-section',section);}catch(e){}
-  if(!opts.keepAppLang){
-    lang=next;
-    try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
-    applyLanguageDirection();
-    const pl=document.querySelector('#privacyLink');if(pl)pl.href='/privacy?lang='+lang;
-  }
   closeLangMenus();
   syncLanguageSwitchers();
   applyI18n(document.body);
@@ -3201,12 +3195,12 @@ async function setSection(next,opts={}){
     me.section=section;me.language=lang;
     if(opts.save!==false){
       const seq=++langSaveSeq;
-      try{const d=await post('/api/profile/section',{section,keepLanguage:!!opts.keepAppLang});
+      try{const d=await post('/api/profile/section',{section});
         if(seq===langSaveSeq&&d.user){const keepLang=lang,keepSection=section;me=d.user;me.language=keepLang;me.section=keepSection;}}
       catch(e){/* device choice already applied */}
     }
   }
-  if((changed||!opts.keepAppLang)&&opts.rerender!==false){
+  if(changed&&opts.rerender!==false){
     const seq=++langRenderSeq;
     try{
       if(typeof me!=='undefined'&&me){
