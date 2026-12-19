@@ -875,8 +875,8 @@ html[data-appearance="light"] .support-note{color:#6b6b85}.sheet.mod-ws-sheet{ba
 .profile2-title-chip2{display:inline-flex;align-items:center;border-radius:8px;padding:4px 13px;font-size:12.5px;font-weight:900;line-height:1.5;box-shadow:0 6px 16px #0006,inset 0 1px 0 #ffffff55;max-width:100%;overflow-wrap:anywhere}
 .profile2-featured-chip{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:4px 13px;font-size:12.5px;font-weight:900;line-height:1.5;background:linear-gradient(135deg,#f5d90a,#f59e0b);color:#3a2a00;box-shadow:0 6px 16px #f59e0b55}
 .profile-menu-row .mod-dot{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:-5px;margin-inline-end:12px}
-.profile-menu-head{padding:16px 22px 10px;font-size:18px;font-weight:900;color:#111;text-align:center;border-bottom:1px solid #ddd}
-.profile-menu-pref{padding:4px 22px;border-bottom:1px solid #ddd;background:#f7f7f7;color:#111}.profile-menu-pref .lang-row{padding:10px 0}.profile-menu-pref .lang-row>span{font-size:16px!important;font-weight:650!important}.profile-menu-pref .lang-switch{background:#eceef8;border-color:#ddd}.profile-menu-pref .lang-switch button{color:#55517a}.profile-menu-pref .lang-switch button.on{background:#2ea6ff;color:#fff}.profile-menu-pref .lang-dd-btn{background:#eceef8;border-color:#ddd;color:#55517a}.profile-menu-pref .lang-dd-menu{background:#fff;border-color:#e3e5f2}.profile-menu-pref .lang-dd-opt{color:#241f4d}.profile-menu-pref .lang-dd-opt:hover,.profile-menu-pref .lang-dd-opt.on{background:#f0efff}
+.profile-menu-head{padding:16px 20px 12px;font-size:18px;font-weight:900;color:#111;text-align:center;border-bottom:1px solid #ddd}
+.profile-menu-pref{display:flex;align-items:center;min-height:62px;padding:10px 20px;border-bottom:1px solid #ddd;background:#f7f7f7;color:#111}.profile-menu-pref .lang-row{padding:0;width:100%}.profile-menu-pref .lang-row>span{font-size:16px!important;font-weight:650!important}.profile-menu-pref .lang-switch{background:#eceef8;border-color:#ddd}.profile-menu-pref .lang-switch button{color:#55517a}.profile-menu-pref .lang-switch button.on{background:#2ea6ff;color:#fff}.profile-menu-pref .lang-dd-btn{background:#eceef8;border-color:#ddd;color:#55517a}.profile-menu-pref .lang-dd-menu{background:#fff;border-color:#e3e5f2}.profile-menu-pref .lang-dd-opt{color:#241f4d}.profile-menu-pref .lang-dd-opt:hover,.profile-menu-pref .lang-dd-opt.on{background:#f0efff}
 .sheet.titles-sheet{background:#171233;color:#fff;border-radius:22px 22px 0 0;padding:0 0 calc(16px + env(safe-area-inset-bottom));text-align:start;max-height:94dvh;overflow:auto}
 .titles-head{background:linear-gradient(135deg,#5b21b6,#4c1d95);border-radius:22px 22px 14px 14px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between}
 .titles-head b{font-size:18px}.titles-head button{background:none;border:0;color:#fff;font-size:16px;font-weight:800;cursor:pointer;padding:6px 4px}
@@ -3502,7 +3502,8 @@ function appLanguageName(code){return code==='ar'?'العربية':code==='es'?'
 function appLanguageRowHtml(back){
   if(back==='global-menu')return `<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker('global-menu')"><span class="gp-menu-ic">${icon('globe',40,'#22c55e')}</span><span class="gp-menu-label">${L('لغة التطبيق','App language','Idioma de la app')}</span><span class="gp-menu-value" data-no-i18n>${appLanguageName(lang)}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
   const inCommunity=back!=null&&back!=='global';
-  return `<button type="button" class="sheet-item" data-app-language onclick="openAppLanguagePicker(${inCommunity?back:"'global'"})" style="display:flex;align-items:center;gap:10px;background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;margin:8px 0;font-size:15px;min-height:52px;${inCommunity?'width:calc(100% - 44px);margin:8px 22px;color:#111;font-size:16px':''}">
+  if(inCommunity)return `<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker(${back})"><span class="gp-menu-ic">${icon('globe',40,'#22c55e')}</span><span class="gp-menu-label">${L('لغة التطبيق','App language','Idioma de la app')}</span><span class="gp-menu-value" data-no-i18n>${appLanguageName(lang)}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
+  return `<button type="button" class="sheet-item" data-app-language onclick="openAppLanguagePicker('global')" style="display:flex;align-items:center;gap:10px;background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;margin:8px 0;font-size:15px;min-height:52px">
     <span style="flex:1;text-align:start;font-weight:800">${L('لغة التطبيق','App language','Idioma de la app')}</span>
     <span data-no-i18n style="display:inline-flex;align-items:center;gap:7px;font-weight:700">${flagSvg(lang)}${appLanguageName(lang)}</span>
     <span aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
@@ -13168,12 +13169,12 @@ async function submitDonation(){
 function profileSelfMenu(cid,communityName){
   const myRole=commData&&commData.community&&commData.community.id===cid?commData.community.role:null;
   openSheet(`<div class="profile-menu-head">بروفايلي في ${esc(communityName||(commData&&commData.community?commData.community.name:'المجتمع'))}</div>
-   ${['agent','leader','curator'].includes(myRole)?`<button type="button" class="profile-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${me.id})">${L('قائمة الإشراف','Moderation Menu')}</button>`:''}
-   <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})">${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</button>
-   <button type="button" class="profile-menu-row" onclick="closeSheet();openProfileEditor('community',${cid})">Edit</button>
+   ${['agent','leader','curator'].includes(myRole)?`<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${me.id})"><span class="gp-menu-ic">${icon('shield',40,'#7c3aed')}</span><span class="gp-menu-label">${L('قائمة الإشراف','Moderation Menu','Moderación')}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`:''}
+   <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</span></button>
+   <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet();openProfileEditor('community',${cid})"><span class="gp-menu-ic">${icon('pencil',40,'#22c55e')}</span><span class="gp-menu-label">Edit</span></button>
    ${appLanguageRowHtml(cid)}
    <div class="profile-menu-pref">${appearanceRowHtml()}</div>
-   <button type="button" class="profile-menu-row" style="text-align:center" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+   <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إلغاء','Cancel','Cancelar')}</span></button>`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function profileAccountMenu(){
@@ -13209,11 +13210,13 @@ function profileOtherMenu(cid,uid){
   const myRole=c?c.role:null;
   const isAdmin=['agent','leader','curator'].includes(myRole);
   openSheet(`
-    <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})">${L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</button>
-    <button type="button" class="profile-menu-row" data-profile-menu="copy-link" onclick="copyMemberProfileLink(${cid},${uid})">${L('نسخ رابط العضو','Copy Link')}</button>
-    <button type="button" class="profile-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User'):L('البلوك','Block This User')}</button>
-    <button type="button" class="profile-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})">${L('البلاغ','Flag for Review')}</button>
-    ${isAdmin?`<button type="button" class="profile-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${uid})">${L('قائمة الإشراف','Moderation Menu')}</button>`:''}`);
+    <div class="profile-menu-head">${L('خيارات العضو','Member Options','Opciones del miembro')}</div>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="copy-link" onclick="copyMemberProfileLink(${cid},${uid})"><span class="gp-menu-ic">${icon('link',40,'#7c3aed')}</span><span class="gp-menu-label">${L('نسخ رابط العضو','Copy Link','Copiar enlace')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})"><span class="gp-menu-ic">${icon('flag',40,'#f59e0b')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>
+    ${isAdmin?`<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${uid})"><span class="gp-menu-ic">${icon('shield',40,'#7c3aed')}</span><span class="gp-menu-label">${L('قائمة الإشراف','Moderation Menu','Moderación')}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`:''}
+    <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function profileModerationMenu(cid,uid){
@@ -13226,7 +13229,7 @@ function profileModerationMenu(cid,uid){
   const canAct=isAdmin&&!isSelf&&targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole);
   if(!canTitles){
     openSheet(`<div class="profile-menu-note">${L('لا توجد أدوات إشراف متاحة ضد هذا العضو حسب دورك.','No moderation tools are available against this member for your role.')}</div>
-      <button type="button" class="profile-menu-row" onclick="${isSelf?`profileSelfMenu(${cid})`:`profileOtherMenu(${cid},${uid})`}">${L('رجوع','Back')}</button>`);
+      <button type="button" class="profile-menu-row gp-menu-row" onclick="${isSelf?`profileSelfMenu(${cid})`:`profileOtherMenu(${cid},${uid})`}"><span class="gp-menu-ic">${icon('back',40,'#64748b')}</span><span class="gp-menu-label">${L('رجوع','Back','Volver')}</span></button>`);
     $('#sheet').classList.add('profile-menu-sheet');return;
   }
   const leaderTools=['agent','leader'].includes(myRole);
@@ -13234,17 +13237,17 @@ function profileModerationMenu(cid,uid){
   const featured=!!(m&&m.featuredMember);
   openSheet(`
     <div class="profile-menu-head">${L('قائمة الإشراف','Moderation Menu')}</div>
-    <button type="button" class="profile-menu-row" data-moderation-action="titles" onclick="openEditTitles(${cid},${uid})"><span class="mod-dot" style="background:#7c3aed"></span>${L('تعديل ألقاب هذا العضو','Edit This Member\'s Titles')}</button>
-    <button type="button" class="profile-menu-row" data-moderation-action="feature" onclick="${featured?`toggleFeatureMember(${cid},${uid},false)`:`openFeatureDuration(${cid},${uid})`}"><span class="mod-dot" style="background:#f59e0b"></span>${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</button>
-    <button type="button" class="profile-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid})"><span class="mod-dot" style="background:#64748b"></span>${L('تاريخ الإشراف','Moderation History')}</button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="titles" onclick="openEditTitles(${cid},${uid})"><span class="gp-menu-ic">${icon('note',40,'#7c3aed')}</span><span class="gp-menu-label">${L('تعديل ألقاب هذا العضو','Edit This Member\'s Titles','Editar títulos')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="feature" onclick="${featured?`toggleFeatureMember(${cid},${uid},false)`:`openFeatureDuration(${cid},${uid})`}"><span class="gp-menu-ic">${icon('star',40,'#f59e0b')}</span><span class="gp-menu-label">${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid})"><span class="gp-menu-ic">${icon('history',40,'#64748b')}</span><span class="gp-menu-label">${L('تاريخ الإشراف','Moderation History','Historial de moderación')}</span></button>
     ${canAct?`
-    <button type="button" class="profile-menu-row orange" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid})">${L('إعطاء تحذير أو ضربة','Give Warning or Strike')}</button>
-    <button type="button" class="profile-menu-row orange" data-moderation-action="hide-profile" onclick="${m&&m.profileHidden?`moderateFromProfile(${cid},${uid},'unhide-profile')`:`openHideProfile(${cid},${uid})`}">${m&&m.profileHidden?L('إلغاء حجب بروفايل هذا العضو','Unhide This User Profile'):L('إخفاء بروفايل هذا العضو','Hide This User Profile')}</button>
-    <button type="button" class="profile-menu-row orange" data-moderation-action="reset-profile" onclick="moderateFromProfile(${cid},${uid},'reset-profile')">${L('إعادة تعيين بروفايل المجتمع','Reset Community Profile')}</button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid})"><span class="gp-menu-ic">${icon('alert',40,'#f59e0b')}</span><span class="gp-menu-label">${L('إعطاء تحذير أو ضربة','Give Warning or Strike','Dar aviso o golpe')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="hide-profile" onclick="${m&&m.profileHidden?`moderateFromProfile(${cid},${uid},'unhide-profile')`:`openHideProfile(${cid},${uid})`}"><span class="gp-menu-ic">${icon('eye-off',40,'#ea580c')}</span><span class="gp-menu-label">${m&&m.profileHidden?L('إلغاء حجب بروفايل هذا العضو','Unhide This User Profile'):L('إخفاء بروفايل هذا العضو','Hide This User Profile')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="reset-profile" onclick="moderateFromProfile(${cid},${uid},'reset-profile')"><span class="gp-menu-ic">${icon('refresh',40,'#ea580c')}</span><span class="gp-menu-label">${L('إعادة تعيين بروفايل المجتمع','Reset Community Profile','Restablecer perfil')}</span></button>
     ${leaderTools?(banned
-      ?`<button type="button" class="profile-menu-row danger" data-moderation-action="unban" onclick="moderateFromProfile(${cid},${uid},'unban')">${L('فك حظر هذا العضو','Unban This Member')}</button>`
-      :`<button type="button" class="profile-menu-row danger" data-moderation-action="ban" onclick="openBanConfirm(${cid},${uid})">${L('حظر هذا العضو','Ban This Member')}</button>`):''}`:''}
-    <button type="button" class="profile-menu-row" style="text-align:center;color:#2563eb;font-weight:900" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+      ?`<button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="unban" onclick="moderateFromProfile(${cid},${uid},'unban')"><span class="gp-menu-ic">${icon('check',40,'#22c55e')}</span><span class="gp-menu-label">${L('فك حظر هذا العضو','Unban This Member','Desbanear')}</span></button>`
+      :`<button type="button" class="profile-menu-row gp-menu-row danger" data-moderation-action="ban" onclick="openBanConfirm(${cid},${uid})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${L('حظر هذا العضو','Ban This Member','Banear')}</span></button>`):''}`:''}
+    <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
 const TITLE_COLORS=['#00b578','#2f7bff','#8b5cf6','#ec4899','#f59e0b','#ef4444','#14b8a6','#eab308'];
