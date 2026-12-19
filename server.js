@@ -2234,14 +2234,17 @@ function sanitizeNotifyPrefs(m){
    - member join/leave: never a notification (no list row, no Push);
    - host/co-host/kick events: inside the chat only (system row);
    - leader broadcasts (notify-members + announcements): Push only,
-     never a row in the notifications list. */
+     never a row in the notifications list;
+   - ordinary chat messages (room messages and DMs): Push only too —
+     no notification row per message filling the notifications list.
+     Mentions and replies stay in the list: they are aimed at you. */
 const NEVER_NOTIFY_TYPES=new Set(['join','leave']);
 const CHAT_ONLY_NOTIFY_TYPES=new Set(['room-host-transfer','room-host','room-cohost','room-kick']);
-const PUSH_ONLY_NOTIFY_TYPES=new Set(['community-notify','announcement']);
+const PUSH_ONLY_NOTIFY_TYPES=new Set(['community-notify','announcement','room-message','dm']);
 const notificationListVisible=n=>!!n&&!NEVER_NOTIFY_TYPES.has(n.type)
   &&!CHAT_ONLY_NOTIFY_TYPES.has(n.type)&&!PUSH_ONLY_NOTIFY_TYPES.has(n.type);
 function notifyGroupOf(type){
-  if(PUSH_ONLY_NOTIFY_TYPES.has(type))return 'leaderBroadcasts';
+  if(type==='community-notify'||type==='announcement')return 'leaderBroadcasts';
   if(['post','comment','like','repost','wall','wiki','follow'].includes(type))return 'memberActivity';
   return null;
 }
@@ -2404,8 +2407,9 @@ function notify(toId,type,text,link,communityId,opts={}){
   if(communityId){const m=state.memberships.find(x=>x.userId===toId&&x.communityId===communityId&&isActiveMembership(x));
     if(m&&m.notifyMuted)return false;}
   if(PUSH_ONLY_NOTIFY_TYPES.has(type)){
-    // Broadcasts reach the phone as Push only; nothing is stored, so
-    // they never appear in the notifications list or its counts.
+    // Broadcasts and ordinary chat messages reach the phone as Push
+    // only; nothing is stored, so they never appear in the
+    // notifications list or its counts (no row per chat message).
     sendPushNotification(toId,type,text,link,communityId,opts).catch(()=>{});
     return true;
   }
