@@ -8780,7 +8780,7 @@ function mcDmRow(x,cid){
 function mcListHtml(rooms,dms,cid,showCommunity){
   const items=[
     ...rooms.map(r=>({t:(r.lastMessage&&r.lastMessage.createdAt)||r.joinedAt||0,pin:r.pinned?1:0,html:mcRoomRow(r,showCommunity)})),
-    ...dms.map(x=>({t:(x.lastMessage&&x.lastMessage.createdAt)||0,pin:0,html:mcDmRow(x,cid)}))
+    ...dms.map(x=>({t:(x.lastMessage&&x.lastMessage.createdAt)||0,pin:x.pinned?1:0,html:mcDmRow(x,cid)}))
   ].sort((a,b)=>(b.pin-a.pin)||(b.t-a.t));
   return items.map(i=>i.html).join('')||`<div class="card muted" style="margin:12px">${L('لا دردشات هنا بعد','No chats here yet')}</div>`;
 }
@@ -9071,7 +9071,7 @@ function chatMessagesHtml(st){
     const grouped=!!prev&&!newDay&&!unreadSep&&prev.authorId===m.authorId
       &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker'
       &&prev.type!=='donation'&&m.type!=='donation';
-    html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm'});
+    html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});
     prev=m;
   }
   return html;
@@ -9323,7 +9323,7 @@ function chatAppendMessages(st,incoming){
     const grouped=!!prev&&!newDay&&prev.authorId===m.authorId
       &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker'&&!prev.pending
       &&prev.type!=='donation'&&m.type!=='donation';
-    html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',fresh:true});
+    html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null,fresh:true});
     box.insertAdjacentHTML('beforeend',html);
     st.messages.push(m);st.ids.add(m.id);added++;
     if(m.type==='donation')showHostDonationFx(m);
@@ -9501,7 +9501,7 @@ async function deliverPending(clientId){
       const el=document.getElementById('msg-'+clientId);
       if(el){const prev=st.messages[st.messages.indexOf(rec.temp)-1];
         const grouped=!!prev&&prev.authorId===me.id&&(rec.temp.createdAt-prev.createdAt)<5*60e3;
-        el.outerHTML=msgRow(rec.temp,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm'});}
+        el.outerHTML=msgRow(rec.temp,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
       toast(e.message);
     }
     throw e;
@@ -9512,7 +9512,7 @@ async function retryPending(clientId){
   rec.temp.pending=true;rec.temp.failed=false;
   const st=rec.st;
   if(chatState===st){const el=document.getElementById('msg-'+clientId);
-    if(el)el.outerHTML=msgRow(rec.temp,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm'});}
+    if(el)el.outerHTML=msgRow(rec.temp,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
   try{await deliverPending(clientId);}catch(e){}
 }
 function discardPending(clientId){
@@ -9827,7 +9827,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     </div>
     ${status?`<div class="msg-meta-bottom">${status.replace(/ · $/,'')}</div>`:''}
     ${m.failed?`<div><button class="msg-retry" onclick="retryPending('${m.clientId}')">${L('إعادة المحاولة','Retry')}</button><button class="msg-discard" onclick="discardPending('${m.clientId}')">${L('تجاهل','Discard')}</button></div>`:''}
-   </div>${(m.type==='sticker'||m.type==='audio')&&realId?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId&&realId?`<button class="fav-btn" title="${L('تفضيل الرسالة','Favorite message')}" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',16):icon('star-o',16)}</button>`:''}</div>`;
+   </div>${(m.type==='sticker'||m.type==='audio')&&realId?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId&&realId?`<button class="fav-btn" title="${L('تفضيل الرسالة','Favorite message')}" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',16):icon('star-o',16)}</button>`:''}${opts.dmUserId&&realId?`<button class="fav-btn" title="${L('تفضيل الرسالة','Favorite message')}" onclick="toggleDmFavMessage(${opts.dmUserId},${m.id},this)">${m.favorite?icon('star',16):icon('star-o',16)}</button>`:''}</div>`;
 }
 function setQuote(id,body,authorName=''){quoteMsg={id,body,authorName};renderQuoteBar();const i=$('#mbody');if(i)i.focus();}
 /* Tap a chat photo to see it full-screen, uncropped; tap anywhere,
@@ -10683,6 +10683,156 @@ async function transferHost(roomId,cid,userId){
   }catch(e){toast(e.message);}
 }
 
+let dmSettingsData=null;
+async function openDmSettings(userId,cid=null){
+  clearTimers();
+  let d;try{d=await api('/api/dms/'+userId+'?limit=1&read=0'+(cid?'&communityId='+cid:''));}
+  catch(e){toast(e.message);return;}
+  const o=d.other,prefs=d.myPrefs||{notify:'all',pinned:false,bubble:'',background:''};
+  dmSettingsData={userId,cid,other:o,prefs};
+  const chev='<span class="chev">›</span>';
+  const row=(ic,label,sub,onclick,extra='')=>`<button class="set-row" onclick="${onclick}"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span>${extra}${chev}</button>`;
+  const chip=(u,label,onclick)=>`<button class="room-member-chip" onclick="${onclick}">${avatar(u,52)}<span class="nm">${esc(label)}</span></button>`;
+  view.innerHTML=`<div class="room-info">
+    <div class="mc-head" style="background:#fff"><button class="icon-btn" aria-label="${L('عودة للمحادثة','Back to chat')}" onclick="openDM(${userId},${cid?'{cid:'+cid+'}':'null'})">${icon('back',22)}</button>
+      <h2>${L('إعدادات المحادثة','Chat settings')}</h2><span style="width:38px"></span></div>
+    <div class="room-members-row" style="margin-top:0;border-top:none">
+      ${chip(me,L('أنت','You'),`openChatProfile(${me.id},${cid||'null'})`)}
+      ${chip(o,memberDisplayName(o),`openChatProfile(${o.id},${cid||'null'})`)}
+      <button class="room-member-chip" onclick="dmSettingsPlus(${userId},${cid||'null'})"><span class="room-invite-dot">${icon('plus',22)}</span><span class="nm">${L('إضافة','Add')}</span></button>
+    </div>
+    <div class="room-set-group">
+      ${row('search',L('بحث في الشات','Search in chat'),'','openDmSearch('+userId+','+(cid||'null')+')')}
+      ${row('star',L('الرسائل المفضلة','Favorite messages'),'','openDmFavMessages('+userId+','+(cid||'null')+')')}
+      <button class="set-row danger" onclick="openDmClear(${userId},${cid||'null'})"><span class="set-ic">${icon('trash',21)}</span><span class="grow">${L('مسح الشات','Clear chat')}</span>${chev}</button>
+    </div>
+    <div class="room-set-group">
+      ${row('bell',L('إشعارات هذه الغرفة','Notifications for this room'),notifyLabel(prefs.notify),'openDmNotify('+userId+','+(cid||'null')+')')}
+      <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="toggleDmPin(${userId},this)" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
+      ${row('chat',L('ستايل فقاعة الشات','Chat Bubble Style'),'','openDmBubble('+userId+','+(cid||'null')+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||me.bubble))+'">Aa</span>')}
+      ${row('image',L('تغيير الخلفية','Change Background'),'','openDmBackground('+userId+','+(cid||'null')+')','<span class="bg-preview" style="'+(prefs.background?bgCss(prefs.background):'background:linear-gradient(150deg,#7c3aed,#241a52)')+'"></span>')}
+    </div>
+    <div class="room-set-group">
+      ${row('ban',o.blockedByMe?L('إلغاء الحظر','Unblock'):L('حظر','Block'),'','blockUser('+o.id+','+(!o.blockedByMe)+')')}
+      ${row('flag',L('بلاغ','Report'),'','reportTarget(\'user\','+o.id+','+(cid||'null')+')')}
+    </div>
+    <button class="leave-conv" onclick="openDmLeave(${userId},${cid||'null'})">${L('مغادرة المحادثة','Leave Conversation')}</button>
+    <div style="height:30px"></div>
+  </div>`;
+  window.scrollTo(0,0);
+}
+function dmSettingsPlus(userId,cid){
+  openSheet(`<h3>${icon('plus',18)} ${L('إضافة','Add')}</h3>
+    <button class="sheet-item" onclick="closeSheet();toggleFav(${userId}).then(()=>toast(L('انحدّث المفضّلون','Favorites updated'))).catch(e=>toast(e.message))">${icon('star',18)} ${L('إضافة/إزالة من أعضائي المفضّلين','Add/remove from my favorite members')}</button>
+    <button class="sheet-item" onclick="closeSheet();openChatProfile(${userId},${cid||'null'})">${icon('user',18)} ${L('عرض البروفايل','View profile')}</button>
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+function openDmNotify(userId,cid){
+  const cur=dmSettingsData?dmSettingsData.prefs.notify:'all';
+  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:right" onclick="setDmNotify(${userId},${cid||'null'},'${v}')">${cur===v?icon('check',18):'○'} ${l}<br><span class="muted">${sub}</span></button>`;
+  openSheet(`<h3>${icon('bell',18)} ${L('إشعارات هذه الغرفة','Notifications for this room')}</h3>
+    ${opt('all',L('كل الرسائل','All messages'),L('إشعار عند كل رسالة جديدة','Notify on every new message'))}
+    ${opt('mentions',L('المنشن فقط','Mentions only'),L('إشعار إذا ذُكرت بـ @ فقط','Notify only when mentioned'))}
+    ${opt('mute',L('كتم الإشعارات','Mute notifications'),L('لن تصلك إشعارات من هذه المحادثة','No notifications from this chat'))}
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+async function setDmNotify(userId,cid,notify){
+  try{await post('/api/dms/'+userId+'/settings',{notify});closeSheet();toast(L('انحفظ إعداد الإشعارات','Notification setting saved'));openDmSettings(userId,cid);}
+  catch(e){toast(e.message);}
+}
+async function toggleDmPin(userId,btn){
+  const on=!btn.classList.contains('on');
+  try{await post('/api/dms/'+userId+'/settings',{pinned:on});btn.classList.toggle('on',on);
+    if(dmSettingsData)dmSettingsData.prefs.pinned=on;
+    toast(on?L('ثُبتت المحادثة أعلى دردشاتي','Chat pinned to top of My Chats'):L('أُلغي تثبيت المحادثة','Chat unpinned'));}
+  catch(e){toast(e.message);}
+}
+async function openDmBubble(userId,cid){
+  if(!boot||!boot.store)await refreshBoot();
+  const cur=dmSettingsData?dmSettingsData.prefs.bubble:'';
+  const basicOn=cur==='basic'||(!cur&&!me.bubble);
+  const NEW_BUBBLES=['bubble-lightning','bubble-bows'];
+  const all=(boot.store||[]).filter(i=>i.kind==='bubble'&&!i.hidden&&(!i.plus||me.plus))
+    .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
+  const cell=i=>{const owned=me.owned.includes(i.id)||(i.plus&&me.plus);
+    return `<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div></div>
+      <div class="bubble-pick-name">${esc(i.name)}</div>
+      ${cur===i.id?'':owned
+        ?`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'${i.id}')">${L('استخدام هنا','Use here')}</button>`
+        :`<button class="btn primary" style="margin-top:7px" onclick="buyDmBubble(${userId},${cid||'null'},'${i.id}')">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
+  openSheet(`<h3>${icon('chat',18)} ${L('ستايل فقاعة الشات','Chat Bubble Style')}</h3>
+    <p class="muted" style="line-height:1.8">${L('اختر فقاعة لرسائلك في هذه المحادثة، أو ارجع للفقاعة الأساسية.','Pick a bubble for your messages in this chat, or go back to the basic bubble.')}</p>
+    <div class="bubble-pick-grid">
+      <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div></div>
+      <div class="bubble-pick-name">${L('الفقاعة الأساسية','Basic bubble')}</div>
+      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'basic')">${L('استخدام الأساسية','Use basic')}</button>`}</div>
+      ${all.map(cell).join('')}
+    </div>
+    <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+}
+async function setDmBubble(userId,cid,bubble){
+  try{await post('/api/dms/'+userId+'/settings',{bubble});closeSheet();toast(L('انحفظ ستايل الفقاعة','Bubble style saved'));openDmSettings(userId,cid);}
+  catch(e){toast(e.message);}
+}
+async function buyDmBubble(userId,cid,itemId){
+  try{const d=await post('/api/store/buy',{itemId});me=d.user;await refreshBoot();await setDmBubble(userId,cid,itemId);}
+  catch(e){toast(e.message);}
+}
+function openDmBackground(userId,cid){
+  const cur=dmSettingsData?dmSettingsData.prefs.background:'';
+  openSheet(`<h3>${icon('image',18)} ${L('تغيير الخلفية','Change Background')}</h3>
+    <p class="muted" style="line-height:1.8">${L('خلفية تظهر خلف رسائل هذه المحادثة عندك.','A background shown behind this chat’s messages for you.')}</p>
+    ${bgPickerHtml(cur||'','pickDmBg')}
+    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+}
+async function pickDmBg(val){
+  const d=dmSettingsData;if(!d)return;
+  if(val==='upload'){pickImage(async img=>{try{await post('/api/dms/'+d.userId+'/settings',{background:img});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}catch(e){toast(e.message);}},900);return;}
+  try{await post('/api/dms/'+d.userId+'/settings',{background:val});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}
+  catch(e){toast(e.message);}
+}
+async function toggleDmFavMessage(userId,messageId,btn){
+  const st=chatState,m=st?st.messages.find(x=>x.id===messageId):null;
+  try{const d=await post('/api/dms/'+userId+'/favorites',{messageId,favorite:m?!m.favorite:undefined});
+    if(m)m.favorite=!!d.favorite;
+    if(btn)btn.innerHTML=d.favorite?icon('star',16):icon('star-o',16);
+    toast(d.favorite?L('أضيفت للمفضلة','Added to favorites'):L('أزيلت من المفضلة','Removed from favorites'));}
+  catch(e){toast(e.message);}
+}
+async function openDmFavMessages(userId,cid){
+  try{const d=await api('/api/dms/'+userId+'/favorites'+(cid?'?communityId='+cid:''));
+    openSheet(`<h3>${icon('star',18)} ${L('الرسائل المفضلة','Favorite messages')}</h3>
+      ${d.messages.length?d.messages.map(m=>`<div class="mrow">${avatar(m.author,34)}
+        <span class="grow" onclick="closeSheet();openDM(${userId},${cid?'{cid:'+cid+'}':'null'},${m.id})" style="cursor:pointer">
+        <b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span>
+        <button class="btn" onclick="toggleDmFavMessage(${userId},${m.id});setTimeout(()=>openDmFavMessages(${userId},${cid||'null'}),350)">${L('إلغاء','Remove')} ${icon('star',18)}</button></div>`).join('')
+        :'<p class="muted" style="text-align:center;padding:18px;line-height:1.9">'+L('لا رسائل مفضلة بعد. اضغط نجمة التفضيل بجانب أي رسالة لتفضيلها.','No favorite messages yet. Tap the star beside any message to favorite it.')+'</p>'}
+      <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+  }catch(e){toast(e.message);}
+}
+function openDmClear(userId,cid){
+  openSheet(`<h3>${icon('trash',18)} ${L('مسح الشات','Clear chat')}</h3>
+    <p class="muted" style="line-height:1.9">${L('تختفي الرسائل القديمة من شاشتك فقط وتبقى عند الطرف الثاني.','Old messages disappear from your screen only and stay with the other person.')}</p>
+    <button class="btn red block" style="margin-top:12px" onclick="clearDmChat(${userId},${cid||'null'})">${L('مسح الشات من عندي فقط','Clear chat for me only')}</button>
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+async function clearDmChat(userId,cid){
+  try{await post('/api/dms/'+userId+'/clear',{});closeSheet();toast(L('مُسح الشات من عندك فقط','Chat cleared for you only'));openDM(userId,cid?{cid}:null);}
+  catch(e){toast(e.message);}
+}
+function openDmLeave(userId,cid){
+  openSheet(`<h3>${icon('back',18)} ${L('مغادرة المحادثة','Leave Conversation')}</h3>
+    <p class="muted" style="line-height:1.9">${L('تختفي المحادثة من دردشاتي، وترجع إذا وصلتك رسالة جديدة.','The chat disappears from My Chats and returns if a new message arrives.')}</p>
+    <button class="btn red block" style="margin-top:12px" onclick="leaveDmChat(${userId},${cid||'null'})">${L('مغادرة المحادثة','Leave Conversation')}</button>
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+async function leaveDmChat(userId,cid){
+  try{await post('/api/dms/'+userId+'/leave',{});closeSheet();toast(L('غادرت المحادثة','You left the conversation'));
+    if(cid)openCommunityDMs(cid);else renderChats();}
+  catch(e){toast(e.message);}
+}
+
+
 async function openDM(userId,context=null,highlightId=null){
   clearTimers();quoteMsg=null;
   if(isCommunityLocked()&&(!context||!context.cid))context={cid:lockedCommunityId,returnTo:context&&context.returnTo||null};
@@ -10697,13 +10847,13 @@ async function openDM(userId,context=null,highlightId=null){
   if(chatState!==st)return;
   st.other=o;st.mentionMembers=d.mentionMembers||[];chatApplyPage(st,d,'initial');
   const dmComm=ctxCid?((curComm&&curComm.id===ctxCid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===ctxCid)):null;
-  view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml('',dmComm)}
+  view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml((d.myPrefs&&d.myPrefs.background)||'',dmComm)}
   <div class="dm-head">
     <div class="chat-head"><button class="chat-head-btn" onclick="navBack()" aria-label="${L('عودة','Back')}">${icon('back',26)}</button>
     <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})">${avatar(o,44)}</button>
     <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
     <button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
-    <button class="chat-head-btn" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button></div>
+    <button class="chat-head-btn" onclick="openDmSettings(${o.id},${ctxCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button></div>
     <div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',17)}<span>${L('بث مباشر','Go Live')}</span></button></div></div>
   <div class="chat-scroll"><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بسياق المجتمع، والرجوع يبقيك داخله','private chat in the community context; back stays inside'):''}</p>
   <div id="loadOlderWrap"></div>
