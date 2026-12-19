@@ -1913,11 +1913,12 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .appearance-switch button{padding:7px 1px;font-size:11.5px;overflow:visible;text-overflow:clip}
 .lang-row .lang-switch{flex:1;min-width:0}
 /* language flag dropdown (Saudi flag = Arabic, US flag = English);
-   flags are inline SVG, never system emoji (Windows has no flag emoji) */
+   flags are the actual flags served as images, never system emoji
+   (Windows has no flag emoji) */
 .lang-dd{position:relative;display:inline-block;direction:ltr}
 .lang-row .lang-dd{margin-inline-start:auto}
 .lang-dd-btn{display:flex;align-items:center;gap:7px;background:#ffffff14;border:1px solid #ffffff22;border-radius:999px;padding:7px 12px;color:#cfc9f5;cursor:pointer}
-.lang-dd-btn .flag,.lang-dd-opt .flag{width:26px;height:18px;border-radius:4px;display:block;box-shadow:0 0 0 1px #ffffff33}
+.lang-dd-btn .flag,.lang-dd-opt .flag,.flag{width:26px;height:18px;border-radius:4px;display:block;object-fit:cover;box-shadow:0 0 0 1px #ffffff33}
 .lang-dd-chev{width:12px;height:12px;transition:transform .18s ease}
 .lang-dd.open .lang-dd-chev{transform:rotate(180deg)}
 .lang-dd-menu{position:absolute;top:calc(100% + 7px);inset-inline-end:0;min-width:176px;max-width:calc(100vw - 16px);background:#221a52;border:1px solid #ffffff2a;border-radius:16px;padding:6px;box-shadow:0 16px 40px #000a;z-index:200}
@@ -1930,6 +1931,26 @@ html[data-appearance="light"] .lang-dd-btn{background:#eceef8;border-color:#e3e5
 html[data-appearance="light"] .lang-dd-menu{background:#fff;border-color:#e3e5f2}
 html[data-appearance="light"] .lang-dd-opt{color:#241f4d}
 html[data-appearance="light"] .lang-dd-opt:hover,html[data-appearance="light"] .lang-dd-opt.on{background:#f0efff}
+/* section-switch animation: the actual flag, big, drops from above
+   the screen and settles in the middle with the section name under
+   it, holds a moment, then fades/rises away over the new section */
+.section-switch-veil{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:rgba(10,7,28,.72);opacity:0;transition:opacity .28s ease;overflow:hidden}
+.section-switch-veil.in{opacity:1}
+.section-switch-veil.out{opacity:0;transition-duration:.5s}
+.section-switch-veil .ssw-glow{position:absolute;left:50%;top:50%;width:min(88vw,420px);height:min(88vw,420px);transform:translate(-50%,-58%);border-radius:50%;background:radial-gradient(circle,var(--ssw-accent) 0,transparent 65%);opacity:.34;filter:blur(28px)}
+.section-switch-veil .ssw-spark{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--ssw-accent);opacity:0;animation:sswSpark 1.15s ease-out .55s both}
+@keyframes sswSpark{0%{opacity:0;transform:rotate(var(--a)) translateX(120px) scale(.4)}35%{opacity:.95}100%{opacity:0;transform:rotate(var(--a)) translateX(min(44vw,205px)) scale(1)}}
+.section-switch-veil .ssw-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 20px;transform:translateY(-115vh);animation:sswDrop .82s cubic-bezier(.22,1.28,.36,1) forwards}
+.section-switch-veil.out .ssw-card{animation:sswLeave .5s ease forwards}
+@keyframes sswDrop{0%{transform:translateY(-115vh) rotate(-2deg)}62%{transform:translateY(14px) rotate(1deg)}82%{transform:translateY(-6px) rotate(-.6deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes sswLeave{from{transform:translateY(0)}to{transform:translateY(-46px)}}
+.section-switch-veil .ssw-flag{width:min(76vw,300px);aspect-ratio:3/2;object-fit:cover;border-radius:20px;box-shadow:0 22px 48px #000c,0 0 0 1px #ffffff38,0 0 44px var(--ssw-accent);animation:sswTilt 1.5s ease-in-out .82s infinite}
+@keyframes sswTilt{0%,100%{transform:rotate(0)}25%{transform:rotate(1.4deg)}75%{transform:rotate(-1.4deg)}}
+.section-switch-veil .ssw-small{margin-top:26px;font-size:17px;font-weight:900;letter-spacing:2px;color:var(--ssw-accent)}
+.section-switch-veil .ssw-big{font-size:clamp(44px,13vw,60px);line-height:1.25;font-weight:900;color:#fff;text-shadow:0 4px 24px #000a}
+.section-switch-veil .ssw-line{width:150px;height:5px;border-radius:99px;background:var(--ssw-accent);transform:scaleX(0);animation:sswLine .55s ease-out .62s forwards}
+@keyframes sswLine{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.section-switch-veil,.section-switch-veil.out{transition:none}.section-switch-veil .ssw-card,.section-switch-veil.out .ssw-card{animation:none;transform:none}.section-switch-veil .ssw-flag{animation:none}.section-switch-veil .ssw-spark{display:none}.section-switch-veil .ssw-line{animation:none;transform:none}}
 /* drawer slide is transition-based (see #drawerWrap rules above): a
    keyframe animation restarted when the drag class was removed, which
    made the drawer jump half off-screen after a pull. */
@@ -3174,12 +3195,11 @@ function applyLanguageDirection(){
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==='ar'?'rtl':'ltr';
 }
+function flagSrc(code){return code==='ar'?'/flag-sa.webp':code==='es'?'/flag-es.webp':'/flag-us.webp';}
 function flagSvg(code){
-  if(code==='es')return `<svg class="flag" viewBox="0 0 26 18" aria-hidden="true"><rect width="26" height="18" fill="#AA151B"/><rect y="4.5" width="26" height="9" fill="#F1BF00"/><rect x="6" y="7" width="3.4" height="4" rx=".6" fill="#AA151B"/></svg>`;
-  if(code==='ar')return `<svg class="flag" viewBox="0 0 26 18" aria-hidden="true"><rect width="26" height="18" fill="#006C35"/><g stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M5 6.2h3.2M9.4 6.2h2.4M13 6.2h3.4M17.6 6.2H21"/><path d="M6.4 4.6v3M11.8 4.6v3M15.4 4.6v3M19.6 4.6v3"/><path d="M4.6 12.6h15.2M19.8 12.6l1.8-1.1"/></g></svg>`;
-  let stripes='';for(let i=0;i<7;i++)stripes+=`<rect y="${(i*36/13).toFixed(2)}" width="26" height="${(18/13).toFixed(2)}" fill="#B22234"/>`;
-  let stars='';for(let r=0;r<4;r++)for(let c=0;c<5;c++)stars+=`<circle cx="${1.6+c*2.1}" cy="${1.5+r*1.9}" r=".55" fill="#fff"/>`;
-  return `<svg class="flag" viewBox="0 0 26 18" aria-hidden="true"><rect width="26" height="18" fill="#fff"/>${stripes}<rect width="11.4" height="${(18*7/13).toFixed(2)}" fill="#3C3B6E"/>${stars}</svg>`;
+  /* The actual flags (Saudi shahada + sword, Spain coat of arms,
+     US stars), served as cached images — never system emoji. */
+  return `<img class="flag" src="${flagSrc(code)}" alt="" aria-hidden="true" draggable="false">`;
 }
 /* Flag switchers: inside the app they switch the SECTION. On the
    auth (login/signup) screen the switcher is for the APP LANGUAGE
@@ -3302,9 +3322,55 @@ async function setLanguage(next,opts={}){
 /* Section switch (flag switchers): communities/chats/notifications
    switch to the new section only; the app language never changes
    with the section — it changes only from "App language". */
+/* Section-switch animation (approved preview): the new section's
+   actual flag drops in big from above the screen, settles in the
+   middle with «القسم / العربية» (or SECTION / English, SECCIÓN /
+   Español) under it, holds, then fades and rises away revealing
+   the new section underneath. ~2s total; the switch itself runs
+   underneath while it plays. */
+let sectionSwitchVeilSeq=0;
+function showSectionSwitchAnimation(code){
+  const meta={ar:{small:'القسم',big:'العربية',accent:'#22c55e',dir:'rtl'},
+              en:{small:'SECTION',big:'English',accent:'#2ea6ff',dir:'ltr'},
+              es:{small:'SECCIÓN',big:'Español',accent:'#f5c542',dir:'ltr'}}[code];
+  if(!meta)return Promise.resolve();
+  const seq=++sectionSwitchVeilSeq;
+  document.querySelectorAll('.section-switch-veil').forEach(el=>el.remove());
+  const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const veil=document.createElement('div');
+  veil.className='section-switch-veil';
+  veil.setAttribute('data-no-i18n','');
+  veil.setAttribute('aria-hidden','true');
+  veil.style.setProperty('--ssw-accent',meta.accent);
+  let sparks='';
+  for(let k=0;k<14;k++)sparks+=`<span class="ssw-spark" style="--a:${Math.round(k*360/14)}deg"></span>`;
+  veil.innerHTML=`<div class="ssw-glow"></div>${sparks}
+    <div class="ssw-card" dir="${meta.dir}">
+      <img class="ssw-flag" src="${flagSrc(code)}" alt="" draggable="false">
+      <div class="ssw-small">${meta.small}</div>
+      <div class="ssw-big">${meta.big}</div>
+      <div class="ssw-line"></div>
+    </div>`;
+  document.body.appendChild(veil);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>veil.classList.add('in')));
+  const hold=reduced?650:1500;
+  return new Promise(resolve=>{
+    setTimeout(()=>{
+      if(seq!==sectionSwitchVeilSeq){resolve();return;}
+      veil.classList.add('out');
+      setTimeout(()=>{veil.remove();resolve();},reduced?60:520);
+    },hold);
+  });
+}
+
 async function setSection(next,opts={}){
   if(!['ar','en','es'].includes(next))return;
   const changed=next!==section;
+  /* Big-flag drop animation for a real user section switch; silent
+     switches (rerender:false, e.g. opening a community from another
+     section via push) and re-picking the same section don't play it. */
+  const switchAnim=(changed&&opts.rerender!==false&&opts.animate!==false)
+    ?showSectionSwitchAnimation(next):null;
   section=next;
   try{localStorage.setItem('saudimino-section',section);}catch(e){}
   closeLangMenus();
@@ -3349,6 +3415,7 @@ async function setSection(next,opts={}){
     }catch(e){/* in-place translation already applied */}
     syncLanguageSwitchers();
   }
+  if(switchAnim)await switchAnim;
 }
 function appLanguageName(code){return code==='ar'?'العربية':code==='es'?'Español':'English';}
 function appLanguageRowHtml(back){
