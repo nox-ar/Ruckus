@@ -549,10 +549,11 @@ body.swipe-back-active{overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){.welcome-gift,.wg-card,.wg-coin,.wg-claim,.wg-coin-wrap:before{animation:none}.wg-shine,.wg-spark,.wg-confetti{display:none}}
 
 /* Assistant guide: blue S ball tour at the start of the app. */
-.assistant-guide{position:fixed;inset:0;z-index:465;display:flex;align-items:flex-end;justify-content:center;background:#07041b99;animation:wgBg .35s ease}
-.assistant-target{position:relative!important;z-index:466!important;pointer-events:none}
-.assistant-ring{position:fixed;z-index:466;border:2.5px solid #38bdf8;border-radius:20px;box-shadow:0 0 0 4px #38bdf833,0 0 24px #38bdf888;pointer-events:none;animation:agRing 1.4s ease-in-out infinite}
-@keyframes agRing{50%{box-shadow:0 0 0 7px #38bdf822,0 0 32px #38bdf8aa}}
+.assistant-guide{position:fixed;inset:0;z-index:467;display:flex;align-items:flex-end;justify-content:center;background:transparent;animation:wgBg .35s ease}
+.assistant-guide.ag-dim{background:#07041b99}
+.assistant-target{pointer-events:none;filter:brightness(1.18) saturate(1.12)}
+.assistant-ring{position:fixed;z-index:466;border:2.5px solid #38bdf8;border-radius:20px;box-shadow:0 0 0 9999px #07041b99,0 0 0 4px #38bdf833,0 0 24px #38bdf8aa,inset 0 0 18px #38bdf855;pointer-events:none;animation:agRing 1.4s ease-in-out infinite}
+@keyframes agRing{50%{box-shadow:0 0 0 9999px #07041b99,0 0 0 7px #38bdf822,0 0 36px #38bdf8cc,inset 0 0 24px #38bdf877}}
 .ag-sheet{position:relative;width:min(480px,100%);background:linear-gradient(180deg,#171238,#100b2a);border-top:1px solid #ffffff22;border-radius:26px 26px 0 0;padding:10px 22px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px #000b;color:#fff;animation:agUp .5s cubic-bezier(.18,1.25,.32,1) both}
 @keyframes agUp{from{transform:translateY(110%)}to{transform:none}}
 .ag-handle{width:44px;height:5px;border-radius:99px;background:#ffffff55;margin:0 auto 6px}
@@ -4496,7 +4497,7 @@ function maybeShowWelcomeGift(){
    Shows once per account on this device; new accounts see it after
    claiming the 67 welcome gift, existing accounts see it once too. */
 let assistantShowing=false,assistantTimer=null;
-function assistantSeenKey(){return 'saudimino-assistant-seen-'+(me?me.id:'');}
+function assistantSeenKey(){return 'saudimino-assistant-seen-v2-'+(me?me.id:'');}
 function maybeShowAssistant(){
   if(assistantShowing||document.getElementById('assistantGuide')||!me)return;
   try{if(localStorage.getItem(assistantSeenKey()))return;}catch(e){}
@@ -4521,8 +4522,8 @@ function showAssistant(){
      sub:L('ادخل مجتمعك، سجّل حضورك وكلّم أهلك وناسك','Enter your community, check in and talk to your people'),
      btn:L('التالي','Next'),target:'[data-assistant="suggested"]'},
     {title:L('ولك هدية بعد','And a gift for you'),
-     sub:L('لك 100 ريال + ال67 اللي استلمتها أصلًا','You have 100 riyals + the 67 you already received'),
-     btn:L('ابدأ الاستكشاف','Start exploring'),coin:true}
+     sub:L('لك 100 ريال + ال67 اللي استلمتها أصلًا، وهذا رصيدك فوق بالمتجر','You have 100 riyals + the 67 you already received, and this is your balance up here in the store'),
+     btn:L('ابدأ التسوق','Start shopping'),coin:true,go:'store',target:'.store-balance'}
   ];
   let step=0,busy=false;
   const ov=document.createElement('div');
@@ -4572,21 +4573,30 @@ function showAssistant(){
     ring.style.display='block';
     ring.style.left=(r.left-pad)+'px';ring.style.top=(r.top-pad)+'px';
     ring.style.width=(r.width+pad*2)+'px';ring.style.height=(r.height+pad*2)+'px';
+    const br=parseFloat(getComputedStyle(el).borderTopLeftRadius)||0;
+    ring.style.borderRadius=Math.min(999,br+pad)+'px';
   }
-  function update(){
-    const st=steps[step];
+  async function update(){
+    const st=steps[step],cur=step;
     titleEl.textContent=st.title;subEl.textContent=st.sub;nextBtn.textContent=st.btn;
     coinEl.style.display=st.coin?'block':'none';
     dots.forEach((d,i)=>d.classList.toggle('on',i===step));
     ring.style.display='none';
     document.querySelectorAll('.assistant-target').forEach(x=>x.classList.remove('assistant-target'));
+    ov.classList.toggle('ag-dim',!st.target);
+    if(st.go==='store'&&tab!=='store'){
+      tab='store';storeCid=null;
+      try{await renderStore(null);}catch(e){}
+      if(!ov.isConnected||step!==cur)return;
+    }
     const el=st.target?document.querySelector(st.target):null;
+    if(st.target&&!el)ov.classList.add('ag-dim');
     if(el)el.classList.add('assistant-target');
     if(el){
       const r=el.getBoundingClientRect();
       window.scrollTo({top:Math.max(0,r.top+window.scrollY-92),behavior:reduced?'auto':'smooth'});
       setTimeout(()=>{if(ov.isConnected)placeRing(el);},reduced?30:420);
-    }else if(step===0||step===steps.length-1){
+    }else if(step===0){
       window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});
     }
   }
