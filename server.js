@@ -1884,7 +1884,7 @@ function publicUser(u,meId){
   const fc=followCounts(u,meId);
   return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?u.emailVerified!==false:undefined,welcomeGiftPending:meId===u.id?u.emailVerified!==false&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?u.emailVerified!==false&&!!u.assistantPending&&!u.assistantSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
-    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
+    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
 function globalProfileView(u){
   const gp=u.globalProfile||{};
@@ -6234,7 +6234,7 @@ async function api(req,res,url){
     const dms=state.dms.filter(d=>d.userIds.includes(me.id)&&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))).map(d=>dmView(d,me.id)).sort((a,b)=>((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0));
     return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
-      favorites:state.favorites.filter(f=>f.userId===me.id).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
+      favorites:state.favorites.filter(f=>f.userId===me.id&&state.follows.some(x=>x.fromId===me.id&&x.toId===f.favId)&&state.follows.some(x=>x.fromId===f.favId&&x.toId===me.id)).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
       membersCount:new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)).map(m=>m.userId)).size,
       members:[...new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&m.userId!==me.id).map(m=>m.userId))]
         .map(id=>publicUser(userById(id),me.id)).filter(u=>u&&!eitherBlocked(me.id,u.id))
@@ -6244,9 +6244,17 @@ async function api(req,res,url){
   }
   if(route==='favorite'&&method==='POST'){
     if(needAuth())return;
-    const i=state.favorites.findIndex(f=>f.userId===me.id&&f.favId===+body.userId);
-    if(i>=0)state.favorites.splice(i,1); else state.favorites.push({userId:me.id,favId:+body.userId});
-    save(); return send(res,200,{ok:true});
+    const targetId=+body.userId,target=userById(targetId);
+    if(!target)return send(res,404,{error:'المستخدم غير موجود'});
+    const i=state.favorites.findIndex(f=>f.userId===me.id&&f.favId===targetId);
+    if(i>=0){state.favorites.splice(i,1);save();return send(res,200,{ok:true,favorite:false});}
+    // Favorites are mutual follows only: I follow them and they follow me.
+    const mutual=targetId!==me.id&&!eitherBlocked(me.id,targetId)
+      &&state.follows.some(f=>f.fromId===me.id&&f.toId===targetId)
+      &&state.follows.some(f=>f.fromId===targetId&&f.toId===me.id);
+    if(!mutual)return send(res,403,{error:'المفضّلون من تتابعهم ويتابعونك بالمقابل بس'});
+    state.favorites.push({userId:me.id,favId:targetId});
+    save(); return send(res,200,{ok:true,favorite:true});
   }
   const dm=route.match(/^dms\/(\d+)(\/(typing|read|search))?$/);
   if(dm){

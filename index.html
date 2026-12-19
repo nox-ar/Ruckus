@@ -1526,7 +1526,7 @@ body.sticker-open .new-msg-pill{bottom:calc(46dvh + 78px)}
 .dm-row.unread .muted{color:#dbeafe;font-weight:700}
 .dm-row:active{background:#ffffff14}
 .chat-list-search{width:100%;border-radius:999px;padding:11px 16px}
-/* دردشاتي (approved preview): purple head, online strip, filter chips */
+/* دردشاتي: purple head, members/favorites rows, filter chips */
 .mc-head{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#6d28d9,#4c1d95);border-radius:0 0 22px 22px;padding:calc(12px + var(--sat,0px)) 14px 14px;color:#fff}
 .mc-head h2{flex:1;text-align:center;font-size:19px;margin:0}
 .mc-head .icon-btn{color:#fff}
@@ -1537,29 +1537,6 @@ body.sticker-open .new-msg-pill{bottom:calc(46dvh + 78px)}
 /* Top of My Chats, matching the user's reference rows: a light
    "All Members (N)" row with overlapping faces and a dark ... disc,
    then "My Favorite Members" with a dashed + circle for adding. */
-/* Online strip exactly as my-chats-preview.png: header row outside
-   the dark navy card, purple All Members card first inside, online
-   faces with names/green dots/gold favorite stars, gold
-   "favorites first" label under the card. */
-.mc-on-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px}
-.mc-on-h .ttl{font-weight:900;font-size:16.5px;color:#fff}
-html[data-appearance="light"] .mc-on-h .ttl{color:#171233}
-.mc-on-h .n{color:#22c55e;font-weight:700;font-size:13.5px}
-.mc-on-card{margin:0 12px;background:#171233;border-radius:20px;padding:16px 12px 12px;color:#fff}
-.mc-on-strip{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;align-items:flex-start}
-.mc-on-strip::-webkit-scrollbar{display:none}
-.mc-on-all{flex:none;width:84px;border-radius:16px;background:#7c3aed;color:#fff;padding:12px 4px 10px;text-align:center;cursor:pointer}
-.mc-on-all b{display:block;font-size:12.5px;margin-top:4px;white-space:nowrap}
-.mc-on-all span{font-size:12.5px}
-.mc-on-all .dots{display:flex;justify-content:center}
-.mc-on-all .dots i{width:17px;height:17px;border-radius:50%;margin-inline-start:-5px;border:2px solid #7c3aed}
-.mc-on-all .dots i:first-child{margin-inline-start:0}
-.mc-on-cell{flex:none;text-align:center;width:62px;cursor:pointer;background:none;color:#fff;padding:0;position:relative}
-.mc-on-cell .avatar{margin:0 auto;border:2.5px solid #fff}
-.mc-on-cell .nm{font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc-on-cell .favstar{position:absolute;top:-11px;inset-inline-start:0;color:#facc15;z-index:2;line-height:0;font-size:19px;text-shadow:0 1px 3px #0008}
-.mc-on-empty{align-self:center;color:#a5a0c4;font-size:12.5px;padding:18px 4px}
-.mc-fav-first{padding:8px 16px 0;color:#d97706;font-weight:800;font-size:13px;display:flex;align-items:center;gap:5px}
 .mc-members{margin:12px 12px 2px;background:#1e1838;color:#fff;border:1px solid #ffffff14;border-radius:18px;overflow:hidden}
 .mc-member-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;text-align:start;background:none;color:#fff;cursor:pointer}
 .mc-member-row+.mc-member-row{border-top:1px solid #ffffff14}
@@ -8733,29 +8710,18 @@ function myChatRoomRow(r,showCommunity=false){
     ${r.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:4px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
 }
 
-/* دردشاتي top, matching the user's reference screenshot: a light
-   "All Members (N)" row (blue person disc, overlapping faces, dark
-   ... disc) and below it "My Favorite Members" (orange star disc,
-   ...) with a dashed + circle to add favorites. No purple online
-   card. Tapping All Members opens the members list; tapping a
-   favorite opens their DM; + opens the favorite picker. */
+/* دردشاتي top: "All Members (N)" row and below it "My Favorite
+   Members" with a dashed + circle, raised to the top after the
+   user asked to delete the "online now" card entirely. Favorites
+   can only be mutual follows (I follow them and they follow me). */
 let mcMembersCache=[],mcFavIds=new Set(),mcContextCid=null;
 function mcOnlineHtml(members,favs,allCount,allOnclick,dmOnclick,onlineCount){
   mcMembersCache=(members||[]).filter(u=>u&&(!me||u.id!==me.id));
-  mcFavIds=new Set((favs||[]).map(u=>u.id));
+  const mutual=u=>!!(u&&u.isFollowing&&u.isFollower);
+  const favList=(favs||[]).filter(mutual);
+  mcFavIds=new Set(favList.map(u=>u.id));
   const faces=mcMembersCache.slice(0,4);
-  const favList=favs||[];
-  const online=mcMembersCache.filter(u=>u.online)
-    .sort((a,b)=>(mcFavIds.has(b.id)-mcFavIds.has(a.id)));
-  const onCount=(onlineCount==null?online.length:onlineCount);
-  const onCell=u=>`<button class="mc-on-cell" onclick="${dmOnclick(u)}">${mcFavIds.has(u.id)?'<span class="favstar">★</span>':''}${avatar(u,56,'',{noFrame:true})}<div class="nm">${esc(memberDisplayName(u))}</div></button>`;
-  return `<div class="mc-on-h"><span class="ttl">${L('المتصلون الآن','Online now')}</span><span class="n">${onCount} ${L('متصلين','online')}</span></div>
-  <div class="mc-on-card"><div class="mc-on-strip">
-   <button class="mc-on-all" onclick="${allOnclick}"><span class="dots"><i style="background:#facc15"></i><i style="background:#38bdf8"></i><i style="background:#f472b6"></i></span><b>${L('كل الأعضاء','All members')}</b><span>${allCount}</span></button>
-   ${online.map(onCell).join('')||`<span class="mc-on-empty">${L('لا أحد متصل الآن','No one online now')}</span>`}
-  </div></div>
-  <div class="mc-fav-first"><span style="color:#f59e0b;font-size:16px">★</span> ${L('المفضّلون أولًا','Favorites first')}</div>
-  <div class="mc-members">
+  return `<div class="mc-members">
    <button class="mc-member-row" onclick="${allOnclick}">${icon('user',36)}<span class="ttl">${L('كل الأعضاء','All Members')} (${allCount})</span><span class="grow"></span>
     <span class="mc-faces">${faces.map(u=>avatar(u,44,'',{noDot:true,noFrame:true})).join('')}<span class="more">•••</span></span></button>
    <div class="mc-member-row" style="cursor:default">${icon('star',36)}<span class="ttl">${L('أعضائي المفضّلون','My Favorite Members')}</span><span class="grow"></span>
@@ -8765,10 +8731,10 @@ function mcOnlineHtml(members,favs,allCount,allOnclick,dmOnclick,onlineCount){
   </div>`;
 }
 function openFavPicker(){
-  const rows=mcMembersCache.map(u=>`<button class="mrow" onclick="toggleFavPick(${u.id},this)">${avatar(u,40)}<span class="grow"><b>${esc(memberDisplayName(u))}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="fav-pick-star" style="color:${mcFavIds.has(u.id)?'#f59e0b':'#c9c9cf'}">${icon(mcFavIds.has(u.id)?'star':'star-o',22)}</span></button>`).join('');
+  const rows=mcMembersCache.filter(u=>u.isFollowing&&u.isFollower).map(u=>`<button class="mrow" onclick="toggleFavPick(${u.id},this)">${avatar(u,40)}<span class="grow"><b>${esc(memberDisplayName(u))}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="fav-pick-star" style="color:${mcFavIds.has(u.id)?'#f59e0b':'#c9c9cf'}">${icon(mcFavIds.has(u.id)?'star':'star-o',22)}</span></button>`).join('');
   openSheet(`<h3>${icon('star',20)} ${L('أعضائي المفضّلون','My Favorite Members')}</h3>
-   <p class="muted" style="margin-bottom:8px">${L('اضغط النجمة لإضافة العضو لمفضّلينك أو إزالته.','Tap the star to add or remove a favorite member.')}</p>
-   ${rows||`<p class="muted">${L('لا أعضاء هنا بعد','No members here yet')}</p>`}`);
+   <p class="muted" style="margin-bottom:8px">${L('المفضّلون من تتابعهم ويتابعونك بالمقابل بس. اضغط النجمة للإضافة أو الإزالة.','Favorites are mutual follows only. Tap the star to add or remove.')}</p>
+   ${rows||`<p class="muted">${L('ما عندك متابعة متبادلة مع أحد بعد','No mutual follows yet')}</p>`}`);
 }
 async function toggleFavPick(uid,btn){
   try{
