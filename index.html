@@ -268,7 +268,29 @@ html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
 .tab{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#cfc9f5;background:#ffffff10;white-space:nowrap}
 .tab.on{background:#fff;color:#171233}
 .room-card{border-radius:14px;overflow:hidden;background:#211850;cursor:pointer}
-.room-cover{height:64px;display:flex;align-items:flex-end;padding:7px;position:relative}
+.room-cover{height:92px;display:flex;flex-direction:column;justify-content:space-between;padding:7px;position:relative}
+.room-cover-top{display:flex;align-items:flex-start}
+.room-cover-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;min-height:26px}
+.room-card.tall .room-cover{height:148px;padding:10px}
+.room-cover-name{color:#fff;font-size:17px;font-weight:900;text-shadow:0 2px 10px #000c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78%}
+/* «عدد المتصلين بالدردشة» on the chat cover from outside (approved
+   preview): green capsule with a pulsing dot, «متصلين الآن» and the
+   count at the cover's bottom, mini faces of who is inside opposite. */
+.room-online-capsule{display:inline-flex;align-items:center;gap:6px;background:#06281acc;border:1.5px solid #22c55e;border-radius:999px;padding:4px 11px;color:#fff;font-size:12px;font-weight:900;box-shadow:0 4px 14px #0007;white-space:nowrap}
+.room-online-none{display:inline-flex;align-items:center;background:#000000a8;border:1px solid #ffffff33;border-radius:999px;padding:4px 11px;color:#e7e4ff;font-size:12px;font-weight:800;white-space:nowrap}
+.room-online-avatars{display:flex;align-items:center;direction:ltr;flex:none}
+.room-online-avatars .avatar{width:24px!important;height:24px!important;border:2px solid #171233;margin-left:-7px;box-shadow:0 3px 8px #0008}
+.room-online-more{background:#000000a8;color:#fff;font-size:10.5px;font-weight:900;border-radius:999px;padding:3px 7px;margin-right:9px;border:1px solid #ffffff33}
+button.big-card{width:100%;border:none;text-align:start;font:inherit;cursor:pointer}
+.big-card .chev{margin-inline-start:auto;flex:none;opacity:.9}
+/* «يدردشون الآن» screen from the online strip: blue head, lighter
+   members-chatting strip, then full-width chat covers. */
+.chatting-head{background:linear-gradient(180deg,#1d7fd6,#155e9e);color:#fff;border-radius:16px 16px 0 0;padding:12px;display:flex;align-items:center;gap:8px}
+.chatting-head .ttl{flex:1;text-align:center;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:7px}
+.chatting-head button{color:#fff;flex:none;display:flex;padding:4px}
+.chatting-strip{background:#2ea6ff;color:#fff;padding:10px 12px 4px;border-radius:0 0 16px 16px}
+.chatting-strip .online-name{color:#fff}
+.chatting-rooms{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
 .live-tag{background:#e5484d;color:#fff;font-size:9px;font-weight:900;border-radius:5px;padding:2px 6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 12px}
 /* floating community bottom bar: dark capsule, Menu / Online / + / Chats / Me */
@@ -7657,14 +7679,20 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       if(commDataSig(fresh)!==commDataSig(commData))openCommunity(c.id,commTab,true);
     }catch(e){}});
 }
-function roomCard(r,c){
+function roomCard(r,c,opts={}){
   const banner=r.banner||r.cover;
   const preview=isPreviewing(c.id);
-  return `<div class="room-card" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`openRoom(${r.id},${c.id})`}">
-   <div class="room-cover ${!banner&&c.saudi?'sadu':''}" style="${banner?`background-image:linear-gradient(180deg,transparent,#00000066),url(${banner});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(150deg,${esc(c.color)},#241a52)`}">
-   ${r.active?'<span class="live-tag">Live</span>':'<span class="chip">Recommended</span>'}
+  const onlineN=+r.onlineNow||0,faces=r.onlineAvatars||[];
+  const capsule=onlineN?`<span class="room-online-capsule"><span class="comm-active-dot"></span>${L('متصلين الآن','online now')} ${onlineN}</span>`
+    :(opts.emptyLabel?`<span class="room-online-none">${L('ما فيه أحد الحين','No one here now')}</span>`:'<span></span>');
+  const facesHtml=onlineN?`<span class="room-online-avatars">${onlineN>3?`<span class="room-online-more">+${onlineN-3}</span>`:''}${faces.slice(0,3).map(a=>avatar(a,24)).join('')}</span>`:'';
+  return `<div class="room-card${opts.tall?' tall':''}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`${opts.closeFirst?'closeSheet();':''}openRoom(${r.id},${c.id})`}">
+   <div class="room-cover ${!banner&&c.saudi?'sadu':''}" style="${banner?`background-image:linear-gradient(180deg,#00000033,transparent 45%,#00000066),url(${banner});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(150deg,${esc(c.color)},#241a52)`}">
+   <div class="room-cover-top">${opts.tall?`<span class="room-cover-name">${esc(r.name)}</span>`:''}
+   ${r.active?'<span class="live-tag" style="margin-inline-start:6px">Live</span>':'<span class="chip" style="margin-inline-start:6px">Recommended</span>'}
    ${r.pinned?'<span class="chip" style="margin-inline-start:5px">'+icon('pin',14)+' مثبتة</span>':''}
    <span style="margin-inline-start:auto">${r.host?avatar(r.host,30,'border:2px solid #fff'):''}</span></div>
+   <div class="room-cover-bottom">${capsule}${facesHtml}</div></div>
    <div style="padding:8px 10px"><b style="font-size:12.5px">${esc(r.name)}</b>
    <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(r.announcement):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):'')}</div></div>${preview?`<button type="button" class="room-join-chat" onclick="event.stopPropagation();showPreviewJoinPrompt(${c.id})">${icon('chat',15)} ${L('انضم للدردشة','Join chat')}</button>`:''}</div>`;
 }
@@ -7938,12 +7966,12 @@ async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
   const row=(m,extra='')=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,40)}</span>
     <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${esc(m.titleLocal||m.title||(m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'')}</span></span>${extra}</button>`;
-  openSheet(`<div class="online-sheet"><h3>What's happening now!</h3>
-   <div class="row"><b class="grow">Members online</b><span class="muted">${d.online.length} • See All</span></div>
+  openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
+   <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><span class="muted">${L('عرض الكل','See All')}</span></div>
    <div class="online-strip">${d.online.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44)}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
-   <div class="big-card" style="background:linear-gradient(135deg,#1d7fd6,#155e9e)">
-     <div class="row"><b class="grow">Chatting</b><span>${d.chatting.length} members</span></div>
-     <div class="avatars-over" style="margin-top:9px">${d.chatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dff2ff">لا نشاط دردشة آخر ساعة</span>'}</div></div>
+   <button type="button" class="big-card" style="background:linear-gradient(135deg,#1d7fd6,#155e9e)" onclick="openChattingNow(${cid})">
+     <div class="row"><b class="grow">${icon('chat',17)} ${L('يدردشون الآن','Chatting')}</b><span>${d.chatting.length} ${L('أعضاء','members')}</span><span class="chev">${icon('chev',18)}</span></div>
+     <div class="avatars-over" style="margin-top:9px">${d.chatting.slice(0,8).map(m=>avatar(m,34)).join('')||`<span class="muted" style="color:#dff2ff">${L('ما فيه أحد يدردش الحين','No one is chatting right now')}</span>`}</div></button>
    <div class="big-card" style="background:linear-gradient(135deg,#16a34a,#15803d)">
      <div class="row"><b class="grow">Live Chatting</b><span>${d.liveChatting.length} members</span></div>
      <div class="avatars-over" style="margin-top:9px">${d.liveChatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dcfce7">لا غرف مباشرة الآن</span>'}</div></div>
@@ -7952,6 +7980,32 @@ async function openOnline(cid){
    <div class="sec-bar">${L('القادة','Leaders')}</div>${(d.leaders||[]).map(m=>row(m)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
    <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`);
+}
+/* «يدردشون الآن» (approved preview): from the online strip's blue
+   card — members-chatting strip, then every chat cover full width
+   with its online count and faces on the cover from outside; the
+   empty chat shows «ما فيه أحد الحين». Refreshes while open. */
+function chattingNowHtml(cid,d){
+  const c=d.community||{id:cid};
+  return `<div class="chatting-head"><button type="button" aria-label="${L('رجوع','Back')}" onclick="openOnline(${cid})">${icon('back',22)}</button>
+    <div class="ttl">${icon('chat',20)} ${L('يدردشون الآن','Chatting')}</div><span style="width:30px"></span></div>
+   <div class="chatting-strip"><b>${icon('chat',15)} ${L('أعضاء يدردشون','Members chatting')} (${d.chatting.length})</b>
+    <div class="online-strip">${d.chatting.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44)}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يدردش الحين','No one is chatting right now')}</p>`}</div></div>
+   <div class="chatting-rooms">${(d.rooms||[]).map(r=>roomCard(r,c,{tall:true,emptyLabel:true,closeFirst:true})).join('')||`<div class="card muted">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}</div>`;
+}
+async function openChattingNow(cid){
+  const d=await api(`/api/communities/${cid}/online`);
+  openSheet(`<div id="chattingNowSheet">${chattingNowHtml(cid,d)}</div>`);
+  clearInterval(window.__chattingNowTimer);
+  window.__chattingNowTimer=setInterval(async()=>{
+    const el=document.getElementById('chattingNowSheet');
+    if(!el||!$('#sheetWrap').classList.contains('open')){clearInterval(window.__chattingNowTimer);return;}
+    if(document.hidden)return;
+    try{const nd=await api(`/api/communities/${cid}/online`,{fresh:true});
+      const cur=document.getElementById('chattingNowSheet');
+      if(cur&&$('#sheetWrap').classList.contains('open'))cur.innerHTML=chattingNowHtml(cid,nd);
+    }catch(e){}
+  },10000);
 }
 let chatFilter='all';
 function filterChatList(q){

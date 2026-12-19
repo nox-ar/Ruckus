@@ -2011,6 +2011,50 @@ function typingUsers(key,meId,cid=null){
   if(!m.size)typingState.delete(key);
   return out.slice(0,5);
 }
+/* «عدد المتصلين بالدردشة» (approved preview): ephemeral room presence,
+   never persisted. Opening/polling a joined room, typing, or sending
+   marks the member inside that chat for 45s; the count and mini faces
+   show on the chat cover from outside and in the online strip's
+   «يدردشون الآن» screen. Invisible members never show to others,
+   block relationships hide both ways, and hidden/reset local
+   identities never leak a real picture. */
+const roomPresence=new Map();
+const ROOM_PRESENCE_MS=45000;
+function markRoomPresence(roomId,uid){
+  if(!roomId||!uid)return;
+  let m=roomPresence.get(roomId); if(!m){m=new Map();roomPresence.set(roomId,m);}
+  m.set(uid,now()+ROOM_PRESENCE_MS);
+}
+function clearRoomPresence(roomId,uid){
+  const m=roomPresence.get(roomId); if(!m)return;
+  m.delete(uid); if(!m.size)roomPresence.delete(roomId);
+}
+function roomOnlineIds(room,meId){
+  const m=roomPresence.get(room.id); if(!m)return [];
+  const t=now(); const out=[];
+  for(const [uid,exp] of m){
+    if(exp<t){m.delete(uid);continue;}
+    const u=userById(uid); if(!u)continue;
+    if(!isActiveMembership(memberOf(uid,room.communityId)))continue;
+    if(!canSeePresence(u,meId))continue;
+    if(meId&&meId!==uid&&eitherBlocked(meId,uid))continue;
+    out.push({uid,exp});
+  }
+  if(!m.size)roomPresence.delete(room.id);
+  return out.sort((a,b)=>b.exp-a.exp).map(x=>x.uid);
+}
+function roomOnlineView(room,meId){
+  const ids=roomOnlineIds(room,meId);
+  const avatars=ids.slice(0,3).map(uid=>{
+    const u=userById(uid),mem=memberOf(uid,room.communityId);
+    const hide=profileHideOf(mem),applyHide=!!hide&&meId!==uid;
+    const hideAvatar=applyHide&&hide.avatar,hideName=applyHide&&hide.name,reset=!!(mem&&mem.profileReset);
+    return {name:hideName?'عضو':(reset?(mem.localName||'عضو مخالف'):((mem&&mem.localName)||u.name)),
+      avatar:(hideAvatar||reset)?(reset&&!hideAvatar?(mem.avatar||''):''):((mem&&mem.avatar!==undefined)?mem.avatar:u.avatar),
+      color:reset?'#7c5cff':u.color,accent:reset?(mem.accent||'#7c5cff'):((mem&&mem.accent)||u.accent)};
+  });
+  return {onlineNow:ids.length,onlineAvatars:avatars};
+}
 function pageMessages(list,url){
   const limit=Math.min(100,Math.max(20,+url.searchParams.get('limit')||80));
   const before=+url.searchParams.get('before')||0;
@@ -2052,7 +2096,7 @@ function roomView(r,meId){
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||''},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
     readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
-    live:roomLiveSummary(r.id),
+    live:roomLiveSummary(r.id),...roomOnlineView(r,meId),
     participantsCount:state.roomPrefs.filter(x=>x.roomId===r.id&&x.joined).length+(r.hostId&&!state.roomPrefs.some(x=>x.roomId===r.id&&x.userId===r.hostId)?1:0),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
     mentionUnread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)&&(m.mentions||[]).some(x=>x.userId===meId)).length:0,
@@ -4065,10 +4109,13 @@ async function api(req,res,url){
       if(needAuth())return;
       {const cv=communityView(c,me.id);if(!cv.joined&&!cv.previewable)return send(res,403,{error:'انضم للمجتمع أولًا'});}
       const members=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me&&me.id)).filter(Boolean);
-      const chattingIds=new Set(state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<3600e3;}).map(m=>m.authorId));
+      const rooms=state.rooms.filter(r=>r.communityId===c.id).sort(roomOrderSort).map(r=>roomView(r,me.id))
+        .sort((a,b)=>(b.onlineNow-a.onlineNow)||roomOrderSort(a,b));
+      const chattingIds=new Set(state.rooms.filter(r=>r.communityId===c.id).flatMap(r=>roomOnlineIds(r,me.id)));
       const liveIds=new Set(state.live.filter(l=>l.communityId===c.id&&!l.ended).flatMap(l=>l.participants.filter(p=>now()-p.lastSeen<90000).map(p=>p.userId)));
       const presenceVisible=m=>canSeePresence(userById(m.id),me&&me.id);
-      return send(res,200,{online:members.filter(m=>m.online),
+      return send(res,200,{online:members.filter(m=>m.online),rooms,
+        community:{id:c.id,name:c.name,color:c.color||'',saudi:!!c.saudi},
         chatting:members.filter(m=>chattingIds.has(m.id)&&presenceVisible(m)),liveChatting:members.filter(m=>liveIds.has(m.id)&&presenceVisible(m)),
         agents:members.filter(m=>m.role==='agent'),leaders:members.filter(m=>m.role==='leader'),curators:members.filter(m=>m.role==='curator'),
         recent:members.slice().sort((a,b)=>b.joinedAt-a.joinedAt).slice(0,20),all:members});
@@ -5021,6 +5068,7 @@ async function api(req,res,url){
       if(needAuth())return;
       if(!activeMember(me.id,room.communityId))
         return send(res,403,{error:'لازم تنضم للمجتمع أول عشان تدخل الدردشات'});
+      if(isRoomJoined(me.id,room))markRoomPresence(room.id,me.id);
       const msgs=visibleRoomMessages(room,me&&me.id);
       const page=pageMessages(msgs,url);
       const pref0=me?roomPref(me.id,room.id):null;
@@ -5068,7 +5116,7 @@ async function api(req,res,url){
       if(room.archived||(joinComm&&joinComm.archived))return send(res,403,{error:'هذه الغرفة مؤرشفة'});
       const pref=roomPref(me.id,room.id,true);
       if(!pref.joined){pref.joined=true;pref.joinedAt=now();pref.lastReadId=Math.max(pref.lastReadId||0,state.messages.filter(m=>m.roomId===room.id).reduce((mx,m)=>Math.max(mx,m.id),0));}
-      save();
+      markRoomPresence(room.id,me.id);save();
       return send(res,200,{room:roomView(room,me.id),joined:true});
     }
     if(sub==='typing'&&method==='POST'){
@@ -5077,7 +5125,7 @@ async function api(req,res,url){
         ||(room.viewOnly&&!canModRoom(me.id,room))
         ||(room.kind==='admin'&&!canModRoom(me.id,room)))
         return send(res,403,{error:'ما تقدر تكتب في هذه الغرفة حاليًا'});
-      setTyping('room:'+room.id,me.id,body.typing!==false);
+      setTyping('room:'+room.id,me.id,body.typing!==false);markRoomPresence(room.id,me.id);
       return send(res,200,{ok:true,typing:typingUsers('room:'+room.id,me.id,room.communityId)});
     }
     if(sub==='read'&&method==='POST'){
@@ -5092,7 +5140,7 @@ async function api(req,res,url){
     }
     if(sub==='leave'&&method==='POST'){
       const pref=roomPref(me.id,room.id,true);pref.joined=false;pref.joinedAt=0;pref.pinned=false;
-      setTyping('room:'+room.id,me.id,false);save();
+      setTyping('room:'+room.id,me.id,false);clearRoomPresence(room.id,me.id);save();
       return send(res,200,{room:roomView(room,me.id),joined:false});
     }
     if(sub==='settings'&&method==='POST'){
@@ -5327,6 +5375,7 @@ async function api(req,res,url){
       const duplicate=state.messages.some(x=>x.authorId===me.id&&x.type===msg.type&&x.body===msg.body&&(msg.type!=='sticker'||x.sticker===msg.sticker)&&now()-x.createdAt<3600e3);
       const lastPoint=state.repLedger.filter(e=>e.userId===me.id&&e.communityId===room.communityId&&e.reason==='chat'&&e.points>0)
         .sort((a,b)=>b.createdAt-a.createdAt)[0];
+      markRoomPresence(room.id,me.id);
       state.messages.push(msg);
       // The 20s meaningful-message throttle applies to every chat type:
       // stickers/voice/images used to bypass it and farm the chat cap
