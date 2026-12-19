@@ -3622,18 +3622,18 @@ function avatar(u,size=38,extra='',opts={}){
   const name=memberDisplayName(u,'؟');
   const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
   /* Frames only where they are actually noticeable (48px+, profiles and
-     other prominent spots). Small avatars (chat, comments, lists,
-     notifications, online strip, wiki requests) skip the frame image,
+     other prominent spots). Small avatars (comments, lists,
+     notifications, wiki requests) skip the frame image,
      glow and animated S+ art entirely — cheaper to render in long lists. */
-  const fid=(size>=48&&!opts.noFrame)?effectiveFrame(u):'';
+  const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
   return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${plusFrameLogo(fid,size)}${!opts.noDot&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
 function hostCrownHtml(big=false){return `<span class="host-crown-badge${big?' big':''}" title="${L('الهوست','Host')}" aria-label="${L('الهوست','Host')}">${icon('crown',big?17:11)}</span>`;}
-function hostAvatar(u,size=38,isHost=false,extra=''){
-  if(!isHost)return avatar(u,size,extra);
-  return `<span class="host-avatar-wrap">${avatar(u,size,extra)}${hostCrownHtml(size>=72)}</span>`;
+function hostAvatar(u,size=38,isHost=false,extra='',opts={}){
+  if(!isHost)return avatar(u,size,extra,opts);
+  return `<span class="host-avatar-wrap">${avatar(u,size,extra,opts)}${hostCrownHtml(size>=72)}</span>`;
 }
 /* Floating community bottom bar (Menu / Online / + / Chats / Me).
    Online photos come from memberView.online, which the server already
@@ -8683,7 +8683,7 @@ async function openOnline(cid){
     <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${esc(m.titleLocal||m.title||(m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'')}</span></span>${extra}</button>`;
   openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
    <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><span class="muted">${L('عرض الكل','See All')}</span></div>
-   <div class="online-strip">${d.online.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44)}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
+   <div class="online-strip">${d.online.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
    <button type="button" class="big-card" style="background:linear-gradient(135deg,#1d7fd6,#155e9e)" onclick="openChattingNow(${cid})">
      <div class="row"><b class="grow">${icon('chat',17)} ${L('يدردشون الآن','Chatting')}</b><span>${d.chatting.length} ${L('أعضاء','members')}</span><span class="chev">${icon('chev',18)}</span></div>
      <div class="avatars-over" style="margin-top:9px">${d.chatting.slice(0,8).map(m=>avatar(m,34)).join('')||`<span class="muted" style="color:#dff2ff">${L('ما فيه أحد يدردش الحين','No one is chatting right now')}</span>`}</div></button>
@@ -8708,7 +8708,7 @@ function chattingNowHtml(cid,d){
   return `<div class="chatting-head"><button type="button" aria-label="${L('رجوع','Back')}" onclick="openOnline(${cid})">${icon('back',22)}</button>
     <div class="ttl">${icon('chat',20)} ${L('يدردشون الآن','Chatting')}</div><span style="width:30px"></span></div>
    <div class="chatting-strip"><b>${icon('chat',15)} ${L('أعضاء يدردشون','Members chatting')} (${d.chatting.length})</b>
-    <div class="online-strip">${d.chatting.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44)}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يدردش الحين','No one is chatting right now')}</p>`}</div></div>
+    <div class="online-strip">${d.chatting.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يدردش الحين','No one is chatting right now')}</p>`}</div></div>
    <div class="chatting-rooms">${(d.rooms||[]).map(r=>roomCard(r,c,{tall:true,emptyLabel:true,closeFirst:true})).join('')||`<div class="card muted">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}</div>`;
 }
 async function openChattingNow(cid){
@@ -8746,7 +8746,7 @@ function viewingNowHtml(cid,d){
   return `<div class="viewing-head"><button type="button" aria-label="${L('رجوع','Back')}" onclick="openOnline(${cid})">${icon('back',22)}</button>
     <div class="ttl">${icon('eye',20)} ${L('يشوفون منشورات الآن','Viewing posts now')}</div><span style="width:30px"></span></div>
    <div class="viewing-strip"><b>${icon('eye',15)} ${L('أعضاء يشوفون','Members viewing')} (${(d.viewing||[]).length})</b>
-    <div class="online-strip">${(d.viewing||[]).map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44)}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يشوف منشورات الحين','No one is viewing posts right now')}</p>`}</div></div>
+    <div class="online-strip">${(d.viewing||[]).map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يشوف منشورات الحين','No one is viewing posts right now')}</p>`}</div></div>
    <div class="viewing-posts">${(d.viewingPosts||[]).map(p=>viewingPostCard(p,cid)).join('')||`<div class="card muted">${L('لا منشورات في هذا المجتمع بعد','No posts in this community yet')}</div>`}</div>`;
 }
 async function openViewingNow(cid){
@@ -9674,7 +9674,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const bub=mine&&m.myBubble?(m.myBubble==='basic'?'':m.myBubble):(author&&author.bubble);
   const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
   const isRoomHost=!!roomId&&!!chatState&&chatState.target==='room'&&chatState.id===roomId&&!!chatState.room&&chatState.room.hostId===m.authorId;
-  const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,isRoomHost)}</button>`;
+  const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,isRoomHost,'',{frame:true})}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
@@ -11019,7 +11019,7 @@ async function openLive(id){
     const queue=l.queue||[],isHost=l.hostId===me.id;
     const hostPart=l.participants.find(p=>p.userId===l.hostId);
     const chatHtml=l.messages.map(m=>`<div class="comment row" style="align-items:flex-start">
-       <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${avatar(m.author,28)}</button>
+       <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${avatar(m.author,28,'',{frame:true})}</button>
        <span class="grow"><b class="chat-name-link" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${esc(m.author?memberDisplayName(m.author):L('عضو','Member'))}</b>${m.author&&m.author.level?' '+lvBadge(m.author.level):''}${nameBadge(m.author)}<br><span class="msg-text" dir="auto">${esc(m.body)}</span></span></div>`).join('');
     const partsHtml=`<h2 class="sec" style="margin-inline:0">${L('المتحدثون','Speakers')}</h2>
      <div class="scr-parts">${speakers.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
