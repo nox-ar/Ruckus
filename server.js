@@ -509,12 +509,16 @@ function normalize(){
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
     blogBlocks:sanitizeBlogBlocks(p.blogBlocks),visibility:['everyone','members','followers'].includes(p.visibility)?p.visibility:'everyone',
     expiresAt:+p.expiresAt||0,gallery:sanitizeGallery(p.gallery),keywords:sanitizeKeywords(p.keywords),infoFields:sanitizeInfoFields(p.infoFields),
-    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0,wikiCatalog:sanitizeWikiCatalog(p.wikiCatalog),wikiContributors:Array.isArray(p.wikiContributors)?[...new Set(p.wikiContributors.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0&&x!==p.authorId))].slice(0,100):[]});
+    scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0,wikiCatalog:sanitizeWikiCatalog(p.wikiCatalog),wikiCatalogCopyOf:Math.max(0,Math.trunc(+p.wikiCatalogCopyOf||0)),wikiContributors:Array.isArray(p.wikiContributors)?[...new Set(p.wikiContributors.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0&&x!==p.authorId))].slice(0,100):[]});
     p.quizQuestions=sanitizeQuizQuestions(p.quizQuestions,{lenient:true}).questions;
     if(p.type==='quiz'&&!p.quizQuestions.length&&(p.options||[]).length>=2)
       p.quizQuestions=[{id:'legacy-'+p.id,text:p.title||'',image:'',options:p.options.slice(),correct:Math.max(0,Math.min(p.options.length-1,+p.correct||0))}];
     if(p.type==='poll'&&!p.pollEndsAt)p.pollEndsAt=(p.createdAt||now())+p.pollDurationDays*864e5;
   });
+  // Catalog copies created by 'add as new' on a duplicate approval live
+  // only in the folder they were approved into: mark existing ones from
+  // their review requests so they stop repeating in the author's profile.
+  (state.wikiCatalogRequests||[]).forEach(r=>{if(r.decision==='add'&&r.resultPostId&&r.resultPostId!==r.postId){const cp=state.posts.find(p=>p.id===r.resultPostId);if(cp&&!cp.wikiCatalogCopyOf)cp.wikiCatalogCopyOf=r.postId;}});
   state.drafts=(state.drafts||[]).filter(d=>d&&d.userId&&d.communityId).map(d=>({id:d.id,userId:d.userId,communityId:d.communityId,type:d.type||'blog',title:d.title||'',body:d.body||'',options:Array.isArray(d.options)?d.options:[],correct:+d.correct||0,image:d.image||'',link:d.link||'',
     category:POST_CATEGORIES.includes(d.category)?d.category:'',background:sanitizeBackground(d.background),coverMedia:sanitizeMedia(d.coverMedia),inlineImage:isImg(d.inlineImage)?d.inlineImage:'',
     quizQuestions:sanitizeQuizQuestions(d.quizQuestions,{lenient:true}).questions,
@@ -3945,7 +3949,7 @@ async function api(req,res,url){
     return send(res,200,{scopeCommunityId:scopeId,
       communities:state.communities.filter(c=>(scope?c.id===scope.id:!c.archived&&(c.searchable!==false||(me&&activeMember(me.id,c.id))))&&(c.name+c.tagline+(c.topics||[]).join(' ')).toLowerCase().includes(q)).map(c=>communityView(c,me&&me.id)),
       users:state.users.filter(u=>(!memberIds||memberIds.has(u.id))&&(u.name+u.username).toLowerCase().includes(q)).slice(0,20).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
-      posts:state.posts.filter(p=>canSeePost(p,me&&me.id)&&(!scope||p.communityId===scope.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).toLowerCase().includes(q)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
+      posts:state.posts.filter(p=>!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&(!scope||p.communityId===scope.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).toLowerCase().includes(q)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
   }
   if(route==='profile/username-available'&&method==='GET'){
     if(needAuth())return;
@@ -4027,7 +4031,7 @@ async function api(req,res,url){
     if(!um[3]&&method==='GET'){
       const memberships=state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
       return send(res,200,{user:publicUser(u,me&&me.id),globalProfile:globalProfileView(u),memberships,
-        posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id&&canSeePost(p,me&&me.id))).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id,{list:true})),
+        posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id&&!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id))).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id,{list:true})),
         wall:state.wall.filter(w=>w.toId===u.id).sort((a,b)=>b.createdAt-a.createdAt).map(w=>({...w,author:publicUser(userById(w.fromId),me&&me.id)}))});
     }
     if(needAuth())return;
@@ -5319,7 +5323,7 @@ async function api(req,res,url){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(!Array.isArray(body.order))return send(res,400,{error:'ترتيب الويكي غير صحيح'});
       const order=[...new Set(body.order.map(x=>+x))];
-      if(order.length>200||order.some(id=>!Number.isInteger(id)||!state.posts.some(p=>p.id===id&&p.communityId===c.id&&p.type==='wiki'&&(p.authorId===me.id||(myM.wikiPins||[]).includes(id)))))
+      if(order.length>200||order.some(id=>!Number.isInteger(id)||!state.posts.some(p=>p.id===id&&p.communityId===c.id&&p.type==='wiki'&&!p.wikiCatalogCopyOf&&(p.authorId===me.id||(myM.wikiPins||[]).includes(id)))))
         return send(res,400,{error:'الترتيب يحتوي مدخل ويكي غير صالح'});
       myM.wikiOrder=order;save();
       return send(res,200,{wikiOrder:order.slice(),member:memberView(myM,me.id)});
@@ -5622,6 +5626,7 @@ async function api(req,res,url){
     }
     if(pm[2]==='wiki-submit'){
       if(p.type!=='wiki')return send(res,400,{error:'الإرسال للكاتالوج لمداخل الويكي فقط'});
+      if(p.wikiCatalogCopyOf)return send(res,400,{error:'ذي نسخة الكاتالوج — سلّم المدخل الأصلي'});
       if(p.authorId!==me.id)return send(res,403,{error:'صاحب المدخل هو من يرسله للكاتالوج'});
       if(!activeMember(me.id,p.communityId,true))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
       if(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt)return send(res,400,{error:'المدخل مجدول ولم يُنشر بعد'});
@@ -5700,7 +5705,7 @@ async function api(req,res,url){
           const clone=JSON.parse(JSON.stringify(p));
           clone.id=nextId('post');clone.createdAt=now();clone.publishedAt=now();
           clone.scheduledAt=0;clone.editedAt=0;clone.pinned=false;clone.featured=false;
-          clone.hidden=false;clone.hideReason='';clone.votes=[];clone.repAwarded=true;
+          clone.hidden=false;clone.hideReason='';clone.votes=[];clone.repAwarded=true;clone.wikiCatalogCopyOf=p.id;
           clone.wikiCatalog={status:'approved',note:req.note,folderId:folder.id,
             submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
           state.posts.push(clone);
@@ -5727,7 +5732,7 @@ async function api(req,res,url){
       save();return send(res,200,{post:postView(p,me.id),wikiPendingCount:wikiPendingCount(p.communityId)});
     }
     if(pm[2]==='wiki-pin'){
-      if(p.type!=='wiki'||!p.wikiCatalog||p.wikiCatalog.status!=='approved')
+      if(p.type!=='wiki'||!p.wikiCatalog||p.wikiCatalog.status!=='approved'||p.wikiCatalogCopyOf)
         return send(res,400,{error:'التثبيت في البروفايل للمداخل المقبولة في الكاتالوج فقط'});
       if(!activeMember(me.id,p.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
       m.wikiPins=Array.isArray(m.wikiPins)?m.wikiPins:[];

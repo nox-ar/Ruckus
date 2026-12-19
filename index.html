@@ -6456,12 +6456,12 @@ function wikiSectionHtml(p){
    ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value)
      .map(f=>`<tr><td>${esc(f.label)}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}
    ${(p.wikiContributors&&p.wikiContributors.length)?`<div class="wiki-contrib"><b>${L('المساهمون','Contributors')}:</b>${p.wikiContributors.map(u=>`<span style="display:inline-flex;align-items:center;gap:4px">${avatar(u,20)}${esc(memberDisplayName(u))}</span>`).join('')}</div>`:''}
-   ${cat.status==='approved'?`<div style="margin-top:10px"><button class="btn" onclick="toggleWikiPin(${p.id},${p.communityId})">${icon('pin',16)} ${p.wikiPinnedByMe?L('إزالة من بروفايلي','Remove from my profile'):L('ثبّته في بروفايلي','Pin to my profile')}</button></div>`:''}`;
+   ${cat.status==='approved'&&!p.wikiCatalogCopyOf?`<div style="margin-top:10px"><button class="btn" onclick="toggleWikiPin(${p.id},${p.communityId})">${icon('pin',16)} ${p.wikiPinnedByMe?L('إزالة من بروفايلي','Remove from my profile'):L('ثبّته في بروفايلي','Pin to my profile')}</button></div>`:''}`;
 }
 function wikiEntries(cid){
-  return (commData&&commData.posts?commData.posts:[]).filter(p=>p.type==='wiki'&&p.communityId===cid);
+  return (commData&&commData.posts?commData.posts:[]).filter(p=>p.type==='wiki'&&p.communityId===cid&&!p.wikiCatalogCopyOf);
 }
-function wikiApprovedEntries(cid){return wikiEntries(cid).filter(p=>p.wikiCatalog&&p.wikiCatalog.status==='approved');}
+function wikiApprovedEntries(cid,includeCopies){return (commData&&commData.posts?commData.posts:[]).filter(p=>p.type==='wiki'&&p.communityId===cid&&(includeCopies||!p.wikiCatalogCopyOf)&&p.wikiCatalog&&p.wikiCatalog.status==='approved');}
 function wikiEntryThumb(p,cls='wiki-entry-thumb'){
   const m=typeof trendPostMedia==='function'?trendPostMedia(p):null;
   return `<span class="${cls}">${m&&!m.video?`<img src="${esc(m.src)}" alt="" loading="lazy">`:icon('book',30)}</span>`;
@@ -6474,9 +6474,9 @@ function wikiStackHtml(list){
 }
 function wikiCatalogHtml(c){
   const isAdmin=['agent','leader','curator'].includes(c.role);
-  const folders=c.wikiFolders||[],approved=wikiApprovedEntries(c.id),all=wikiEntries(c.id);
+  const folders=c.wikiFolders||[],approved=wikiApprovedEntries(c.id),approvedAll=wikiApprovedEntries(c.id,true),all=wikiEntries(c.id);
   const folderRow=f=>{
-    const list=approved.filter(p=>p.wikiCatalog.folderId===f.id);
+    const list=approvedAll.filter(p=>p.wikiCatalog.folderId===f.id);
     return `<button class="wiki-folder-row" style="${bgCss(f.background)}" onclick="openWikiFolder(${c.id},'folder',${f.id})">
       ${wikiStackHtml(list)}<b>${esc(f.label)}</b><span class="cnt">(${list.length})</span></button>`;};
   return `<div class="wiki-cat">
@@ -6515,7 +6515,7 @@ async function openWikiFolder(cid,kind,folderId){
   const d=await api('/api/communities/'+cid);commData=d;const c=d.community;curComm=c;
   const isAdmin=['agent','leader','curator'].includes(c.role);
   const folder=(c.wikiFolders||[]).find(f=>f.id===folderId);
-  const list=kind==='folder'?wikiApprovedEntries(cid).filter(p=>p.wikiCatalog.folderId===folderId)
+  const list=kind==='folder'?wikiApprovedEntries(cid,true).filter(p=>p.wikiCatalog.folderId===folderId)
     :kind==='curated'?wikiApprovedEntries(cid):wikiEntries(cid);
   const title=kind==='folder'?(folder?folder.label:''):kind==='curated'?L('الكل المميز','All Curated'):L('كل المداخل','All Entries');
   recordCommunityScreen({type:'wikiFolder',cid,kind,folderId});syncGlobalNav();
@@ -7055,7 +7055,7 @@ function trendTileHtml(p,c,hero){
    </div></div>`;
 }
 function pinnedRowsHtml(posts,c){
-  const pinned=posts.filter(p=>p.pinned).sort((a,b)=>((a.studioOrder||0)-(b.studioOrder||0))||(b.createdAt-a.createdAt));
+  const pinned=posts.filter(p=>p.pinned&&!p.wikiCatalogCopyOf).sort((a,b)=>((a.studioOrder||0)-(b.studioOrder||0))||(b.createdAt-a.createdAt));
   if(!pinned.length)return '';
   return `<div class="pinned-rows">${pinned.map(p=>{const t=p.title||(p.body||'').slice(0,80)||L('منشور مثبّت','Pinned post');
     return `<button class="pinned-row" onclick="openTrendPost(${p.id},${c.id})"><span class="pin-ic">${icon('pin',13)}</span><span class="pt">${esc(t)}</span></button>`;}).join('')}</div>`;
@@ -8333,7 +8333,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     const pg=(c.customPages||[]).find(x=>'page:'+x.id===commTab);
     body=pg?`<div class="card"><h3 style="margin-bottom:9px">${icon('note',18)} ${esc(pg.title)}</h3><p style="line-height:1.9;font-size:13px;white-space:pre-wrap">${esc(pg.body||'')}</p></div>`:'';
   }else if(commTab==='trend'){
-    body=pinnedRowsHtml(commData.posts,c)+trendGridHtml(commData.posts.filter(p=>(p.type!=='wiki'||p.featured)&&!p.pinned),c);
+    body=pinnedRowsHtml(commData.posts,c)+trendGridHtml(commData.posts.filter(p=>!p.wikiCatalogCopyOf&&(p.type!=='wiki'||p.featured)&&!p.pinned),c);
   }else if(commTab==='chats'){
     body=`<h2 class="sec">دردشات المجتمع</h2>${commData.rooms.length?`<div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
     ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}
@@ -12744,7 +12744,7 @@ function profileWikiEntries(cid,uid,m){
   const order=(m&&m.wikiOrder)||[];
   const pins=(m&&m.wikiPins)||[];
   return (commData&&commData.posts?commData.posts:[])
-    .filter(p=>p.communityId===cid&&p.type==='wiki'&&(p.authorId===uid||pins.includes(p.id)))
+    .filter(p=>p.communityId===cid&&p.type==='wiki'&&!p.wikiCatalogCopyOf&&(p.authorId===uid||pins.includes(p.id)))
     .slice().sort((a,b)=>{
       const ia=order.indexOf(a.id),ib=order.indexOf(b.id);
       if(ia<0&&ib<0)return b.createdAt-a.createdAt;
