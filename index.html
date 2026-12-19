@@ -41,7 +41,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
 .plus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #f5d90a55)} .plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 4px #000b) drop-shadow(0 0 7px #f5d90a66);animation:plusFrameLogoSway 7s ease-in-out infinite;will-change:transform} @keyframes plusFrameLogoSway{0%,50%,100%{transform:translate(-50%,0) rotate(0deg)}25%{transform:translate(calc(-50% - var(--sway,10px)),-24%) rotate(-7deg)}75%{transform:translate(calc(-50% + var(--sway,10px)),-24%) rotate(7deg)}} @media (prefers-reduced-motion:reduce){.plus-frame-art .splus-shine{display:none}.plus-frame-logo{animation:none}}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
-.lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px #0006)}
+.lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge img{display:block;filter:drop-shadow(0 1px 2px #0006)}
 /* splash */
 #splash{position:fixed;inset:0;background:radial-gradient(circle at 50% 34%,#123a3a 0,#16235e 34%,#0a0f33 74%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:200;transition:opacity .4s;overflow:hidden;padding-bottom:118px}
 #splash::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#ffffffcc 50%,transparent 51%),radial-gradient(1px 1px at 84% 12%,#ffffff99 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 30%,#ffffffb3 50%,transparent 51%),radial-gradient(1px 1px at 24% 42%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 52%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 8% 64%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 66% 78%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 36% 88%,#ffffff80 50%,transparent 51%),radial-gradient(1px 1px at 52% 8%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 94% 84%,#ffffff80 50%,transparent 51%);pointer-events:none}
@@ -1841,7 +1841,7 @@ html[dir="rtl"] .am-search input{padding:11px 16px 11px 42px}
 .am-main{flex:1;min-width:0}
 .am-name-line{display:flex;align-items:center;gap:7px;min-width:0}
 .am-name-line b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.am-lv{flex:none;color:#fff;font-size:11px;font-weight:900;border-radius:6px;padding:2.5px 7px;line-height:1.25;direction:ltr}
+
 .am-sub{display:block;color:#a5a0c4;font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .am-follow{flex:none;background:#1976d2;color:#fff;border-radius:8px;padding:8px 13px;font-size:13.5px;font-weight:800;cursor:pointer;min-width:82px}
 .am-follow:disabled{opacity:.55}
@@ -4244,42 +4244,11 @@ function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeo
 })();
 setTimeout(()=>{const s=$('#splash');if(s){s.style.pointerEvents='none';s.style.opacity=0;setTimeout(()=>s.remove(),450);}},4000);
 const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
-/* Level badges 1-20: one internal SVG system matching the supplied level sheets.
-   Vertical split-tone hexagon, dark core, level number, tier ornaments and
-   1-3 dots under the badge marking the step inside its tier. REP limits above
-   are unchanged. */
-const LEVEL_BADGE_TIERS=[
- {max:2,left:'#888780',right:'#b4b2a9',core:'#5f5e5a',num:'#ffffff',dot:'#b4b2a9',ornament:'none'},
- {max:4,left:'#993c1d',right:'#d85a30',core:'#712b13',num:'#ffffff',dot:'#d85a30',ornament:'none'},
- {max:7,left:'#0f6e56',right:'#1d9e75',core:'#085041',num:'#ffffff',dot:'#1d9e75',ornament:'arcs',accent:'#5dcaa5'},
- {max:10,left:'#185fa5',right:'#378add',core:'#0c447c',num:'#ffffff',dot:'#378add',ornament:'wings',accent:'#85b7eb'},
- {max:13,left:'#3c3489',right:'#7f77dd',core:'#26215c',num:'#ffffff',dot:'#7f77dd',ornament:'wings-diamond',accent:'#afa9ec',top:'#cecbf6'},
- {max:15,left:'#854f0b',right:'#ef9f27',core:'#633806',num:'#fac775',dot:'#ef9f27',ornament:'wings-crown',accent:'#fac775'},
- {max:17,left:'#791f1f',right:'#e24b4a',core:'#501313',num:'#ffffff',dot:'#e24b4a',ornament:'wings-flame',accent:'#f09595',top:'#f7c1c1'},
- {max:19,left:'#444441',right:'#5f5e5a',core:'#2c2c2a',num:'#9fe1cb',dot:'#5f5e5a',ornament:'obsidian',accent:'#5dcaa5'},
- {max:20,left:'#72243e',right:'#d4537e',core:'#4b1528',num:'#f4c0d1',dot:'#d4537e',ornament:'legend',accent:'#f4c0d1'}
-];
-const levelBadgeTier=l=>LEVEL_BADGE_TIERS.find(t=>l<=t.max)||LEVEL_BADGE_TIERS[LEVEL_BADGE_TIERS.length-1];
-const LEVEL_BADGE_DOTS=[0,1,2,1,2,1,2,3,1,2,3,1,2,3,1,2,1,2,1,2,0];
-const levelBadgeDots=l=>LEVEL_BADGE_DOTS[l]||0;
-function levelBadgeSvg(level,size=30){
- const l=Math.max(1,Math.min(20,Math.round(+level)||1)),t=levelBadgeTier(l),dots=levelBadgeDots(l);
- const wing=(side)=>`<path d="M${side<0?'17 29 4 23 7 32 3 36 8 39 5 47 17 43':'47 29 60 23 57 32 61 36 56 39 59 47 47 43'}Z" fill="${t.accent}"/>`;
- let ornament='';
- if(t.ornament==='arcs')ornament=`<path d="M11 21C5 29 5 41 11 49M53 21c6 8 6 20 0 28" fill="none" stroke="${t.accent}" stroke-width="3" stroke-linecap="round"/>`;
- if(t.ornament.startsWith('wings')||t.ornament==='legend')ornament+=wing(-1)+wing(1);
- if(t.ornament==='wings-diamond')ornament+=`<path d="M32 2l5 6-5 6-5-6Z" fill="${t.top}"/>`;
- if(t.ornament==='wings-crown'||t.ornament==='legend')ornament+=`<path d="M22 13l2-9 5 6 3-8 3 8 5-6 2 9Z" fill="#fac775" stroke="#854f0b" stroke-width="1.6" stroke-linejoin="round"/>`;
- if(t.ornament==='wings-flame')ornament+=`<path d="M32 1c4 5 6 8 4 12 3-1 5 1 5 4H23c0-3 2-5 5-4-2-4 0-7 4-12Z" fill="${t.top}"/>`;
- if(l===18)ornament+=`<circle cx="32" cy="36" r="29" fill="none" stroke="#5dcaa5" stroke-width="2.4"/>`;
- if(l===19)ornament+=wing(-1)+wing(1)+`<path d="M32 3l5 6-5 6-5-6Z" fill="#5dcaa5"/>`;
- if(l===20)ornament+=`<circle cx="32" cy="36" r="30" fill="none" stroke="#5de0d0" stroke-width="2.6" stroke-dasharray="0.1 5.2" stroke-linecap="round"/>`;
- const dotXs=dots===1?[32]:dots===2?[27,37]:dots===3?[22,32,42]:[];
- const dotSvg=dotXs.map(x=>`<circle cx="${x}" cy="68" r="2.6" fill="${t.dot}"/>`).join('');
- const h=Math.round(size*72/64*10)/10;
- return `<svg width="${size}" height="${h}" viewBox="0 0 64 72" role="img" aria-label="${L('المستوى '+l,'Level '+l)}" data-level-badge="${l}">${ornament}<path d="M32 13 15 23v26l17 10Z" fill="${t.left}"/><path d="M32 13l17 10v26L32 59Z" fill="${t.right}"/><path d="M32 21l10.5 6v18L32 51 21.5 45V27Z" fill="${t.core}"/><text x="32" y="41.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="${l>9?13.5:15}" font-weight="800" fill="${t.num}">${l}</text>${dotSvg}</svg>`;
-}
-const lvBadge=(l,size=30)=>`<span class="lv-badge" title="${L('المستوى ','Level ')}${Math.max(1,Math.min(20,Math.round(+l)||1))}">${levelBadgeSvg(l,size)}</span>`;
+/* Level badges 1-20: the supplied badge artwork, served as light
+   192px WebP from /lv/<n>.webp (immutable + service-worker cached)
+   instead of the old internal SVG hexagons. REP limits above unchanged. */
+const levelBadgeImg=(level,size=30)=>{const l=Math.max(1,Math.min(20,Math.round(+level)||1));return `<img src="/lv/${l}.webp" width="${size}" height="${size}" alt="${L('المستوى '+l,'Level '+l)}" data-level-badge="${l}" loading="lazy" decoding="async" draggable="false">`;};
+const lvBadge=(l,size=30)=>`<span class="lv-badge" title="${L('المستوى ','Level ')}${Math.max(1,Math.min(20,Math.round(+l)||1))}">${levelBadgeImg(l,size)}</span>`;
 const badgeIcon=n=>ICON_PATHS[n]?icon(n,16):esc(n||'');
 function commIconInner(c,size=54){
   if(c&&c.logo)return `<img src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
@@ -9960,7 +9929,6 @@ function amJoinedLabel(m){
   const y=Math.floor(days/365);
   return y===1?L('انضم قبل سنة','Joined a year ago','Se unió hace un año'):y===2?L('انضم قبل سنتين','Joined 2 years ago','Se unió hace 2 años'):L('انضم قبل '+y+' سنوات','Joined '+y+' years ago','Se unió hace '+y+' años');
 }
-const AM_LV_COLORS=['#7c3aed','#ec4899','#0ea5e9','#f59e0b','#22c55e','#1976d2','#e5484d','#14b8a6'];
 function amFollowHtml(m){
   if(me&&m.id===me.id)return `<span class="am-self">${L('أنت','You','Tú')}</span>`;
   if(m.isFollowing)return `<button type="button" class="am-followed" aria-label="${L('إلغاء المتابعة','Unfollow','Dejar de seguir')}" title="${L('إلغاء المتابعة','Unfollow','Dejar de seguir')}" onclick="event.stopPropagation();amToggleFollow(${m.id},this)">${icon('check',27)}</button>`;
@@ -9985,7 +9953,7 @@ function amRowHtml(m,cid,sub){
   return `<div class="am-row" role="button" tabindex="0" data-am-search="${esc(search)}" aria-label="${esc(nm)}"
     onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">
     ${avatar(m,46)}
-    <span class="am-main"><span class="am-name-line"><b style="color:${esc(m.accentLocal||m.accent||m.color||'#fff')};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(nm)}</b><span class="am-lv" style="background:${AM_LV_COLORS[Math.abs(+m.level||1)%AM_LV_COLORS.length]}">Lv${Math.max(1,Math.min(20,Math.round(+m.level)||1))}</span>${plusBadge(m)}</span>
+    <span class="am-main"><span class="am-name-line"><b style="color:${esc(m.accentLocal||m.accent||m.color||'#fff')};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(nm)}</b>${lvBadge(m.level,22)}${plusBadge(m)}</span>
     ${sub?`<span class="am-sub">${esc(sub)}</span>`:''}</span>
     ${amFollowHtml(m)}</div>`;
 }
@@ -14275,8 +14243,8 @@ async function renderProfileCardBlob(data){
   if(ctx.roundRect)ctx.roundRect(levelX,levelY-levelH/2,levelW,levelH,levelH/2);
   else ctx.rect(levelX,levelY-levelH/2,levelW,levelH);
   ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.45)';ctx.stroke();
-  const badgeImg=await profileCardLoadImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(levelBadgeSvg(level,120)));
-  const badgeW=104,badgeH=badgeW*72/64;
+  const badgeImg=await profileCardLoadImage('/lv/'+Math.max(1,Math.min(20,Math.round(+level)||1))+'.webp');
+  const badgeW=104,badgeH=104;
   const badgeCx=rtl?levelX+levelW-6:levelX+6;
   if(badgeImg)ctx.drawImage(badgeImg,badgeCx-badgeW/2,levelY-badgeH/2,badgeW,badgeH);
   ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
