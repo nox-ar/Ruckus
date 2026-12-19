@@ -1509,19 +1509,24 @@ body.sticker-open .new-msg-pill{bottom:calc(46dvh + 78px)}
 .mc-head .icon-btn{color:#fff}
 .mc-create{background:#22c55e;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
 .mc-search{padding:12px 14px 4px}
-.mc-online{margin:10px 12px 2px;background:#171233;border-radius:18px;padding:12px 12px 8px;color:#fff}
-.mc-online-h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14.5px;margin-bottom:8px}
-.mc-online-h .n{color:#4ade80;font-size:12.5px}
-.mc-strip{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
-.mc-strip::-webkit-scrollbar{display:none}
-.mc-cell{flex:none;text-align:center;width:56px;cursor:pointer;background:none;color:#fff}
-.mc-cell .nm{font-size:11.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc-ava{position:relative;width:48px;height:48px;margin:0 auto}
-.mc-ava .dot{position:absolute;bottom:1px;inset-inline-end:1px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #171233;z-index:2}
-.mc-ava .favstar{position:absolute;top:-7px;inset-inline-start:-4px;color:#facc15;z-index:2}
-.mc-all{flex:none;width:74px;border-radius:14px;background:#7c3aed;color:#fff;padding:8px 4px;text-align:center;cursor:pointer}
-.mc-all b{display:block;font-size:12.5px;margin-top:3px}.mc-all span{font-size:12px;opacity:.9}
-.mc-all .dots{display:flex;justify-content:center}.mc-all .dots i{width:16px;height:16px;border-radius:50%;margin-inline-start:-5px;border:2px solid #7c3aed}
+/* Top of My Chats, matching the user's reference rows: a light
+   "All Members (N)" row with overlapping faces and a dark ... disc,
+   then "My Favorite Members" with a dashed + circle for adding. */
+.mc-members{margin:10px 0 2px;background:#f8f8f9;color:#111;border-top:1px solid #00000012;border-bottom:1px solid #00000012}
+.mc-member-row{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;text-align:start;background:none;color:#111;cursor:pointer}
+.mc-member-row+.mc-member-row{border-top:1px solid #00000014}
+.mc-member-row .ttl{font-weight:800;font-size:16.5px;white-space:nowrap}
+.mc-member-row .grow{flex:1;min-width:0}
+.mc-faces{display:flex;align-items:center;flex:none}
+.mc-faces .avatar{margin-inline-start:-11px;border:2.5px solid #f8f8f9;flex:none}
+.mc-faces .avatar:first-child{margin-inline-start:0}
+.mc-faces .more{width:44px;height:44px;border-radius:50%;background:#4b4b4f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;letter-spacing:1px;margin-inline-start:-11px;border:2.5px solid #f8f8f9;flex:none}
+.mc-dots{color:#9a9aa0;font-size:19px;font-weight:900;letter-spacing:2px;flex:none;padding:0 2px}
+.mc-fav-strip{display:flex;gap:14px;align-items:center;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
+.mc-fav-strip::-webkit-scrollbar{display:none}
+.mc-fav-add{flex:none;width:56px;height:56px;border-radius:50%;border:2px dashed #c9c9cf;background:none;color:#c9c9cf;font-size:30px;font-weight:300;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mc-fav-cell{flex:none;text-align:center;width:58px;cursor:pointer;background:none;color:#111;padding:0}
+.mc-fav-cell .nm{font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc-fav-note{text-align:end;padding:6px 16px 0;color:#b45309;font-size:12.5px;font-weight:700}
 .mc-chips{display:flex;gap:8px;padding:10px 14px 6px}
 .mc-chip{flex:1;padding:9px 0;border-radius:999px;background:#eceaf4;color:#444;font-weight:700;font-size:14px}
@@ -8677,17 +8682,45 @@ function myChatRoomRow(r,showCommunity=false){
     ${r.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:4px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
 }
 
-/* دردشاتي (approved preview): shared head / online strip / chips / rows.
-   Top order per user: all community members first, favorites below. */
+/* دردشاتي top, matching the user's reference screenshot: a light
+   "All Members (N)" row (blue person disc, overlapping faces, dark
+   ... disc) and below it "My Favorite Members" (orange star disc,
+   ...) with a dashed + circle to add favorites. No purple online
+   card. Tapping All Members opens the members list; tapping a
+   favorite opens their DM; + opens the favorite picker. */
+let mcMembersCache=[],mcFavIds=new Set(),mcContextCid=null;
 function mcOnlineHtml(members,favs,allCount,allOnclick,dmOnclick){
-  const favIds=new Set((favs||[]).map(u=>u.id));
-  const online=(members||[]).filter(u=>u.online);
-  const cell=(u,fav)=>`<button class="mc-cell" onclick="${dmOnclick(u)}"><span class="mc-ava">${fav?`<span class="favstar">${icon('star',15)}</span>`:''}${avatar(u,48,'',{frame:true})}${u.online?'<span class="dot"></span>':''}</span><div class="nm">${esc(memberDisplayName(u))}</div></button>`;
-  return `<div class="mc-online"><div class="mc-online-h"><span>${L('المتصلون الآن','Online now')}</span><span class="n">${online.length} ${L('متصلين','online')}</span></div>
-   <div class="mc-strip"><button class="mc-all" onclick="${allOnclick}"><span class="dots"><i style="background:#facc15"></i><i style="background:#38bdf8"></i><i style="background:#f472b6"></i></span><b>${L('كل الأعضاء','All members')}</b><span>${allCount}</span></button>
-   ${online.map(u=>cell(u,favIds.has(u.id))).join('')||`<span style="align-self:center;color:#a5a0c4;font-size:12.5px">${L('لا أحد متصل الآن','No one online now')}</span>`}</div>
-   ${(favs||[]).length?`<div class="mc-online-h" style="margin-top:2px"><span style="color:#facc15">${icon('star',14)} ${L('المفضّلون','Favorites')}</span></div>
-   <div class="mc-strip">${favs.map(u=>cell(u,true)).join('')}</div>`:''}</div>`;
+  mcMembersCache=(members||[]).filter(u=>u&&(!me||u.id!==me.id));
+  mcFavIds=new Set((favs||[]).map(u=>u.id));
+  const faces=mcMembersCache.slice(0,4);
+  const favList=favs||[];
+  return `<div class="mc-members">
+   <button class="mc-member-row" onclick="${allOnclick}">${icon('user',36)}<span class="ttl">${L('كل الأعضاء','All Members')} (${allCount})</span><span class="grow"></span>
+    <span class="mc-faces">${faces.map(u=>avatar(u,44,'',{noDot:true,noFrame:true})).join('')}<span class="more">•••</span></span></button>
+   <div class="mc-member-row" style="cursor:default">${icon('star',36)}<span class="ttl">${L('أعضائي المفضّلون','My Favorite Members')}</span><span class="grow"></span>
+    ${favList.length?`<span class="mc-faces">${favList.slice(0,3).map(u=>avatar(u,44,'',{noDot:true,noFrame:true})).join('')}${favList.length>3?'<span class="more">•••</span>':''}</span>`:'<span class="mc-dots">•••</span>'}</div>
+   <div class="mc-fav-strip"><button class="mc-fav-add" aria-label="${L('إضافة عضو مفضّل','Add a favorite member')}" onclick="openFavPicker()">+</button>
+    ${favList.map(u=>`<button class="mc-fav-cell" onclick="${dmOnclick(u)}">${avatar(u,52,'',{frame:true})}<div class="nm">${esc(memberDisplayName(u))}</div></button>`).join('')}</div>
+  </div>`;
+}
+function openFavPicker(){
+  const rows=mcMembersCache.map(u=>`<button class="mrow" onclick="toggleFavPick(${u.id},this)">${avatar(u,40)}<span class="grow"><b>${esc(memberDisplayName(u))}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="fav-pick-star" style="color:${mcFavIds.has(u.id)?'#f59e0b':'#c9c9cf'}">${icon(mcFavIds.has(u.id)?'star':'star-o',22)}</span></button>`).join('');
+  openSheet(`<h3>${icon('star',20)} ${L('أعضائي المفضّلون','My Favorite Members')}</h3>
+   <p class="muted" style="margin-bottom:8px">${L('اضغط النجمة لإضافة العضو لمفضّلينك أو إزالته.','Tap the star to add or remove a favorite member.')}</p>
+   ${rows||`<p class="muted">${L('لا أعضاء هنا بعد','No members here yet')}</p>`}`);
+}
+async function toggleFavPick(uid,btn){
+  try{
+    await post('/api/favorite',{userId:uid});
+    const on=!mcFavIds.has(uid);
+    if(on)mcFavIds.add(uid);else mcFavIds.delete(uid);
+    const star=btn&&btn.querySelector('.fav-pick-star');
+    if(star){star.style.color=on?'#f59e0b':'#c9c9cf';star.innerHTML=icon(on?'star':'star-o',22);}
+    toast(on?L('أضيف للمفضّلين','Added to favorites'):L('أزيل من المفضّلين','Removed from favorites'));
+    myChatsCache=null;
+    if(mcContextCid&&isCommunityLocked())openCommunityDMs(mcContextCid);
+    else if(tab==='chats'&&!isCommunityLocked())renderChats(true);
+  }catch(e){toast(e.message);}
 }
 function mcChipsHtml(onclickFn){
   const chips=[['all',L('الكل','All')],['dm',L('الفردية','Direct')],['groups',L('القروبات','Groups')]];
@@ -8724,7 +8757,7 @@ async function openCommunityDMs(cid){
   clearTimers();
   const comm=await api('/api/communities/'+cid);const c=comm.community;
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
-  curComm=c;mcCommCid=cid;recordCommunityScreen({type:'communityDms',cid});syncGlobalNav();
+  curComm=c;mcCommCid=cid;mcContextCid=cid;recordCommunityScreen({type:'communityDms',cid});syncGlobalNav();
   const d=await api('/api/my-chats');
   const memberIds=new Set(comm.members.map(m=>m.id));
   const memberById=new Map(comm.members.map(m=>[m.id,m]));
@@ -8847,6 +8880,7 @@ function filterChatList(q){
 }
 async function renderChats(fresh=false){
   if(isCommunityLocked())return openCommunityDMs(lockedCommunityId);
+  mcContextCid=null;
   let d;
   if(myChatsCache&&!fresh){
     d=myChatsCache;
@@ -8862,7 +8896,7 @@ async function renderChats(fresh=false){
     ${globalRefreshBtn()}
     <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
   <div class="mc-search"><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('بحث في دردشاتك','Search your chats')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
-  ${mcOnlineHtml(d.online||[],d.favorites||[],d.membersCount||0,'openSearch()',u=>`openDM(${u.id})`)}
+  ${mcOnlineHtml(d.members||d.online||[],d.favorites||[],d.membersCount||0,'openSearch()',u=>`openDM(${u.id})`)}
   ${mcChipsHtml('mcSetFilter')}
   ${d.live.length&&chatFilter!=='dm'?`<h2 class="sec"><span class="live-dot-ui"></span> Live now</h2>${d.live.map(l=>liveCard(l)).join('')}`:''}
   <div>${mcListHtml(showRooms,showDms,null,true)}</div>

@@ -6236,6 +6236,8 @@ async function api(req,res,url){
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
       membersCount:new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)).map(m=>m.userId)).size,
+      members:[...new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&m.userId!==me.id).map(m=>m.userId))]
+        .map(id=>publicUser(userById(id),me.id)).filter(u=>u&&!eitherBlocked(me.id,u.id)).slice(0,12),
       online:[...new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&m.userId!==me.id).map(m=>m.userId))]
         .map(id=>publicUser(userById(id),me.id)).filter(u=>u&&u.online&&!eitherBlocked(me.id,u.id)).slice(0,30)});
   }
