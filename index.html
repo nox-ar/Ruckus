@@ -394,6 +394,8 @@ body:has(.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap) #drawerH
    over them (it ruins the page edge); back is the fixed header arrow. */
 body:has(.wiki-entry-page,.post-page) #drawerHandle{display:none!important}
 body:has(.mc-head) #drawerHandle{display:none!important}
+/* All chats (room, DM, live, My Chats list): no purple drawer handle. */
+body:has(.chat-screen,.scr-live) #drawerHandle{display:none!important}
 #drawerHandle .dh-pill{width:21px;height:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#8b5cf6,#5b3df0);box-shadow:0 3px 14px #000a,inset 0 0 0 1px #ffffff55;color:#fff;display:flex;align-items:center;justify-content:center}
 html[dir="rtl"] #drawerHandle .dh-pill{border-radius:14px 0 0 14px}
 #drawerHandle .dh-pill svg{width:14px;height:14px;pointer-events:none}
@@ -4703,7 +4705,7 @@ function drawerDragSet(progress){
 }
 function startDrawerDrag(x,y,pointerId){
   if(!isCommunityLocked()||document.body.classList.contains('studio-open'))return false;
-  if(document.querySelector('.wiki-entry-page,.post-page'))return false;
+  if(document.querySelector('.wiki-entry-page,.post-page,.chat-screen,.scr-live,.mc-head'))return false;
   const cached=drawerHtmlCache.get(lockedCommunityId+':'+lang);
   if(cached)$('#drawer').innerHTML=cached.html;
   prepareDrawer(lockedCommunityId);
