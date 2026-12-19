@@ -2768,6 +2768,27 @@ button:active:not(:disabled) .ui-icon{transform:scale(.98)}
   button:active:not(:disabled),a[href]:active,[role="button"]:active,[onclick]:active,.comm-card:active,.feat-card:active,.room-card:active,.trend-tile:active,.game-card:active,.post-online-card:active,#nav button:active .ic{transform:none}
   .press-ripple-host{display:none}
 }
+
+/* ===== pinned chat shell (2026-12-19) =====
+   The whole conversation is one fixed shell: the background is a single
+   absolute layer filling it edge to edge, the header (back, avatar, name,
+   username, search, settings, Go Live) is a non-scrolling flex row pinned
+   at the top, only .chat-scroll moves, and the composer is pinned at the
+   bottom. The page behind it cannot scroll or rubber-band, so the header
+   and background never travel as a block while messages scroll. */
+html:has(body.chat-open),body.chat-open{height:100%;overflow:hidden;overscroll-behavior:none}
+body.chat-open #app,body.chat-open #view{height:100dvh;min-height:0;overflow:hidden}
+.chat-screen{position:fixed;top:0;bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:auto;min-height:0;z-index:45;overflow:hidden;isolation:isolate}
+body.community-immersive .chat-screen{width:100vw;max-width:none}
+.chat-screen>.chat-bg-layer,body.community-immersive .chat-screen>.chat-bg-layer{position:absolute;inset:0;width:auto;max-width:none;transform:none;z-index:0}
+.chat-screen>.chat-head-wrap,.chat-screen>.dm-head{position:relative;top:auto;z-index:40;flex:none;transform:none}
+.chat-screen>.chat-scroll{flex:1;min-height:0}
+.chat-screen .typing-bar{position:absolute;bottom:calc(74px + env(safe-area-inset-bottom))}
+.chat-screen .new-msg-pill{position:absolute;bottom:calc(78px + env(safe-area-inset-bottom))}
+@media (min-width:600px){
+  .chat-screen,body.community-immersive .chat-screen{width:var(--phone-w);max-width:var(--phone-w)}
+  .chat-screen>.chat-bg-layer,body.community-immersive .chat-screen>.chat-bg-layer{width:auto;max-width:none}
+}
 </style>
 </head>
 <body>
