@@ -895,7 +895,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); publishDuePosts();
+  normalize(); seed(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -1011,8 +1011,10 @@ const sanitizeModNotice=n=>{
    stored role only changes when they accept. Demotions stay instant. */
 const sanitizeRoleOffer=o=>{
   if(!o||typeof o!=='object'||!['curator','leader','agent'].includes(o.role))return null;
-  if(!['member','curator','leader'].includes(o.fromRole))return null;
-  return {role:o.role,fromRole:o.fromRole,by:+o.by||0,at:+o.at||0};
+  // A test offer (owner trying the banner/animation on his own account)
+  // may start from agent/leader; accepting it never changes the role.
+  if(!['member','curator','leader'].includes(o.fromRole)&&!(o.test&&o.fromRole==='agent'))return null;
+  return {role:o.role,fromRole:o.fromRole,by:+o.by||0,at:+o.at||0,...(o.test?{test:true}:{})};
 };
 const sanitizeTitles=input=>{
   if(!Array.isArray(input))return [];
@@ -1459,6 +1461,31 @@ function changeCoins(user,amount,opts={}){
   state.coinLedger.push(entry);
   state.coinLedger=state.coinLedger.filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
   return entry;
+}
+function applyOwnerCuratorOffer(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.ownerCuratorOffer20261219At)return 0;
+  // One-time owner request (2026-12-19, urgent): send the owner a
+  // promotion offer to Curator in the Saudi community so he can see
+  // the banner + acceptance animation on his own account. If he is a
+  // plain member it is a real offer from the community agent and
+  // accepting really makes him Curator. If he already holds
+  // curator/leader/agent it is a test offer: accepting shows the
+  // Curator animation but never demotes him or touches the agency.
+  // The flag persists in the same save, so restarts cannot repeat it.
+  state.grants.ownerCuratorOffer20261219At=now();
+  const owner=state.users.find(u=>isCoinOwner(u));
+  const comm=saudiCommunity();
+  if(!owner||!comm)return 0;
+  const m=state.memberships.find(x=>x.userId===owner.id&&x.communityId===comm.id&&isActiveMembership(x));
+  if(!m)return 0;
+  const agentM=state.memberships.find(x=>x.communityId===comm.id&&x.role==='agent'&&isActiveMembership(x));
+  const test=m.role!=='member';
+  m.pendingRoleOffer={role:'curator',fromRole:m.role,by:test?owner.id:(agentM?agentM.userId:owner.id),at:now(),...(test?{test:true}:{})};
+  notify(owner.id,'role','إشعار مهم! تمت ترقيتك إلى منسق في '+comm.name+' — افتح المجتمع واقبلها من الأعلى','',comm.id,{fromId:m.pendingRoleOffer.by});
+  logAudit(comm.id,m.pendingRoleOffer.by,'role-offer-curator','user',owner.id,m.role+' ← curator ('+(test?'عرض تجريبي للمالك':'عرض')+')');
+  console.log('Sent owner a curator promotion offer in the Saudi community'+(test?' (test, role unchanged on accept)':''));
+  return 1;
 }
 function applyExistingMembersCoinGrant(){
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
@@ -5254,9 +5281,9 @@ async function api(req,res,url){
       // The offer lapses if the member's role already moved or the
       // offerer no longer holds the authority to grant it.
       const offerer=memberOf(offer.by,c.id);
-      const offererOk=isActiveMembership(offerer)&&(offer.role==='agent'
+      const offererOk=offer.test||(isActiveMembership(offerer)&&(offer.role==='agent'
         ?offerer.role==='agent'
-        :offer.role==='leader'?offerer.role==='agent':['agent','leader'].includes(offerer.role));
+        :offer.role==='leader'?offerer.role==='agent':['agent','leader'].includes(offerer.role)));
       if(myM.role!==offer.fromRole||!offererOk){
         myM.pendingRoleOffer=null;save();
         return send(res,400,{error:'انتهى عرض الترقية هذا، اطلب من الإدارة إرساله من جديد'});
@@ -5266,6 +5293,12 @@ async function api(req,res,url){
         logAudit(c.id,me.id,'role-offer-rejected','user',me.id,offer.fromRole+' ← '+offer.role);
         if(offer.by&&offer.by!==me.id)notify(offer.by,'role','رفض '+me.name+' عرض الترقية إلى '+labels[offer.role]+' في '+c.name,'',c.id,{fromId:me.id});
         save();return send(res,200,{ok:true,accepted:false,role:myM.role});
+      }
+      if(offer.test){
+        // Test offer (owner animation trial): celebrate as the offered
+        // role, but the stored role/agency stay exactly as they were.
+        logAudit(c.id,me.id,'role-offer-accepted','user',me.id,offer.fromRole+' ← '+offer.role+' (تجريبي، الدور ثابت)');
+        save();return send(res,200,{ok:true,accepted:true,test:true,role:offer.role,community:communityView(c,me.id)});
       }
       if(offer.role==='agent'){
         offerer.role='leader';c.ownerId=me.id;
