@@ -349,6 +349,11 @@ html[dir="rtl"] .streak-fix-learn{margin:-2px 34px 6px 0}
 /* edge swipe back + drawer handle */
 #drawerHandle{position:fixed;top:46%;inset-inline-start:0;width:34px;height:72px;z-index:80;display:none;align-items:center;justify-content:flex-start;padding:0;background:transparent;border:0;touch-action:none;cursor:grab}
 body.community-locked #drawerHandle{display:flex}
+/* The leader studio is its own app-like screen: the community drawer
+   handle must not float over it (video bug: purple pill stuck on the
+   studio's edge across every tab). */
+body.studio-open #drawerHandle{display:none!important}
+body:has(.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap) #drawerHandle{display:none!important}
 #drawerHandle .dh-pill{width:21px;height:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#8b5cf6,#5b3df0);box-shadow:0 3px 14px #000a,inset 0 0 0 1px #ffffff55;color:#fff;display:flex;align-items:center;justify-content:center}
 html[dir="rtl"] #drawerHandle .dh-pill{border-radius:14px 0 0 14px}
 #drawerHandle .dh-pill svg{width:14px;height:14px;pointer-events:none}
@@ -819,6 +824,8 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .donation-system-row{display:flex;justify-content:center;padding:8px 14px}
 .donation-system-msg{display:inline-flex;align-items:center;gap:8px;max-width:92%;background:linear-gradient(135deg,#f5c542,#d99a16);color:#2a1c00;font-weight:900;font-size:13.5px;border-radius:999px;padding:8px 16px;box-shadow:0 6px 18px #d99a1655;text-align:center}
 .donation-system-msg .dsm-note{font-weight:700;font-size:12px;opacity:.85}
+.chat-system-row{display:flex;justify-content:center;padding:8px 14px}
+.chat-system-msg{display:inline-flex;align-items:center;gap:7px;max-width:92%;background:#ffffff1f;color:#e7e2ff;font-weight:800;font-size:13px;border-radius:999px;padding:7px 15px;text-align:center}
 .host-donate-banner{position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:50%;transform:translate(-50%,-160%);z-index:390;display:flex;align-items:center;gap:10px;max-width:min(92vw,430px);background:linear-gradient(135deg,#ffe08a,#f5c542 55%,#d99a16);color:#2a1c00;font-weight:900;font-size:15px;border-radius:999px;padding:10px 18px 10px 12px;box-shadow:0 14px 34px #000a,0 0 22px #f5c54288;transition:transform .45s cubic-bezier(.22,.9,.3,1.2);pointer-events:none}
 .host-donate-banner.on{transform:translate(-50%,0)}
 .host-donate-rain{position:fixed;inset:0;z-index:389;pointer-events:none;overflow:hidden}
@@ -4229,6 +4236,12 @@ window.addEventListener('popstate',()=>{
      horizontal lists keep their scroll unless the touch starts at the
      extreme edge. */
 let drawerPreparedCid=null,drawerPreparing=null;
+function syncStudioOpenClass(){
+  document.body.classList.toggle('studio-open',
+    !!document.querySelector('.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap'));
+}
+new MutationObserver(syncStudioOpenClass).observe(document.getElementById('view'),{childList:true,subtree:false});
+syncStudioOpenClass();
 async function prepareDrawer(cid){
   if(!cid||drawerPreparedCid===cid||drawerPreparing===cid)return;
   drawerPreparing=cid;
@@ -4260,7 +4273,7 @@ function drawerDragSet(progress){
   return w;
 }
 function startDrawerDrag(x,y,pointerId){
-  if(!isCommunityLocked())return false;
+  if(!isCommunityLocked()||document.body.classList.contains('studio-open'))return false;
   const cached=drawerHtmlCache.get(lockedCommunityId+':'+lang);
   if(cached)$('#drawer').innerHTML=cached.html;
   prepareDrawer(lockedCommunityId);
@@ -8814,6 +8827,10 @@ async function openRoom(roomId,cid,highlightId=null){
   st.pollHandle=every(2500,()=>pollChat());
 }
 function msgRow(m,roomId=null,cid=null,opts={}){
+  if(m.type==='system'){
+    return '<div class="chat-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="chat-system-msg">'
+      +icon('crown',16)+'<span dir="auto">'+esc(m.body)+'</span></span></div>';
+  }
   if(m.type==='donation'){
     const note=m.donation&&m.donation.message?'<span class="dsm-note" dir="auto">— '+esc(m.donation.message)+'</span>':'';
     return '<div class="donation-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="donation-system-msg">'
@@ -14797,7 +14814,7 @@ async function openLeaderStudio(cid,tabName,nav){
     <div class="studio-rows" style="border-radius:16px;overflow:hidden">${modHistoryHtml(d.audit)}</div>`;
   }else if(studioTab==='announce'){
     body=`<div class="studio-sec"><h3>${icon('bell',17)} ${L('إرسال إشعار للأعضاء','Send a notification to members')}</h3>
-      <p class="hint">${L('يوصل لكل أعضاء المجتمع تنبيه داخل التطبيق، وإشعار جوال لمن فعّل الإشعارات.','Every community member gets an in-app notification, plus a phone push for those who enabled notifications.')}</p>
+      <p class="hint">${L('يوصل أعضاء المجتمع إشعار جوال لمن فعّل الإشعارات، وما يظهر في قائمة الإشعارات.','Members get a phone push if they enabled notifications; it does not appear in the notifications list.')}</p>
       <label class="muted" style="display:block;margin-top:8px">${L('عنوان الإشعار (إجباري)','Notification title (required)')}</label>
       <input id="leaderNotifyTitle" maxlength="60" placeholder="${L('مثال: فعالية الليلة في المجتمع','e.g. Event tonight in the community')}" oninput="lnCount(this,'leaderNotifyTitleCount',60)">
       <div id="leaderNotifyTitleCount" class="muted" style="text-align:end;font-size:12px">0 / 60</div>
@@ -15026,8 +15043,8 @@ async function sendLeaderNotify(cid){
     if(d.pushCategoryOff)extra.push(L(d.pushCategoryOff+' موقف بقية التنبيهات',d.pushCategoryOff+' with Other notifications off'));
     if(d.pushFailed)extra.push(L('تعذر Push لـ'+d.pushFailed+' جهاز','Push failed for '+d.pushFailed+' device(s)'));
     toast(d.sent
-      ?L('وصل داخل التطبيق إلى '+d.sent+' عضو ✓'+(extra.length?' — '+extra.join('، '):''),
-         'Delivered in-app to '+d.sent+' members ✓'+(extra.length?' — '+extra.join(', '):''))
+      ?L('أُرسل البث إلى '+d.sent+' عضو ✓'+(extra.length?' — '+extra.join('، '):''),
+         'Broadcast sent to '+d.sent+' members ✓'+(extra.length?' — '+extra.join(', '):''))
       :L('ما وصل لأحد: '+(extra.join('، ')||'لا أعضاء نشطين غيرك'),
          'Delivered to nobody: '+(extra.join(', ')||'no other active members')));
     if(titleEl){titleEl.value='';lnCount(titleEl,'leaderNotifyTitleCount',60);}

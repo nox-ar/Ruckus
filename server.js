@@ -913,7 +913,7 @@ function pruneEphemeral(){
   const t=now();let changed=false;
   const cut=(arr,keep)=>{const a=Array.isArray(arr)?arr:[];const n=a.filter(keep);if(n.length!==a.length)changed=true;return n;};
   state.sessions=cut(state.sessions,s=>t-(+s.createdAt||0)<30*864e5);
-  state.notifications=cut(state.notifications,n=>!n.read||t-(+n.createdAt||0)<90*864e5);
+  state.notifications=cut(state.notifications,n=>notificationListVisible(n)&&(!n.read||t-(+n.createdAt||0)<90*864e5));
   if(state.notifications.length>20000){
     const unread=state.notifications.filter(n=>!n.read);
     const read=state.notifications.filter(n=>n.read).sort((a,b)=>b.createdAt-a.createdAt)
@@ -1970,7 +1970,15 @@ function roomLiveError(uid,room,forCreate=false){
 function visibleRoomMessages(r,meId){
   const pref=roomPref(meId,r.id);
   return state.messages.filter(m=>m.roomId===r.id&&!m.deleted&&!m.clearedAll&&m.id>(pref.clearedBeforeId||0)&&m.createdAt>(pref.clearedAt||0)
-    &&(!m.hidden||(meId&&(m.authorId===meId||canModRoom(meId,r))))&&(!meId||!hasBlocked(meId,m.authorId)));
+    &&(!m.hidden||(meId&&(m.authorId===meId||canModRoom(meId,r))))&&(!meId||m.type==='system'||!hasBlocked(meId,m.authorId)));
+}
+/* Chat-only event notices (host transfer/co-host/kick): a system row
+   inside the room itself, never an in-app notification or Push. */
+function addRoomSystemMessage(room,authorId,text){
+  const msg={id:nextId('message'),roomId:room.id,authorId,type:'system',body:clean(text,300),
+    mentions:[],image:'',clientId:'',quoteId:null,sticker:'',audio:'',duration:0,
+    hidden:false,clearedAll:false,createdAt:now()};
+  state.messages.push(msg);return msg;
 }
 /* Chat smoothness: ephemeral typing presence (never persisted), cursor
    pagination for older/newer messages, and idempotent sends via clientId
@@ -2132,9 +2140,19 @@ function sanitizeNotifyPrefs(m){
   return {all:src.all!==undefined?src.all!==false:!(m&&m.notifyMuted),
     memberActivity:src.memberActivity!==false,leaderBroadcasts:src.leaderBroadcasts!==false};
 }
+/* Notification policy (owner's rules):
+   - member join/leave: never a notification (no list row, no Push);
+   - host/co-host/kick events: inside the chat only (system row);
+   - leader broadcasts (notify-members + announcements): Push only,
+     never a row in the notifications list. */
+const NEVER_NOTIFY_TYPES=new Set(['join','leave']);
+const CHAT_ONLY_NOTIFY_TYPES=new Set(['room-host-transfer','room-host','room-cohost','room-kick']);
+const PUSH_ONLY_NOTIFY_TYPES=new Set(['community-notify','announcement']);
+const notificationListVisible=n=>!!n&&!NEVER_NOTIFY_TYPES.has(n.type)
+  &&!CHAT_ONLY_NOTIFY_TYPES.has(n.type)&&!PUSH_ONLY_NOTIFY_TYPES.has(n.type);
 function notifyGroupOf(type){
-  if(['community-notify','announcement'].includes(type))return 'leaderBroadcasts';
-  if(['post','comment','like','repost','wall','wiki','follow','join'].includes(type))return 'memberActivity';
+  if(PUSH_ONLY_NOTIFY_TYPES.has(type))return 'leaderBroadcasts';
+  if(['post','comment','like','repost','wall','wiki','follow'].includes(type))return 'memberActivity';
   return null;
 }
 function sanitizePushSubs(raw){
@@ -2158,7 +2176,7 @@ function pushCategoryOf(type){
   if(['like','repost'].includes(type))return 'likes';
   if(['comment','wall'].includes(type))return 'comments';
   if(type==='follow')return 'follows';
-  if(['game-invite','room-invite','join-request','room-host-transfer'].includes(type))return 'invites';
+  if(['game-invite','room-invite','join-request'].includes(type))return 'invites';
   return 'other';
 }
 const b64url=buf=>Buffer.from(buf).toString('base64url');
@@ -2259,15 +2277,21 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
 }
 function notify(toId,type,text,link,communityId,opts={}){
   if(!toId) return false;
+  if(NEVER_NOTIFY_TYPES.has(type)||CHAT_ONLY_NOTIFY_TYPES.has(type))return false;
   // Community mute silences both the in-app notification and its push.
   // Check the ACTIVE membership: a stale left/banned duplicate row must
   // not mute a member who is active again.
   if(communityId){const m=state.memberships.find(x=>x.userId===toId&&x.communityId===communityId&&isActiveMembership(x));
     if(m&&m.notifyMuted)return false;}
+  if(PUSH_ONLY_NOTIFY_TYPES.has(type)){
+    // Broadcasts reach the phone as Push only; nothing is stored, so
+    // they never appear in the notifications list or its counts.
+    sendPushNotification(toId,type,text,link,communityId,opts).catch(()=>{});
+    return true;
+  }
   const notification={id:nextId('notif'),toId,fromId:+opts.fromId||null,type,text,link:link||'',communityId:communityId||null,read:false,createdAt:now()};
   state.notifications.push(notification);
-  sendPushNotification(toId,type,text,link,communityId,
-    {...opts,pushTag:opts.pushTag||(type==='community-notify'?'community-notify:'+notification.id:undefined)}).catch(()=>{});
+  sendPushNotification(toId,type,text,link,communityId,opts).catch(()=>{});
   return true;
 }
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
@@ -3262,9 +3286,9 @@ async function api(req,res,url){
     const highlights=state.users.filter(u=>!u.isTestBot).slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:storeView(),boostFrames:BOOST_FRAMES,
-      notifications:me?state.notifications.filter(n=>n.toId===me.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(n=>{const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
+      notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(n=>{const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
         return {...n,category:pushCategoryOf(n.type),from:fu?{id:fu.id,name:fu.name,avatar:fu.avatar||'',color:fu.color||'#7c5cff'}:null,communityName:fc?fc.name:''};}):[],
-      unread:me?state.notifications.filter(n=>n.toId===me.id&&!n.read).length:0});
+      unread:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&!n.read).length:0});
   }
   if(route==='notifications/read'&&method==='POST'){ if(needAuth())return; const cid=body.communityId?+body.communityId:null; state.notifications.forEach(n=>{if(n.toId===me.id&&(!cid||n.communityId===cid))n.read=true;}); save(); return send(res,200,{ok:true,communityId:cid}); }
   if(route==='notifications/clear'&&method==='POST'){ if(needAuth())return; const cid=body.communityId?+body.communityId:null;
@@ -4018,7 +4042,7 @@ async function api(req,res,url){
         members:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         leftMembers:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         // Bottom-nav red dots: real unread counts for this community only.
-        unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&!n.read).length:0,
+        unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)
           &&state.memberships.some(m=>m.communityId===c.id&&m.userId===d.userIds.find(id=>id!==me.id)&&isActiveMembership(m))
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))
@@ -4120,7 +4144,6 @@ async function api(req,res,url){
         // streak, role, community profile) and comes back exactly as it
         // was, with no approval/closed gate for a returning member.
         myM.status='active';myM.leftAt=0;
-        if(c.ownerId&&c.ownerId!==me.id) notify(c.ownerId,'join',me.name+' رجع إلى '+c.name,'',c.id);
         save(); return send(res,200,{community:communityView(c,me.id),returned:true});
       }
       if(!myM){
@@ -4134,7 +4157,6 @@ async function api(req,res,url){
         const role=(!c.ownerId)?'agent':'member';
         if(role==='agent') c.ownerId=me.id;
         state.memberships.push({userId:me.id,communityId:c.id,role,rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
-        if(c.ownerId&&c.ownerId!==me.id) notify(c.ownerId,'join',me.name+' انضم إلى '+c.name,'',c.id);
       }
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
@@ -4527,14 +4549,11 @@ async function api(req,res,url){
       save();return send(res,201,{post:postView(p,me.id)});
     }
     if(sub==='notify-members'&&method==='POST'){
-      // Leader -> all members notification (agent/leaders only, from the
-      // leader studio). In-app + Push for every ACTIVE member except the
-      // sender, respecting each member's community mute and Push
-      // category switches ('other'). Delivery is awaited and counted
-      // honestly, and the in-app rows are persisted BEFORE responding:
-      // the old fire-and-forget Push + coalesced save could report
-      // success while a restart/deploy inside the save window (or a
-      // dead Push subscription) meant nothing actually arrived.
+      // Leader broadcast (agent/leaders only, from the leader studio):
+      // Push to the phone only — no in-app notification row, so it
+      // never shows in the notifications list. Respects each member's
+      // community mute / leader-broadcast switch and Push category
+      // switches ('other'). Delivery is awaited and counted honestly.
       if(!isLeader(me.id,c.id))return send(res,403,{error:'إرسال إشعار للأعضاء لوكيل المجتمع والقادة فقط'});
       const title=clean(body.title,60),text=clean(body.body,180);
       if(!title)return send(res,400,{error:'اكتب عنوان الإشعار'});
@@ -4544,28 +4563,21 @@ async function api(req,res,url){
         .map(m=>m.userId))];
       const counts={recipients:recipientIds.length,sent:0,mutedSkipped:0,
         pushAttempted:0,pushAccepted:0,pushFailed:0,pushNoSubscription:0,pushCategoryOff:0};
-      // Create every in-app notification first, persist once, then push
-      // in small parallel chunks so a large community cannot stampede
-      // the push services (or this process) all at once.
       const pending=[];
       for(const uid of recipientIds){
         const m=state.memberships.find(x=>x.userId===uid&&x.communityId===c.id&&isActiveMembership(x));
         if(m&&sanitizeNotifyPrefs(m).all===false){counts.mutedSkipped++;continue;}
-        const notification={id:nextId('notif'),toId:uid,type:'community-notify',
-          text:notificationText,link:'',communityId:c.id,read:false,createdAt:now()};
-        state.notifications.push(notification);
         counts.sent++;
-        pending.push({uid,notificationId:notification.id});
+        pending.push(uid);
       }
       logAudit(c.id,me.id,'notify-members','community',c.id,title,{...counts});
-      let persisted=true;
-      try{await persistNow();}catch(e){persisted=false;console.error('notify-members persist failed:',e.message);}
+      const broadcastTag='community-notify:'+c.id+':'+now();
       for(let i=0;i<pending.length;i+=20){
         const chunk=pending.slice(i,i+20);
-        const outcomes=await Promise.all(chunk.map(p=>sendPushNotification(
-          p.uid,'community-notify',notificationText,'',c.id,
+        const outcomes=await Promise.all(chunk.map(uid=>sendPushNotification(
+          uid,'community-notify',notificationText,'',c.id,
           {pushTitle:c.name+': '+title,pushBody:text||title,urgency:'high',
-           pushTag:'community-notify:'+p.notificationId})));
+           pushTag:broadcastTag})));
         for(const o of outcomes){
           counts.pushAttempted+=o.attempted;counts.pushAccepted+=o.accepted;counts.pushFailed+=o.failed;
           if(o.skipped==='no-subscription')counts.pushNoSubscription++;
@@ -4573,8 +4585,9 @@ async function api(req,res,url){
         }
       }
       // Dead subscriptions pruned during push, and the audit row, must
-      // survive too; a failure here does not undo delivered pushes.
-      try{await persistNow();}catch(e){persisted=false;console.error('notify-members final persist failed:',e.message);}
+      // survive a restart; a failure here does not undo delivered pushes.
+      let persisted=true;
+      try{await persistNow();}catch(e){persisted=false;console.error('notify-members persist failed:',e.message);}
       return send(res,200,{ok:true,...counts,persisted});
     }
     if(sub==='archive'&&method==='POST'){
@@ -5137,7 +5150,7 @@ async function api(req,res,url){
       if(!target||target.userId===room.hostId)return send(res,404,{error:'العضو غير موجود أو هو الهوست أصلًا'});
       room.hostTransferRequest={userId:target.userId,fromId:me.id,createdAt:now()};
       logAudit(room.communityId,me.id,'room-transfer-host-request','room',room.id,'طلب نقل الهوست إلى '+target.userId);
-      notify(target.userId,'room-host-transfer',me.name+' يطلب نقل هوست غرفة '+room.name+' إليك','room-transfer:'+room.id,room.communityId);
+      addRoomSystemMessage(room,me.id,nicknameOf(me.id,room.communityId)+' يطلب نقل الهوست إلى '+nicknameOf(target.userId,room.communityId));
       save();return send(res,200,{room:roomView(room,me.id),requested:true});
     }
     if(sub==='transfer-host-respond'&&method==='POST'){
@@ -5154,8 +5167,8 @@ async function api(req,res,url){
         room.coHosts=(room.coHosts||[]).filter(id=>id!==me.id);
         const pref=roomPref(me.id,room.id,true);pref.joined=true;pref.joinedAt=pref.joinedAt||now();
         logAudit(room.communityId,me.id,'room-transfer-host','room',room.id,`من ${oldHost||'—'} إلى ${me.id}`);
-        if(oldHost&&oldHost!==me.id)notify(oldHost,'room-host',me.name+' قبل هوست غرفة '+room.name,'room:'+room.id,room.communityId);
-      }else if(req.fromId)notify(req.fromId,'room-host',me.name+' رفض نقل هوست غرفة '+room.name,'room:'+room.id,room.communityId);
+        addRoomSystemMessage(room,me.id,nicknameOf(me.id,room.communityId)+' قبل الهوست وصار هوست الغرفة');
+      }else addRoomSystemMessage(room,me.id,nicknameOf(me.id,room.communityId)+' رفض نقل الهوست');
       save();return send(res,200,{room:roomView(room,me.id),accepted:!!body.accept});
     }
     if(sub==='co-hosts'&&method==='POST'){
@@ -5170,9 +5183,10 @@ async function api(req,res,url){
           if(room.coHosts.length>=50)return send(res,400,{error:'الحد الأقصى 50 مساعد هوست'});
           room.coHosts.push(target.userId);
           room.mutedUsers=(room.mutedUsers||[]).filter(id=>id!==target.userId);
-          notify(target.userId,'room-cohost','صرت مساعد هوست في غرفة '+room.name,'room:'+room.id,room.communityId);
+          addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+' صار مساعد هوست');
         }
-      }else room.coHosts=room.coHosts.filter(id=>id!==target.userId);
+      }else if(room.coHosts.includes(target.userId)){room.coHosts=room.coHosts.filter(id=>id!==target.userId);
+        addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+' ما عاد مساعد هوست');}
       logAudit(room.communityId,me.id,body.add?'room-cohost-add':'room-cohost-remove','room',room.id,String(target.userId));
       save();return send(res,200,{room:roomView(room,me.id)});
     }
@@ -5207,7 +5221,7 @@ async function api(req,res,url){
          The host can never be kicked; a co-host cannot kick another
          co-host. Kicking un-joins the member (they can rejoin later;
          this is not a community ban), drops co-host/mute state and
-         any live seat in this room, and notifies them. */
+         any live seat in this room, and leaves a system row in chat. */
       if(!canManageRoom(me.id,room))
         return send(res,403,{error:'طرد الأعضاء من الغرفة للهوست ومساعديه فقط'});
       const target=memberOf(+body.userId,room.communityId);
@@ -5227,7 +5241,7 @@ async function api(req,res,url){
         if(l.hostId===target.userId)l.ended=true;}});
       setTyping('room:'+room.id,target.userId,false);
       logAudit(room.communityId,me.id,'room-kick','room',room.id,String(target.userId));
-      notify(target.userId,'room-kick','طُردت من غرفة '+room.name+' بواسطة '+(room.hostId===me.id?'الهوست':'مساعد الهوست'),'room:'+room.id,room.communityId);
+      addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+' طُرد من الغرفة');
       save();return send(res,200,{ok:true,kickedId:target.userId,room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
