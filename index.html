@@ -928,8 +928,14 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .host-donate-rain i{position:absolute;top:-20px;width:7px;height:7px;border-radius:50%;background:#ffd76a;box-shadow:0 0 10px #ffd76a;animation:hostCoinFall linear forwards}
 @keyframes hostCoinFall{to{transform:translateY(112vh) rotate(340deg)}}
 @media (prefers-reduced-motion: reduce){.host-donate-banner{transition:none}.host-donate-rain{display:none}}
-.room-ann-bar{display:flex;align-items:center;gap:8px;background:#00000055;border-radius:10px;padding:7px 10px;margin-top:10px;font-size:12px}
-.room-ann-text{flex:1;min-width:0;line-height:1.55;cursor:pointer;overflow-wrap:anywhere}
+.room-ann-bar{display:flex;align-items:center;gap:8px;width:100%;height:30px;margin-top:8px;padding:0 10px;border:0;border-radius:8px;background:linear-gradient(90deg,#f59e0b,#ff8a00);color:#fff;font-size:13px;font-weight:800;text-align:start;cursor:pointer;box-shadow:0 4px 14px #f59e0b44}
+.room-ann-ico{flex:none;width:20px;height:20px;border-radius:50%;background:#ffffff38;display:flex;align-items:center;justify-content:center;color:#fff}
+.room-ann-count{flex:none;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.room-ann-view{flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+.room-ann-track{display:inline-block;white-space:nowrap;will-change:transform}
+.room-ann-track.scroll{animation:roomAnnScroll var(--ann-dur,8s) ease-in-out infinite alternate}
+@keyframes roomAnnScroll{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--ann-shift,0px))}}
+@media (prefers-reduced-motion: reduce){.room-ann-track.scroll{animation:none}}
 /* chat structure (approved preview): header avatar+sub, red live pill,
    orange announcement, centered time pills, composer +/emoji/input/mic/coin */
 .chat-head-ava{position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:visible;background:#7c5cff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}
@@ -946,8 +952,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 @keyframes coinShine{0%,55%{left:-70%}85%,100%{left:130%}}
 @keyframes coinGlow{0%,100%{filter:drop-shadow(0 4px 10px #ffb30066)}50%{filter:drop-shadow(0 4px 18px #ffd76acc)}}
 @media (prefers-reduced-motion: reduce){.host-donate-coin,.host-donate-coin::after{animation:none}}
-.room-ann-bar{background:#f59e0b;color:#3a2400;border-radius:10px;padding:5px 12px;margin-top:8px;font-size:12.5px;font-weight:900;justify-content:center;text-align:center}
-.room-ann-text{flex:none;text-align:center}
+/* announcement bar styles above (thin orange, megaphone, 1/2, marquee) */
 .host-pill{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#5a3d00;font-size:10px;font-weight:900;border-radius:999px;padding:2px 9px;flex:none}
 .day-sep::before,.day-sep::after{display:none}
 .day-sep{justify-content:center}
@@ -2786,7 +2791,7 @@ body.community-immersive .chat-screen{width:100vw;max-width:none}
    search, settings and Go Live and stay visible through the gaps —
    no opaque block clipping them at the header's bottom edge */
 .chat-screen>.chat-head-wrap,.chat-screen>.dm-head{position:absolute;top:0;left:0;right:0;z-index:40;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
-.chat-screen>.chat-head-wrap button,.chat-screen>.dm-head button,.chat-screen>.dm-head .chat-name-link,.chat-screen .room-ann-text{pointer-events:auto}
+.chat-screen>.chat-head-wrap button,.chat-screen>.dm-head button,.chat-screen>.dm-head .chat-name-link,.chat-screen .room-ann-bar{pointer-events:auto}
 .chat-screen>.chat-scroll{flex:1;min-height:0;padding-top:var(--chat-head-h,calc(var(--sat,0px) + 116px));scroll-padding-top:var(--chat-head-h,calc(var(--sat,0px) + 116px))}
 .chat-screen .typing-bar{position:absolute;bottom:calc(74px + env(safe-area-inset-bottom))}
 .chat-screen .new-msg-pill{position:absolute;bottom:calc(78px + env(safe-area-inset-bottom))}
@@ -5928,7 +5933,7 @@ async function respondTransfer(roomId,accept,cid,btn){
     if(inChat&&chatState===st){
       if(d.room)st.room=d.room;
       st.hostTransferShownKey='';
-      const bar=$('#roomLiveBar');if(bar&&st.room)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);
+      if(st.room)setRoomBars(st.room,st.cid);
     }else if(cid)openRoomInfo(roomId,cid);
   }catch(e){
     toast(e.message);
@@ -8512,7 +8517,7 @@ function roomCard(r,c,opts={}){
    <span style="margin-inline-start:auto">${r.host?avatar(r.host,30,'border:2px solid #fff'):''}</span></div>
    <div class="room-cover-bottom">${capsule}${facesHtml}</div></div>
    <div style="padding:8px 10px"><b style="font-size:12.5px">${esc(r.name)}</b>
-   <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(r.announcement):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):'')}</div></div>${preview?`<button type="button" class="room-join-chat" onclick="event.stopPropagation();showPreviewJoinPrompt(${c.id})">${icon('chat',15)} ${L('انضم للدردشة','Join chat')}</button>`:''}</div>`;
+   <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(String(r.announcement).split('\n')[0]):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):'')}</div></div>${preview?`<button type="button" class="room-join-chat" onclick="event.stopPropagation();showPreviewJoinPrompt(${c.id})">${icon('chat',15)} ${L('انضم للدردشة','Join chat')}</button>`:''}</div>`;
 }
 const BOOST_COST=50;
 function showBoostInsufficient(balance){
@@ -9035,10 +9040,51 @@ function roomLiveBarHtml(r,cid){
   const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0})">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   const donateBtn=r.hostId&&r.hostId!==me.id&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
     ?`<button class="host-donate-coin" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:'';
-  const topActions=`<div class="room-live-actions">${btn}${donateBtn}</div>`;
-  const ann=(r.announcement||'').trim();
-  const text=ann?`${icon('pin',14)} ${esc(ann)}`:'';
-  return `${topActions}${text?`<div class="room-ann-bar"><div class="room-ann-text" onclick="openRoomInfo(${r.id},${cid})">${text}</div></div>`:''}`;
+  return `<div class="room-live-actions">${btn}${donateBtn}</div>`;
+}
+/* Announcements bar (video spec): thin orange strip, megaphone, 1/2
+   counter, long text marquees sideways, tap cycles to the next one. */
+const roomAnnIdx={};
+function roomAnnouncements(r){
+  if(r&&Array.isArray(r.announcements))
+    return r.announcements.map(a=>({text:String((a&&a.text)||'').trim(),authorName:String((a&&a.authorName)||'').trim()})).filter(a=>a.text);
+  return String((r&&r.announcement)||'').split(/\r?\n/).map(t=>({text:t.trim(),authorName:''})).filter(a=>a.text);
+}
+function roomAnnBarHtml(r,cid){
+  const list=roomAnnouncements(r);
+  if(!list.length)return '';
+  const idx=((roomAnnIdx[r.id]||0)%list.length+list.length)%list.length;
+  const a=list[idx];
+  const label=(a.authorName?esc(a.authorName)+': ':'')+esc(a.text);
+  const mega='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 14-6v14L3 13Z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-3.2M20 9a4 4 0 0 1 0 6"/></svg>';
+  return `<button type="button" class="room-ann-bar" onclick="cycleRoomAnn(${r.id},${cid})" aria-label="${L('إعلان الغرفة','Room announcement')}${list.length>1?' '+(idx+1)+'/'+list.length:''}"><span class="room-ann-ico">${mega}</span>${list.length>1?`<span class="room-ann-count">${idx+1}/${list.length}</span>`:''}<span class="room-ann-view"><span class="room-ann-track" dir="auto">${label}</span></span></button>`;
+}
+function cycleRoomAnn(roomId,cid){
+  const st=chatState,r=st&&st.target==='room'?st.room:null;
+  const list=r?roomAnnouncements(r):[];
+  if(list.length>1){roomAnnIdx[roomId]=((roomAnnIdx[roomId]||0)+1)%list.length;setRoomBars(r,cid);}
+  else openRoomInfo(roomId,cid);
+}
+/* Polls re-render the header bars every 2.5s; skip unchanged HTML so the
+   marquee (and the live pill) never restart mid-animation. */
+function setRoomBars(r,cid){
+  const bar=$('#roomLiveBar');
+  if(bar){const html=roomLiveBarHtml(r,cid);if(bar._sig!==html){bar._sig=html;bar.innerHTML=html;}}
+  const ann=$('#roomAnnBar');
+  if(ann){const html=roomAnnBarHtml(r,cid);if(ann._sig!==html){ann._sig=html;ann.innerHTML=html;measureRoomAnn();}}
+}
+function measureRoomAnn(){
+  requestAnimationFrame(()=>{
+    const view=document.querySelector('.room-ann-view'),track=document.querySelector('.room-ann-track');
+    if(!view||!track)return;
+    const over=track.scrollWidth-view.clientWidth;
+    if(over>8){
+      const rtl=document.documentElement.dir!=='ltr';
+      track.style.setProperty('--ann-shift',(rtl?over+16:-(over+16))+'px');
+      track.style.setProperty('--ann-dur',Math.max(5,(over+16)/38+2.5)+'s');
+      track.classList.add('scroll');
+    }
+  });
 }
 function openHostDonate(roomId,cid){
   const st=chatState;
@@ -9261,7 +9307,7 @@ async function refreshChat(){
       st.oldestId=real.length?real[0].id:0;
       st.latestId=real.length?real[real.length-1].id:0;
       if(st.target==='room'&&d.room){st.room=d.room;
-        const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);
+        setRoomBars(st.room,st.cid);
         maybeHostTransferPrompt(st);}
       if(st.target==='dm'&&d.other)st.other=d.other;
       if(d.mentionMembers)st.mentionMembers=d.mentionMembers;
@@ -9466,7 +9512,7 @@ async function pollChat(){
       openRoom(st.id,st.cid).then(()=>{const i=$('#mbody');if(i&&draft){i.value=draft;chatComposerGrow(i);}});
       return 2500;
     }
-    const bar2=$('#roomLiveBar');if(bar2)bar2.innerHTML=roomLiveBarHtml(st.room,st.cid);
+    setRoomBars(st.room,st.cid);
   }
   if(st.target==='room'&&d.live&&st.room){
     /* Host/joined/props can change while the chat stays open (host
@@ -9490,7 +9536,7 @@ async function pollChat(){
     if('propsEnabled' in d){st.room.propsEnabled=d.propsEnabled!==false;
       if(curRoomFx&&curRoomFx.roomId===st.id)curRoomFx.propsEnabled=st.room.propsEnabled;}
     st.room.live=d.live;st.room.unread=d.unread||0;
-    const bar=$('#roomLiveBar');if(bar)bar.innerHTML=roomLiveBarHtml(st.room,st.cid);
+    setRoomBars(st.room,st.cid);
     const badge=$('#roomUnreadBadge');
     if(badge){badge.textContent=d.unread>99?'99+':(d.unread||'');badge.style.display=d.unread?'':'none';}
   }
@@ -9816,7 +9862,7 @@ async function openRoom(roomId,cid,highlightId=null){
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
-    <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div>
+    <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${roomAnnBarHtml(r,cid)}</div>
   </div>
   <div class="chat-scroll"><div id="loadOlderWrap"></div>
   <div class="msgs" id="msgs"></div></div>
@@ -9825,7 +9871,7 @@ async function openRoom(roomId,cid,highlightId=null){
   ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
     <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`
     :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?L('غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين','Admin announcements are read-only — only leaders and curators can post'):r.readOnly==='archived'?L('هذه الغرفة مؤرشفة','This room is archived'):r.readOnly==='view-only'?L('هذه الغرفة للعرض فقط — الإرسال للهوست والمساعدين والقائد والمنسقين','This room is view only — only the host, co-hosts, leader, and curators can send'):r.readOnly==='muted'?L('أنت مكتوم في هذه الغرفة','You are muted in this room'):L('ما تقدر ترسل هنا حاليًا','You cannot send here right now')}</div>`:composerHtml('room',roomId,cid)}</div>`;
-  syncChatHeadSpace();
+  syncChatHeadSpace();measureRoomAnn();
   chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
@@ -10421,7 +10467,7 @@ async function openRoomInfo(roomId,cid){
       ${row('chat',L('أسلوب فقاعة الشات','Chat Bubble Style'),'','openRoomBubble('+roomId+','+cid+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||me.bubble))+'">Aa</span>')}
     </div>
     ${canManageRoom?`<div class="room-set-group">
-      ${row('announce',L('الإعلان','Announcement'),r.announcement?esc(r.announcement.slice(0,60)):'','openRoomAnnouncement('+roomId+','+cid+')')}
+      ${row('announce',L('الإعلانات','Announcements'),roomAnnouncements(r).length>1?roomAnnouncements(r).length+' '+L('إعلانات','announcements'):roomAnnouncements(r).length?esc(roomAnnouncements(r)[0].text.slice(0,60)):'','openRoomAnnouncement('+roomId+','+cid+')')}
       ${row('image',L('تغيير الخلفية','Change Background'),'','openRoomBackground('+roomId+','+cid+')','<span class="bg-preview" style="'+(r.background?bgCss(r.background):'background:linear-gradient(150deg,'+esc(c.color)+',#241a52)')+'"></span>')}
       ${switchRow('eye',L('عرض فقط','View Only'),L('الأعضاء يقرؤون فقط دون إرسال','Members can read but not send'),'viewOnly',r.viewOnly)}
       ${switchRow('users',L('الأعضاء يقدرون يدعون','Members Can Invite'),'','membersCanInvite',r.membersCanInvite!==false)}
@@ -10658,12 +10704,42 @@ async function buyRoomBubble(roomId,cid,itemId){
 }
 function openRoomAnnouncement(roomId,cid){
   const r=roomInfoData?roomInfoData.room:null;if(!r)return;
-  openSheet(`<h3>${icon('announce',18)} Announcement • الإعلان</h3>
-    ${r.announcement?`<div class="card" style="margin:0 0 12px;white-space:pre-wrap;line-height:1.9">${esc(r.announcement)}</div>`
-      :'<p class="muted" style="line-height:1.9">لا يوجد إعلان مثبت في هذه الغرفة بعد.</p>'}
-    ${(r.canManageRoom||r.isHost||r.isCoHost)?`<textarea id="roomAnn" rows="4" placeholder="اكتب إعلانًا يظهر أعلى الغرفة">${esc(r.announcement||'')}</textarea>
-    <button class="btn primary block" onclick="saveRoomField(${roomId},${cid},'announcement','roomAnn')">حفظ الإعلان</button>`:''}
-    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إغلاق</button>`);
+  const list=roomAnnouncements(r);
+  const can=!!(r.canManageRoom||r.isHost||r.isCoHost);
+  openSheet(`<h3>${icon('announce',18)} ${L('إعلانات الغرفة','Room announcements')}</h3>
+    ${list.length?list.map((a,i)=>`<div class="card" style="margin:0 0 10px;display:flex;gap:10px;align-items:center">
+      <span class="muted" style="font-weight:900">${i+1}/${list.length}</span>
+      <div style="flex:1;min-width:0;white-space:pre-wrap;line-height:1.7">${a.authorName?'<b>'+esc(a.authorName)+':</b> ':''}${esc(a.text)}</div>
+      ${can?`<button class="btn red" onclick="deleteRoomAnnouncement(${roomId},${cid},${i})">${L('حذف','Delete')}</button>`:''}
+    </div>`).join('')
+      :'<p class="muted" style="line-height:1.9">'+L('لا توجد إعلانات في هذه الغرفة بعد.','No announcements in this room yet.')+'</p>'}
+    ${can?`<textarea id="roomAnn" rows="3" maxlength="300" placeholder="${L('اكتب إعلانًا جديدًا يظهر أعلى الغرفة','Write a new announcement shown at the top of the room')}"></textarea>
+    <button class="btn primary block" onclick="addRoomAnnouncement(${roomId},${cid})">${L('إضافة إعلان','Add announcement')}</button>
+    <p class="muted" style="line-height:1.8">${L('تقدر تضيف أكثر من إعلان (حتى 10)، والنقر على الشريط البرتقالي يبدّل بينها.','You can add several announcements (up to 10); tapping the orange bar cycles through them.')}</p>`:''}
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+}
+async function saveRoomAnnouncements(roomId,cid,texts){
+  const d=await post(`/api/rooms/${roomId}/update`,{announcements:texts});
+  if(roomInfoData&&d.room)roomInfoData.room=d.room;
+  const st=chatState;
+  if(st&&st.target==='room'&&st.id===roomId&&d.room){st.room={...st.room,...d.room};setRoomBars(st.room,cid);}
+  openRoomAnnouncement(roomId,cid);
+}
+async function addRoomAnnouncement(roomId,cid){
+  const r=roomInfoData?roomInfoData.room:null;if(!r)return;
+  const text=($('#roomAnn')||{}).value?$('#roomAnn').value.trim():'';
+  if(!text){toast(L('اكتب الإعلان أولًا','Write the announcement first'));return;}
+  const texts=roomAnnouncements(r).map(a=>a.text);
+  if(texts.length>=10){toast(L('الحد الأقصى 10 إعلانات','Maximum 10 announcements'));return;}
+  try{await saveRoomAnnouncements(roomId,cid,[...texts,text]);toast(L('انضاف الإعلان','Announcement added'));}
+  catch(e){toast(e.message);}
+}
+async function deleteRoomAnnouncement(roomId,cid,idx){
+  const r=roomInfoData?roomInfoData.room:null;if(!r)return;
+  const texts=roomAnnouncements(r).map(a=>a.text);
+  texts.splice(idx,1);
+  try{await saveRoomAnnouncements(roomId,cid,texts);toast(L('انحذف الإعلان','Announcement deleted'));}
+  catch(e){toast(e.message);}
 }
 function openRoomRules(roomId,cid){
   const r=roomInfoData?roomInfoData.room:null;if(!r)return;
@@ -10687,7 +10763,7 @@ function openEditRoom(roomId,cid){
     <label class="muted">وصف قصير يظهر تحت الاسم</label><input id="erDesc" value="${esc(r.description||'')}">
     <label class="muted">الوصف الطويل في صفحة المعلومات</label>
     <textarea id="erLong" rows="7" placeholder="اكتب وصف الغرفة وقوانينها وروابطها المساعدة">${esc(r.longDescription||'')}</textarea>
-    <label class="muted">الإعلان المثبت أعلى الغرفة</label>
+    <label class="muted">إعلانات الغرفة (كل سطر إعلان، حتى 10)</label>
     <textarea id="erAnn" rows="3" placeholder="Announcement">${esc(r.announcement||'')}</textarea>
     <label class="muted">قوانين الشات</label>
     <textarea id="erRules" rows="5" placeholder="Chat rules">${esc(r.rules||'')}</textarea>

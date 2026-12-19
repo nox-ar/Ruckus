@@ -532,6 +532,10 @@ function normalize(){
   state.dms.forEach(d=>(d.messages||[]).forEach(normMsg));
   state.rooms.forEach(r=>{
     const comm=state.communities.find(c=>c.id===r.communityId);
+    const annHostId=r.hostId||r.creatorId||(comm&&comm.ownerId)||null;
+    r.announcements=sanitizeRoomAnnouncements(r.announcements,r.announcement,
+      annHostId?{id:annHostId,name:nicknameOf(annHostId,r.communityId)}:null);
+    r.announcement=r.announcements.map(a=>a.text).join('\n');
     const leader=state.memberships.find(m=>m.communityId===r.communityId&&m.role==='agent'&&isActiveMembership(m))||state.memberships.find(m=>m.communityId===r.communityId&&m.role==='leader'&&isActiveMembership(m));
     Object.assign(r,{cover:r.cover||r.banner||'',banner:r.banner||r.cover||'',background:sanitizeBackground(r.background),kind:r.kind||'chat',archived:!!r.archived,
       description:r.description||'',longDescription:r.longDescription||r.description||'',announcement:r.announcement||'',
@@ -592,7 +596,7 @@ function ensureRooms(c){
     : [['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat']];
   for(const [name,description,kind] of want)
     if(!state.rooms.some(r=>r.communityId===c.id&&r.kind===kind))
-      state.rooms.push({id:++state.seq.room,communityId:c.id,name,description,longDescription:description,announcement:'',rules:'',kind,cover:'',banner:'',background:'',hostId:c.ownerId||null,creatorId:c.ownerId||null,archived:false,createdAt:now()});
+      state.rooms.push({id:++state.seq.room,communityId:c.id,name,description,longDescription:description,announcement:'',announcements:[],rules:'',kind,cover:'',banner:'',background:'',hostId:c.ownerId||null,creatorId:c.ownerId||null,archived:false,createdAt:now()});
 }
 function seed(){
   let c = state.communities.find(x=>x.name==='السعودية');
@@ -2464,6 +2468,31 @@ function msgView(m,meId){
    @ suggestions; the server validates them against joined room members /
    the DM partner and snapshots the nickname shown at send time. A manually
    typed @nickname also resolves when it matches exactly one candidate. */
+/* Room announcements: a list (max 10), each with its author, shown in the
+   thin orange bar over the chat; tapping cycles 1/2, 2/2… The legacy
+   single `announcement` string is kept as the joined lines. */
+function sanitizeRoomAnnouncements(input,fallbackText,fallbackAuthor){
+  const raw=Array.isArray(input)?input:String(fallbackText||'').split(/\r?\n/);
+  return raw.map(x=>{
+    const text=clean(typeof x==='string'?x:(x&&x.text),300);
+    if(!text)return null;
+    const authorId=+(x&&x.authorId)||(fallbackAuthor&&fallbackAuthor.id)||0;
+    const authorName=clean((x&&x.authorName)||(fallbackAuthor&&fallbackAuthor.name),60);
+    return {text,authorId:authorId||null,authorName};
+  }).filter(Boolean).slice(0,10);
+}
+function setRoomAnnouncements(room,input,me){
+  const prev=Array.isArray(room.announcements)?room.announcements:[];
+  const raw=Array.isArray(input)?input:String(input||'').split(/\r?\n/);
+  room.announcements=raw.map(x=>{
+    const text=clean(typeof x==='string'?x:(x&&x.text),300);
+    if(!text)return null;
+    const old=prev.find(a=>a.text===text);
+    return old?{text,authorId:old.authorId||null,authorName:old.authorName||''}
+      :{text,authorId:me.id,authorName:nicknameOf(me.id,room.communityId)};
+  }).filter(Boolean).slice(0,10);
+  room.announcement=room.announcements.map(a=>a.text).join('\n');
+}
 function nicknameOf(uid,cid){
   const m=cid?memberOf(uid,cid):null; const u=userById(uid);
   const hide=profileHideOf(m); if(hide&&hide.name)return 'عضو';
@@ -6120,7 +6149,7 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true,kickedId:target.userId,room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
-      const settingFields=['name','description','longDescription','announcement','rules','banner','cover','background','viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
+      const settingFields=['name','description','longDescription','announcement','announcements','rules','banner','cover','background','viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
       if(settingFields.some(k=>body[k]!==undefined)&&!canManageRoom(me.id,room))
         return send(res,403,{error:'إعدادات الغرفة الكاملة للهوست ومساعديه فقط'});
       const bannerCheck=body.banner!==undefined?body.banner:body.cover;
@@ -6131,7 +6160,8 @@ async function api(req,res,url){
       if(body.name!==undefined)room.name=clean(body.name,40)||room.name;
       if(body.description!==undefined)room.description=clean(body.description,160);
       if(body.longDescription!==undefined)room.longDescription=clean(body.longDescription,4000);
-      if(body.announcement!==undefined)room.announcement=clean(body.announcement,1000);
+      if(body.announcements!==undefined)setRoomAnnouncements(room,body.announcements,me);
+      else if(body.announcement!==undefined)setRoomAnnouncements(room,body.announcement,me);
       if(body.rules!==undefined)room.rules=clean(body.rules,4000);
       const banner=body.banner!==undefined?body.banner:body.cover;
       if(banner!==undefined){
