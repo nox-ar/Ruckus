@@ -3173,6 +3173,50 @@ body.community-immersive .chat-screen{width:100vw;max-width:none}
 .blog-toolbar{overflow-x:auto;scrollbar-width:none}
 .blog-toolbar::-webkit-scrollbar{display:none}
 .gallery-row{padding-top:8px}
+
+/* White dropdown menus (user request): every drop-down / pop-up menu is
+   white with dark text whatever the app theme. Designed celebration
+   sheets with their own class (props, live, titles, boost warning)
+   keep their look; the generic sheet every menu opens in is white. */
+.lang-dd-menu{background:#fff;border-color:#e3e5f2;box-shadow:0 16px 40px #12082e33}
+.lang-dd-opt{color:#1b1830}
+.lang-dd-opt:hover,.lang-dd-opt.on{background:#f0efff}
+.mention-box{background:#fff;border-color:#e3e5f2;color:#1b1830;box-shadow:0 12px 30px #12082e2e}
+.mention-head{color:#8a86a3}
+.mention-item{color:#1b1830}
+.mention-item.on,.mention-item:active{background:#f0efff}
+.mention-item .mn-user{color:#8a86a3}
+.sheet{background:#fff;color:#1b1830}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .muted{color:#6b6884}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .card{background:#f7f7fc;border-color:#e7e5f4}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) input,.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) textarea,.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) select{background:#f4f5fb;border-color:#dfe2f0;color:#1b1830}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .mrow{border-bottom-color:#efedf8}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .chip{background:#efedf8;color:#3d3866}
+.sheet-item{border-bottom-color:#eceaf6;color:#1b1830}
+.sheet :not(.btn)[style*="color:#fff"]:not([style*="background"]),.sheet :not(.btn)[style*="color:#fff"][style*="background:#fff"],.sheet :not(.btn)[style*="color:#cfc9f5"]:not([style*="background"]),.sheet :not(.btn)[style*="color:#b9b3e6"]:not([style*="background"]),.sheet :not(.btn)[style*="color:#e9e4ff"]:not([style*="background"]),.sheet :not(.btn)[style*="color:#c9c4e8"]:not([style*="background"]){color:#1b1830!important}
+.sheet [style*="background:#ffffff1"],.sheet [style*="background:#ffffff0"]{background:#f4f4fa!important}
+.notif-settings-row,.notif-filter{background:#f4f4fa;border-color:#e3e5f2}
+.notif-filter.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.notif-card{background:#f7f7fc}
+.notif-pref{border-bottom-color:#eceaf6}
+.notif-badge{border-color:#fff}
+.sheet.profile-menu-sheet{background:#fff}
+.profile-menu-row{background:#fff}
+.profile-menu-pref{background:#fff}
+.comm-menu-group{background:#fff}
+.comm-menu-row{background:#fff;border-bottom-color:#eceaf6}
+#createMenu .cm-grid{background:#fff;border-radius:26px 26px 0 0;padding-top:22px;box-shadow:0 -14px 40px #0006}
+#createMenu .cm-item{color:#1b1830}
+select{color-scheme:light}
+.welcome-join-title{color:#23233a}
+.welcome-join-sub{color:#5b5b7a}
+.welcome-join-card{background:#f7f5ff}
+.welcome-join-card-text{color:#23233a}
+.plus-sheet ul{color:#3d3866}
+.plus-sheet .plus-status{color:#b45309}
+.plus-sheet .plus-price{color:#b45309}
+.profile-card-loading{color:#6b6884}
+.streak-fix-sheet{border:1px solid #eceaf6}
 </style>
 </head>
 <body>
@@ -6528,8 +6572,9 @@ async function clearAllNotifs(){
 }
 async function openNotifications(scopeCid=null){
   /* Fresh, never the 45s GET cache: a just-sent leader notification
-     must be visible the moment the sheet opens. Unread stays unread
-     until "تعليم الكل كمقروء" (approved preview), no auto-mark. */
+     must be visible the moment the sheet opens. Opening the list
+     marks it read (user request) so the red dot disappears at once;
+     the unread styling stays for this viewing. */
   await refreshBoot(true);
   if(isCommunityLocked()&&!checkLockedMembershipFromBoot())return;
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
@@ -6550,12 +6595,25 @@ async function openNotifications(scopeCid=null){
     <div class="row" style="gap:8px;margin:10px 0 4px">
       ${comm?commIcon(comm,30)+`<b class="grow ell">${esc(comm.name)}</b>`
             :`<b class="grow">${L('كل المجتمعات','All communities')}</b>`}
-      <button class="notif-mark" onclick="markAllNotifsRead()">${L('تعليم الكل كمقروء','Mark all as read')}</button>
     </div>
     <div class="notif-filters">${filters.map(([f,label])=>
       `<button class="notif-filter ${f==='all'?'on':''}" data-f="${f}" onclick="setNotifFilter('${f}')">${label}</button>`).join('')}</div>
     <div id="notifList"></div>`);
   renderNotifList();
+  markNotifsSeenOnOpen(cid);
+}
+async function markNotifsSeenOnOpen(cid){
+  const had=(boot.notifications||[]).some(n=>!n.read&&(!cid||n.communityId===cid));
+  if(!had)return;
+  try{await post('/api/notifications/read',cid?{communityId:cid}:{});}catch(e){return;}
+  (boot.notifications||[]).forEach(n=>{if(!cid||n.communityId===cid)n.read=true;});
+  boot.unread=(boot.notifications||[]).filter(n=>!n.read).length;
+  if(!cid||(commData&&commData.community&&commData.community.id===cid)){
+    if(commData)commData.unreadNotifications=0;
+    document.querySelectorAll('.notif-count').forEach(el=>{if(!cid||el.closest('.comm-top-icon'))el.remove();});
+    const dot=document.querySelector('.floatbar>button:first-child .fb-dot');if(dot)dot.remove();
+  }
+  syncGlobalNav();
 }
 function notifSwitchHtml(on,onclick,label,sub,dim){
   return `<div class="notif-pref ${dim?'dim':''}">
@@ -7061,9 +7119,8 @@ async function joinComm(id){
     return;}
     previewCommunityId=null;
     await refreshBoot().catch(()=>{});
-    /* Communities with their own join welcome (فيديو قيمز, السعودية)
-       show the celebration screen; its enter button opens it. */
-    if(isVideoGamesCommunity(d.community)||isSaudiCommunity(d.community)){showJoinWelcome(d.community);return;}
+    /* No join animation (user request): open the community directly;
+       the welcome-message sheet alone greets the new member. */
     openCommunity(id,null,false,'zoom');
  }catch(e){toast(e.message);}
 }
