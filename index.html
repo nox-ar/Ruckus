@@ -2978,7 +2978,7 @@ function diceFace(n,size=88){
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon,Number(el.dataset.size||20));});
 applyI18n(document.body);i18nObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 
-let me=null, boot=null, tab='discover', timers=[], curComm=null, commTab='trend';
+let me=null, boot=null, emailVerifyPromptPending=false, tab='discover', timers=[], curComm=null, commTab='trend';
 let navMode='global', lockedCommunityId=null, navStack=[], navRestoring=false, navReplaceNext=false, dmContext=null;
 /* Community preview before joining: previewCommunityId is the community a
    non-member is looking inside. It is NOT the community lock: no
@@ -5025,7 +5025,7 @@ function devReplayAssistant(){
 }
 async function bootApp(){
   startSitePoll();
-  try{await refreshBoot();}
+  try{await refreshBoot(emailVerifyPromptPending);}
   catch(e){
     if(e.data&&e.data.maintenance){
       try{me=(await api('/api/me')).user;}catch(_){me=null;}
@@ -5046,6 +5046,8 @@ async function bootApp(){
   }
   if(me)startHeartbeat();else stopHeartbeat();
   syncEmailVerifyBanner();
+  if(emailVerifyPromptPending){emailVerifyPromptPending=false;
+    if(me&&me.emailVerified===false)setTimeout(()=>openEmailVerifySheet(),450);}
   if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
   if(me){
@@ -5153,7 +5155,7 @@ async function onGoogleCredential(resp){
   try{
     if(!resp||!resp.credential)throw new Error(L('ما وصلنا تأكيد من Google — جرّب مرة ثانية','No confirmation arrived from Google — try again'));
     const d=await post('/api/auth/google',{credential:resp.credential,language:lang,languageChosen:langChosenOnAuth});
-    addingAccount=false;resetAccountClientState();me=d.user;await bootApp();ensurePushSubscription().catch(()=>{});
+    addingAccount=false;resetAccountClientState();me=d.user;emailVerifyPromptPending=true;await bootApp();ensurePushSubscription().catch(()=>{});
   }catch(e){if(errEl)errEl.textContent=e.message;else toast(e.message);}
 }
 let googleRenderSeq=0;
@@ -5200,9 +5202,7 @@ async function renderGoogleButton(){
 const evMailSvg='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="currentColor" opacity=".92"/><path d="M4 7.5 12 13l8-5.5" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
 function syncEmailVerifyBanner(){
   const old=document.getElementById('evBanner');
-  let dismissed=false;
-  try{dismissed=sessionStorage.getItem('saudimino-ev-dismissed-'+(me?me.id:0))==='1';}catch(e){}
-  if(!me||me.emailVerified!==false||dismissed){if(old)old.remove();return;}
+  if(!me||me.emailVerified!==false){if(old)old.remove();return;}
   if(old)return;
   const b=document.createElement('div');
   b.className='ev-banner';b.id='evBanner';b.setAttribute('role','alert');
@@ -5212,10 +5212,7 @@ function syncEmailVerifyBanner(){
    <button type="button" class="ev-x" aria-label="${L('إغلاق','Close')}">✕</button>`;
   document.body.appendChild(b);
   b.querySelector('.ev-go').onclick=()=>openEmailVerifySheet();
-  b.querySelector('.ev-x').onclick=()=>{
-    try{sessionStorage.setItem('saudimino-ev-dismissed-'+(me?me.id:0),'1');}catch(e){}
-    b.remove();
-  };
+  b.querySelector('.ev-x').onclick=()=>b.remove();
 }
 function evCountdown(btn,sec){
   let left=Math.max(0,Math.trunc(sec)||0);
@@ -5362,7 +5359,9 @@ function renderAuth(){
       $('#email').value=em;
     }
     const d=await post(mode==='login'?'/api/login':'/api/signup',{email:$('#email').value,password:$('#pass').value,name:$('#name').value,language:langChosenOnAuth?lang:undefined});
-    addingAccount=false;resetAccountClientState();me=d.user;await bootApp();ensurePushSubscription().catch(()=>{});
+    addingAccount=false;resetAccountClientState();me=d.user;
+    emailVerifyPromptPending=!(wasSignup&&me&&me.emailVerified===false);
+    await bootApp();ensurePushSubscription().catch(()=>{});
     if(wasSignup&&me&&me.emailVerified===false)
       openEmailVerifySheet({sent:!!(d.emailVerification&&d.emailVerification.sent),
         sendingEnabled:!(d.emailVerification&&d.emailVerification.sendingEnabled===false)});
@@ -11653,7 +11652,7 @@ function resetAccountClientState(){
 async function switchAccount(uid){
   try{
     const d=await post('/api/accounts/switch',{userId:uid});
-    resetAccountClientState();me=d.user;
+    resetAccountClientState();me=d.user;emailVerifyPromptPending=true;
     await bootApp();
     ensurePushSubscription().catch(()=>{});
     toast(L('أنت الآن في حساب ','You are now in ')+me.name);
@@ -12320,7 +12319,7 @@ async function doLogout(){
   try{const sub=await currentPushSub();if(sub)pushEndpoint=sub.endpoint;}catch(e){}
   const d=await post('/api/logout',{pushEndpoint}).catch(()=>({user:null}));
   resetAccountClientState();addingAccount=false;me=d.user||null;
-  if(me){await bootApp();ensurePushSubscription().catch(()=>{});
+  if(me){emailVerifyPromptPending=true;await bootApp();ensurePushSubscription().catch(()=>{});
     toast(L('سجّلت خروجك، وأنت الآن في حساب ','Signed out — you are now in ')+me.name);}
   else{syncGlobalNav();render();}
 }
