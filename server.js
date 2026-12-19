@@ -931,7 +931,7 @@ async function persistNow(){
 function pruneEphemeral(){
   const t=now();let changed=false;
   const cut=(arr,keep)=>{const a=Array.isArray(arr)?arr:[];const n=a.filter(keep);if(n.length!==a.length)changed=true;return n;};
-  state.sessions=cut(state.sessions,s=>t-(+s.createdAt||0)<30*864e5);
+  state.sessions=cut(state.sessions,s=>t-(+s.lastUsedAt||+s.createdAt||0)<30*864e5);
   state.notifications=cut(state.notifications,n=>notificationListVisible(n)&&(!n.read||t-(+n.createdAt||0)<90*864e5));
   if(state.notifications.length>20000){
     const unread=state.notifications.filter(n=>!n.read);
@@ -2825,16 +2825,72 @@ function readBody(req){
     req.on('end',()=>{try{const d=Buffer.concat(chunks).toString('utf8');resolve(d?resolveImages(JSON.parse(d)):{});}catch(e){resolve({});}});
   });
 }
-function currentUser(req){
-  const m=(req.headers.cookie||'').match(/sid=([a-f0-9]+)/); if(!m) return null;
-  const s=state.sessions.find(x=>x.tokenHash===tokenHash(m[1]));
-  return s?userById(s.userId)||null:null;
+/* ---- Account switching: up to 5 saved accounts per device ----
+   Each saved account has its own server session (only the token hash
+   is stored). The device carries the session tokens in HttpOnly
+   cookies: `sid` is the active account, `sids` lists every saved
+   account's token. Switching only activates a token the device
+   already holds, so no password is needed and nothing is shared
+   between accounts. Sessions die after 30 days idle. */
+const MAX_SAVED_ACCOUNTS=5;
+function cookieValue(req,name){
+  const m=(req.headers.cookie||'').match(new RegExp('(?:^|;\\s*)'+name+'=([^;]*)'));
+  return m?m[1]:'';
 }
-function startSession(userId){
+function deviceTokens(req){
+  const out=[];
+  for(const t of (cookieValue(req,'sids')+'.'+cookieValue(req,'sid')).split('.'))
+    if(/^[a-f0-9]{64}$/.test(t)&&!out.includes(t))out.push(t);
+  return out;
+}
+function savedSessions(req){
+  const t=now(),seen=new Set(),out=[];
+  for(const token of deviceTokens(req)){
+    const sess=state.sessions.find(x=>x.tokenHash===tokenHash(token));
+    if(!sess||seen.has(sess.userId))continue;
+    if(t-(+sess.lastUsedAt||+sess.createdAt||0)>=30*864e5)continue;
+    if(!userById(sess.userId))continue;
+    seen.add(sess.userId);out.push({token,sess,user:userById(sess.userId)});
+  }
+  return out.slice(0,MAX_SAVED_ACCOUNTS);
+}
+function accountLimitReached(req,userId){
+  const saved=savedSessions(req);
+  return saved.length>=MAX_SAVED_ACCOUNTS&&!saved.some(x=>x.user.id===userId);
+}
+const ACCOUNT_LIMIT_ERROR='وصلت حد الحسابات المحفوظة على هذا الجهاز (5) — سجّل خروج حساب أولًا';
+function sessionCookies(tokens,active){
+  const maxAge=60*60*24*30;
+  return {'Set-Cookie':[
+    `sid=${active}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax`,
+    tokens.length?`sids=${tokens.join('.')}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax`
+      :'sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']};
+}
+function savedAccountsView(req,activeOverride){
+  const active=activeOverride||cookieValue(req,'sid');
+  return savedSessions(req).map(({token,user})=>{
+    const gp=globalProfileView(user);
+    return {id:user.id,name:gp.name,username:user.username||'',avatar:gp.avatar||user.avatar||'',
+      color:user.color,accent:gp.accent,frame:visibleFrame(user,user.frame),plus:isPlus(user),
+      current:token===active};
+  });
+}
+function currentUser(req){
+  const m=cookieValue(req,'sid'); if(!/^[a-f0-9]{64}$/.test(m)) return null;
+  const sess=state.sessions.find(x=>x.tokenHash===tokenHash(m));
+  if(!sess)return null;
+  if(now()-(+sess.lastUsedAt||+sess.createdAt||0)>=30*864e5)return null;
+  if(now()-(+sess.lastUsedAt||0)>3600e3){sess.lastUsedAt=now();save(60000);}
+  return userById(sess.userId)||null;
+}
+function startSession(userId,req){
   const u=userById(userId);if(u)u.lastLoginAt=now();
   const token=crypto.randomBytes(32).toString('hex');
-  state.sessions.push({tokenHash:tokenHash(token),userId,createdAt:now()}); save();
-  return {'Set-Cookie':`sid=${token}; HttpOnly; Path=/; Max-Age=${60*60*24*30}; SameSite=Lax`};
+  state.sessions.push({tokenHash:tokenHash(token),userId,createdAt:now(),lastUsedAt:now()});
+  const kept=req?savedSessions(req).filter(x=>x.user.id!==userId):[];
+  const tokens=[...kept.map(x=>x.token),token].slice(-MAX_SAVED_ACCOUNTS);
+  save();
+  return sessionCookies(tokens,token);
 }
 function touch(me,communityId){
   if(!me) return;
@@ -3433,7 +3489,7 @@ async function api(req,res,url){
   // a developer can sign in and switch it off; login itself rejects
   // non-developers below).
   if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(me)
-     &&!['login','logout','me','auth/google','auth/password/forgot','auth/password/reset'].includes(route)){
+     &&!['login','logout','me','accounts','accounts/switch','auth/google','auth/password/forgot','auth/password/reset'].includes(route)){
     return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
   }
   if(route==='music/audius/search'&&method==='GET'){
@@ -3481,6 +3537,7 @@ async function api(req,res,url){
     if(!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',field:'email'});
     if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل'});
     if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك'});
+    if(accountLimitReached(req,null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     const salt=crypto.randomBytes(16).toString('hex');
     let username=normalizeUsername(body.username||email.split('@')[0].replace(/[^a-z0-9_]/gi,'_'));
     if(!validUsername(username)) username='@user'+(state.seq.user+1);
@@ -3492,7 +3549,7 @@ async function api(req,res,url){
     const sent=await issueEmailCode(user,'verify'); save();
     return send(res,201,{user:publicUser(user,user.id),
       emailVerification:{required:true,sent:sent.sent,sendingEnabled:brevoConfigured()}},
-      startSession(user.id));
+      startSession(user.id,req));
   }
   if(route==='login'&&method==='POST'){
     const email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
@@ -3500,17 +3557,20 @@ async function api(req,res,url){
     if(!user||!user.salt||!user.passHash||hashPass(pass,user.salt)!==user.passHash) return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
+    if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     if(body.language==='en'||body.language==='ar')user.language=body.language;
     touch(user,null); save();
-    return send(res,200,{user:publicUser(user,user.id)},startSession(user.id));
+    return send(res,200,{user:publicUser(user,user.id)},startSession(user.id,req));
   }
   if(route==='auth/google'&&method==='POST'){
     let claims;
     try{claims=await verifyGoogleIdToken(body.credential);}
     catch(e){return send(res,e.status||401,{error:e.message});}
+    const gExisting=state.users.find(u=>u.googleSub&&u.googleSub===claims.sub)||findUserByEmail(claims.email);
+    if(accountLimitReached(req,gExisting?gExisting.id:null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     try{
       const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true});
-      return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},startSession(r.user.id));
+      return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},startSession(r.user.id,req));
     }catch(e){
       return send(res,e.status||401,{error:e.message,...(e.maintenance?{maintenance:true,site:siteStatusView()}:{})});
     }
@@ -3572,12 +3632,45 @@ async function api(req,res,url){
     try{await persistNow();}catch(e){console.error('password reset persist failed:',e.message);save();}
     return send(res,200,{ok:true,message:'تغيّرت كلمة مرورك — سجّل دخولك بالجديدة'});
   }
-  if(route==='logout'&&method==='POST'){
-    const m=(req.headers.cookie||'').match(/sid=([a-f0-9]+)/);
-    if(m) state.sessions=state.sessions.filter(s=>s.tokenHash!==tokenHash(m[1]));
-    save(); return send(res,200,{ok:true},{'Set-Cookie':'sid=; HttpOnly; Path=/; Max-Age=0'});
+  if(route==='accounts'&&method==='GET'){
+    return send(res,200,{accounts:savedAccountsView(req),limit:MAX_SAVED_ACCOUNTS});
   }
-  if(route==='me') return send(res,200,{user:publicUser(me,me&&me.id)});
+  if(route==='accounts/switch'&&method==='POST'){
+    const target=savedSessions(req).find(x=>x.user.id===+body.userId);
+    if(!target)return send(res,404,{error:'هذا الحساب غير محفوظ على هذا الجهاز — سجّل دخوله مرة واحدة'});
+    if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(target.user))
+      return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
+    target.sess.lastUsedAt=now();target.user.lastLoginAt=now();touch(target.user,null);save();
+    const tokens=savedSessions(req).map(x=>x.token);
+    return send(res,200,{ok:true,user:publicUser(target.user,target.user.id),accounts:savedAccountsView(req,target.token)},
+      sessionCookies(tokens,target.token));
+  }
+  if(route==='logout'&&method==='POST'){
+    // Logs out ONLY the active account; other saved accounts stay on
+    // this device and the next one becomes active (Instagram-style).
+    const active=cookieValue(req,'sid');
+    if(/^[a-f0-9]{64}$/.test(active))
+      state.sessions=state.sessions.filter(s=>s.tokenHash!==tokenHash(active));
+    if(me&&body.pushEndpoint)
+      me.pushSubs=(me.pushSubs||[]).filter(x=>x.endpoint!==String(body.pushEndpoint));
+    const rest=savedSessions(req);
+    save();
+    if(rest.length){
+      rest[0].sess.lastUsedAt=now();save();
+      return send(res,200,{ok:true,user:publicUser(rest[0].user,rest[0].user.id)},
+        sessionCookies(rest.map(x=>x.token),rest[0].token));
+    }
+    return send(res,200,{ok:true,user:null},
+      {'Set-Cookie':['sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax',
+                     'sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']});
+  }
+  if(route==='me'){
+    // Migrate pre-switching devices: the current account becomes a
+    // saved account automatically.
+    const headers=me&&!cookieValue(req,'sids')
+      ?sessionCookies(deviceTokens(req),cookieValue(req,'sid')):undefined;
+    return send(res,200,{user:publicUser(me,me&&me.id)},headers);
+  }
   if(route==='heartbeat'&&method==='POST'){
     if(needAuth())return;
     // Interaction minutes. The client beats every 15s from an independent
@@ -3681,6 +3774,7 @@ async function api(req,res,url){
     const cleanSubs=sanitizePushSubs([{endpoint:sub&&sub.endpoint,keys:sub&&sub.keys,
       createdAt:now(),ua:String(req.headers['user-agent']||'').slice(0,160)}]);
     if(!cleanSubs.length)return send(res,400,{error:'اشتراك الإشعارات غير صالح'});
+    state.users.forEach(u=>{if(u.id!==me.id&&u.pushSubs)u.pushSubs=u.pushSubs.filter(x=>x.endpoint!==cleanSubs[0].endpoint);});
     me.pushSubs=sanitizePushSubs([...(me.pushSubs||[]).filter(x=>x.endpoint!==cleanSubs[0].endpoint),cleanSubs[0]]);
     await persistNow();return send(res,200,{ok:true,subscriptions:me.pushSubs.length,prefs:sanitizePushPrefs(me.pushPrefs)});
   }
@@ -6043,7 +6137,7 @@ function privacyPage(lang){
       ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
       ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
       ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
-      ['Cookies and device storage','We use one HttpOnly session cookie to keep you signed in, and your language choice is saved on your device (localStorage).'],
+      ['Cookies and device storage','We use HttpOnly session cookies to keep you signed in (one per saved account on this device, up to five, so you can switch accounts), and your language choice is saved on your device (localStorage).'],
       ['Deleting your account and contact','To request deletion of your account and data, or for any privacy question, contact the site administration from the Technical Support room in the Saudi Arabia community inside Saudimino. We verify that the request comes from the account owner, then delete the account and its profile data; some records may remain for a limited time in backups or moderation logs where needed for safety.'],
       ['Changes','If this policy changes, the updated version will be published on this page with a new date.']],
     home:'Back to Saudimino',other:'العربية',otherHref:'/privacy?lang=ar'
