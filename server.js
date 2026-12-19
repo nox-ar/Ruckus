@@ -2781,23 +2781,38 @@ function appVersion(){
     return hash;
   }catch(e){return 'unknown';}
 }
-function serveIndex(req,res){
-  const file=path.join(PUBLIC_DIR,'index.html');
-  const st=fs.statSync(file);
+/* Build (once per deployed version) the compressed page copies:
+   Brotli quality 11 in the background, gzip immediately. The page is
+   served with Cache-Control: no-cache + ETag, so repeat opens
+   revalidate and cost a 304 (headers only) instead of the whole page;
+   a new deploy changes the version/ETag, so revalidation then returns
+   the fresh page in full. */
+function ensureIndexCache(){
   const version=appVersion();
   const etag='"'+version+'"';
-  if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'no-store, must-revalidate'});return res.end();}
-  if(!indexCache||indexCache.etag!==etag){
-    let raw=fs.readFileSync(file,'utf8');
-    raw=raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
-    raw=Buffer.from(raw);
-    indexCache={etag,gz:zlib.gzipSync(raw,{level:9}),br:null};
-    const cacheRef=indexCache;
-    zlib.brotliCompress(raw,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9}},
-      (e,br)=>{if(!e&&indexCache===cacheRef)cacheRef.br=br;});
-    raw=null; // compressed copies only; plain clients re-read the file
+  if(indexCache&&indexCache.etag===etag)return indexCache;
+  const file=path.join(PUBLIC_DIR,'index.html');
+  let raw=fs.readFileSync(file,'utf8');
+  raw=raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
+  raw=Buffer.from(raw);
+  indexCache={etag,version,gz:zlib.gzipSync(raw,{level:9}),br:null};
+  const cacheRef=indexCache;
+  zlib.brotliCompress(raw,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:11}},
+    (e,br)=>{if(!e&&indexCache===cacheRef)cacheRef.br=br;});
+  raw=null; // compressed copies only; plain clients re-read the file
+  return indexCache;
+}
+function serveIndex(req,res){
+  const file=path.join(PUBLIC_DIR,'index.html');
+  const version=appVersion();
+  const etag='"'+version+'"';
+  const inm=req.headers['if-none-match'];
+  if(inm&&inm.split(',').map(s=>s.trim().replace(/^W\//,'')).includes(etag)){
+    res.writeHead(304,{ETag:etag,'Cache-Control':'no-cache, must-revalidate',Vary:'Accept-Encoding'});
+    return res.end();
   }
-  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-store, must-revalidate',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
+  ensureIndexCache();
+  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache, must-revalidate',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
   if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(indexCache.br);}
   if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
   let plain=fs.readFileSync(file,'utf8').replace('</head>','<meta name="app-version" content="'+version+'"></head>');
@@ -12436,24 +12451,40 @@ const PWA_MANIFEST=JSON.stringify({name:'Saudimino',short_name:'Saudimino',descr
   icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
          {src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
          {src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]});
-// Minimal service worker: network-first for pages/API (never serve stale
-// community data), cache-first only for the app icons. Its presence plus
-// the manifest is what makes Android Chrome offer "Install app".
+// Minimal service worker. The app shell is stale-while-revalidate:
+// serve the cached page instantly and revalidate it in the background
+// (ETag, so an unchanged page costs a 304); the client's per-minute
+// version check still spots a new deploy and reloads into it with the
+// update veil, clearing caches first, so no stale build can stick.
+// API/data stay network-first (never stale community data), and
+// immutable assets (icons, coin, frames, bubbles, /img/) cache-first.
+// Its presence plus the manifest is what makes Android Chrome offer
+// "Install app".
 const PWA_SW=`const C='saudimino-v1';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/icon-192.png','/icon-512.png'])).then(()=>self.skipWaiting()));});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/icon-192.png','/icon-512.png','/coin.webp'])).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
-  if(u.pathname.startsWith('/icon-')||u.pathname.startsWith('/img/')||u.pathname.startsWith('/frame-')||u.pathname.startsWith('/bubble-')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;}
-  if(e.request.mode==='navigate'||u.pathname==='/'||u.pathname==='/api/app-version'){
-    /* App shell and version checks must never come from any cache, or an
-       installed app keeps running the old build. The cached shell is
-       only an offline fallback. */
-    e.respondWith(fetch(e.request,{cache:'no-store'}).then(resp=>{
-      if(resp.ok&&e.request.mode==='navigate'){const cp=resp.clone();caches.open(C).then(c=>c.put('/',cp)).catch(()=>{});}
+  if(u.pathname.startsWith('/icon-')||u.pathname==='/coin.webp'||u.pathname.startsWith('/img/')||u.pathname.startsWith('/frame-')||u.pathname.startsWith('/bubble-')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;}
+  if(u.pathname==='/api/app-version'){
+    /* Version checks must never come from any cache, or an installed
+       app cannot tell that a newer build exists. */
+    e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>new Response(JSON.stringify({version:''}),{status:503,headers:{'Content-Type':'application/json'}})));
+    return;
+  }
+  if(e.request.mode==='navigate'&&!/^\\/(privacy|sw\\.js|manifest\\.webmanifest|icon-|frame-|bubble-|img\\/|donation-67\\.mp4|coin\\.webp)/.test(u.pathname)){
+    /* App shell, stale-while-revalidate: answer with the cached page
+       when there is one and revalidate '/' in the background (ETag:
+       unchanged = 304, new deploy = fresh page stored for the update
+       reload / next open). Without a cached page, wait for the
+       network; offline with a cached page still opens the app. */
+    const network=fetch('/',{cache:'no-cache',credentials:'same-origin'}).then(resp=>{
+      if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put('/',cp)).catch(()=>{});}
       return resp;
-    }).catch(()=>caches.match('/')));
+    });
+    e.waitUntil(network.catch(()=>{}));
+    e.respondWith(caches.match('/').then(cached=>cached||network).catch(()=>network));
     return;
   }
   e.respondWith(fetch(e.request,{cache:'no-cache'}).catch(()=>caches.match(e.request)));
@@ -12475,6 +12506,157 @@ self.addEventListener('notificationclick',e=>{
     return clients.openWindow(target);
   }));
 });`;
+/* Riyal coin face, served at /coin.webp with immutable caching
+   instead of riding base64 inside every page download. */
+let COIN_WEBP_DECODE=()=>Buffer.from(
+`UklGRiYrAABXRUJQVlA4WAoAAAAQAAAAvwAAvwAAQUxQSFkBAAABgOS2kSRJ//+0r10ZtmNqASYiJoC/Sv2yJV3fjE4uRBOb0NwO
+ND2dPAaTz0xyG0eOo8h1DDmPIPf+5N+cMhpTTldK6klZDSmvGyX2osxGlNuFkntQdgdKP0/5p6nBWepwklqcox6nqMkZ6nKC2jxP
+fZ6mRs9Sp5tSq+eo11PU7I7U7Qlq9zr1ux01vBt1fIVa3ot63oqa3om63ojavh/U9zbU+L2gzu8EtX4fqPeniJp/B6j7LxC1/w8Y
+yuMLhOp4B1AcTxFq4z6gNO4EKuNeoDC2QV3cD5TFRqiKnVAUW6Em9kJJXFoRu6EgtkM9HFgOR1bDjiiGY2vh4FLYFJVweCEcXwcD
+y2BkFQwtgrE1MLgERlfA8AIYHw+D4bAYDZPB8BkKq5EwGwi/YbAcBdNB8B0C7wGwb4+E1khpi6SWSGuHyEbIbYLw46hwEEWOoM+j
+KPYASv4JpgEAVlA4IKYpAACQdQCdASrAAMAAPl0kjkUjoiEZXPYAOAXEtABmDSMuX7Jd46Efm3vX+c/c/YM/bdJXx//A8w2Bz/Z/
+sZ7iv6z/tPYM/svQN8wf7detz/0fVf/mPUG/zfUceiP503/19lv/Af+T0zvUA//ftf/wD//8Kr+IH6AfJnpl4N+WD49oE4/+vrUv
++cfkPHZ/0/8j45/IX6K9gX2J5n3zncjbn/ov+36gvsl9U/5H7G/tL6hmpZ4L/6nuAfrp6g/83wdvyH/K9gL+h/37/3/5P3Yv63/3
+f6P84Paz+if5r/3f6n/RfIR/O/7f/3f8d7c3//94Po7/u1//3MCtc0jqsV7bQ0x13Yp4Pb3huSzIE3zbOKi9vrCFNNVQz77NQu+u
+eWqowCRpCGvSFTIZai5i81zoR5MpXy/l2XKUtldBMpGD2CCFFTzZExcMSuoWlU9KWNqmlcnX39v9+DV2Y4qv2qAY83PUbeRyTyVD
+gMOps6MKEl9/kwJwS5c8JZxaZB4oMNYmZJLn8gPBghtieRuPEEffUD3seQKJ/0+W4fR9lOxe9KHXa1Z/IbCHQh4uFMysD5dAzS51
+VlbIx9ER8vGUk4ZyX30GRnSA1FPZSY3OUeste49X/4hro8FFR3pjqLBWP246P9dhLRBcDrky+KnGAwXJ2CjZ/aICYBJDm59bC2j8
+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`.replace(/\s/g,''),'base64');
 let FRAME_CRYSTAL_WEBP_DECODE=()=>Buffer.from(
 `UklGRiTmAABXRUJQVlA4WAoAAAAQAAAA/wEA/wEAQUxQSE42AAABN6EmYBqGi/j3DB0OIkJt2gbMaKccIkPQ8wkKxLZtBEmy5f6b3vndOeALiIgJ4L/tz+cv
 km5bw00tsGNIPlWzM4D5aqdb6mYB9F3cBlBtAsy+qM8EoEeAvHRAPgIkclT2KbDFY1RvsJ7qNq4qT+W256i9sVmeccsNNnMoeIWWZ8Ptto9wPzwNkM+PnCjA
@@ -17759,6 +17941,8 @@ async function serveStatic(req,res,url){
     res.writeHead(200,{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
     return res.end(entry.buf);
   }
+  if(url.pathname==='/coin.webp')
+    return serveEmbeddedAsset(res,'coin.webp',()=>COIN_WEBP_DECODE(),()=>{COIN_WEBP_DECODE=null;},'image/webp');
   if(url.pathname==='/frame-crystal.webp')
     return serveEmbeddedAsset(res,'frame-crystal.webp',()=>FRAME_CRYSTAL_WEBP_DECODE(),()=>{FRAME_CRYSTAL_WEBP_DECODE=null;},'image/webp');
   if(url.pathname==='/frame-spider.webp')
@@ -17852,5 +18036,5 @@ http.createServer(async(req,res)=>{
     } else await serveStatic(req,res,url);
   }
   catch(e){ console.error(e); send(res,500,{error:'خطأ في الخادم'}); }
-}).listen(PORT,()=>console.log(`Saudimino running on http://localhost:${PORT}`));
+}).listen(PORT,()=>{console.log(`Saudimino running on http://localhost:${PORT}`);try{ensureIndexCache();}catch(e){}});
 initStoreWithRetry();
