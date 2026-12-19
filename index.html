@@ -2955,6 +2955,31 @@ body.community-immersive .chat-screen{width:100vw;max-width:none}
   .chat-screen,body.community-immersive .chat-screen{width:var(--phone-w);max-width:var(--phone-w)}
   .chat-screen>.chat-bg-layer,body.community-immersive .chat-screen>.chat-bg-layer{width:auto;max-width:none}
 }
+
+/* audit fixes: click blockers, safe areas, clipped sheets, touch targets */
+#nav{padding-bottom:env(safe-area-inset-bottom)}
+#app{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+#toast{pointer-events:none}
+#installBar{z-index:85}
+#sheetWrap{z-index:150}
+#profileCardWrap{z-index:155}
+.sheet{max-height:92dvh;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.pm-drop{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}
+.mod-notice-box{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+.pcard-bio{max-height:32dvh;overflow-y:auto;overscroll-behavior:contain}
+.sheet.props-sheet{max-height:calc(100dvh - 118px);overflow-y:auto;overscroll-behavior:contain}
+.props-avatar{margin-top:-100px}
+.edit-bar{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.ev-banner .ev-x{min-width:36px;min-height:36px}
+.icon-btn::after{content:'';position:absolute;inset:-5px;border-radius:50%}
+.pcard-close{width:38px;height:38px}
+.msg-actions-btn{min-width:36px;min-height:36px}
+.store-fav,.store-buy{min-width:38px;min-height:38px}
+.chat-screen>.chat-head-wrap .chat-head-main{pointer-events:auto;cursor:pointer}
+.boost-unlock,.join-welcome,.welcome-gift,.promo-celebrate{overflow-y:auto}
+.blog-toolbar{overflow-x:auto;scrollbar-width:none}
+.blog-toolbar::-webkit-scrollbar{display:none}
+.gallery-row{padding-top:8px}
 </style>
 </head>
 <body>
@@ -3577,6 +3602,12 @@ function apiCacheable(path){
   return !/\/messages|\/api\/rooms\/\d+|\/api\/dms\/|notifications|\/live\/|\/matches\/|search|heartbeat|username-available|site-status/.test(path);
 }
 function apiCacheClear(){apiGetCache.clear();}
+let _lastRejToast=0;
+window.addEventListener('unhandledrejection',e=>{
+  const r=e&&e.reason; if(!r||r.name==='AbortError')return;
+  const now=Date.now(); if(now-_lastRejToast<2500)return; _lastRejToast=now;
+  try{toast((r&&r.message)||L('حدث خطأ، جرّب مرة ثانية','Something went wrong, try again'));}catch(_){}
+});
 async function api(path,opts={}){
   const isGet=!opts.method||opts.method==='GET';
   if(isGet&&apiGetInFlight.has(path))return apiGetInFlight.get(path);
@@ -3869,7 +3900,7 @@ function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeo
     }
   }catch(e){}
 })();
-setTimeout(()=>{const s=$('#splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),450);}},4000);
+setTimeout(()=>{const s=$('#splash');if(s){s.style.pointerEvents='none';s.style.opacity=0;setTimeout(()=>s.remove(),450);}},4000);
 const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 /* Level badges 1-20: one internal SVG system matching the supplied level sheets.
    Vertical split-tone hexagon, dark core, level number, tier ornaments and
@@ -6322,10 +6353,8 @@ async function enablePush(){
     const reg=await navigator.serviceWorker.ready;
     pushCfg=await api('/api/push/config',{fresh:true});
     let sub=await ensurePushSubscription();
-    if(!sub){
-      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToBytes(pushCfg.publicKey)});
-      await post('/api/push/subscribe',{subscription:sub.toJSON()});
-    }
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToBytes(pushCfg.publicKey)});
+    await post('/api/push/subscribe',{subscription:sub.toJSON()});
     toast(L('تفعّلت إشعارات Push ✓','Push notifications enabled ✓'));
   }catch(e){toast(e.message||L('تعذر تفعيل الإشعارات','Could not enable notifications'));}
   loadPushDevice();
@@ -6333,7 +6362,7 @@ async function enablePush(){
 async function disablePush(){
   try{
     const sub=await currentPushSub();
-    if(sub){await post('/api/push/unsubscribe',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe();}
+    if(sub){await post('/api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();}
     toast(L('أوقفت إشعارات Push على هذا الجهاز','Push notifications turned off on this device'));
   }catch(e){toast(e.message);}
   loadPushDevice();
@@ -6838,7 +6867,7 @@ function openCreateCommunity(){
   ccRender();
 }
 function ccHead(title,nextFn,nextOn){
-  return `<div class="ccw-head"><button onclick="ccBack()" aria-label="back">‹</button><span>${title}</span>${nextFn?`<button class="next ${nextOn?'on':''}" ${nextOn?`onclick="${nextFn}"`:''}>${L('التالي','Next')}</button>`:'<span style="width:30px"></span>'}</div>`;
+  return `<div class="ccw-head"><button onclick="ccBack()" aria-label="back">‹</button><span>${title}</span>${nextFn?`<button class="next ${nextOn?'on':''}" onclick="${nextOn?nextFn:`toast(L('اكتب اسم المجتمع بحرفين على الأقل','Enter a community name of at least 2 characters'))`}">${L('التالي','Next')}</button>`:'<span style="width:30px"></span>'}</div>`;
 }
 function ccBack(){
   const order=['type','name','icon','theme','privacy','terms'];
@@ -6867,7 +6896,7 @@ function ccRender(){
     <input type="text" id="ccTag" maxlength="80" value="${esc(CC.tagline)}" oninput="CC.tagline=this.value;document.getElementById('ccTagCount').textContent=80-this.value.length">
     <div class="cc-count" id="ccTagCount">${80-CC.tagline.length}</div>
     <div class="cc-lang">${L('لغة المجتمع:','Community language:')}
-      <button class="sel" disabled>${section==='en'?'English':section==='es'?'Español':'عربي'}</button></div>
+      <span class="sel" title="${L('لغة المجتمع تتبع قسمك الحالي','Community language follows your current section')}">${section==='en'?'English':section==='es'?'Español':'عربي'}</span></div>
     </div>`);
   }
   else if(CC.step==='icon'){
@@ -6908,7 +6937,7 @@ function ccRender(){
     <button class="cc-agree" id="ccGo" onclick="ccSubmit()">${L('أوافق وأنشئ','Agree & Create')}</button></div>`);
   }
 }
-function ccNameGate(){const b=document.querySelector('.ccw-head .next');if(b){const ok=CC.name.trim().length>=2;b.classList.toggle('on',ok);b.onclick=ok?ccNameNext:null;}}
+function ccNameGate(){const b=document.querySelector('.ccw-head .next');if(b){const ok=CC.name.trim().length>=2;b.classList.toggle('on',ok);b.onclick=ok?ccNameNext:()=>toast(L('اكتب اسم المجتمع بحرفين على الأقل','Enter a community name of at least 2 characters'));}}
 function ccNameNext(){if(CC.name.trim().length<2)return;CC.step='icon';ccRender();}
 function ccIconMenu(){
   document.getElementById('ccIconActions').innerHTML=`<div class="cc-actions">
@@ -7815,6 +7844,9 @@ function openPostMenuDrop(rowsHtml,anchor){
   arrow.style.left=Math.max(10,Math.min(r.left+r.width/2-left-6,w-22))+'px';
   const esc=e=>{if(e.key==='Escape'){closePostMenuDrop();document.removeEventListener('keydown',esc);}};
   document.addEventListener('keydown',esc);
+  const _pmClose=()=>{closePostMenuDrop();window.removeEventListener('resize',_pmClose);document.removeEventListener('scroll',_pmClose,true);};
+  window.addEventListener('resize',_pmClose);
+  setTimeout(()=>document.addEventListener('scroll',_pmClose,true),50);
 }
 function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false,anchor=null){
   const mp=(window._postCache||{})[pid];
@@ -8377,6 +8409,7 @@ function edPreview(){
     likes:0,liked:false,comments:[],createdAt:Date.now(),engagement:0,communityName:''};
   openSheet(`<h3>${L('معاينة','Preview')}</h3>${postHtml(fake)}
     <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('رجوع للتحرير','Back to editing')}</button>`);
+  document.querySelectorAll('#sheet .btn.like,#sheet .btn.toggleC').forEach(b=>{b.onclick=()=>toast(L('ذي معاينة فقط — انشر المنشور عشان تتفاعل','Preview only — publish the post to interact'));});
 }
 function edHead(title,right){
   return `<div class="ed-head" style="background:${esc(commColor(ED.cid))}">
@@ -8834,7 +8867,7 @@ async function refreshGlobal(btn){
     }
     apiCacheClear();
     myChatsCache=null;
-    await refreshBoot().catch(()=>{});
+    await refreshBoot();
     await render();
     window.scrollTo(0,y);
     toast(L('تحدّث كل شي ✓','Everything refreshed ✓'));
@@ -9246,7 +9279,7 @@ async function openCommunityInfo(id,transition=null){
   <div class="${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    ${(c.invitePermission!=='leaders'||['agent','leader'].includes(c.role))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
-  <button class="icon-btn" onclick="toast('خيارات المجتمع')">⋯</button></div>
+  <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
    <div class="row" style="margin-top:22px;align-items:flex-start"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:96px;height:96px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,96)}</span>
     <div class="grow"><h2 style="font-size:21px">${esc(c.name)}</h2>
     <div class="row" style="margin:7px 0"><span class="chip">Activity</span><span>${bars}</span></div>
@@ -9271,6 +9304,19 @@ async function openCommunityInfo(id,transition=null){
    ${c.joined&&c.role!=='agent'?`<button class="btn block" style="margin-top:10px;background:#e5484d" onclick="leaveCommunityMembership(${c.id})">${L('مغادرة عضوية المجتمع','Leave community')}</button>`:''}
   </div>`;};
   applyCommunityTransition(transition,applyInfoView);
+}
+function communityInfoMenu(cid){
+  const c=(boot&&boot.communities||[]).find(x=>x.id===cid)||curComm||{id:cid};
+  openSheet(`<h3>${L('خيارات المجتمع','Community options')}</h3>
+   <button class="sheet-item" onclick="closeSheet();shareComm('${esc(c.slug||'')}')">${icon('share',20)} ${L('مشاركة رابط المجتمع','Share community link')}</button>
+   <button class="sheet-item" onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}')">${icon('link',20)} ${L('نسخ الرابط','Copy link')}</button>
+   ${c.joined?`<button class="sheet-item" onclick="closeSheet();openCommunity(${cid},null,false,'zoom')">${icon('chev',20)} ${L('دخول المجتمع','Enter community')}</button>
+   <button class="sheet-item" onclick="closeSheet();openOnline(${cid})">${icon('users',20)} ${L('الأعضاء','Members')}</button>`:''}
+   <button class="sheet-item" onclick="closeSheet()">${icon('x',20)} ${L('إلغاء','Cancel')}</button>`);
+}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);toast(L('تم نسخ الرابط','Link copied'));}
+  catch(e){toast(text);}
 }
 function shareComm(slug){
   const url=location.origin+'/c/'+slug;
@@ -9511,6 +9557,18 @@ async function openRecentMembers(cid=null){
   openSheet(`<div class="online-sheet"><h3>${icon('user',20)} ${L('آخر الأعضاء المنضمين','Latest joined members')}</h3>
    ${rows||`<p class="muted">${L('لا أعضاء بعد','No members yet')}</p>`}</div>`);
 }
+async function openOnlineMembers(cid){
+  const d=await api(`/api/communities/${cid}/online`);
+  openSheet(`<div class="online-sheet"><h3>${icon('users',20)} ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</h3>
+   ${d.online.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا أحد متصل الآن','No one online now')}</p>`}
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`);
+}
+async function openLiveChatting(cid){
+  const d=await api(`/api/communities/${cid}/online`);
+  openSheet(`<div class="online-sheet"><h3>${icon('broadcast',20)} Live Chatting (${d.liveChatting.length})</h3>
+   ${d.liveChatting.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا غرف مباشرة الآن','No live rooms now')}</p>`}
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`);
+}
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
   /* Members list: no separate agent section — the agent is merged into
@@ -9521,7 +9579,7 @@ async function openOnline(cid){
   const row=(m,extra='',lg=false)=>{const note=lg?((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||''):'';const nameLine=lg?`<span class="role-name-line"><b class="role-name" style="color:${esc(m.accentLocal||m.accent||m.color||'#fff')};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(memberDisplayName(m))}</b>${m.level?lvBadge(m.level):''}${plusBadge(m)}${leftCommunityHtml(m)}</span>`:nameHtml(m,m.level);return `<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?44:40)}</span>
     <span class="grow">${nameLine}${note?`<span class="muted role-note">${esc(note)}</span>`:''}</span>${extra}</button>`;};
   openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
-   <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><span class="muted">${L('عرض الكل','See All')}</span></div>
+   <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><button class="muted" style="font-weight:800;padding:6px 2px" onclick="openOnlineMembers(${cid})">${L('عرض الكل','See All')}</button></div>
    <div class="online-strip">${d.online.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
    <button type="button" class="big-card" style="background:linear-gradient(135deg,#1d7fd6,#155e9e)" onclick="openChattingNow(${cid})">
      <div class="row"><b class="grow">${icon('chat',17)} ${L('يدردشون الآن','Chatting')}</b><span>${d.chatting.length} ${L('أعضاء','members')}</span><span class="chev">${icon('chev',18)}</span></div>
@@ -9529,9 +9587,9 @@ async function openOnline(cid){
    <button type="button" class="big-card" style="background:linear-gradient(135deg,#7c3aed,#5b21b6);border:1.5px solid #f5d90a" onclick="openViewingNow(${cid})">
      <div class="row"><b class="grow">${icon('eye',17)} ${L('يشوفون منشورات الآن','Viewing posts now')}</b><span class="new-badge">${L('جديد','New')}</span><span>${(d.viewing||[]).length} ${L('أعضاء','members')}</span><span class="chev">${icon('chev',18)}</span></div>
      <div class="avatars-over" style="margin-top:9px">${(d.viewing||[]).slice(0,8).map(m=>avatar(m,34)).join('')||`<span class="muted" style="color:#ede9fe">${L('ما فيه أحد يشوف منشورات الحين','No one is viewing posts right now')}</span>`}</div></button>
-   <div class="big-card" style="background:linear-gradient(135deg,#16a34a,#15803d)">
-     <div class="row"><b class="grow">Live Chatting</b><span>${d.liveChatting.length} members</span></div>
-     <div class="avatars-over" style="margin-top:9px">${d.liveChatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dcfce7">لا غرف مباشرة الآن</span>'}</div></div>
+   <button type="button" class="big-card" style="background:linear-gradient(135deg,#16a34a,#15803d);width:100%;text-align:start" onclick="openLiveChatting(${cid})">
+     <div class="row"><b class="grow">Live Chatting</b><span>${d.liveChatting.length} members</span><span class="chev">${icon('chev',18)}</span></div>
+     <div class="avatars-over" style="margin-top:9px">${d.liveChatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dcfce7">لا غرف مباشرة الآن</span>'}</div></button>
    <div class="row" style="margin-top:8px"><b class="grow">All Members</b><span class="muted">${d.all.length}</span></div>
    ${(d.featured||[]).length?`<div class="sec-bar" style="background:#f59e0b22;color:#fbbf24">★ ${L('المميّزون','Featured')}</div>
    <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,48,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')}</div>`:''}
@@ -10507,7 +10565,7 @@ async function openRoom(roomId,cid,highlightId=null){
     <div class="chat-head">
       <button class="chat-head-btn" onclick="navBack()" title="${L('عودة للدردشات','Back to chats')}" aria-label="${L('عودة للدردشات','Back to chats')}">${icon('back',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
       <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}${r.onlineNow?'<span class="online-dot"></span>':''}</button>
-      <div class="chat-head-main"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
+      <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
@@ -12190,9 +12248,9 @@ async function openLive(id){
 }
 async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:uid,role});openLive(id);}
 async function setVideo(id){scrOpenQueue();}
-async function toggleMute(id,canTalk=1){if(!canTalk&&rtc.muted){toast(L('طلب التحدث مفعّل — ارفع يدك أولًا','Ask to talk is on — raise your hand first'));return;}rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
-  await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
-async function toggleHand(id){rtc.hand=!rtc.hand;await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});openLive(id);}
+async function toggleMute(id,canTalk=1){if(!canTalk&&rtc.muted){toast(L('طلب التحدث مفعّل — ارفع يدك أولًا','Ask to talk is on — raise your hand first'));return;}const prev=rtc.muted;rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
+  try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.muted=prev;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);toast(e.message||L('تعذر تحديث حالة الميكروفون','Could not update microphone state'));return;}openLive(id);}
+async function toggleHand(id){const prev=rtc.hand;rtc.hand=!rtc.hand;try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.hand=prev;toast(e.message||L('تعذر تحديث رفع اليد','Could not update hand raise'));return;}openLive(id);}
 async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});return navBackInternal(()=>{if(isCommunityLocked())openCommunity(lockedCommunityId,'chats');else if(dmContext&&dmContext.cid)openCommunityDMs(dmContext.cid);else setTab('chats',true,{reset:true});});}
 function stopVoice(){Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};
   if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}
@@ -14689,9 +14747,9 @@ async function openLeaderboards(cid){
         <div style="font-size:30px">${icon('star',24).repeat(Math.min(5,Math.max(1,Math.floor((ms[0].streak||0)/7))))}</div>
         <b>${esc(label)}</b>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px">
-        ${ms.slice(0,20).map(m=>`<div onclick="openMemberProfile(${cid},${m.id})" style="cursor:pointer">${avatar(m,48,'margin:0 auto')}
+        ${ms.map((m,mi)=>`<div ${mi>=20?'class="lb-streak-extra" style="display:none;cursor:pointer"':'style="cursor:pointer"'} onclick="openMemberProfile(${cid},${m.id})">${avatar(m,48,'margin:0 auto')}
           <div class="ell" style="font-size:10.5px;margin-top:4px">${esc(memberDisplayName(m))}</div>${nameBadge(m)}${lvBadge(m.level)}</div>`).join('')}
-    </div><button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="toast('كل الأعضاء ظاهرين هنا')">See All</button>
+    </div>${ms.length>20?`<button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="this.closest('.card').querySelectorAll('.lb-streak-extra').forEach(e=>e.style.display='');this.remove()">${L('عرض الكل','See All')} (${ms.length})</button>`:''}
       </div>`).join('')||'<div class="card muted">لا سلاسل حضور بعد</div>';
     body+=myRow?`<div style="position:sticky;bottom:62px;background:#000;border-radius:14px;margin:0 12px;padding:10px 14px" class="row">
       ${avatar(myRow,40)}<span class="grow"><b>${esc(memberDisplayName(myRow))}</b>${nameBadge(myRow)}<br><span class="muted">${myRow.streak} Streak</span></span>
