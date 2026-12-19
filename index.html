@@ -549,12 +549,13 @@ body.swipe-back-active{overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){.welcome-gift,.wg-card,.wg-coin,.wg-claim,.wg-coin-wrap:before{animation:none}.wg-shine,.wg-spark,.wg-confetti{display:none}}
 
 /* Assistant guide: blue S ball tour at the start of the app. */
-.assistant-guide{position:fixed;inset:0;z-index:467;display:flex;align-items:flex-end;justify-content:center;background:transparent;animation:wgBg .35s ease}
+html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscroll-behavior:none}
+.assistant-guide{position:fixed;inset:0;z-index:467;display:flex;align-items:flex-end;justify-content:center;background:transparent;animation:wgBg .35s ease;touch-action:none;overscroll-behavior:none}
 .assistant-guide.ag-dim{background:#07041b99}
 .assistant-target{pointer-events:none;filter:brightness(1.18) saturate(1.12)}
 .assistant-ring{position:fixed;z-index:466;border:2.5px solid #38bdf8;border-radius:20px;box-shadow:0 0 0 9999px #07041b99,0 0 0 4px #38bdf833,0 0 24px #38bdf8aa,inset 0 0 18px #38bdf855;pointer-events:none;animation:agRing 1.4s ease-in-out infinite}
 @keyframes agRing{50%{box-shadow:0 0 0 9999px #07041b99,0 0 0 7px #38bdf822,0 0 36px #38bdf8cc,inset 0 0 24px #38bdf877}}
-.ag-sheet{position:relative;width:min(480px,100%);background:linear-gradient(180deg,#171238,#100b2a);border-top:1px solid #ffffff22;border-radius:26px 26px 0 0;padding:10px 22px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px #000b;color:#fff;animation:agUp .5s cubic-bezier(.18,1.25,.32,1) both}
+.ag-sheet{position:relative;width:min(480px,100%);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(180deg,#171238,#100b2a);border-top:1px solid #ffffff22;border-radius:26px 26px 0 0;padding:10px 22px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px #000b;color:#fff;animation:agUp .5s cubic-bezier(.18,1.25,.32,1) both}
 @keyframes agUp{from{transform:translateY(110%)}to{transform:none}}
 .ag-handle{width:44px;height:5px;border-radius:99px;background:#ffffff55;margin:0 auto 6px}
 .ag-top{display:flex;align-items:center;justify-content:space-between;min-height:30px}
@@ -4497,7 +4498,7 @@ function maybeShowWelcomeGift(){
    Shows once per account on this device; new accounts see it after
    claiming the 67 welcome gift, existing accounts see it once too. */
 let assistantShowing=false,assistantTimer=null;
-function assistantSeenKey(){return 'saudimino-assistant-seen-v2-'+(me?me.id:'');}
+function assistantSeenKey(){return 'saudimino-assistant-seen-v3-'+(me?me.id:'');}
 function maybeShowAssistant(){
   if(assistantShowing||document.getElementById('assistantGuide')||!me)return;
   try{if(localStorage.getItem(assistantSeenKey()))return;}catch(e){}
@@ -4570,6 +4571,7 @@ function showAssistant(){
   function placeRing(el){
     if(!el){ring.style.display='none';return;}
     const r=el.getBoundingClientRect(),pad=5;
+    if(r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth){ring.style.display='none';return;}
     ring.style.display='block';
     ring.style.left=(r.left-pad)+'px';ring.style.top=(r.top-pad)+'px';
     ring.style.width=(r.width+pad*2)+'px';ring.style.height=(r.height+pad*2)+'px';
@@ -4595,19 +4597,62 @@ function showAssistant(){
     if(el){
       const r=el.getBoundingClientRect();
       window.scrollTo({top:Math.max(0,r.top+window.scrollY-92),behavior:reduced?'auto':'smooth'});
-      setTimeout(()=>{if(ov.isConnected)placeRing(el);},reduced?30:420);
+      /* Place the ring only once the programmatic scroll has fully
+         settled, otherwise it would land beside the wrong element. */
+      let lastY=window.scrollY,still=0,tries=0;
+      const settle=()=>{
+        if(!ov.isConnected||step!==cur)return;
+        const y=window.scrollY;
+        if(Math.abs(y-lastY)<0.5)still++;else{still=0;lastY=y;}
+        if(still>=3||++tries>90){placeRing(el);return;}
+        requestAnimationFrame(settle);
+      };
+      requestAnimationFrame(settle);
     }else if(step===0){
       window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});
     }
   }
+  /* The page must not move under the guide: a fixed ring over a
+     scrolled page looks like it highlights the wrong thing. Lock
+     user scrolling (touch, wheel, keys, pinch) for the whole tour;
+     only the guide's own programmatic scrollTo moves the page, and
+     the ring re-places itself on any scroll just in case. */
+  document.documentElement.classList.add('assistant-lock');
+  const sheetEl=ov.querySelector('.ag-sheet');
+  function blockScroll(e){
+    if(e.target&&e.target.closest&&e.target.closest('.ag-sheet')
+      &&sheetEl.scrollHeight>sheetEl.clientHeight+2)return;
+    if(e.cancelable)e.preventDefault();
+  }
+  document.addEventListener('touchmove',blockScroll,{passive:false,capture:true});
+  document.addEventListener('wheel',blockScroll,{passive:false,capture:true});
+  document.addEventListener('gesturestart',blockScroll,{passive:false,capture:true});
+  let ringRaf=0;
+  function onScroll(){
+    if(ringRaf)return;
+    ringRaf=requestAnimationFrame(()=>{
+      ringRaf=0;
+      const st=steps[step];
+      if(st&&st.target&&ring.style.display!=='none')placeRing(document.querySelector(st.target));
+    });
+  }
+  window.addEventListener('scroll',onScroll,{passive:true,capture:true});
   function finish(){
     try{localStorage.setItem(assistantSeenKey(),'1');}catch(e){}
+    document.documentElement.classList.remove('assistant-lock');
+    document.removeEventListener('touchmove',blockScroll,{capture:true});
+    document.removeEventListener('wheel',blockScroll,{capture:true});
+    document.removeEventListener('gesturestart',blockScroll,{capture:true});
+    window.removeEventListener('scroll',onScroll,{capture:true});
     document.removeEventListener('keydown',onKey);
     window.removeEventListener('resize',onResize);
     document.querySelectorAll('.assistant-target').forEach(x=>x.classList.remove('assistant-target'));
     ring.remove();ov.remove();assistantShowing=false;
   }
-  function onKey(e){if(e.key==='Escape')finish();}
+  function onKey(e){
+    if(e.key==='Escape'){finish();return;}
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.key))e.preventDefault();
+  }
   function onResize(){const st=steps[step];if(st.target)placeRing(document.querySelector(st.target));}
   document.addEventListener('keydown',onKey);
   window.addEventListener('resize',onResize);
