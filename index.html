@@ -451,7 +451,8 @@ html[data-appearance="light"] .notif-badge{border-color:#fff}
 #toast{position:fixed;bottom:128px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:999px;font-size:12px;z-index:300;display:none;max-width:90vw;text-align:center}
 /* members */
 .mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
-.featured-members{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 12px;scrollbar-width:none}.featured-members::-webkit-scrollbar{display:none}.featured-cell{width:92px;flex:none;text-align:center;cursor:pointer}.featured-cell .fava{display:inline-block;border-radius:50%;padding:3px;background:linear-gradient(135deg,#f5d90a,#f59e0b);box-shadow:0 6px 18px #f59e0b55}.featured-cell .fava img,.featured-cell .fava .ava{border-radius:50%}.featured-name{font-size:13px;font-weight:900;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:4px}.featured-left{display:inline-block;margin-top:5px;background:#f59e0b22;color:#fbbf24;border:1px solid #f59e0b66;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900}.feature-days-q{text-align:center;color:#64748b;font-size:15px;padding:18px 14px 14px}.feature-day-btn{display:block;width:100%;background:#fff;border:0;border-top:1px solid #e5e7eb;color:#2563eb;font-size:18px;font-weight:700;padding:16px;cursor:pointer}.feature-cancel-btn{display:block;width:calc(100% - 24px);margin:12px;background:#fff;border:0;border-radius:14px;color:#2563eb;font-size:18px;font-weight:900;padding:16px;cursor:pointer}
+.mrow-lg{gap:12px;padding:12px 2px;font-size:15px}.mrow-lg .muted{font-size:12.5px}
+.featured-members{display:flex;gap:10px;overflow-x:auto;padding:8px 2px 10px;scrollbar-width:none}.featured-members::-webkit-scrollbar{display:none}.featured-cell{width:76px;flex:none;text-align:center;cursor:pointer}.featured-cell .fava{display:inline-block;border-radius:50%;padding:3px;background:linear-gradient(135deg,#f5d90a,#f59e0b);box-shadow:0 6px 18px #f59e0b55}.featured-cell .fava img,.featured-cell .fava .ava{border-radius:50%}.featured-name{font-size:12.5px;font-weight:900;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:4px}.featured-left{display:inline-block;margin-top:5px;background:#f59e0b22;color:#fbbf24;border:1px solid #f59e0b66;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900}.feature-days-q{text-align:center;color:#64748b;font-size:15px;padding:18px 14px 14px}.feature-day-btn{display:block;width:100%;background:#fff;border:0;border-top:1px solid #e5e7eb;color:#2563eb;font-size:18px;font-weight:700;padding:16px;cursor:pointer}.feature-cancel-btn{display:block;width:calc(100% - 24px);margin:12px;background:#fff;border:0;border-radius:14px;color:#2563eb;font-size:18px;font-weight:900;padding:16px;cursor:pointer}
 .sec-bar{background:#ffffff14;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;margin:14px 0 4px}
 .online-dot{z-index:3;position:absolute;bottom:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #1d1547}
 .big-card{border-radius:16px;padding:13px;margin:10px 0;color:#fff}
@@ -8971,7 +8972,7 @@ async function openRecentMembers(cid=null){
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
-  const row=(m,extra='')=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,40)}</span>
+  const row=(m,extra='',lg=false)=>`<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?56:40,'',lg?{frame:true}:{})}</span>
     <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${esc(m.titleLocal||m.title||(m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'')}</span></span>${extra}</button>`;
   openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
    <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><span class="muted">${L('عرض الكل','See All')}</span></div>
@@ -8987,10 +8988,10 @@ async function openOnline(cid){
      <div class="avatars-over" style="margin-top:9px">${d.liveChatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dcfce7">لا غرف مباشرة الآن</span>'}</div></div>
    <div class="row" style="margin-top:8px"><b class="grow">All Members</b><span class="muted">${d.all.length}</span></div>
    ${(d.featured||[]).length?`<div class="sec-bar" style="background:#f59e0b22;color:#fbbf24">★ ${L('المميّزون','Featured')}</div>
-   <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,72,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div><span class="featured-left">${featuredLeftLabel(m.featuredUntil)}</span></div>`).join('')}</div>`:''}
-   <div class="sec-bar">${L('الوكيل','Agent')}</div>${(d.agents||[]).map(m=>row(m)).join('')||'<p class="muted">—</p>'}
-   <div class="sec-bar">${L('القادة','Leaders')}</div>${(d.leaders||[]).map(m=>row(m)).join('')||'<p class="muted">—</p>'}
-   <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
+   <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,56,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div><span class="featured-left">${featuredLeftLabel(m.featuredUntil)}</span></div>`).join('')}</div>`:''}
+   <div class="sec-bar">${L('الوكيل','Agent')}</div>${(d.agents||[]).map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
+   <div class="sec-bar">${L('القادة','Leaders')}</div>${(d.leaders||[]).map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
+   <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m,'',true)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
    <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`);
 }
 /* «يدردشون الآن» (approved preview): from the online strip's blue
