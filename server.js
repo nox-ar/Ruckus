@@ -467,7 +467,7 @@ function normalize(){
     if(u.globalProfile.profileSong)u.globalProfile.music=u.globalProfile.profileSong.title;});
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),searchable:c.searchable!==false,listing:['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed',listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:validCommunityTab(c.defaultTab,c.customPages,c.hiddenTabs)?c.defaultTab:(sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs)[0]||'trend'),welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id)}));
-  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,wallCommentPolicy:['all','following','self'].includes(m.wallCommentPolicy)?m.wallCommentPolicy:'all',roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profilePostPins=Array.isArray(m.profilePostPins)?[...new Set(m.profilePostPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.savedPosts=Array.isArray(m.savedPosts)?[...new Set(m.savedPosts.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[];m.titles=sanitizeTitles(m.titles);if(!m.titles.length&&m.title)m.titles=[{text:clean(m.title,40),color:TITLE_COLORS[0]}];m.title=m.titles.length?m.titles[0].text:'';m.featuredMember=!!m.featuredMember;m.featuredAt=+m.featuredAt||0;m.featuredUntil=+m.featuredUntil||(m.featuredMember?(m.featuredAt||now())+2*864e5:0);if(m.featuredMember&&m.featuredUntil<=now()){m.featuredMember=false;m.featuredAt=0;m.featuredUntil=0;}m.pendingModNotice=sanitizeModNotice(m.pendingModNotice);m.modNoticeAckedAuditId=+m.modNoticeAckedAuditId||0;m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
+  state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,wallCommentPolicy:['all','following','self'].includes(m.wallCommentPolicy)?m.wallCommentPolicy:'all',roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profilePostPins=Array.isArray(m.profilePostPins)?[...new Set(m.profilePostPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.savedPosts=Array.isArray(m.savedPosts)?[...new Set(m.savedPosts.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[];m.titles=sanitizeTitles(m.titles);if(!m.titles.length&&m.title)m.titles=[{text:clean(m.title,40),color:TITLE_COLORS[0]}];m.title=m.titles.length?m.titles[0].text:'';m.featuredMember=!!m.featuredMember;m.featuredAt=+m.featuredAt||0;m.featuredUntil=+m.featuredUntil||(m.featuredMember?(m.featuredAt||now())+2*864e5:0);if(m.featuredMember&&m.featuredUntil<=now()){m.featuredMember=false;m.featuredAt=0;m.featuredUntil=0;}m.pendingModNotice=sanitizeModNotice(m.pendingModNotice);m.pendingRoleOffer=sanitizeRoleOffer(m.pendingRoleOffer);m.modNoticeAckedAuditId=+m.modNoticeAckedAuditId||0;m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Backfill a pending warning/strike notice from the audit log so a
   // member warned before this feature still sees the notice box when
   // they next enter the community (until they acknowledge it).
@@ -1004,6 +1004,15 @@ const sanitizeModNotice=n=>{
   return {auditId:+n.auditId||0,type:n.type,message:clean(n.message,1000),
     durationMinutes:[60,360,1440].includes(+n.durationMinutes)?+n.durationMinutes:0,
     mutedUntil:+n.mutedUntil||0,strikes:+n.strikes||0,by:+n.by||0,createdAt:+n.createdAt||0};
+};
+/* Promotion offer: a promotion is not applied directly. The member gets
+   a pending offer on their membership and a banner at the top of the
+   community («إشعار مهم! تمت ترقيتك إلى …») with accept/reject; the
+   stored role only changes when they accept. Demotions stay instant. */
+const sanitizeRoleOffer=o=>{
+  if(!o||typeof o!=='object'||!['curator','leader','agent'].includes(o.role))return null;
+  if(!['member','curator','leader'].includes(o.fromRole))return null;
+  return {role:o.role,fromRole:o.fromRole,by:+o.by||0,at:+o.at||0};
 };
 const sanitizeTitles=input=>{
   if(!Array.isArray(input))return [];
@@ -1961,7 +1970,7 @@ function memberView(m,meId){
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,titles:reset?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset,featuredUntil:isFeaturedMember(m)&&!reset?+m.featuredUntil:0,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
-    notifyMuted:!!m.notifyMuted,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
+    notifyMuted:!!m.notifyMuted,pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
 }
 const roomOrderSort=(a,b)=>((a.sortOrder||0)-(b.sortOrder||0))||((a.createdAt||0)-(b.createdAt||0))||(a.id-b.id);
 // Pinned posts first in the leader-chosen order, then featured in their
@@ -1991,7 +2000,7 @@ function communityView(c,meId){
     joinPending:!!meId&&state.joinRequests.some(r=>r.communityId===c.id&&r.userId===meId&&r.status==='pending'),mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,notifyPrefs:isActiveMembership(m)?sanitizeNotifyPrefs(m):undefined,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
     online:onlineMembers.length,
-    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m,userById(meId)):null,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0,myModNotice:isActiveMembership(m)?sanitizeModNotice(m.pendingModNotice):null};
+    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m,userById(meId)):null,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0,myModNotice:isActiveMembership(m)?sanitizeModNotice(m.pendingModNotice):null,myRoleOffer:isActiveMembership(m)?sanitizeRoleOffer(m.pendingRoleOffer):null};
 }
 
 // ---------- rich post editors (quiz/poll/blog/wiki) ----------
@@ -4729,7 +4738,7 @@ async function api(req,res,url){
     if(!c)return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -5190,8 +5199,11 @@ async function api(req,res,url){
       save();return send(res,200,{community:communityView(c,me.id),roleBadgeColors:next});
     }
     if(sub==='role'&&method==='POST'){
-      // Promotion/demotion applies instantly: the stored role is the
-      // single source of truth for every server check and badge.
+      // A promotion is an OFFER, not instant: the member sees a banner
+      // at the top of the community («إشعار مهم! تمت ترقيتك إلى …»)
+      // with accept/reject, and the stored role (the single source of
+      // truth for every server check and badge) changes only on accept.
+      // Demotions still apply instantly and cancel any pending offer.
       // Agent appoints leaders/curators/members; leader appoints
       // curators/members only and cannot touch agent or another leader.
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'تعيين الأدوار لوكيل المجتمع والقادة فقط'});
@@ -5203,11 +5215,65 @@ async function api(req,res,url){
       if(!actorAgent&&(body.role==='leader'||target.role==='leader'))
         return send(res,403,{error:'تعيين القادة وإزالتهم لوكيل المجتمع فقط'});
       if(target.role===body.role)return send(res,400,{error:'هذا دوره الحالي أصلًا'});
-      const before=target.role;target.role=body.role;
-      const labels={leader:'قائدًا',curator:'منسقًا',member:'عضوًا'};
+      const before=target.role;
+      const labels={leader:'قائد',curator:'منسق',member:'عضو'};
+      if(roleRank(body.role)>roleRank(before)){
+        const pending=sanitizeRoleOffer(target.pendingRoleOffer);
+        if(pending&&pending.role===body.role)
+          return send(res,400,{error:'عرض الترقية واصل العضو أصلًا وبانتظار قبوله'});
+        target.pendingRoleOffer={role:body.role,fromRole:before,by:me.id,at:now()};
+        notify(target.userId,'role','إشعار مهم! تمت ترقيتك إلى '+labels[body.role]+' في '+c.name+' — افتح المجتمع واقبلها من الأعلى','',c.id,{fromId:me.id});
+        logAudit(c.id,me.id,'role-offer-'+body.role,'user',target.userId,(clean(body.reason,300)||(before+' ← '+body.role+' (عرض)')));
+        save(); return send(res,200,{offer:true,member:memberView(target,me.id)});
+      }
+      target.role=body.role;target.pendingRoleOffer=null;
       notify(target.userId,'role','صار دورك '+labels[body.role]+' في '+c.name,'',c.id);
       logAudit(c.id,me.id,'role-'+body.role,'user',target.userId,(clean(body.reason,300)||(before+' ← '+body.role)));
       save(); return send(res,200,{member:memberView(target,me.id)});
+    }
+    if(sub==='role-offer'&&method==='POST'){
+      // The member accepts/rejects their own promotion offer from the
+      // banner at the top of the community; an admin who could make the
+      // offer may also cancel a pending one ({decision:'cancel',userId}).
+      const labels={agent:'وكيل',leader:'قائد',curator:'منسق'};
+      if(body.decision==='cancel'){
+        if(!isLeader(me.id,c.id))return send(res,403,{error:'إلغاء عرض الترقية لوكيل المجتمع والقادة فقط'});
+        const target=memberOf(+body.userId,c.id);
+        if(!isActiveMembership(target)||!sanitizeRoleOffer(target.pendingRoleOffer))
+          return send(res,404,{error:'لا عرض ترقية معلّق لهذا العضو'});
+        if(!isAgent(me.id,c.id)&&target.pendingRoleOffer.role==='leader')
+          return send(res,403,{error:'عرض ترقية القائد يلغيه وكيل المجتمع فقط'});
+        const cancelled=target.pendingRoleOffer;target.pendingRoleOffer=null;
+        logAudit(c.id,me.id,'role-offer-cancelled','user',target.userId,cancelled.fromRole+' ← '+cancelled.role);
+        save();return send(res,200,{ok:true,member:memberView(target,me.id)});
+      }
+      if(!myM||!isActiveMembership(myM))return send(res,403,{error:'انضم للمجتمع أولًا'});
+      const offer=sanitizeRoleOffer(myM.pendingRoleOffer);
+      if(!offer)return send(res,404,{error:'لا عرض ترقية معلّق لك'});
+      if(!['accept','reject'].includes(body.decision))return send(res,400,{error:'قرار غير صحيح'});
+      // The offer lapses if the member's role already moved or the
+      // offerer no longer holds the authority to grant it.
+      const offerer=memberOf(offer.by,c.id);
+      const offererOk=isActiveMembership(offerer)&&(offer.role==='agent'
+        ?offerer.role==='agent'
+        :offer.role==='leader'?offerer.role==='agent':['agent','leader'].includes(offerer.role));
+      if(myM.role!==offer.fromRole||!offererOk){
+        myM.pendingRoleOffer=null;save();
+        return send(res,400,{error:'انتهى عرض الترقية هذا، اطلب من الإدارة إرساله من جديد'});
+      }
+      myM.pendingRoleOffer=null;
+      if(body.decision==='reject'){
+        logAudit(c.id,me.id,'role-offer-rejected','user',me.id,offer.fromRole+' ← '+offer.role);
+        if(offer.by&&offer.by!==me.id)notify(offer.by,'role','رفض '+me.name+' عرض الترقية إلى '+labels[offer.role]+' في '+c.name,'',c.id,{fromId:me.id});
+        save();return send(res,200,{ok:true,accepted:false,role:myM.role});
+      }
+      if(offer.role==='agent'){
+        offerer.role='leader';c.ownerId=me.id;
+      }
+      myM.role=offer.role;
+      logAudit(c.id,me.id,'role-offer-accepted','user',me.id,offer.fromRole+' ← '+offer.role);
+      if(offer.by&&offer.by!==me.id)notify(offer.by,'role','قبل '+me.name+' الترقية وصار '+labels[offer.role]+' في '+c.name,'',c.id,{fromId:me.id});
+      save();return send(res,200,{ok:true,accepted:true,role:myM.role,community:communityView(c,me.id)});
     }
     if(sub==='transfer'&&method==='POST'){
       // Only the community agent transfers leadership or the agency.
@@ -5215,16 +5281,18 @@ async function api(req,res,url){
       const target=memberOf(+body.userId,c.id);
       if(!isActiveMembership(target)||target.userId===me.id)return send(res,400,{error:'اختر عضوًا نشطًا آخر'});
       if(clean(body.confirm,40)!==c.name)return send(res,400,{error:'اكتب اسم المجتمع للتأكيد'});
-      if(body.kind==='agent'){
-        myM.role='leader';target.role='agent';c.ownerId=target.userId;
-        notify(target.userId,'role','صرت وكيل مجتمع '+c.name,'',c.id);
-        logAudit(c.id,me.id,'transfer-agent','user',target.userId,clean(body.reason,300));
-      }else{
-        target.role='leader';
-        notify(target.userId,'role','صرت قائد مجتمع '+c.name,'',c.id);
-        logAudit(c.id,me.id,'transfer-leadership','user',target.userId,clean(body.reason,300));
-      }
-      save();return send(res,200,{community:communityView(c,me.id)});
+      // Like every promotion, the transfer is an offer the member
+      // accepts from the top of the community; nothing changes (the
+      // agent stays agent) until they accept.
+      const kind=body.kind==='agent'?'agent':'leader';
+      if(kind==='leader'&&target.role==='leader')return send(res,400,{error:'هذا قائد أصلًا'});
+      const pending=sanitizeRoleOffer(target.pendingRoleOffer);
+      if(pending&&pending.role===kind)
+        return send(res,400,{error:'عرض الترقية واصل العضو أصلًا وبانتظار قبوله'});
+      target.pendingRoleOffer={role:kind,fromRole:target.role,by:me.id,at:now()};
+      notify(target.userId,'role','إشعار مهم! تمت ترقيتك إلى '+(kind==='agent'?'وكيل':'قائد')+' في '+c.name+' — افتح المجتمع واقبلها من الأعلى','',c.id,{fromId:me.id});
+      logAudit(c.id,me.id,'role-offer-'+kind,'user',target.userId,clean(body.reason,300)||(target.role+' ← '+kind+' (عرض)'));
+      save();return send(res,200,{offer:true,community:communityView(c,me.id)});
     }
     if(sub==='join-request'&&method==='POST'){
       if(!isLeader(me.id,c.id))return send(res,403,{error:'طلبات الانضمام لوكيل المجتمع والقادة فقط'});

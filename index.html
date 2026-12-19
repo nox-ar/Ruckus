@@ -815,6 +815,32 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .mod-notice-ok{width:100%;margin-top:19px;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:900;color:#fff;cursor:pointer}
 .mod-notice-box.warning .mod-notice-ok{background:linear-gradient(135deg,#f59e0b,#d97706)}
 .mod-notice-box.strike .mod-notice-ok{background:linear-gradient(135deg,#ef4444,#c81e1e)}
+/* Promotion offer banner at the top of the community (approved preview):
+   gold card, crown disc, «إشعار مهم! تمت ترقيتك إلى …», accept/reject. */
+.role-offer{margin:12px 12px 0;background:linear-gradient(160deg,#6b4a08,#3d2a04);border:1.5px solid #f5c542;border-radius:18px;padding:15px 16px;box-shadow:0 10px 28px #0007,0 0 0 1px #f5c54233;animation:boostUnlockText .45s cubic-bezier(.18,1.3,.32,1) both}
+.role-offer-head{display:flex;align-items:center;gap:11px}
+.role-offer-ic{flex:none;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5c542 65%,#d99a16);color:#5a3c04;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px #f5c54255}
+.role-offer-important{color:#ffd75e;font-weight:900;font-size:15px}
+.role-offer-text{color:#fff;font-weight:800;font-size:16.5px;line-height:1.55;margin-top:1px}
+.role-offer-actions{display:flex;gap:10px;margin-top:13px}
+.role-offer-accept{flex:1.25;border:0;border-radius:999px;padding:11px;font:inherit;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(135deg,#22c55e,#16a34a);cursor:pointer;box-shadow:0 6px 16px #16a34a55}
+.role-offer-reject{flex:1;border:1.5px solid #ffffff55;border-radius:999px;padding:11px;font:inherit;font-size:15px;font-weight:800;color:#fff;background:#ffffff14;cursor:pointer}
+.role-offer-accept:disabled,.role-offer-reject:disabled{opacity:.55}
+/* Promotion celebration: the member's avatar grows in the middle with a
+   crown and gold rings, confetti, their name and the new rank chip. */
+.promo-celebrate{position:fixed;inset:0;z-index:470;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at 50% 36%,#7c3aed66,transparent 58%),#0a0524e8;backdrop-filter:blur(3px);overflow:hidden;animation:boostUnlockBg .4s ease}
+.promo-celebrate-card{position:relative;text-align:center;max-width:340px;width:100%}
+.promo-avatar-wrap{position:relative;width:148px;height:148px;margin:26px auto 0;animation:boostUnlockAvatar .95s cubic-bezier(.16,1.45,.3,1) both}
+.promo-avatar-wrap .avatar{border:4px solid #f5c542;box-shadow:0 0 0 3px #7c3aed,0 18px 40px #000a}
+.promo-ring{position:absolute;inset:-13px;border-radius:50%;border:2px solid #f5c54288;animation:boostUnlockRing 1.2s ease-out both;pointer-events:none}
+.promo-ring.r2{inset:-25px;border-color:#f5c54244;animation-delay:.15s}
+.promo-crown{position:absolute;top:-34px;left:50%;transform:translateX(-50%) rotate(-6deg);color:#f5c542;filter:drop-shadow(0 5px 10px #0009);animation:boostUnlockText .55s cubic-bezier(.18,1.4,.32,1) .35s both;z-index:2}
+.promo-name{color:#fff;font-size:22px;font-weight:900;margin-top:22px;animation:boostUnlockText .55s cubic-bezier(.18,1.3,.32,1) .45s both}
+.promo-rank{display:inline-block;margin-top:9px;padding:6px 34px;border-radius:999px;color:#fff;font-weight:900;font-size:16px;border:1.5px solid #f5c542;animation:boostUnlockText .55s cubic-bezier(.18,1.3,.32,1) .55s both}
+.promo-congrats{color:#ffd75e;font-size:20px;font-weight:900;margin-top:17px;animation:boostUnlockText .55s ease .65s both}
+.promo-in{color:#cfc9f5;font-size:13.5px;margin-top:4px;animation:boostUnlockText .55s ease .72s both}
+.promo-done{margin-top:22px;width:min(260px,100%);border:0;border-radius:999px;padding:13px;font:inherit;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(135deg,#22c55e,#16a34a);cursor:pointer;box-shadow:0 8px 20px #16a34a55;animation:boostUnlockText .55s ease .8s both}
+@media (prefers-reduced-motion:reduce){.role-offer,.promo-celebrate,.promo-avatar-wrap,.promo-crown,.promo-name,.promo-rank,.promo-congrats,.promo-in,.promo-done{animation:none}.promo-ring{display:none}}
 .profile2-edit{width:104px;min-width:104px;padding:7px 10px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#19b6ff 55%,#7c5cff);border:1px solid #ffffff55;color:#fff;font-size:13px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 20px #2ea6ff55,inset 0 1px 0 #ffffff66}
 .profile2-follow{min-width:118px;padding:9px 18px;font-size:13.5px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#7c5cff);border:1px solid #ffffff55;color:#fff;font-weight:900;box-shadow:0 10px 24px #2ea6ff44}
 .profile2-follow.friends{background:linear-gradient(135deg,#8b00ff,#6d00e6);box-shadow:0 10px 24px #7c00ff55;display:inline-flex;align-items:center;justify-content:center;gap:7px}
@@ -8548,6 +8574,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     </div>
    </div>
   </div>
+  ${!preview&&c.joined&&c.myRoleOffer?roleOfferBannerHtml(c):''}
   ${preview?previewBannerHtml():''}
   ${activeCards}
   ${c.welcomeMessage?`<div class="card" style="margin-top:12px;border-color:#f5c54255"><b>${icon('announce',16)} ${esc(c.welcomeMessage)}</b></div>`:''}
@@ -8579,6 +8606,67 @@ function modNoticeDurationText(n){
       :L(` — باقي على انتهاء الكتم ${mins} دقيقة`,` — mute ends in ${mins}m`);
   }else if(n.mutedUntil)left=L(' — انتهى الكتم',' — mute has ended');
   return L('مدة الكتم: ','Mute duration: ')+dur+left;
+}
+/* Promotion offer: a gold banner at the top of the community —
+   «إشعار مهم! تمت ترقيتك إلى قائد/منسق» with accept/reject. The role
+   only changes server-side when the member accepts, then their avatar
+   celebrates with the new rank. */
+function roleOfferBannerHtml(c){
+  const o=c.myRoleOffer;if(!o)return '';
+  return `<div class="role-offer" role="alert">
+    <div class="role-offer-head">
+      <span class="role-offer-ic">${icon('crown',25)}</span>
+      <span><div class="role-offer-important">${L('إشعار مهم!','Important notice!')}</div>
+      <div class="role-offer-text">${L('تمت ترقيتك إلى ','You have been promoted to ')}${esc(roleLabel(o.role))}</div></span>
+    </div>
+    <div class="role-offer-actions">
+      <button type="button" class="role-offer-accept" onclick="decideRoleOffer(${c.id},'accept',this)">✓ ${L('قبول','Accept')}</button>
+      <button type="button" class="role-offer-reject" onclick="decideRoleOffer(${c.id},'reject',this)">✕ ${L('رفض','Reject')}</button>
+    </div>
+  </div>`;
+}
+async function decideRoleOffer(cid,decision,btn){
+  const card=btn.closest('.role-offer');
+  if(card)card.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const offer=commData&&commData.community&&commData.community.id===cid?commData.community.myRoleOffer:null;
+  try{
+    const r=await post(`/api/communities/${cid}/role-offer`,{decision});
+    await refreshBoot();
+    if(decision==='accept'&&r.accepted){
+      const commName=(boot.communities||[]).find(x=>x.id===cid);
+      showPromotionCelebration(cid,r.role,commName?commName.name:'');
+      openCommunity(cid,commTab,true);
+    }else{
+      toast(L('رفضت عرض الترقية','Promotion offer rejected'));
+      openCommunity(cid,commTab,true);
+    }
+  }catch(e){
+    toast(e.message);
+    if(card)card.querySelectorAll('button').forEach(b=>b.disabled=false);
+    openCommunity(cid,commTab,true);
+  }
+}
+function showPromotionCelebration(cid,role,communityName){
+  document.getElementById('promoCelebrate')?.remove();
+  const colors=['#f5c542','#22c55e','#a855f7','#ec4899','#38bdf8','#fff'];
+  const confetti=Array.from({length:42},(_,i)=>{
+    const sz=5+Math.random()*6;
+    return `<span class="boost-unlock-confetti" style="left:${Math.random()*100}%;width:${sz}px;height:${sz*(Math.random()<.5?1:.45)}px;background:${colors[i%colors.length]};border-radius:${Math.random()<.5?'50%':'2px'};animation-duration:${2.2+Math.random()*1.8}s;animation-delay:${Math.random()*.7}s;--spin:${360+Math.random()*540}deg"></span>`;
+  }).join('');
+  const rankColor=role==='agent'?'linear-gradient(135deg,#d97706,#b45309)':role==='leader'?'linear-gradient(135deg,#8b5cf6,#7c3aed)':'linear-gradient(135deg,#0ea5e9,#0284c7)';
+  const wrap=document.createElement('div');
+  wrap.id='promoCelebrate';wrap.className='promo-celebrate';
+  wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
+  wrap.innerHTML=`${confetti}<div class="promo-celebrate-card">
+    <div class="promo-avatar-wrap"><span class="promo-ring"></span><span class="promo-ring r2"></span>
+      <span class="promo-crown">${icon('crown',54)}</span>${avatar(me,148)}</div>
+    <div class="promo-name">${esc(memberDisplayName(me))}</div>
+    <div><span class="promo-rank" style="background:${rankColor}">${esc(roleLabel(role))}</span></div>
+    <div class="promo-congrats">${L('مبروك! صرت ','Congratulations! You are now ')}${esc(roleLabel(role))}</div>
+    <div class="promo-in">${L('في ','in ')}${esc(communityName||'')}</div>
+    <button type="button" class="promo-done" onclick="document.getElementById('promoCelebrate').remove()">${L('تمام','Done')}</button>
+  </div>`;
+  document.body.appendChild(wrap);
 }
 function showModNotice(cid,communityName,n){
   if(!n||document.getElementById('modNoticeWrap'))return;
@@ -12417,6 +12505,9 @@ const MOD_ACTION_LABELS={
   'hide-profile':['إخفاء البروفايل','Profile hidden'],'unhide-profile':['إظهار البروفايل','Profile unhidden'],
   'reset-profile':['إعادة تعيين بروفايل المجتمع','Community profile reset'],
   'role-leader':['ترقية إلى قائد','Promoted to Leader'],'role-curator':['ترقية إلى منسق','Promoted to Curator'],
+  'role-offer-leader':['عرض ترقية إلى قائد','Promotion offer: Leader'],'role-offer-curator':['عرض ترقية إلى منسق','Promotion offer: Curator'],
+  'role-offer-agent':['عرض نقل الوكالة','Agency transfer offer'],'role-offer-accepted':['قبل عرض الترقية','Accepted promotion offer'],
+  'role-offer-rejected':['رفض عرض الترقية','Rejected promotion offer'],'role-offer-cancelled':['أُلغي عرض الترقية','Promotion offer cancelled'],
   'role-member':['تنزيل إلى عضو','Demoted to Member'],
   'community-update':['غيّر إعدادات المجتمع','Changed community settings'],
   'notify-members':['أرسل إشعارًا للأعضاء','Sent a broadcast'],
@@ -16464,9 +16555,10 @@ async function openLeaderStudio(cid,tabName,nav){
   }else if(studioTab==='roles'){
     const roleRow=m=>`<div class="card" data-role-row data-search="${esc((memberDisplayName(m)+' '+(m.username||'')+' '+roleLabel(m.role)).toLowerCase())}" style="margin:0 0 9px">
       <div class="row">${avatar(m,42)}<span class="grow">${nameHtml(m,m.level)}<br>
-      <span class="muted">${m.role==='agent'?icon('crown',16)+' '+roleLabel(m.role):m.role==='leader'?icon('crown',16)+' '+roleLabel(m.role):m.role==='curator'?icon('shield',16)+' '+roleLabel(m.role):roleLabel(m.role)}${m.id===me.id?' • '+L('أنت','You'):''}${m.status==='banned'?' • '+L('محظور','Banned'):''}</span></span></div>
+      <span class="muted">${m.role==='agent'?icon('crown',16)+' '+roleLabel(m.role):m.role==='leader'?icon('crown',16)+' '+roleLabel(m.role):m.role==='curator'?icon('shield',16)+' '+roleLabel(m.role):roleLabel(m.role)}${m.id===me.id?' • '+L('أنت','You'):''}${m.status==='banned'?' • '+L('محظور','Banned'):''}</span>${m.pendingRoleOffer?`<br><span class="chip" style="background:#f5c54222;color:#b45309;border:1px solid #f5c54288">${icon('crown',13)} ${L('عرض ترقية إلى ','Promotion offer to ')}${esc(roleLabel(m.pendingRoleOffer.role))}${L(' — بانتظار قبوله',' — awaiting acceptance')}</span>`:''}</span></div>
       ${m.id!==me.id&&m.role!=='agent'?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
         ${roleButtonsHtml(c.id,m,c.role,'studioRole')}
+        ${m.pendingRoleOffer?`<button class="btn red" onclick="cancelRoleOffer(${c.id},${m.id})">${L('إلغاء عرض الترقية','Cancel promotion offer')}</button>`:''}
         ${c.role==='agent'?`<button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}','leader')">${L('نقل القيادة له','Make Leader')}</button>
         <button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}','agent')">${L('نقل الوكالة له','Transfer agency')}</button>`:''}
       </div>`:''}</div>`;
@@ -16476,8 +16568,8 @@ async function openLeaderStudio(cid,tabName,nav){
     body=`<div class="studio-sec" style="border-color:#f5d90a66">
       <h3>${icon('shield',17)} ${L('الأدوار','Roles')}</h3>
       <p class="hint">${c.role==='agent'
-        ?L('من هنا فقط ترقّي وتنزّل القادة والمنسقين وتنقل القيادة أو الوكالة، وتتطبق الصلاحيات فورًا. المنسق لا يقدر يكتم أحدًا.','Only here can you promote/demote Leaders and Curators and transfer leadership or agency; powers apply instantly. Curators cannot mute anyone.')
-        :L('من هنا فقط ترقّي وتنزّل المنسقين، وتتطبق الصلاحيات فورًا. تعيين القادة ونقل القيادة لوكيل المجتمع فقط، والمنسق لا يقدر يكتم أحدًا.','Only here can you promote/demote Curators; powers apply instantly. Appointing Leaders and transferring leadership are for the Agent only, and Curators cannot mute anyone.')}</p>
+        ?L('من هنا فقط ترقّي وتنزّل القادة والمنسقين وتنقل القيادة أو الوكالة. الترقية عرض يوصل العضو أعلى المجتمع ويقبل أو يرفض، والتنزيل يتطبق فورًا. المنسق لا يقدر يكتم أحدًا.','Only here can you promote/demote Leaders and Curators and transfer leadership or agency. A promotion is an offer the member accepts or rejects at the top of the community; demotions apply instantly. Curators cannot mute anyone.')
+        :L('من هنا فقط ترقّي وتنزّل المنسقين. الترقية عرض يوصل العضو أعلى المجتمع ويقبل أو يرفض، والتنزيل يتطبق فورًا. تعيين القادة ونقل القيادة لوكيل المجتمع فقط، والمنسق لا يقدر يكتم أحدًا.','Only here can you promote/demote Curators. A promotion is an offer the member accepts or rejects at the top of the community; demotions apply instantly. Appointing Leaders and transferring leadership are for the Agent only, and Curators cannot mute anyone.')}</p>
       <input id="studioRoleSearch" type="search" placeholder="${L('ابحث بالاسم أو اسم المستخدم…','Search by name or username…')}" oninput="filterStudioRoles(this.value)" style="margin:0">
     </div>
     ${studioRoleColorsHtml(c)}
@@ -16683,7 +16775,14 @@ async function resolveReport(cid,rid,status,inStudio){
  }catch(e){toast(e.message);}
 }
 async function studioRole(cid,uid,role){
- try{await post(`/api/communities/${cid}/role`,{userId:uid,role});await refreshBoot();toast(L('تم تحديث الدور وتطبيقه فورًا: ','Role updated and applied instantly: ')+roleLabel(role));openLeaderStudio(cid,'roles');}
+ try{const r=await post(`/api/communities/${cid}/role`,{userId:uid,role});await refreshBoot();
+  toast(r.offer?L('وصل عرض الترقية للعضو، بيطلع له أعلى المجتمع ويقبل أو يرفض','Promotion offer sent — it appears at the top of the community for them to accept or reject')
+    :L('تم تحديث الدور وتطبيقه فورًا: ','Role updated and applied instantly: ')+roleLabel(role));
+  openLeaderStudio(cid,'roles');}
+ catch(e){toast(e.message);}
+}
+async function cancelRoleOffer(cid,uid){
+ try{await post(`/api/communities/${cid}/role-offer`,{decision:'cancel',userId:uid});toast(L('أُلغي عرض الترقية','Promotion offer cancelled'));openLeaderStudio(cid,'roles');}
  catch(e){toast(e.message);}
 }
 function filterStudioRoles(q){
@@ -16711,7 +16810,7 @@ async function joinDecision(cid,rid,decision){
 async function transferLeadership(cid,uid,communityName,kind='leader'){
   const confirm=prompt((kind==='agent'?L('لنقل وكالة المجتمع اكتب اسم المجتمع حرفيًا: ','To transfer the community agency, type the community name exactly: '):L('لنقل القيادة اكتب اسم المجتمع حرفيًا: ','To transfer leadership, type the community name exactly: '))+communityName,'');
   if(confirm===null)return;
- try{await post(`/api/communities/${cid}/transfer`,{userId:uid,confirm,kind});await refreshBoot();toast(kind==='agent'?L('تم نقل الوكالة','Agency transferred'):L('تم نقل القيادة','Leadership transferred'));openCommunity(cid);}
+ try{await post(`/api/communities/${cid}/transfer`,{userId:uid,confirm,kind});await refreshBoot();toast(L('وصل عرض الترقية للعضو، بيطلع له أعلى المجتمع ويقبل أو يرفض','Promotion offer sent — it appears at the top of the community for them to accept or reject'));openLeaderStudio(cid,'roles');}
  catch(e){toast(e.message);}
 }
 async function studioCreateRoom(cid){
