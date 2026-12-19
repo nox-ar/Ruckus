@@ -3148,6 +3148,7 @@ async function setLanguage(next,opts={}){
   applyLanguageDirection();
   closeLangMenus();
   syncLanguageSwitchers();
+  if(typeof syncGlobalNav==='function')syncGlobalNav();
   applyI18n(document.body);
   const pl=document.querySelector('#privacyLink');if(pl)pl.href='/privacy?lang='+lang;
   if(typeof me!=='undefined'&&me){
@@ -3190,6 +3191,7 @@ async function setSection(next,opts={}){
   try{localStorage.setItem('saudimino-section',section);}catch(e){}
   closeLangMenus();
   syncLanguageSwitchers();
+  if(typeof syncGlobalNav==='function')syncGlobalNav();
   applyI18n(document.body);
   if(typeof me!=='undefined'&&me){
     me.section=section;me.language=lang;
@@ -4603,7 +4605,7 @@ function topbar(){
   <button class="search" onclick="openSearch(${lockedCommunityId})">${icon('search',18)} بحث داخل المجتمع</button>
   <button class="icon-btn" onclick="openNotifications(${lockedCommunityId})">${icon('bell',18)}</button>
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
-  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile')}" aria-label="${L('بروفايلي','My profile')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button><button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
+  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button><button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
@@ -4622,18 +4624,26 @@ function syncGlobalNav(){
   document.body.classList.toggle('community-locked',locked);
   document.body.classList.toggle('community-immersive',locked);
   const nav=$('#nav'); if(nav)nav.classList.toggle('hidden',!me||locked);
-  /* Owner account only: the global bottom bar swaps Games for Developer
-     settings. Everyone else keeps Games, and the community bar is a
-     separate element that never changes. */
-  const swapBtn=nav&&nav.querySelector('button[data-tab="games"],button[data-tab="developer"]');
-  if(swapBtn){
+  /* Bottom-bar labels always follow the app language (lang), never the
+     section: rewrite them from scratch on every sync so a label once
+     translated (e.g. to Spanish) can never stick after switching the
+     app language back. Owner account swaps Games for Developer. */
+  if(nav){
     const dev=!!(me&&me.isDeveloper);
-    const want=dev?'developer':'games';
-    if(swapBtn.dataset.tab!==want||swapBtn.dataset.navLang!==lang){
-      swapBtn.dataset.tab=want;swapBtn.dataset.navLang=lang;
-      swapBtn.setAttribute('aria-label',dev?L('إعدادات المطور','Developer settings'):L('الألعاب','Games'));
-      swapBtn.innerHTML=dev?`<span class="ic">${icon('tools',22)}</span>${L('المطور','Developer')}`:`<span class="ic">${icon('gamepad',22)}</span>${L('الألعاب','Games')}`;
-    }
+    const items=[['discover','compass',t('discover')],['communities','users',t('communities')],
+      ['chats','chat',t('chats')],
+      dev?['developer','tools',L('المطور','Developer','Desarrollador')]:['games','gamepad',t('games')],
+      ['store','store',t('store')]];
+    const btns=nav.querySelectorAll('button');
+    items.forEach(([tabName,iconName,label],i)=>{
+      const b=btns[i];if(!b)return;
+      const badge=tabName==='chats'?(b.querySelector('.badge-n')||{}).outerHTML||'':'';
+      const sig=tabName+'|'+lang+'|'+(badge?'1':'0');
+      if(b.dataset.navSig===sig)return;
+      b.dataset.tab=tabName;b.dataset.navSig=sig;b.dataset.navLang=lang;
+      b.setAttribute('aria-label',tabName==='developer'?L('إعدادات المطور','Developer settings','Ajustes de desarrollador'):label);
+      b.innerHTML=`<span class="ic"${badge?' style="position:relative"':''}>${icon(iconName,22)}${badge}</span>${label}`;
+    });
   }
 }
 function communityFullscreenAllowed(){
@@ -6374,7 +6384,7 @@ async function renderDiscover(){
   const c=comms[bannerIdx];
   const chatsUnread=boot.unread||0;
   const navChats=document.querySelector('#nav button[data-tab="chats"]');
-  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${icon('chat',18)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>My Chats`;
+  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${icon('chat',18)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>${t('chats')}`;
   const mine=comms.filter(x=>x.joined);
   const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
   const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
@@ -8725,8 +8735,8 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>
       <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث كل شي: المجتمع وأحدث نسخة من التطبيق','Refresh everything: the community and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
       <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${preview?'openWallet()':`openWallet('community:${c.id}')`}"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
-      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store')}" aria-label="${L('المتجر','Store')}" onclick="${preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
-      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications')}" aria-label="${L('تنبيهات المجتمع','Community notifications')}" onclick="${preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview&&commData.unreadNotifications?`<span class="badge-n">${commData.unreadNotifications}</span>`:''}</button>
+      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda')}" aria-label="${L('المتجر','Store','Tienda')}" onclick="${preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
+      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview&&commData.unreadNotifications?`<span class="badge-n">${commData.unreadNotifications}</span>`:''}</button>
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
@@ -11127,7 +11137,7 @@ async function openRoomBubble(roomId,cid){
     .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
   const cell=i=>{const owned=me.owned.includes(i.id)||(i.plus&&me.plus);
     return `<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div></div>
-      <div class="bubble-pick-name">${esc(i.name)}</div>
+      <div class="bubble-pick-name" data-no-i18n>${esc(storeItemName(i))}</div>
       ${cur===i.id?'':owned
         ?`<button class="btn primary" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}')">${L('استخدام هنا','Use here')}</button>`
         :`<button class="btn primary" style="margin-top:7px" onclick="buyRoomBubble(${roomId},${cid},'${i.id}')">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
@@ -11135,8 +11145,8 @@ async function openRoomBubble(roomId,cid){
     <p class="muted" style="line-height:1.8">${L('اختر فقاعة، أو ارجع للفقاعة الأساسية.','Pick a bubble, or go back to the basic bubble.')}</p>
     <div class="bubble-pick-grid">
       <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div></div>
-      <div class="bubble-pick-name">${L('الفقاعة الأساسية','Basic bubble')}</div>
-      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">${L('استخدام الأساسية','Use basic')}</button>`}</div>
+      <div class="bubble-pick-name" data-no-i18n>${L('الفقاعة الأساسية','Basic bubble','Burbuja básica')}</div>
+      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">${L('استخدام الأساسية','Use basic','Usar la básica')}</button>`}</div>
       ${all.map(cell).join('')}
     </div>
     <button class="btn block" style="margin-top:14px;background:#2b2b2b;color:#fff" onclick="closeSheet();storeTab='Bubbles';openCommunityStore(${cid})">${icon('store',16)} ${L('المزيد من الفقاعات','More Chat Bubbles')}</button>
@@ -11339,7 +11349,7 @@ async function openDmBubble(userId,cid){
     .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
   const cell=i=>{const owned=me.owned.includes(i.id)||(i.plus&&me.plus);
     return `<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div></div>
-      <div class="bubble-pick-name">${esc(i.name)}</div>
+      <div class="bubble-pick-name" data-no-i18n>${esc(storeItemName(i))}</div>
       ${cur===i.id?'':owned
         ?`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'${i.id}')">${L('استخدام هنا','Use here')}</button>`
         :`<button class="btn primary" style="margin-top:7px" onclick="buyDmBubble(${userId},${cid||'null'},'${i.id}')">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
@@ -11347,8 +11357,8 @@ async function openDmBubble(userId,cid){
     <p class="muted" style="line-height:1.8">${L('اختر فقاعة لرسائلك في هذه المحادثة، أو ارجع للفقاعة الأساسية.','Pick a bubble for your messages in this chat, or go back to the basic bubble.')}</p>
     <div class="bubble-pick-grid">
       <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div></div>
-      <div class="bubble-pick-name">${L('الفقاعة الأساسية','Basic bubble')}</div>
-      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'basic')">${L('استخدام الأساسية','Use basic')}</button>`}</div>
+      <div class="bubble-pick-name" data-no-i18n>${L('الفقاعة الأساسية','Basic bubble','Burbuja básica')}</div>
+      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'basic')">${L('استخدام الأساسية','Use basic','Usar la básica')}</button>`}</div>
       ${all.map(cell).join('')}
     </div>
     <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
@@ -12134,7 +12144,7 @@ function streakLabel(n){
 function profile2Ribbons(streak,coins,walletAction,donateAction){
   return `<div class="profile2-ribbons-start">${donateAction?`<button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="${donateAction}"><img src="${RIYAL_COIN}" alt=""></button>`:''}
     <div class="streak-ribbon" title="${L('سلسلة الحضور','Check-in streak')}">${icon('trophy',16)}<span>${streakLabel(streak)}</span></div></div>
-    ${walletAction?`<div class="coins-ribbon" role="button" tabindex="0" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet')}" onclick="openWallet('${walletAction}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWallet('${walletAction}')}"><span class="coin-ic">${icon('coins',18)}</span><span>${coins||0}</span></div>`:''}`;
+    ${walletAction?`<div class="coins-ribbon" role="button" tabindex="0" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet('${walletAction}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWallet('${walletAction}')}"><span class="coin-ic">${icon('coins',18)}</span><span>${coins||0}</span></div>`:''}`;
 }
 function profile2Stats(rep,following,followers,uid,cid){
   const btn=(kind,count,label)=>uid
@@ -13448,7 +13458,7 @@ async function openGlobalProfile(uid,opts={}){
   view.innerHTML=`<div class="gp-page">
     <div class="gp-topbar">
       <button class="gp-icon-btn gp-back" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',24)}</button>
-      ${isMe?`<button class="gp-coins" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet')}" onclick="openWallet('global:${uid}')"><img src="${RIYAL_COIN}" alt="">${u.coins||0}</button>`:''}
+      ${isMe?`<button class="gp-coins" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet('global:${uid}')"><img src="${RIYAL_COIN}" alt="">${u.coins||0}</button>`:''}
       <button class="gp-icon-btn" aria-label="${L('مشاركة البروفايل','Share profile')}" title="${L('مشاركة البروفايل','Share profile')}" onclick="copyGlobalProfileLink(${uid})">${icon('share',25)}</button>
       <button class="gp-icon-btn gp-menu-btn" data-global-profile-menu aria-label="${L('خيارات البروفايل','Profile options')}" title="${L('خيارات البروفايل','Profile options')}" onclick="globalProfileMenu(${uid})">•••</button>
     </div>
@@ -13527,8 +13537,8 @@ function gpeFramePicker(){
   const cell=(id,name,inner)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" aria-pressed="${cur===id}" onclick="gpePickFrame('${id}')">
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span></button>`;
   return `<label class="pe-label">${L('إطار البروفايل العالمي','Global profile frame')}</label><div class="pe-picks">
-    ${cell('none',L('بدون إطار','No frame'),avatar({...me,avatar:d.avatar,frame:'',frameLocal:'none'},44,'margin:0 auto'))}
-    ${owned.map(i=>cell(i.id,i.name,avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
+    ${cell('none',L('بدون إطار','No frame','Sin marco'),avatar({...me,avatar:d.avatar,frame:'',frameLocal:'none'},44,'margin:0 auto'))}
+    ${owned.map(i=>cell(i.id,storeItemName(i),avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
     <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="gpeSync();storeCid=null;storeTab='Frames';renderStore(null)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
   </div>`;
 }
@@ -14227,10 +14237,10 @@ function pePreview(){
 function peItemPicker(field,kind,label){
   const items=(boot.store||[]).filter(i=>i.kind===kind&&(me.owned||[]).includes(i.id)&&(!i.plus||me.plus)),cur=pe.draft[field];
   const cell=(id,name,inner)=>`<button type="button" class="pe-pick ${cur===id?'sel':''}" aria-pressed="${cur===id}" onclick="pePickItem('${field}','${id}',true)">
-    ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame'):L('مملوك','Owned')}</small>`}</button>`;
+    ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame','Quitar marco'):L('مملوك','Owned','Tuyo')}</small>`}</button>`;
   return `<label class="pe-label">${label}</label><div class="pe-picks">
-    ${cell('none',L('بدون إطار','No frame'),icon('ban',24))}
-    ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
+    ${cell('none',L('بدون إطار','No frame','Sin marco'),icon('ban',24))}
+    ${items.map(i=>cell(i.id,storeItemName(i),avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
     <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="peSyncFromInputs();storeTab='Frames';openCommunityStore(pe.cid)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
   </div>`;
 }
@@ -15504,6 +15514,10 @@ async function walletRenewPlus(){
   catch(e){toast(e.message);}
 }
 
+/* Store item names follow the app language (lang), never the section:
+   the server sends Arabic names, so map by id for en/es. */
+const STORE_ITEM_NAMES={'frame-gold':['Golden frame','Marco dorado'],'frame-rose':['Rose frame','Marco rosa'],'frame-neon':['Neon frame','Marco de neón'],'frame-violet':['Violet frame','Marco violeta'],'frame-saudi':['Saudi frame','Marco saudí'],'frame-fire':['Fire frame','Marco de fuego'],'frame-crystal':['Violet crystal frame','Marco de cristal violeta'],'frame-spider':['Black spider frame','Marco de araña negra'],'frame-princess':['Pink princess frame','Marco de princesa rosa'],'frame-mooncat':['Moon cat frame','Marco de gato lunar'],'frame-roses':['Roses frame','Marco de rosas'],'style-gold':['Golden name','Nombre dorado'],'style-neon':['Neon name','Nombre de neón'],'style-rose':['Rose name','Nombre rosa'],'style-rainbow':['Rainbow name','Nombre arcoíris'],'bubble-sky':['Sky bubble','Burbuja celeste'],'bubble-rose':['Rose bubble','Burbuja rosa'],'bubble-night':['Night bubble','Burbuja nocturna'],'bubble-saudi':['Saudi bubble','Burbuja saudí'],'bubble-lightning':['Lightning bubble','Burbuja de rayo'],'bubble-bows':['Pink bows bubble','Burbuja de lazos rosas'],'effect-sparkle':['Sparkle effect','Efecto destello'],'effect-neon':['Neon effect','Efecto neón'],'effect-fire':['Fire effect','Efecto de fuego'],'set-sky':['Sky set','Conjunto celeste'],'set-royal':['Royal set','Conjunto real'],'frame-plus':['Exclusive Saudimino+ frame','Marco exclusivo Saudimino+'],'bubble-plus':['Exclusive Saudimino+ bubble','Burbuja exclusiva Saudimino+']};
+function storeItemName(i){const n=i&&STORE_ITEM_NAMES[i.id];return n?L(i.name,n[0],n[1]):(i?i.name:'');}
 let storeTab='Exclusive',storeCid=null,storeFavOnly=false;
 function storeFavs(){try{return new Set(JSON.parse(localStorage.getItem('saudiminoStoreFavs')||'[]'));}catch(e){return new Set();}}
 function toggleStoreFav(id){const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
@@ -15520,13 +15534,13 @@ async function renderStore(cid=null){
   const equipped=i=>i.kind==='frame'?me.frame===i.id:i.kind==='bubble'?me.bubble===i.id
     :i.kind==='effect'?me.effect===i.id:i.kind==='style'?me.nameStyle===i.id
     :i.kind==='set'&&i.parts&&me.frame===i.parts.frame&&me.bubble===i.parts.bubble&&me.nameStyle===i.parts.style;
-  const kindLabel=i=>({frame:L('إطار أفتار','Avatar frame'),bubble:L('فقاعة شات','Chat bubble'),
-    set:L('مجموعة كاملة','Full set'),effect:L('تأثير اسم','Name effect'),style:L('أسلوب اسم','Nick style')}[i.kind]||'');
+  const kindLabel=i=>({frame:L('إطار أفتار','Avatar frame','Marco de avatar'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat'),
+    set:L('مجموعة كاملة','Full set','Conjunto completo'),effect:L('تأثير اسم','Name effect','Efecto de nombre'),style:L('أسلوب اسم','Nick style','Estilo de nombre')}[i.kind]||'');
   const preview=i=>{
     if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},72,i.img?'margin:12px auto':'margin:0 auto');
-    if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;font-size:15px;padding:12px 18px;${i.css}">${L('أهلًا!','Hello!')}</div>`;
+    if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;font-size:15px;padding:12px 18px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
     if(i.kind==='set')return `${avatar({...me,frame:i.parts.frame},58,'margin:0 auto')}
-      <div class="bubble" style="display:inline-block;margin-top:9px;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set')}</div>
+      <div class="bubble" style="display:inline-block;margin-top:9px;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
       <div style="margin-top:5px;font-size:14px;font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div>`;
     return `<div style="font-size:19px;font-weight:900;padding:14px 0;${i.css}">${esc(me.name)}</div>`;
   };
@@ -15534,33 +15548,33 @@ async function renderStore(cid=null){
     const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus,eq=equipped(i);
     const plusPrice=i.plusPrice!==undefined?i.plusPrice:Math.round(i.price*0.7);
     const priceRow=locked
-      ?`<span class="store-owned" style="background:#f5c54226;color:#f5d90a">${L('حصري Saudimino+','Saudimino+ exclusive')}</span>
+      ?`<span class="store-owned" style="background:#f5c54226;color:#f5d90a">${L('حصري Saudimino+','Saudimino+ exclusive','Exclusivo Saudimino+')}</span>
         <button class="store-buy" aria-label="Saudimino+" onclick="openPlusSheet()">+</button>`
       :owned
-      ?`<span class="store-owned">${eq?'✓ ':''}${L('مملوك','Owned')}</span>${eq?'':`<button class="store-buy" aria-label="${L('تجهيز','Equip')}" onclick="buyEquip('${i.id}')">+</button>`}`
+      ?`<span class="store-owned">${eq?'✓ ':''}${L('مملوك','Owned','Tuyo')}</span>${eq?'':`<button class="store-buy" aria-label="${L('تجهيز','Equip','Equipar')}" onclick="buyEquip('${i.id}')">+</button>`}`
       :i.price===0
-      ?`<span class="store-free">${L('مجاني','Free')}</span><button class="store-buy" aria-label="${L('تجهيز','Equip')}" onclick="buyEquip('${i.id}')">+</button>`
+      ?`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('تجهيز','Equip','Equipar')}" onclick="buyEquip('${i.id}')">+</button>`
       :`<span class="store-old-price">${i.price}</span>
         <span class="store-price"><img src="${RIYAL_COIN}" alt="">${plusPrice}</span>
         <span class="store-splus">S+</span>
-        <button class="store-buy" aria-label="${L('شراء وتجهيز','Buy & equip')}" onclick="buyEquip('${i.id}')">+</button>`;
+        <button class="store-buy" aria-label="${L('شراء وتجهيز','Buy & equip','Comprar y equipar')}" onclick="buyEquip('${i.id}')">+</button>`;
     return `<div class="store-card${eq?' sel':''}">
       <div class="store-preview">${i.exclusive||i.featured?'<span class="store-new">NEW</span>':''}
-        <button type="button" class="store-fav${favs.has(i.id)?' on':''}" aria-label="${L('المفضلة','Favorite')}" onclick="toggleStoreFav('${i.id}')">${icon(favs.has(i.id)?'heart':'heart-o',16)}</button>
+        <button type="button" class="store-fav${favs.has(i.id)?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleStoreFav('${i.id}')">${icon(favs.has(i.id)?'heart':'heart-o',16)}</button>
         ${preview(i)}</div>
-      <div class="store-card-name">${esc(i.name)}${i.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</div>
+      <div class="store-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</div>
       <div class="store-card-kind">${kindLabel(i)}</div>
       <div class="store-price-row">${priceRow}</div></div>`;
   };
   const plainCard=(previewHtml,name,kind,rowHtml,sel)=>`<div class="store-card${sel?' sel':''}">
       <div class="store-preview">${previewHtml}</div>
-      <div class="store-card-name">${name}</div>
+      <div class="store-card-name" data-no-i18n>${name}</div>
       <div class="store-card-kind">${kind}</div>
       <div class="store-price-row">${rowHtml}</div></div>`;
   const visible=items=>items;
   const grid=items=>{const v=visible(items);
     return `<div class="store-grid2">${v.length?v.map(cell).join('')
-      :`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.')}</div>`}</div>`;};
+      :`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.')}</div>`}</div>`;};
   const NEW_BUBBLES=['bubble-lightning','bubble-bows'];
   const byKind=k=>boot.store.filter(i=>i.kind===k&&!i.hidden)
     .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
@@ -15570,36 +15584,36 @@ async function renderStore(cid=null){
       .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0)));
   }else if(storeTab==='Frames'){
     body=`<div class="store-grid2">${plainCard(avatar({...me,frame:'',frameLocal:'none'},72,'margin:0 auto'),
-        L('بدون إطار','No frame'),L('إطار أفتار','Avatar frame'),
-        !me.frame?`<span class="store-owned">✓ ${L('مملوك','Owned')}</span>`
-          :`<span class="store-free">${L('مجاني','Free')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame')}" onclick="removeGlobalFrame()">+</button>`,!me.frame)}
+        L('بدون إطار','No frame','Sin marco'),L('إطار أفتار','Avatar frame','Marco de avatar'),
+        !me.frame?`<span class="store-owned">✓ ${L('مملوك','Owned','Tuyo')}</span>`
+          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco')}" onclick="removeGlobalFrame()">+</button>`,!me.frame)}
       ${visible(byKind('frame')).map(cell).join('')}</div>`;
   }else if(storeTab==='Bubbles'){
-    body=`<div class="store-grid2">${plainCard(`<div class="bubble" style="display:inline-block;font-size:15px;padding:12px 18px;background:#2ea6ff;color:#fff">${L('أهلًا!','Hello!')}</div>`,
-        L('الفقاعة الأساسية','Basic bubble'),L('فقاعة شات','Chat bubble'),
-        !me.bubble?`<span class="store-owned">✓ ${L('مملوك','Owned')}</span>`
-          :`<span class="store-free">${L('مجاني','Free')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic')}" onclick="removeGlobalBubble()">+</button>`,!me.bubble)}
+    body=`<div class="store-grid2">${plainCard(`<div class="bubble" style="display:inline-block;font-size:15px;padding:12px 18px;background:#2ea6ff;color:#fff">${L('أهلًا!','Hello!','¡Hola!')}</div>`,
+        L('الفقاعة الأساسية','Basic bubble','Burbuja básica'),L('فقاعة شات','Chat bubble','Burbuja de chat'),
+        !me.bubble?`<span class="store-owned">✓ ${L('مملوك','Owned','Tuyo')}</span>`
+          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic','Usar la básica')}" onclick="removeGlobalBubble()">+</button>`,!me.bubble)}
       ${visible(byKind('bubble')).map(cell).join('')}</div>`;
   }else if(storeTab==='Sets'){
     body=grid(byKind('set'));
   }else{
     body=grid([...byKind('effect'),...byKind('style')]);
   }
-  const cats=[['Exclusive','S',L('حصري','Exclusive'),'#7c3aed'],
-    ['Frames','<span class="sc-ring"></span>',L('إطارات','Frames'),'#8b5cf6'],
-    ['Bubbles',icon('chat',22),L('فقاعات','Bubbles'),'#1597e8'],
-    ['Sets',icon('layers',22),L('مجموعات','Sets'),'#0ea5a4'],
-    ['Effects',icon('sparkles',22),L('تأثيرات','Effects'),'#ec4899']];
-  view.innerHTML=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community')}" aria-label="${L('رجوع للمجتمع','Back to community')}" onclick="navBack()">${icon('back',20)}</button>
-  <b class="grow" style="font-size:16px">${L('متجر المجتمع','Community store')}</b>
-  <button type="button" title="${L('بروفايلي','My profile')}" aria-label="${L('بروفايلي','My profile')}" onclick="openMemberProfile(${storeCid},me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>
-  <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:'')+`
+  const cats=[['Exclusive','S',L('حصري','Exclusive','Exclusivo'),'#7c3aed'],
+    ['Frames','<span class="sc-ring"></span>',L('إطارات','Frames','Marcos'),'#8b5cf6'],
+    ['Bubbles',icon('chat',22),L('فقاعات','Bubbles','Burbujas'),'#1597e8'],
+    ['Sets',icon('layers',22),L('مجموعات','Sets','Conjuntos'),'#0ea5a4'],
+    ['Effects',icon('sparkles',22),L('تأثيرات','Effects','Efectos'),'#ec4899']];
+  view.innerHTML=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" aria-label="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" onclick="navBack()">${icon('back',20)}</button>
+  <b class="grow" style="font-size:16px">${L('متجر المجتمع','Community store','Tienda de la comunidad')}</b>
+  <button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openMemberProfile(${storeCid},me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>
+  <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:'')+`
   <div class="store-head">
-    <div class="store-title">${L('المتجر','Store')}</div>
-    <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel')}" aria-label="${L('عجلة الحظ','Lucky wheel')}" onclick="openWheel(storeCid)">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel')}</span></button>
-    <button type="button" class="store-balance" title="${L('محفظتي','My wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet')}" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})">
+    <div class="store-title">${L('المتجر','Store','Tienda')}</div>
+    <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" aria-label="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" onclick="openWheel(storeCid)">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}</span></button>
+    <button type="button" class="store-balance" title="${L('محفظتي','My wallet','Mi billetera')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})">
       <img src="${RIYAL_COIN}" alt=""><span>${Number(me.coins||0).toLocaleString(locale())}</span></button>
-    ${storeCid?'':`<button type="button" title="${L('بروفايلي','My profile')}" aria-label="${L('بروفايلي','My profile')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>`}
+    ${storeCid?'':`<button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>`}
   </div>
   <div class="store-cats">${cats.map(([t,glyph,label,color])=>`<button type="button" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';renderStore(storeCid)"><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
   ${body}
@@ -17723,7 +17737,7 @@ function devStorePreview(i){
 function devStoreItemsHtml(d){
   const kinds=devStoreTab==='effect'?['effect','style']:[devStoreTab];
   const items=(d.storeItems||[]).filter(i=>kinds.includes(i.kind));
-  if(!items.length)return `<p>${L('لا عناصر هنا بعد.','No items here yet.')}</p>`;
+  if(!items.length)return `<p>${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.')}</p>`;
   return `<div class="dev-store-grid">${items.map(i=>{
     const status=i.deleted?`<span class="dev-store-badge deleted-b">${L('محذوف نهائيًا','Deleted')}</span>`
       :i.hidden?`<span class="dev-store-badge hidden-b">${L('مخفي مؤقتًا','Temporarily hidden')}</span>`
@@ -17732,12 +17746,12 @@ function devStoreItemsHtml(d){
     const settings=i.deleted
       ?`<div class="dev-store-settings"><span style="font-size:11.5px;color:#b9b3e6">${L('انحذف من المتجر نهائيًا، ومن يملكه أو جهّزه يبقى عنده.','Deleted from the store for good; owners keep it.')}</span></div>`
       :`<div class="dev-store-settings">
-        <label for="devPrice-${i.id}">${L('السعر (عملة)','Price (coins)')}${i.plus?' — '+L('حصري Saudimino+','Saudimino+ exclusive'):''}${i.basePrice!==undefined&&i.price!==i.basePrice?' • '+L('الأصلي','was')+' '+i.basePrice:''}</label>
+        <label for="devPrice-${i.id}">${L('السعر (عملة)','Price (coins)')}${i.plus?' — '+L('حصري Saudimino+','Saudimino+ exclusive','Exclusivo Saudimino+'):''}${i.basePrice!==undefined&&i.price!==i.basePrice?' • '+L('الأصلي','was')+' '+i.basePrice:''}</label>
         <div class="dev-store-price-row">
           <input id="devPrice-${i.id}" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="${i.price}">
           <button class="dev-btn gold" style="width:auto" onclick="devStoreItemPrice('${i.id}')">${L('تغيير السعر','Set price')}</button>
         </div>
-        ${i.kind!=='set'?`<div class="dev-exclusive-row"><b>${L('حصري','Exclusive')}</b>
+        ${i.kind!=='set'?`<div class="dev-exclusive-row"><b>${L('حصري','Exclusive','Exclusivo')}</b>
           <label class="dev-switch" title="${L('يظهر في خانة حصري بالمتجر','Show in the store Exclusive tab')}">
             <input type="checkbox" ${i.exclusive?'checked':''} onchange="devStoreExclusive('${i.id}',this.checked)"><i></i></label></div>`:''}
         ${i.hidden
@@ -17747,8 +17761,8 @@ function devStoreItemsHtml(d){
       </div>`;
     return `<div class="dev-store-card${i.deleted?' deleted':''}">
       <div class="dev-store-preview">${devStorePreview(i)}</div>
-      <div class="dev-frame-main"><b>${esc(i.name)}${i.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</b>
-      <span>${i.plus?L('حصري Saudimino+','Saudimino+ exclusive')+' • ':''}${i.price} ${L('عملة','coins')} • ${L('يملكه','owned by')} ${i.owners} • ${L('مجهّز عند','equipped by')} ${i.equipped}</span></div>
+      <div class="dev-frame-main"><b>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Saudimino+">'+plusMark()+'</span>':''}</b>
+      <span>${i.plus?L('حصري Saudimino+','Saudimino+ exclusive','Exclusivo Saudimino+')+' • ':''}${i.price} ${L('عملة','coins')} • ${L('يملكه','owned by')} ${i.owners} • ${L('مجهّز عند','equipped by')} ${i.equipped}</span></div>
       ${status}
       ${settings}
     </div>`;
