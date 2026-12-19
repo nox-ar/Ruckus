@@ -1503,6 +1503,39 @@ body.sticker-open .new-msg-pill{bottom:calc(46dvh + 78px)}
 .dm-row.unread .muted{color:#dbeafe;font-weight:700}
 .dm-row:active{background:#ffffff14}
 .chat-list-search{width:100%;border-radius:999px;padding:11px 16px}
+/* دردشاتي (approved preview): purple head, online strip, filter chips */
+.mc-head{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#6d28d9,#4c1d95);border-radius:0 0 22px 22px;padding:calc(12px + var(--sat,0px)) 14px 14px;color:#fff}
+.mc-head h2{flex:1;text-align:center;font-size:19px;margin:0}
+.mc-head .icon-btn{color:#fff}
+.mc-create{background:#22c55e;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
+.mc-search{padding:12px 14px 4px}
+.mc-online{margin:10px 12px 2px;background:#171233;border-radius:18px;padding:12px 12px 8px;color:#fff}
+.mc-online-h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14.5px;margin-bottom:8px}
+.mc-online-h .n{color:#4ade80;font-size:12.5px}
+.mc-strip{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.mc-strip::-webkit-scrollbar{display:none}
+.mc-cell{flex:none;text-align:center;width:56px;cursor:pointer;background:none;color:#fff}
+.mc-cell .nm{font-size:11.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-ava{position:relative;width:48px;height:48px;margin:0 auto}
+.mc-ava .dot{position:absolute;bottom:1px;inset-inline-end:1px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #171233;z-index:2}
+.mc-ava .favstar{position:absolute;top:-7px;inset-inline-start:-4px;color:#facc15;z-index:2}
+.mc-all{flex:none;width:74px;border-radius:14px;background:#7c3aed;color:#fff;padding:8px 4px;text-align:center;cursor:pointer}
+.mc-all b{display:block;font-size:12.5px;margin-top:3px}.mc-all span{font-size:12px;opacity:.9}
+.mc-all .dots{display:flex;justify-content:center}.mc-all .dots i{width:16px;height:16px;border-radius:50%;margin-inline-start:-5px;border:2px solid #7c3aed}
+.mc-fav-note{text-align:end;padding:6px 16px 0;color:#b45309;font-size:12.5px;font-weight:700}
+.mc-chips{display:flex;gap:8px;padding:10px 14px 6px}
+.mc-chip{flex:1;padding:9px 0;border-radius:999px;background:#eceaf4;color:#444;font-weight:700;font-size:14px}
+.mc-chip.on{background:#7c3aed;color:#fff}
+html[data-appearance="dark"] .mc-chip{background:#262040;color:#cfc9e8}
+html[data-appearance="dark"] .mc-chip.on{background:#7c3aed;color:#fff}
+.mc-row{display:flex;gap:11px;align-items:center;padding:11px 14px;width:100%;text-align:start;border-bottom:1px solid #0000000d;position:relative}
+.mc-row .grow{min-width:0}.mc-row b{font-size:15.5px}
+.mc-row .sub{display:block;color:#8a8698;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-row .when{flex:none;text-align:center;color:#8a8698;font-size:11px}
+.mc-row .thumbwrap{position:relative;flex:none}
+.mc-row .unread-dot{position:absolute;top:-2px;inset-inline-start:-2px;width:11px;height:11px;border-radius:50%;background:#ef4444;border:2px solid var(--bg,#fff);z-index:2}
+.mc-muted{color:#b45309;font-size:11px;font-weight:700}
+
 @media (prefers-reduced-motion:reduce){.msg-row.fresh{animation:none}.msgs{scroll-behavior:auto}.typing-dots i{animation:none}}
 
 .fav-btn{font-size:14px;opacity:.85;padding:2px}
@@ -8643,32 +8676,74 @@ function myChatRoomRow(r,showCommunity=false){
     <span style="text-align:center;flex:none"><span class="muted" style="display:block;font-size:10.5px">${chatListTime(when)}</span>
     ${r.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:4px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
 }
+
+/* دردشاتي (approved preview): shared head / online strip / chips / rows.
+   Top order per user: all community members first, favorites below. */
+function mcOnlineHtml(members,favs,allCount,allOnclick,dmOnclick){
+  const favIds=new Set((favs||[]).map(u=>u.id));
+  const online=(members||[]).filter(u=>u.online);
+  const cell=(u,fav)=>`<button class="mc-cell" onclick="${dmOnclick(u)}"><span class="mc-ava">${fav?`<span class="favstar">${icon('star',15)}</span>`:''}${avatar(u,48,'',{frame:true})}${u.online?'<span class="dot"></span>':''}</span><div class="nm">${esc(memberDisplayName(u))}</div></button>`;
+  return `<div class="mc-online"><div class="mc-online-h"><span>${L('المتصلون الآن','Online now')}</span><span class="n">${online.length} ${L('متصلين','online')}</span></div>
+   <div class="mc-strip"><button class="mc-all" onclick="${allOnclick}"><span class="dots"><i style="background:#facc15"></i><i style="background:#38bdf8"></i><i style="background:#f472b6"></i></span><b>${L('كل الأعضاء','All members')}</b><span>${allCount}</span></button>
+   ${online.map(u=>cell(u,favIds.has(u.id))).join('')||`<span style="align-self:center;color:#a5a0c4;font-size:12.5px">${L('لا أحد متصل الآن','No one online now')}</span>`}</div>
+   ${(favs||[]).length?`<div class="mc-online-h" style="margin-top:2px"><span style="color:#facc15">${icon('star',14)} ${L('المفضّلون','Favorites')}</span></div>
+   <div class="mc-strip">${favs.map(u=>cell(u,true)).join('')}</div>`:''}</div>`;
+}
+function mcChipsHtml(onclickFn){
+  const chips=[['all',L('الكل','All')],['dm',L('الفردية','Direct')],['groups',L('القروبات','Groups')]];
+  return `<div class="mc-chips">${chips.map(([f,l])=>`<button class="mc-chip ${chatFilter===f?'on':''}" onclick="${onclickFn}('${f}')">${l}</button>`).join('')}</div>`;
+}
+function mcRoomRow(r,showCommunity=false){
+  const cover=r.cover||r.banner;
+  const when=(r.lastMessage&&r.lastMessage.createdAt)||r.joinedAt||0;
+  const muted=r.notify==='mute';
+  return `<button class="mc-row" data-search="${esc((r.name+' '+(r.communityName||'')+' '+lastMessagePreview(r.lastMessage)).toLowerCase())}" onclick="openRoom(${r.id},${r.communityId})">
+    <span class="thumbwrap">${r.unread?'<span class="unread-dot"></span>':''}<span class="room-thumb" style="width:50px;height:50px;border-radius:14px;${cover?`background-image:url(&quot;${esc(cover)}&quot;)`:'background:#7c3aed'}">${cover?'':icon('chat',20)}</span></span>
+    <span class="grow"><b>${r.pinned?icon('pin',13)+' ':''}${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}
+    <span class="sub">${esc(lastMessagePreview(r.lastMessage))}</span>
+    <span class="sub">${showCommunity?esc(r.communityName)+' • ':''}${L('دردشة عامة','Public chat')}${muted?` • <span class="mc-muted">${L('مكتومة','Muted')}</span>`:''}</span></span>
+    <span class="when">${chatListTime(when)}<br>${r.mentionUnread?`<span class="mention-badge">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:3px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
+}
+function mcDmRow(x,cid){
+  const when=x.lastMessage&&x.lastMessage.createdAt;
+  return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+lastMessagePreview(x.lastMessage)).toLowerCase())}" onclick="openDM(${x.other.id}${cid?`,{cid:${cid}}`:''})">
+    <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
+    <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>${nameBadge(x.other)}
+    <span class="sub">${x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span></span>
+    <span class="when">${chatListTime(when)}<br>${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?`<span class="badge-n" style="position:static;margin-top:3px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`;
+}
+function mcListHtml(rooms,dms,cid,showCommunity){
+  const items=[
+    ...rooms.map(r=>({t:(r.lastMessage&&r.lastMessage.createdAt)||r.joinedAt||0,pin:r.pinned?1:0,html:mcRoomRow(r,showCommunity)})),
+    ...dms.map(x=>({t:(x.lastMessage&&x.lastMessage.createdAt)||0,pin:0,html:mcDmRow(x,cid)}))
+  ].sort((a,b)=>(b.pin-a.pin)||(b.t-a.t));
+  return items.map(i=>i.html).join('')||`<div class="card muted" style="margin:12px">${L('لا دردشات هنا بعد','No chats here yet')}</div>`;
+}
+
 async function openCommunityDMs(cid){
   clearTimers();
   const comm=await api('/api/communities/'+cid);const c=comm.community;
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
-  curComm=c;recordCommunityScreen({type:'communityDms',cid});syncGlobalNav();
+  curComm=c;mcCommCid=cid;recordCommunityScreen({type:'communityDms',cid});syncGlobalNav();
   const d=await api('/api/my-chats');
   const memberIds=new Set(comm.members.map(m=>m.id));
   const memberById=new Map(comm.members.map(m=>[m.id,m]));
   const rooms=(d.rooms||[]).filter(r=>r.communityId===cid);
   const dms=d.dms.filter(x=>memberIds.has(x.other.id)).map(x=>({...x,other:memberById.get(x.other.id)||x.other}));
   const favs=(d.favorites||[]).filter(u=>memberIds.has(u.id)).map(u=>memberById.get(u.id)||u);
-  view.innerHTML=`<div class="topbar"><button class="icon-btn" onclick="navBack()">‹</button>
-    <h2 style="font-size:16px" class="grow">My Chats في ${esc(c.name)}</h2>
-    <button class="icon-btn" onclick="openSearch(${cid})">${icon('search',18)}</button></div>
-  <p class="muted" style="padding:2px 14px 8px">الدردشات المنضم إليها ومحادثاتك الخاصة في هذا المجتمع، والرجوع منها يبقى داخل المجتمع.</p>
-  <div style="padding:0 12px 4px"><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('ابحث في دردشاتك هنا…','Search your chats here…')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
-  ${favs.length?`<h2 class="sec">My Favorite Members</h2><div class="hscroll">${favs.map(u=>`<div class="hl" onclick="openDM(${u.id},{cid:${cid}})">${avatar(u,46)}<div class="nm">${esc(memberDisplayName(u))}</div>${nameBadge(u)}</div>`).join('')}</div>`:''}
-  <h2 class="sec">دردشاتي المنضم إليها</h2>
-  <div>${rooms.map(r=>myChatRoomRow(r)).join('')||'<div class="card muted">ما انضممت لأي دردشة في هذا المجتمع بعد — افتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة</div>'}</div>
-  <h2 class="sec">المحادثات الخاصة</h2>
-  <div>${dms.map(x=>`<button class="dm-row ${x.unread?'unread':''}" data-search="${esc((memberDisplayName(x.other)+' '+(x.lastMessage?x.lastMessage.body:'')).toLowerCase())}" onclick="openDM(${x.other.id},{cid:${cid}})">${avatar(x.other,44)}
-    <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>${nameBadge(x.other)}<br><span class="muted ell" style="display:block">${x.lastMessage?esc(x.lastMessage.body):'ابدأ المحادثة'}</span></span>
-    ${x.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?`<span class="badge-n" style="position:static">${x.unread}</span>`:''}</button>`).join('')||'<div class="card muted">لا محادثات خاصة مع أعضاء هذا المجتمع بعد — اضغط صورة أي عضو في الشات ثم Start Chat</div>'}</div>
+  const showRooms=chatFilter==='dm'?[]:rooms, showDms=chatFilter==='groups'?[]:dms;
+  view.innerHTML=`<div class="mc-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',22)}</button>
+    <h2>${L('دردشاتي','My Chats')}</h2>
+    <button class="mc-create" onclick="openCreateRoomIn(${cid})">+ ${L('إنشاء','Create')}</button></div>
+  <div class="mc-search"><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('بحث في دردشاتك','Search your chats')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
+  ${mcOnlineHtml(comm.members,favs,comm.members.length,`openOnline(${cid})`,u=>`openDM(${u.id},{cid:${cid}})`)}
+  ${mcChipsHtml('mcSetFilterComm')}
+  <div>${mcListHtml(showRooms,showDms,cid,false)}</div>
   <div style="height:98px"></div>
   ${floatbarHtml(cid,comm,true)}`;
 }
+let mcCommCid=null;
+function mcSetFilterComm(f){chatFilter=f;if(mcCommCid)openCommunityDMs(mcCommCid);}
 async function leaveCommunityMembership(cid){
   if(!confirm(L('متأكد تغادر عضوية هذا المجتمع؟ شعبيتك ولفلك وستريكك ودورك وبروفايلك بينحفظون ويرجعون كما هم إذا رجعت، وبعد المغادرة ترجع للعالمي.','Leave this community? Your popularity, level, streak, role and profile are preserved and restored exactly if you return.')))return;
   try{
@@ -8764,6 +8839,7 @@ async function openViewingNow(cid){
   },10000);
 }
 let chatFilter='all';
+function mcSetFilter(f){chatFilter=f;renderChats();}
 function filterChatList(q){
   q=String(q||'').trim().toLowerCase();
   document.querySelectorAll('[data-search]').forEach(el=>{
@@ -8780,30 +8856,17 @@ async function renderChats(fresh=false){
     }).catch(()=>{});
   }else{d=await refreshMyChats();}
   recordScreen({type:'tab',tab:'chats'});
-  const unread=d.dms.reduce((s,x)=>s+x.unread,0)+d.rooms.reduce((s,r)=>s+(r.unread||0),0);
-  const filters=[['all','All'],['unread','Unread'],['live','Live'],['pinned','Pinned']];
-  let rooms=d.rooms, dms=d.dms;
-  if(chatFilter==='unread'){rooms=rooms.filter(r=>r.unread);dms=dms.filter(x=>x.unread);}
-  if(chatFilter==='live'){rooms=rooms.filter(r=>r.active);}
-  if(chatFilter==='pinned'){rooms=rooms.filter(r=>r.pinned);dms=[];}
+  const showRooms=chatFilter==='dm'?[]:d.rooms, showDms=chatFilter==='groups'?[]:d.dms;
   view.innerHTML=`
-  <div class="topbar"><h2 style="font-size:16px" class="grow">My Chats</h2>
+  <div class="mc-head"><span style="width:38px"></span><h2>${L('دردشاتي','My Chats')}</h2>
     ${globalRefreshBtn()}
-    <button class="btn green" onclick="openCreateRoomPicker()">+ Create</button></div>
-  <div style="padding:2px 12px"><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('ابحث في دردشاتك…','Search your chats…')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
-  <div class="hscroll" style="padding-top:10px">
-    <div class="hl" onclick="openSearch()"><div class="avatar" style="width:46px;height:46px;background:#2ea6ff;font-size:19px;margin:0 auto">${icon('users',18)}</div><div class="nm">All Members</div></div>
-    ${d.favorites.map(u=>`<div class="hl" onclick="openDM(${u.id})">${avatar(u,46)}<div class="nm">${esc(u.name)}</div>${nameBadge(u)}</div>`).join('')}
-  </div>
-  <div class="tabs">${filters.map(([f,l])=>`<button class="tab ${chatFilter===f?'on':''}" onclick="chatFilter='${f}';renderChats()">${l}${f==='unread'&&unread?` (${unread})`:''}</button>`).join('')}</div>
-  ${d.live.length?`<h2 class="sec"><span class="live-dot-ui"></span> Live now</h2>${d.live.map(l=>liveCard(l)).join('')}`:''}
-  <h2 class="sec">دردشاتي المنضم إليها</h2>
-  <div>${rooms.map(r=>myChatRoomRow(r,true)).join('')||'<div class="card muted">ما انضممت لأي دردشة بعد — ادخل مجتمعًا وافتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة</div>'}</div>
-  <h2 class="sec">المحادثات الخاصة</h2>
-  <div>${dms.map(x=>`<button class="dm-row ${x.unread?'unread':''}" data-search="${esc((x.other.name+' '+lastMessagePreview(x.lastMessage)).toLowerCase())}" onclick="openDM(${x.other.id})">${avatar(x.other,44)}
-    <span class="grow"><b>${esc(x.other.name)}</b>${nameBadge(x.other)}<br><span class="muted ell" style="display:block">${x.lastMessage?esc(lastMessagePreview(x.lastMessage)):'ابدأ المحادثة'}</span></span>
-    <span style="text-align:center;flex:none"><span class="muted" style="display:block;font-size:10.5px">${chatListTime(x.lastMessage&&x.lastMessage.createdAt)}</span>
-    ${x.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?`<span class="badge-n" style="position:static;margin-top:4px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`).join('')||'<div class="card muted">لا محادثات خاصة بعد — راسل عضوًا من بروفايله</div>'}</div>`;
+    <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
+  <div class="mc-search"><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('بحث في دردشاتك','Search your chats')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
+  ${mcOnlineHtml(d.online||[],d.favorites||[],d.membersCount||0,'openSearch()',u=>`openDM(${u.id})`)}
+  ${mcChipsHtml('mcSetFilter')}
+  ${d.live.length&&chatFilter!=='dm'?`<h2 class="sec"><span class="live-dot-ui"></span> Live now</h2>${d.live.map(l=>liveCard(l)).join('')}`:''}
+  <div>${mcListHtml(showRooms,showDms,null,true)}</div>
+  <div style="height:90px"></div>`;
 }
 async function openCreateRoomPicker(){
   if(isCommunityLocked())return openCreateRoomIn(lockedCommunityId);

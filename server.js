@@ -6234,7 +6234,10 @@ async function api(req,res,url){
     const dms=state.dms.filter(d=>d.userIds.includes(me.id)&&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))).map(d=>dmView(d,me.id)).sort((a,b)=>((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0));
     return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
-      favorites:state.favorites.filter(f=>f.userId===me.id).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean)});
+      favorites:state.favorites.filter(f=>f.userId===me.id).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
+      membersCount:new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)).map(m=>m.userId)).size,
+      online:[...new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&m.userId!==me.id).map(m=>m.userId))]
+        .map(id=>publicUser(userById(id),me.id)).filter(u=>u&&u.online&&!eitherBlocked(me.id,u.id)).slice(0,30)});
   }
   if(route==='favorite'&&method==='POST'){
     if(needAuth())return;
