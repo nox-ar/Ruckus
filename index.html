@@ -747,7 +747,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 @media (prefers-reduced-motion:reduce){.assistant-guide,.ag-sheet,.ag-ball,.ag-eye,.ag-arm,.ag-sparkle,.assistant-ring{animation:none}}
 
 .pe-savebar{position:fixed;bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:85;border-top:1px solid #ffffff22;transition:bottom .18s ease}
-.gpe-head{position:sticky;top:0;z-index:84;background:#120d2ee8;backdrop-filter:blur(10px);padding:8px 2px 10px;margin:-2px -4px 8px;border-radius:0 0 14px 14px}
+.gpe-head{background:transparent;padding:4px 2px 12px;margin:0}
 .gpe-head .btn.primary{flex:none;padding:9px 20px;border-radius:999px;font-weight:900}
 .pe-savebar .btn[disabled]{opacity:.55}
 .pe-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -2726,7 +2726,7 @@ html.ios-standalone{--sat:max(env(safe-area-inset-top,0px),47px)}
 .drawer-main{padding-top:calc(14px + var(--sat))}
 .rail{padding-top:calc(14px + var(--sat))}
 .ed-head{padding-top:calc(12px + var(--sat))}
-.gpe-head{padding-top:calc(8px + var(--sat))}
+.gpe-head{padding-top:4px}
 .scr-head{padding-top:calc(16px + var(--sat))}
 .scr-live{padding-top:calc(10px + var(--sat))}
 .dev-head{margin-top:calc(4px + var(--sat))}
@@ -2866,7 +2866,7 @@ html[data-appearance="light"] .dev-store-price-row input{background:#fff;border-
 html[data-appearance="light"] .pe-pick{background:#f1f2fa;color:#2a2650}
 html[data-appearance="light"] .pe-hint{color:#8a87a8}
 html[data-appearance="light"] .pe-savebar{background:#fffffff7;border-top-color:#e3e5f2}
-html[data-appearance="light"] .gpe-head{background:#f4f5fbe8}
+html[data-appearance="light"] .gpe-head{background:transparent}
 html[data-appearance="light"] .sticker-grid button{background:#f1f2fa}
 html[data-appearance="light"] .sticker-grid small{color:#6b6884}
 html[data-appearance="light"] .lock-note{color:#14532d}
@@ -13587,11 +13587,6 @@ function renderGlobalProfileEditor(){
       <div class="row" style="margin-top:16px;align-items:center"><span class="grow"><b style="font-size:13.5px">${L('عملة التبرع','Donation coin')}</b><br><span class="muted" style="font-size:12px;line-height:1.7">${L('إظهار عملة الريال في بروفايلك العالمي ليتمكن الأعضاء من التبرع لك. إخفاؤها يمنع التبرعات الجديدة من البروفايل العالمي.','Show the riyal coin on your global profile so members can donate to you. Hiding it blocks new donations from the global profile.')}</span></span>
         <label class="pe-switch" title="${L('عملة التبرع','Donation coin')}"><input type="checkbox" id="gpe-donationCoin" ${d.donationCoinVisible?'checked':''} aria-label="${L('عملة التبرع','Donation coin')}"><i></i></label></div>
     </div>
-  </div>
-  <div class="pe-savebar">
-    <span class="grow muted">${L('البروفايل العالمي فقط','Global profile only')}</span>
-    <button class="btn" onclick="gpeCancel()">${L('إلغاء','Cancel')}</button>
-    <button class="btn primary" onclick="gpeSave()" ${gpe.saving?'disabled':''}>${gpe.saving?L('جارٍ الحفظ…','Saving…'):L('حفظ','Save')}</button>
   </div>`;
   for(const id of['gpe-name','gpe-bio','gpe-title','gpe-accent','gpe-donationCoin']){
     const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{gpeSync();};
