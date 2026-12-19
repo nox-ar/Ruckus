@@ -35,6 +35,9 @@ const BREVO_API_KEY=(process.env.BREVO_API_KEY||'').trim();
 const BREVO_SENDER_EMAIL=(process.env.BREVO_SENDER_EMAIL||'').trim().toLowerCase();
 const BREVO_SENDER_NAME=(process.env.BREVO_SENDER_NAME||'Saudimino').trim()||'Saudimino';
 const BREVO_API_URL=(process.env.BREVO_API_URL||'https://api.brevo.com/v3/smtp/email').trim();
+// Official site inbox: contact/report tickets are delivered here (not to
+// the personal Brevo sender address). SUPPORT_INBOX_EMAIL overrides it.
+const SUPPORT_INBOX_EMAIL=(process.env.SUPPORT_INBOX_EMAIL||'saudimino2030@gmail.com').trim().toLowerCase();
 const EMAIL_CODE_TTL_MS=Math.max(1000,Math.trunc(+process.env.EMAIL_CODE_TTL_MS||15*60e3));
 const EMAIL_CODE_RESEND_MS=process.env.EMAIL_CODE_RESEND_MS===undefined?60e3:Math.max(0,Math.trunc(+process.env.EMAIL_CODE_RESEND_MS||0));
 const EMAIL_CODE_DAILY_MAX=Math.max(1,Math.trunc(+process.env.EMAIL_CODE_DAILY_MAX||5));
@@ -1231,8 +1234,8 @@ function recordBrevoError(e){
 }
 // ---------- Contact & reports (support tickets) ----------
 // A ticket is always stored in state (the developer inbox); when Brevo
-// is configured it is also emailed to the site mailbox
-// (BREVO_SENDER_EMAIL) with the sender as reply-to. Guests (locked out
+// is configured it is also emailed to the official site inbox
+// (SUPPORT_INBOX_EMAIL) with the sender as reply-to. Guests (locked out
 // of their account) can send one from the sign-in page with a reply
 // email; members see their own tickets and the developer reply.
 const SUPPORT_TYPE_LABELS={report:'بلاغ',technical:'مشكلة تقنية',suggestion:'اقتراح',question:'استفسار'};
@@ -3655,7 +3658,7 @@ async function api(req,res,url){
     save();
     if(brevoConfigured()){
       try{
-        await sendBrevoEmail(BREVO_SENDER_EMAIL,BREVO_SENDER_NAME,
+        await sendBrevoEmail(SUPPORT_INBOX_EMAIL,'Saudimino',
           '['+supportTicketCode(ticket)+'] '+SUPPORT_TYPE_LABELS[type]+': '+title,
           'بلاغ/رسالة جديدة من صفحة التواصل في Saudimino\n'
           +'رقم البلاغ: '+supportTicketCode(ticket)+'\n'
@@ -7054,7 +7057,7 @@ function privacyPage(lang){
       ['كيف نستخدمها','لتشغيل حسابك ومجتمعاتك، وعرض محتواك للأعضاء اللي تتفاعل معهم، وإرسال التنبيهات، وحساب النشاط والسمعة والعملات، ومنع الإساءة، وتمكين وكيل المجتمع والقادة والمنسقين من الإشراف على مجتمعاتهم. إيميلك ورصيد عملاتك خاصان فيك ولا يظهران لبقية الأعضاء.'],
       ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Neon، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
       ['الكوكيز والتخزين على الجهاز','نستخدم كوكي جلسة واحد HttpOnly عشان تبقى مسجل دخولك، واختيار لغتك ينحفظ على جهازك (localStorage).'],
-      ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، استخدم صفحة التواصل والبلاغات داخل Saudimino (من قائمة بروفايلك العالمي، أو أسفل صفحة الدخول إذا ما تقدر تدخل حسابك). نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
+      ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، استخدم صفحة التواصل والبلاغات داخل Saudimino (من قائمة بروفايلك العالمي، أو أسفل صفحة الدخول إذا ما تقدر تدخل حسابك)، أو راسل إيميل الموقع الرسمي saudimino2030@gmail.com. نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
       ['التغييرات','إذا تغيرت هذه السياسة، تنشر النسخة المحدثة في هذه الصفحة بتاريخ جديد.']],
     home:'العودة إلى Saudimino',other:'English',otherHref:'/privacy?lang=en'
   };
