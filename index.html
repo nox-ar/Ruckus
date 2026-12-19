@@ -746,6 +746,38 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .ag-next:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){.assistant-guide,.ag-sheet,.ag-ball,.ag-eye,.ag-arm,.ag-sparkle,.assistant-ring{animation:none}}
 
+/* New-member start: pick interests, get suggested communities. */
+.new-start{position:fixed;inset:0;z-index:469;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 0%,#7c3aed33,transparent 55%),#0e0a24f2;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:wgBg .35s ease;color:#fff}
+.ns-wrap{width:min(480px,100%);margin:0 auto;padding:calc(26px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+.ns-top{display:flex;align-items:center;justify-content:space-between;min-height:36px}
+.ns-kicker{font-size:12.5px;font-weight:800;color:#b9b3e6}
+.ns-skip{color:#cfc9f5;font-size:13px;font-weight:700;padding:8px 2px;min-height:36px;background:none;border:0;cursor:pointer}
+.ns-title{font-size:27px;font-weight:900;margin-top:8px}
+.ns-sub{margin-top:5px;font-size:14px;font-weight:600;color:#cfc9f5;line-height:1.7}
+.ns-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.ns-tile{position:relative;border:2px solid transparent;background:#171233;border-radius:18px;padding:16px 6px 12px;color:#fff;cursor:pointer;text-align:center;min-height:104px}
+.ns-tile:active{transform:scale(.97)}
+.ns-tile.sel{border-color:#22c55e;background:#1b1745}
+.ns-tile .ns-ic{width:48px;height:48px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;color:#fff}
+.ns-tile b{font-size:14.5px;font-weight:800}
+.ns-check{position:absolute;top:7px;inset-inline-start:7px;width:22px;height:22px;border-radius:50%;background:#22c55e;color:#fff;display:none;align-items:center;justify-content:center}
+.ns-tile.sel .ns-check{display:flex}
+.ns-sec{font-size:16.5px;font-weight:900;margin:24px 0 10px}
+.ns-row{display:flex;align-items:center;gap:11px;background:#171233;border:1px solid #ffffff14;border-radius:16px;padding:10px 12px;margin-bottom:9px}
+.ns-logo{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;overflow:hidden}
+.ns-meta{flex:1;min-width:0}
+.ns-meta b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ns-meta small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:#b9b3e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ns-join{flex:none;border:0;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:900;cursor:pointer;color:#fff;background:linear-gradient(135deg,#22c55e,#15803d);min-height:42px}
+.ns-join:active{transform:scale(.96)}
+.ns-join.joined{background:#ffffff1f;color:#4ade80;cursor:default}
+.ns-join[disabled]{opacity:.75}
+.ns-empty{font-size:13.5px;font-weight:600;color:#b9b3e6;line-height:1.8;background:#171233;border-radius:16px;padding:14px}
+.ns-continue{width:100%;margin-top:18px;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:900;color:#fff;background:linear-gradient(135deg,#8b3dff,#6d28d9);box-shadow:0 12px 28px #7c3aed55;cursor:pointer;min-height:54px}
+.ns-continue:active{transform:scale(.98)}
+.ns-continue[disabled]{opacity:.7}
+@media (prefers-reduced-motion:reduce){.new-start{animation:none}.ns-tile:active,.ns-join:active,.ns-continue:active{transform:none}}
+
 .pe-savebar{position:fixed;bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:85;border-top:1px solid #ffffff22;transition:bottom .18s ease}
 .gpe-head{background:transparent;padding:4px 2px 12px;margin:0}
 .gpe-head .btn.primary{flex:none;padding:9px 20px;border-radius:999px;font-weight:900}
@@ -5280,8 +5312,141 @@ function maybeShowWelcomeGift(){
         }
       }
     }
-    setTimeout(()=>{ov.remove();welcomeGiftShowing=false;},already?900:1700);
+    setTimeout(()=>{ov.remove();welcomeGiftShowing=false;if(me&&me.interestsPending)setTimeout(maybeShowNewStart,350);},already?900:1700);
   };
+}
+
+/* ===== New-member start: interests + suggested communities =====
+   Brand-new accounts only (server sets interestsPending at signup,
+   like the welcome gift). Shows after claiming the 67 gift and
+   before the starter assistant; picking interests re-ranks real
+   section communities by topic/name match, joining is one tap in
+   place, and كمّل/تخطي saves server-side so it never returns. */
+const NEW_START_INTERESTS=[
+ {id:'anime',ar:'أنمي',en:'Anime',es:'Anime',icon:'sparkles',bg:'linear-gradient(135deg,#ec4899,#db2777)',kw:['أنمي','انمي','مانغا','anime','manga','otaku','أوتاكو']},
+ {id:'gaming',ar:'قيمنق',en:'Gaming',es:'Gaming',icon:'gamepad',bg:'linear-gradient(135deg,#7c3aed,#5b21b6)',kw:['قيمنق','قيمز','ألعاب','العاب','gaming','games','video games','juegos','gamer']},
+ {id:'art',ar:'رسم',en:'Art',es:'Arte',icon:'palette',bg:'linear-gradient(135deg,#f59e0b,#d97706)',kw:['رسم','فن','art','drawing','arte','dibujo','تصميم']},
+ {id:'writing',ar:'كتابة',en:'Writing',es:'Escritura',icon:'pencil',bg:'linear-gradient(135deg,#2ea6ff,#2563eb)',kw:['كتابة','كتاب','قصص','شعر','writing','stories','poetry','escritura','cuentos']},
+ {id:'tech',ar:'تقنية',en:'Tech',es:'Tecnología',icon:'code',bg:'linear-gradient(135deg,#38bdf8,#0284c7)',kw:['تقنية','برمجة','tech','technology','programming','tecnología','programación']},
+ {id:'kpop',ar:'كيبوب',en:'K-pop',es:'K-pop',icon:'music',bg:'linear-gradient(135deg,#f472b6,#e11d48)',kw:['كيبوب','kpop','k-pop','كوريا','korea','corea']}
+];
+let newStartShowing=false,newStartTimer=null;
+function maybeShowNewStart(){
+  if(newStartShowing||document.getElementById('newStart')||!me||me.emailVerified===false||!me.interestsPending)return;
+  const retry=ms=>{clearTimeout(newStartTimer);newStartTimer=setTimeout(maybeShowNewStart,ms);};
+  if(document.getElementById('splash')||document.documentElement.classList.contains('app-updating')
+    ||document.getElementById('welcomeGift')||welcomeGiftShowing||me.welcomeGiftPending){retry(700);return;}
+  if(typeof isCommunityLocked==='function'&&isCommunityLocked()){retry(1500);return;}
+  showNewStart();
+}
+function showNewStart(replay=false){
+  if(newStartShowing||document.getElementById('newStart'))return;
+  newStartShowing=true;
+  const selected=new Set(replay?[]:(me&&Array.isArray(me.interests)?me.interests:[]));
+  const joinedNow=new Set();
+  const ov=document.createElement('div');
+  ov.className='new-start';ov.id='newStart';
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.setAttribute('aria-label',L('بداية العضو الجديد','New member start','Inicio de miembro nuevo'));
+  ov.innerHTML=`<div class="ns-wrap">
+    <div class="ns-top"><span class="ns-kicker">${L('بداية العضو الجديد','New member start','Inicio de miembro nuevo')}</span>
+      <button type="button" class="ns-skip">${L('تخطي','Skip','Saltar')}</button></div>
+    <div class="ns-title">${L('وش تحب؟','What do you like?','¿Qué te gusta?')}</div>
+    <div class="ns-sub">${L('اختر اهتماماتك ونقترح لك مجتمعات تناسبك','Pick your interests and we will suggest communities for you','Elige tus intereses y te sugeriremos comunidades')}</div>
+    <div class="ns-grid">${NEW_START_INTERESTS.map(x=>`
+      <button type="button" class="ns-tile${selected.has(x.id)?' sel':''}" data-interest="${x.id}" aria-pressed="${selected.has(x.id)}">
+        <span class="ns-check">${icon('check',13)}</span>
+        <span class="ns-ic" style="background:${x.bg}">${icon(x.icon,24)}</span>
+        <b>${L(x.ar,x.en,x.es)}</b>
+      </button>`).join('')}</div>
+    <div class="ns-sec">${L('مجتمعات مقترحة لك','Suggested communities for you','Comunidades sugeridas para ti')}</div>
+    <div class="ns-list"></div>
+    <button type="button" class="ns-continue">${L('كمّل','Continue','Continuar')}</button>
+  </div>`;
+  document.body.appendChild(ov);
+  const listEl=ov.querySelector('.ns-list');
+  function suggestions(){
+    const comms=((boot&&boot.communities)||[]).filter(c=>c&&!c.archived&&!c.joined&&!joinedNow.has(c.id)
+      &&(c.privacy==='public'||!c.privacy)&&c.listing!=='unlisted'&&c.listing!=='rejected');
+    const score=c=>{
+      const hay=((c.name||'')+' '+(c.tagline||'')+' '+(c.category||'')+' '+((c.topics||[]).join(' '))).toLowerCase();
+      let s=0;
+      NEW_START_INTERESTS.forEach(x=>{if(selected.has(x.id)&&x.kw.some(k=>hay.includes(k.toLowerCase())))s+=100;});
+      if(c.official)s+=selected.size?5:40;
+      s+=Math.min(30,(c.members||0)*0.1)+Math.min(20,(c.online||0)*2);
+      return s;
+    };
+    return comms.map(c=>[score(c),c]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]);
+  }
+  function renderList(){
+    const rows=suggestions();
+    /* Keep just-joined rows visible with their joined state. */
+    const joinedRows=((boot&&boot.communities)||[]).filter(c=>joinedNow.has(c.id));
+    const all=[...joinedRows,...rows.filter(c=>!joinedNow.has(c.id))].slice(0,3);
+    listEl.innerHTML=all.length?all.map(c=>{
+      const joined=joinedNow.has(c.id);
+      return `<div class="ns-row">
+        <span class="ns-logo" style="background:${esc(c.color||'#7c3aed')}">${commIconInner(c,46)}</span>
+        <span class="ns-meta"><b>${esc(c.name)}</b><small>${c.members||0} ${L('عضو','members','miembros')}${c.online?` • ${c.online} ${L('متصل الآن','online now','en línea')}`:''}</small></span>
+        <button type="button" class="ns-join${joined?' joined':''}" data-join="${c.id}" ${joined?'disabled':''}>${joined?L('انضممت ✓','Joined ✓','Unido ✓'):L('انضم','Join','Unirse')}</button>
+      </div>`;}).join('')
+      :`<div class="ns-empty">${L('ما فيه مجتمعات مقترحة بعد في قسمك — كمّل واكتشف بنفسك، أو أنشئ مجتمعك.','No suggested communities in your section yet — continue and explore, or create your own.','Aún no hay comunidades sugeridas en tu sección: continúa y explora, o crea la tuya.')}</div>`;
+    listEl.querySelectorAll('[data-join]').forEach(btn=>{
+      btn.onclick=async()=>{
+        if(btn.disabled)return;
+        btn.disabled=true;btn.textContent=L('جارٍ الانضمام…','Joining…','Uniéndote…');
+        try{
+          const d=await post(`/api/communities/${btn.dataset.join}/join`);
+          if(d.pending){
+            btn.textContent=L('بانتظار الموافقة','Pending approval','Pendiente');
+            toast(L('انرسل طلب انضمامك، بانتظار موافقة القائد','Your join request was sent, waiting for leader approval','Tu solicitud fue enviada, esperando aprobación'));
+            return;
+          }
+          joinedNow.add(+btn.dataset.join);
+          const c=((boot&&boot.communities)||[]).find(x=>x.id===+btn.dataset.join);
+          if(c)c.joined=true;
+          try{navigator.vibrate&&navigator.vibrate(25);}catch(e){}
+          renderList();
+          refreshBoot().catch(()=>{});
+        }catch(e){btn.disabled=false;btn.textContent=L('انضم','Join','Unirse');toast(e.message);}
+      };
+    });
+  }
+  ov.querySelectorAll('.ns-tile').forEach(tile=>{
+    tile.onclick=()=>{
+      const id=tile.dataset.interest;
+      if(selected.has(id))selected.delete(id);else selected.add(id);
+      tile.classList.toggle('sel',selected.has(id));
+      tile.setAttribute('aria-pressed',String(selected.has(id)));
+      renderList();
+    };
+  });
+  let finishing=false;
+  async function finish(){
+    if(finishing)return;finishing=true;
+    const btn=ov.querySelector('.ns-continue');btn.disabled=true;
+    if(!replay){
+      try{
+        const d=await post('/api/onboarding/interests',{interests:[...selected]});
+        if(me){me.interests=d.interests;me.interestsPending=false;}
+        if(boot&&boot.user){boot.user.interests=d.interests;boot.user.interestsPending=false;}
+      }catch(e){finishing=false;btn.disabled=false;toast(e.message);return;}
+    }
+    ov.remove();newStartShowing=false;
+    if(joinedNow.size)render().catch(()=>{});
+    if(!replay&&me&&me.assistantPending)setTimeout(maybeShowAssistant,450);
+  }
+  ov.querySelector('.ns-continue').onclick=finish;
+  ov.querySelector('.ns-skip').onclick=()=>{selected.clear();finish();};
+  renderList();
+}
+/* Developer-only trial, like the starter assistant replay: shows the
+   new-member start without consuming any flag or saving interests. */
+function devReplayNewStart(){
+  if(!me||!me.isDeveloper||newStartShowing||document.getElementById('newStart'))return;
+  clearTimeout(newStartTimer);
+  if(typeof isCommunityLocked==='function'&&isCommunityLocked())exitCommunityMode('discover');
+  refreshBoot().catch(()=>{}).finally(()=>showNewStart(true));
 }
 
 /* ===== Assistant guide: blue S ball tour at the start of the app =====
@@ -5304,7 +5469,8 @@ function maybeShowAssistant(){
   }}catch(e){}
   const retry=ms=>{clearTimeout(assistantTimer);assistantTimer=setTimeout(maybeShowAssistant,ms);};
   if(document.getElementById('splash')||document.documentElement.classList.contains('app-updating')
-    ||document.getElementById('welcomeGift')||welcomeGiftShowing||me.welcomeGiftPending){retry(700);return;}
+    ||document.getElementById('welcomeGift')||welcomeGiftShowing||me.welcomeGiftPending
+    ||document.getElementById('newStart')||newStartShowing||me.interestsPending){retry(700);return;}
   if(tab!=='discover'||(typeof isCommunityLocked==='function'&&isCommunityLocked())){retry(1500);return;}
   if(!document.querySelector('#homeBanner,.explore-row')){retry(700);return;}
   showAssistant();
@@ -5550,6 +5716,7 @@ async function bootApp(){
   if(emailVerifyPromptPending){emailVerifyPromptPending=false;
     if(me&&me.emailVerified===false)setTimeout(()=>openEmailVerifySheet(),450);}
   if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);
+  if(me&&me.interestsPending)setTimeout(maybeShowNewStart,600);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
   if(me){
     try{
@@ -13075,6 +13242,8 @@ function resetAccountClientState(){
   const b=document.getElementById('evBanner');if(b)b.remove();
   const g=document.getElementById('welcomeGift');if(g)g.remove();
   const a=document.getElementById('assistantGuide');if(a)a.remove();
+  const ns=document.getElementById('newStart');if(ns)ns.remove();
+  newStartShowing=false;clearTimeout(newStartTimer);
   assistantShowing=false;clearTimeout(assistantTimer);
 }
 async function switchAccount(uid){
@@ -17410,7 +17579,8 @@ function renderDeveloperSettings(){
        </svg>
        <span>${L('تجربة مساعد البداية','Try the starter assistant')}</span>
        <span class="dev-badge dev-badge-new">${L('جديد','New')}</span>
-     </button></div>
+     </button>
+     <button type="button" class="dev-tile" onclick="devReplayNewStart()">${icon('sparkles',42)}<span>${L('تجربة بداية العضو الجديد','Try new member start')}</span><span class="dev-badge dev-badge-new">${L('جديد','New')}</span></button></div>
    <button type="button" class="dev-section-back hidden" id="devSectionBack" onclick="devShowGrid()">${icon('back',18)} ${L('كل الخيارات','All options')}</button>
 
    <div class="dev-card" data-dev-section="accounts">
