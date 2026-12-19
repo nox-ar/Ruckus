@@ -113,6 +113,9 @@ html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
 .comm-card b{font-size:12px;display:block;margin-top:6px;padding:0 4px}
 /* sadu pattern */
 .official-cover{background:radial-gradient(circle at 85% 15%,#38bdf855 0 60px,transparent 61px),radial-gradient(circle at 8% 90%,#a855f755 0 70px,transparent 71px),repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 16px),linear-gradient(150deg,#3b1470,#120d2e 72%)}
+.official-cover-ar{background:radial-gradient(circle at 85% 12%,#22c55e4d 0 64px,transparent 65px),repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 16px),linear-gradient(150deg,#063b2a,#0b7a4b 58%,#04231a)}
+.official-cover-en{background:radial-gradient(circle at 85% 12%,#2ea6ff4d 0 64px,transparent 65px),repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 16px),linear-gradient(150deg,#0b1e4b,#17509e 58%,#06122e)}
+.official-cover-es{background:radial-gradient(circle at 85% 12%,#ffc40038 0 64px,transparent 65px),repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 16px),linear-gradient(150deg,#4a0810,#a61220 58%,#2e050a)}
 .official-chip{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#f5c542,#d97706);color:#241a02;font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;box-shadow:0 4px 14px #f5c54255;white-space:nowrap}
 .comm-id-logo-wrap{display:flex;flex-direction:column;align-items:center;gap:7px;flex:none}
 .comm-id-logo-wrap .official-chip{position:relative;z-index:2}
@@ -4778,10 +4781,13 @@ function saudiIcon(size=54){
   <span style="font-size:${Math.max(6,size*.11)}px;letter-spacing:1px;color:#f3e2c7">SAUDI ARABIA</span></div>`;
 }
 function officialIcon(c,size=54){
-  const en=c.official==='en',es=c.official==='es';
-  return `<div style="width:${size}px;height:${size}px;border-radius:${size*.22}px;background:linear-gradient(150deg,${es?'#dc2626,#450a0a':en?'#0284c7,#0c2a4d':'#7c3aed,#2a0a5e'});display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;border:1.5px solid #f5c54288;box-shadow:0 6px 18px #00000055,inset 0 0 0 2px #ffffff14">
-  <svg width="${size*.58}" height="${size*.42}" viewBox="0 0 48 36"><path d="M31.5 6.5C25 1.8 13.5 2.2 10.8 8.6 8.4 14.4 14.5 17.4 21 20.2c6.8 2.9 10.6 5.8 8.6 10.2-2.2 4.9-13.4 5.6-19.4.8" fill="none" stroke="#f5c542" stroke-width="6.5" stroke-linecap="round"/></svg>
-  <span style="font-size:${Math.max(7,size*.15)}px;font-weight:900;letter-spacing:1.5px;color:#ffe9a8">${es?'ES':en?'EN':'AR'}</span></div>`;
+  const P={ar:{g:'#0b7a4b,#063b2a',badge:'#22c55e',badgeTx:'#052e16',label:'AR'},
+    en:{g:'#17509e,#0b1e4b',badge:'#38bdf8',badgeTx:'#082f49',label:'EN'},
+    es:{g:'#a61220,#4a0810',badge:'#ffc400',badgeTx:'#4a2c00',label:'ES'}}[c.official]||{g:'#7c3aed,#2a0a5e',badge:'#f5c542',badgeTx:'#241a02',label:'AR'};
+  const ring=Math.max(1.5,size*.035);
+  return `<div style="position:relative;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#ffffff38,transparent 46%),linear-gradient(150deg,${P.g});display:flex;align-items:center;justify-content:center;flex:none;border:${ring}px solid #f5c542;box-shadow:0 6px 18px #00000055,inset 0 0 0 ${Math.max(1,size*.02)}px #ffffff2e,inset 0 -${size*.12}px ${size*.22}px #00000038">
+  <svg width="${size*.54}" height="${size*.4}" viewBox="0 0 48 36" style="margin-bottom:${size*.1}px;filter:drop-shadow(0 2px 3px #0008)"><path d="M31.5 6.5C25 1.8 13.5 2.2 10.8 8.6 8.4 14.4 14.5 17.4 21 20.2c6.8 2.9 10.6 5.8 8.6 10.2-2.2 4.9-13.4 5.6-19.4.8" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/></svg>
+  <span style="position:absolute;bottom:${Math.max(2,size*.055)}px;left:50%;transform:translateX(-50%);background:${P.badge};color:${P.badgeTx};font-size:${Math.max(6,size*.13)}px;font-weight:900;letter-spacing:1px;line-height:1;padding:${Math.max(1.5,size*.03)}px ${Math.max(4,size*.09)}px;border-radius:999px;box-shadow:0 2px 6px #0007">${P.label}</span></div>`;
 }
 function commIcon(c,size=54){
   if(c.official)return officialIcon(c,size);
@@ -6550,28 +6556,30 @@ function commLogo(c,size=56){
 function commCoverBg(c){
   const img=c.cover||c.banner;
   if(img)return `background-image:url(${img});background-size:cover;background-position:center`;
-  if(c.saudi||c.official)return '';
+  if(c.official)return `background:linear-gradient(150deg,${{ar:'#063b2a,#0b7a4b 58%,#04231a',en:'#0b1e4b,#17509e 58%,#06122e',es:'#4a0810,#a61220 58%,#2e050a'}[c.official]||'#3b1470,#120d2e'})`;
+  if(c.saudi)return '';
   return `background:linear-gradient(155deg,${esc(c.color||'#5b3df0')},#171233 78%)`;
 }
 function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(c.name)}">
-    <div class="comm-card-cover ${!c.cover&&!c.banner&&c.saudi?'sadu':!c.cover&&!c.banner&&c.official?'official-cover':''}" style="${commCoverBg(c)}">${!c.cover&&!c.banner&&(c.saudi||c.official)?bannerScene(c):''}</div>
+    <div class="comm-card-cover ${!c.cover&&!c.banner&&c.saudi?'sadu':!c.cover&&!c.banner&&c.official?'official-cover official-cover-'+c.official:''}" style="${commCoverBg(c)}">${!c.cover&&!c.banner&&(c.saudi||c.official)?bannerScene(c):''}</div>
     <span class="comm-card-logo" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
     <div class="comm-card-bottom${active?' has-active':''}"><div class="comm-card-name">${esc(c.name)}</div>${active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('نشط الآن','Active now')} ${active}</div>`:''}</div>
   </div>`;
 }
 function bannerScene(c){
   if(c.banner||c.cover)return `<div style="position:absolute;inset:0;background-image:linear-gradient(180deg,#00000022,#00000088),url(${c.banner||c.cover});background-size:cover;background-position:center"></div>`;
-  if(c.official){const en=c.official==='en',es=c.official==='es';return `<svg viewBox="0 0 400 150" style="position:absolute;inset:0;width:100%;height:100%" preserveAspectRatio="xMidYMid slice">
-   <defs><linearGradient id="offSky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${es?'#450a0a':en?'#0c2a4d':'#2a0a5e'}"/><stop offset=".55" stop-color="${es?'#b91c1c':en?'#075985':'#5b21b6'}"/><stop offset="1" stop-color="#120d2e"/></linearGradient></defs>
-   <rect width="400" height="150" fill="url(#offSky)"/>
-   ${[[36,26],[92,16],[160,30],[238,18],[322,28],[372,14],[128,48],[286,50]].map(q=>`<path d="M${q[0]} ${q[1]-5}l5 5-5 5-5-5z" fill="#f5c542" opacity=".85"/>`).join('')}
-   <circle cx="200" cy="66" r="44" fill="none" stroke="#f5c542" stroke-width="2.5" opacity=".9"/>
-   <circle cx="200" cy="66" r="50" fill="none" stroke="#f5c542" stroke-width="1" opacity=".45"/>
-   <path d="M222 44c-8-6-24-5-28 3-3.4 7 4 11 12 14.6 8.4 3.8 13 7.6 10.6 13-2.6 6.4-16.6 7.4-24 1" fill="none" stroke="#ffe9a8" stroke-width="8" stroke-linecap="round"/>
-   <text x="200" y="136" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="900" letter-spacing="3" fill="#ffe9a8">SAUDIMINO ${es?'ES':en?'EN':'AR'}</text>
-  </svg>`;}
+  if(c.official){const P={ar:{g:'#063b2a,#0b7a4b 58%,#04231a',flag:'/flag-sa.webp',chip:'رسمي',glow:'#22c55e'},
+      en:{g:'#0b1e4b,#17509e 58%,#06122e',flag:'/flag-us.webp',chip:'Official',glow:'#2ea6ff'},
+      es:{g:'#4a0810,#a61220 58%,#2e050a',flag:'/flag-es.webp',chip:'Oficial',glow:'#ffc400'}}[c.official];
+    return `<div style="position:absolute;inset:0;overflow:hidden;background:linear-gradient(150deg,${P.g})">
+    <img src="${P.flag}" alt="" style="position:absolute;right:0;top:0;width:64%;height:100%;object-fit:cover;opacity:.6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48%);mask-image:linear-gradient(90deg,transparent,#000 48%)">
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,#00000059,transparent 55%),linear-gradient(180deg,transparent 55%,#00000073)"></div>
+    ${[[36,26],[92,16],[160,30],[238,18],[322,28],[372,14]].map(q=>`<span style="position:absolute;left:${q[0]/4}%;top:${q[1]/1.5}%;width:7px;height:7px;background:#f5c542;opacity:.8;transform:rotate(45deg)"></span>`).join('')}
+    <span class="official-chip" style="position:absolute;top:12px;inset-inline-start:12px">${P.chip}</span>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#f5c542 22%,#ffe9a8 50%,#f5c542 78%,transparent);box-shadow:0 0 12px ${P.glow}88"></div>
+  </div>`;}
   if(c.saudi)return `<svg viewBox="0 0 400 150" style="position:absolute;inset:0;width:100%;height:100%" preserveAspectRatio="xMidYMid slice">
    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1040"/><stop offset=".6" stop-color="#3b1450"/><stop offset="1" stop-color="#5b1a3a"/></linearGradient></defs>
    <rect width="400" height="150" fill="url(#sky)"/>
@@ -9061,7 +9069,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   }
   const activeCards=communityActiveCardsHtml(c,commData);
   const applyCommunityView=()=>{view.innerHTML=`
-  <div class="comm-top ${!c.cover&&!c.banner&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.banner&&!c.themePrimaryBg&&c.official?'official-cover':''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center`:commCoverBg(c)}">
+  <div class="comm-top ${!c.cover&&!c.banner&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.banner&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center`:commCoverBg(c)}">
    <div class="comm-top-shade">
     <div class="comm-top-row">
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>

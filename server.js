@@ -642,19 +642,19 @@ function seed(){
   // Official forum for each language section, seeded once and kept
   // listed/searchable in its own section only (language filter).
   const officialForums=[
-    {official:'ar',name:'Saudimino AR',slug:'saudimino-ar',language:'Arabic',color:'#7c3aed',
+    {official:'ar',name:'Saudimino AR',slug:'saudimino-ar',language:'Arabic',color:'#0b7a4b',legacyColor:'#7c3aed',
      tagline:'المنتدى الرسمي لقسم العربية في Saudimino',
      description:'أهلًا بك في المنتدى الرسمي لقسم العربية في Saudimino. هنا إعلانات التطبيق وأخباره ومسابقاته، ونقاشات الأعضاء واقتراحاتهم لتطوير Saudimino.',
      category:'رسمي',topics:['رسمي','إعلانات','نقاش'],
      rules:'احترام جميع الأعضاء، ممنوع الإساءة أو السبام أو نشر الروابط المزعجة.',
      welcomeMessage:'أهلًا وسهلًا بك في المنتدى الرسمي لقسم العربية في Saudimino!'},
-    {official:'en',name:'Saudimino EN',slug:'saudimino-en',language:'English',color:'#0284c7',
+    {official:'en',name:'Saudimino EN',slug:'saudimino-en',language:'English',color:'#17509e',legacyColor:'#0284c7',
      tagline:'The official forum of the English section on Saudimino',
      description:'Welcome to the official forum of the English section on Saudimino. App announcements, news, events, and member discussions and suggestions to improve Saudimino all live here.',
      category:'Official',topics:['Official','Announcements','Discussion'],
      rules:'Respect all members. No abuse, spam, or unsolicited links.',
      welcomeMessage:'Welcome to the official forum of the English section on Saudimino!'},
-    {official:'es',name:'Saudimino ES',slug:'saudimino-es',language:'Spanish',color:'#dc2626',
+    {official:'es',name:'Saudimino ES',slug:'saudimino-es',language:'Spanish',color:'#a61220',legacyColor:'#dc2626',
      tagline:'El foro oficial de la sección en español de Saudimino',
      description:'Bienvenido al foro oficial de la sección en español de Saudimino. Aquí están los anuncios de la aplicación, las novedades, los eventos y las conversaciones y sugerencias de los miembros para mejorar Saudimino.',
      category:'Oficial',topics:['Oficial','Anuncios','Conversación'],
@@ -673,6 +673,7 @@ function seed(){
       state.communities.push(oc); console.log('Seeded official forum: '+f.name);
     }
     oc.official=f.official; oc.slug=f.slug; oc.language=f.language; oc.archived=false;
+    if(!oc.color||oc.color===f.legacyColor)oc.color=f.color;
     oc.listing='listed'; oc.searchable=true;
     if(siteOwner){
       let m=state.memberships.find(x=>x.userId===siteOwner.id&&x.communityId===oc.id);
