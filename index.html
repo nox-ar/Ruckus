@@ -2958,6 +2958,12 @@ const $=s=>document.querySelector(s), view=$('#view');
    unless the user explicitly toggled on the auth screen before logging in. */
 let lang=(function(){try{const v=localStorage.getItem('saudimino-lang');return ['ar','en','es'].includes(v)?v:'ar';}catch(e){return 'ar';}})();
 let langChosenOnAuth=false;
+/* Section (which communities/chats/notifications you see) is separate
+   from the app language above: you can browse the English section
+   with an Arabic interface. The flag switchers change the section
+   (and the app language with it); "App language" in profile settings
+   changes only the interface. */
+let section=(function(){try{const v=localStorage.getItem('saudimino-section');return ['ar','en','es'].includes(v)?v:lang;}catch(e){return lang;}})();
 const I18N={
  ar:{discover:'اكتشف',communities:'المجتمعات',chats:'دردشاتي',games:'الألعاب',store:'المتجر',
      menu:'القائمة',online:'المتصلون',me:'أنا',language:'اللغة',login:'تسجيل الدخول',signup:'إنشاء حساب',
@@ -3074,10 +3080,10 @@ function flagSvg(code){
   return `<svg class="flag" viewBox="0 0 26 18" aria-hidden="true"><rect width="26" height="18" fill="#fff"/>${stripes}<rect width="11.4" height="${(18*7/13).toFixed(2)}" fill="#3C3B6E"/>${stars}</svg>`;
 }
 function languageSwitcherHtml(){
-  const opt=(code,name)=>`<button type="button" class="lang-dd-opt${lang===code?' on':''}" role="option" data-lang="${code}" aria-selected="${lang===code}" onclick="pickLanguage(this,'${code}')">${flagSvg(code)}<span class="lang-dd-name">${name}</span><span class="lang-dd-check">${lang===code?'✓':''}</span></button>`;
+  const opt=(code,name)=>`<button type="button" class="lang-dd-opt${section===code?' on':''}" role="option" data-lang="${code}" aria-selected="${section===code}" onclick="pickLanguage(this,'${code}')">${flagSvg(code)}<span class="lang-dd-name">${name}</span><span class="lang-dd-check">${section===code?'✓':''}</span></button>`;
   return `<div class="lang-dd" data-no-i18n>
-    <button type="button" class="lang-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${t('language')}: ${lang==='ar'?'العربية':lang==='es'?'Español':'English'}" onclick="toggleLangMenu(this)"><span class="lang-dd-cur" data-lang-cur="${lang}">${flagSvg(lang)}</span><svg class="lang-dd-chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 9 7 7 7-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div class="lang-dd-menu" role="listbox" aria-label="${t('language')}" hidden>${opt('ar','العربية')}${opt('en','English')}${opt('es','Español')}</div></div>`;
+    <button type="button" class="lang-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${L('القسم','Section','Sección')}: ${section==='ar'?'العربية':section==='es'?'Español':'English'}" onclick="toggleLangMenu(this)"><span class="lang-dd-cur" data-lang-cur="${section}">${flagSvg(section)}</span><svg class="lang-dd-chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 9 7 7 7-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="lang-dd-menu" role="listbox" aria-label="${L('القسم','Section','Sección')}" hidden>${opt('ar','العربية')}${opt('en','English')}${opt('es','Español')}</div></div>`;
 }
 function closeLangMenus(except){
   document.querySelectorAll('.lang-dd.open').forEach(dd=>{
@@ -3108,15 +3114,15 @@ function toggleLangMenu(btn){
 window.addEventListener('resize',()=>closeLangMenus());
 function pickLanguage(el,code){
   closeLangMenus();
-  setLanguage(code);
+  setSection(code);
 }
 function syncLanguageSwitchers(){
   document.querySelectorAll('.lang-dd').forEach(dd=>{
-    const cur=dd.querySelector('.lang-dd-cur');if(cur&&cur.dataset.langCur!==lang){cur.dataset.langCur=lang;cur.innerHTML=flagSvg(lang);}
+    const cur=dd.querySelector('.lang-dd-cur');if(cur&&cur.dataset.langCur!==section){cur.dataset.langCur=section;cur.innerHTML=flagSvg(section);}
     const btn=dd.querySelector('.lang-dd-btn');
-    if(btn)btn.setAttribute('aria-label',t('language')+': '+(lang==='ar'?'العربية':lang==='es'?'Español':'English'));
+    if(btn)btn.setAttribute('aria-label',L('القسم','Section','Sección')+': '+(section==='ar'?'العربية':section==='es'?'Español':'English'));
     dd.querySelectorAll('.lang-dd-opt').forEach(o=>{
-      const on=o.dataset.lang===lang;
+      const on=o.dataset.lang===section;
       o.classList.toggle('on',on);o.setAttribute('aria-selected',String(on));
       const chk=o.querySelector('.lang-dd-check');if(chk)chk.textContent=on?'✓':'';
     });
@@ -3129,9 +3135,11 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape')closeLangMenus();
 });
 function languageRowHtml(){
-  return `<div class="lang-row"><span style="font-weight:800;font-size:13px">${t('language')}</span>${languageSwitcherHtml()}</div>`;
+  return `<div class="lang-row"><span style="font-weight:800;font-size:13px">${L('القسم','Section','Sección')}</span>${languageSwitcherHtml()}</div>`;
 }
 let langSaveSeq=0,langRenderSeq=0;
+/* App language only (profile settings): interface + direction change,
+   the section and everything in it stay exactly as they are. */
 async function setLanguage(next,opts={}){
   if(!['ar','en','es'].includes(next))return;
   const changed=next!==lang;
@@ -3140,20 +3148,65 @@ async function setLanguage(next,opts={}){
   applyLanguageDirection();
   closeLangMenus();
   syncLanguageSwitchers();
-  applyI18n(document.body); /* overlays/sheets translate in place */
+  applyI18n(document.body);
   const pl=document.querySelector('#privacyLink');if(pl)pl.href='/privacy?lang='+lang;
-  /* Language = section: save first so the server filters communities,
-     chats and notifications to the new section, then land in it. */
   if(typeof me!=='undefined'&&me){
     me.language=lang;
     if(opts.save!==false){
       const seq=++langSaveSeq;
       try{const d=await post('/api/profile/language',{language:lang});
-        if(seq===langSaveSeq&&d.user){const keepLang=lang;me=d.user;me.language=keepLang;}}
-      catch(e){/* device choice already applied; account save retries next toggle */}
+        if(seq===langSaveSeq&&d.user){const keepLang=lang,keepSection=section;me=d.user;me.language=keepLang;me.section=keepSection;}}
+      catch(e){/* device choice already applied */}
     }
   }
   if(changed&&opts.rerender!==false){
+    const seq=++langRenderSeq;
+    try{
+      if(typeof me!=='undefined'&&me){
+        if(typeof drawerHtmlCache!=='undefined')drawerHtmlCache.clear();
+        if(document.querySelector('.gp-page')&&typeof openGlobalProfile==='function'&&!isCommunityLocked()){
+          await openGlobalProfile(me.id,{keepScroll:true});
+        }else if(typeof render==='function')await render();
+      }else if(typeof renderAuth==='function'&&document.querySelector('#email')){
+        const vals={name:($('#name')||{}).value||'',email:($('#email')||{}).value||'',pass:($('#pass')||{}).value||'',
+          signup:!!($('#name')&&!$('#name').classList.contains('hidden'))};
+        renderAuth();
+        if($('#name'))$('#name').value=vals.name;
+        if($('#email'))$('#email').value=vals.email;
+        if($('#pass'))$('#pass').value=vals.pass;
+        if(vals.signup&&$('#sw'))$('#sw').click();
+      }
+    }catch(e){/* in-place translation already applied */}
+    syncLanguageSwitchers();
+  }
+}
+/* Section switch (flag switchers): communities/chats/notifications
+   switch to the new section; the app language follows unless
+   keepAppLang (entering a community from another section). */
+async function setSection(next,opts={}){
+  if(!['ar','en','es'].includes(next))return;
+  const changed=next!==section;
+  section=next;
+  try{localStorage.setItem('saudimino-section',section);}catch(e){}
+  if(!opts.keepAppLang){
+    lang=next;
+    try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
+    applyLanguageDirection();
+    const pl=document.querySelector('#privacyLink');if(pl)pl.href='/privacy?lang='+lang;
+  }
+  closeLangMenus();
+  syncLanguageSwitchers();
+  applyI18n(document.body);
+  if(typeof me!=='undefined'&&me){
+    me.section=section;me.language=lang;
+    if(opts.save!==false){
+      const seq=++langSaveSeq;
+      try{const d=await post('/api/profile/section',{section,keepLanguage:!!opts.keepAppLang});
+        if(seq===langSaveSeq&&d.user){const keepLang=lang,keepSection=section;me=d.user;me.language=keepLang;me.section=keepSection;}}
+      catch(e){/* device choice already applied */}
+    }
+  }
+  if((changed||!opts.keepAppLang)&&opts.rerender!==false){
     const seq=++langRenderSeq;
     try{
       if(typeof me!=='undefined'&&me){
@@ -3164,7 +3217,6 @@ async function setLanguage(next,opts={}){
         boot=null;bannerIdx=0;
         if(typeof isCommunityLocked==='function'&&isCommunityLocked()
            &&typeof exitCommunityMode==='function'){
-          /* The locked community belongs to the old section. */
           exitCommunityMode('discover');
         }else{
           if(typeof resetNavToTab==='function')resetNavToTab(tab||'discover');
@@ -3184,7 +3236,27 @@ async function setLanguage(next,opts={}){
     syncLanguageSwitchers();
   }
 }
-function toggleLanguage(){setLanguage(lang==='ar'?'en':lang==='en'?'es':'ar');}
+function appLanguageName(code){return code==='ar'?'العربية':code==='es'?'Español':'English';}
+function appLanguageRowHtml(){
+  return `<button type="button" class="sheet-item" data-app-language onclick="openAppLanguagePicker()" style="display:flex;align-items:center;gap:10px;background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;margin:8px 0">
+    <span style="flex:1;text-align:start;font-weight:800">${L('لغة التطبيق','App language','Idioma de la app')}</span>
+    <span data-no-i18n style="display:inline-flex;align-items:center;gap:7px;font-weight:700">${flagSvg(lang)}${appLanguageName(lang)}</span>
+    <span aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
+}
+function openAppLanguagePicker(){
+  const opt=(code)=>`<button type="button" class="sheet-item" data-app-lang-opt="${code}" onclick="pickAppLanguage('${code}')" style="display:flex;align-items:center;gap:10px;${lang===code?'background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;':''}">
+    <span data-no-i18n style="display:inline-flex;align-items:center;gap:8px;flex:1;text-align:start;font-weight:700">${flagSvg(code)}${appLanguageName(code)}</span>
+    ${lang===code?'<span style="color:#22c55e;font-weight:900">✓</span>':''}</button>`;
+  openSheet(`<h3>${L('لغة التطبيق','App language','Idioma de la app')}</h3>
+   ${opt('ar')}${opt('en')}${opt('es')}
+   <p class="muted" style="text-align:center;margin-top:10px">${L('قسمك الحالي يبقى كما هو — تتغير لغة الواجهة فقط.','Your current section stays as it is — only the interface language changes.','Tu sección actual no cambia: solo cambia el idioma de la interfaz.')}</p>
+   <button class="sheet-item" onclick="globalProfileSettings()">${L('رجوع','Back','Volver')}</button>`);
+}
+async function pickAppLanguage(code){
+  closeSheet();
+  await setLanguage(code);
+}
+function toggleLanguage(){setSection(section==='ar'?'en':section==='en'?'es':'ar');}
 /* Appearance (idea 11): dark (default) / light / system. The choice is
    saved on the device and the account (like language); "system" follows
    the device live via prefers-color-scheme. Community, banner, profile
@@ -5456,10 +5528,15 @@ async function bootApp(){
     applyAppearance();
   }
   if(me){
-    if(langChosenOnAuth&&me.language!==lang){langChosenOnAuth=false;await setLanguage(lang);}
-    else if(me.language&&['ar','en','es'].includes(me.language)&&me.language!==lang){
-      lang=me.language;try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
-      applyLanguageDirection();applyI18n(document.body);
+    if(langChosenOnAuth&&(me.language!==lang||me.section!==section)){langChosenOnAuth=false;await setSection(section);}
+    else{
+      if(me.language&&['ar','en','es'].includes(me.language)&&me.language!==lang){
+        lang=me.language;try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
+      }
+      if(me.section&&['ar','en','es'].includes(me.section)&&me.section!==section){
+        section=me.section;try{localStorage.setItem('saudimino-section',section);}catch(e){}
+      }
+      applyLanguageDirection();applyI18n(document.body);syncLanguageSwitchers();
     }
   }
   if(me)startHeartbeat();else stopHeartbeat();
@@ -6342,7 +6419,7 @@ async function renderDiscover(){
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'),'suggested')}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities')}</h2>
    <div class="hscroll">${(boot.featuredCommunities||[]).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
-   ${lang!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}
+   ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}
   </div>`;
   bindPosts(()=>renderDiscover());
   bindHomeBannerSwipe();
@@ -6566,7 +6643,7 @@ const CC_TYPES=[
 let CC=null;
 function openCreateCommunity(){
   if(guardGlobalNavigation())return;
-  CC={step:'type',type:null,openType:null,name:'',tagline:'',language:(typeof lang!=='undefined'&&lang==='en')?'English':(typeof lang!=='undefined'&&lang==='es')?'Spanish':'Arabic',logo:'',color:'#1d7fd1',privacy:'public'};
+  CC={step:'type',type:null,openType:null,name:'',tagline:'',language:(typeof section!=='undefined'&&section==='en')?'English':(typeof section!=='undefined'&&section==='es')?'Spanish':'Arabic',logo:'',color:'#1d7fd1',privacy:'public'};
   ccRender();
 }
 function ccHead(title,nextFn,nextOn){
@@ -6599,7 +6676,7 @@ function ccRender(){
     <input type="text" id="ccTag" maxlength="80" value="${esc(CC.tagline)}" oninput="CC.tagline=this.value;document.getElementById('ccTagCount').textContent=80-this.value.length">
     <div class="cc-count" id="ccTagCount">${80-CC.tagline.length}</div>
     <div class="cc-lang">${L('لغة المجتمع:','Community language:')}
-      <button class="sel" disabled>${lang==='en'?'English':lang==='es'?'Español':'عربي'}</button></div>
+      <button class="sel" disabled>${section==='en'?'English':section==='es'?'Español':'عربي'}</button></div>
     </div>`);
   }
   else if(CC.step==='icon'){
@@ -8611,7 +8688,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   commData=await api('/api/communities/'+id);
   const c=commData.community;
   const cSection=c.language==='English'?'en':c.language==='Spanish'?'es':'ar';
-  if(me&&cSection!==lang)await setLanguage(cSection,{rerender:false});
+  if(me&&cSection!==section)await setSection(cSection,{rerender:false,keepAppLang:true});
   if(isCommunityLocked()&&lockedCommunityId!==c.id&&!c.joined){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
   const preview=!c.joined&&!!c.previewable&&!isCommunityLocked();
   if(c.joined)previewCommunityId=null;
@@ -9084,7 +9161,7 @@ async function openDrawer(cid,prepareOnly=false){
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('shield',18)}</span>أدوات الإشراف</button>`:''}
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
        ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>مغادرة عضوية المجتمع</button>`:''}
-       <div class="lang-row" style="padding:10px 4px"><span style="font-weight:700;font-size:13px">${t('language')}</span>${languageSwitcherHtml()}</div>
+       <div class="lang-row" style="padding:10px 4px"><span style="font-weight:700;font-size:13px">${L('القسم','Section','Sección')}</span>${languageSwitcherHtml()}</div>
        ${appearanceRowHtml()}
      </div>
      <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
@@ -13334,8 +13411,8 @@ async function shareProfileCard(){
   }catch(e){if(e&&e.name!=='AbortError')toast(L('تعذر المشاركة','Could not share'));}
 }
 function globalProfileSettings(){
-  openSheet(`<h3>${L('إعدادات الحساب','Account settings')}</h3>
-   ${languageRowHtml()}
+  openSheet(`<h3>${L('إعدادات الحساب','Account settings','Ajustes de la cuenta')}</h3>
+   ${appLanguageRowHtml()}
    ${appearanceRowHtml()}
    <button class="sheet-item" onclick="closeSheet();toggleVisibility('global',null,me.id)">${me.visibility==='invisible'?L('غير مرئي — اضغط لتصير مرئيًا','Invisible — tap to become Visible'):L('مرئي — اضغط لتصير غير مرئي','Visible — tap to become Invisible')}</button>
    <button class="sheet-item" style="color:#ff8a8a" onclick="closeSheet();doLogout()">${t('logout')}</button>
