@@ -13390,6 +13390,16 @@ let supportState=null;
 const SUPPORT_TYPES=[['report','بلاغ','Report','Reporte'],['technical','مشكلة تقنية','Technical problem','Problema técnico'],
   ['suggestion','اقتراح','Suggestion','Sugerencia'],['question','استفسار','Question','Pregunta']];
 function supportTypeLabel(t){const x=SUPPORT_TYPES.find(y=>y[0]===t);return x?L(x[1],x[2],x[3]):t;}
+const SUPPORT_EXAMPLES={
+  report:{title:['مثال: عضو يرسل محتوى مخالف','e.g. A member is posting violating content','Ej.: un miembro publica contenido inapropiado'],
+    details:['اكتب اسم العضو ووش صار ووين، وارفق صورة لو تقدر','Write the member’s name, what happened and where; attach a screenshot if you can','Escribe el nombre del miembro, qué pasó y dónde; adjunta una captura si puedes']},
+  technical:{title:['مثال: مشكلة في تسجيل الدخول','e.g. Problem signing in','Ej.: problema al entrar'],
+    details:['اكتب وش صار بالضبط ومتى بدأت المشكلة','Write exactly what happened and when it started','Escribe qué pasó exactamente y cuándo empezó']},
+  suggestion:{title:['مثال: إضافة غرف صوتية للمجتمعات','e.g. Add voice rooms for communities','Ej.: añadir salas de voz a las comunidades'],
+    details:['اشرح فكرتك وكيف بتفيد الأعضاء','Explain your idea and how it helps members','Explica tu idea y cómo ayuda a los miembros']},
+  question:{title:['مثال: كيف أغيّر صورة بروفايلي؟','e.g. How do I change my profile photo?','Ej.: ¿cómo cambio mi foto de perfil?'],
+    details:['اكتب سؤالك وبنرد عليك هنا وبالإيميل','Write your question and we’ll reply here and by email','Escribe tu pregunta y te responderemos aquí y por correo']}};
+function supportExample(t,kind){const x=SUPPORT_EXAMPLES[t]||SUPPORT_EXAMPLES.report;return L(x[kind][0],x[kind][1],x[kind][2]);}
 function supportStatusLabel(st){
   return st==='replied'?L('تم الرد','Replied','Respondido')
     :st==='closed'?L('انتهى','Closed','Cerrado')
@@ -13482,9 +13492,9 @@ function renderSupportPage(){
       <div class="support-types">${SUPPORT_TYPES.map(([id,ar,en,es])=>
         `<button type="button" class="support-type ${st.type===id?'on':''}" data-t="${id}" onclick="supportSetType('${id}')">${L(ar,en,es)}</button>`).join('')}</div>
       <label for="supTitle">${L('العنوان','Title','Título')}</label>
-      <input id="supTitle" maxlength="120" data-no-i18n placeholder="${L('مثال: مشكلة في تسجيل الدخول','e.g. Problem signing in','Ej.: problema al entrar')}" value="${esc(st.title)}">
+      <input id="supTitle" maxlength="120" data-no-i18n placeholder="${supportExample(st.type,'title')}" value="${esc(st.title)}">
       <label for="supDetails">${L('التفاصيل','Details','Detalles')}</label>
-      <textarea id="supDetails" maxlength="4000" data-no-i18n placeholder="${L('اكتب وش صار بالضبط','Write exactly what happened','Escribe qué pasó exactamente')}">${esc(st.details)}</textarea>
+      <textarea id="supDetails" maxlength="4000" data-no-i18n placeholder="${supportExample(st.type,'details')}">${esc(st.details)}</textarea>
       <label>${L('صورة (اختياري)','Screenshot (optional)','Captura (opcional)')}</label>
       ${st.image?`<div class="support-attach"><img src="${esc(st.image)}" alt="">
           <span class="grow"><b>${L('انرفقت الصورة','Screenshot attached','Captura adjunta')}</b><br>
