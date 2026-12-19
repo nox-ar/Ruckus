@@ -369,9 +369,9 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[] };
+    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 // The HTTP port opens immediately at boot (Render's deploy port scan
@@ -447,7 +447,15 @@ function normalize(){
       createdBy:+b.createdBy||0,createdAt:+b.createdAt||0,sentAt:+b.sentAt||0,
       counts:(b.counts&&typeof b.counts==='object'&&!Array.isArray(b.counts))?b.counts:null}))
     .slice(-500);
-  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts'}[k]]||[]).map(x=>x.id||0)), 0);
+  state.wikiCatalogRequests=(Array.isArray(state.wikiCatalogRequests)?state.wikiCatalogRequests:[])
+    .filter(r=>r&&+r.id>0&&+r.postId>0&&+r.communityId>0)
+    .map(r=>({id:+r.id,postId:+r.postId,communityId:+r.communityId,submittedBy:+r.submittedBy||0,
+      note:clean(r.note,500),status:['pending','approved','rejected'].includes(r.status)?r.status:'pending',
+      duplicate:!!r.duplicate,decision:['replace','add'].includes(r.decision)?r.decision:'',
+      folderId:Math.trunc(+r.folderId)||0,resultPostId:+r.resultPostId||0,
+      submittedAt:+r.submittedAt||0,reviewedAt:+r.reviewedAt||0,reviewedBy:+r.reviewedBy||0}))
+    .slice(-1000);
+  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',appearance:['dark','light','system'].includes(u.appearance)?u.appearance:'dark',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
@@ -986,7 +994,7 @@ const sanitizeWikiCatalog=v=>{const o=(v&&typeof v==='object'&&!Array.isArray(v)
   return {status:['pending','approved','rejected'].includes(o.status)?o.status:'none',
     note:clean(o.note,500),folderId:Math.trunc(+o.folderId)||0,
     submittedAt:+o.submittedAt||0,reviewedAt:+o.reviewedAt||0,reviewedBy:+o.reviewedBy||0};};
-const wikiPendingCount=cid=>state.posts.filter(p=>p.communityId===cid&&p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status==='pending').length;
+const wikiPendingCount=cid=>state.posts.filter(p=>p.communityId===cid&&p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status==='pending').length+(state.wikiCatalogRequests||[]).filter(r=>r.communityId===cid&&r.status==='pending').length;
 // Leader-made custom pages live on the community and appear as extra
 // tabs ('page:<id>') that can be reordered/defaulted like built-in tabs.
 const sanitizeCustomPages=v=>{const seen=new Set(),out=[];
@@ -5303,6 +5311,7 @@ async function api(req,res,url){
       state.memberships=state.memberships.filter(m=>m.communityId!==c.id);
       state.live=state.live.filter(l=>l.communityId!==c.id);
       state.joinRequests=state.joinRequests.filter(r=>r.communityId!==c.id);
+      state.wikiCatalogRequests=(state.wikiCatalogRequests||[]).filter(r=>r.communityId!==c.id);
       state.communities=state.communities.filter(x=>x.id!==c.id);
       save();return send(res,200,{ok:true,deleted:true});
     }
@@ -5317,11 +5326,26 @@ async function api(req,res,url){
     }
     if(sub==='wiki-submissions'&&method==='GET'){
       if(!isMod(me.id,c.id))return send(res,403,{error:'طلبات الويكي لوكيل المجتمع والقادة والمنسقين فقط'});
-      const all=state.posts.filter(p=>p.communityId===c.id&&p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status!=='none')
-        .sort((a,b)=>(b.wikiCatalog.submittedAt||0)-(a.wikiCatalog.submittedAt||0));
+      const legacy=state.posts.filter(p=>p.communityId===c.id&&p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status!=='none')
+        .map(p=>({...postView(p,me.id),wikiRequest:null,
+          wikiDuplicate:p.wikiCatalog.status==='pending'&&false}));
+      // Duplicate resubmissions live as their own requests so the entry
+      // already in the catalog stays put until an admin decides.
+      const requests=(state.wikiCatalogRequests||[]).filter(r=>r.communityId===c.id)
+        .map(r=>{const post=state.posts.find(x=>x.id===r.postId);if(!post)return null;
+          const v=postView(post,me.id);
+          const inCatalog=post.wikiCatalog&&post.wikiCatalog.status==='approved';
+          return {...v,wikiCatalog:{...v.wikiCatalog,status:r.status,note:r.note,
+              submittedAt:r.submittedAt,reviewedAt:r.reviewedAt,reviewedBy:r.reviewedBy,
+              folderId:r.folderId||v.wikiCatalog.folderId},
+            wikiRequest:{id:r.id,duplicate:!!r.duplicate,inCatalog:!!inCatalog,
+              decision:r.decision||'',resultPostId:r.resultPostId||0,submittedBy:r.submittedBy}};})
+        .filter(Boolean);
+      const all=[...legacy,...requests]
+        .sort((a,b)=>((b.wikiCatalog||{}).submittedAt||0)-((a.wikiCatalog||{}).submittedAt||0));
       return send(res,200,{community:communityView(c,me.id),folders:sanitizeWikiFolders(c.wikiFolders),
-        pending:all.filter(p=>p.wikiCatalog.status==='pending').map(p=>postView(p,me.id)),
-        all:all.map(p=>postView(p,me.id))});
+        pending:all.filter(p=>p.wikiCatalog.status==='pending'),
+        all});
     }
     if(sub==='wiki-folders'&&method==='POST'){
       if(!isMod(me.id,c.id))return send(res,403,{error:'مجلدات الويكي لوكيل المجتمع والقادة والمنسقين فقط'});
@@ -5598,15 +5622,29 @@ async function api(req,res,url){
     }
     if(pm[2]==='wiki-submit'){
       if(p.type!=='wiki')return send(res,400,{error:'الإرسال للكاتالوج لمداخل الويكي فقط'});
-      const cat=sanitizeWikiCatalog(p.wikiCatalog);
-      if(cat.status==='pending'||cat.status==='approved')return send(res,409,{error:'نسخة مكررة'});
       if(p.authorId!==me.id)return send(res,403,{error:'صاحب المدخل هو من يرسله للكاتالوج'});
       if(!activeMember(me.id,p.communityId,true))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
       if(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt)return send(res,400,{error:'المدخل مجدول ولم يُنشر بعد'});
-      p.wikiCatalog={status:'pending',note:clean(body.note,500),folderId:0,submittedAt:now(),reviewedAt:0,reviewedBy:0};
+      const cat=sanitizeWikiCatalog(p.wikiCatalog);
       const comm=state.communities.find(c=>c.id===p.communityId);
-      state.memberships.filter(x=>x.communityId===p.communityId&&['agent','leader','curator'].includes(x.role)&&isActiveMembership(x)&&x.userId!==me.id)
-        .forEach(x=>notify(x.userId,'wiki-submission','طلب ويكي جديد للمراجعة في '+(comm?comm.name:'المجتمع')+': '+(p.title||''),'',p.communityId));
+      const notifyAdmins=duplicate=>state.memberships
+        .filter(x=>x.communityId===p.communityId&&['agent','leader','curator'].includes(x.role)&&isActiveMembership(x)&&x.userId!==me.id)
+        .forEach(x=>notify(x.userId,'wiki-submission',(duplicate?'طلب ويكي مكرر للمراجعة في ':'طلب ويكي جديد للمراجعة في ')+(comm?comm.name:'المجتمع')+': '+(p.title||''),'',p.communityId));
+      if(cat.status==='pending'||cat.status==='approved'){
+        // Resubmitting an entry that is already in the catalog (or
+        // already pending) is allowed: it becomes a fresh review
+        // request and the admin decides replace vs add on approval.
+        state.wikiCatalogRequests=Array.isArray(state.wikiCatalogRequests)?state.wikiCatalogRequests:[];
+        const req={id:nextId('wikiRequest'),postId:p.id,communityId:p.communityId,submittedBy:me.id,
+          note:clean(body.note,500),status:'pending',duplicate:true,decision:'',folderId:0,
+          resultPostId:0,submittedAt:now(),reviewedAt:0,reviewedBy:0};
+        state.wikiCatalogRequests.push(req);
+        state.wikiCatalogRequests=state.wikiCatalogRequests.slice(-1000);
+        notifyAdmins(true);
+        save();return send(res,200,{post:postView(p,me.id),wikiRequest:req});
+      }
+      p.wikiCatalog={status:'pending',note:clean(body.note,500),folderId:0,submittedAt:now(),reviewedAt:0,reviewedBy:0};
+      notifyAdmins(false);
       save();return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='wiki-review'){
@@ -5614,13 +5652,69 @@ async function api(req,res,url){
       if(!isMod(me.id,p.communityId))return send(res,403,{error:'مراجعة طلبات الويكي لوكيل المجتمع والقادة والمنسقين فقط'});
       const cat=sanitizeWikiCatalog(p.wikiCatalog);
       const action=body.action;
+      const comm=state.communities.find(c=>c.id===p.communityId);
+      const pickFolder=()=>{const folders=sanitizeWikiFolders(comm&&comm.wikiFolders);
+        const folder=folders.find(f=>f.id===Math.trunc(+body.folderId));
+        return {folders,folder};};
+      // Duplicate resubmission request: the entry may already be in
+      // the catalog, so approval asks replace vs add-as-new.
+      if(body.requestId){
+        state.wikiCatalogRequests=Array.isArray(state.wikiCatalogRequests)?state.wikiCatalogRequests:[];
+        const req=state.wikiCatalogRequests.find(r=>r.id===+body.requestId&&r.postId===p.id);
+        if(!req||req.status!=='pending')return send(res,400,{error:'هذا الطلب مو معلّق'});
+        if(action==='reject'){
+          req.status='rejected';req.reviewedAt=now();req.reviewedBy=me.id;
+          logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));
+          notify(p.authorId,'wiki','رُفض طلب مدخل الويكي «'+(p.title||'')+'» من كاتالوج '+(comm?comm.name:'المجتمع')+(body.reason?' — '+clean(body.reason,200):''),'',p.communityId);
+          save();return send(res,200,{post:postView(p,me.id),wikiRequest:req,wikiPendingCount:wikiPendingCount(p.communityId)});
+        }
+        if(action!=='approve')return send(res,400,{error:'إجراء مراجعة غير صحيح'});
+        const {folders,folder}=pickFolder();
+        if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});
+        const inCatalog=cat.status==='approved';
+        const decision=['replace','add'].includes(body.decision)?body.decision:'';
+        if(inCatalog&&!decision)
+          return send(res,400,{error:'هل تريد استبداله بالموجود ولا إضافة جديد؟',code:'duplicate-decision'});
+        req.status='approved';req.reviewedAt=now();req.reviewedBy=me.id;req.folderId=folder.id;
+        req.decision=inCatalog?decision:'';
+        let result=p;
+        if(!inCatalog){
+          // Submitted while pending and approved first: a normal approval.
+          p.wikiCatalog={status:'approved',note:req.note,folderId:folder.id,
+            submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
+          req.resultPostId=p.id;
+          awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);
+          logAudit(p.communityId,me.id,'wiki-approve','post',p.id,folder.label);
+          notify(p.authorId,'wiki',me.name+' اعتمد مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId,{fromId:me.id});
+        }else if(decision==='replace'){
+          // Update the catalog entry already there (same post): new
+          // folder/note/review stamp; content is already current.
+          p.wikiCatalog={...cat,status:'approved',note:req.note,folderId:folder.id,
+            submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
+          req.resultPostId=p.id;
+          logAudit(p.communityId,me.id,'wiki-replace','post',p.id,folder.label);
+          notify(p.authorId,'wiki',me.name+' استبدل مدخل الويكي «'+(p.title||'')+'» الموجود في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId,{fromId:me.id});
+        }else{
+          // Add as a second catalog entry: a fresh copy of the wiki
+          // post, approved into the chosen folder, starting clean.
+          const clone=JSON.parse(JSON.stringify(p));
+          clone.id=nextId('post');clone.createdAt=now();clone.publishedAt=now();
+          clone.scheduledAt=0;clone.editedAt=0;clone.pinned=false;clone.featured=false;
+          clone.hidden=false;clone.hideReason='';clone.votes=[];clone.repAwarded=true;
+          clone.wikiCatalog={status:'approved',note:req.note,folderId:folder.id,
+            submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
+          state.posts.push(clone);
+          req.resultPostId=clone.id;result=clone;
+          logAudit(p.communityId,me.id,'wiki-add-duplicate','post',clone.id,folder.label);
+          notify(p.authorId,'wiki',me.name+' أضاف مدخل الويكي «'+(p.title||'')+'» كمدخل جديد في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId,{fromId:me.id});
+        }
+        save();return send(res,200,{post:postView(result,me.id),wikiRequest:req,wikiPendingCount:wikiPendingCount(p.communityId)});
+      }
       if(action==='move'){
         if(cat.status!=='approved')return send(res,400,{error:'النقل للمداخل المقبولة فقط'});
       }else if(cat.status!=='pending')return send(res,400,{error:'هذا الطلب مو معلّق'});
-      const comm=state.communities.find(c=>c.id===p.communityId);
       if(action==='approve'||action==='move'){
-        const folders=sanitizeWikiFolders(comm&&comm.wikiFolders);
-        const folder=folders.find(f=>f.id===Math.trunc(+body.folderId));
+        const {folders,folder}=pickFolder();
         if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});
         p.wikiCatalog={...cat,status:'approved',folderId:folder.id,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,action==='move'?'wiki-move':'wiki-approve','post',p.id,folder.label);
@@ -5724,6 +5818,7 @@ async function api(req,res,url){
         if(Array.isArray(mm.wikiPins))mm.wikiPins=mm.wikiPins.filter(id=>id!==p.id);
         if(Array.isArray(mm.savedPosts))mm.savedPosts=mm.savedPosts.filter(id=>id!==p.id);});
       (state.postBroadcasts||[]).forEach(b=>{if(b.postId===p.id&&b.status==='pending')b.status='cancelled';});
+      state.wikiCatalogRequests=(state.wikiCatalogRequests||[]).filter(r=>r.postId!==p.id);
       state.comments=state.comments.filter(cm=>cm.postId!==p.id);
       state.likes=state.likes.filter(l=>l.postId!==p.id);
       state.posts=state.posts.filter(x=>x.id!==p.id); save(); return send(res,200,{ok:true});

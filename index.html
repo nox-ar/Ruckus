@@ -6643,9 +6643,7 @@ async function toggleWikiPin(pid,cid){
   }catch(e){toast(e.message);}
 }
 function openWikiSubmit(pid,cid){
-  const cached=(window._postCache||{})[pid];
-  const catStatus=cached&&cached.wikiCatalog&&cached.wikiCatalog.status;
-  if(catStatus==='approved'||catStatus==='pending'){closePostMenuDrop();toast(L('نسخة مكررة','Duplicate copy'));return;}
+  closePostMenuDrop();
   openSheet(`<h3>${L('إرسال المدخل للكاتالوج','Submit entry to the catalog')}</h3>
    <p class="muted" style="line-height:1.8">${L('إذا قبلت الإدارة مدخلك بيظهر في مجلد بالكاتالوج، ويقدر الأعضاء يساهمون فيه ويثبتونه في بروفايلاتهم.','If the admins approve your entry it will appear in a catalog folder, and members can contribute to it and pin it to their profiles.')}</p>
    <textarea id="wikiNote" rows="3" maxlength="500" placeholder="${L('ملاحظة للإدارة (اختياري)','Note to the admins (optional)')}"></textarea>
@@ -6660,7 +6658,7 @@ async function sendWikiSubmit(pid,cid){
 }
 function openWikiSubmitPicker(cid){
   if(previewGate(cid))return;
-  const mine=wikiEntries(cid).filter(p=>p.authorId===me.id&&(!p.wikiCatalog||['none','rejected'].includes(p.wikiCatalog.status)));
+  const mine=wikiEntries(cid).filter(p=>p.authorId===me.id);
   openSheet(`<h3>${L('أرسل مدخل الويكي حقك','Submit your wiki entry')}</h3>
    ${mine.map(p=>`<button class="wiki-pick-row" onclick="openWikiSubmit(${p.id},${cid})">${wikiEntryThumb(p)}<span class="grow">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</span>${icon('chev',18)}</button>`).join('')
      ||`<p class="muted" style="line-height:1.8">${L('ما عندك مدخل ويكي جاهز للإرسال بعد. اصنع واحدًا أولًا ثم أرسله للكاتالوج.','You have no wiki entry ready to submit yet. Create one first, then submit it to the catalog.')}</p>`}
@@ -6748,12 +6746,12 @@ function renderWikiSubmissions(){
      <div class="row" style="align-items:flex-start"><button style="background:none" onclick="openWikiEntry(${p.id},${st.cid})">${wikiEntryThumb(p)}</button>
       <div class="grow" style="min-width:0"><b style="overflow-wrap:anywhere">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</b>
       <div class="muted" style="margin-top:5px;display:flex;align-items:center;gap:6px">${avatar(p.author,22)}${esc(p.author?memberDisplayName(p.author):'')} • ${cat.submittedAt?new Date(cat.submittedAt).toLocaleString(locale()):''}</div>
-      <div style="margin-top:7px">${wikiCatalogStatusHtml(p)}</div>
+      <div style="margin-top:7px">${wikiCatalogStatusHtml(p)}${p.wikiRequest&&p.wikiRequest.duplicate?` <span class="wiki-status pending">${L('طلب مكرر','Duplicate request')}${p.wikiRequest.inCatalog?L(' — المدخل في الكاتالوج أصلًا',' — already in the catalog'):''}</span>`:''}</div>
       ${cat.note?`<p class="muted" style="line-height:1.7;margin-top:7px">${L('ملاحظة الكاتب','Author note')}: ${esc(cat.note)}</p>`:''}</div></div>
      ${cat.status==='pending'?`<div class="wiki-review-btns">
-       <button class="btn wiki-reject" onclick="rejectWiki(${p.id})">${L('رفض','Reject')}</button>
-       <button class="btn wiki-approve" onclick="openWikiPickFolder(${p.id})">${L('قبول','Approve')}</button></div>`
-     :cat.status==='approved'?`<div class="wiki-review-btns"><button class="btn" onclick="openWikiPickFolder(${p.id},true)">${icon('folder',16)} ${L('نقل لمجلد ثانٍ','Move to another folder')}</button></div>`:''}
+       <button class="btn wiki-reject" onclick="rejectWiki(${p.id},${p.wikiRequest?p.wikiRequest.id:0})">${L('رفض','Reject')}</button>
+       <button class="btn wiki-approve" onclick="openWikiApprove(${p.id},${p.wikiRequest?p.wikiRequest.id:0},${!!(p.wikiRequest&&p.wikiRequest.inCatalog)})">${L('قبول','Approve')}</button></div>`
+     :cat.status==='approved'&&!p.wikiRequest?`<div class="wiki-review-btns"><button class="btn" onclick="openWikiPickFolder(${p.id},true)">${icon('folder',16)} ${L('نقل لمجلد ثانٍ','Move to another folder')}</button></div>`:''}
     </div>`;};
   recordCommunityScreen({type:'wikiSubmissions',cid:st.cid});syncGlobalNav();
   view.innerHTML=`<div class="topbar"><button class="icon-btn" onclick="openCommunity(${st.cid},'wiki')">‹</button>
@@ -6765,9 +6763,26 @@ function renderWikiSubmissions(){
   <div style="height:98px"></div>${floatbarHtml(st.cid,commData,true)}`;
 }
 let wikiPickState=null;
-function openWikiPickFolder(pid,move=false){
+function openWikiApprove(pid,requestId=0,inCatalog=false){
+  if(requestId&&inCatalog){
+    wikiPickState={pid,move:false,folderId:0,requestId,decision:''};
+    openSheet(`<h3>${L('هل تريد استبداله بالموجود ولا إضافة جديد؟','Replace the existing entry or add it as a new one?')}</h3>
+     <p class="muted" style="line-height:1.8">${L('هذا المدخل موجود في الكاتالوج أصلًا. الاستبدال يحدّث المدخل الحالي، والإضافة تحط نسخة ثانية جنبه.','This entry is already in the catalog. Replacing updates the current entry; adding puts a second copy beside it.')}</p>
+     <button class="sheet-item" onclick="chooseWikiDuplicate('replace')">${icon('refresh',18)} ${L('استبدال الموجود','Replace existing')}</button>
+     <button class="sheet-item" onclick="chooseWikiDuplicate('add')">${icon('plus',18)} ${L('إضافة جديد','Add as new')}</button>
+     <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    return;
+  }
+  openWikiPickFolder(pid,false,requestId);
+}
+function chooseWikiDuplicate(decision){
+  if(!wikiPickState)return;
+  const {pid,requestId}=wikiPickState;
+  openWikiPickFolder(pid,false,requestId,decision);
+}
+function openWikiPickFolder(pid,move=false,requestId=0,decision=''){
   const st=wikiSubState;if(!st)return;
-  wikiPickState={pid,move,folderId:0};
+  wikiPickState={pid,move,folderId:0,requestId,decision};
   const folders=st.folders||[];
   openSheet(`<h3>${L('اختر المجلد','Pick a folder')}</h3>
    ${folders.map(f=>`<button class="wiki-pick-row" data-folder="${f.id}" onclick="pickWikiFolder(${f.id})">
@@ -6787,16 +6802,16 @@ function pickWikiFolder(fid){
 async function confirmWikiApprove(){
   const st=wikiSubState,pk=wikiPickState;if(!st||!pk)return;
   if(!pk.folderId){toast(L('اختر مجلدًا أولًا','Pick a folder first'));return;}
-  try{await post(`/api/posts/${pk.pid}/wiki-review`,{action:pk.move?'move':'approve',folderId:pk.folderId});
-    closeSheet();toast(pk.move?L('اننقل المدخل','Entry moved'):L('قُبل المدخل وانحط في المجلد','Entry approved into the folder'));
+  try{await post(`/api/posts/${pk.pid}/wiki-review`,{action:pk.move?'move':'approve',folderId:pk.folderId,requestId:pk.requestId||0,decision:pk.decision||''});
+    closeSheet();toast(pk.move?L('اننقل المدخل','Entry moved'):pk.decision==='replace'?L('استُبدل المدخل الموجود في الكاتالوج','Existing catalog entry replaced'):pk.decision==='add'?L('أُضيف كمدخل جديد في الكاتالوج','Added as a new catalog entry'):L('قُبل المدخل وانحط في المجلد','Entry approved into the folder'));
     openWikiSubmissions(st.cid,st.tab);
   }catch(e){toast(e.message);}
 }
-async function rejectWiki(pid){
+async function rejectWiki(pid,requestId=0){
   const st=wikiSubState;if(!st)return;
   const reason=prompt(L('سبب الرفض (اختياري، يوصل للكاتب)','Rejection reason (optional, sent to the author)'),'');
   if(reason===null)return;
-  try{await post(`/api/posts/${pid}/wiki-review`,{action:'reject',reason});
+  try{await post(`/api/posts/${pid}/wiki-review`,{action:'reject',reason,requestId});
     toast(L('رُفض الطلب','Submission rejected'));openWikiSubmissions(st.cid,st.tab);
   }catch(e){toast(e.message);}
 }
