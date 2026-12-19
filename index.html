@@ -113,7 +113,9 @@ html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
 .comm-card b{font-size:12px;display:block;margin-top:6px;padding:0 4px}
 /* sadu pattern */
 .official-cover{background:radial-gradient(circle at 85% 15%,#38bdf855 0 60px,transparent 61px),radial-gradient(circle at 8% 90%,#a855f755 0 70px,transparent 71px),repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 16px),linear-gradient(150deg,#3b1470,#120d2e 72%)}
-.official-chip{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#f5c542,#d97706);color:#241a02;font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;box-shadow:0 4px 14px #f5c54255}
+.official-chip{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#f5c542,#d97706);color:#241a02;font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;box-shadow:0 4px 14px #f5c54255;white-space:nowrap}
+.comm-id-logo-wrap{display:flex;flex-direction:column;align-items:center;gap:7px;flex:none}
+.comm-id-logo-wrap .official-chip{position:relative;z-index:2}
 .sadu{background-color:#4a0e1c;background-image:repeating-linear-gradient(45deg,#ffffff10 0 2px,transparent 2px 14px),repeating-linear-gradient(-45deg,#ffffff10 0 2px,transparent 2px 14px),repeating-linear-gradient(0deg,#00000033 0 3px,transparent 3px 26px)}
 /* posts */
 .post .head{display:flex;align-items:center;gap:8px}
@@ -8621,8 +8623,8 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications')}" aria-label="${L('تنبيهات المجتمع','Community notifications')}" onclick="${preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview&&commData.unreadNotifications?`<span class="badge-n">${commData.unreadNotifications}</span>`:''}</button>
     </div>
     <div class="comm-id-row">
-      <button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button>
-      <div class="comm-id-name-wrap"><div class="comm-id-name">${esc(c.name)}</div>${c.official?`<span class="official-chip">${icon('star',12)} ${L('المنتدى الرسمي','Official forum')}</span>`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined?(c.myCheckin
+      <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('المنتدى الرسمي','Official forum')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
+      <div class="comm-id-name-wrap"><div class="comm-id-name">${esc(c.name)}</div>${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined?(c.myCheckin
         ?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15)}</span>`
         :`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in')}</button>`):''}</div>
     </div>
