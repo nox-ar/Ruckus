@@ -3237,20 +3237,21 @@ async function setSection(next,opts={}){
   }
 }
 function appLanguageName(code){return code==='ar'?'العربية':code==='es'?'Español':'English';}
-function appLanguageRowHtml(){
-  return `<button type="button" class="sheet-item" data-app-language onclick="openAppLanguagePicker()" style="display:flex;align-items:center;gap:10px;background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;margin:8px 0">
+function appLanguageRowHtml(back){
+  const inCommunity=back!=null&&back!=='global';
+  return `<button type="button" class="sheet-item" data-app-language onclick="openAppLanguagePicker(${inCommunity?back:"'global'"})" style="display:flex;align-items:center;gap:10px;background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;margin:8px 0;font-size:15px;min-height:52px;${inCommunity?'width:calc(100% - 44px);margin:8px 22px;color:#111;font-size:16px':''}">
     <span style="flex:1;text-align:start;font-weight:800">${L('لغة التطبيق','App language','Idioma de la app')}</span>
     <span data-no-i18n style="display:inline-flex;align-items:center;gap:7px;font-weight:700">${flagSvg(lang)}${appLanguageName(lang)}</span>
     <span aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
 }
-function openAppLanguagePicker(){
+function openAppLanguagePicker(back){
   const opt=(code)=>`<button type="button" class="sheet-item" data-app-lang-opt="${code}" onclick="pickAppLanguage('${code}')" style="display:flex;align-items:center;gap:10px;${lang===code?'background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;':''}">
     <span data-no-i18n style="display:inline-flex;align-items:center;gap:8px;flex:1;text-align:start;font-weight:700">${flagSvg(code)}${appLanguageName(code)}</span>
     ${lang===code?'<span style="color:#22c55e;font-weight:900">✓</span>':''}</button>`;
   openSheet(`<h3>${L('لغة التطبيق','App language','Idioma de la app')}</h3>
    ${opt('ar')}${opt('en')}${opt('es')}
    <p class="muted" style="text-align:center;margin-top:10px">${L('قسمك الحالي يبقى كما هو — تتغير لغة الواجهة فقط.','Your current section stays as it is — only the interface language changes.','Tu sección actual no cambia: solo cambia el idioma de la interfaz.')}</p>
-   <button class="sheet-item" onclick="globalProfileSettings()">${L('رجوع','Back','Volver')}</button>`);
+   <button class="sheet-item" onclick="${back!=null&&back!=='global'?`profileSelfMenu(${back})`:'globalProfileSettings()'}">${L('رجوع','Back','Volver')}</button>`);
 }
 async function pickAppLanguage(code){
   closeSheet();
@@ -12594,7 +12595,7 @@ function profileSelfMenu(cid,communityName){
    ${['agent','leader','curator'].includes(myRole)?`<button type="button" class="profile-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${me.id})">${L('قائمة الإشراف','Moderation Menu')}</button>`:''}
    <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})">${L('صورة البروفايل','Profile image')}</button>
    <button type="button" class="profile-menu-row" onclick="closeSheet();openProfileEditor('community',${cid})">Edit</button>
-   <div class="profile-menu-pref">${languageRowHtml()}</div>
+   ${appLanguageRowHtml(cid)}
    <div class="profile-menu-pref">${appearanceRowHtml()}</div>
    <button type="button" class="profile-menu-row" style="text-align:center" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
   $('#sheet').classList.add('profile-menu-sheet');
