@@ -828,7 +828,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .role-offer-accept:disabled,.role-offer-reject:disabled{opacity:.55}
 /* Promotion celebration (user's design): full-screen deep-navy diamond
    pattern, green/gold strips top and bottom, the member's avatar inside
-   a thick gold ring with thin outer rings and a green dot, name, purple
+   a thick gold ring with thin outer rings (no online dot), name, purple
    rank pill with a gold border, gold «مبروك! صرت …», community line and
    a wide green «تمام» button. Twinkling diamonds + light confetti. */
 .promo-celebrate{position:fixed;inset:0;z-index:470;display:flex;align-items:center;justify-content:center;padding:calc(30px + env(safe-area-inset-top)) 26px calc(32px + env(safe-area-inset-bottom));overflow:hidden;animation:boostUnlockBg .35s ease;background:radial-gradient(circle at 50% 33%,#3b2a86 0,transparent 48%),repeating-linear-gradient(45deg,transparent 0 34px,#ffffff09 34px 35px),repeating-linear-gradient(-45deg,transparent 0 34px,#ffffff09 34px 35px),linear-gradient(180deg,#171040,#0e0a24 55%,#120c30)}
@@ -839,7 +839,6 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .promo-avatar-wrap{position:relative;width:min(63vw,252px);aspect-ratio:1;margin:0 auto;animation:promoAvatarIn 1s cubic-bezier(.16,1.45,.3,1) both}
 @keyframes promoAvatarIn{0%{opacity:0;transform:scale(.3) rotate(-8deg)}55%{opacity:1;transform:scale(1.07) rotate(2deg)}76%{transform:scale(.985)}100%{opacity:1;transform:scale(1)}}
 .promo-avatar-wrap .avatar{width:100%!important;height:100%!important;border:6px solid #f5c542;box-shadow:0 0 34px #f5c54255,0 22px 48px #000b;background-color:#1d1547}
-.promo-avatar-wrap .online-dot{width:30px;height:30px;border:5px solid #100b2a;bottom:4.5%;inset-inline-end:2.5%}
 .promo-ring{position:absolute;inset:-17px;border-radius:50%;border:1.5px solid #f5c54273;pointer-events:none;animation:promoRingPulse 2.6s ease-in-out infinite alternate}
 .promo-ring.r2{inset:-32px;border-color:#f5c54240;animation-delay:.5s}
 @keyframes promoRingPulse{from{transform:scale(.985);opacity:.65}to{transform:scale(1.015);opacity:1}}
@@ -8756,7 +8755,7 @@ function showPromotionCelebration(cid,role,communityName){
   wrap.id='promoCelebrate';wrap.className='promo-celebrate';
   wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
   wrap.innerHTML=`${diamonds}${confetti}<div class="promo-celebrate-card">
-    <div class="promo-avatar-wrap"><span class="promo-ring"></span><span class="promo-ring r2"></span>${avatar({...me,online:true,visibility:'visible'},252)}</div>
+    <div class="promo-avatar-wrap"><span class="promo-ring"></span><span class="promo-ring r2"></span>${avatar(me,252,'',{noDot:true})}</div>
     <div class="promo-name">${esc(memberDisplayName(me))}</div>
     <div><span class="promo-rank" style="background:${rankColor}">${esc(roleLabel(role))}</span></div>
     <div class="promo-congrats">${L('مبروك! صرت ','Congratulations! You are now ')}${esc(roleLabel(role))}</div>
