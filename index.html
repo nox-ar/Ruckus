@@ -9164,8 +9164,10 @@ async function openRecentMembers(cid=null){
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
-  const row=(m,extra='',lg=false)=>`<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?36:40)}</span>
-    <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${esc(m.titleLocal||m.title||(m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'')}</span></span>${extra}</button>`;
+  /* Members list: under the agent/leaders/curators only the note shows —
+     titles never appear in this list (owner request). */
+  const row=(m,extra='',lg=false)=>{const note=lg?((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||''):'';return `<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?36:40)}</span>
+    <span class="grow">${nameHtml(m,m.level)}${note?`<br><span class="muted">${esc(note)}</span>`:''}</span>${extra}</button>`;};
   openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
    <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><span class="muted">${L('عرض الكل','See All')}</span></div>
    <div class="online-strip">${d.online.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
