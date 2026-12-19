@@ -1452,13 +1452,30 @@ function parseMessage(body,me){
     return {type,body:st.label,sticker:st.id,audio:'',image:st.custom?st.image:'',duration:0};
   }
   if(type==='audio'){
-    const audio=String(body.audio||'');
-    const m=audio.match(/^data:audio\/(webm|ogg|mp4|mpeg|wav)(;codecs=[a-z0-9._-]+)?;base64,([A-Za-z0-9+/=]+)$/i);
+    const rawAudio=String(body.audio||'');
+    /* iPhone Safari reports its recording as e.g.
+       "audio/mp4; codecs=mp4a.40.2" (note the space), and some versions
+       use audio/x-m4a or audio/aac. Accept any parameters after the base
+       type, then sniff the container magic and store a canonical data URI
+       so playback works everywhere. */
+    const m=rawAudio.match(/^data:audio\/(webm|ogg|mp4|x-m4a|m4a|aac|mpeg|mp3|wav|x-wav|3gpp|amr)(\s*;[^,]*?)?;base64,([A-Za-z0-9+/=\s]+)$/i);
     const duration=Math.round(+body.duration||0);
     if(!m) return {error:'صيغة الصوت غير مدعومة'};
-    if(audio.length>700000) return {error:'الرسالة الصوتية كبيرة، الحد تقريبًا 512KB'};
-    let bytes=0; try{bytes=Buffer.from(m[3],'base64').length;}catch(e){}
-    if(!bytes||bytes>512*1024) return {error:'الرسالة الصوتية كبيرة أو تالفة'};
+    if(rawAudio.length>700000) return {error:'الرسالة الصوتية كبيرة، الحد تقريبًا 512KB'};
+    let buf=null; try{buf=Buffer.from(m[3].replace(/\s+/g,''),'base64');}catch(e){}
+    if(!buf||!buf.length||buf.length>512*1024) return {error:'الرسالة الصوتية كبيرة أو تالفة'};
+    const declared=m[1].toLowerCase();
+    const head=buf.subarray(0,16);
+    const sniffed=
+      head.length>8&&head.subarray(4,8).toString('latin1')==='ftyp'?'mp4':
+      head[0]===0x1a&&head[1]===0x45&&head[2]===0xdf&&head[3]===0xa3?'webm':
+      head.subarray(0,4).toString('latin1')==='OggS'?'ogg':
+      head.subarray(0,4).toString('latin1')==='RIFF'&&head.subarray(8,12).toString('latin1')==='WAVE'?'wav':
+      head.subarray(0,3).toString('latin1')==='ID3'||(head[0]===0xff&&(head[1]&0xe0)===0xe0&&(head[1]&0x06)!==0)?'mpeg':
+      head[0]===0xff&&(head[1]===0xf1||head[1]===0xf9)?'aac':
+      head.subarray(0,6).toString('latin1').startsWith('#!AMR')?'amr':'';
+    const canonical=sniffed||({'x-m4a':'mp4','m4a':'mp4','3gpp':'mp4','mp3':'mpeg','x-wav':'wav'}[declared]||declared);
+    const audio='data:audio/'+canonical+';base64,'+buf.toString('base64');
     if(duration<1||duration>60) return {error:'مدة الرسالة الصوتية لازم تكون بين ثانية و60 ثانية'};
     return {type,body:'رسالة صوتية',sticker:'',audio,image:'',duration};
   }

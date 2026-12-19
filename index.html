@@ -1128,7 +1128,8 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 .sticker-grid button{background:#ffffff12;border-radius:14px;padding:12px 4px;font-size:24px}
 .sticker-grid small{display:block;font-size:10px;color:#cfc9f5;margin-top:3px}
-.bubble audio{width:210px;max-width:100%;height:36px;display:block}
+.bubble audio{width:210px;max-width:100%;height:36px;display:block;-webkit-touch-callout:none;touch-action:manipulation}
+.voice-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .playing-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:66px;border-radius:9px;background:#fff;color:#222;font-weight:900;font-size:17px;box-shadow:0 3px 9px #0007;cursor:pointer;border:2px solid transparent}
 .playing-card.red{color:#d92d20}.playing-card.sel{border-color:#22c55e;transform:translateY(-7px)}
 .playing-card:disabled{opacity:.45;cursor:default}
@@ -7993,10 +7994,12 @@ function bindChatComposer(st){
       const t=e.touches[0];sx=t.clientX;sy=t.clientY;lpFired=false;swiping=false;buzzed=false;
       row=e.target.closest?e.target.closest('.msg-row'):null;
       cancelLp();
-      if(row&&/^\d+$/.test(row.dataset.msgId||'')){
-        const mid=+row.dataset.msgId;
+      if(row&&(/^\d+$/.test(row.dataset.msgId||'')||row.dataset.clientId)){
+        const mid=row.dataset.msgId,clientId=row.dataset.clientId||'';
         lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;box._suppressClickUntil=Date.now()+600;
-          if(navigator.vibrate)navigator.vibrate(15);openMessageMenu(mid);},500);
+          const au=row.querySelector('audio');if(au&&!au.paused)au.pause();
+          if(navigator.vibrate)navigator.vibrate(15);
+          if(/^\d+$/.test(mid||''))openMessageMenu(+mid);else openPendingMessageMenu(clientId);},500);
       }
     },{passive:true});
     box.addEventListener('touchmove',e=>{
@@ -8038,6 +8041,7 @@ function bindChatComposer(st){
     box.addEventListener('contextmenu',e=>{
       const r=e.target.closest?e.target.closest('.msg-row'):null;
       if(r&&/^\d+$/.test(r.dataset.msgId||'')){e.preventDefault();openMessageMenu(+r.dataset.msgId);}
+      else if(r&&r.dataset.clientId){e.preventDefault();openPendingMessageMenu(r.dataset.clientId);}
     });
   }
 }
@@ -8114,7 +8118,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
-    :m.type==='audio'&&m.audio?`<audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div>`
+    :m.type==='audio'&&m.audio?`<div class="voice-msg"><audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div></div>`
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
   const authorName=author?memberDisplayName(author):L('عضو','Member');
@@ -8123,7 +8127,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     :m.failed?`<span style="color:#fda4af">${L('فشل الإرسال','Failed to send')}</span> · `
     :mine?(opts.dm?(m.read?`<span class="read-ticks">✓✓</span> ${L('قُرئت','Read')} · `:`✓ ${L('تم الإرسال','Sent')} · `):`✓ ${L('تم الإرسال','Sent')} · `):'';
   const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
-  return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}">${avatarBtn}
+  return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
@@ -8131,7 +8135,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     </div>
     <div class="msg-meta-bottom">${status}${time}</div>
     ${m.failed?`<div><button class="msg-retry" onclick="retryPending('${m.clientId}')">${L('إعادة المحاولة','Retry')}</button><button class="msg-discard" onclick="discardPending('${m.clientId}')">${L('تجاهل','Discard')}</button></div>`:''}
-   </div>${m.type==='sticker'&&realId?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId&&realId?`<button class="fav-btn" title="${L('تفضيل الرسالة','Favorite message')}" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',16):icon('star-o',16)}</button>`:''}</div>`;
+   </div>${(m.type==='sticker'||m.type==='audio')&&realId?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId&&realId?`<button class="fav-btn" title="${L('تفضيل الرسالة','Favorite message')}" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',16):icon('star-o',16)}</button>`:''}</div>`;
 }
 function setQuote(id,body,authorName=''){quoteMsg={id,body,authorName};renderQuoteBar();const i=$('#mbody');if(i)i.focus();}
 /* Tap a chat photo to see it full-screen, uncropped; tap anywhere,
@@ -8450,6 +8454,14 @@ function roomManagerHere(){
   const st=chatState;
   return !!(st&&st.target==='room'&&st.room&&(st.room.isHost||st.room.isCoHost||st.room.canManageRoom));
 }
+function openPendingMessageMenu(clientId){
+  const st=chatState;if(!st||!clientId)return;
+  const m=st.messages.find(x=>x.clientId===clientId);if(!m)return;
+  openSheet(`<h3>${L('خيارات الرسالة','Message options')}</h3>
+  ${m.failed?`<button class="sheet-item" onclick="closeSheet();retryPending('${clientId}')">${icon('refresh',20)} ${L('إعادة المحاولة','Retry')}</button>`:''}
+  <button class="sheet-item" style="color:#e5484d" onclick="closeSheet();discardPending('${clientId}')">${icon('trash',20)} ${L('حذف الرسالة','Delete message')}</button>
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
 function openMessageMenu(mId){
   const st=chatState;if(!st)return;
   const m=st.messages.find(x=>x.id===mId);if(!m)return;
@@ -8551,14 +8563,21 @@ async function recordVoice(target,id){
     starting=true;$('#recStart').disabled=true;
     try{
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x));
+      const mime=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/x-m4a','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mpeg'].find(x=>{try{return MediaRecorder.isTypeSupported(x);}catch(e){return false;}});
       recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       recorder.onstop=async()=>{
         cleanup();
         if(cancelled)return;
         const duration=Math.max(1,Math.round((Date.now()-started)/1000));
-        const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+        /* iPhone Safari's recorder.mimeType can carry parameters such as
+           "audio/mp4; codecs=mp4a.40.2"; keep only the canonical base type
+           (and never mislabel an MP4 recording as WebM) so the data URI is
+           accepted by the server and plays back on iPhone. */
+        const rawType=String(recorder.mimeType||mime||'').toLowerCase();
+        const baseType=rawType.split(';')[0].trim();
+        const blobType={'audio/x-m4a':'audio/mp4','audio/m4a':'audio/mp4','audio/mp3':'audio/mpeg','audio/x-wav':'audio/wav'}[baseType]||baseType||'audio/mp4';
+        const blob=new Blob(chunks,{type:blobType});
     if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة، سجّل رسالة أقصر');closeSheet();return;}
         const audio=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob);});
         const q=quoteMsg;clearQuote();closeSheet();
