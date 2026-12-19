@@ -2348,6 +2348,34 @@ function sendPushToSub(user,sub,payload,urgency){
     req.end(body);
   });
 }
+function normalizePushIcon(value){
+  const icon=String(value||'').trim();
+  if(/^\/img\/[a-f0-9]{32}$/.test(icon))return icon;
+  if(/^https:\/\/[^\s]{1,480}$/.test(icon))return icon;
+  // A just-uploaded or tiny avatar can still be a data URI when the DM is
+  // sent. Notification icons need a fetchable URL, so register the image
+  // and hand Android Chrome its /img/<hash> URL instead of dropping it and
+  // falling back to the app logo.
+  if(icon.length<=700000&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(icon)){
+    try{return registerImage(icon);}catch(e){return '';}
+  }
+  return '';
+}
+function pushAvatarFor(user,communityId,recipientId){
+  if(!user)return '';
+  const member=communityId?memberOf(user.id,communityId):null;
+  if(member&&recipientId!==user.id){
+    const hide=profileHideOf(member);
+    if(hide&&hide.avatar)return '';
+    if(member.profileReset)return member.avatar||'';
+    if(member.avatar)return member.avatar;
+  }
+  // The global profile picture lives on globalProfile, not the legacy
+  // user.avatar field publicUser/memberView fall back to. A DM sent from
+  // the global profile (or a community where no local picture was set)
+  // must still carry the sender's actual profile picture.
+  return (user.globalProfile&&user.globalProfile.avatar)||user.avatar||'';
+}
 async function sendPushNotification(toId,type,text,link,communityId,opts={}){
   const result={eligible:false,attempted:0,accepted:0,failed:0,skipped:''};
   try{
@@ -2360,8 +2388,9 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
         if(np.all===false||(grp&&np[grp]===false)){result.skipped='community-off';return result;}}}
     if(!(user.pushSubs||[]).length){result.skipped='no-subscription';return result;}
     result.eligible=true;
-    const pushIcon=/^(\/img\/[A-Za-z0-9._-]+|https:\/\/[^\s]{1,480})$/.test(String(opts.pushIcon||''))?String(opts.pushIcon):'';
-    const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody||text||'').slice(0,180),type,category:cat,icon:pushIcon,
+    const pushIcon=normalizePushIcon(opts.pushIcon);
+    const pushBadge=normalizePushIcon(opts.pushBadge);
+    const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody||text||'').slice(0,180),type,category:cat,icon:pushIcon,badge:pushBadge,
       link:link||'',communityId:communityId||null,
       tag:String(opts.pushTag||(cat+':'+(link||communityId||''))).slice(0,120),
       url:'/?push=1'+(link?'&pushLink='+encodeURIComponent(link):'')+(communityId?'&pushCid='+communityId:'')};
@@ -5596,15 +5625,17 @@ async function api(req,res,url){
       setTyping(dmKey,me.id,false);
       conv.messages.push(msg);
       const mentioned=mentions.some(x=>x.userId===other.id);
-      const senderMem=validCtx?memberOf(me.id,validCtx):null;
-      const senderView=senderMem?memberView(senderMem,other.id):publicUser(me,other.id);
+      const senderAvatar=pushAvatarFor(me,validCtx,other.id);
       notify(other.id,mentioned?'mention':'dm',
         mentioned?nicknameOf(me.id,validCtx)+' ذكرك في محادثة خاصة: '+(msg.body||'').slice(0,60)
           :me.name+' أرسل لك رسالة خاصة',
         'dm:'+me.id+':'+msg.id,validCtx,
         {fromId:me.id,pushTitle:nicknameOf(me.id,validCtx),
          pushBody:(msg.body||'').slice(0,160),
-         pushIcon:senderView?senderView.avatar||'':''});
+         // Android Chrome shows `icon` as the large picture and `badge`
+         // as the small circle; use the sender avatar for both so the
+         // app logo does not remain beside the private message.
+         pushIcon:senderAvatar,pushBadge:senderAvatar});
       save();
       return send(res,201,{message:dmMsgView(msg,validCtx)});
     }
@@ -12196,7 +12227,7 @@ self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{};}catch(_){d={body:e.data?e.data.text():''};}
   const title=d.title||'Saudimino';
   e.waitUntil(self.registration.showNotification(title,{
-    body:d.body||'',icon:d.icon||'/icon-192.png',badge:'/icon-192.png',dir:'rtl',lang:'ar',
+    body:d.body||'',icon:d.icon||'/icon-192.png',badge:d.badge||'/icon-192.png',dir:'rtl',lang:'ar',
     tag:d.tag||((d.category||'other')+':'+(d.link||d.communityId||'')),renotify:true,
     data:{url:d.url||'/?push=1'}}));
 });
