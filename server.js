@@ -369,9 +369,9 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[] };
+    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 // The HTTP port opens immediately at boot (Render's deploy port scan
@@ -455,7 +455,17 @@ function normalize(){
       folderId:Math.trunc(+r.folderId)||0,resultPostId:+r.resultPostId||0,
       submittedAt:+r.submittedAt||0,reviewedAt:+r.reviewedAt||0,reviewedBy:+r.reviewedBy||0}))
     .slice(-1000);
-  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests'}[k]]||[]).map(x=>x.id||0)), 0);
+  state.supportTickets=(Array.isArray(state.supportTickets)?state.supportTickets:[])
+    .filter(t=>t&&+t.id>0)
+    .map(t=>({id:+t.id,userId:+t.userId||0,type:['report','technical','suggestion','question'].includes(t.type)?t.type:'question',
+      title:clean(t.title,120),details:clean(t.details,4000),
+      replyEmail:canonicalEmail(t.replyEmail).slice(0,160),
+      image:isImg(t.image)?t.image:'',
+      status:['reviewing','replied','closed'].includes(t.status)?t.status:'reviewing',
+      reply:clean(t.reply,4000),repliedAt:+t.repliedAt||0,repliedBy:+t.repliedBy||0,
+      emailSent:!!t.emailSent,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
+    .slice(-2000);
+  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appearance:['dark','light','system'].includes(u.appearance)?u.appearance:'dark',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
@@ -1219,12 +1229,37 @@ function recordBrevoError(e){
   console.error('brevo send failed:',JSON.stringify(lastBrevoError));
   return lastBrevoError;
 }
+// ---------- Contact & reports (support tickets) ----------
+// A ticket is always stored in state (the developer inbox); when Brevo
+// is configured it is also emailed to the site mailbox
+// (BREVO_SENDER_EMAIL) with the sender as reply-to. Guests (locked out
+// of their account) can send one from the sign-in page with a reply
+// email; members see their own tickets and the developer reply.
+const SUPPORT_TYPE_LABELS={report:'بلاغ',technical:'مشكلة تقنية',suggestion:'اقتراح',question:'استفسار'};
+const supportTicketCode=t=>'SD-'+(1000+t.id);
+function supportTicketView(t,forDeveloper=false){
+  const u=t.userId?userById(t.userId):null;
+  return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,details:t.details,
+    replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',status:t.status,
+    reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,
+    createdAt:t.createdAt,updatedAt:t.updatedAt||t.createdAt,
+    ...(forDeveloper?{user:u?{id:u.id,name:u.name,username:u.username,email:u.email||''}:null}:{})};
+}
+const supportRate=new Map(); // key -> [timestamps], spam guard
+function supportRateOk(key){
+  const t=now(),arr=(supportRate.get(key)||[]).filter(x=>t-x<3600e3);
+  if(arr.length>=5){supportRate.set(key,arr);return false;}
+  arr.push(t);supportRate.set(key,arr);return true;
+}
 const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+code).digest('hex');
-function sendBrevoEmail(toEmail,toName,subject,text){
+function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
   return new Promise((resolve,reject)=>{
     let url;try{url=new URL(BREVO_API_URL);}catch(e){return reject(new Error('bad brevo url'));}
     const payload=JSON.stringify({sender:{email:BREVO_SENDER_EMAIL,name:BREVO_SENDER_NAME},
-      to:[{email:toEmail,name:toName||toEmail}],subject,
+      to:[{email:toEmail,name:toName||toEmail}],
+      ...(opts.replyToEmail?{replyTo:{email:opts.replyToEmail,name:opts.replyToName||opts.replyToEmail}}:{}),
+      ...(opts.attachment&&opts.attachment.content?{attachment:[{name:opts.attachment.name||'attachment.jpg',content:opts.attachment.content}]}:{}),
+      subject,
       textContent:text,
       htmlContent:'<div dir="auto" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9;color:#1d1547">'
         +text.split('\n').map(l=>l.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('<br>')+'</div>'});
@@ -1747,6 +1782,7 @@ function developerData(me){
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
   return {coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,testBots:testBotsView(),stats:developerStats(),wheel:wheelSettingsView(),
+    supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
     listingRequests:state.communities.filter(c=>c.listing==='pending'||c.listing==='rejected')
       .sort((a,b)=>(b.listingSubmittedAt||0)-(a.listingSubmittedAt||0)).map(c=>{
         const agentM=state.memberships.find(m=>m.communityId===c.id&&m.role==='agent'&&isActiveMembership(m));
@@ -3587,6 +3623,57 @@ async function api(req,res,url){
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
   if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID});
+  // Contact & reports page (inside the site): members list their own
+  // tickets; anyone (even signed out / locked out) can send one.
+  if(route==='support/tickets'&&method==='GET'){
+    if(needAuth())return;
+    return send(res,200,{tickets:(state.supportTickets||[]).filter(t=>t.userId===me.id)
+      .sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(t=>supportTicketView(t))});
+  }
+  if(route==='support/tickets'&&method==='POST'){
+    const type=Object.keys(SUPPORT_TYPE_LABELS).includes(body.type)?body.type:'';
+    const title=clean(body.title,120),details=clean(body.details,4000);
+    const replyEmail=canonicalEmail(body.replyEmail||(me?me.email:''));
+    const image=body.image?String(body.image):'';
+    if(!type)return send(res,400,{error:'اختر نوع الرسالة'});
+    if(title.length<3)return send(res,400,{error:'اكتب عنوانًا أوضح',field:'title'});
+    if(details.length<5)return send(res,400,{error:'اكتب التفاصيل عشان نفهم المشكلة',field:'details'});
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(replyEmail))
+      return send(res,400,{error:'اكتب إيميل صحيح عشان نرد عليك',field:'replyEmail'});
+    if(image&&!isImg(image))return send(res,400,{error:'الصورة المرفقة غير صالحة أو كبيرة جدًا',field:'image'});
+    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+    if(!supportRateOk((me?'u'+me.id:'ip'+ip)+':'+replyEmail))
+      return send(res,429,{error:'أرسلت رسائل كثيرة — جرّب بعد ساعة'});
+    const ticket={id:nextId('supportTicket'),userId:me?me.id:0,type,title,details,replyEmail,
+      image,status:'reviewing',reply:'',repliedAt:0,repliedBy:0,emailSent:false,
+      createdAt:now(),updatedAt:now()};
+    state.supportTickets.push(ticket);
+    state.supportTickets=state.supportTickets.slice(-2000);
+    // Attachment bytes must be captured before save() extracts the
+    // data URI into /img/<hash>.
+    const att=image.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+    save();
+    if(brevoConfigured()){
+      try{
+        await sendBrevoEmail(BREVO_SENDER_EMAIL,BREVO_SENDER_NAME,
+          '['+supportTicketCode(ticket)+'] '+SUPPORT_TYPE_LABELS[type]+': '+title,
+          'بلاغ/رسالة جديدة من صفحة التواصل في Saudimino\n'
+          +'رقم البلاغ: '+supportTicketCode(ticket)+'\n'
+          +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
+          +'العنوان: '+title+'\n'
+          +(me?('العضو: '+me.name+' '+(me.username||'')+' (حساب '+me.id+')\n'):'المرسل: زائر (مو مسجل دخول)\n')
+          +'إيميل الرد: '+replyEmail+'\n\nالتفاصيل:\n'+details
+          +(image?'\n\n(فيه صورة مرفقة مع الرسالة)':''),
+          {replyToEmail:replyEmail,replyToName:me?me.name:replyEmail,
+           attachment:att?{name:supportTicketCode(ticket)+'.'+(att[1]==='jpeg'?'jpg':att[1]),content:att[2]}:null});
+        ticket.emailSent=true;ticket.updatedAt=now();save();
+      }catch(e){recordBrevoError(e);}
+    }
+    for(const dev of state.users.filter(u=>isDeveloperAccount(u)&&(!me||u.id!==me.id)))
+      notify(dev.id,'support-ticket','رسالة تواصل جديدة '+supportTicketCode(ticket)+': '+title,'support-ticket:'+ticket.id,null,{fromId:me?me.id:null});
+    save();
+    return send(res,201,{ok:true,ticket:supportTicketView(ticket)});
+  }
   // Developer settings: developer accounts only (site owner + Muse QA).
   // Every developer endpoint rejects anyone else with 403 and leaves no
   // trace in their data.
@@ -3816,6 +3903,32 @@ async function api(req,res,url){
           pushTitle:`${type==='strike'?'⛔ ضربة':'⚠️ تحذير'} من ${commName}`,
           pushBody:message+durText,pushTag:'mod-notice-test:'+type+':'+now()});
       return send(res,200,{ok:true,type,communityId:comm?comm.id:0,communityName:commName,push});
+    }
+    if(route==='developer/support-ticket'&&method==='POST'){
+      const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id);
+      if(!ticket)return send(res,404,{error:'البلاغ غير موجود'});
+      const reply=clean(body.reply,4000);
+      const status=['reviewing','replied','closed'].includes(body.status)?body.status:(reply?'replied':ticket.status);
+      if(status==='replied'&&!reply&&!ticket.reply)
+        return send(res,400,{error:'اكتب الرد أولًا'});
+      ticket.status=status;ticket.updatedAt=now();
+      let emailed=false;
+      if(reply){
+        ticket.reply=reply;ticket.repliedAt=now();ticket.repliedBy=me.id;
+        if(brevoConfigured()&&ticket.replyEmail){
+          try{
+            await sendBrevoEmail(ticket.replyEmail,'','رد Saudimino على بلاغك '+supportTicketCode(ticket),
+              'أهلًا،\n\nردّينا على رسالتك «'+ticket.title+'» ('+supportTicketCode(ticket)+'):\n\n'+reply
+              +'\n\n— فريق Saudimino');
+            emailed=true;
+          }catch(e){recordBrevoError(e);}
+        }
+        if(ticket.userId)
+          notify(ticket.userId,'support-reply','ردّينا على بلاغك '+supportTicketCode(ticket)+': '+reply.slice(0,160),
+            'support-ticket:'+ticket.id,null,{fromId:me.id});
+      }
+      save();
+      return send(res,200,{ok:true,emailed,ticket:supportTicketView(ticket,true),developer:developerData(me)});
     }
     if(route==='developer/maintenance'&&method==='POST'){
       state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),updatedAt:now()};
@@ -6922,11 +7035,12 @@ function privacyPage(lang){
     sections:[
       ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
       ['Sign in with Google','If you continue with Google, Google shares your name, email address, profile picture and a Google account identifier (sub) with us. We use them only to create your Saudimino account or link Google to your existing account with the same verified email, and to show your name and picture. We do not receive your Google password, and we do not access your Gmail, Drive, contacts or any other Google data.'],
+      ['Contact & reports','Messages you send from the Contact & reports page (type, title, details, an optional screenshot and your reply email) are stored so the site team can review and reply, and are emailed to the site mailbox through Brevo. Replies are sent to your reply email and shown in the app.'],
       ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
       ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
       ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
       ['Cookies and device storage','We use HttpOnly session cookies to keep you signed in (one per saved account on this device, up to five, so you can switch accounts), and your language choice is saved on your device (localStorage).'],
-      ['Deleting your account and contact','To request deletion of your account and data, or for any privacy question, contact the site administration from the Technical Support room in the Saudi Arabia community inside Saudimino. We verify that the request comes from the account owner, then delete the account and its profile data; some records may remain for a limited time in backups or moderation logs where needed for safety.'],
+      ['Deleting your account and contact','To request deletion of your account and data, or for any privacy question, use the Contact & reports page inside Saudimino (in your global profile menu, or under the sign-in form if you cannot sign in). We verify that the request comes from the account owner, then delete the account and its profile data; some records may remain for a limited time in backups or moderation logs where needed for safety.'],
       ['Changes','If this policy changes, the updated version will be published on this page with a new date.']],
     home:'Back to Saudimino',other:'العربية',otherHref:'/privacy?lang=ar'
   }:{
@@ -6935,11 +7049,12 @@ function privacyPage(lang){
     sections:[
       ['وش نخزن','اسم حسابك واسم المستخدم وإيميلك؛ بروفايلك (الصورة والنبذة والنوت والخلفية وخيارات مشابهة)؛ المجتمعات اللي تنضم لها ودورك فيها؛ المحتوى اللي تنشئه (المنشورات والتعليقات ورسائل الشات والملصقات والرسائل الصوتية)؛ دقائق النشاط والسمعة REP وتسجيل الحضور والعملات وسجل المحفظة؛ التنبيهات؛ وخيارات اللغة والظهور. إذا سجلت بالإيميل، كلمة مرورك تنحفظ مشفرة بـscrypt فقط ولا تنحفظ كنص واضح أبدًا.'],
       ['تسجيل الدخول بقوقل','إذا تابعت باستخدام Google، قوقل يشاركنا اسمك وإيميلك وصورة بروفايلك ومعرّف حساب قوقل (sub). نستخدمها فقط لإنشاء حسابك في Saudimino أو ربط قوقل بحسابك الموجود بنفس الإيميل الموثق، ولعرض اسمك وصورتك. ما يوصلنا كلمة مرور قوقل، وما نوصل لبريدك في Gmail أو ملفاتك في Drive أو جهات اتصالك أو أي بيانات قوقل ثانية.'],
+      ['التواصل والبلاغات','الرسائل اللي ترسلها من صفحة التواصل والبلاغات (النوع والعنوان والتفاصيل وصورة اختيارية وإيميل الرد) تنحفظ عشان فريق الموقع يراجعها ويرد، وتوصل لإيميل الموقع عبر Brevo. الرد يوصلك على إيميل الرد ويظهر داخل التطبيق.'],
       ['رموز الإيميل (Brevo)','لتوثيق إيميلك واستعادة كلمة المرور إذا نسيتها، نرسل رمزًا من 6 أرقام إلى إيميلك عبر Brevo، مزود إرسال البريد عندنا. التسجيل الجديد بالإيميل يتطلب إيميل Gmail. Brevo يستلم إيميلك ورسالة الرمز فقط عشان يوصلها لك؛ ما نستخدمه للتسويق، وعندنا ما ينحفظ إلا نسخة مهشّشة من الرمز.'],
       ['كيف نستخدمها','لتشغيل حسابك ومجتمعاتك، وعرض محتواك للأعضاء اللي تتفاعل معهم، وإرسال التنبيهات، وحساب النشاط والسمعة والعملات، ومنع الإساءة، وتمكين وكيل المجتمع والقادة والمنسقين من الإشراف على مجتمعاتهم. إيميلك ورصيد عملاتك خاصان فيك ولا يظهران لبقية الأعضاء.'],
       ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Neon، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
       ['الكوكيز والتخزين على الجهاز','نستخدم كوكي جلسة واحد HttpOnly عشان تبقى مسجل دخولك، واختيار لغتك ينحفظ على جهازك (localStorage).'],
-      ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، تواصل مع إدارة الموقع من غرفة الدعم الفني في مجتمع السعودية داخل Saudimino. نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
+      ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، استخدم صفحة التواصل والبلاغات داخل Saudimino (من قائمة بروفايلك العالمي، أو أسفل صفحة الدخول إذا ما تقدر تدخل حسابك). نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
       ['التغييرات','إذا تغيرت هذه السياسة، تنشر النسخة المحدثة في هذه الصفحة بتاريخ جديد.']],
     home:'العودة إلى Saudimino',other:'English',otherHref:'/privacy?lang=en'
   };
