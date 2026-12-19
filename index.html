@@ -3111,11 +3111,17 @@ function flagSvg(code){
   let stars='';for(let r=0;r<4;r++)for(let c=0;c<5;c++)stars+=`<circle cx="${1.6+c*2.1}" cy="${1.5+r*1.9}" r=".55" fill="#fff"/>`;
   return `<svg class="flag" viewBox="0 0 26 18" aria-hidden="true"><rect width="26" height="18" fill="#fff"/>${stripes}<rect width="11.4" height="${(18*7/13).toFixed(2)}" fill="#3C3B6E"/>${stars}</svg>`;
 }
-function languageSwitcherHtml(){
-  const opt=(code,name)=>`<button type="button" class="lang-dd-opt${section===code?' on':''}" role="option" data-lang="${code}" aria-selected="${section===code}" onclick="pickLanguage(this,'${code}')">${flagSvg(code)}<span class="lang-dd-name">${name}</span><span class="lang-dd-check">${section===code?'✓':''}</span></button>`;
-  return `<div class="lang-dd" data-no-i18n>
-    <button type="button" class="lang-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${L('القسم','Section','Sección')}: ${section==='ar'?'العربية':section==='es'?'Español':'English'}" onclick="toggleLangMenu(this)"><span class="lang-dd-cur" data-lang-cur="${section}">${flagSvg(section)}</span><svg class="lang-dd-chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 9 7 7 7-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div class="lang-dd-menu" role="listbox" aria-label="${L('القسم','Section','Sección')}" hidden>${opt('ar','العربية')}${opt('en','English')}${opt('es','Español')}</div></div>`;
+/* Flag switchers: inside the app they switch the SECTION. On the
+   auth (login/signup) screen the switcher is for the APP LANGUAGE
+   only — it shows the interface language and changes just that,
+   never the section. */
+function languageSwitcherHtml(kind){
+  const app=kind==='app',cur=app?lang:section;
+  const label=app?L('لغة التطبيق','App language','Idioma de la app'):L('القسم','Section','Sección');
+  const opt=(code,name)=>`<button type="button" class="lang-dd-opt${cur===code?' on':''}" role="option" data-lang="${code}" aria-selected="${cur===code}" onclick="pickLanguage(this,'${code}')">${flagSvg(code)}<span class="lang-dd-name">${name}</span><span class="lang-dd-check">${cur===code?'✓':''}</span></button>`;
+  return `<div class="lang-dd" data-no-i18n data-switcher="${app?'app':'section'}">
+    <button type="button" class="lang-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${label}: ${cur==='ar'?'العربية':cur==='es'?'Español':'English'}" onclick="toggleLangMenu(this)"><span class="lang-dd-cur" data-lang-cur="${cur}">${flagSvg(cur)}</span><svg class="lang-dd-chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 9 7 7 7-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="lang-dd-menu" role="listbox" aria-label="${label}" hidden>${opt('ar','العربية')}${opt('en','English')}${opt('es','Español')}</div></div>`;
 }
 function closeLangMenus(except){
   document.querySelectorAll('.lang-dd.open').forEach(dd=>{
@@ -3146,15 +3152,25 @@ function toggleLangMenu(btn){
 window.addEventListener('resize',()=>closeLangMenus());
 function pickLanguage(el,code){
   closeLangMenus();
+  const dd=el&&el.closest?el.closest('.lang-dd'):null;
+  if(dd&&dd.dataset.switcher==='app'){
+    /* Auth screen: app language only, section untouched. Don't save
+       onto a signed-in account when adding another account — the
+       choice applies to the account that signs in (bootApp). */
+    langChosenOnAuth=true;
+    setLanguage(code,{save:false});
+    return;
+  }
   setSection(code);
 }
 function syncLanguageSwitchers(){
   document.querySelectorAll('.lang-dd').forEach(dd=>{
-    const cur=dd.querySelector('.lang-dd-cur');if(cur&&cur.dataset.langCur!==section){cur.dataset.langCur=section;cur.innerHTML=flagSvg(section);}
+    const app=dd.dataset.switcher==='app',val=app?lang:section;
+    const cur=dd.querySelector('.lang-dd-cur');if(cur&&cur.dataset.langCur!==val){cur.dataset.langCur=val;cur.innerHTML=flagSvg(val);}
     const btn=dd.querySelector('.lang-dd-btn');
-    if(btn)btn.setAttribute('aria-label',L('القسم','Section','Sección')+': '+(section==='ar'?'العربية':section==='es'?'Español':'English'));
+    if(btn)btn.setAttribute('aria-label',(app?L('لغة التطبيق','App language','Idioma de la app'):L('القسم','Section','Sección'))+': '+(val==='ar'?'العربية':val==='es'?'Español':'English'));
     dd.querySelectorAll('.lang-dd-opt').forEach(o=>{
-      const on=o.dataset.lang===section;
+      const on=o.dataset.lang===val;
       o.classList.toggle('on',on);o.setAttribute('aria-selected',String(on));
       const chk=o.querySelector('.lang-dd-check');if(chk)chk.textContent=on?'✓':'';
     });
@@ -3184,7 +3200,7 @@ async function setLanguage(next,opts={}){
   applyI18n(document.body);
   const pl=document.querySelector('#privacyLink');if(pl)pl.href='/privacy?lang='+lang;
   if(typeof me!=='undefined'&&me){
-    me.language=lang;
+    if(opts.save!==false)me.language=lang;
     if(opts.save!==false){
       const seq=++langSaveSeq;
       try{const d=await post('/api/profile/language',{language:lang});
@@ -5700,16 +5716,18 @@ async function bootApp(){
     applyAppearance();
   }
   if(me){
-    if(langChosenOnAuth&&(me.language!==lang||me.section!==section)){langChosenOnAuth=false;await setSection(section);}
-    else{
-      if(me.language&&['ar','en','es'].includes(me.language)&&me.language!==lang){
-        lang=me.language;try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
-      }
-      if(me.section&&['ar','en','es'].includes(me.section)&&me.section!==section){
-        section=me.section;try{localStorage.setItem('saudimino-section',section);}catch(e){}
-      }
-      applyLanguageDirection();applyI18n(document.body);syncLanguageSwitchers();
+    if(me.section&&['ar','en','es'].includes(me.section)&&me.section!==section){
+      section=me.section;try{localStorage.setItem('saudimino-section',section);}catch(e){}
     }
+    if(langChosenOnAuth){
+      /* Language picked on the auth screen wins for the app language
+         only; the account's section above stays as it was. */
+      langChosenOnAuth=false;
+      if(me.language!==lang)await setLanguage(lang,{rerender:false});
+    }else if(me.language&&['ar','en','es'].includes(me.language)&&me.language!==lang){
+      lang=me.language;try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
+    }
+    applyLanguageDirection();applyI18n(document.body);syncLanguageSwitchers();
   }
   if(me)startHeartbeat();else stopHeartbeat();
   syncEmailVerifyBanner();
@@ -6006,7 +6024,7 @@ function renderAuth(){
      <button type="button" class="btn" onclick="cancelAddAccount()">${L('رجوع','Back')}</button>
      <b>${L('إضافة حساب','Add account')}</b>
      <span class="muted">${L('حسابك الحالي يبقى محفوظًا','Your current account stays saved')}</span></div>`:''}
-   <div style="display:flex;justify-content:center;margin-top:16px">${languageSwitcherHtml()}</div>
+   <div style="display:flex;justify-content:center;margin-top:16px">${languageSwitcherHtml('app')}</div>
    <div style="text-align:center;margin:26px 0 18px"><div class="logo-ring" style="margin:0 auto;width:92px;height:92px"><span style="font-size:52px">S</span></div>
    <h1 style="font-size:22px;margin-top:10px">Saudimino</h1><p class="muted">${t('tagline')}</p></div>
    <div class="card" style="margin:0"><div class="err" id="err"></div>

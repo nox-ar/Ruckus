@@ -1457,7 +1457,7 @@ function googleSignIn(claims,opts={}){
     state.users.push(user);created=true;
     changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'});
   }
-  if(!created&&opts.languageChosen&&['ar','en','es'].includes(opts.language)){user.section=opts.language;}
+  if(!created&&opts.languageChosen&&['ar','en','es'].includes(opts.language)){user.language=opts.language;}
   touch(user,null);save();
   return {user,created,linked};
 }
@@ -3897,7 +3897,7 @@ async function api(req,res,url){
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
     if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
-    if(['ar','en','es'].includes(body.language)){user.section=body.language;}
+    if(['ar','en','es'].includes(body.language)){user.language=body.language;}
     touch(user,null); save();
     return send(res,200,{user:publicUser(user,user.id)},startSession(user.id,req));
   }
