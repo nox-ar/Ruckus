@@ -9170,8 +9170,10 @@ async function openOnline(cid){
   /* Members list: no separate agent section — the agent is merged into
      Leaders, always first; under leaders/curators only the note shows —
      titles never appear in this list (owner request). */
-  const row=(m,extra='',lg=false)=>{const note=lg?((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||''):'';return `<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?36:40)}</span>
-    <span class="grow">${nameHtml(m,m.level)}${note?`<br><span class="muted">${esc(note)}</span>`:''}</span>${extra}</button>`;};
+  /* Leader/curator rows: slightly bigger avatar, then the name beside it,
+     then the level — no rank name written (owner request). */
+  const row=(m,extra='',lg=false)=>{const note=lg?((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||''):'';const nameLine=lg?`<b style="color:${esc(m.accentLocal||m.accent||m.color||'#fff')};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(memberDisplayName(m))}</b>${m.level?lvBadge(m.level):''}${plusBadge(m)}${leftCommunityHtml(m)}`:nameHtml(m,m.level);return `<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?44:40)}</span>
+    <span class="grow">${nameLine}${note?`<br><span class="muted">${esc(note)}</span>`:''}</span>${extra}</button>`;};
   openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
    <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><span class="muted">${L('عرض الكل','See All')}</span></div>
    <div class="online-strip">${d.online.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
