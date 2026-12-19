@@ -2813,6 +2813,18 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
     return result;
   }catch(e){result.skipped='error';result.failed=result.attempted;return result;}
 }
+/* Language sections: the UI language is a whole section. Arabic shows
+   Arabic communities/chats/notifications, English shows English ones.
+   A community's section is its language; account-level items (global
+   notifications, DMs) are tagged with the section they were created in. */
+function communitySection(c){return c&&c.language==='English'?'en':'ar';}
+function userSection(u){return u&&u.language==='en'?'en':'ar';}
+function inMySection(c,u){return communitySection(c)===userSection(u);}
+function notificationSection(n,u){
+  if(n.section==='en'||n.section==='ar')return n.section;
+  if(n.communityId){const c=state.communities.find(x=>x.id===n.communityId);if(c)return communitySection(c);}
+  return userSection(u);
+}
 function notify(toId,type,text,link,communityId,opts={}){
   if(!toId) return false;
   if(NEVER_NOTIFY_TYPES.has(type)||CHAT_ONLY_NOTIFY_TYPES.has(type))return false;
@@ -2828,7 +2840,7 @@ function notify(toId,type,text,link,communityId,opts={}){
     sendPushNotification(toId,type,text,link,communityId,opts).catch(()=>{});
     return true;
   }
-  const notification={id:nextId('notif'),toId,fromId:+opts.fromId||null,type,text,link:link||'',communityId:communityId||null,read:false,createdAt:now()};
+  const notification={id:nextId('notif'),toId,fromId:+opts.fromId||null,type,text,link:link||'',communityId:communityId||null,section:communityId?communitySection(state.communities.find(c=>c.id===communityId)):userSection(userById(toId)),read:false,createdAt:now()};
   state.notifications.push(notification);
   sendPushNotification(toId,type,text,link,communityId,opts).catch(()=>{});
   return true;
@@ -4013,7 +4025,7 @@ async function api(req,res,url){
   if(route==='bootstrap'&&method==='GET'){
     const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
     const memberCount=new Map();state.memberships.forEach(m=>memberCount.set(m.communityId,(memberCount.get(m.communityId)||0)+1));
-    const comms=state.communities.filter(c=>(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id))))).slice().sort((a,b)=>actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
+    const comms=state.communities.filter(c=>inMySection(c,me)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id))))).slice().sort((a,b)=>actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
     const commViewById=new Map(comms.map(c=>[c.id,c]));
     const visiblePosts=state.posts.filter(p=>canSeePost(p,me&&me.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId)));
     // feed/globalFeatured/featured were full post payloads duplicated
@@ -4029,17 +4041,17 @@ async function api(req,res,url){
       .slice().sort((a,b)=>((commOrderIdx.has(a.communityId)?commOrderIdx.get(a.communityId):1e9)-(commOrderIdx.has(b.communityId)?commOrderIdx.get(b.communityId):1e9))||((a.joinedAt||0)-(b.joinedAt||0)))
       .map(m=>commViewById.get(m.communityId))
       .filter(Boolean):[];
-    const highlights=state.users.filter(u=>!u.isTestBot).slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
+    const highlights=state.users.filter(u=>!u.isTestBot&&userSection(u)===userSection(me)).slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     return send(res,200,{user:publicUser(me,me&&me.id),site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:storeView(),boostFrames:BOOST_FRAMES,
-      notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(n=>{const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
+      notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&notificationSection(n,me)===userSection(me)).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(n=>{const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
         return {...n,category:pushCategoryOf(n.type),from:fu?{id:fu.id,name:fu.name,avatar:fu.avatar||'',color:fu.color||'#7c5cff'}:null,communityName:fc?fc.name:''};}):[],
-      unread:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&!n.read).length:0});
+      unread:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&notificationSection(n,me)===userSection(me)&&!n.read).length:0});
   }
-  if(route==='notifications/read'&&method==='POST'){ if(needAuth())return; const cid=body.communityId?+body.communityId:null; state.notifications.forEach(n=>{if(n.toId===me.id&&(!cid||n.communityId===cid))n.read=true;}); save(); return send(res,200,{ok:true,communityId:cid}); }
+  if(route==='notifications/read'&&method==='POST'){ if(needAuth())return; const cid=body.communityId?+body.communityId:null; state.notifications.forEach(n=>{if(n.toId===me.id&&(cid?n.communityId===cid:notificationSection(n,me)===userSection(me)))n.read=true;}); save(); return send(res,200,{ok:true,communityId:cid}); }
   if(route==='notifications/clear'&&method==='POST'){ if(needAuth())return; const cid=body.communityId?+body.communityId:null;
     const before=state.notifications.length;
-    state.notifications=state.notifications.filter(n=>!(n.toId===me.id&&(!cid||n.communityId===cid)));
+    state.notifications=state.notifications.filter(n=>!(n.toId===me.id&&(cid?n.communityId===cid:notificationSection(n,me)===userSection(me))));
     await persistNow(); return send(res,200,{ok:true,communityId:cid,cleared:before-state.notifications.length}); }
   if(route==='push/config'&&method==='GET'){
     if(needAuth())return;
@@ -4074,9 +4086,9 @@ async function api(req,res,url){
     if(scopeId&&(!scope||!me||!activeMember(me.id,scopeId)))return send(res,403,{error:'البحث داخل المجتمع للأعضاء فقط'});
     const memberIds=scope?new Set(state.memberships.filter(m=>m.communityId===scope.id&&isActiveMembership(m)).map(m=>m.userId)):null;
     return send(res,200,{scopeCommunityId:scopeId,
-      communities:state.communities.filter(c=>(scope?c.id===scope.id:!c.archived&&(c.searchable!==false||(me&&activeMember(me.id,c.id))))&&(c.name+c.tagline+(c.topics||[]).join(' ')).toLowerCase().includes(q)).map(c=>communityView(c,me&&me.id)),
-      users:state.users.filter(u=>(!memberIds||memberIds.has(u.id))&&(u.name+u.username).toLowerCase().includes(q)).slice(0,20).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
-      posts:state.posts.filter(p=>!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&(!scope||p.communityId===scope.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).toLowerCase().includes(q)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
+      communities:state.communities.filter(c=>(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&activeMember(me.id,c.id))))&&(c.name+c.tagline+(c.topics||[]).join(' ')).toLowerCase().includes(q)).map(c=>communityView(c,me&&me.id)),
+      users:state.users.filter(u=>(scope?memberIds.has(u.id):userSection(u)===userSection(me))&&(u.name+u.username).toLowerCase().includes(q)).slice(0,20).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
+      posts:state.posts.filter(p=>!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&(scope?p.communityId===scope.id:inMySection(state.communities.find(c=>c.id===p.communityId),me))&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).toLowerCase().includes(q)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
   }
   if(route==='profile/username-available'&&method==='GET'){
     if(needAuth())return;
@@ -4156,9 +4168,9 @@ async function api(req,res,url){
   if(um){
     const u=userById(+um[1]); if(!u) return send(res,404,{error:'المستخدم غير موجود'});
     if(!um[3]&&method==='GET'){
-      const memberships=state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
+      const memberships=state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)&&inMySection(state.communities.find(c=>c.id===m.communityId),me)).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
       return send(res,200,{user:publicUser(u,me&&me.id),globalProfile:globalProfileView(u),memberships,
-        posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id&&!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id))).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id,{list:true})),
+        posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id&&!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&inMySection(state.communities.find(c=>c.id===p.communityId),me))).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id,{list:true})),
         wall:state.wall.filter(w=>w.toId===u.id).sort((a,b)=>b.createdAt-a.createdAt).map(w=>({...w,author:publicUser(userById(w.fromId),me&&me.id)}))});
     }
     if(needAuth())return;
@@ -4537,7 +4549,7 @@ async function api(req,res,url){
       const followerIds=state.follows.filter(f=>f.toId===me.id).map(f=>f.fromId);
       const followingIds=state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId);
       const memberIds=cid?state.memberships.filter(m=>m.communityId===cid&&isActiveMembership(m)).map(m=>m.userId):[];
-      const candidateIds=[...new Set([...followerIds,...followingIds,...memberIds])].filter(id=>id!==me.id);
+      const candidateIds=[...new Set([...followerIds,...followingIds,...memberIds])].filter(id=>id!==me.id&&(cid||userSection(userById(id))===userSection(me)));
       const candidates=candidateIds.map(id=>gamePlayerView(id,me.id,cid)).filter(Boolean)
         .sort((a,b)=>(b.isMember-a.isMember)||(b.isFollower-a.isFollower)||(b.online-a.online)||a.name.localeCompare(b.name,'ar'));
       const queue=state.gameQueues.find(q=>q.userId===me.id&&q.status==='waiting'&&(q.communityId||null)===cid)||null;
@@ -4564,7 +4576,7 @@ async function api(req,res,url){
       const scope=gameScope(cid,me);if(scope.error)return send(res,403,{error:scope.error});
       const active=state.gameMatches.find(m=>m.status==='active'&&m.game===game&&(m.communityId||null)===cid&&m.players.includes(me.id));
       if(active)return send(res,200,{match:gameMatchView(active,me.id),matched:true});
-      const waiting=state.gameQueues.find(q=>q.status==='waiting'&&q.game===game&&(q.communityId||null)===cid&&q.userId!==me.id
+      const waiting=state.gameQueues.find(q=>q.status==='waiting'&&q.game===game&&(q.communityId||null)===cid&&q.userId!==me.id&&(cid||userSection(userById(q.userId))===userSection(me))
         &&!eitherBlocked(me.id,q.userId)&&(!cid||activeMember(q.userId,cid)));
       if(waiting){
         waiting.status='matched';
@@ -4745,13 +4757,13 @@ async function api(req,res,url){
   }
 
   // communities
-  if(route==='communities'&&method==='GET') return send(res,200,{communities:state.communities.map(c=>communityView(c,me&&me.id))});
+  if(route==='communities'&&method==='GET') return send(res,200,{communities:state.communities.filter(c=>inMySection(c,me)).map(c=>communityView(c,me&&me.id))});
   if(route==='communities'&&method==='POST'){
     if(needAuth())return;
     const name=clean(body.name,40); if(name.length<2) return send(res,400,{error:'اسم المجتمع قصير'});
     const c={id:nextId('community'),name,slug:clean(body.slug,40).toLowerCase().replace(/[^a-z0-9-]/g,'-')||('community-'+Date.now()),
       tagline:clean(body.tagline,80),description:clean(body.description,2000),color:isColor(body.color)?body.color:'#5b1220',
-      icon:clean(body.icon,24)||'svg:chat',ownerId:me.id,language:body.language==='English'?'English':'Arabic',category:clean(body.category,30)||'عام',
+      icon:clean(body.icon,24)||'svg:chat',ownerId:me.id,language:userSection(me)==='en'?'English':'Arabic',category:clean(body.category,30)||'عام',
       rules:clean(body.rules,1000),boosts:0,boostEvents:[],logo:isImg(body.logo)?body.logo:'',cover:isImg(body.cover)?body.cover:(isImg(body.banner)?body.banner:''),banner:isImg(body.banner)?body.banner:(isImg(body.cover)?body.cover:''),themePrimaryBg:'',themeSecondaryBg:'',topics:sanitizeTopics(body.topics,body.category),searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',privacy:['public','approval','closed'].includes(body.privacy)?body.privacy:'public',archived:false,saudi:false,roleBadgeColors:{...DEFAULT_ROLE_BADGE_COLORS},customPages:[],hiddenTabs:[],tabOrder:[...COMMUNITY_TABS],defaultTab:'trend',welcomeMessage:'',walletCoins:0,donationLedger:[],createdAt:now()};
     state.communities.push(c);
     state.memberships.push({userId:me.id,communityId:c.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
@@ -4762,7 +4774,7 @@ async function api(req,res,url){
     if(needAuth())return; let count=0;
     state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).forEach(m=>{
       const c=state.communities.find(x=>x.id===m.communityId);
-      if(c&&!c.archived&&!(m.checkins||[]).includes(dayStr())){m.checkins.push(dayStr());awardRep(me.id,m.communityId,10,'checkin','checkin:'+dayStr());count++;}
+      if(c&&inMySection(c,me)&&!c.archived&&!(m.checkins||[]).includes(dayStr())){m.checkins.push(dayStr());awardRep(me.id,m.communityId,10,'checkin','checkin:'+dayStr());count++;}
     });
     if(count)changeCoins(me,count*10,{type:'checkin-all',title:'تسجيل حضور المجتمعات',description:'حضور '+count+' مجتمع'}); save(); return send(res,200,{count,coins:me.coins});
   }
@@ -6489,7 +6501,7 @@ async function api(req,res,url){
   }
   if(route==='recent-members'&&method==='GET'){
     if(needAuth())return;
-    const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId);
+    const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)&&inMySection(state.communities.find(c=>c.id===m.communityId),me)).map(m=>m.communityId);
     const latestByUser=new Map();
     state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&!eitherBlocked(me.id,m.userId))
       .sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0))
@@ -6501,8 +6513,8 @@ async function api(req,res,url){
   }
   if(route==='my-chats'&&method==='GET'){
     if(needAuth())return;
-    const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId);
-    const dms=state.dms.filter(d=>{if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id));return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0)));
+    const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)&&inMySection(state.communities.find(c=>c.id===m.communityId),me)).map(m=>m.communityId);
+    const dms=state.dms.filter(d=>{if((d.section==='en'?'en':'ar')!==userSection(me))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id));return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0)));
     return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id&&state.follows.some(x=>x.fromId===me.id&&x.toId===f.favId)&&state.follows.some(x=>x.fromId===f.favId&&x.toId===me.id)).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
@@ -6554,7 +6566,7 @@ async function api(req,res,url){
         if(dm[3])return send(res,200,{ok:true,typing:[],unread:0});
         return send(res,200,{other:emptyOther,myPrefs:dmPrefsView(me.id,other.id),blocked:eitherBlocked(me.id,other.id),messages:[],hasMore:false,hasNewer:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,typing:[],readUpTo:0,unread:0,deletedIds:[],mentionMembers:[{id:other.id,name:nicknameOf(other.id,emptyValid),localName:'',username:other.username,avatar:emptyOther?emptyOther.avatar:other.avatar,online:emptyOther?emptyOther.online:false,role:null,level:1,color:other.color,accent:other.accent,accentLocal:'',frame:visibleFrame(other,other.frame),frameLocal:'',plus:isPlus(other),profileReset:false}]});
       }
-      conv={id:nextId('dm'),userIds:[me.id,other.id],messages:[],createdAt:now()};state.dms.push(conv);save();
+      conv={id:nextId('dm'),userIds:[me.id,other.id],messages:[],section:userSection(me),createdAt:now()};state.dms.push(conv);save();
     }
     const dmKey='dm:'+[me.id,other.id].sort((a,b)=>a-b).join(':');
     const dmMsgView=(m,ctxCid)=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
@@ -6654,6 +6666,8 @@ async function api(req,res,url){
       const clientId=clean(body.clientId,80);
       const ctxCid=body.communityId?+body.communityId:null;
       const validCtx=ctxCid&&activeMember(me.id,ctxCid)&&activeMember(other.id,ctxCid)?ctxCid:null;
+      if(validCtx)conv.section=communitySection(state.communities.find(c=>c.id===validCtx));
+      else if(!conv.section)conv.section=userSection(me);
       if(clientId){const dup=conv.messages.find(x=>x.authorId===me.id&&x.clientId===clientId);
         if(dup)return send(res,200,{message:dmMsgView(dup,validCtx),duplicate:true});}
       const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
@@ -6717,7 +6731,7 @@ async function api(req,res,url){
   // Go Live
   if(route==='live'&&method==='GET'){
     const cid=url.searchParams.get('communityId');
-    return send(res,200,{live:state.live.filter(l=>!l.ended&&(!cid||l.communityId===+cid)).map(l=>liveView(l,me&&me.id))});
+    return send(res,200,{live:state.live.filter(l=>!l.ended&&(cid?l.communityId===+cid:inMySection(state.communities.find(c=>c.id===l.communityId),me))).map(l=>liveView(l,me&&me.id))});
   }
   if(route==='live'&&method==='POST'){
     if(needAuth())return;

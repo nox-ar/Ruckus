@@ -3126,22 +3126,35 @@ async function setLanguage(next,opts={}){
   syncLanguageSwitchers();
   applyI18n(document.body); /* overlays/sheets translate in place */
   const pl=document.querySelector('#privacyLink');if(pl)pl.href='/privacy?lang='+lang;
+  /* Language = section: save first so the server filters communities,
+     chats and notifications to the new section, then land in it. */
+  if(typeof me!=='undefined'&&me){
+    me.language=lang;
+    if(opts.save!==false){
+      const seq=++langSaveSeq;
+      try{const d=await post('/api/profile/language',{language:lang});
+        if(seq===langSaveSeq&&d.user){const keepLang=lang;me=d.user;me.language=keepLang;}}
+      catch(e){/* device choice already applied; account save retries next toggle */}
+    }
+  }
   if(changed&&opts.rerender!==false){
     const seq=++langRenderSeq;
     try{
       if(typeof me!=='undefined'&&me){
-        /* Full rerender of the current screen so every L()/t() string
-           flips at once (in-place phrase translation alone left mixed
-           headings). Overlays close; scroll and place are preserved. */
         if(typeof closeSheet==='function')closeSheet();
         if(typeof closeDrawer==='function')closeDrawer();
         if(typeof drawerHtmlCache!=='undefined')drawerHtmlCache.clear();
-        const top=(typeof navTop==='function')?navTop():null;
-        navStack.forEach(e=>{e.html='';});
-        const y=window.scrollY||0;
-        if(top&&typeof restoreNavEntry==='function'){top.scrollY=y;await restoreNavEntry(top);}
-        else if(typeof render==='function')await render();
-        if(seq===langRenderSeq)window.scrollTo(0,y);
+        if(typeof apiCacheClear==='function')apiCacheClear();
+        boot=null;bannerIdx=0;
+        if(typeof isCommunityLocked==='function'&&isCommunityLocked()
+           &&typeof exitCommunityMode==='function'){
+          /* The locked community belongs to the old section. */
+          exitCommunityMode('discover');
+        }else{
+          if(typeof resetNavToTab==='function')resetNavToTab(tab||'discover');
+          if(typeof render==='function')await render();
+        }
+        if(seq===langRenderSeq)window.scrollTo(0,0);
       }else if(typeof renderAuth==='function'&&document.querySelector('#email')){
         const vals={name:($('#name')||{}).value||'',email:($('#email')||{}).value||'',pass:($('#pass')||{}).value||'',
           signup:!!($('#name')&&!$('#name').classList.contains('hidden'))};
@@ -3153,15 +3166,6 @@ async function setLanguage(next,opts={}){
       }
     }catch(e){/* in-place translation already applied */}
     syncLanguageSwitchers();
-  }
-  if(typeof me!=='undefined'&&me){
-    me.language=lang;
-    if(opts.save!==false){
-      const seq=++langSaveSeq;
-      try{const d=await post('/api/profile/language',{language:lang});
-        if(seq===langSaveSeq&&d.user){const keepLang=lang;me=d.user;me.language=keepLang;}}
-      catch(e){/* device choice already applied; account save retries next toggle */}
-    }
   }
 }
 function toggleLanguage(){setLanguage(lang==='ar'?'en':'ar');}
@@ -6541,9 +6545,8 @@ function ccRender(){
     <label>${L('وصف من سطر واحد لمجتمعك','One-liner to describe your Community')}</label>
     <input type="text" id="ccTag" maxlength="80" value="${esc(CC.tagline)}" oninput="CC.tagline=this.value;document.getElementById('ccTagCount').textContent=80-this.value.length">
     <div class="cc-count" id="ccTagCount">${80-CC.tagline.length}</div>
-    <div class="cc-lang">${L('لغة المجتمع:','Language:')}
-      <button class="${CC.language==='Arabic'?'sel':''}" onclick="CC.language='Arabic';ccRender()">عربي</button>
-      <button class="${CC.language==='English'?'sel':''}" onclick="CC.language='English';ccRender()">English</button></div>
+    <div class="cc-lang">${L('لغة المجتمع:','Community language:')}
+      <button class="sel" disabled>${lang==='en'?'English':'عربي'}</button></div>
     </div>`);
   }
   else if(CC.step==='icon'){
@@ -8554,6 +8557,8 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   const y=keepScroll?window.scrollY:(commScrollY[id+':'+commTab]||0);
   commData=await api('/api/communities/'+id);
   const c=commData.community;
+  const cSection=c.language==='English'?'en':'ar';
+  if(me&&cSection!==lang)await setLanguage(cSection,{rerender:false});
   if(isCommunityLocked()&&lockedCommunityId!==c.id&&!c.joined){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
   const preview=!c.joined&&!!c.previewable&&!isCommunityLocked();
   if(c.joined)previewCommunityId=null;
