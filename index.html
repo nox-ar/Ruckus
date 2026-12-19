@@ -14798,11 +14798,11 @@ async function openLeaderStudio(cid,tabName,nav){
   }else if(studioTab==='announce'){
     body=`<div class="studio-sec"><h3>${icon('bell',17)} ${L('إرسال إشعار للأعضاء','Send a notification to members')}</h3>
       <p class="hint">${L('يوصل لكل أعضاء المجتمع تنبيه داخل التطبيق، وإشعار جوال لمن فعّل الإشعارات.','Every community member gets an in-app notification, plus a phone push for those who enabled notifications.')}</p>
-      <label class="muted" style="display:block;margin-top:8px">${L('عنوان الإشعار','Notification title')}</label>
+      <label class="muted" style="display:block;margin-top:8px">${L('عنوان الإشعار (إجباري)','Notification title (required)')}</label>
       <input id="leaderNotifyTitle" maxlength="60" placeholder="${L('مثال: فعالية الليلة في المجتمع','e.g. Event tonight in the community')}" oninput="lnCount(this,'leaderNotifyTitleCount',60)">
       <div id="leaderNotifyTitleCount" class="muted" style="text-align:end;font-size:12px">0 / 60</div>
-      <label class="muted" style="display:block;margin-top:6px">${L('نص الإشعار','Notification text')}</label>
-      <textarea id="leaderNotifyBody" rows="3" maxlength="180" placeholder="${L('اكتب نص الإشعار…','Write the notification text…')}" oninput="lnCount(this,'leaderNotifyBodyCount',180)"></textarea>
+      <label class="muted" style="display:block;margin-top:6px">${L('نص الإشعار (اختياري)','Notification text (optional)')}</label>
+      <textarea id="leaderNotifyBody" rows="3" maxlength="180" placeholder="${L('اكتب نص الإشعار (اختياري)…','Write the notification text (optional)…')}" oninput="lnCount(this,'leaderNotifyBodyCount',180)"></textarea>
       <div id="leaderNotifyBodyCount" class="muted" style="text-align:end;font-size:12px">0 / 180</div>
       <div class="row" style="margin:10px 0;padding:10px 12px;border-radius:12px;background:#ffffff10">
         <span style="color:#4ade80">${icon('users',18)}</span>
@@ -15015,7 +15015,7 @@ function lnCount(el,id,max){const n=document.getElementById(id);if(n)n.textConte
 async function sendLeaderNotify(cid){
   const titleEl=$('#leaderNotifyTitle'),bodyEl=$('#leaderNotifyBody'),btn=$('#leaderNotifyBtn');
   const title=(titleEl?titleEl.value:'').trim().slice(0,60),text=(bodyEl?bodyEl.value:'').trim().slice(0,180);
-  if(!title||!text){toast(L('اكتب عنوان الإشعار ونصه أولًا','Write the notification title and text first'));return;}
+  if(!title){toast(L('اكتب عنوان الإشعار أولًا','Write the notification title first'));return;}
   if(!confirm(L('إرسال هذا الإشعار لكل أعضاء المجتمع؟','Send this notification to all community members?')))return;
   if(btn)btn.disabled=true;
   try{const d=await post(`/api/communities/${cid}/notify-members`,{title,body:text});

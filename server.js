@@ -4537,7 +4537,8 @@ async function api(req,res,url){
       // dead Push subscription) meant nothing actually arrived.
       if(!isLeader(me.id,c.id))return send(res,403,{error:'إرسال إشعار للأعضاء لوكيل المجتمع والقادة فقط'});
       const title=clean(body.title,60),text=clean(body.body,180);
-      if(!title||!text)return send(res,400,{error:'اكتب عنوان الإشعار ونصه'});
+      if(!title)return send(res,400,{error:'اكتب عنوان الإشعار'});
+      const notificationText=text?c.name+': '+title+' — '+text:c.name+': '+title;
       const recipientIds=[...new Set(state.memberships
         .filter(m=>m.communityId===c.id&&m.userId!==me.id&&isActiveMembership(m))
         .map(m=>m.userId))];
@@ -4551,7 +4552,7 @@ async function api(req,res,url){
         const m=state.memberships.find(x=>x.userId===uid&&x.communityId===c.id&&isActiveMembership(x));
         if(m&&sanitizeNotifyPrefs(m).all===false){counts.mutedSkipped++;continue;}
         const notification={id:nextId('notif'),toId:uid,type:'community-notify',
-          text:c.name+': '+title+' — '+text,link:'',communityId:c.id,read:false,createdAt:now()};
+          text:notificationText,link:'',communityId:c.id,read:false,createdAt:now()};
         state.notifications.push(notification);
         counts.sent++;
         pending.push({uid,notificationId:notification.id});
@@ -4562,8 +4563,8 @@ async function api(req,res,url){
       for(let i=0;i<pending.length;i+=20){
         const chunk=pending.slice(i,i+20);
         const outcomes=await Promise.all(chunk.map(p=>sendPushNotification(
-          p.uid,'community-notify',c.name+': '+title+' — '+text,'',c.id,
-          {pushTitle:c.name+': '+title,pushBody:text,urgency:'high',
+          p.uid,'community-notify',notificationText,'',c.id,
+          {pushTitle:c.name+': '+title,pushBody:text||title,urgency:'high',
            pushTag:'community-notify:'+p.notificationId})));
         for(const o of outcomes){
           counts.pushAttempted+=o.attempted;counts.pushAccepted+=o.accepted;counts.pushFailed+=o.failed;
