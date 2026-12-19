@@ -779,6 +779,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .profile2-featured-chip{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:4px 13px;font-size:12.5px;font-weight:900;line-height:1.5;background:linear-gradient(135deg,#f5d90a,#f59e0b);color:#3a2a00;box-shadow:0 6px 16px #f59e0b55}
 .profile-menu-row .mod-dot{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:-5px;margin-inline-end:12px}
 .profile-menu-head{padding:16px 22px 10px;font-size:18px;font-weight:900;color:#111;text-align:center;border-bottom:1px solid #ddd}
+.profile-menu-pref{padding:4px 22px;border-bottom:1px solid #ddd;background:#f7f7f7;color:#111}.profile-menu-pref .lang-row{padding:10px 0}.profile-menu-pref .lang-row>span{font-size:16px!important;font-weight:650!important}.profile-menu-pref .lang-switch{background:#eceef8;border-color:#ddd}.profile-menu-pref .lang-switch button{color:#55517a}.profile-menu-pref .lang-switch button.on{background:#2ea6ff;color:#fff}.profile-menu-pref .lang-dd-btn{background:#eceef8;border-color:#ddd;color:#55517a}.profile-menu-pref .lang-dd-menu{background:#fff;border-color:#e3e5f2}.profile-menu-pref .lang-dd-opt{color:#241f4d}.profile-menu-pref .lang-dd-opt:hover,.profile-menu-pref .lang-dd-opt.on{background:#f0efff}
 .sheet.titles-sheet{background:#171233;color:#fff;border-radius:22px 22px 0 0;padding:0 0 calc(16px + env(safe-area-inset-bottom));text-align:start;max-height:94dvh;overflow:auto}
 .titles-head{background:linear-gradient(135deg,#5b21b6,#4c1d95);border-radius:22px 22px 14px 14px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between}
 .titles-head b{font-size:18px}.titles-head button{background:none;border:0;color:#fff;font-size:16px;font-weight:800;cursor:pointer;padding:6px 4px}
@@ -12231,13 +12232,14 @@ async function submitDonation(){
 }
 function profileSelfMenu(cid,communityName){
   const myRole=commData&&commData.community&&commData.community.id===cid?commData.community.role:null;
-  openSheet(`<h3>بروفايلي في ${esc(communityName||(commData&&commData.community?commData.community.name:'المجتمع'))}</h3>
-   ${['agent','leader','curator'].includes(myRole)?`<button class="sheet-item" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${me.id})">${icon('shield',18)} ${L('قائمة الإشراف','Moderation Menu')}</button>`:''}
-   <button class="sheet-item" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})">${icon('image',18)} ${L('صورة البروفايل','Profile image')}</button>
-   <button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${cid})">${icon('pencil',18)} Edit</button>
-   ${languageRowHtml()}
-   ${appearanceRowHtml()}
-   <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+  openSheet(`<div class="profile-menu-head">بروفايلي في ${esc(communityName||(commData&&commData.community?commData.community.name:'المجتمع'))}</div>
+   ${['agent','leader','curator'].includes(myRole)?`<button type="button" class="profile-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${me.id})">${L('قائمة الإشراف','Moderation Menu')}</button>`:''}
+   <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})">${L('صورة البروفايل','Profile image')}</button>
+   <button type="button" class="profile-menu-row" onclick="closeSheet();openProfileEditor('community',${cid})">Edit</button>
+   <div class="profile-menu-pref">${languageRowHtml()}</div>
+   <div class="profile-menu-pref">${appearanceRowHtml()}</div>
+   <button type="button" class="profile-menu-row" style="text-align:center" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+  $('#sheet').classList.add('profile-menu-sheet');
 }
 function profileAccountMenu(){
   openSheet(`<h3>${t('account')}</h3>
