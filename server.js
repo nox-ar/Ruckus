@@ -2043,17 +2043,52 @@ function roomOnlineIds(room,meId){
   if(!m.size)roomPresence.delete(room.id);
   return out.sort((a,b)=>b.exp-a.exp).map(x=>x.uid);
 }
-function roomOnlineView(room,meId){
-  const ids=roomOnlineIds(room,meId);
-  const avatars=ids.slice(0,3).map(uid=>{
-    const u=userById(uid),mem=memberOf(uid,room.communityId);
+function presenceAvatars(ids,cid,meId){
+  return ids.slice(0,3).map(uid=>{
+    const u=userById(uid),mem=memberOf(uid,cid);
     const hide=profileHideOf(mem),applyHide=!!hide&&meId!==uid;
     const hideAvatar=applyHide&&hide.avatar,hideName=applyHide&&hide.name,reset=!!(mem&&mem.profileReset);
     return {name:hideName?'عضو':(reset?(mem.localName||'عضو مخالف'):((mem&&mem.localName)||u.name)),
       avatar:(hideAvatar||reset)?(reset&&!hideAvatar?(mem.avatar||''):''):((mem&&mem.avatar!==undefined)?mem.avatar:u.avatar),
       color:reset?'#7c5cff':u.color,accent:reset?(mem.accent||'#7c5cff'):((mem&&mem.accent)||u.accent)};
   });
-  return {onlineNow:ids.length,onlineAvatars:avatars};
+}
+function roomOnlineView(room,meId){
+  const ids=roomOnlineIds(room,meId);
+  return {onlineNow:ids.length,onlineAvatars:presenceAvatars(ids,room.communityId,meId)};
+}
+/* «متصلين على المنشورات» (approved preview): same ephemeral presence
+   for posts — opening a post page (or wiki entry) and its 20s
+   heartbeat mark the member as viewing it for 45s; the online strip
+   shows «يشوفون منشورات الآن» and each post with how many are on it.
+   Invisible/block/hidden-identity rules match room presence. */
+const postPresence=new Map();
+function markPostPresence(postId,uid){
+  if(!postId||!uid)return;
+  let m=postPresence.get(postId); if(!m){m=new Map();postPresence.set(postId,m);}
+  m.set(uid,now()+ROOM_PRESENCE_MS);
+}
+function clearPostPresence(postId,uid){
+  const m=postPresence.get(postId); if(!m)return;
+  m.delete(uid); if(!m.size)postPresence.delete(postId);
+}
+function postViewingIds(post,meId){
+  const m=postPresence.get(post.id); if(!m)return [];
+  const t=now(); const out=[];
+  for(const [uid,exp] of m){
+    if(exp<t){m.delete(uid);continue;}
+    const u=userById(uid); if(!u)continue;
+    if(!isActiveMembership(memberOf(uid,post.communityId)))continue;
+    if(!canSeePresence(u,meId))continue;
+    if(meId&&meId!==uid&&eitherBlocked(meId,uid))continue;
+    out.push({uid,exp});
+  }
+  if(!m.size)postPresence.delete(post.id);
+  return out.sort((a,b)=>b.exp-a.exp).map(x=>x.uid);
+}
+function postViewingView(post,meId){
+  const ids=postViewingIds(post,meId);
+  return {viewingNow:ids.length,viewingAvatars:presenceAvatars(ids,post.communityId,meId)};
 }
 function pageMessages(list,url){
   const limit=Math.min(100,Math.max(20,+url.searchParams.get('limit')||80));
@@ -4112,11 +4147,20 @@ async function api(req,res,url){
       const rooms=state.rooms.filter(r=>r.communityId===c.id).sort(roomOrderSort).map(r=>roomView(r,me.id))
         .sort((a,b)=>(b.onlineNow-a.onlineNow)||roomOrderSort(a,b));
       const chattingIds=new Set(state.rooms.filter(r=>r.communityId===c.id).flatMap(r=>roomOnlineIds(r,me.id)));
+      const visiblePosts=state.posts.filter(p=>p.communityId===c.id&&canSeePost(p,me.id)&&!hasBlocked(me.id,p.authorId));
+      const viewingPosts=visiblePosts.map(p=>{
+          const a=userById(p.authorId),am=a?memberOf(a.id,c.id):null;
+          const cover=[p.coverMedia,p.inlineImage,p.image,(p.blogBlocks||[]).find(b=>b.type==='image'&&b.image)?.image,(p.gallery||[])[0],(p.quizQuestions||[]).find(q=>q.image)?.image,(p.optionImages||[]).find(Boolean)].find(x=>x&&!String(x).startsWith('data:video/'))||'';
+          return {id:p.id,communityId:c.id,type:p.type||'text',title:p.title||'',body:String(p.body||'').slice(0,120),cover,createdAt:p.createdAt,
+            author:a?slimUserView(am?memberView(am,me.id):publicUser(a,me.id)):null,...postViewingView(p,me.id)};
+        }).sort((a,b)=>(b.viewingNow-a.viewingNow)||(b.createdAt-a.createdAt)).slice(0,20);
+      const viewingIds=new Set(visiblePosts.flatMap(p=>postViewingIds(p,me.id)));
       const liveIds=new Set(state.live.filter(l=>l.communityId===c.id&&!l.ended).flatMap(l=>l.participants.filter(p=>now()-p.lastSeen<90000).map(p=>p.userId)));
       const presenceVisible=m=>canSeePresence(userById(m.id),me&&me.id);
       return send(res,200,{online:members.filter(m=>m.online),rooms,
         community:{id:c.id,name:c.name,color:c.color||'',saudi:!!c.saudi},
-        chatting:members.filter(m=>chattingIds.has(m.id)&&presenceVisible(m)),liveChatting:members.filter(m=>liveIds.has(m.id)&&presenceVisible(m)),
+        chatting:members.filter(m=>chattingIds.has(m.id)&&presenceVisible(m)),
+        viewing:members.filter(m=>viewingIds.has(m.id)&&presenceVisible(m)),viewingPosts,liveChatting:members.filter(m=>liveIds.has(m.id)&&presenceVisible(m)),
         agents:members.filter(m=>m.role==='agent'),leaders:members.filter(m=>m.role==='leader'),curators:members.filter(m=>m.role==='curator'),
         recent:members.slice().sort((a,b)=>b.joinedAt-a.joinedAt).slice(0,20),all:members});
     }
@@ -4819,7 +4863,17 @@ async function api(req,res,url){
     if(me&&p.authorId!==me.id&&!activeMember(me.id,p.communityId)
       &&comm&&comm.privacy!=='closed'&&!comm.archived&&!(myM&&myM.status==='banned'))
       return send(res,403,{error:'لازم تنضم للمجتمع أول!',preview:true});
+    if(me&&activeMember(me.id,p.communityId))markPostPresence(p.id,me.id);
     return send(res,200,{post:postView(p,me&&me.id)});
+  }
+  const pp=route.match(/^posts\/(\d+)\/presence$/);
+  if(pp&&method==='POST'){
+    if(needAuth())return;
+    const p=state.posts.find(x=>x.id===+pp[1]);
+    if(!p||!canSeePost(p,me.id)||hasBlocked(me.id,p.authorId))return send(res,404,{error:'المنشور غير موجود'});
+    if(!activeMember(me.id,p.communityId))return send(res,403,{error:'لازم تنضم للمجتمع أول!'});
+    if(body.leave)clearPostPresence(p.id,me.id);else markPostPresence(p.id,me.id);
+    return send(res,200,{ok:true,...postViewingView(p,me.id)});
   }
   const clm=route.match(/^posts\/(\d+)\/comments\/(\d+)\/like$/);
   if(clm&&method==='POST'){
