@@ -486,6 +486,35 @@ html[data-appearance="light"] .notif-badge{border-color:#fff}
 .post-menu-close{width:100%;margin-top:14px;padding:14px;border-radius:14px;background:#f1f0f7;color:#2563eb;font-size:16px;font-weight:900}
 .post-hidden-note{margin:12px 16px 0;padding:11px 14px;border-radius:14px;background:#fdecec;color:#b42318;font-size:13px;font-weight:800;line-height:1.7}
 .mod-hist-row{display:flex;gap:10px;padding:11px 4px;border-bottom:1px solid #f0eef8;text-align:start}
+.bc-title-row{display:flex;align-items:baseline;gap:8px;margin:14px 2px 8px;text-align:start}
+.bc-title-row b{font-size:16px}.bc-title-row .req{color:#e5484d;font-size:12px;font-weight:800}
+.bc-title-row .cnt{margin-inline-start:auto;color:#8a86a3;font-size:12px;font-weight:700}
+.bc-input{width:100%;box-sizing:border-box;padding:14px;border:1.5px solid #ddd9f2;border-radius:14px;font-size:16px;font-weight:700;color:#1b1830;background:#f8f7fd;text-align:start}
+.bc-input:focus{outline:none;border-color:#7c3aed;background:#fff}
+.bc-chip{margin-top:10px;padding:11px;border-radius:12px;background:#f3efff;color:#6d28d9;font-weight:800;font-size:13.5px;text-align:center}
+.bc-seg{display:flex;background:#efedf7;border-radius:14px;padding:4px;gap:4px}
+.bc-seg button{flex:1;padding:11px;border-radius:11px;font-size:15px;font-weight:900;color:#8a86a3;background:transparent}
+.bc-seg button.on{background:#7c3aed;color:#fff;box-shadow:0 4px 14px #7c3aed55}
+.bc-when{display:flex;gap:10px;margin-top:12px}
+.bc-when label{flex:1;text-align:start;font-size:12px;font-weight:800;color:#8a86a3}
+.bc-when input{width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border:1.5px solid #7c3aed;border-radius:13px;font-size:15px;font-weight:800;color:#1b1830;background:#fff}
+.bc-note{margin-top:12px;padding:11px;border-radius:12px;font-weight:800;font-size:13.5px;text-align:center}
+.bc-note.now{background:#e7f8ec;color:#15803d}.bc-note.sched{background:#f3efff;color:#6d28d9}
+.bc-preview{margin-top:14px;background:linear-gradient(160deg,#3b2a8f,#241a52);border-radius:20px;padding:16px 14px;text-align:center}
+.bc-preview .tm{color:#fff;font-size:30px;font-weight:900;line-height:1.1}
+.bc-preview .dt{color:#cfc8ff;font-size:12px;font-weight:700;margin-bottom:12px}
+.bc-notif{background:#fffffff2;border-radius:16px;padding:11px 13px;text-align:start;display:flex;gap:10px;align-items:center}
+.bc-notif .s-ic{width:34px;height:34px;border-radius:50%;background:#2563eb;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.bc-notif b{font-size:13.5px;color:#1b1830}.bc-notif .bd{display:block;font-size:13.5px;font-weight:700;color:#1b1830;word-break:break-word}
+.bc-notif .ago{margin-inline-start:auto;color:#8a86a3;font-size:11.5px;font-weight:700;flex:none}
+.bc-submit{width:100%;margin-top:16px;padding:16px;border-radius:16px;background:#7c3aed;color:#fff;font-size:17px;font-weight:900;box-shadow:0 8px 22px #7c3aed55}
+.bc-submit:disabled{opacity:.55}
+.pinned-rows{padding:10px 14px 2px;display:flex;flex-direction:column;gap:8px}
+.pinned-row{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff22;color:inherit;font-size:14.5px;font-weight:800;text-align:start}
+.pinned-row .pin-ic{width:28px;height:28px;border-radius:50%;background:#f5c54233;color:#f5c542;display:flex;align-items:center;justify-content:center;flex:none}
+.pinned-row .pt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinned-row .chev{opacity:.55;font-size:17px;flex:none}
+html[data-appearance="light"] .pinned-row{background:#fff;border-color:#e7e4f5;color:#1b1830;box-shadow:0 4px 14px #1b183012}
 .mod-hist-row b{font-size:14px}.mod-hist-row span{display:block;font-size:11.5px;color:#8a86a3;font-weight:600;margin-top:1px}
 .seg{display:flex;background:#ffffff14;border-radius:999px;padding:3px;gap:3px}
 .seg button{flex:1;padding:8px 6px;border-radius:999px;font-size:12px;font-weight:800;color:#cfc9f5}
@@ -6960,6 +6989,12 @@ function trendTileHtml(p,c,hero){
     <div class="trend-meta"><span class="who">${esc(who)}</span><span>${p.liked?twemoji('2764',13,'❤️'):icon('heart-o',13)} ${p.likes||0}</span><span>${icon('chat',13)} ${(p.commentsCount??(p.comments||[]).length)}</span></div>
    </div></div>`;
 }
+function pinnedRowsHtml(posts,c){
+  const pinned=posts.filter(p=>p.pinned).sort((a,b)=>((a.studioOrder||0)-(b.studioOrder||0))||(b.createdAt-a.createdAt));
+  if(!pinned.length)return '';
+  return `<div class="pinned-rows">${pinned.map(p=>{const t=p.title||(p.body||'').slice(0,80)||L('منشور مثبّت','Pinned post');
+    return `<button class="pinned-row" onclick="openTrendPost(${p.id},${c.id})"><span class="pin-ic">${icon('pin',15)}</span><span class="pt">${esc(t)}</span><span class="chev">${lang==='ar'?'‹':'›'}</span></button>`;}).join('')}</div>`;
+}
 function trendGridHtml(posts,c){
   if(!posts.length)return `<div class="card muted" style="margin-top:12px">${L('لا منشورات بعد','No posts yet')}</div>`;
   const sorted=posts.slice().sort((a,b)=>{
@@ -7187,16 +7222,114 @@ function openPostModMenu(pid,cid){
   <div class="post-menu-card">
     ${postMenuRow('pin','#e3f2fd',p.pinned?L('إلغاء تثبيت المنشور','Unpin post'):L('تثبيت المنشور','Pin post'),`pinPost(${pid},${cid})`)}
     ${postMenuRow('flame','#fff1e0',p.featured?L('إلغاء تمييز المنشور في الترند','Unfeature from trending'):L('تمييز المنشور في الترند','Feature in trending'),`featurePost(${pid},${cid})`)}
-    ${postMenuRow('bell','#e2f7e9',L('بث المنشور','Broadcast post'),`broadcastPost(${pid},${cid})`,'',L('إشعار Push لكل الأعضاء','Push notification to all members'))}
+    ${postMenuRow('bell','#e2f7e9',L('بث المنشور','Broadcast post'),`openBroadcastSheet(${pid},${cid})`,'',L('إشعار Push لكل الأعضاء','Push notification to all members'))}
+    ${(p.scheduledBroadcasts||[]).map(b=>postMenuRow('clock','#fef3d8',L('إلغاء البث المجدول','Cancel scheduled broadcast'),`cancelScheduledBroadcast(${pid},${cid},${b.id})`,'danger',esc(b.title)+' · '+new Date(b.sendAt).toLocaleString(locale(),{timeZone:'Asia/Riyadh',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))).join('')}
     ${postMenuRow('ban','#fdecec',p.hidden?L('إلغاء حجب المنشور','Unhide post'):L('حجب المنشور','Hide post'),`hidePost(${pid},${cid})`,'danger')}
     ${postMenuRow('clock','#f3e8ff',L('تاريخ إشراف المنشور','Post moderation history'),`openPostModHistory(${pid},${cid})`)}
   </div>
   <button class="post-menu-close" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
 }
-async function broadcastPost(pid,cid){
-  if(!confirm(L('بث هذا المنشور بإشعار Push لكل أعضاء المجتمع؟','Broadcast this post with a Push notification to all community members?')))return;
-  try{const d=await post(`/api/posts/${pid}/broadcast`);closeSheet();
-    toast(L(`انبث المنشور — وصل Push لـ ${d.pushAccepted||0} جهاز`,'Broadcast sent — Push reached '+(d.pushAccepted||0)+' devices'));
+let bcState=null;
+function bcSaudiParts(ts){
+  const d=new Date(ts+3*3600e3);
+  const pad=n=>String(n).padStart(2,'0');
+  return {date:`${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`,
+    time:`${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`};
+}
+function bcSendAt(){
+  const dEl=$('#bcDate'),tEl=$('#bcTime');
+  if(!dEl||!tEl||!dEl.value||!tEl.value)return 0;
+  const [y,m,dd]=dEl.value.split('-').map(Number);
+  const [hh,mm]=tEl.value.split(':').map(Number);
+  if(![y,m,dd,hh,mm].every(Number.isFinite))return 0;
+  return Date.UTC(y,m-1,dd,hh-3,mm);
+}
+function bcRelText(ts){
+  const diff=ts-Date.now();
+  if(diff<=0)return L('الوقت هذا عدّى — اختر وقتًا بالمستقبل','That time has passed — pick a future time');
+  const mins=Math.round(diff/60000),h=Math.floor(mins/60),m=mins%60,d=Math.floor(h/24);
+  if(d>=1)return L(`بيوصل بعد ${d} يوم و${h%24} ساعة`,`Arrives in ${d}d ${h%24}h`);
+  if(h>=1)return L(`بيوصل بعد ${h} ساعة و${m} دقيقة`,`Arrives in ${h}h ${m}m`);
+  return L(`بيوصل بعد ${Math.max(1,m)} دقيقة`,`Arrives in ${Math.max(1,m)}m`);
+}
+function openBroadcastSheet(pid,cid){
+  const p=(window._postCache||{})[pid]||{};
+  const def=bcSaudiParts(Date.now()+3600e3);
+  bcState={pid,cid,mode:'now'};
+  openPostMenuSheet(`<div class="post-menu-grab"></div>
+  <div class="post-mod-head"><div class="pm-shield" style="border-color:#22c55e;background:#e7f8ec;color:#16a34a">${icon('bell',28)}</div>
+    <h3>${L('بث المنشور','Broadcast post')}</h3><span>${L('إشعار لكل أعضاء المجتمع','Notification to all community members')}</span></div>
+  <div class="bc-title-row"><b>${L('عنوان الإشعار','Notification title')}</b><span class="req">${L('إجباري','Required')}</span><span class="cnt" id="bcCnt">0/60</span></div>
+  <input class="bc-input" id="bcTitle" maxlength="60" value="${esc((p.title||'').slice(0,60))}" placeholder="${L('مثال: منشور جديد يستاهل تشوفه','e.g. A new post worth seeing')}" oninput="bcSync()">
+  <div class="bc-chip">${L('العنوان فقط، يصل كما كتبته','Title only, delivered exactly as written')}</div>
+  <div class="bc-title-row"><b>${L('وقت الوصول','Delivery time')}</b></div>
+  <div class="bc-seg">
+    <button id="bcSegNow" class="on" onclick="bcMode('now')">${L('الآن','Now')}</button>
+    <button id="bcSegSched" onclick="bcMode('sched')">${L('مجدول','Scheduled')}</button>
+  </div>
+  <div id="bcWhen" class="bc-when" style="display:none">
+    <label>${L('التاريخ','Date')}<input type="date" id="bcDate" value="${def.date}" onchange="bcSync()"></label>
+    <label>${L('الوقت (بتوقيت السعودية)','Time (Saudi time)')}<input type="time" id="bcTime" value="${def.time}" onchange="bcSync()"></label>
+  </div>
+  <div id="bcNote" class="bc-note now">${icon('bell',15)} ${L('يوصل فورًا لكل الأعضاء','Delivered immediately to all members')}</div>
+  <div class="bc-preview"><div class="tm" id="bcClock"></div><div class="dt" id="bcDay"></div>
+    <div class="bc-notif"><span class="s-ic">S</span><span><b>Saudimino</b><span class="bd" id="bcPrevTitle"></span></span><span class="ago">${L('الآن','now')}</span></div>
+  </div>
+  <button class="bc-submit" id="bcSubmit" onclick="submitBroadcast()">${L('بث الآن','Broadcast now')}</button>
+  <button class="post-menu-close" onclick="openPostModMenu(${pid},${cid})">${L('رجوع','Back')}</button>`);
+  bcSync();
+}
+function bcMode(mode){
+  if(!bcState)return;bcState.mode=mode;
+  $('#bcSegNow').classList.toggle('on',mode==='now');
+  $('#bcSegSched').classList.toggle('on',mode==='sched');
+  $('#bcWhen').style.display=mode==='sched'?'flex':'none';
+  bcSync();
+}
+function bcSync(){
+  if(!bcState)return;
+  const inp=$('#bcTitle');if(!inp)return;
+  const title=inp.value.trim();
+  $('#bcCnt').textContent=inp.value.length+'/60';
+  $('#bcPrevTitle').textContent=title||L('عنوان الإشعار بيظهر هنا','Your title appears here');
+  const nowD=new Date();
+  $('#bcClock').textContent=nowD.toLocaleTimeString(locale(),{timeZone:'Asia/Riyadh',hour:'numeric',minute:'2-digit'});
+  $('#bcDay').textContent=nowD.toLocaleDateString(locale(),{timeZone:'Asia/Riyadh',weekday:'long',day:'numeric',month:'long'});
+  const note=$('#bcNote'),btn=$('#bcSubmit');
+  if(bcState.mode==='now'){
+    note.className='bc-note now';note.innerHTML=`${icon('bell',15)} ${L('يوصل فورًا لكل الأعضاء','Delivered immediately to all members')}`;
+    btn.textContent=L('بث الآن','Broadcast now');
+  }else{
+    const at=bcSendAt();
+    note.className='bc-note sched';
+    note.textContent=at?bcRelText(at)+' · '+new Date(at).toLocaleString(locale(),{timeZone:'Asia/Riyadh',weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}):L('اختر التاريخ والوقت','Pick date and time');
+    btn.textContent=L('جدولة البث','Schedule broadcast');
+  }
+  btn.disabled=!title;
+}
+async function submitBroadcast(){
+  if(!bcState)return;
+  const {pid,cid,mode}=bcState;
+  const title=$('#bcTitle').value.trim();
+  if(!title){toast(L('اكتب عنوان الإشعار أولًا','Write the notification title first'));return;}
+  const sendAt=mode==='sched'?bcSendAt():0;
+  if(mode==='sched'&&sendAt<=Date.now()+5000){toast(L('وقت البث المجدول لازم يكون بالمستقبل','Scheduled time must be in the future'));return;}
+  const btn=$('#bcSubmit');btn.disabled=true;
+  try{
+    const d=await post(`/api/posts/${pid}/broadcast`,{title,sendAt});
+    if(d.post)window._postCache[pid]=d.post;
+    bcState=null;closeSheet();
+    toast(d.scheduled
+      ?L('انجدول البث — بيوصل '+new Date(d.sendAt).toLocaleString(locale(),{timeZone:'Asia/Riyadh',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}),'Broadcast scheduled for '+new Date(d.sendAt).toLocaleString(locale(),{timeZone:'Asia/Riyadh'}))
+      :L(`انبث المنشور — وصل Push لـ ${d.pushAccepted||0} جهاز`,'Broadcast sent — Push reached '+(d.pushAccepted||0)+' devices'));
+  }catch(e){toast(e.message);btn.disabled=false;}
+}
+async function cancelScheduledBroadcast(pid,cid,bid){
+  if(!confirm(L('إلغاء البث المجدول؟ ما بيوصل للأعضاء.','Cancel the scheduled broadcast? Members will not receive it.')))return;
+  try{const d=await post(`/api/posts/${pid}/broadcast-cancel`,{broadcastId:bid});
+    if(d.post)window._postCache[pid]=d.post;
+    toast(L('انلغى البث المجدول','Scheduled broadcast cancelled'));
+    openPostModMenu(pid,cid);
   }catch(e){toast(e.message);}
 }
 async function openPostModHistory(pid,cid){
@@ -7204,7 +7337,7 @@ async function openPostModHistory(pid,cid){
     const labels={'post-pin':L('تثبيت المنشور','Pinned'),'post-unpin':L('إلغاء التثبيت','Unpinned'),
       'post-feature':L('تمييز في الترند','Featured'),'post-unfeature':L('إلغاء التمييز','Unfeatured'),
       'post-hide':L('حجب المنشور','Hidden'),'post-unhide':L('إلغاء الحجب','Unhidden'),
-      'post-broadcast':L('بث المنشور','Broadcast'),'post-edit':L('تعديل إشرافي','Moderation edit'),
+      'post-broadcast':L('بث المنشور','Broadcast'),'post-broadcast-scheduled':L('جدولة بث المنشور','Broadcast scheduled'),'post-broadcast-cancelled':L('إلغاء بث مجدول','Scheduled broadcast cancelled'),'post-broadcast-skipped':L('بث ما انرسل (محجوب/محذوف)','Broadcast skipped'),'post-edit':L('تعديل إشرافي','Moderation edit'),
       'post-delete':L('حذف إشرافي','Moderation delete'),'announcement':L('إعلان رسمي','Announcement')};
     const roleL=r=>r==='agent'?L('الوكيل','Agent'):r==='leader'?L('قائد','Leader'):r==='curator'?L('منسق','Curator'):'';
     openPostMenuSheet(`<div class="post-menu-grab"></div>
@@ -8118,7 +8251,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     const pg=(c.customPages||[]).find(x=>'page:'+x.id===commTab);
     body=pg?`<div class="card"><h3 style="margin-bottom:9px">${icon('note',18)} ${esc(pg.title)}</h3><p style="line-height:1.9;font-size:13px;white-space:pre-wrap">${esc(pg.body||'')}</p></div>`:'';
   }else if(commTab==='trend'){
-    body=trendGridHtml(commData.posts.filter(p=>p.type!=='wiki'),c);
+    body=pinnedRowsHtml(commData.posts.filter(p=>p.type!=='wiki'),c)+trendGridHtml(commData.posts.filter(p=>p.type!=='wiki'&&!p.pinned),c);
   }else if(commTab==='chats'){
     body=`<h2 class="sec">دردشات المجتمع</h2>${commData.rooms.length?`<div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
     ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}

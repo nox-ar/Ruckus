@@ -369,9 +369,9 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[] };
+    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 // The HTTP port opens immediately at boot (Render's deploy port scan
@@ -440,7 +440,14 @@ function normalize(){
   state.site.testBots=tb?{enabled:!!tb.enabled,deleted:!!tb.deleted,seededAt:+tb.seededAt||0,
     lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
     messageIndex:Math.max(0,Math.trunc(+tb.messageIndex||0)),lastBotId:+tb.lastBotId||0}:null;
-  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
+  state.postBroadcasts=(Array.isArray(state.postBroadcasts)?state.postBroadcasts:[])
+    .filter(b=>b&&+b.id>0&&+b.postId>0&&+b.communityId>0&&typeof b.title==='string'&&b.title.trim())
+    .map(b=>({id:+b.id,postId:+b.postId,communityId:+b.communityId,title:String(b.title).slice(0,60),
+      sendAt:+b.sendAt||0,status:['pending','sending','sent','cancelled','skipped'].includes(b.status)?b.status:'pending',
+      createdBy:+b.createdBy||0,createdAt:+b.createdAt||0,sentAt:+b.sentAt||0,
+      counts:(b.counts&&typeof b.counts==='object'&&!Array.isArray(b.counts))?b.counts:null}))
+    .slice(-500);
+  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',appearance:['dark','light','system'].includes(u.appearance)?u.appearance:'dark',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
@@ -858,6 +865,7 @@ async function initStore(){
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
   normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); publishDuePosts();
+  runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
      app_images (or the local sidecar) and the state keeps /img/<hash>
@@ -870,6 +878,7 @@ async function initStore(){
   setInterval(()=>{try{if(pruneEphemeral())save();}catch(e){}},3600e3).unref();
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
+  setInterval(()=>{runDuePostBroadcasts().catch(e=>console.error('post broadcasts failed:',e.message));},15000).unref();
 }
 /* Coalesced persistence: stringifying + writing the whole JSONB state on
    every mutation (and every 15s heartbeat) blocked the event loop and
@@ -2056,6 +2065,55 @@ function canSeePost(p,viewerId){
   if(p.visibility==='followers')return !!viewerId&&state.follows.some(f=>f.fromId===viewerId&&f.toId===p.authorId);
   return true;
 }
+/* Post broadcast (moderation): title-only Push to all community members.
+   Scheduled rows live in state.postBroadcasts so they survive restarts;
+   a 15s ticker (plus a boot pass) delivers due ones. Delivery respects
+   community mute + notify switches via sendPushNotification and stores
+   no notification-list row (type community-notify is Push-only). */
+let postBroadcastRunning=false;
+async function deliverPostBroadcast(b){
+  const p=state.posts.find(x=>x.id===b.postId);
+  const counts={recipients:0,sent:0,mutedSkipped:0,pushAttempted:0,pushAccepted:0,pushFailed:0,pushNoSubscription:0,pushCategoryOff:0};
+  if(!p||p.hidden||p.type==='wiki'){b.status='skipped';b.counts=counts;
+    logAudit(b.communityId,b.createdBy,'post-broadcast-skipped','post',b.postId,b.title);
+    try{await persistNow();}catch(e){save();}
+    return counts;}
+  const recipientIds=[...new Set(state.memberships
+    .filter(x=>x.communityId===b.communityId&&x.userId!==b.createdBy&&isActiveMembership(x)&&canSeePost(p,x.userId)&&!hasBlocked(x.userId,p.authorId))
+    .map(x=>x.userId))];
+  counts.recipients=recipientIds.length;
+  const pending=[];
+  for(const uid of recipientIds){
+    const mm=state.memberships.find(x=>x.userId===uid&&x.communityId===b.communityId&&isActiveMembership(x));
+    if(mm&&sanitizeNotifyPrefs(mm).all===false){counts.mutedSkipped++;continue;}
+    counts.sent++;pending.push(uid);
+  }
+  const tag='post-broadcast:'+p.id+':'+b.id;
+  for(let i=0;i<pending.length;i+=20){
+    const outcomes=await Promise.all(pending.slice(i,i+20).map(uid=>sendPushNotification(
+      uid,'community-notify','', 'post:'+p.id,p.communityId,
+      {pushTitle:b.title,pushBody:'',urgency:'high',pushTag:tag})));
+    for(const o of outcomes){counts.pushAttempted+=o.attempted;counts.pushAccepted+=o.accepted;counts.pushFailed+=o.failed;
+      if(o.skipped==='no-subscription')counts.pushNoSubscription++;
+      if(o.skipped==='category-off'||o.skipped==='community-off')counts.pushCategoryOff++;}
+  }
+  b.status='sent';b.sentAt=now();b.counts=counts;
+  logAudit(b.communityId,b.createdBy,'post-broadcast','post',p.id,b.title,{...counts,scheduled:b.sendAt>b.createdAt});
+  try{await persistNow();}catch(e){save();console.error('post-broadcast persist failed:',e.message);}
+  return counts;
+}
+async function runDuePostBroadcasts(){
+  if(postBroadcastRunning)return;postBroadcastRunning=true;
+  try{
+    const due=(state.postBroadcasts||[]).filter(b=>(b.status==='pending'&&b.sendAt<=now())||b.status==='sending')
+      .sort((a,b)=>a.sendAt-b.sendAt);
+    for(const b of due){
+      if(b.status==='pending'){b.status='sending';
+        try{await persistNow();}catch(e){save();}}
+      await deliverPostBroadcast(b);
+    }
+  }finally{postBroadcastRunning=false;}
+}
 function publishDuePosts(){
   let changed=false;
   for(const p of state.posts){
@@ -2102,7 +2160,9 @@ function postView(p,meId,opts={}){
     scheduled:!!(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt),
     canEdit,rawOptions:canEdit?(p.options||[]):undefined,correctIndex:canEdit?p.correct:undefined,editedAt:+p.editedAt||0,
     author:a?(()=>{const v=m?memberView(m,meId):publicUser(a,meId);return opts.list?slimUserView(v):v;})():null,authorLevel:m?levelOf(m.rep):1,authorRole:m?m.role:null,
-    engagement:postEngagement(p),canModerate:meId?isMod(meId,p.communityId):false,likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,likers:opts.list?[]:state.likes.filter(l=>l.postId===p.id).slice(-30).map(l=>{const lm=memberOf(l.userId,p.communityId);return slimUserView(lm?memberView(lm,meId):publicUser(userById(l.userId),meId));}).filter(Boolean),reposts:(state.reposts||[]).filter(r=>r.postId===p.id).length,reposted:meId?(state.reposts||[]).some(r=>r.postId===p.id&&r.userId===meId):false,
+    engagement:postEngagement(p),canModerate:meId?isMod(meId,p.communityId):false,
+    scheduledBroadcasts:(meId&&isMod(meId,p.communityId))?(state.postBroadcasts||[]).filter(b=>b.postId===p.id&&b.status==='pending').sort((a,b)=>a.sendAt-b.sendAt).map(b=>({id:b.id,title:b.title,sendAt:b.sendAt,createdBy:b.createdBy,createdAt:b.createdAt})):[],
+likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,likers:opts.list?[]:state.likes.filter(l=>l.postId===p.id).slice(-30).map(l=>{const lm=memberOf(l.userId,p.communityId);return slimUserView(lm?memberView(lm,meId):publicUser(userById(l.userId),meId));}).filter(Boolean),reposts:(state.reposts||[]).filter(r=>r.postId===p.id).length,reposted:meId?(state.reposts||[]).some(r=>r.postId===p.id&&r.userId===meId):false,
     commentsCount:state.comments.filter(cm=>cm.postId===p.id).length,comments:opts.list?[]:state.comments.filter(cm=>cm.postId===p.id).map(cm=>{const cmM=memberOf(cm.authorId,p.communityId);return {...cm,likes:(cm.likes||[]).length,liked:!!(meId&&(cm.likes||[]).includes(meId)),author:slimUserView(cmM?memberView(cmM,meId):publicUser(userById(cm.authorId),meId))};})};
 }
 
@@ -2617,7 +2677,7 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
     result.eligible=true;
     const pushIcon=normalizePushIcon(opts.pushIcon);
     const pushBadge=normalizePushIcon(opts.pushBadge);
-    const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody||text||'').slice(0,180),type,category:cat,icon:pushIcon,badge:pushBadge,
+    const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody!==undefined?opts.pushBody:(text||'')).slice(0,180),type,category:cat,icon:pushIcon,badge:pushBadge,
       link:link||'',communityId:communityId||null,
       tag:String(opts.pushTag||(cat+':'+(link||communityId||''))).slice(0,120),
       url:'/?push=1'+(link?'&pushLink='+encodeURIComponent(link):'')+(communityId?'&pushCid='+communityId:'')};
@@ -5416,12 +5476,12 @@ async function api(req,res,url){
       if(cm.authorId!==me.id){awardRep(cm.authorId,p.communityId,1,'like','commentlike:'+me.id+':'+cm.id);notify(cm.authorId,'like',me.name+' أعجب بتعليقك','',p.communityId,{fromId:me.id});}}
     save(); return send(res,200,{likes:cm.likes.length,liked:cm.likes.includes(me.id)});
   }
-  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|mod-history)$/);
+  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
   if(pm&&method==='POST'){
     if(needAuth())return;
     const p=state.posts.find(x=>x.id===+pm[1]); if(!p) return send(res,404,{error:'المنشور غير موجود'});
     const m=memberOf(me.id,p.communityId);
-    if(!canSeePost(p,me.id)&&!['edit','delete','pin','feature','hide','broadcast','mod-history'].includes(pm[2]))return send(res,404,{error:'المنشور غير موجود'});
+    if(!canSeePost(p,me.id)&&!['edit','delete','pin','feature','hide','broadcast','broadcast-cancel','mod-history'].includes(pm[2]))return send(res,404,{error:'المنشور غير موجود'});
     if(['like','repost','comments','vote'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
       return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
     if(pm[2]==='like'){
@@ -5592,36 +5652,40 @@ async function api(req,res,url){
       if(i>=0)m[key].splice(i,1);else m[key].push(p.id);
       save();return send(res,200,{post:postView(p,me.id),[key]:m[key].slice()});
     }
-    if(pm[2]==='broadcast'){
+    if(pm[2]==='broadcast'||pm[2]==='broadcast-cancel'){
       if(p.type==='wiki')return send(res,400,{error:'الويكي له قائمته الخاصة'});
-      if(p.hidden)return send(res,400,{error:'المنشور محجوب إشرافيًا — أظهره أولًا ثم ابثه'});
       if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>roleRank(roleOf(me.id,p.communityId))))
         return send(res,403,{error:'بث المنشور لوكيل المجتمع والقادة والمنسقين فقط'});
-      const comm=state.communities.find(c=>c.id===p.communityId);
-      const title=clean(p.title,80)||clean(p.body,80)||'منشور جديد';
-      const recipientIds=[...new Set(state.memberships
-        .filter(x=>x.communityId===p.communityId&&x.userId!==me.id&&isActiveMembership(x)&&canSeePost(p,x.userId)&&!hasBlocked(x.userId,p.authorId))
-        .map(x=>x.userId))];
-      const counts={recipients:recipientIds.length,sent:0,mutedSkipped:0,pushAttempted:0,pushAccepted:0,pushFailed:0,pushNoSubscription:0,pushCategoryOff:0};
-      const pending=[];
-      for(const uid of recipientIds){
-        const mm=state.memberships.find(x=>x.userId===uid&&x.communityId===p.communityId&&isActiveMembership(x));
-        if(mm&&sanitizeNotifyPrefs(mm).all===false){counts.mutedSkipped++;continue;}
-        counts.sent++;pending.push(uid);
+      state.postBroadcasts=Array.isArray(state.postBroadcasts)?state.postBroadcasts:[];
+      if(pm[2]==='broadcast-cancel'){
+        const b=state.postBroadcasts.find(x=>x.id===+body.broadcastId&&x.postId===p.id);
+        if(!b||b.status!=='pending')return send(res,404,{error:'البث المجدول غير موجود أو انبث خلاص'});
+        b.status='cancelled';
+        logAudit(p.communityId,me.id,'post-broadcast-cancelled','post',p.id,b.title,{sendAt:b.sendAt});
+        let persisted=true;
+        try{await persistNow();}catch(e){persisted=false;save();}
+        return send(res,200,{ok:true,cancelled:true,persisted,post:postView(p,me.id)});
       }
-      logAudit(p.communityId,me.id,'post-broadcast','post',p.id,title,{...counts});
-      const tag='post-broadcast:'+p.id+':'+now();
-      for(let i=0;i<pending.length;i+=20){
-        const outcomes=await Promise.all(pending.slice(i,i+20).map(uid=>sendPushNotification(
-          uid,'community-notify',(comm?comm.name:'المجتمع')+': '+title,'post:'+p.id,p.communityId,
-          {pushTitle:(comm?comm.name:'Saudimino')+': '+title,pushBody:title,urgency:'high',pushTag:tag})));
-        for(const o of outcomes){counts.pushAttempted+=o.attempted;counts.pushAccepted+=o.accepted;counts.pushFailed+=o.failed;
-          if(o.skipped==='no-subscription')counts.pushNoSubscription++;
-          if(o.skipped==='category-off'||o.skipped==='community-off')counts.pushCategoryOff++;}
+      if(p.hidden)return send(res,400,{error:'المنشور محجوب إشرافيًا — أظهره أولًا ثم ابثه'});
+      const title=clean(body.title,60);
+      if(!title)return send(res,400,{error:'اكتب عنوان الإشعار أولًا'});
+      const sendAt=Math.trunc(+body.sendAt||0);
+      if(sendAt&&sendAt<=now()+5000)return send(res,400,{error:'وقت البث المجدول لازم يكون بالمستقبل'});
+      if(sendAt>now()+366*864e5)return send(res,400,{error:'وقت البث بعيد مرة — اختر وقتًا أقرب'});
+      const b={id:nextId('broadcast'),postId:p.id,communityId:p.communityId,title,
+        sendAt:sendAt||now(),status:'pending',createdBy:me.id,createdAt:now(),sentAt:0,counts:null};
+      state.postBroadcasts.push(b);
+      state.postBroadcasts=state.postBroadcasts.slice(-500);
+      if(sendAt){
+        logAudit(p.communityId,me.id,'post-broadcast-scheduled','post',p.id,title,{sendAt});
+        let persisted=true;
+        try{await persistNow();}catch(e){persisted=false;save();}
+        return send(res,200,{ok:true,scheduled:true,broadcastId:b.id,sendAt,persisted,post:postView(p,me.id)});
       }
-      let persisted=true;
-      try{await persistNow();}catch(e){persisted=false;console.error('post-broadcast persist failed:',e.message);}
-      return send(res,200,{ok:true,...counts,persisted,post:postView(p,me.id)});
+      b.status='sending';
+      try{await persistNow();}catch(e){save();}
+      const counts=await deliverPostBroadcast(b);
+      return send(res,200,{ok:true,scheduled:false,broadcastId:b.id,...counts,persisted:true,post:postView(p,me.id)});
     }
     if(pm[2]==='mod-history'){
       if(!isMod(me.id,p.communityId))return send(res,403,{error:'تاريخ إشراف المنشور للإدارة فقط'});
@@ -5661,6 +5725,7 @@ async function api(req,res,url){
       if(p.authorId!==me.id)logAudit(p.communityId,me.id,'post-delete','post',p.id,clean(body.reason,300));
       state.memberships.forEach(mm=>{if(Array.isArray(mm.profilePostPins))mm.profilePostPins=mm.profilePostPins.filter(id=>id!==p.id);
         if(Array.isArray(mm.savedPosts))mm.savedPosts=mm.savedPosts.filter(id=>id!==p.id);});
+      (state.postBroadcasts||[]).forEach(b=>{if(b.postId===p.id&&b.status==='pending')b.status='cancelled';});
       state.comments=state.comments.filter(cm=>cm.postId!==p.id);
       state.likes=state.likes.filter(l=>l.postId!==p.id);
       state.posts=state.posts.filter(x=>x.id!==p.id); save(); return send(res,200,{ok:true});
