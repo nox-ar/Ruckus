@@ -16442,7 +16442,6 @@ function studioPrivacyLabel(c){
 function studioDashboardHtml(c,d){
   const pending=(d.joinRequests||[]).length;
   const openReports=(d.reports||[]).filter(r=>r.status==='open').length;
-  const wikiPending=c.wikiPendingCount||0;
   const link=location.origin+'/c/'+(c.slug||'');
   const steps=[
    [!!(c.cover||c.banner),L('أضف صورة غلاف','Add a cover image'),'identity'],
@@ -16469,11 +16468,10 @@ function studioDashboardHtml(c,d){
   <button class="studio-linkbar" onclick="studioCopyText('${esc(link)}')"><span class="u">${esc(link)}</span>${icon('link',18)}</button>
   ${(c.invitePermission!=='leaders'||['agent','leader'].includes(c.role))?`<button class="studio-bigbtn solid" onclick="shareComm('${esc(c.slug||'')}')">${L('دعوة الأعضاء','Invite members')}</button>`:''}
   <button class="studio-bigbtn outline" onclick="studioSwitchCommunity(${c.id})">${L('تبديل المجتمع','Switch community')}</button>
-  ${(pending||openReports||wikiPending)?`${studioGroupHead(L('يحتاج انتباهك','Needs your attention'))}
+  ${(pending||openReports)?`${studioGroupHead(L('يحتاج انتباهك','Needs your attention'))}
   <div class="studio-rows">
     ${pending?studioRowHtml(c.id,'members',L('طلبات الانضمام','Join requests'),'',pending):''}
     ${openReports?studioRowHtml(c.id,'reports',L('بلاغات مفتوحة','Open reports'),'',openReports):''}
-    ${wikiPending?`<button class="studio-row" onclick="openWikiSubmissions(${c.id})"><span class="grow">${L('طلبات الويكي','Wiki requests')}</span><span class="studio-badge">${wikiPending}</span><span class="studio-chev">‹</span></button>`:''}
   </div>`:''}
   ${studioGroupHead(L('الخطوات التالية','Next steps'))}
   <div class="studio-rows">
