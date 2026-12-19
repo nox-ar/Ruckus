@@ -3238,6 +3238,7 @@ async function setSection(next,opts={}){
 }
 function appLanguageName(code){return code==='ar'?'العربية':code==='es'?'Español':'English';}
 function appLanguageRowHtml(back){
+  if(back==='global-menu')return `<button type="button" class="profile-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker('global-menu')" style="display:flex;align-items:center;gap:10px"><span style="flex:1;text-align:start">${L('لغة التطبيق','App language','Idioma de la app')}</span><span data-no-i18n style="display:inline-flex;align-items:center;gap:7px;font-weight:700;color:#16a34a">${flagSvg(lang)}${appLanguageName(lang)}</span><span aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
   const inCommunity=back!=null&&back!=='global';
   return `<button type="button" class="sheet-item" data-app-language onclick="openAppLanguagePicker(${inCommunity?back:"'global'"})" style="display:flex;align-items:center;gap:10px;background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;margin:8px 0;font-size:15px;min-height:52px;${inCommunity?'width:calc(100% - 44px);margin:8px 22px;color:#111;font-size:16px':''}">
     <span style="flex:1;text-align:start;font-weight:800">${L('لغة التطبيق','App language','Idioma de la app')}</span>
@@ -3251,7 +3252,7 @@ function openAppLanguagePicker(back){
   openSheet(`<h3>${L('لغة التطبيق','App language','Idioma de la app')}</h3>
    ${opt('ar')}${opt('en')}${opt('es')}
    <p class="muted" style="text-align:center;margin-top:10px">${L('قسمك الحالي يبقى كما هو — تتغير لغة الواجهة فقط.','Your current section stays as it is — only the interface language changes.','Tu sección actual no cambia: solo cambia el idioma de la interfaz.')}</p>
-   <button class="sheet-item" onclick="${back!=null&&back!=='global'?`profileSelfMenu(${back})`:'globalProfileSettings()'}">${L('رجوع','Back','Volver')}</button>`);
+   <button class="sheet-item" onclick="${back==='global-menu'?'globalProfileMenu(me.id)':back!=null&&back!=='global'?`profileSelfMenu(${back})`:'globalProfileSettings()'}">${L('رجوع','Back','Volver')}</button>`);
 }
 async function pickAppLanguage(code){
   closeSheet();
@@ -13095,7 +13096,8 @@ function globalProfileMenu(uid){
   openSheet(`
     <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid})">${L('صورة البروفايل','Profile image')}</button>
     <button type="button" class="profile-menu-row" data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})">${L('نسخ رابط البروفايل','Copy profile link')}</button>
-    ${isMe?`<button type="button" class="profile-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()">${L('بدّل حساب','Switch account')}</button>
+    ${isMe?`${appLanguageRowHtml('global-menu')}
+    <button type="button" class="profile-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()">${L('بدّل حساب','Switch account')}</button>
     <button type="button" class="profile-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()">${t('logout')}</button>`:''}`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
