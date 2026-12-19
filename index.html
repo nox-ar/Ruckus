@@ -519,6 +519,35 @@ body.swipe-back-active{overflow-x:hidden}
 .join-welcome-enter:active{transform:scale(.96)}
 @keyframes joinWelcomePulse{0%,100%{box-shadow:0 14px 34px #7c3aed77,0 0 0 2px #e8c15a66}50%{box-shadow:0 14px 40px #a855f7aa,0 0 0 6px #e8c15a44}}
 @media (prefers-reduced-motion:reduce){.join-welcome,.join-welcome-head,.join-welcome-bubble,.join-welcome-char,.join-welcome-char svg,.join-welcome-title,.join-welcome-sub,.join-welcome-enter,.vg-visor,.vg-btn,.sa-sword-l,.sa-sword-r,.sa-fronds{animation:none}.join-welcome-pixel{display:none}}
+/* Welcome gift: 67 riyals for brand-new accounts, claimed once. */
+.welcome-gift{position:fixed;inset:0;z-index:470;display:flex;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(circle at 50% 36%,#f5c54233,transparent 55%),radial-gradient(circle at 50% 70%,#7c3aed33,transparent 60%),#07041bd9;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:wgBg .4s ease}
+@keyframes wgBg{from{opacity:0}to{opacity:1}}
+.wg-card{position:relative;width:min(360px,92vw);text-align:center;color:#fff;background:linear-gradient(165deg,#241447,#120a2e 70%);border:1.5px solid #e8c15a99;border-radius:28px;padding:28px 24px 24px;box-shadow:0 26px 70px #000c,0 0 44px #f5c5422e,inset 0 1px 0 #ffffff22;animation:wgCard .55s cubic-bezier(.18,1.35,.32,1) both}
+@keyframes wgCard{from{opacity:0;transform:translateY(34px) scale(.94)}to{opacity:1;transform:none}}
+.wg-title{font-size:25px;font-weight:900;text-shadow:0 3px 14px #000a}
+.wg-sub{margin-top:5px;font-size:14.5px;font-weight:700;color:#ffd9a8}
+.wg-coin-wrap{position:relative;width:168px;height:168px;margin:18px auto 4px;perspective:700px}
+.wg-coin-wrap:before{content:'';position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle,#f5c54266,transparent 68%);filter:blur(6px);animation:wgGlow 2s ease-in-out infinite}
+@keyframes wgGlow{0%,100%{opacity:.65;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
+.wg-coin{position:absolute;inset:14px;width:140px;height:140px;border-radius:50%;object-fit:cover;box-shadow:0 18px 38px #000b,0 0 34px #f5c54277;animation:wgCoin 1.15s cubic-bezier(.18,1.3,.32,1) both}
+@keyframes wgCoin{0%{opacity:0;transform:translateY(-74px) rotateY(0) scale(.7)}55%{opacity:1;transform:translateY(8px) rotateY(300deg) scale(1.05)}75%{transform:translateY(-5px) rotateY(360deg) scale(.99)}100%{opacity:1;transform:none}}
+.wg-shine{position:absolute;inset:14px;border-radius:50%;overflow:hidden;pointer-events:none}
+.wg-shine:after{content:'';position:absolute;top:-20%;bottom:-20%;width:38%;left:-55%;background:linear-gradient(100deg,transparent,#ffffffb8,transparent);transform:skewX(-18deg);animation:wgShine 2.6s ease-in-out 1s infinite}
+@keyframes wgShine{0%{left:-55%}45%,100%{left:125%}}
+.wg-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 10px #f5c542;pointer-events:none;animation:wgSpark 1.8s ease-in-out infinite}
+@keyframes wgSpark{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.25)}}
+.wg-amount{font-size:42px;font-weight:900;color:#ffd76a;text-shadow:0 4px 20px #f5c54255;line-height:1.15}
+.wg-note{margin-top:3px;font-size:13.5px;font-weight:700;color:#cfc7f5}
+.wg-claim{position:relative;overflow:hidden;width:100%;margin-top:20px;border:0;border-radius:999px;padding:16px 24px;font-size:18px;font-weight:900;cursor:pointer;color:#4a2c00;background:linear-gradient(135deg,#ffe9a8,#f5c542 55%,#d99a12);box-shadow:0 14px 34px #f5c54255,0 0 0 2px #ffe9a866;animation:wgPulse 1.7s ease-in-out infinite}
+.wg-claim:active{transform:scale(.97)}
+.wg-claim[disabled]{cursor:default;opacity:.92}
+.wg-claim.claimed{color:#fff;background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 14px 34px #22c55e55,0 0 0 2px #86efac66;animation:none}
+@keyframes wgPulse{0%,100%{box-shadow:0 14px 34px #f5c54255,0 0 0 2px #ffe9a866}50%{box-shadow:0 16px 42px #f5c54288,0 0 0 7px #f5c54233}}
+.wg-ripple{position:absolute;border-radius:50%;background:#ffffff88;transform:translate(-50%,-50%);pointer-events:none;animation:wgRipple .65s ease-out both}
+@keyframes wgRipple{from{width:0;height:0;opacity:.9}to{width:340px;height:340px;opacity:0}}
+.wg-confetti{position:absolute;top:-4vh;pointer-events:none;animation:boostUnlockFall linear both;will-change:transform,opacity}
+@media (prefers-reduced-motion:reduce){.welcome-gift,.wg-card,.wg-coin,.wg-claim,.wg-coin-wrap:before{animation:none}.wg-shine,.wg-spark,.wg-confetti{display:none}}
+
 .pe-savebar{position:fixed;bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:85;border-top:1px solid #ffffff22;transition:bottom .18s ease}
 .gpe-head{position:sticky;top:0;z-index:84;background:#120d2ee8;backdrop-filter:blur(10px);padding:8px 2px 10px;margin:-2px -4px 8px;border-radius:0 0 14px 14px}
 .gpe-head .btn.primary{flex:none;padding:9px 20px;border-radius:999px;font-weight:900}
@@ -4344,6 +4373,93 @@ document.addEventListener('visibilitychange',()=>{
   else heartbeatBeat();
 });
 window.addEventListener('pagehide',()=>{if(me)heartbeatBeat({visible:true,keepalive:true});});
+
+/* ===== Welcome gift: 67 riyals, once, for brand-new accounts =====
+   The server sets welcomeGiftPending only at signup (email or Google);
+   existing accounts never see it. Claiming credits 67 server-side once;
+   if the member closes the app first, the pending flag brings the card
+   back on the next sign-in until claimed. */
+let welcomeGiftShowing=false;
+function maybeShowWelcomeGift(){
+  if(!me||!me.welcomeGiftPending||welcomeGiftShowing||document.getElementById('welcomeGift'))return;
+  if(document.getElementById('splash')||document.documentElement.classList.contains('app-updating')){
+    setTimeout(maybeShowWelcomeGift,500);return;
+  }
+  welcomeGiftShowing=true;
+  const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ov=document.createElement('div');
+  ov.className='welcome-gift';ov.id='welcomeGift';
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.setAttribute('aria-label',L('هدية ترحيبية 67 ريالًا','Welcome gift of 67 riyals'));
+  ov.innerHTML=`<div class="wg-card">
+    <div class="wg-title">${L('أهلًا بك معنا','Welcome aboard')}</div>
+    <div class="wg-sub">${L('حصلت على هدية ترحيبية','You received a welcome gift')}</div>
+    <div class="wg-coin-wrap"><img class="wg-coin" src="${RIYAL_COIN}" alt=""><span class="wg-shine"></span></div>
+    <div class="wg-amount">+<span class="wg-count">0</span> ${L('ريال','riyals')}</div>
+    <div class="wg-note">${L('تُضاف إلى محفظتك عند الاستلام','Added to your wallet when you claim it')}</div>
+    <button type="button" class="wg-claim">${L('استلام الهدية','Claim gift')}</button>
+  </div>`;
+  document.body.appendChild(ov);
+  const wrap=ov.querySelector('.wg-coin-wrap');
+  if(!reduced)for(let i=0;i<14;i++){
+    const sp=document.createElement('i');sp.className='wg-spark';
+    const a=(i/14)*Math.PI*2,r=76+Math.random()*14;
+    sp.style.left=(84+Math.cos(a)*r)+'px';sp.style.top=(84+Math.sin(a)*r)+'px';
+    sp.style.animationDelay=(Math.random()*1.4)+'s';wrap.appendChild(sp);
+  }
+  const count=ov.querySelector('.wg-count');
+  if(reduced)count.textContent='67';
+  else{
+    const t0=performance.now();
+    const tick=t=>{const k=Math.min(1,(t-t0)/950);count.textContent=String(Math.round(67*(1-Math.pow(1-k,3))));if(k<1&&ov.isConnected)requestAnimationFrame(tick);};
+    requestAnimationFrame(tick);
+  }
+  const btn=ov.querySelector('.wg-claim');
+  btn.focus();
+  btn.onclick=async ev=>{
+    if(btn.disabled)return;
+    btn.disabled=true;
+    const rect=btn.getBoundingClientRect(),rip=document.createElement('span');
+    rip.className='wg-ripple';
+    rip.style.left=((ev.clientX||rect.left+rect.width/2)-rect.left)+'px';
+    rip.style.top=((ev.clientY||rect.top+rect.height/2)-rect.top)+'px';
+    btn.appendChild(rip);setTimeout(()=>rip.remove(),700);
+    let already=false;
+    try{
+      const d=await post('/api/wallet/welcome-gift/claim',{});
+      if(me){me.coins=d.coins;me.welcomeGiftPending=false;}
+      if(boot&&boot.user){boot.user.coins=d.coins;boot.user.welcomeGiftPending=false;}
+    }catch(e){
+      if(e.data&&e.data.welcomeGiftPending===false){
+        already=true;
+        if(me){if(typeof e.data.coins==='number')me.coins=e.data.coins;me.welcomeGiftPending=false;}
+        if(boot&&boot.user)boot.user.welcomeGiftPending=false;
+      }else{
+        btn.disabled=false;toast(e.message);return;
+      }
+    }
+    btn.classList.add('claimed');
+    btn.textContent=L('تم الاستلام ✓','Claimed ✓');
+    ov.querySelector('.wg-note').textContent=L('أُضيفت إلى محفظتك','Added to your wallet');
+    count.textContent='67';
+    if(!already){
+      try{navigator.vibrate&&navigator.vibrate(35);}catch(e){}
+      if(!reduced){
+        const colors=['#f5c542','#ffe9a8','#22c55e','#7c3aed','#38bdf8','#fff'];
+        for(let i=0;i<38;i++){
+          const cf=document.createElement('i');cf.className='wg-confetti';
+          const w=5+Math.random()*6;
+          cf.style.left=(Math.random()*100)+'%';cf.style.width=w+'px';cf.style.height=(w*1.7)+'px';
+          cf.style.background=colors[i%colors.length];cf.style.borderRadius='2px';
+          cf.style.animationDuration=(1.5+Math.random()*1.3)+'s';
+          cf.style.animationDelay=(Math.random()*.35)+'s';
+          ov.appendChild(cf);
+        }
+      }
+    }
+    setTimeout(()=>{ov.remove();welcomeGiftShowing=false;},already?900:1700);
+  };
+}
 async function bootApp(){
   startSitePoll();
   try{await refreshBoot();}
@@ -4366,6 +4482,7 @@ async function bootApp(){
     }
   }
   if(me)startHeartbeat();else stopHeartbeat();
+  if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);
   if(me){
     try{
       const saved=JSON.parse(sessionStorage.getItem('saudimino-refresh-restore')||'null');
