@@ -390,6 +390,9 @@ body.community-locked #drawerHandle{display:flex}
    studio's edge across every tab). */
 body.studio-open #drawerHandle{display:none!important}
 body:has(.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap) #drawerHandle{display:none!important}
+/* Wiki entry + blog/post pages: the purple drawer handle must not float
+   over them (it ruins the page edge); back is the fixed header arrow. */
+body:has(.wiki-entry-page,.post-page) #drawerHandle{display:none!important}
 #drawerHandle .dh-pill{width:21px;height:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#8b5cf6,#5b3df0);box-shadow:0 3px 14px #000a,inset 0 0 0 1px #ffffff55;color:#fff;display:flex;align-items:center;justify-content:center}
 html[dir="rtl"] #drawerHandle .dh-pill{border-radius:14px 0 0 14px}
 #drawerHandle .dh-pill svg{width:14px;height:14px;pointer-events:none}
@@ -1718,12 +1721,13 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .wiki-tabs button.on{background:#7c5cff}
 /* Wiki entry page: dark hero, portrait card, light About/Author/Contributors */
 .wiki-entry-page{margin:-12px -12px 0;background:#f4f4f7;color:#17142b;min-height:100dvh}
-.wiki-entry-hero{position:relative;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) 14px 26px;background:linear-gradient(180deg,#000 0%,#000 52%,#3d3d3d 74%,#b9b9b9 90%,#f4f4f7 100%);color:#fff}
+.wiki-entry-hero{position:relative;overflow:hidden;padding:26px 14px 26px;background:linear-gradient(180deg,#000 0%,#000 52%,#3d3d3d 74%,#b9b9b9 90%,#f4f4f7 100%);color:#fff}
 .wiki-entry-herobg{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(22px) brightness(.55);opacity:.85}
 .wiki-entry-herofade{position:absolute;inset:0;background:linear-gradient(180deg,#000000d9 0%,#00000066 42%,#00000022 62%,#f4f4f7 100%)}
 .wiki-entry-hero>*{position:relative;z-index:1}
-.wiki-entry-top{display:flex;align-items:center;justify-content:space-between;direction:ltr}
-.wiki-entry-top button{min-width:44px;height:44px;background:none;color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;text-shadow:0 2px 10px #000}
+.wiki-entry-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0a2e;color:#fff}
+.page-top-title{flex:1;text-align:center;font-size:17px;font-weight:900;color:#fff}
+.wiki-entry-top button{min-width:44px;height:44px;background:none;color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .wiki-entry-cardbig{width:min(40vw,165px);aspect-ratio:10/11.4;margin:118px auto 0;border-radius:14px;overflow:hidden;background:#111;border:1.5px solid #ffffffd9;box-shadow:0 18px 38px #0008;display:flex;flex-direction:column}
 .wiki-entry-cardbig .pic{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:#f5a623}
 .wiki-entry-cardbig .pic img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1758,7 +1762,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
    title/author/counts, Photos, star divider, Give Props, Likes, Comments,
    fixed bottom bar (Say something + heart/repost/download/share). */
 .post-page{margin:-12px -12px 0;background:#fff;color:#17142b;min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.post-page-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;direction:ltr;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0a2e;color:#fff}
+.post-page-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0a2e;color:#fff}
 .post-page-top button{min-width:44px;height:44px;background:none;color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .post-page-body{padding:16px 18px 8px}
 .post-page-title{font-size:23px;font-weight:900;line-height:1.45;margin:0 0 14px;overflow-wrap:anywhere;color:#17142b}
@@ -1775,9 +1779,13 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .post-page-photos{padding:14px 0 4px}
 .post-page-photos img,.post-page-photos video{width:100%;display:block;border-radius:4px;margin-bottom:12px}
 .post-stars{display:flex;justify-content:space-around;color:#9a97a8;font-size:20px;padding:14px 30px 16px;border-bottom:1px solid #ececf1}
-.give-props-wrap{padding:44px 18px 8px;text-align:center}
-.give-props-btn{position:relative;display:block;width:min(72vw,300px);margin:0 auto;padding:20px 16px 16px;border-radius:26px 26px 6px 6px;background:linear-gradient(100deg,#8b00ff,#e600e6 75%,#ff00c8);color:#fff;font-size:19px;font-weight:900;box-shadow:0 14px 30px #e600e633}
-.give-props-btn img{position:absolute;top:-34px;left:50%;transform:translateX(-50%);width:58px;height:58px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 8px 16px #ffb30088)}
+.give-props-wrap{padding:40px 18px 8px;text-align:center}
+.give-props-btn{position:relative;display:block;width:min(72vw,300px);margin:0 auto;padding:24px 16px 16px;border-radius:26px 26px 6px 6px;background:linear-gradient(100deg,#8b00ff,#e600e6 75%,#ff00c8);color:#fff;font-size:19px;font-weight:900;box-shadow:0 14px 30px #e600e633}
+/* The riyal coin sits half inside a slot in the top of the support box,
+   as if dropping into it: only its top half shows above the box. */
+.give-props-btn .props-coin{position:absolute;top:-29px;left:50%;transform:translateX(-50%);width:58px;height:29px;overflow:hidden;pointer-events:none}
+.give-props-btn .props-coin img{display:block;width:58px;height:58px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 -4px 10px #ffb30066)}
+.give-props-btn::before{content:'';position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:92px;height:9px;border-radius:99px;background:#2a0452;box-shadow:inset 0 2px 3px #000c,0 1px 0 #ffffff44;z-index:1;pointer-events:none}
 .give-props-btn .props-total{font-size:14px;opacity:.92}
 .post-likes{padding:16px 18px 4px}
 .post-likes h3{margin:0 0 12px;font-size:19px;font-weight:900;color:#17142b}
@@ -4471,6 +4479,7 @@ function drawerDragSet(progress){
 }
 function startDrawerDrag(x,y,pointerId){
   if(!isCommunityLocked()||document.body.classList.contains('studio-open'))return false;
+  if(document.querySelector('.wiki-entry-page,.post-page'))return false;
   const cached=drawerHtmlCache.get(lockedCommunityId+':'+lang);
   if(cached)$('#drawer').innerHTML=cached.html;
   prepareDrawer(lockedCommunityId);
@@ -6424,12 +6433,13 @@ function wikiEntryHtml(p,cid){
   const desc=(p.body||'').trim();
   const person=(u,when)=>`<button class="wiki-entry-person" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,42)}<b>${esc(memberDisplayName(u))}</b>${when?`<span class="when">${when}</span>`:''}</button>`;
   return `<div class="wiki-entry-page" data-post="${p.id}" data-comm="${cid}">
+   <div class="wiki-entry-top">
+    <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="wikiEntryBack(${cid})">${lang==='ar'?'›':'‹'}</button>
+    <span class="page-top-title">${L('الويكي','Wiki')}</span>
+    <button title="${L('خيارات المدخل','Entry options')}" aria-label="${L('خيارات المدخل','Entry options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})" style="font-size:19px;letter-spacing:2px">•••</button>
+   </div>
    <div class="wiki-entry-hero">
     ${m&&!m.video?`<div class="wiki-entry-herobg" style="background-image:url(&quot;${esc(m.src)}&quot;)"></div>`:''}<div class="wiki-entry-herofade"></div>
-    <div class="wiki-entry-top">
-     <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="wikiEntryBack(${cid})">‹</button>
-     <button title="${L('خيارات المدخل','Entry options')}" aria-label="${L('خيارات المدخل','Entry options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})" style="font-size:19px;letter-spacing:2px">•••</button>
-    </div>
     <div class="wiki-entry-cardbig">
      <div class="pic">${m&&!m.video?`<img src="${esc(m.src)}" alt="">`:icon('book',54)}</div>
      <div class="name">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>
@@ -6450,7 +6460,7 @@ function wikiEntryHtml(p,cid){
     </div>
     <div class="post-stars" aria-hidden="true"><span>✳</span><span>✳</span><span>✳</span><span>✳</span></div>
     <div class="give-props-wrap">
-     <button class="give-props-btn" onclick="wikiEntryDonate(${p.id},${cid})"><img src="${RIYAL_COIN}" alt="">Give Props${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button>
+     <button class="give-props-btn" onclick="wikiEntryDonate(${p.id},${cid})"><span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>Give Props${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button>
     </div>
     <section class="post-likes"><h3>Likes<span>${p.likes||0}</span></h3>
      ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
@@ -6996,7 +7006,8 @@ async function openPostPage(pid,cid){
   const canDonate=!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false;
   view.innerHTML=`<div class="post-page" data-post="${p.id}" data-comm="${cid}">
    <div class="post-page-top">
-    <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="postPageBack(${cid})">‹</button>
+    <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="postPageBack(${cid})">${lang==='ar'?'›':'‹'}</button>
+    <span class="page-top-title">${p.type==='blog'?L('المدونة','Blog'):L('المنشور','Post')}</span>
     <button title="${L('خيارات المنشور','Post options')}" aria-label="${L('خيارات المنشور','Post options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})" style="font-size:19px;letter-spacing:2px">•••</button>
    </div>
    <div class="post-page-body">
@@ -7013,7 +7024,7 @@ async function openPostPage(pid,cid){
    </div>
    <div class="post-stars" aria-hidden="true"><span>✳</span><span>✳</span><span>✳</span><span>✳</span></div>
    ${canDonate?`<div class="give-props-wrap"><button class="give-props-btn" onclick="postDonate(${p.id})">
-     <img src="${RIYAL_COIN}" alt="">Give Props${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button></div>`:''}
+     <span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>Give Props${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button></div>`:''}
    <section class="post-likes"><h3>Likes<span>${p.likes||0}</span></h3>
     ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
       :`<div class="muted">${L('لا إعجاب بعد','No likes yet')}</div>`}
