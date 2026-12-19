@@ -10487,15 +10487,37 @@ function profileMusicCard({music,song,isMe,cid}){
     ${playable?`<button class="song-play" data-song-play aria-label="تشغيل الأغنية" onclick="toggleProfileSong(this)">${icon('play',20)}</button>`:''}
   </div><div id="profile-spotify-embed"></div>`;
 }
+let memberSinceTimer=null;
+function membershipDays(joinedAt,at=Date.now()){
+  if(!joinedAt)return 0;
+  const a=new Date(joinedAt),b=new Date(at);
+  const start=Date.UTC(a.getFullYear(),a.getMonth(),a.getDate());
+  const today=Date.UTC(b.getFullYear(),b.getMonth(),b.getDate());
+  return Math.max(1,Math.floor((today-start)/864e5)+1);
+}
+function memberSinceLabel(joinedAt){
+  const days=membershipDays(joinedAt);
+  const since=new Date(joinedAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  return `Member since ${since} (${days} ${days===1?'day':'days'})`;
+}
+function scheduleMemberSinceRefresh(){
+  clearTimeout(memberSinceTimer);
+  const now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,1);
+  memberSinceTimer=setTimeout(()=>{
+    const els=document.querySelectorAll('[data-member-since]');
+    if(!els.length)return;
+    els.forEach(el=>{el.textContent=memberSinceLabel(+el.dataset.memberSince);});
+    scheduleMemberSinceRefresh();
+  },Math.max(1000,next-now));
+}
 function profile2Lower({music,song,isMe,cid,title,badges,bio,joinedAt,fab,tabs,content,wiki}){
-  const days=joinedAt?Math.max(0,Math.floor((Date.now()-joinedAt)/864e5)):0;
-  const since=joinedAt?new Date(joinedAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'';
+  if(joinedAt)scheduleMemberSinceRefresh();
   return `<div class="profile2-lower">
     <h3>Music</h3>
     ${profileMusicCard({music,song,isMe,cid})}
     ${title?`<div><span class="profile2-title-chip">${esc(title)}</span></div>`:''}
     ${badges||''}
-    <div class="profile2-bio-head"><h3>Bio</h3>${since?`<span>Member since ${since} (${days} days)</span>`:''}</div>
+    <div class="profile2-bio-head"><h3>Bio</h3>${joinedAt?`<span data-member-since="${joinedAt}">${memberSinceLabel(joinedAt)}</span>`:''}</div>
     ${isMe&&cid?`<p class="profile2-bio"><button type="button" class="bio-tap" onclick="openProfileEditor('community',${cid},'basics','pe-bio')" aria-label="${L('تعديل النبذة','Edit bio')}">${bio?esc(bio):L('اضغط هنا لإضافة نبذتك!','Tap here to add your bio!')}</button></p>`
       :`<p class="profile2-bio">${esc(bio||L('لا نبذة بعد','No bio yet'))}</p>`}
     ${wiki||''}
