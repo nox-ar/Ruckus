@@ -13370,7 +13370,7 @@ function gpeFramePicker(){
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span></button>`;
   return `<label class="pe-label">${L('إطار البروفايل العالمي','Global profile frame')}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame'),avatar({...me,avatar:d.avatar,frame:'',frameLocal:'none'},44,'margin:0 auto'))}
-    ${owned.map(i=>cell(i.id,i.name,avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto'))).join('')}
+    ${owned.map(i=>cell(i.id,i.name,avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
     <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="gpeSync();storeCid=null;storeTab='Frames';renderStore(null)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
   </div>`;
 }
@@ -14072,7 +14072,7 @@ function peItemPicker(field,kind,label){
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame'):L('مملوك','Owned')}</small>`}</button>`;
   return `<label class="pe-label">${label}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame'),icon('ban',24))}
-    ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto'))).join('')}
+    ${items.map(i=>cell(i.id,i.name,avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
     <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="peSyncFromInputs();storeTab='Frames';openCommunityStore(pe.cid)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
   </div>`;
 }
@@ -17546,9 +17546,9 @@ async function devResetWheel(){
   }catch(e){toast(e.message);}
 }
 function devStorePreview(i){
-  if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},44,i.img?'margin:11px':'');
+  if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},44,i.img?'margin:11px':'',{frame:true,noDot:true});
   if(i.kind==='bubble')return `<div class="bubble" style="${i.css||''}">${L('أهلًا','Hello')}</div>`;
-  if(i.kind==='set'&&i.parts)return `${avatar({...me,frame:i.parts.frame,frameLocal:'',plus:true},38)}
+  if(i.kind==='set'&&i.parts)return `${avatar({...me,frame:i.parts.frame,frameLocal:'',plus:true},38,'',{frame:true,noDot:true})}
     <div class="bubble" style="margin-top:5px;${bubbleCss(i.parts.bubble)}">${L('مجموعة','Set')}</div>
     <div style="margin-top:4px;font-size:12px;font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div>`;
   return `<div style="font-size:14px;font-weight:900;padding:10px 0;${i.css||''}">${esc(me.name)}</div>`;
