@@ -451,6 +451,7 @@ html[data-appearance="light"] .notif-badge{border-color:#fff}
 #toast{position:fixed;bottom:128px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:999px;font-size:12px;z-index:300;display:none;max-width:90vw;text-align:center}
 /* members */
 .mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
+.featured-members{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 12px;scrollbar-width:none}.featured-members::-webkit-scrollbar{display:none}.featured-cell{width:92px;flex:none;text-align:center;cursor:pointer}.featured-cell .fava{display:inline-block;border-radius:50%;padding:3px;background:linear-gradient(135deg,#f5d90a,#f59e0b);box-shadow:0 6px 18px #f59e0b55}.featured-cell .fava img,.featured-cell .fava .ava{border-radius:50%}.featured-name{font-size:13px;font-weight:900;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:4px}.featured-left{display:inline-block;margin-top:5px;background:#f59e0b22;color:#fbbf24;border:1px solid #f59e0b66;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900}.feature-days-q{text-align:center;color:#64748b;font-size:15px;padding:18px 14px 14px}.feature-day-btn{display:block;width:100%;background:#fff;border:0;border-top:1px solid #e5e7eb;color:#2563eb;font-size:18px;font-weight:700;padding:16px;cursor:pointer}.feature-cancel-btn{display:block;width:calc(100% - 24px);margin:12px;background:#fff;border:0;border-radius:14px;color:#2563eb;font-size:18px;font-weight:900;padding:16px;cursor:pointer}
 .sec-bar{background:#ffffff14;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;margin:14px 0 4px}
 .online-dot{z-index:3;position:absolute;bottom:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #1d1547}
 .big-card{border-radius:16px;padding:13px;margin:10px 0;color:#fff}
@@ -8985,6 +8986,8 @@ async function openOnline(cid){
      <div class="row"><b class="grow">Live Chatting</b><span>${d.liveChatting.length} members</span></div>
      <div class="avatars-over" style="margin-top:9px">${d.liveChatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dcfce7">لا غرف مباشرة الآن</span>'}</div></div>
    <div class="row" style="margin-top:8px"><b class="grow">All Members</b><span class="muted">${d.all.length}</span></div>
+   ${(d.featured||[]).length?`<div class="sec-bar" style="background:#f59e0b22;color:#fbbf24">★ ${L('المميّزون','Featured')}</div>
+   <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,72,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div><span class="featured-left">${featuredLeftLabel(m.featuredUntil)}</span></div>`).join('')}</div>`:''}
    <div class="sec-bar">${L('الوكيل','Agent')}</div>${(d.agents||[]).map(m=>row(m)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('القادة','Leaders')}</div>${(d.leaders||[]).map(m=>row(m)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
@@ -11753,8 +11756,8 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
 }
 function profileTitlesHtml(titles,featured){
   const list=Array.isArray(titles)?titles.filter(t=>t&&t.text):[];
-  if(!list.length&&!featured)return '';
-  return `<div class="profile2-titles">${featured?`<span class="profile2-featured-chip">★ ${L('عضو مميز','Featured member')}</span>`:''}${list.map(t=>`<span class="profile2-title-chip2" style="background:${esc(t.color||'#00b578')};color:${noteTextColor(t.color||'#00b578')}">${esc(t.text)}</span>`).join('')}</div>`;
+  if(!list.length)return '';
+  return `<div class="profile2-titles">${list.map(t=>`<span class="profile2-title-chip2" style="background:${esc(t.color||'#00b578')};color:${noteTextColor(t.color||'#00b578')}">${esc(t.text)}</span>`).join('')}</div>`;
 }
 function profile2Center(u,{note,noteClick,level,pct,role,actions,titles,featured}){
   const badge=nameBadge(u,role,true);
@@ -12300,7 +12303,7 @@ function profileModerationMenu(cid,uid){
   openSheet(`
     <div class="profile-menu-head">${L('قائمة الإشراف','Moderation Menu')}</div>
     <button type="button" class="profile-menu-row" data-moderation-action="titles" onclick="openEditTitles(${cid},${uid})"><span class="mod-dot" style="background:#7c3aed"></span>${L('تعديل ألقاب هذا العضو','Edit This Member\'s Titles')}</button>
-    <button type="button" class="profile-menu-row" data-moderation-action="feature" onclick="toggleFeatureMember(${cid},${uid},${featured?'false':'true'})"><span class="mod-dot" style="background:#f59e0b"></span>${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</button>
+    <button type="button" class="profile-menu-row" data-moderation-action="feature" onclick="${featured?`toggleFeatureMember(${cid},${uid},false)`:`openFeatureDuration(${cid},${uid})`}"><span class="mod-dot" style="background:#f59e0b"></span>${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</button>
     <button type="button" class="profile-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid})"><span class="mod-dot" style="background:#64748b"></span>${L('تاريخ الإشراف','Moderation History')}</button>
     ${canAct?`
     <button type="button" class="profile-menu-row orange" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid})">${L('إعطاء تحذير أو ضربة','Give Warning or Strike')}</button>
@@ -12314,9 +12317,23 @@ function profileModerationMenu(cid,uid){
 }
 const TITLE_COLORS=['#00b578','#2f7bff','#8b5cf6','#ec4899','#f59e0b','#ef4444','#14b8a6','#eab308'];
 let titlesEditState=null;
-async function toggleFeatureMember(cid,uid,featured){
+function featuredLeftLabel(until){
+  const ms=Math.max(0,(+until||0)-Date.now());
+  if(ms>=36*3600e3)return L('باقي يومان','2 days left');
+  if(ms>=20*3600e3)return L('باقي يوم','1 day left');
+  const hrs=Math.max(1,Math.ceil(ms/3600e3));
+  return L('باقي '+hrs+' ساعة',hrs+'h left');
+}
+function openFeatureDuration(cid,uid){
+  openSheet(`<div class="feature-days-q">${L('كم تبغى تميّز هذا العضو؟','How long would you like to feature this member for?')}</div>
+    <button type="button" class="feature-day-btn" onclick="toggleFeatureMember(${cid},${uid},true,1)">${L('يوم واحد','1 Day')}</button>
+    <button type="button" class="feature-day-btn" onclick="toggleFeatureMember(${cid},${uid},true,2)">${L('يومان','2 Days')}</button>
+    <button type="button" class="feature-cancel-btn" onclick="profileModerationMenu(${cid},${uid})">${L('إلغاء','Cancel')}</button>`);
+  $('#sheet').classList.add('profile-menu-sheet');
+}
+async function toggleFeatureMember(cid,uid,featured,days){
   try{
-    const d=await post(`/api/communities/${cid}/feature-member`,{userId:uid,featured});
+    const d=await post(`/api/communities/${cid}/feature-member`,{userId:uid,featured,days});
     closeSheet();
     toast(d.featuredMember?L('صار عضوًا مميزًا ⭐','Member featured ⭐'):L('أُلغي تمييز العضو','Member unfeatured'));
     openMemberProfile(cid,uid,{keepScroll:true});
