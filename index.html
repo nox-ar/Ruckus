@@ -1478,6 +1478,72 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .msg-meta-bottom{font-size:10px;color:#ffffff99;text-shadow:0 1px 3px #0009;padding-inline:6px;line-height:1.3;white-space:nowrap}
 /* Message reactions: capsules overlapping the bubble's lower edge; the
    emoji itself is system text, so each phone shows its own emoji font. */
+
+/* chat poll card (approved preview): white card, fill bars, gold winner */
+.msg-row .bubble.poll-bubble{background:#fff;color:#1d1830;width:min(320px,78vw);padding:14px 14px 12px;border-radius:18px}
+.msg-row.me .bubble.poll-bubble{background:#fff;color:#1d1830}
+.msg-row .bubble.poll-bubble::before{display:none}
+.chat-poll{width:100%}
+.chat-poll .cp-tag{color:#7c3aed;font-weight:800;font-size:13px;margin-bottom:4px}
+.chat-poll .cp-ended{display:inline-block;background:#fee2e2;color:#dc2626;font-weight:800;font-size:12.5px;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+.chat-poll .cp-q{font-size:18px;font-weight:800;line-height:1.45;margin-bottom:10px;overflow-wrap:anywhere}
+.chat-poll .cp-opt{position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:#f3f4f8;border:1.5px solid #d8dbe6;border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow:hidden;font:inherit;color:#1d1830;cursor:pointer}
+.chat-poll .cp-fill{position:absolute;inset-inline-start:0;top:0;bottom:0;background:#dbeafe;transition:width .35s ease}
+.chat-poll .cp-opt.mine{border-color:#2ea6ff}
+.chat-poll .cp-opt.winner{border-color:#f5c542;background:#fff8e1}
+.chat-poll .cp-opt.winner .cp-fill{background:#fde68a}
+.chat-poll .cp-opt:disabled{cursor:default;opacity:1}
+.chat-poll .cp-radio{position:relative;flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #c3c8d6;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900}
+.chat-poll .cp-opt.mine .cp-radio{background:#22c55e;border-color:#22c55e}
+.chat-poll .cp-label{position:relative;flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.chat-poll .cp-pct{position:relative;flex:none;color:#4b5563;font-size:13px;font-weight:700}
+.chat-poll .cp-meta{color:#6b7280;font-size:12.5px;margin-top:2px}
+.chat-poll .cp-hint{color:#16a34a;font-size:12.5px;font-weight:700;margin-top:2px}
+.poll-result-bubble{background:#7c3aed;color:#fff;border-radius:18px;padding:12px 16px;max-width:min(320px,78vw);line-height:1.55}
+.poll-result-bubble b{font-size:16px}
+.cp-create label{display:block;font-weight:800;margin:12px 0 6px;color:#1d1830}
+.cp-create input{width:100%;box-sizing:border-box;border:1.5px solid #e2e4ef;background:#f5f6fa;border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;color:#1d1830;margin:0}
+.cp-add{width:100%;background:#fff;border:1.5px solid #c4b5fd;color:#7c3aed;font-weight:800;border-radius:12px;padding:11px;margin-top:8px;font:inherit;cursor:pointer}
+.cp-durs{display:flex;gap:8px}
+.cp-dur{flex:1;border:0;background:#eef0f6;color:#374151;font-weight:800;border-radius:999px;padding:10px;font:inherit;cursor:pointer}
+.cp-dur.on{background:#7c3aed;color:#fff}
+.cp-publish{width:100%;border:0;background:#22c55e;color:#fff;font-weight:900;font-size:16px;border-radius:14px;padding:14px;margin-top:16px;font:inherit;cursor:pointer}
+
+/* app settings: font size (zoom), reduce motion, accent color, PIN lock */
+html[data-font-size="small"]{zoom:.93}
+html[data-font-size="large"]{zoom:1.09}
+html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+:root{--accent:#7c3aed}
+html[data-accent="orange"]{--accent:#f97316}
+html[data-accent="green"]{--accent:#15803d}
+.btn.primary,.composer-send,.notif-filter.on,.cp-dur.on,.rx-tab.on{background:var(--accent)!important;border-color:var(--accent)!important}
+.msg-row.me .bubble:not(.poll-bubble){background:var(--accent)}
+.chat-poll .cp-tag{color:var(--accent)}
+.cp-add{border-color:var(--accent);color:var(--accent)}
+.poll-result-bubble{background:var(--accent)}
+.lang-switch button.on,.profile-menu-pref .lang-switch button.on{background:var(--accent)!important;color:#fff!important}
+a{color:var(--accent)}
+.as-row{display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 20px;border-bottom:1px solid #eee;color:#1d1830}
+.as-row .as-label{flex:1;min-width:0}
+.as-row .as-label b{display:block;font-size:16px}
+.as-row .as-label small{color:#6b7280;font-size:12.5px}
+.as-seg{display:flex;background:#eceef8;border-radius:999px;padding:3px;gap:2px}
+.as-seg button{border:0;background:transparent;color:#55517a;font-weight:800;font-size:13px;border-radius:999px;padding:7px 12px;font-family:inherit;cursor:pointer}
+.as-seg button.on{background:var(--accent);color:#fff}
+.as-switch{position:relative;width:52px;height:30px;flex:none;display:inline-block}
+.as-switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:2;width:100%;height:100%}
+.as-switch i{position:absolute;inset:0;border-radius:999px;background:#d7dae6;transition:.18s}
+.as-switch i:before{content:'';position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 2px 8px #0003}
+.as-switch input:checked+i{background:var(--accent)}
+.as-switch input:checked+i:before{transform:translateX(22px)}
+[dir="rtl"] .as-switch input:checked+i:before{transform:translateX(-22px)}
+.as-colors{display:flex;gap:10px}
+.as-color{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.as-color.on{border-color:#1d1830;box-shadow:0 0 0 2px #fff inset}
+.pin-lock{position:fixed;inset:0;z-index:400;background:linear-gradient(180deg,#1d1547,#120d2e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.pin-lock .pin-logo{width:84px;height:84px;border-radius:24px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#fff}
+.pin-lock input{width:min(260px,80vw);text-align:center;font-size:26px;letter-spacing:8px;padding:12px;border-radius:14px;border:1.5px solid #ffffff33;background:#ffffff14;color:#fff}
+.pin-lock .pin-err{color:#ff8a8a;min-height:18px;font-weight:700}
 .msg-reactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:-9px;padding-inline:6px;position:relative;z-index:2}
 .msg-row.me .msg-reactions{justify-content:flex-end}
 .rx-cap{display:inline-flex;align-items:center;gap:3px;background:#fff;color:#1b1830;border:1px solid #e3e5f2;border-radius:999px;padding:2px 7px;font-size:13px;line-height:1.3;box-shadow:0 2px 6px #0003;cursor:pointer;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
@@ -3724,6 +3790,166 @@ async function setAppearance(next,opts={}){
   }
 }
 applyAppearance();
+
+/* App settings (gear beside the global-profile menu): font size, reduce
+   motion, app sounds, data saver, accent color, PIN lock. Saved on the
+   account and cached on the device so they apply before first paint. */
+let appSettings=(function(){try{const v=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
+  return {fontSize:['small','medium','large'].includes(v.fontSize)?v.fontSize:'medium',
+    reduceMotion:!!v.reduceMotion,sounds:v.sounds!==false,dataSaver:!!v.dataSaver,
+    accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple'};}
+  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple'};}})();
+const OrigAudioContext=window.AudioContext||window.webkitAudioContext;
+function applyAppSettings(){
+  const de=document.documentElement;
+  de.dataset.fontSize=appSettings.fontSize;
+  de.dataset.accent=appSettings.accentColor;
+  de.classList.toggle('reduce-motion',!!appSettings.reduceMotion);
+  de.classList.toggle('data-saver',!!appSettings.dataSaver);
+  if(OrigAudioContext){
+    if(appSettings.sounds){window.AudioContext=OrigAudioContext;window.webkitAudioContext=OrigAudioContext;}
+    else{
+      class MutedAC extends OrigAudioContext{
+        constructor(){super();try{this.suspend();}catch(e){}}
+        resume(){return Promise.resolve();}
+      }
+      window.AudioContext=MutedAC;window.webkitAudioContext=MutedAC;
+    }
+  }
+  if(appSettings.dataSaver)document.querySelectorAll('img:not([loading])').forEach(im=>{
+    im.loading='lazy';im.decoding='async';});
+  try{localStorage.setItem('saudimino-app-settings',JSON.stringify(appSettings));}catch(e){}
+}
+async function setAppSetting(key,value){
+  appSettings={...appSettings,[key]:value};
+  applyAppSettings();
+  if(typeof me!=='undefined'&&me){
+    me.appSettings=appSettings;
+    try{const d=await post('/api/profile/app-settings',{[key]:value});
+      if(d.appSettings){appSettings=d.appSettings;applyAppSettings();}
+      if(d.user)me=d.user;
+    }catch(e){toast(e.message||L('تعذر حفظ الإعداد','Could not save setting','No se pudo guardar'));}
+  }
+}
+function syncAppSettingsFromMe(){
+  if(typeof me!=='undefined'&&me&&me.appSettings){
+    appSettings={...appSettings,...me.appSettings};applyAppSettings();
+  }
+  maybeShowPinLock();
+}
+applyAppSettings();
+function openAppSettings(){
+  const seg=(key,opts)=>`<div class="as-seg">${opts.map(([v,l])=>
+    `<button type="button" class="${appSettings[key]===v?'on':''}" onclick="setAppSetting('${key}','${v}').then(openAppSettings)">${l}</button>`).join('')}</div>`;
+  const sw=(key)=>`<label class="as-switch"><input type="checkbox" ${appSettings[key]?'checked':''} onchange="setAppSetting('${key}',this.checked)"><i></i></label>`;
+  const col=(v,c,l)=>`<button type="button" class="as-color${appSettings.accentColor===v?' on':''}" style="background:${c}" title="${l}" aria-label="${l}" onclick="setAppSetting('accentColor','${v}').then(openAppSettings)"></button>`;
+  const pinOn=!!(typeof me!=='undefined'&&me&&me.pinEnabled);
+  openSheet(`<h3>${L('إعدادات التطبيق','App settings','Ajustes de la app')}</h3>
+  <div class="as-row"><div class="as-label"><b>${L('حجم الخط','Font size','Tamaño de letra')}</b></div>
+    ${seg('fontSize',[['small',L('صغير','Small','Pequeño')],['medium',L('متوسط','Medium','Mediano')],['large',L('كبير','Large','Grande')]] )}</div>
+  <div class="as-row"><div class="as-label"><b>${L('لون التطبيق','App color','Color de la app')}</b>
+    <small>${L('بنفسجي، برتقالي، أو أخضر غامق','Purple, orange, or dark green','Morado, naranja o verde oscuro')}</small></div>
+    <div class="as-colors">${col('purple','#7c3aed',L('بنفسجي','Purple','Morado'))}${col('orange','#f97316',L('برتقالي','Orange','Naranja'))}${col('green','#15803d',L('أخضر غامق','Dark green','Verde oscuro'))}</div></div>
+  <div class="as-row"><div class="as-label"><b>${L('تقليل الحركة','Reduce motion','Reducir movimiento')}</b>
+    <small>${L('يوقف الأنميشن والانتقالات','Stops animations and transitions','Detiene animaciones y transiciones')}</small></div>${sw('reduceMotion')}</div>
+  <div class="as-row"><div class="as-label"><b>${L('أصوات التطبيق','App sounds','Sonidos de la app')}</b>
+    <small>${L('نغمات وتأثيرات التطبيق','App tones and effects','Tonos y efectos de la app')}</small></div>${sw('sounds')}</div>
+  <div class="as-row"><div class="as-label"><b>${L('توفير البيانات','Data saver','Ahorro de datos')}</b>
+    <small>${L('صور أخف وتحديث أبطأ للدردشة','Lighter images, slower chat refresh','Imágenes más ligeras y chat más lento')}</small></div>${sw('dataSaver')}</div>
+  <div class="as-row"><div class="as-label"><b>${L('قفل التطبيق برقم سري','PIN lock','Bloqueo con PIN')}</b>
+    <small>${pinOn?L('مفعّل — يطلب الرقم عند فتح التطبيق','On — asks for the PIN when the app opens','Activado — pide el PIN al abrir')
+      :L('رقم من 4 إلى 6 أرقام عند فتح التطبيق','A 4–6 digit PIN when the app opens','Un PIN de 4 a 6 dígitos al abrir')}</small></div>
+    <button type="button" class="btn ${pinOn?'red':'primary'}" onclick="openPinManage()">${pinOn?L('إدارة','Manage','Gestionar'):L('تفعيل','Turn on','Activar')}</button></div>
+  <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
+}
+function openPinManage(){
+  const pinOn=!!(me&&me.pinEnabled);
+  openSheet(`<div class="cp-create"><h3>${L('قفل التطبيق برقم سري','PIN lock','Bloqueo con PIN')}</h3>
+  ${pinOn?`<label>${L('الرقم السري الحالي','Current PIN','PIN actual')}</label>
+  <input id="pinCurrent" type="password" inputmode="numeric" maxlength="6" autocomplete="off">`:''}
+  <label>${pinOn?L('الرقم السري الجديد (اتركه فارغًا للإبقاء)','New PIN (leave empty to keep)','PIN nuevo (vacío para mantener)')
+    :L('الرقم السري (4 إلى 6 أرقام)','PIN (4–6 digits)','PIN (4–6 dígitos)')}</label>
+  <input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+  <button type="button" class="cp-publish" onclick="savePin()">${L('حفظ','Save','Guardar')}</button>
+  ${pinOn?`<button class="sheet-item" style="color:#e5484d" onclick="disablePin()">${L('إيقاف القفل','Turn off lock','Desactivar bloqueo')}</button>`:''}
+  <button class="sheet-item" onclick="openAppSettings()">${L('رجوع','Back','Atrás')}</button></div>`);
+}
+async function savePin(){
+  const pin=($('#pinNew')||{}).value||'';
+  const currentPin=($('#pinCurrent')||{}).value||'';
+  if(me&&me.pinEnabled&&!pin){openAppSettings();return;}
+  try{
+    const d=await post('/api/profile/pin',{action:'set',pin,currentPin});
+    if(d.user)me=d.user; else if(me)me.pinEnabled=true;
+    try{sessionStorage.setItem('saudimino-pin-unlocked',String(me.id));}catch(e){}
+    toast(L('انحفظ الرقم السري','PIN saved','PIN guardado'));
+    openAppSettings();
+  }catch(e){toast(e.message);}
+}
+async function disablePin(){
+  const currentPin=($('#pinCurrent')||{}).value||'';
+  try{
+    const d=await post('/api/profile/pin',{action:'disable',currentPin});
+    if(d.user)me=d.user; else if(me)me.pinEnabled=false;
+    toast(L('أُوقف قفل الرقم السري','PIN lock turned off','Bloqueo desactivado'));
+    openAppSettings();
+  }catch(e){toast(e.message);}
+}
+function pinUnlocked(){
+  try{return sessionStorage.getItem('saudimino-pin-unlocked')===String(me&&me.id);}catch(e){return false;}
+}
+function maybeShowPinLock(){
+  if(typeof me==='undefined'||!me||!me.pinEnabled||pinUnlocked())return;
+  if(document.getElementById('pinLock'))return;
+  const v=document.createElement('div');
+  v.className='pin-lock';v.id='pinLock';v.setAttribute('data-no-i18n','');
+  v.innerHTML=`<div class="pin-logo">S</div>
+    <h2>${L('التطبيق مقفل','App locked','App bloqueada')}</h2>
+    <div>${L('ادخل رقمك السري','Enter your PIN','Introduce tu PIN')}</div>
+    <input id="pinEntry" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN">
+    <div class="pin-err" id="pinErr"></div>
+    <button type="button" class="btn primary" style="padding:12px 34px;font-size:15px" onclick="submitPinUnlock()">${L('فتح','Unlock','Desbloquear')}</button>
+    <button type="button" style="color:#cfc9f5" onclick="pinForgot()">${L('نسيت الرقم السري؟','Forgot your PIN?','¿Olvidaste tu PIN?')}</button>`;
+  document.body.appendChild(v);
+  const inp=document.getElementById('pinEntry');
+  if(inp){inp.focus();inp.addEventListener('keydown',e=>{if(e.key==='Enter')submitPinUnlock();});}
+}
+async function submitPinUnlock(){
+  const inp=document.getElementById('pinEntry'),err=document.getElementById('pinErr');
+  try{
+    await post('/api/profile/pin',{action:'verify',pin:inp?inp.value:''});
+    try{sessionStorage.setItem('saudimino-pin-unlocked',String(me.id));}catch(e){}
+    const v=document.getElementById('pinLock');if(v)v.remove();
+  }catch(e){if(err)err.textContent=e.message;if(inp){inp.value='';inp.focus();}}
+}
+function pinForgot(){
+  const v=document.getElementById('pinLock');if(!v)return;
+  v.innerHTML=`<div class="pin-logo">S</div>
+    <h2>${L('إعادة تعيين الرقم السري','Reset PIN','Restablecer PIN')}</h2>
+    <div>${L('ادخل كلمة مرور حسابك لإلغاء الرقم السري','Enter your account password to remove the PIN','Introduce tu contraseña para quitar el PIN')}</div>
+    <input id="pinResetPass" type="password" autocomplete="current-password" style="letter-spacing:normal;font-size:17px">
+    <div class="pin-err" id="pinErr"></div>
+    <button type="button" class="btn primary" style="padding:12px 34px;font-size:15px" onclick="submitPinReset()">${L('إلغاء الرقم السري','Remove PIN','Quitar PIN')}</button>
+    <button type="button" style="color:#cfc9f5" onclick="document.getElementById('pinLock').remove();maybeShowPinLock()">${L('رجوع','Back','Atrás')}</button>`;
+}
+async function submitPinReset(){
+  const inp=document.getElementById('pinResetPass'),err=document.getElementById('pinErr');
+  try{
+    const d=await post('/api/profile/pin',{action:'reset',password:inp?inp.value:''});
+    if(d.user)me=d.user; else if(me)me.pinEnabled=false;
+    const v=document.getElementById('pinLock');if(v)v.remove();
+    toast(L('أُلغي الرقم السري','PIN removed','PIN eliminado'));
+  }catch(e){if(err)err.textContent=e.message;}
+}
+let pinHiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pinHiddenAt=Date.now();
+  else if(pinHiddenAt&&Date.now()-pinHiddenAt>30000&&typeof me!=='undefined'&&me&&me.pinEnabled){
+    try{sessionStorage.removeItem('saudimino-pin-unlocked');}catch(e){}
+    maybeShowPinLock();
+  }
+});
+
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('.lang-dd-opt');
   if(b&&!me)langChosenOnAuth=true;
@@ -4243,7 +4469,7 @@ function every(ms,fn){
   const tick=async()=>{
     if(stopped)return;
     if(!inFlight){inFlight=true;try{const next=await fn();if(Number.isFinite(next))delay=next;}catch(e){delay=Math.min(15000,Math.max(ms,delay*1.8));}finally{inFlight=false;}}
-    if(!stopped)timer=setTimeout(tick,document.hidden?Math.max(delay,15000):delay);
+    if(!stopped)timer=setTimeout(tick,document.hidden?Math.max(delay,15000):(appSettings.dataSaver&&ms<=2500?Math.max(delay,6000):delay));
   };
   let timer=setTimeout(tick,ms);
   const handle={clear(){stopped=true;clearTimeout(timer);},reset(){if(stopped)return;delay=ms;clearTimeout(timer);timer=setTimeout(tick,ms);}};
@@ -6155,6 +6381,7 @@ async function bootApp(){
     }
     throw e;
   }
+  syncAppSettingsFromMe();
   if(me&&['dark','light','system'].includes(me.appearance)&&me.appearance!==appearance){
     appearance=me.appearance;try{localStorage.setItem('saudimino-appearance',appearance);}catch(e){}
     applyAppearance();
@@ -8677,7 +8904,7 @@ function pickFile(accept,cb){
   inp.onchange=()=>{if(inp.files[0])cb(inp.files[0]);};
   inp.click();
 }
-function pickImage(cb,max=800){
+function pickImage(cb,max=800){if(appSettings.dataSaver)max=Math.min(max,480);
   pickFile('image/*',async f=>{try{cb(await fileToDataUrl(f,max));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}});
 }
 function pickMedia(cb){
@@ -10701,7 +10928,7 @@ function chatInitState(target,id,cid){
   const st={target,id,cid:cid||null,messages:[],ids:new Set(),hasMore:false,hasNewer:false,
     detached:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,newCount:0,
     atBottom:true,loadingOlder:false,typing:[],unreadPending:false,room:null,other:null,
-    mentionMembers:[],selectedMentions:[],mentionQuery:null,mentionIndex:0,mentionMatches:[],rxWatermark:0,
+    mentionMembers:[],selectedMentions:[],mentionQuery:null,mentionIndex:0,mentionMatches:[],rxWatermark:0,plWatermark:0,
     lastTypingSent:0,onScroll:null,refreshing:false,pollHandle:null,hostTransferShownKey:''};
   chatState=st;
   st.onScroll=()=>chatOnScroll();
@@ -10718,6 +10945,7 @@ function chatApplyPage(st,d,mode){
     st.unreadPending=!!st.firstUnreadId;
     st.detached=!!d.hasNewer;
     st.rxWatermark=d.rxNow||st.messages.reduce((mx,m)=>Math.max(mx,m.reactionsUpdatedAt||0),0);
+    st.plWatermark=d.rxNow||st.messages.reduce((mx,m)=>Math.max(mx,m.pollUpdatedAt||0),0);
   }else if(mode==='older'){
     const fresh=(d.messages||[]).filter(m=>!st.ids.has(m.id));
     fresh.forEach(m=>st.ids.add(m.id));
@@ -10782,7 +11010,7 @@ async function pollChat(){
   const st=chatState;if(!st||document.hidden)return 2500;
   const base=st.target==='room'?'/api/rooms/'+st.id:'/api/dms/'+st.id;
   const after=st.detached?(st.totalLatestId||st.latestId):st.latestId;
-  const d=await api(base+'?lite=1&after='+after+'&limit=100&rxAfter='+(st.rxWatermark||0)+'&read='+(st.atBottom&&!st.detached?'1':'0'));
+  const d=await api(base+'?lite=1&after='+after+'&limit=100&rxAfter='+(st.rxWatermark||0)+'&plAfter='+(st.plWatermark||0)+'&read='+(st.atBottom&&!st.detached?'1':'0'));
   if(chatState!==st)return 2500;
   st.totalLatestId=d.totalLatestId||st.totalLatestId;
   if(d.typing)chatSetTyping(st,d.typing);
@@ -10883,6 +11111,15 @@ async function pollChat(){
       ?Math.max(st.rxWatermark||0,...d.reactionUpdates.map(u=>u.reactionsUpdatedAt||0))
       :(d.rxNow||st.rxWatermark);
   }else if(d.rxNow)st.rxWatermark=d.rxNow;
+  if(d.pollUpdates&&d.pollUpdates.length){
+    for(const u of d.pollUpdates){
+      const m=st.messages.find(x=>x.id===u.id);
+      if(m){m.poll=u.poll;m.pollUpdatedAt=u.pollUpdatedAt;patchMsgPoll(m);}
+    }
+    st.plWatermark=d.pollUpdates.length>=100
+      ?Math.max(st.plWatermark||0,...d.pollUpdates.map(u=>u.pollUpdatedAt||0))
+      :(d.rxNow||st.plWatermark);
+  }else if(d.rxNow)st.plWatermark=d.rxNow;
   if(!st.detached&&d.messages&&d.messages.length)chatAppendMessages(st,d.messages);
   else if(st.detached&&st.totalLatestId>st.latestId)chatUpdatePill(st);
   return d.typing&&d.typing.length?1500:2500;
@@ -11232,6 +11469,17 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     return '<div class="chat-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="chat-system-msg">'
       +icon('crown',16)+'<span dir="auto">'+esc(m.body)+'</span></span></div>';
   }
+  if(m.type==='poll-result'){
+    const r=m.pollResult||{winners:[m.body],pct:0,total:0};
+    const mineR=m.authorId===me.id;
+    const authorR=m.author||(mineR?me:null);
+    const win=(r.winners||[]).join(L(' و',' and ',' y '));
+    const txt=r.total>0
+      ?(r.tie?L('نتيجة التصويت: تعادل بين ','Poll result: tie between ','Resultado: empate entre ')+win+L(' بـ',' with ',' con ')+r.pct+L('٪ من الأصوات','% of the votes','% de los votos')
+        :L('نتيجة التصويت: ','Poll result: ','Resultado de la encuesta: ')+win+'\n'+L('فازت بـ','won with ','ganó con ')+r.pct+L('٪ من الأصوات','% of the votes','% de los votos'))
+      :L('نتيجة التصويت: ما صوّت أحد','Poll result: nobody voted','Resultado: nadie votó');
+    return `<div class="msg-row ${mineR?'me':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-type="poll-result"><button class="chat-avatar-btn" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null'})">${hostAvatar(authorR,36,false,'',{frame:true})}</button><div class="msg-main"><div class="poll-result-bubble" dir="auto"><b>${esc(txt.split('\n')[0])}</b>${txt.includes('\n')?'<br>'+esc(txt.split('\n')[1]):''}</div></div></div>`;
+  }
   if(m.type==='donation'){
     const note=m.donation&&m.donation.message?'<span class="dsm-note" dir="auto">— '+esc(m.donation.message)+'</span>':'';
     return '<div class="donation-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="donation-system-msg">'
@@ -11246,6 +11494,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
+    :m.type==='poll'&&m.poll?chatPollHtml(m)
     :m.type==='audio'&&m.audio?`<div class="voice-msg"><audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div></div>`
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
@@ -11258,7 +11507,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
+    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''}" style="${m.type==='sticker'||m.type==='poll'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
     ${msgReactionsHtml(m)}
@@ -11396,7 +11645,7 @@ let stickerPanelState=null;
 function composerHtml(target,id,cid){
   return `<div class="composer-wrap"><div id="mentionBox" class="mention-box hidden"></div><div id="quoteBar"></div>
   <div class="composer">
-    <button class="composer-btn composer-plus" title="${L('إرسال صورة','Send photo')}" aria-label="${L('إرسال صورة','Send photo')}" onclick="attachComposerImage('${target}',${id},${cid||'null'})">+</button>
+    <button class="composer-btn composer-plus" title="${L('إضافة','Add','Añadir')}" aria-label="${L('إضافة','Add','Añadir')}" onclick="openComposerPlus('${target}',${id},${cid||'null'})">+</button>
     <button class="composer-btn" id="stickerToggle" title="${L('لوحة الملصقات','Stickers')}" aria-label="${L('لوحة الملصقات','Stickers')}" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})"><span class="composer-emoji" aria-hidden="true">😊</span></button>
     <textarea id="mbody" rows="1" placeholder="${L('اكتب رسالة','Write a message')}" autocomplete="off" enterkeyhint="send"></textarea>
     <button class="composer-btn" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
@@ -11486,6 +11735,115 @@ async function buyStickerPack(packId){
 function attachChatImage(){
   if(!stickerPanelState)return;
   pickImage(img=>sendChatImage(img),900);
+}
+
+/* Chat poll: create from the composer +, vote/change by tapping an
+   option, live counts via pollUpdates in the chat poll. */
+function pollTimeLeft(endsAt){
+  const ms=Math.max(0,(+endsAt||0)-Date.now());
+  const mins=Math.ceil(ms/60000);
+  if(mins<60)return L('باقي ','')+mins+L(' دقيقة',' min left',' min restantes');
+  const h=Math.floor(mins/60),r=mins%60;
+  return L('باقي ','')+h+L(' ساعة','h left',' h restantes')+(r?' '+r+L(' دقيقة','m',' min'):'');
+}
+function chatPollHtml(m){
+  const p=m.poll;if(!p)return '';
+  const opts=p.options.map((o,i)=>{
+    const c=p.counts[i]||0,pct=p.total?Math.round(c*100/p.total):0;
+    const mine=p.myVote===i,winner=p.closed&&(p.winners||[]).includes(i);
+    return `<button type="button" class="cp-opt${mine?' mine':''}${winner?' winner':''}" ${p.closed?'disabled':''} onclick="event.stopPropagation();voteChatPoll(${m.id},${i})">
+      <span class="cp-fill" style="width:${pct}%"></span>
+      <span class="cp-radio">${mine?'✓':''}</span>
+      <span class="cp-label" dir="auto">${esc(o)}${winner?' - '+L('الفائز','Winner','Ganador'):''}</span>
+      <span class="cp-pct">${pct}% (${c})</span></button>`;
+  }).join('');
+  return `<div class="chat-poll" data-poll="${m.id}">
+    ${p.closed?`<span class="cp-ended">${L('انتهى التصويت','Poll ended','Encuesta terminada')}</span>`
+      :`<div class="cp-tag">${L('تصويت','Poll','Encuesta')}</div>`}
+    <div class="cp-q" dir="auto">${esc(p.question)}</div>${opts}
+    <div class="cp-meta">${p.total} ${L('صوتًا','votes','votos')} · ${p.closed?L('انتهى','ended','terminó'):pollTimeLeft(p.endsAt)}</div>
+    ${p.closed?'':`<div class="cp-hint">${L('اضغط أي خيار لتغيير صوتك','Tap any option to change your vote','Toca una opción para cambiar tu voto')}</div>`}
+  </div>`;
+}
+function patchMsgPoll(m){
+  const row=document.getElementById('msg-'+m.id);if(!row)return;
+  const old=row.querySelector('.chat-poll');
+  if(old)old.outerHTML=chatPollHtml(m);
+}
+async function voteChatPoll(mId,option){
+  const st=chatState;
+  const m=st?st.messages.find(x=>x.id===mId):null;
+  if(m&&m.poll&&m.poll.myVote===option)return;
+  try{
+    const d=await post('/api/messages/'+mId+'/poll-vote',{option});
+    if(m){m.poll=d.poll;m.pollUpdatedAt=d.pollUpdatedAt;patchMsgPoll(m);
+      if(navigator.vibrate)navigator.vibrate(10);}
+  }catch(e){
+    if(e.data&&e.data.poll&&m){m.poll=e.data.poll;patchMsgPoll(m);}
+    toast(e.message||L('تعذر التصويت','Could not vote','No se pudo votar'));
+  }
+}
+function openComposerPlus(target,id,cid){
+  openSheet(`<h3>${L('إضافة','Add','Añadir')}</h3>
+  <button class="sheet-item" onclick="closeSheet();attachComposerImage('${target}',${id},${cid||'null'})">${icon('image',20)} ${L('إرسال صورة','Send photo','Enviar foto')}</button>
+  <button class="sheet-item" onclick="openChatPollCreate('${target}',${id},${cid||'null'})">${icon('poll',20)} ${L('إنشاء تصويت','Create poll','Crear encuesta')}</button>
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`);
+}
+let chatPollDraft=null;
+function openChatPollCreate(target,id,cid){
+  chatPollDraft={target,id,cid:cid||null,hours:1};
+  openSheet(`<div class="cp-create"><h3>${L('إنشاء تصويت','Create poll','Crear encuesta')}</h3>
+  <label>${L('السؤال','Question','Pregunta')}</label>
+  <input id="cpQuestion" maxlength="200" placeholder="${L('وش نلعب الليلة؟','What shall we play tonight?','¿Qué jugamos esta noche?')}">
+  <label>${L('الخيارات','Options','Opciones')}</label>
+  <div id="cpOptions">
+    <input class="cp-option" maxlength="80" placeholder="${L('الخيار 1','Option 1','Opción 1')}" style="margin-bottom:8px">
+    <input class="cp-option" maxlength="80" placeholder="${L('الخيار 2','Option 2','Opción 2')}">
+  </div>
+  <button type="button" class="cp-add" id="cpAdd" onclick="addChatPollOption()">${L('إضافة خيار','Add option','Añadir opción')}</button>
+  <label>${L('مدة التصويت','Poll duration','Duración')}</label>
+  <div class="cp-durs">
+    <button type="button" class="cp-dur on" data-h="1" onclick="setChatPollHours(1,this)">${L('ساعة','1 hour','1 hora')}</button>
+    <button type="button" class="cp-dur" data-h="6" onclick="setChatPollHours(6,this)">${L('6 ساعات','6 hours','6 horas')}</button>
+    <button type="button" class="cp-dur" data-h="24" onclick="setChatPollHours(24,this)">${L('يوم','1 day','1 día')}</button>
+  </div>
+  <button type="button" class="cp-publish" onclick="publishChatPoll()">${L('نشر التصويت','Publish poll','Publicar encuesta')}</button>
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button></div>`);
+  const q=$('#cpQuestion');if(q)setTimeout(()=>q.focus(),60);
+}
+function addChatPollOption(){
+  const box=$('#cpOptions');if(!box)return;
+  const n=box.querySelectorAll('.cp-option').length;
+  if(n>=6)return;
+  const inp=document.createElement('input');
+  inp.className='cp-option';inp.maxLength=80;inp.style.marginTop='8px';
+  inp.placeholder=L('الخيار ','Option ','Opción ')+(n+1);
+  box.appendChild(inp);inp.focus();
+  if(n+1>=6){const b=$('#cpAdd');if(b)b.style.display='none';}
+}
+function setChatPollHours(h,btn){
+  if(chatPollDraft)chatPollDraft.hours=h;
+  document.querySelectorAll('.cp-dur').forEach(b=>b.classList.toggle('on',+b.dataset.h===h));
+}
+async function publishChatPoll(){
+  const d=chatPollDraft;if(!d)return;
+  const question=($('#cpQuestion')||{}).value||'';
+  const options=[...document.querySelectorAll('.cp-option')].map(i=>i.value.trim()).filter(Boolean);
+  if(!question.trim()){toast(L('اكتب سؤال التصويت','Write the poll question','Escribe la pregunta'));return;}
+  if(options.length<2){toast(L('التصويت يحتاج خيارين على الأقل','A poll needs at least two options','La encuesta necesita al menos dos opciones'));return;}
+  closeSheet();
+  const payload={type:'poll',question:question.trim(),options,durationHours:d.hours};
+  const optimistic={type:'poll',body:question.trim(),
+    poll:{question:question.trim(),options,counts:options.map(()=>0),total:0,myVote:-1,
+      endsAt:Date.now()+d.hours*3600e3,closed:false,winners:[]}};
+  try{
+    if(chatState&&chatState.target===d.target&&chatState.id===d.id)
+      await sendChatPayload(payload,optimistic);
+    else{
+      await post(chatEndpoint(d.target,d.id),{...payload,communityId:d.cid||undefined});
+      if(d.target==='room')await openRoom(d.id,d.cid);else await openDM(d.id,dmContext);
+    }
+  }catch(e){/* failed bubble stays with retry when in-chat */}
 }
 function attachComposerImage(target,id,cid){
   pickImage(img=>sendChatImage(img,{target,id,cid:cid||null}),900);
@@ -11749,7 +12107,7 @@ async function recordVoice(target,id){
     <p class="muted" id="recStatus" style="line-height:1.8">اضغط بدء التسجيل واسمح بالميكروفون. الحد الأقصى 60 ثانية.</p>
     <div style="text-align:center;font-size:34px;margin:16px" id="recTime">0:00</div>
     <div class="row"><button class="btn red grow" id="recStart">● بدء التسجيل</button>
-    <button class="btn primary grow" id="recStop" disabled>إيقاف وإرسال</button></div>
+    <button class="btn primary grow" id="recStop" disabled>${L('إيقاف ومعاينة','Stop & preview','Detener y escuchar')}</button></div>
     <button class="btn block" style="margin-top:10px" id="recCancel">إلغاء</button>`);
   const cleanup=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());};
   $('#recCancel').onclick=()=>{cancelled=true;try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}cleanup();closeSheet();};
@@ -11775,19 +12133,39 @@ async function recordVoice(target,id){
         const blob=new Blob(chunks,{type:blobType});
     if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة، سجّل رسالة أقصر');closeSheet();return;}
         const audio=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob);});
-        const q=quoteMsg;clearQuote();closeSheet();
-        if(chatState&&chatState.target===target&&chatState.id===id){
-          try{await sendChatPayload({type:'audio',audio,duration,quoteId:q?q.id:null},
-            {type:'audio',body:'رسالة صوتية',audio,duration});}catch(e){}
-        }else{
-          try{await post(chatEndpoint(target,id),{type:'audio',audio,duration,quoteId:q?q.id:null});
-            toast('انرسلت الرسالة الصوتية ');
-            if(target==='room')openRoom(id,isCommunityLocked()?lockedCommunityId:(curComm?curComm.id:null));else openDM(id,dmContext);
-          }catch(e){toast(e.message);}
-        }
+        /* Preview before sending: play it back, delete it, re-record,
+           or send — nothing is sent until the send button is tapped. */
+        openSheet(`<h3>${L('معاينة الرسالة الصوتية','Voice preview','Escuchar grabación')} ${icon('mic',18)}</h3>
+          <p class="muted" style="line-height:1.8">${L('اسمعها قبل الإرسال، أو احذفها وسجّل من جديد.','Listen before sending, or delete and record again.','Escúchala antes de enviar, o bórrala y graba otra vez.')}</p>
+          <div style="display:flex;align-items:center;gap:10px;margin:16px 0">
+            <audio id="voicePreviewAudio" controls preload="auto" src="${audio}" style="flex:1;min-width:0"></audio>
+            <b>${duration} ${L('ثانية','sec','s')}</b>
+          </div>
+          <div class="row">
+            <button class="btn red grow" id="voicePreviewDelete">${icon('trash',16)} ${L('حذف','Delete','Borrar')}</button>
+            <button class="btn grow" id="voicePreviewRedo">${L('تسجيل من جديد','Re-record','Grabar de nuevo')}</button>
+            <button class="btn primary grow" id="voicePreviewSend">${icon('send',16)} ${L('إرسال','Send','Enviar')}</button>
+          </div>`);
+        const stopPreview=()=>{const a=$('#voicePreviewAudio');if(a){try{a.pause();}catch(e){}}};
+        $('#voicePreviewDelete').onclick=()=>{stopPreview();closeSheet();
+          toast(L('انحذفت الرسالة الصوتية','Voice message deleted','Grabación borrada'));};
+        $('#voicePreviewRedo').onclick=()=>{stopPreview();recordVoice(target,id);};
+        $('#voicePreviewSend').onclick=async()=>{
+          stopPreview();
+          const q=quoteMsg;clearQuote();closeSheet();
+          if(chatState&&chatState.target===target&&chatState.id===id){
+            try{await sendChatPayload({type:'audio',audio,duration,quoteId:q?q.id:null},
+              {type:'audio',body:'رسالة صوتية',audio,duration});}catch(e){}
+          }else{
+            try{await post(chatEndpoint(target,id),{type:'audio',audio,duration,quoteId:q?q.id:null});
+              toast(L('انرسلت الرسالة الصوتية','Voice message sent','Grabación enviada'));
+              if(target==='room')openRoom(id,isCommunityLocked()?lockedCommunityId:(curComm?curComm.id:null));else openDM(id,dmContext);
+            }catch(e){toast(e.message);}
+          }
+        };
       };
       started=Date.now();recorder.start();
-   $('#recStart').disabled=true;$('#recStop').disabled=false;$('#recStatus').textContent='جارٍ التسجيل… اضغط إيقاف وإرسال عند الانتهاء.';
+   $('#recStart').disabled=true;$('#recStop').disabled=false;$('#recStatus').textContent=L('جارٍ التسجيل… اضغط إيقاف ومعاينة عند الانتهاء.','Recording… tap Stop & preview when done.','Grabando… toca Detener y escuchar al terminar.');
       timer=setInterval(()=>{if(!document.getElementById('recTime')){cancelled=true;try{if(recorder.state!=='inactive')recorder.stop();}catch(e){}cleanup();return;}const sec=Math.floor((Date.now()-started)/1000);
     const el=$('#recTime');if(el)el.textContent='0:'+String(sec).padStart(2,'0');
         if(sec>=60&&recorder.state!=='inactive')recorder.stop();},250);
@@ -14625,6 +15003,7 @@ async function openGlobalProfile(uid,opts={}){
       <button class="gp-icon-btn gp-back" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',24)}</button>
       ${isMe?`<button class="gp-coins" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet('global:${uid}')"><img src="${RIYAL_COIN}" alt="">${u.coins||0}</button>`:''}
       <button class="gp-icon-btn" aria-label="${L('مشاركة البروفايل','Share profile')}" title="${L('مشاركة البروفايل','Share profile')}" onclick="copyGlobalProfileLink(${uid})">${icon('share',25)}</button>
+      ${isMe?`<button class="gp-icon-btn" data-app-settings aria-label="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" title="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" onclick="openAppSettings()">${icon('settings',25)}</button>`:''}
       <button class="gp-icon-btn gp-menu-btn" data-global-profile-menu aria-label="${L('خيارات البروفايل','Profile options')}" title="${L('خيارات البروفايل','Profile options')}" onclick="globalProfileMenu(${uid})">•••</button>
     </div>
     <div class="gp-card">
