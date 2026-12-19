@@ -402,7 +402,7 @@ body:has(.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap) #drawerH
 /* Wiki entry + blog/post pages: the purple drawer handle must not float
    over them (it ruins the page edge); back is the fixed header arrow. */
 body:has(.wiki-entry-page,.post-page) #drawerHandle{display:none!important}
-body:has(.mc-head) #drawerHandle{display:none!important}
+body:has(.mc-head,.am-page) #drawerHandle{display:none!important}
 /* All chats (room, DM, live, My Chats list): no purple drawer handle. */
 body:has(.chat-screen,.scr-live) #drawerHandle{display:none!important}
 #drawerHandle .dh-pill{width:21px;height:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#8b5cf6,#5b3df0);box-shadow:0 3px 14px #000a,inset 0 0 0 1px #ffffff55;color:#fff;display:flex;align-items:center;justify-content:center}
@@ -1754,6 +1754,36 @@ html[data-appearance="dark"] .mc-chip.on{background:#7c3aed;color:#fff}
 .mc-row .thumbwrap{position:relative;flex:none}
 .mc-row .unread-dot{position:absolute;top:-2px;inset-inline-start:-2px;width:11px;height:11px;border-radius:50%;background:#ef4444;border:2px solid var(--bg,#fff);z-index:2}
 .mc-muted{color:#b45309;font-size:11px;font-weight:700}
+/* «كل الأعضاء» full page (approved preview): dark head with back /
+   title / search, green invite bar, section bars, member rows with
+   level pill and blue follow / green check. No featured section. */
+.am-page{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.am-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;background:#100b2a;color:#fff;padding:calc(10px + var(--sat,0px)) 12px 10px}
+.am-head h2{flex:1;text-align:center;font-size:19px;margin:0;font-weight:800}
+.am-iconbtn{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:none;cursor:pointer}
+.am-invite{display:flex;align-items:center;justify-content:center;gap:9px;width:calc(100% - 24px);margin:12px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border-radius:12px;padding:13px;font-size:16.5px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px #22c55e33}
+.am-search{display:none;margin:0 12px 10px;position:relative}
+.am-search.open{display:block}
+.am-search input{width:100%;border-radius:999px;padding:11px 42px 11px 16px;font-size:16px}
+html[dir="rtl"] .am-search input{padding:11px 16px 11px 42px}
+.am-search .am-search-ic{position:absolute;top:50%;inset-inline-end:15px;transform:translateY(-50%);color:#9a9aa0;line-height:0;pointer-events:none}
+.am-sec{background:#241a52;color:#cfc9f5;font-size:13px;font-weight:800;padding:7px 14px;margin-top:6px}
+.am-row{display:flex;align-items:center;gap:11px;width:100%;padding:9px 14px;text-align:start;color:inherit;cursor:pointer;border-bottom:1px solid #ffffff0d}
+.am-main{flex:1;min-width:0}
+.am-name-line{display:flex;align-items:center;gap:7px;min-width:0}
+.am-name-line b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.am-lv{flex:none;color:#fff;font-size:11px;font-weight:900;border-radius:6px;padding:2.5px 7px;line-height:1.25;direction:ltr}
+.am-sub{display:block;color:#a5a0c4;font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am-follow{flex:none;background:#1976d2;color:#fff;border-radius:8px;padding:8px 13px;font-size:13.5px;font-weight:800;cursor:pointer;min-width:82px}
+.am-follow:disabled{opacity:.55}
+.am-followed{flex:none;width:82px;display:flex;align-items:center;justify-content:center;color:#22c55e;background:none;cursor:pointer;padding:6px 0}
+.am-self{flex:none;width:82px;text-align:center;color:#a5a0c4;font-size:12.5px;font-weight:800}
+.am-empty{padding:22px 16px;text-align:center;color:#a5a0c4;font-weight:700}
+html[data-appearance="light"] .am-head{background:#f4f5fb;color:#23233a}
+html[data-appearance="light"] .am-iconbtn{color:#23233a}
+html[data-appearance="light"] .am-sec{background:#e9e4fb;color:#4c1d95}
+html[data-appearance="light"] .am-row{border-bottom-color:#0000000d}
+html[data-appearance="light"] .am-sub,html[data-appearance="light"] .am-self,html[data-appearance="light"] .am-empty{color:#6b6884}
 
 @media (prefers-reduced-motion:reduce){.msg-row.fresh{animation:none}.msgs{scroll-behavior:auto}.typing-dots i{animation:none}}
 
@@ -5033,6 +5063,7 @@ async function restoreNavEntry(entry){
     else if(desc.type==='community')await openCommunity(desc.cid,desc.tab||'trend',true);
     else if(desc.type==='info')await openCommunityInfo(desc.cid);
     else if(desc.type==='communityDms')await openCommunityDMs(desc.cid);
+    else if(desc.type==='allMembers')await openAllMembers(desc.cid||null);
     else if(desc.type==='room')await openRoom(desc.roomId,desc.cid);
     else if(desc.type==='roomInfo')await openRoomInfo(desc.roomId,desc.cid);
     else if(desc.type==='dm')await openDM(desc.uid,desc.cid?{cid:desc.cid,returnTo:desc.returnTo||null}:null);
@@ -9732,7 +9763,7 @@ async function openCommunityDMs(cid){
     <h2>${L('دردشاتي','My Chats')}</h2>
     <button class="mc-create" onclick="openCreateRoomIn(${cid})">+ ${L('إنشاء','Create')}</button></div>
   <div class="mc-search"><span class="mc-search-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('بحث في دردشاتك','Search your chats')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
-  ${mcOnlineHtml(comm.members,favs,comm.members.length,`openRecentMembers(${cid})`,u=>`openDM(${u.id},{cid:${cid}})`)}
+  ${mcOnlineHtml(comm.members,favs,comm.members.length,`openAllMembers(${cid})`,u=>`openDM(${u.id},{cid:${cid}})`)}
   ${mcChipsHtml('mcSetFilterComm')}
   <div>${mcListHtml(showRooms,showDms,cid,false)}</div>
   <div style="height:98px"></div>
@@ -9748,23 +9779,106 @@ async function leaveCommunityMembership(cid){
   exitCommunityMode('communities','غادرت المجتمع، رجعناك للعالمي ');
  }catch(e){toast(e.message);}
 }
-/* «كل الأعضاء» in My Chats opens a dedicated section with the
-   latest joined members only — no online strip / chatting /
-   viewing cards (user request). */
-async function openRecentMembers(cid=null){
+/* «كل الأعضاء» in My Chats opens a full members page (approved
+   preview): back / «الأعضاء» / search head, green «دعوة الأعضاء» bar
+   inside a community, then leaders, curators, and forum members from
+   newest joined to oldest — no featured section on this page. Each
+   row: avatar, name + level pill, note (leaders/curators) or join
+   date (members), and a blue «+ متابعة» button that becomes a green
+   check once followed. */
+let allMembersState=null;
+function amJoinedLabel(m){
+  const t=+m.joinedAt||0;if(!t)return '';
+  const days=Math.floor((Date.now()-t)/864e5);
+  if(days<=0)return L('انضم اليوم','Joined today','Se unió hoy');
+  if(days===1)return L('انضم أمس','Joined yesterday','Se unió ayer');
+  if(days===2)return L('انضم قبل يومين','Joined 2 days ago','Se unió hace 2 días');
+  if(days<7)return L('انضم قبل '+days+' أيام','Joined '+days+' days ago','Se unió hace '+days+' días');
+  if(days<14)return L('انضم قبل أسبوع','Joined a week ago','Se unió hace una semana');
+  if(days<30){const w=Math.floor(days/7);return L('انضم قبل '+w+' أسابيع','Joined '+w+' weeks ago','Se unió hace '+w+' semanas');}
+  if(days<365){const mo=Math.max(1,Math.floor(days/30));return mo===1?L('انضم قبل شهر','Joined a month ago','Se unió hace un mes'):L('انضم قبل '+mo+' أشهر','Joined '+mo+' months ago','Se unió hace '+mo+' meses');}
+  const y=Math.floor(days/365);
+  return y===1?L('انضم قبل سنة','Joined a year ago','Se unió hace un año'):y===2?L('انضم قبل سنتين','Joined 2 years ago','Se unió hace 2 años'):L('انضم قبل '+y+' سنوات','Joined '+y+' years ago','Se unió hace '+y+' años');
+}
+const AM_LV_COLORS=['#7c3aed','#ec4899','#0ea5e9','#f59e0b','#22c55e','#1976d2','#e5484d','#14b8a6'];
+function amFollowHtml(m){
+  if(me&&m.id===me.id)return `<span class="am-self">${L('أنت','You','Tú')}</span>`;
+  if(m.isFollowing)return `<button type="button" class="am-followed" aria-label="${L('إلغاء المتابعة','Unfollow','Dejar de seguir')}" title="${L('إلغاء المتابعة','Unfollow','Dejar de seguir')}" onclick="event.stopPropagation();amToggleFollow(${m.id},this)">${icon('check',27)}</button>`;
+  return `<button type="button" class="am-follow" onclick="event.stopPropagation();amToggleFollow(${m.id},this)">+ ${L('متابعة','Follow','Seguir')}</button>`;
+}
+async function amToggleFollow(uid,btn){
+  if(!allMembersState||btn.disabled)return;
+  btn.disabled=true;
+  try{
+    await toggleFollow(uid);
+    const d=allMembersState.data;
+    [...(d.leaders||[]),...(d.curators||[]),...(d.members||[])].forEach(m=>{if(m.id===uid)m.isFollowing=!m.isFollowing;});
+    const m=[...(d.leaders||[]),...(d.curators||[]),...(d.members||[])].find(x=>x.id===uid);
+    if(m&&btn.parentNode){const tmp=document.createElement('span');tmp.innerHTML=amFollowHtml(m);btn.replaceWith(tmp.firstChild);}
+    myChatsCache=null;
+  }catch(e){toast(e.message);btn.disabled=false;}
+}
+function amRowHtml(m,cid,sub){
+  const nm=memberDisplayName(m);
+  const go=cid?`openMemberProfile(${cid},${m.id})`:`openGlobalProfile(${m.id})`;
+  const search=((m.localName||'')+' '+(m.name||'')+' '+(m.username||'')).toLowerCase();
+  return `<div class="am-row" role="button" tabindex="0" data-am-search="${esc(search)}" aria-label="${esc(nm)}"
+    onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">
+    ${avatar(m,46)}
+    <span class="am-main"><span class="am-name-line"><b style="color:${esc(m.accentLocal||m.accent||m.color||'#fff')};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(nm)}</b><span class="am-lv" style="background:${AM_LV_COLORS[Math.abs(+m.level||1)%AM_LV_COLORS.length]}">Lv${Math.max(1,Math.min(20,Math.round(+m.level)||1))}</span>${plusBadge(m)}</span>
+    ${sub?`<span class="am-sub">${esc(sub)}</span>`:''}</span>
+    ${amFollowHtml(m)}</div>`;
+}
+function amSectionHtml(title,rows){
+  if(!rows.length)return '';
+  return `<div class="am-sec-wrap"><div class="am-sec">${title}</div>${rows.join('')}</div>`;
+}
+function toggleAllMembersSearch(){
+  const box=document.getElementById('amSearchBox');if(!box)return;
+  box.classList.toggle('open');
+  if(box.classList.contains('open')){const inp=document.getElementById('amSearch');if(inp)inp.focus();}
+  else{const inp=document.getElementById('amSearch');if(inp){inp.value='';filterAllMembers('');}}
+}
+function filterAllMembers(q){
+  q=String(q||'').trim().toLowerCase();
+  document.querySelectorAll('.am-sec-wrap').forEach(sec=>{
+    let any=false;
+    sec.querySelectorAll('.am-row').forEach(row=>{
+      const show=!q||(row.dataset.amSearch||'').includes(q);
+      row.style.display=show?'':'none';if(show)any=true;
+    });
+    sec.style.display=any?'':'none';
+  });
+  const empty=document.getElementById('amNoResults');
+  if(empty)empty.style.display=q&&![...document.querySelectorAll('.am-row')].some(r=>r.style.display!=='none')?'':'none';
+}
+async function openAllMembers(cid=null){
+  clearTimers();
   let d;
   try{d=await api(cid?`/api/communities/${cid}/recent-members`:'/api/recent-members');}
   catch(e){toast(e.message);return;}
-  const rows=(d.recent||[]).map(m=>{
-    const joined=m.joinedAt?new Date(m.joinedAt).toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'}):'';
-    const sub=[m.username?'@'+m.username:'',(!cid&&m.communityName)?m.communityName:'',joined?L('انضم ','Joined ')+joined:''].filter(Boolean).join(' • ');
-    const go=cid?`closeSheet();openMemberProfile(${cid},${m.id})`:`closeSheet();openGlobalProfile(${m.id})`;
-    return `<button class="mrow" onclick="${go}"><span class="online-ava">${avatar(m,44)}</span>
-      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${esc(sub)}</span></span>${icon('chev',18)}</button>`;
-  }).join('');
-  openSheet(`<div class="online-sheet"><h3>${icon('user',20)} ${L('آخر الأعضاء المنضمين','Latest joined members')}</h3>
-   ${rows||`<p class="muted">${L('لا أعضاء بعد','No members yet')}</p>`}</div>`);
+  allMembersState={cid:cid||null,data:d};
+  recordScreen({type:'allMembers',cid:cid||null});
+  syncGlobalNav();
+  const c=d.community||null;
+  const canInvite=!!(cid&&c&&c.slug&&(c.invitePermission!=='leaders'||['agent','leader'].includes(c.myRole)));
+  const noteOf=m=>((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'');
+  const memberSub=m=>[amJoinedLabel(m),(!cid&&m.communityName)?m.communityName:''].filter(Boolean).join(' • ');
+  view.innerHTML=`<div class="am-page">
+   <div class="am-head"><button type="button" class="am-iconbtn" aria-label="${L('رجوع','Back','Volver')}" onclick="navBack()">${icon('back',24)}</button>
+    <h2>${L('الأعضاء','Members','Miembros')}</h2>
+    <button type="button" class="am-iconbtn" aria-label="${L('بحث','Search','Buscar')}" onclick="toggleAllMembersSearch()">${icon('search',24)}</button></div>
+   ${canInvite?`<button type="button" class="am-invite" onclick="shareComm('${esc(c.slug)}')">${icon('users',22)}+ ${L('دعوة الأعضاء','Invite members','Invitar miembros')}</button>`:''}
+   <div class="am-search" id="amSearchBox"><span class="am-search-ic">${icon('search',18)}</span><input id="amSearch" type="search" placeholder="${L('ابحث عن عضو…','Search members…','Buscar miembros…')}" oninput="filterAllMembers(this.value)" autocomplete="off"></div>
+   ${amSectionHtml(L('القادة','Leaders','Líderes'),(d.leaders||[]).map(m=>amRowHtml(m,cid,noteOf(m))))}
+   ${amSectionHtml(L('المنسقون','Curators','Curadores'),(d.curators||[]).map(m=>amRowHtml(m,cid,noteOf(m))))}
+   ${amSectionHtml(cid?L('أعضاء المنتدى من الأحدث للأقدم','Forum members, newest to oldest','Miembros del foro, del más nuevo al más antiguo'):L('الأعضاء من الأحدث للأقدم','Members, newest to oldest','Miembros, del más nuevo al más antiguo'),(d.members||[]).map(m=>amRowHtml(m,cid,memberSub(m))))}
+   ${!(d.total)?`<div class="am-empty">${L('لا أعضاء بعد','No members yet','Aún no hay miembros')}</div>`:''}
+   <div class="am-empty" id="amNoResults" style="display:none">${L('لا نتائج مطابقة لبحثك','No results match your search','Sin resultados para tu búsqueda')}</div>
+  </div>`;
+  window.scrollTo(0,0);
 }
+async function openRecentMembers(cid=null){return openAllMembers(cid);}
 async function openOnlineMembers(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('users',20)} ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</h3>
@@ -9894,7 +10008,7 @@ async function renderChats(fresh=false){
     ${globalRefreshBtn()}
     <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
   <div class="mc-search"><span class="mc-search-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('بحث في دردشاتك','Search your chats')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
-  ${mcOnlineHtml(d.members||d.online||[],d.favorites||[],d.membersCount||0,'openRecentMembers()',u=>`openDM(${u.id})`,(d.online||[]).length)}
+  ${mcOnlineHtml(d.members||d.online||[],d.favorites||[],d.membersCount||0,'openAllMembers()',u=>`openDM(${u.id})`,(d.online||[]).length)}
   ${mcChipsHtml('mcSetFilter')}
   ${d.live.length&&chatFilter!=='dm'?`<h2 class="sec"><span class="live-dot-ui"></span> Live now</h2>${d.live.map(l=>liveCard(l)).join('')}`:''}
   <div>${mcListHtml(showRooms,showDms,null,true)}</div>

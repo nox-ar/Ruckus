@@ -2121,6 +2121,25 @@ function memberView(m,meId){
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
     notifyMuted:!!m.notifyMuted,pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
 }
+/* Slim row for the full «كل الأعضاء» page: identity, level, role,
+   join date and follow state only — never coins/email/gallery. */
+function slimMemberListView(m,meId,extra={}){
+  const v=memberView(m,meId);if(!v)return null;
+  const {id,name,localName,username,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
+  return {id,name,localName,username,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
+}
+/* «كل الأعضاء» page order (owner-approved preview): leaders first
+   (agent merged in, always first), then curators, then forum members
+   newest joined to oldest. No featured section on this page. */
+function groupedMembers(memberships,meId,extraOf){
+  const rows=memberships.map(m=>slimMemberListView(m,meId,extraOf?extraOf(m):{})).filter(Boolean);
+  const asc=(a,b)=>(a.joinedAt||0)-(b.joinedAt||0)||a.id-b.id;
+  const desc=(a,b)=>(b.joinedAt||0)-(a.joinedAt||0)||b.id-a.id;
+  return {leaders:rows.filter(r=>r.role==='agent'||r.role==='leader').sort((a,b)=>((a.role==='agent'?0:1)-(b.role==='agent'?0:1))||asc(a,b)),
+    curators:rows.filter(r=>r.role==='curator').sort(asc),
+    members:rows.filter(r=>!['agent','leader','curator'].includes(r.role)).sort(desc),
+    total:rows.length,recent:rows.slice().sort(desc).slice(0,50)};
+}
 const roomOrderSort=(a,b)=>((a.sortOrder||0)-(b.sortOrder||0))||((a.createdAt||0)-(b.createdAt||0))||(a.id-b.id);
 // Pinned posts first in the leader-chosen order, then featured in their
 // chosen order, then everything else newest first (trend re-sorts by
@@ -5064,10 +5083,11 @@ async function api(req,res,url){
     if(sub==='recent-members'&&method==='GET'){
       if(needAuth())return;
       {const cv=communityView(c,me.id);if(!cv.joined&&!cv.previewable)return send(res,403,{error:'انضم للمجتمع أولًا'});}
-      const recent=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)&&!eitherBlocked(me.id,m.userId))
-        .sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0)).slice(0,50)
-        .map(m=>({...memberView(m,me.id),communityId:c.id,communityName:c.name})).filter(x=>x&&x.id);
-      return send(res,200,{recent,community:{id:c.id,name:c.name}});
+      const mine=memberOf(me.id,c.id);
+      const grouped=groupedMembers(
+        state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)&&!eitherBlocked(me.id,m.userId)),
+        me.id,()=>({communityId:c.id,communityName:c.name}));
+      return send(res,200,{...grouped,community:{id:c.id,name:c.name,slug:c.slug||'',invitePermission:c.invitePermission||'anyone',myRole:isActiveMembership(mine)?mine.role:null}});
     }
     if(sub==='leaderboard'&&method==='GET'){
       if(needAuth())return;
@@ -6732,14 +6752,17 @@ async function api(req,res,url){
   if(route==='recent-members'&&method==='GET'){
     if(needAuth())return;
     const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)&&inMySection(state.communities.find(c=>c.id===m.communityId),me)).map(m=>m.communityId);
-    const latestByUser=new Map();
+    /* One row per person across my communities in this section: their
+       highest role wins (agent > leader > curator > member), then the
+       latest join date. Same leaders/curators/members grouping. */
+    const rank=r=>r==='agent'?3:r==='leader'?2:r==='curator'?1:0;
+    const bestByUser=new Map();
     state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&!eitherBlocked(me.id,m.userId))
-      .sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0))
-      .forEach(m=>{if(!latestByUser.has(m.userId))latestByUser.set(m.userId,m);});
-    const recent=[...latestByUser.values()].sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0)).slice(0,50)
-      .map(m=>{const c=state.communities.find(x=>x.id===m.communityId);return {...memberView(m,me.id),communityId:m.communityId,communityName:c?c.name:''};})
-      .filter(x=>x&&x.id);
-    return send(res,200,{recent});
+      .forEach(m=>{const cur=bestByUser.get(m.userId);
+        if(!cur||rank(m.role)>rank(cur.role)||(rank(m.role)===rank(cur.role)&&(m.joinedAt||0)>(cur.joinedAt||0)))bestByUser.set(m.userId,m);});
+    const grouped=groupedMembers([...bestByUser.values()],me.id,
+      m=>{const c=state.communities.find(x=>x.id===m.communityId);return {communityId:m.communityId,communityName:c?c.name:''};});
+    return send(res,200,{...grouped,community:null});
   }
   if(route==='my-chats'&&method==='GET'){
     if(needAuth())return;
