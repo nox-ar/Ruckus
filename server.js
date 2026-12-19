@@ -4664,7 +4664,7 @@ async function api(req,res,url){
     if(!c)return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -4707,6 +4707,14 @@ async function api(req,res,url){
         viewing:members.filter(m=>viewingIds.has(m.id)&&presenceVisible(m)),viewingPosts,liveChatting:members.filter(m=>liveIds.has(m.id)&&presenceVisible(m)),
         agents:members.filter(m=>m.role==='agent'),leaders:members.filter(m=>m.role==='leader'),curators:members.filter(m=>m.role==='curator'),
         recent:members.slice().sort((a,b)=>b.joinedAt-a.joinedAt).slice(0,20),all:members});
+    }
+    if(sub==='recent-members'&&method==='GET'){
+      if(needAuth())return;
+      {const cv=communityView(c,me.id);if(!cv.joined&&!cv.previewable)return send(res,403,{error:'انضم للمجتمع أولًا'});}
+      const recent=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)&&!eitherBlocked(me.id,m.userId))
+        .sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0)).slice(0,50)
+        .map(m=>({...memberView(m,me.id),communityId:c.id,communityName:c.name})).filter(x=>x&&x.id);
+      return send(res,200,{recent,community:{id:c.id,name:c.name}});
     }
     if(sub==='leaderboard'&&method==='GET'){
       if(needAuth())return;
@@ -6237,6 +6245,18 @@ async function api(req,res,url){
     state.drafts=state.drafts.filter(d=>!(d.id===+dmDraft[1]&&d.userId===me.id));
     if(state.drafts.length===before)return send(res,404,{error:'المسودة غير موجودة'});
     save();return send(res,200,{ok:true});
+  }
+  if(route==='recent-members'&&method==='GET'){
+    if(needAuth())return;
+    const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId);
+    const latestByUser=new Map();
+    state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&!eitherBlocked(me.id,m.userId))
+      .sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0))
+      .forEach(m=>{if(!latestByUser.has(m.userId))latestByUser.set(m.userId,m);});
+    const recent=[...latestByUser.values()].sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0)).slice(0,50)
+      .map(m=>{const c=state.communities.find(x=>x.id===m.communityId);return {...memberView(m,me.id),communityId:m.communityId,communityName:c?c.name:''};})
+      .filter(x=>x&&x.id);
+    return send(res,200,{recent});
   }
   if(route==='my-chats'&&method==='GET'){
     if(needAuth())return;
