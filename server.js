@@ -5661,7 +5661,7 @@ async function api(req,res,url){
       if(body.requestId){
         state.wikiCatalogRequests=Array.isArray(state.wikiCatalogRequests)?state.wikiCatalogRequests:[];
         const req=state.wikiCatalogRequests.find(r=>r.id===+body.requestId&&r.postId===p.id);
-        if(!req||req.status!=='pending')return send(res,400,{error:'هذا الطلب مو معلّق'});
+        if(!req||req.status!=='pending')return send(res,400,{error:'هذا الطلب انحسم أصلًا'});
         if(action==='reject'){
           req.status='rejected';req.reviewedAt=now();req.reviewedBy=me.id;
           logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));
@@ -5712,7 +5712,7 @@ async function api(req,res,url){
       }
       if(action==='move'){
         if(cat.status!=='approved')return send(res,400,{error:'النقل للمداخل المقبولة فقط'});
-      }else if(cat.status!=='pending')return send(res,400,{error:'هذا الطلب مو معلّق'});
+      }else if(cat.status!=='pending')return send(res,400,{error:'هذا الطلب انحسم أصلًا'});
       if(action==='approve'||action==='move'){
         const {folders,folder}=pickFolder();
         if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});

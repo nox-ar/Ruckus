@@ -1792,7 +1792,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .wiki-entry-card{display:flex;gap:12px;width:100%;text-align:start;background:#1a1433;border:1px solid #ffffff1a;border-radius:16px;padding:11px;margin:0 0 10px;color:#fff;align-items:center}
 .wiki-entry-thumb{width:64px;height:88px;border-radius:10px;overflow:hidden;flex:none;background:linear-gradient(150deg,#34246f,#120d2e);display:flex;align-items:center;justify-content:center;color:#f5a623;border:2px solid #ffffff2a}
 .wiki-entry-thumb img{width:100%;height:100%;object-fit:cover}
-.wiki-status{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px}
+.wiki-status{display:inline-block;white-space:nowrap;font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;line-height:1.5}
 .wiki-status.pending{background:#f59e0b;color:#3a2a00}.wiki-status.approved{background:#22c55e;color:#06280f}.wiki-status.rejected{background:#e5484d;color:#fff}
 .wiki-review-btns{display:flex;gap:10px;margin-top:9px}
 .wiki-review-btns .btn{flex:1;padding:12px;font-weight:900;font-size:15px}
@@ -1804,6 +1804,34 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .wiki-tabs{display:flex;gap:8px;padding:0 12px 12px}
 .wiki-tabs button{flex:1;padding:11px;border-radius:12px;background:#ffffff14;color:#fff;font-weight:900}
 .wiki-tabs button.on{background:#7c5cff}
+.wreq-page{margin:-12px -12px 0;background:#eef0fb;color:#17142b;min-height:100dvh}
+.wreq-head{background:linear-gradient(180deg,#341a6e,#2a145c);color:#fff;padding:calc(14px + var(--sat,0px)) 14px 0}
+.wreq-head .row{align-items:center}
+.wreq-head h2{flex:1;text-align:center;font-size:17px;margin:0}
+.wreq-back{width:40px;height:40px;background:none;color:#fff;font-size:28px;font-weight:900}
+.wreq-tabs{display:flex;margin-top:14px}
+.wreq-tabs button{flex:1;background:none;color:#c9bdf2;font-weight:900;font-size:14px;padding:10px 4px;border-bottom:3px solid transparent}
+.wreq-tabs button.on{color:#fff;border-bottom-color:#fff}
+.wreq-list{padding:14px 12px 110px}
+.wreq-card{background:#fff;border:1px solid #e3e0f5;border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 4px 14px #2a145c14}
+.wreq-main{display:flex;gap:12px;align-items:flex-start}
+.wreq-thumb{width:56px;flex:none;background:none;padding:0}
+.wreq-thumb .wiki-entry-thumb{width:56px;height:66px;border:1px solid #e3e0f5;border-radius:9px}
+.wreq-thumb-name{display:block;font-size:11px;font-weight:900;color:#17142b;margin-top:4px;overflow-wrap:anywhere;text-align:center}
+.wreq-info{flex:1;min-width:0}
+.wreq-author{display:flex;align-items:center;gap:6px;font-weight:900;font-size:14px}
+.wreq-time{margin-inline-start:auto;color:#9a94b8;font-size:11.5px;font-weight:700;white-space:nowrap}
+.wreq-dup{display:inline-block;margin-top:7px;background:#fff7e0;border:1.5px solid #f5a623;color:#9a6a00;font-size:11px;font-weight:900;padding:2px 12px;border-radius:999px;white-space:nowrap}
+.wreq-note{color:#6b6590;font-size:12.5px;line-height:1.7;margin-top:7px}
+.wreq-btns{display:flex;gap:10px;margin-top:12px}
+.wreq-btns .btn{flex:1;padding:9px;font-weight:900;font-size:14px;border-radius:9px}
+.wreq-strip{margin-top:12px;text-align:center;font-weight:900;font-size:13.5px;padding:8px;border-radius:9px;border:1.5px solid}
+.wreq-strip.approved{color:#0d8a4d;border-color:#12b76a;background:#e9f9f1}
+.wreq-strip.rejected{color:#d92d20;border-color:#e5484d;background:#fdecec}
+.wreq-move{width:100%;margin-top:10px;padding:9px;border-radius:9px;background:#f1efff;color:#4a2fb8;font-weight:900}
+.wreq-empty{background:#fff;border:1px solid #e3e0f5;border-radius:16px;padding:22px;text-align:center;color:#8a84ad;font-weight:800}
+.wdup-gold{width:100%;padding:14px;border-radius:13px;background:#f5b301;color:#17142b;font-weight:900;font-size:15px;margin-top:12px}
+.wdup-purple{width:100%;padding:14px;border-radius:13px;background:#7c3aed;color:#fff;font-weight:900;font-size:15px;margin-top:10px}
 /* Wiki entry page: dark hero, portrait card, light About/Author/Contributors */
 .wiki-entry-page{margin:-12px -12px 0;background:#f4f4f7;color:#17142b;min-height:100dvh}
 .wiki-entry-hero{position:relative;overflow:hidden;padding:26px 14px 26px;background:linear-gradient(180deg,#000 0%,#000 52%,#3d3d3d 74%,#b9b9b9 90%,#f4f4f7 100%);color:#fff}
@@ -6742,35 +6770,46 @@ function renderWikiSubmissions(){
   const card=p=>{
     window._postCache=window._postCache||{};window._postCache[p.id]=p;
     const cat=p.wikiCatalog||{};
-    return `<div class="card" style="margin:0 12px 12px">
-     <div class="row" style="align-items:flex-start"><button style="background:none" onclick="openWikiEntry(${p.id},${st.cid})">${wikiEntryThumb(p)}</button>
-      <div class="grow" style="min-width:0"><b style="overflow-wrap:anywhere">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</b>
-      <div class="muted" style="margin-top:5px;display:flex;align-items:center;gap:6px">${avatar(p.author,22)}${esc(p.author?memberDisplayName(p.author):'')} • ${cat.submittedAt?new Date(cat.submittedAt).toLocaleString(locale()):''}</div>
-      <div style="margin-top:7px">${wikiCatalogStatusHtml(p)}${p.wikiRequest&&p.wikiRequest.duplicate?` <span class="wiki-status pending">${L('طلب مكرر','Duplicate request')}${p.wikiRequest.inCatalog?L(' — المدخل في الكاتالوج أصلًا',' — already in the catalog'):''}</span>`:''}</div>
-      ${cat.note?`<p class="muted" style="line-height:1.7;margin-top:7px">${L('ملاحظة الكاتب','Author note')}: ${esc(cat.note)}</p>`:''}</div></div>
-     ${cat.status==='pending'?`<div class="wiki-review-btns">
+    const dup=!!(p.wikiRequest&&p.wikiRequest.duplicate);
+    return `<div class="wreq-card">
+     <div class="wreq-main"><button class="wreq-thumb" onclick="openWikiEntry(${p.id},${st.cid})">${wikiEntryThumb(p)}<span class="wreq-thumb-name">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</span></button>
+      <div class="wreq-info">
+       <div class="wreq-author">${avatar(p.author,22)}<span>${esc(p.author?memberDisplayName(p.author):'')}</span><span class="wreq-time">${cat.submittedAt?postRelTime(cat.submittedAt):''}</span></div>
+       ${dup?`<span class="wreq-dup">${L('طلب مكرر','Duplicate request')}</span>`:''}
+       ${cat.note?`<p class="wreq-note">${L('ملاحظة الكاتب','Author note')}: ${esc(cat.note)}</p>`:''}
+      </div></div>
+     ${cat.status==='pending'?`<div class="wreq-btns">
        <button class="btn wiki-reject" onclick="rejectWiki(${p.id},${p.wikiRequest?p.wikiRequest.id:0})">${L('رفض','Reject')}</button>
        <button class="btn wiki-approve" onclick="openWikiApprove(${p.id},${p.wikiRequest?p.wikiRequest.id:0},${!!(p.wikiRequest&&p.wikiRequest.inCatalog)})">${L('قبول','Approve')}</button></div>`
-     :cat.status==='approved'&&!p.wikiRequest?`<div class="wiki-review-btns"><button class="btn" onclick="openWikiPickFolder(${p.id},true)">${icon('folder',16)} ${L('نقل لمجلد ثانٍ','Move to another folder')}</button></div>`:''}
+     :cat.status==='approved'||cat.status==='rejected'?`<div class="wreq-strip ${cat.status}">${cat.status==='approved'?L('مقبول','Approved'):L('مرفوض','Rejected')}</div>${cat.status==='approved'&&!p.wikiRequest?`<button class="wreq-move" onclick="openWikiPickFolder(${p.id},true)">${icon('folder',16)} ${L('نقل لمجلد ثانٍ','Move to another folder')}</button>`:''}`:''}
     </div>`;};
   recordCommunityScreen({type:'wikiSubmissions',cid:st.cid});syncGlobalNav();
-  view.innerHTML=`<div class="topbar"><button class="icon-btn" onclick="openCommunity(${st.cid},'wiki')">‹</button>
-    <h2 style="font-size:16px" class="grow">${L('طلبات الويكي','Wiki submissions')}</h2></div>
-  <div class="wiki-tabs">
-    <button class="${st.tab==='pending'?'on':''}" onclick="openWikiSubmissions(${st.cid},'pending')">${L('المعلقة','Pending')} (${st.pending.length})</button>
-    <button class="${st.tab==='all'?'on':''}" onclick="openWikiSubmissions(${st.cid},'all')">${L('الكل','All')} (${st.all.length})</button></div>
-  ${list.map(card).join('')||`<div class="card muted" style="margin:0 12px">${st.tab==='pending'?L('لا طلبات معلقة','No pending submissions'):L('لا طلبات بعد','No submissions yet')}</div>`}
-  <div style="height:98px"></div>${floatbarHtml(st.cid,commData,true)}`;
+  view.innerHTML=`<div class="wreq-page"><div class="wreq-head">
+    <div class="row"><button class="wreq-back" onclick="openCommunity(${st.cid},'wiki')" aria-label="${L('رجوع','Back')}">›</button>
+    <h2>${L('طلبات الويكي','Wiki submissions')}</h2><span style="width:40px"></span></div>
+    <div class="wreq-tabs">
+      <button class="${st.tab==='pending'?'on':''}" onclick="openWikiSubmissions(${st.cid},'pending')">${L('المعلّقة','Pending')} ${st.pending.length}</button>
+      <button class="${st.tab==='all'?'on':''}" onclick="openWikiSubmissions(${st.cid},'all')">${L('الكل','All')} ${st.all.length}</button>
+    </div></div>
+  <div class="wreq-list">${list.map(card).join('')||`<div class="wreq-empty">${st.tab==='pending'?L('لا طلبات معلقة','No pending submissions'):L('لا طلبات بعد','No submissions yet')}</div>`}</div></div>
+  ${floatbarHtml(st.cid,commData,true)}`;
+}
+function wikiAlreadyDecided(e){
+  if(!/انحسم|already decided/i.test(e.message||''))return false;
+  openSheet(`<h3 style="text-align:center">${L('هذا الطلب انحسم أصلًا','This request was already decided')}</h3>
+   <button class="sheet-item" style="justify-content:center;color:#2563eb;font-weight:900" onclick="closeSheet()">${L('حسنًا','OK')}</button>`);
+  const st=wikiSubState;if(st)openWikiSubmissions(st.cid,st.tab);
+  return true;
 }
 let wikiPickState=null;
 function openWikiApprove(pid,requestId=0,inCatalog=false){
   if(requestId&&inCatalog){
     wikiPickState={pid,move:false,folderId:0,requestId,decision:''};
-    openSheet(`<h3>${L('هل تريد استبداله بالموجود ولا إضافة جديد؟','Replace the existing entry or add it as a new one?')}</h3>
-     <p class="muted" style="line-height:1.8">${L('هذا المدخل موجود في الكاتالوج أصلًا. الاستبدال يحدّث المدخل الحالي، والإضافة تحط نسخة ثانية جنبه.','This entry is already in the catalog. Replacing updates the current entry; adding puts a second copy beside it.')}</p>
-     <button class="sheet-item" onclick="chooseWikiDuplicate('replace')">${icon('refresh',18)} ${L('استبدال الموجود','Replace existing')}</button>
-     <button class="sheet-item" onclick="chooseWikiDuplicate('add')">${icon('plus',18)} ${L('إضافة جديد','Add as new')}</button>
-     <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    openSheet(`<p style="text-align:center;color:#9a6a00;font-weight:900;margin:0">${L('المدخل في الكاتالوج أصلًا','The entry is already in the catalog')}</p>
+     <h3 style="text-align:center;line-height:1.7">${L('استبدال الموجود ولا إضافة جديد؟','Replace the existing one, or add it as new?')}</h3>
+     <button class="wdup-gold" onclick="chooseWikiDuplicate('replace')">${L('استبدال الموجود','Replace existing')}</button>
+     <button class="wdup-purple" onclick="chooseWikiDuplicate('add')">${L('إضافة جديد','Add as new')}</button>
+     <button class="sheet-item" style="justify-content:center" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
     return;
   }
   openWikiPickFolder(pid,false,requestId);
@@ -6805,7 +6844,7 @@ async function confirmWikiApprove(){
   try{await post(`/api/posts/${pk.pid}/wiki-review`,{action:pk.move?'move':'approve',folderId:pk.folderId,requestId:pk.requestId||0,decision:pk.decision||''});
     closeSheet();toast(pk.move?L('اننقل المدخل','Entry moved'):pk.decision==='replace'?L('استُبدل المدخل الموجود في الكاتالوج','Existing catalog entry replaced'):pk.decision==='add'?L('أُضيف كمدخل جديد في الكاتالوج','Added as a new catalog entry'):L('قُبل المدخل وانحط في المجلد','Entry approved into the folder'));
     openWikiSubmissions(st.cid,st.tab);
-  }catch(e){toast(e.message);}
+  }catch(e){if(!wikiAlreadyDecided(e))toast(e.message);}
 }
 async function rejectWiki(pid,requestId=0){
   const st=wikiSubState;if(!st)return;
@@ -6813,7 +6852,7 @@ async function rejectWiki(pid,requestId=0){
   if(reason===null)return;
   try{await post(`/api/posts/${pid}/wiki-review`,{action:'reject',reason,requestId});
     toast(L('رُفض الطلب','Submission rejected'));openWikiSubmissions(st.cid,st.tab);
-  }catch(e){toast(e.message);}
+  }catch(e){if(!wikiAlreadyDecided(e))toast(e.message);}
 }
 
 /* ===== Post comments: like + threaded replies (text or sticker, like chat) ===== */
