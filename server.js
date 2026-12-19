@@ -1699,6 +1699,18 @@ function communityView(c,meId){
   const recent=state.posts.filter(p=>p.communityId===c.id&&now()-p.createdAt<7*864e5).length
     +state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<7*864e5;}).length;
   const act=communityActivity(c);
+  // «نشط الآن» card strip: members shown online (15-minute grace;
+  // Invisible excluded for everyone but themselves), with the first
+  // three faces for the card's mini avatars. Hidden/reset local
+  // identities and block relationships never leak a real picture.
+  const onlineMembers=members.filter(x=>isActiveMembership(x)&&presenceOnline(userById(x.userId),meId));
+  const activeNowAvatars=onlineMembers.filter(x=>!(meId&&meId!==x.userId&&eitherBlocked(meId,x.userId))).slice(0,3).map(x=>{
+    const u=userById(x.userId),hide=profileHideOf(x),applyHide=!!hide&&meId!==u.id;
+    const hideAvatar=applyHide&&hide.avatar,hideName=applyHide&&hide.name,reset=!!x.profileReset;
+    return {name:hideName?'عضو':(reset?(x.localName||'عضو مخالف'):(x.localName||u.name)),
+      avatar:(hideAvatar||reset)?(reset&&!hideAvatar?(x.avatar||''):''):(x.avatar!==undefined?x.avatar:u.avatar),
+      color:reset?'#7c5cff':u.color,accent:reset?(x.accent||'#7c5cff'):(x.accent||u.accent)};
+  });
   const {walletCoins:_wc,donationLedger:_dl,...pub}=c;
   return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),
     banned:!!m&&m.status==='banned',
@@ -1709,7 +1721,7 @@ function communityView(c,meId){
     previewable:!!meId&&!isActiveMembership(m)&&!(m&&m.status==='banned')&&!c.archived&&c.privacy!=='closed',
     joinPending:!!meId&&state.joinRequests.some(r=>r.communityId===c.id&&r.userId===meId&&r.status==='pending'),mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,notifyPrefs:isActiveMembership(m)?sanitizeNotifyPrefs(m):undefined,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
-    online:members.filter(x=>isActiveMembership(x)&&presenceOnline(userById(x.userId),meId)).length,
+    online:onlineMembers.length,activeNowAvatars,
     wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m,userById(meId)):null,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0};
 }
 
