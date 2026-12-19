@@ -835,6 +835,13 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .support-status.reviewing{background:#4a3800;color:#f5c542}.support-status.replied{background:#06351f;color:#4ade80}
 .support-status.closed{background:#2b2b3d;color:#b9b3e6}
 .support-reply{background:#120d2e;border-radius:11px;padding:10px 12px;margin-top:9px;white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere;max-width:100%}
+.gp-menu-row{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 20px;font-size:16.5px;font-weight:700;line-height:1.35}
+.gp-menu-ic{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0}
+.gp-menu-ic .ui-icon{display:block}
+.gp-menu-ic.support{background:#f59e0b;color:#fff;font-size:23px;font-weight:900;line-height:1}
+.gp-menu-label{flex:1;min-width:0;text-align:start;overflow-wrap:anywhere}
+.gp-menu-value{color:#16a34a;font-weight:800;flex:none}
+.gp-menu-chev{color:#9aa0a6;font-size:20px;font-weight:700;flex:none;line-height:1}
 .support-menu-ic{width:34px;height:34px;border-radius:50%;background:#f5c542;color:#3a2a00;display:inline-flex;align-items:center;justify-content:center;font-weight:900;flex:none}
 html[data-appearance="light"] .support-card{background:#fff;border-color:#e3e5f2;color:#23233a}
 html[data-appearance="light"] .support-card input,html[data-appearance="light"] .support-card textarea,html[data-appearance="light"] .support-attach{background:#f4f5fb;border-color:#d8dbec;color:#23233a}
@@ -3345,7 +3352,7 @@ async function setSection(next,opts={}){
 }
 function appLanguageName(code){return code==='ar'?'العربية':code==='es'?'Español':'English';}
 function appLanguageRowHtml(back){
-  if(back==='global-menu')return `<button type="button" class="profile-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker('global-menu')" style="display:flex;align-items:center;gap:10px"><span style="flex:1;text-align:start">${L('لغة التطبيق','App language','Idioma de la app')}</span><span data-no-i18n style="display:inline-flex;align-items:center;gap:7px;font-weight:700;color:#16a34a">${flagSvg(lang)}${appLanguageName(lang)}</span><span aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
+  if(back==='global-menu')return `<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker('global-menu')"><span class="gp-menu-ic">${icon('globe',40,'#22c55e')}</span><span class="gp-menu-label">${L('لغة التطبيق','App language','Idioma de la app')}</span><span class="gp-menu-value" data-no-i18n>${appLanguageName(lang)}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
   const inCommunity=back!=null&&back!=='global';
   return `<button type="button" class="sheet-item" data-app-language onclick="openAppLanguagePicker(${inCommunity?back:"'global'"})" style="display:flex;align-items:center;gap:10px;background:#22c55e26;border:1.5px solid #22c55e;border-radius:14px;margin:8px 0;font-size:15px;min-height:52px;${inCommunity?'width:calc(100% - 44px);margin:8px 22px;color:#111;font-size:16px':''}">
     <span style="flex:1;text-align:start;font-weight:800">${L('لغة التطبيق','App language','Idioma de la app')}</span>
@@ -3538,11 +3545,11 @@ smile:'#f59e0b',sticker:'#f59e0b',ghost:'#6366f1',bot:'#64748b',dice:'#e5484d',c
 'card-back':'#a855f7',xo:'#0ea5a4',connect:'#0ea5a4',checkers:'#e5484d',palm:'#22c55e',moon:'#6366f1',
 coffee:'#b45309',ball:'#22c55e',cake:'#ec4899',party:'#a855f7',handshake:'#0ea5a4',flower:'#ec4899',
 coin:'#f59e0b',bookmark:'#f59e0b'};
-function icon(name,size=18){
+function icon(name,size=18,discOverride){
   const sizes=[14,16,18,20,24,32,40,48,64];
   const s=sizes.reduce((a,b)=>Math.abs(b-size)<Math.abs(a-size)?b:a,18);
   if(name==='coins')return `<img class="ui-icon riyal-coin" data-icon-name="coins" src="${RIYAL_COIN}" width="${s}" height="${s}" alt="" aria-hidden="true" style="border-radius:50%;object-fit:cover;vertical-align:-3px">`;
-  const disc=ICON_DISC[name]||'#7c5cff';
+  const disc=discOverride||ICON_DISC[name]||'#7c5cff';
   const glyph=(ICON_PATHS[name]||ICON_PATHS.sparkles).split('currentColor').join('#fff').replace(/fill-opacity="\.\d+"/g,'fill-opacity=".32"');
   const sw=s<=16?3.4:s<=24?3.1:2.8;
   return `<svg class="ui-icon" data-icon-name="${name}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.6" fill="${disc}"/><g transform="translate(4.55 4.55) scale(.62)" fill="none" stroke="#fff" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`;
@@ -12881,7 +12888,7 @@ function profileSelfMenu(cid,communityName){
   const myRole=commData&&commData.community&&commData.community.id===cid?commData.community.role:null;
   openSheet(`<div class="profile-menu-head">بروفايلي في ${esc(communityName||(commData&&commData.community?commData.community.name:'المجتمع'))}</div>
    ${['agent','leader','curator'].includes(myRole)?`<button type="button" class="profile-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${me.id})">${L('قائمة الإشراف','Moderation Menu')}</button>`:''}
-   <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})">${L('صورة البروفايل','Profile image')}</button>
+   <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})">${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</button>
    <button type="button" class="profile-menu-row" onclick="closeSheet();openProfileEditor('community',${cid})">Edit</button>
    ${appLanguageRowHtml(cid)}
    <div class="profile-menu-pref">${appearanceRowHtml()}</div>
@@ -12921,7 +12928,7 @@ function profileOtherMenu(cid,uid){
   const myRole=c?c.role:null;
   const isAdmin=['agent','leader','curator'].includes(myRole);
   openSheet(`
-    <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})">${L('صورة البروفايل','Profile image')}</button>
+    <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})">${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</button>
     <button type="button" class="profile-menu-row" data-profile-menu="copy-link" onclick="copyMemberProfileLink(${cid},${uid})">${L('نسخ رابط العضو','Copy Link')}</button>
     <button type="button" class="profile-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User'):L('البلوك','Block This User')}</button>
     <button type="button" class="profile-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})">${L('البلاغ','Flag for Review')}</button>
@@ -13516,13 +13523,14 @@ function renderSupportPage(){
 }
 function globalProfileMenu(uid){
   const isMe=uid===me.id;
+  const chev=`<span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span>`;
   openSheet(`
-    <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid})">${L('صورة البروفايل','Profile image')}</button>
-    <button type="button" class="profile-menu-row" data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})">${L('نسخ رابط البروفايل','Copy profile link')}</button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})"><span class="gp-menu-ic">${icon('link',40,'#7c3aed')}</span><span class="gp-menu-label">${L('نسخ رابط البروفايل','Copy profile link','Copiar enlace del perfil')}</span></button>
     ${isMe?`${appLanguageRowHtml('global-menu')}
-    <button type="button" class="profile-menu-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()" style="display:flex;align-items:center;gap:11px"><span class="support-menu-ic">!</span><span style="flex:1;text-align:start"><b style="color:#b8860b">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</b><br><small style="color:#888">${L('بلاغات ومشاكل واقتراحات','Reports, problems & suggestions','Reportes, problemas y sugerencias')}</small></span><span aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>
-    <button type="button" class="profile-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()">${L('بدّل حساب','Switch account')}</button>
-    <button type="button" class="profile-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()">${t('logout')}</button>`:''}`);
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()"><span class="gp-menu-ic support" aria-hidden="true">!</span><span class="gp-menu-label">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</span>${chev}</button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()"><span class="gp-menu-ic">${icon('refresh',40,'#ec4899')}</span><span class="gp-menu-label">${L('بدّل حساب','Switch account','Cambiar de cuenta')}</span>${chev}</button>
+    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="gp-menu-ic">${icon('exit',40,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>`:''}`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function profileCardHexRgb(hex){
@@ -13581,19 +13589,13 @@ function profileCardFrameRings(frame){
   return rings;
 }
 function profileCardDrawPlusFrame(ctx,cx,cy,r){
-  const s=(r*2*1.28)/120;
   const grad=ctx.createLinearGradient(cx-r,cy-r,cx+r*.7,cy+r);
-  grad.addColorStop(0,'#ffe9a3');grad.addColorStop(0.35,'#f3c94e');
-  grad.addColorStop(0.65,'#d99a16');grad.addColorStop(1,'#f0bd3a');
-  ctx.save();ctx.translate(cx-60*s,cy-60*s);ctx.scale(s,s);
-  ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
-  ctx.beginPath();ctx.arc(60,60,50.5,0,Math.PI*2);
-  ctx.strokeStyle=grad;ctx.lineWidth=4.2;ctx.stroke();
-  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  ctx.beginPath();ctx.arc(60,60,47.9,0,Math.PI*2);
-  ctx.strokeStyle='rgba(255,243,176,.55)';ctx.lineWidth=.8;ctx.stroke();
-  ctx.beginPath();ctx.arc(60,60,53.1,0,Math.PI*2);
-  ctx.strokeStyle='rgba(184,134,11,.45)';ctx.lineWidth=.8;ctx.stroke();
+  grad.addColorStop(0,'#f7d154');grad.addColorStop(0.4,'#eab308');
+  grad.addColorStop(0.72,'#b8860b');grad.addColorStop(1,'#f0bd3a');
+  ctx.save();
+  ctx.shadowColor='rgba(245,197,66,.45)';ctx.shadowBlur=14;ctx.shadowOffsetY=3;
+  ctx.beginPath();ctx.arc(cx,cy,r+8,0,Math.PI*2);
+  ctx.strokeStyle=grad;ctx.lineWidth=8;ctx.stroke();
   ctx.restore();
 }
 function profileCardDrawPlus(ctx,x,y,w){
@@ -13677,7 +13679,7 @@ async function renderProfileCardBlob(data){
     ctx.beginPath();ctx.arc(cx,cy,r+5,0,Math.PI*2);
     ctx.lineWidth=10;ctx.strokeStyle='rgba(255,255,255,.88)';ctx.stroke();
   }
-  if(data.frame==='frame-plus')profileCardDrawPlus(ctx,cx-58,cy+r-44,116);
+  if(data.frame==='frame-plus')profileCardDrawPlus(ctx,cx-44,cy+r+2,88);
   // Name (wrapped/shrunk to fit), then role chip and/or S+ below it
   const name=String(data.name||'').trim()||L('عضو','Member');
   const arabic=/[\u0600-\u06FF]/.test(name);
@@ -13697,7 +13699,7 @@ async function renderProfileCardBlob(data){
     if(!lines[1])lines=[lines[0]];
     while(size>40&&Math.max(...lines.map(l=>ctx.measureText(l).width))>W-150){size-=5;ctx.font=fontFor(size);}
   }
-  const lineH=size*1.22,nameY=cy+r+92;
+  const lineH=size*1.22,nameY=cy+r+(data.frame==='frame-plus'?132:92);
   ctx.fillStyle=profileCardReadable(data.accent);
   ctx.shadowColor='rgba(0,0,0,.72)';ctx.shadowBlur=24;ctx.shadowOffsetY=5;
   lines.forEach((line,i)=>ctx.fillText(line,cx,nameY+i*lineH));
@@ -13807,7 +13809,7 @@ async function renderProfileCardBlob(data){
   });
 }
 async function openProfileCard(scope,cid,uid){
-  openSheet(`<h3>${L('صورة البروفايل','Profile image')}</h3>
+  openSheet(`<h3>${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</h3>
     <div class="profile-card-loading">${L('جارٍ إنشاء الصورة…','Creating image…')}</div>`);
   try{
     const data=await profileCardData(scope,cid,uid);
@@ -13817,8 +13819,8 @@ async function openProfileCard(scope,cid,uid){
     profileCardState={blob,url:URL.createObjectURL(blob),
       fileName:'saudimino-'+safe+'.png',name:data.name};
     const canShare=!!(navigator.canShare&&navigator.share);
-    openSheet(`<h3>${L('صورة البروفايل','Profile image')}</h3>
-      <img class="profile-card-preview" src="${profileCardState.url}" alt="${esc(L('صورة بروفايل ','Profile image of ')+data.name)}">
+    openSheet(`<h3>${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</h3>
+      <img class="profile-card-preview" src="${profileCardState.url}" alt="${esc(L('بطاقة بروفايل ','Profile card of ','Tarjeta de perfil de ')+data.name)}">
       <div class="profile-card-actions">
         <a class="btn primary" href="${profileCardState.url}" download="${esc(profileCardState.fileName)}">${icon('download',18)} ${L('تحميل PNG','Download PNG')}</a>
         ${canShare?`<button class="btn" onclick="shareProfileCard()">${icon('share',18)} ${L('مشاركة','Share')}</button>`:''}
@@ -13831,9 +13833,9 @@ async function shareProfileCard(){
   try{
     const file=new File([st.blob],st.fileName,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],title:L('صورة البروفايل','Profile image')});
+      await navigator.share({files:[file],title:L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')});
     }else if(navigator.share){
-      await navigator.share({title:L('صورة البروفايل','Profile image'),text:st.name});
+      await navigator.share({title:L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil'),text:st.name});
     }else toast(L('المشاركة غير مدعومة على هذا الجهاز','Sharing is not supported on this device'));
   }catch(e){if(e&&e.name!=='AbortError')toast(L('تعذر المشاركة','Could not share'));}
 }
