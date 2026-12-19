@@ -4495,13 +4495,22 @@ function maybeShowWelcomeGift(){
 
 /* ===== Assistant guide: blue S ball tour at the start of the app =====
    Four steps over Explore (welcome, discover, join and chat, gift).
-   Shows once per account on this device; new accounts see it after
-   claiming the 67 welcome gift, existing accounts see it once too. */
+   New accounts only: the server sets assistantPending at signup
+   (like the welcome gift), so existing accounts never see it. It
+   shows after claiming the 67 gift; finishing or skipping clears
+   the flag server-side, and an interrupted tour returns next login. */
 let assistantShowing=false,assistantTimer=null;
 function assistantSeenKey(){return 'saudimino-assistant-seen-v4-'+(me?me.id:'');}
 function maybeShowAssistant(){
-  if(assistantShowing||document.getElementById('assistantGuide')||!me)return;
-  try{if(localStorage.getItem(assistantSeenKey()))return;}catch(e){}
+  if(assistantShowing||document.getElementById('assistantGuide')||!me||!me.assistantPending)return;
+  try{if(localStorage.getItem(assistantSeenKey())){
+    /* Already finished on this device before the server flag existed:
+       clear it server-side instead of showing the tour again. */
+    me.assistantPending=false;
+    if(boot&&boot.user)boot.user.assistantPending=false;
+    post('/api/assistant/complete',{}).catch(()=>{});
+    return;
+  }}catch(e){}
   const retry=ms=>{clearTimeout(assistantTimer);assistantTimer=setTimeout(maybeShowAssistant,ms);};
   if(document.getElementById('splash')||document.documentElement.classList.contains('app-updating')
     ||document.getElementById('welcomeGift')||welcomeGiftShowing||me.welcomeGiftPending){retry(700);return;}
@@ -4655,6 +4664,9 @@ function showAssistant(){
   function finish(){
     trackToken=-1;
     try{localStorage.setItem(assistantSeenKey(),'1');}catch(e){}
+    if(me)me.assistantPending=false;
+    if(boot&&boot.user)boot.user.assistantPending=false;
+    post('/api/assistant/complete',{}).catch(()=>{});
     document.documentElement.classList.remove('assistant-lock');
     document.removeEventListener('touchmove',blockScroll,{capture:true});
     document.removeEventListener('wheel',blockScroll,{capture:true});
@@ -4712,7 +4724,7 @@ async function bootApp(){
   }
   if(me)startHeartbeat();else stopHeartbeat();
   if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);
-  if(me)setTimeout(maybeShowAssistant,650);
+  if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
   if(me){
     try{
       const saved=JSON.parse(sessionStorage.getItem('saudimino-refresh-restore')||'null');
