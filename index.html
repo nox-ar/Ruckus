@@ -2236,14 +2236,12 @@ html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
 .maint-gear-wrap{width:min(64vw,238px);margin:24px auto 4px;filter:drop-shadow(0 14px 30px #0009)}
 .maint-gear{transform-origin:120px 120px;animation:maintGear 4s linear infinite}
 @keyframes maintGear{0%{transform:rotate(0)}5%{transform:rotate(30deg)}12.5%{transform:rotate(30deg)}17.5%{transform:rotate(60deg)}25%{transform:rotate(60deg)}30%{transform:rotate(90deg)}37.5%{transform:rotate(90deg)}42.5%{transform:rotate(120deg)}50%{transform:rotate(120deg)}55%{transform:rotate(150deg)}62.5%{transform:rotate(150deg)}67.5%{transform:rotate(180deg)}75%{transform:rotate(180deg)}80%{transform:rotate(210deg)}87.5%{transform:rotate(210deg)}92.5%{transform:rotate(240deg)}100%{transform:rotate(270deg)}}
-.maint-wrench{transform-origin:156px 156px;animation:maintWrench .5s ease-in-out infinite}
-@keyframes maintWrench{0%{transform:rotate(0)}40%{transform:rotate(-7deg)}72%{transform:rotate(3deg)}100%{transform:rotate(0)}}
 .maint-card h2{font-size:34px;margin-top:14px;font-weight:900}
 .maint-msg{color:#cfc9f5;font-size:15.5px;line-height:1.9;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
 .maint-progress{width:min(78vw,310px);height:13px;margin:22px auto 0;border-radius:999px;background:#ffffff1f;overflow:hidden;position:relative}
 .maint-progress i{position:absolute;top:0;bottom:0;width:42%;border-radius:999px;background:linear-gradient(90deg,#2ea6ff,#38bdf8);animation:maintProgress 2.2s ease-in-out infinite}
 @keyframes maintProgress{0%{inset-inline-start:-42%}55%{inset-inline-start:58%}100%{inset-inline-start:100%}}
-@media (prefers-reduced-motion:reduce){.maint-bg-logo,.maint-card .logo-ring,.maint-gear,.maint-wrench,.maint-progress i{animation:none}.maint-progress i{inset-inline-start:29%}}
+@media (prefers-reduced-motion:reduce){.maint-bg-logo,.maint-card .logo-ring,.maint-gear,.maint-progress i{animation:none}.maint-progress i{inset-inline-start:29%}}
 .dev-page{padding:12px 12px 90px}
 .dev-head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
 .dev-head h1{font-size:19px}
@@ -3935,9 +3933,9 @@ function toast(msg){const el=$('#toast');el.textContent=translatePhrase(msg);el.
    Announcement shows as a top banner for members and visitors alike.
    Maintenance locks everyone except the developer account out (server
    enforces it on the API). The overlay is the approved animated page:
-   a stepping gear with a gold wrench (ratchet clicks after the first
-   tap, since browsers block autoplay sound), a big transparent logo
-   drifting behind it, no retry button and no developer sign-in; it
+   a stepping gear with gold bolts on its face (ratchet clicks after
+   the first tap, since browsers block autoplay sound), a big
+   transparent logo drifting behind it, no retry button and no developer sign-in; it
    polls site status and lifts itself when maintenance ends. */
 let siteStatus={announcement:'',maintenance:{enabled:false,message:''}};
 let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
@@ -4006,6 +4004,7 @@ function renderMaintenance(){
   maintRenderedKey=key;
   const teeth=Array.from({length:8},(_,i)=>`<rect x="108" y="36" width="24" height="36" rx="4" fill="#a855f7" transform="rotate(${i*45} 120 120)"/>`).join('');
   const bolts=Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<circle cx="${(120+94*Math.cos(a)).toFixed(1)}" cy="${(120+94*Math.sin(a)).toFixed(1)}" r="5" fill="#7c5cff"/>`;}).join('');
+  const faceBolts=Array.from({length:8},(_,i)=>{const a=i*Math.PI/4+Math.PI/8;return `<circle cx="${(120+42*Math.cos(a)).toFixed(1)}" cy="${(120+42*Math.sin(a)).toFixed(1)}" r="4.5" fill="#f5c542"/>`;}).join('');
   wrap.innerHTML=`<div class="maint-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div>
   <div class="maint-card">
     <div class="logo-ring"><span>S</span></div>
@@ -4015,8 +4014,7 @@ function renderMaintenance(){
       <defs><radialGradient id="maintGearGrad" cx="42%" cy="38%"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#7c3aed"/></radialGradient></defs>
       <circle cx="120" cy="120" r="113" fill="#17113a88" stroke="#7c5cff" stroke-width="2"/>
       ${bolts}
-      <g class="maint-gear">${teeth}<circle cx="120" cy="120" r="63" fill="url(#maintGearGrad)"/><circle cx="120" cy="120" r="27" fill="#0a0f33" stroke="#fff" stroke-width="4"/></g>
-      <g class="maint-wrench"><path d="M156 156 L203 203" stroke="#f5c542" stroke-width="15" stroke-linecap="round"/><circle cx="210" cy="210" r="16" fill="#f5c542"/><circle cx="210" cy="210" r="6" fill="#0a0f33"/></g>
+      <g class="maint-gear">${teeth}<circle cx="120" cy="120" r="63" fill="url(#maintGearGrad)"/>${faceBolts}<circle cx="120" cy="120" r="27" fill="#0a0f33" stroke="#fff" stroke-width="4"/><circle cx="120" cy="120" r="16" fill="none" stroke="#7c5cff" stroke-width="2.5"/></g>
     </svg></div>
     <h2>${L('نرجع لكم قريبًا','We will be back soon','Volveremos pronto')}</h2>
     <p class="maint-msg" data-no-i18n>${esc(msg)}</p>
