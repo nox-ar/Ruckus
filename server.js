@@ -3740,6 +3740,22 @@ async function api(req,res,url){
           emailDiag:brevoDiagView()});
       }
     }
+    if(route==='developer/mod-notice-test'&&method==='POST'){
+      // Trial warning/strike for the developer account itself: sends the
+      // same high-urgency Push a warned member gets, but changes no
+      // state — no warning/strike count, no mute, no pending notice.
+      const type=body.type==='strike'?'strike':'warning';
+      const comm=state.communities.find(c=>c.id===+body.communityId)||state.communities[0];
+      const commName=comm?comm.name:'السعودية';
+      const message='هذه رسالة تجريبية لعرض شكل '+(type==='strike'?'الضربة':'التحذير')+' كما يصل العضو.';
+      const durText=type==='strike'?' — كتم 6 ساعات':'';
+      const push=await sendPushNotification(me.id,'moderation',
+        `إجراء إشرافي في ${commName}: ${type==='strike'?'ضربة':'تحذير'} — ${message}${durText}`,
+        '',comm?comm.id:null,{forcePush:true,urgency:'high',
+          pushTitle:`${type==='strike'?'⛔ ضربة':'⚠️ تحذير'} من ${commName}`,
+          pushBody:message+durText,pushTag:'mod-notice-test:'+type+':'+now()});
+      return send(res,200,{ok:true,type,communityId:comm?comm.id:0,communityName:commName,push});
+    }
     if(route==='developer/maintenance'&&method==='POST'){
       state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),updatedAt:now()};
       save();return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});

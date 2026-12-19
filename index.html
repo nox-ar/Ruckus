@@ -8776,7 +8776,28 @@ function devTryPromotion(role){
   const c=(boot&&boot.communities||[]).find(x=>x.id===devCid)||(boot&&boot.communities||[])[0];
   showPromotionCelebration(c?c.id:0,role,c?c.name:L('السعودية','Saudi Arabia'));
 }
-function showModNotice(cid,communityName,n){
+/* Developer-only trial: show the warning/strike box exactly as the
+   member sees it on entering the community, and send the same Push to
+   this account — without counting a warning/strike or muting anyone.
+   The trial box's «فهمت» only closes it; it never acknowledges a real
+   pending notice. */
+async function devTryModNotice(type){
+  if(!me||!me.isDeveloper)return;
+  const c=(boot&&boot.communities||[]).find(x=>x.id===devCid)||(boot&&boot.communities||[])[0];
+  const strike=type==='strike';
+  try{
+    const r=await post('/api/developer/mod-notice-test',{type,communityId:c?c.id:0});
+    if(r.push&&r.push.accepted)toast(L('انرسل إشعار التجربة لجوالك','Trial push sent to your phone'));
+    else toast(L('ما وصل إشعار Push (فعّل الإشعارات من التطبيق المثبت) — المربع بيطلع الحين','No Push arrived (enable notifications in the installed app) — showing the box now'));
+  }catch(e){toast(e.message);}
+  showModNotice(c?c.id:0,c?c.name:L('السعودية','Saudi Arabia'),{
+    type:strike?'strike':'warning',
+    message:L('هذه رسالة تجريبية لعرض شكل ','This is a trial message showing the ')+(strike?L('الضربة','strike'):L('التحذير','warning'))+L(' كما يصل العضو.',' exactly as a member receives it.'),
+    durationMinutes:strike?360:0,
+    mutedUntil:strike?Date.now()+360*60000:0,
+    strikes:strike?1:0},true);
+}
+function showModNotice(cid,communityName,n,test){
   if(!n||document.getElementById('modNoticeWrap'))return;
   const strike=n.type==='strike';
   const wrap=document.createElement('div');
@@ -8787,7 +8808,7 @@ function showModNotice(cid,communityName,n){
     <div class="mod-notice-comm">${L('من إدارة ','From the admins of ')}${esc(communityName||'')}</div>
     <div class="mod-notice-text">${esc(n.message||'')}</div>
     <div class="mod-notice-dur">${esc(modNoticeDurationText(n))}${strike&&n.strikes?esc(L(` — ضرباتك الآن ${n.strikes}`,` — strikes now ${n.strikes}`)):''}</div>
-    <button type="button" class="mod-notice-ok" onclick="ackModNotice(${cid},this)">${L('فهمت','I understand')}</button>
+    <button type="button" class="mod-notice-ok" onclick="${test?"document.getElementById('modNoticeWrap').remove()":`ackModNotice(${cid},this)`}">${L('فهمت','I understand')}</button>
   </div>`;
   document.body.appendChild(wrap);
 }
@@ -17232,7 +17253,8 @@ function renderDeveloperSettings(){
      ['announce','announce',L('الإعلان العام','Global announcement')],
      ['maintenance','tools',L('الصيانة المؤقتة','Temporary maintenance')],
      ['emailtest','send',L('اختبار إرسال الإيميل','Email send test')],
-     ['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')]
+     ['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],
+     ['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')]
    ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span>${id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:''}</button>`).join('')}
      <button type="button" class="dev-tile dev-tile-assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
@@ -17265,6 +17287,13 @@ function renderDeveloperSettings(){
      <p>${L('يشغّل أنميشن قبول الترقية بصوته كما يطلع للعضو عند قبوله، دون تغيير دورك.','Plays the promotion-accept celebration with its sound, exactly as a member sees it on accepting, without changing your role.')}</p>
      <div class="dev-row"><button class="dev-btn gold" onclick="devTryPromotion('curator')">${L('تجربة منسق','Try Curator')}</button>
      <button class="dev-btn green" onclick="devTryPromotion('leader')">${L('تجربة قائد','Try Leader')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="modnotice">
+     <h2>${icon('shield',18)} ${L('تجربة التحذير والضربة','Try warning & strike')}</h2>
+     <p>${L('يطلع لك مربع التحذير/الضربة بالمنتصف كما يطلع للعضو عند دخوله المجتمع، ويرسل إشعار Push تجريبيًا لجوالك — دون عدّ تحذير أو ضربة ودون كتم.','Shows you the warning/strike box in the middle of the screen exactly as a member sees it on entering the community, and sends a trial Push to your phone — without counting a warning/strike or muting you.')}</p>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryModNotice('warning')">⚠️ ${L('تجربة تحذير','Try warning')}</button>
+     <button class="dev-btn" style="background:#e5484d;color:#fff" onclick="devTryModNotice('strike')">⛔ ${L('تجربة ضربة','Try strike')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="roles">
