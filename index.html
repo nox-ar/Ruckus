@@ -1537,20 +1537,14 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .comm-card-logo img{width:100%;height:100%;object-fit:cover;display:block}
 .comm-card-bottom{position:absolute;inset-inline:0;bottom:0;padding:34px 12px 12px;background:linear-gradient(180deg,transparent,#000000c9 55%);text-align:center}
 .comm-card-name{font-size:17px;font-weight:900;text-shadow:0 2px 10px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-/* «نشط الآن» strip under the raised community name (approved preview):
-   mini faces opposite the logo, green capsule with a pulsing dot and
-   the online count; quiet communities keep the name alone at the bottom. */
-.comm-active-avatars{position:absolute;top:12px;inset-inline-end:10px;display:flex;align-items:center;direction:ltr;z-index:2}
-.comm-active-avatars .avatar{width:24px!important;height:24px!important;border:2px solid #171233;margin-left:-7px;box-shadow:0 3px 8px #0008}
-.comm-active-more{background:#000000a8;color:#fff;font-size:10.5px;font-weight:900;border-radius:999px;padding:3px 7px;margin-right:9px;border:1px solid #ffffff33}
+/* «نشط الآن» strip under the raised community name: green capsule with
+   a pulsing dot and the online count only — no member avatars on the
+   card; quiet communities keep the name alone at the bottom. */
 .comm-card-bottom.has-active{padding-top:46px}
 .comm-active-strip{display:flex;align-items:center;justify-content:center;gap:7px;margin:7px auto 0;width:fit-content;max-width:100%;background:#06281acc;border:1.5px solid #22c55e;border-radius:999px;padding:5px 14px;color:#fff;font-size:13.5px;font-weight:900;box-shadow:0 4px 14px #0007;white-space:nowrap}
 .comm-active-dot{width:9px;height:9px;border-radius:50%;background:#2ee66b;flex:none;animation:commActivePulse 1.6s ease-in-out infinite}
 @keyframes commActivePulse{0%,100%{box-shadow:0 0 0 0 #2ee66b66}50%{box-shadow:0 0 0 6px #2ee66b00}}
 @media(prefers-reduced-motion:reduce){.comm-active-dot{animation:none}}
-.comm-grid .comm-active-avatars{top:8px;inset-inline-end:7px}
-.comm-grid .comm-active-avatars .avatar{width:18px!important;height:18px!important;border-width:1.5px;margin-left:-5px}
-.comm-grid .comm-active-more{font-size:9px;padding:2px 5px;margin-right:7px}
 .comm-grid .comm-card-bottom.has-active{padding:30px 6px 8px}
 .comm-grid .comm-active-strip{gap:5px;margin-top:5px;padding:3px 9px;font-size:10.5px;border-width:1px}
 .comm-grid .comm-active-dot{width:7px;height:7px}
@@ -5480,12 +5474,9 @@ function commCoverBg(c){
 }
 function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
-  const faces=(c.activeNowAvatars||[]).slice(0,3);
-  const more=active-faces.length;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(c.name)}">
     <div class="comm-card-cover ${!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="${commCoverBg(c)}">${!c.cover&&!c.banner&&c.saudi?bannerScene(c):''}</div>
     <span class="comm-card-logo" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
-    ${active?`<span class="comm-active-avatars" aria-hidden="true">${more>0?`<span class="comm-active-more">+${more}</span>`:''}${faces.map(u=>avatar(u,24)).join('')}</span>`:''}
     <div class="comm-card-bottom${active?' has-active':''}"><div class="comm-card-name">${esc(c.name)}</div>${active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('نشط الآن','Active now')} ${active}</div>`:''}</div>
   </div>`;
 }
