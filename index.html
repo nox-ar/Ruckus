@@ -4470,6 +4470,14 @@ document.addEventListener('pointercancel',e=>{
 },{passive:true});
 let chatCardData=null,chatCardTouchY=null;
 function closeChatProfile(){$('#profileCardWrap').classList.remove('open');chatCardData=null;}
+/* Serialize a returnTo for an inline onclick="..." attribute. JSON.stringify
+   would put double quotes inside the double-quoted attribute and break the
+   handler entirely (that was why Start Chat did nothing from inside a room),
+   so only the known numeric fields are emitted, with single quotes. */
+function returnToArg(rt){
+  if(!rt||rt.type!=='room'||!+rt.roomId)return 'null';
+  return "{type:'room',roomId:"+(+rt.roomId)+",cid:"+((+rt.cid)||'null')+"}";
+}
 function chatCardName(u){
   const nm=memberDisplayName(u,L('عضو','Member'));
   return `<b style="${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}</b>`;
@@ -4490,7 +4498,7 @@ function renderChatProfileCard(){
     <div class="pcard-actions">
       ${isMe&&d.cid?`<button class="pcard-start" onclick="closeChatProfile();openProfileEditor('community',${d.cid})">${icon('pencil',18)} تعديل بروفايل المجتمع</button>`
         :isMe?''
-        :`<button class="pcard-start" onclick="closeChatProfile();openDM(${u.id},${d.cid?`{cid:${d.cid},returnTo:${JSON.stringify(d.returnTo||null)}}`:'null'})">Start Chat</button>`}
+        :`<button class="pcard-start" onclick="closeChatProfile();openDM(${u.id},${d.cid?`{cid:${d.cid},returnTo:${returnToArg(d.returnTo)}}`:'null'})">Start Chat</button>`}
       <button class="pcard-profile" onclick="closeChatProfile();${d.cid?`openMemberProfile(${d.cid},${u.id})`:`openGlobalProfile(${u.id})`}">Profile</button>
     </div>
     ${!isMe&&d.returnTo&&d.returnTo.type==='room'&&chatState&&chatState.target==='room'&&chatState.id===d.returnTo.roomId&&chatState.room&&(chatState.room.isHost||chatState.room.isCoHost||chatState.room.canManageRoom)&&chatState.room.hostId!==u.id&&!(!chatState.room.isHost&&(chatState.room.coHosts||[]).includes(u.id))?`<div class="pcard-extra"><button style="color:#e5484d" onclick="kickFromRoom(${d.returnTo.roomId},${d.cid||'null'},${u.id},'${esc(memberDisplayName(u)).replace(/'/g,"\\'")}')">${icon('ban',18)} ${L('طرد من الغرفة','Kick from room')}</button></div>`:''}
@@ -9903,15 +9911,16 @@ async function openDM(userId,context=null,highlightId=null){
   recordScreen({type:'dm',cid:ctxCid,uid:userId,returnTo});
   const st=chatInitState('dm',userId,ctxCid);
   const q=(highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80')+(ctxCid?'&communityId='+ctxCid:'');
-  const d=await api('/api/dms/'+userId+q);const o=d.other;
+  let d;try{d=await api('/api/dms/'+userId+q);}catch(e){toast(e.message||L('تعذر فتح المحادثة الخاصة','Could not open the private chat'));return;}
+  const o=d.other;
   if(chatState!==st)return;
   st.other=o;st.mentionMembers=d.mentionMembers||[];chatApplyPage(st,d,'initial');
   const dmComm=ctxCid?((curComm&&curComm.id===ctxCid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===ctxCid)):null;
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml('',dmComm)}
   <div class="dm-head">
     <div class="row"><button class="icon-btn" onclick="navBack()">‹</button>
-    <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnTo?JSON.stringify(returnTo):'null'})">${avatar(o,36)}</button>
-    <div class="grow chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnTo?JSON.stringify(returnTo):'null'})"><b>${esc(memberDisplayName(o))}</b>${nameBadge(o)}<div class="muted" id="dmPresence">${o.online?'<span class="online-dot-ui"></span> '+L('متصل الآن','Online now'):esc(o.username)}${ctxCid?' • '+L('داخل المجتمع','In community'):''}</div></div>
+    <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})">${avatar(o,36)}</button>
+    <div class="grow chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><b>${esc(memberDisplayName(o))}</b>${nameBadge(o)}<div class="muted" id="dmPresence">${o.online?'<span class="online-dot-ui"></span> '+L('متصل الآن','Online now'):esc(o.username)}${ctxCid?' • '+L('داخل المجتمع','In community'):''}</div></div>
     <button class="icon-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',18)}</button>
     <button class="btn green" onclick="openGoLive(${ctxCid||'null'},${o.id})">Go Live</button></div></div>
   <div class="chat-scroll"><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بسياق المجتمع، والرجوع يبقيك داخله','private chat in the community context; back stays inside'):''}</p>
