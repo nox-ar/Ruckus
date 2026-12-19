@@ -452,7 +452,7 @@ html[data-appearance="light"] .notif-badge{border-color:#fff}
 /* members */
 .mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
 .mrow-lg{gap:8px;padding:6px 2px;font-size:13px}.mrow-lg .muted{font-size:11.5px}
-.mrow-lg .role-name-line{display:flex;align-items:center;gap:6px}.mrow-lg .role-name{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow-lg .role-note{display:block;text-align:center}
+.mrow-lg .role-name-line{display:flex;align-items:center;gap:6px;justify-content:flex-start}.mrow-lg .role-name{flex:0 1 auto;min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow-lg .role-note{display:block;text-align:start}
 /* Visible separator line between each leader / curator row in the members list */
 .online-sheet .mrow-lg{border-bottom:1px solid #ffffff26}
 html[data-appearance="light"] .online-sheet .mrow-lg{border-bottom-color:#dde1f0}
@@ -9171,8 +9171,8 @@ async function openOnline(cid){
   /* Members list: no separate agent section — the agent is merged into
      Leaders, always first; under leaders/curators only the note shows —
      titles never appear in this list (owner request). */
-  /* Leader/curator rows: slightly bigger avatar, then the name beside it,
-     then the level, name centered between avatar and level — no rank name written (owner request). */
+  /* Leader/curator rows: slightly bigger avatar, then name+level side by side
+     as one unit beside the avatar (never centered) — no rank name written (owner request). */
   const row=(m,extra='',lg=false)=>{const note=lg?((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||''):'';const nameLine=lg?`<span class="role-name-line"><b class="role-name" style="color:${esc(m.accentLocal||m.accent||m.color||'#fff')};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(memberDisplayName(m))}</b>${m.level?lvBadge(m.level):''}${plusBadge(m)}${leftCommunityHtml(m)}</span>`:nameHtml(m,m.level);return `<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?44:40)}</span>
     <span class="grow">${nameLine}${note?`<span class="muted role-note">${esc(note)}</span>`:''}</span>${extra}</button>`;};
   openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
