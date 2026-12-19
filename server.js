@@ -112,6 +112,12 @@ function announceBoostFrames(c,actorId){
 }
 const OWNER_COIN_EMAIL='akeelmarar10@gmail.com';
 const isCoinOwner=u=>!!u&&String(u.email||'').trim().toLowerCase()===OWNER_COIN_EMAIL;
+// Developer access: the site owner plus the Muse QA account, which the
+// owner authorized (2026-12-19) for full site inspection and hunting
+// bugs/vulnerabilities. isCoinOwner stays owner-only for owner-specific
+// finds and one-off grants; every developer tool checks this instead.
+const QA_DEVELOPER_EMAIL='muse-qa@example.com';
+const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL);
 const COIN_PACKS=[
  {id:'coins-475',coins:475,base:475,bonus:0,priceSar:4.99},
  {id:'coins-1000',coins:1000,base:950,bonus:50,priceSar:12.99},
@@ -335,8 +341,8 @@ function wheelStatus(me,requestedId){
   const target=wheelTargetCommunity(me,requestedId);
   const usedToday=me.wheelDay===dayStr();
   const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
-  // Owner/developer account alone gets unlimited spins for testing.
-  const unlimited=isCoinOwner(me);
+  // Developer accounts alone get unlimited spins for testing.
+  const unlimited=isDeveloperAccount(me);
   return {prizes:WHEEL_PRIZES.map(wheelPrizeView),usedToday,extraSpins:extra,unlimited,
     spinsAvailable:unlimited?999999:(usedToday?0:1)+extra,repDoubleUntil:Math.max(0,...wheelCommunities(me).map(c=>repDoubleUntilFor(me,c.id))),pendingPrize:me.wheelPendingPrize?{...me.wheelPendingPrize,...(()=>{const x=WHEEL_PRIZES.find(y=>y.id===me.wheelPendingPrize.id);return x?{label:wheelLabel(x),labelEn:wheelLabel(x)===x.label?x.labelEn:wheelLabel(x)}:{};})()}:null,
     communities:wheelCommunities(me).map(c=>({id:c.id,name:c.name,logo:c.logo||'',icon:c.icon||'',color:c.color||'',saudi:!!c.saudi})),
@@ -1148,7 +1154,7 @@ function googleSignIn(claims,opts={}){
   const existing=user||byEmail;
   if(existing&&(existing.banned||existing.suspended))
     throw googleAuthError('هذا الحساب محظور من الموقع',403);
-  if(maintenanceOn&&!isCoinOwner(existing))
+  if(maintenanceOn&&!isDeveloperAccount(existing))
     throw Object.assign(googleAuthError('الموقع في صيانة مؤقتة',503),{maintenance:true});
   let created=false,linked=false;
   if(user){
@@ -1435,7 +1441,7 @@ function walletData(me){
   const checkedToday=joined.filter(m=>(m.checkins||[]).includes(today)).length;
   const candidateIds=[...new Set([...state.follows.filter(f=>f.toId===me.id).map(f=>f.fromId),
     ...state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId)])].filter(id=>id!==me.id&&!eitherBlocked(me.id,id));
-  return {coins:me.coins,...(isCoinOwner(me)?{canMintCoins:true}:{}),plus:isPlus(me),plusUntil:+me.plusUntil||0,plusPlan:PLUS_PLAN,packs:COIN_PACKS,
+  return {coins:me.coins,...(isDeveloperAccount(me)?{canMintCoins:true}:{}),plus:isPlus(me),plusUntil:+me.plusUntil||0,plusPlan:PLUS_PLAN,packs:COIN_PACKS,
     supporter:supporterInfo(me),paymentEnabled:false,
     earn:{wheel:(()=>{const w=wheelStatus(me,null);return {usedToday:w.usedToday,extraSpins:w.extraSpins,unlimited:w.unlimited,spinsAvailable:w.spinsAvailable,repDoubleUntil:w.repDoubleUntil};})(),
       checkinDone:checkedToday,checkinTotal:joined.length,checkinCoins:checkedToday*10,
@@ -1647,7 +1653,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,coins:meId===u.id?u.coins:undefined,welcomeGiftPending:meId===u.id?!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?!!u.assistantPending&&!u.assistantSeenAt:undefined,isDeveloper:meId===u.id&&isCoinOwner(u)?true:undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,coins:meId===u.id?u.coins:undefined,welcomeGiftPending:meId===u.id?!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?!!u.assistantPending&&!u.assistantSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -3007,10 +3013,11 @@ async function api(req,res,url){
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
   if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID});
-  // Developer settings: owner account only. Every developer endpoint
-  // rejects anyone else with 403 and leaves no trace in their data.
+  // Developer settings: developer accounts only (site owner + Muse QA).
+  // Every developer endpoint rejects anyone else with 403 and leaves no
+  // trace in their data.
   if(route==='developer'||route.startsWith('developer/')){
-    if(!isCoinOwner(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    if(!isDeveloperAccount(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
     if(route==='developer'&&method==='GET')return send(res,200,{developer:developerData(me)});
     if(route==='developer/reset-checkin'&&method==='POST'){
       const target=userById(+body.userId),cid=+body.communityId;
@@ -3048,7 +3055,7 @@ async function api(req,res,url){
         unlockedBoostFrames:newlyUnlocked.map(f=>f.id),developer:developerData(me)});
     }
     if(route==='developer/role-trial'&&method==='POST'){
-      // Role trial for the owner account only: switch my own role in one
+      // Role trial for developer accounts only: switch my own role in one
       // of my communities to try each rank's powers live. The original
       // role is stored on my account (server-only) and restoring puts it
       // back exactly, including the community agency.
@@ -3209,10 +3216,11 @@ async function api(req,res,url){
     }
     return send(res,404,{error:'غير موجود'});
   }
-  // Temporary maintenance: everyone except the owner is locked out of the
-  // API (health, site-status, login and logout stay reachable so the owner
-  // can sign in and switch it off; login itself rejects non-owners below).
-  if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isCoinOwner(me)
+  // Temporary maintenance: everyone except developer accounts is locked
+  // out of the API (health, site-status, login and logout stay reachable so
+  // a developer can sign in and switch it off; login itself rejects
+  // non-developers below).
+  if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(me)
      &&!['login','logout','me','auth/google'].includes(route)){
     return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
   }
@@ -3271,7 +3279,7 @@ async function api(req,res,url){
     const email=clean(body.email,120).toLowerCase(),pass=String(body.password||'');
     const user=state.users.find(u=>u.email===email);
     if(!user||!user.salt||!user.passHash||hashPass(pass,user.salt)!==user.passHash) return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});
-    if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isCoinOwner(user))
+    if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
     if(body.language==='en'||body.language==='ar')user.language=body.language;
     touch(user,null); save();
@@ -3714,7 +3722,7 @@ async function api(req,res,url){
   }
   if(route==='wallet/owner-mint'&&method==='POST'){
     if(needAuth())return;
-    if(!isCoinOwner(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    if(!isDeveloperAccount(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
     const amount=Math.trunc(+body.amount||0);
     if(!Number.isSafeInteger(amount)||amount<1||amount>Number.MAX_SAFE_INTEGER-(+me.coins||0))
       return send(res,400,{error:'أدخل مبلغًا موجبًا صحيحًا من العملات'});
@@ -3723,7 +3731,7 @@ async function api(req,res,url){
   }
   if(route==='wallet/owner-zero'&&method==='POST'){
     if(needAuth())return;
-    if(!isCoinOwner(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    if(!isDeveloperAccount(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
     const before=Math.max(0,Math.trunc(+me.coins||0));
     if(before>0)changeCoins(me,-before,{type:'owner-zero',title:'تصفير قروشي',description:'تصفير يدوي من صاحب الحساب — كان الرصيد '+before+' عملة',supporter:false});
     me.coins=0;
@@ -3758,14 +3766,14 @@ async function api(req,res,url){
     if(needAuth())return;
     const today=dayStr(), usedToday=me.wheelDay===today;
     const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
-    const unlimited=isCoinOwner(me);
+    const unlimited=isDeveloperAccount(me);
     if(!unlimited&&usedToday&&extra<1) return send(res,400,{error:'لفيت عجلة اليوم، ارجع بكرة'});
     if(!unlimited){if(usedToday)me.wheelExtraSpins=extra-1; else me.wheelDay=today;}
     const pct=wheelPercents();
     const total=WHEEL_PRIZES.reduce((a,x)=>a+pct[x.id],0);
     let roll=Math.random()*total, prize=WHEEL_PRIZES[WHEEL_PRIZES.length-1];
     for(const x of WHEEL_PRIZES){if(roll<pct[x.id]){prize=x;break;}roll-=pct[x.id];}
-    // Owner/developer testing: always land on 50 popularity so the
+    // Developer testing: always land on 50 popularity so the
     // community-picker popup can be tried every spin.
     if(unlimited)prize=WHEEL_PRIZES.find(x=>x.id==='rep-50')||prize;
     const index=WHEEL_PRIZES.indexOf(prize);
