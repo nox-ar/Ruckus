@@ -774,6 +774,30 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .profile2-level .lv-medal{position:absolute;inset-inline-start:-8px;top:50%;transform:translateY(-50%);width:26px;height:29px;display:flex;align-items:center;justify-content:center;line-height:0;z-index:2}
 .profile2-level .lv-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;padding-inline-start:14px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000}
 .profile2-actions{margin-top:10px;display:flex;justify-content:center;gap:8px}
+.profile2-titles{margin-top:9px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 8px}
+.profile2-title-chip2{display:inline-flex;align-items:center;border-radius:8px;padding:4px 13px;font-size:12.5px;font-weight:900;line-height:1.5;box-shadow:0 6px 16px #0006,inset 0 1px 0 #ffffff55;max-width:100%;overflow-wrap:anywhere}
+.profile2-featured-chip{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:4px 13px;font-size:12.5px;font-weight:900;line-height:1.5;background:linear-gradient(135deg,#f5d90a,#f59e0b);color:#3a2a00;box-shadow:0 6px 16px #f59e0b55}
+.profile-menu-row .mod-dot{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:-5px;margin-inline-end:12px}
+.profile-menu-head{padding:16px 22px 10px;font-size:18px;font-weight:900;color:#111;text-align:center;border-bottom:1px solid #ddd}
+.sheet.titles-sheet{background:#171233;color:#fff;border-radius:22px 22px 0 0;padding:0 0 calc(16px + env(safe-area-inset-bottom));text-align:start;max-height:94dvh;overflow:auto}
+.titles-head{background:linear-gradient(135deg,#5b21b6,#4c1d95);border-radius:22px 22px 14px 14px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between}
+.titles-head b{font-size:18px}.titles-head button{background:none;border:0;color:#fff;font-size:16px;font-weight:800;cursor:pointer;padding:6px 4px}
+.titles-head button:disabled{opacity:.45}
+.titles-body{padding:16px 18px 4px}
+.titles-member{display:flex;align-items:center;gap:11px}.titles-member .tx{flex:1;min-width:0}.titles-member b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.titles-member small{color:#b7b0dd;font-size:12.5px}
+.titles-count{color:#b7b0dd;font-weight:800;font-size:13px}
+.title-edit{margin-top:16px;background:#ffffff0d;border:1px solid #ffffff1c;border-radius:16px;padding:13px}
+.title-edit input[type=text]{width:100%;box-sizing:border-box;background:#fff;color:#111;border:0;border-radius:11px;padding:13px 14px;font:inherit;font-weight:700}
+.title-colors{margin-top:12px}.title-colors>span{display:block;font-weight:900;font-size:13.5px;margin-bottom:9px}
+.title-swatches{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.title-swatch{width:34px;height:34px;border-radius:50%;border:2px solid #ffffff44;cursor:pointer;padding:0}
+.title-swatch.sel{border-color:#fff;box-shadow:0 0 0 2px #171233,0 0 0 4px #fff}
+.title-custom-color{width:40px;height:34px;padding:2px;border:1px solid #ffffff44;border-radius:10px;background:#ffffff14;cursor:pointer}
+.title-preview{margin-top:13px;text-align:center}.title-preview>span{display:block;font-weight:900;font-size:13.5px;margin-bottom:8px;text-align:start}
+.title-del{margin-top:11px;background:none;border:0;color:#fda4af;font-weight:800;cursor:pointer;padding:4px 0}
+.titles-add{width:100%;margin-top:16px;background:#ffffff10;border:1.5px solid #ffffff2b;color:#fff;border-radius:14px;padding:15px;font:inherit;font-weight:900;cursor:pointer}
+.titles-add:disabled{opacity:.45}
+.titles-note{text-align:center;color:#9d96c9;font-size:12.5px;font-weight:700;margin:14px 0 4px}
 .profile2-edit{width:104px;min-width:104px;padding:7px 10px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#19b6ff 55%,#7c5cff);border:1px solid #ffffff55;color:#fff;font-size:13px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 20px #2ea6ff55,inset 0 1px 0 #ffffff66}
 .profile2-follow{min-width:118px;padding:9px 18px;font-size:13.5px;border-radius:999px;background:linear-gradient(135deg,#2ea6ff,#7c5cff);border:1px solid #ffffff55;color:#fff;font-weight:900;box-shadow:0 10px 24px #2ea6ff44}
 .profile2-follow.friends{background:linear-gradient(135deg,#8b00ff,#6d00e6);box-shadow:0 10px 24px #7c00ff55;display:inline-flex;align-items:center;justify-content:center;gap:7px}
@@ -4406,7 +4430,7 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
-function openSheet(html){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function openSheet(html){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
 function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet');$('#sheetWrap').classList.remove('open');}
 let drawerSeq=0;const drawerHtmlCache=new Map();
 function closeDrawer(){drawerSeq++;const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d){d.style.transform='';d.style.transition='';}const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
@@ -11675,7 +11699,12 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
     <div class="profile2-stats">${stats}</div>
   </div>`;
 }
-function profile2Center(u,{note,noteClick,level,pct,role,actions}){
+function profileTitlesHtml(titles,featured){
+  const list=Array.isArray(titles)?titles.filter(t=>t&&t.text):[];
+  if(!list.length&&!featured)return '';
+  return `<div class="profile2-titles">${featured?`<span class="profile2-featured-chip">★ ${L('عضو مميز','Featured member')}</span>`:''}${list.map(t=>`<span class="profile2-title-chip2" style="background:${esc(t.color||'#00b578')};color:${noteTextColor(t.color||'#00b578')}">${esc(t.text)}</span>`).join('')}</div>`;
+}
+function profile2Center(u,{note,noteClick,level,pct,role,actions,titles,featured}){
   const badge=nameBadge(u,role,true);
   return `<div class="profile2-avatar">${(note&&note.text)||noteClick?noteBubble(note||{text:'',color:'#ffffff'},noteClick||''):''}${avatar(u,78,'margin:0 auto')}</div>
     <div class="profile2-name"><span style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(memberDisplayName(u))}</span>${badge}</div>${u.left?`<div class="left-community-label" style="text-align:center;font-size:12px">${L('غادر المجتمع','Left the community')}</div>`:''}
@@ -11685,6 +11714,7 @@ function profile2Center(u,{note,noteClick,level,pct,role,actions}){
       <span class="lv-medal">${lvBadge(level?level.value:1,26)}</span>
       <span class="lv-text">${L('المستوى '+(level?level.value:1),'Level '+(level?level.value:1))}</span>
     </div>
+    ${profileTitlesHtml(titles,featured)}
     <div class="profile2-actions">${actions}</div>`;
 }
 function streakLabel(n){
@@ -12149,7 +12179,9 @@ async function submitDonation(){
   }catch(e){if(amount===67)stopDonationCelebration();discardDonation67();st.sending=false;if(btn)btn.disabled=false;toast(e.message);}
 }
 function profileSelfMenu(cid,communityName){
+  const myRole=commData&&commData.community&&commData.community.id===cid?commData.community.role:null;
   openSheet(`<h3>بروفايلي في ${esc(communityName||(commData&&commData.community?commData.community.name:'المجتمع'))}</h3>
+   ${['agent','leader','curator'].includes(myRole)?`<button class="sheet-item" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${me.id})">${icon('shield',18)} ${L('قائمة الإشراف','Moderation Menu')}</button>`:''}
    <button class="sheet-item" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})">${icon('image',18)} ${L('صورة البروفايل','Profile image')}</button>
    <button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${cid})">${icon('pencil',18)} Edit</button>
    ${languageRowHtml()}
@@ -12200,24 +12232,119 @@ function profileModerationMenu(cid,uid){
   const c=commData&&commData.community&&commData.community.id===cid?commData.community:null;
   const m=commData&&commData.members?commData.members.find(x=>x.id===uid):null;
   const myRole=c?c.role:null,targetRole=m?m.role:'member';
-  const canAct=['agent','leader','curator'].includes(myRole)&&targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole);
-  if(!canAct){
+  const isSelf=uid===me.id;
+  const isAdmin=['agent','leader','curator'].includes(myRole);
+  const canTitles=isAdmin&&(isSelf||(targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole)));
+  const canAct=isAdmin&&!isSelf&&targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole);
+  if(!canTitles){
     openSheet(`<div class="profile-menu-note">${L('لا توجد أدوات إشراف متاحة ضد هذا العضو حسب دورك.','No moderation tools are available against this member for your role.')}</div>
-      <button type="button" class="profile-menu-row" onclick="profileOtherMenu(${cid},${uid})">${L('رجوع','Back')}</button>`);
+      <button type="button" class="profile-menu-row" onclick="${isSelf?`profileSelfMenu(${cid})`:`profileOtherMenu(${cid},${uid})`}">${L('رجوع','Back')}</button>`);
     $('#sheet').classList.add('profile-menu-sheet');return;
   }
   const leaderTools=['agent','leader'].includes(myRole);
   const banned=m&&m.status==='banned';
+  const featured=!!(m&&m.featuredMember);
   openSheet(`
-    <button type="button" class="profile-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid})">${L('سجل الإشراف','Moderation History')}</button>
+    <div class="profile-menu-head">${L('قائمة الإشراف','Moderation Menu')}</div>
+    <button type="button" class="profile-menu-row" data-moderation-action="titles" onclick="openEditTitles(${cid},${uid})"><span class="mod-dot" style="background:#7c3aed"></span>${L('تعديل ألقاب هذا العضو','Edit This Member\'s Titles')}</button>
+    <button type="button" class="profile-menu-row" data-moderation-action="feature" onclick="toggleFeatureMember(${cid},${uid},${featured?'false':'true'})"><span class="mod-dot" style="background:#f59e0b"></span>${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</button>
+    <button type="button" class="profile-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid})"><span class="mod-dot" style="background:#64748b"></span>${L('تاريخ الإشراف','Moderation History')}</button>
+    ${canAct?`
     <button type="button" class="profile-menu-row orange" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid})">${L('إعطاء تحذير أو ضربة','Give Warning or Strike')}</button>
     <button type="button" class="profile-menu-row orange" data-moderation-action="hide-profile" onclick="${m&&m.profileHidden?`moderateFromProfile(${cid},${uid},'unhide-profile')`:`openHideProfile(${cid},${uid})`}">${m&&m.profileHidden?L('إلغاء حجب بروفايل هذا العضو','Unhide This User Profile'):L('إخفاء بروفايل هذا العضو','Hide This User Profile')}</button>
     <button type="button" class="profile-menu-row orange" data-moderation-action="reset-profile" onclick="moderateFromProfile(${cid},${uid},'reset-profile')">${L('إعادة تعيين بروفايل المجتمع','Reset Community Profile')}</button>
     ${leaderTools?(banned
       ?`<button type="button" class="profile-menu-row danger" data-moderation-action="unban" onclick="moderateFromProfile(${cid},${uid},'unban')">${L('فك حظر هذا العضو','Unban This Member')}</button>`
-      :`<button type="button" class="profile-menu-row danger" data-moderation-action="ban" onclick="openBanConfirm(${cid},${uid})">${L('حظر هذا العضو','Ban This Member')}</button>`):''}
-    <button type="button" class="profile-menu-row" onclick="profileOtherMenu(${cid},${uid})">${L('رجوع','Back')}</button>`);
+      :`<button type="button" class="profile-menu-row danger" data-moderation-action="ban" onclick="openBanConfirm(${cid},${uid})">${L('حظر هذا العضو','Ban This Member')}</button>`):''}`:''}
+    <button type="button" class="profile-menu-row" style="text-align:center;color:#2563eb;font-weight:900" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
   $('#sheet').classList.add('profile-menu-sheet');
+}
+const TITLE_COLORS=['#00b578','#2f7bff','#8b5cf6','#ec4899','#f59e0b','#ef4444','#14b8a6','#eab308'];
+let titlesEditState=null;
+async function toggleFeatureMember(cid,uid,featured){
+  try{
+    const d=await post(`/api/communities/${cid}/feature-member`,{userId:uid,featured});
+    closeSheet();
+    toast(d.featuredMember?L('صار عضوًا مميزًا ⭐','Member featured ⭐'):L('أُلغي تمييز العضو','Member unfeatured'));
+    openMemberProfile(cid,uid,{keepScroll:true});
+  }catch(e){toast(e.message);}
+}
+async function openEditTitles(cid,uid){
+  try{
+    const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
+    const titles=(d.titles&&d.titles.length?d.titles:[{text:'',color:TITLE_COLORS[0]}])
+      .map(t=>({text:t.text||'',color:t.color||TITLE_COLORS[0]}));
+    titlesEditState={cid,uid,member:d.member,titles,saving:false};
+    renderEditTitles();
+  }catch(e){toast(e.message);}
+}
+function renderEditTitles(){
+  const st=titlesEditState;if(!st)return;
+  const count=st.titles.filter(t=>t.text.trim()).length;
+  openSheet(`
+    <div class="titles-head">
+      <button type="button" onclick="profileModerationMenu(${st.cid},${st.uid})">${L('إلغاء','Cancel')}</button>
+      <b>${L('تعديل الألقاب','Edit Titles')}</b>
+      <button type="button" id="titlesSave" ${st.saving?'disabled':''} onclick="saveEditTitles()">${L('حفظ','Save')}</button>
+    </div>
+    <div class="titles-body">
+      <div class="titles-member">${avatar(st.member,46)}
+        <span class="tx"><b>${esc(memberDisplayName(st.member))}</b><small>${L('ألقاب هذا العضو','This Member\'s Titles')}</small></span>
+        <span class="titles-count" id="titlesCount">${count} ${L('من','of')} 20</span>
+      </div>
+      ${st.titles.map((t,i)=>`
+      <div class="title-edit">
+        <input type="text" maxlength="40" value="${esc(t.text)}"
+          placeholder="${L('اكتب اللقب (حد 40 حرفًا)','Titles have a 40 character limit')}"
+          oninput="titlesEditState.titles[${i}].text=this.value;updateTitlePreview(${i})">
+        <div class="title-colors"><span>${L('لون اللقب','Title color')}</span>
+          <div class="title-swatches">
+            ${TITLE_COLORS.map(col=>`<button type="button" class="title-swatch${t.color===col?' sel':''}" style="background:${col}" aria-label="${col}" onclick="pickTitleColor(${i},'${col}')"></button>`).join('')}
+            <input type="color" class="title-custom-color" value="${esc(t.color)}" title="${L('لون مخصص','Custom color')}"
+              oninput="titlesEditState.titles[${i}].color=this.value;updateTitlePreview(${i})" onchange="renderEditTitles()">
+          </div>
+        </div>
+        <div class="title-preview"><span>${L('معاينة','Preview')}</span>
+          <span class="profile2-title-chip2" id="titlePreview${i}" style="background:${esc(t.color)};color:${noteTextColor(t.color)}">${esc(t.text.trim()||L('اللقب','Title'))}</span>
+        </div>
+        <button type="button" class="title-del" onclick="removeTitleRow(${i})">${L('حذف هذا اللقب','Delete this title')}</button>
+      </div>`).join('')}
+      <button type="button" class="titles-add" ${st.titles.length>=20?'disabled':''} onclick="addTitleRow()">＋ ${L('إضافة لقب آخر','Add another title')}</button>
+      <div class="titles-note">${L('حتى 20 لقبًا لكل عضو، وكل لقب حدّه 40 حرفًا','Up to 20 titles per member, 40 characters each')}</div>
+    </div>`);
+  $('#sheet').classList.add('titles-sheet');
+}
+function updateTitlePreview(i){
+  const st=titlesEditState;if(!st)return;
+  const el=document.getElementById('titlePreview'+i),t=st.titles[i];
+  if(el&&t){el.textContent=t.text.trim()||L('اللقب','Title');el.style.background=t.color;el.style.color=noteTextColor(t.color);}
+  const c=document.getElementById('titlesCount');
+  if(c)c.textContent=st.titles.filter(x=>x.text.trim()).length+' '+L('من','of')+' 20';
+}
+function pickTitleColor(i,color){if(!titlesEditState)return;titlesEditState.titles[i].color=color;renderEditTitles();}
+function addTitleRow(){
+  const st=titlesEditState;if(!st||st.titles.length>=20)return;
+  st.titles.push({text:'',color:TITLE_COLORS[st.titles.length%TITLE_COLORS.length]});
+  renderEditTitles();
+}
+function removeTitleRow(i){
+  const st=titlesEditState;if(!st)return;
+  st.titles.splice(i,1);
+  if(!st.titles.length)st.titles=[{text:'',color:TITLE_COLORS[0]}];
+  renderEditTitles();
+}
+async function saveEditTitles(){
+  const st=titlesEditState;if(!st||st.saving)return;
+  const titles=st.titles.filter(t=>t.text.trim()).map(t=>({text:t.text.trim(),color:t.color}));
+  if(titles.length>20){toast(L('الحد الأقصى 20 لقبًا لكل عضو','Maximum 20 titles per member'));return;}
+  if(titles.some(t=>t.text.length>40)){toast(L('كل لقب حدّه 40 حرفًا','Each title is limited to 40 characters'));return;}
+  st.saving=true;const btn=document.getElementById('titlesSave');if(btn)btn.disabled=true;
+  try{
+    await post(`/api/communities/${st.cid}/member-titles`,{userId:st.uid,titles});
+    const cid=st.cid,uid=st.uid;titlesEditState=null;closeSheet();
+    toast(L('انحفظت الألقاب','Titles saved'));
+    openMemberProfile(cid,uid,{keepScroll:true});
+  }catch(e){st.saving=false;if(btn)btn.disabled=false;toast(e.message);}
 }
 const MOD_ACTION_LABELS={
   warning:['تحذير','Warning'],warn:['تحذير','Warning'],strike:['ضربة','Strike'],
@@ -12245,6 +12372,9 @@ const MOD_ACTION_LABELS={
   'wiki-reject':['رفض مدخل ويكي','Rejected a wiki entry'],
   'report-resolved':['حل بلاغًا','Resolved a report'],'report-dismissed':['أغلق بلاغًا','Dismissed a report'],
   boost:['دعم المجتمع ببوست','Boosted the community'],
+  'member-titles':['عدّل ألقاب العضو','Edited member titles'],
+  'feature-member':['ميّز هذا العضو','Featured this member'],
+  'unfeature-member':['ألغى تمييز العضو','Unfeatured this member'],
   leave:['غادر المجتمع','Left the community']};
 function modActionLabel(a){const x=MOD_ACTION_LABELS[a];return x?L(x[0],x[1]):a;}
 const WARN_TEMPLATES=[
@@ -13429,12 +13559,12 @@ async function openMemberProfile(cid,uid,opts={}){
       menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
-        level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,actions:profileActions(m,isMe,cid)}),
+        level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,titles:m.titles,featured:m.featuredMember,actions:profileActions(m,isMe,cid)}),
       ribbons:profile2Ribbons(m.streak,isMe?m.coins:null,isMe?'member:'+cid+':'+uid:null,(!isMe&&m.donationCoinVisible!==false)?(isPreviewing(cid)?`showPreviewJoinPrompt(${cid})`:`openDonate(${uid},${cid})`):null),
       stats:profile2Stats(m.rep,m.following,m.followers,uid,cid)
     })+profile2Lower({
       music:m.musicLocal||'',song:m.profileSong||null,isMe,cid,
-      title:m.titleLocal||(m.roleBadgeVisible===false?'':m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
+      title:(m.titles&&m.titles.length)?'':m.titleLocal||(m.roleBadgeVisible===false?'':m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
       badges:(m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'',
       bio:m.bioLocal||'',joinedAt:m.joinedAt,wiki:profileWikiSection(cid,uid,m,isMe),
       tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid},{keepScroll:true})">${l}</button>`).join('')}</div>`,
