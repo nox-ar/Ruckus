@@ -939,9 +939,14 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .chat-head-main .chat-head-title{font-size:17px}
 .chat-head-sub{font-size:12px;color:#cfc9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room-live-actions{justify-content:space-between}
-.go-live-pill{background:#e5484d;padding:9px 20px;font-size:14px}
+.go-live-pill{background:#e5484d;padding:7px 16px;font-size:13px;gap:6px}
 .host-donate-wrap{display:inline-flex;align-items:center;gap:8px;color:#e7e2ff;font-size:13px;font-weight:800}
-.room-ann-bar{background:#f59e0b;color:#3a2400;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:900;justify-content:center;text-align:center}
+.host-donate-coin{position:relative;overflow:hidden;animation:coinGlow 2.4s ease-in-out infinite}
+.host-donate-coin::after{content:'';position:absolute;top:-20%;bottom:-20%;width:45%;left:-70%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:coinShine 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes coinShine{0%,55%{left:-70%}85%,100%{left:130%}}
+@keyframes coinGlow{0%,100%{filter:drop-shadow(0 4px 10px #ffb30066)}50%{filter:drop-shadow(0 4px 18px #ffd76acc)}}
+@media (prefers-reduced-motion: reduce){.host-donate-coin,.host-donate-coin::after{animation:none}}
+.room-ann-bar{background:#f59e0b;color:#3a2400;border-radius:10px;padding:5px 12px;margin-top:8px;font-size:12.5px;font-weight:900;justify-content:center;text-align:center}
 .room-ann-text{flex:none;text-align:center}
 .host-pill{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#5a3d00;font-size:10px;font-weight:900;border-radius:999px;padding:2px 9px;flex:none}
 .day-sep::before,.day-sep::after{display:none}
@@ -8978,12 +8983,12 @@ function roomLiveBarHtml(r,cid){
   const first=active[0];
   const label=first?L('لايف الآن','Live now'):L('بث مباشر','Go Live');
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
-  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0})">${icon('broadcast',20)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
+  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0})">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   const donateBtn=r.hostId&&r.hostId!==me.id&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
-    ?`<span class="host-donate-wrap">${L('تبرع للهوست','Donate to host')}<button class="host-donate-coin" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})"><img src="${RIYAL_COIN}" alt=""></button></span>`:'';
+    ?`<button class="host-donate-coin" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:'';
   const topActions=`<div class="room-live-actions">${btn}${donateBtn}</div>`;
-  const text=r.announcement?`${icon('announce',16)} ${esc(r.announcement)}`
-    :r.description?`${icon('pin',16)} ${esc(r.description)} <span style="color:#7dd3fc">${L('عرض الكل','See All')}</span>`:'';
+  const ann=(r.announcement||'').trim();
+  const text=ann?`${icon('pin',14)} ${esc(ann)}`:'';
   return `${topActions}${text?`<div class="room-ann-bar"><div class="room-ann-text" onclick="openRoomInfo(${r.id},${cid})">${text}</div></div>`:''}`;
 }
 function openHostDonate(roomId,cid){
@@ -9960,7 +9965,7 @@ function composerHtml(target,id,cid){
     <textarea id="mbody" rows="1" placeholder="${L('اكتب رسالة','Write a message')}" autocomplete="off" enterkeyhint="send"></textarea>
     <button class="composer-btn" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
     <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}">${icon('send',22)}</button>
-    <button class="composer-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="${target==='room'?`openHostDonate(${id},${cid||'null'})`:`openDonate(${id},${cid||'null'})`}"><img src="${RIYAL_COIN}" alt=""></button>
+    ${target==='room'?`<button class="composer-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="openHostDonate(${id},${cid||'null'})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
   </div><div id="stickerPanel" class="sticker-panel hidden"></div></div>`;
 }
 async function toggleStickerPanel(target,id,cid,forceOpen=false){
@@ -10699,7 +10704,7 @@ async function openDM(userId,context=null,highlightId=null){
     <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
     <button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
     <button class="chat-head-btn" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button></div>
-    <div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',20)}<span>${L('بث مباشر','Go Live')}</span></button><span class="host-donate-wrap">${L('تبرع','Donate')}<button class="host-donate-coin" onclick="openDonate(${o.id},${ctxCid||'null'})" aria-label="${L('تبرع','Donate')}"><img src="${RIYAL_COIN}" alt=""></button></span></div></div>
+    <div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',17)}<span>${L('بث مباشر','Go Live')}</span></button></div></div>
   <div class="chat-scroll"><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بسياق المجتمع، والرجوع يبقيك داخله','private chat in the community context; back stays inside'):''}</p>
   <div id="loadOlderWrap"></div>
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
