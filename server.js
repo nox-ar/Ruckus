@@ -857,7 +857,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); publishDuePosts();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); publishDuePosts();
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
      app_images (or the local sidecar) and the state keeps /img/<hash>
@@ -1066,10 +1066,11 @@ const findUserByEmail=v=>{const e=canonicalEmail(v);return state.users.find(u=>c
 
 // ---------- Email verification / password reset (Brevo) ----------
 // Only a salted SHA-256 hash of each 6-digit code is stored, with its
-// expiry, attempt count and send counters. Accounts that existed
-// before this feature (emailVerified undefined) and Google accounts
-// are verified automatically in normalize(), so nobody already here
-// gets locked out; only new email signups start unverified.
+// expiry, attempt count and send counters. Google accounts are
+// verified (Google proved the address); every email account — new
+// signups and, per the owner's 2026-12-19 reversal migration
+// (applyExistingEmailAccountsUnverify), pre-existing ones that never
+// proved their inbox — must verify by code.
 function sanitizeEmailCode(v){
   if(!v||typeof v!=='object'||Array.isArray(v))return null;
   const hash=typeof v.hash==='string'&&/^[a-f0-9]{64}$/.test(v.hash)?v.hash:'';
@@ -1513,6 +1514,40 @@ function applyExistingUnverifiedAutoVerify(){
     marked++;
   }
   if(marked)console.log('Auto-verified '+marked+' existing unverified account(s)');
+  return marked;
+}
+function applyExistingEmailAccountsUnverify(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.existingEmailAccountsUnverifiedAt)return 0;
+  // One-time reversal (owner request 2026-12-19, superseding the
+  // auto-verify migration above): every existing email account that
+  // never actually proved its inbox must verify by code. Google-linked
+  // accounts stay verified (Google proved the address), and so does
+  // anyone who verified with a real code / password reset — those carry
+  // an emailVerifiedAt from that moment. Never-verified accounts have
+  // emailVerifiedAt 0 (pre-feature accounts were only defaulted to
+  // verified in normalize), and accounts the auto-verify migration
+  // flipped carry an emailVerifiedAt stamped in that same instant
+  // (within ~2s of its flag), so both groups go back to unverified:
+  // banner + code sheet on login/switch, welcome gift / assistant
+  // gated again until they verify (an already-claimed gift is kept).
+  // Old non-Gmail accounts verify to their own address as-is; the
+  // resend endpoint has no domain restriction. Test bots cannot sign
+  // in and are left alone. The flag persists in the same save.
+  const autoAt=+state.grants.existingUnverifiedAutoVerifiedAt||0;
+  state.grants.existingEmailAccountsUnverifiedAt=now();
+  let marked=0;
+  for(const u of state.users){
+    if(u.googleSub||u.isTestBot)continue;
+    const verifiedAt=+u.emailVerifiedAt||0;
+    const actuallyVerified=u.emailVerified===true&&verifiedAt>0&&
+      !(autoAt&&verifiedAt>=autoAt-1000&&verifiedAt<=autoAt+2000);
+    if(actuallyVerified)continue;
+    if(u.emailVerified!==false||verifiedAt)marked++;
+    u.emailVerified=false;
+    u.emailVerifiedAt=0;
+  }
+  if(marked)console.log('Marked '+marked+' existing email account(s) unverified (must verify by code)');
   return marked;
 }
 function siteStatusView(){
