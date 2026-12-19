@@ -1451,6 +1451,24 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .msg-meta-top .lv-badge{display:inline-flex;line-height:0;flex:none}
 .msg-meta-top .name-badges{margin-inline-start:0}
 .msg-meta-bottom{font-size:10px;color:#ffffff99;text-shadow:0 1px 3px #0009;padding-inline:6px;line-height:1.3;white-space:nowrap}
+/* Message reactions: capsules overlapping the bubble's lower edge; the
+   emoji itself is system text, so each phone shows its own emoji font. */
+.msg-reactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:-9px;padding-inline:6px;position:relative;z-index:2}
+.msg-row.me .msg-reactions{justify-content:flex-end}
+.rx-cap{display:inline-flex;align-items:center;gap:3px;background:#fff;color:#1b1830;border:1px solid #e3e5f2;border-radius:999px;padding:2px 7px;font-size:13px;line-height:1.3;box-shadow:0 2px 6px #0003;cursor:pointer;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.rx-cap b{font-size:11px;font-family:inherit}
+.rx-cap.mine{background:#e3f2ff;border-color:#2ea6ff;color:#0b5f9e}
+.rx-bar{display:flex;justify-content:space-between;gap:2px;background:#f4f5fb;border:1px solid #eceaf6;border-radius:999px;padding:6px 8px;margin:2px 0 12px}
+.rx-bar button{width:42px;height:42px;border-radius:50%;font-size:24px;line-height:1;display:grid;place-items:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.rx-bar button.mine{background:#e3f2ff;box-shadow:inset 0 0 0 2px #2ea6ff}
+.rx-bar .rx-plus{background:#eceaf6;color:#3d3866;font-size:20px;font-weight:900}
+.rx-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.rx-grid button{font-size:26px;line-height:1.2;padding:8px 0;border-radius:12px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.rx-grid button:active{background:#f0efff}
+.rx-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.rx-tab{flex:none;display:inline-flex;align-items:center;gap:4px;background:#f4f5fb;border:1px solid #e3e5f2;color:#1b1830;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:800;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.rx-tab.on{background:#2ea6ff;border-color:#2ea6ff;color:#fff}
+.rx-user-emoji{font-size:20px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .bubble{position:relative;background:#fff;color:#222;border-radius:18px;border-top-left-radius:6px;padding:9px 12px;font-size:14.5px;line-height:1.5;cursor:pointer;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word;box-shadow:0 2px 8px #0003}
 .msg-row .bubble{width:fit-content;max-width:100%}
 .msg-row .bubble::before{content:'';position:absolute;top:9px;left:-6px;width:9px;height:12px;background:inherit;clip-path:polygon(100% 0,0 38%,100% 78%)}
@@ -10545,7 +10563,7 @@ function chatInitState(target,id,cid){
   const st={target,id,cid:cid||null,messages:[],ids:new Set(),hasMore:false,hasNewer:false,
     detached:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,newCount:0,
     atBottom:true,loadingOlder:false,typing:[],unreadPending:false,room:null,other:null,
-    mentionMembers:[],selectedMentions:[],mentionQuery:null,mentionIndex:0,mentionMatches:[],
+    mentionMembers:[],selectedMentions:[],mentionQuery:null,mentionIndex:0,mentionMatches:[],rxWatermark:0,
     lastTypingSent:0,onScroll:null,refreshing:false,pollHandle:null,hostTransferShownKey:''};
   chatState=st;
   st.onScroll=()=>chatOnScroll();
@@ -10561,6 +10579,7 @@ function chatApplyPage(st,d,mode){
     st.firstUnreadId=d.firstUnreadId||0;
     st.unreadPending=!!st.firstUnreadId;
     st.detached=!!d.hasNewer;
+    st.rxWatermark=d.rxNow||st.messages.reduce((mx,m)=>Math.max(mx,m.reactionsUpdatedAt||0),0);
   }else if(mode==='older'){
     const fresh=(d.messages||[]).filter(m=>!st.ids.has(m.id));
     fresh.forEach(m=>st.ids.add(m.id));
@@ -10625,7 +10644,7 @@ async function pollChat(){
   const st=chatState;if(!st||document.hidden)return 2500;
   const base=st.target==='room'?'/api/rooms/'+st.id:'/api/dms/'+st.id;
   const after=st.detached?(st.totalLatestId||st.latestId):st.latestId;
-  const d=await api(base+'?lite=1&after='+after+'&limit=100&read='+(st.atBottom&&!st.detached?'1':'0'));
+  const d=await api(base+'?lite=1&after='+after+'&limit=100&rxAfter='+(st.rxWatermark||0)+'&read='+(st.atBottom&&!st.detached?'1':'0'));
   if(chatState!==st)return 2500;
   st.totalLatestId=d.totalLatestId||st.totalLatestId;
   if(d.typing)chatSetTyping(st,d.typing);
@@ -10717,6 +10736,15 @@ async function pollChat(){
         el.innerHTML=el.innerHTML.replace('✓ '+L('تم الإرسال','Sent'),
           '<span class="read-ticks">✓✓</span> '+L('قُرئت','Read'));});
   }
+  if(d.reactionUpdates&&d.reactionUpdates.length){
+    for(const u of d.reactionUpdates){
+      const m=st.messages.find(x=>x.id===u.id);
+      if(m){m.reactions=u.reactions;m.reactionsUpdatedAt=u.reactionsUpdatedAt;patchMsgReactions(m);}
+    }
+    st.rxWatermark=d.reactionUpdates.length>=100
+      ?Math.max(st.rxWatermark||0,...d.reactionUpdates.map(u=>u.reactionsUpdatedAt||0))
+      :(d.rxNow||st.rxWatermark);
+  }else if(d.rxNow)st.rxWatermark=d.rxNow;
   if(!st.detached&&d.messages&&d.messages.length)chatAppendMessages(st,d.messages);
   else if(st.detached&&st.totalLatestId>st.latestId)chatUpdatePill(st);
   return d.typing&&d.typing.length?1500:2500;
@@ -11095,6 +11123,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
+    ${msgReactionsHtml(m)}
     ${status?`<div class="msg-meta-bottom">${status.replace(/ · $/,'')}</div>`:''}
     ${m.failed?`<div><button class="msg-retry" onclick="retryPending('${m.clientId}')">${L('إعادة المحاولة','Retry')}</button><button class="msg-discard" onclick="discardPending('${m.clientId}')">${L('تجاهل','Discard')}</button></div>`:''}
    </div>${(m.type==='sticker'||m.type==='audio')&&realId?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}</div>`;
@@ -11442,6 +11471,8 @@ function messageActions(mId,mine,roomId,cid){
   const canKick=manager&&!mine&&!authorIsHost&&!(!room.isHost&&authorIsCoHost);
   const authorName=m&&m.author?memberDisplayName(m.author):L('العضو','the member');
   openSheet(`<h3>${L('خيارات الرسالة','Message options')}</h3>
+  ${m&&m.type!=='system'&&m.type!=='donation'?reactionBarHtml(m):''}
+  ${m?`<button class="sheet-item" onclick="closeSheet();setQuote(${mId},${esc(JSON.stringify(String(m.body||'').slice(0,200)))},${esc(JSON.stringify(authorName))})">${icon('back',20)} ${L('رد','Reply')}</button>`:''}
   ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${icon('copy',20)} ${L('نسخ','Copy')}</button>`:''}
   ${m?`<button class="sheet-item" onclick="closeSheet();${roomId?`toggleFavMessage(${roomId},${mId})`:`toggleDmFavMessage(${st?st.id:'null'},${mId})`}">${icon(m.favorite?'star':'star-o',20)} ${m.favorite?L('إزالة من المفضلة','Remove from favorites'):L('تفضيل الرسالة','Favorite message')}</button>`:''}
   ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${icon('sticker',20)} ${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
@@ -11449,6 +11480,69 @@ function messageActions(mId,mine,roomId,cid){
   ${canKick?`<button class="sheet-item" style="color:#e5484d" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"\\'")}')">${icon('ban',20)} ${L('طرد من الغرفة','Kick from room')}</button>`:''}
   ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${icon('flag',20)} ${L('إبلاغ عن الرسالة','Report message')}</button>`:''}
   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+/* Message reactions (idea 10): long-press shows a quick emoji bar over
+   the white message menu; reactions sit as capsules under the bubble
+   with a counter, mine highlighted, and tapping a capsule lists who
+   reacted. Emoji are plain text rendered by each phone's own system. */
+const RX_QUICK=['❤️','😂','🔥','😮','😢','👍'];
+const RX_MORE=['😀','😁','🤣','😊','😍','😘','😎','🤩','🥳','😏','😌','😴','🤔','🤨','😐','🙄','😬','🥺','😭','😱','🥵','🥶','🤯','😇','🤠','🥸','😈','👻','💀','🤡','🫡','🤝','👏','🙌','💪','🙏','👌','✌️','🤞','🫶','💯','💥','✨','⭐','🌟','🎉','🎊','🏆','🥇','⚽','🎮','🎵','🍿','☕','🌹','💔','💙','💚','💛','🧡','💜','🖤','🤍'];
+function myReactionEmoji(m){
+  const g=(m&&m.reactions||[]).find(r=>r.mine);return g?g.emoji:'';
+}
+function reactionBarHtml(m){
+  const mine=myReactionEmoji(m);
+  return `<div class="rx-bar" role="group" aria-label="${L('ردود فعل سريعة','Quick reactions','Reacciones rápidas')}">`
+    +RX_QUICK.map(e=>`<button type="button" class="${mine===e?'mine':''}" aria-label="${e}" onclick="reactToMessage(${m.id},'${e}')">${e}</button>`).join('')
+    +`<button type="button" class="rx-plus" aria-label="${L('المزيد من الإيموجيات','More emojis','Más emojis')}" onclick="openReactionPicker(${m.id})">+</button></div>`;
+}
+function msgReactionsHtml(m){
+  const list=(m&&m.reactions)||[];
+  if(!list.length)return '';
+  return `<div class="msg-reactions">`+list.map(r=>
+    `<button type="button" class="rx-cap${r.mine?' mine':''}" title="${L('مين تفاعل','Who reacted','Quién reaccionó')}" onclick="event.stopPropagation();openReactionsWho(${m.id})"><span>${esc(r.emoji)}</span><b>${r.count}</b></button>`).join('')+'</div>';
+}
+function patchMsgReactions(m){
+  const row=document.getElementById('msg-'+m.id);if(!row)return;
+  const old=row.querySelector('.msg-reactions'),html=msgReactionsHtml(m);
+  if(old&&html)old.outerHTML=html;
+  else if(old)old.remove();
+  else if(html){const b=row.querySelector('.bubble');if(b)b.insertAdjacentHTML('afterend',html);}
+}
+async function reactToMessage(mId,emoji){
+  const st=chatState;
+  const m=st?st.messages.find(x=>x.id===mId):null;
+  closeSheet();
+  try{
+    const d=await post('/api/messages/'+mId+'/react',{emoji});
+    if(m){m.reactions=d.reactions||[];m.reactionsUpdatedAt=d.reactionsUpdatedAt;patchMsgReactions(m);
+      if(navigator.vibrate)navigator.vibrate(10);}
+  }catch(e){toast(e.message||L('تعذر التفاعل','Could not react'));}
+}
+function openReactionPicker(mId){
+  openSheet(`<h3>${L('اختر رد فعل','Pick a reaction','Elige una reacción')}</h3>
+  <div class="rx-grid">${RX_MORE.map(e=>`<button type="button" aria-label="${e}" onclick="reactToMessage(${mId},'${e}')">${e}</button>`).join('')}</div>
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`);
+}
+let rxWhoFilter='all';
+function openReactionsWho(mId,filter){
+  const st=chatState;
+  const m=st?st.messages.find(x=>x.id===mId):null;
+  const list=(m&&m.reactions)||[];
+  if(!list.length){closeSheet();return;}
+  rxWhoFilter=filter&&list.some(r=>r.emoji===filter)?filter:'all';
+  const total=list.reduce((s,r)=>s+r.count,0);
+  const rows=list.filter(r=>rxWhoFilter==='all'||r.emoji===rxWhoFilter)
+    .flatMap(r=>r.users.map(u=>({...u,emoji:r.emoji})));
+  openSheet(`<h3>${L('مين تفاعل','Who reacted','Quién reaccionó')}</h3>
+  <div class="rx-tabs">
+    <button type="button" class="rx-tab${rxWhoFilter==='all'?' on':''}" onclick="openReactionsWho(${mId},'all')">${L('الكل','All','Todos')} ${total}</button>
+    ${list.map(r=>`<button type="button" class="rx-tab${rxWhoFilter===r.emoji?' on':''}" onclick="openReactionsWho(${mId},'${r.emoji}')">${esc(r.emoji)} ${r.count}</button>`).join('')}
+  </div>
+  ${rows.map(u=>u.id===me.id
+    ?`<button class="sheet-item" style="display:flex;align-items:center;gap:10px;text-align:start" onclick="reactToMessage(${mId},'${u.emoji}')">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${esc(u.name)}</b><br><span class="muted">${L('اضغط للإلغاء','Tap to remove','Toca para quitar')}</span></span><span class="rx-user-emoji">${esc(u.emoji)}</span></button>`
+    :`<div class="mrow" style="display:flex;align-items:center;gap:10px">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${esc(u.name)}</b>${u.username?`<br><span class="muted" dir="ltr">@${esc(u.username)}</span>`:''}</span><span class="rx-user-emoji">${esc(u.emoji)}</span></div>`).join('')}
+  <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
 }
 async function copyChatMessage(mId){
   const st=chatState;

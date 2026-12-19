@@ -2667,12 +2667,44 @@ function roomView(r,meId){
     lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:nicknameOf(last.authorId,r.communityId)}:null,
     active:!!last&&now()-last.createdAt<3600e3};
 }
+/* Message reactions: one reaction per member per message, stored on the
+   message itself ({userId,emoji,createdAt}); tapping the same emoji again
+   removes it and choosing another replaces it. The emoji is plain text so
+   every phone renders it with its own system emoji font. */
+function validReactionEmoji(e){
+  e=String(e||'').trim();
+  if(!e||e.length>32||[...e].length>8)return '';
+  if(/[\s<>&"'`\\/a-zA-Z0-9]/.test(e))return '';
+  if(!/\p{Extended_Pictographic}/u.test(e))return '';
+  return e;
+}
+function reactionsView(m,meId,cid){
+  const list=Array.isArray(m.reactions)?m.reactions:[];
+  const groups=new Map();
+  for(const r of list){
+    if(!r||!r.emoji||!r.userId)continue;
+    if(meId&&r.userId!==meId&&hasBlocked(meId,r.userId))continue;
+    if(!groups.has(r.emoji))groups.set(r.emoji,{emoji:r.emoji,count:0,mine:false,users:[],firstAt:r.createdAt||0});
+    const g=groups.get(r.emoji),u=userById(r.userId);
+    g.count++;if(r.userId===meId)g.mine=true;
+    g.users.push({id:r.userId,name:nicknameOf(r.userId,cid||null),
+      username:u?u.username:'',avatar:u?(u.avatar||''):'',color:u?(u.color||''):'' ,accent:u?(u.accent||''):''});
+  }
+  return [...groups.values()].sort((a,b)=>a.firstAt-b.firstAt)
+    .map(g=>({emoji:g.emoji,count:g.count,mine:g.mine,users:g.users}));
+}
+function reactionUpdatesView(list,meId,cid,rxAfter){
+  return list.filter(m=>(m.reactionsUpdatedAt||0)>rxAfter)
+    .sort((a,b)=>(a.reactionsUpdatedAt||0)-(b.reactionsUpdatedAt||0)).slice(0,100)
+    .map(m=>({id:m.id,reactions:reactionsView(m,meId,cid),reactionsUpdatedAt:m.reactionsUpdatedAt}));
+}
 function msgView(m,meId){
   const q=m.quoteId?state.messages.find(x=>x.id===m.quoteId):null;
   const pref=m.roomId?roomPref(meId,m.roomId):null;
   const room=m.roomId?state.rooms.find(r=>r.id===m.roomId):null;
   const membership=room?memberOf(m.authorId,room.communityId):null;
-  return {...m,author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId),
+  return {...m,reactions:reactionsView(m,meId,room?room.communityId:null),
+    author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId),
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
     myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,
     quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden&&!(meId&&hasBlocked(meId,q.authorId))?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
@@ -6353,6 +6385,44 @@ async function api(req,res,url){
       state.posts=state.posts.filter(x=>x.id!==p.id); save(); return send(res,200,{ok:true});
     }
   }
+  const msgReact=route.match(/^messages\/(\d+)\/react$/);
+  if(msgReact&&method==='POST'){
+    if(needAuth())return;
+    const emoji=validReactionEmoji(body.emoji);
+    if(!emoji)return send(res,400,{error:'رد فعل غير صحيح'});
+    let msg=state.messages.find(x=>x.id===+msgReact[1]);
+    let dmConv=null;
+    if(!msg){for(const d of state.dms){const f=(d.messages||[]).find(x=>x.id===+msgReact[1]);if(f){msg=f;dmConv=d;break;}}}
+    if(!msg||msg.deleted||msg.clearedAll||msg.type==='system'||msg.type==='donation')
+      return send(res,404,{error:'الرسالة غير موجودة'});
+    const room=msg.roomId?state.rooms.find(r=>r.id===msg.roomId):null;
+    if(room){
+      if(!activeMember(me.id,room.communityId)||!isRoomJoined(me.id,room))
+        return send(res,403,{error:'انضم للشات أولًا عشان تتفاعل'});
+      if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
+      if((room.viewOnly||room.kind==='admin')&&!canModRoom(me.id,room))
+        return send(res,403,{error:'هذه الغرفة للعرض فقط'});
+      if((room.mutedUsers||[]).includes(me.id))
+        return send(res,403,{error:'أنت مكتوم في هذه الغرفة'});
+      if(hasBlocked(me.id,msg.authorId))return send(res,404,{error:'الرسالة غير موجودة'});
+    }else if(dmConv){
+      if(!dmConv.userIds.includes(me.id))return send(res,404,{error:'الرسالة غير موجودة'});
+      const otherId=dmConv.userIds.find(id=>id!==me.id);
+      if(eitherBlocked(me.id,otherId))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+    }else return send(res,404,{error:'الرسالة غير موجودة'});
+    if(!Array.isArray(msg.reactions))msg.reactions=[];
+    const i=msg.reactions.findIndex(r=>r.userId===me.id);
+    if(i>=0&&msg.reactions[i].emoji===emoji)msg.reactions.splice(i,1);
+    else if(i>=0)msg.reactions[i]={userId:me.id,emoji,createdAt:now()};
+    else{
+      if(msg.reactions.length>=200)return send(res,400,{error:'وصلت الرسالة حد ردود الفعل'});
+      msg.reactions.push({userId:me.id,emoji,createdAt:now()});
+    }
+    msg.reactionsUpdatedAt=now();
+    save();
+    return send(res,200,{ok:true,reactions:reactionsView(msg,me.id,room?room.communityId:null),
+      reactionsUpdatedAt:msg.reactionsUpdatedAt});
+  }
   const msgDelete=route.match(/^messages\/(\d+)\/delete$/);
   if(msgDelete&&method==='POST'){
     if(needAuth())return;
@@ -6375,7 +6445,7 @@ async function api(req,res,url){
     if(room&&!mine&&msg.authorId===room.hostId&&room.hostId!==me.id)
       return send(res,403,{error:'ما تقدر تحذف رسائل الهوست'});
     msg.deleted=true;msg.hidden=true;msg.deletedAt=now();msg.deletedBy=me.id;
-    msg.body='';msg.image='';msg.audio='';msg.sticker='';msg.mentions=[];
+    msg.body='';msg.image='';msg.audio='';msg.sticker='';msg.mentions=[];msg.reactions=[];
     state.favMessages=state.favMessages.filter(f=>f.messageId!==msg.id);
     reverseRep('chat:'+msg.id);
     if(room&&!mine)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
@@ -6401,7 +6471,7 @@ async function api(req,res,url){
         pref.lastReadId=Math.max(pref.lastReadId||0,page.latestId||0);save();}
       const meta={hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,
         latestId:page.latestId,totalLatestId:page.totalLatestId,firstUnreadId:firstUnread,
-        typing:typingUsers('room:'+room.id,me&&me.id,room.communityId)};
+        typing:typingUsers('room:'+room.id,me&&me.id,room.communityId),rxNow:now()};
       if(url.searchParams.get('lite')==='1'){
         const hostM=room.hostId?memberOf(room.hostId,room.communityId):null;
         return send(res,200,{...meta,live:roomLiveSummary(room.id),hostTransferRequest:hostTransferView(room,me&&me.id),
@@ -6415,6 +6485,7 @@ async function api(req,res,url){
           readOnly:room.archived?'archived':(room.kind==='admin'&&!(me&&canModRoom(me.id,room))?'admin':(!isRoomJoined(me.id,room)?'join':(room.viewOnly&&!canModRoom(me.id,room)?'view-only':((room.mutedUsers||[]).includes(me.id)?'muted':null)))),
           clearedBeforeId:state.messages.filter(m=>m.roomId===room.id&&m.clearedAll).reduce((mx,m)=>Math.max(mx,m.id),0),
           unread:me&&isRoomJoined(me.id,room)?msgs.filter(m=>m.authorId!==me.id&&m.id>(roomPref(me.id,room.id).lastReadId||0)).length:0,
+          reactionUpdates:reactionUpdatesView(msgs,me&&me.id,room.communityId,+url.searchParams.get('rxAfter')||0),
           messages:page.messages.map(m=>msgView(m,me&&me.id))});}
       return send(res,200,{room:roomView(room,me&&me.id),
       community:communityView(state.communities.find(c=>c.id===room.communityId),me&&me.id),
@@ -6516,7 +6587,7 @@ async function api(req,res,url){
       const scope=body.scope==='all'?'all':'me';
       if(scope==='all'){
         if(!canModRoom(me.id,room))return send(res,403,{error:'مسح الشات للجميع للهوست ومساعديه ووكيل المجتمع والقادة والمنسقين فقط'});
-        state.messages.forEach(m=>{if(m.roomId===room.id){m.clearedAll=true;m.body='';m.image='';m.audio='';m.sticker='';m.mentions=[];}});
+        state.messages.forEach(m=>{if(m.roomId===room.id){m.clearedAll=true;m.body='';m.image='';m.audio='';m.sticker='';m.mentions=[];m.reactions=[];}});
         logAudit(room.communityId,me.id,'room-clear-all','room',room.id,room.name);
       }else{
         const pref=roomPref(me.id,room.id,true);
@@ -6829,7 +6900,8 @@ async function api(req,res,url){
     const dmMsgView=(m,ctxCid)=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
       const authorMem=ctxCid?memberOf(m.authorId,ctxCid):null;
       const pf=dmPref(me.id,other.id);
-      return {...m,myBubble:m.authorId===me.id?(pf.bubble||''):undefined,
+      return {...m,reactions:reactionsView(m,me.id,ctxCid||null),
+        myBubble:m.authorId===me.id?(pf.bubble||''):undefined,
         favorite:state.favMessages.some(f=>f.userId===me.id&&f.messageId===m.id&&f.dmOtherId===other.id),
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
         quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
@@ -6900,11 +6972,12 @@ async function api(req,res,url){
         typing:typingUsers(dmKey,me.id),
         readUpTo:conv.messages.filter(m=>!m.deleted&&m.authorId===me.id&&m.read).reduce((mx,m)=>Math.max(mx,m.id),0),
         unread:conv.messages.filter(m=>!m.deleted&&m.authorId!==me.id&&!m.read).length,
-        deletedIds:conv.messages.filter(m=>m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id)};
+        deletedIds:conv.messages.filter(m=>m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id),rxNow:now()};
       const ctxCid=+url.searchParams.get('communityId')||null;
       const validCtx=ctxCid&&activeMember(me.id,ctxCid)&&activeMember(other.id,ctxCid)?ctxCid:null;
       if(url.searchParams.get('lite')==='1')
         return send(res,200,{...meta,myPrefs:dmPrefsView(me.id,other.id),other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
+          reactionUpdates:reactionUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,validCtx,+url.searchParams.get('rxAfter')||0),
           messages:page.messages.map(m=>dmMsgView(m,validCtx))});
       const otherNick=nicknameOf(other.id,validCtx);
       const otherMem=validCtx?memberOf(other.id,validCtx):null;
