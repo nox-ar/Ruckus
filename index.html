@@ -484,6 +484,15 @@ html[data-appearance="light"] .notif-badge{border-color:#fff}
 .post-mod-head h3{margin:0;font-size:20px}
 .post-mod-head span{font-size:12px;color:#8a86a3;font-weight:700}
 .post-menu-close{width:100%;margin-top:14px;padding:14px;border-radius:14px;background:#f1f0f7;color:#2563eb;font-size:16px;font-weight:900}
+.pm-drop-wrap{position:fixed;inset:0;z-index:260;background:transparent}
+.pm-drop{position:fixed;width:min(252px,calc(100vw - 16px));background:#fff;color:#1b1830;border-radius:16px;box-shadow:0 18px 44px #12082e55,0 2px 10px #12082e33;border:1px solid #eceaf6;padding:5px;animation:pmDropIn .14s ease-out}
+@keyframes pmDropIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.pm-drop .post-menu-row{padding:9px 10px;font-size:14px;gap:10px;border-radius:11px}
+.pm-drop .post-menu-row .pm-ic{width:30px;height:30px}
+.pm-drop .post-menu-row.mod{margin-top:3px}
+.pm-drop .post-menu-row.catalog{background:linear-gradient(135deg,#fff7dd,#ffedb3);color:#9a6a00;border:1.5px solid #f5c542;margin:3px 0}
+.pm-drop-arrow{position:absolute;top:-6px;width:12px;height:12px;background:#fff;transform:rotate(45deg);border-top:1px solid #eceaf6;border-inline-start:1px solid #eceaf6}
+.pm-drop.up .pm-drop-arrow{top:auto;bottom:-6px;border-top:0;border-inline-start:0;border-bottom:1px solid #eceaf6;border-inline-end:1px solid #eceaf6}
 .post-hidden-note{margin:12px 16px 0;padding:11px 14px;border-radius:14px;background:#fdecec;color:#b42318;font-size:13px;font-weight:800;line-height:1.7}
 .mod-hist-row{display:flex;gap:10px;padding:11px 4px;border-bottom:1px solid #f0eef8;text-align:start}
 .bc-title-row{display:flex;align-items:baseline;gap:8px;margin:14px 2px 8px;text-align:start}
@@ -4250,8 +4259,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
 }
-function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet');$('#sheetWrap').classList.remove('open');}
+function openSheet(html){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet');$('#sheetWrap').classList.remove('open');}
 let drawerSeq=0;const drawerHtmlCache=new Map();
 function closeDrawer(){drawerSeq++;const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d){d.style.transform='';d.style.transition='';}const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
@@ -6520,7 +6529,7 @@ function wikiEntryHtml(p,cid){
    <div class="wiki-entry-top">
     <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="wikiEntryBack(${cid})">${lang==='ar'?'›':'‹'}</button>
     <span class="page-top-title">${L('الويكي','Wiki')}</span>
-    <button title="${L('خيارات المدخل','Entry options')}" aria-label="${L('خيارات المدخل','Entry options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})" style="font-size:19px;letter-spacing:2px">•••</button>
+    <button title="${L('خيارات المدخل','Entry options')}" aria-label="${L('خيارات المدخل','Entry options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)" style="font-size:19px;letter-spacing:2px">•••</button>
    </div>
    <div class="wiki-entry-hero">
     ${m&&!m.video?`<div class="wiki-entry-herobg" style="background-image:url(&quot;${esc(m.src)}&quot;)"></div>`:''}<div class="wiki-entry-herofade"></div>
@@ -6900,7 +6909,7 @@ function postHtml(p,opts={}){
    <div class="head">${avatar(p.author,34)}
     <div class="grow"><span onclick="event.stopPropagation();${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${nameHtml(p.author,p.authorLevel,p.authorRole)}</span>
     <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${typeChip} ${p.category?`<span class="chip">${esc(categoryLabel(p.category))}</span>`:''} ${p.scheduled?`<span class="chip" style="background:#f59e0b;color:#3a2a00">${icon('calendar',13)} ${L('مجدول','Scheduled')} ${new Date(p.scheduledAt).toLocaleString(locale())}</span>`:''} ${p.visibility&&p.visibility!=='everyone'?`<span class="chip">${p.visibility==='members'?L('للأعضاء','Members only'):L('للمتابِعين','Followers only')}</span>`:''} ${p.expiresAt&&p.expiresAt>Date.now()?`<span class="chip">${L('ينتهي','Expires')} ${new Date(p.expiresAt).toLocaleDateString(locale())}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
-    <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})">⋯</button></div>
+    <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}
    ${p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length?blogPanelHtml(p.blogBlocks):(p.body?`<p>${esc(p.body)}</p>`:'')}
@@ -7098,7 +7107,7 @@ async function openPostPage(pid,cid){
    <div class="post-page-top">
     <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="postPageBack(${cid})">${lang==='ar'?'›':'‹'}</button>
     <span class="page-top-title">${p.type==='blog'?L('المدونة','Blog'):L('المنشور','Post')}</span>
-    <button title="${L('خيارات المنشور','Post options')}" aria-label="${L('خيارات المنشور','Post options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden})" style="font-size:19px;letter-spacing:2px">•••</button>
+    <button title="${L('خيارات المنشور','Post options')}" aria-label="${L('خيارات المنشور','Post options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)" style="font-size:19px;letter-spacing:2px">•••</button>
    </div>
    ${p.hidden?`<div class="post-hidden-note">${icon('ban',16)} ${L('هذا المنشور محجوب إشرافيًا — يظهر لك فقط','This post is hidden by moderation — only you can see it')}${p.hideReason?' — '+esc(p.hideReason):''}</div>`:''}
    <div class="post-page-body">
@@ -7168,32 +7177,46 @@ function openPostMenuSheet(html){
   openSheet(html);
   const sh=$('#sheet');if(sh)sh.classList.add('post-menu-sheet');
 }
-function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false){
+let pmAnchorRect=null;
+function closePostMenuDrop(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());}
+function openPostMenuDrop(rowsHtml,anchor){
+  closeSheet();
+  if(anchor&&anchor.getBoundingClientRect)pmAnchorRect=anchor.getBoundingClientRect();
+  const r=pmAnchorRect;
+  if(!r){openPostMenuSheet(`<div class="post-menu-grab"></div><div class="post-menu-card">${rowsHtml}</div>`);return;}
+  const wrap=document.createElement('div');
+  wrap.className='pm-drop-wrap';
+  wrap.innerHTML=`<div class="pm-drop" role="menu"><span class="pm-drop-arrow"></span>${rowsHtml}</div>`;
+  wrap.addEventListener('click',e=>{if(e.target===wrap)closePostMenuDrop();});
+  document.body.appendChild(wrap);
+  const drop=wrap.firstElementChild;
+  const w=drop.offsetWidth,h=drop.offsetHeight;
+  let left=(r.left+r.width/2<window.innerWidth/2)?r.left:r.right-w;
+  left=Math.max(8,Math.min(left,window.innerWidth-w-8));
+  let top=r.bottom+8;
+  if(top+h>window.innerHeight-8){top=Math.max(8,r.top-h-8);drop.classList.add('up');}
+  drop.style.left=left+'px';drop.style.top=top+'px';
+  const arrow=drop.querySelector('.pm-drop-arrow');
+  arrow.style.left=Math.max(10,Math.min(r.left+r.width/2-left-6,w-22))+'px';
+  const esc=e=>{if(e.key==='Escape'){closePostMenuDrop();document.removeEventListener('keydown',esc);}};
+  document.addEventListener('keydown',esc);
+}
+function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false,anchor=null){
   const mp=(window._postCache||{})[pid];
   const isWiki=!!mp&&mp.type==='wiki';
-  if(isWiki){
-    const cat=mp.wikiCatalog||{status:'none'};
-    openSheet(`<h3>${L('خيارات المدخل','Entry options')}</h3>
-    ${(authorId===me.id||canModerate||mp.canContribute)?`<button class="sheet-item" onclick="openEditPost(${pid},${cid})">${icon('pencil',18)} ${mp.canContribute&&authorId!==me.id&&!canModerate?L('المساهمة في المدخل','Contribute to this entry'):L('تعديل المدخل','Edit entry')}</button>`:''}
-    ${authorId===me.id&&['none','rejected'].includes(cat.status)?`<button class="sheet-item" onclick="openWikiSubmit(${pid},${cid})">${icon('book',18)} ${L('إرسال المدخل للكاتالوج','Submit entry to the catalog')}</button>`:''}
-    ${cat.status==='approved'?`<button class="sheet-item" onclick="closeSheet();toggleWikiPin(${pid},${cid})">${icon('pin',18)} ${mp.wikiPinnedByMe?L('إزالة من بروفايلي','Remove from my profile'):L('ثبّته في بروفايلي','Pin to my profile')}</button>`:''}
-    ${canModerate?`<button class="sheet-item" onclick="featurePost(${pid},${cid})">${featured?L('إلغاء التمييز','Unfeature'):icon('star',18)+' '+L('تمييز المدخل','Feature entry')}</button>
-    <button class="sheet-item" onclick="hidePost(${pid},${cid})">${hidden?L('إلغاء حجب المدخل','Unhide entry'):icon('eye-off',18)+' '+L('حجب المدخل إشرافيًا','Hide entry')}</button>`:''}
-    ${authorId!==me.id?`<button class="sheet-item" onclick="reportTarget('post',${pid})">${icon('flag',18)} ${L('إبلاغ عن المدخل','Report entry')}</button>`:''}
-    ${(authorId===me.id||canModerate)?`<button class="sheet-item" style="color:#ff8a8a" onclick="deletePost(${pid},${cid})">${icon('trash',18)} ${L('حذف المدخل','Delete entry')}</button>`:''}
-    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
-    return;
-  }
   const mine=authorId===me.id;
-  openPostMenuSheet(`<div class="post-menu-grab"></div><div class="post-menu-card">
+  const cat=isWiki?(mp.wikiCatalog||{status:'none'}):null;
+  const canEdit=mine||(isWiki&&mp.canContribute);
+  openPostMenuDrop(`
     ${postMenuRow('link','#e3f2fd',L('نسخ الرابط','Copy link'),`copyPostLink(${pid},${cid})`)}
-    ${mine?postMenuRow('pencil','#f3e8ff',L('تعديل','Edit'),`openEditPost(${pid},${cid})`):''}
+    ${canEdit?postMenuRow('pencil','#f3e8ff',isWiki&&!mine?L('المساهمة في المدخل','Contribute to this entry'):L('تعديل','Edit'),`openEditPost(${pid},${cid})`):''}
     ${postMenuRow('pin','#e2f7e9',mp&&mp.profilePinnedByMe?L('إزالة التثبيت من بروفايلي','Unpin from my profile'):L('تثبيت في بروفايلي','Pin to my profile'),`toggleProfilePinPost(${pid},${cid})`)}
     ${(mine||canModerate)?postMenuRow('trash','#fdecec',L('حذف','Delete'),`deletePost(${pid},${cid})`,'danger'):''}
-    ${postMenuRow('bookmark','#fef3d8',mp&&mp.savedByMe?L('إزالة من المحفوظة','Remove from saved'):L('حفظ هذا المنشور','Save this post'),`toggleSavePost(${pid},${cid})`)}
-    ${!mine&&!canModerate?postMenuRow('flag','#fdecec',L('إبلاغ عن المنشور','Report post'),`reportTarget('post',${pid})`):''}
-    ${canModerate?`<button class="post-menu-row mod" onclick="openPostModMenu(${pid},${cid})"><span class="pm-ic" style="background:#f5c54233">${icon('shield',20)}</span><span>${L('قائمة الإشراف','Moderation menu')}</span><span class="pm-chev">${lang==='ar'?'‹':'›'}</span></button>`:''}
-  </div>`);
+    ${postMenuRow('bookmark','#fef3d8',mp&&mp.savedByMe?L('إزالة من المحفوظة','Remove from saved'):isWiki?L('حفظ هذا الويكي','Save this wiki'):L('حفظ هذا المنشور','Save this post'),`toggleSavePost(${pid},${cid})`)}
+    ${isWiki&&mine&&['none','rejected'].includes(cat.status)?postMenuRow('book','#f5c54233',L('تسليم للكاتالوج','Submit to catalog'),`openWikiSubmit(${pid},${cid})`,'catalog'):''}
+    ${!mine&&!canModerate?postMenuRow('flag','#fdecec',isWiki?L('إبلاغ عن الويكي','Report wiki'):L('إبلاغ عن المنشور','Report post'),`reportTarget('post',${pid})`):''}
+    ${canModerate?`<button class="post-menu-row mod" onclick="openPostModMenu(${pid},${cid})"><span class="pm-ic" style="background:#f5c54233">${icon('shield',18)}</span><span>${L('قائمة الإشراف','Moderation menu')}</span><span class="pm-chev">${lang==='ar'?'‹':'›'}</span></button>`:''}
+  `,anchor);
 }
 async function copyPostLink(pid,cid){
   const url=location.origin+'/#post/'+cid+'/'+pid;
@@ -7210,23 +7233,21 @@ async function toggleProfilePinPost(pid,cid){
 async function toggleSavePost(pid,cid){
   try{const d=await post(`/api/posts/${pid}/save`);
     if(d.post)window._postCache[pid]=d.post;closeSheet();
-    toast(d.post&&d.post.savedByMe?L('انحفظ المنشور','Post saved'):L('انشال من المحفوظة','Removed from saved'));
+    toast(d.post&&d.post.savedByMe?(d.post.type==='wiki'?L('انحفظ الويكي','Wiki saved'):L('انحفظ المنشور','Post saved')):L('انشال من المحفوظة','Removed from saved'));
   }catch(e){toast(e.message);}
 }
 function openPostModMenu(pid,cid){
   const p=(window._postCache||{})[pid]||{};
-  openPostMenuSheet(`<div class="post-menu-grab"></div>
-  <div class="post-mod-head"><div class="pm-shield">${icon('shield',28)}</div>
-    <h3>${L('قائمة الإشراف','Moderation menu')}</h3><span>${L('للإدارة فقط','Admins only')}</span></div>
-  <div class="post-menu-card">
-    ${postMenuRow('pin','#e3f2fd',p.pinned?L('إلغاء تثبيت المنشور','Unpin post'):L('تثبيت المنشور','Pin post'),`pinPost(${pid},${cid})`)}
-    ${postMenuRow('flame','#fff1e0',p.featured?L('إلغاء تمييز المنشور في الترند','Unfeature from trending'):L('تمييز المنشور في الترند','Feature in trending'),`featurePost(${pid},${cid})`)}
-    ${postMenuRow('bell','#e2f7e9',L('بث المنشور','Broadcast post'),`openBroadcastSheet(${pid},${cid})`,'',L('إشعار Push لكل الأعضاء','Push notification to all members'))}
+  const isWiki=p.type==='wiki';
+  const noun=isWiki?L('الويكي','wiki'):L('المنشور','post');
+  openPostMenuDrop(`
+    ${postMenuRow('pin','#e3f2fd',p.pinned?L('إلغاء تثبيت '+noun,'Unpin '+noun):L('تثبيت '+noun,'Pin '+noun),`pinPost(${pid},${cid})`)}
+    ${postMenuRow('flame','#fff1e0',p.featured?L('إلغاء تمييز '+noun+' في الترند','Unfeature '+noun+' from trending'):L('تمييز '+noun+' في الترند','Feature '+noun+' in trending'),`featurePost(${pid},${cid})`)}
+    ${postMenuRow('bell','#e2f7e9',L('بث '+noun,'Broadcast '+noun),`openBroadcastSheet(${pid},${cid})`,'',L('إشعار Push لكل الأعضاء','Push notification to all members'))}
     ${(p.scheduledBroadcasts||[]).map(b=>postMenuRow('clock','#fef3d8',L('إلغاء البث المجدول','Cancel scheduled broadcast'),`cancelScheduledBroadcast(${pid},${cid},${b.id})`,'danger',esc(b.title)+' · '+new Date(b.sendAt).toLocaleString(locale(),{timeZone:'Asia/Riyadh',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))).join('')}
-    ${postMenuRow('ban','#fdecec',p.hidden?L('إلغاء حجب المنشور','Unhide post'):L('حجب المنشور','Hide post'),`hidePost(${pid},${cid})`,'danger')}
-    ${postMenuRow('clock','#f3e8ff',L('تاريخ إشراف المنشور','Post moderation history'),`openPostModHistory(${pid},${cid})`)}
-  </div>
-  <button class="post-menu-close" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+    ${postMenuRow('ban','#fdecec',p.hidden?L('إلغاء حجب '+noun,'Unhide '+noun):L('حجب '+noun,'Hide '+noun),`hidePost(${pid},${cid})`,'danger')}
+    ${postMenuRow('clock','#f3e8ff',L('تاريخ إشراف '+noun,'Moderation history'),`openPostModHistory(${pid},${cid})`)}
+  `);
 }
 let bcState=null;
 function bcSaudiParts(ts){
@@ -7257,7 +7278,7 @@ function openBroadcastSheet(pid,cid){
   bcState={pid,cid,mode:'now'};
   openPostMenuSheet(`<div class="post-menu-grab"></div>
   <div class="post-mod-head"><div class="pm-shield" style="border-color:#22c55e;background:#e7f8ec;color:#16a34a">${icon('bell',28)}</div>
-    <h3>${L('بث المنشور','Broadcast post')}</h3><span>${L('إشعار لكل أعضاء المجتمع','Notification to all community members')}</span></div>
+    <h3>${p.type==='wiki'?L('بث الويكي','Broadcast wiki'):L('بث المنشور','Broadcast post')}</h3><span>${L('إشعار لكل أعضاء المجتمع','Notification to all community members')}</span></div>
   <div class="bc-title-row"><b>${L('عنوان الإشعار','Notification title')}</b><span class="req">${L('إجباري','Required')}</span><span class="cnt" id="bcCnt">0/60</span></div>
   <input class="bc-input" id="bcTitle" maxlength="60" value="${esc((p.title||'').slice(0,60))}" placeholder="${L('مثال: منشور جديد يستاهل تشوفه','e.g. A new post worth seeing')}" oninput="bcSync()">
   <div class="bc-chip">${L('العنوان فقط، يصل كما كتبته','Title only, delivered exactly as written')}</div>
@@ -7324,6 +7345,7 @@ async function submitBroadcast(){
   }catch(e){toast(e.message);btn.disabled=false;}
 }
 async function cancelScheduledBroadcast(pid,cid,bid){
+  closePostMenuDrop();
   if(!confirm(L('إلغاء البث المجدول؟ ما بيوصل للأعضاء.','Cancel the scheduled broadcast? Members will not receive it.')))return;
   try{const d=await post(`/api/posts/${pid}/broadcast-cancel`,{broadcastId:bid});
     if(d.post)window._postCache[pid]=d.post;
@@ -7332,6 +7354,7 @@ async function cancelScheduledBroadcast(pid,cid,bid){
   }catch(e){toast(e.message);}
 }
 async function openPostModHistory(pid,cid){
+  const hp=(window._postCache||{})[pid]||{};
   try{const d=await post(`/api/posts/${pid}/mod-history`);
     const labels={'post-pin':L('تثبيت المنشور','Pinned'),'post-unpin':L('إلغاء التثبيت','Unpinned'),
       'post-feature':L('تمييز في الترند','Featured'),'post-unfeature':L('إلغاء التمييز','Unfeatured'),
@@ -7341,7 +7364,7 @@ async function openPostModHistory(pid,cid){
     const roleL=r=>r==='agent'?L('الوكيل','Agent'):r==='leader'?L('قائد','Leader'):r==='curator'?L('منسق','Curator'):'';
     openPostMenuSheet(`<div class="post-menu-grab"></div>
     <div class="post-mod-head"><div class="pm-shield">${icon('clock',28)}</div>
-      <h3>${L('تاريخ إشراف المنشور','Post moderation history')}</h3></div>
+      <h3>${hp.type==='wiki'?L('تاريخ إشراف الويكي','Wiki moderation history'):L('تاريخ إشراف المنشور','Post moderation history')}</h3></div>
     <div>${(d.history||[]).map(h=>`<div class="mod-hist-row"><span class="pm-ic" style="background:#f3e8ff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none">${icon('shield',18)}</span>
       <div><b>${esc(labels[h.action]||h.action)}</b>
       <span>${esc(h.actorName)}${h.actorRole?' · '+roleL(h.actorRole):''} · ${new Date(h.createdAt).toLocaleString(locale())}</span>
@@ -7351,6 +7374,7 @@ async function openPostModHistory(pid,cid){
   }catch(e){toast(e.message);}
 }
 async function reportTarget(targetType,targetId,communityId=null){
+  closePostMenuDrop();
   const reason=prompt(L('سبب البلاغ (اختياري)','Report reason (optional)'),L('محتوى مخالف','Inappropriate content'));if(reason===null)return;
  try{await post('/api/report',{targetType,targetId,reason,communityId});closeSheet();closeChatProfile();toast(L('وصل بلاغك للإدارة، شكرًا','Your report reached the admins, thank you'));}
  catch(e){toast(e.message);}
@@ -7370,6 +7394,7 @@ async function refreshAfterPostAction(pid,cid){
 async function pinPost(pid,cid){try{const d=await post(`/api/posts/${pid}/pin`);if(d.post)window._postCache[pid]=d.post;toast(d.post&&d.post.pinned?L('تثبّت المنشور أعلى الخلاصة','Post pinned to the top'):L('انشال تثبيت المنشور','Post unpinned'));await refreshAfterPostAction(pid,cid);}catch(e){toast(e.message);}}
 async function featurePost(pid,cid){try{const d=await post(`/api/posts/${pid}/feature`);if(d.post)window._postCache[pid]=d.post;toast(d.post&&d.post.featured?L('تميّز المنشور في الترند','Post featured in trending'):L('انشال تمييز المنشور','Post unfeatured'));await refreshAfterPostAction(pid,cid);}catch(e){toast(e.message);}}
 async function hidePost(pid,cid){
+  closePostMenuDrop();
   const p=(window._postCache||{})[pid];
   let reason='';
   if(!(p&&p.hidden)){reason=prompt(L('سبب حجب المنشور (يصل الكاتب)','Reason for hiding (sent to the author)'),'');if(reason===null)return;
@@ -7378,6 +7403,7 @@ async function hidePost(pid,cid){
     toast(d.post&&d.post.hidden?L('انحجب المنشور عن الأعضاء','Post hidden from members'):L('رجع المنشور يظهر للأعضاء','Post visible to members again'));
     await refreshAfterPostAction(pid,cid);}catch(e){toast(e.message);}}
 async function deletePost(pid,cid){
+  closePostMenuDrop();
   if(!confirm(L('حذف هذا المنشور نهائيًا؟ ما يرجع بعدها.','Delete this post permanently? This cannot be undone.')))return;
   try{await post(`/api/posts/${pid}/delete`);closeSheet();toast(L('انحذف المنشور','Post deleted'));
     if(postPageState&&postPageState.pid===pid){postPageState=null;stopPostPresence(true);openCommunity(cid,'trend');}
@@ -8250,7 +8276,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     const pg=(c.customPages||[]).find(x=>'page:'+x.id===commTab);
     body=pg?`<div class="card"><h3 style="margin-bottom:9px">${icon('note',18)} ${esc(pg.title)}</h3><p style="line-height:1.9;font-size:13px;white-space:pre-wrap">${esc(pg.body||'')}</p></div>`:'';
   }else if(commTab==='trend'){
-    body=pinnedRowsHtml(commData.posts.filter(p=>p.type!=='wiki'),c)+trendGridHtml(commData.posts.filter(p=>p.type!=='wiki'&&!p.pinned),c);
+    body=pinnedRowsHtml(commData.posts,c)+trendGridHtml(commData.posts.filter(p=>(p.type!=='wiki'||p.featured)&&!p.pinned),c);
   }else if(commTab==='chats'){
     body=`<h2 class="sec">دردشات المجتمع</h2>${commData.rooms.length?`<div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
     ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}

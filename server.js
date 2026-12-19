@@ -2074,7 +2074,7 @@ let postBroadcastRunning=false;
 async function deliverPostBroadcast(b){
   const p=state.posts.find(x=>x.id===b.postId);
   const counts={recipients:0,sent:0,mutedSkipped:0,pushAttempted:0,pushAccepted:0,pushFailed:0,pushNoSubscription:0,pushCategoryOff:0};
-  if(!p||p.hidden||p.type==='wiki'){b.status='skipped';b.counts=counts;
+  if(!p||p.hidden){b.status='skipped';b.counts=counts;
     logAudit(b.communityId,b.createdBy,'post-broadcast-skipped','post',b.postId,b.title);
     try{await persistNow();}catch(e){save();}
     return counts;}
@@ -4776,11 +4776,11 @@ async function api(req,res,url){
         .map(x=>({...postView(x.p,me.id,{list:true}),repostedAt:x.r.createdAt}));
       const pinnedPosts=blocked?[]:(targetM.profilePostPins||[]).slice().reverse()
         .map(id=>state.posts.find(p=>p.id===id))
-        .filter(p=>p&&p.communityId===c.id&&p.type!=='wiki'&&canSeePost(p,me.id)&&!hasBlocked(me.id,p.authorId)&&!eitherBlocked(me.id,p.authorId))
+        .filter(p=>p&&p.communityId===c.id&&canSeePost(p,me.id)&&!hasBlocked(me.id,p.authorId)&&!eitherBlocked(me.id,p.authorId))
         .map(p=>postView(p,me.id,{list:true}));
       const savedPosts=me.id===targetId?(targetM.savedPosts||[]).slice().reverse()
         .map(id=>state.posts.find(p=>p.id===id))
-        .filter(p=>p&&p.communityId===c.id&&p.type!=='wiki'&&canSeePost(p,me.id)&&!hasBlocked(me.id,p.authorId))
+        .filter(p=>p&&p.communityId===c.id&&canSeePost(p,me.id)&&!hasBlocked(me.id,p.authorId))
         .map(p=>postView(p,me.id,{list:true})):[];
       const wall=blocked?[]:state.wall.filter(w=>w.communityId===c.id&&w.toId===targetId&&!eitherBlocked(me.id,w.fromId))
         .sort((a,b)=>b.createdAt-a.createdAt).map(w=>wallCommentView(w,me.id));
@@ -5643,7 +5643,6 @@ async function api(req,res,url){
       save();return send(res,200,{post:postView(p,me.id),wikiPins:m.wikiPins.slice()});
     }
     if(pm[2]==='profile-pin'||pm[2]==='save'){
-      if(p.type==='wiki')return send(res,400,{error:'الويكي له قائمته الخاصة'});
       if(!activeMember(me.id,p.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
       if(hasBlocked(me.id,p.authorId)||eitherBlocked(me.id,p.authorId))return send(res,403,{error:'الحظر يمنع هذا الإجراء'});
       const key=pm[2]==='profile-pin'?'profilePostPins':'savedPosts';
@@ -5653,7 +5652,6 @@ async function api(req,res,url){
       save();return send(res,200,{post:postView(p,me.id),[key]:m[key].slice()});
     }
     if(pm[2]==='broadcast'||pm[2]==='broadcast-cancel'){
-      if(p.type==='wiki')return send(res,400,{error:'الويكي له قائمته الخاصة'});
       if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>roleRank(roleOf(me.id,p.communityId))))
         return send(res,403,{error:'بث المنشور لوكيل المجتمع والقادة والمنسقين فقط'});
       state.postBroadcasts=Array.isArray(state.postBroadcasts)?state.postBroadcasts:[];
@@ -5724,6 +5722,7 @@ async function api(req,res,url){
       state.comments.filter(cm=>cm.postId===p.id).forEach(cm=>reverseRep('comment:'+cm.id));
       if(p.authorId!==me.id)logAudit(p.communityId,me.id,'post-delete','post',p.id,clean(body.reason,300));
       state.memberships.forEach(mm=>{if(Array.isArray(mm.profilePostPins))mm.profilePostPins=mm.profilePostPins.filter(id=>id!==p.id);
+        if(Array.isArray(mm.wikiPins))mm.wikiPins=mm.wikiPins.filter(id=>id!==p.id);
         if(Array.isArray(mm.savedPosts))mm.savedPosts=mm.savedPosts.filter(id=>id!==p.id);});
       (state.postBroadcasts||[]).forEach(b=>{if(b.postId===p.id&&b.status==='pending')b.status='cancelled';});
       state.comments=state.comments.filter(cm=>cm.postId!==p.id);
