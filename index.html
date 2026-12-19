@@ -6643,6 +6643,9 @@ async function toggleWikiPin(pid,cid){
   }catch(e){toast(e.message);}
 }
 function openWikiSubmit(pid,cid){
+  const cached=(window._postCache||{})[pid];
+  const catStatus=cached&&cached.wikiCatalog&&cached.wikiCatalog.status;
+  if(catStatus==='approved'||catStatus==='pending'){closePostMenuDrop();toast(L('نسخة مكررة','Duplicate copy'));return;}
   openSheet(`<h3>${L('إرسال المدخل للكاتالوج','Submit entry to the catalog')}</h3>
    <p class="muted" style="line-height:1.8">${L('إذا قبلت الإدارة مدخلك بيظهر في مجلد بالكاتالوج، ويقدر الأعضاء يساهمون فيه ويثبتونه في بروفايلاتهم.','If the admins approve your entry it will appear in a catalog folder, and members can contribute to it and pin it to their profiles.')}</p>
    <textarea id="wikiNote" rows="3" maxlength="500" placeholder="${L('ملاحظة للإدارة (اختياري)','Note to the admins (optional)')}"></textarea>
@@ -7213,7 +7216,7 @@ function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false
     ${postMenuRow('pin','#e2f7e9',mp&&mp.profilePinnedByMe?L('إزالة التثبيت من بروفايلي','Unpin from my profile'):L('تثبيت في بروفايلي','Pin to my profile'),`toggleProfilePinPost(${pid},${cid})`)}
     ${(mine||canModerate)?postMenuRow('trash','#fdecec',L('حذف','Delete'),`deletePost(${pid},${cid})`,'danger'):''}
     ${postMenuRow('bookmark','#fef3d8',mp&&mp.savedByMe?L('إزالة من المحفوظة','Remove from saved'):isWiki?L('حفظ هذا الويكي','Save this wiki'):L('حفظ هذا المنشور','Save this post'),`toggleSavePost(${pid},${cid})`)}
-    ${isWiki&&mine&&['none','rejected'].includes(cat.status)?postMenuRow('book','#f5c54233',L('تسليم للكاتالوج','Submit to catalog'),`openWikiSubmit(${pid},${cid})`,'catalog'):''}
+    ${isWiki?postMenuRow('book','#f5c54233',L('تسليم للكاتالوج','Submit to catalog'),`openWikiSubmit(${pid},${cid})`,'catalog'):''}
     ${!mine&&!canModerate?postMenuRow('flag','#fdecec',isWiki?L('إبلاغ عن الويكي','Report wiki'):L('إبلاغ عن المنشور','Report post'),`reportTarget('post',${pid})`):''}
     ${canModerate?`<button class="post-menu-row mod" onclick="openPostModMenu(${pid},${cid})"><span class="pm-ic" style="background:#f5c54233">${icon('shield',18)}</span><span>${L('قائمة الإشراف','Moderation menu')}</span><span class="pm-chev">${lang==='ar'?'‹':'›'}</span></button>`:''}
   `,anchor);

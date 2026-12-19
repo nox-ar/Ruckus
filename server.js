@@ -5598,12 +5598,11 @@ async function api(req,res,url){
     }
     if(pm[2]==='wiki-submit'){
       if(p.type!=='wiki')return send(res,400,{error:'الإرسال للكاتالوج لمداخل الويكي فقط'});
+      const cat=sanitizeWikiCatalog(p.wikiCatalog);
+      if(cat.status==='pending'||cat.status==='approved')return send(res,409,{error:'نسخة مكررة'});
       if(p.authorId!==me.id)return send(res,403,{error:'صاحب المدخل هو من يرسله للكاتالوج'});
       if(!activeMember(me.id,p.communityId,true))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
       if(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt)return send(res,400,{error:'المدخل مجدول ولم يُنشر بعد'});
-      const cat=sanitizeWikiCatalog(p.wikiCatalog);
-      if(cat.status==='pending')return send(res,400,{error:'مدخلك معلّق عند الإدارة أصلًا'});
-      if(cat.status==='approved')return send(res,400,{error:'مدخلك مقبول في الكاتالوج أصلًا'});
       p.wikiCatalog={status:'pending',note:clean(body.note,500),folderId:0,submittedAt:now(),reviewedAt:0,reviewedBy:0};
       const comm=state.communities.find(c=>c.id===p.communityId);
       state.memberships.filter(x=>x.communityId===p.communityId&&['agent','leader','curator'].includes(x.role)&&isActiveMembership(x)&&x.userId!==me.id)
