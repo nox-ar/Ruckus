@@ -139,7 +139,7 @@ const COIN_PACKS=[
  {id:'coins-5350',coins:5350,base:4750,bonus:600,priceSar:59.99},
  {id:'coins-11000',coins:11000,base:9500,bonus:1500,priceSar:129.99}];
 const SUPPORTER_LEVELS=[{level:1,points:50,bonus:5},{level:2,points:150,bonus:10},{level:3,points:300,bonus:15},{level:4,points:600,bonus:20},{level:5,points:1000,bonus:25}];
-/* Sticker packs: face stickers use the user-supplied Twemoji SVG codes (art 'tw:<code>', embedded client-side; graphics CC-BY 4.0 — see README), other symbols drawn client-side as unified SVG icons.
+/* Sticker packs: face stickers use emoji codes (art 'tw:<code>') rendered client-side with each device's native emoji font, other symbols drawn client-side as unified SVG icons.
    Each sticker: [id,label,keywords,faceOrSymbol,bg,fg] — face names render as expressive SVG faces,
    symbol names render through the unified icon() system. */
 const STICKER_PACKS=[
