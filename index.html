@@ -6310,7 +6310,7 @@ async function renderDiscover(){
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'),'suggested')}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities')}</h2>
    <div class="hscroll">${(boot.featuredCommunities||[]).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
-   <div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>
+   ${lang==='en'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}
   </div>`;
   bindPosts(()=>renderDiscover());
   bindHomeBannerSwipe();
