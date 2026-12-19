@@ -2786,7 +2786,10 @@ button:active:not(:disabled) .ui-icon{transform:scale(.98)}
    and background never travel as a block while messages scroll. */
 html:has(body.chat-open),body.chat-open{height:100%;overflow:hidden;overscroll-behavior:none}
 body.chat-open #app,body.chat-open #view{height:100dvh;min-height:0;overflow:hidden}
-.chat-screen{position:fixed;top:0;bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:auto;min-height:0;z-index:45;overflow:hidden;isolation:isolate}
+.chat-screen{position:fixed;top:var(--vv-top,0px);bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:auto;min-height:0;z-index:45;overflow:hidden;isolation:isolate}
+/* a chat is a full screen: the global bottom bar never floats over
+   its composer, however the chat was opened (push, alerts, global) */
+body:has(.chat-screen) #nav{display:none!important}
 body.community-immersive .chat-screen{width:100vw;max-width:none}
 .chat-screen>.chat-bg-layer,body.community-immersive .chat-screen>.chat-bg-layer{position:absolute;inset:0;width:auto;max-width:none;transform:none;z-index:0}
 .chat-screen>.chat-head-wrap,.chat-screen>.dm-head{position:relative;top:auto;z-index:40;flex:none;transform:none}
@@ -5354,11 +5357,20 @@ async function bootApp(){
     const link=pushParams.get('pushLink')||'',pcid=+pushParams.get('pushCid')||null;
     try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
     const rm=link.match(/^room:(\d+)(?::(\d+))?$/),dmn=link.match(/^dm:(\d+)(?::(\d+))?$/),pm2=link.match(/^post:(\d+)$/);
-    render();
-    if(rm&&pcid)openRoom(+rm[1],pcid,rm[2]?+rm[2]:undefined);
-    else if(dmn)openDM(+dmn[1],pcid?{cid:pcid}:null,dmn[2]?+dmn[2]:undefined);
-    else if(pm2&&pcid){openCommunity(pcid,'trend',true).then(()=>openPostPage(+pm2[1],pcid));}
-    else openNotifications(pcid);
+    /* Enter exactly like a normal tap: community context first (locks
+       navigation, hides the global bar, back lands in My Chats), then
+       the chat itself — awaited, so no background render can race it
+       and leave a headerless chat under the global bottom bar. */
+    try{
+      if((rm||dmn)&&pcid){
+        await openCommunity(pcid,'chats',true);
+        if(isCommunityLocked()&&lockedCommunityId===pcid)await openCommunityDMs(pcid);
+      }else if(dmn){tab='chats';await render();}
+      if(rm&&pcid)await openRoom(+rm[1],pcid,rm[2]?+rm[2]:undefined);
+      else if(dmn)await openDM(+dmn[1],pcid?{cid:pcid}:null,dmn[2]?+dmn[2]:undefined);
+      else if(pm2&&pcid){await openCommunity(pcid,'trend',true);await openPostPage(+pm2[1],pcid);}
+      else openNotifications(pcid);
+    }catch(e){render();}
     hideAppUpdateVeil();
     return;
   }
@@ -9839,6 +9851,9 @@ if(window.visualViewport&&!window._kbBound){
     const vv=window.visualViewport;
     const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
     document.documentElement.style.setProperty('--kb',(kb>80?kb:0)+'px');
+    /* iOS shifts the visual viewport down when the keyboard opens;
+       pinning the chat shell to its top keeps the header on screen */
+    document.documentElement.style.setProperty('--vv-top',(kb>80?vv.offsetTop:0)+'px');
   };
   window.visualViewport.addEventListener('resize',upd);
   window.visualViewport.addEventListener('scroll',upd);
@@ -10970,6 +10985,13 @@ async function openDM(userId,context=null,highlightId=null){
   if(isCommunityLocked()&&(!context||!context.cid))context={cid:lockedCommunityId,returnTo:context&&context.returnTo||null};
   dmContext=context&&context.cid?{cid:context.cid,returnTo:context.returnTo||null}:null;
   const ctxCid=dmContext?dmContext.cid:null;
+  /* A DM in a community context (push / alerts) enters that community
+     first, like openRoom does — otherwise the global bottom bar stays
+     over the composer and back leaves the community. */
+  if(ctxCid&&!isCommunityLocked()){
+    const comm=((boot&&boot.communities)||[]).find(x=>x.id===ctxCid);
+    if(comm)enterCommunityMode(comm);
+  }
   const returnTo=dmContext?dmContext.returnTo:null;
   recordScreen({type:'dm',cid:ctxCid,uid:userId,returnTo});
   const st=chatInitState('dm',userId,ctxCid);
