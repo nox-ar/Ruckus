@@ -26,6 +26,19 @@ const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const VAPID_PUBLIC_ENV=(process.env.VAPID_PUBLIC_KEY||'').trim();
 const VAPID_PRIVATE_ENV=(process.env.VAPID_PRIVATE_KEY||'').trim();
 const VAPID_SUBJECT=(process.env.VAPID_SUBJECT||'mailto:admin@saudimino.onrender.com').trim();
+// Brevo transactional email: verification + password-reset codes only.
+// The API key lives in the deployment environment only, never in code
+// or client responses. Without BREVO_API_KEY + BREVO_SENDER_EMAIL the
+// site keeps working and verification simply stays pending (no send
+// is claimed). BREVO_API_URL can point at a local mock in tests.
+const BREVO_API_KEY=(process.env.BREVO_API_KEY||'').trim();
+const BREVO_SENDER_EMAIL=(process.env.BREVO_SENDER_EMAIL||'').trim().toLowerCase();
+const BREVO_SENDER_NAME=(process.env.BREVO_SENDER_NAME||'Saudimino').trim()||'Saudimino';
+const BREVO_API_URL=(process.env.BREVO_API_URL||'https://api.brevo.com/v3/smtp/email').trim();
+const EMAIL_CODE_TTL_MS=Math.max(1000,Math.trunc(+process.env.EMAIL_CODE_TTL_MS||15*60e3));
+const EMAIL_CODE_RESEND_MS=process.env.EMAIL_CODE_RESEND_MS===undefined?60e3:Math.max(0,Math.trunc(+process.env.EMAIL_CODE_RESEND_MS||0));
+const EMAIL_CODE_DAILY_MAX=Math.max(1,Math.trunc(+process.env.EMAIL_CODE_DAILY_MAX||5));
+const EMAIL_CODE_MAX_ATTEMPTS=5;
 
 const REP_LEVELS = [0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 function levelOf(rep){ let l=1; REP_LEVELS.forEach((t,i)=>{ if(rep>=t) l=i+1; }); return Math.min(20,l); }
@@ -428,7 +441,7 @@ function normalize(){
     lastMessageAt:+tb.lastMessageAt||0,nextMessageAt:+tb.nextMessageAt||0,
     messageIndex:Math.max(0,Math.trunc(+tb.messageIndex||0)),lastBotId:+tb.lastBotId||0}:null;
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',appearance:['dark','light','system'].includes(u.appearance)?u.appearance:'dark',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0))})});
+  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:(u.language==='en'||u.language==='ar')?u.language:'ar',appearance:['dark','light','system'].includes(u.appearance)?u.appearance:'dark',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -1043,6 +1056,114 @@ const validUsername=v=>/^@[a-z0-9_]{3,24}$/.test(v);
 function hashPass(p,s){return crypto.scryptSync(p,s,64).toString('hex');}
 function tokenHash(t){return crypto.createHash('sha256').update(t).digest('hex');}
 const userById=id=>state.users.find(u=>u.id===id);
+// Email identity is case-insensitive, and googlemail.com is the same
+// mailbox as gmail.com, so both spellings canonicalize to gmail.com
+// for storage and every lookup (signup, login, reset, Google link).
+// Dots/plus-tags are NOT folded, so existing addresses keep working.
+const canonicalEmail=v=>String(v||'').trim().toLowerCase().replace(/@googlemail\.com$/,'@gmail.com');
+const isGmailEmail=v=>/^[^@\s]+@gmail\.com$/.test(canonicalEmail(v));
+const findUserByEmail=v=>{const e=canonicalEmail(v);return state.users.find(u=>canonicalEmail(u.email)===e)||null;};
+
+// ---------- Email verification / password reset (Brevo) ----------
+// Only a salted SHA-256 hash of each 6-digit code is stored, with its
+// expiry, attempt count and send counters. Accounts that existed
+// before this feature (emailVerified undefined) and Google accounts
+// are verified automatically in normalize(), so nobody already here
+// gets locked out; only new email signups start unverified.
+function sanitizeEmailCode(v){
+  if(!v||typeof v!=='object'||Array.isArray(v))return null;
+  const hash=typeof v.hash==='string'&&/^[a-f0-9]{64}$/.test(v.hash)?v.hash:'';
+  const salt=typeof v.salt==='string'&&/^[a-f0-9]{16,64}$/.test(v.salt)?v.salt:'';
+  const out={hash,salt,expiresAt:+v.expiresAt||0,
+    attempts:Math.max(0,Math.min(99,Math.trunc(+v.attempts||0))),
+    lastSentAt:+v.lastSentAt||0,
+    sendDay:typeof v.sendDay==='string'?v.sendDay.slice(0,10):'',
+    sendCount:Math.max(0,Math.min(99,Math.trunc(+v.sendCount||0)))};
+  if(!out.hash&&!out.lastSentAt&&!out.sendCount)return null;
+  return out;
+}
+const brevoConfigured=()=>!!(BREVO_API_KEY&&BREVO_SENDER_EMAIL);
+const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+code).digest('hex');
+function sendBrevoEmail(toEmail,toName,subject,text){
+  return new Promise((resolve,reject)=>{
+    let url;try{url=new URL(BREVO_API_URL);}catch(e){return reject(new Error('bad brevo url'));}
+    const payload=JSON.stringify({sender:{email:BREVO_SENDER_EMAIL,name:BREVO_SENDER_NAME},
+      to:[{email:toEmail,name:toName||toEmail}],subject,
+      textContent:text,
+      htmlContent:'<div dir="auto" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9;color:#1d1547">'
+        +text.split('\n').map(l=>l.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('<br>')+'</div>'});
+    const lib=url.protocol==='http:'?http:https;
+    const req=lib.request(url,{method:'POST',headers:{'api-key':BREVO_API_KEY,
+      'Content-Type':'application/json',Accept:'application/json',
+      'Content-Length':Buffer.byteLength(payload)}},r=>{
+      let d='';r.setEncoding('utf8');
+      r.on('data',c=>{d+=c;if(d.length>1e5)req.destroy(new Error('response too large'));});
+      r.on('end',()=>{
+        if(r.statusCode<200||r.statusCode>=300)
+          return reject(Object.assign(new Error('brevo '+r.statusCode),{status:r.statusCode}));
+        resolve(true);
+      });
+    });
+    req.setTimeout(8000,()=>req.destroy(new Error('brevo timeout')));
+    req.on('error',reject);
+    req.end(payload);
+  });
+}
+// Issue + send a fresh code of the given kind ('verify' | 'reset').
+// Respects the resend cooldown and a daily cap per kind; returns
+// {sent} or {sent:false,reason:'disabled'|'cooldown'|'daily'|'failed',
+// retryAfterSec}. Never throws and never claims a send that failed.
+async function issueEmailCode(user,kind){
+  const field=kind==='reset'?'passwordResetCode':'emailVerifyCode';
+  if(!brevoConfigured())return {sent:false,reason:'disabled'};
+  const t=now(),prev=user[field]||null;
+  const today=dayStr(t);
+  const sendCount=prev&&prev.sendDay===today?prev.sendCount:0;
+  if(prev&&prev.lastSentAt&&t-prev.lastSentAt<EMAIL_CODE_RESEND_MS)
+    return {sent:false,reason:'cooldown',
+      retryAfterSec:Math.ceil((EMAIL_CODE_RESEND_MS-(t-prev.lastSentAt))/1000)};
+  if(sendCount>=EMAIL_CODE_DAILY_MAX)return {sent:false,reason:'daily'};
+  const code=String(crypto.randomInt(0,1000000)).padStart(6,'0');
+  const salt=crypto.randomBytes(16).toString('hex');
+  user[field]={hash:emailCodeHash(salt,code),salt,expiresAt:t+EMAIL_CODE_TTL_MS,
+    attempts:0,lastSentAt:t,sendDay:today,sendCount:sendCount+1};
+  const en=user.language==='en';
+  const subject=kind==='reset'
+    ?(en?'Saudimino password reset code':'رمز استعادة كلمة مرور Saudimino')
+    :(en?'Verify your Saudimino email':'وثّق إيميلك في Saudimino');
+  const text=kind==='reset'
+    ?(en?`Your Saudimino password reset code is: ${code}\nIt expires in 15 minutes. If you did not ask for it, ignore this email.`
+        :`رمز استعادة كلمة مرورك في Saudimino هو: ${code}\nينتهي بعد 15 دقيقة. إذا ما طلبته، تجاهل هذي الرسالة.`)
+    :(en?`Welcome to Saudimino! Your email verification code is: ${code}\nIt expires in 15 minutes. If you did not create this account, ignore this email.`
+        :`أهلًا بك في Saudimino! رمز توثيق إيميلك هو: ${code}\nينتهي بعد 15 دقيقة. إذا ما أنشأت هذا الحساب، تجاهل هذي الرسالة.`);
+  try{
+    await sendBrevoEmail(user.email,user.name,subject,text);
+    return {sent:true};
+  }catch(e){
+    console.error('brevo send failed:',e.message);
+    user[field].hash='';user[field].salt='';user[field].expiresAt=0;
+    return {sent:false,reason:'failed'};
+  }
+}
+// Check a submitted code. Wrong guesses count toward the attempt cap,
+// after which the code is burned; expired codes are cleared.
+function checkEmailCode(user,kind,code){
+  const field=kind==='reset'?'passwordResetCode':'emailVerifyCode';
+  const rec=user[field];
+  if(!rec||!rec.hash)return {ok:false,reason:'none'};
+  if(now()>rec.expiresAt){rec.hash='';rec.salt='';rec.expiresAt=0;return {ok:false,reason:'expired'};}
+  if(rec.attempts>=EMAIL_CODE_MAX_ATTEMPTS)return {ok:false,reason:'attempts'};
+  const given=String(code||'').trim();
+  const a=Buffer.from(emailCodeHash(rec.salt,given),'hex');
+  const b=Buffer.from(rec.hash,'hex');
+  if(/^[0-9]{6}$/.test(given)&&a.length===b.length&&crypto.timingSafeEqual(a,b)){
+    rec.hash='';rec.salt='';rec.expiresAt=0;rec.attempts=0;
+    return {ok:true};
+  }
+  rec.attempts++;
+  if(rec.attempts>=EMAIL_CODE_MAX_ATTEMPTS){rec.hash='';rec.salt='';rec.expiresAt=0;}
+  return {ok:false,reason:'wrong',attemptsLeft:Math.max(0,EMAIL_CODE_MAX_ATTEMPTS-rec.attempts)};
+}
 
 // ---------- Google sign-in: ID token verification ----------
 // Full verification with no external dependency: RS256 signature against
@@ -1098,7 +1219,7 @@ async function verifyGoogleIdToken(token){
   if(payload.iat!==undefined&&(!Number.isFinite(+payload.iat)||+payload.iat>nowSec+300))throw invalid();
   if(payload.nbf!==undefined&&(!Number.isFinite(+payload.nbf)||+payload.nbf>nowSec+60))throw invalid();
   const sub=clean(payload.sub,255);
-  const email=clean(payload.email,120).toLowerCase();
+  const email=canonicalEmail(clean(payload.email,120));
   if(!sub||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw invalid();
   if(!(payload.email_verified===true||payload.email_verified==='true'))
     throw googleAuthError('إيميل حساب Google غير موثق');
@@ -1148,9 +1269,15 @@ function uniqueUsernameFromEmail(email){
 function googleSignIn(claims,opts={}){
   const maintenanceOn=!!(state.site&&state.site.maintenance&&state.site.maintenance.enabled);
   let user=state.users.find(u=>u.googleSub&&u.googleSub===claims.sub)||null;
-  const byEmail=state.users.find(u=>String(u.email||'').toLowerCase()===claims.email)||null;
+  const byEmail=findUserByEmail(claims.email);
   if(!user&&byEmail&&byEmail.googleSub&&byEmail.googleSub!==claims.sub)
     throw googleAuthError('هذا الإيميل مرتبط بحساب Google آخر',409);
+  // An unverified email account must never be linked to (or entered
+  // through) a Google identity that happens to share its address:
+  // whoever registered it may not own that inbox. The owner verifies
+  // by email code first, then linking works as before.
+  if(!user&&byEmail&&byEmail.emailVerified===false)
+    throw googleAuthError('فيه حساب بهذا الإيميل غير موثّق بعد — وثّقه برمز الإيميل أولًا، وبعدها اربط Google',409);
   const existing=user||byEmail;
   if(existing&&(existing.banned||existing.suspended))
     throw googleAuthError('هذا الحساب محظور من الموقع',403);
@@ -1159,10 +1286,12 @@ function googleSignIn(claims,opts={}){
   let created=false,linked=false;
   if(user){
     // Google email changed: follow it only if no other account owns it.
-    if(user.email!==claims.email&&!byEmail)user.email=claims.email;
+    if(canonicalEmail(user.email)!==claims.email&&!byEmail)user.email=claims.email;
+    user.emailVerified=true;if(!user.emailVerifiedAt)user.emailVerifiedAt=now();
     if(!user.avatar&&claims.picture)user.avatar=claims.picture;
   }else if(byEmail){
-    user=byEmail;user.googleSub=claims.sub;user.googleLinkedAt=now();
+    user=byEmail;user.email=claims.email;user.googleSub=claims.sub;user.googleLinkedAt=now();
+    user.emailVerified=true;if(!user.emailVerifiedAt)user.emailVerifiedAt=now();
     if(!user.signupMethod)user.signupMethod='email';
     linked=true;
     if(!user.avatar&&claims.picture)user.avatar=claims.picture;
@@ -1172,7 +1301,7 @@ function googleSignIn(claims,opts={}){
       email:claims.email,googleSub:claims.sub,signupMethod:'google',googleLinkedAt:now(),lastLoginAt:now(),salt:null,passHash:null,
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:claims.picture||'',cover:'',bg:'',
       note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,
-      coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,
+      coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,emailVerified:true,emailVerifiedAt:now(),emailVerifyCode:null,passwordResetCode:null,
       language:(opts.language==='en'||opts.language==='ar')?opts.language:'ar',appearance:'dark',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',
       lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',
@@ -1653,7 +1782,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,coins:meId===u.id?u.coins:undefined,welcomeGiftPending:meId===u.id?!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?!!u.assistantPending&&!u.assistantSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?u.emailVerified!==false:undefined,welcomeGiftPending:meId===u.id?u.emailVerified!==false&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?u.emailVerified!==false&&!!u.assistantPending&&!u.assistantSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -3248,7 +3377,7 @@ async function api(req,res,url){
   // a developer can sign in and switch it off; login itself rejects
   // non-developers below).
   if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(me)
-     &&!['login','logout','me','auth/google'].includes(route)){
+     &&!['login','logout','me','auth/google','auth/password/forgot','auth/password/reset'].includes(route)){
     return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
   }
   if(route==='music/audius/search'&&method==='GET'){
@@ -3287,24 +3416,31 @@ async function api(req,res,url){
   }
 
   if(route==='signup'&&method==='POST'){
-    const name=clean(body.name,40),email=clean(body.email,120).toLowerCase(),pass=String(body.password||'');
+    const name=clean(body.name,40),email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
     if(name.length<2) return send(res,400,{error:'الاسم قصير'});
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res,400,{error:'إيميل غير صحيح'});
+    // New email signups are Gmail-only (googlemail.com canonicalizes
+    // above). Existing accounts on other domains are untouched: they
+    // still log in and reset their password as before.
+    if(!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',field:'email'});
     if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل'});
-    if(state.users.some(u=>u.email===email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك'});
+    if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك'});
     const salt=crypto.randomBytes(16).toString('hex');
     let username=normalizeUsername(body.username||email.split('@')[0].replace(/[^a-z0-9_]/gi,'_'));
     if(!validUsername(username)) username='@user'+(state.seq.user+1);
     if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'});
     const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,language:(body.language==='en'||body.language==='ar')?body.language:'ar',appearance:'dark',
-      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
-    state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'}); touch(user,null); save();
-    return send(res,201,{user:publicUser(user,user.id)},startSession(user.id));
+      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
+    state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'}); touch(user,null);
+    const sent=await issueEmailCode(user,'verify'); save();
+    return send(res,201,{user:publicUser(user,user.id),
+      emailVerification:{required:true,sent:sent.sent,sendingEnabled:brevoConfigured()}},
+      startSession(user.id));
   }
   if(route==='login'&&method==='POST'){
-    const email=clean(body.email,120).toLowerCase(),pass=String(body.password||'');
-    const user=state.users.find(u=>u.email===email);
+    const email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
+    const user=findUserByEmail(email);
     if(!user||!user.salt||!user.passHash||hashPass(pass,user.salt)!==user.passHash) return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
@@ -3322,6 +3458,63 @@ async function api(req,res,url){
     }catch(e){
       return send(res,e.status||401,{error:e.message,...(e.maintenance?{maintenance:true,site:siteStatusView()}:{})});
     }
+  }
+  if(route==='auth/email/verify'&&method==='POST'){
+    if(needAuth())return;
+    if(me.emailVerified!==false)
+      return send(res,200,{ok:true,emailVerified:true,user:publicUser(me,me.id)});
+    const r=checkEmailCode(me,'verify',body.code); save();
+    if(!r.ok)return send(res,400,{error:r.reason==='expired'
+      ?'انتهت صلاحية الرمز — اطلب رمزًا جديدًا'
+      :'الرمز غير صحيح أو منتهي، تأكد وحاول مرة ثانية',reason:r.reason});
+    me.emailVerified=true;me.emailVerifiedAt=now();
+    try{await persistNow();}catch(e){console.error('email verify persist failed:',e.message);save();}
+    return send(res,200,{ok:true,emailVerified:true,user:publicUser(me,me.id)});
+  }
+  if(route==='auth/email/resend'&&method==='POST'){
+    if(needAuth())return;
+    if(me.emailVerified!==false)
+      return send(res,200,{ok:true,emailVerified:true,sent:false});
+    if(!brevoConfigured())
+      return send(res,503,{error:'إرسال رموز التوثيق غير مفعّل حاليًا — حسابك شغال، والتوثيق بيكمل أول ما يتفعّل الإرسال',
+        sendingEnabled:false});
+    const r=await issueEmailCode(me,'verify'); save();
+    if(r.sent)return send(res,200,{ok:true,sent:true,sendingEnabled:true});
+    if(r.reason==='cooldown')
+      return send(res,429,{error:'انتظر شوي قبل ما تطلب رمزًا جديدًا',retryAfterSec:r.retryAfterSec});
+    if(r.reason==='daily')
+      return send(res,429,{error:'وصلت حد إرسال الرموز اليوم — جرّب بكرة'});
+    return send(res,502,{error:'تعذر إرسال الرمز الآن — جرّب بعد دقيقة'});
+  }
+  if(route==='auth/password/forgot'&&method==='POST'){
+    // One uniform reply whether or not the account exists (and for
+    // Google-only accounts, which have no password to reset), so the
+    // endpoint never reveals who is registered. Sending failures and
+    // rate limits stay silent for the same reason.
+    const email=canonicalEmail(clean(body.email,120));
+    const user=findUserByEmail(email);
+    if(user&&user.salt&&user.passHash&&!user.banned&&!user.suspended){
+      await issueEmailCode(user,'reset'); save();
+    }
+    return send(res,200,{ok:true,
+      message:'إذا فيه حساب بهذا الإيميل، بيوصله رمز استعادة من 6 أرقام'});
+  }
+  if(route==='auth/password/reset'&&method==='POST'){
+    const email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
+    if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل'});
+    const user=findUserByEmail(email);
+    const r=user&&user.salt&&user.passHash
+      ?checkEmailCode(user,'reset',body.code):{ok:false};
+    if(!r.ok){save();return send(res,400,{error:'الرمز غير صحيح أو منتهي — اطلب رمزًا جديدًا وحاول مرة ثانية'});}
+    user.salt=crypto.randomBytes(16).toString('hex');
+    user.passHash=hashPass(pass,user.salt);
+    // Receiving the code proves inbox ownership, so this also
+    // verifies a still-unverified email account.
+    user.emailVerified=true;if(!user.emailVerifiedAt)user.emailVerifiedAt=now();
+    // Every old session dies with the old password.
+    state.sessions=state.sessions.filter(x=>x.userId!==user.id);
+    try{await persistNow();}catch(e){console.error('password reset persist failed:',e.message);save();}
+    return send(res,200,{ok:true,message:'تغيّرت كلمة مرورك — سجّل دخولك بالجديدة'});
   }
   if(route==='logout'&&method==='POST'){
     const m=(req.headers.cookie||'').match(/sid=([a-f0-9]+)/);
@@ -3624,6 +3817,8 @@ async function api(req,res,url){
   // wallet: coin ledger, subscriptions, history, gifts. No real-money gateway yet.
   if(route==='wallet/welcome-gift/claim'&&method==='POST'){
     if(needAuth())return;
+    if(me.emailVerified===false)
+      return send(res,403,{error:'وثّق إيميلك أولًا عشان تستلم هدية الـ67',emailVerified:false});
     if(me.welcomeGiftClaimedAt||!me.welcomeGiftPending)
       return send(res,409,{error:'هدية الترحيب مستلمة من قبل',coins:me.coins,welcomeGiftPending:false});
     // Mark claimed before crediting in the same in-memory mutation, then
@@ -3640,6 +3835,8 @@ async function api(req,res,url){
   // tour clears it server-side so it never shows again on any device.
   if(route==='assistant/complete'&&method==='POST'){
     if(needAuth())return;
+    if(me.emailVerified===false)
+      return send(res,403,{error:'وثّق إيميلك أولًا',emailVerified:false});
     me.assistantPending=false;
     if(!me.assistantSeenAt)me.assistantSeenAt=now();
     try{await persistNow();}
@@ -5782,11 +5979,12 @@ function liveView(s,meId){
 function privacyPage(lang){
   const en=lang==='en';
   const t=en?{
-    title:'Privacy Policy — Saudimino',h:'Privacy Policy',updated:'Last updated: 18 December 2026',
+    title:'Privacy Policy — Saudimino',h:'Privacy Policy',updated:'Last updated: 19 December 2026',
     intro:'Saudimino is a communities app. This page explains, simply and honestly, what data we store and why.',
     sections:[
       ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
       ['Sign in with Google','If you continue with Google, Google shares your name, email address, profile picture and a Google account identifier (sub) with us. We use them only to create your Saudimino account or link Google to your existing account with the same verified email, and to show your name and picture. We do not receive your Google password, and we do not access your Gmail, Drive, contacts or any other Google data.'],
+      ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
       ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
       ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
       ['Cookies and device storage','We use one HttpOnly session cookie to keep you signed in, and your language choice is saved on your device (localStorage).'],
@@ -5794,11 +5992,12 @@ function privacyPage(lang){
       ['Changes','If this policy changes, the updated version will be published on this page with a new date.']],
     home:'Back to Saudimino',other:'العربية',otherHref:'/privacy?lang=ar'
   }:{
-    title:'سياسة الخصوصية — Saudimino',h:'سياسة الخصوصية',updated:'آخر تحديث: 18 ديسمبر 2026',
+    title:'سياسة الخصوصية — Saudimino',h:'سياسة الخصوصية',updated:'آخر تحديث: 19 ديسمبر 2026',
     intro:'Saudimino تطبيق مجتمعات. هذه الصفحة تشرح ببساطة وصدق وش البيانات اللي نخزنها وليش.',
     sections:[
       ['وش نخزن','اسم حسابك واسم المستخدم وإيميلك؛ بروفايلك (الصورة والنبذة والنوت والخلفية وخيارات مشابهة)؛ المجتمعات اللي تنضم لها ودورك فيها؛ المحتوى اللي تنشئه (المنشورات والتعليقات ورسائل الشات والملصقات والرسائل الصوتية)؛ دقائق النشاط والسمعة REP وتسجيل الحضور والعملات وسجل المحفظة؛ التنبيهات؛ وخيارات اللغة والظهور. إذا سجلت بالإيميل، كلمة مرورك تنحفظ مشفرة بـscrypt فقط ولا تنحفظ كنص واضح أبدًا.'],
       ['تسجيل الدخول بقوقل','إذا تابعت باستخدام Google، قوقل يشاركنا اسمك وإيميلك وصورة بروفايلك ومعرّف حساب قوقل (sub). نستخدمها فقط لإنشاء حسابك في Saudimino أو ربط قوقل بحسابك الموجود بنفس الإيميل الموثق، ولعرض اسمك وصورتك. ما يوصلنا كلمة مرور قوقل، وما نوصل لبريدك في Gmail أو ملفاتك في Drive أو جهات اتصالك أو أي بيانات قوقل ثانية.'],
+      ['رموز الإيميل (Brevo)','لتوثيق إيميلك واستعادة كلمة المرور إذا نسيتها، نرسل رمزًا من 6 أرقام إلى إيميلك عبر Brevo، مزود إرسال البريد عندنا. التسجيل الجديد بالإيميل يتطلب إيميل Gmail. Brevo يستلم إيميلك ورسالة الرمز فقط عشان يوصلها لك؛ ما نستخدمه للتسويق، وعندنا ما ينحفظ إلا نسخة مهشّشة من الرمز.'],
       ['كيف نستخدمها','لتشغيل حسابك ومجتمعاتك، وعرض محتواك للأعضاء اللي تتفاعل معهم، وإرسال التنبيهات، وحساب النشاط والسمعة والعملات، ومنع الإساءة، وتمكين وكيل المجتمع والقادة والمنسقين من الإشراف على مجتمعاتهم. إيميلك ورصيد عملاتك خاصان فيك ولا يظهران لبقية الأعضاء.'],
       ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Neon، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
       ['الكوكيز والتخزين على الجهاز','نستخدم كوكي جلسة واحد HttpOnly عشان تبقى مسجل دخولك، واختيار لغتك ينحفظ على جهازك (localStorage).'],

@@ -1273,6 +1273,24 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 video.screen{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9}
 iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;background:#000}
 .auth-wrap{padding:18px 14px}
+.forgot-row{text-align:end;margin:-4px 2px 10px}
+.gmail-hint{color:#8ea2c9;font-size:12px;font-weight:700;margin:-4px 2px 10px;text-align:start}
+.forgot-row a{color:#2ea6ff;font-size:12.5px;font-weight:700;text-decoration:none}
+.ev-banner{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),456px);z-index:88;display:flex;align-items:center;gap:10px;background:#2a1e08f5;border:1px solid #f5c54266;border-radius:16px;padding:10px 12px;box-shadow:0 12px 30px #000a;backdrop-filter:blur(8px)}
+.ev-banner .ev-ic{flex:none;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f5c542,#f59e0b);display:flex;align-items:center;justify-content:center;color:#fff}
+.ev-banner .ev-tx{flex:1;min-width:0;font-size:12.5px;line-height:1.55;color:#fff7e0}
+.ev-banner .ev-tx b{display:block;font-size:13px;color:#fff}
+.ev-banner .ev-go{flex:none;border:0;border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:900;background:linear-gradient(135deg,#f5c542,#f59e0b);color:#3a2403;cursor:pointer}
+.ev-banner .ev-x{flex:none;border:0;background:none;color:#ffe9a8;font-size:15px;padding:4px;cursor:pointer}
+.ev-head{text-align:center;margin:4px 0 12px}
+.ev-head .ev-ic{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(135deg,#2ea6ff,#2563eb);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 10px 24px #2563eb55}
+.ev-head h3{margin:0 0 5px;font-size:18px}
+.ev-head p{margin:0;color:#c9c4e8;font-size:13px;line-height:1.8}
+.ev-code{width:100%;box-sizing:border-box;text-align:center;font-size:26px;font-weight:900;letter-spacing:10px;padding:13px 10px 13px 20px;border-radius:14px;border:1.5px solid #ffffff2b;background:#120d2e;color:#fff;outline:none}
+.ev-code:focus{border-color:#2ea6ff;box-shadow:0 0 0 3px #2ea6ff33}
+.ev-resend{display:block;margin:12px auto 0;border:0;background:none;color:#2ea6ff;font-size:13px;font-weight:800;cursor:pointer;padding:6px}
+.ev-resend:disabled{color:#8f89bd;cursor:default}
+.ev-note{text-align:center;color:#c9c4e8;font-size:12.5px;line-height:1.8;margin-top:10px}
 .plus-badge{display:inline-flex;align-items:center;justify-content:center;width:23px;height:19px;margin-inline-start:4px;vertical-align:middle}
 /* Saudimino+ golden S+ badge: thick rounded S joined to a + (user shape),
    periodic shine sweep (SMIL gradient) + soft golden glow pulse. */
@@ -4624,7 +4642,7 @@ window.addEventListener('pagehide',()=>{if(me)heartbeatBeat({visible:true,keepal
    back on the next sign-in until claimed. */
 let welcomeGiftShowing=false;
 function maybeShowWelcomeGift(){
-  if(!me||!me.welcomeGiftPending||welcomeGiftShowing||document.getElementById('welcomeGift'))return;
+  if(!me||me.emailVerified===false||!me.welcomeGiftPending||welcomeGiftShowing||document.getElementById('welcomeGift'))return;
   if(document.getElementById('splash')||document.documentElement.classList.contains('app-updating')){
     setTimeout(maybeShowWelcomeGift,500);return;
   }
@@ -4713,7 +4731,7 @@ function maybeShowWelcomeGift(){
 let assistantShowing=false,assistantTimer=null;
 function assistantSeenKey(){return 'saudimino-assistant-seen-v4-'+(me?me.id:'');}
 function maybeShowAssistant(){
-  if(assistantShowing||document.getElementById('assistantGuide')||!me||!me.assistantPending)return;
+  if(assistantShowing||document.getElementById('assistantGuide')||!me||me.emailVerified===false||!me.assistantPending)return;
   try{if(localStorage.getItem(assistantSeenKey())){
     /* Already finished on this device before the server flag existed:
        clear it server-side instead of showing the tour again. */
@@ -4961,6 +4979,7 @@ async function bootApp(){
     }
   }
   if(me)startHeartbeat();else stopHeartbeat();
+  syncEmailVerifyBanner();
   if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
   if(me){
@@ -5104,6 +5123,134 @@ async function renderGoogleButton(){
     if(errEl&&arguments[0])errEl.textContent=L('تعذر تحميل تسجيل الدخول بقوقل — تأكد من اتصالك وجرّب مرة ثانية','Could not load Google sign-in — check your connection and try again');
   }
 }
+/* ===== Email verification + password reset =====
+   New email accounts start unverified: a code sheet opens right
+   after signup and a small banner stays in the app until verified.
+   The 67 gift and the starter assistant wait for verification
+   (the server withholds both flags until then). */
+const evMailSvg='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="currentColor" opacity=".92"/><path d="M4 7.5 12 13l8-5.5" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+function syncEmailVerifyBanner(){
+  const old=document.getElementById('evBanner');
+  let dismissed=false;
+  try{dismissed=sessionStorage.getItem('saudimino-ev-dismissed')==='1';}catch(e){}
+  if(!me||me.emailVerified!==false||dismissed){if(old)old.remove();return;}
+  if(old)return;
+  const b=document.createElement('div');
+  b.className='ev-banner';b.id='evBanner';b.setAttribute('role','alert');
+  b.innerHTML=`<span class="ev-ic">${evMailSvg}</span>
+   <span class="ev-tx"><b>${L('إيميلك غير موثّق بعد','Your email is not verified yet')}</b>${L('وثّقه عشان تستلم هدية الـ67 ريالًا','Verify it to claim your 67-riyal gift')}</span>
+   <button type="button" class="ev-go">${L('وثّق الآن','Verify now')}</button>
+   <button type="button" class="ev-x" aria-label="${L('إغلاق','Close')}">✕</button>`;
+  document.body.appendChild(b);
+  b.querySelector('.ev-go').onclick=()=>openEmailVerifySheet();
+  b.querySelector('.ev-x').onclick=()=>{
+    try{sessionStorage.setItem('saudimino-ev-dismissed','1');}catch(e){}
+    b.remove();
+  };
+}
+function evCountdown(btn,sec){
+  let left=Math.max(0,Math.trunc(sec)||0);
+  const base=btn.dataset.label||btn.textContent;btn.dataset.label=base;
+  clearInterval(btn._evT);
+  const tick=()=>{
+    if(!btn.isConnected){clearInterval(btn._evT);return;}
+    if(left<=0){btn.disabled=false;btn.textContent=base;clearInterval(btn._evT);return;}
+    btn.disabled=true;
+    btn.textContent=base+' ('+left+')';left--;
+  };
+  tick();btn._evT=setInterval(tick,1000);
+}
+function openEmailVerifySheet(opts={}){
+  if(!me||me.emailVerified!==false)return;
+  const sendingOff=opts.sendingEnabled===false;
+  openSheet(`<div class="ev-head"><div class="ev-ic">${evMailSvg}</div>
+   <h3>${L('وثّق إيميلك','Verify your email')}</h3>
+   <p>${sendingOff
+     ?L('إرسال رموز التوثيق غير مفعّل حاليًا — حسابك شغال، والتوثيق بيكمل أول ما يتفعّل الإرسال.','Verification emails are not enabled yet — your account works, and verification will finish once sending is enabled.')
+     :L('أرسلنا رمزًا من 6 أرقام إلى','We sent a 6-digit code to')+'<br><b dir="ltr">'+esc(me.email||'')+'</b><br>'+L('ينتهي بعد 15 دقيقة','It expires in 15 minutes')}</p></div>
+   <div class="err" id="evErr"></div>
+   <input id="evCode" class="ev-code" inputmode="numeric" autocomplete="one-time-code"
+     maxlength="6" placeholder="------" dir="ltr" aria-label="${L('رمز التوثيق','Verification code')}">
+   <button type="button" class="btn primary block" id="evGo" style="margin-top:14px;padding:13px;font-size:15px;font-weight:900">${L('توثيق','Verify')}</button>
+   <button type="button" class="ev-resend" id="evResend">${L('إعادة إرسال الرمز','Resend code')}</button>
+   <p class="ev-note">${L('بعد التوثيق تطلع لك هدية الـ67 ريالًا ومساعد البداية.','After verifying, your 67-riyal gift and the starter assistant will appear.')}</p>`);
+  const codeEl=$('#evCode'),errEl=$('#evErr'),resendBtn=$('#evResend');
+  if(opts.sent)evCountdown(resendBtn,60);
+  setTimeout(()=>codeEl&&codeEl.focus(),250);
+  codeEl.oninput=()=>{codeEl.value=codeEl.value.replace(/[^0-9]/g,'').slice(0,6);};
+  $('#evGo').onclick=async()=>{
+    const code=codeEl.value.trim();
+    if(code.length!==6){errEl.textContent=L('اكتب الرمز المكوّن من 6 أرقام','Enter the 6-digit code');return;}
+    try{
+      const d=await post('/api/auth/email/verify',{code});
+      me=d.user;if(boot)boot.user=d.user;
+      closeSheet();syncEmailVerifyBanner();
+      toast(L('تم توثيق إيميلك ✓','Your email is verified ✓'));
+      setTimeout(maybeShowWelcomeGift,450);
+      setTimeout(maybeShowAssistant,900);
+    }catch(e){errEl.textContent=e.message;}
+  };
+  resendBtn.onclick=async()=>{
+    try{
+      await post('/api/auth/email/resend',{});
+      errEl.textContent='';
+      toast(L('أرسلنا رمزًا جديدًا إلى إيميلك','A new code was sent to your email'));
+      evCountdown(resendBtn,60);
+    }catch(e){
+      errEl.textContent=e.message;
+      if(e.data&&e.data.retryAfterSec)evCountdown(resendBtn,e.data.retryAfterSec);
+    }
+  };
+}
+function openForgotPasswordSheet(prefillEmail=''){
+  openSheet(`<div class="ev-head"><div class="ev-ic">${evMailSvg}</div>
+   <h3>${L('نسيت كلمة المرور؟','Forgot your password?')}</h3>
+   <p>${L('اكتب إيميلك وبنرسل لك رمز استعادة من 6 أرقام','Enter your email and we will send a 6-digit reset code')}</p></div>
+   <div class="err" id="fpErr"></div>
+   <div id="fpStep1">
+     <input id="fpEmail" type="email" autocomplete="email" placeholder="${t('email')}" value="${esc(prefillEmail)}">
+     <button type="button" class="btn primary block" id="fpSend" style="margin-top:6px;padding:13px;font-size:15px;font-weight:900">${L('إرسال الرمز','Send code')}</button>
+   </div>
+   <div id="fpStep2" class="hidden">
+     <input id="fpCode" class="ev-code" inputmode="numeric" autocomplete="one-time-code"
+       maxlength="6" placeholder="------" dir="ltr" aria-label="${L('رمز الاستعادة','Reset code')}">
+     <input id="fpPass" type="password" autocomplete="new-password" placeholder="${L('كلمة المرور الجديدة','New password')}" style="margin-top:12px">
+     <button type="button" class="btn primary block" id="fpReset" style="margin-top:6px;padding:13px;font-size:15px;font-weight:900">${L('تغيير كلمة المرور','Change password')}</button>
+     <button type="button" class="ev-resend" id="fpResend">${L('إعادة إرسال الرمز','Resend code')}</button>
+   </div>`);
+  const errEl=$('#fpErr');
+  const sendCode=async()=>{
+    const email=$('#fpEmail').value.trim();
+    if(!email){errEl.textContent=L('اكتب إيميلك أولًا','Enter your email first');return false;}
+    await post('/api/auth/password/forgot',{email});
+    return true;
+  };
+  $('#fpSend').onclick=async()=>{
+    try{
+      if(!await sendCode())return;
+      errEl.textContent='';
+      $('#fpStep1').classList.add('hidden');
+      $('#fpStep2').classList.remove('hidden');
+      toast(L('إذا فيه حساب بهذا الإيميل، بيوصله الرمز','If an account uses this email, the code is on its way'));
+      evCountdown($('#fpResend'),60);
+      setTimeout(()=>$('#fpCode')&&$('#fpCode').focus(),200);
+    }catch(e){errEl.textContent=e.message;}
+  };
+  $('#fpCode').oninput=e=>{e.target.value=e.target.value.replace(/[^0-9]/g,'').slice(0,6);};
+  $('#fpResend').onclick=async()=>{
+    try{await sendCode();evCountdown($('#fpResend'),60);}
+    catch(e){errEl.textContent=e.message;}
+  };
+  $('#fpReset').onclick=async()=>{
+    try{
+      await post('/api/auth/password/reset',{email:$('#fpEmail').value.trim(),
+        code:$('#fpCode').value.trim(),password:$('#fpPass').value});
+      closeSheet();
+      toast(L('تغيّرت كلمة مرورك — سجّل دخولك بالجديدة','Password changed — log in with the new one'));
+      renderAuth();
+    }catch(e){errEl.textContent=e.message;}
+  };
+}
 function renderAuth(){
   let mode='login';
   view.innerHTML=`<div class="auth-wrap">
@@ -5113,20 +5260,39 @@ function renderAuth(){
    <div class="card" style="margin:0"><div class="err" id="err"></div>
    <input id="name" placeholder="${t('name')}" class="hidden">
    <input id="email" type="email" placeholder="${t('email')}" autocomplete="email">
+   <p class="gmail-hint hidden" id="gmailHint">${L('التسجيل بالإيميل متاح بـGmail فقط (@gmail.com)','Email signup is Gmail only (@gmail.com)')}</p>
    <input id="pass" type="password" placeholder="${t('password')}" autocomplete="current-password">
+   <p class="forgot-row" id="forgotRow"><a href="#" id="forgot">${L('نسيت كلمة المرور؟','Forgot your password?')}</a></p>
    <button class="btn primary block" id="go">${t('login')}</button>
    <div class="google-btn-wrap" id="googleBtn"></div>
    <p class="muted" style="text-align:center;margin-top:12px"><a id="privacyLink" href="/privacy?lang=${lang}" style="color:#2ea6ff">${t('privacy')}</a></p>
    <p class="muted" style="text-align:center;margin-top:12px"><span id="swT">${t('noAccount')}</span> <a href="#" id="sw" style="color:#2ea6ff">${t('signup')}</a></p>
    <p class="muted" style="text-align:center;margin-top:14px">${t('developed')}</p></div></div>`;
+  $('#forgot').onclick=e=>{e.preventDefault();openForgotPasswordSheet($('#email').value.trim());};
   $('#sw').onclick=e=>{e.preventDefault();mode=mode==='login'?'signup':'login';
     $('#name').classList.toggle('hidden',mode==='login');
+    $('#forgotRow').classList.toggle('hidden',mode!=='login');
+    $('#gmailHint').classList.toggle('hidden',mode!=='signup');
+    $('#email').placeholder=mode==='signup'?'name@gmail.com':t('email');
+    $('#err').textContent='';
   $('#go').textContent=mode==='login'?t('login'):t('signup');
   $('#swT').textContent=mode==='login'?t('noAccount'):t('haveAccount');
   $('#sw').textContent=mode==='login'?t('signup'):t('login');};
   $('#go').onclick=async()=>{try{
+    const wasSignup=mode==='signup';
+    if(wasSignup){
+      const em=$('#email').value.trim().toLowerCase().replace(/@googlemail\.com$/,'@gmail.com');
+      if(!/^[^@\s]+@gmail\.com$/.test(em)){
+        $('#err').textContent=L('التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com','Email signup is Gmail only — use an address ending in @gmail.com');
+        $('#email').focus();return;
+      }
+      $('#email').value=em;
+    }
     const d=await post(mode==='login'?'/api/login':'/api/signup',{email:$('#email').value,password:$('#pass').value,name:$('#name').value,language:langChosenOnAuth?lang:undefined});
     me=d.user;await bootApp();
+    if(wasSignup&&me&&me.emailVerified===false)
+      openEmailVerifySheet({sent:!!(d.emailVerification&&d.emailVerification.sent),
+        sendingEnabled:!(d.emailVerification&&d.emailVerification.sendingEnabled===false)});
  }catch(e){$('#err').textContent=e.message;}};
  renderGoogleButton();
 }
