@@ -415,14 +415,14 @@ body.swipe-back-active{overflow-x:hidden}
 @keyframes hostTransferIn{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .host-transfer-head{display:flex;align-items:flex-start;gap:12px}
 .host-transfer-avatar{position:relative;flex:none;line-height:0}
-.host-transfer-crown{position:absolute;top:-11px;left:50%;transform:translateX(-50%);z-index:6;width:27px;height:27px;border-radius:50%;background:linear-gradient(180deg,#fff7db,#ffe9a8);color:#b45309;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0004,0 0 0 2px #f5b30155}
+.host-transfer-crown{position:absolute;top:0;left:50%;transform:translate(-50%,-82%) rotate(-8deg);z-index:6;width:22px;height:22px;color:#f5b301;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px #000c) drop-shadow(0 0 3px #f5b30188)}
 /* Host crown sits ABOVE the avatar frame (top-center, top layer) so
    image/plus frames never cover it, in every chat host position. */
 .host-avatar-wrap{position:relative;display:inline-block;line-height:0;overflow:visible}
-.host-crown-badge{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:6;width:20px;height:20px;border-radius:50%;background:linear-gradient(180deg,#fff7db,#ffe9a8);color:#b45309;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 7px #0006,0 0 0 1.5px #f5b30166;pointer-events:none}
-.host-crown-badge.big{top:-12px;width:30px;height:30px}
+.host-crown-badge{position:absolute;top:0;left:50%;transform:translate(-50%,-82%) rotate(-8deg);z-index:6;width:16px;height:16px;color:#f5b301;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px #000c) drop-shadow(0 0 3px #f5b30188);pointer-events:none}
+.host-crown-badge.big{width:24px;height:24px}
 .chat-avatar-btn{overflow:visible}
-.msg-row .host-crown-badge{top:-7px;width:17px;height:17px}
+.msg-row .host-crown-badge{width:14px;height:14px}
 .host-transfer-title{font-size:20px;font-weight:900;line-height:1.35}
 .host-transfer-from{color:#4b4568;font-size:14.5px;font-weight:700;line-height:1.7;margin-top:2px}
 .host-transfer-text{color:#4b4568;font-size:14.5px;line-height:1.85;margin:14px 0 16px}
@@ -935,7 +935,8 @@ html[dir="rtl"] .wallet-head-btn:first-child{transform:scaleX(-1)}
    Others sit on the left, my messages on the right, in Arabic and English. */
 .msgs{display:flex;flex-direction:column;gap:14px;padding:14px 12px 92px}
 body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
-.msg-row{display:flex;gap:8px;align-items:flex-start;width:100%;max-width:100%;min-width:0;direction:ltr}
+.msg-row{display:flex;gap:8px;align-items:flex-start;width:100%;max-width:100%;min-width:0;direction:ltr;-webkit-touch-callout:none}
+.msg-row .bubble{-webkit-touch-callout:none}
 .msg-row.me{flex-direction:row-reverse}
 .msg-row .chat-avatar-btn{margin-top:14px}
 .msg-main{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;max-width:min(72%,360px)}
@@ -945,7 +946,7 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .msg-meta-top .who{font-size:11.5px;font-weight:900;min-width:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .msg-meta-top .lv-badge{display:inline-flex;line-height:0;flex:none}
 .msg-meta-top .name-badges{margin-inline-start:0}
-.msg-meta-bottom{font-size:10px;color:#ffffff99;padding-inline:6px;line-height:1.3;white-space:nowrap}
+.msg-meta-bottom{font-size:10px;color:#ffffff99;text-shadow:0 1px 3px #0009;padding-inline:6px;line-height:1.3;white-space:nowrap}
 .bubble{position:relative;background:#fff;color:#222;border-radius:18px;border-top-left-radius:6px;padding:9px 12px;font-size:14.5px;line-height:1.5;cursor:pointer;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word;box-shadow:0 2px 8px #0003}
 .msg-row .bubble{width:fit-content;max-width:100%}
 .msg-row .bubble::before{content:'';position:absolute;top:9px;left:-6px;width:9px;height:12px;background:inherit;clip-path:polygon(100% 0,0 38%,100% 78%)}
@@ -1214,6 +1215,9 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .mention-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#f5b301;color:#3a2a00;font-size:11px;font-weight:900;margin-inline-start:4px;vertical-align:2px}
 .chat-image{aspect-ratio:4/3;object-fit:cover;background:#00000033}
 .load-older-btn{display:block;margin:10px auto 0;background:#ffffff1c;color:#fff;font-weight:800;font-size:12.5px;padding:8px 18px;border-radius:999px}
+html[data-appearance="light"] .load-older-btn{background:#17123314;color:#171233}
+html[data-appearance="light"] .msg-meta-bottom{color:#3f3a5c;text-shadow:none}
+html[data-appearance="light"] .msg-row .fav-btn,html[data-appearance="light"] .msg-row .msg-actions-btn{color:#5b5478;opacity:.85}
 .typing-bar{position:fixed;bottom:calc(74px + var(--kb,0px) + env(safe-area-inset-bottom));inset-inline-start:14px;z-index:64;background:rgba(24,17,48,.92);color:#e7e2ff;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;box-shadow:0 6px 18px #0008;opacity:0;transform:translateY(6px);pointer-events:none;transition:.2s;max-width:82vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .typing-bar.show{opacity:1;transform:none}
 body.sticker-open .typing-bar{bottom:calc(46dvh + 74px)}
@@ -1324,7 +1328,7 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .sticker-tabs button{flex:1;color:#8a8fa3;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;border-radius:10px}
 .sticker-tabs button.on{color:#222;background:#f1f1f6}
 .sticker-tabs small{font-size:9px}
-.sticker-search{background:#fff!important;color:#222!important;border:1px solid #ddd!important;border-radius:999px!important}
+.sticker-search{font-size:16px;background:#fff!important;color:#222!important;border:1px solid #ddd!important;border-radius:999px!important}
 .sticker-empty{grid-column:1/-1;text-align:center;color:#888;padding:26px 10px;line-height:1.9}
 .sticker-attach{display:flex;align-items:center;gap:10px;padding:10px 12px 2px}
 .sticker-attach button{display:flex;align-items:center;gap:7px;background:#7c3aed;color:#fff;font-weight:800;border-radius:999px;padding:9px 16px;font-size:13px}
@@ -2708,7 +2712,7 @@ const apiGetCache=new Map();
 const API_CACHE_TTL=45000;
 const API_CACHE_FRESH=8000;
 function apiCacheable(path){
-  return !/\/messages|notifications|\/live\/|\/matches\/|search|heartbeat|username-available|site-status/.test(path);
+  return !/\/messages|\/api\/rooms\/\d+|\/api\/dms\/|notifications|\/live\/|\/matches\/|search|heartbeat|username-available|site-status/.test(path);
 }
 function apiCacheClear(){apiGetCache.clear();}
 async function api(path,opts={}){
@@ -7355,7 +7359,7 @@ let chatState=null;
 const pendingSends=new Map();
 function chatDraftKey(st){return 'saudimino-draft-'+st.target+'-'+st.id;}
 function chatScrollEl(){return document.querySelector('.chat-scroll');}
-function chatIsNearBottom(){const el=chatScrollEl();return !el||el.scrollHeight-el.scrollTop-el.clientHeight<220;}
+function chatIsNearBottom(){const el=chatScrollEl();return !el||el.scrollHeight-el.scrollTop-el.clientHeight<70;}
 function chatScrollBottom(smooth=false){
   const el=chatScrollEl();if(!el)return;
   el.scrollTo({top:el.scrollHeight,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'});
@@ -7575,6 +7579,8 @@ function chatOnScroll(){
   const el=chatScrollEl();if(el&&el.scrollTop<320&&st.hasMore&&!st.loadingOlder&&!st.detached)loadOlderChat();
 }
 function cleanupChat(){
+  if(typeof closeStickerPanel==='function')closeStickerPanel();
+  if(typeof clearQuote==='function')clearQuote();
   const sheet=$('#sheet');
   if(sheet&&sheet.classList.contains('host-transfer-sheet'))closeSheet();
   if(chatState&&chatState.onScroll){window.removeEventListener('scroll',chatState.onScroll);
@@ -7619,7 +7625,7 @@ function chatAppendMessages(st,incoming){
   let added=0,others=0;
   for(const m of incoming){
     if(m.clientId){
-      const ti=st.messages.findIndex(x=>x.clientId===m.clientId&&x.pending);
+      const ti=st.messages.findIndex(x=>x.clientId===m.clientId&&(x.pending||x.failed));
       if(ti>=0){st.messages.splice(ti,1);const el=document.getElementById('msg-'+m.clientId);if(el)el.remove();}
     }
     if(st.ids.has(m.id))continue;
@@ -7679,8 +7685,49 @@ async function pollChat(){
     const gone=new Set(d.deletedIds);
     if(st.messages.some(m=>gone.has(m.id))){
       st.messages=st.messages.filter(m=>!gone.has(m.id));
-      gone.forEach(id=>{st.ids.delete(id);const el=document.getElementById('msg-'+id);if(el)el.remove();});
+      gone.forEach(id=>st.ids.delete(id));
+      const sc=chatScrollEl(),y=sc?sc.scrollTop:0,wasBottom=st.atBottom;
+      chatRenderAll(st);
+      if(sc&&!wasBottom)sc.scrollTop=y;
     }
+  }
+  if(st.target==='room'&&st.room&&('hostId' in d||'joined' in d||'canPost' in d||'clearedBeforeId' in d)){
+    const oldHostId=st.room.hostId,oldCanPost=st.room.canPost;
+    if('hostId' in d){st.room.hostId=d.hostId;st.room.host=d.host||null;st.room.isHost=!!d.isHost;}
+    if('isCoHost' in d)st.room.isCoHost=!!d.isCoHost;
+    if('canManageRoom' in d)st.room.canManageRoom=!!d.canManageRoom;
+    if('coHosts' in d)st.room.coHosts=d.coHosts||[];
+    if('viewOnly' in d)st.room.viewOnly=!!d.viewOnly;
+    if('slowMode' in d)st.room.slowMode=+d.slowMode||0;
+    if('archived' in d)st.room.archived=!!d.archived;
+    if('name' in d&&d.name)st.room.name=d.name;
+    if('canPost' in d)st.room.canPost=!!d.canPost;
+    if('readOnly' in d)st.room.readOnly=d.readOnly;
+    if('propsEnabled' in d){st.room.propsEnabled=d.propsEnabled!==false;
+      if(curRoomFx&&curRoomFx.roomId===st.id)curRoomFx.propsEnabled=st.room.propsEnabled;}
+    if('joined' in d){
+      const wasJoined=!!st.room.joined;
+      st.room.joined=!!d.joined;
+      if(wasJoined&&!st.room.joined&&!st.leaving){
+        toast(L('انطردت من هذه الغرفة','You were kicked from this room'));
+        openRoom(st.id,st.cid);return 2500;
+      }
+    }
+    const clearedBefore=+d.clearedBeforeId||0;
+    if(clearedBefore&&st.messages.some(m=>typeof m.id==='number'&&m.id<=clearedBefore)){
+      st.messages=st.messages.filter(m=>typeof m.id!=='number'||m.id>clearedBefore);
+      st.ids=new Set(st.messages.map(m=>m.id));
+      chatRenderAll(st);
+    }else if(oldHostId!==st.room.hostId){
+      const sc=chatScrollEl(),y=sc?sc.scrollTop:0;
+      chatRenderAll(st);if(sc)sc.scrollTop=y;
+    }
+    if(oldCanPost!==undefined&&oldCanPost!==st.room.canPost&&st.room.joined){
+      const draftEl=$('#mbody'),draft=draftEl?draftEl.value:'';
+      openRoom(st.id,st.cid).then(()=>{const i=$('#mbody');if(i&&draft){i.value=draft;chatComposerGrow(i);}});
+      return 2500;
+    }
+    const bar2=$('#roomLiveBar');if(bar2)bar2.innerHTML=roomLiveBarHtml(st.room,st.cid);
   }
   if(st.target==='room'&&d.live&&st.room){
     /* Host/joined/props can change while the chat stays open (host
@@ -7737,6 +7784,10 @@ function chatOptimisticAuthor(st){
 async function sendChatPayload(payload,optimistic){
   const st=chatState;
   if(!st)throw new Error(L('المحادثة غير مفتوحة','Chat is not open'));
+  if(st.detached){
+    if(st.target==='room')await openRoom(st.id,st.cid);else await openDM(st.id,dmContext);
+    return sendChatPayload(payload,optimistic);
+  }
   const clientId='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
   const temp={id:clientId,clientId,authorId:me.id,author:chatOptimisticAuthor(st),
     createdAt:Date.now(),pending:true,failed:false,
@@ -7758,6 +7809,7 @@ async function deliverPending(clientId){
     return d;
   }catch(e){
     rec.temp.pending=false;rec.temp.failed=true;rec.error=e.message;
+    if(chatState!==st)toast(L('تعذّر إرسال رسالة: ','A message failed to send: ')+e.message);
     if(chatState===st){
       const el=document.getElementById('msg-'+clientId);
       if(el){const prev=st.messages[st.messages.indexOf(rec.temp)-1];
@@ -8074,7 +8126,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
+    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
     <div class="msg-meta-bottom">${status}${time}</div>
@@ -8416,7 +8468,7 @@ function messageActions(mId,mine,roomId,cid){
   const canKick=manager&&!mine&&!authorIsHost&&!(!room.isHost&&authorIsCoHost);
   const authorName=m&&m.author?memberDisplayName(m.author):L('العضو','the member');
   openSheet(`<h3>${L('خيارات الرسالة','Message options')}</h3>
-  ${m&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${icon('copy',20)} ${L('نسخ','Copy')}</button>`:''}
+  ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${icon('copy',20)} ${L('نسخ','Copy')}</button>`:''}
   ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${icon('sticker',20)} ${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
   ${canDelete?`<button class="sheet-item" style="color:#e5484d" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${icon('trash',20)} ${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
   ${canKick?`<button class="sheet-item" style="color:#e5484d" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"\\'")}')">${icon('ban',20)} ${L('طرد من الغرفة','Kick from room')}</button>`:''}
@@ -8442,7 +8494,9 @@ function removeChatMessageLocal(mId){
   const st=chatState;if(!st)return;
   st.messages=st.messages.filter(m=>m.id!==mId);
   st.ids.delete(mId);
-  const el=document.getElementById('msg-'+mId);if(el)el.remove();
+  const sc=chatScrollEl(),y=sc?sc.scrollTop:0,wasBottom=st.atBottom;
+  chatRenderAll(st);
+  if(sc&&!wasBottom)sc.scrollTop=y;
 }
 async function deleteChatMessage(mId,roomId,cid){
   if(!confirm(L('حذف هذه الرسالة لدى الجميع؟','Delete this message for everyone?')))return;
@@ -8483,7 +8537,7 @@ async function recordVoice(target,id){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
   toast('التسجيل الصوتي غير مدعوم في هذا المتصفح، جرّب متصفحًا حديثًا واسمح بالميكروفون');return;
   }
-  let stream,recorder,chunks=[],started=0,timer=null;
+  let stream,recorder,chunks=[],started=0,timer=null,cancelled=false,starting=false;
   openSheet(`<h3>رسالة صوتية ${icon('mic',18)}</h3>
     <p class="muted" id="recStatus" style="line-height:1.8">اضغط بدء التسجيل واسمح بالميكروفون. الحد الأقصى 60 ثانية.</p>
     <div style="text-align:center;font-size:34px;margin:16px" id="recTime">0:00</div>
@@ -8491,15 +8545,18 @@ async function recordVoice(target,id){
     <button class="btn primary grow" id="recStop" disabled>إيقاف وإرسال</button></div>
     <button class="btn block" style="margin-top:10px" id="recCancel">إلغاء</button>`);
   const cleanup=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());};
-  $('#recCancel').onclick=()=>{try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}cleanup();closeSheet();};
+  $('#recCancel').onclick=()=>{cancelled=true;try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}cleanup();closeSheet();};
   $('#recStart').onclick=async()=>{
+    if(starting||(recorder&&recorder.state!=='inactive'))return;
+    starting=true;$('#recStart').disabled=true;
     try{
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x));
+      const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x));
       recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       recorder.onstop=async()=>{
         cleanup();
+        if(cancelled)return;
         const duration=Math.max(1,Math.round((Date.now()-started)/1000));
         const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
     if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة، سجّل رسالة أقصر');closeSheet();return;}
@@ -8517,7 +8574,7 @@ async function recordVoice(target,id){
       };
       started=Date.now();recorder.start();
    $('#recStart').disabled=true;$('#recStop').disabled=false;$('#recStatus').textContent='جارٍ التسجيل… اضغط إيقاف وإرسال عند الانتهاء.';
-      timer=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);
+      timer=setInterval(()=>{if(!document.getElementById('recTime')){cancelled=true;try{if(recorder.state!=='inactive')recorder.stop();}catch(e){}cleanup();return;}const sec=Math.floor((Date.now()-started)/1000);
     const el=$('#recTime');if(el)el.textContent='0:'+String(sec).padStart(2,'0');
         if(sec>=60&&recorder.state!=='inactive')recorder.stop();},250);
   }catch(e){cleanup();toast('ما قدرنا نوصل للميكروفون. اسمح بالميكروفون من إعدادات المتصفح وحاول مرة ثانية.');}
@@ -8723,7 +8780,9 @@ async function sendRoomInvite(roomId,userId,btn){
 }
 
 async function toggleFavMessage(roomId,messageId,btn){
-  try{const d=await post(`/api/rooms/${roomId}/favorites`,{messageId});
+  const st=chatState,m=st?st.messages.find(x=>x.id===messageId):null;
+  try{const d=await post(`/api/rooms/${roomId}/favorites`,{messageId,favorite:m?!m.favorite:undefined});
+    if(m)m.favorite=!!d.favorite;
     if(btn)btn.innerHTML=d.favorite?icon('star',16):icon('star-o',16);
   toast(d.favorite?'أضيفت للمفضلة':'أزيلت من المفضلة');
  }catch(e){toast(e.message);}
@@ -10016,7 +10075,8 @@ async function submitDonation(){
   // It keeps playing untouched on success and is stopped if the post fails.
   if(amount===67)celebrateDonation(toRect,amount);
   try{
-    const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid,postId:st.postId||null,
+    if(!st.clientId)st.clientId='don'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+    const d=await post('/api/wallet/donate',{userId:st.uid,amount,message,communityId:st.cid,postId:st.postId||null,clientId:st.clientId,
       roomId:st.hostRoomId||(curRoomFx?curRoomFx.roomId:null),hostDonation:!!st.hostRoomId});
     me.coins=d.coins;closeSheet();
     if(d.message&&chatState&&chatState.target==='room'&&chatState.id===st.hostRoomId)
