@@ -43,11 +43,21 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
 .lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge img{display:block;filter:drop-shadow(0 1px 2px #0006)}
 /* splash */
-#splash{position:fixed;inset:0;background:radial-gradient(circle at 50% 34%,#123a3a 0,#16235e 34%,#0a0f33 74%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:200;transition:opacity .4s;overflow:hidden;padding-bottom:118px}
-#splash::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#ffffffcc 50%,transparent 51%),radial-gradient(1px 1px at 84% 12%,#ffffff99 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 30%,#ffffffb3 50%,transparent 51%),radial-gradient(1px 1px at 24% 42%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 52%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 8% 64%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 66% 78%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 36% 88%,#ffffff80 50%,transparent 51%),radial-gradient(1px 1px at 52% 8%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 94% 84%,#ffffff80 50%,transparent 51%);pointer-events:none}
+#splash{position:fixed;inset:0;background:radial-gradient(circle at 18% 30%,#4c1d95cc,transparent 46%),radial-gradient(circle at 88% 72%,#0e4a7acc,transparent 44%),radial-gradient(circle at 50% 38%,#1b2a6b,#070b28 74%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:200;transition:opacity .4s;overflow:hidden;padding-bottom:118px}
+#splash::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#ffffffcc 50%,transparent 51%),radial-gradient(1px 1px at 84% 12%,#ffffff99 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 30%,#ffffffb3 50%,transparent 51%),radial-gradient(1px 1px at 24% 42%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 52%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 8% 64%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 66% 78%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 36% 88%,#ffffff80 50%,transparent 51%),radial-gradient(1px 1px at 52% 8%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 94% 84%,#ffffff80 50%,transparent 51%);pointer-events:none;animation:splashTwinkle 2.6s ease-in-out infinite alternate}
+@keyframes splashTwinkle{from{opacity:.45}to{opacity:1}}
+.splash-bg-logo{position:absolute;left:50%;top:47%;width:min(140vw,640px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.1;pointer-events:none;animation:maintBgDrift 14s ease-in-out infinite alternate}
+.splash-bg-logo i{position:absolute;inset:0;border:10px solid #7dd3fc;border-radius:50%}
+.splash-bg-logo i:nth-child(2){inset:9%;border-width:5px;border-color:#a855f7}
+.splash-bg-logo b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(62vw,300px);font-weight:900;color:#fff;transform:rotate(-4deg);line-height:1}
+#splash .logo-ring,#splash h1,#splash .splash-tag{position:relative;z-index:1}
 .logo-ring{width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#1b2a6b,#0d1440);border:4px solid #2ea6ff;box-shadow:0 0 34px #2ea6ff99,inset 0 0 24px #19d3ff55;display:flex;align-items:center;justify-content:center;animation:splashLogoPulse 1.8s ease-in-out .25s both}
 .logo-ring span{font-size:66px;font-weight:900;color:#fff;text-shadow:0 0 16px #bfe9ff;transform:rotate(-4deg);line-height:1}
-#splash .logo-ring{width:148px;height:148px;position:relative;outline:1.5px solid #38bdf866;outline-offset:13px}
+#splash .logo-ring{width:148px;height:148px;position:relative;outline:1.5px solid #38bdf866;outline-offset:13px;box-shadow:0 0 44px #2ea6ffaa,0 0 90px #7c3aed66,inset 0 0 28px #19d3ff66}
+#splash .splash-rings{position:absolute;left:50%;top:50%;width:190px;height:190px;transform:translate(-50%,-50%);pointer-events:none}
+#splash .splash-rings i{position:absolute;inset:0;border:1.5px solid #38bdf855;border-radius:50%;animation:splashRing 3.2s ease-out infinite}
+#splash .splash-rings i:nth-child(2){animation-delay:1.6s;border-color:#a855f755}
+@keyframes splashRing{0%{transform:scale(.72);opacity:.9}100%{transform:scale(1.45);opacity:0}}
 #splash .logo-ring span{font-size:84px}
 #splash .logo-ring::before,#splash .logo-ring::after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80aa}
 #splash .logo-ring::before{top:6px;inset-inline-end:-8px}
@@ -63,6 +73,7 @@ h2.sec{font-size:14px;margin:14px 12px 8px}
 #splash .splash-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#2ea6ff,#22c55e);animation:splashBar 3.6s ease-out .2s forwards}
 @keyframes splashBar{to{width:100%}}
 #splash .splash-dev{color:#8f89c9;font-size:12px;animation:splashRise .8s ease-out 2.4s both}
+@media (prefers-reduced-motion:reduce){#splash::before,.splash-bg-logo,#splash .splash-rings i,#splash .logo-ring,#splash h1,#splash .splash-tag,#splash .splash-dua,#splash .splash-dev{animation:none}#splash .splash-bar i{animation-duration:.01s}}
 /* app-update veil: the current screen blurs in place under a loading S,
    then the same screen (community/tab/scroll) comes back — no splash */
 html.app-updating #splash{display:none}
@@ -3263,7 +3274,7 @@ select{color-scheme:light}
 <linearGradient id="splusGold" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="0.35" stop-color="#f3c94e"/><stop offset="0.65" stop-color="#d99a16"/><stop offset="1" stop-color="#f0bd3a"/></linearGradient>
 <linearGradient id="splusShine" x1="-1.2" y1="0" x2="-0.2" y2="0.35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fffbe8" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animate attributeName="x1" values="-1.2;-1.2;1.1;1.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="-0.2;-0.2;2.1;2.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/></linearGradient>
 </defs></svg>
-<div id="splash"><div class="logo-ring"><span>S</span></div><h1>Saudimino</h1><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar"><i></i></div><p class="splash-dev">تطوير: عقيل</p></div></div>
+<div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><h1>Saudimino</h1><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar"><i></i></div><p class="splash-dev">تطوير: عقيل</p></div></div>
 <div id="appUpdateVeil" role="status" aria-live="polite"><div class="uv-ring"><i class="uv-spin"></i><span>S</span></div><b>جارٍ التحديث</b><small>ثوانٍ وترجع لنفس مكانك</small></div>
 <div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
@@ -4271,6 +4282,20 @@ setTimeout(()=>{const s=$('#splash');if(s){s.style.pointerEvents='none';s.style.
    LV20 200,000. Index 0 is LV1's floor (0, shown as "<5"). */
 const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 const repLevelPct=(rep,level)=>level>=20?100:Math.min(100,Math.max(0,(rep-(REP_LEVELS[level-1]||0))/Math.max(1,(REP_LEVELS[level]||200000)-(REP_LEVELS[level-1]||0))*100));
+function applyRepUpdate(cid,uid,rep,level){
+  if(rep==null||!cid||!uid)return;
+  try{
+    if(typeof commData!=='undefined'&&commData){
+      const m=(commData.members||[]).find(x=>x.id===uid);
+      if(m&&commData.community&&commData.community.id===cid){m.rep=rep;m.reputation=rep;if(level)m.level=level;}
+      if(me&&uid===me.id&&commData.community&&commData.community.id===cid){commData.community.myRep=rep;if(level)commData.community.myLevel=level;}
+    }
+    if(me&&uid===me.id&&typeof boot!=='undefined'&&boot){
+      [(boot.communities||[]),(boot.myCommunities||[])].forEach(list=>list.forEach(c=>{if(c.id===cid){c.myRep=rep;if(level)c.myLevel=level;}}));
+    }
+    Object.values(window._postCache||{}).forEach(post=>{if(post&&post.communityId===cid&&post.authorId===uid&&post.author){post.author.rep=rep;post.author.reputation=rep;if(level)post.author.level=level;}});
+  }catch(e){}
+}
 /* Level badges 1-20: the supplied badge artwork, served as light
    192px WebP from /lv/<n>.webp (immutable + service-worker cached)
    instead of the old internal SVG hexagons. REP limits above unchanged. */
@@ -7577,7 +7602,7 @@ async function likeWikiEntry(pid,cid,btn){
   if(previewGate(cid))return;
   if(btn.disabled)return;btn.disabled=true;
   try{const d=await post(`/api/posts/${pid}/like`);
-    if(d.post){window._postCache[pid]=d.post;openWikiEntry(pid,cid);return;}
+    if(d.post){window._postCache[pid]=d.post;applyRepUpdate(d.post.communityId,d.post.authorId,d.authorRep,d.authorLevel);openWikiEntry(pid,cid);return;}
   }catch(e){toast(e.message);}
   btn.disabled=false;
 }
@@ -7945,7 +7970,7 @@ function postHtml(p,opts={}){
 function bindPosts(refresh,root){
   (root||view).querySelectorAll('[data-post]').forEach(el=>{
     const pid=el.dataset.post;
-    const like=el.querySelector('.like'); if(like)like.onclick=async()=>{if(previewGate(+el.dataset.comm))return;await post(`/api/posts/${pid}/like`);refresh();};
+    const like=el.querySelector('.like'); if(like)like.onclick=async()=>{if(previewGate(+el.dataset.comm))return;const d=await post(`/api/posts/${pid}/like`);if(d.post)applyRepUpdate(d.post.communityId,d.post.authorId,d.authorRep,d.authorLevel);refresh();};
     const tg=el.querySelector('.toggleC'); if(tg)tg.onclick=()=>{if(previewGate(+el.dataset.comm))return;el.querySelector('.comments').classList.toggle('hidden');};
   });
 }
@@ -8055,7 +8080,7 @@ async function sendPostComment(pid,cid){
 async function likePostPage(pid,cid,btn){
   if(previewGate(cid))return;
   if(btn.disabled)return;btn.disabled=true;
-  try{const d=await post(`/api/posts/${pid}/like`);if(d.post)window._postCache[pid]=d.post;
+  try{const d=await post(`/api/posts/${pid}/like`);if(d.post){window._postCache[pid]=d.post;applyRepUpdate(d.post.communityId,d.post.authorId,d.authorRep,d.authorLevel);}
     if(postPageState&&postPageState.pid===pid)openPostPage(pid,cid);
     else if(wikiEntryState&&wikiEntryState.pid===pid)openWikiEntry(pid,cid);
   }catch(e){toast(e.message);btn.disabled=false;}
@@ -8152,8 +8177,9 @@ async function likeTrendPost(pid,btn){
   {const p=(window._postCache||{})[pid];if(p&&previewGate(p.communityId))return;}
   if(btn.disabled)return;btn.disabled=true;
   try{
-    await post(`/api/posts/${pid}/like`);
+    const d=await post(`/api/posts/${pid}/like`);
     const p=(window._postCache||{})[pid];
+    if(p)applyRepUpdate(p.communityId,p.authorId,d.authorRep,d.authorLevel);
     if(p){p.liked=!p.liked;p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));
       btn.classList.toggle('liked',p.liked);
       btn.innerHTML=`${p.liked?nativeEmoji('2764',22,'❤️'):icon('heart-o',22)}<span>${p.likes}</span>`;}
@@ -8492,9 +8518,10 @@ function openCreatePost(cid,preset='blog',draft=null){
       if(window._postCache)window._postCache[d.post.id]=d.post;
       closeSheet();toast('انحفظ التعديل ✓');
     }else{
-      await post(`/api/communities/${cid}/posts`,{type,title:data.title,body:data.body,
+      const r=await post(`/api/communities/${cid}/posts`,{type,title:data.title,body:data.body,
         options:data.options.filter(Boolean),correct:data.correct,image,link:data.link,draftId});
-      closeSheet();toast('نُشر بنجاح');
+      applyRepUpdate(cid,me.id,r.myRep,r.myLevel);
+      closeSheet();toast('نُشر بنجاح'+(r.repAwarded?' • +'+r.repAwarded+' شعبية':''));
     }
     openCommunity(cid,type==='wiki'?'wiki':'trend',true);
   }catch(e){$('#err').textContent=e.message;}};
@@ -8753,10 +8780,10 @@ async function edPublish(publishNow=false,btn=null){
   try{
     let scheduled=false;
     if(ED.postId)await post(`/api/posts/${ED.postId}/edit`,p);
-    else{const r=await post(`/api/communities/${ED.cid}/posts`,{...p,draftId:ED.draftId});scheduled=!!r.scheduled;}
-    const cid=ED.cid,kind=ED.kind;ED=null;resetNavToCommunityHome(cid,kind==='wiki'?'wiki':'trend');
+    else{const r=await post(`/api/communities/${ED.cid}/posts`,{...p,draftId:ED.draftId});scheduled=!!r.scheduled;applyRepUpdate(ED.cid,me.id,r.myRep,r.myLevel);if(r.repAwarded)ED.repAwarded=r.repAwarded;}
+    const cid=ED.cid,kind=ED.kind,repAwardedToast=ED.repAwarded||0;ED=null;resetNavToCommunityHome(cid,kind==='wiki'?'wiki':'trend');
     toast(scheduled?L('انحفظ الويكي مجدولًا وبينشر في وقته','Wiki scheduled — it will publish on time')
-      :L('نُشر بنجاح','Published'));
+      :L('نُشر بنجاح','Published')+(repAwardedToast?' • +'+repAwardedToast+' '+L('شعبية','REP'):''));
     openCommunity(cid,kind==='wiki'?'wiki':'trend',true);
   }catch(e){toast(e.message);}
 }
@@ -14938,7 +14965,7 @@ function profilePostCard(p,cid,opts={}){
 }
 async function profileLikePost(pid,cid,btn){
   if(previewGate(cid)||btn.disabled)return;btn.disabled=true;
-  try{const d=await post(`/api/posts/${pid}/like`);if(d.post)window._postCache[pid]=d.post;
+  try{const d=await post(`/api/posts/${pid}/like`);if(d.post){window._postCache[pid]=d.post;applyRepUpdate(d.post.communityId,d.post.authorId,d.authorRep,d.authorLevel);}
     const cur=memberProfileExtra;if(cur)openMemberProfile(cur.cid,cur.uid,{keepScroll:true});
   }catch(e){toast(e.message);btn.disabled=false;}
 }

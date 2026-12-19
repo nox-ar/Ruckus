@@ -3050,7 +3050,7 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
     }
     // Overall daily popularity cap: 400 REP per member per community,
     // net of today's reversals, across every earning action.
-    const earnedToday=Math.max(0,todays.reduce((sum,e)=>sum+e.points,0));
+    const earnedToday=Math.max(0,todays.filter(e=>e.reason!=='wheel').reduce((sum,e)=>sum+e.points,0));
     pts=Math.min(pts,Math.max(0,REP_DAILY_CAP-earnedToday));
     if(!pts)return 0;
   }
@@ -6052,9 +6052,10 @@ async function api(req,res,url){
         repAwarded:false,...rich.fields,createdAt:now()};
       state.posts.push(p);
       if(body.draftId)state.drafts=state.drafts.filter(d=>!(d.id===+body.draftId&&d.userId===me.id));
-      if(!scheduled){p.repAwarded=true;awardRep(me.id,c.id,10,'post','post:'+p.id);}
+      let repAwarded=0;
+      if(!scheduled){p.repAwarded=true;repAwarded=awardRep(me.id,c.id,10,'post','post:'+p.id);}
       save();
-      return send(res,201,{post:postView(p,me.id),scheduled});
+      return send(res,201,{post:postView(p,me.id),scheduled,repAwarded,myRep:myM?myM.rep:0,myLevel:myM?levelOf(myM.rep):1});
     }
     if(sub==='rooms'&&method==='POST'){
       if(!activeMember(me.id,c.id,true)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت مكتوم/محظور'});
@@ -6101,10 +6102,12 @@ async function api(req,res,url){
     if(!cm)return send(res,404,{error:'التعليق غير موجود'});
     cm.likes=Array.isArray(cm.likes)?cm.likes:[];
     const i=cm.likes.indexOf(me.id);
-    if(i>=0){cm.likes.splice(i,1);reverseRep('commentlike:'+me.id+':'+cm.id);}
+    let repAwarded=0;
+    if(i>=0){cm.likes.splice(i,1);repAwarded=reverseRep('commentlike:'+me.id+':'+cm.id);}
     else{cm.likes.push(me.id);
-      if(cm.authorId!==me.id){awardRep(cm.authorId,p.communityId,1,'like','commentlike:'+me.id+':'+cm.id);notify(cm.authorId,'like',me.name+' أعجب بتعليقك','',p.communityId,{fromId:me.id});}}
-    save(); return send(res,200,{likes:cm.likes.length,liked:cm.likes.includes(me.id)});
+      if(cm.authorId!==me.id){repAwarded=awardRep(cm.authorId,p.communityId,1,'like','commentlike:'+me.id+':'+cm.id);notify(cm.authorId,'like',me.name+' أعجب بتعليقك','',p.communityId,{fromId:me.id});}}
+    const cmAuthorM=memberOf(cm.authorId,p.communityId);
+    save(); return send(res,200,{likes:cm.likes.length,liked:cm.likes.includes(me.id),repAwarded,authorRep:cmAuthorM?cmAuthorM.rep:0,authorLevel:cmAuthorM?levelOf(cmAuthorM.rep):1});
   }
   const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
   if(pm&&method==='POST'){
@@ -6116,10 +6119,12 @@ async function api(req,res,url){
       return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
     if(pm[2]==='like'){
       const i=state.likes.findIndex(l=>l.postId===p.id&&l.userId===me.id);
-      if(i>=0){state.likes.splice(i,1);reverseRep('like:'+me.id+':'+p.id);}
+      let repAwarded=0;
+      if(i>=0){state.likes.splice(i,1);repAwarded=reverseRep('like:'+me.id+':'+p.id);}
       else {state.likes.push({userId:me.id,postId:p.id,createdAt:now()});
-        if(p.authorId!==me.id){awardRep(p.authorId,p.communityId,1,'like','like:'+me.id+':'+p.id);notify(p.authorId,'like',me.name+' أعجب بمنشورك','',p.communityId,{fromId:me.id});}}
-      save(); return send(res,200,{post:postView(p,me.id)});
+        if(p.authorId!==me.id){repAwarded=awardRep(p.authorId,p.communityId,1,'like','like:'+me.id+':'+p.id);notify(p.authorId,'like',me.name+' أعجب بمنشورك','',p.communityId,{fromId:me.id});}}
+      const authorM=memberOf(p.authorId,p.communityId);
+      save(); return send(res,200,{post:postView(p,me.id),repAwarded,authorRep:authorM?authorM.rep:0,authorLevel:authorM?levelOf(authorM.rep):1});
     }
     if(pm[2]==='repost'){
       state.reposts=state.reposts||[];
