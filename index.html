@@ -2355,6 +2355,7 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .chat-bg-layer{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:0;pointer-events:none;background-color:#171233}
 body.community-immersive .chat-bg-layer{max-width:none;width:100vw}
 .chat-bg-layer::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,4,20,.14),rgba(8,4,20,.28) 55%,rgba(8,4,20,.40))}
+.chat-bg-tint{position:absolute;inset:0;display:block}
 .chat-screen>.msgs,.chat-screen>.muted,.chat-screen>.card,.chat-screen>#loadOlderWrap{position:relative;z-index:1}
 .chat-screen .chat-head-wrap,.chat-screen .dm-head{position:sticky;top:0;z-index:40;color:#fff;background:linear-gradient(180deg,rgba(8,4,20,.20),rgba(8,4,20,.07) 68%,rgba(8,4,20,0));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-shadow:0 1px 6px rgba(8,4,20,.55)}
 .chat-screen .dm-head{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent)}
@@ -7709,10 +7710,15 @@ function bgCss(bg){
 }
 
 function chatBgLayerHtml(bg,community){
-  if(bg&&bgCss(bg))return `<div class="chat-bg-layer" style="${bgCss(bg)}"></div>`;
-  if(community&&community.saudi)return '<div class="chat-bg-layer sadu"></div>';
   const color=community&&/^#[0-9a-f]{6}$/i.test(community.color||'')?community.color:'#3b2a7a';
-  return `<div class="chat-bg-layer" style="background:linear-gradient(160deg,${color},#171233)"></div>`;
+  const base=(community&&community.saudi)?'<div class="chat-bg-layer sadu">':`<div class="chat-bg-layer" style="background:linear-gradient(160deg,${color},#171233)">`;
+  /* a chosen color/preset tints the layer beneath it with a fading
+     transparent gradient instead of covering it as an opaque slab;
+     a chosen photo still fills the background as-is */
+  if(bg&&/^#[0-9a-f]{6}$/i.test(bg))return `${base}<i class="chat-bg-tint" style="background:linear-gradient(160deg,${bg}b3,${bg}80 55%,${bg}4d)"></i></div>`;
+  if(bg&&BG_PRESET_CSS[bg])return `${base}<i class="chat-bg-tint" style="${BG_PRESET_CSS[bg]};opacity:.85"></i></div>`;
+  if(bg&&bgCss(bg))return `<div class="chat-bg-layer" style="${bgCss(bg)}"></div>`;
+  return base+'</div>';
 }
 function commColor(cid){
   const c=(curComm&&curComm.id===cid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===cid);
