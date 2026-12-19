@@ -24,7 +24,7 @@ else if(_uv)sessionStorage.removeItem('saudimino-update-veil');}catch(e){}</scri
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#0e0a24;color:#fff;font-size:13px}
-#app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,#1d1547,#120d2e 45%);position:relative;padding-bottom:62px;overflow-x:hidden}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,#1d1547,#120d2e 45%);position:relative;padding-bottom:62px;overflow-x:hidden;overflow-x:clip}
 button{border:0;cursor:pointer;font-family:inherit;color:inherit;background:none}
 input,textarea,select{width:100%;background:#171233;border:1px solid #ffffff22;color:#fff;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:8px;font-family:inherit}
 textarea{resize:vertical}
@@ -1755,7 +1755,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .wiki-entry-herobg{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(22px) brightness(.55);opacity:.85}
 .wiki-entry-herofade{position:absolute;inset:0;background:linear-gradient(180deg,#000000d9 0%,#00000066 42%,#00000022 62%,#f4f4f7 100%)}
 .wiki-entry-hero>*{position:relative;z-index:1}
-.wiki-entry-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0a2e;color:#fff}
+.wiki-entry-top{position:sticky;top:0;z-index:65;box-shadow:0 6px 18px #0003;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0a2e;color:#fff}
 .page-top-title{flex:1;text-align:center;font-size:17px;font-weight:900;color:#fff}
 .wiki-entry-top button{min-width:44px;height:44px;background:none;color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .wiki-entry-cardbig{width:min(40vw,165px);aspect-ratio:10/11.4;margin:118px auto 0;border-radius:14px;overflow:hidden;background:#111;border:1.5px solid #ffffffd9;box-shadow:0 18px 38px #0008;display:flex;flex-direction:column}
@@ -1792,7 +1792,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
    title/author/counts, Photos, star divider, Give Props, Likes, Comments,
    fixed bottom bar (Say something + heart/repost/download/share). */
 .post-page{margin:-12px -12px 0;background:#fff;color:#17142b;min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.post-page-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0a2e;color:#fff}
+.post-page-top{position:sticky;top:0;z-index:65;box-shadow:0 6px 18px #0003;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0a2e;color:#fff}
 .post-page-top button{min-width:44px;height:44px;background:none;color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .post-page-body{padding:16px 18px 8px}
 .post-page-title{font-size:23px;font-weight:900;line-height:1.45;margin:0 0 14px;overflow-wrap:anywhere;color:#17142b}
