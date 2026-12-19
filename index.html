@@ -376,6 +376,31 @@ body.swipe-back-active{overflow-x:hidden}
 .sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#1d1547;border-radius:20px 20px 0 0;padding:16px 14px 26px;scrollbar-width:none}
 .sheet::-webkit-scrollbar{display:none}
 .sheet h3{font-size:15px;margin-bottom:10px}
+.notif-head{display:flex;align-items:center;gap:8px;margin:-4px 0 10px}
+.notif-clear{background:#e11d2e;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:900;font-size:13px;min-height:40px;cursor:pointer}
+.notif-back{background:none;border:0;color:inherit;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.notif-settings-row{display:flex;align-items:center;gap:9px;width:100%;background:#ffffff10;border:0;color:inherit;border-radius:12px;padding:13px 12px;font-size:14px;cursor:pointer;text-align:start}
+.notif-mark{background:none;border:1.5px solid #ffffff38;color:inherit;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;min-height:36px}
+.notif-filters{display:flex;gap:7px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.notif-filters::-webkit-scrollbar{display:none}
+.notif-filter{flex:none;background:#ffffff10;border:1.5px solid #ffffff26;color:inherit;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;min-height:38px}
+.notif-filter.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.notif-group{font-size:12px;font-weight:900;opacity:.65;margin:14px 2px 7px}
+.notif-card{display:flex;gap:11px;background:#ffffff10;border-radius:16px;padding:12px;margin-bottom:9px;align-items:flex-start}
+.notif-card.read{opacity:.62}
+.notif-ava{position:relative;flex:none;display:inline-flex}
+.notif-face{width:44px;height:44px;border-radius:50%;background:#7c5cff;display:flex;align-items:center;justify-content:center}
+.notif-badge{position:absolute;bottom:-2px;inset-inline-end:-2px;width:19px;height:19px;border-radius:50%;border:2px solid #1d1547;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.notif-dot{width:9px;height:9px;border-radius:50%;background:#8b5cf6;flex:none;margin-top:5px}
+.notif-text{display:block;font-size:13.5px;line-height:1.65;margin-top:2px;overflow-wrap:anywhere}
+.notif-pref{display:flex;align-items:center;gap:10px;padding:13px 2px;border-bottom:1px solid #ffffff12}
+.notif-pref.dim{opacity:.45}
+.notif-pref .switch{border:0;cursor:pointer;padding:0}
+.notif-off-label{color:#f87171;font-size:11.5px;font-weight:800}
+html[data-appearance="light"] .notif-card{background:#f1eefc}
+html[data-appearance="light"] .notif-settings-row,html[data-appearance="light"] .notif-filter{background:#eceef8;border-color:#d8dbe6}
+html[data-appearance="light"] .notif-mark{border-color:#c9cbe0}
+html[data-appearance="light"] .notif-badge{border-color:#fff}
 #toast{position:fixed;bottom:128px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:999px;font-size:12px;z-index:300;display:none;max-width:90vw;text-align:center}
 /* members */
 .mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
@@ -5028,9 +5053,9 @@ async function openSearch(scopeCid=null){
    Real push (messages/mentions/likes/comments/follows/invites/other)
    with a clear enable button and per-category switches, shown at the
    top of the notifications sheet. iOS requires the installed PWA. */
-const PUSH_CATS=[['messages','الرسائل','Messages'],['mentions','المنشن','Mentions'],
+const PUSH_CATS=[['messages','الرسائل','Messages'],['mentions','المنشنات','Mentions'],
   ['likes','الإعجاب','Likes'],['comments','التعليقات','Comments'],
-  ['follows','المتابعة','Follows'],['invites','الدعوات','Invites'],['other','بقية التنبيهات','Other']];
+  ['follows','المتابِعون','Followers'],['invites','الدعوات','Invites'],['other','أخرى','Other']];
 let pushCfg=null;
 function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
 function urlB64ToBytes(str){
@@ -5070,8 +5095,128 @@ async function ensurePushSubscription(){
     return sub;
   }catch(e){return currentPushSub();}
 }
-async function loadPushSettings(){
-  const box=document.getElementById('pushSettings');if(!box)return;
+let notifState={cid:null,filter:'all'};
+function notifCatOf(n){
+  if(n.category)return n.category;
+  const t=n.type||'';
+  if(t==='mention')return 'mentions';
+  if(['dm','room-message','reply'].includes(t))return 'messages';
+  if(['like','repost'].includes(t))return 'likes';
+  if(['comment','wall'].includes(t))return 'comments';
+  if(t==='follow')return 'follows';
+  if(['game-invite','room-invite','join-request','room-host-transfer'].includes(t))return 'invites';
+  return 'other';
+}
+function notifRelTime(ts){
+  const d=Date.now()-ts;
+  if(d<60e3)return L('قبل لحظات','a moment ago');
+  if(d<3600e3)return L('قبل '+Math.floor(d/60e3)+' دقيقة',Math.floor(d/60e3)+'m ago');
+  if(d<86400e3)return L('قبل '+Math.floor(d/3600e3)+' ساعة',Math.floor(d/3600e3)+'h ago');
+  if(d<7*86400e3)return L('قبل '+Math.floor(d/86400e3)+' يوم',Math.floor(d/86400e3)+'d ago');
+  return new Date(ts).toLocaleDateString(locale());
+}
+function notifTypeBadge(n){
+  const cat=notifCatOf(n);
+  const map={likes:['heart','#ec4899'],comments:['chat','#0ea5e9'],follows:['users','#22c55e'],
+    messages:['chat','#7c5cff'],invites:['mail','#f59e0b'],other:['bell','#64748b']};
+  if(cat==='mentions')return `<span class="notif-badge" style="background:#06b6d4">@</span>`;
+  const m=map[cat]||map.other;
+  return `<span class="notif-badge" style="background:${m[1]}">${icon(m[0],11)}</span>`;
+}
+function notifCardHtml(n){
+  const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/),rm=(n.link||'').match(/^room:(\d+)(?::(\d+))?$/),dmn=(n.link||'').match(/^dm:(\d+)(?::(\d+))?$/);
+  const comm=n.communityId?(boot.communities||[]).find(c=>c.id===n.communityId):null;
+  const face=n.from?avatar(n.from,44):(comm?commIcon(comm,44):`<span class="notif-face">${icon('bell',20)}</span>`);
+  const title=n.from?n.from.name:(n.communityName||'Saudimino');
+  return `<div class="notif-card ${n.read?'read':''}">
+    <span class="notif-ava">${face}${notifTypeBadge(n)}</span>
+    <span class="grow" style="min-width:0">
+      <span class="row" style="align-items:baseline;gap:6px"><b class="grow ell">${esc(title)}</b>
+      <span class="muted" style="font-size:11px;flex:none">${notifRelTime(n.createdAt)}</span>
+      ${n.read?'':'<span class="notif-dot" aria-label="'+L('غير مقروء','Unread')+'"></span>'}</span>
+      <span class="notif-text">${esc(n.text)}</span>
+      ${inv&&n.type==='game-invite'?`<span class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="btn grow" onclick="rejectGameInvite(${inv[1]})">رفض</button></span>`:''}
+      ${mat?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button>`:''}
+      ${tr?`<span class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="btn grow" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></span>`:''}
+      ${rm&&n.communityId?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openRoom(${rm[1]},${n.communityId}${rm[2]?','+rm[2]:''})">${rm[2]?L('فتح الرسالة','Open message'):L('فتح الغرفة','Open room')}</button>`:''}
+      ${dmn?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openDM(${dmn[1]},${n.communityId?'{cid:'+n.communityId+'}':'null'}${dmn[2]?','+dmn[2]:''})">${dmn[2]?L('فتح الرسالة','Open message'):L('فتح المحادثة','Open conversation')}</button>`:''}
+    </span></div>`;
+}
+function renderNotifList(){
+  const box=document.getElementById('notifList');if(!box)return;
+  const cid=notifState.cid,f=notifState.filter;
+  let list=(boot.notifications||[]).filter(n=>!cid||n.communityId===cid);
+  if(f!=='all')list=list.filter(n=>notifCatOf(n)===f);
+  if(!list.length){box.innerHTML=`<p class="muted" style="text-align:center;padding:26px 0">${L('لا تنبيهات بعد','No notifications yet')}</p>`;return;}
+  const startToday=new Date();startToday.setHours(0,0,0,0);
+  const groups=[[L('اليوم','Today'),list.filter(n=>n.createdAt>=startToday.getTime())],
+    [L('هذا الأسبوع','This week'),list.filter(n=>n.createdAt<startToday.getTime()&&n.createdAt>=Date.now()-7*86400e3)],
+    [L('أقدم','Older'),list.filter(n=>n.createdAt<Date.now()-7*86400e3)]];
+  box.innerHTML=groups.filter(g=>g[1].length).map(g=>
+    `<div class="notif-group">${g[0]}</div>`+g[1].map(notifCardHtml).join('')).join('');
+}
+function setNotifFilter(f){
+  notifState.filter=f;
+  document.querySelectorAll('.notif-filter').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+  renderNotifList();
+}
+async function markAllNotifsRead(){
+  const cid=notifState.cid;
+  try{await post('/api/notifications/read',cid?{communityId:cid}:{});}catch(e){toast(e.message);return;}
+  (boot.notifications||[]).forEach(n=>{if(!cid||n.communityId===cid)n.read=true;});
+  boot.unread=(boot.notifications||[]).filter(n=>!n.read).length;
+  renderNotifList();syncGlobalNav();
+  toast(L('تعليم الكل كمقروء ✓','All marked as read ✓'));
+}
+async function clearAllNotifs(){
+  const cid=notifState.cid;
+  if(!confirm(L('مسح كل التنبيهات؟ ما تقدر ترجعها.','Clear all notifications? This cannot be undone.')))return;
+  try{await post('/api/notifications/clear',cid?{communityId:cid}:{});}catch(e){toast(e.message);return;}
+  boot.notifications=(boot.notifications||[]).filter(n=>cid&&n.communityId!==cid);
+  boot.unread=(boot.notifications||[]).filter(n=>!n.read).length;
+  renderNotifList();syncGlobalNav();
+  toast(L('انمسحت التنبيهات','Notifications cleared'));
+}
+async function openNotifications(scopeCid=null){
+  /* Fresh, never the 45s GET cache: a just-sent leader notification
+     must be visible the moment the sheet opens. Unread stays unread
+     until "تعليم الكل كمقروء" (approved preview), no auto-mark. */
+  await refreshBoot(true);
+  if(isCommunityLocked()&&!checkLockedMembershipFromBoot())return;
+  const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
+  notifState={cid,filter:'all'};
+  const comm=cid?(boot.communities||[]).find(c=>c.id===cid):null;
+  const filters=[['all',L('الكل','All')],['mentions',L('المنشنات','Mentions')],
+    ['comments',L('التعليقات','Comments')],['likes',L('الإعجاب','Likes')],
+    ['follows',L('المتابِعون','Followers')],['messages',L('الرسائل','Messages')],
+    ['invites',L('الدعوات','Invites')],['other',L('أخرى','Other')]];
+  openSheet(`<div class="notif-head">
+      <button class="notif-clear" onclick="clearAllNotifs()">${L('مسح الكل','Clear All')}</button>
+      <b class="grow" style="text-align:center;font-size:17px">${L('التنبيهات','Alerts')}</b>
+      <button class="notif-back" onclick="closeSheet()" aria-label="${L('رجوع','Back')}">${icon('back',20)}</button>
+    </div>
+    <button class="notif-settings-row" onclick="openNotifSettings(${cid||'null'})">
+      ${icon('settings',18)}<span class="grow">${L('إعدادات إشعارات الجوال','Push Notification Settings')}</span>${icon('chev',16)}
+    </button>
+    <div class="row" style="gap:8px;margin:10px 0 4px">
+      ${comm?commIcon(comm,30)+`<b class="grow ell">${esc(comm.name)}</b>`
+            :`<b class="grow">${L('كل المجتمعات','All communities')}</b>`}
+      <button class="notif-mark" onclick="markAllNotifsRead()">${L('تعليم الكل كمقروء','Mark all as read')}</button>
+    </div>
+    <div class="notif-filters">${filters.map(([f,label])=>
+      `<button class="notif-filter ${f==='all'?'on':''}" data-f="${f}" onclick="setNotifFilter('${f}')">${label}</button>`).join('')}</div>
+    <div id="notifList"></div>`);
+  renderNotifList();
+}
+function notifSwitchHtml(on,onclick,label,sub,dim){
+  return `<div class="notif-pref ${dim?'dim':''}">
+    <span class="grow"><b>${label}</b>${sub?`<br><span class="muted" style="font-size:12px">${sub}</span>`:''}
+    ${on?'':`<br><span class="notif-off-label">${L('ما يوصلك','You will not receive these')}</span>`}</span>
+    <button type="button" class="switch ${on?'on':''}" role="switch" aria-checked="${!!on}"
+      aria-label="${label}" onclick="${onclick}"></button></div>`;
+}
+async function loadPushDevice(){
+  const box=document.getElementById('pushDevice');if(!box)return;
   if(!pushSupported()){
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
     const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -5084,28 +5229,65 @@ async function loadPushSettings(){
   try{pushCfg=await api('/api/push/config',{fresh:true});}catch(e){pushCfg=null;}
   const sub=await ensurePushSubscription();
   const perm=Notification.permission;
-  const prefs=(pushCfg&&pushCfg.prefs)||{};
   box.innerHTML=`<div class="card" style="margin:0 0 12px">
-    <div class="row"><b class="grow">${icon('bell',16)} ${L('إشعارات Push','Push notifications')}</b>
-    <span class="chip" style="background:${sub?'#22c55e26':'#ffffff14'};color:${sub?'#4ade80':'#b9b3e6'}">${sub?L('مفعّلة على هذا الجهاز ✓','On for this device ✓'):L('غير مفعّلة','Off')}</span></div>
+    <div class="row"><b class="grow">${icon('bell',16)} ${L('إشعارات Push على هذا الجهاز','Push on this device')}</b>
+    <span class="chip" style="background:${sub?'#22c55e26':'#ffffff14'};color:${sub?'#4ade80':'#b9b3e6'}">${sub?L('مفعّلة ✓','On ✓'):L('غير مفعّلة','Off')}</span></div>
     <p class="muted" style="margin-top:6px;line-height:1.8">${perm==='denied'
       ?L('الإشعارات محظورة من إعدادات المتصفح لهذا الموقع — اسمح بها من إعدادات الموقع ثم ارجع هنا.','Notifications are blocked in this site\'s browser settings — allow them there, then come back.')
-      :L('توصل الرسائل والمنشن والإعجاب والتعليقات والمتابعة والدعوات حتى والموقع مقفل.','Messages, mentions, likes, comments, follows and invites arrive even when the site is closed.')}</p>
+      :L('اختر تحت وش يوصلك ووش ما يوصلك، حتى والموقع مقفل.','Choose below what reaches you and what does not, even when the site is closed.')}</p>
     <div class="row" style="gap:8px;margin-top:10px">
       ${sub?`<button class="btn grow" onclick="disablePush()">${L('إيقاف على هذا الجهاز','Turn off on this device')}</button>`
            :`<button class="btn primary grow" ${perm==='denied'?'disabled':''} onclick="enablePush()">${icon('bell',16)} ${L('تفعيل إشعارات Push','Enable push notifications')}</button>`}
-    </div>
-    <div style="margin-top:10px;border-top:1px solid #ffffff14;padding-top:8px">
-      ${PUSH_CATS.map(([k,ar,en])=>`<label class="row" style="padding:7px 0;cursor:pointer">
-        <span class="grow">${L(ar,en)}</span>
-        <input type="checkbox" ${prefs[k]!==false?'checked':''} onchange="togglePushPref('${k}',this.checked)"
-          style="width:22px;height:22px;accent-color:#22c55e"></label>`).join('')}
     </div></div>`;
+  const exact=document.getElementById('notifExact');
+  if(exact)exact.innerHTML=notifExactHtml();
+}
+function notifExactHtml(){
+  const prefs=(pushCfg&&pushCfg.prefs)||{};
+  return PUSH_CATS.map(([k,ar,en])=>notifSwitchHtml(prefs[k]!==false,
+    `togglePushPref('${k}',${prefs[k]===false})`,L(ar,en),'',false)).join('');
+}
+async function openNotifSettings(cid=null){
+  notifState.cid=cid;
+  const comm=cid?(boot.communities||[]).find(c=>c.id===cid):null;
+  const np=(comm&&comm.notifyPrefs)||{all:!(comm&&comm.notifyMuted),memberActivity:true,leaderBroadcasts:true};
+  const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:(boot.communities||[]).filter(c=>c.joined));
+  openSheet(`<div class="notif-head">
+      <span style="width:44px"></span>
+      <b class="grow" style="text-align:center;font-size:16px">${L('إعدادات إشعارات الجوال','Push Notification Settings')}</b>
+      <button class="notif-back" onclick="openNotifications(${cid||'null'})" aria-label="${L('رجوع','Back')}">${icon('back',20)}</button>
+    </div>
+    <div id="pushDevice"></div>
+    ${comm?`<div class="row" style="gap:8px;margin:4px 0 6px">${commIcon(comm,30)}<b class="grow ell">${esc(comm.name)}</b></div>
+      ${notifSwitchHtml(np.all!==false,`toggleCommunityNotify(${cid},'all',${np.all===false})`,
+        L('كل إشعارات هذا المجتمع','All notifications from this Community'),'',false)}
+      ${notifSwitchHtml(np.memberActivity!==false,`toggleCommunityNotify(${cid},'memberActivity',${np.memberActivity===false})`,
+        L('نشاط الأعضاء','Notifications from other members’ activities'),
+        L('إشعارات منشورات الأعضاء وتعليقاتهم وإعجابهم','Push notifications for others’ posts and comments'),np.all===false)}
+      ${notifSwitchHtml(np.leaderBroadcasts!==false,`toggleCommunityNotify(${cid},'leaderBroadcasts',${np.leaderBroadcasts===false})`,
+        L('بث القادة','Broadcasts from Leaders'),
+        L('إشعارات يرسلها قادة هذا المجتمع','Push notifications sent by Leaders of this Community'),np.all===false)}`
+    :`<div class="notif-group">${L('إشعارات كل مجتمع','Per-community notifications')}</div>
+      ${mine.length?mine.map(c=>`<button class="mrow" onclick="openNotifSettings(${c.id})">${commIcon(c,34)}
+        <span class="grow"><b>${esc(c.name)}</b><br><span class="muted">${(c.notifyPrefs&&c.notifyPrefs.all===false)||c.notifyMuted?L('مكتومة — ما يوصلك منها شي','Muted — nothing reaches you'):L('مفعّلة','On')}</span></span>${icon('chev',16)}</button>`).join('')
+        :`<p class="muted">${L('انضم لمجتمع أولًا عشان تضبط إشعاراته.','Join a community first to set its notifications.')}</p>`}`}
+    <div class="notif-group" style="margin-top:16px">${L('وش يوصلك بالضبط؟','Exactly what reaches you?')}</div>
+    <div id="notifExact">${notifExactHtml()}</div>`);
+  loadPushDevice();
+}
+async function toggleCommunityNotify(cid,key,on){
+  try{
+    const d=await post(`/api/communities/${cid}/notify-prefs`,{prefs:{[key]:!!on}});
+    [(boot.communities||[]),(boot.myCommunities||[])].forEach(list=>list.forEach(c=>{
+      if(c.id===cid){c.notifyPrefs=d.notifyPrefs;c.notifyMuted=d.notifyMuted;}}));
+    toast(L('انحفظت اختياراتك','Your choices are saved'));
+    openNotifSettings(cid);
+  }catch(e){toast(e.message);}
 }
 async function enablePush(){
   try{
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast(L('ما انسمح بالإشعارات','Notification permission was not granted'));loadPushSettings();return;}
+    if(perm!=='granted'){toast(L('ما انسمح بالإشعارات','Notification permission was not granted'));loadPushDevice();return;}
     const reg=await navigator.serviceWorker.ready;
     pushCfg=await api('/api/push/config',{fresh:true});
     let sub=await ensurePushSubscription();
@@ -5115,7 +5297,7 @@ async function enablePush(){
     }
     toast(L('تفعّلت إشعارات Push ✓','Push notifications enabled ✓'));
   }catch(e){toast(e.message||L('تعذر تفعيل الإشعارات','Could not enable notifications'));}
-  loadPushSettings();
+  loadPushDevice();
 }
 async function disablePush(){
   try{
@@ -5123,30 +5305,13 @@ async function disablePush(){
     if(sub){await post('/api/push/unsubscribe',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe();}
     toast(L('أوقفت إشعارات Push على هذا الجهاز','Push notifications turned off on this device'));
   }catch(e){toast(e.message);}
-  loadPushSettings();
+  loadPushDevice();
 }
 async function togglePushPref(k,on){
-  try{const d=await post('/api/push/prefs',{prefs:{[k]:!!on}});if(pushCfg)pushCfg.prefs=d.prefs;}
-  catch(e){toast(e.message);loadPushSettings();}
-}
-async function openNotifications(scopeCid=null){
-  /* Fresh, never the 45s GET cache: a just-sent leader notification
-     must be visible the moment the sheet opens. */
-  await refreshBoot(true);
-  if(isCommunityLocked()&&!checkLockedMembershipFromBoot())return;
-  const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
-  const list=cid?boot.notifications.filter(n=>n.communityId===cid):boot.notifications;
-  openSheet(`<h3>${cid?'تنبيهات المجتمع':'التنبيهات'} ${icon('bell',18)}</h3><div id="pushSettings"></div>`+(cid?'<p class="muted" style="margin-bottom:9px">تنبيهات هذا المجتمع فقط.</p>':'')+(list.length?list.map(n=>{
-    const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/),rm=(n.link||'').match(/^room:(\d+)(?::(\d+))?$/),dmn=(n.link||'').match(/^dm:(\d+)(?::(\d+))?$/);
-    return `<div class="comment" style="${n.read?'opacity:.6':''}">${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString(locale())}</span>
-    ${inv&&n.type==='game-invite'?`<div class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="btn grow" onclick="rejectGameInvite(${inv[1]})">رفض</button></div>`:''}
-    ${mat?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button>`:''}
-    ${tr?`<div class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="btn grow" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></div>`:''}
-    ${rm&&n.communityId?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openRoom(${rm[1]},${n.communityId}${rm[2]?','+rm[2]:''})">${rm[2]?L('فتح الرسالة','Open message'):L('فتح الغرفة','Open room')}</button>`:''}
-    ${dmn?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openDM(${dmn[1]},${n.communityId?'{cid:'+n.communityId+'}':'null'}${dmn[2]?','+dmn[2]:''})">${dmn[2]?L('فتح الرسالة','Open message'):L('فتح المحادثة','Open conversation')}</button>`:''}</div>`;
-  }).join(''):'<p class="muted">لا تنبيهات بعد</p>'));
-  loadPushSettings();
-  post('/api/notifications/read',cid?{communityId:cid}:{}).then(async()=>{await refreshBoot();syncGlobalNav();}).catch(()=>{});
+  try{const d=await post('/api/push/prefs',{prefs:{[k]:!!on}});if(pushCfg)pushCfg.prefs=d.prefs;
+    const exact=document.getElementById('notifExact');if(exact)exact.innerHTML=notifExactHtml();
+    toast(L('انحفظت اختياراتك','Your choices are saved'));}
+  catch(e){toast(e.message);loadPushDevice();}
 }
 async function respondTransfer(roomId,accept,cid,btn){
   const st=chatState;
