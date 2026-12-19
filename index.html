@@ -13456,7 +13456,6 @@ async function openGlobalProfile(uid,opts={}){
       <button class="gp-icon-btn gp-back" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',24)}</button>
       ${isMe?`<button class="gp-coins" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet')}" onclick="openWallet('global:${uid}')"><img src="${RIYAL_COIN}" alt="">${u.coins||0}</button>`:''}
       <button class="gp-icon-btn" aria-label="${L('مشاركة البروفايل','Share profile')}" title="${L('مشاركة البروفايل','Share profile')}" onclick="copyGlobalProfileLink(${uid})">${icon('share',25)}</button>
-      ${isMe?`<button class="gp-icon-btn" aria-label="${L('الإعدادات','Settings')}" title="${L('الإعدادات','Settings')}" onclick="globalProfileSettings()">${icon('settings',26)}</button>`:''}
       <button class="gp-icon-btn gp-menu-btn" data-global-profile-menu aria-label="${L('خيارات البروفايل','Profile options')}" title="${L('خيارات البروفايل','Profile options')}" onclick="globalProfileMenu(${uid})">•••</button>
     </div>
     <div class="gp-card">
