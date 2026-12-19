@@ -292,10 +292,14 @@ html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
 #createMenu .cm-ic .ui-icon{width:32px;height:32px}
 #createMenu .cm-count{position:absolute;top:-4px;right:-4px;background:#ff2d3f;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:2px 7px;border:2px solid #fff}
 /* drawer */
-#drawerWrap{position:fixed;inset:0;z-index:90;display:none}
-#drawerWrap.open{display:block}
-.drawer-bg{position:absolute;inset:0;background:#000a}
-.drawer{position:absolute;top:0;bottom:0;inset-inline-start:0;width:min(84vw,340px);display:flex;box-shadow:0 0 40px #000}
+#drawerWrap{position:fixed;inset:0;z-index:90;visibility:hidden;pointer-events:none}
+#drawerWrap.open{visibility:visible;pointer-events:auto}
+.drawer-bg{position:absolute;inset:0;background:#000a;opacity:0;transition:opacity .25s ease}
+#drawerWrap.open .drawer-bg{opacity:1}
+.drawer{position:absolute;top:0;bottom:0;inset-inline-start:0;width:min(84vw,340px);display:flex;box-shadow:0 0 40px #000;transform:translateX(105%);transition:transform .25s cubic-bezier(.32,.72,.24,1);will-change:transform}
+html[dir="ltr"] .drawer{transform:translateX(-105%)}
+#drawerWrap.open .drawer{transform:translateX(0)}
+@media(prefers-reduced-motion:reduce){.drawer,.drawer-bg{transition:none}}
 .rail{width:58px;background:#151515;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:14px;overflow-y:auto;scrollbar-width:none}
 .rail .exit{color:#fff;font-size:10px;text-align:center}
 .rail .ric{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex:none}
@@ -351,8 +355,9 @@ html[dir="rtl"] #drawerHandle .dh-pill{border-radius:14px 0 0 14px}
 #drawerHandle:active{cursor:grabbing}
 #drawerHandle:active .dh-pill{background:linear-gradient(180deg,#a78bfa,#7c5cff)}
 .drawer{background:#17113a}
-body.drawer-dragging .drawer{animation:none!important;transition:none!important}
-body.drawer-dragging #drawerWrap{display:block}
+body.drawer-dragging .drawer{transition:none!important}
+body.drawer-dragging #drawerWrap{visibility:visible}
+body.drawer-dragging .drawer-bg{transition:none}
 #swipeBackPreview{position:fixed;inset:0;z-index:0;display:none;overflow:hidden;background:linear-gradient(180deg,#241a52,#120d2e);pointer-events:none}
 #swipeBackPreview .sbp-inner{max-width:480px;margin:0 auto;min-height:100%;transform:scale(.985);opacity:.75;pointer-events:none}
 body.community-immersive #swipeBackPreview .sbp-inner{max-width:none}
@@ -1472,11 +1477,9 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .lang-switch button.on{background:#2ea6ff;color:#fff}
 .lang-row{display:flex;align-items:center;gap:10px;padding:10px 2px}
 .lang-row .lang-switch{flex:1}
-.drawer{transition:transform .25s ease}
-html[dir="rtl"] .drawer{animation:drawerInR .25s ease}
-html[dir="ltr"] .drawer{animation:drawerInL .25s ease}
-@keyframes drawerInR{from{transform:translateX(100%)}to{transform:translateX(0)}}
-@keyframes drawerInL{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+/* drawer slide is transition-based (see #drawerWrap rules above): a
+   keyframe animation restarted when the drag class was removed, which
+   made the drawer jump half off-screen after a pull. */
 html[dir="rtl"] .floatbar .fb-ava.a{left:auto;right:0}
 html[dir="rtl"] .floatbar .fb-ava.b{left:auto;right:21px}
 html[dir="rtl"] .floatbar .fb-count{right:auto;left:-7px}
@@ -2801,7 +2804,7 @@ function previewJoinBarHtml(c){
 }
 function previewBannerHtml(){
   return `<div class="comm-preview-banner"><b>${icon('eye',18)} ${L('أنت تعاين المجتمع قبل الانضمام','You are previewing this community before joining')}</b>
-  <p>${L('شوف المنشورات والدردشات، وانضم وقت ما تبغى','Look at the posts and chats, and join whenever you like')}</p></div>`;
+  <p>${L('شوف المنشورات والدردشات من برا، وانضم وقت ما تبغى تدخل عليهم','Look at the posts and chats from outside, and join whenever you want to open them')}</p></div>`;
 }
 /* The lock sheet from the approved preview: trying to join a chat (or
    interact) while previewing asks for community membership first. */
@@ -2832,6 +2835,17 @@ function previewGate(cid){
   if(!isPreviewing(cid))return false;
   showPreviewJoinPrompt(cid);
   return true;
+}
+/* Posts while previewing: seen from the outside (trend tiles/cards) only.
+   Tapping one asks for membership instead of opening the post page. */
+function postOpenGate(pid,cid){
+  const p=(window._postCache||{})[pid];
+  const commId=cid||(p&&p.communityId);
+  if(!commId||(p&&me&&p.authorId===me.id))return false;
+  if(isPreviewing(commId)){showPreviewJoinPrompt(commId);return true;}
+  const c=boot&&(boot.communities||[]).find(x=>x.id===commId);
+  if(c&&!c.joined&&c.previewable&&!isCommunityLocked()){showPreviewJoinPrompt(commId);return true;}
+  return false;
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let apiInFlight=0;
@@ -3922,7 +3936,8 @@ function topbar(){
 }
 function openSheet(html){const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
 function closeSheet(){if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet');$('#sheetWrap').classList.remove('open');}
-function closeDrawer(){const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d)d.style.transform='';const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
+let drawerSeq=0;const drawerHtmlCache=new Map();
+function closeDrawer(){drawerSeq++;const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d){d.style.transform='';d.style.transition='';}const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
    that joined community. Voluntary ways back to global are the community
@@ -4221,6 +4236,8 @@ function drawerDragSet(progress){
 }
 function startDrawerDrag(x,y,pointerId){
   if(!isCommunityLocked())return false;
+  const cached=drawerHtmlCache.get(lockedCommunityId+':'+lang);
+  if(cached)$('#drawer').innerHTML=cached.html;
   prepareDrawer(lockedCommunityId);
   document.body.classList.add('drawer-dragging');
   $('#drawerWrap').classList.add('open');
@@ -4230,11 +4247,13 @@ function startDrawerDrag(x,y,pointerId){
 }
 function finishDrawerDrag(commit){
   const drawer=$('#drawer');
+  const seq=drawerSeq;
   drawer.style.transition='transform .22s ease';
   drawerDragSet(commit?1:0);
   setTimeout(()=>{
     drawer.style.transition='';
     document.body.classList.remove('drawer-dragging');
+    if(seq!==drawerSeq)return; // closed/navigated meanwhile: stay out of the way
     if(commit){drawer.style.transform='';openDrawer(lockedCommunityId);}
     else closeDrawer();
   },230);
@@ -5894,6 +5913,7 @@ function wikiEntryHtml(p,cid){
   </div>${typeof postBottomBarHtml==='function'?postBottomBarHtml(p,cid):''}`;
 }
 async function openWikiEntry(pid,cid){
+  if(postOpenGate(pid,cid))return;
   let p=(window._postCache||{})[pid]||wikiEntries(cid).find(x=>x.id===pid);
   try{const d=await api('/api/posts/'+pid);if(d.post)p=d.post;}catch(e){if(!p){toast(e.message);return;}}
   if(!p)return;
@@ -6257,8 +6277,8 @@ function postHtml(p,opts={}){
 function bindPosts(refresh,root){
   (root||view).querySelectorAll('[data-post]').forEach(el=>{
     const pid=el.dataset.post;
-    const like=el.querySelector('.like'); if(like)like.onclick=async()=>{await post(`/api/posts/${pid}/like`);refresh();};
-    const tg=el.querySelector('.toggleC'); if(tg)tg.onclick=()=>el.querySelector('.comments').classList.toggle('hidden');
+    const like=el.querySelector('.like'); if(like)like.onclick=async()=>{if(previewGate(+el.dataset.comm))return;await post(`/api/posts/${pid}/like`);refresh();};
+    const tg=el.querySelector('.toggleC'); if(tg)tg.onclick=()=>{if(previewGate(+el.dataset.comm))return;el.querySelector('.comments').classList.toggle('hidden');};
   });
 }
 
@@ -6402,6 +6422,7 @@ function postPageContentHtml(p,cid){
   return html;
 }
 async function openPostPage(pid,cid){
+  if(postOpenGate(pid,cid))return;
   let p=(window._postCache||{})[pid];
   if(p&&p.type==='wiki')return openWikiEntry(pid,cid);
   try{const d=await api('/api/posts/'+pid);if(d.post)p=d.post;}catch(e){if(!p){toast(e.message);return;}}
@@ -7565,12 +7586,37 @@ function shareComm(slug){
  else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('انسخ الرابط: '+url);}
 }
 async function openDrawer(cid,prepareOnly=false){
-  await refreshBoot();
-  const d=await api('/api/communities/'+cid);const c=d.community;
-  if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
+  const seq=++drawerSeq;
+  const wrap=$('#drawerWrap'),drawerEl=$('#drawer');
+  const cacheKey=cid+':'+lang;
+  if(!prepareOnly){
+    /* Show the drawer NOW from cache (or a skeleton) instead of after
+       three sequential fetches — on a slow connection the tap used to
+       hang for seconds with nothing happening. Fresh data replaces the
+       content in place when it lands. */
+    const cached=drawerHtmlCache.get(cacheKey);
+    if(cached)drawerEl.innerHTML=cached.html;
+    else if(drawerEl.dataset.cid!==String(cid))drawerEl.innerHTML=`<div class="drawer-main" style="display:flex;align-items:center;justify-content:center;min-height:200px"><span class="muted" style="font-weight:800">${L('جارٍ تحميل القائمة…','Loading menu…')}</span></div>`;
+    drawerEl.dataset.cid=String(cid);
+    drawerEl.style.transform='';drawerEl.style.transition='';
+    const bg=wrap.querySelector('.drawer-bg');if(bg)bg.style.opacity='';
+    wrap.classList.add('open');
+  }
+  let d,chats;
+  try{
+    const results=await Promise.all([refreshBoot().catch(()=>{}),api('/api/communities/'+cid),api('/api/my-chats').catch(()=>({dms:[],rooms:[]}))]);
+    d=results[1];chats=results[2]||{dms:[],rooms:[]};
+  }catch(e){
+    if(seq===drawerSeq&&!prepareOnly&&wrap.classList.contains('open')&&!drawerHtmlCache.has(cacheKey)){
+      drawerEl.innerHTML=`<div class="drawer-main" style="display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;min-height:200px"><span class="muted" style="font-weight:800;text-align:center">${L('تعذّر تحميل القائمة','Could not load the menu')}</span><button type="button" class="btn primary" onclick="openDrawer(${cid})">${L('حاول مرة ثانية','Try again')}</button></div>`;
+    }
+    return;
+  }
+  if(seq!==drawerSeq)return; // closed or superseded while loading: never reopen
+  const c=d.community;
+  if(!validateCommunityAccess(c)){if(!prepareOnly)closeDrawer();if(!isCommunityLocked())openCommunityInfo(cid);return;}
   curComm=c;
   const myM=d.members.find(m=>m.id===me.id);
-  const chats=await api('/api/my-chats');
   const memberIds=new Set(d.members.map(m=>m.id));
   const unread=chats.dms.filter(x=>memberIds.has(x.other.id)).reduce((s,x)=>s+x.unread,0)
     +(chats.rooms||[]).filter(r=>r.communityId===cid).reduce((s,r)=>s+(r.unread||0),0)
@@ -7578,7 +7624,7 @@ async function openDrawer(cid,prepareOnly=false){
   const streakInfo=c.myStreakRepair||(myM?myM.streakRepair:null);
   window._streakRepairCtx={cid:c.id,checkins:myM?myM.checkins:[],info:streakInfo};
   const support=d.rooms.find(r=>r.kind==='support'),admin=d.rooms.find(r=>r.kind==='admin');
-  $('#drawer').innerHTML=`
+  const drawerHtml=`
    <div class="rail">
      <button class="exit" title="Exit — الخروج للعالمي" onclick="exitCommunityMode('discover')">${icon('exit',20)}<br>Exit</button>
      <div style="width:26px;height:1.5px;background:#ffffff44"></div>
@@ -7619,8 +7665,12 @@ async function openDrawer(cid,prepareOnly=false){
      </div>
      <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
    </div>`;
+  if(seq!==drawerSeq)return;
+  drawerEl.innerHTML=drawerHtml;
+  drawerEl.dataset.cid=String(cid);
+  drawerHtmlCache.set(cacheKey,{html:drawerHtml,at:Date.now()});
   drawerPreparedCid=cid;
-  if(!prepareOnly)$('#drawerWrap').classList.add('open');
+  if(!prepareOnly){drawerEl.style.transform='';wrap.classList.add('open');}
 }
 async function toggleNotifyMute(cid){
  try{const d=await post(`/api/communities/${cid}/notify-mute`,{});toast(d.notifyMuted?'كُتمت إشعارات المجتمع ':'فُعّلت إشعارات المجتمع ');closeDrawer();openCommunity(cid,commTab,true);}

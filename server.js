@@ -4710,6 +4710,14 @@ async function api(req,res,url){
   if(pg&&method==='GET'){
     const p=state.posts.find(x=>x.id===+pg[1]);
     if(!p||!canSeePost(p,me&&me.id)||(me&&hasBlocked(me.id,p.authorId)))return send(res,404,{error:'المنشور غير موجود'});
+    /* Preview is look-from-outside only: a non-member of a previewable
+       community sees post tiles/cards in the community payload, but the
+       full post page (body, photos, comments) needs membership. */
+    const comm=state.communities.find(c=>c.id===p.communityId);
+    const myM=me?memberOf(me.id,p.communityId):null;
+    if(me&&p.authorId!==me.id&&!activeMember(me.id,p.communityId)
+      &&comm&&comm.privacy!=='closed'&&!comm.archived&&!(myM&&myM.status==='banned'))
+      return send(res,403,{error:'لازم تنضم للمجتمع أول!',preview:true});
     return send(res,200,{post:postView(p,me&&me.id)});
   }
   const clm=route.match(/^posts\/(\d+)\/comments\/(\d+)\/like$/);
