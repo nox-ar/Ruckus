@@ -43,6 +43,11 @@ const EMAIL_CODE_RESEND_MS=process.env.EMAIL_CODE_RESEND_MS===undefined?60e3:Mat
 const EMAIL_CODE_DAILY_MAX=Math.max(1,Math.trunc(+process.env.EMAIL_CODE_DAILY_MAX||5));
 const EMAIL_CODE_MAX_ATTEMPTS=5;
 
+// Popularity (REP) level thresholds, exactly as the reference screenshots:
+// LV1 <5, LV2 5, LV3 10, LV4 25, LV5 50, LV6 100, LV7 200, LV8 500,
+// LV9 1,000, LV10 2,000, LV11 3,000, LV12 5,000, LV13 7,000, LV14 10,000,
+// LV15 20,000, LV16 40,000, LV17 60,000, LV18 100,000, LV19 150,000,
+// LV20 200,000. Index 0 is LV1's floor (0, shown as "<5").
 const REP_LEVELS = [0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
 function levelOf(rep){ let l=1; REP_LEVELS.forEach((t,i)=>{ if(rep>=t) l=i+1; }); return Math.min(20,l); }
 // A left membership is preserved (rep/level/streak/role/community profile)

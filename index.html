@@ -4243,7 +4243,13 @@ function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeo
   }catch(e){}
 })();
 setTimeout(()=>{const s=$('#splash');if(s){s.style.pointerEvents='none';s.style.opacity=0;setTimeout(()=>s.remove(),450);}},4000);
+/* Popularity (REP) level thresholds, exactly as the reference screenshots:
+   LV1 <5, LV2 5, LV3 10, LV4 25, LV5 50, LV6 100, LV7 200, LV8 500,
+   LV9 1,000, LV10 2,000, LV11 3,000, LV12 5,000, LV13 7,000, LV14 10,000,
+   LV15 20,000, LV16 40,000, LV17 60,000, LV18 100,000, LV19 150,000,
+   LV20 200,000. Index 0 is LV1's floor (0, shown as "<5"). */
 const REP_LEVELS=[0,5,10,25,50,100,200,500,1000,2000,3000,5000,7000,10000,20000,40000,60000,100000,150000,200000];
+const repLevelPct=(rep,level)=>level>=20?100:Math.min(100,Math.max(0,(rep-(REP_LEVELS[level-1]||0))/Math.max(1,(REP_LEVELS[level]||200000)-(REP_LEVELS[level-1]||0))*100));
 /* Level badges 1-20: the supplied badge artwork, served as light
    192px WebP from /lv/<n>.webp (immutable + service-worker cached)
    instead of the old internal SVG hexagons. REP limits above unchanged. */
@@ -9744,7 +9750,7 @@ async function openDrawer(cid,prepareOnly=false){
      <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,104,'margin:0 auto')}
        <span style="display:block;font-size:16px;font-weight:800;margin-top:9px">${esc((myM&&myM.localName)||me.name)}</span></button>
      <div class="levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer">
-       <div class="fillb" style="width:${myM?Math.min(100,myM.rep/Math.max(1,REP_LEVELS[myM.level]||200000)*100):0}%"></div>
+       <div class="fillb" style="width:${myM?repLevelPct(myM.rep,myM.level):0}%"></div>
        <span class="lt">${lvBadge(myM?myM.level:1,34)} ${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1))}</span></div>
      ${streakWeekHtml(c.id,myM?myM.checkins:[],streakInfo)}
      ${streakInfo&&streakInfo.available?`<button type="button" class="streak-lost-banner" onclick="openStreakRepair(${c.id})">${L('ضاع ستريك الحضور، اضغط هنا للإصلاح!','Check-in streak lost. Tap here to fix it!')}</button>`:''}
@@ -14948,7 +14954,7 @@ async function openMemberProfile(cid,uid,opts={}){
   if(!m){toast('هذا العضو مو في المجتمع');return openCommunity(cid);}
   const isMe=uid===me.id,note=m.noteLocal||{text:'',color:'#ffffff'},bg=m.bgLocal||m.bg;
   const nextRep=REP_LEVELS[m.level]||200000,prevRep=REP_LEVELS[m.level-1]||0;
-  const pct=Math.min(100,Math.max(8,(m.rep-prevRep)/Math.max(1,nextRep-prevRep)*100));
+  const pct=m.level>=20?100:Math.min(100,Math.max(8,(m.rep-prevRep)/Math.max(1,nextRep-prevRep)*100));
   const myPosts=(d.posts||[]).filter(p=>p.authorId===uid&&p.type!=='wiki').slice().sort((a,b)=>b.createdAt-a.createdAt);
   let extra=null;
   try{extra=await api(`/api/communities/${cid}/profile-tabs?userId=${uid}`);}catch(e){extra={reposts:[],wall:[],wallCount:0,wallPolicy:m.wallCommentPolicy||'all',canComment:false,isOwner:isMe,blocked:false,previewing:isPreviewing(cid)};}
@@ -15420,7 +15426,7 @@ async function openAchievements(cid,uid=me.id){
   curComm=c;recordCommunityScreen({type:'achievements',cid,uid});syncGlobalNav();
   const days=[...Array(98)].map((_,i)=>new Date(Date.now()-(97-i)*864e5).toISOString().slice(0,10));
   const checked=new Set(d.checkins);
-  const pct=Math.min(100,(d.rep-d.prevRep)/Math.max(1,d.nextRep-d.prevRep)*100);
+  const pct=d.level>=20?100:Math.min(100,(d.rep-d.prevRep)/Math.max(1,d.nextRep-d.prevRep)*100);
   view.innerHTML=`
   <div class="${c.saudi?'sadu':''}" style="min-height:100vh;${c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button>
@@ -15428,7 +15434,7 @@ async function openAchievements(cid,uid=me.id){
    <div style="text-align:center;margin-top:18px">
      <div style="display:flex;justify-content:center;margin:0 auto">${lvBadge(d.level,104)}</div>
      <div style="font-size:16px;margin-top:9px">${L('المستوى '+d.level,'Level '+d.level)}</div>
-     <div class="repbar"><div class="fillb" style="width:${pct}%"></div><span class="lt">السمعة (الشعبية) ${d.rep.toLocaleString()} / ${d.nextRep.toLocaleString()} REP</span></div>
+     <div class="repbar"><div class="fillb" style="width:${pct}%"></div><span class="lt">السمعة (الشعبية) ${d.rep.toLocaleString('en-US')} / ${d.nextRep.toLocaleString('en-US')} REP</span></div>
      <p class="muted" style="color:#ffffffcc;line-height:1.8">${d.isMe?'سمعتك (شعبيتك)':'سمعة هذا العضو (شعبيته)'} في هذا المجتمع هي REP؛<br>التفاعل يرفعها ويرفع المستوى والترتيب في Hall of Fame.</p>
      <button onclick="openRanks(${cid},${d.level},${uid})" style="text-decoration:underline;margin-top:9px;font-size:13px">See All Ranks</button>
    </div>
@@ -15464,7 +15470,7 @@ function openRanks(cid,myLevel,uid=me.id){
      <div class="rank-row" style="${l===myLevel?'background:#2ea6ff22':''}">
        <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">${lvBadge(l,62)}</div>
        <div class="grow"><b style="font-size:15px">${L('المستوى '+l,'Level '+l)}</b>
-       <div class="muted">${l===1?'&lt;5':rep.toLocaleString()} نقطة سمعة (شعبية العضو) REP</div></div>
+       <div class="muted">${l===1?'&lt;5':rep.toLocaleString('en-US')} نقطة سمعة (شعبية العضو) REP</div></div>
        ${l===myLevel?`<span class="chip on">${uid===me.id?'أنت هنا':'المستوى الحالي'}</span>`:''}
      </div>`;}).join('')}</div>
   </div>`;
