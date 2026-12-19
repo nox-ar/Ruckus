@@ -1700,7 +1700,13 @@ function communityView(c,meId){
   const act=communityActivity(c);
   const {walletCoins:_wc,donationLedger:_dl,...pub}=c;
   return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),
-    banned:!!m&&m.status==='banned',mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,
+    banned:!!m&&m.status==='banned',
+    // Community preview before joining: a signed-in non-member may look
+    // inside (posts, chat list, wiki) without joining, unless the
+    // community is closed/archived or they are banned from it. Joining
+    // a chat or interacting still requires membership (enforced below).
+    previewable:!!meId&&!isActiveMembership(m)&&!(m&&m.status==='banned')&&!c.archived&&c.privacy!=='closed',
+    joinPending:!!meId&&state.joinRequests.some(r=>r.communityId===c.id&&r.userId===meId&&r.status==='pending'),mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
     online:members.filter(x=>isActiveMembership(x)&&presenceOnline(userById(x.userId),meId)).length,
     wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m,userById(meId)):null,myRep:m?m.rep:0,myLevel:m?levelOf(m.rep):1,myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0};
@@ -1825,6 +1831,8 @@ function canSeePost(p,viewerId){
   if(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt&&!isAuthor&&!mod)return false;
   if(p.expiresAt&&p.expiresAt<=now()&&!isAuthor&&!mod)return false;
   if(isAuthor||mod)return true;
+  const comm=state.communities.find(c=>c.id===p.communityId);
+  if(comm&&(comm.privacy==='closed'||comm.archived)&&!(viewerId&&activeMember(viewerId,p.communityId)))return false;
   if(p.visibility==='members')return !!viewerId&&!!activeMember(viewerId,p.communityId);
   if(p.visibility==='followers')return !!viewerId&&state.follows.some(f=>f.fromId===viewerId&&f.toId===p.authorId);
   return true;
@@ -3983,20 +3991,24 @@ async function api(req,res,url){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
     if(!sub&&method==='GET'){
-      return send(res,200,{community:communityView(c,me&&me.id),
-        posts:state.posts.filter(p=>p.communityId===c.id&&canSeePost(p,me&&me.id)&&(!me||!hasBlocked(me.id,p.authorId))).sort(postOrderSort).map(p=>postView(p,me&&me.id,{list:true})),
-        rooms:state.rooms.filter(r=>r.communityId===c.id).sort(roomOrderSort).map(r=>roomView(r,me&&me.id)),
-        members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me&&me.id)).filter(Boolean),
-        leftMembers:state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean),
+      const cv=communityView(c,me&&me.id);
+      const canLookInside=cv.joined||cv.previewable;
+      return send(res,200,{community:cv,
+        posts:canLookInside?state.posts.filter(p=>p.communityId===c.id&&canSeePost(p,me&&me.id)&&(!me||!hasBlocked(me.id,p.authorId))).sort(postOrderSort).map(p=>postView(p,me&&me.id,{list:true})):[],
+        rooms:canLookInside?state.rooms.filter(r=>r.communityId===c.id).sort(roomOrderSort).map(r=>roomView(r,me&&me.id)):[],
+        members:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
+        leftMembers:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         // Bottom-nav red dots: real unread counts for this community only.
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)
           &&state.memberships.some(m=>m.communityId===c.id&&m.userId===d.userIds.find(id=>id!==me.id)&&isActiveMembership(m))
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))
           .reduce((s,d)=>s+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
-        live:state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id))});
+        live:canLookInside?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
     }
     if(sub==='online'&&method==='GET'){
+      if(needAuth())return;
+      {const cv=communityView(c,me.id);if(!cv.joined&&!cv.previewable)return send(res,403,{error:'انضم للمجتمع أولًا'});}
       const members=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me&&me.id)).filter(Boolean);
       const chattingIds=new Set(state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<3600e3;}).map(m=>m.authorId));
       const liveIds=new Set(state.live.filter(l=>l.communityId===c.id&&!l.ended).flatMap(l=>l.participants.filter(p=>now()-p.lastSeen<90000).map(p=>p.userId)));
@@ -4007,6 +4019,8 @@ async function api(req,res,url){
         recent:members.slice().sort((a,b)=>b.joinedAt-a.joinedAt).slice(0,20),all:members});
     }
     if(sub==='leaderboard'&&method==='GET'){
+      if(needAuth())return;
+      {const cv=communityView(c,me.id);if(!cv.joined&&!cv.previewable)return send(res,403,{error:'انضم للمجتمع أولًا'});}
       const rows=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>{
         const u=userById(m.userId),q=quizPoints(m.userId,c.id);
         return {...memberView(m,me&&me.id),minutes24:minutesIn(u,864e5,c.id),minutes7:minutesIn(u,7*864e5,c.id),minutesAll:(u.activityTotals||{})[c.id]||0,quizPoints:q.points,quizCount:q.count};
@@ -4943,10 +4957,8 @@ async function api(req,res,url){
     const sub=rm[3];
     if(method==='GET'&&!sub){
       if(needAuth())return;
-      const roomComm=state.communities.find(c=>c.id===room.communityId);
-      const canPreview=roomComm&&roomComm.privacy==='public'&&room.kind==='chat'&&!room.archived&&!roomComm.archived;
-      if(!activeMember(me.id,room.communityId)&&!canPreview)
-        return send(res,403,{error:'انضم للمجتمع أولًا عشان تشوف هذه الغرفة'});
+      if(!activeMember(me.id,room.communityId))
+        return send(res,403,{error:'لازم تنضم للمجتمع أول عشان تدخل الدردشات'});
       const msgs=visibleRoomMessages(room,me&&me.id);
       const page=pageMessages(msgs,url);
       const pref0=me?roomPref(me.id,room.id):null;
