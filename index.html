@@ -3205,14 +3205,14 @@ body.community-immersive .chat-screen{width:100vw;max-width:none}
 .mention-item.on,.mention-item:active{background:#f0efff}
 .mention-item .mn-user{color:#8a86a3}
 .sheet{background:#fff;color:#1b1830}
-.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .muted{color:#6b6884}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .muted{color:#6b6884}
 .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .card{background:#f7f7fc;border-color:#e7e5f4}
 .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) input,.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) textarea,.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) select{background:#f4f5fb;border-color:#dfe2f0;color:#1b1830}
-.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .mrow{border-bottom-color:#efedf8}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .mrow{border-bottom-color:#efedf8}
 .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .chip{background:#efedf8;color:#3d3866}
 .sheet-item{border-bottom-color:#eceaf6;color:#1b1830}
-.sheet :not(.btn)[style*="color:#fff"]:not([style*="background"]),.sheet :not(.btn)[style*="color:#fff"][style*="background:#fff"],.sheet :not(.btn)[style*="color:#cfc9f5"]:not([style*="background"]),.sheet :not(.btn)[style*="color:#b9b3e6"]:not([style*="background"]),.sheet :not(.btn)[style*="color:#e9e4ff"]:not([style*="background"]),.sheet :not(.btn)[style*="color:#c9c4e8"]:not([style*="background"]){color:#1b1830!important}
-.sheet [style*="background:#ffffff1"],.sheet [style*="background:#ffffff0"]{background:#f4f4fa!important}
+.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#fff"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#fff"][style*="background:#fff"],.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#cfc9f5"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#b9b3e6"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#e9e4ff"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#c9c4e8"]:not([style*="background"]){color:#1b1830!important}
+.sheet:not(.online-now-sheet) [style*="background:#ffffff1"],.sheet:not(.online-now-sheet) [style*="background:#ffffff0"]{background:#f4f4fa!important}
 .notif-settings-row,.notif-filter{background:#f4f4fa;border-color:#e3e5f2}
 .notif-filter.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
 .notif-card{background:#f7f7fc}
@@ -3235,6 +3235,27 @@ select{color-scheme:light}
 .plus-sheet .plus-price{color:#b45309}
 .profile-card-loading{color:#6b6884}
 .streak-fix-sheet{border:1px solid #eceaf6}
+/* «وش يصير الآن» keeps its old dark app-theme look (owner request):
+   navy sheet, white text, colored cards as they are — every other
+   drop-down menu stays white. */
+.sheet.online-now-sheet,html[data-appearance="light"] .sheet.online-now-sheet{background:#1d1547;color:#fff}
+.sheet.online-now-sheet .muted{color:#b9b3e6}
+.sheet.online-now-sheet .mrow{border-bottom-color:#ffffff26}
+.sheet.online-now-sheet .online-name,.sheet.online-now-sheet .featured-name{color:#fff}
+/* Level-up celebration (approved preview): big badge center with rays,
+   glow and confetti, then it shrinks and flies to its place. */
+.lvup{position:fixed;inset:0;z-index:480;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#3b2a86cc,transparent 55%),#0e0a24d9;backdrop-filter:blur(3px);animation:boostUnlockBg .3s ease;cursor:pointer}
+.lvup-rays{position:absolute;left:50%;top:42%;width:150vmax;height:150vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,#f5c54226 0 7deg,transparent 7deg 16deg);border-radius:50%;animation:lvupRays 14s linear infinite;pointer-events:none}
+@keyframes lvupRays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.lvup-badge{position:relative;filter:drop-shadow(0 0 34px #f5c54299) drop-shadow(0 14px 26px #000a);animation:lvupIn .85s cubic-bezier(.18,1.45,.32,1) both;will-change:transform}
+.lvup-badge img{width:min(52vw,210px);height:auto;display:block}
+@keyframes lvupIn{0%{transform:scale(.2) rotate(-14deg);opacity:0}55%{transform:scale(1.14) rotate(3deg);opacity:1}75%{transform:scale(.96) rotate(-1deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+.lvup-title{position:relative;margin-top:20px;font-size:27px;font-weight:900;color:#fff;text-shadow:0 3px 14px #000c;animation:lvupText .6s .25s cubic-bezier(.18,1.4,.32,1) both;text-align:center;padding:0 20px}
+.lvup-sub{position:relative;margin-top:6px;font-size:16px;font-weight:800;color:#f5c542;text-shadow:0 2px 10px #000c;animation:lvupText .6s .4s cubic-bezier(.18,1.4,.32,1) both;text-align:center;padding:0 20px}
+@keyframes lvupText{from{transform:translateY(16px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+.lvup-ring{position:fixed;border:3px solid #f5c542;border-radius:50%;pointer-events:none;z-index:481;animation:lvupRing .8s ease-out both}
+@keyframes lvupRing{from{transform:scale(.55);opacity:1}to{transform:scale(1.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lvup,.lvup-badge,.lvup-title,.lvup-sub{animation:none}.lvup-rays,.lvup .boost-unlock-confetti{display:none}}
 </style>
 </head>
 <body>
@@ -5009,8 +5030,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet');$('#sheetWrap').classList.remove('open');}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet');$('#sheetWrap').classList.remove('open');}
 let drawerSeq=0;const drawerHtmlCache=new Map();
 function closeDrawer(){drawerSeq++;const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d){d.style.transform='';d.style.transition='';}const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
@@ -5535,7 +5556,7 @@ async function blockFromCard(){
   toast(d.blocked?'تم حظر المستخدم ':'تم إلغاء الحظر ');
  }catch(e){toast(e.message);}
 }
-async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);}
+async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);}
 let lastInteractAt=Date.now();
 /* Interaction-minutes heartbeat. It runs on its OWN interval, deliberately
    outside the `timers` registry: render()/clearTimers() must never kill it
@@ -9468,6 +9489,78 @@ function showPromotionCelebration(cid,role,communityName){
   document.body.appendChild(wrap);
   wrap.querySelector('.promo-done')?.focus();
 }
+/* Level-up celebration (approved preview): the new badge pops in big at
+   center with bounce, rays, glow and confetti and «مبروك! لفل جديد»,
+   achievement sound, then it shrinks and flies to its place (the level
+   bar badge when visible). Server queues pendingLevelUps on any REP
+   gain that crosses a threshold; shown once and acked. */
+let lvupQueue=[],lvupShowing=false;
+function checkPendingLevelUps(){
+  if(!me||!Array.isArray(me.pendingLevelUps)||!me.pendingLevelUps.length)return;
+  for(const x of me.pendingLevelUps)
+    if(!lvupQueue.some(q=>q.communityId===x.communityId&&q.level===x.level))lvupQueue.push(x);
+  me.pendingLevelUps=[];
+  showNextLevelUp();
+}
+function showNextLevelUp(){
+  if(lvupShowing||!lvupQueue.length)return;
+  /* Never interrupt another celebration or an open sheet/menu. */
+  if(document.getElementById('promoCelebrate')||document.querySelector('#sheetWrap.open')||document.querySelector('.welcome-join,.welcome-gift,.join-welcome')){
+    setTimeout(showNextLevelUp,1600);return;}
+  showLevelUp(lvupQueue.shift());
+}
+function showLevelUp(item){
+  const level=Math.max(2,Math.min(20,Math.round(+item.level)||2));
+  document.getElementById('lvup')?.remove();
+  lvupShowing=true;
+  const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  playPromotionSound();
+  try{navigator.vibrate&&navigator.vibrate([25,45,25]);}catch(e){}
+  const colors=['#f5c542','#22c55e','#a855f7','#38bdf8','#ec4899','#fff'];
+  const confetti=reduced?'':Array.from({length:42},(_,i)=>{
+    const sz=5+Math.random()*7;
+    return `<span class="boost-unlock-confetti" style="left:${Math.random()*100}%;width:${sz}px;height:${sz*(Math.random()<.5?1:.45)}px;background:${colors[i%colors.length]};border-radius:${Math.random()<.5?'50%':'2px'};animation-duration:${2.2+Math.random()*1.8}s;animation-delay:${Math.random()*.7}s;--spin:${360+Math.random()*540}deg"></span>`;
+  }).join('');
+  const wrap=document.createElement('div');
+  wrap.id='lvup';wrap.className='lvup';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
+  wrap.innerHTML=`<div class="lvup-rays"></div>${confetti}
+    <div class="lvup-badge" id="lvupBadge">${levelBadgeImg(level,210)}</div>
+    <div class="lvup-title">${L('مبروك! لفل جديد','Congratulations! New level')}</div>
+    <div class="lvup-sub">${L('وصلت المستوى ','You reached level ')}${level}${item.communityName?' • '+esc(item.communityName):''}</div>`;
+  document.body.appendChild(wrap);
+  let done=false;
+  const finish=()=>{
+    if(done)return;done=true;
+    const badge=document.getElementById('lvupBadge');
+    const target=document.querySelector('.levelbar .lv-badge,.repbar .lv-badge');
+    const tr=target?target.getBoundingClientRect():null;
+    const fly=()=>{
+      wrap.remove();lvupShowing=false;
+      if(!item.trial&&item.communityId)post('/api/level-up/ack',{communityId:item.communityId,level}).catch(()=>{});
+      setTimeout(showNextLevelUp,250);
+    };
+    if(reduced||!badge||!tr||tr.width<8){fly();return;}
+    const br=badge.getBoundingClientRect();
+    const dx=(tr.left+tr.width/2)-(br.left+br.width/2),dy=(tr.top+tr.height/2)-(br.top+br.height/2);
+    const scale=Math.max(.12,tr.width/br.width);
+    wrap.querySelectorAll('.lvup-title,.lvup-sub,.lvup-rays').forEach(el=>{el.style.transition='opacity .3s';el.style.opacity='0';});
+    wrap.style.transition='background .55s';wrap.style.background='transparent';wrap.style.backdropFilter='none';
+    const anim=badge.animate([
+      {transform:'translate(0,0) scale(1)',opacity:1},
+      {transform:`translate(${dx*.55}px,${dy*.55-46}px) scale(${(1+scale)/2})`,opacity:1,offset:.55},
+      {transform:`translate(${dx}px,${dy}px) scale(${scale})`,opacity:.95}
+    ],{duration:720,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'});
+    anim.onfinish=()=>{
+      const ring=document.createElement('span');ring.className='lvup-ring';
+      const sz=Math.max(tr.width,tr.height)*1.5;
+      ring.style.cssText=`left:${tr.left+tr.width/2-sz/2}px;top:${tr.top+tr.height/2-sz/2}px;width:${sz}px;height:${sz}px`;
+      document.body.appendChild(ring);setTimeout(()=>ring.remove(),850);
+      fly();
+    };
+  };
+  wrap.addEventListener('click',finish);
+  setTimeout(finish,reduced?1800:2400);
+}
 /* Developer-only trial: replay the promotion celebration (animation +
    sound) for Curator or Leader from developer settings, no role change. */
 function devTryPromotion(role){
@@ -10017,13 +10110,13 @@ async function openOnlineMembers(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('users',20)} ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</h3>
    ${d.online.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا أحد متصل الآن','No one online now')}</p>`}
-   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`);
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet');
 }
 async function openLiveChatting(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('broadcast',20)} Live Chatting (${d.liveChatting.length})</h3>
    ${d.liveChatting.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا غرف مباشرة الآن','No live rooms now')}</p>`}
-   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`);
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet');
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
@@ -10051,7 +10144,7 @@ async function openOnline(cid){
    <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,48,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')}</div>`:''}
    <div class="sec-bar">${L('القادة','Leaders')}</div>${[...(d.agents||[]),...(d.leaders||[])].map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m,'',true)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
-   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`);
+   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet');
 }
 /* «يدردشون الآن» (approved preview): from the online strip's blue
    card — members-chatting strip, then every chat cover full width
@@ -18493,6 +18586,7 @@ function renderDeveloperSettings(){
      ['gift','gift',L('إهداء القروش','Gift coins')],
      ['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],
      ['coins','coins',L('زيادة قروشي','Add to my coins')],
+     ['popularity','star',L('زيادة شعبية','Add popularity')],
      ['store','store',L('إعدادات المتجر','Store settings')],
      ['listing','flag',L('المنتديات المرسلة للإدراج','Listing requests')],
      ['stats','chart',L('إحصائيات الموقع','Site statistics')],
@@ -18503,6 +18597,7 @@ function renderDeveloperSettings(){
      ['emailtest','send',L('اختبار إرسال الإيميل','Email send test')],
      ['support','flag',L('التواصل والبلاغات','Contact & reports')],
      ['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],
+     ['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
      ['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')]
    ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span>${id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:''}${id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:''}</button>`).join('')}
      <button type="button" class="dev-tile dev-tile-assistant" onclick="devReplayAssistant()">
@@ -18537,6 +18632,13 @@ function renderDeveloperSettings(){
      <p>${L('يشغّل أنميشن قبول الترقية بصوته كما يطلع للعضو عند قبوله، دون تغيير دورك.','Plays the promotion-accept celebration with its sound, exactly as a member sees it on accepting, without changing your role.')}</p>
      <div class="dev-row"><button class="dev-btn gold" onclick="devTryPromotion('curator')">${L('تجربة منسق','Try Curator')}</button>
      <button class="dev-btn green" onclick="devTryPromotion('leader')">${L('تجربة قائد','Try Leader')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="lvupanim">
+     <h2>${icon('trophy',18)} ${L('تجربة أنميشن اللفل','Try level-up animation')}</h2>
+     <p>${L('يشغّل أنميشن دخول لفل جديد بصوته كما يطلع للعضو، دون تغيير شعبيتك أو لفلك.','Plays the new-level celebration with its sound, exactly as a member sees it, without changing your REP or level.')}</p>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryLevelUp(4)">${L('تجربة لفل 4','Try level 4')}</button>
+     <button class="dev-btn gold" onclick="devTryLevelUp(20)">${L('تجربة لفل 20','Try level 20')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="modnotice">
@@ -18611,6 +18713,17 @@ function renderDeveloperSettings(){
      <p>${L('رصيدك الحالي: ','Your current balance: ')}<b>${(d.coins??me.coins??0).toLocaleString(locale())}</b> ${L('عملة. تصفير قروشي يخلي رصيدك صفرًا بعد تأكيدك، وتنحفظ الحركة في History.','coins. Zero my coins sets your balance to 0 after your confirmation, and the entry is saved in History.')}</p>
    </div>
 
+   <div class="dev-card" data-dev-section="popularity">
+     <h2>${icon('star',18)} ${L('زيادة شعبية','Add popularity')}</h2>
+     <p>${L('تزيد شعبيتك (REP) في المجتمع المختار فورًا ويتحدّث لفلك مباشرة، دون ما تنحسب من حد الكسب اليومي.','Adds to your popularity (REP) in the chosen community instantly and updates your level right away, without counting toward the daily earning cap.')}</p>
+     <label>${L('المجتمع','Community')}</label>
+     <select id="devRepComm" data-no-i18n>${(d.roleTrial&&d.roleTrial.memberships||[]).map(m=>`<option value="${m.communityId}" ${m.communityId===devCid?'selected':''}>${esc(m.communityName)} — ${L('شعبيتك','your REP')}: ${(m.rep||0).toLocaleString('en-US')} • Lv${m.level||1}</option>`).join('')||`<option value="">${L('لا عضويات','No memberships')}</option>`}</select>
+     <label>${L('مقدار الشعبية','Popularity amount')}</label>
+     <div class="dev-row">${[10,50,100,500,1000,10000].map(n=>`<button type="button" class="dev-btn ghost" onclick="devRepQuick(${n})">+${n.toLocaleString('en-US')}</button>`).join('')}</div>
+     <input id="devRepAmount" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="100" style="margin-top:8px">
+     <button class="dev-btn gold" onclick="devAddRep()">${icon('star',18)} ${L('زيادة الشعبية','Add popularity')}</button>
+   </div>
+
    <div class="dev-card" data-dev-section="store">
      <h2>${icon('store',18)} ${L('إعدادات المتجر','Store settings')}</h2>
      <p>${L('كل عنصر في مربع وتحته إعداداته: تغيير السعر ينعكس بالمتجر فورًا، الإخفاء المؤقت يخفيه فما يقدر أحد يشتريه ويرجع بزر الإرجاع، والحذف نهائي ما يرجع. من يملك العنصر أو جهّزه يبقى عنده كما هو في كل الحالات ويقدر يجهّزه.','Every item sits in a card with its settings underneath: price changes reflect in the store instantly, temporary hide removes it from sale until restored, and delete is permanent. Owners keep and can equip the item in all cases.')}</p>
@@ -18682,9 +18795,10 @@ function renderDeveloperSettings(){
      <h2>${icon('tools',18)} ${L('الصيانة المؤقتة','Temporary maintenance')}
        <span class="grow"></span><span class="dev-status ${site.maintenance.enabled?'on':''}">${site.maintenance.enabled?L('مفعّلة','On'):L('مطفأة','Off')}</span></h2>
      <p>${L('عند التفعيل يشوف كل من عداك صفحة صيانة بشعار Saudimino ورسالتك، وما يقدر يتصفح أو يسجل دخول. أنت تقدر تدخل وتوقفها من هنا.','When on, everyone except you sees a maintenance page with the Saudimino logo and your message, and cannot browse or sign in. You can still enter and switch it off here.')}</p>
-     <div class="dev-switch-row">
-       <span class="dev-switch"><input type="checkbox" id="devMaintOn" ${site.maintenance.enabled?'checked':''}><i></i></span>
-       <b>${L('تفعيل الصيانة','Enable maintenance')}</b></div>
+     <label class="dev-switch-row" style="cursor:pointer;padding:8px 0">
+       <span class="dev-switch"><input type="checkbox" id="devMaintOn" ${site.maintenance.enabled?'checked':''} onchange="devToggleMaintenance(this)"><i></i></span>
+       <b>${L('تفعيل الصيانة','Enable maintenance')}</b>
+       <span class="muted" style="font-size:12px">${L('(يُحفظ فورًا عند الضغط)','(saves instantly on tap)')}</span></label>
      <label>${L('رسالة الصيانة','Maintenance message')}</label>
      <textarea id="devMaintMsg" rows="3" maxlength="500" data-no-i18n placeholder="${L('نشتغل على تحسينات سريعة ونرجع لكم قريبًا.','We are making quick improvements and will be back soon.')}">${esc(site.maintenance.message||'')}</textarea>
      <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
@@ -19006,6 +19120,20 @@ async function devZeroCoins(){
     toast(L('تصفّرت قروشك — رصيدك الآن صفر','Your coins are zeroed — your balance is now 0'));
   }catch(e){toast(e.message);}
 }
+function devRepQuick(n){const el=$('#devRepAmount');if(el){el.value=n;el.focus();}}
+async function devAddRep(){
+  const communityId=+($('#devRepComm')||{}).value,amount=Math.trunc(+(($('#devRepAmount')||{}).value)||0);
+  if(!communityId){toast(L('اختر مجتمعًا من عضوياتك','Choose one of your communities'));return;}
+  if(amount<1||amount>1000000){toast(L('أدخل مقدار شعبية موجبًا صحيحًا','Enter a valid positive popularity amount'));return;}
+  if(!confirm(L('تأكيد زيادة شعبيتك ','Confirm adding ')+amount.toLocaleString('en-US')+L(' في ',' REP in ')+devSelectedName('devRepComm')+L('؟','?')))return;
+  try{
+    const d=await post('/api/developer/add-rep',{communityId,amount});
+    devData=d.developer;await refreshBoot();renderDeveloperSettings();
+    toast(L('صارت شعبيتك ','Your REP is now ')+(d.rep||0).toLocaleString('en-US')+' • Lv'+d.level);
+    if(d.level>d.beforeLevel)showLevelUp({communityId:d.communityId,level:d.level,communityName:d.communityName});
+  }catch(e){toast(e.message);}
+}
+function devTryLevelUp(level){showLevelUp({communityId:devCid||0,level,communityName:'',trial:true});}
 async function devPublishAnnouncement(){
   const text=($('#devAnnText')||{}).value.trim();
   if(!text){toast(L('اكتب نص الإعلان أولًا','Write the announcement first'));return;}
@@ -19054,6 +19182,19 @@ async function devSaveMaintenance(){
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(enabled?L('تفعّلت الصيانة المؤقتة','Temporary maintenance is on'):L('توقفت الصيانة ورجع الموقع','Maintenance is off, site is back'));
   }catch(e){toast(e.message);}
+}
+/* The switch itself saves instantly (owner could not switch maintenance
+   off: toggling alone did nothing until the separate save button). */
+async function devToggleMaintenance(el){
+  const enabled=!!el.checked;
+  if(enabled&&!confirm(L('تأكيد تفعيل الصيانة؟ كل من عداك بينقفل عنه الموقع لين توقفها من هنا.','Enable maintenance? Everyone except you will be locked out until you switch it off here.'))){el.checked=false;return;}
+  const message=(($('#devMaintMsg')||{}).value||'').trim();
+  el.disabled=true;
+  try{
+    const d=await post('/api/developer/maintenance',{enabled,message});
+    devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
+    toast(enabled?L('تفعّلت الصيانة المؤقتة','Temporary maintenance is on'):L('توقفت الصيانة ورجع الموقع ✓','Maintenance is off, site is back ✓'));
+  }catch(e){el.checked=!enabled;el.disabled=false;toast(e.message);}
 }
 
 /* Press ripple: a small wave from the exact touch point, clipped to the

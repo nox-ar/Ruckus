@@ -474,7 +474,7 @@ function normalize(){
       emailSent:!!t.emailSent,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
     .slice(-2000);
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets'}[k]]||[]).map(x=>x.id||0)), 0);
-  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appearance:['dark','light','system'].includes(u.appearance)?u.appearance:'dark',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
+  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appearance:['dark','light','system'].includes(u.appearance)?u.appearance:'dark',lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -1858,6 +1858,7 @@ function developerData(me){
         role:m.role,checkedToday:(m.checkins||[]).includes(dayStr()),streak:streakOf(m)}))})),
     roleTrial:{memberships:state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>({
         communityId:m.communityId,communityName:(state.communities.find(c=>c.id===m.communityId)||{}).name||'',
+        rep:+m.rep||0,level:levelOf(+m.rep||0),
         role:m.role,originalRole:(me.devRoleTrials&&me.devRoleTrials[m.communityId]&&me.devRoleTrials[m.communityId].originalRole)||null,
         trial:!!(me.devRoleTrials&&me.devRoleTrials[m.communityId])}))}};
 }
@@ -2086,7 +2087,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?u.emailVerified!==false:undefined,welcomeGiftPending:meId===u.id?u.emailVerified!==false&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?u.emailVerified!==false&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?u.emailVerified!==false&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?u.emailVerified!==false:undefined,welcomeGiftPending:meId===u.id?u.emailVerified!==false&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?u.emailVerified!==false&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?u.emailVerified!==false&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -3023,6 +3024,14 @@ function notify(toId,type,text,link,communityId,opts={}){
   sendPushNotification(toId,type,text,link,communityId,opts).catch(()=>{});
   return true;
 }
+function queueLevelUp(user,cid,beforeLevel,afterLevel){
+  if(!user||afterLevel<=beforeLevel)return;
+  user.pendingLevelUps=Array.isArray(user.pendingLevelUps)?user.pendingLevelUps:[];
+  const ex=user.pendingLevelUps.find(x=>x.communityId===cid);
+  if(ex){ex.level=Math.max(ex.level,afterLevel);ex.at=now();}
+  else user.pendingLevelUps.push({communityId:cid,level:afterLevel,at:now()});
+  user.pendingLevelUps=user.pendingLevelUps.slice(-20);
+}
 function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   const m=memberOf(uid,cid); if(!isActiveMembership(m)||!pts)return 0;
   const rule=REP_RULES.find(r=>r.key===reason);
@@ -3045,7 +3054,9 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
     pts=Math.min(pts,Math.max(0,REP_DAILY_CAP-earnedToday));
     if(!pts)return 0;
   }
+  const repBeforeLevel=levelOf(m.rep||0);
   m.rep=Math.max(0,(m.rep||0)+pts);
+  if(pts>0)queueLevelUp(earner,cid,repBeforeLevel,levelOf(m.rep));
   state.repLedger.push({id:nextId('ledger'),userId:uid,communityId:cid,points:pts,reason,sourceKey,createdAt:now()});
   state.repLedger=state.repLedger.filter(e=>now()-e.createdAt<90*864e5).slice(-5000);
   return pts;
@@ -3808,6 +3819,27 @@ async function api(req,res,url){
       save();return send(res,201,{ok:true,communityId:comm.id,added:amount,boosts:comm.boosts,
         unlockedBoostFrames:newlyUnlocked.map(f=>f.id),developer:developerData(me)});
     }
+    if(route==='developer/add-rep'&&method==='POST'){
+      // Developer tool: add popularity (REP) to my own membership in one
+      // of my communities. It is a tool, not earning: it bypasses the
+      // daily cap and writes no repLedger earning entry, so it never
+      // eats into today's normal 400/day allowance. Level derives from
+      // rep everywhere and a level-up celebration is queued like any
+      // other level gain.
+      const cid=+body.communityId,amount=Math.trunc(+body.amount||0);
+      const comm=state.communities.find(c=>c.id===cid);
+      const mine=memberOf(me.id,cid);
+      if(!comm||!isActiveMembership(mine))return send(res,404,{error:'اختر مجتمعًا من عضوياتك'});
+      if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)
+        return send(res,400,{error:'أدخل مقدار شعبية موجبًا صحيحًا (حتى 1,000,000)'});
+      const beforeRep=+mine.rep||0,beforeLevel=levelOf(beforeRep);
+      mine.rep=beforeRep+amount;
+      queueLevelUp(me,cid,beforeLevel,levelOf(mine.rep));
+      logAudit(cid,me.id,'developer-add-rep','user',me.id,
+        '+'+amount.toLocaleString('en-US')+' شعبية من إعدادات المطور (المجموع '+mine.rep.toLocaleString('en-US')+'، لفل '+levelOf(mine.rep)+')');
+      save();return send(res,200,{ok:true,communityId:cid,communityName:comm.name,added:amount,rep:mine.rep,
+        level:levelOf(mine.rep),beforeRep,beforeLevel,developer:developerData(me)});
+    }
     if(route==='developer/role-trial'&&method==='POST'){
       // Role trial for developer accounts only: switch my own role in one
       // of my communities to try each rank's powers live. The original
@@ -4025,7 +4057,10 @@ async function api(req,res,url){
     }
     if(route==='developer/maintenance'&&method==='POST'){
       state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),updatedAt:now()};
-      save();return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+      // Persist immediately: a debounced save lost to a restart/deploy
+      // would resurrect maintenance after the owner switched it off.
+      await persistNow();
+      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
     }
     return send(res,404,{error:'غير موجود'});
   }
@@ -4276,6 +4311,12 @@ async function api(req,res,url){
     if(sessionId)me.heartbeatSession=sessionId;
     me.heartbeatCommunityId=validCid;
     save(60000);return send(res,200,{...minutesPayload(credited),owned:true});
+  }
+  if(route==='level-up/ack'&&method==='POST'){
+    if(needAuth())return;
+    const cid=+body.communityId,level=+body.level||20;
+    me.pendingLevelUps=(me.pendingLevelUps||[]).filter(x=>!(x.communityId===cid&&x.level<=level));
+    save();return send(res,200,{ok:true,pendingLevelUps:me.pendingLevelUps});
   }
   if(route==='bootstrap'&&method==='GET'){
     const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
