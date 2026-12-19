@@ -451,7 +451,7 @@ html[data-appearance="light"] .notif-badge{border-color:#fff}
 #toast{position:fixed;bottom:128px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:999px;font-size:12px;z-index:300;display:none;max-width:90vw;text-align:center}
 /* members */
 .mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
-.mrow-lg{gap:11px;padding:10px 2px;font-size:14.5px}.mrow-lg .muted{font-size:12.5px}
+.mrow-lg{gap:8px;padding:6px 2px;font-size:13px}.mrow-lg .muted{font-size:11.5px}
 .featured-members{display:flex;gap:10px;overflow-x:auto;padding:8px 2px 10px;scrollbar-width:none}.featured-members::-webkit-scrollbar{display:none}.featured-cell{width:68px;flex:none;text-align:center;cursor:pointer}.featured-cell .fava{display:inline-block;border-radius:50%;padding:3px;background:linear-gradient(135deg,#f5d90a,#f59e0b);box-shadow:0 6px 18px #f59e0b55}.featured-cell .fava img,.featured-cell .fava .ava{border-radius:50%}.featured-name{font-size:12.5px;font-weight:900;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:4px}.feature-days-q{text-align:center;color:#64748b;font-size:15px;padding:18px 14px 14px}.feature-day-btn{display:block;width:100%;background:#fff;border:0;border-top:1px solid #e5e7eb;color:#2563eb;font-size:18px;font-weight:700;padding:16px;cursor:pointer}.feature-cancel-btn{display:block;width:calc(100% - 24px);margin:12px;background:#fff;border:0;border-radius:14px;color:#2563eb;font-size:18px;font-weight:900;padding:16px;cursor:pointer}
 .sec-bar{background:#ffffff14;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;margin:14px 0 4px}
 .online-dot{z-index:3;position:absolute;bottom:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #1d1547}
@@ -8972,7 +8972,7 @@ async function openRecentMembers(cid=null){
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
-  const row=(m,extra='',lg=false)=>`<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?48:40,'',lg?{frame:true}:{})}</span>
+  const row=(m,extra='',lg=false)=>`<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?36:40)}</span>
     <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${esc(m.titleLocal||m.title||(m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'')}</span></span>${extra}</button>`;
   openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
    <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><span class="muted">${L('عرض الكل','See All')}</span></div>
