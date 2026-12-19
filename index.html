@@ -1509,7 +1509,7 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .lang-switch button.on{background:#2ea6ff;color:#fff}
 .lang-row{display:flex;align-items:center;gap:8px;padding:10px 2px;min-width:0}
 .lang-row>span{flex:none}
-.appearance-switch button{padding:7px 2px;font-size:11.5px}
+.appearance-switch button{padding:7px 1px;font-size:11.5px;overflow:visible;text-overflow:clip}
 .lang-row .lang-switch{flex:1;min-width:0}
 /* drawer slide is transition-based (see #drawerWrap rules above): a
    keyframe animation restarted when the drag class was removed, which
@@ -2644,7 +2644,7 @@ if(appearanceMq){const onMq=()=>{if(appearance==='system')applyAppearance();};
 function appearanceRowHtml(){
   const opt=(v,label)=>`<button data-appearance-choice="${v}" class="${appearance===v?'on':''}" onclick="setAppearance('${v}')">${label}</button>`;
   return `<div class="lang-row"><span style="font-weight:800;font-size:13px">${L('المظهر','Appearance')}</span>
-    <div class="lang-switch appearance-switch" role="group" aria-label="${L('المظهر','Appearance')}">${opt('dark',L('داكن','Dark'))}${opt('light',L('نهاري','Light'))}${opt('system',L('حسب الجهاز','System'))}</div></div>`;
+    <div class="lang-switch appearance-switch" role="group" aria-label="${L('المظهر','Appearance')}">${opt('dark',L('داكن','Dark'))}${opt('light',L('نهاري','Light'))}${opt('system',L('تلقائي','Auto'))}</div></div>`;
 }
 async function setAppearance(next,opts={}){
   if(!['dark','light','system'].includes(next))return;
