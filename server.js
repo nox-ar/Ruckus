@@ -1083,6 +1083,20 @@ function sanitizeEmailCode(v){
   return out;
 }
 const brevoConfigured=()=>!!(BREVO_API_KEY&&BREVO_SENDER_EMAIL);
+// Safe in-memory diagnostics for the developer settings: last Brevo
+// outcome (HTTP status + Brevo code/message only — never the API key
+// or any verification code), so a silent send failure is visible.
+let lastBrevoError=null,lastBrevoOkAt=0;
+const brevoDiagView=()=>({configured:brevoConfigured(),
+  senderEmail:BREVO_SENDER_EMAIL||'',lastOkAt:lastBrevoOkAt,
+  lastError:lastBrevoError});
+function recordBrevoError(e){
+  const clean=v=>String(v||'').replace(BREVO_API_KEY||'\0','[key]').slice(0,300);
+  lastBrevoError={at:now(),status:+e.status||0,
+    code:clean(e.brevoCode),message:clean(e.brevoMessage||e.message)};
+  console.error('brevo send failed:',JSON.stringify(lastBrevoError));
+  return lastBrevoError;
+}
 const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+code).digest('hex');
 function sendBrevoEmail(toEmail,toName,subject,text){
   return new Promise((resolve,reject)=>{
@@ -1099,13 +1113,19 @@ function sendBrevoEmail(toEmail,toName,subject,text){
       let d='';r.setEncoding('utf8');
       r.on('data',c=>{d+=c;if(d.length>1e5)req.destroy(new Error('response too large'));});
       r.on('end',()=>{
-        if(r.statusCode<200||r.statusCode>=300)
-          return reject(Object.assign(new Error('brevo '+r.statusCode),{status:r.statusCode}));
-        resolve(true);
+        if(r.statusCode<200||r.statusCode>=300){
+          let code='',message='';
+          try{const j=JSON.parse(d);code=String(j.code||'');message=String(j.message||'');}catch(_){}
+          return reject(Object.assign(new Error('brevo '+r.statusCode),
+            {status:r.statusCode,brevoCode:code,brevoMessage:message||d.slice(0,200)}));
+        }
+        let messageId='';try{messageId=String(JSON.parse(d).messageId||'');}catch(_){}
+        lastBrevoOkAt=now();lastBrevoError=null;
+        resolve({ok:true,messageId});
       });
     });
     req.setTimeout(8000,()=>req.destroy(new Error('brevo timeout')));
-    req.on('error',reject);
+    req.on('error',e=>reject(Object.assign(e,{brevoMessage:e.message})));
     req.end(payload);
   });
 }
@@ -1140,8 +1160,12 @@ async function issueEmailCode(user,kind){
     await sendBrevoEmail(user.email,user.name,subject,text);
     return {sent:true};
   }catch(e){
-    console.error('brevo send failed:',e.message);
+    recordBrevoError(e);
     user[field].hash='';user[field].salt='';user[field].expiresAt=0;
+    // A failed send must not burn the cooldown/daily quota: the user
+    // can retry immediately once the cause (e.g. Brevo IP block) is fixed.
+    user[field].lastSentAt=prev?prev.lastSentAt||0:0;
+    user[field].sendCount=sendCount;
     return {sent:false,reason:'failed'};
   }
 }
@@ -1520,7 +1544,7 @@ function developerData(me){
       color:u.color,accent:u.accent,isMe:u.id===me.id,isTestBot:!!u.isTestBot,
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
-  return {coins:me.coins,site:siteStatusView(),accounts,testBots:testBotsView(),stats:developerStats(),wheel:wheelSettingsView(),
+  return {coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,testBots:testBotsView(),stats:developerStats(),wheel:wheelSettingsView(),
     listingRequests:state.communities.filter(c=>c.listing==='pending'||c.listing==='rejected')
       .sort((a,b)=>(b.listingSubmittedAt||0)-(a.listingSubmittedAt||0)).map(c=>{
         const agentM=state.memberships.find(m=>m.communityId===c.id&&m.role==='agent'&&isActiveMembership(m));
@@ -3365,6 +3389,23 @@ async function api(req,res,url){
     if(route==='developer/announcement'&&method==='POST'){
       state.site.announcement={text:clean(body.text,500),updatedAt:now()};
       save();return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+    }
+    if(route==='developer/email-test'&&method==='POST'){
+      if(!brevoConfigured())
+        return send(res,503,{ok:false,configured:false,
+          error:'متغيرات Brevo غير مكتملة في بيئة الخادم',emailDiag:brevoDiagView()});
+      try{
+        const r=await sendBrevoEmail(me.email,me.name,
+          'رسالة اختبار من Saudimino',
+          'هذي رسالة اختبار من إعدادات مطوّر Saudimino. وصولها يعني أن إرسال رموز التوثيق شغال.');
+        return send(res,200,{ok:true,configured:true,to:me.email,
+          messageId:r.messageId||'',emailDiag:brevoDiagView()});
+      }catch(e){
+        const diag=recordBrevoError(e);
+        return send(res,502,{ok:false,configured:true,to:me.email,
+          error:'رفض Brevo الإرسال: '+(diag.message||diag.status||'خطأ غير معروف'),
+          emailDiag:brevoDiagView()});
+      }
     }
     if(route==='developer/maintenance'&&method==='POST'){
       state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),updatedAt:now()};

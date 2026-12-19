@@ -15643,7 +15643,8 @@ function renderDeveloperSettings(){
      ['wheel','wheel',L('إعدادات العجلة','Wheel settings')],
      ['bots','users',L('البوتات التجريبية','Test bots')],
      ['announce','announce',L('الإعلان العام','Global announcement')],
-     ['maintenance','tools',L('الصيانة المؤقتة','Temporary maintenance')]
+     ['maintenance','tools',L('الصيانة المؤقتة','Temporary maintenance')],
+     ['emailtest','send',L('اختبار إرسال الإيميل','Email send test')]
    ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span>${id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:''}</button>`).join('')}
      <button type="button" class="dev-tile dev-tile-assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
@@ -15788,6 +15789,13 @@ function renderDeveloperSettings(){
      <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('اكتب نص الإعلان…','Write the announcement…')}">${esc(site.announcement||'')}</textarea>
      <div class="dev-row"><button class="dev-btn blue" onclick="devPublishAnnouncement()">${L('نشر الإعلان','Publish announcement')}</button>
      <button class="dev-btn ghost" onclick="devClearAnnouncement()">${L('إيقاف الإعلان','Stop announcement')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="emailtest">
+     <h2>${icon('send',18)} ${L('اختبار إرسال الإيميل','Email send test')}</h2>
+     <p>${L('يرسل رسالة اختبار Brevo لإيميلك أنت فقط، ويعرض نتيجة Brevo أو خطأه بالضبط (حالة ورمز ورسالة) عشان نعرف ليش رموز التوثيق ما توصل.','Sends a Brevo test email to your own address only and shows Brevo\'s exact result or error (status, code, message) so we can see why verification codes are not arriving.')}</p>
+     <p id="devEmailDiag">${devEmailDiagText(d.emailDiag)}</p>
+     <button class="dev-btn gold" onclick="devEmailTest()">${icon('send',18)} ${L('أرسل رسالة اختبار لإيميلي','Send a test email to me')}</button>
    </div>
 
    <div class="dev-card danger" data-dev-section="maintenance">
@@ -16134,6 +16142,28 @@ async function devClearAnnouncement(){
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('توقف الإعلان العام','Global announcement stopped'));
   }catch(e){toast(e.message);}
+}
+function devEmailDiagText(g){
+  if(!g)return L('حالة الإرسال غير معروفة بعد.','Send status unknown yet.');
+  if(!g.configured)return L('متغيرات Brevo غير مكتملة في بيئة الخادم.','Brevo variables are incomplete in the server environment.');
+  let t=L('المرسِل: ','Sender: ')+(g.senderEmail||'—');
+  if(g.lastOkAt)t+=' • '+L('آخر إرسال ناجح: ','Last successful send: ')+new Date(g.lastOkAt).toLocaleString(locale());
+  if(g.lastError)t+=' • '+L('آخر خطأ: ','Last error: ')+(g.lastError.status||'')+' '+(g.lastError.code||'')+' '+(g.lastError.message||'');
+  return t;
+}
+async function devEmailTest(){
+  const el=$('#devEmailDiag');if(el)el.textContent=L('جارٍ الإرسال…','Sending…');
+  try{
+    const d=await post('/api/developer/email-test',{});
+    if(devData)devData.emailDiag=d.emailDiag;
+    if(el)el.textContent=devEmailDiagText(d.emailDiag);
+    toast(L('انرسلت رسالة الاختبار لإيميلك ✓','Test email sent to you ✓'));
+  }catch(e){
+    const g=e.data&&e.data.emailDiag;
+    if(g&&devData)devData.emailDiag=g;
+    if(el)el.textContent=g?devEmailDiagText(g):e.message;
+    toast(e.message);
+  }
 }
 async function devSaveMaintenance(){
   const enabled=!!($('#devMaintOn')||{}).checked;
