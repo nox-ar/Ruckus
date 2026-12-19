@@ -1596,7 +1596,10 @@ function postEngagement(p){
 // Presence privacy: only the account owner may see their visibility setting,
 // raw last-seen time, or that they are online while Invisible. Everyone else
 // receives online=true only for a Visible user who is currently online.
-const isRecentlyOnline=u=>!!u&&((u.isTestBot&&testBotsEnabled())||now()-(u.lastSeen||0)<90000);
+// A member who goes offline stays shown online for 15 minutes after their
+// last activity (lastSeen), then disappears from the online lists.
+const ONLINE_GRACE_MS=15*60*1000;
+const isRecentlyOnline=u=>!!u&&((u.isTestBot&&testBotsEnabled())||now()-(u.lastSeen||0)<ONLINE_GRACE_MS);
 const canSeePresence=(u,meId)=>!!u&&(meId===u.id||u.visibility!=='invisible');
 const presenceOnline=(u,meId)=>isRecentlyOnline(u)&&canSeePresence(u,meId);
 // Follow lists are viewer-aware: accounts in a block relationship with the
