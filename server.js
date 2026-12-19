@@ -857,7 +857,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); publishDuePosts();
+  normalize(); seed(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); publishDuePosts();
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
      app_images (or the local sidecar) and the state keeps /img/<hash>
@@ -1493,6 +1493,26 @@ function applyPlusStreakRepairFreeOnceMigration(){
     }
   }
   if(marked)console.log('Marked consumed Saudimino+ free streak repair for '+marked+' account(s)');
+  return marked;
+}
+function applyExistingUnverifiedAutoVerify(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.existingUnverifiedAutoVerifiedAt)return 0;
+  // One-time migration (owner request 2026-12-19): every account that
+  // already exists unverified becomes verified, so no banner/code sheet
+  // and any pending welcome gift / onboarding assistant unlock. Accounts
+  // created after this runs still verify their email as before; the flag
+  // persists in the same save, so this never repeats for new signups.
+  state.grants.existingUnverifiedAutoVerifiedAt=now();
+  let marked=0;
+  for(const u of state.users){
+    if(u.emailVerified!==false)continue;
+    u.emailVerified=true;
+    if(!u.emailVerifiedAt)u.emailVerifiedAt=now();
+    u.emailVerifyCode=null;
+    marked++;
+  }
+  if(marked)console.log('Auto-verified '+marked+' existing unverified account(s)');
   return marked;
 }
 function siteStatusView(){
