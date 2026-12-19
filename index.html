@@ -82,6 +82,11 @@ html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
 .search{flex:1;background:#ffffff14;border-radius:999px;padding:7px 12px;color:#cfc9f5;font-size:12px;text-align:right}
 .icon-btn{width:30px;height:30px;border-radius:50%;background:#ffffff14;display:flex;align-items:center;justify-content:center;font-size:15px;position:relative;flex:none}
 .badge-n{position:absolute;top:-3px;inset-inline-start:-3px;background:#e5484d;color:#fff;border-radius:999px;font-size:9px;font-weight:800;padding:1px 5px}
+/* Notification count: a full red circle overlapping the bell disc itself
+   (approved preview), capped at 9+ so it never stretches into a capsule. */
+.notif-count{position:absolute;top:-3px;inset-inline-end:-3px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#e5484d;color:#fff;border:2px solid #171233;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;line-height:1;z-index:2;pointer-events:none}
+.notif-count.plus{font-size:8.5px;letter-spacing:-.3px}
+html[data-appearance="light"] .notif-count{border-color:#fff}
 /* bottom nav */
 #nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af2;backdrop-filter:blur(8px);display:flex;border-top:1px solid #ffffff14;z-index:60}
 #nav button{flex:1;color:#a79fe0;font-size:10px;padding:6px 0 9px}
@@ -177,7 +182,7 @@ html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
 .comm-refresh-btn.spinning .ui-icon{animation:commRefreshSpin .7s linear infinite}
 @keyframes commRefreshSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.comm-refresh-btn.spinning .ui-icon{animation:none}}
-.comm-top-icon .badge-n{position:absolute;top:-2px;inset-inline-end:-4px}
+.comm-top-icon .notif-count{top:0;inset-inline-end:0;width:19px;height:19px}
 .comm-store-ic{color:#d8b4fe}
 .comm-id-row{display:flex;align-items:flex-end;gap:14px;margin-top:34px;position:relative;z-index:1}
 .comm-id-logo{background:none;border:none;padding:0;cursor:pointer;line-height:0;flex:none;position:relative;z-index:0;filter:drop-shadow(0 3px 7px #0006)}
@@ -4910,6 +4915,7 @@ function commIcon(c,size=54){
 function globalRefreshBtn(){
   return `<button class="icon-btn global-refresh-btn" title="${L('تحديث كل شي: البيانات وأحدث نسخة من التطبيق','Refresh everything: data and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshGlobal(this)">${icon('refresh',20)}</button>`;
 }
+function notifCountBadge(n){return n?`<span class="notif-count${n>9?' plus':''}">${n>9?'9+':n}</span>`:'';}
 function topbar(){
   if(isCommunityLocked())return `<div class="topbar"><button class="icon-btn" onclick="navBack()">‹</button>
   <button class="search" onclick="openSearch(${lockedCommunityId})">${icon('search',18)} بحث داخل المجتمع</button>
@@ -4917,7 +4923,7 @@ function topbar(){
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
   return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button><button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
   ${globalRefreshBtn()}
-  <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${boot&&boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button></div>`;
+  <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
 function openSheet(html){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet');sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
 function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet');$('#sheetWrap').classList.remove('open');}
@@ -6852,7 +6858,7 @@ async function renderDiscover(){
    <h1 style="text-align:center;font-size:17px;padding:calc(14px + var(--sat)) 0 9px">Saudimino</h1>
    <div style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
      <span onclick="openGlobalProfile(${me.id})" style="cursor:pointer">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,30)}</span>
-     <button class="icon-btn" style="background:transparent" onclick="openNotifications()">${icon('bell',18)}${boot.unread?`<span class="badge-n">${boot.unread}</span>`:''}</button>
+     <button class="icon-btn" style="background:transparent" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot.unread)}</button>
      <span style="display:flex">${globalRefreshBtn()}</span>
      <button class="grow" style="text-align:start;color:#cfc9f5;font-size:12.5px" onclick="openSearch()">${t('searchPh')}</button>
      ${languageSwitcherHtml()}
@@ -9193,7 +9199,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث كل شي: المجتمع وأحدث نسخة من التطبيق','Refresh everything: the community and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
       <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${preview?'openWallet()':`openWallet('community:${c.id}')`}"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
       <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda')}" aria-label="${L('المتجر','Store','Tienda')}" onclick="${preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
-      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview&&commData.unreadNotifications?`<span class="badge-n">${commData.unreadNotifications}</span>`:''}</button>
+      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview?notifCountBadge(commData.unreadNotifications):''}</button>
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
@@ -13203,7 +13209,7 @@ function profileOtherMenu(cid,uid){
   const myRole=c?c.role:null;
   const isAdmin=['agent','leader','curator'].includes(myRole);
   openSheet(`
-    <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})">${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</button>
+    <button type="button" class="profile-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})">${L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</button>
     <button type="button" class="profile-menu-row" data-profile-menu="copy-link" onclick="copyMemberProfileLink(${cid},${uid})">${L('نسخ رابط العضو','Copy Link')}</button>
     <button type="button" class="profile-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User'):L('البلوك','Block This User')}</button>
     <button type="button" class="profile-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})">${L('البلاغ','Flag for Review')}</button>
@@ -13800,7 +13806,7 @@ function globalProfileMenu(uid){
   const isMe=uid===me.id;
   const chev=`<span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span>`;
   openSheet(`
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${isMe?L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil'):L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})"><span class="gp-menu-ic">${icon('link',40,'#7c3aed')}</span><span class="gp-menu-label">${L('نسخ رابط البروفايل','Copy profile link','Copiar enlace del perfil')}</span></button>
     ${isMe?`${appLanguageRowHtml('global-menu')}
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()"><span class="gp-menu-ic support" aria-hidden="true">!</span><span class="gp-menu-label">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</span>${chev}</button>
