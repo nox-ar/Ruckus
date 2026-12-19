@@ -393,6 +393,7 @@ body:has(.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap) #drawerH
 /* Wiki entry + blog/post pages: the purple drawer handle must not float
    over them (it ruins the page edge); back is the fixed header arrow. */
 body:has(.wiki-entry-page,.post-page) #drawerHandle{display:none!important}
+body:has(.mc-head) #drawerHandle{display:none!important}
 #drawerHandle .dh-pill{width:21px;height:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#8b5cf6,#5b3df0);box-shadow:0 3px 14px #000a,inset 0 0 0 1px #ffffff55;color:#fff;display:flex;align-items:center;justify-content:center}
 html[dir="rtl"] #drawerHandle .dh-pill{border-radius:14px 0 0 14px}
 #drawerHandle .dh-pill svg{width:14px;height:14px;pointer-events:none}
@@ -929,6 +930,28 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 @media (prefers-reduced-motion: reduce){.host-donate-banner{transition:none}.host-donate-rain{display:none}}
 .room-ann-bar{display:flex;align-items:center;gap:8px;background:#00000055;border-radius:10px;padding:7px 10px;margin-top:10px;font-size:12px}
 .room-ann-text{flex:1;min-width:0;line-height:1.55;cursor:pointer;overflow-wrap:anywhere}
+/* chat structure (approved preview): header avatar+sub, red live pill,
+   orange announcement, centered time pills, composer +/emoji/input/mic/coin */
+.chat-head-ava{position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:visible;background:#7c5cff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}
+.chat-head-ava img{width:44px;height:44px;border-radius:50%;object-fit:cover;display:block}
+.chat-head-ava .online-dot{position:absolute;bottom:0;inset-inline-end:0;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #241436}
+.chat-head-main{flex:1;min-width:0}
+.chat-head-main .chat-head-title{font-size:17px}
+.chat-head-sub{font-size:12px;color:#cfc9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-live-actions{justify-content:space-between}
+.go-live-pill{background:#e5484d;padding:9px 20px;font-size:14px}
+.host-donate-wrap{display:inline-flex;align-items:center;gap:8px;color:#e7e2ff;font-size:13px;font-weight:800}
+.room-ann-bar{background:#f59e0b;color:#3a2400;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:900;justify-content:center;text-align:center}
+.room-ann-text{flex:none;text-align:center}
+.host-pill{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#5a3d00;font-size:10px;font-weight:900;border-radius:999px;padding:2px 9px;flex:none}
+.day-sep::before,.day-sep::after{display:none}
+.day-sep{justify-content:center}
+.day-sep span{background:#00000066;padding:4px 14px}
+.composer-coin{width:42px;height:42px;border-radius:50%;padding:0;flex:none;line-height:0;filter:drop-shadow(0 4px 10px #ffb30077)}
+.composer-coin img{width:42px;height:42px;border-radius:50%;object-fit:cover;display:block}
+.composer textarea{background:#3a2d55;color:#fff;border-radius:999px;padding:11px 18px}
+.composer textarea::placeholder{color:#b9b0d8}
+.composer-plus{font-size:30px;font-weight:300;line-height:1}
 .sheet.live-sheet{background:#17171d;color:#fff;border-radius:26px 26px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));text-align:start}
 .live-sheet .ls-handle{width:44px;height:5px;border-radius:999px;background:#3a3a44;margin:2px auto 16px}
 .live-sheet .ls-head{display:flex;align-items:center;justify-content:space-between}
@@ -1522,35 +1545,39 @@ body.sticker-open .new-msg-pill{bottom:calc(46dvh + 78px)}
 .mc-on-h .ttl{font-weight:900;font-size:16.5px;color:#fff}
 html[data-appearance="light"] .mc-on-h .ttl{color:#171233}
 .mc-on-h .n{color:#22c55e;font-weight:700;font-size:13.5px}
-.mc-on-card{margin:0 12px;background:#171233;border-radius:18px;padding:12px 10px 10px;color:#fff}
-.mc-on-strip{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;align-items:flex-start}
+.mc-on-card{margin:0 12px;background:#171233;border-radius:20px;padding:16px 12px 12px;color:#fff}
+.mc-on-strip{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;align-items:flex-start}
 .mc-on-strip::-webkit-scrollbar{display:none}
-.mc-on-all{flex:none;width:76px;border-radius:14px;background:#7c3aed;color:#fff;padding:10px 4px 8px;text-align:center;cursor:pointer}
+.mc-on-all{flex:none;width:84px;border-radius:16px;background:#7c3aed;color:#fff;padding:12px 4px 10px;text-align:center;cursor:pointer}
 .mc-on-all b{display:block;font-size:12.5px;margin-top:4px;white-space:nowrap}
 .mc-on-all span{font-size:12.5px}
 .mc-on-all .dots{display:flex;justify-content:center}
 .mc-on-all .dots i{width:17px;height:17px;border-radius:50%;margin-inline-start:-5px;border:2px solid #7c3aed}
 .mc-on-all .dots i:first-child{margin-inline-start:0}
-.mc-on-cell{flex:none;text-align:center;width:60px;cursor:pointer;background:none;color:#fff;padding:0;position:relative}
+.mc-on-cell{flex:none;text-align:center;width:62px;cursor:pointer;background:none;color:#fff;padding:0;position:relative}
 .mc-on-cell .avatar{margin:0 auto;border:2.5px solid #fff}
 .mc-on-cell .nm{font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc-on-cell .favstar{position:absolute;top:-11px;inset-inline-start:0;color:#facc15;z-index:2;line-height:0;font-size:19px;text-shadow:0 1px 3px #0008}
 .mc-on-empty{align-self:center;color:#a5a0c4;font-size:12.5px;padding:18px 4px}
 .mc-fav-first{padding:8px 16px 0;color:#d97706;font-weight:800;font-size:13px;display:flex;align-items:center;gap:5px}
-.mc-members{margin:10px 0 2px;background:#f8f8f9;color:#111;border-top:1px solid #00000012;border-bottom:1px solid #00000012}
-.mc-member-row{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;text-align:start;background:none;color:#111;cursor:pointer}
-.mc-member-row+.mc-member-row{border-top:1px solid #00000014}
-.mc-member-row .ttl{font-weight:800;font-size:16.5px;white-space:nowrap}
+.mc-members{margin:12px 12px 2px;background:#1e1838;color:#fff;border:1px solid #ffffff14;border-radius:18px;overflow:hidden}
+.mc-member-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;text-align:start;background:none;color:#fff;cursor:pointer}
+.mc-member-row+.mc-member-row{border-top:1px solid #ffffff14}
+.mc-member-row .ttl{font-weight:800;font-size:15.5px;white-space:nowrap}
 .mc-member-row .grow{flex:1;min-width:0}
 .mc-faces{display:flex;align-items:center;flex:none}
-.mc-faces .avatar{margin-inline-start:-11px;border:2.5px solid #f8f8f9;flex:none}
+.mc-faces .avatar{margin-inline-start:-11px;border:2.5px solid #1e1838;flex:none}
 .mc-faces .avatar:first-child{margin-inline-start:0}
-.mc-faces .more{width:44px;height:44px;border-radius:50%;background:#4b4b4f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;letter-spacing:1px;margin-inline-start:-11px;border:2.5px solid #f8f8f9;flex:none}
-.mc-dots{color:#9a9aa0;font-size:19px;font-weight:900;letter-spacing:2px;flex:none;padding:0 2px}
+.mc-faces .more{width:44px;height:44px;border-radius:50%;background:#342a5e;color:#cfc9f5;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;letter-spacing:1px;margin-inline-start:-11px;border:2.5px solid #1e1838;flex:none}
+.mc-dots{color:#a5a0c4;font-size:19px;font-weight:900;letter-spacing:2px;flex:none;padding:0 2px}
 .mc-fav-strip{display:flex;gap:14px;align-items:center;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
 .mc-fav-strip::-webkit-scrollbar{display:none}
-.mc-fav-add{flex:none;width:56px;height:56px;border-radius:50%;border:2px dashed #c9c9cf;background:none;color:#c9c9cf;font-size:30px;font-weight:300;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.mc-fav-cell{flex:none;text-align:center;width:58px;cursor:pointer;background:none;color:#111;padding:0}
+.mc-fav-add{flex:none;width:56px;height:56px;border-radius:50%;border:2px dashed #ffffff44;background:none;color:#cfc9f5;font-size:30px;font-weight:300;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mc-fav-cell{flex:none;text-align:center;width:58px;cursor:pointer;background:none;color:#fff;padding:0}
+html[data-appearance="light"] .mc-members{background:#f1eefc;color:#171233;border-color:#00000010}
+html[data-appearance="light"] .mc-member-row,html[data-appearance="light"] .mc-fav-cell{color:#171233}
+html[data-appearance="light"] .mc-faces .avatar,html[data-appearance="light"] .mc-faces .more{border-color:#f1eefc}
+html[data-appearance="light"] .mc-fav-add{border-color:#b9b0d8;color:#6d28d9}
 .mc-fav-cell .nm{font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc-fav-note{text-align:end;padding:6px 16px 0;color:#b45309;font-size:12.5px;font-weight:700}
 .mc-chips{display:flex;gap:10px;padding:12px 14px 6px}
@@ -8721,7 +8748,7 @@ function mcOnlineHtml(members,favs,allCount,allOnclick,dmOnclick,onlineCount){
   const online=mcMembersCache.filter(u=>u.online)
     .sort((a,b)=>(mcFavIds.has(b.id)-mcFavIds.has(a.id)));
   const onCount=(onlineCount==null?online.length:onlineCount);
-  const onCell=u=>`<button class="mc-on-cell" onclick="${dmOnclick(u)}">${mcFavIds.has(u.id)?'<span class="favstar">★</span>':''}${avatar(u,54,'',{noFrame:true})}<div class="nm">${esc(memberDisplayName(u))}</div></button>`;
+  const onCell=u=>`<button class="mc-on-cell" onclick="${dmOnclick(u)}">${mcFavIds.has(u.id)?'<span class="favstar">★</span>':''}${avatar(u,56,'',{noFrame:true})}<div class="nm">${esc(memberDisplayName(u))}</div></button>`;
   return `<div class="mc-on-h"><span class="ttl">${L('المتصلون الآن','Online now')}</span><span class="n">${onCount} ${L('متصلين','online')}</span></div>
   <div class="mc-on-card"><div class="mc-on-strip">
    <button class="mc-on-all" onclick="${allOnclick}"><span class="dots"><i style="background:#facc15"></i><i style="background:#38bdf8"></i><i style="background:#f472b6"></i></span><b>${L('كل الأعضاء','All members')}</b><span>${allCount}</span></button>
@@ -8983,11 +9010,11 @@ function roomLiveBarHtml(r,cid){
   const active=['voice','screen','video'].map(t=>live[t]?{type:t,...live[t]}:null).filter(Boolean);
   const total=active.reduce((sum,x)=>sum+(x.participants||0),0);
   const first=active[0];
-  const label=first?L('لايف الآن','Live now'):'Go Live';
+  const label=first?L('لايف الآن','Live now'):L('بث مباشر','Go Live');
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0})">${icon('broadcast',20)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   const donateBtn=r.hostId&&r.hostId!==me.id&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
-    ?`<button class="host-donate-coin" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:'';
+    ?`<span class="host-donate-wrap">${L('تبرع للهوست','Donate to host')}<button class="host-donate-coin" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})"><img src="${RIYAL_COIN}" alt=""></button></span>`:'';
   const topActions=`<div class="room-live-actions">${btn}${donateBtn}</div>`;
   const text=r.announcement?`${icon('announce',16)} ${esc(r.announcement)}`
     :r.description?`${icon('pin',16)} ${esc(r.description)} <span style="color:#7dd3fc">${L('عرض الكل','See All')}</span>`:'';
@@ -9063,7 +9090,8 @@ function chatMessagesHtml(st){
   let html='',prev=null,unreadShown=false;
   for(const m of st.messages){
     const newDay=!prev||chatDayKey(m.createdAt)!==chatDayKey(prev.createdAt);
-    if(newDay)html+='<div class="day-sep"><span>'+esc(chatDayLabel(m.createdAt))+'</span></div>';
+    if(newDay)html+='<div class="day-sep"><span>'+esc(chatDayLabel(m.createdAt))+' '+new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})+'</span></div>';
+    else if(prev&&(m.createdAt-prev.createdAt)>=20*60e3)html+='<div class="day-sep"><span>'+new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})+'</span></div>';
     let unreadSep=false;
     if(!unreadShown&&st.firstUnreadId&&m.id===st.firstUnreadId&&m.authorId!==me.id){
       html+='<div class="unread-sep"><span>'+L('رسائل جديدة','New messages')+'</span></div>';
@@ -9319,7 +9347,8 @@ function chatAppendMessages(st,incoming){
     const prev=st.messages[st.messages.length-1];
     const newDay=!prev||chatDayKey(m.createdAt)!==chatDayKey(prev.createdAt);
     let html='';
-    if(newDay)html+='<div class="day-sep"><span>'+esc(chatDayLabel(m.createdAt))+'</span></div>';
+    if(newDay)html+='<div class="day-sep"><span>'+esc(chatDayLabel(m.createdAt))+' '+new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})+'</span></div>';
+    else if(prev&&(m.createdAt-prev.createdAt)>=20*60e3)html+='<div class="day-sep"><span>'+new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})+'</span></div>';
     const grouped=!!prev&&!newDay&&prev.authorId===m.authorId
       &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker'&&!prev.pending
       &&prev.type!=='donation'&&m.type!=='donation';
@@ -9758,10 +9787,11 @@ async function openRoom(roomId,cid,highlightId=null){
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml(r.background,c)}
   <div class="chat-head-wrap">
     <div class="chat-head">
-      <div class="chat-head-title">${esc(r.name)} <span class="cnt">(${r.participantsCount||0})</span></div>
+      <button class="chat-head-btn" onclick="navBack()" title="${L('عودة للدردشات','Back to chats')}" aria-label="${L('عودة للدردشات','Back to chats')}">${icon('back',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
+      <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}${r.onlineNow?'<span class="online-dot"></span>':''}</button>
+      <div class="chat-head-main"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
-      <button class="chat-head-btn" onclick="navBack()" title="${L('عودة للدردشات','Back to chats')}" aria-label="${L('عودة للدردشات','Back to chats')}">${icon('x',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
     </div>
     <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div>
   </div>
@@ -9805,7 +9835,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const bub=mine&&m.myBubble?(m.myBubble==='basic'?'':m.myBubble):(author&&author.bubble);
   const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
   const isRoomHost=!!roomId&&!!chatState&&chatState.target==='room'&&chatState.id===roomId&&!!chatState.room&&chatState.room.hostId===m.authorId;
-  const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,isRoomHost,'',{frame:true})}</button>`;
+  const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,false,'',{frame:true})}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
@@ -9820,11 +9850,11 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
+    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''}" style="${m.type==='sticker'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
-    <div class="msg-meta-bottom">${status}${time}</div>
+    ${status?`<div class="msg-meta-bottom">${status.replace(/ · $/,'')}</div>`:''}
     ${m.failed?`<div><button class="msg-retry" onclick="retryPending('${m.clientId}')">${L('إعادة المحاولة','Retry')}</button><button class="msg-discard" onclick="discardPending('${m.clientId}')">${L('تجاهل','Discard')}</button></div>`:''}
    </div>${(m.type==='sticker'||m.type==='audio')&&realId?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}${roomId&&realId?`<button class="fav-btn" title="${L('تفضيل الرسالة','Favorite message')}" onclick="toggleFavMessage(${roomId},${m.id},this)">${m.favorite?icon('star',16):icon('star-o',16)}</button>`:''}</div>`;
 }
@@ -9959,11 +9989,12 @@ let stickerPanelState=null;
 function composerHtml(target,id,cid){
   return `<div class="composer-wrap"><div id="mentionBox" class="mention-box hidden"></div><div id="quoteBar"></div>
   <div class="composer">
+    <button class="composer-btn composer-plus" title="${L('إرسال صورة','Send photo')}" aria-label="${L('إرسال صورة','Send photo')}" onclick="attachComposerImage('${target}',${id},${cid||'null'})">+</button>
     <button class="composer-btn" id="stickerToggle" title="${L('لوحة الملصقات','Stickers')}" aria-label="${L('لوحة الملصقات','Stickers')}" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})"><span class="composer-emoji" aria-hidden="true">😊</span></button>
-    <textarea id="mbody" rows="1" placeholder="${L('رسالة','Message')}" autocomplete="off" enterkeyhint="send"></textarea>
-    <button class="composer-btn" title="${L('إرسال صورة','Send photo')}" aria-label="${L('إرسال صورة','Send photo')}" onclick="attachComposerImage('${target}',${id},${cid||'null'})">${icon('image',24)}</button>
+    <textarea id="mbody" rows="1" placeholder="${L('اكتب رسالة','Write a message')}" autocomplete="off" enterkeyhint="send"></textarea>
     <button class="composer-btn" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
     <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}">${icon('send',22)}</button>
+    <button class="composer-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="${target==='room'?`openHostDonate(${id},${cid||'null'})`:`openDonate(${id},${cid||'null'})`}"><img src="${RIYAL_COIN}" alt=""></button>
   </div><div id="stickerPanel" class="sticker-panel hidden"></div></div>`;
 }
 async function toggleStickerPanel(target,id,cid,forceOpen=false){
@@ -10697,11 +10728,12 @@ async function openDM(userId,context=null,highlightId=null){
   const dmComm=ctxCid?((curComm&&curComm.id===ctxCid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===ctxCid)):null;
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml('',dmComm)}
   <div class="dm-head">
-    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button>
-    <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})">${avatar(o,36)}</button>
-    <div class="grow chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><b>${esc(memberDisplayName(o))}</b>${nameBadge(o)}<div class="muted" id="dmPresence">${o.online?'<span class="online-dot-ui"></span> '+L('متصل الآن','Online now'):esc(o.username)}${ctxCid?' • '+L('داخل المجتمع','In community'):''}</div></div>
-    <button class="icon-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',18)}</button>
-    <button class="btn green" onclick="openGoLive(${ctxCid||'null'},${o.id})">Go Live</button></div></div>
+    <div class="chat-head"><button class="chat-head-btn" onclick="navBack()" aria-label="${L('عودة','Back')}">${icon('back',26)}</button>
+    <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})">${avatar(o,44)}</button>
+    <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
+    <button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
+    <button class="chat-head-btn" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button></div>
+    <div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',20)}<span>${L('بث مباشر','Go Live')}</span></button><span class="host-donate-wrap">${L('تبرع','Donate')}<button class="host-donate-coin" onclick="openDonate(${o.id},${ctxCid||'null'})" aria-label="${L('تبرع','Donate')}"><img src="${RIYAL_COIN}" alt=""></button></span></div></div>
   <div class="chat-scroll"><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بسياق المجتمع، والرجوع يبقيك داخله','private chat in the community context; back stays inside'):''}</p>
   <div id="loadOlderWrap"></div>
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
