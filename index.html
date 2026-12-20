@@ -4432,40 +4432,28 @@ html.ruckus-test .splash-bg-logo i,html.ruckus-test .splash-bg-logo b,html.rucku
 html.ruckus-test .ruckus-brand-img{display:inline-block;width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-inline-end:8px;background:url(/ruckus-test-logo.webp) center/cover no-repeat;box-shadow:0 6px 16px #6d28d955}
 html.ruckus-test .bc-notif .s-ic{background:url(/ruckus-test-logo.webp) center/cover no-repeat;color:transparent;border-radius:9px}
 
-/* Ruckus trial splash: noise around logo + Saudi map under dua */
-.ruckus-noise,.ruckus-eq,.ruckus-map{display:none}
-html.ruckus-test #splash{padding-bottom:210px}
-html.ruckus-test #splash .splash-best,html.ruckus-test #splash .splash-tag{display:none}
-html.ruckus-test #splash .logo-ring{width:172px;height:172px;animation:ruckusLogoShake .42s ease-in-out infinite alternate}
-@keyframes ruckusLogoShake{from{transform:rotate(-1.6deg) translate(-2px,1px) scale(1)}to{transform:rotate(1.6deg) translate(2px,-2px) scale(1.025)}}
-html.ruckus-test .ruckus-noise{display:block;position:absolute;left:50%;top:36%;width:min(92vw,360px);height:320px;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
-.ruckus-noise b{position:absolute;font-size:34px;font-weight:1000;line-height:1;text-shadow:2px 2px 0 #120d2e,-1px -1px 0 #120d2e,0 0 18px currentColor;animation:ruckusWordPop .62s ease-in-out infinite alternate}
-.ruckus-noise b:nth-child(1){left:50%;top:2px;transform:translateX(-50%) rotate(-3deg);color:#ff7ab6}
-.ruckus-noise b:nth-child(2){left:2px;top:48px;transform:rotate(-14deg);color:#f5c542;animation-delay:.18s}
-.ruckus-noise b:nth-child(3){right:2px;top:48px;transform:rotate(12deg);color:#22d3ee;animation-delay:.36s}
-@keyframes ruckusWordPop{from{margin-top:0;scale:.94}to{margin-top:-9px;scale:1.08}}
-.ruckus-noise i{position:absolute;top:58px;width:74px;height:205px;border:5px solid transparent;border-radius:50%;animation:ruckusArcPulse .8s ease-in-out infinite alternate}
-.ruckus-noise i:nth-of-type(1){left:18px;border-left-color:#f5c542;box-shadow:-8px 0 18px #f5c54233}
-.ruckus-noise i:nth-of-type(2){left:38px;border-left-color:#a855f7;animation-delay:.2s}
-.ruckus-noise i:nth-of-type(3){right:18px;border-right-color:#f5c542;box-shadow:8px 0 18px #f5c54233}
-.ruckus-noise i:nth-of-type(4){right:38px;border-right-color:#22d3ee;animation-delay:.2s}
-@keyframes ruckusArcPulse{from{opacity:.45;scale:.96}to{opacity:1;scale:1.04}}
-.ruckus-noise em{position:absolute;width:38px;height:38px;border-radius:50%;background:#2e1065cc;border:2px solid #c4b5fd;color:#fff;font-style:normal;font-weight:1000;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px #7c3aed88;animation:ruckusBubbleFloat 1.1s ease-in-out infinite alternate}
-.ruckus-noise em::after{content:"";position:absolute;bottom:-7px;left:12px;border:5px solid transparent;border-top-color:#c4b5fd}
-.ruckus-noise em:nth-of-type(1){left:38px;top:18px}.ruckus-noise em:nth-of-type(2){right:38px;top:18px;animation-delay:.25s}
-.ruckus-noise em:nth-of-type(3){left:8px;bottom:28px;animation-delay:.45s}.ruckus-noise em:nth-of-type(4){right:8px;bottom:28px;animation-delay:.65s}
-@keyframes ruckusBubbleFloat{from{transform:translateY(4px) rotate(-4deg)}to{transform:translateY(-7px) rotate(4deg)}}
-html.ruckus-test .ruckus-eq{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;margin-top:14px;position:relative;z-index:1}
-.ruckus-eq i{width:7px;border-radius:99px;background:#a855f7;box-shadow:0 0 12px #a855f788;animation:ruckusEqBounce .55s ease-in-out infinite alternate}
-.ruckus-eq i:nth-child(3n){background:#22d3ee;box-shadow:0 0 12px #22d3ee88}
-.ruckus-eq i:nth-child(1){height:14px}.ruckus-eq i:nth-child(2){height:26px;animation-delay:.1s}.ruckus-eq i:nth-child(3){height:18px;animation-delay:.2s}.ruckus-eq i:nth-child(4){height:32px;animation-delay:.05s}.ruckus-eq i:nth-child(5){height:21px;animation-delay:.3s}.ruckus-eq i:nth-child(6){height:29px;animation-delay:.15s}.ruckus-eq i:nth-child(7){height:16px;animation-delay:.4s}.ruckus-eq i:nth-child(8){height:31px;animation-delay:.25s}.ruckus-eq i:nth-child(9){height:20px;animation-delay:.08s}.ruckus-eq i:nth-child(10){height:27px;animation-delay:.35s}.ruckus-eq i:nth-child(11){height:15px;animation-delay:.18s}
-@keyframes ruckusEqBounce{from{transform:scaleY(.45)}to{transform:scaleY(1.15)}}
-html.ruckus-test #splash .splash-foot{bottom:18px;gap:7px}
-html.ruckus-test #splash .splash-bar-wrap{order:1;margin-top:4px}
-html.ruckus-test #splash .splash-dua{order:2}
-html.ruckus-test .ruckus-map{display:block;order:3;width:104px;height:88px;filter:drop-shadow(0 0 14px #22c55e99);animation:splashRise .9s ease-out 2.15s both}
-html.ruckus-test #splash .splash-dev{order:4}
-@media (prefers-reduced-motion:reduce){html.ruckus-test #splash .logo-ring,.ruckus-noise b,.ruckus-noise i,.ruckus-noise em,.ruckus-eq i,html.ruckus-test .ruckus-map{animation:none}}
+/* Ruckus trial splash: same as the approved preview — purple
+   gradient, logo with faint rings, Ruckus, nothing under the name,
+   white loading bar with the percent under it, dua below. */
+html.ruckus-test #splash{background:linear-gradient(180deg,#5b2ee5 0%,#3b1d9e 45%,#1d1145 100%)!important;color:#fff;padding-bottom:150px}
+html.ruckus-test #splash::before{display:none}
+html.ruckus-test #splash .splash-bg-logo,html.ruckus-test #splash .splash-best,html.ruckus-test #splash .splash-tag,html.ruckus-test #splash .splash-dev{display:none!important}
+html.ruckus-test #splash .logo-ring{width:172px;height:172px}
+html.ruckus-test #splash .splash-rings{width:300px;height:300px}
+html.ruckus-test #splash .splash-rings i{border-color:#ffffff2e}
+html.ruckus-test #splash .splash-rings i:nth-child(2){inset:9%;border-color:#ffffff22}
+html.ruckus-test #splash h1{font-size:calc(46px*var(--fs,1));font-weight:900;color:#fff;margin-top:26px;letter-spacing:0}
+html.ruckus-test #splash .splash-foot{bottom:44px;gap:14px}
+html.ruckus-test #splash .splash-bar-wrap{order:1;width:min(68vw,280px);margin-top:0;display:flex;flex-direction:column}
+html.ruckus-test #splash .splash-bar{order:1}
+html.ruckus-test #splash .splash-pct{order:2}
+html.ruckus-test #splash .splash-bar{height:12px;background:#ffffff33;border:0;box-shadow:none}
+html.ruckus-test #splash .splash-fill{background:#fff;box-shadow:none}
+html.ruckus-test #splash .splash-fill b{display:none}
+html.ruckus-test #splash .splash-ball,html.ruckus-test #splash .splash-burst{display:none}
+html.ruckus-test #splash .splash-pct{position:static;transform:none;display:block;text-align:center;margin-top:12px;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#e6e1ff;font-size:calc(15px*var(--fs,1));font-weight:700}
+html.ruckus-test #splash .splash-dua{order:2;color:#e6e1ff;font-size:calc(17px*var(--fs,1));font-weight:700;text-shadow:none}
+html.ruckus-test #splash .splash-dua::after{display:none}
 </style>
 </head>
 <body>
@@ -4473,7 +4461,7 @@ html.ruckus-test #splash .splash-dev{order:4}
 <linearGradient id="splusGold" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="0.35" stop-color="#f3c94e"/><stop offset="0.65" stop-color="#d99a16"/><stop offset="1" stop-color="#f0bd3a"/></linearGradient>
 <linearGradient id="splusShine" x1="-1.2" y1="0" x2="-0.2" y2="0.35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fffbe8" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animate attributeName="x1" values="-1.2;-1.2;1.1;1.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="-0.2;-0.2;2.1;2.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/></linearGradient>
 </defs></svg>
-<div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><p class="splash-best">التطبيق الأفضل</p><div class="ruckus-noise" aria-hidden="true"><b>ضجة</b><b>ضجة</b><b>ضجة</b><i></i><i></i><i></i><i></i><em>?</em><em>!</em><em>?</em><em>!</em></div><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><div class="ruckus-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h1>Saudimino</h1><script>if(document.documentElement.classList.contains('ruckus-test')){document.querySelector('#splash h1').textContent='Ruckus';}</script><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><svg class="ruckus-map" viewBox="0 0 100 90" aria-hidden="true"><path d="M18 9 L38 3 L55 12 L72 20 L88 38 L96 48 L82 52 L70 58 L58 82 L43 88 L30 70 L18 48 L8 28 Z" fill="#16a34a" stroke="#a7f3c9" stroke-width="2" stroke-linejoin="round"/><circle cx="55" cy="48" r="3.2" fill="#f5c542" stroke="#fff7cc"/></svg><div class="splash-bar-wrap"><span class="splash-pct">0٪</span><div class="splash-bar"><i class="splash-fill"><b></b></i><span class="splash-ball"></span><span class="splash-burst" aria-hidden="true"><em style="--x:26px;--y:-20px;background:#22c55e"></em><em style="--x:34px;--y:-6px;background:#a7f3c9"></em><em style="--x:30px;--y:10px;background:#2ea6ff"></em><em style="--x:16px;--y:22px;background:#f5c542"></em><em style="--x:-4px;--y:28px;background:#22c55e"></em><em style="--x:-20px;--y:18px;background:#a855f7"></em><em style="--x:-26px;--y:-2px;background:#2ea6ff"></em><em style="--x:-14px;--y:-22px;background:#f5c542"></em><em style="--x:8px;--y:-28px;background:#a7f3c9"></em></span></div></div><p class="splash-dev">تطوير: عقيل</p></div></div>
+<div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><p class="splash-best">التطبيق الأفضل</p><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><h1>Saudimino</h1><script>if(document.documentElement.classList.contains('ruckus-test')){document.querySelector('#splash h1').textContent='Ruckus';}</script><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar-wrap"><span class="splash-pct">0٪</span><div class="splash-bar"><i class="splash-fill"><b></b></i><span class="splash-ball"></span><span class="splash-burst" aria-hidden="true"><em style="--x:26px;--y:-20px;background:#22c55e"></em><em style="--x:34px;--y:-6px;background:#a7f3c9"></em><em style="--x:30px;--y:10px;background:#2ea6ff"></em><em style="--x:16px;--y:22px;background:#f5c542"></em><em style="--x:-4px;--y:28px;background:#22c55e"></em><em style="--x:-20px;--y:18px;background:#a855f7"></em><em style="--x:-26px;--y:-2px;background:#2ea6ff"></em><em style="--x:-14px;--y:-22px;background:#f5c542"></em><em style="--x:8px;--y:-28px;background:#a7f3c9"></em></span></div></div><p class="splash-dev">تطوير: عقيل</p></div></div>
 <div id="appUpdateVeil" role="status" aria-live="polite"><div class="uv-ring"><i class="uv-spin"></i><span>S</span></div><b>جارٍ التحديث</b><small>ثوانٍ وترجع لنفس مكانك</small></div>
 <div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
@@ -22309,7 +22297,7 @@ function renderDeveloperSettings(){
    <div class="dev-card" data-dev-section="ruckus" data-ruckus-keep>
      <h2>${icon('sparkles',18)} ${L('تجربة هوية Ruckus','Try Ruckus identity','Probar identidad Ruckus')}
        <span class="grow"></span><span class="dev-status ${ruckusTestOn?'live':''}">${ruckusTestOn?L('شغالة عندك','On for you','Activa para ti'):L('مطفأة','Off','Apagada')}</span></h2>
-     <p>${L('تشغّل شكل Ruckus الجديد عندك لحالك على هذا الجهاز: الاسم واللوقو البنفسجي ومقدمة ضجة ضجة ضجة حول اللوقو وخريطة السعودية تحت الدعاء وعضوية R+ بنفس حركتها وخطها، والمنتديات الرسمية Ruckus AR/EN/ES. ما يتغيّر أي اسم أو بيانات أو عضوية عند أحد، وإطفاؤها يرجّع كل شي كما كان. التبديل يعيد تحميل الصفحة.','Turns on the new Ruckus look for you alone on this device: name, purple logo, R+ membership with the same motion and lettering, and official forums as Ruckus AR/EN/ES. No name, data or membership changes for anyone, and turning it off restores everything. Toggling reloads the page.','Activa el nuevo aspecto Ruckus solo para ti en este dispositivo. No cambia ningún dato y al apagarlo todo vuelve.')}</p>
+     <p>${L('تشغّل شكل Ruckus الجديد عندك لحالك على هذا الجهاز: الاسم واللوقو البنفسجي وعضوية R+ بنفس حركتها وخطها، والمنتديات الرسمية Ruckus AR/EN/ES. ما يتغيّر أي اسم أو بيانات أو عضوية عند أحد، وإطفاؤها يرجّع كل شي كما كان. التبديل يعيد تحميل الصفحة.','Turns on the new Ruckus look for you alone on this device: name, purple logo, R+ membership with the same motion and lettering, and official forums as Ruckus AR/EN/ES. No name, data or membership changes for anyone, and turning it off restores everything. Toggling reloads the page.','Activa el nuevo aspecto Ruckus solo para ti en este dispositivo. No cambia ningún dato y al apagarlo todo vuelve.')}</p>
      <label class="dev-switch-row" style="cursor:pointer;padding:8px 0">
        <span class="dev-switch"><input type="checkbox" id="devRuckusOn" ${ruckusTestOn?'checked':''} onchange="devToggleRuckusTest(this.checked)"><i></i></span>
        <b>${L('تجربة هوية Ruckus عندي','Ruckus identity trial for me','Prueba Ruckus para mí')}</b>
