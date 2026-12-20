@@ -2725,6 +2725,36 @@ html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
 .studio-theme-panel .tp-bars{margin-top:auto;width:100%;padding:12px 4px 14px;border-radius:10px 10px 0 0}
 .studio-theme-panel .tp-bar{height:7px;border-radius:99px;background:#ffffffd9;margin:0 auto 9px}
 .studio-theme-cap{text-align:center;color:#8a87a8;font-size:calc(12.5px*var(--fs,1));font-weight:700;padding:8px 0 2px}
+/* developer-only ready-made community themes picker */
+.dev-theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dev-theme-card{border:2px solid #ffffff26;border-radius:16px;overflow:hidden;background:#171233;color:#fff;padding:0;text-align:start;cursor:pointer;font-family:inherit;position:relative}
+.dev-theme-card.on{border-color:#22c55e}
+.dev-theme-card .dt-check{position:absolute;top:7px;inset-inline-end:7px;width:22px;height:22px;border-radius:50%;background:#22c55e;color:#fff;display:none;align-items:center;justify-content:center;z-index:2}
+.dev-theme-card.on .dt-check{display:flex}
+.dev-theme-prev{height:104px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.dev-theme-prev .dt-head{height:26px;border-radius:8px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:11px;font-weight:900}
+.dev-theme-prev .dt-row{height:16px;border-radius:6px}
+.dev-theme-prev .dt-btn{margin-top:auto;height:22px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff}
+.dev-theme-name{padding:9px 10px 3px;font-weight:900;font-size:calc(13px*var(--fs,1))}
+.dev-theme-desc{padding:0 10px 10px;color:#b9b3e6;font-size:calc(11px*var(--fs,1));line-height:1.5}
+.dev-theme-dots{display:flex;gap:4px;padding:0 10px 10px}
+.dev-theme-dots i{width:14px;height:14px;border-radius:50%;border:1px solid #ffffff40}
+/* applied preset inside the community page only (app theme untouched) */
+.comm-preset{min-height:100dvh}
+.comm-preset-pastel{background:#fff6f1;color:#3a2e3f}
+.comm-preset-pastel .card{background:#ffffff;border-color:#b83a5f26;color:#3a2e3f;box-shadow:0 2px 10px #b83a5f14}
+.comm-preset-pastel h2.sec{color:#3a2e3f}
+.comm-preset-pastel .muted{color:#6e5a72}
+.comm-preset-pastel .comm-tab{color:#6e5a72}
+.comm-preset-pastel .comm-tab.on{color:#b83a5f;border-bottom-color:#b83a5f}
+.comm-preset-pastel .comm-purple-btn{background:#b83a5f}
+.comm-preset-jeddah{background:#062a3a;color:#effafc}
+.comm-preset-jeddah .card{background:#0b3d52;border-color:#0b7c8c55;color:#effafc}
+.comm-preset-jeddah h2.sec{color:#effafc}
+.comm-preset-jeddah .muted{color:#a8cbd3}
+.comm-preset-jeddah .comm-tab{color:#a8cbd3}
+.comm-preset-jeddah .comm-tab.on{color:#fff;border-bottom-color:#ff7a59}
+.comm-preset-jeddah .comm-purple-btn{background:#0b7c8c}
 .studio-publish{display:block;width:100%;padding:16px;border-radius:13px;background:#8b5cf6;color:#fff;font-size:calc(16px*var(--fs,1));font-weight:900;text-align:center;margin-top:16px;box-shadow:0 8px 20px #8b5cf655}
 /* design sizes page + theme/banners (app dark theme, approved preview) */
 .dsizes-wrap{background:linear-gradient(180deg,#1b1245,#120d2e 220px);margin:-12px -12px -96px;padding:14px 12px calc(110px + env(safe-area-inset-bottom));min-height:100vh;color:#fff}
@@ -7122,7 +7152,7 @@ function commCoverBg(c){
   if(img)return `background-image:url(${img});background-size:cover;background-position:center`;
   if(c.official)return `background:linear-gradient(150deg,${{ar:'#063b2a,#0b7a4b 58%,#04231a',en:'#0b1e4b,#17509e 58%,#06122e',es:'#4a0810,#a61220 58%,#2e050a'}[c.official]||'#3b1470,#120d2e'})`;
   if(c.saudi)return '';
-  return `background:linear-gradient(155deg,${esc(c.color||'#5b3df0')},#171233 78%)`;
+  return `background:linear-gradient(155deg,${esc(c.color||'#5b3df0')},${c.themePreset&&c.themeGradient?esc(c.themeGradient):'#171233'} 78%)`;
 }
 function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
@@ -9638,7 +9668,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       ${['agent','leader'].includes(c.role)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
   }
   const activeCards=communityActiveCardsHtml(c,commData);
-  const applyCommunityView=()=>{view.innerHTML=`
+  const applyCommunityView=()=>{view.innerHTML=`${c.themePreset?`<div class="comm-preset comm-preset-${c.themePreset}">`:''}
   <div class="comm-top ${!c.cover&&!c.banner&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.banner&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center`:commCoverBg(c)}">
    <div class="comm-top-shade">
     <div class="comm-top-row">
@@ -9669,7 +9699,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     .map(([t,l])=>`<button class="comm-tab ${commTab===t?'on':''}" onclick="openCommunity(${c.id},'${t}')">${l}</button>`).join('')}</div>
   ${body}
   <div style="height:${preview?150:98}px"></div>
-  ${preview?previewJoinBarHtml(c):floatbarHtml(c.id,commData,c.joined)}`;
+  ${preview?previewJoinBarHtml(c):floatbarHtml(c.id,commData,c.joined)}${c.themePreset?'</div>':''}`;
   bindPosts(()=>openCommunity(c.id,commTab,true));
   window.scrollTo(0,y);};
   applyCommunityTransition(transition,applyCommunityView);
@@ -17891,11 +17921,26 @@ const THEME_SLOTS={primary:[900,1600],secondary:[900,1600],headerLogo:[1000,200]
   infoBanner:[900,1600],leaderboardBg:[900,1600]};
 function studioThemeDraft(c){
   if(!window._thDraft||window._thDraft.cid!==c.id)
-    window._thDraft={cid:c.id,color:c.color||'#5b3df0',gradient:c.themeGradient||'#120d2e',
+    window._thDraft={cid:c.id,preset:c.themePreset||'',color:c.color||'#5b3df0',gradient:c.themeGradient||'#120d2e',
       primary:c.themePrimaryBg||'',secondary:c.themeSecondaryBg||'',
       headerLogo:c.headerLogo||'',headerBanner:c.banner||'',sideBanner:c.sideBanner||'',
       cardBanner:c.cardBanner||'',infoBanner:c.infoBanner||'',leaderboardBg:c.leaderboardBg||''};
   return window._thDraft;
+}
+/* Ready-made identity themes from the identity file — developer
+   accounts only (owner + QA). Colors are the file palettes. */
+const DEV_THEME_PRESETS={
+ pastel:{name:['باستيل ناعم','Soft Pastel','Pastel suave'],desc:['لطيف وودود وخفيف','Gentle, friendly, light','Suave y ligero'],
+  bg:'#fff6f1',surface:'#ffffff',primary:'#b83a5f',accent:'#7c6bd9',text:'#3a2e3f',muted:'#6e5a72',gradient:'#7c6bd9'},
+ jeddah:{name:['بحر جدة','Jeddah Sea','Mar de Yeda'],desc:['منعش وشبابي وساحلي','Fresh, youthful, coastal','Fresco y costero'],
+  bg:'#062a3a',surface:'#0b3d52',primary:'#0b7c8c',accent:'#ff7a59',text:'#effafc',muted:'#a8cbd3',gradient:'#062a3a'}};
+function studioThemePresetPick(cid,key){
+  const t=window._thDraft;if(!t||t.cid!==cid)return;
+  const c=(boot.communities||[]).find(x=>x.id===cid)||curComm||{};
+  t.preset=key;
+  if(key&&DEV_THEME_PRESETS[key]){t.color=DEV_THEME_PRESETS[key].primary;t.gradient=DEV_THEME_PRESETS[key].gradient;}
+  else{t.color=c.themePrevColor||c.color||'#5b3df0';t.gradient=c.themePrevGradient||c.themeGradient||'#120d2e';}
+  openLeaderStudio(cid,'theme');
 }
 async function studioThemePick(cid,which,input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
@@ -17915,7 +17960,7 @@ async function studioThemePublish(cid,btn){
   if(btn)btn.disabled=true;
   try{
     const d=await post(`/api/communities/${cid}/update`,
-      {color:t.color,themeGradient:t.gradient,themePrimaryBg:t.primary,themeSecondaryBg:t.secondary,
+      {color:t.color,themeGradient:t.gradient,themePreset:t.preset||'',themePrimaryBg:t.primary,themeSecondaryBg:t.secondary,
        headerLogo:t.headerLogo,banner:t.headerBanner,sideBanner:t.sideBanner,
        cardBanner:t.cardBanner,infoBanner:t.infoBanner,leaderboardBg:t.leaderboardBg});
     if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
@@ -18281,7 +18326,27 @@ async function openLeaderStudio(cid,tabName,nav){
         <input type="file" accept="image/*" class="hidden" onchange="studioThemePick(${c.id},'${which}',this)"></label>
       ${t[which]?`<button class="btn danger" style="flex:none;padding:8px 10px" onclick="studioThemeClear(${c.id},'${which}')">${icon('trash',15)}</button>`:''}
     </div>`;
+    const devThemeCard=(key,name,desc,p)=>`<button class="dev-theme-card ${t.preset===key?'on':''}" onclick="studioThemePresetPick(${c.id},'${key}')">
+      <span class="dt-check">${icon('check',13)}</span>
+      <span class="dev-theme-prev" style="background:${p.bg}">
+        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">${esc(c.name)}</span>
+        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
+        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
+        <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
+      </span>
+      <span class="dev-theme-name">${name}</span>
+      <span class="dev-theme-desc">${desc}</span>
+      <span class="dev-theme-dots">${[p.bg,p.surface,p.primary,p.accent,p.text].map(col=>`<i style="background:${col}"></i>`).join('')}</span>
+    </button>`;
+    const curPal={bg:'#120d2e',surface:'#211850',primary:t.preset?(c.themePrevColor||c.color||'#5b3df0'):t.color,accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'};
     body=`<div class="theme-dark">
+    ${me&&me.isDeveloper?`${studioGroupHead(L('ثيمات جاهزة — للمطور فقط','Ready-made themes — developer only','Temas listos — solo desarrollador'))}
+    <div class="dev-theme-grid">
+      ${devThemeCard('',L('الحالي','Current','Actual'),L('ثيم مجتمعك كما هو','Your community theme as-is','Tu tema actual'),curPal)}
+      ${devThemeCard('pastel',L(...DEV_THEME_PRESETS.pastel.name),L(...DEV_THEME_PRESETS.pastel.desc),DEV_THEME_PRESETS.pastel)}
+      ${devThemeCard('jeddah',L(...DEV_THEME_PRESETS.jeddah.name),L(...DEV_THEME_PRESETS.jeddah.desc),DEV_THEME_PRESETS.jeddah)}
+    </div>
+    <p class="hint" style="color:#b9b3e6;margin:8px 2px 0">${L('اختر ثيمًا وشوف معاينته تحت، ثم انشر الثيم عشان يتطبق على المجتمع. اختيار «الحالي» يرجّع ألوانك اللي قبل الثيم الجاهز.','Pick a theme, check the live preview below, then publish to apply it to the community. Choosing Current restores your previous colors.','Elige un tema, mira la vista previa y publícalo. Actual restaura tus colores.')}</p>`:''}
     ${studioGroupHead(L('تعديل الثيم','Edit theme'))}
     <div class="studio-rows">
       <div class="studio-row" style="cursor:default">
