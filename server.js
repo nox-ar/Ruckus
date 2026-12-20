@@ -4684,7 +4684,7 @@ async function api(req,res,url){
       for(const m of leaders)notify(m.userId,'listing-review',
         action==='accept'
           ?'انقبل إدراج مجتمع «'+c.name+'» في استكشف ✓ صار يظهر للكل في صفحة استكشف'
-          :'انرفض إدراج مجتمع «'+c.name+'» في استكشف. السبب: '+reason+' — عدّل المطلوب وأعد الإرسال من لوحة تحكم الاستوديو',
+          :'انرفض إدراج مجتمع «'+c.name+'» في استكشف. السبب: '+reason+' — عدّل المطلوب وأعد الإرسال من لوحة تحكم RCM',
         'community:'+c.id,c.id);
       await persistNow();
       return send(res,200,{ok:true,listing:c.listing,developer:developerData(me)});
@@ -6139,7 +6139,7 @@ async function api(req,res,url){
     }
     if(sub==='studio'&&method==='GET'){
       if(needAuth())return;
-      if(!isLeader(me.id,c.id))return send(res,403,{error:'استوديو الوكيل/القائد لوكيل المجتمع والقادة فقط'});
+      if(!isLeader(me.id,c.id))return send(res,403,{error:'RCM لوكيل المجتمع والقادة فقط'});
       return send(res,200,{community:communityView(c,me.id),analytics:communityAnalytics(c),
         communityWallet:{coins:Math.max(0,Math.trunc(+c.walletCoins||0)),
           donations:(Array.isArray(c.donationLedger)?c.donationLedger:[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,50)
@@ -6277,7 +6277,7 @@ async function api(req,res,url){
     }
     if(sub==='leave'&&method==='POST'){
       if(!myM||myM.status==='left') return send(res,400,{error:'أنت مو عضو في هذا المجتمع'});
-      if(myM.role==='agent') return send(res,400,{error:'وكيل المجتمع ما يقدر يغادر قبل نقل الوكالة من استوديو الوكيل/القائد'});
+      if(myM.role==='agent') return send(res,400,{error:'وكيل المجتمع ما يقدر يغادر قبل نقل الوكالة من RCM'});
       // Leaving preserves the whole membership (rep, level, streak, role
       // and community profile) for an exact return; while away the member
       // is excluded from member lists/counts/statistics and shows a small
