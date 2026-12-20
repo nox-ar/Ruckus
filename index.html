@@ -1412,6 +1412,37 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .scr-invite-btn{background:#5ee10a;color:#fff;font-weight:900;border-radius:10px;padding:9px 16px;flex:none}
 .scr-invite-btn[disabled]{background:#ffffff22;color:#ffffff99}
 .scr-invite-all{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#5ee10a;color:#fff;font-weight:900;border-radius:10px;padding:15px;margin:14px 0 6px;font-size:calc(16px*var(--fs,1))}
+
+/* Voice chat panel above the chat itself (reference clip): host avatar
+   outside a long translucent pill (count + plus), then a translucent
+   panel of dashed + circles — tapping one invites group members, and
+   the invite arrives with accept / decline. Filled circles are the
+   speakers; a dimmed avatar is a pending invite. */
+#roomVoiceBar{flex:none;width:100%;position:relative;z-index:1}
+.voice-room-panel{margin:4px 10px 6px;color:#fff}
+.voice-slots{background:#00000038;border-radius:18px;padding:18px 14px 10px;backdrop-filter:blur(8px)}
+.voice-slots-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px}
+.voice-slot{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;color:#fff;padding:0;min-width:0}
+.voice-slot .vs-circle{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;position:relative}
+.voice-slot.empty .vs-circle{border:1.8px dashed #ffffff8c;color:#ffffffd9;font-size:26px;font-weight:300;background:#0000001f}
+.voice-slot.empty:active .vs-circle{background:#ffffff2e;transform:scale(.94)}
+.voice-slot.pending .vs-circle{border:1.8px dashed #f5c542b3}
+.voice-slot.pending img,.voice-slot.pending .ava{opacity:.55;filter:saturate(.6)}
+.voice-slot .vs-name{font-size:calc(11px*var(--fs,1));font-weight:700;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #0009}
+.voice-slot .vs-sub{font-size:calc(10px*var(--fs,1));color:#ffffffb3;font-weight:700;margin-top:-3px}
+.voice-slot .vs-mic{position:absolute;bottom:-2px;inset-inline-end:-2px;width:22px;height:22px;border-radius:50%;background:#e5484d;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #00000055}
+.voice-slot.speaking .vs-circle{box-shadow:0 0 0 2.5px #22c55e,0 0 14px #22c55e88}
+.voice-grip{width:44px;height:5px;border-radius:999px;background:#ffffff59;margin:12px auto 2px}
+.voice-pill-btn{width:52px;height:52px;border-radius:50%;background:#00000038;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.voice-pill-btn.end{background:#e5484d}
+.voice-pill-btn.muted{background:#e5484d}
+.voice-join-btn{background:#5ee10a;color:#fff;font-weight:900;border-radius:999px;padding:13px 22px;flex:none}
+.voice-invite-card{text-align:center;padding:6px 4px 2px}
+.voice-invite-card .vi-ava{display:flex;justify-content:center;margin-bottom:10px}
+.voice-invite-actions{display:flex;gap:10px;margin-top:16px}
+.voice-invite-actions button{flex:1;border-radius:14px;padding:15px;font-weight:900;font-size:calc(16px*var(--fs,1));color:#fff}
+.voice-invite-actions .vi-accept{background:#22c55e}
+.voice-invite-actions .vi-decline{background:#e5484d}
 .scr-mini{position:absolute;inset-inline-end:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:118px;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px #000a}
 .scr-mini img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
 .scr-sync .chip{background:var(--at-surface2,#ffffff14);color:var(--at-text,#fff);font-weight:800}
@@ -12304,7 +12335,7 @@ function roomLiveBarHtml(r,cid){
   const label=first?L('لايف الآن','Live now'):L('بث مباشر','Go Live');
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const screenId=live.screen?live.screen.id:0;
-  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0},${screenId})">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
+  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0},${screenId},'${first?first.type:''}')">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   const donateBtn=r.hostId&&r.hostId!==me.id&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
     ?`<button class="host-donate-coin" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:'';
   return `<div class="room-live-actions">${btn}${donateBtn}</div>`;
@@ -12336,6 +12367,7 @@ function cycleRoomAnn(roomId,cid){
    marquee (and the live pill) never restart mid-animation. */
 function setRoomBars(r,cid){
   if(typeof scrRoomPanel==='function')scrRoomPanel(r,cid);
+  if(typeof voiceRoomPanel==='function')voiceRoomPanel(r,cid);
   const bar=$('#roomLiveBar');
   if(bar){const html=roomLiveBarHtml(r,cid);if(bar._sig!==html){bar._sig=html;bar.innerHTML=html;}}
   const ann=$('#roomAnnBar');
@@ -12390,11 +12422,12 @@ function showHostDonationFx(m){
   setTimeout(()=>{banner.classList.remove('on');setTimeout(()=>banner.remove(),500);},3400);
   setTimeout(()=>rain.remove(),4200);
 }
-function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId,screenId){
+function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId,screenId,activeType){
   if(!joined){confirmJoinChat(roomId,cid);return;}
   if(readOnly==='archived'){toast(L('هذه الغرفة مؤرشفة','This room is archived'));return;}
   if(readOnly==='admin'&&!canModerate){toast(L('غرفة الإعلانات الإدارية للقراءة فقط — اللايف فيها للقائد والمنسقين','Admin announcements are read-only — live is for leaders and curators'));return;}
   if(screenId&&scrLiveCache&&scrLiveCache.id===screenId){scrLiveMenu();return;}
+  if(activeId&&activeType==='voice'){voiceLiveMenu(activeId,roomId,cid);return;}
   if(activeId&&activeId!==screenId){openLive(activeId);return;}
   if(screenId)return;
   openStartLiveSheet({cid,roomId});
@@ -13190,7 +13223,7 @@ async function openRoom(roomId,cid,highlightId=null){
       ${r.joined&&r.canPost!==false?`<button class="chat-head-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
-    <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${roomAnnBarHtml(r,cid)}</div><div id="roomScreenBar"></div>
+    <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${roomAnnBarHtml(r,cid)}</div><div id="roomScreenBar"></div><div id="roomVoiceBar"></div>
   </div>
   <div class="chat-scroll"><div id="loadOlderWrap"></div>
   <div class="msgs" id="msgs"></div></div>
@@ -13207,6 +13240,7 @@ async function openRoom(roomId,cid,highlightId=null){
   if(!transferForMe&&!r.joined&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
   maybeHostTransferPrompt(st);
   if(r.live&&r.live.screen)scrRoomPanel(r,cid,true);
+  if(r.live&&r.live.voice)voiceRoomPanel(r,cid,true);
   if(highlightId){
     const el=document.getElementById('msg-'+highlightId);
     if(el){el.classList.add('hl');st.atBottom=false;
@@ -14800,7 +14834,7 @@ function openDmSearch(userId,cid){
   setTimeout(()=>{const i=$('#dmQ');if(i)i.focus();},60);
 }
 function liveCard(l){
-  return `<div class="card" onclick="${l.communityId&&isPreviewing(l.communityId)?`showPreviewJoinPrompt(${l.communityId})`:(l.type==='screen'&&l.roomId?`openRoom(${l.roomId},${l.communityId})`:`openLive(${l.id})`)}" style="cursor:pointer">
+  return `<div class="card" onclick="${l.communityId&&isPreviewing(l.communityId)?`showPreviewJoinPrompt(${l.communityId})`:((l.type==='screen'||l.type==='voice')&&l.roomId?`openRoom(${l.roomId},${l.communityId})`:`openLive(${l.id})`)}" style="cursor:pointer">
    <div class="row"><span class="live-tag">LIVE</span><b class="grow">${esc(l.title)}</b>
    <span class="muted">${l.type==='voice'?icon('mic',16)+' صوتية':l.type==='video'?icon('video',16)+' فيديو/شاشة':icon('film',16)+' مشاهدة'} • ${l.participants.length} حاضر</span></div>
    <div class="avatars-over" style="margin-top:8px">${l.participants.slice(0,8).map(p=>avatar(p.user,32)).join('')}</div></div>`;
@@ -14849,7 +14883,17 @@ async function startLiveFromSheet(){
   }
   try{
     const d=await post('/api/live',{type:st.type,communityId:st.cid,roomId:st.roomId,askToTalk:st.askToTalk});
-    liveSheetState=null;closeSheet();openLive(d.live.id);
+    liveSheetState=null;closeSheet();
+    if(st.type==='voice'&&st.roomId){
+      voiceLiveCache=d.live;rtc.liveId=d.live.id;
+      if(chatState&&chatState.target==='room'&&chatState.id===st.roomId){
+        if(chatState.room){chatState.room.live=chatState.room.live||{};chatState.room.live.voice={id:d.live.id,participants:1,hostId:me.id};}
+        voiceRoomPanel(chatState.room,st.cid,true);
+      }else await openRoom(st.roomId,st.cid);
+      startVoice(d.live.id,1);
+      return;
+    }
+    openLive(d.live.id);
   }catch(e){toast(e.message);}
 }
 async function pickScreenChat(st){
@@ -15739,9 +15783,221 @@ function scrCoinTap(){
   if(host&&host.user)donateProfileCache[l.hostId]={id:l.hostId,name:memberDisplayName(host.user),username:host.user.username||'',avatar:host.user.avatar||'',color:host.user.color,accent:host.user.accent,frame:host.user.frame,plus:!!host.user.plus,online:true};
   openDonate(l.hostId,l.communityId||null);
 }
+/* ---------- Voice chat in the chat (reference clip) ----------
+   Host avatar outside a long translucent pill (count + plus), below it
+   a translucent panel of dashed + circles. Tapping a dashed circle (or
+   the plus) opens Invite with the group members; the invite arrives
+   for them with accept / decline, and accepting fills a circle. */
+let voiceLiveCache=null,voiceRoomSig='',voiceFetchAt=0,voicePromptShownId=0,voicePresenceAt=0;
+async function voiceRoomPanel(r,cid,force){
+  const bar=$('#roomVoiceBar');if(!bar||!r)return;
+  const voice=r.live&&r.live.voice;
+  if(!voice){
+    if(bar.innerHTML){bar.innerHTML='';syncChatHeadSpace();}
+    if(voiceLiveCache&&voiceLiveCache.roomId===r.id){voiceLiveCache=null;voiceRoomSig='';stopVoice();}
+    return;
+  }
+  const nowMs=Date.now();
+  if(!force&&voiceLiveCache&&voiceLiveCache.id===voice.id&&nowMs-voiceFetchAt<2000)return;
+  voiceFetchAt=nowMs;
+  let l;
+  try{const d=await api('/api/live/'+voice.id);l=d.live;
+    if(d.signals&&d.signals.length)handleSignals(d.signals,l);
+  }catch(e){return;}
+  if(!$('#roomVoiceBar'))return;
+  voiceLiveCache=l;rtc.liveId=l.id;
+  if(l.participants.some(p=>p.userId===me.id)&&nowMs-voicePresenceAt>20000){
+    voicePresenceAt=nowMs;
+    post('/api/live/'+l.id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});
+  }
+  const sig=JSON.stringify([l.participants.map(p=>[p.userId,p.role,p.muted,p.hand]),
+    (l.invites||[]).map(x=>x.userId),l.myInvite?l.myInvite.fromId:0,rtc.muted]);
+  if(sig!==voiceRoomSig||force||!bar.innerHTML){voiceRoomSig=sig;renderVoicePanel(l,cid);}
+  if(l.myInvite&&voicePromptShownId!==l.id)showVoiceInvitePrompt(l,cid);
+}
+function renderVoicePanel(l,cid){
+  const bar=$('#roomVoiceBar');if(!bar)return;
+  const host=l.participants.find(p=>p.userId===l.hostId);
+  const speakers=l.participants.filter(p=>p.role==='speaker'&&p.userId!==l.hostId);
+  const pending=(l.invites||[]).filter(x=>!l.participants.some(p=>p.userId===x.userId));
+  const mePart=l.participants.find(p=>p.userId===me.id);
+  const canTalk=l.hostId===me.id||!l.askToTalk||(mePart&&mePart.role==='speaker');
+  const filled=speakers.length+pending.length;
+  const total=Math.max(6,Math.ceil((filled+1)/3)*3);
+  const slotSpeaker=p=>`<button class="voice-slot ${p.muted?'':'speaking'}" onclick="openChatProfile(${p.userId},${cid})">
+    <span class="vs-circle">${avatar(p.user,58,'',{frame:true,noDot:true})}
+    ${p.muted?`<span class="vs-mic">${icon('mic-off',12)}</span>`:''}</span>
+    <span class="vs-name" dir="auto">${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</span>
+    ${p.hand?`<span class="vs-sub">${icon('hand',12)} ${L('رافع يده','Hand raised')}</span>`:''}</button>`;
+  const slotPending=x=>`<div class="voice-slot pending">
+    <span class="vs-circle">${avatar(x.user,58,'',{frame:true,noDot:true})}</span>
+    <span class="vs-name" dir="auto">${esc(x.user?memberDisplayName(x.user):L('عضو','Member'))}</span>
+    <span class="vs-sub">${L('مدعو…','Invited…')}</span></div>`;
+  const slotEmpty=()=>`<button class="voice-slot empty" onclick="voiceInvite(${cid})" aria-label="${L('دعوة عضو للدردشة الصوتية','Invite a member to voice chat')}">
+    <span class="vs-circle">+</span><span class="vs-name">&nbsp;</span></button>`;
+  let slots=speakers.map(slotSpeaker).join('')+pending.map(slotPending).join('');
+  for(let i=filled;i<total;i++)slots+=slotEmpty();
+  bar.innerHTML=`<div class="voice-room-panel">
+   <div class="scr-vid-strip">
+     <span class="scr-host-wrap">${host?hostAvatar(host.user,62,true):avatar(null,62)}<span class="scr-host-pill">♛ Host</span></span>
+     <div class="scr-vid-pill">
+       <button class="scr-count" onclick="voiceMembers(${cid})" aria-label="${L('الحاضرون','Participants')}"><i></i>${l.participants.length}</button>
+       <button class="scr-plus" onclick="voiceInvite(${cid})" aria-label="${L('دعوة أعضاء','Invite members')}">+</button>
+       <span style="flex:1"></span>
+       ${mePart?`<button class="voice-pill-btn ${rtc.muted?'muted':''}" ${canTalk?'':'disabled style="opacity:.45"'} onclick="toggleMute(${l.id},${canTalk?1:0})" aria-label="${rtc.muted?L('افتح الميكروفون','Unmute'):L('كتم','Mute')}">${icon(rtc.muted?'mic-off':'mic',22)}</button>
+       <button class="voice-pill-btn end" onclick="voiceLeaveConfirm(${cid})" aria-label="${l.hostId===me.id?L('إنهاء الدردشة الصوتية','End voice chat'):L('مغادرة الدردشة الصوتية','Leave voice chat')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16.4c-.3-.8-1.6-1.2-3.9-2-1-.3-1.8.2-2.4.9-.3.4-.8.5-1.3.3-2.1-.9-3.9-2.7-4.8-4.8-.2-.5-.1-1 .3-1.3.7-.6 1.2-1.4.9-2.4-.8-2.3-1.2-3.6-2-3.9C6.4 3 5 4.6 5 6.2 5 13.4 10.6 19 17.8 19c1.6 0 3.2-1.4 3.2-2.6z" transform="rotate(135 12 12)"/></svg></button>`
+       :`<button class="voice-join-btn" onclick="voiceJoin(${l.id},${cid})">${L('انضم للصوتية','Join voice')}</button>`}
+     </div>
+   </div>
+   <div class="voice-slots"><div class="voice-slots-grid">${slots}</div><div class="voice-grip"></div></div>
+  </div>`;
+  syncChatHeadSpace();
+}
+async function voiceJoin(id,cid){
+  try{
+    await post('/api/live/'+id+'/join');
+    const d=await api('/api/live/'+id);voiceLiveCache=d.live;voiceRoomSig='';
+    const mePart=d.live.participants.find(p=>p.userId===me.id);
+    const canTalk=d.live.hostId===me.id||!d.live.askToTalk||(mePart&&mePart.role==='speaker');
+    if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,cid,true);
+    startVoice(id,canTalk?1:0);
+  }catch(e){toast(e.message);}
+}
+function voiceLeaveConfirm(cid){
+  const l=voiceLiveCache;if(!l)return;
+  if(l.hostId!==me.id){voiceLeave(cid);return;}
+  openSheet(`<h3>${L('إنهاء الدردشة الصوتية للكل؟','End voice chat for everyone?')}</h3>
+   <div class="voice-invite-actions">
+     <button class="vi-decline" onclick="closeSheet()">${L('لا','No')}</button>
+     <button class="vi-accept" onclick="closeSheet();voiceLeave(${cid})">${L('نعم','Yes')}</button>
+   </div>`);
+}
+async function voiceLeave(cid){
+  const l=voiceLiveCache;if(!l)return;
+  stopVoice();
+  await post('/api/live/'+l.id+'/leave').catch(()=>{});
+  voiceLiveCache=null;voiceRoomSig='';
+  const bar=$('#roomVoiceBar');if(bar){bar.innerHTML='';syncChatHeadSpace();}
+  if(chatState&&chatState.target==='room'&&chatState.room&&chatState.room.live)chatState.room.live.voice=null;
+  toast(l.hostId===me.id?L('انتهت الدردشة الصوتية','Voice chat ended'):L('غادرت الدردشة الصوتية','Left voice chat'));
+}
+function voiceMembers(cid){
+  const l=voiceLiveCache;if(!l)return;
+  const row=p=>`<div class="mrow">${avatar(p.user,40)}
+    <span class="grow"><b dir="auto">${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</b>${nameBadge(p.user)}<br>
+    <span class="muted">${p.userId===l.hostId?'Host':p.role==='speaker'?L('متحدث','Speaker'):L('مستمع','Listener')}${p.muted?' • '+L('مكتوم','Muted'):''}${p.hand?' • '+L('رافع يده','Hand raised'):''}</span></span>
+    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button>`:''}</div>`;
+  openSheet(`<h3>${L('الحاضرون','Participants')} (${l.participants.length})</h3>
+   ${l.participants.map(row).join('')}
+   ${(l.invites||[]).length?`<h2 class="sec" style="margin-inline:0">${L('مدعوون بانتظار الرد','Invited, waiting')}</h2>
+   ${l.invites.map(x=>`<div class="mrow">${avatar(x.user,40)}<span class="grow"><b dir="auto">${esc(x.user?memberDisplayName(x.user):L('عضو','Member'))}</b><br><span class="muted">${L('وصلته الدعوة','Invitation sent')}</span></span></div>`).join('')}`:''}`);
+}
+async function voiceLiveMenu(id,roomId,cid){
+  let l=voiceLiveCache&&voiceLiveCache.id===id?voiceLiveCache:null;
+  if(!l){try{l=(await api('/api/live/'+id)).live;voiceLiveCache=l;}catch(e){toast(e.message);return;}}
+  const mePart=l.participants.find(p=>p.userId===me.id);
+  if(!mePart){voiceJoin(id,cid);return;}
+  const canTalk=l.hostId===me.id||!l.askToTalk||mePart.role==='speaker';
+  openSheet(`<h3>${L('الدردشة الصوتية','Voice chat')}</h3>
+   <button class="sheet-item" onclick="closeSheet();toggleMute(${l.id},${canTalk?1:0})">${icon(rtc.muted?'mic':'mic-off',18)} ${rtc.muted?L('افتح الميكروفون','Unmute'):L('كتم الميكروفون','Mute')}</button>
+   <button class="sheet-item" onclick="closeSheet();toggleHand(${l.id})">${icon('hand',18)} ${L('رفع يد','Raise hand')}</button>
+   <button class="sheet-item" onclick="voiceInvite(${cid})">${icon('user-plus',18)} ${L('دعوة أعضاء القروب','Invite group members')}</button>
+   <button class="sheet-item" onclick="voiceMembers(${cid})">${icon('users',18)} ${L('الحاضرون','Participants')}</button>
+   <button class="sheet-item" style="color:#e5484d" onclick="closeSheet();voiceLeaveConfirm(${cid})">${icon('x',18)} ${l.hostId===me.id?L('إنهاء الدردشة الصوتية','End voice chat'):L('مغادرة الدردشة الصوتية','Leave voice chat')}</button>`);
+}
+async function voiceInvite(cid){
+  const l=voiceLiveCache;if(!l)return;
+  if(!l.participants.some(p=>p.userId===me.id)&&l.hostId!==me.id){toast(L('انضم للدردشة الصوتية أولًا عشان تدعو','Join the voice chat first to invite'));return;}
+  openSheet(`<div class="scr-invite">
+    <div class="row"><button class="icon-btn" style="color:#fff" onclick="closeSheet()" aria-label="${L('رجوع','Back')}">${icon('back',24)}</button>
+    <h3>${L('دعوة','Invite')}</h3></div>
+    <button class="scr-invite-all" onclick="voiceInviteAll(${cid})">${icon('user-plus',20)} ${L('دعوة أعضاء آخرين للانضمام','Invite other members to join')}</button>
+    <div id="voiceInviteList"><p class="muted" style="text-align:center;padding:18px;color:#ffffff99">…</p></div>
+  </div>`);
+  try{
+    let members=[];
+    if(l.roomId&&chatState&&chatState.target==='room'&&chatState.id===l.roomId&&chatState.mentionMembers)
+      members=chatState.mentionMembers.filter(m=>m.joined);
+    else{
+      const comm=await api('/api/communities/'+(cid||l.communityId));
+      members=comm.members||[];
+    }
+    members=members.filter(m=>m.id!==me.id);
+    const inLive=new Set(l.participants.map(x=>x.userId));
+    const pendingIds=new Set((l.invites||[]).map(x=>x.userId));
+    const box=$('#voiceInviteList');if(!box)return;
+    box.innerHTML=members.length?members.map(m=>`<div class="scr-invite-row">${avatar(m,42)}
+      <span class="grow"><b dir="auto">${esc(memberDisplayName(m))}</b>${nameBadge(m)}<br>
+      <span style="color:#ffffff99;font-size:calc(12px*var(--fs,1))">${inLive.has(m.id)?L('بالصوتية الآن','In voice now'):pendingIds.has(m.id)?L('وصلته الدعوة وبانتظار رده','Invited, waiting for reply'):m.online?L('متصل الآن','Online now'):''}</span></span>
+      ${inLive.has(m.id)?`<button class="scr-invite-btn" disabled>${L('انضم','Joined')}</button>`
+        :pendingIds.has(m.id)?`<button class="scr-invite-btn" disabled>${L('مدعو ✓','Invited ✓')}</button>`
+        :`<button class="scr-invite-btn" id="voiceInv-${m.id}" onclick="voiceInviteOne(${m.id},${cid})">${L('دعوة','Invite')}</button>`}
+    </div>`).join('')
+    :`<p class="muted" style="text-align:center;padding:18px;color:#ffffff99">${L('ما فيه أعضاء ثانيين بالقروب بعد','No other members in this group yet')}</p>`;
+  }catch(e){const box=$('#voiceInviteList');if(box)box.innerHTML='<p class="muted" style="text-align:center;padding:18px">'+esc(e.message)+'</p>';}
+}
+async function voiceInviteOne(uid,cid){
+  const l=voiceLiveCache;if(!l)return;
+  const btn=$('#voiceInv-'+uid);if(btn)btn.disabled=true;
+  try{
+    const d=await post('/api/live/'+l.id+'/invite',{userIds:[uid]});
+    if(btn)btn.textContent=(d.pending||[]).includes(uid)?L('مدعو ✓','Invited ✓'):L('بالصوتية','In voice');
+    if(d.invited)toast(L('وصلته الدعوة — يقدر يقبل أو يرفض','Invitation sent — they can accept or decline'));
+    voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,cid,true);
+  }catch(e){if(btn)btn.disabled=false;toast(e.message);}
+}
+async function voiceInviteAll(cid){
+  const l=voiceLiveCache;if(!l)return;
+  try{
+    let members=[];
+    if(l.roomId&&chatState&&chatState.target==='room'&&chatState.id===l.roomId&&chatState.mentionMembers)
+      members=chatState.mentionMembers.filter(m=>m.joined);
+    else{const comm=await api('/api/communities/'+(cid||l.communityId));members=comm.members||[];}
+    const inLive=new Set(l.participants.map(x=>x.userId));
+    const pendingIds=new Set((l.invites||[]).map(x=>x.userId));
+    const ids=members.filter(m=>m.id!==me.id&&!inLive.has(m.id)&&!pendingIds.has(m.id)).slice(0,20).map(m=>m.id);
+    if(!ids.length){toast(L('كل أعضاء القروب بالصوتية أو مدعوين أصلًا','Everyone is already in voice or invited'));return;}
+    const d=await post('/api/live/'+l.id+'/invite',{userIds:ids});
+    toast(L('أُرسلت الدعوة إلى '+d.invited+' عضو','Invitation sent to '+d.invited+' member(s)'));
+    voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,cid,true);
+    voiceInvite(cid);
+  }catch(e){toast(e.message);}
+}
+function showVoiceInvitePrompt(l,cid){
+  if(!l||!l.myInvite)return;
+  voicePromptShownId=l.id;
+  const from=l.myInvite.from;
+  openSheet(`<div class="voice-invite-card">
+    <div class="vi-ava">${avatar(from,72,'',{frame:true,noDot:true})}</div>
+    <h3 style="margin:0 0 6px"><span dir="auto">${esc(from?memberDisplayName(from):L('عضو','Member'))}</span></h3>
+    <p class="muted" style="margin:0">${L('يدعوك للدردشة الصوتية هنا — إذا قبلت بتصير متحدثًا معهم','invites you to the voice chat here — accept to join as a speaker')}</p>
+    <div class="voice-invite-actions">
+      <button class="vi-decline" onclick="voiceInviteRespond(${l.id},0,${cid||'null'})">${L('رفض','Decline')}</button>
+      <button class="vi-accept" onclick="voiceInviteRespond(${l.id},1,${cid||'null'})">${L('قبول','Accept')}</button>
+    </div></div>`);
+}
+async function voiceInviteRespond(id,accept,cid){
+  try{
+    const d=await post('/api/live/'+id+'/invite-respond',{accept:!!accept});
+    closeSheet();voicePromptShownId=0;voiceRoomSig='';
+    if(accept){
+      voiceLiveCache=d.live;rtc.liveId=id;
+      if(d.live.roomId){
+        if(chatState&&chatState.target==='room'&&chatState.id===d.live.roomId)voiceRoomPanel(chatState.room,cid||d.live.communityId,true);
+        else await openRoom(d.live.roomId,d.live.communityId);
+      }else openLive(id);
+      startVoice(id,1);
+      toast(L('انضممت للدردشة الصوتية 🎙','You joined the voice chat 🎙'));
+    }else{
+      toast(L('رفضت الدعوة','Invitation declined'));
+      if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,cid,true);
+    }
+  }catch(e){toast(e.message);}
+}
 async function openLive(id){
   try{
     const pre=await api('/api/live/'+id);
+    if(pre.live&&pre.live.type==='voice'&&pre.live.roomId){await openRoom(pre.live.roomId,pre.live.communityId);return;}
     if(pre.live&&pre.live.type==='screen'){
       if(pre.live.roomId){await openRoom(pre.live.roomId,pre.live.communityId);return;}
       toast(L('المشاهدة تصير داخل شات — ادخل الشات اللي فيه المشاهدة','Screening happens inside a chat — open the chat hosting it'));
@@ -15819,10 +16075,13 @@ async function openLive(id){
   every(3500,()=>load(false));
   every(20000,async()=>{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});});
 }
-async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:uid,role});if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);scrMembers();}else openLive(id);}
+async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:uid,role});if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);scrMembers();}else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
+else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
+else openLive(id);}
 async function setVideo(id){scrOpenQueue();}
 async function toggleMute(id,canTalk=1){if(!canTalk&&rtc.muted){toast(L('طلب التحدث مفعّل — ارفع يدك أولًا','Ask to talk is on — raise your hand first'));return;}const prev=rtc.muted;rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
-  try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.muted=prev;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);toast(e.message||L('تعذر تحديث حالة الميكروفون','Could not update microphone state'));return;}if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}else openLive(id);}
+  try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.muted=prev;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);toast(e.message||L('تعذر تحديث حالة الميكروفون','Could not update microphone state'));return;}if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
+else openLive(id);}
 async function toggleHand(id){const prev=rtc.hand;rtc.hand=!rtc.hand;try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.hand=prev;toast(e.message||L('تعذر تحديث رفع اليد','Could not update hand raise'));return;}if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}else openLive(id);}
 async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});return navBackInternal(()=>{if(isCommunityLocked())openCommunity(lockedCommunityId,'chats');else if(dmContext&&dmContext.cid)openCommunityDMs(dmContext.cid);else setTab('chats',true,{reset:true});});}
 function stopVoice(){Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};
