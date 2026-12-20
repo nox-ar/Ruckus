@@ -501,6 +501,11 @@ body.community-locked #drawerHandle{display:flex}
    handle must not float over it (video bug: purple pill stuck on the
    studio's edge across every tab). */
 body.studio-open #drawerHandle{display:none!important}
+/* Leader studio is a separate app: app themes (public or Ruckus trials)
+   never recolor it. Fixed original palette while studio is open,
+   including its sheets/menus (body.studio-open covers overlays). */
+html[data-app-theme] body.studio-open{--at-bg:#f4f5fb;--at-bg2:#eceafd;--at-surface:#ffffff;--at-surface2:#ffffff;--at-text:#23233a;--at-muted:#6b7280;--at-primary:#7c3aed;--at-accent2:#8b5cf6;--at-border:#e2e4f0;--accent:#7c3aed;--at-on-primary:#ffffff;background:#f4f5fb;color:#23233a}
+html[data-app-theme] body.studio-open #app{background:#f4f5fb;color:#23233a}
 body:has(.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap) #drawerHandle{display:none!important}
 /* Wiki entry + blog/post pages: the purple drawer handle must not float
    over them (it ruins the page edge); back is the fixed header arrow. */
@@ -21128,6 +21133,14 @@ const STUDIO_SECTIONS=()=>[
  ['content',L('المحتوى','Content'),'note',L('منشورات مثبت مميز مخفي حذف','posts pinned featured hidden delete')],
  ['reports',L('البلاغات والسجل','Reports & log'),'flag',L('بلاغات سجل إجراءات إشراف','reports audit moderation log')],
  ['announce',L('الإعلانات والبوست','Announcements & boost'),'announce',L('إعلان رسمي بوست إشعار الأعضاء تنبيه','announcement boost notify members')],
+ ['broadcastCompose',L('بث جديد','New broadcast'),'announce',L('بث إشعار push رسالة الأعضاء','broadcast push compose')],
+ ['broadcastRecent',L('البثوث الأخيرة','Recent broadcasts'),'announce',L('بثوث سابقة مجدولة','broadcasts recent scheduled')],
+ ['broadcastDetail',L('تفاصيل البث','Broadcast details'),'announce',L('تفاصيل بث أرقام وصول','broadcast details stats')],
+ ['events',L('الفعاليات الرسمية','Official events'),'calendar',L('فعاليات رسمية أحداث','official events')],
+ ['appeals',L('الطعون','Appeals'),'shield',L('طعون فك حظر كتم','appeals unban unmute')],
+ ['memberListAll',L('كل الأعضاء','All members'),'users',L('كل الأعضاء قائمة','all members list')],
+ ['memberListNew',L('الأعضاء الجدد','New members'),'users',L('أعضاء جدد','new members')],
+ ['memberListBanned',L('المحظورون','Banned members'),'users',L('محظورون حظر','banned members')],
 ];
 const STUDIO_GROUPS=()=>[
  ['dashboard',L('لوحة التحكم','Dashboard'),'chart-up'],
@@ -21142,6 +21155,7 @@ const STUDIO_GROUP_OF={dashboard:'dashboard',overview:'dashboard',
 const studioGroupOf=tab=>tab.startsWith('module:')?'customize':(STUDIO_GROUP_OF[tab]||'dashboard');
 const studioIsLanding=tab=>STUDIO_GROUPS().some(([g])=>g===tab);
 function studioSectionLabel(tab){
+  if(tab.startsWith('module:')){const m=MODULE_DEFS()[tab.slice(7)];return m?m.label:L('إعدادات الوحدة','Module settings');}
   const g=STUDIO_GROUPS().find(([x])=>x===tab);if(g)return g[1];
   const sec=[...STUDIO_SECTIONS(),['danger',L('منطقة الخطر','Danger zone')]].find(([x])=>x===tab);
   return sec?sec[1]:L('استوديو القادة','Leader studio');
@@ -22394,18 +22408,6 @@ async function saveStudioForm(cid){
       window._homeDraft=null;
       drawerHtmlCache.clear();
       toast(L('انحفظ تخطيط الصفحة الرئيسية وتطبّق على المجتمع ✓','Home page layout saved and applied ✓','Diseño guardado ✓'));
-    }else if(studioTab==='broadcastCompose'){body=broadcastComposeHtml(c,d);
-  }else if(studioTab==='broadcastRecent'){body=broadcastRecentHtml(c,d);
-  }else if(studioTab==='broadcastDetail'){body=broadcastDetailHtml(c,d);
-  }else if(studioTab==='events'){body=studioEventsHtml(c,d);
-  }else if(studioTab==='appeals'){body=studioAppealsHtml(c,d);
-  }else if(studioTab==='memberListAll'){body=studioMemberListHtml(c,d,'all');
-  }else if(studioTab==='memberListNew'){body=studioMemberListHtml(c,d,'new');
-  }else if(studioTab==='memberListBanned'){body=studioMemberListHtml(c,d,'banned');
-  }else if(studioTab==='modules'){
-    body=modulesGridHtml(c);
-  }else if(studioTab.startsWith('module:')){
-    body=moduleSettingsHtml(c,d,studioTab.slice(7));
   }else if(studioTab==='sidenav'){
       const draft=sideDraftOf(curComm);
       const payload={sideNav:{top:draft.top,second:draft.second,hidden:draft.hidden,iconColor:draft.iconColor},
@@ -22808,13 +22810,23 @@ async function openLeaderStudio(cid,tabName,nav){
   else if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   else{curComm=c;recordCommunityScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
   if(studioTab==='danger'&&c.role!=='agent')studioTab='customize';
-  if(!studioIsLanding(studioTab)&&!STUDIO_SECTIONS().some(([t])=>t===studioTab)&&studioTab!=='danger')studioTab='dashboard';
+  if(!studioIsLanding(studioTab)&&!STUDIO_SECTIONS().some(([t])=>t===studioTab)&&studioTab!=='danger'&&!studioTab.startsWith('module:'))studioTab='dashboard';
   studioCurrent={cid,tab:studioTab};
   let body='';
   if(studioTab==='dashboard'){body=studioDashboardHtml(c,d);}
   else if(studioTab==='customize'){body=studioCustomizeHtml(c,d);}
   else if(studioTab==='membersHub'){body=studioMembersHubHtml(c,d);}
   else if(studioTab==='stats'){body=studioStatsHtml(c,d);}
+  else if(studioTab==='broadcastCompose'){body=broadcastComposeHtml(c,d);}
+  else if(studioTab==='broadcastRecent'){body=broadcastRecentHtml(c,d);}
+  else if(studioTab==='broadcastDetail'){body=broadcastDetailHtml(c,d);}
+  else if(studioTab==='events'){body=studioEventsHtml(c,d);}
+  else if(studioTab==='appeals'){body=studioAppealsHtml(c,d);}
+  else if(studioTab==='memberListAll'){body=studioMemberListHtml(c,d,'all');}
+  else if(studioTab==='memberListNew'){body=studioMemberListHtml(c,d,'new');}
+  else if(studioTab==='memberListBanned'){body=studioMemberListHtml(c,d,'banned');}
+  else if(studioTab==='modules'){body=modulesGridHtml(c);}
+  else if(studioTab.startsWith('module:')){body=moduleSettingsHtml(c,d,studioTab.slice(7));}
   else if(GEN_TABS.includes(studioTab)){
     window.studioJoinPending=(d.joinRequests||[]).length;
     body=studioGenBodyHtml(c);
