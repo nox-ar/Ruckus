@@ -3412,6 +3412,12 @@ select{color-scheme:light}
 .sheet.online-now-sheet .muted{color:#b9b3e6}
 .sheet.online-now-sheet .mrow{border-bottom-color:#ffffff26}
 .sheet.online-now-sheet .online-name,.sheet.online-now-sheet .featured-name{color:#fff}
+/* «وش يصير الآن» drag-to-dismiss: follows the finger down, snaps
+   back on a short pull, closes past the threshold (owner request). */
+.sheet.online-now-sheet{will-change:transform}
+.sheet.sheet-dragging{animation:none!important;transition:none!important}
+.sheet.sheet-settling{animation:none!important;transition:transform .3s cubic-bezier(.22,.9,.3,1)}
+@media(prefers-reduced-motion:reduce){.sheet.sheet-settling{transition:none}}
 /* Level-up celebration (approved preview): big badge center with rays,
    glow and confetti, then it shrinks and flies to its place. */
 .lvup{position:fixed;inset:0;z-index:480;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#3b2a86cc,transparent 55%),#0e0a24d9;backdrop-filter:blur(3px);animation:boostUnlockBg .3s ease;cursor:pointer}
@@ -5882,8 +5888,71 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh)sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet');$('#sheetWrap').classList.remove('open');}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet');}$('#sheetWrap').classList.remove('open');}
+
+/* Drag «وش يصير الآن» down to leave it: the sheet follows the finger,
+   a short pull springs back, passing ~110px (or a fast flick) closes.
+   Only engages at the top of its scroll, so scrolling the member list
+   still works; taps stay taps (click suppressed only after a real drag). */
+function resetSheetDrag(sh){
+  if(!sh)return;
+  sh.classList.remove('sheet-dragging','sheet-settling');
+  sh.style.transform='';sh.style.transition='';
+  const bg=document.querySelector('#sheetWrap .sheet-bg');
+  if(bg){bg.style.opacity='';bg.style.transition='';}
+}
+(function initOnlineSheetDrag(){
+  const sh=document.getElementById('sheet'),wrap=document.getElementById('sheetWrap');
+  if(!sh||!wrap)return;
+  let st=null,suppressClick=false;
+  const bg=()=>wrap.querySelector('.sheet-bg');
+  const eligible=()=>wrap.classList.contains('open')&&sh.dataset.dragDismiss==='1';
+  function start(x,y){
+    if(!eligible()||sh.scrollTop>0)return;
+    st={x0:x,y0:y,dy:0,active:false,t0:performance.now(),lastY:y,lastT:performance.now(),vy:0};
+  }
+  function move(x,y,prevent){
+    if(!st)return;
+    const dx=x-st.x0,dy=y-st.y0,now=performance.now();
+    if(now>st.lastT){st.vy=(y-st.lastY)/(now-st.lastT);st.lastY=y;st.lastT=now;}
+    if(!st.active){
+      if(dy<7||dy<Math.abs(dx)*1.15)return;
+      if(sh.scrollTop>0){st=null;return;}
+      st.active=true;suppressClick=true;
+      sh.classList.remove('sheet-settling');sh.classList.add('sheet-dragging');
+    }
+    if(prevent)prevent();
+    st.dy=Math.max(0,dy);
+    sh.style.transform='translate(-50%,'+st.dy+'px)';
+    const b=bg();if(b)b.style.opacity=String(Math.max(.15,1-st.dy/420));
+  }
+  function end(){
+    if(!st)return;
+    const was=st.active,dy=st.dy,vy=st.vy;st=null;
+    if(!was)return;
+    sh.classList.remove('sheet-dragging');sh.classList.add('sheet-settling');
+    const b=bg();if(b)b.style.transition='opacity .3s ease';
+    if(dy>110||(dy>42&&vy>.55)){
+      sh.style.transform='translate(-50%,105%)';
+      if(b)b.style.opacity='0';
+      setTimeout(()=>{closeSheet();},290);
+    }else{
+      sh.style.transform='translate(-50%,0)';
+      if(b)b.style.opacity='';
+      setTimeout(()=>{sh.classList.remove('sheet-settling');sh.style.transform='';const bb=bg();if(bb)bb.style.transition='';},310);
+    }
+    setTimeout(()=>{suppressClick=false;},350);
+  }
+  sh.addEventListener('touchstart',e=>{if(e.touches.length===1)start(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  sh.addEventListener('touchmove',e=>{if(e.touches.length===1)move(e.touches[0].clientX,e.touches[0].clientY,()=>e.preventDefault());},{passive:false});
+  sh.addEventListener('touchend',end,{passive:true});
+  sh.addEventListener('touchcancel',end,{passive:true});
+  sh.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')start(e.clientX,e.clientY);});
+  window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&st)move(e.clientX,e.clientY,null);});
+  window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')end();});
+  sh.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false;}},true);
+})();
 let drawerSeq=0;const drawerHtmlCache=new Map();
 function closeDrawer(){drawerSeq++;const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d){d.style.transform='';d.style.transition='';}const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
@@ -11164,6 +11233,7 @@ async function openOnline(cid){
    <div class="sec-bar">${L('القادة','Leaders')}</div>${[...(d.agents||[]),...(d.leaders||[])].map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m,'',true)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
    <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet');
+  $('#sheet').dataset.dragDismiss='1';
 }
 /* «يدردشون الآن» (approved preview): from the online strip's blue
    card — members-chatting strip, then every chat cover full width
