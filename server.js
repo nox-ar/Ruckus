@@ -579,7 +579,8 @@ function normalize(){
     createdAt:d.createdAt||now(),updatedAt:d.updatedAt||d.createdAt||now()}));
   const normMsg=m=>{ if(m.quoteId===undefined)m.quoteId=null; m.type=m.type||'text'; m.sticker=m.sticker||''; m.audio=m.audio||''; m.duration=+m.duration||0; m.hidden=!!m.hidden; };
   state.messages.forEach(normMsg);
-  state.dms.forEach(d=>(d.messages||[]).forEach(normMsg));
+  state.dms.forEach(d=>{d.communityId=+d.communityId||null;(d.messages||[]).forEach(normMsg);});
+  state.favMessages.forEach(f=>{f.communityId=+f.communityId||null;});
   state.rooms.forEach(r=>{
     const comm=state.communities.find(c=>c.id===r.communityId);
     const annHostId=r.hostId||r.creatorId||(comm&&comm.ownerId)||null;
@@ -601,7 +602,7 @@ function normalize(){
       x.joined=!!x.pinned||!!(room&&room.hostId===x.userId)||state.messages.some(m=>m.roomId===x.roomId&&m.authorId===x.userId);}
     x.joined=!!x.joined;if(!x.joined)x.pinned=false;x.joinedAt=+x.joinedAt||0;});
   state.dmPrefs=(Array.isArray(state.dmPrefs)?state.dmPrefs:[]).filter(x=>x&&userById(x.userId)&&userById(x.otherId));
-  state.dmPrefs.forEach(x=>{Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'all',pinned:!!x.pinned,bubble:x.bubble||'',background:sanitizeBackground(x.background),clearedBeforeId:+x.clearedBeforeId||0,leftAt:+x.leftAt||0});});
+  state.dmPrefs.forEach(x=>{x.communityId=+x.communityId||null;Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'all',pinned:!!x.pinned,bubble:x.bubble||'',background:sanitizeBackground(x.background),clearedBeforeId:+x.clearedBeforeId||0,leftAt:+x.leftAt||0});});
   // Legacy members may have sent in a room (or host it) without any
   // roomPrefs row at all; the loop above cannot migrate a missing row.
   // Create joined prefs for them so My Chats includes those rooms. An
@@ -2577,14 +2578,15 @@ function roomPref(uid,roomId,create=false){
   if(!x&&create){x={userId:uid,roomId,notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:state.messages.filter(m=>m.roomId===roomId).reduce((mx,m)=>Math.max(mx,m.id),0)};state.roomPrefs.push(x);}
   return x||{notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:0};
 }
-function dmPref(uid,otherId,create=false){
-  const def={userId:uid,otherId,notify:'all',pinned:false,bubble:'',background:'',clearedBeforeId:0,leftAt:0};
+function dmPref(uid,otherId,create=false,cid=null){
+  cid=+cid||null;
+  const def={userId:uid,otherId,communityId:cid,notify:'all',pinned:false,bubble:'',background:'',clearedBeforeId:0,leftAt:0};
   if(!uid||!otherId)return def;
-  let x=state.dmPrefs.find(p=>p.userId===uid&&p.otherId===otherId);
+  let x=state.dmPrefs.find(p=>p.userId===uid&&p.otherId===otherId&&(+p.communityId||null)===cid);
   if(!x&&create){x={...def};state.dmPrefs.push(x);}
   return x||def;
 }
-const dmPrefsView=(uid,otherId)=>{const p=dmPref(uid,otherId);return {notify:p.notify,pinned:!!p.pinned,bubble:p.bubble||'',background:p.background||'',leftAt:+p.leftAt||0};};
+const dmPrefsView=(uid,otherId,cid=null)=>{const p=dmPref(uid,otherId,false,cid);return {notify:p.notify,pinned:!!p.pinned,bubble:p.bubble||'',background:p.background||'',leftAt:+p.leftAt||0};};
 const isCoHostEarly=(uid,r)=>!!uid&&Array.isArray(r.coHosts)&&r.coHosts.includes(uid);
 const canManageRoom=(uid,r)=>!!uid&&!!activeMember(uid,r.communityId)&&(r.hostId===uid||isCoHostEarly(uid,r));
 const canEditRoom=canManageRoom;
@@ -5441,8 +5443,7 @@ async function api(req,res,url){
         leftMembers:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         // Bottom-nav red dots: real unread counts for this community only.
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&!n.read).length:0,
-        dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)
-          &&state.memberships.some(m=>m.communityId===c.id&&m.userId===d.userIds.find(id=>id!==me.id)&&isActiveMembership(m))
+        dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&(+d.communityId||null)===c.id
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))
           .reduce((s,d)=>s+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
         live:canLookInside?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
@@ -7313,7 +7314,7 @@ async function api(req,res,url){
   if(route==='my-chats'&&method==='GET'){
     if(needAuth())return;
     const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)&&inMySection(state.communities.find(c=>c.id===m.communityId),me)).map(m=>m.communityId);
-    const dms=state.dms.filter(d=>{if((['en','es'].includes(d.section)?d.section:'ar')!==userSection(me))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id));return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0)));
+    const dms=state.dms.filter(d=>{const dcid=+d.communityId||null;if(dcid?!mine.includes(dcid):(['en','es'].includes(d.section)?d.section:'ar')!==userSection(me))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id),false,dcid);return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0)));
     return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id&&state.follows.some(x=>x.fromId===me.id&&x.toId===f.favId)&&state.follows.some(x=>x.fromId===f.favId&&x.toId===me.id)).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
@@ -7343,40 +7344,43 @@ async function api(req,res,url){
     if(needAuth())return;
     const other=userById(+dm[1]); if(!other) return send(res,404,{error:'المستخدم غير موجود'});
     if(other.id===me.id)return send(res,400,{error:'ما تقدر تراسل نفسك'});
-    let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id));
+    const reqCid=+(url.searchParams.get('communityId')||body.communityId)||null;
+    const scopeCid=reqCid&&state.communities.some(c=>c.id===reqCid)&&activeMember(me.id,reqCid)?reqCid:null;
+    if(reqCid&&!scopeCid)return send(res,403,{error:'انضم للمجتمع أولًا'});
+    let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id)&&(+d.communityId||null)===scopeCid);
     if(!conv){
       if(!(method==='POST'&&!dm[3])){
-        const emptyCtx=+url.searchParams.get('communityId')||null;
-        const emptyValid=emptyCtx&&activeMember(me.id,emptyCtx)&&activeMember(other.id,emptyCtx)?emptyCtx:null;
+        const emptyValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
         const emptyOther=emptyValid?memberView(memberOf(other.id,emptyValid),me.id):publicUser(other,me.id);
         if(dm[3]==='search')return send(res,200,{results:[]});
         if(dm[3]==='favorites'&&method==='GET')return send(res,200,{messages:[]});
         if(dm[3]==='settings'&&method==='POST'){
           if(body.notify!==undefined&&!['all','mentions','mute'].includes(body.notify))return send(res,400,{error:'خيار إشعارات غير صحيح'});
           let bId;if(body.bubble!==undefined){bId=clean(body.bubble,60);if(bId&&bId!=='basic'){const it=STORE.find(i=>i.id===bId&&i.kind==='bubble');if(!it||!me.owned.includes(bId))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});if(it.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Saudimino+ النشطة'});}}
-          const pf=dmPref(me.id,other.id,true);
+          const pf=dmPref(me.id,other.id,true,scopeCid);
           if(body.notify!==undefined)pf.notify=body.notify;
           if(body.pinned!==undefined)pf.pinned=!!body.pinned;
           if(body.bubble!==undefined)pf.bubble=bId;
           if(body.background!==undefined)pf.background=sanitizeBackground(body.background);
-          save();return send(res,200,{myPrefs:dmPrefsView(me.id,other.id)});
+          save();return send(res,200,{myPrefs:dmPrefsView(me.id,other.id,scopeCid)});
         }
-        if(dm[3]==='clear'||dm[3]==='leave'){const pf=dmPref(me.id,other.id,true);if(dm[3]==='leave')pf.leftAt=now();save();return send(res,200,{ok:true,myPrefs:dmPrefsView(me.id,other.id)});}
+        if(dm[3]==='clear'||dm[3]==='leave'){const pf=dmPref(me.id,other.id,true,scopeCid);if(dm[3]==='leave')pf.leftAt=now();save();return send(res,200,{ok:true,myPrefs:dmPrefsView(me.id,other.id,scopeCid)});}
         if(dm[3])return send(res,200,{ok:true,typing:[],unread:0});
-        return send(res,200,{other:emptyOther,myPrefs:dmPrefsView(me.id,other.id),blocked:eitherBlocked(me.id,other.id),messages:[],hasMore:false,hasNewer:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,typing:[],readUpTo:0,unread:0,deletedIds:[],mentionMembers:[{id:other.id,name:nicknameOf(other.id,emptyValid),localName:'',username:other.username,avatar:emptyOther?emptyOther.avatar:other.avatar,online:emptyOther?emptyOther.online:false,role:null,level:1,color:other.color,accent:other.accent,accentLocal:'',frame:visibleFrame(other,other.frame),frameLocal:'',plus:isPlus(other),profileReset:false}]});
+        return send(res,200,{communityId:scopeCid,other:emptyOther,myPrefs:dmPrefsView(me.id,other.id,scopeCid),blocked:eitherBlocked(me.id,other.id),messages:[],hasMore:false,hasNewer:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,typing:[],readUpTo:0,unread:0,deletedIds:[],mentionMembers:[{id:other.id,name:nicknameOf(other.id,emptyValid),localName:'',username:other.username,avatar:emptyOther?emptyOther.avatar:other.avatar,online:emptyOther?emptyOther.online:false,role:null,level:1,color:other.color,accent:other.accent,accentLocal:'',frame:visibleFrame(other,other.frame),frameLocal:'',plus:isPlus(other),profileReset:false}]});
       }
-      conv={id:nextId('dm'),userIds:[me.id,other.id],messages:[],section:userSection(me),createdAt:now()};state.dms.push(conv);save();
+      if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
+      conv={id:nextId('dm'),userIds:[me.id,other.id],communityId:scopeCid,messages:[],section:scopeCid?communitySection(state.communities.find(c=>c.id===scopeCid)):userSection(me),createdAt:now()};state.dms.push(conv);save();
     }
-    const dmKey='dm:'+[me.id,other.id].sort((a,b)=>a-b).join(':');
+    const dmKey='dm:'+(scopeCid||0)+':'+[me.id,other.id].sort((a,b)=>a-b).join(':');
     const dmMsgView=(m,ctxCid)=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
       const authorMem=ctxCid?memberOf(m.authorId,ctxCid):null;
-      const pf=dmPref(me.id,other.id);
+      const pf=dmPref(me.id,other.id,false,scopeCid);
       const vo=m.type==='view-once'&&m.viewOnce?{kind:m.viewOnce.kind||'photo',
         viewed:m.authorId!==me.id&&(m.viewOnce.viewedBy||[]).includes(me.id),
         views:(m.viewOnce.viewedBy||[]).length}:undefined;
       return {...m,viewOnce:vo,poll:pollView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
         myBubble:m.authorId===me.id?(pf.bubble||''):undefined,
-        favorite:state.favMessages.some(f=>f.userId===me.id&&f.messageId===m.id&&f.dmOtherId===other.id),
+        favorite:state.favMessages.some(f=>f.userId===me.id&&f.messageId===m.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid),
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
         quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
     if(dm[3]==='typing'&&method==='POST'){
@@ -7392,45 +7396,43 @@ async function api(req,res,url){
     if(dm[3]==='settings'&&method==='POST'){
       if(body.notify!==undefined&&!['all','mentions','mute'].includes(body.notify))return send(res,400,{error:'خيار إشعارات غير صحيح'});
       let bId;if(body.bubble!==undefined){bId=clean(body.bubble,60);if(bId&&bId!=='basic'){const it=STORE.find(i=>i.id===bId&&i.kind==='bubble');if(!it||!me.owned.includes(bId))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});if(it.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Saudimino+ النشطة'});}}
-      const pf=dmPref(me.id,other.id,true);
+      const pf=dmPref(me.id,other.id,true,scopeCid);
       if(body.notify!==undefined)pf.notify=body.notify;
       if(body.pinned!==undefined)pf.pinned=!!body.pinned;
       if(body.bubble!==undefined)pf.bubble=bId;
       if(body.background!==undefined)pf.background=sanitizeBackground(body.background);
-      save();return send(res,200,{myPrefs:dmPrefsView(me.id,other.id)});
+      save();return send(res,200,{myPrefs:dmPrefsView(me.id,other.id,scopeCid)});
     }
     if(dm[3]==='clear'&&method==='POST'){
-      const pf=dmPref(me.id,other.id,true);
+      const pf=dmPref(me.id,other.id,true,scopeCid);
       pf.clearedBeforeId=conv.messages.reduce((mx,m)=>Math.max(mx,m.id),0);
       save();return send(res,200,{ok:true});
     }
     if(dm[3]==='leave'&&method==='POST'){
-      const pf=dmPref(me.id,other.id,true);
+      const pf=dmPref(me.id,other.id,true,scopeCid);
       pf.leftAt=now();pf.pinned=false;
       save();return send(res,200,{ok:true});
     }
     if(dm[3]==='favorites'&&method==='GET'){
-      const ids=new Set(state.favMessages.filter(f=>f.userId===me.id&&f.dmOtherId===other.id).map(f=>f.messageId));
-      const fCtx=+url.searchParams.get('communityId')||null;
-      const fValid=fCtx&&activeMember(me.id,fCtx)&&activeMember(other.id,fCtx)?fCtx:null;
+      const ids=new Set(state.favMessages.filter(f=>f.userId===me.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid).map(f=>f.messageId));
+      const fValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
       return send(res,200,{messages:conv.messages.filter(m=>ids.has(m.id)&&!m.deleted).sort((a,b)=>b.createdAt-a.createdAt).map(m=>dmMsgView(m,fValid))});
     }
     if(dm[3]==='favorites'&&method==='POST'){
       const msg=conv.messages.find(x=>x.id===+body.messageId&&!x.deleted);
       if(!msg)return send(res,404,{error:'الرسالة غير موجودة'});
-      const i=state.favMessages.findIndex(f=>f.userId===me.id&&f.messageId===msg.id&&f.dmOtherId===other.id);
+      const i=state.favMessages.findIndex(f=>f.userId===me.id&&f.messageId===msg.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid);
       const want=body.favorite===undefined?i<0:!!body.favorite;
       if(i>=0&&!want)state.favMessages.splice(i,1);
-      else if(i<0&&want)state.favMessages.push({userId:me.id,messageId:msg.id,dmOtherId:other.id,createdAt:now()});
+      else if(i<0&&want)state.favMessages.push({userId:me.id,messageId:msg.id,dmOtherId:other.id,communityId:scopeCid,createdAt:now()});
       save();return send(res,200,{favorite:want});
     }
     if(dm[3]==='search'&&method==='GET'){
       if(eitherBlocked(me.id,other.id))return send(res,200,{results:[]});
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
       if(!q)return send(res,200,{results:[]});
-      const sCtx=+url.searchParams.get('communityId')||null;
-      const sValid=sCtx&&activeMember(me.id,sCtx)&&activeMember(other.id,sCtx)?sCtx:null;
-      return send(res,200,{results:conv.messages.filter(m=>!m.deleted&&m.id>(dmPref(me.id,other.id).clearedBeforeId||0)&&(m.body||'').toLowerCase().includes(q))
+      const sValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
+      return send(res,200,{results:conv.messages.filter(m=>!m.deleted&&m.id>(dmPref(me.id,other.id,false,scopeCid).clearedBeforeId||0)&&(m.body||'').toLowerCase().includes(q))
         .slice(-100).reverse().map(m=>dmMsgView(m,sValid))});
     }
     if(method==='GET'&&!dm[3]){
@@ -7438,7 +7440,7 @@ async function api(req,res,url){
       settleExpiredPolls(conv.messages,(m,r)=>{
         conv.messages.push({id:nextId('message'),authorId:m.authorId,type:'poll-result',
           body:r.winners.join('، '),pollResult:r,mentions:[],quoteId:null,clientId:'',read:false,createdAt:now()});});
-      const myDmPref=dmPref(me.id,other.id);
+      const myDmPref=dmPref(me.id,other.id,false,scopeCid);
       const page=pageMessages(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),url);
       const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
       const wantRead=url.searchParams.get('read')!=='0'
@@ -7450,17 +7452,16 @@ async function api(req,res,url){
         readUpTo:conv.messages.filter(m=>!m.deleted&&m.authorId===me.id&&m.read).reduce((mx,m)=>Math.max(mx,m.id),0),
         unread:conv.messages.filter(m=>!m.deleted&&m.authorId!==me.id&&!m.read).length,
         deletedIds:conv.messages.filter(m=>m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id),rxNow:now()};
-      const ctxCid=+url.searchParams.get('communityId')||null;
-      const validCtx=ctxCid&&activeMember(me.id,ctxCid)&&activeMember(other.id,ctxCid)?ctxCid:null;
+      const validCtx=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
       if(url.searchParams.get('lite')==='1')
-        return send(res,200,{...meta,myPrefs:dmPrefsView(me.id,other.id),other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
+        return send(res,200,{communityId:scopeCid,...meta,myPrefs:dmPrefsView(me.id,other.id,scopeCid),other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
           reactionUpdates:reactionUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,validCtx,+url.searchParams.get('rxAfter')||0),
           pollUpdates:pollUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,+url.searchParams.get('plAfter')||0),
           messages:page.messages.map(m=>dmMsgView(m,validCtx))});
       const otherNick=nicknameOf(other.id,validCtx);
       const otherMem=validCtx?memberOf(other.id,validCtx):null;
       const otherView=otherMem?memberView(otherMem,me.id):publicUser(other,me.id);
-      return send(res,200,{other:validCtx?otherView:publicUser(other,me.id),myPrefs:dmPrefsView(me.id,other.id),blocked:false,...meta,
+      return send(res,200,{communityId:scopeCid,other:validCtx?otherView:publicUser(other,me.id),myPrefs:dmPrefsView(me.id,other.id,scopeCid),blocked:false,...meta,
         mentionMembers:[{id:other.id,name:otherNick,localName:otherMem?(otherMem.localName||(otherMem.profileReset?'عضو مخالف':'')):'',
           username:otherView?otherView.username:other.username,avatar:otherView?otherView.avatar:other.avatar,
           online:otherView?otherView.online:false,role:otherMem?otherMem.role:null,
@@ -7472,10 +7473,8 @@ async function api(req,res,url){
     if(method==='POST'&&!dm[3]){
       if(eitherBlocked(me.id,other.id)) return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       const clientId=clean(body.clientId,80);
-      const ctxCid=body.communityId?+body.communityId:null;
-      const validCtx=ctxCid&&activeMember(me.id,ctxCid)&&activeMember(other.id,ctxCid)?ctxCid:null;
-      if(validCtx)conv.section=communitySection(state.communities.find(c=>c.id===validCtx));
-      else if(!conv.section)conv.section=userSection(me);
+      if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
+      const validCtx=scopeCid;
       if(clientId){const dup=conv.messages.find(x=>x.authorId===me.id&&x.clientId===clientId);
         if(dup)return send(res,200,{message:dmMsgView(dup,validCtx),duplicate:true});}
       const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
@@ -7485,11 +7484,11 @@ async function api(req,res,url){
         ?resolveMentions(parsed.body,body.mentionIds,[{userId:other.id,name:nicknameOf(other.id,validCtx),username:String(other.username||'').replace(/^@/,'')}]):[];
       const msg={id:nextId('message'),authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',read:false,createdAt:now()};
       setTyping(dmKey,me.id,false);
-      const ownPref=dmPref(me.id,other.id);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true);pf2.leftAt=0;}
+      const ownPref=dmPref(me.id,other.id,false,scopeCid);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true,scopeCid);pf2.leftAt=0;}
       conv.messages.push(msg);
       const mentioned=mentions.some(x=>x.userId===other.id);
       const senderAvatar=pushAvatarFor(me,validCtx,other.id);
-      const recipPref=dmPref(other.id,me.id);
+      const recipPref=dmPref(other.id,me.id,false,scopeCid);
       if(recipPref.notify!=='mute'&&(recipPref.notify!=='mentions'||mentioned))notify(other.id,mentioned?'mention':'dm',
         mentioned?nicknameOf(me.id,validCtx)+' ذكرك في محادثة خاصة: '+(msg.body||'').slice(0,60)
           :me.name+' أرسل لك رسالة خاصة',
@@ -7628,9 +7627,10 @@ async function api(req,res,url){
   return send(res,404,{error:'غير موجود'});
 }
 function dmView(d,meId){
-  const otherId=d.userIds.find(id=>id!==meId), pref=dmPref(meId,otherId);
+  const otherId=d.userIds.find(id=>id!==meId), dcid=+d.communityId||null, pref=dmPref(meId,otherId,false,dcid);
   const alive=d.messages.filter(m=>!m.deleted&&m.id>(pref.clearedBeforeId||0)), last=alive[alive.length-1];
-  return {id:d.id,pinned:!!pref.pinned,other:publicUser(userById(otherId),meId),
+  const comm=dcid?state.communities.find(c=>c.id===dcid):null, om=dcid?memberOf(otherId,dcid):null;
+  return {id:d.id,communityId:dcid,communityName:comm?comm.name:'',pinned:!!pref.pinned,other:om?memberView(om,meId):publicUser(userById(otherId),meId),
     lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
     unread:alive.filter(m=>m.authorId!==meId&&!m.read).length,
     mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};

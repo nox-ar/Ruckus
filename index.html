@@ -11391,18 +11391,19 @@ function mcRoomRow(r,showCommunity=false){
     <span class="sub">${showCommunity?esc(r.communityName)+' • ':''}${L('دردشة عامة','Public chat')}${muted?` • <span class="mc-muted">${L('مكتومة','Muted')}</span>`:''}</span></span>
     <span class="when">${chatListTime(when)}<br>${r.mentionUnread?`<span class="mention-badge">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:3px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
 }
-function mcDmRow(x,cid){
+function mcDmRow(x,cid,showCommunity=false){
   const when=x.lastMessage&&x.lastMessage.createdAt;
-  return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+lastMessagePreview(x.lastMessage)).toLowerCase())}" onclick="openDM(${x.other.id}${cid?`,{cid:${cid}}`:''})">
+  const dcid=x.communityId||cid||null;
+  return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
     <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
     <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>${nameBadge(x.other)}
-    <span class="sub">${x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span></span>
+    <span class="sub">${x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span>${showCommunity?`<span class="sub">${x.communityId?esc(x.communityName||''):L('العالمي','Global')} • ${L('محادثة خاصة','Private chat')}</span>`:''}</span>
     <span class="when">${chatListTime(when)}<br>${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?`<span class="badge-n" style="position:static;margin-top:3px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`;
 }
 function mcListHtml(rooms,dms,cid,showCommunity){
   const items=[
     ...rooms.map(r=>({t:(r.lastMessage&&r.lastMessage.createdAt)||r.joinedAt||0,pin:r.pinned?1:0,html:mcRoomRow(r,showCommunity)})),
-    ...dms.map(x=>({t:(x.lastMessage&&x.lastMessage.createdAt)||0,pin:x.pinned?1:0,html:mcDmRow(x,cid)}))
+    ...dms.map(x=>({t:(x.lastMessage&&x.lastMessage.createdAt)||0,pin:x.pinned?1:0,html:mcDmRow(x,cid,showCommunity)}))
   ].sort((a,b)=>(b.pin-a.pin)||(b.t-a.t));
   return items.map(i=>i.html).join('')||`<div class="card muted" style="margin:12px">${L('لا دردشات هنا بعد','No chats here yet')}</div>`;
 }
@@ -11416,7 +11417,7 @@ async function openCommunityDMs(cid){
   const memberIds=new Set(comm.members.map(m=>m.id));
   const memberById=new Map(comm.members.map(m=>[m.id,m]));
   const rooms=(d.rooms||[]).filter(r=>r.communityId===cid);
-  const dms=d.dms.filter(x=>memberIds.has(x.other.id)).map(x=>({...x,other:memberById.get(x.other.id)||x.other}));
+  const dms=d.dms.filter(x=>x.communityId===cid).map(x=>({...x,other:memberById.get(x.other.id)||x.other}));
   const favs=(d.favorites||[]).filter(u=>memberIds.has(u.id)).map(u=>memberById.get(u.id)||u);
   const showRooms=chatFilter==='dm'?[]:rooms, showDms=chatFilter==='groups'?[]:dms;
   view.innerHTML=`<div class="mc-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',22)}</button>
@@ -12038,7 +12039,7 @@ async function chatMarkRead(st){
   if(!st||!st.unreadPending)return;
   st.unreadPending=false;st.newCount=0;chatUpdatePill(st);
   const path=st.target==='room'?'/api/rooms/'+st.id+'/read':'/api/dms/'+st.id+'/read';
-  try{await post(path,{lastId:st.latestId||0});}catch(e){st.unreadPending=true;}
+  try{await post(path,{lastId:st.latestId||0,communityId:st.target==='dm'?st.cid||undefined:undefined});}catch(e){st.unreadPending=true;}
 }
 function chatOnScroll(){
   const st=chatState;if(!st)return;
@@ -12130,7 +12131,7 @@ async function loadOlderChat(){
   const sc=chatScrollEl(),prevH=sc?sc.scrollHeight:0,prevY=sc?sc.scrollTop:0;
   try{
     const base=st.target==='room'?'/api/rooms/'+st.id:'/api/dms/'+st.id;
-    const d=await api(base+'?before='+st.oldestId+'&limit=80&read=0');
+    const d=await api(base+'?before='+st.oldestId+'&limit=80&read=0'+(st.target==='dm'&&st.cid?'&communityId='+st.cid:''));
     if(chatState!==st)return;
     chatApplyPage(st,d,'older');
     chatRenderAll(st);
@@ -12145,7 +12146,7 @@ async function pollChat(){
   const st=chatState;if(!st||document.hidden)return 2500;
   const base=st.target==='room'?'/api/rooms/'+st.id:'/api/dms/'+st.id;
   const after=st.detached?(st.totalLatestId||st.latestId):st.latestId;
-  const d=await api(base+'?lite=1&after='+after+'&limit=100&rxAfter='+(st.rxWatermark||0)+'&plAfter='+(st.plWatermark||0)+'&read='+(st.atBottom&&!st.detached?'1':'0'));
+  const d=await api(base+'?lite=1&after='+after+'&limit=100&rxAfter='+(st.rxWatermark||0)+'&plAfter='+(st.plWatermark||0)+'&read='+(st.atBottom&&!st.detached?'1':'0')+(st.target==='dm'&&st.cid?'&communityId='+st.cid:''));
   if(chatState!==st)return 2500;
   st.totalLatestId=d.totalLatestId||st.totalLatestId;
   if(d.typing)chatSetTyping(st,d.typing);
@@ -12350,7 +12351,7 @@ function chatSendTyping(st){
   const t=Date.now();if(t-st.lastTypingSent<2500)return;
   st.lastTypingSent=t;
   const path=st.target==='room'?'/api/rooms/'+st.id+'/typing':'/api/dms/'+st.id+'/typing';
-  post(path,{typing:true}).catch(()=>{});
+  post(path,{typing:true,communityId:st.target==='dm'?st.cid||undefined:undefined}).catch(()=>{});
 }
 /* Mentions by nickname: typing @ opens suggestions of room members / the DM
    partner by their displayed nickname; picking one inserts @nickname and
@@ -13381,7 +13382,7 @@ async function recordVoice(target,id){
             try{await sendChatPayload({type:'audio',audio,duration,quoteId:q?q.id:null},
               {type:'audio',body:'رسالة صوتية',audio,duration});}catch(e){}
           }else{
-            try{await post(chatEndpoint(target,id),{type:'audio',audio,duration,quoteId:q?q.id:null});
+            try{await post(chatEndpoint(target,id),{type:'audio',audio,duration,quoteId:q?q.id:null,communityId:target==='dm'?(dmContext?dmContext.cid:undefined):undefined});
               toast(L('انرسلت الرسالة الصوتية','Voice message sent','Grabación enviada'));
               if(target==='room')openRoom(id,isCommunityLocked()?lockedCommunityId:(curComm?curComm.id:null));else openDM(id,dmContext);
             }catch(e){toast(e.message);}
@@ -13862,7 +13863,7 @@ async function openDmSettings(userId,cid=null){
     </div>
     <div class="room-set-group">
       ${row('bell',L('إشعارات هذه الغرفة','Notifications for this room'),notifyLabel(prefs.notify),'openDmNotify('+userId+','+(cid||'null')+')')}
-      <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="toggleDmPin(${userId},this)" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
+      <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="toggleDmPin(${userId},this,${cid||'null'})" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
       ${row('chat',L('ستايل فقاعة الشات','Chat Bubble Style'),'','openDmBubble('+userId+','+(cid||'null')+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||me.bubble))+'">Aa</span>')}
       ${row('image',L('تغيير الخلفية','Change Background'),'','openDmBackground('+userId+','+(cid||'null')+')','<span class="bg-preview" style="'+(prefs.background?bgCss(prefs.background):'background:linear-gradient(150deg,#7c3aed,#241a52)')+'"></span>')}
     </div>
@@ -13891,12 +13892,12 @@ function openDmNotify(userId,cid){
     <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
 async function setDmNotify(userId,cid,notify){
-  try{await post('/api/dms/'+userId+'/settings',{notify});closeSheet();toast(L('انحفظ إعداد الإشعارات','Notification setting saved'));openDmSettings(userId,cid);}
+  try{await post('/api/dms/'+userId+'/settings',{notify,communityId:cid||undefined});closeSheet();toast(L('انحفظ إعداد الإشعارات','Notification setting saved'));openDmSettings(userId,cid);}
   catch(e){toast(e.message);}
 }
-async function toggleDmPin(userId,btn){
+async function toggleDmPin(userId,btn,cid=null){
   const on=!btn.classList.contains('on');
-  try{await post('/api/dms/'+userId+'/settings',{pinned:on});btn.classList.toggle('on',on);
+  try{await post('/api/dms/'+userId+'/settings',{pinned:on,communityId:cid||undefined});btn.classList.toggle('on',on);
     if(dmSettingsData)dmSettingsData.prefs.pinned=on;
     toast(on?L('ثُبتت المحادثة أعلى دردشاتي','Chat pinned to top of My Chats'):L('أُلغي تثبيت المحادثة','Chat unpinned'));}
   catch(e){toast(e.message);}
@@ -13925,7 +13926,7 @@ async function openDmBubble(userId,cid,fromChat=false){
     <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
 }
 async function setDmBubble(userId,cid,bubble,fromChat=false){
-  try{await post('/api/dms/'+userId+'/settings',{bubble});closeSheet();toast(L('انحفظ ستايل الفقاعة','Bubble style saved'));
+  try{await post('/api/dms/'+userId+'/settings',{bubble,communityId:cid||undefined});closeSheet();toast(L('انحفظ ستايل الفقاعة','Bubble style saved'));
     if(dmSettingsData)dmSettingsData.prefs.bubble=bubble;
     if(chatState&&chatState.target==='dm'&&chatState.id===userId){chatState.myPrefs=chatState.myPrefs||{};chatState.myPrefs.bubble=bubble;}
     if(!fromChat)openDmSettings(userId,cid);}
@@ -13944,13 +13945,13 @@ function openDmBackground(userId,cid){
 }
 async function pickDmBg(val){
   const d=dmSettingsData;if(!d)return;
-  if(val==='upload'){pickImage(async img=>{try{await post('/api/dms/'+d.userId+'/settings',{background:img});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}catch(e){toast(e.message);}},900);return;}
-  try{await post('/api/dms/'+d.userId+'/settings',{background:val});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}
+  if(val==='upload'){pickImage(async img=>{try{await post('/api/dms/'+d.userId+'/settings',{background:img,communityId:d.cid||undefined});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}catch(e){toast(e.message);}},900);return;}
+  try{await post('/api/dms/'+d.userId+'/settings',{background:val,communityId:d.cid||undefined});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}
   catch(e){toast(e.message);}
 }
 async function toggleDmFavMessage(userId,messageId,btn){
   const st=chatState,m=st?st.messages.find(x=>x.id===messageId):null;
-  try{const d=await post('/api/dms/'+userId+'/favorites',{messageId,favorite:m?!m.favorite:undefined});
+  try{const d=await post('/api/dms/'+userId+'/favorites',{messageId,favorite:m?!m.favorite:undefined,communityId:st&&st.target==='dm'?st.cid||undefined:undefined});
     if(m)m.favorite=!!d.favorite;
     if(btn)btn.innerHTML=d.favorite?icon('star',16):icon('star-o',16);
     toast(d.favorite?L('أضيفت للمفضلة','Added to favorites'):L('أزيلت من المفضلة','Removed from favorites'));}
@@ -13974,7 +13975,7 @@ function openDmClear(userId,cid){
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
 async function clearDmChat(userId,cid){
-  try{await post('/api/dms/'+userId+'/clear',{});closeSheet();toast(L('مُسح الشات من عندك فقط','Chat cleared for you only'));openDM(userId,cid?{cid}:null);}
+  try{await post('/api/dms/'+userId+'/clear',{communityId:cid||undefined});closeSheet();toast(L('مُسح الشات من عندك فقط','Chat cleared for you only'));openDM(userId,cid?{cid}:null);}
   catch(e){toast(e.message);}
 }
 function openDmLeave(userId,cid){
@@ -13984,7 +13985,7 @@ function openDmLeave(userId,cid){
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
 async function leaveDmChat(userId,cid){
-  try{await post('/api/dms/'+userId+'/leave',{});closeSheet();toast(L('غادرت المحادثة','You left the conversation'));
+  try{await post('/api/dms/'+userId+'/leave',{communityId:cid||undefined});closeSheet();toast(L('غادرت المحادثة','You left the conversation'));
     if(cid)openCommunityDMs(cid);else renderChats();}
   catch(e){toast(e.message);}
 }
@@ -14019,7 +14020,7 @@ async function openDM(userId,context=null,highlightId=null){
     <button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
     <button class="chat-head-btn" onclick="openDmSettings(${o.id},${ctxCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button></div>
     <div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',17)}<span>${L('بث مباشر','Go Live')}</span></button></div></div>
-  <div class="chat-scroll"><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بسياق المجتمع، والرجوع يبقيك داخله','private chat in the community context; back stays inside'):''}</p>
+  <div class="chat-scroll"><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
   <div id="loadOlderWrap"></div>
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
   <div class="typing-bar" id="typingBar"></div>
@@ -14048,7 +14049,7 @@ function openDmSearch(userId,cid){
     <div id="dmSearchRes" style="margin-top:12px"></div>`);
   const run=async()=>{
     const q=$('#dmQ').value.trim();if(!q)return;
-    try{const d=await api('/api/dms/'+userId+'/search?q='+encodeURIComponent(q));
+    try{const d=await api('/api/dms/'+userId+'/search?q='+encodeURIComponent(q)+(cid?'&communityId='+cid:''));
       $('#dmSearchRes').innerHTML=d.results.length?d.results.map(m=>`
         <button class="mrow" onclick="closeSheet();openDM(${userId},${cid?'{cid:'+cid+'}':'null'},${m.id})">${avatar(m.author,34)}
         <span class="grow"><b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span>
