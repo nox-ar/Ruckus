@@ -7364,7 +7364,7 @@ function celebrateCheckin(rect,reward,streak){
       const total=26;
       for(let i=0;i<total;i++){
         const kind=i%3;let el;
-        if(kind===0){el=document.createElement('img');el.className='checkin-particle coin';el.src=RIYAL_COIN;el.alt='';const s=18+(i%4)*3;el.style.width=el.style.height=s+'px';}
+        if(kind===0&&reward>0){el=document.createElement('img');el.className='checkin-particle coin';el.src=RIYAL_COIN;el.alt='';const s=18+(i%4)*3;el.style.width=el.style.height=s+'px';}
         else if(kind===1){el=document.createElement('i');el.className='checkin-particle star';const s=13+(i%3)*4;el.style.width=el.style.height=s+'px';el.style.background=colors[i%colors.length];}
         else{el=document.createElement('i');el.className='checkin-particle confetti';el.style.width=(6+(i%3)*2)+'px';el.style.height=(10+(i%4)*3)+'px';el.style.background=colors[(i+2)%colors.length];}
         const angle=(Math.PI*2*i)/total+(Math.random()-.5)*.35;
@@ -7384,8 +7384,10 @@ function celebrateCheckin(rect,reward,streak){
     const banner=document.createElement('div');banner.className='checkin-banner';
     banner.style.left=Math.min(Math.max(cx,120),window.innerWidth-120)+'px';
     banner.style.top=Math.max(cy,86)+'px';
-    banner.innerHTML=esc(L('تم تسجيل حضورك!','Checked in!'))+' +'+reward+' '+esc(L('عملات','coins'))
-      +(streak?`<small>${icon('flame',12)} ${esc(L('سلسلة الحضور','Check-in streak'))}: ${streak} ${esc(L('يوم','days'))}</small>`:'');
+    banner.innerHTML=esc(L('تم تسجيل حضورك!','Checked in!','¡Registro hecho!'))
+      +(reward>0?' +'+reward+' '+esc(L('ريالات','coins','monedas'))
+        :`<small>${esc(L('ريالات الحضور مرة واحدة باليوم','Check-in coins are once a day','Las monedas de registro son una vez al día'))}</small>`)
+      +(streak?`<small>${icon('flame',12)} ${esc(L('سلسلة الحضور','Check-in streak','Racha de registro'))}: ${streak} ${esc(L('يوم','days','días'))}</small>`:'');
     overlay.appendChild(banner);
     document.body.appendChild(overlay);
     state.timer=setTimeout(()=>{if(checkinCelebration===state)stopCheckinCelebration();},2400);
@@ -7400,7 +7402,7 @@ async function doCheckin(id,btn){
   try{
     const d=await post(`/api/communities/${id}/checkin`);
     me.coins=d.coins;
-    const reward=(d.coins-prevCoins)>0?(d.coins-prevCoins):10;
+    const reward=typeof d.reward==='number'?d.reward:Math.max(0,d.coins-prevCoins);
     const rect=btn&&btn.isConnected?btn.getBoundingClientRect():null;
     // Morph the green button into the popping green check in place.
     let doneEl=null;
@@ -7477,7 +7479,7 @@ async function renderCommunities(){
   ${mine.length?'':'<p class="muted" style="padding:2px 14px">ما انضميت لأي مجتمع بعد</p>'}
   ${others.length?`<h2 class="sec">اكتشف مجتمعات</h2><div class="comm-grid">${others.map(commCard).join('')}</div>`:''}`;
 }
-async function checkinAll(){const d=await post('/api/checkin-all');me.coins=d.coins;toast(d.count?`سجلت حضورك في ${d.count} مجتمع`:'حضورك مسجل اليوم خلاص');render();}
+async function checkinAll(){const d=await post('/api/checkin-all');me.coins=d.coins;toast(d.count?L('سجلت حضورك في '+d.count+' مجتمع'+(d.reward?' +'+d.reward+' ريالات':' — ريالات الحضور مرة واحدة باليوم'),'Checked in to '+d.count+' communities'+(d.reward?' +'+d.reward+' coins':' — check-in coins are once a day'),'Registro en '+d.count+' comunidades'+(d.reward?' +'+d.reward+' monedas':' — las monedas de registro son una vez al día')):L('حضورك مسجل اليوم خلاص','Already checked in today','Ya registraste hoy'));render();}
 let commPressTimer=null,commPressAt=0,commMenuCid=null,commReorderIds=[];
 function commSuppressClick(){return Date.now()-commPressAt<700;}
 function commLongPressStart(ev,cid){
@@ -17000,7 +17002,7 @@ async function walletOwnerMint(){
   }catch(e){toast(e.message);}
 }
 async function walletCheckinAll(){
-  try{const d=await post('/api/checkin-all');me.coins=d.coins;toast(d.count?'سجلت حضورك في '+d.count+' مجتمع وربحت '+(d.count*10)+' عملة':'حضورك مسجل اليوم خلاص');await refreshBoot();await walletReload('main');}
+  try{const d=await post('/api/checkin-all');me.coins=d.coins;toast(d.count?L('سجلت حضورك في '+d.count+' مجتمع'+(d.reward?' وربحت '+d.reward+' ريالات':' — ريالات الحضور مرة واحدة باليوم'),'Checked in to '+d.count+' communities'+(d.reward?' and earned '+d.reward+' coins':' — check-in coins are once a day'),'Registro en '+d.count+' comunidades'+(d.reward?' y ganaste '+d.reward+' monedas':' — las monedas de registro son una vez al día')):L('حضورك مسجل اليوم خلاص','Already checked in today','Ya registraste hoy'));await refreshBoot();await walletReload('main');}
   catch(e){toast(e.message);}
 }
 function walletPlayGames(){

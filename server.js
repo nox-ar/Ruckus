@@ -5207,11 +5207,16 @@ async function api(req,res,url){
   }
   if(route==='checkin-all'&&method==='POST'){
     if(needAuth())return; let count=0;
+    // Check-in coins: 10 riyals once per day only, on the first check-in
+    // in any community. Later same-day check-ins still record presence,
+    // streak and REP per community, but pay no coins.
+    const alreadyCheckedToday=state.memberships.some(m=>m.userId===me.id&&(m.checkins||[]).includes(dayStr()));
     state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).forEach(m=>{
       const c=state.communities.find(x=>x.id===m.communityId);
       if(c&&inMySection(c,me)&&!c.archived&&!(m.checkins||[]).includes(dayStr())){m.checkins.push(dayStr());awardRep(me.id,m.communityId,10,'checkin','checkin:'+dayStr());count++;}
     });
-    if(count)changeCoins(me,count*10,{type:'checkin-all',title:'تسجيل حضور المجتمعات',description:'حضور '+count+' مجتمع'}); save(); return send(res,200,{count,coins:me.coins});
+    const reward=count&&!alreadyCheckedToday?10:0;
+    if(reward)changeCoins(me,reward,{type:'checkin-all',title:'تسجيل حضور المجتمعات',description:'حضور '+count+' مجتمع — ريالات الحضور مرة واحدة باليوم'}); save(); return send(res,200,{count,coins:me.coins,reward});
   }
   if(route==='communities/order'&&method==='POST'){
     if(needAuth())return;
@@ -5494,8 +5499,13 @@ async function api(req,res,url){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       if((myM.checkins||[]).includes(dayStr())) return send(res,400,{error:'سجلت حضورك اليوم خلاص'});
-      myM.checkins.push(dayStr()); awardRep(me.id,c.id,10,'checkin','checkin:'+dayStr()); changeCoins(me,10,{type:'checkin',title:'تسجيل حضور',description:c.name,communityId:c.id}); save();
-      return send(res,200,{community:communityView(c,me.id),coins:me.coins,streak:streakOf(myM),streakRepair:streakRepairView(myM,me)});
+      // 10 riyals once per day only (first check-in in any community);
+      // presence, streak and REP still count in every community.
+      const reward=state.memberships.some(m=>m.userId===me.id&&(m.checkins||[]).includes(dayStr()))?0:10;
+      myM.checkins.push(dayStr()); awardRep(me.id,c.id,10,'checkin','checkin:'+dayStr());
+      if(reward)changeCoins(me,reward,{type:'checkin',title:'تسجيل حضور',description:c.name+' — ريالات الحضور مرة واحدة باليوم',communityId:c.id});
+      save();
+      return send(res,200,{community:communityView(c,me.id),coins:me.coins,reward,streak:streakOf(myM),streakRepair:streakRepairView(myM,me)});
     }
     if(sub==='boost'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
