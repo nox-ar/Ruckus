@@ -995,7 +995,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+  normalize(); seed(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -1707,6 +1707,33 @@ function applyOwnerSaudiStreakGapTest(){
   if(!kept.includes(lastDay))kept.push(lastDay);
   m.checkins=kept.sort();
   console.log('Set owner Saudi check-in gap: last check-in '+lastDay+' (5 days ago)');
+  return 1;
+}
+function applyOwnerSaudiStreakGap3d20261220(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.ownerSaudiStreakGap3d20261220At)return 0;
+  // One-time test setup requested by the owner (2026-12-20): break his
+  // Saudi-community streak by the last three days so he can try streak
+  // repair live. The three days before today are removed from checkins
+  // (today's own check-in, if already made, stays), and the day before
+  // the gap is seeded if missing so a previous streak exists to restore.
+  // Only the checkins list is touched — rep, level, role, coins and every
+  // other field stay exactly as they are. The flag persists in the same
+  // save, so restarts/redeploys cannot repeat it.
+  state.grants.ownerSaudiStreakGap3d20261220At=now();
+  const owner=state.users.find(u=>isCoinOwner(u));
+  const comm=saudiCommunity();
+  if(!owner||!comm)return 0;
+  const m=state.memberships.find(x=>x.userId===owner.id&&x.communityId===comm.id);
+  if(!m)return 0;
+  const fmt=t=>new Date(t).toISOString().slice(0,10);
+  const todayMs=new Date(dayStr()+'T00:00:00Z').getTime();
+  const gap=[1,2,3].map(n=>fmt(todayMs-n*864e5));
+  const beforeGap=fmt(todayMs-4*864e5);
+  const kept=[...new Set((m.checkins||[]).filter(d=>typeof d==='string'&&!gap.includes(d)))];
+  if(!kept.includes(beforeGap))kept.push(beforeGap);
+  m.checkins=kept.sort();
+  console.log('Set owner Saudi check-in gap: missed '+gap.slice().sort().join(', ')+' (3 days)');
   return 1;
 }
 function applyPlusStreakRepairFreeOnceMigration(){

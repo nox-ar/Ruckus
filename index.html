@@ -19080,7 +19080,8 @@ function renderDeveloperSettings(){
      ['support','flag',L('التواصل والبلاغات','Contact & reports')],
      ['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],
      ['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
-     ['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')]
+     ['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],
+     ['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]
    ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span>${id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:''}${id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:''}</button>`).join('')}
      <button type="button" class="dev-tile dev-tile-assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
@@ -19128,6 +19129,12 @@ function renderDeveloperSettings(){
      <p>${L('يطلع لك مربع التحذير/الضربة بالمنتصف كما يطلع للعضو عند دخوله المجتمع، ويرسل إشعار Push تجريبيًا لجوالك — دون عدّ تحذير أو ضربة ودون كتم.','Shows you the warning/strike box in the middle of the screen exactly as a member sees it on entering the community, and sends a trial Push to your phone — without counting a warning/strike or muting you.')}</p>
      <div class="dev-row"><button class="dev-btn gold" onclick="devTryModNotice('warning')">⚠️ ${L('تجربة تحذير','Try warning')}</button>
      <button class="dev-btn" style="background:#e5484d;color:#fff" onclick="devTryModNotice('strike')">⛔ ${L('تجربة ضربة','Try strike')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="streakfix">
+     <h2>${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</h2>
+     <p>${L('يفتح ورقة إصلاح الستريك كما تطلع للعضو عند غيابه 3 أيام، ببيانات تجريبية آمنة: ما ينخصم شيء من رصيدك ولا يتغيّر ستريكك الحقيقي.','Opens the streak-repair sheet exactly as a member who missed 3 days sees it, with safe trial data: nothing is deducted and your real streak is untouched.','Abre la hoja de reparación tal como la ve un miembro que faltó 3 días, con datos de prueba seguros: no se descuenta nada ni cambia tu racha real.')}</p>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryStreakRepair()">${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="roles">
@@ -19616,6 +19623,36 @@ async function devAddRep(){
   }catch(e){toast(e.message);}
 }
 function devTryLevelUp(level){showLevelUp({communityId:devCid||0,level,communityName:'',trial:true});}
+function devTryStreakRepair(){
+  // Safe trial: fake 3 missed days, same sheet as a real repair, but
+  // confirming only simulates success — no server call, no deduction,
+  // and the real streak/coins are untouched.
+  const fmt=t=>new Date(t).toISOString().slice(0,10),todayMs=new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z').getTime();
+  const missed=[3,2,1].map(n=>fmt(todayMs-n*864e5));
+  const checkins=[...Array(7)].map((_,i)=>fmt(todayMs-(10-i)*864e5)).concat([fmt(todayMs)]);
+  const info={available:true,missedDays:3,missed,repairDay:missed[0],previousStreak:7,restoredStreak:8,cost:20,repairs:0,
+    plusFreeAvailable:!!(me&&me.plus),plusFreeUsed:false};
+  const plus=!!(me&&me.plus),plusFree=info.plusFreeAvailable,nextCost=info.cost*2,targetDay=missed[0],remaining=2;
+  openSheet(`<div class="streak-fix-sheet">
+    <div class="streak-fix-head"><h3>${L('أصلح ستريك حضورك','Fix Your Check-in Streak','Repara tu racha')}</h3>
+      <button type="button" class="streak-fix-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">×</button></div>
+    <div class="streak-fix-week">${streakWeekHtml(devCid||0,checkins,info,true,targetDay)}</div>
+    <div class="streak-fix-body">
+      <p>${L('تجربة آمنة: غبت 3 أيام. هذا الإصلاح يصلح يومًا واحدًا ضائعًا ('+targetDay+')، وباقي '+remaining+' يوم ضائع يحتاج إصلاحًا ثانيًا. ما بينخصم شيء ولا يتغيّر ستريكك الحقيقي.','Safe trial: you missed 3 days. This repair fixes one missing day ('+targetDay+'); '+remaining+' missing days will still need another repair. Nothing will be deducted and your real streak is untouched.','Prueba segura: faltaste 3 días. Esta reparación arregla un día ('+targetDay+'); quedan '+remaining+' días. No se descuenta nada ni cambia tu racha real.')}</p>
+      <label class="streak-fix-opt ${plusFree?'':'disabled'}"><input type="radio" name="streakFixPayTrial" value="plus" ${plusFree?'checked':'disabled'}>
+        <span>${L('مجاني مرة واحدة لأعضاء Saudimino+','Free once for Saudimino+ members','Gratis una vez para Saudimino+')}</span></label>
+      ${plus?'':`<button type="button" class="streak-fix-learn" onclick="openPlusSheet()">${L('اعرف أكثر','Learn more','Más información')}</button>`}
+      <label class="streak-fix-opt"><input type="radio" name="streakFixPayTrial" value="coins" ${plusFree?'':'checked'}>
+        <span style="display:inline-flex;align-items:center;gap:7px"><img src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${info.cost} ${L('ريال','coins','riales')}</span>
+        <span style="font-size:calc(12px*var(--fs,1));color:#999;font-weight:700">${L('ويتضاعف مع كل إصلاح: '+nextCost+' ثم '+(nextCost*2),'Doubles with each repair: '+nextCost+' then '+(nextCost*2),'Se duplica con cada reparación: '+nextCost+' y luego '+(nextCost*2))}</span></label>
+      <button type="button" class="streak-fix-go" onclick="devConfirmStreakRepairTrial()">${L('أصلح هذا اليوم (تجربة)','Go Ahead, Fix This Day (trial)','Reparar este día (prueba)')}</button>
+      <div class="streak-fix-bal">${L('رصيدك '+(me.coins||0)+' ريال — بالتجربة ما ينخصم شيء.','You have '+(me.coins||0)+' coins — nothing is deducted in the trial.','Tienes '+(me.coins||0)+' riales — en la prueba no se descuenta nada.')}</div>
+    </div></div>`);
+}
+function devConfirmStreakRepairTrial(){
+  closeSheet();
+  toast(L('انصلح يوم واحد (تجربة)! سلسلتك التجريبية صارت 8 أيام، وباقي يومان ضائعان. ما انخصم شيء.','One day repaired (trial)! Trial streak is now 8 days, 2 missing days left. Nothing was deducted.','¡Un día reparado (prueba)! Racha de prueba: 8 días, quedan 2. No se descontó nada.'));
+}
 async function devPublishAnnouncement(){
   const text=($('#devAnnText')||{}).value.trim();
   if(!text){toast(L('اكتب نص الإعلان أولًا','Write the announcement first'));return;}
