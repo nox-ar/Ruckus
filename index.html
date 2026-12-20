@@ -12,12 +12,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Saudimino</title>
-<script>/* appearance (idea 11): resolve before first paint, no flash */
-try{var _ap=localStorage.getItem('saudimino-appearance');if(_ap!=='dark'&&_ap!=='light'&&_ap!=='system')_ap='dark';
-document.documentElement.dataset.appearanceChoice=_ap;
-document.documentElement.dataset.appearance=_ap==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):_ap;
-try{var _at=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}').appTheme;var _bg={pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'};if(_bg[_at]){document.documentElement.dataset.appTheme=_at;var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_bg[_at];}}catch(e){}
-if(!document.documentElement.dataset.appTheme&&document.documentElement.dataset.appearance==='light'){var _mt=document.querySelector('meta[name="theme-color"]');if(_mt)_mt.content='#f4f5fb';}}catch(e){}
+<script>/* app theme: resolve before first paint, no flash (dark/light/auto removed) */
+try{localStorage.removeItem('saudimino-appearance');document.documentElement.dataset.appearance='dark';
+var _as=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
+var _at=_as.effectiveTheme!==undefined?_as.effectiveTheme:_as.appTheme;
+var _bg={pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'};
+if(_bg[_at]){document.documentElement.dataset.appTheme=_at;var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_bg[_at];}}catch(e){}
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
 if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
@@ -2123,7 +2123,11 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .lang-switch button.on{background:#2ea6ff;color:#fff}
 .lang-row{display:flex;align-items:center;gap:8px;padding:10px 2px;min-width:0}
 .lang-row>span{flex:none}
-.appearance-switch button{padding:7px 1px;font-size:calc(11.5px*var(--fs,1));overflow:visible;text-overflow:clip}
+.theme-row-btn{display:flex;align-items:center;gap:7px;background:#eceef8;color:#2a2650;font-weight:800;font-size:calc(13px*var(--fs,1));border-radius:999px;padding:8px 14px;font-family:inherit;cursor:pointer}
+.theme-pick-wrap{padding:4px 20px 14px;border-bottom:1px solid #eee}
+.theme-pick-wrap .dev-theme-desc,.theme-pick-wrap .dev-theme-dots{display:none}
+.theme-pick-wrap .dev-theme-prev{height:74px}
+.theme-pick-note{color:#6b7280;font-size:calc(12.5px*var(--fs,1));margin:10px 2px 0}
 .lang-row .lang-switch{flex:1;min-width:0}
 /* language flag dropdown (Saudi flag = Arabic, US flag = English);
    flags are the actual flags served as images, never system emoji
@@ -4222,40 +4226,60 @@ async function pickAppLanguage(code){
   await setLanguage(code);
 }
 function toggleLanguage(){setSection(section==='ar'?'en':section==='en'?'es':'ar');}
-/* Appearance (idea 11): dark (default) / light / system. The choice is
-   saved on the device and the account (like language); "system" follows
-   the device live via prefers-color-scheme. Community, banner, profile
-   and chat-background colors are untouched — only app surfaces change. */
-let appearance=(function(){try{const v=localStorage.getItem('saudimino-appearance');return['dark','light','system'].includes(v)?v:'dark';}catch(e){return 'dark';}})();
-const appearanceMq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
-function resolvedAppearance(){return appearance==='system'?(appearanceMq&&appearanceMq.matches?'light':'dark'):appearance;}
-function applyAppearance(){
-  const r=resolvedAppearance(),de=document.documentElement;
-  de.dataset.appearance=r;de.dataset.appearanceChoice=appearance;
-  const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'}[de.dataset.appTheme]||(r==='light'?'#f4f5fb':'#120d2e'));
-  document.querySelectorAll('[data-appearance-choice]').forEach(b=>b.classList.toggle('on',b.dataset.appearanceChoice===appearance));
+/* App themes for everyone: each member picks their own theme in
+   Appearance (the ten identities + Current), saved on the account.
+   Members who never picked follow the developer's site-wide default.
+   Dark/light/auto appearance modes are removed. */
+const APP_THEME_KEYS=['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'];
+let siteDefaultTheme=(function(){try{const v=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
+  if(APP_THEME_KEYS.includes(v.siteTheme))return v.siteTheme;
+  /* pre-personal-theme cache: appTheme held the site-wide theme */
+  return (!v.appThemeSet&&APP_THEME_KEYS.includes(v.appTheme))?v.appTheme:'';}catch(e){return '';}})();
+function effectiveAppTheme(){return appSettings.appThemeSet?appSettings.appTheme:siteDefaultTheme;}
+function appThemeName(key){return key&&typeof DEV_THEME_PRESETS!=='undefined'&&DEV_THEME_PRESETS[key]
+  ?L(...DEV_THEME_PRESETS[key].name):L('الحالي','Current','Actual');}
+function themeCardsHtml(cur,handler){
+  const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
+    ...DEV_THEME_PRESETS};
+  const card=(key,name,desc)=>{
+    const p=palettes[key];
+    return `<button type="button" class="dev-theme-card ${cur===key?'on':''}" onclick="${handler}('${key}')">
+      <span class="dt-check">${icon('check',13)}</span>
+      <span class="dev-theme-prev" style="background:${p.bg}">
+        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">Saudimino</span>
+        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
+        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
+        <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
+      </span>
+      <span class="dev-theme-name">${name}</span>
+      <span class="dev-theme-desc">${desc}</span>
+      <span class="dev-theme-dots">${[p.bg,p.surface,p.primary,p.accent,p.text].map(col=>`<i style="background:${col}"></i>`).join('')}</span>
+    </button>`;};
+  return `<div class="dev-theme-grid">
+      ${card('',L('الحالي','Current','Actual'),L('ثيم التطبيق الأساسي','The default app theme','El tema actual'))}
+      ${Object.keys(DEV_THEME_PRESETS).map(k=>card(k,L(...DEV_THEME_PRESETS[k].name),L(...DEV_THEME_PRESETS[k].desc))).join('')}
+    </div>`;
 }
-if(appearanceMq){const onMq=()=>{if(appearance==='system')applyAppearance();};
-  if(appearanceMq.addEventListener)appearanceMq.addEventListener('change',onMq);else if(appearanceMq.addListener)appearanceMq.addListener(onMq);}
-function appearanceRowHtml(){
-  const opt=(v,label)=>`<button data-appearance-choice="${v}" class="${appearance===v?'on':''}" onclick="setAppearance('${v}')">${label}</button>`;
-  return `<div class="lang-row"><span style="font-weight:800;font-size:calc(13px*var(--fs,1))">${L('المظهر','Appearance')}</span>
-    <div class="lang-switch appearance-switch" role="group" aria-label="${L('المظهر','Appearance')}">${opt('dark',L('داكن','Dark'))}${opt('light',L('نهاري','Light'))}${opt('system',L('تلقائي','Auto'))}</div></div>`;
+function themePickNoteHtml(){
+  return appSettings.appThemeSet?''
+    :`<p class="theme-pick-note">${L('هذا الثيم الافتراضي من المطور — اختر أي ثيم وبيصير ثيمك أنت وينحفظ بحسابك.','This is the developer default — pick any theme and it becomes yours, saved on your account.','Tema predeterminado del desarrollador: elige uno y será el tuyo.')}</p>`;
 }
-async function setAppearance(next,opts={}){
-  if(!['dark','light','system'].includes(next))return;
-  appearance=next;
-  try{localStorage.setItem('saudimino-appearance',appearance);}catch(e){}
-  applyAppearance(); /* in place: current screen/place is preserved */
-  if(typeof me!=='undefined'&&me){
-    me.appearance=appearance;
-    if(opts.save!==false){
-      try{const d=await post('/api/profile/appearance',{appearance});if(d.user)me=d.user;}
-      catch(e){/* device choice already applied; account save retries next change */}
-    }
-  }
+async function pickAppTheme(key,reopen){
+  await setAppSetting('appTheme',key);
+  toast(L('انطبق ثيم «','Theme “')+appThemeName(key)+L('» عليك ✓','” applied for you ✓','” aplicado ✓'));
+  if(reopen)reopen();
 }
-applyAppearance();
+function openThemePicker(){
+  openSheet(`<h3>${icon('palette',18)} ${L('المظهر','Appearance','Apariencia')}</h3>
+  <div class="theme-pick-wrap">${themeCardsHtml(effectiveAppTheme(),'pickAppThemeFromPicker')}${themePickNoteHtml()}</div>
+  <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
+}
+function pickAppThemeFromPicker(key){pickAppTheme(key,openThemePicker);}
+function pickAppThemeFromSettings(key){pickAppTheme(key,openAppSettings);}
+function themeRowHtml(){
+  return `<div class="lang-row"><span style="font-weight:800;font-size:calc(13px*var(--fs,1))">${L('المظهر','Appearance','Apariencia')}</span>
+    <button type="button" class="theme-row-btn" onclick="openThemePicker()">${icon('palette',15)} ${appThemeName(effectiveAppTheme())}</button></div>`;
+}
 
 /* App settings (gear beside the global-profile menu): font size, reduce
    motion, app sounds, data saver, accent color, PIN lock. Saved on the
@@ -4264,16 +4288,19 @@ let appSettings=(function(){try{const v=JSON.parse(localStorage.getItem('saudimi
   return {fontSize:['small','medium','large'].includes(v.fontSize)?v.fontSize:'medium',
     reduceMotion:!!v.reduceMotion,sounds:v.sounds!==false,dataSaver:!!v.dataSaver,
     accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple',
-    appTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme)?v.appTheme:''};}
-  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',appTheme:''};}})();
+    appTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme)?v.appTheme:'',
+    appThemeSet:v.appThemeSet===true};}
+  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',appTheme:'',appThemeSet:false};}})();
 const OrigAudioContext=window.AudioContext||window.webkitAudioContext;
 function applyAppSettings(){
   const de=document.documentElement;
   de.dataset.fontSize=appSettings.fontSize;
   de.dataset.accent=appSettings.accentColor;
-  if(appSettings.appTheme)de.dataset.appTheme=appSettings.appTheme;else delete de.dataset.appTheme;
+  de.dataset.appearance='dark';
+  const effTheme=effectiveAppTheme();
+  if(effTheme)de.dataset.appTheme=effTheme;else delete de.dataset.appTheme;
   const _mt=document.querySelector('meta[name="theme-color"]');
-  if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'}[appSettings.appTheme]||(de.dataset.appearance==='light'?'#f4f5fb':'#120d2e'));
+  if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'}[effTheme]||'#120d2e');
   de.classList.toggle('reduce-motion',!!appSettings.reduceMotion);
   de.classList.toggle('data-saver',!!appSettings.dataSaver);
   if(OrigAudioContext){
@@ -4288,10 +4315,10 @@ function applyAppSettings(){
   }
   if(appSettings.dataSaver)document.querySelectorAll('img:not([loading])').forEach(im=>{
     im.loading='lazy';im.decoding='async';});
-  try{localStorage.setItem('saudimino-app-settings',JSON.stringify(appSettings));}catch(e){}
+  try{localStorage.setItem('saudimino-app-settings',JSON.stringify({...appSettings,siteTheme:siteDefaultTheme,effectiveTheme:effectiveAppTheme()}));}catch(e){}
 }
 async function setAppSetting(key,value){
-  appSettings={...appSettings,[key]:value};
+  appSettings={...appSettings,[key]:value,...(key==='appTheme'?{appThemeSet:true}:{})};
   applyAppSettings();
   if(typeof me!=='undefined'&&me){
     me.appSettings=appSettings;
@@ -4315,6 +4342,9 @@ function openAppSettings(){
   const col=(v,c,l)=>`<button type="button" class="as-color${appSettings.accentColor===v?' on':''}" style="background:${c}" title="${l}" aria-label="${l}" onclick="setAppSetting('accentColor','${v}').then(openAppSettings)"></button>`;
   const pinOn=!!(typeof me!=='undefined'&&me&&me.pinEnabled);
   openSheet(`<h3>${L('إعدادات التطبيق','App settings','Ajustes de la app')}</h3>
+  <div class="as-row" style="border-bottom:0;padding-bottom:0"><div class="as-label"><b>${L('المظهر','Appearance','Apariencia')}</b>
+    <small>${L('اختر ثيم التطبيق لك — ينحفظ بحسابك','Pick your app theme — saved on your account','Elige tu tema, se guarda en tu cuenta')}</small></div></div>
+  <div class="theme-pick-wrap">${themeCardsHtml(effectiveAppTheme(),'pickAppThemeFromSettings')}${themePickNoteHtml()}</div>
   <div class="as-row"><div class="as-label"><b>${L('حجم الخط','Font size','Tamaño de letra')}</b></div>
     ${seg('fontSize',[['small',L('صغير','Small','Pequeño')],['medium',L('متوسط','Medium','Mediano')],['large',L('كبير','Large','Grande')]] )}</div>
   <div class="as-row"><div class="as-label"><b>${L('لون التطبيق','App color','Color de la app')}</b>
@@ -4845,11 +4875,10 @@ function applySiteStatus(site){
     appTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(site.appTheme)?site.appTheme:'',
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
-  /* Site-wide app theme (set by the developer): applies to every
-     visitor and member, auth and maintenance included; cached on
-     the device so it paints before first render next time. */
-  if(appSettings.appTheme!==siteStatus.appTheme){
-    appSettings={...appSettings,appTheme:siteStatus.appTheme};
+  /* Developer default theme: applies to visitors and to members who
+     never picked their own theme; a personal choice always wins. */
+  if(siteDefaultTheme!==siteStatus.appTheme){
+    siteDefaultTheme=siteStatus.appTheme;
     applyAppSettings();
   }
   const banner=$('#siteBanner');
@@ -6860,10 +6889,6 @@ async function bootApp(){
     throw e;
   }
   syncAppSettingsFromMe();
-  if(me&&['dark','light','system'].includes(me.appearance)&&me.appearance!==appearance){
-    appearance=me.appearance;try{localStorage.setItem('saudimino-appearance',appearance);}catch(e){}
-    applyAppearance();
-  }
   if(me){
     if(me.section&&['ar','en','es'].includes(me.section)&&me.section!==section){
       section=me.section;try{localStorage.setItem('saudimino-section',section);}catch(e){}
@@ -10810,7 +10835,7 @@ async function openDrawer(cid,prepareOnly=false){
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
        ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>مغادرة عضوية المجتمع</button>`:''}
        <div class="lang-row" style="padding:10px 4px"><span style="font-weight:700;font-size:calc(13px*var(--fs,1))">${L('القسم','Section','Sección')}</span>${languageSwitcherHtml()}</div>
-       ${appearanceRowHtml()}
+       ${themeRowHtml()}
      </div>
      <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
    </div>`;
@@ -14567,14 +14592,14 @@ function profileSelfMenu(cid,communityName){
    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</span></button>
    <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet();openProfileEditor('community',${cid})"><span class="gp-menu-ic">${icon('pencil',40,'#22c55e')}</span><span class="gp-menu-label">Edit</span></button>
    ${appLanguageRowHtml(cid)}
-   <div class="profile-menu-pref">${appearanceRowHtml()}</div>
+   <div class="profile-menu-pref">${themeRowHtml()}</div>
    <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إلغاء','Cancel','Cancelar')}</span></button>`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function profileAccountMenu(){
   openSheet(`<h3>${t('account')}</h3>
    ${languageRowHtml()}
-   ${appearanceRowHtml()}
+   ${themeRowHtml()}
    <button class="sheet-item" onclick="closeSheet();doLogout()">${t('logout')}</button>
    <p class="muted" style="text-align:center;margin-top:10px">Saudimino — تطوير: عقيل وبروج</p>`);
 }
@@ -15037,6 +15062,7 @@ async function openAccountSwitch(){
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function resetAccountClientState(){
+  appSettings={...appSettings,appTheme:'',appThemeSet:false};applyAppSettings();
   clearTimers();apiCacheClear();closeSheet();closeDrawer();
   boot=null;curComm=null;previewCommunityId=null;navMode='global';lockedCommunityId=null;
   navStack=[];dmContext=null;gameComm=null;tab='discover';
@@ -15613,7 +15639,7 @@ async function shareProfileCard(){
 function globalProfileSettings(){
   openSheet(`<h3>${L('إعدادات الحساب','Account settings','Ajustes de la cuenta')}</h3>
    ${appLanguageRowHtml()}
-   ${appearanceRowHtml()}
+   ${themeRowHtml()}
    <button class="sheet-item" onclick="closeSheet();toggleVisibility('global',null,me.id)">${me.visibility==='invisible'?L('غير مرئي — اضغط لتصير مرئيًا','Invisible — tap to become Visible'):L('مرئي — اضغط لتصير غير مرئي','Visible — tap to become Invisible')}</button>
    <button class="sheet-item" style="color:#ff8a8a" onclick="closeSheet();doLogout()">${t('logout')}</button>
    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
@@ -18515,8 +18541,8 @@ function studioThemeDraft(c){
       cardBanner:c.cardBanner||'',infoBanner:c.infoBanner||'',leaderboardBg:c.leaderboardBg||''};
   return window._thDraft;
 }
-/* Ready-made identity themes from the identity file — developer
-   accounts only (owner + QA). Colors are the file palettes. */
+/* Ready-made identity themes from the identity file — now public:
+   every member picks their own in Appearance. Colors are the file palettes. */
 const DEV_THEME_PRESETS={
  sadu:{name:['سدو حديث','Modern Sadu','Sadu moderno'],desc:['تراثي جريء ودافئ','Bold, warm heritage','Herencia cálida'],
   bg:'#171310',surface:'#241c16',primary:'#c0392b',accent:'#e8b34b',text:'#f7efe3',muted:'#c9b8a3',gradient:'#e8b34b'},
@@ -19691,40 +19717,21 @@ async function devSupportAction(id,status){
   }catch(e){toast(e.message);}
 }
 
-/* App-wide ready-made identity themes — developer settings only,
-   but the chosen theme is site-wide: it shows for every visitor
-   and member. Picking one asks for confirmation first; only after
-   confirming does it apply for everyone; Current restores default. */
+/* Developer default theme: shows for visitors and members who never
+   picked their own theme in Appearance. Picking one asks for
+   confirmation first; Current restores the base theme as default. */
 function devAppThemeBoxHtml(){
-  const cur=siteStatus.appTheme||appSettings.appTheme||'';
-  const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
-    ...DEV_THEME_PRESETS};
-  const card=(key,name,desc)=>{
-    const p=palettes[key];
-    return `<button class="dev-theme-card ${cur===key?'on':''}" onclick="devAppThemePick('${key}')">
-      <span class="dt-check">${icon('check',13)}</span>
-      <span class="dev-theme-prev" style="background:${p.bg}">
-        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">Saudimino</span>
-        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
-        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
-        <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
-      </span>
-      <span class="dev-theme-name">${name}</span>
-      <span class="dev-theme-desc">${desc}</span>
-      <span class="dev-theme-dots">${[p.bg,p.surface,p.primary,p.accent,p.text].map(col=>`<i style="background:${col}"></i>`).join('')}</span>
-    </button>`;};
-  return `<div class="dev-theme-grid">
-      ${card('',L('الحالي','Current','Actual'),L('ثيم التطبيق الأساسي','The default app theme','El tema actual'))}
-      ${Object.keys(DEV_THEME_PRESETS).map(k=>card(k,L(...DEV_THEME_PRESETS[k].name),L(...DEV_THEME_PRESETS[k].desc))).join('')}
-    </div>
-    <p style="margin-top:12px">${cur?L('الثيم مطبّق الآن على التطبيق كاملًا عند الكل.','The theme is now applied to the whole app for everyone.','Tema aplicado a toda la app para todos.')
-      :L('اختر ثيمًا وبيطلع لك تأكيد قبل تطبيقه على التطبيق كاملًا عند الكل.','Pick a theme and you will be asked to confirm before it applies to the whole app for everyone.','Elige un tema y confirma antes de aplicarlo a toda la app para todos.')}</p>`;
+  const cur=siteStatus.appTheme||'';
+  return themeCardsHtml(cur,'devAppThemePick')+`
+    <p style="margin-top:12px">${cur
+      ?L('هذا الثيم الافتراضي للي ما اختار ثيمه بنفسه؛ اللي اختار ثيمًا من المظهر يبقى على اختياره.','This is the default theme for members who never picked their own; personal choices stay.','Tema predeterminado para quien no eligió el suyo.')
+      :L('اختر ثيمًا افتراضيًا للي ما اختار ثيمه بنفسه، وبيطلع لك تأكيد قبل تطبيقه.','Pick a default theme for members who never picked their own; you will confirm first.','Elige el tema predeterminado y confirma.')}</p>`;
 }
 /* Picking a theme only asks first — nothing applies or saves
    until the confirmation button is pressed. */
 function devAppThemePick(key){
-  const cur=siteStatus.appTheme||appSettings.appTheme||'';
-  if(key===cur){toast(L('هذا الثيم مطبّق أصلًا ✓','This theme is already applied ✓','Este tema ya está aplicado ✓'));return;}
+  const cur=siteStatus.appTheme||'';
+  if(key===cur){toast(L('هذا الثيم الافتراضي أصلًا ✓','This is already the default theme ✓','Ya es el tema predeterminado ✓'));return;}
   const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
     ...DEV_THEME_PRESETS};
   const p=palettes[key];
@@ -19736,7 +19743,7 @@ function devAppThemePick(key){
       <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
       <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
     </div>
-    <p style="margin:0 0 14px">${L(`تبغى تطبّق ثيم «${name}» على التطبيق كاملًا عند الكل؟ ما بيتغيّر شيء إلا بعد التأكيد.`,`Apply the “${name}” theme to the whole app for everyone? Nothing changes until you confirm.`,`¿Aplicar el tema «${name}» a toda la app para todos? Nada cambia hasta confirmar.`)}</p>
+    <p style="margin:0 0 14px">${L(`تبغى تخلي ثيم «${name}» الافتراضي للي ما اختار ثيمه بنفسه؟ اللي اختار ثيمًا يبقى على اختياره، وما بيتغيّر شيء إلا بعد التأكيد.`,`Make the “${name}” theme the default for members who never picked their own? Personal choices stay; nothing changes until you confirm.`,`¿Tema «${name}» predeterminado para quien no eligió el suyo? Nada cambia hasta confirmar.`)}</p>
     <div class="dev-row" style="display:flex;gap:10px">
       <button class="btn primary" style="flex:1;background:${p.primary};color:#fff" onclick="devAppThemeConfirm('${key}')">${icon('check',16)} ${L('تأكيد التطبيق','Confirm','Confirmar')}</button>
       <button class="btn" style="flex:1" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>
@@ -19751,8 +19758,8 @@ async function devAppThemeConfirm(key){
   }catch(e){toast(e.message||L('تعذر تطبيق الثيم','Could not apply theme','No se pudo aplicar'));return;}
   const box=document.getElementById('devThemeBox');
   if(box)box.innerHTML=devAppThemeBoxHtml();
-  toast(key?L('انطبق الثيم على التطبيق كاملًا عند الكل ✓','Theme applied to the whole app for everyone ✓','Tema aplicado para todos ✓')
-           :L('رجع ثيم التطبيق الحالي عند الكل ✓','Back to the current app theme for everyone ✓','Tema actual para todos ✓'));
+  toast(key?L('صار الثيم الافتراضي للي ما اختار ✓','Default theme set for members who never picked ✓','Tema predeterminado ✓')
+           :L('رجع الافتراضي لثيم التطبيق الحالي ✓','Default is back to the current app theme ✓','Predeterminado actual ✓'));
 }
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
