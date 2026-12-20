@@ -2741,7 +2741,7 @@ html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
 .dev-theme-dots{display:flex;gap:4px;padding:0 10px 10px}
 .dev-theme-dots i{width:14px;height:14px;border-radius:50%;border:1px solid #ffffff40}
 /* Developer app-wide identity themes (pastel / Jeddah sea): applied to the
-   WHOLE app for the developer account only via html[data-app-theme].
+   WHOLE app for everyone (site-wide, set by the developer) via html[data-app-theme].
    Community covers/banners and user content keep their own colors;
    white dropdown menus stay white per the standing rule. */
 html[data-app-theme="pastel"]{--at-bg:#fff6f1;--at-bg2:#ffeef2;--at-surface:#ffffff;--at-surface2:#fff0f3;--at-text:#3a2e3f;--at-muted:#6e5a72;--at-primary:#b83a5f;--at-accent2:#7c6bd9;--at-border:#b83a5f2b;--accent:#b83a5f}
@@ -3951,7 +3951,6 @@ async function setAppSetting(key,value){
   }
 }
 function syncAppSettingsFromMe(){
-  if(typeof me!=='undefined'&&me&&!me.isDeveloper&&appSettings.appTheme){appSettings={...appSettings,appTheme:''};applyAppSettings();}
   if(typeof me!=='undefined'&&me&&me.appSettings){
     appSettings={...appSettings,...me.appSettings};applyAppSettings();
   }
@@ -4487,13 +4486,21 @@ function toast(msg){const el=$('#toast');el.textContent=translatePhrase(msg);el.
    the first tap, since browsers block autoplay sound), a big
    transparent logo drifting behind it, no retry button and no developer sign-in; it
    polls site status and lifts itself when maintenance ends. */
-let siteStatus={announcement:'',maintenance:{enabled:false,message:''}};
+let siteStatus={announcement:'',appTheme:'',maintenance:{enabled:false,message:''}};
 let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
 function applySiteStatus(site){
   if(!site)return;
   siteStatus={announcement:site.announcement||'',
+    appTheme:['pastel','jeddah'].includes(site.appTheme)?site.appTheme:'',
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
+  /* Site-wide app theme (set by the developer): applies to every
+     visitor and member, auth and maintenance included; cached on
+     the device so it paints before first render next time. */
+  if(appSettings.appTheme!==siteStatus.appTheme){
+    appSettings={...appSettings,appTheme:siteStatus.appTheme};
+    applyAppSettings();
+  }
   const banner=$('#siteBanner');
   if(banner){
     const ownerMaint=siteStatus.maintenance.enabled&&me&&me.isDeveloper;
@@ -19148,12 +19155,12 @@ async function devSupportAction(id,status){
   }catch(e){toast(e.message);}
 }
 
-/* App-wide ready-made identity themes — developer settings only.
-   Picking one asks for confirmation first; only after confirming
-   does it apply to the whole app for this account (saved on
-   account + device); Current restores the default app. */
+/* App-wide ready-made identity themes — developer settings only,
+   but the chosen theme is site-wide: it shows for every visitor
+   and member. Picking one asks for confirmation first; only after
+   confirming does it apply for everyone; Current restores default. */
 function devAppThemeBoxHtml(){
-  const cur=appSettings.appTheme||'';
+  const cur=siteStatus.appTheme||appSettings.appTheme||'';
   const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
     pastel:DEV_THEME_PRESETS.pastel,jeddah:DEV_THEME_PRESETS.jeddah};
   const card=(key,name,desc)=>{
@@ -19175,13 +19182,13 @@ function devAppThemeBoxHtml(){
       ${card('pastel',L(...DEV_THEME_PRESETS.pastel.name),L(...DEV_THEME_PRESETS.pastel.desc))}
       ${card('jeddah',L(...DEV_THEME_PRESETS.jeddah.name),L(...DEV_THEME_PRESETS.jeddah.desc))}
     </div>
-    <p style="margin-top:12px">${cur?L('الثيم مطبّق الآن على التطبيق كاملًا لحسابك.','The theme is now applied to the whole app for your account.','Tema aplicado a toda la app.')
-      :L('اختر ثيمًا وبيطلع لك تأكيد قبل تطبيقه على التطبيق كاملًا لحسابك.','Pick a theme and you will be asked to confirm before it applies to the whole app for your account.','Elige un tema y confirma antes de aplicarlo a toda la app.')}</p>`;
+    <p style="margin-top:12px">${cur?L('الثيم مطبّق الآن على التطبيق كاملًا عند الكل.','The theme is now applied to the whole app for everyone.','Tema aplicado a toda la app para todos.')
+      :L('اختر ثيمًا وبيطلع لك تأكيد قبل تطبيقه على التطبيق كاملًا عند الكل.','Pick a theme and you will be asked to confirm before it applies to the whole app for everyone.','Elige un tema y confirma antes de aplicarlo a toda la app para todos.')}</p>`;
 }
 /* Picking a theme only asks first — nothing applies or saves
    until the confirmation button is pressed. */
 function devAppThemePick(key){
-  const cur=appSettings.appTheme||'';
+  const cur=siteStatus.appTheme||appSettings.appTheme||'';
   if(key===cur){toast(L('هذا الثيم مطبّق أصلًا ✓','This theme is already applied ✓','Este tema ya está aplicado ✓'));return;}
   const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
     pastel:DEV_THEME_PRESETS.pastel,jeddah:DEV_THEME_PRESETS.jeddah};
@@ -19194,7 +19201,7 @@ function devAppThemePick(key){
       <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
       <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
     </div>
-    <p style="margin:0 0 14px">${L(`تبغى تطبّق ثيم «${name}» على التطبيق كاملًا لحسابك؟ ما بيتغيّر شيء إلا بعد التأكيد.`,`Apply the “${name}” theme to the whole app for your account? Nothing changes until you confirm.`,`¿Aplicar el tema «${name}» a toda la app para tu cuenta? Nada cambia hasta confirmar.`)}</p>
+    <p style="margin:0 0 14px">${L(`تبغى تطبّق ثيم «${name}» على التطبيق كاملًا عند الكل؟ ما بيتغيّر شيء إلا بعد التأكيد.`,`Apply the “${name}” theme to the whole app for everyone? Nothing changes until you confirm.`,`¿Aplicar el tema «${name}» a toda la app para todos? Nada cambia hasta confirmar.`)}</p>
     <div class="dev-row" style="display:flex;gap:10px">
       <button class="btn primary" style="flex:1;background:${p.primary};color:#fff" onclick="devAppThemeConfirm('${key}')">${icon('check',16)} ${L('تأكيد التطبيق','Confirm','Confirmar')}</button>
       <button class="btn" style="flex:1" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>
@@ -19202,11 +19209,15 @@ function devAppThemePick(key){
 }
 async function devAppThemeConfirm(key){
   closeSheet();
-  await setAppSetting('appTheme',key);
+  try{
+    const d=await post('/api/developer/app-theme',{appTheme:key});
+    if(d.site)applySiteStatus(d.site);
+    if(d.developer)devData=d.developer;
+  }catch(e){toast(e.message||L('تعذر تطبيق الثيم','Could not apply theme','No se pudo aplicar'));return;}
   const box=document.getElementById('devThemeBox');
   if(box)box.innerHTML=devAppThemeBoxHtml();
-  toast(key?L('انطبق الثيم على التطبيق كاملًا ✓','Theme applied to the whole app ✓','Tema aplicado ✓')
-           :L('رجع ثيم التطبيق الحالي ✓','Back to the current app theme ✓','Tema actual ✓'));
+  toast(key?L('انطبق الثيم على التطبيق كاملًا عند الكل ✓','Theme applied to the whole app for everyone ✓','Tema aplicado para todos ✓')
+           :L('رجع ثيم التطبيق الحالي عند الكل ✓','Back to the current app theme for everyone ✓','Tema actual para todos ✓'));
 }
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
@@ -19299,7 +19310,7 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="apptheme">
       <h2>${icon('palette',18)} ${L('ثيم التطبيق','App theme','Tema de la app')}</h2>
-      <p>${L('ثيمات جاهزة من ملف الهويات تنطبق على التطبيق كاملًا لحسابك فقط — استكشف والمجتمعات والشات والبروفايل والمتجر والقوائم — وتنحفظ على حسابك وجهازك. اختيار «الحالي» يرجّع ثيم التطبيق الأساسي.','Ready-made identity themes applied to the whole app for your account only — Explore, communities, chat, profile, store and menus — saved on your account and device. Current restores the default app theme.','Temas listos para toda la app, solo para tu cuenta. Actual restaura el tema predeterminado.')}</p>
+      <p>${L('ثيمات جاهزة من ملف الهويات تنطبق على التطبيق كاملًا عند الكل — الزوار والأعضاء، الدخول والتسجيل والصيانة واستكشف والمجتمعات والشات والبروفايل والمتجر والقوائم. اختيار «الحالي» يرجّع ثيم التطبيق الأساسي عند الكل.','Ready-made identity themes applied to the whole app for everyone — visitors and members, sign-in, sign-up, maintenance, Explore, communities, chat, profile, store and menus. Current restores the default app theme for everyone.','Temas listos para toda la app, para todos. Actual restaura el tema predeterminado.')}</p>
       <div id="devThemeBox">${devAppThemeBoxHtml()}</div>
     </div>
 

@@ -379,7 +379,7 @@ const PERMISSIONS={
 function emptyState(){
   return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0}},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[] };
+    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0},appTheme:''},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 // The HTTP port opens immediately at boot (Render's deploy port scan
@@ -398,6 +398,15 @@ function normalize(){
   state.site=(state.site&&typeof state.site==='object'&&!Array.isArray(state.site))?state.site:{};
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
+  state.site.appTheme=['pastel','jeddah'].includes(state.site.appTheme)?state.site.appTheme:'';
+  // One-time: the app theme used to be per-developer-account; seed the
+  // new site-wide theme from the developer's current choice so the
+  // theme they already applied shows for everyone immediately.
+  if(!state.site.appThemeGlobal20261220At){state.site.appThemeGlobal20261220At=now();
+    const devTheme=u=>{const t=u&&u.appSettings&&u.appSettings.appTheme;return ['pastel','jeddah'].includes(t)?t:'';};
+    const owner=(state.users||[]).find(u=>isCoinOwner(u));
+    const qa=(state.users||[]).find(u=>isDeveloperAccount(u)&&!isCoinOwner(u));
+    state.site.appTheme=devTheme(owner)||devTheme(qa)||state.site.appTheme;}
   const hiddenStoreIds=[...(Array.isArray(state.site.hiddenStoreItems)?state.site.hiddenStoreItems:[]),
     ...(Array.isArray(state.site.hiddenStoreFrames)?state.site.hiddenStoreFrames:[])];
   state.site.hiddenStoreItems=[...new Set(hiddenStoreIds.filter(id=>STORE.some(i=>i.id===id)))];
@@ -1813,9 +1822,14 @@ function applyExistingEmailAccountsUnverify(){
   if(marked)console.log('Marked '+marked+' existing email account(s) unverified (must verify by code)');
   return marked;
 }
+function globalAppTheme(){
+  const t=state.site&&state.site.appTheme;
+  return ['pastel','jeddah'].includes(t)?t:'';
+}
 function siteStatusView(){
   const site=state.site||{};
   return {announcement:(site.announcement&&site.announcement.text)||'',
+    appTheme:globalAppTheme(),
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
 }
@@ -2136,7 +2150,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,appSettings:meId===u.id?{...sanitizeAppSettings(u.appSettings),appTheme:isDeveloperAccount(u)?sanitizeAppSettings(u.appSettings).appTheme:''}:undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?u.emailVerified!==false:undefined,welcomeGiftPending:meId===u.id?u.emailVerified!==false&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?u.emailVerified!==false&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?u.emailVerified!==false&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appearance:meId===u.id?(u.appearance||'dark'):undefined,appSettings:meId===u.id?{...sanitizeAppSettings(u.appSettings),appTheme:globalAppTheme()}:undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?u.emailVerified!==false:undefined,welcomeGiftPending:meId===u.id?u.emailVerified!==false&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?u.emailVerified!==false&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?u.emailVerified!==false&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -4168,6 +4182,13 @@ async function api(req,res,url){
       save();
       return send(res,200,{ok:true,emailed,ticket:supportTicketView(ticket,true),developer:developerData(me)});
     }
+    if(route==='developer/app-theme'&&method==='POST'){
+      if(!['','pastel','jeddah'].includes(body.appTheme))
+        return send(res,400,{error:'ثيم غير صالح'});
+      state.site.appTheme=body.appTheme;
+      await persistNow();
+      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+    }
     if(route==='developer/maintenance'&&method==='POST'){
       state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),updatedAt:now()};
       // Persist immediately: a debounced save lost to a restart/deploy
@@ -4576,7 +4597,7 @@ async function api(req,res,url){
       return send(res,400,{error:'لون غير صالح'});
     if(body.appTheme!==undefined&&!['','pastel','jeddah'].includes(body.appTheme))
       return send(res,400,{error:'ثيم غير صالح'});
-    if(body.appTheme&&!isDeveloperAccount(me))
+    if(body.appTheme!==undefined&&!isDeveloperAccount(me))
       return send(res,403,{error:'ثيم التطبيق للمطور فقط'});
     me.appSettings=sanitizeAppSettings({...cur,
       ...(body.fontSize!==undefined?{fontSize:body.fontSize}:{}),
@@ -4584,9 +4605,10 @@ async function api(req,res,url){
       ...(body.sounds!==undefined?{sounds:!!body.sounds}:{}),
       ...(body.dataSaver!==undefined?{dataSaver:!!body.dataSaver}:{}),
       ...(body.accentColor!==undefined?{accentColor:body.accentColor}:{}),
-      ...(body.appTheme!==undefined?{appTheme:isDeveloperAccount(me)?body.appTheme:''}:{})});
+      ...(body.appTheme!==undefined?{appTheme:body.appTheme}:{})});
+    if(body.appTheme!==undefined)state.site.appTheme=body.appTheme;
     save();
-    return send(res,200,{appSettings:me.appSettings,user:publicUser(me,me.id)});
+    return send(res,200,{appSettings:{...me.appSettings,appTheme:globalAppTheme()},site:siteStatusView(),user:publicUser(me,me.id)});
   }
   if(route==='profile/pin'&&method==='POST'){
     if(needAuth())return;
