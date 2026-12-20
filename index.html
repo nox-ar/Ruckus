@@ -1261,8 +1261,6 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .day-sep::before,.day-sep::after{display:none}
 .day-sep{justify-content:center}
 .day-sep span{background:#00000066;padding:4px 14px}
-.composer-coin{width:42px;height:42px;border-radius:50%;padding:0;flex:none;line-height:0;filter:drop-shadow(0 4px 10px #ffb30077)}
-.composer-coin img{width:42px;height:42px;border-radius:50%;object-fit:cover;display:block}
 .composer textarea{background:#3a2d55;color:#fff;border-radius:999px;padding:11px 18px}
 .composer textarea::placeholder{color:#b9b0d8}
 .composer-plus{font-size:calc(30px*var(--fs,1));font-weight:300;line-height:1}
@@ -1384,11 +1382,9 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .scr-progress-track{position:relative;flex:1;height:3px;border-radius:99px;background:#ffffff59}
 .scr-progress-fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#fff}
 .scr-progress-dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px #0009}
-.scr-live-btns{display:flex;align-items:center;gap:7px;flex:none}
-.scr-live-btn{width:42px;height:42px;border-radius:50%;background:#00000059;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;font-size:calc(17px*var(--fs,1));font-weight:900;letter-spacing:1px}
-.scr-live-btn.muted{background:#fff;color:#e5484d}
-.scr-live-btn.end{color:#e5484d}
-body.scr-live-on .composer #stickerToggle,body.scr-live-on .composer #micBtn{display:none!important}
+.chat-head-coin{width:38px;height:38px;border-radius:50%;padding:0;flex:none;line-height:0;background:transparent;filter:drop-shadow(0 4px 10px #ffb30077)}
+.chat-head-coin img{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block}
+.chat-head-coin:active{transform:scale(.96)}
 .scr-invite{background:#15151c;color:#fff;border-radius:22px 22px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));min-height:52dvh;position:relative}
 .scr-invite h3{margin:0;font-size:calc(18px*var(--fs,1))}
 .scr-invite-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #ffffff14}
@@ -2166,7 +2162,6 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .composer-send.show{display:flex}
 .composer-mic.hide{display:none}
 .composer-mic svg,.composer-send svg{width:27px;height:27px;display:block}
-.composer-coin{width:38px;height:38px}.composer-coin img{width:38px;height:38px}
 /* iOS-style action sheet for the composer + */
 .sheet.composer-plus-sheet{background:transparent;box-shadow:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));overflow:visible;max-height:none}
 .cp-actions{background:#f2f2f7;border-radius:14px;overflow:hidden}
@@ -13161,6 +13156,7 @@ async function openRoom(roomId,cid,highlightId=null){
       <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}${r.onlineNow?'<span class="online-dot"></span>':''}</button>
       <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
+      ${r.joined&&r.canPost!==false?`<button class="chat-head-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
     <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${roomAnnBarHtml(r,cid)}</div><div id="roomScreenBar"></div>
@@ -13432,7 +13428,6 @@ function composerHtml(target,id,cid){
     <button class="composer-btn composer-plus" title="${L('إضافة','Add','Añadir')}" aria-label="${L('إضافة','Add','Añadir')}" onclick="openComposerPlus('${target}',${id},${cid||'null'})">+</button>
     <button class="composer-btn" id="stickerToggle" title="${L('لوحة الملصقات','Stickers')}" aria-label="${L('لوحة الملصقات','Stickers')}" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})"><span class="composer-emoji" aria-hidden="true">😊</span></button>
     <textarea id="mbody" rows="1" dir="auto" placeholder="${L('اكتب رسالة','Write a message')}" autocomplete="off" enterkeyhint="send"></textarea>
-    ${target==='room'?`<button class="composer-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="openHostDonate(${id},${cid||'null'})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
     <button class="composer-mic" id="micBtn" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11.4" rx="3"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8V21M8.6 21h6.8"/></svg></button>
     <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 2.1 3.4 10.2c-.9.4-.9 1.7.1 2l4.7 1.5 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-3 4.9 3.6c.8.6 1.9.1 2.1-.8l2.3-15.3c.2-1.1-.9-2-2-2.1ZM9.4 13 19 4.6 10.9 12.4 9.4 13Z"/></svg></button>
   </div><div id="stickerPanel" class="sticker-panel hidden"></div></div>`;
@@ -15426,21 +15421,13 @@ async function scrRoomPanel(r,cid,force){
     syncChatHeadSpace();
   }catch(e){/* panel retries on next room poll */}
 }
-/* Live buttons in the composer row, like the clip: ... / invite / mic /
-   end-call after the coin; emoji + voice-mic hide while screening. */
+/* No live buttons in the composer row (invite/mic/end/dots removed by
+   request); invite/end stay in the live menu, and the donate coin sits
+   in the chat head beside search. Emoji + voice mic stay as normal. */
 function scrSyncComposer(l,cid){
-  const comp=document.querySelector('.chat-screen .composer');
-  document.body.classList.toggle('scr-live-on',!!l);
-  if(!comp)return;
-  let slot=comp.querySelector('#scrLiveBtns');
-  if(!l){if(slot)slot.remove();return;}
-  if(!slot){slot=document.createElement('span');slot.id='scrLiveBtns';slot.className='scr-live-btns';comp.appendChild(slot);}
-  const canTalk=l.hostId===me.id||!l.askToTalk||(l.participants.find(p=>p.userId===me.id)||{}).role==='speaker';
-  slot.innerHTML=`
-    <button class="scr-live-btn" onclick="scrLiveMenu()" aria-label="${L('خيارات','Options')}">•••</button>
-    <button class="scr-live-btn" onclick="scrInvite(${cid||l.communityId||'null'})" aria-label="${L('دعوة أعضاء','Invite members')}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.7-3.4 3.2-5.2 6.5-5.2 1.6 0 3 .4 4.1 1.2M18 14v6M15 17h6"/></svg></button>
-    <button class="scr-live-btn ${rtc.muted?'muted':''}" onclick="toggleMute(${l.id},${canTalk?1:0})" aria-label="${rtc.muted?L('افتح الميكروفون','Unmute'):L('كتم','Mute')}">${rtc.muted?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11.4" rx="3"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8V21M8.6 21h6.8M4 4l16 16"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11.4" rx="3"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8V21M8.6 21h6.8"/></svg>'}</button>
-    <button class="scr-live-btn end" onclick="${l.hostId===me.id?'scrEndConfirm()':'scrLeaveLive()'}" aria-label="${l.hostId===me.id?L('إنهاء الغرفة','End room'):L('مغادرة','Leave')}"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16.4c-.3-.8-1.6-1.2-3.9-2-1-.3-1.8.2-2.4.9-.3.4-.8.5-1.3.3-2.1-.9-3.9-2.7-4.8-4.8-.2-.5-.1-1 .3-1.3.7-.6 1.2-1.4.9-2.4-.8-2.3-1.2-3.6-2-3.9C6.4 3 5 4.6 5 6.2 5 13.4 10.6 19 17.8 19c1.6 0 3.2-1.4 3.2-2.6z" transform="rotate(135 12 12)"/></svg></button>`;
+  document.body.classList.remove('scr-live-on');
+  const slot=document.querySelector('.chat-screen .composer #scrLiveBtns');
+  if(slot)slot.remove();
 }
 async function scrLeaveLive(){
   const l=scrLiveCache;if(!l)return;
