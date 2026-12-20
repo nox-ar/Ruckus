@@ -392,6 +392,13 @@ html[dir="ltr"] .drawer{transform:translateX(-105%)}
 .levelbar{height:34px;border:1.5px solid #ffffff55;border-radius:999px;position:relative;overflow:visible;margin:8px 6px}
 .levelbar .fillb{height:100%;background:linear-gradient(90deg,#19d3ff,#2ea6ff);border-radius:999px}
 .levelbar .lt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(11px*var(--fs,1));font-weight:800}
+/* Side-menu level bar (approved preview): badge overlapping the start of
+   the bar, blue fill by in-level progress, dark track, white outline,
+   level text centered. Direction is LTR like the reference screenshot. */
+.drawer-levelbar{direction:ltr;height:30px;margin:14px 6px 10px 26px;background:#101010;border:1.5px solid #fff;border-radius:999px}
+.drawer-levelbar .fillb{background:linear-gradient(90deg,#19b6ff,#1d9bf0);border-radius:999px 0 0 999px;min-width:18px}
+.drawer-levelbar .dl-badge{position:absolute;left:-24px;top:50%;transform:translateY(-50%);z-index:2;line-height:0;filter:drop-shadow(0 2px 5px #0009)}
+.drawer-levelbar .lt{color:#fff;font-size:calc(13px*var(--fs,1));font-weight:700;text-shadow:0 1px 3px #0008;pointer-events:none}
 .week{display:flex;justify-content:space-between;padding:6px 10px;position:relative}
 .week:before{content:'';position:absolute;top:50%;inset-inline:18px;height:2px;background:#ffffff44}
 .wdot{width:22px;height:22px;border-radius:50%;background:#ffffff22;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:calc(11px*var(--fs,1));position:relative;z-index:1;color:#fff}
@@ -3162,6 +3169,8 @@ html[data-appearance="light"] .rail .ric.current::after{background:#7c3aed}
 html[data-appearance="light"] .menu-item{border-bottom-color:#eef0f7}
 html[data-appearance="light"] .levelbar{border-color:#d8dbec}
 html[data-appearance="light"] .levelbar .lt{color:#1b1830}
+html[data-appearance="light"] .drawer-levelbar{border-color:#fff}
+html[data-appearance="light"] .drawer-levelbar .lt{color:#fff}
 html[data-appearance="light"] .week:before{background:#d8dbec}
 html[data-appearance="light"] .wdot{background:#e7e9f6;border-color:#fff;color:#55517a}
 html[data-appearance="light"] .wdot.done,html[data-appearance="light"] .wdot.lost{color:#fff}
@@ -10160,9 +10169,10 @@ async function openDrawer(cid,prepareOnly=false){
      <h2 style="text-align:center;font-size:calc(21px*var(--fs,1));margin:14px 0 10px">${esc(c.name)}</h2>
      <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,104,'margin:0 auto')}
        <span style="display:block;font-size:calc(16px*var(--fs,1));font-weight:800;margin-top:9px">${esc((myM&&myM.localName)||me.name)}</span></button>
-     <div class="levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer">
+     <div class="levelbar drawer-levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer" role="button" aria-label="${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}">
        <div class="fillb" style="width:${myM?repLevelPct(myM.rep,myM.level):0}%"></div>
-       <span class="lt">${lvBadge(myM?myM.level:1,34)} ${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1))}</span></div>
+       <span class="dl-badge">${lvBadge(myM?myM.level:1,42)}</span>
+       <span class="lt">${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}</span></div>
      ${streakWeekHtml(c.id,myM?myM.checkins:[],streakInfo)}
      ${streakInfo&&streakInfo.available?`<button type="button" class="streak-lost-banner" onclick="openStreakRepair(${c.id})">${L('ضاع ستريك الحضور، اضغط هنا للإصلاح!','Check-in streak lost. Tap here to fix it!')}</button>`:''}
      <div style="background:#00000044;border-radius:16px;padding:4px 12px;margin-top:10px">
