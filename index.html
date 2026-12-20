@@ -2971,6 +2971,16 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .dm-invite-bar .txt{flex:1;font-weight:800;line-height:1.5;font-size:calc(13.5px*var(--fs,1))}
 .dm-invite-bar .btn{min-height:40px;padding:0 16px;font-size:calc(14px*var(--fs,1))}
 .dm-left-bottom{margin:10px 12px calc(12px + env(safe-area-inset-bottom))}
+/* accept/decline sits in the middle of the chat, never up top over the
+   clock/status bar: small centered card, messages still visible around it */
+.dm-accept-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 36px));margin:0;flex-direction:column;text-align:center;padding:18px 16px 16px;border-radius:20px;z-index:60}
+.dm-accept-center .txt{flex:none;font-size:calc(15px*var(--fs,1))}
+.dm-accept-btns{display:flex;gap:10px;width:100%;margin-top:14px}
+.dm-accept-btns .btn{flex:1;min-height:48px;font-size:calc(15px*var(--fs,1));color:#fff}
+.dm-accept-btns .btn.green{background:#22c55e}
+.dm-accept-btns .btn.red{background:#e5484d}
+/* pull-up-to-refresh pill for My Chats (same gesture as in chat) */
+.mc-ptr{position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));z-index:70}
 .dm-invite-banner{position:relative;z-index:2;margin:10px 12px 0;background:#fff;color:#23233a;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px #0005;text-align:center}
 .dm-invite-banner p{color:#6b6884;line-height:1.75;margin:6px 0 0;font-size:calc(13.5px*var(--fs,1))}
 .dm-invite-banner .dm-invite-btns{margin-top:12px}
@@ -11472,6 +11482,7 @@ async function openCommunityDMs(cid){
   <div>${mcListHtml(showRooms,showDms,cid,false)}</div>
   <div style="height:98px"></div>
   ${floatbarHtml(cid,comm,true)}`;
+  bindMcPullRefresh(cid);
 }
 let mcCommCid=null;
 function mcSetFilterComm(f){chatFilter=f;if(mcCommCid)openCommunityDMs(mcCommCid);}
@@ -11689,6 +11700,82 @@ async function openViewingNow(cid){
 }
 let chatFilter='all';
 function mcSetFilter(f){chatFilter=f;renderChats();}
+/* Pull up to refresh in My Chats (global + inside a community), same
+   gesture as in chat: only arms at the very bottom of the list (or when
+   the list is shorter than the screen), so ordinary upward scrolling
+   is untouched; releasing past the threshold force-refreshes the list
+   fresh from the server, keeping scroll position and search text. */
+let mcPtrCid=null,mcPtrBusy=false,mcPtrBound=false;
+function mcPtrEl(){
+  let el=document.getElementById('mcPtr');
+  if(!el){el=document.createElement('div');el.id='mcPtr';el.className='chat-ptr mc-ptr';document.body.appendChild(el);}
+  return el;
+}
+function mcPtrShow(pull,ready,busy){
+  const el=mcPtrEl();
+  const label=busy?L('جارٍ تحديث دردشاتي…','Refreshing chats…','Actualizando chats…')
+    :ready?L('اترك للتحديث','Release to refresh','Suelta para actualizar')
+    :L('اسحب لفوق للتحديث','Pull up to refresh','Desliza hacia arriba para actualizar');
+  el.innerHTML=icon('refresh',16)+'<span>'+esc(label)+'</span>';
+  el.classList.toggle('ready',!!ready&&!busy);
+  el.classList.toggle('spin',!!busy);
+  const shown=busy?1:Math.min(1,pull/72);
+  el.style.opacity=shown;
+  el.style.transform='translate(-50%,'+(busy?0:Math.round(14-shown*14))+'px)';
+}
+function mcPtrHide(){
+  const el=document.getElementById('mcPtr');if(!el)return;
+  el.style.opacity=0;el.style.transform='translate(-50%,14px)';
+  el.classList.remove('ready','spin');
+}
+async function refreshMyChatsList(){
+  if(mcPtrBusy)return;mcPtrBusy=true;mcPtrShow(72,true,true);
+  if(navigator.vibrate)navigator.vibrate(10);
+  const y=window.scrollY;
+  const inp=document.getElementById('chatSearch');const q=inp?inp.value:'';
+  try{
+    apiCacheClear();myChatsCache=null;
+    if(mcPtrCid)await openCommunityDMs(mcPtrCid);else await renderChats(true);
+    const inp2=document.getElementById('chatSearch');
+    if(inp2&&q){inp2.value=q;filterChatList(q);}
+    window.scrollTo(0,y);
+    toast(L('تم تحديث دردشاتي','Chats refreshed','Chats actualizados'));
+  }catch(e){toast(e.message||L('تعذّر تحديث دردشاتي','Could not refresh chats','No se pudieron actualizar los chats'));}
+  finally{mcPtrBusy=false;mcPtrHide();}
+}
+function bindMcPullRefresh(cid){
+  mcPtrCid=cid||null;
+  if(mcPtrBound)return;mcPtrBound=true;
+  let startX=0,anchorY=0,pull=0,tracking=false;
+  const onList=()=>!!document.querySelector('.mc-head')&&!document.body.classList.contains('chat-open')
+    &&!document.querySelector('#sheetWrap.open');
+  document.addEventListener('touchstart',e=>{
+    if(mcPtrBusy||e.touches.length!==1||!onList()){tracking=false;return;}
+    if(e.target.closest&&e.target.closest('input,textarea,select')){tracking=false;return;}
+    const t=e.touches[0];startX=t.clientX;anchorY=t.clientY;pull=0;tracking=true;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!tracking||e.touches.length!==1)return;
+    if(mcPtrBusy||!onList()){tracking=false;mcPtrHide();return;}
+    const t=e.touches[0];
+    const doc=document.documentElement;
+    const atBottom=window.innerHeight+window.scrollY>=doc.scrollHeight-2;
+    if(!atBottom){anchorY=t.clientY;startX=t.clientX;pull=0;mcPtrHide();return;}
+    const dy=anchorY-t.clientY,dx=t.clientX-startX;
+    if(dy<=0){pull=0;mcPtrHide();return;}
+    if(Math.abs(dx)>Math.abs(dy)*1.2){pull=0;mcPtrHide();return;}
+    pull=dy*0.55;
+    if(pull>6&&e.cancelable)e.preventDefault();
+    mcPtrShow(pull,pull>=72,false);
+  },{passive:false});
+  const end=()=>{
+    if(!tracking)return;tracking=false;
+    const should=pull>=72;pull=0;
+    if(should)refreshMyChatsList();else mcPtrHide();
+  };
+  document.addEventListener('touchend',end,{passive:true});
+  document.addEventListener('touchcancel',()=>{tracking=false;pull=0;mcPtrHide();},{passive:true});
+}
 function filterChatList(q){
   q=String(q||'').trim().toLowerCase();
   document.querySelectorAll('[data-search]').forEach(el=>{
@@ -11717,6 +11804,7 @@ async function renderChats(fresh=false){
   ${d.live.length&&chatFilter!=='dm'?`<h2 class="sec"><span class="live-dot-ui"></span> Live now</h2>${d.live.map(l=>liveCard(l)).join('')}`:''}
   <div>${mcListHtml(showRooms,showDms,null,true)}</div>
   <div style="height:90px"></div>`;
+  bindMcPullRefresh(null);
 }
 async function openCreateRoomPicker(){
   if(isCommunityLocked())return openCreateRoomIn(lockedCommunityId);
@@ -14056,7 +14144,7 @@ function dmInviteHtml(o,inv,ctxCid,commName){
   if(inv.status==='pending'&&!inv.mine)return head+`
     ${msgBox}<p>${L('يدعوك لمحادثة خاصة هنا، ورسائله تحت. إذا قبلت تقدرون تسولفون، وإذا رفضت تنقفل المحادثة.','They invite you to a private chat here; their messages are below. Accept to start chatting, or decline and it closes.','Te invita a un chat privado aquí; sus mensajes están abajo. Acepta para chatear o rechaza y se cerrará.')}</p>
     <div class="dm-invite-btns"><button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
-    <button class="btn" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div></div>`;
+    <button class="btn red" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div></div>`;
   if(inv.status==='pending'&&inv.mine)return head+`
     <div class="dm-invite-wait">${icon('clock',17)} ${L('أرسلت الدعوة — بانتظار القبول','Invitation sent — waiting for acceptance','Invitación enviada: esperando aceptación')}</div>
     ${msgBox}<p>${L('تقدر ترسل رسائل من الحين، وهو يشوفها ويقرر يقبل أو يرفض.','You can send messages now; they will see them and decide to accept or decline.','Ya puedes enviar mensajes; los verá y decidirá si acepta o rechaza.')}</p>
@@ -14082,9 +14170,9 @@ function dmInviteBannerHtml(o,inv,ctxCid,commName){
     <div class="dm-invite-wait">${icon('clock',17)} ${L('أرسلت الدعوة — بانتظار القبول','Invitation sent — waiting for acceptance','Invitación enviada: esperando aceptación')}</div>
     ${msgBox}<p>${L('تقدر ترسل رسائل من الحين، وهو يشوفها ويقرر يقبل أو يرفض.','You can send messages now; they will see them and decide to accept or decline.','Ya puedes enviar mensajes; los verá y decidirá si acepta o rechaza.')}</p>
     <div class="dm-invite-btns"><button class="btn" onclick="${act('cancel')}">${L('إلغاء الدعوة','Cancel invitation','Cancelar invitación')}</button></div></div>`;
-  return `<div class="dm-invite-bar"><span class="txt">${esc(memberDisplayName(o))} ${L('يطلب محادثة معك','requests a chat with you','quiere chatear contigo')}</span>
-    <button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
-    <button class="btn" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div>`;
+  return `<div class="dm-invite-bar dm-accept-center"><span class="txt">${esc(memberDisplayName(o))} ${L('يطلب محادثة معك','requests a chat with you','quiere chatear contigo')}</span>
+    <div class="dm-accept-btns"><button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
+    <button class="btn red" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div></div>`;
 }
 function openDmInviteDialog(userId,cid){
   const comm=cid?((curComm&&curComm.id===cid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===cid)):null;
