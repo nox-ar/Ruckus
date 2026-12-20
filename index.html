@@ -12768,12 +12768,20 @@ function bindChatComposer(st){
     if(input.value.trim())chatSendTyping(st);
   };
   /* Tapping the writing box swaps the sticker/emoji panel for the
-     keyboard: close the panel on touch/focus so the keyboard takes
-     its place instead of stacking above it. */
+     keyboard. Closing the panel on pointerdown alone moved the box
+     down 46dvh before touchend, so iOS cancelled the tap's focus:
+     the keyboard never opened and the panel came back. Take over
+     the tap instead: preventDefault stops the retargeted click,
+     close the panel, and focus synchronously inside the same user
+     gesture so the keyboard rises directly in the panel's place. */
   if(input&&!input._panelSwapBound){input._panelSwapBound=true;
-    const swapToKeyboard=()=>{if(stickerPanelState)closeStickerPanel();};
-    input.addEventListener('pointerdown',swapToKeyboard);
-    input.addEventListener('touchstart',swapToKeyboard,{passive:true});}
+    input.addEventListener('pointerdown',e=>{
+      if(!stickerPanelState)return;
+      e.preventDefault();
+      closeStickerPanel();
+      input.focus({preventScroll:true});
+      try{const n=input.value.length;input.setSelectionRange(n,n);}catch(err){}
+    });}
   if(input)input.onfocus=()=>{if(stickerPanelState)closeStickerPanel();
     setTimeout(()=>{if(st.atBottom)chatScrollBottom(false);},300);};
   if(input)input.onblur=()=>setTimeout(()=>{if(chatState===st)hideMentionBox(st);},180);
@@ -13154,10 +13162,10 @@ async function toggleStickerPanel(target,id,cid,forceOpen=false){
     stickerPanelState=null;panel.classList.add('hidden');document.body.classList.remove('sticker-open');
     const input=$('#mbody'); if(input)input.focus(); return;
   }
+  const input=$('#mbody'); if(input)input.blur();
   if(!boot||!boot.stickers)await refreshBoot();
   await loadCustomStickers();
   stickerPanelState={target,id,cid:cid||null,tab:'faces',query:''};
-  const input=$('#mbody'); if(input)input.blur();
   panel.classList.remove('hidden');document.body.classList.add('sticker-open');
   renderStickerPanel();
 }
