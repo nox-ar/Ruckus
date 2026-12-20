@@ -12663,7 +12663,8 @@ function roomLiveBarHtml(r,cid){
   const label=first?L('لايف الآن','Live now'):L('بث مباشر','Go Live');
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const screenId=live.screen?live.screen.id:0;
-  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0},${screenId},'${first?first.type:''}')">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
+  if(!first&&!r.canManageRoom)return '';
+  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0},${screenId},'${first?first.type:''}',${r.canManageRoom?1:0})">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   return `<div class="room-live-actions">${btn}</div>`;
 }
 /* Announcements bar (video spec): thin orange strip, megaphone, 1/2
@@ -12796,8 +12797,9 @@ function showHostDonationFx(m){
   setTimeout(()=>{banner.classList.remove('on');setTimeout(()=>banner.remove(),500);},3400);
   setTimeout(()=>rain.remove(),4200);
 }
-function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId,screenId,activeType){
+function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId,screenId,activeType,canManage){
   if(!joined){confirmJoinChat(roomId,cid);return;}
+  if(!activeId&&!screenId&&!canManage){toast(L('تشغيل اللايف في الشات للهوست ومساعديه بس','Only the chat host and co-hosts can start a live here'));return;}
   if(readOnly==='archived'){toast(L('هذه الغرفة مؤرشفة','This room is archived'));return;}
   if(readOnly==='admin'&&!canModerate){toast(L('غرفة الإعلانات الإدارية للقراءة فقط — اللايف فيها للقائد والمنسقين','Admin announcements are read-only — live is for leaders and curators'));return;}
   if(screenId&&scrLiveCache&&scrLiveCache.id===screenId){scrLiveMenu();return;}
@@ -16187,29 +16189,31 @@ async function voiceRoomPanel(r,cid,force){
   if(l.participants.some(p=>p.userId===me.id))connectVoicePeers(l);
   const sig=JSON.stringify([l.participants.map(p=>[p.userId,p.role,p.muted,p.hand]),
     (l.invites||[]).map(x=>x.userId),l.myInvite?l.myInvite.fromId:0,rtc.muted]);
-  if(sig!==voiceRoomSig||force||!bar.innerHTML){voiceRoomSig=sig;renderVoicePanel(l,cid);}
+  if(sig!==voiceRoomSig||force||!bar.innerHTML){voiceRoomSig=sig;renderVoicePanel(l,cid,r);}
   if(l.myInvite&&voicePromptShownId!==l.id)showVoiceInvitePrompt(l,cid);
 }
-function renderVoicePanel(l,cid){
+function renderVoicePanel(l,cid,room){
   const bar=$('#roomVoiceBar');if(!bar)return;
   const host=l.participants.find(p=>p.userId===l.hostId);
   const speakers=l.participants.filter(p=>p.role==='speaker'&&p.userId!==l.hostId);
   const pending=(l.invites||[]).filter(x=>!l.participants.some(p=>p.userId===x.userId));
   const mePart=l.participants.find(p=>p.userId===me.id);
   const canTalk=l.hostId===me.id||!l.askToTalk||(mePart&&mePart.role==='speaker');
+  const canInvite=l.hostId===me.id||!!(room&&room.canManageRoom);
   const filled=speakers.length+pending.length;
   const total=Math.max(6,Math.ceil((filled+1)/3)*3);
-  const slotSpeaker=p=>`<button class="voice-slot ${p.muted?'':'speaking'}" onclick="openChatProfile(${p.userId},${cid})">
+  const slotSpeaker=p=>`<button class="voice-slot ${p.muted?'':'speaking'}" onclick="${p.userId===me.id?`toggleMute(${l.id},1)`:`openChatProfile(${p.userId},${cid})`}" aria-label="${p.userId===me.id?(p.muted?L('افتح مايكك','Unmute your mic'):L('اكتم مايكك','Mute your mic')):''}">
     <span class="vs-circle">${avatar(p.user,58,'',{frame:true,noDot:true})}
-    ${p.muted?`<span class="vs-mic">${icon('mic-off',12)}</span>`:''}</span>
+    <span class="vs-mic" style="${p.muted?'':'background:#22c55e'}">${icon(p.muted?'mic-off':'mic',12)}</span></span>
     <span class="vs-name" dir="auto">${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</span>
     ${p.hand?`<span class="vs-sub">${icon('hand',12)} ${L('رافع يده','Hand raised')}</span>`:''}</button>`;
   const slotPending=x=>`<div class="voice-slot pending">
     <span class="vs-circle">${avatar(x.user,58,'',{frame:true,noDot:true})}</span>
     <span class="vs-name" dir="auto">${esc(x.user?memberDisplayName(x.user):L('عضو','Member'))}</span>
     <span class="vs-sub">${L('مدعو…','Invited…')}</span></div>`;
-  const slotEmpty=()=>`<button class="voice-slot empty" onclick="voiceInvite(${cid})" aria-label="${L('دعوة عضو للدردشة الصوتية','Invite a member to voice chat')}">
-    <span class="vs-circle">+</span><span class="vs-name">&nbsp;</span></button>`;
+  const slotEmpty=()=>canInvite?`<button class="voice-slot empty" onclick="voiceInvite(${cid})" aria-label="${L('دعوة عضو للدردشة الصوتية','Invite a member to voice chat')}">
+    <span class="vs-circle">+</span><span class="vs-name">&nbsp;</span></button>`
+    :`<div class="voice-slot empty"><span class="vs-circle">+</span><span class="vs-name">&nbsp;</span></div>`;
   let slots=speakers.map(slotSpeaker).join('')+pending.map(slotPending).join('');
   for(let i=filled;i<total;i++)slots+=slotEmpty();
   bar.innerHTML=`<div class="voice-room-panel">
@@ -16217,7 +16221,7 @@ function renderVoicePanel(l,cid){
      <span class="scr-host-wrap">${host?hostAvatar(host.user,62,true):avatar(null,62)}<span class="scr-host-pill">♛ Host</span></span>
      <div class="scr-vid-pill">
        <button class="scr-count" onclick="voiceMembers(${cid})" aria-label="${L('الحاضرون','Participants')}"><i></i>${l.participants.length}</button>
-       <button class="scr-plus" onclick="voiceInvite(${cid})" aria-label="${L('دعوة أعضاء','Invite members')}">+</button>
+       ${canInvite?`<button class="scr-plus" onclick="voiceInvite(${cid})" aria-label="${L('دعوة أعضاء','Invite members')}">+</button>`:''}
        <span style="flex:1"></span>
        ${mePart?`<button class="voice-pill-btn ${rtc.muted?'muted':''}" ${canTalk?'':'disabled style="opacity:.45"'} onclick="toggleMute(${l.id},${canTalk?1:0})" aria-label="${rtc.muted?L('افتح الميكروفون','Unmute'):L('كتم','Mute')}">${icon(rtc.muted?'mic-off':'mic',22)}</button>
        <button class="voice-pill-btn end" onclick="voiceLeaveConfirm(${cid})" aria-label="${l.hostId===me.id?L('إنهاء الدردشة الصوتية','End voice chat'):L('مغادرة الدردشة الصوتية','Leave voice chat')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16.4c-.3-.8-1.6-1.2-3.9-2-1-.3-1.8.2-2.4.9-.3.4-.8.5-1.3.3-2.1-.9-3.9-2.7-4.8-4.8-.2-.5-.1-1 .3-1.3.7-.6 1.2-1.4.9-2.4-.8-2.3-1.2-3.6-2-3.9C6.4 3 5 4.6 5 6.2 5 13.4 10.6 19 17.8 19c1.6 0 3.2-1.4 3.2-2.6z" transform="rotate(135 12 12)"/></svg></button>`
@@ -16236,6 +16240,7 @@ async function voiceJoin(id,cid){
     const mePart=d.live.participants.find(p=>p.userId===me.id);
     if(mePart)rtc.muted=!!mePart.muted;
     const canTalk=d.live.hostId===me.id||!d.live.askToTalk||(mePart&&mePart.role==='speaker');
+    if(canTalk)rtc.muted=false;
     if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,cid,true);
     startVoice(id,canTalk?1:0);
   }catch(e){toast(e.message);}
@@ -16558,6 +16563,7 @@ async function startVoice(liveId,canTalk=1){
     const d=await api('/api/live/'+liveId);
     if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
     await connectVoicePeers(d.live,true);
+    if(canTalk)post('/api/live/'+liveId+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});
     Object.values(rtc.audioEls).forEach(a=>a.play().catch(()=>{}));
     if(canTalk)toast(L('المايك شغال','Microphone on'));
   }catch(e){toast(L('ما قدرنا نوصل للميكروفون: ','Could not reach the microphone: ')+e.message);}
