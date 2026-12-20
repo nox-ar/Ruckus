@@ -9981,15 +9981,21 @@ function pickFile(accept,cb){
 function pickImage(cb,max=800){if(appSettings.dataSaver)max=Math.min(max,480);
   pickFile('image/*',async f=>{try{cb(await fileToDataUrl(f,max));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}});
 }
-/* Chat gallery: `multiple` makes iOS open the photo library itself
-   instead of the black system sheet (Take Photo / Photo Library /
-   Browse) that a single image/* input shows first, and lets the
-   member send several photos at once. */
+/* Chat gallery: images only, several at once, and never `capture`
+   (that is the separate Camera action). The input stays rendered
+   (1px, transparent) instead of display:none and is clicked in the
+   same tap that chose Gallery, which is the combination iOS wants
+   for a photo-library pick. */
 function pickImages(cb,max=900){
   if(appSettings.dataSaver)max=Math.min(max,480);
   const inp=document.createElement('input');
-  inp.type='file';inp.accept='image/*';inp.multiple=true;
-  inp.style.display='none';document.body.appendChild(inp);
+  inp.type='file';
+  inp.setAttribute('accept','image/*');
+  inp.setAttribute('multiple','');
+  inp.removeAttribute('capture');
+  inp.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  document.body.appendChild(inp);
+  inp.oncancel=()=>inp.remove();
   inp.onchange=async()=>{
     const files=[...(inp.files||[])].slice(0,10);inp.remove();
     const imgs=[];
@@ -12969,7 +12975,7 @@ function openComposerPlus(target,id,cid){
   openSheet(`<div class="cp-actions">
   ${item(L('ستايل فقاعة الشات','Chat Bubble Style','Estilo de burbuja'),`openComposerBubble('${target}',${id},${cid||'null'})`)}
   ${item(L('كاميرا','Camera','Cámara'),`closeSheet();composerCamera('${target}',${id},${cid||'null'})`)}
-  ${item(L('المعرض','Gallery','Galería'),`closeSheet();attachComposerImage('${target}',${id},${cid||'null'})`)}
+  ${item(L('المعرض','Gallery','Galería'),`attachComposerImage('${target}',${id},${cid||'null'});closeSheet()`)}
   ${item('① '+L('صورة أو فيديو عرض مرة واحدة','View once photo or video','Foto o video de una vista'),`closeSheet();composerViewOnce('${target}',${id},${cid||'null'})`)}
   ${item(L('إنشاء تصويت','Create poll','Crear encuesta'),`openChatPollCreate('${target}',${id},${cid||'null'})`)}
   </div>
