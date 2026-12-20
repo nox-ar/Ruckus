@@ -2967,6 +2967,9 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .dm-invite-dialog-foot .cancel{color:#b5b5c0}
 .dm-invite-dialog-foot .send{color:#0a84ff}
 .dm-invite-dialog-foot button:disabled{opacity:.45}
+.dm-invite-bar{position:relative;z-index:2;margin:10px 12px 0;background:#fff;color:#23233a;border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px #0005;display:flex;align-items:center;gap:8px}
+.dm-invite-bar .txt{flex:1;font-weight:800;line-height:1.5;font-size:calc(13.5px*var(--fs,1))}
+.dm-invite-bar .btn{min-height:40px;padding:0 16px;font-size:calc(14px*var(--fs,1))}
 .dm-invite-banner{position:relative;z-index:2;margin:10px 12px 0;background:#fff;color:#23233a;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px #0005;text-align:center}
 .dm-invite-banner p{color:#6b6884;line-height:1.75;margin:6px 0 0;font-size:calc(13.5px*var(--fs,1))}
 .dm-invite-banner .dm-invite-btns{margin-top:12px}
@@ -14062,10 +14065,9 @@ function dmInviteBannerHtml(o,inv,ctxCid,commName){
     <div class="dm-invite-wait">${icon('clock',17)} ${L('أرسلت الدعوة — بانتظار القبول','Invitation sent — waiting for acceptance','Invitación enviada: esperando aceptación')}</div>
     ${msgBox}<p>${L('تقدر ترسل رسائل من الحين، وهو يشوفها ويقرر يقبل أو يرفض.','You can send messages now; they will see them and decide to accept or decline.','Ya puedes enviar mensajes; los verá y decidirá si acepta o rechaza.')}</p>
     <div class="dm-invite-btns"><button class="btn" onclick="${act('cancel')}">${L('إلغاء الدعوة','Cancel invitation','Cancelar invitación')}</button></div></div>`;
-  return `<div class="dm-invite-banner"><span class="dm-invite-scope" style="margin-top:0">${scope}</span>
-    ${msgBox}<p>${L('يدعوك لمحادثة خاصة هنا، ورسائله تحت. إذا قبلت تقدرون تسولفون، وإذا رفضت تنقفل المحادثة.','They invite you to a private chat here; their messages are below. Accept to start chatting, or decline and it closes.','Te invita a un chat privado aquí; sus mensajes están abajo. Acepta para chatear o rechaza y se cerrará.')}</p>
-    <div class="dm-invite-btns"><button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
-    <button class="btn" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div></div>`;
+  return `<div class="dm-invite-bar"><span class="txt">${esc(memberDisplayName(o))} ${L('يطلب محادثة معك','requests a chat with you','quiere chatear contigo')}</span>
+    <button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
+    <button class="btn" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div>`;
 }
 function openDmInviteDialog(userId,cid){
   const comm=cid?((curComm&&curComm.id===cid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===cid)):null;
@@ -14127,6 +14129,7 @@ async function openDM(userId,context=null,highlightId=null){
   ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,ctxCid,dmComm?dmComm.name:'')}</div>`:''}
   <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
   <div id="loadOlderWrap"></div>
+  ${!d.blocked&&st.invite.status==='pending'&&!st.invite.mine&&st.invite.message?`<div class="dm-invite-msg" style="margin:4px 14px 10px"><small>${L('رسالة الدعوة','Invitation message','Mensaje de invitación')}</small><div>${esc(st.invite.message)}</div></div>`:''}
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
