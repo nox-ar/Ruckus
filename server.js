@@ -5149,6 +5149,34 @@ async function api(req,res,url){
     save();return send(res,201,{ok:true,coins:me.coins,wallet:walletData(me)});
   }
 
+  if(route==='wallet/received-donations'&&method==='GET'){
+    if(needAuth())return;
+    const room=state.rooms.find(r=>r.id===+url.searchParams.get('roomId'));
+    const cid=+url.searchParams.get('communityId')||0;
+    if(!room||room.communityId!==cid||room.hostId!==me.id)
+      return send(res,403,{error:'التبرعات المستلمة تظهر لهوست الغرفة فقط'});
+    const received=state.coinLedger
+      .filter(x=>x.userId===me.id&&x.type==='donation-received'&&+x.amount>0)
+      .sort((a,b)=>b.createdAt-a.createdAt);
+    const donations=received.slice(0,100).map(x=>{
+      const donor=x.counterpartyId?userById(x.counterpartyId):null;
+      const membership=donor&&x.communityId?state.memberships.find(m=>m.userId===donor.id&&m.communityId===x.communityId):null;
+      const view=donor?(membership?memberView(membership,me.id):publicUser(donor,me.id)):null;
+      const comm=x.communityId?state.communities.find(c=>c.id===x.communityId):null;
+      const description=String(x.description||'');
+      const sep=description.indexOf(' — ');
+      return {id:x.id,amount:Math.trunc(+x.amount||0),createdAt:+x.createdAt||0,
+        communityId:x.communityId||null,communityName:comm?comm.name:'',
+        message:sep>=0?description.slice(sep+3):'',
+        donor:view?{id:view.id,name:view.localName||view.name,username:view.username||'',
+          avatar:view.avatar||'',color:view.color,accent:view.accentLocal||view.accent,
+          frame:view.frameLocal||view.frame,plus:!!view.plus,online:!!view.online}:null};
+    });
+    return send(res,200,{donations,
+      totalReceived:received.reduce((sum,x)=>sum+Math.max(0,Math.trunc(+x.amount||0)),0),
+      donationCount:received.length,
+      donorCount:new Set(received.map(x=>x.counterpartyId).filter(Boolean)).size});
+  }
   if(route==='wallet/donate-info'&&method==='GET'){
     if(needAuth())return;
     const to=userById(+url.searchParams.get('userId'));
