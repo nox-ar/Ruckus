@@ -3873,6 +3873,24 @@ button{max-width:100%}
 .chat-screen .composer{flex:none;width:100%;max-width:100%;box-sizing:border-box;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .chat-screen .composer textarea{min-width:0;flex:1 1 auto}
 .chat-screen .composer textarea,.chat-screen .composer input{font-size:max(16px,calc(16px*var(--fs,1)))}
+
+/* Menu sheets stay white + consistent whatever the app theme (owner
+   request 2026-12-20, room-actions sheet was green with centered rows):
+   filled circular icon in one column, text starting at the same point
+   on every row. Designed sheets keep their own look: props/live/
+   titles/boost/online-now, and the transparent comm/role wrappers
+   whose inner cards are already white. */
+html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet){background:#fff;color:#1b1830}
+html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .muted{color:#6b6884}
+html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) input,html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) textarea,html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) select{background:#f4f5fb;border-color:#dfe2f0;color:#1b1830}
+html[data-app-theme] .comm-menu-group,html[data-app-theme] .comm-menu-row,html[data-app-theme] .role-action-card,html[data-app-theme] .role-action-row{background:#fff;color:#1b1830}
+html[data-app-theme] .comm-menu-row.danger{color:#e11d1d}
+.sheet h3{text-align:start}
+.sheet-item{display:flex;align-items:center;gap:14px;text-align:start;min-height:62px;padding:10px 6px;font-size:calc(16px*var(--fs,1));line-height:1.35;border-bottom:1px solid #eceaf6;color:#1b1830;background:transparent}
+.sheet-item>.ui-icon{width:40px;height:40px;flex:none;display:block}
+.sheet-item:not(:has(>.ui-icon,>img,>.gp-menu-ic,>.acct-add-ic)):not([style*="justify-content:center"]){padding-inline-start:60px}
+html[data-app-theme] .sheet-item{border-bottom-color:#eceaf6;color:#1b1830}
+html[data-app-theme] .sheet .mrow{border-bottom-color:#efedf8;color:#1b1830}
 </style>
 </head>
 <body>
@@ -6997,6 +7015,48 @@ function devReplayAssistant(){
   };
   setTimeout(wait,250);
 }
+/* Direct links for everything (owner request 2026-12-20): post/wiki
+   #post/<cid>/<pid> (wiki opens as wiki via openPostPage), member
+   profile #member/<cid>/<uid>, global profile #user/<uid>, community
+   /c/<slug>, chat room #chat/<cid>/<roomId>. Opening the link lands
+   on the content itself; guests keep the hash through login because
+   bootApp runs again after sign-in. */
+async function openDeepLinkFromHash(includeCommPath=true){
+  if(!me)return false;
+  const hash=location.hash||'';
+  const postLink=hash.match(/^#post\/(\d+)\/(\d+)$/);
+  if(postLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
+    await openCommunity(+postLink[1],'trend',true);await openPostPage(+postLink[2],+postLink[1]);return true;}
+  const chatLink=hash.match(/^#chat\/(\d+)\/(\d+)$/);
+  if(chatLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
+    const cid=+chatLink[1];
+    await openCommunity(cid,'chats',true);
+    if(isCommunityLocked()&&lockedCommunityId===cid)await openCommunityDMs(cid);
+    await openRoom(+chatLink[2],cid);return true;}
+  const memberLink=hash.match(/^#member\/(\d+)\/(\d+)$/);
+  if(memberLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
+    await openMemberProfile(+memberLink[1],+memberLink[2]);return true;}
+  const userLink=hash.match(/^#user\/(\d+)$/);
+  if(userLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
+    await openGlobalProfile(+userLink[1]);return true;}
+  const commSlug=(includeCommPath?(location.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/)||[])[1]:null)
+    ||((hash.match(/^#([A-Za-z0-9][A-Za-z0-9_-]{2,24})$/)||[])[1]);
+  if(commSlug){
+    try{
+      const d=await api('/api/communities/by-slug/'+encodeURIComponent(commSlug));
+      if(d.community){await openCommunity(d.community.id);return true;}
+    }catch(e){}
+  }
+  return false;
+}
+function bindDeepLinkHashChange(){
+  if(window._deepLinkHashBound)return;window._deepLinkHashBound=true;
+  window.addEventListener('hashchange',()=>{
+    if(!me)return;
+    if(/^#(post|chat|member|user)\/\d+(\/\d+)?$/.test(location.hash||''))
+      openDeepLinkFromHash(false).catch(()=>{});
+  });
+}
 async function bootApp(){
   startSitePoll();
   try{await refreshBoot(emailVerifyPromptPending);}
@@ -7047,12 +7107,10 @@ async function bootApp(){
       }
     }catch(e){}
   }
-  const postLink=me&&(location.hash||'').match(/^#post\/(\d+)\/(\d+)$/);
-  if(postLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
-    await openCommunity(+postLink[1],'trend',true);await openPostPage(+postLink[2],+postLink[1]);
-    hideAppUpdateVeil();return;}
-  const memberLink=me&&(location.hash||'').match(/^#member\/(\d+)\/(\d+)$/);
-  if(memberLink){await openMemberProfile(+memberLink[1],+memberLink[2]);hideAppUpdateVeil();return;}
+  bindDeepLinkHashChange();
+  if(me&&/^#(post|chat|member)\//.test(location.hash||'')){
+    try{if(await openDeepLinkFromHash()){hideAppUpdateVeil();return;}}catch(e){}
+  }
   const pushParams=new URLSearchParams(location.search);
   if(me&&pushParams.has('push')){
     const link=pushParams.get('pushLink')||'',pcid=+pushParams.get('pushCid')||null;
@@ -7075,16 +7133,7 @@ async function bootApp(){
     hideAppUpdateVeil();
     return;
   }
-  const userLink=me&&(location.hash||'').match(/^#user\/(\d+)$/);
-  if(userLink){await openGlobalProfile(+userLink[1]);hideAppUpdateVeil();return;}
-  const commSlug=(location.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/)||[])[1]
-    ||((location.hash||'').match(/^#([A-Za-z0-9][A-Za-z0-9_-]{2,24})$/)||[])[1];
-  if(commSlug&&me){
-    try{
-      const d=await api('/api/communities/by-slug/'+encodeURIComponent(commSlug));
-      if(d.community){await openCommunity(d.community.id);hideAppUpdateVeil();return;}
-    }catch(e){}
-  }
+  if(me){try{if(await openDeepLinkFromHash()){hideAppUpdateVeil();return;}}catch(e){}}
   render();
   hideAppUpdateVeil();
 }
@@ -9235,7 +9284,7 @@ function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false
   const cat=isWiki?(mp.wikiCatalog||{status:'none'}):null;
   const canEdit=mine||(isWiki&&mp.canContribute);
   openPostMenuDrop(`
-    ${postMenuRow('link','#e3f2fd',L('نسخ الرابط','Copy link'),`copyPostLink(${pid},${cid})`)}
+    ${postMenuRow('link','#e3f2fd',isWiki?L('نسخ رابط الويكي','Copy wiki link'):L('نسخ رابط المنشور','Copy post link'),`copyPostLink(${pid},${cid})`)}
     ${canEdit?postMenuRow('pencil','#f3e8ff',isWiki&&!mine?L('المساهمة في المدخل','Contribute to this entry'):L('تعديل','Edit'),`openEditPost(${pid},${cid})`):''}
     ${postMenuRow('pin','#e2f7e9',mp&&mp.profilePinnedByMe?L('إزالة التثبيت من بروفايلي','Unpin from my profile'):L('تثبيت في بروفايلي','Pin to my profile'),`toggleProfilePinPost(${pid},${cid})`)}
     ${(mine||canModerate)?postMenuRow('trash','#fdecec',L('حذف','Delete'),`deletePost(${pid},${cid})`,'danger'):''}
@@ -9247,8 +9296,9 @@ function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false
 }
 async function copyPostLink(pid,cid){
   const url=location.origin+'/#post/'+cid+'/'+pid;
+  const isWiki=((window._postCache||{})[pid]||{}).type==='wiki';
   closeSheet();
-  try{await navigator.clipboard.writeText(url);toast(L('تم نسخ الرابط','Link copied'));}
+  try{await navigator.clipboard.writeText(url);toast(isWiki?L('تم نسخ رابط الويكي','Wiki link copied'):L('تم نسخ رابط المنشور','Post link copied'));}
   catch(e){toast(url);}
 }
 async function toggleProfilePinPost(pid,cid){
@@ -10863,7 +10913,7 @@ function communityInfoMenu(cid){
   const c=(boot&&boot.communities||[]).find(x=>x.id===cid)||curComm||{id:cid};
   openSheet(`<h3>${L('خيارات المجتمع','Community options')}</h3>
    <button class="sheet-item" onclick="closeSheet();shareComm('${esc(c.slug||'')}')">${icon('share',20)} ${L('مشاركة رابط المجتمع','Share community link')}</button>
-   <button class="sheet-item" onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}')">${icon('link',20)} ${L('نسخ الرابط','Copy link')}</button>
+   <button class="sheet-item" onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}')">${icon('link',20)} ${L('نسخ رابط المجتمع','Copy community link')}</button>
    ${c.joined?`<button class="sheet-item" onclick="closeSheet();openCommunity(${cid},null,false,'zoom')">${icon('chev',20)} ${L('دخول المجتمع','Enter community')}</button>
    <button class="sheet-item" onclick="closeSheet();openOnline(${cid})">${icon('users',20)} ${L('الأعضاء','Members')}</button>`:''}
    <button class="sheet-item" onclick="closeSheet()">${icon('x',20)} ${L('إلغاء','Cancel')}</button>`);
@@ -13137,25 +13187,42 @@ function roomInfoMenu(roomId,cid){
   const c=roomInfoData?roomInfoData.community:curComm;
   openSheet(`<h3>${L('إجراءات الغرفة','Room actions')}</h3>
     ${r&&(r.canManageRoom||r.isHost||r.isCoHost)?`<button class="sheet-item" onclick="closeSheet();openEditRoom(${roomId},${cid})">${icon('pencil',18)} ${L('تحرير الغرفة','Edit room')}</button>`:''}
+    <button class="sheet-item" onclick="closeSheet();copyChatLink(${roomId},${cid})">${icon('link',18)} ${L('نسخ رابط الشات','Copy chat link')}</button>
     <button class="sheet-item" onclick="closeSheet();inviteToRoom(${roomId},${cid})">${icon('share',18)} ${L('مشاركة ودعوة','Share & invite')}</button>
     <button class="sheet-item" onclick="closeSheet();openRoomRules(${roomId},${cid})">${icon('scroll',18)} ${L('الوصف والقوانين','Description & rules')}</button>
     ${r&&r.hostId!==me.id?`<button class="sheet-item" onclick="reportTarget('room',${roomId},${cid})">${icon('flag',18)} ${L('إبلاغ عن الغرفة','Report room')}</button>`:''}
     <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+function chatLink(roomId,cid){return location.origin+'/#chat/'+cid+'/'+roomId;}
+async function copyChatLink(roomId,cid){
+  const url=chatLink(roomId,cid);
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);
+    else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+    toast(L('تم نسخ رابط الشات','Chat link copied'));
+  }catch(e){toast(url);}
+}
+function shareChatLink(roomId,cid){
+  const url=chatLink(roomId,cid);
+  if(navigator.share)navigator.share({title:'Saudimino',url}).catch(()=>{});
+  else copyChatLink(roomId,cid);
 }
 async function inviteToRoom(roomId,cid){
   const d0=roomInfoData;const c=d0?d0.community:curComm;
   const joined=new Set((d0?d0.members:[]).map(m=>m.id));
   let candidates=[];
   try{const comm=await api('/api/communities/'+cid);candidates=(comm.members||[]).filter(m=>!joined.has(m.id)&&m.id!==me.id);}catch(e){}
-  const link=location.origin+'/c/'+(c?c.slug:'');
+  const link=chatLink(roomId,cid);
   openSheet(`<h3>${icon('users',18)} ${L('دعوة أعضاء','Invite members')}</h3>
     ${candidates.length?candidates.slice(0,30).map(m=>`<div class="mrow">${avatar(m,38)}
       <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${esc(m.username||'')}</span></span>
       <button class="btn primary" id="inv-${m.id}" onclick="sendRoomInvite(${roomId},${m.id},this)">${L('دعوة','Invite')}</button></div>`).join('')
       :'<p class="muted" style="text-align:center;padding:12px;line-height:1.8">'+L('كل أعضاء المجتمع منضمون لهذه الغرفة، أو لا أعضاء آخرين بعد.','All community members already joined this room, or there are no others yet.')+'</p>'}
-    <p class="muted" style="line-height:1.8;margin-top:12px">${L('أو شارك رابط المجتمع، وبعد انضمام العضو يقدر يدخل هذه الغرفة من دردشات المجتمع.','Or share the community link; after joining, the member can enter this room from community chats.')}</p>
+    <p class="muted" style="line-height:1.8;margin-top:12px">${L('أو شارك رابط الشات نفسه، وفتحه يودي لهذه الغرفة مباشرة.','Or share the chat link itself; opening it lands in this room directly.')}</p>
     <input readonly value="${esc(link)}" onclick="this.select()">
-    <button class="btn primary block" onclick="shareComm('${esc(c?c.slug:'')}')">${L('مشاركة رابط المجتمع','Share community link')}</button>
+    <button class="btn primary block" onclick="shareChatLink(${roomId},${cid})">${L('مشاركة رابط الشات','Share chat link')}</button>
+    <button class="btn block" style="margin-top:9px" onclick="copyChatLink(${roomId},${cid})">${L('نسخ رابط الشات','Copy chat link')}</button>
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
 }
 async function sendRoomInvite(roomId,userId,btn){
