@@ -2970,6 +2970,7 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .dm-invite-bar{position:relative;z-index:2;margin:10px 12px 0;background:#fff;color:#23233a;border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px #0005;display:flex;align-items:center;gap:8px}
 .dm-invite-bar .txt{flex:1;font-weight:800;line-height:1.5;font-size:calc(13.5px*var(--fs,1))}
 .dm-invite-bar .btn{min-height:40px;padding:0 16px;font-size:calc(14px*var(--fs,1))}
+.dm-left-bottom{margin:10px 12px calc(12px + env(safe-area-inset-bottom))}
 .dm-invite-banner{position:relative;z-index:2;margin:10px 12px 0;background:#fff;color:#23233a;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px #0005;text-align:center}
 .dm-invite-banner p{color:#6b6884;line-height:1.75;margin:6px 0 0;font-size:calc(13.5px*var(--fs,1))}
 .dm-invite-banner .dm-invite-btns{margin-top:12px}
@@ -14142,7 +14143,6 @@ async function openDM(userId,context=null,highlightId=null){
     <button class="chat-head-btn" onclick="openDmSettings(${o.id},${ctxCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button>`:''}</div>
     ${st.invite.status==='accepted'&&!st.invite.leftMine&&!st.invite.leftOther?`<div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',17)}<span>${L('بث مباشر','Go Live')}</span></button></div>`:''}</div>
   ${!d.blocked&&st.invite.status==='pending'?dmInviteBannerHtml(o,st.invite,ctxCid,dmComm?dmComm.name:''):''}
-  ${!d.blocked&&st.invite.status==='accepted'&&(st.invite.leftMine||st.invite.leftOther)?`<div class="dm-invite-bar"><span class="txt">${st.invite.leftMine?L('غادرت المحادثة','You left the conversation','Saliste de la conversación'):esc(memberDisplayName(o))+' '+L('غادر المحادثة','left the conversation','salió de la conversación')}</span><button class="btn green" onclick="openDmInviteDialog(${o.id},${ctxCid||'null'})">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`:''}
   ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,ctxCid,dmComm?dmComm.name:'')}</div>`:''}
   <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
   <div id="loadOlderWrap"></div>
@@ -14150,6 +14150,7 @@ async function openDM(userId,context=null,highlightId=null){
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
+  ${!d.blocked&&st.invite.status==='accepted'&&(st.invite.leftMine||st.invite.leftOther)?`<div class="dm-invite-bar dm-left-bottom"><span class="txt">${st.invite.leftMine?L('غادرت المحادثة','You left the conversation','Saliste de la conversación'):esc(memberDisplayName(o))+' '+L('غادر المحادثة','left the conversation','salió de la conversación')}</span><button class="btn green" onclick="openDmInviteDialog(${o.id},${ctxCid||'null'})">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`:''}
   ${d.blocked||st.invite.leftMine||st.invite.leftOther||(st.invite.status!=='accepted'&&!(st.invite.status==='pending'&&st.invite.mine))?'':composerHtml('dm',userId,ctxCid)}</div>`;
   syncChatHeadSpace();
   if(!d.blocked&&(st.invite.status==='accepted'||st.invite.status==='pending'))chatRenderAll(st);
