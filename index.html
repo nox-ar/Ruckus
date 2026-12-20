@@ -3630,15 +3630,15 @@ html[data-app-theme] .chat-ptr{background:var(--at-surface);color:var(--at-text)
 html[data-app-theme] .msg-meta-bottom{color:var(--at-muted);text-shadow:none}
 html[data-app-theme] .msg-row .msg-actions-btn{color:var(--at-muted)}
 html[data-app-theme] .load-older-btn{background:var(--at-surface2);color:var(--at-text)}
-/* basic chat bubble follows the app theme (mine = primary, theirs =
-   tinted surface); purchased/image bubbles keep their inline css */
-.bubble.basic-bubble{background:#2ea6ff;color:#fff}
-html[data-app-theme] .msg-row .bubble.basic-bubble{background:color-mix(in srgb,var(--at-primary) 14%,var(--at-surface));color:var(--at-text);border:1px solid var(--at-border)}
-html[data-app-theme] .msg-row.me .bubble.basic-bubble{background:var(--at-primary);color:var(--at-on-primary,#fff);border-color:transparent}
-html[data-app-theme] .bubble.basic-bubble{background:var(--at-primary);color:var(--at-on-primary,#fff)}
-html[data-app-theme] .msg-row .bubble.basic-bubble .quote{background:color-mix(in srgb,var(--at-text) 10%,transparent);color:var(--at-muted)}
-html[data-app-theme] .msg-row.me .bubble.basic-bubble .quote{background:color-mix(in srgb,var(--at-on-primary,#fff) 20%,transparent);color:var(--at-on-primary,#fff)}
-html[data-app-theme] .bubble-preview{background:var(--at-primary);color:var(--at-on-primary,#fff)}
+/* basic chat bubble is fixed to the original theme colors and never
+   follows the app theme/accent: mine blue, theirs white (previews too);
+   purchased/image bubbles keep their inline css */
+.bubble.basic-bubble{background:#2ea6ff!important;color:#fff!important;border-color:transparent!important}
+.msg-row .bubble.basic-bubble{background:#fff!important;color:#222!important;border:0!important}
+.msg-row.me .bubble.basic-bubble{background:#2ea6ff!important;color:#fff!important}
+.msg-row .bubble.basic-bubble .quote{background:#00000014!important;color:#555!important}
+.msg-row.me .bubble.basic-bubble .quote{background:#ffffff26!important;color:#dff2ff!important}
+.bubble-preview{background:#2ea6ff;color:#fff}
 html[data-app-theme] .composer{background:var(--at-surface);border-top:1px solid var(--at-border)}
 /* store + wheel */
 html[data-app-theme] .store-title{color:var(--at-text)}
