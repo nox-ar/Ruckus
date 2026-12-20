@@ -1100,7 +1100,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .donate-celebration{position:fixed;inset:0;z-index:400;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .6s ease}
 .donate-celebration.on{opacity:1}
 .donate-celebration.ending{opacity:0}
-.donate-67-canvas{position:absolute;left:50%;bottom:2dvh;transform:translateX(-50%);height:min(82dvh,640px);aspect-ratio:9/16;filter:drop-shadow(0 24px 44px #000a)}
+.donate-67-canvas{position:absolute;left:50%;bottom:max(2dvh,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(86vw,340px,calc(76dvh*0.5625));height:auto;max-height:76dvh;aspect-ratio:9/16;object-fit:contain;filter:drop-shadow(0 24px 44px #000a)}
 .donate-67-video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .donate-thanks.donate-67-thanks{top:auto;bottom:4.5dvh;font-size:calc(24px*var(--fs,1));padding:11px 28px}
 .donate-fly-coin{position:absolute;border-radius:50%;object-fit:cover;filter:drop-shadow(0 0 14px #ffb300cc);will-change:transform;animation:donateCoinBob var(--bob,1.25s) ease-in-out var(--delay,0ms) infinite alternate}
@@ -15037,7 +15037,7 @@ function stopCoinRing(){
 }
 function stopDonationCelebration(){
   if(donateCelebration){
-    clearTimeout(donateCelebration.timer);clearTimeout(donateCelebration.removeTimer);
+    clearTimeout(donateCelebration.timer);clearTimeout(donateCelebration.removeTimer);clearTimeout(donateCelebration.hardTimer);
     (donateCelebration.pulseTimers||[]).forEach(clearTimeout);
     if(donateCelebration.raf)cancelAnimationFrame(donateCelebration.raf);
     if(donateCelebration.video){try{donateCelebration.video.pause();donateCelebration.video.removeAttribute('src');donateCelebration.video.load();donateCelebration.video.remove();}catch(e){}}
@@ -15080,16 +15080,20 @@ function startDonation67(state,overlay,reduced){
   thanks.textContent=L('شكرًا لك!','Thank you!');overlay.appendChild(thanks);
   if(reduced){state.timer=setTimeout(()=>finishDonationCelebration(state),COIN_RING_MS);return;}
   const canvas=document.createElement('canvas');canvas.className='donate-67-canvas';
-  canvas.width=288;canvas.height=512;overlay.insertBefore(canvas,thanks);
+  canvas.width=216;canvas.height=384;overlay.insertBefore(canvas,thanks);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const video=donate67Prepared||preloadDonation67();donate67Prepared=null;
   if(!video){playCoinSound();state.timer=setTimeout(()=>finishDonationCelebration(state),COIN_RING_MS);return;}
   state.video=video;if(!video.isConnected)document.body.appendChild(video);
-  const draw=()=>{
+  let lastDraw=0;
+  const draw=now=>{
     if(donateCelebration!==state||state.ending)return;
-    if(video.readyState>=2){
-      ctx.drawImage(video,0,0,288,512);
-      const frame=ctx.getImageData(0,0,288,512),d=frame.data;
+    // Chroma-keying every animation frame froze iPhones and stalled the
+    // clip mid-screen; ~30fps at 216x384 is plenty for this character.
+    if(video.readyState>=2&&now-lastDraw>=33){
+      lastDraw=now;
+      ctx.drawImage(video,0,0,216,384);
+      const frame=ctx.getImageData(0,0,216,384),d=frame.data;
       for(let i=0;i<d.length;i+=4){
         const r=d[i],g=d[i+1],b=d[i+2],m=r>b?r:b,dom=g-m;
         if(dom>8){
@@ -15105,7 +15109,7 @@ function startDonation67(state,overlay,reduced){
   let fallbackArmed=false;
   video.addEventListener('playing',()=>{
     if(fallbackArmed||donateCelebration!==state)return;fallbackArmed=true;
-    const ms=(isFinite(video.duration)&&video.duration>0?video.duration*1000:14187)+1500;
+    const ms=Math.min(isFinite(video.duration)&&video.duration>0?video.duration*1000:14187,14500)+800;
     clearTimeout(state.timer);
     state.timer=setTimeout(()=>finishDonationCelebration(state),ms);
   });
@@ -15127,12 +15131,16 @@ function startDonation67(state,overlay,reduced){
     playCoinSound();state.timer=setTimeout(()=>finishDonationCelebration(state),COIN_RING_MS);
   });
   state.raf=requestAnimationFrame(draw);
-  // Safety net if neither 'playing' nor 'ended' ever fires.
+  // Hard deadline that no later event can clear or extend: whatever iOS
+  // does with playback, the character is gone within 16s of the tap.
+  state.hardTimer=setTimeout(()=>finishDonationCelebration(state),16000);
   state.timer=setTimeout(()=>finishDonationCelebration(state),20000);
 }
 function finishDonationCelebration(state){
   if(!state||donateCelebration!==state||state.ending)return;
-  state.ending=true;clearTimeout(state.timer);(state.pulseTimers||[]).forEach(clearTimeout);
+  state.ending=true;clearTimeout(state.timer);clearTimeout(state.hardTimer);(state.pulseTimers||[]).forEach(clearTimeout);
+  if(state.raf)cancelAnimationFrame(state.raf);
+  if(state.video){try{state.video.pause();state.video.removeAttribute('src');state.video.load();state.video.remove();}catch(e){}state.video=null;}
   if(state.overlay)state.overlay.classList.add('ending');
   state.removeTimer=setTimeout(()=>{if(state.overlay)state.overlay.remove();if(donateCelebration===state)donateCelebration=null;},650);
 }
