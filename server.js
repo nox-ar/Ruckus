@@ -5155,13 +5155,24 @@ async function api(req,res,url){
       for(const chunk of chunks){
         let piece='';
         try{
+          /* Primary: Google's translate-pa web endpoint. The older
+             translate_a/gtx endpoint answers 429 to datacenter IPs
+             (Render's included) and MyMemory's free quota is shared
+             per IP, so both failed live with «تعذرت الترجمة». */
+          let r;for(let attempt=0;;attempt++){try{r=await fetch('https://translate-pa.googleapis.com/v1/translateHtml',{method:'POST',signal:AbortSignal.timeout(12000),headers:{'content-type':'application/json+protobuf','x-goog-api-key':'AIzaSyATBXajvzQLTDHEQbcpq0Ihe0vWDHmO520','user-agent':'Mozilla/5.0'},body:JSON.stringify([[[chunk],'auto',target],'wt_lib'])});break;}catch(fe){if(attempt>=1)throw fe;}}
+          if(!r.ok)throw new Error('provider '+r.status);
+          const d=await r.json();
+          detected=detected||(Array.isArray(d)&&Array.isArray(d[1])?String(d[1][0]||''):'');
+          piece=(Array.isArray(d)&&Array.isArray(d[0])?String(d[0][0]||''):'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+          if(!piece.trim())throw new Error('empty');
+        }catch(e0){try{
           const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+target+'&dt=t&q='+encodeURIComponent(chunk);
           const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0'}});
-          if(!r.ok)throw new Error('provider '+r.status);
+          if(!r.ok)throw new Error('provider2 '+r.status+' after '+(e0&&e0.message));
           const d=await r.json();
           detected=detected||(Array.isArray(d)?String(d[2]||''):'');
           piece=(Array.isArray(d)&&Array.isArray(d[0])?d[0].map(x=>x&&x[0]||'').join(''):'');
-          if(!piece.trim())throw new Error('empty');
+          if(!piece.trim())throw new Error('empty2');
         }catch(e1){
           /* Fallback provider if the primary endpoint is blocked or
              rate-limited from the host's IP. */
@@ -5175,7 +5186,7 @@ async function api(req,res,url){
             piece=String(d2&&d2.responseData&&d2.responseData.translatedText||'');
             if(!piece.trim()||/MYMEMORY WARNING/i.test(piece))throw new Error('fallback empty/quota after '+(e1&&e1.message));
           }
-        }
+        }}
         translated+=piece;
       }
       if(!translated.trim())throw new Error('empty');
