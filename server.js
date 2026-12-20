@@ -4779,6 +4779,46 @@ async function api(req,res,url){
     me.pendingPeakParties=(me.pendingPeakParties||[]).filter(x=>!(x.communityId===cid&&x.threshold===threshold));
     save();return send(res,200,{ok:true,pendingPeakParties:peakPendingView(me)});
   }
+  /* Guest chat-link preview (owner request 2026-12-20): someone who
+     never signed up opens a shared #chat link and lands INSIDE the
+     chat read-only for a few seconds, then the client asks them to
+     register. Public communities only, ordinary chat rooms only
+     (never admin/support), last 50 visible messages, whitelisted
+     fields — view-once media never leaves the server for a guest. */
+  const guestRoom=route.match(/^guest\/rooms\/(\d+)$/);
+  if(guestRoom&&method==='GET'){
+    const room=state.rooms.find(x=>x.id===+guestRoom[1]);
+    const comm=room?state.communities.find(c=>c.id===room.communityId):null;
+    if(!room||!comm||room.archived||comm.archived||comm.privacy!=='public'||room.kind!=='chat')
+      return send(res,404,{error:'هذه الدردشة غير متاحة للمعاينة'});
+    const slimAuthor=uid=>{
+      const m=memberOf(uid,comm.id),v=m?memberView(m,null):publicUser(userById(uid),null);
+      if(!v)return null;
+      const {id,name,localName,username,avatar,color,accent,accentLocal,frame,frameLocal,plus,level,role,profileReset}=v;
+      return {id,name,localName:localName||'',username:username||'',avatar:avatar||'',color,accent,accentLocal:accentLocal||'',frame,frameLocal:frameLocal||'',plus:!!plus,level:level||1,role:role||null,profileReset:!!profileReset};
+    };
+    const msgs=visibleRoomMessages(room,null).slice(-50).map(m=>{
+      const q=m.quoteId?state.messages.find(x=>x.id===m.quoteId):null;
+      return {id:m.id,authorId:m.authorId,type:m.type||'text',
+        body:m.type==='view-once'?'':(m.body||''),
+        image:m.type==='view-once'?'':(m.image||''),
+        audio:m.type==='audio'?(m.audio||''):'',duration:+m.duration||0,
+        sticker:m.sticker||'',createdAt:m.createdAt,
+        author:slimAuthor(m.authorId),
+        poll:pollView(m,null),
+        reactions:reactionsView(m,null,comm.id).map(r=>({emoji:r.emoji,count:r.count})),
+        quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,comm.id)}:null};
+    });
+    return send(res,200,{guest:true,
+      room:{id:room.id,communityId:comm.id,name:room.name,cover:room.cover||'',
+        background:room.background||'',hostId:room.hostId||null,
+        participantsCount:state.roomPrefs.filter(x=>x.roomId===room.id&&x.joined).length,
+        onlineNow:roomOnlineIds(room,null).length},
+      community:{id:comm.id,name:comm.name,logo:comm.logo||'',cover:comm.cover||'',
+        background:comm.background||'',themePrimaryBg:comm.themePrimaryBg||'',
+        themeSecondaryBg:comm.themeSecondaryBg||'',privacy:comm.privacy},
+      messages:msgs});
+  }
   if(route==='bootstrap'&&method==='GET'){
     const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
     const memberCount=new Map();state.memberships.forEach(m=>memberCount.set(m.communityId,(memberCount.get(m.communityId)||0)+1));
