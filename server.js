@@ -2592,9 +2592,9 @@ function dmPref(uid,otherId,create=false,cid=null){
   return x||def;
 }
 const DM_INVITE_RETRY_MS=24*3600e3;
-const dmInviteView=(conv,meId)=>{if(!conv)return {status:'none',fromId:0,mine:false,at:0,respondedAt:0,retryAt:0};
+const dmInviteView=(conv,meId)=>{if(!conv)return {status:'none',fromId:0,mine:false,message:'',at:0,respondedAt:0,retryAt:0};
   const status=['pending','accepted','declined'].includes(conv.inviteStatus)?conv.inviteStatus:'accepted';
-  return {status,fromId:+conv.inviteFrom||0,mine:+conv.inviteFrom===meId,at:+conv.inviteAt||0,
+  return {status,fromId:+conv.inviteFrom||0,mine:+conv.inviteFrom===meId,message:String(conv.inviteMessage||''),at:+conv.inviteAt||0,
     respondedAt:+conv.inviteRespondedAt||0,
     retryAt:status==='declined'&&+conv.inviteFrom===meId?(+conv.inviteRespondedAt||0)+DM_INVITE_RETRY_MS:0};};
 const dmAccepted=conv=>!conv||!['pending','declined'].includes(conv.inviteStatus);
@@ -7365,15 +7365,16 @@ async function api(req,res,url){
     let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id)&&(+d.communityId||null)===scopeCid);
     const inviteScopeName=scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||'المجتمع'):'العالمي';
     const sendDmInvite=()=>{
+      const inviteMessage=clean(body.message,300);
       conv={id:nextId('dm'),userIds:[me.id,other.id],communityId:scopeCid,messages:[],
         section:scopeCid?communitySection(state.communities.find(c=>c.id===scopeCid)):userSection(me),
-        createdAt:now(),inviteStatus:'pending',inviteFrom:me.id,inviteAt:now(),inviteRespondedAt:0};
+        createdAt:now(),inviteStatus:'pending',inviteFrom:me.id,inviteMessage,inviteAt:now(),inviteRespondedAt:0};
       state.dms.push(conv);
       const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;
       const avatar=pushAvatarFor(me,scopeCid,other.id);
-      notify(other.id,'dm-invite',nicknameOf(me.id,scopeCid)+' يدعوك لمحادثة خاصة ('+inviteScopeName+')',
+      notify(other.id,'dm-invite',nicknameOf(me.id,scopeCid)+' يدعوك لمحادثة خاصة ('+inviteScopeName+')'+(inviteMessage?': '+inviteMessage:''),
         'dm:'+me.id,scopeCid,{fromId:me.id,pushTitle:nicknameOf(me.id,scopeCid),
-          pushBody:'دعوة محادثة خاصة — '+inviteScopeName,pushIcon:avatar,pushBadge:avatar});
+          pushBody:inviteMessage||('دعوة محادثة خاصة — '+inviteScopeName),pushIcon:avatar,pushBadge:avatar});
       save();return conv;};
     if(dm[3]==='invite'&&method==='POST'){
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});

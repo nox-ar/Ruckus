@@ -2840,7 +2840,7 @@ html[data-app-theme] .msg-row.me .bubble:not(.poll-bubble){background:var(--at-p
 html[data-app-theme] .comm-tab{color:var(--at-muted)}
 html[data-app-theme] .comm-tab.on{color:var(--at-primary);border-bottom-color:var(--at-primary)}
 html[data-app-theme] .drawer{background:var(--at-surface);color:var(--at-text)}
-html[data-app-theme] .sheet:not(.profile-menu-sheet):not(.mod-ws-sheet):not(.mod-ban-sheet):not(.post-menu-sheet):not(.comm-menu-sheet):not(.host-transfer-sheet):not(.role-action-sheet){background:var(--at-surface);color:var(--at-text)}
+html[data-app-theme] .sheet:not(.dm-invite-sheet):not(.profile-menu-sheet):not(.mod-ws-sheet):not(.mod-ban-sheet):not(.post-menu-sheet):not(.comm-menu-sheet):not(.host-transfer-sheet):not(.role-action-sheet){background:var(--at-surface);color:var(--at-text)}
 html[data-app-theme] .profile2-top{background:radial-gradient(circle at 88% -8%,color-mix(in srgb,var(--at-accent2) 33%,transparent),transparent 34%),linear-gradient(165deg,var(--at-bg2),var(--at-bg) 70%);color:var(--at-text)}
 html[data-app-theme] .profile2-username{color:var(--at-muted)}
 html[data-app-theme] .profile2-follow{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:var(--at-on-primary,#fff)}
@@ -2953,6 +2953,20 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .dm-invite-scope{display:inline-block;margin-top:10px;background:#f1efff;color:#5b3df0;font-weight:800;border-radius:999px;padding:5px 12px;font-size:calc(12px*var(--fs,1))}
 .dm-invite-btns{display:flex;gap:9px;margin-top:18px}
 .dm-invite-btns .btn{flex:1;min-height:48px;font-size:calc(15px*var(--fs,1))}
+.dm-invite-msg{margin-top:14px;background:#f7f7fc;border:1px solid #e7e5f4;border-radius:14px;padding:11px 13px;text-align:start}
+.dm-invite-msg small{display:block;color:#8a87a8;font-weight:800;font-size:calc(11px*var(--fs,1));margin-bottom:4px}
+.dm-invite-msg div{color:#23233a;line-height:1.7;white-space:pre-wrap;word-break:break-word;font-size:calc(14px*var(--fs,1))}
+.sheet.dm-invite-sheet{top:50%;bottom:auto;transform:translate(-50%,-50%);width:calc(100% - 36px);max-width:380px;border-radius:18px;padding:22px 0 0;background:#fff;color:#23233a;box-shadow:0 22px 60px #000c;text-align:center;overflow:hidden}
+.dm-invite-dialog h3{margin:0 18px;font-size:calc(19px*var(--fs,1));font-weight:900}
+.dm-invite-dialog .dm-invite-scope{margin-top:8px}
+.dm-invite-dialog textarea{display:block;width:calc(100% - 36px);box-sizing:border-box;margin:16px 18px 20px;min-height:96px;resize:vertical;border:1.5px solid #dfe2f0;border-radius:12px;padding:13px 14px;background:#fff;color:#23233a;font:inherit;font-size:16px;line-height:1.6}
+.dm-invite-dialog textarea:focus{outline:2px solid #2ea6ff55;border-color:#2ea6ff}
+.dm-invite-dialog-foot{display:flex;border-top:1px solid #e7e7ee}
+.dm-invite-dialog-foot button{flex:1;min-height:56px;background:#fff;border:0;font:inherit;font-size:calc(16px*var(--fs,1));font-weight:800;cursor:pointer}
+.dm-invite-dialog-foot button+button{border-inline-start:1px solid #e7e7ee}
+.dm-invite-dialog-foot .cancel{color:#b5b5c0}
+.dm-invite-dialog-foot .send{color:#0a84ff}
+.dm-invite-dialog-foot button:disabled{opacity:.45}
 .dm-invite-wait{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;color:#8a6d00;background:#fff7dd;border-radius:14px;padding:11px;font-weight:800;font-size:calc(13px*var(--fs,1))}
 .chat-bg-layer{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:0;pointer-events:none;background-color:#171233}
 body.community-immersive .chat-bg-layer{max-width:none;width:100vw}
@@ -3041,7 +3055,7 @@ html[dir="ltr"] #view.comm-enter-slide{animation-name:commSlideInL;box-shadow:18
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root),#view.comm-enter-slide,#view.comm-enter-zoom{animation:none}}
 /* sheets glide up; the centered boost warning keeps its own transform */
 .sheet-bg{animation:sheetFade .2s ease-out}
-#sheetWrap.open .sheet:not(.boost-warn-sheet):not(.host-transfer-sheet){animation:sheetUp .3s cubic-bezier(.22,.9,.3,1)}
+#sheetWrap.open .sheet:not(.boost-warn-sheet):not(.host-transfer-sheet):not(.dm-invite-sheet){animation:sheetUp .3s cubic-bezier(.22,.9,.3,1)}
 @keyframes sheetFade{from{opacity:0}to{opacity:1}}
 @keyframes sheetUp{from{opacity:.55;transform:translate(-50%,26px)}to{opacity:1;transform:translate(-50%,0)}}
 
@@ -6014,8 +6028,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet');}$('#sheetWrap').classList.remove('open');}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet');}$('#sheetWrap').classList.remove('open');}
 
 /* Drag «وش يصير الآن» down to leave it: the sheet follows the finger,
    a short pull springs back, passing ~110px (or a fast flick) closes.
@@ -11406,11 +11420,12 @@ function mcDmRow(x,cid,showCommunity=false){
     ?(inv.mine?L('بانتظار قبول دعوة المحادثة','Waiting for the chat invitation to be accepted','Esperando que acepte la invitación')
       :L('دعوة محادثة — اضغط للقبول أو الرفض','Chat invitation — tap to accept or decline','Invitación de chat: toca para aceptar o rechazar'))
     :inv.status==='declined'?L('انرفضت دعوة المحادثة','Chat invitation declined','Invitación rechazada'):null;
+  const invText=invLabel&&inv.message?invLabel+' — '+inv.message:invLabel;
   const dcid=x.communityId||cid||null;
-  return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
+  return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
     <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
     <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>${nameBadge(x.other)}
-    <span class="sub">${invLabel?esc(invLabel):x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span>${showCommunity?`<span class="sub">${x.communityId?esc(x.communityName||''):L('العالمي','Global')} • ${L('محادثة خاصة','Private chat')}</span>`:''}</span>
+    <span class="sub">${invText?esc(invText):x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span>${showCommunity?`<span class="sub">${x.communityId?esc(x.communityName||''):L('العالمي','Global')} • ${L('محادثة خاصة','Private chat')}</span>`:''}</span>
     <span class="when">${chatListTime(when)}<br>${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?`<span class="badge-n" style="position:static;margin-top:3px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`;
 }
 function mcListHtml(rooms,dms,cid,showCommunity){
@@ -14012,30 +14027,47 @@ function dmInviteHtml(o,inv,ctxCid,commName){
   const head=`<div class="dm-invite-card">${avatar(o,84)}
     <h3>${esc(memberDisplayName(o))}</h3><span class="dm-invite-scope">${scope}</span>`;
   const act=a=>`dmInviteAction(${o.id},${ctxCid||'null'},'${a}',this)`;
+  const msgBox=inv.message?`<div class="dm-invite-msg"><small>${inv.mine?L('رسالة دعوتك','Your invitation message','Tu mensaje de invitación'):L('رسالة الدعوة','Invitation message','Mensaje de invitación')}</small><div>${esc(inv.message)}</div></div>`:'';
+  const sendBtn=label=>`<div class="dm-invite-btns"><button class="btn green" onclick="openDmInviteDialog(${o.id},${ctxCid||'null'})">${label}</button></div>`;
   if(inv.status==='pending'&&!inv.mine)return head+`
-    <p>${L('يدعوك لمحادثة خاصة هنا. إذا قبلت تقدرون تسولفون، وإذا رفضت ما تنفتح المحادثة.','They invite you to a private chat here. Accept to start chatting, or decline and it stays closed.','Te invita a un chat privado aquí. Acepta para chatear o rechaza y seguirá cerrado.')}</p>
+    ${msgBox}<p>${L('يدعوك لمحادثة خاصة هنا. إذا قبلت تقدرون تسولفون، وإذا رفضت ما تنفتح المحادثة.','They invite you to a private chat here. Accept to start chatting, or decline and it stays closed.','Te invita a un chat privado aquí. Acepta para chatear o rechaza y seguirá cerrado.')}</p>
     <div class="dm-invite-btns"><button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
     <button class="btn" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div></div>`;
   if(inv.status==='pending'&&inv.mine)return head+`
     <div class="dm-invite-wait">${icon('clock',17)} ${L('أرسلت الدعوة — بانتظار القبول','Invitation sent — waiting for acceptance','Invitación enviada: esperando aceptación')}</div>
-    <p>${L('ما تقدر ترسل رسائل لين يقبل الدعوة.','You cannot send messages until they accept.','No podrás enviar mensajes hasta que acepte.')}</p>
+    ${msgBox}<p>${L('ما تقدر ترسل رسائل لين يقبل الدعوة.','You cannot send messages until they accept.','No podrás enviar mensajes hasta que acepte.')}</p>
     <div class="dm-invite-btns"><button class="btn" onclick="${act('cancel')}">${L('إلغاء الدعوة','Cancel invitation','Cancelar invitación')}</button></div></div>`;
   if(inv.status==='declined'&&inv.mine){
     const canRetry=!inv.retryAt||Date.now()>=inv.retryAt;
     return head+`<p>${L('انرفضت دعوة المحادثة.','The chat invitation was declined.','La invitación fue rechazada.')}</p>
-    ${canRetry?`<div class="dm-invite-btns"><button class="btn green" onclick="${act('send')}">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`
+    ${canRetry?sendBtn(L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación'))
       :`<div class="dm-invite-wait">${icon('clock',17)} ${L('تقدر ترسل دعوة جديدة بعد يوم من الرفض','You can send a new invitation a day after the decline','Podrás enviar otra invitación un día después del rechazo')}</div>`}</div>`;}
   if(inv.status==='declined'&&!inv.mine)return head+`
     <p>${L('رفضت دعوته قبل. إذا غيّرت رأيك أرسل دعوة من عندك.','You declined their invitation. Send one of your own if you changed your mind.','Rechazaste su invitación. Envía una tuya si cambiaste de opinión.')}</p>
-    <div class="dm-invite-btns"><button class="btn green" onclick="${act('send')}">${L('إرسال دعوة','Send invitation','Enviar invitación')}</button></div></div>`;
+    ${sendBtn(L('إرسال دعوة','Send invitation','Enviar invitación'))}</div>`;
   return head+`
     <p>${L('ما بدأت محادثة خاصة هنا بعد. أرسل دعوة، وإذا قبلها تنفتح المحادثة بينكم بهذا النطاق بس.','No private chat here yet. Send an invitation; if they accept, the chat opens in this scope only.','Aún no hay chat privado aquí. Envía una invitación; si acepta, el chat se abrirá solo en este ámbito.')}</p>
-    <div class="dm-invite-btns"><button class="btn green" onclick="${act('send')}">${L('إرسال دعوة محادثة','Send chat invitation','Enviar invitación de chat')}</button></div></div>`;
+    ${sendBtn(L('إرسال دعوة محادثة','Send chat invitation','Enviar invitación de chat'))}</div>`;
 }
-async function dmInviteAction(userId,cid,action,btn){
+function openDmInviteDialog(userId,cid){
+  const comm=cid?((curComm&&curComm.id===cid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===cid)):null;
+  const scope=cid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(comm?comm.name:'')
+    :L('محادثة خاصة عالمية','Global private chat','Chat privado global');
+  openSheet(`<div class="dm-invite-dialog"><h3>${L('إرسال دعوة محادثة','Send Chat Invite','Enviar invitación de chat')}</h3>
+    <span class="dm-invite-scope">${scope}</span>
+    <textarea id="dmInviteMsg" maxlength="300" placeholder="${L('رسالة الدعوة (اختيارية)','Invite message (optional)','Mensaje de invitación (opcional)')}"></textarea>
+    <div class="dm-invite-dialog-foot"><button class="cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button><button class="send" onclick="dmInviteSend(${userId},${cid||'null'},this)">${L('إرسال','Send','Enviar')}</button></div></div>`,'dm-invite-sheet');
+  setTimeout(()=>{const t=document.getElementById('dmInviteMsg');if(t)t.focus();},80);
+}
+function dmInviteSend(userId,cid,btn){
+  const t=document.getElementById('dmInviteMsg');
+  dmInviteAction(userId,cid,'send',btn,t?t.value.trim():'');
+}
+async function dmInviteAction(userId,cid,action,btn,message){
   if(btn)btn.disabled=true;
   try{
-    await post('/api/dms/'+userId+'/invite',{action,communityId:cid||undefined});
+    await post('/api/dms/'+userId+'/invite',{action,communityId:cid||undefined,message:action==='send'?(message||''):undefined});
+    closeSheet();
     myChatsCache=null;
     toast(action==='accept'?L('قبلت الدعوة — بدأت المحادثة','Invitation accepted — chat started')
       :action==='decline'?L('رفضت الدعوة','Invitation declined')
