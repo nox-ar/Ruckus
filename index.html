@@ -2063,9 +2063,14 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .composer textarea{direction:rtl;text-align:right;background:#fff!important;color:#222!important}
 .composer textarea[dir="auto"]{unicode-bidi:plaintext}
 .composer-plus{color:#fff;font-size:calc(34px*var(--fs,1))}
-.composer-send{display:flex!important;background:transparent!important;border:0;color:#0a84ff;width:38px;height:44px;padding:0}
-.composer-send .ui-icon{width:30px;height:30px}
-.composer-mic{width:36px}
+/* mic/send swap in one slot like the reference video: plain icons,
+   no circular background; mic when empty, blue send arrow with text */
+.composer-mic,.composer-send{background:transparent!important;border:0;padding:0;width:38px;height:44px;flex:none;align-items:center;justify-content:center;cursor:pointer}
+.composer-mic{display:flex;color:var(--at-text,#fff)}
+.composer-send{display:none;color:#0a84ff}
+.composer-send.show{display:flex}
+.composer-mic.hide{display:none}
+.composer-mic svg,.composer-send svg{width:27px;height:27px;display:block}
 .composer-coin{width:38px;height:38px}.composer-coin img{width:38px;height:38px}
 /* iOS-style action sheet for the composer + */
 .sheet.composer-plus-sheet{background:transparent;box-shadow:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));overflow:visible;max-height:none}
@@ -3963,6 +3968,32 @@ html[data-app-theme] .comm-menu-row.danger{color:#e11d1d}
 .sheet-item:not(:has(>.ui-icon,>img,>.gp-menu-ic,>.acct-add-ic)):not([style*="justify-content:center"]){padding-inline-start:60px}
 html[data-app-theme] .sheet-item{border-bottom-color:#eceaf6;color:#1b1830}
 html[data-app-theme] .sheet .mrow{border-bottom-color:#efedf8;color:#1b1830}
+
+/* ===== horizontal-overflow root fix (2026-12-20, screen shifted right
+   and clipped after login on iPhone) =====
+   Three causes combined: (1) the off-canvas drawer sits translated
+   105% outside its fixed wrap, and the wrap did not clip it, so it
+   widened the page's scrollable area; (2) several inputs render below
+   16px, so iOS auto-zooms on focus and the zoomed, right-anchored
+   visual viewport stayed after login; (3) nothing reset a stuck
+   horizontal scroll / app transform between screens.
+   overflow:clip (not hidden) so position:sticky keeps working. */
+html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+#drawerWrap,#sheetWrap,#profileCardWrap{overflow:hidden;overflow:clip}
+#view{max-width:100%}
+@media (max-width:599px){
+  #app{width:100%;max-width:100%}
+  #nav{width:100%;max-width:100%}
+  .composer,.composer-wrap,.edit-bar,.pe-savebar,.floatbar{max-width:100%}
+}
+@media (pointer:coarse){
+  input,textarea,select,
+  .bc-when input,.ps-search input,.wall-composer input,.composer input,
+  .post-bottombar input,.dev-store-price-row input,.dev-wheel-name input,
+  .dev-wheel-ctl input,.studio-gen-input,.mc-search input,
+  .follow-search input,.scr-search-row input{
+    font-size:max(16px,calc(16px*var(--fs,1)))}
+}
 </style>
 </head>
 <body>
@@ -7165,6 +7196,7 @@ function bindDeepLinkHashChange(){
   });
 }
 async function bootApp(){
+  resetPageShift();
   startSitePoll();
   try{await refreshBoot(emailVerifyPromptPending);}
   catch(e){
@@ -7280,8 +7312,18 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.tab==='developer'){if(guardGlobalNavigation())return;openDeveloperSettings();return;}
   setTab(b.dataset.tab,false,{reset:true});
 });
+/* A stuck horizontal scroll or a leftover swipe-back transform must
+   never carry into the next screen (it left Explore/My Chats shifted
+   right and clipped after login). Vertical position is preserved;
+   an active edge gesture owns the transform, so leave it alone. */
+function resetPageShift(){
+  try{
+    if(!edgeGesture){const app=$('#app');if(app&&(app.style.transform||app.style.transition)){app.style.transform='';app.style.transition='';}}
+    if(window.scrollX)window.scrollTo({left:0,top:window.scrollY,behavior:'instant'});
+  }catch(e){try{window.scrollTo(0,window.scrollY);}catch(_){}}
+}
 function render(){
-  clearTimers();closeDrawer();syncGlobalNav();
+  clearTimers();closeDrawer();syncGlobalNav();resetPageShift();
   if(!me)return renderAuth();
   if(isCommunityLocked()){resetNavToCommunityHome(lockedCommunityId,commTab||'trend');return openCommunity(lockedCommunityId,commTab||'trend',true);}
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
@@ -12300,7 +12342,9 @@ function chatComposerGrow(input){
   if(!input)return;
   input.style.height='auto';
   input.style.height=Math.min(120,input.scrollHeight)+'px';
-  const send=$('#send');if(send)send.classList.toggle('show',!!input.value.trim());
+  const has=!!input.value.trim();
+  const send=$('#send');if(send)send.classList.toggle('show',has);
+  const mic=$('#micBtn');if(mic)mic.classList.toggle('hide',has);
 }
 function chatSendTyping(st){
   const t=Date.now();if(t-st.lastTypingSent<2500)return;
@@ -12747,9 +12791,9 @@ function composerHtml(target,id,cid){
     <button class="composer-btn composer-plus" title="${L('إضافة','Add','Añadir')}" aria-label="${L('إضافة','Add','Añadir')}" onclick="openComposerPlus('${target}',${id},${cid||'null'})">+</button>
     <button class="composer-btn" id="stickerToggle" title="${L('لوحة الملصقات','Stickers')}" aria-label="${L('لوحة الملصقات','Stickers')}" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})"><span class="composer-emoji" aria-hidden="true">😊</span></button>
     <textarea id="mbody" rows="1" dir="auto" placeholder="${L('اكتب رسالة','Write a message')}" autocomplete="off" enterkeyhint="send"></textarea>
-    <button class="composer-btn composer-mic" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
     ${target==='room'?`<button class="composer-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="openHostDonate(${id},${cid||'null'})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
-    <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}">${icon('send',30)}</button>
+    <button class="composer-mic" id="micBtn" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11.4" rx="3"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8V21M8.6 21h6.8"/></svg></button>
+    <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 2.1 3.4 10.2c-.9.4-.9 1.7.1 2l4.7 1.5 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-3 4.9 3.6c.8.6 1.9.1 2.1-.8l2.3-15.3c.2-1.1-.9-2-2-2.1ZM9.4 13 19 4.6 10.9 12.4 9.4 13Z"/></svg></button>
   </div><div id="stickerPanel" class="sticker-panel hidden"></div></div>`;
 }
 async function toggleStickerPanel(target,id,cid,forceOpen=false){
