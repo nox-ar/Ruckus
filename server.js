@@ -2833,6 +2833,7 @@ function roomLiveError(uid,room,forCreate=false){
   if(!activeMember(uid,room.communityId,forCreate))return forCreate?'انضم للمجتمع أولًا أو أنت مكتوم/محظور':'لازم تكون عضوًا نشطًا في المجتمع';
   if(!isRoomJoined(uid,room))return 'انضم للشات أولًا عشان تدخل الصوت أو المشاهدة';
   if(room.kind==='admin'&&!canModRoom(uid,room))return 'غرفة الإعلانات الإدارية للقراءة فقط — الصوت والمشاهدة فيها لوكيل المجتمع والقادة والمنسقين';
+  if(forCreate&&!canManageRoom(uid,room))return 'تشغيل اللايف في الشات للهوست ومساعديه بس';
   return null;
 }
 function visibleRoomMessages(r,meId){
