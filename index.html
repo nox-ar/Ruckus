@@ -9175,6 +9175,14 @@ function trendGridHtml(posts,c){
     return ((b.engagement||0)-(a.engagement||0))||(b.createdAt-a.createdAt);});
   return `<div class="trend-grid" id="posts">${sorted.map((p,i)=>trendTileHtml(p,c,i===0)).join('')}</div>`;
 }
+/* «أحدث المنشورات» under the end of the Trend grid: the same posts,
+   newest first, plain tiles (no hero). */
+function latestPostsHtml(posts,c){
+  if(!posts.length)return '';
+  const latest=posts.slice().sort((a,b)=>b.createdAt-a.createdAt);
+  return `<h2 class="sec latest-posts-head">${icon('clock',15)} ${L('أحدث المنشورات','Latest posts','Publicaciones recientes')}</h2>
+  <div class="trend-grid latest-grid">${latest.map(p=>trendTileHtml(p,c,false)).join('')}</div>`;
+}
 let postPageState=null;
 function postRelTime(ts){
   const s=Math.max(0,(Date.now()-ts)/1000);
@@ -10309,13 +10317,14 @@ function commDataSig(d){
 }
 const COMMUNITY_TAB_LABELS_ALL=()=>({chats:L('دردشات المجتمع','Community chats'),trend:L('الترند','Trend'),constitution:L('الدستور','Constitution'),wiki:L('الويكي','Wiki')});
 const COMMUNITY_TAB_LABELS=c=>{const labels=COMMUNITY_TAB_LABELS_ALL();
-  for(const t of (c&&Array.isArray(c.hiddenTabs)?c.hiddenTabs:[]))delete labels[t];
+  for(const t of (c&&Array.isArray(c.hiddenTabs)?c.hiddenTabs:[]))if(t!=='trend')delete labels[t];
   for(const pg of (c&&Array.isArray(c.customPages)?c.customPages:[]))labels['page:'+pg.id]=pg.title;
   return labels;};
 function communityTabsOrdered(c){
   const labels=COMMUNITY_TAB_LABELS(c),all=Object.keys(labels);
   const order=[...(Array.isArray(c&&c.tabOrder)?c.tabOrder:[]).filter(t=>all.includes(t)),...all.filter(t=>!(c&&c.tabOrder||[]).includes(t))];
-  return order.map(t=>[t,labels[t]]);
+  /* Trend is the fixed home page: always first. */
+  return ['trend',...order.filter(t=>t!=='trend')].filter(t=>labels[t]).map(t=>[t,labels[t]]);
 }
 /* Manual refresh = refresh EVERYTHING. First ask the server (bypassing
    every cache) whether a newer build of the app itself was deployed:
@@ -10445,9 +10454,9 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     if(!preview){previewCommunityId=null;return openCommunityInfo(c.id,transition);}
     previewCommunityId=c.id;
   }
-  if(!tabName&&Object.keys(COMMUNITY_TAB_LABELS(c)).includes(c.defaultTab))commTab=c.defaultTab;
-  if(!Object.keys(COMMUNITY_TAB_LABELS(c)).includes(commTab))
-    commTab=Object.keys(COMMUNITY_TAB_LABELS(c)).includes(c.defaultTab)?c.defaultTab:(communityTabsOrdered(c)[0]||['trend'])[0];
+  /* Home page is always Trend, fixed — entry lands there. */
+  if(!tabName)commTab='trend';
+  if(!Object.keys(COMMUNITY_TAB_LABELS(c)).includes(commTab))commTab='trend';
   curComm=c;recordCommunityScreen({type:'community',cid:c.id,tab:commTab});syncGlobalNav();
   const liveRooms=commData.rooms.filter(r=>r.active);
   let body='';
@@ -10455,7 +10464,8 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     const pg=(c.customPages||[]).find(x=>'page:'+x.id===commTab);
     body=pg?`<div class="card"><h3 style="margin-bottom:9px">${icon('note',18)} ${esc(pg.title)}</h3><p style="line-height:1.9;font-size:calc(13px*var(--fs,1));white-space:pre-wrap">${esc(pg.body||'')}</p></div>`:'';
   }else if(commTab==='trend'){
-    body=pinnedRowsHtml(commData.posts,c)+trendGridHtml(commData.posts.filter(p=>!p.wikiCatalogCopyOf&&(p.type!=='wiki'||p.featured)&&!p.pinned),c);
+    const trendPosts=commData.posts.filter(p=>!p.wikiCatalogCopyOf&&(p.type!=='wiki'||p.featured)&&!p.pinned);
+    body=pinnedRowsHtml(commData.posts,c)+trendGridHtml(trendPosts,c)+latestPostsHtml(trendPosts,c);
   }else if(commTab==='chats'){
     body=`<h2 class="sec">دردشات المجتمع</h2>${commData.rooms.length?`<div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
     ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}
@@ -18689,14 +18699,16 @@ function refreshOrderRows(kind){
   rows.forEach((r,i)=>{
     r.querySelector('.num').textContent=i+1;
     const btns=r.querySelectorAll('.order-btns button');
-    if(btns[0])btns[0].disabled=i===0;
-    if(btns[1])btns[1].disabled=i===rows.length-1;
+    const locked=r.dataset.orderKind==='tab'&&r.dataset.orderId==='trend';
+    if(btns[0])btns[0].disabled=i===0||locked||(rows[i-1]&&rows[i-1].dataset.orderId==='trend');
+    if(btns[1])btns[1].disabled=i===rows.length-1||locked;
   });
 }
 function moveOrderRow(btn,dir){
   const row=btn.closest('[data-order-kind]');if(!row)return;
   const sib=dir<0?row.previousElementSibling:row.nextElementSibling;
   if(!sib||sib.dataset.orderKind!==row.dataset.orderKind)return;
+  if(row.dataset.orderKind==='tab'&&(row.dataset.orderId==='trend'||sib.dataset.orderId==='trend'))return; // Trend fixed first
   if(dir<0)row.parentNode.insertBefore(row,sib);else row.parentNode.insertBefore(sib,row);
   refreshOrderRows(row.dataset.orderKind);markStudioDirty();
 }
@@ -18704,12 +18716,14 @@ function bindOrderDrag(){
   document.querySelectorAll('[data-grip]').forEach(grip=>{
     grip.addEventListener('pointerdown',e=>{
       const row=grip.closest('[data-order-kind]');if(!row)return;
+      if(row.dataset.orderKind==='tab'&&row.dataset.orderId==='trend')return; // Trend fixed first
       e.preventDefault();row.classList.add('dragging');
       const kind=row.dataset.orderKind;
       const move=ev=>{
         const rows=[...document.querySelectorAll(`[data-order-kind="${kind}"]`)];
         for(const other of rows){
           if(other===row)continue;
+          if(kind==='tab'&&other.dataset.orderId==='trend')continue;
           const r=other.getBoundingClientRect(),mid=r.top+r.height/2;
           if(ev.clientY<mid&&row.compareDocumentPosition(other)&Node.DOCUMENT_POSITION_FOLLOWING){
             row.parentNode.insertBefore(row,other);break;}
@@ -18780,7 +18794,7 @@ async function saveStudioForm(cid){
       const roomOrder=orderIds('room').map(Number);
       const postOrder=orderIds('post').map(Number);
       const payload={tabOrder,roomOrder,postOrder,
-        defaultTab:($('#stDefaultTab')||{}).value||'trend'};
+        defaultTab:'trend'};
       const d=await post(`/api/communities/${cid}/layout`,payload);
       if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
       toast(L('انحفظ الترتيب وتطبّق على المجتمع ✓','Layout saved and applied to the community ✓'));
@@ -19356,12 +19370,12 @@ async function openLeaderStudio(cid,tabName,nav){
     window._studioPages=c.customPages||[];
     window._studioTabLabels=Object.fromEntries([...tabs,...(c.hiddenTabs||[]).map(t=>[t,COMMUNITY_TAB_LABELS_ALL()[t]||t])]);
     const pinnedFeatured=(d.posts||[]).filter(p=>p.pinned||p.featured);
-    const delBtn=tab=>`<button class="btn danger" style="flex:none;padding:7px 10px" onclick="deleteStudioTab(${c.id},'${tab}')">${L('حذف','Delete')}</button>`;
+    const delBtn=tab=>tab==='trend'
+      ?`<span class="chip" style="flex:none;background:#22c55e22;color:#16a34a;font-weight:900">${L('الأساسية الثابتة','Fixed home','Principal fija')}</span>`
+      :`<button class="btn danger" style="flex:none;padding:7px 10px" onclick="deleteStudioTab(${c.id},'${tab}')">${L('حذف','Delete')}</button>`;
     body=`<div class="studio-sec"><h3>${icon('layers',17)} ${L('ترتيب الصفحات','Page layout')}</h3>
-    <p class="hint">${L('اسحب المقبض أو استخدم الأسهم لترتيب صفحات المجتمع، واختر الصفحة الافتراضية، ثم احفظ من الشريط أسفل الشاشة.','Drag the grip or use the arrows to order community pages, pick the default page, then save from the bar below.')}</p>
+    <p class="hint">${L('صفحة الترند هي الأساسية الثابتة لكل مجتمع: أول صفحة ودائمًا صفحة الدخول وما تنحذف ولا تتغير. اسحب المقبض أو استخدم الأسهم لترتيب بقية الصفحات، ثم احفظ من الشريط أسفل الشاشة.','Trend is every community’s fixed home page: first, always the entry page, never deletable or changeable. Drag the grip or use the arrows to order the other pages, then save from the bar below.','Tendencias es la página principal fija de cada comunidad.')}</p>
     ${tabs.map(([tab,label],i)=>orderRowHtml('tab',tab,esc(label),'',i,tabs.length,delBtn(tab))).join('')}
-    <label class="lbl" for="stDefaultTab">${L('الصفحة الافتراضية عند الدخول','Default page on entry')}</label>
-    <select id="stDefaultTab" onchange="markStudioDirty()">${tabs.map(([tab,label])=>`<option value="${tab}" ${c.defaultTab===tab?'selected':''}>${esc(label)}</option>`).join('')}</select>
     </div>
     ${(c.hiddenTabs||[]).length?`<div class="studio-sec"><h3>${icon('eye-off',17)} ${L('صفحات محذوفة','Deleted pages')}</h3>
     ${(c.hiddenTabs||[]).map(tab=>`<div class="order-row"><span class="grow"><b style="font-size:calc(13px*var(--fs,1))">${esc(COMMUNITY_TAB_LABELS_ALL()[tab]||tab)}</b></span>

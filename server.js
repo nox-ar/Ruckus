@@ -502,7 +502,7 @@ function normalize(){
   if(!state.appThemeCommunityClear20261220At){state.appThemeCommunityClear20261220At=now();
     (state.communities||[]).forEach(c=>{if(c.themePreset){if(c.themePrevColor)c.color=c.themePrevColor;
       c.themeGradient=c.themePrevGradient||'';c.themePreset='';c.themePrevColor='';c.themePrevGradient='';}});}
-  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),searchable:c.searchable!==false,listing:['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed',listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:c.slug==='saudimino-ar'?'ar':c.slug==='saudimino-en'?'en':c.slug==='saudimino-es'?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:validCommunityTab(c.defaultTab,c.customPages,c.hiddenTabs)?c.defaultTab:(sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs)[0]||'trend'),welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
+  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),searchable:c.searchable!==false,listing:['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed',listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:c.slug==='saudimino-ar'?'ar':c.slug==='saudimino-en'?'en':c.slug==='saudimino-es'?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id),peakMilestones:sanitizePeakMilestones(c.peakMilestones)}));
   state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,wallCommentPolicy:['all','following','self'].includes(m.wallCommentPolicy)?m.wallCommentPolicy:'all',roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profilePostPins=Array.isArray(m.profilePostPins)?[...new Set(m.profilePostPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.savedPosts=Array.isArray(m.savedPosts)?[...new Set(m.savedPosts.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[];m.titles=sanitizeTitles(m.titles);if(!m.titles.length&&m.title)m.titles=[{text:clean(m.title,40),color:TITLE_COLORS[0]}];m.title=m.titles.length?m.titles[0].text:'';m.peakBadges=Array.isArray(m.peakBadges)?[...new Set(m.peakBadges.map(x=>+x).filter(x=>[10,25,50].includes(x)))].sort((a,b)=>a-b):[];m.featuredMember=!!m.featuredMember;m.featuredAt=+m.featuredAt||0;m.featuredUntil=+m.featuredUntil||(m.featuredMember?(m.featuredAt||now())+2*864e5:0);if(m.featuredMember&&m.featuredUntil<=now()){m.featuredMember=false;m.featuredAt=0;m.featuredUntil=0;}m.welcomePending=!!m.welcomePending;m.pendingModNotice=sanitizeModNotice(m.pendingModNotice);m.pendingRoleOffer=sanitizeRoleOffer(m.pendingRoleOffer);m.modNoticeAckedAuditId=+m.modNoticeAckedAuditId||0;m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Backfill a pending warning/strike notice from the audit log so a
@@ -1151,7 +1151,9 @@ const DEFAULT_ROLE_BADGE_COLORS={agent:'#d97706',leader:'#7c3aed',curator:'#0284
 const sanitizeRoleBadgeColors=v=>({agent:isColor(v&&v.agent)?v.agent.toLowerCase():DEFAULT_ROLE_BADGE_COLORS.agent,leader:isColor(v&&v.leader)?v.leader.toLowerCase():DEFAULT_ROLE_BADGE_COLORS.leader,curator:isColor(v&&v.curator)?v.curator.toLowerCase():DEFAULT_ROLE_BADGE_COLORS.curator});
 // Community page tabs a leader can reorder in the studio; the stored
 // order is what every member sees on the community home.
-const COMMUNITY_TABS=['chats','trend','constitution','wiki'];
+/* Trend is every community's fixed home page: always first,
+   always the default on entry, never deletable. */
+const COMMUNITY_TABS=['trend','chats','constitution','wiki'];
 // Wiki catalog: entries are submitted by their author, reviewed by the
 // community admins (agent/leaders/curators) and, once approved, placed in
 // a leader-made folder. Folders + the wiki page background live on the
@@ -1181,17 +1183,15 @@ const sanitizeCustomPages=v=>{const seen=new Set(),out=[];
   }return out;};
 // Built-in tabs a leader deleted in the studio stay deleted (hiddenTabs)
 // until restored there; custom pages are deleted for real instead.
-const sanitizeHiddenTabs=(v,pages)=>{const out=[...new Set((Array.isArray(v)?v:[]).filter(t=>COMMUNITY_TABS.includes(t)))];
-  // A community must always keep at least one visible page.
-  if(!sanitizeCustomPages(pages).length&&out.length>=COMMUNITY_TABS.length)out.splice(out.indexOf('trend'),1);
-  return out;};
+const sanitizeHiddenTabs=(v,pages)=>[...new Set((Array.isArray(v)?v:[])
+  .filter(t=>COMMUNITY_TABS.includes(t)&&t!=='trend'))]; // Trend can never be hidden
 const validCommunityTab=(t,pages,hidden)=>(COMMUNITY_TABS.includes(t)&&!sanitizeHiddenTabs(hidden,pages).includes(t))||sanitizeCustomPages(pages).some(pg=>'page:'+pg.id===t);
 const sanitizeTabOrder=(v,pages,hidden)=>{const hid=sanitizeHiddenTabs(hidden,pages);
   const all=[...COMMUNITY_TABS.filter(t=>!hid.includes(t)),...sanitizeCustomPages(pages).map(pg=>'page:'+pg.id)];
   const seen=new Set(),out=[];
   for(const t of (Array.isArray(v)?v:[])) if(all.includes(t)&&!seen.has(t)){seen.add(t);out.push(t);}
   for(const t of all) if(!seen.has(t))out.push(t);
-  return out;};
+  return ['trend',...out.filter(t=>t!=='trend')];}; // Trend fixed first
 const sanitizeIdOrder=(v,max=300)=>Array.isArray(v)?[...new Set(v.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,max):[];
 const roleBadgeColorsOf=c=>sanitizeRoleBadgeColors(c&&c.roleBadgeColors);
 const isImg=v=>typeof v==='string' && (v===''||/^\/img\/[a-f0-9]{32}$/.test(v)||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<700000;
@@ -5727,8 +5727,8 @@ async function api(req,res,url){
       c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
       if(body.tabOrder!==undefined)c.tabOrder=sanitizeTabOrder(body.tabOrder,c.customPages,c.hiddenTabs);
       else c.tabOrder=sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs);
-      if(body.defaultTab!==undefined&&validCommunityTab(body.defaultTab,c.customPages,c.hiddenTabs))c.defaultTab=body.defaultTab;
-      if(!c.tabOrder.includes(c.defaultTab))c.defaultTab=c.tabOrder[0];
+      c.defaultTab='trend'; // fixed home page, not changeable
+      c.defaultTab='trend';
       if(body.logo!==undefined&&isImg(body.logo))c.logo=body.logo;
       // Community banner and cover are separate images: banner (header
       // banner, adopted 1600x900) drives the rotating Explore banner,
@@ -5828,7 +5828,7 @@ async function api(req,res,url){
       c.customPages=c.customPages.filter(pg=>pg.id!==pageId);
       c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
       c.tabOrder=sanitizeTabOrder(c.tabOrder.filter(t=>t!=='page:'+pageId),c.customPages,c.hiddenTabs);
-      if(!c.tabOrder.includes(c.defaultTab))c.defaultTab=c.tabOrder[0];
+      c.defaultTab='trend';
       logAudit(c.id,me.id,'community-page-delete','community',c.id,'حذف صفحة مخصصة');
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
@@ -5841,6 +5841,7 @@ async function api(req,res,url){
       c.customPages=sanitizeCustomPages(c.customPages);
       c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
       c.tabOrder=sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs);
+      if(tab==='trend')return send(res,400,{error:'صفحة الترند هي الأساسية الثابتة للمجتمع وما تنحذف'});
       if(!c.tabOrder.includes(tab))return send(res,400,{error:'صفحة غير موجودة أو محذوفة أصلًا'});
       if(c.tabOrder.length<=1)return send(res,400,{error:'لا يمكن حذف آخر صفحة في المجتمع'});
       if(tab.startsWith('page:')){
@@ -5849,7 +5850,7 @@ async function api(req,res,url){
       }else if(!c.hiddenTabs.includes(tab))c.hiddenTabs.push(tab);
       c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
       c.tabOrder=sanitizeTabOrder(c.tabOrder.filter(t=>t!==tab),c.customPages,c.hiddenTabs);
-      if(!c.tabOrder.includes(c.defaultTab))c.defaultTab=c.tabOrder[0];
+      c.defaultTab='trend';
       logAudit(c.id,me.id,'community-tab-delete','community',c.id,tab);
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
@@ -5860,7 +5861,7 @@ async function api(req,res,url){
       c.customPages=sanitizeCustomPages(c.customPages);
       c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages).filter(t=>t!==tab);
       c.tabOrder=sanitizeTabOrder([...(c.tabOrder||[]),tab],c.customPages,c.hiddenTabs);
-      if(!c.tabOrder.includes(c.defaultTab))c.defaultTab=c.tabOrder[0];
+      c.defaultTab='trend';
       logAudit(c.id,me.id,'community-tab-restore','community',c.id,tab);
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
@@ -5873,11 +5874,8 @@ async function api(req,res,url){
       c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
       if(body.tabOrder!==undefined)c.tabOrder=sanitizeTabOrder(body.tabOrder,c.customPages,c.hiddenTabs);
       else c.tabOrder=sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs);
-      if(body.defaultTab!==undefined){
-        if(!c.tabOrder.includes(body.defaultTab))return send(res,400,{error:'صفحة افتراضية غير صحيحة'});
-        c.defaultTab=body.defaultTab;
-      }
-      if(!c.tabOrder.includes(c.defaultTab))c.defaultTab=c.tabOrder[0];
+      c.defaultTab='trend'; // fixed home page, not changeable
+      c.defaultTab='trend';
       if(body.welcomeMessage!==undefined)c.welcomeMessage=clean(body.welcomeMessage,300);
       if(body.roomOrder!==undefined){
         const ids=sanitizeIdOrder(body.roomOrder);
