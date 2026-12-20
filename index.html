@@ -1343,6 +1343,8 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .scr-mute-badge{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#e5484dcc;border-radius:50%;width:30px;height:30px;margin:auto}
 .scr-count{width:52px;height:52px;border-radius:50%;background:var(--at-surface,#00000033);color:var(--at-text,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;flex:none}
 .scr-count i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:block}
+.scr-timer{display:inline-flex;align-items:center;gap:5px;background:#00000033;color:#fff;border-radius:999px;padding:7px 11px;font-weight:900;font-size:calc(13px*var(--fs,1));font-variant-numeric:tabular-nums;flex:none}
+.scr-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.scr-summary div{background:#f3f4f6;border-radius:16px;padding:14px 6px;text-align:center}.scr-summary b{display:block;font-size:calc(20px*var(--fs,1));color:#111}.scr-summary span{font-size:calc(12px*var(--fs,1));color:#666;font-weight:700}
 .scr-plus{width:52px;height:52px;border-radius:50%;background:var(--at-surface,#00000033);color:var(--at-text,#fff);font-size:calc(28px*var(--fs,1));font-weight:300;flex:none}
 .scr-player{border-radius:10px;overflow:hidden;background:#000}
 .scr-player iframe,.scr-player video{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
@@ -15205,9 +15207,15 @@ async function scrRoomPanel(r,cid,force){
   const bar=$('#roomScreenBar');if(!bar)return;
   const screen=r&&r.live&&r.live.screen;
   if(!screen){
+    const prev=scrLiveCache&&scrLiveCache.roomId===r.id?scrLiveCache:null;
     if(bar.innerHTML){bar.innerHTML='';bar._sig='';scrRoomSig='';}
-    if(scrLiveCache&&scrLiveCache.roomId===r.id)scrLiveCache=null;
-    scrRoomJoinedId=0;syncChatHeadSpace();return;
+    if(prev)scrLiveCache=null;
+    scrRoomJoinedId=0;syncChatHeadSpace();
+    if(prev&&prev.type==='screen'&&scrSummaryShownId!==prev.id&&prev.participants.some(x=>x.userId===me.id)){
+      scrSummaryShownId=prev.id;
+      api('/api/live/'+prev.id).then(d=>{if(d.live&&d.live.ended)scrShowSummary(d.live.summary);}).catch(()=>{});
+    }
+    return;
   }
   if(!force&&Date.now()-scrRoomFetchAt<2400&&scrLiveCache&&scrLiveCache.id===screen.id)return;
   scrRoomFetchAt=Date.now();
@@ -15216,12 +15224,13 @@ async function scrRoomPanel(r,cid,force){
     else post('/api/live/'+screen.id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});
     const d=await api('/api/live/'+screen.id);const l=d.live;
     if(!$('#roomScreenBar')||!chatState||chatState.id!==r.id)return;
-    scrLiveCache=l;
+    l._clockOffset=(l.serverNow||Date.now())-Date.now();scrLiveCache=l;
     const queue=l.queue||[],isHost=l.hostId===me.id;
     const hostPart=l.participants.find(x=>x.userId===l.hostId);
     const sig=[l.id,l.currentIndex,l.videoState&&l.videoState.playing,l.videoState&&l.videoState.updatedAt,
       l.participants.map(x=>x.userId+(x.muted?'m':'')+(x.hand?'h':'')).join(','),
       queue.map(q=>q.id+q.title).join(',')].join('|');
+    if(!scrTimerInt)scrTimerInt=setInterval(scrTickTimer,1000);
     if(sig===scrRoomSig&&bar.innerHTML)return;
     scrRoomSig=sig;
     const oldPlayer=bar.querySelector('[data-scr-player]');
@@ -15231,6 +15240,7 @@ async function scrRoomPanel(r,cid,force){
           ${hostPart&&hostPart.muted?`<span class="scr-mute-badge">${icon('mic-off',15)}</span>`:''}
           <span class="scr-host-pill">♛ Host</span></span>
         <span class="scr-count" style="width:46px;height:46px"><i></i>${l.participants.length}</span>
+        <span class="scr-timer" id="scrTimer">⏱ ${scrFmtElapsed(Date.now()-(l._clockOffset||0)-(l.startedAt||l.createdAt||Date.now()))}</span>
         <button class="scr-plus" style="width:46px;height:46px" onclick="scrOpenQueue()" aria-label="${isHost?L('إضافة فيديوهات','Add Videos'):L('قائمة التشغيل','Playlist')}">+</button>
         <span class="grow"></span>
         <button class="scr-round" onclick="scrInvite(${cid})" title="${L('دعوة أعضاء','Invite members')}" aria-label="${L('دعوة أعضاء','Invite members')}">${icon('user-plus',20)}</button>
@@ -15260,6 +15270,25 @@ async function scrRoomPanel(r,cid,force){
     syncChatHeadSpace();
   }catch(e){/* panel retries on next room poll */}
 }
+function scrFmtElapsed(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;
+  return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0');}
+let scrTimerInt=null,scrSummaryShownId=0;
+function scrTickTimer(){
+  const el=$('#scrTimer');const l=scrLiveCache;
+  if(!el||!l){clearInterval(scrTimerInt);scrTimerInt=null;return;}
+  el.textContent='⏱ '+scrFmtElapsed(Date.now()-(l._clockOffset||0)-(l.startedAt||l.createdAt||Date.now()));
+}
+function scrShowSummary(sum){
+  if(!sum)return;
+  openSheet(`<h3>${L('انتهت غرفة المشاهدة','Screening room ended')}</h3>
+   <div class="scr-summary">
+    <div><b dir="ltr">${scrFmtElapsed(sum.durationMs||0)}</b><span>${L('المدة','Duration')}</span></div>
+    <div><b>+${sum.repEarned||0}</b><span>${L('شعبيتك المكتسبة','Your REP earned')}</span></div>
+    <div><b>${sum.entrants||0}</b><span>${L('عدد الداخلين','People who joined')}</span></div>
+   </div>
+   ${sum.repTotal&&sum.repTotal!==sum.repEarned?`<p class="muted" style="text-align:center">${L('مجموع شعبية الداخلين','Total REP earned by everyone')}: +${sum.repTotal}</p>`:''}
+   <button class="btn primary" style="width:100%" onclick="closeSheet()">${L('تمام','OK')}</button>`);
+}
 function scrEndConfirm(){
   openSheet(`<h3>${L('إنهاء غرفة المشاهدة؟','End the screening room?')}</h3>
    <p class="muted" style="text-align:center">${L('بيوقف التشغيل عند الكل وتختفي اللوحة من الشات.','Playback stops for everyone and the panel leaves the chat.')}</p>
@@ -15269,10 +15298,12 @@ function scrEndConfirm(){
 async function scrEndLive(){
   const l=scrLiveCache;if(!l)return;
   closeSheet();
-  await post('/api/live/'+l.id+'/leave').catch(()=>{});
+  const d=await post('/api/live/'+l.id+'/leave').catch(()=>null);
+  scrSummaryShownId=l.id;
   scrLiveCache=null;scrRoomJoinedId=0;scrRoomSig='';
   const bar=$('#roomScreenBar');if(bar){bar.innerHTML='';syncChatHeadSpace();}
-  toast(L('انتهت غرفة المشاهدة','Screening room ended'));
+  if(d&&d.summary)scrShowSummary(d.summary);
+  else toast(L('انتهت غرفة المشاهدة','Screening room ended'));
 }
 async function scrInvite(cid){
   const l=scrLiveCache;if(!l)return;

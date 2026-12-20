@@ -649,7 +649,7 @@ function normalize(){
         else l.ended=true;
       }
       l.messages=[];
-    }l.askToTalk=l.askToTalk===undefined?true:!!l.askToTalk;l.participants=l.participants||[];l.messages=l.messages||[];l.signals=l.signals||[];l.queue=Array.isArray(l.queue)?l.queue:[];l.currentIndex=Math.max(0,Math.min(+l.currentIndex||0,Math.max(0,l.queue.length-1)));if(!l.queue.length&&l.videoUrl)l.queue=[{id:'legacy',url:l.videoUrl,kind:'link',source:'link',title:'فيديو',channel:'',thumbnail:'',duration:0}];const cur=l.queue[l.currentIndex];if(cur)l.videoUrl=cur.url;});
+    }l.askToTalk=l.askToTalk===undefined?true:!!l.askToTalk;l.participants=l.participants||[];l.entrants=Array.isArray(l.entrants)&&l.entrants.length?[...new Set(l.entrants)]:[...new Set([l.hostId,...l.participants.map(x=>x.userId)].filter(Boolean))];l.repByUser=l.repByUser&&typeof l.repByUser==='object'?l.repByUser:{};l.endedAt=+l.endedAt||0;l.messages=l.messages||[];l.signals=l.signals||[];l.queue=Array.isArray(l.queue)?l.queue:[];l.currentIndex=Math.max(0,Math.min(+l.currentIndex||0,Math.max(0,l.queue.length-1)));if(!l.queue.length&&l.videoUrl)l.queue=[{id:'legacy',url:l.videoUrl,kind:'link',source:'link',title:'فيديو',channel:'',thumbnail:'',duration:0}];const cur=l.queue[l.currentIndex];if(cur)l.videoUrl=cur.url;});
   state.messages.forEach(m=>{m.clearedAll=!!m.clearedAll;});
   state.likes.forEach(l=>{if(!l.createdAt)l.createdAt=(state.posts.find(p=>p.id===l.postId)||{}).createdAt||now();});
   state.reports.forEach(r=>{r.communityId=r.communityId||null;r.status=r.status||'open';});
@@ -3467,6 +3467,7 @@ function accrueLiveRep(s,part){
     part.repLiveBlocks=(+part.repLiveBlocks||0)+1;
     awarded+=awardRep(part.userId,s.communityId,10,'live','live:'+s.id+':'+part.userId+':'+dayStr()+':'+part.repLiveBlocks);
   }
+  if(awarded){s.repByUser=s.repByUser||{};s.repByUser[part.userId]=(+s.repByUser[part.userId]||0)+awarded;}
   return awarded;
 }
 function reverseRep(sourceKey,reason='reversal'){
@@ -8039,7 +8040,7 @@ async function api(req,res,url){
       title:clean(body.title,80)||(room?defaultTitle+' • '+room.name:defaultTitle),
       queue,currentIndex:0,videoUrl:queue.length?queue[0].url:'',
       videoState:{playing:queue.length>0,position:0,updatedAt:now()},ended:false,createdAt:now(),
-      participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
+      entrants:[me.id],repByUser:{},endedAt:0,participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
     state.live.push(s); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
   }
   const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal|invite))?$/);
@@ -8058,9 +8059,10 @@ async function api(req,res,url){
       else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
       if(!part){part={userId:me.id,role:(s.hostId===me.id||!s.askToTalk)?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
       else accrueLiveRep(s,part);
+      s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       part.lastSeen=now();
     }
-    if(sub==='leave'){ if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); if(s.hostId===me.id)s.ended=true; }
+    if(sub==='leave'){ if(s.hostId===me.id&&!s.ended){s.participants.forEach(p=>accrueLiveRep(s,p));s.ended=true;s.endedAt=now();} else if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); }
     if(sub==='presence'&&part){if(body.muted===false&&s.askToTalk&&s.hostId!==me.id&&part.role!=='speaker')return send(res,403,{error:'طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف'});accrueLiveRep(s,part);part.muted=!!body.muted;part.hand=!!body.hand;part.lastSeen=now();}
     if(sub==='role'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t)t.role=body.role==='speaker'?'speaker':'listener'; }
     if(sub==='message'){
@@ -8107,7 +8109,7 @@ async function api(req,res,url){
       if(invited)s.inviteAt[me.id]=now();
       save(); return send(res,200,{invited});
     }
-    save(); return send(res,200,{live:liveView(s,me.id)});
+    save(); return send(res,200,{live:liveView(s,me.id),summary:sub==='leave'&&s.type==='screen'?liveSummary(s,me.id):undefined});
   }
   return send(res,404,{error:'غير موجود'});
 }
@@ -8122,6 +8124,13 @@ function dmView(d,meId){
     unread:(invite.status==='pending'&&!invite.mine?1:0)+alive.filter(m=>m.authorId!==meId&&!m.read).length,
     mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
 }
+function liveSummary(s,meId){
+  const repByUser=s.repByUser||{};
+  return {durationMs:Math.max(0,(+s.endedAt||now())-(+s.createdAt||now())),
+    repEarned:+repByUser[meId]||0,
+    repTotal:Object.values(repByUser).reduce((n,x)=>n+(+x||0),0),
+    entrants:Array.isArray(s.entrants)&&s.entrants.length?s.entrants.length:new Set([s.hostId,...(s.participants||[]).map(x=>x.userId)]).size};
+}
 function liveView(s,meId){
   // Phone files stay server-side: clients get a media URL per item, so
   // the file is downloaded once by the player instead of riding every
@@ -8130,7 +8139,7 @@ function liveView(s,meId){
     ?{...item,url:'/api/live/'+s.id+'/media/'+item.id}:item);
   const cur=queue[+s.currentIndex||0];
   return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,videoUrl:cur?cur.url:(/^data:/i.test(s.videoUrl||'')?'':s.videoUrl),queue,currentIndex:+s.currentIndex||0,videoState:s.videoState,
-    ended:s.ended,createdAt:s.createdAt,host:publicUser(userById(s.hostId),meId),
+    ended:s.ended,createdAt:s.createdAt,startedAt:s.createdAt,endedAt:+s.endedAt||0,serverNow:now(),entrants:liveSummary(s,meId).entrants,myRepEarned:+(s.repByUser||{})[meId]||0,summary:s.ended?liveSummary(s,meId):null,host:publicUser(userById(s.hostId),meId),
     participants:s.participants.filter(p=>now()-p.lastSeen<120000).map(p=>{const membership=s.communityId?memberOf(p.userId,s.communityId):null;
       return {...p,lastSeen:meId===p.userId?p.lastSeen:undefined,user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};}),
     messages:(s.type==='screen'?[]:s.messages.slice(-100)).map(m=>{const membership=s.communityId?memberOf(m.authorId,s.communityId):null;
