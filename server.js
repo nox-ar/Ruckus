@@ -8119,6 +8119,26 @@ async function api(req,res,url){
       entrants:[me.id],repByUser:{},endedAt:0,invites:[],participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
     state.live.push(s); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
   }
+  if(route==='live/ice-servers'&&method==='GET'){
+    if(needAuth())return;
+    const iceServers=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
+    const turnUrls=String(process.env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
+    if(turnUrls.length){
+      const turn={urls:turnUrls};
+      const secret=String(process.env.TURN_SECRET||'').trim();
+      if(secret){
+        turn.username=(Math.floor(now()/1000)+6*3600)+':'+me.id;
+        turn.credential=crypto.createHmac('sha1',secret).update(turn.username).digest('base64');
+      }else{
+        if(process.env.TURN_USERNAME)turn.username=String(process.env.TURN_USERNAME);
+        if(process.env.TURN_CREDENTIAL)turn.credential=String(process.env.TURN_CREDENTIAL);
+      }
+      iceServers.push(turn);
+    }else{
+      iceServers.push({urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'});
+    }
+    return send(res,200,{iceServers});
+  }
   const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal|invite|invite-respond))?$/);
   if(lm){
     const s=state.live.find(x=>x.id===+lm[1]); if(!s) return send(res,404,{error:'الغرفة غير موجودة'});
