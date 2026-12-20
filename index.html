@@ -19112,8 +19112,9 @@ async function devSupportAction(id,status){
 }
 
 /* App-wide ready-made identity themes — developer settings only.
-   Picking one applies instantly to the whole app for this account
-   (saved on account + device); Current restores the default app. */
+   Picking one asks for confirmation first; only after confirming
+   does it apply to the whole app for this account (saved on
+   account + device); Current restores the default app. */
 function devAppThemeBoxHtml(){
   const cur=appSettings.appTheme||'';
   const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
@@ -19138,9 +19139,32 @@ function devAppThemeBoxHtml(){
       ${card('jeddah',L(...DEV_THEME_PRESETS.jeddah.name),L(...DEV_THEME_PRESETS.jeddah.desc))}
     </div>
     <p style="margin-top:12px">${cur?L('الثيم مطبّق الآن على التطبيق كاملًا لحسابك.','The theme is now applied to the whole app for your account.','Tema aplicado a toda la app.')
-      :L('اختر ثيمًا وينطبق فورًا على التطبيق كاملًا لحسابك.','Pick a theme and it applies instantly to the whole app for your account.','Elige un tema para toda la app.')}</p>`;
+      :L('اختر ثيمًا وبيطلع لك تأكيد قبل تطبيقه على التطبيق كاملًا لحسابك.','Pick a theme and you will be asked to confirm before it applies to the whole app for your account.','Elige un tema y confirma antes de aplicarlo a toda la app.')}</p>`;
 }
-async function devAppThemePick(key){
+/* Picking a theme only asks first — nothing applies or saves
+   until the confirmation button is pressed. */
+function devAppThemePick(key){
+  const cur=appSettings.appTheme||'';
+  if(key===cur){toast(L('هذا الثيم مطبّق أصلًا ✓','This theme is already applied ✓','Este tema ya está aplicado ✓'));return;}
+  const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
+    pastel:DEV_THEME_PRESETS.pastel,jeddah:DEV_THEME_PRESETS.jeddah};
+  const p=palettes[key];
+  const name=key?L(...DEV_THEME_PRESETS[key].name):L('الحالي','Current','Actual');
+  openSheet(`<h3>${icon('palette',18)} ${L('تطبيق الثيم؟','Apply this theme?','¿Aplicar este tema?')}</h3>
+    <div class="dev-theme-prev" style="background:${p.bg};border-radius:14px;overflow:hidden;border:1px solid ${p.muted}55;margin-bottom:12px">
+      <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">Saudimino</span>
+      <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
+      <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
+      <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
+    </div>
+    <p style="margin:0 0 14px">${L(`تبغى تطبّق ثيم «${name}» على التطبيق كاملًا لحسابك؟ ما بيتغيّر شيء إلا بعد التأكيد.`,`Apply the “${name}” theme to the whole app for your account? Nothing changes until you confirm.`,`¿Aplicar el tema «${name}» a toda la app para tu cuenta? Nada cambia hasta confirmar.`)}</p>
+    <div class="dev-row" style="display:flex;gap:10px">
+      <button class="btn primary" style="flex:1;background:${p.primary};color:#fff" onclick="devAppThemeConfirm('${key}')">${icon('check',16)} ${L('تأكيد التطبيق','Confirm','Confirmar')}</button>
+      <button class="btn" style="flex:1" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>
+    </div>`);
+}
+async function devAppThemeConfirm(key){
+  closeSheet();
   await setAppSetting('appTheme',key);
   const box=document.getElementById('devThemeBox');
   if(box)box.innerHTML=devAppThemeBoxHtml();
