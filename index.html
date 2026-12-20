@@ -1787,9 +1787,9 @@ a{color:var(--accent)}
 .composer input{margin:0;border-radius:999px}
 .dm-row{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;border-bottom:1px solid #ffffff0d;width:100%;text-align:right}
 /* achievements / ranks / leaderboard */
-.repbar{height:26px;border:1.5px solid #ffffff66;border-radius:999px;position:relative;overflow:hidden;margin:10px auto;width:220px}
+.repbar{height:28px;border:1.5px solid #ffffff66;border-radius:999px;position:relative;overflow:hidden;margin:10px auto;width:min(320px,88vw)}
 .repbar .fillb{height:100%;background:linear-gradient(90deg,#19d3ff,#2ea6ff)}
-.repbar .lt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(12px*var(--fs,1));font-weight:800}
+.repbar .lt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:calc(12.5px*var(--fs,1));font-weight:800;line-height:1}
 .check-grid{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin:8px 0}
 .check-grid i{aspect-ratio:1;border-radius:3px;background:#ffffff18;display:block}
 .check-grid i.on{background:#19b6ff}
@@ -5798,7 +5798,7 @@ function applyRepUpdate(cid,uid,rep,level){
    with the name and the 18px role pill (owner request): 20px default,
    18px in chat, 16px in online strips; only standalone displays
    (level bar, drawer, levels page, celebration) use bigger sizes. */
-const levelBadgeImg=(level,size=30)=>{const l=Math.max(1,Math.min(20,Math.round(+level)||1));return `<img src="/lv/${l}.webp" width="${size}" height="${size}" alt="${L('المستوى '+l,'Level '+l)}" data-level-badge="${l}" loading="lazy" decoding="async" draggable="false">`;};
+const levelBadgeImg=(level,size=30)=>{const l=Math.max(1,Math.min(20,Math.round(+level)||1));return `<img src="/lv/${l}.webp" width="${size}" height="${size}" alt="${L('المستوى '+l,'Level '+l,'Nivel '+l)}" data-level-badge="${l}" loading="lazy" decoding="async" draggable="false">`;};
 const lvBadge=(l,size=20)=>`<span class="lv-badge" title="${L('المستوى ','Level ')}${Math.max(1,Math.min(20,Math.round(+l)||1))}">${levelBadgeImg(l,size)}</span>`;
 const badgeIcon=n=>ICON_PATHS[n]?icon(n,16):esc(n||'');
 function commIconInner(c,size=54){
@@ -7969,20 +7969,36 @@ async function bootApp(){
   render();
   hideAppUpdateVeil();
 }
+function achievementBadgeLabel(b){
+  const label=typeof b==='string'?b:(b&&b.label)||'';
+  let m;
+  if(m=label.match(/^Level (\d+)$/))return L('المستوى '+m[1],'Level '+m[1],'Nivel '+m[1]);
+  if(m=label.match(/^(\d+) posts$/))return L(m[1]+' منشور',m[1]+' posts',m[1]+' publicaciones');
+  if(m=label.match(/^(\d+) followers$/))return L(m[1]+' متابِع',m[1]+' followers',m[1]+' seguidores');
+  if(m=label.match(/^(\d+)-day streak$/))return L('سلسلة '+m[1]+' أيام',m[1]+'-day streak','Racha de '+m[1]+' días');
+  if(m=label.match(/^(\d+) year\(s\) here$/))return L(+m[1]===1?'سنة هنا':m[1]+' سنوات هنا',m[1]+(+m[1]===1?' year here':' years here'),m[1]+(+m[1]===1?' año aquí':' años aquí'));
+  return label;
+}
+function repRuleText(r){
+  const en={checkin:['Daily check-in','Once a day in each community'],activity:['Real activity','Part of Activity popularity'],post:['Post','Part of Activity popularity'],comment:['Comment','Part of Activity popularity'],like:['Like received','Part of Activity popularity'],poll:['Poll vote','Part of Activity popularity'],quiz:['Quiz','Part of Activity popularity'],chat:['Chat messages','Part of Activity popularity'],live:['Watch room / Live','1 per minute, +1% per extra person, cap 100/day'],wiki:['Accepted wiki','25 per accepted catalog entry, cap 100/day']};
+  const es={checkin:['Registro diario','Una vez al día en cada comunidad'],activity:['Actividad real','Parte de la popularidad por actividad'],post:['Publicación','Parte de la popularidad por actividad'],comment:['Comentario','Parte de la popularidad por actividad'],like:['Me gusta recibido','Parte de la popularidad por actividad'],poll:['Voto en encuesta','Parte de la popularidad por actividad'],quiz:['Cuestionario','Parte de la popularidad por actividad'],chat:['Mensajes de chat','Parte de la popularidad por actividad'],live:['Sala de visualización / En vivo','1 por minuto, +1% por persona extra, máx. 100/día'],wiki:['Wiki aceptado','25 por entrada aceptada, máx. 100/día']};
+  if(lang==='ar')return[r.label,r.note];
+  return (lang==='es'?es:en)[r.key]||[r.label,r.note];
+}
 function repRulesHtml(rules,dailyCap){
   const cap=dailyCap||boot?.repDailyCap||400;
   const list=rules||boot?.repRules||[];
   const shared=list.filter(r=>r.shared),rest=list.filter(r=>!r.shared);
   const capsSum=rest.reduce((sum,r)=>sum+(+r.dailyCap||0),0)+(shared.length?+shared[0].dailyCap||0:0);
   const sharedRow=shared.length?`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
-    <span class="grow"><b>${L('شعبية النشاط','Activity popularity')}</b><br><span class="muted">${shared.map(r=>esc(r.label)+' +'+r.points).join('، ')} — ${L('كلها بسقف واحد مشترك، أي فعل منها يكسب حتى يمتلئ فيعوّض الثاني','all under one shared cap; any of them earns until it fills')}</span></span>
+    <span class="grow"><b>${L('شعبية النشاط','Activity popularity')}</b><br><span class="muted">${shared.map(r=>esc(repRuleText(r)[0])+' +'+r.points).join(lang==='ar'?'، ':', ')} — ${L('كلها بسقف واحد مشترك، أي فعل منها يكسب حتى يمتلئ فيعوّض الثاني','all under one shared cap; any of them earns until it fills')}</span></span>
     <span class="muted">${L('سقف مشترك','shared cap')} ${shared[0].dailyCap}</span></div>`:'';
-  return `<div class="card" style="margin:12px 0"><b>كيف تُحسب الدقائق والسمعة (الشعبية)؟</b>
-  <p class="muted" style="line-height:1.9;margin-top:7px">الشعبية عند الأعضاء هي السمعة REP داخل كل مجتمع، وهي التي ترفع مستواك وترتيبك في Hall of Fame. «شعبية النشاط» تجمع النشاط والمنشورات والإعجاب والتعليقات والتصويت والاختبارات والدردشة بسقف واحد 190 يوميًا. الدقيقة تُحسب من نشاطك الحقيقي والصفحة ظاهرة، وكل 10 دقائق نشاط بنقطة ضمن شعبية النشاط.</p>
+  return `<div class="card" style="margin:12px 0"><b>${L('كيف تُحسب الشعبية؟','How popularity works','Cómo funciona la popularidad')}</b>
+  <p class="muted" style="line-height:1.9;margin-top:7px">${L('الشعبية هي سمعتك داخل كل مجتمع، وترفع مستواك وترتيبك. شعبية النشاط بسقف واحد 190 يوميًا، وكل 10 دقائق نشاط حقيقي بنقطة.','Popularity is your reputation in each community; it raises your level and rank. Activity popularity is capped at 190/day, with 1 point per 10 active minutes.','La popularidad es tu reputación en cada comunidad; sube tu nivel y tu rango. La actividad tiene un máximo de 190/día, con 1 punto cada 10 minutos.')}</p>
   <div class="row" style="padding:9px 11px;margin:4px 0 8px;border:1px solid #22c55e55;border-radius:12px;background:#22c55e14"><span class="grow"><b>${L('الحد اليومي الإجمالي للشعبية','Total daily popularity cap')}</b></span><span class="chip">${cap} REP</span><span class="muted">${L('مجموع الأسقف','caps sum')} ${capsSum}</span></div>
   ${sharedRow}
   ${rest.map(r=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
-    <span class="grow"><b>${esc(r.label)}</b><br><span class="muted">${esc(r.note)}</span></span>
+    <span class="grow"><b>${esc(repRuleText(r)[0])}</b><br><span class="muted">${esc(repRuleText(r)[1])}</span></span>
     <span class="chip">+${r.points} REP</span><span class="muted">${L('حد يومي','daily cap')} ${r.dailyCap}</span></div>`).join('')}
   </div>`;
 }
@@ -18626,7 +18642,7 @@ async function openMemberProfile(cid,uid,opts={}){
     })+profile2Lower({
       music:m.musicLocal||'',song:m.profileSong||null,isMe,cid,
       title:(m.titles&&m.titles.length)?'':m.titleLocal||(m.roleBadgeVisible===false?'':m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
-      badges:((m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'')+peakBadgesHtml(m.peakBadges),
+      badges:((m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}</div>`:'')+peakBadgesHtml(m.peakBadges),
       bio:m.bioLocal||'',joinedAt:m.joinedAt,wiki:profileWikiSection(cid,uid,m,isMe),
       tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid},{keepScroll:true})">${l}</button>`).join('')}</div>`,
       content,
@@ -18863,7 +18879,7 @@ function pePreview(){
     <div class="muted">${esc(me.username)}${d.title?' • '+esc(d.title):''}</div>
     ${d.bio?`<p style="font-size:calc(12px*var(--fs,1));line-height:1.7;margin:7px 10px 0">${esc(d.bio)}</p>`:''}
     ${d.music?`<div class="muted" style="margin-top:5px">${icon('music',18)} ${esc(d.music)}</div>`:''}
-    ${d.badges.length?`<div style="margin-top:7px">${d.badges.map(b=>`<span class="badge-chip">${icon('medal',18)} ${esc(b)}</span>`).join('')}</div>`:''}
+    ${d.badges.length?`<div style="margin-top:7px">${d.badges.map(b=>`<span class="badge-chip">${icon('medal',18)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}</div>`:''}
     <div class="muted" style="margin-top:7px">السمعة (الشعبية) REP: <b style="color:#fff">${pe.member.rep}</b></div>
     <div style="margin-top:9px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px">${d.donationCoinVisible?`<img src="${RIYAL_COIN}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 6px 14px #ff9f1a66)"><span style="font-size:calc(12px*var(--fs,1));font-weight:800">${L('عملة التبرع ظاهرة في بروفايلك','Donation coin shown on your profile')}</span>`:`<span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('عملة التبرع مخفية في هذا المجتمع','Donation coin hidden in this community')}</span>`}</div>
   </div>`;
@@ -18915,9 +18931,9 @@ function renderProfileEditor(){
       <input type="color" id="pe-accent" value="${esc(d.accent)}" style="width:58px;height:38px;padding:2px;margin:0"></div>
     ${peItemPicker('frame','frame','إطارك في هذا المجتمع')}
     <label class="pe-label">الشارات <span class="muted">(حتى 3)</span></label>
-    <div>${pe.badgeOptions.length?pe.badgeOptions.map(b=>`<button type="button" class="badge-chip ${d.badges.includes(b.label)?'sel':''}" onclick="peToggleBadge('${esc(b.label)}')">${badgeIcon(b.icon)} ${esc(b.label)}</button>`).join('')
+    <div>${pe.badgeOptions.length?pe.badgeOptions.map(b=>`<button type="button" class="badge-chip ${d.badges.includes(b.label)?'sel':''}" onclick="peToggleBadge('${esc(b.label)}')">${badgeIcon(b.icon)} ${esc(achievementBadgeLabel(b))}</button>`).join('')
       :'<p class="muted">لا شارات مفتوحة بعد — اكسب إنجازات في هذا المجتمع وتظهر هنا.</p>'}
-    ${d.badges.filter(b=>!pe.badgeOptions.some(x=>x.label===b)).map(b=>`<button type="button" class="badge-chip sel" onclick="peToggleBadge('${esc(b)}')">${icon('medal',18)} ${esc(b)} ${icon('x',18)}</button>`).join('')}</div>
+    ${d.badges.filter(b=>!pe.badgeOptions.some(x=>x.label===b)).map(b=>`<button type="button" class="badge-chip sel" onclick="peToggleBadge('${esc(b)}')">${icon('medal',18)} ${esc(achievementBadgeLabel(b))} ${icon('x',18)}</button>`).join('')}</div>
     <div class="pe-err" id="pe-badges-err"></div>
     <div class="row" style="margin-top:14px"><span class="grow"><b style="font-size:calc(13px*var(--fs,1))">تلوين منشوراتي هنا</b><br><span class="muted">Tint my posts بلون تمييزك في هذا المجتمع</span></span>
       <input type="checkbox" id="pe-tint" ${d.tint?'checked':''} style="width:23px;height:23px"></div>`;
@@ -19068,34 +19084,34 @@ async function openAchievements(cid,uid=me.id){
   view.innerHTML=`
   <div class="${c.saudi?'sadu':''}" style="min-height:100vh;${c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},#120d2e)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button>
-   <h2 class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">Achievements</h2><span style="width:30px"></span></div>
+   <h2 class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">${L('الإنجازات','Achievements','Logros')}</h2><span style="width:30px"></span></div>
    <div style="text-align:center;margin-top:18px">
      <div style="display:flex;justify-content:center;margin:0 auto">${lvBadge(d.level,104)}</div>
-     <div style="font-size:calc(16px*var(--fs,1));margin-top:9px">${L('المستوى '+d.level,'Level '+d.level)}</div>
-     <div class="repbar"><div class="fillb" style="width:${pct}%"></div><span class="lt">السمعة (الشعبية) ${d.rep.toLocaleString('en-US')} / ${d.nextRep.toLocaleString('en-US')} REP</span></div>
-     <p class="muted" style="color:#ffffffcc;line-height:1.8">${d.isMe?'سمعتك (شعبيتك)':'سمعة هذا العضو (شعبيته)'} في هذا المجتمع هي REP؛<br>التفاعل يرفعها ويرفع المستوى والترتيب في Hall of Fame.</p>
-     <button onclick="openRanks(${cid},${d.level},${uid})" style="text-decoration:underline;margin-top:9px;font-size:calc(13px*var(--fs,1))">See All Ranks</button>
+     <div style="font-size:calc(16px*var(--fs,1));margin-top:9px">${L('المستوى '+d.level,'Level '+d.level,'Nivel '+d.level)}</div>
+     <div class="repbar"><div class="fillb" style="width:${pct}%"></div><span class="lt"><span>${L('الشعبية','Popularity','Popularidad')}</span><bdi dir="ltr">${d.rep.toLocaleString('en-US')} / ${d.nextRep.toLocaleString('en-US')} REP</bdi></span></div>
+     <p class="muted" style="color:#ffffffcc;line-height:1.7;margin:8px 4px 0">${d.isMe?L('التفاعل يرفع شعبيتك ومستواك وترتيبك.','Activity raises your popularity, level and rank.','La actividad sube tu popularidad, nivel y rango.'):L('التفاعل يرفع شعبية العضو ومستواه وترتيبه.','Activity raises this member’s popularity, level and rank.','La actividad sube la popularidad, el nivel y el rango de este miembro.')}</p>
+     <button onclick="openRanks(${cid},${d.level},${uid})" style="text-decoration:underline;margin-top:9px;font-size:calc(13px*var(--fs,1))">${L('كل الرتب','See All Ranks','Todos los rangos')}</button>
    </div>
    <hr style="border-color:#ffffff33;margin:20px 0">
-   <h3 style="text-align:center;font-size:calc(15px*var(--fs,1))">Check-In Activity</h3>
+   <h3 style="text-align:center;font-size:calc(15px*var(--fs,1))">${L('نشاط تسجيل الحضور','Check-In Activity','Actividad de registro')}</h3>
    <div class="check-grid">${days.map(day=>`<i class="${checked.has(day)?'on':''}" title="${day}"></i>`).join('')}</div>
-   <p class="muted" style="text-align:center">سلسلة الحضور: ${icon('flame',18)} ${d.streak} يوم</p>
-   <h3 style="text-align:center;font-size:calc(15px*var(--fs,1));margin-top:22px">Badge showcase</h3>
-   <p class="muted" style="text-align:center;color:#ffffffbb">${d.isMe?'Pick up to 3 achievements to show on your profile':'Badges shown on this profile'}</p>
+   <p class="muted" style="display:flex;align-items:center;justify-content:center;gap:6px;text-align:center">${icon('flame',18)}<span>${L('سلسلة الحضور:','Check-in streak:','Racha de registro:')}</span><bdi>${d.streak}</bdi><span>${L('يوم',d.streak===1?'day':'days',d.streak===1?'día':'días')}</span></p>
+   <h3 style="text-align:center;font-size:calc(15px*var(--fs,1));margin-top:22px">${L('عرض الشارات','Badge showcase','Insignias')}</h3>
+   <p class="muted" style="text-align:center;color:#ffffffbb">${d.isMe?L('اختر حتى 3 شارات لعرضها في بروفايلك','Pick up to 3 badges to show on your profile','Elige hasta 3 insignias para tu perfil'):L('الشارات المعروضة في هذا البروفايل','Badges shown on this profile','Insignias de este perfil')}</p>
    <div style="text-align:center;margin-top:10px">${d.badges.map(b=>
-   `<button class="badge-chip ${b.unlocked?'':'locked'} ${(d.selected||[]).includes(b.label)?'sel':''}" onclick="${d.isMe&&b.unlocked?`openBadges(${cid})`:`toast('${b.unlocked?'شارة مفتوحة':'هذا الإنجاز مقفل بعد'}')`}">${badgeIcon(b.icon)} ${esc(b.label)}</button>`).join('')}</div>
+   `<button class="badge-chip ${b.unlocked?'':'locked'} ${(d.selected||[]).includes(b.label)?'sel':''}" onclick="${d.isMe&&b.unlocked?`openBadges(${cid})`:`toast('${b.unlocked?L('شارة مفتوحة','Badge unlocked','Insignia desbloqueada'):L('هذا الإنجاز مقفل بعد','This achievement is still locked','Este logro aún está bloqueado')}')`}">${badgeIcon(b.icon)} ${esc(achievementBadgeLabel(b))}</button>`).join('')}</div>
    ${peakBadgesHtml(d.peakBadges)}
-   <h3 style="text-align:center;font-size:calc(15px*var(--fs,1));margin-top:26px">${d.isMe?'My Stats':'Stats'}</h3>
-   <p class="muted" style="text-align:center;color:#ffffffbb">Numbers are refreshed with a delay</p>
-   <div class="stat-circle" style="border-color:#12d67c"><b data-minutes24 data-cid="${cid}">${d.stats.minutes24}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 24 Hours</span></div>
-   <div class="stat-circle" style="border-color:#19b6ff"><b data-minutes7 data-cid="${cid}">${d.stats.minutes7}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 7 Days</span></div>
-   <div class="stat-circle" style="border-color:#f5d90a"><b>${d.stats.posts}</b><span>Posts Created</span><span class="muted" style="color:#ffffffbb">All Time</span></div>
-   <p class="muted" style="text-align:center;color:#ffffffcc">دقائق التفاعل كل الوقت في هذا المجتمع: <b data-minutes-all data-cid="${cid}">${d.stats.minutesAll||0}</b></p>
+   <h3 style="text-align:center;font-size:calc(15px*var(--fs,1));margin-top:26px">${d.isMe?L('إحصاءاتي','My Stats','Mis estadísticas'):L('الإحصاءات','Stats','Estadísticas')}</h3>
+   <p class="muted" style="text-align:center;color:#ffffffbb">${L('تتحدث الأرقام بتأخير بسيط','Numbers refresh with a short delay','Las cifras se actualizan con un breve retraso')}</p>
+   <div class="stat-circle" style="border-color:#12d67c"><b data-minutes24 data-cid="${cid}">${d.stats.minutes24}</b><span>${L('دقيقة','Minutes','Minutos')}</span><span class="muted" style="color:#ffffffbb">${L('آخر 24 ساعة','Last 24 Hours','Últimas 24 horas')}</span></div>
+   <div class="stat-circle" style="border-color:#19b6ff"><b data-minutes7 data-cid="${cid}">${d.stats.minutes7}</b><span>${L('دقيقة','Minutes','Minutos')}</span><span class="muted" style="color:#ffffffbb">${L('آخر 7 أيام','Last 7 Days','Últimos 7 días')}</span></div>
+   <div class="stat-circle" style="border-color:#f5d90a"><b>${d.stats.posts}</b><span>${L('منشور','Posts Created','Publicaciones')}</span><span class="muted" style="color:#ffffffbb">${L('كل الوقت','All Time','Total')}</span></div>
+   <p class="muted" style="text-align:center;color:#ffffffcc">${L('دقائق التفاعل كل الوقت في هذا المجتمع:','Total active minutes in this community:','Minutos activos totales en esta comunidad:')} <bdi><b data-minutes-all data-cid="${cid}">${d.stats.minutesAll||0}</b></bdi></p>
    ${repRulesHtml(d.repRules,d.repDailyCap)}
-   <h3 style="text-align:center;font-size:calc(15px*var(--fs,1));margin-top:20px">آخر أسباب كسب السمعة (الشعبية) REP</h3>
+   <h3 style="text-align:center;font-size:calc(15px*var(--fs,1));margin-top:20px">${L('آخر نقاط الشعبية','Latest popularity points','Últimos puntos de popularidad')}</h3>
    <div class="card" style="background:#00000044">${(d.ledger||[]).map(e=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff14">
-     <span class="grow">${esc((d.repRules.find(r=>r.key===e.reason)||{}).label||e.reason)}<br><span class="muted">${new Date(e.createdAt).toLocaleString(locale())}</span></span>
-     <b style="color:${e.points>=0?'#22c55e':'#ff8a8a'}">${e.points>0?'+':''}${e.points} REP</b></div>`).join('')||'<p class="muted">لا نقاط مسجلة بعد</p>'}</div>
+     <span class="grow">${esc(repRuleText(d.repRules.find(r=>r.key===e.reason)||{key:e.reason,label:e.reason,note:''})[0])}<br><span class="muted">${new Date(e.createdAt).toLocaleString(locale())}</span></span>
+     <b dir="ltr" style="white-space:nowrap;color:${e.points>=0?'#22c55e':'#ff8a8a'}">${e.points>0?'+':''}${e.points} REP</b></div>`).join('')||`<p class="muted">${L('لا نقاط مسجلة بعد','No points recorded yet','Aún no hay puntos')}</p>`}</div>
   </div>`;
   pageScrollTo(0);
 }
@@ -19105,13 +19121,13 @@ function openRanks(cid,myLevel,uid=me.id){
   view.innerHTML=`
   <div style="padding:calc(12px + var(--sat)) 0 12px">
    <div class="row" style="padding:0 12px"><button class="icon-btn" onclick="navBack()">‹</button>
-   <h2 class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">All Ranks</h2><span style="width:30px"></span></div>
+   <h2 class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">${L('كل الرتب','All Ranks','Todos los rangos')}</h2><span style="width:30px"></span></div>
    <div style="margin-top:12px">${REP_LEVELS.map((rep,i)=>{const l=i+1;return `
      <div class="rank-row" style="${l===myLevel?'background:#2ea6ff22':''}">
        <div style="width:64px;display:flex;align-items:center;justify-content:center;flex:none">${lvBadge(l,62)}</div>
-       <div class="grow"><b style="font-size:calc(15px*var(--fs,1))">${L('المستوى '+l,'Level '+l)}</b>
-       <div class="muted">${l===1?'&lt;5':rep.toLocaleString('en-US')} نقطة سمعة (شعبية العضو) REP</div></div>
-       ${l===myLevel?`<span class="chip on">${uid===me.id?'أنت هنا':'المستوى الحالي'}</span>`:''}
+       <div class="grow"><b style="font-size:calc(15px*var(--fs,1))">${L('المستوى '+l,'Level '+l,'Nivel '+l)}</b>
+       <div class="muted"><bdi dir="ltr">${l===1?'&lt;5':rep.toLocaleString('en-US')} REP</bdi> ${L('نقطة شعبية','popularity points','puntos de popularidad')}</div></div>
+       ${l===myLevel?`<span class="chip on">${uid===me.id?L('أنت هنا','You are here','Estás aquí'):L('المستوى الحالي','Current level','Nivel actual')}</span>`:''}
      </div>`;}).join('')}</div>
   </div>`;
   pageScrollTo(0);
