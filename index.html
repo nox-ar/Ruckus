@@ -16,6 +16,7 @@
 try{var _ap=localStorage.getItem('saudimino-appearance');if(_ap!=='dark'&&_ap!=='light'&&_ap!=='system')_ap='dark';
 document.documentElement.dataset.appearanceChoice=_ap;
 document.documentElement.dataset.appearance=_ap==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):_ap;
+try{var _at=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}').appTheme;if(_at==='pastel'||_at==='jeddah'){document.documentElement.dataset.appTheme=_at;var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_at==='pastel'?'#fff6f1':'#062a3a';}}catch(e){}
 if(document.documentElement.dataset.appearance==='light'){var _mt=document.querySelector('meta[name="theme-color"]');if(_mt)_mt.content='#f4f5fb';}}catch(e){}
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
@@ -2739,22 +2740,40 @@ html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
 .dev-theme-desc{padding:0 10px 10px;color:#b9b3e6;font-size:calc(11px*var(--fs,1));line-height:1.5}
 .dev-theme-dots{display:flex;gap:4px;padding:0 10px 10px}
 .dev-theme-dots i{width:14px;height:14px;border-radius:50%;border:1px solid #ffffff40}
-/* applied preset inside the community page only (app theme untouched) */
-.comm-preset{min-height:100dvh}
-.comm-preset-pastel{background:#fff6f1;color:#3a2e3f}
-.comm-preset-pastel .card{background:#ffffff;border-color:#b83a5f26;color:#3a2e3f;box-shadow:0 2px 10px #b83a5f14}
-.comm-preset-pastel h2.sec{color:#3a2e3f}
-.comm-preset-pastel .muted{color:#6e5a72}
-.comm-preset-pastel .comm-tab{color:#6e5a72}
-.comm-preset-pastel .comm-tab.on{color:#b83a5f;border-bottom-color:#b83a5f}
-.comm-preset-pastel .comm-purple-btn{background:#b83a5f}
-.comm-preset-jeddah{background:#062a3a;color:#effafc}
-.comm-preset-jeddah .card{background:#0b3d52;border-color:#0b7c8c55;color:#effafc}
-.comm-preset-jeddah h2.sec{color:#effafc}
-.comm-preset-jeddah .muted{color:#a8cbd3}
-.comm-preset-jeddah .comm-tab{color:#a8cbd3}
-.comm-preset-jeddah .comm-tab.on{color:#fff;border-bottom-color:#ff7a59}
-.comm-preset-jeddah .comm-purple-btn{background:#0b7c8c}
+/* Developer app-wide identity themes (pastel / Jeddah sea): applied to the
+   WHOLE app for the developer account only via html[data-app-theme].
+   Community covers/banners and user content keep their own colors;
+   white dropdown menus stay white per the standing rule. */
+html[data-app-theme="pastel"]{--at-bg:#fff6f1;--at-bg2:#ffeef2;--at-surface:#ffffff;--at-surface2:#fff0f3;--at-text:#3a2e3f;--at-muted:#6e5a72;--at-primary:#b83a5f;--at-accent2:#7c6bd9;--at-border:#b83a5f2b;--accent:#b83a5f}
+html[data-app-theme="jeddah"]{--at-bg:#062a3a;--at-bg2:#0b3d52;--at-surface:#0b3d52;--at-surface2:#0e4a63;--at-text:#effafc;--at-muted:#a8cbd3;--at-primary:#0b7c8c;--at-accent2:#ff7a59;--at-border:#0b7c8c66;--accent:#0b7c8c}
+html[data-app-theme] body{background:var(--at-bg);color:var(--at-text)}
+html[data-app-theme] #app{background:linear-gradient(180deg,var(--at-bg2),var(--at-bg) 45%);color:var(--at-text)}
+html[data-app-theme] #nav{background:var(--at-surface);border-top-color:var(--at-border)}
+html[data-app-theme] #nav button{color:var(--at-muted)}
+html[data-app-theme] #nav button.on{color:var(--at-primary)}
+html[data-app-theme] .card,html[data-app-theme] .comm-card,html[data-app-theme] .dev-card,html[data-app-theme] .dev-tile,html[data-app-theme] .store-card,html[data-app-theme] .notif-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 2px 10px #00000014}
+html[data-app-theme] input,html[data-app-theme] textarea,html[data-app-theme] select{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .muted,html[data-app-theme] .dev-sub,html[data-app-theme] .dev-theme-desc{color:var(--at-muted)}
+html[data-app-theme] h2.sec,html[data-app-theme] .post h3{color:var(--at-text)}
+html[data-app-theme] .post p{color:var(--at-text)}
+html[data-app-theme] .comment,html[data-app-theme] .opt{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .search,html[data-app-theme] .icon-btn,html[data-app-theme] .chip,html[data-app-theme] .btn{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .chip.on{background:var(--at-primary);color:#fff}
+html[data-app-theme] .btn.primary,html[data-app-theme] .comm-purple-btn,html[data-app-theme] .studio-publish{background:var(--at-primary)!important;color:#fff}
+html[data-app-theme] .composer{background:var(--at-surface);border-top:1px solid var(--at-border)}
+html[data-app-theme] .dm-row{border-bottom-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .msg-row.me .bubble:not(.poll-bubble){background:var(--at-primary);color:#fff}
+html[data-app-theme] .comm-tab{color:var(--at-muted)}
+html[data-app-theme] .comm-tab.on{color:var(--at-primary);border-bottom-color:var(--at-primary)}
+html[data-app-theme] .drawer{background:var(--at-surface);color:var(--at-text)}
+html[data-app-theme] .sheet:not(.profile-menu-sheet):not(.mod-ws-sheet):not(.mod-ban-sheet):not(.post-menu-sheet):not(.comm-menu-sheet):not(.host-transfer-sheet):not(.role-action-sheet){background:var(--at-surface);color:var(--at-text)}
+html[data-app-theme] .profile2-top{background:radial-gradient(circle at 88% -8%,var(--at-accent2)55,transparent 34%),linear-gradient(165deg,var(--at-bg2),var(--at-bg) 70%);color:var(--at-text)}
+html[data-app-theme] .profile2-username{color:var(--at-muted)}
+html[data-app-theme] .profile2-edit,html[data-app-theme] .profile2-follow{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:#fff}
+html[data-app-theme] .dsizes-wrap,html[data-app-theme] .theme-dark{background:linear-gradient(180deg,var(--at-bg2),var(--at-bg) 240px);color:var(--at-text)}
+html[data-app-theme] .dsizes-row,html[data-app-theme] .dsizes-note,html[data-app-theme] .theme-dark .studio-rows,html[data-app-theme] .theme-dark .studio-row{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .pin-lock{background:linear-gradient(180deg,var(--at-bg2),var(--at-bg));color:var(--at-text)}
+html[data-app-theme] .dev-theme-card{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
 .studio-publish{display:block;width:100%;padding:16px;border-radius:13px;background:#8b5cf6;color:#fff;font-size:calc(16px*var(--fs,1));font-weight:900;text-align:center;margin-top:16px;box-shadow:0 8px 20px #8b5cf655}
 /* design sizes page + theme/banners (app dark theme, approved preview) */
 .dsizes-wrap{background:linear-gradient(180deg,#1b1245,#120d2e 220px);margin:-12px -12px -96px;padding:14px 12px calc(110px + env(safe-area-inset-bottom));min-height:100vh;color:#fff}
@@ -3856,13 +3875,17 @@ applyAppearance();
 let appSettings=(function(){try{const v=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
   return {fontSize:['small','medium','large'].includes(v.fontSize)?v.fontSize:'medium',
     reduceMotion:!!v.reduceMotion,sounds:v.sounds!==false,dataSaver:!!v.dataSaver,
-    accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple'};}
-  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple'};}})();
+    accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple',
+    appTheme:['pastel','jeddah'].includes(v.appTheme)?v.appTheme:''};}
+  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',appTheme:''};}})();
 const OrigAudioContext=window.AudioContext||window.webkitAudioContext;
 function applyAppSettings(){
   const de=document.documentElement;
   de.dataset.fontSize=appSettings.fontSize;
   de.dataset.accent=appSettings.accentColor;
+  if(appSettings.appTheme)de.dataset.appTheme=appSettings.appTheme;else delete de.dataset.appTheme;
+  const _mt=document.querySelector('meta[name="theme-color"]');
+  if(_mt)_mt.content=appSettings.appTheme==='pastel'?'#fff6f1':appSettings.appTheme==='jeddah'?'#062a3a':(de.dataset.appearance==='light'?'#f4f5fb':'#120d2e');
   de.classList.toggle('reduce-motion',!!appSettings.reduceMotion);
   de.classList.toggle('data-saver',!!appSettings.dataSaver);
   if(OrigAudioContext){
@@ -3891,6 +3914,7 @@ async function setAppSetting(key,value){
   }
 }
 function syncAppSettingsFromMe(){
+  if(typeof me!=='undefined'&&me&&!me.isDeveloper&&appSettings.appTheme){appSettings={...appSettings,appTheme:''};applyAppSettings();}
   if(typeof me!=='undefined'&&me&&me.appSettings){
     appSettings={...appSettings,...me.appSettings};applyAppSettings();
   }
@@ -9668,7 +9692,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       ${['agent','leader'].includes(c.role)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
   }
   const activeCards=communityActiveCardsHtml(c,commData);
-  const applyCommunityView=()=>{view.innerHTML=`${c.themePreset?`<div class="comm-preset comm-preset-${c.themePreset}">`:''}
+  const applyCommunityView=()=>{view.innerHTML=`
   <div class="comm-top ${!c.cover&&!c.banner&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.banner&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center`:commCoverBg(c)}">
    <div class="comm-top-shade">
     <div class="comm-top-row">
@@ -9699,7 +9723,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     .map(([t,l])=>`<button class="comm-tab ${commTab===t?'on':''}" onclick="openCommunity(${c.id},'${t}')">${l}</button>`).join('')}</div>
   ${body}
   <div style="height:${preview?150:98}px"></div>
-  ${preview?previewJoinBarHtml(c):floatbarHtml(c.id,commData,c.joined)}${c.themePreset?'</div>':''}`;
+  ${preview?previewJoinBarHtml(c):floatbarHtml(c.id,commData,c.joined)}`;
   bindPosts(()=>openCommunity(c.id,commTab,true));
   window.scrollTo(0,y);};
   applyCommunityTransition(transition,applyCommunityView);
@@ -19087,31 +19111,19 @@ async function devSupportAction(id,status){
   }catch(e){toast(e.message);}
 }
 
-/* Community ready-made themes — developer settings only (not studio). */
-function devThemeState(d){
-  const list=(d&&d.communities)||[];
-  if(!window._devTheme||!list.some(c=>c.id===window._devTheme.cid)){
-    const first=list.find(c=>c.id===devCid)||list[0];
-    window._devTheme={cid:first?first.id:0,preset:first?(first.themePreset||''):''};
-  }
-  return window._devTheme;
-}
-function devThemePalette(c,key){
-  if(key&&DEV_THEME_PRESETS[key])return DEV_THEME_PRESETS[key];
-  return {bg:'#120d2e',surface:'#211850',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6',
-    primary:(c&&c.themePreset)?(c.themePrevColor||c.color||'#5b3df0'):((c&&c.color)||'#5b3df0')};
-}
-function devThemeBoxHtml(d){
-  const list=(d&&d.communities)||[];
-  if(!list.length)return `<p>${L('لا مجتمعات بعد','No communities yet')}</p>`;
-  const st=devThemeState(d);
-  const c=list.find(x=>x.id===st.cid)||list[0];
+/* App-wide ready-made identity themes — developer settings only.
+   Picking one applies instantly to the whole app for this account
+   (saved on account + device); Current restores the default app. */
+function devAppThemeBoxHtml(){
+  const cur=appSettings.appTheme||'';
+  const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
+    pastel:DEV_THEME_PRESETS.pastel,jeddah:DEV_THEME_PRESETS.jeddah};
   const card=(key,name,desc)=>{
-    const p=devThemePalette(c,key);
-    return `<button class="dev-theme-card ${st.preset===key?'on':''}" onclick="devThemePick('${key}')">
+    const p=palettes[key];
+    return `<button class="dev-theme-card ${cur===key?'on':''}" onclick="devAppThemePick('${key}')">
       <span class="dt-check">${icon('check',13)}</span>
       <span class="dev-theme-prev" style="background:${p.bg}">
-        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">${esc(c.name)}</span>
+        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">Saudimino</span>
         <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
         <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
         <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
@@ -19120,47 +19132,20 @@ function devThemeBoxHtml(d){
       <span class="dev-theme-desc">${desc}</span>
       <span class="dev-theme-dots">${[p.bg,p.surface,p.primary,p.accent,p.text].map(col=>`<i style="background:${col}"></i>`).join('')}</span>
     </button>`;};
-  const p=devThemePalette(c,st.preset);
-  return `<label>${L('المجتمع','Community','Comunidad')}</label>
-    <select id="devThemeComm" data-no-i18n onchange="devThemeCommChange(this.value)">${list.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}${x.archived?' — '+L('مؤرشف','archived'):''}${x.themePreset?' • '+L(...DEV_THEME_PRESETS[x.themePreset].name):''}</option>`).join('')}</select>
-    <div class="dev-theme-grid" style="margin-top:12px">
-      ${card('',L('الحالي','Current','Actual'),L('ثيم المجتمع كما هو','The community theme as-is','El tema actual'))}
+  return `<div class="dev-theme-grid">
+      ${card('',L('الحالي','Current','Actual'),L('ثيم التطبيق الأساسي','The default app theme','El tema actual'))}
       ${card('pastel',L(...DEV_THEME_PRESETS.pastel.name),L(...DEV_THEME_PRESETS.pastel.desc))}
       ${card('jeddah',L(...DEV_THEME_PRESETS.jeddah.name),L(...DEV_THEME_PRESETS.jeddah.desc))}
     </div>
-    <label style="margin-top:14px">${L('معاينة','Preview','Vista previa')}</label>
-    <div class="dev-theme-prev" style="background:${p.bg};height:150px;border-radius:16px;border:1px solid #ffffff26">
-      <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff;height:34px">${esc(c.name)}</span>
-      <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;height:22px"></span>
-      <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%;height:22px"></span>
-      <span class="dt-btn" style="background:${p.primary};height:28px">${L('زر أساسي','Primary button','Botón')}</span>
-    </div>
-    <button class="dev-btn gold" style="margin-top:14px" onclick="devThemePublish(this)">${icon('palette',18)} ${L('انشر الثيم على المجتمع','Publish theme to community','Publicar tema')}</button>`;
+    <p style="margin-top:12px">${cur?L('الثيم مطبّق الآن على التطبيق كاملًا لحسابك.','The theme is now applied to the whole app for your account.','Tema aplicado a toda la app.')
+      :L('اختر ثيمًا وينطبق فورًا على التطبيق كاملًا لحسابك.','Pick a theme and it applies instantly to the whole app for your account.','Elige un tema para toda la app.')}</p>`;
 }
-function devThemeRefresh(){
+async function devAppThemePick(key){
+  await setAppSetting('appTheme',key);
   const box=document.getElementById('devThemeBox');
-  if(box&&devData)box.innerHTML=devThemeBoxHtml(devData);
-}
-function devThemeCommChange(cid){
-  const c=((devData&&devData.communities)||[]).find(x=>x.id===+cid);
-  window._devTheme={cid:+cid,preset:c?(c.themePreset||''):''};
-  devThemeRefresh();
-}
-function devThemePick(key){
-  if(window._devTheme)window._devTheme.preset=key;
-  devThemeRefresh();
-}
-async function devThemePublish(btn){
-  const st=window._devTheme;if(!st||!st.cid)return;
-  if(btn)btn.disabled=true;
-  try{
-    const d=await post('/api/developer/community-theme',{communityId:st.cid,preset:st.preset||''});
-    devData=d.developer;
-    if(curComm&&curComm.id===st.cid)curComm.themePreset=st.preset||'';
-    await refreshBoot().catch(()=>{});
-    devThemeRefresh();
-    toast(L('اننشر الثيم على المجتمع ✓','Theme published to the community ✓','Tema publicado ✓'));
-  }catch(e){toast(e.message);if(btn)btn.disabled=false;}
+  if(box)box.innerHTML=devAppThemeBoxHtml();
+  toast(key?L('انطبق الثيم على التطبيق كاملًا ✓','Theme applied to the whole app ✓','Tema aplicado ✓')
+           :L('رجع ثيم التطبيق الحالي ✓','Back to the current app theme ✓','Tema actual ✓'));
 }
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
@@ -19195,7 +19180,7 @@ function renderDeveloperSettings(){
      ['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
      ['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],
      ['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],
-     ['commthemes','palette',L('ثيمات المجتمع','Community themes','Temas de comunidad')]
+     ['apptheme','palette',L('ثيم التطبيق','App theme','Tema de la app')]
    ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span>${id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:''}${id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:''}</button>`).join('')}
      <button type="button" class="dev-tile dev-tile-assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
@@ -19251,10 +19236,10 @@ function renderDeveloperSettings(){
      <div class="dev-row"><button class="dev-btn gold" onclick="devTryStreakRepair()">${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</button></div>
    </div>
 
-   <div class="dev-card" data-dev-section="commthemes">
-      <h2>${icon('palette',18)} ${L('ثيمات المجتمع','Community themes','Temas de comunidad')}</h2>
-      <p>${L('ثيمات جاهزة من ملف الهويات تطبّقها على أي مجتمع من هنا فقط، دون تغيير ثيم التطبيق الأساسي. اختيار «الحالي» يرجّع ألوان المجتمع اللي قبل الثيم الجاهز.','Ready-made identity themes you apply to any community from here only, without changing the app theme. Choosing Current restores the community colors from before the ready-made theme.','Temas listos que aplicas a cualquier comunidad solo desde aquí. Actual restaura los colores anteriores.')}</p>
-      <div id="devThemeBox">${devThemeBoxHtml(d)}</div>
+   <div class="dev-card" data-dev-section="apptheme">
+      <h2>${icon('palette',18)} ${L('ثيم التطبيق','App theme','Tema de la app')}</h2>
+      <p>${L('ثيمات جاهزة من ملف الهويات تنطبق على التطبيق كاملًا لحسابك فقط — استكشف والمجتمعات والشات والبروفايل والمتجر والقوائم — وتنحفظ على حسابك وجهازك. اختيار «الحالي» يرجّع ثيم التطبيق الأساسي.','Ready-made identity themes applied to the whole app for your account only — Explore, communities, chat, profile, store and menus — saved on your account and device. Current restores the default app theme.','Temas listos para toda la app, solo para tu cuenta. Actual restaura el tema predeterminado.')}</p>
+      <div id="devThemeBox">${devAppThemeBoxHtml()}</div>
     </div>
 
    <div class="dev-card" data-dev-section="roles">
