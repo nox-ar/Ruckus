@@ -1880,7 +1880,7 @@ function developerData(me){
     accountCounts:{all:accounts.length,
       google:accounts.filter(a=>a.signupMethod==='google'||a.googleLinked).length,
       email:accounts.filter(a=>a.signupMethod==='email').length},
-    communities:state.communities.map(c=>({id:c.id,name:c.name,archived:!!c.archived,boosts:+c.boosts||0})),
+    communities:state.communities.map(c=>({id:c.id,name:c.name,archived:!!c.archived,boosts:+c.boosts||0,color:c.color||'',themeGradient:c.themeGradient||'',themePreset:c.themePreset||'',themePrevColor:c.themePrevColor||'',themePrevGradient:c.themePrevGradient||''})),
     boostGifts:state.auditLog.filter(a=>a&&a.action==='developer-gift-boosts').slice(-10).reverse().map(a=>({
       communityId:a.communityId,communityName:(state.communities.find(c=>c.id===a.communityId)||{}).name||'',
       detail:a.reason||'',createdAt:+a.createdAt||0})),
@@ -3923,6 +3923,32 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true,communityId:cid,communityName:comm.name,added:amount,rep:mine.rep,
         level:levelOf(mine.rep),beforeRep,beforeLevel,developer:developerData(me)});
     }
+    if(route==='developer/community-theme'&&method==='POST'){
+      // Ready-made identity themes live in developer settings only
+      // (never in the leaders' studio): pick any community, apply
+      // Soft Pastel / Jeddah Sea, or '' to restore its previous colors.
+      const cid=+body.communityId,preset=body.preset;
+      const comm=state.communities.find(c=>c.id===cid);
+      if(!comm)return send(res,404,{error:'المجتمع غير موجود'});
+      if(!['','pastel','jeddah'].includes(preset))
+        return send(res,400,{error:'ثيم جاهز غير صالح',field:'preset'});
+      const PRESETS={pastel:{color:'#b83a5f',gradient:'#7c6bd9'},jeddah:{color:'#0b7c8c',gradient:'#062a3a'}};
+      if(preset){
+        if(!comm.themePreset){comm.themePrevColor=comm.color||'';comm.themePrevGradient=comm.themeGradient||'';}
+        comm.themePreset=preset;
+        comm.color=PRESETS[preset].color;
+        comm.themeGradient=PRESETS[preset].gradient;
+      }else if(comm.themePreset){
+        comm.themePreset='';
+        if(comm.themePrevColor)comm.color=comm.themePrevColor;
+        comm.themeGradient=comm.themePrevGradient||'';
+        comm.themePrevColor='';comm.themePrevGradient='';
+      }
+      logAudit(comm.id,me.id,'developer-community-theme','community',comm.id,
+        preset?('تطبيق ثيم جاهز: '+preset):'إرجاع ثيم المجتمع الحالي');
+      save();return send(res,200,{ok:true,communityId:comm.id,preset:comm.themePreset||'',
+        developer:developerData(me)});
+    }
     if(route==='developer/role-trial'&&method==='POST'){
       // Role trial for developer accounts only: switch my own role in one
       // of my communities to try each rank's powers live. The original
@@ -5617,7 +5643,7 @@ async function api(req,res,url){
       if(body.themePreset!==undefined){
         if(!['','pastel','jeddah'].includes(body.themePreset))
           return send(res,400,{error:'ثيم جاهز غير صالح',field:'themePreset'});
-        if(body.themePreset&&!isDeveloperAccount(me))
+        if(body.themePreset!==(c.themePreset||'')&&!isDeveloperAccount(me))
           return send(res,403,{error:'الثيمات الجاهزة للمطور فقط'});
         const PRESETS={pastel:{color:'#b83a5f',gradient:'#7c6bd9'},jeddah:{color:'#0b7c8c',gradient:'#062a3a'}};
         if(body.themePreset){

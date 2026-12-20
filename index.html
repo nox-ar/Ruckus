@@ -17934,14 +17934,6 @@ const DEV_THEME_PRESETS={
   bg:'#fff6f1',surface:'#ffffff',primary:'#b83a5f',accent:'#7c6bd9',text:'#3a2e3f',muted:'#6e5a72',gradient:'#7c6bd9'},
  jeddah:{name:['بحر جدة','Jeddah Sea','Mar de Yeda'],desc:['منعش وشبابي وساحلي','Fresh, youthful, coastal','Fresco y costero'],
   bg:'#062a3a',surface:'#0b3d52',primary:'#0b7c8c',accent:'#ff7a59',text:'#effafc',muted:'#a8cbd3',gradient:'#062a3a'}};
-function studioThemePresetPick(cid,key){
-  const t=window._thDraft;if(!t||t.cid!==cid)return;
-  const c=(boot.communities||[]).find(x=>x.id===cid)||curComm||{};
-  t.preset=key;
-  if(key&&DEV_THEME_PRESETS[key]){t.color=DEV_THEME_PRESETS[key].primary;t.gradient=DEV_THEME_PRESETS[key].gradient;}
-  else{t.color=c.themePrevColor||c.color||'#5b3df0';t.gradient=c.themePrevGradient||c.themeGradient||'#120d2e';}
-  openLeaderStudio(cid,'theme');
-}
 async function studioThemePick(cid,which,input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
   try{
@@ -17960,7 +17952,7 @@ async function studioThemePublish(cid,btn){
   if(btn)btn.disabled=true;
   try{
     const d=await post(`/api/communities/${cid}/update`,
-      {color:t.color,themeGradient:t.gradient,themePreset:t.preset||'',themePrimaryBg:t.primary,themeSecondaryBg:t.secondary,
+      {color:t.color,themeGradient:t.gradient,themePrimaryBg:t.primary,themeSecondaryBg:t.secondary,
        headerLogo:t.headerLogo,banner:t.headerBanner,sideBanner:t.sideBanner,
        cardBanner:t.cardBanner,infoBanner:t.infoBanner,leaderboardBg:t.leaderboardBg});
     if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
@@ -18326,27 +18318,7 @@ async function openLeaderStudio(cid,tabName,nav){
         <input type="file" accept="image/*" class="hidden" onchange="studioThemePick(${c.id},'${which}',this)"></label>
       ${t[which]?`<button class="btn danger" style="flex:none;padding:8px 10px" onclick="studioThemeClear(${c.id},'${which}')">${icon('trash',15)}</button>`:''}
     </div>`;
-    const devThemeCard=(key,name,desc,p)=>`<button class="dev-theme-card ${t.preset===key?'on':''}" onclick="studioThemePresetPick(${c.id},'${key}')">
-      <span class="dt-check">${icon('check',13)}</span>
-      <span class="dev-theme-prev" style="background:${p.bg}">
-        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">${esc(c.name)}</span>
-        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
-        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
-        <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
-      </span>
-      <span class="dev-theme-name">${name}</span>
-      <span class="dev-theme-desc">${desc}</span>
-      <span class="dev-theme-dots">${[p.bg,p.surface,p.primary,p.accent,p.text].map(col=>`<i style="background:${col}"></i>`).join('')}</span>
-    </button>`;
-    const curPal={bg:'#120d2e',surface:'#211850',primary:t.preset?(c.themePrevColor||c.color||'#5b3df0'):t.color,accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'};
     body=`<div class="theme-dark">
-    ${me&&me.isDeveloper?`${studioGroupHead(L('ثيمات جاهزة — للمطور فقط','Ready-made themes — developer only','Temas listos — solo desarrollador'))}
-    <div class="dev-theme-grid">
-      ${devThemeCard('',L('الحالي','Current','Actual'),L('ثيم مجتمعك كما هو','Your community theme as-is','Tu tema actual'),curPal)}
-      ${devThemeCard('pastel',L(...DEV_THEME_PRESETS.pastel.name),L(...DEV_THEME_PRESETS.pastel.desc),DEV_THEME_PRESETS.pastel)}
-      ${devThemeCard('jeddah',L(...DEV_THEME_PRESETS.jeddah.name),L(...DEV_THEME_PRESETS.jeddah.desc),DEV_THEME_PRESETS.jeddah)}
-    </div>
-    <p class="hint" style="color:#b9b3e6;margin:8px 2px 0">${L('اختر ثيمًا وشوف معاينته تحت، ثم انشر الثيم عشان يتطبق على المجتمع. اختيار «الحالي» يرجّع ألوانك اللي قبل الثيم الجاهز.','Pick a theme, check the live preview below, then publish to apply it to the community. Choosing Current restores your previous colors.','Elige un tema, mira la vista previa y publícalo. Actual restaura tus colores.')}</p>`:''}
     ${studioGroupHead(L('تعديل الثيم','Edit theme'))}
     <div class="studio-rows">
       <div class="studio-row" style="cursor:default">
@@ -19114,6 +19086,82 @@ async function devSupportAction(id,status){
       :L('تحدّثت حالة البلاغ ✓','Report status updated ✓'));
   }catch(e){toast(e.message);}
 }
+
+/* Community ready-made themes — developer settings only (not studio). */
+function devThemeState(d){
+  const list=(d&&d.communities)||[];
+  if(!window._devTheme||!list.some(c=>c.id===window._devTheme.cid)){
+    const first=list.find(c=>c.id===devCid)||list[0];
+    window._devTheme={cid:first?first.id:0,preset:first?(first.themePreset||''):''};
+  }
+  return window._devTheme;
+}
+function devThemePalette(c,key){
+  if(key&&DEV_THEME_PRESETS[key])return DEV_THEME_PRESETS[key];
+  return {bg:'#120d2e',surface:'#211850',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6',
+    primary:(c&&c.themePreset)?(c.themePrevColor||c.color||'#5b3df0'):((c&&c.color)||'#5b3df0')};
+}
+function devThemeBoxHtml(d){
+  const list=(d&&d.communities)||[];
+  if(!list.length)return `<p>${L('لا مجتمعات بعد','No communities yet')}</p>`;
+  const st=devThemeState(d);
+  const c=list.find(x=>x.id===st.cid)||list[0];
+  const card=(key,name,desc)=>{
+    const p=devThemePalette(c,key);
+    return `<button class="dev-theme-card ${st.preset===key?'on':''}" onclick="devThemePick('${key}')">
+      <span class="dt-check">${icon('check',13)}</span>
+      <span class="dev-theme-prev" style="background:${p.bg}">
+        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">${esc(c.name)}</span>
+        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
+        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
+        <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
+      </span>
+      <span class="dev-theme-name">${name}</span>
+      <span class="dev-theme-desc">${desc}</span>
+      <span class="dev-theme-dots">${[p.bg,p.surface,p.primary,p.accent,p.text].map(col=>`<i style="background:${col}"></i>`).join('')}</span>
+    </button>`;};
+  const p=devThemePalette(c,st.preset);
+  return `<label>${L('المجتمع','Community','Comunidad')}</label>
+    <select id="devThemeComm" data-no-i18n onchange="devThemeCommChange(this.value)">${list.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}${x.archived?' — '+L('مؤرشف','archived'):''}${x.themePreset?' • '+L(...DEV_THEME_PRESETS[x.themePreset].name):''}</option>`).join('')}</select>
+    <div class="dev-theme-grid" style="margin-top:12px">
+      ${card('',L('الحالي','Current','Actual'),L('ثيم المجتمع كما هو','The community theme as-is','El tema actual'))}
+      ${card('pastel',L(...DEV_THEME_PRESETS.pastel.name),L(...DEV_THEME_PRESETS.pastel.desc))}
+      ${card('jeddah',L(...DEV_THEME_PRESETS.jeddah.name),L(...DEV_THEME_PRESETS.jeddah.desc))}
+    </div>
+    <label style="margin-top:14px">${L('معاينة','Preview','Vista previa')}</label>
+    <div class="dev-theme-prev" style="background:${p.bg};height:150px;border-radius:16px;border:1px solid #ffffff26">
+      <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff;height:34px">${esc(c.name)}</span>
+      <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;height:22px"></span>
+      <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%;height:22px"></span>
+      <span class="dt-btn" style="background:${p.primary};height:28px">${L('زر أساسي','Primary button','Botón')}</span>
+    </div>
+    <button class="dev-btn gold" style="margin-top:14px" onclick="devThemePublish(this)">${icon('palette',18)} ${L('انشر الثيم على المجتمع','Publish theme to community','Publicar tema')}</button>`;
+}
+function devThemeRefresh(){
+  const box=document.getElementById('devThemeBox');
+  if(box&&devData)box.innerHTML=devThemeBoxHtml(devData);
+}
+function devThemeCommChange(cid){
+  const c=((devData&&devData.communities)||[]).find(x=>x.id===+cid);
+  window._devTheme={cid:+cid,preset:c?(c.themePreset||''):''};
+  devThemeRefresh();
+}
+function devThemePick(key){
+  if(window._devTheme)window._devTheme.preset=key;
+  devThemeRefresh();
+}
+async function devThemePublish(btn){
+  const st=window._devTheme;if(!st||!st.cid)return;
+  if(btn)btn.disabled=true;
+  try{
+    const d=await post('/api/developer/community-theme',{communityId:st.cid,preset:st.preset||''});
+    devData=d.developer;
+    if(curComm&&curComm.id===st.cid)curComm.themePreset=st.preset||'';
+    await refreshBoot().catch(()=>{});
+    devThemeRefresh();
+    toast(L('اننشر الثيم على المجتمع ✓','Theme published to the community ✓','Tema publicado ✓'));
+  }catch(e){toast(e.message);if(btn)btn.disabled=false;}
+}
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
   recordScreen({type:'developer',cid:devCid});
@@ -19146,7 +19194,8 @@ function renderDeveloperSettings(){
      ['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],
      ['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
      ['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],
-     ['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]
+     ['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],
+     ['commthemes','palette',L('ثيمات المجتمع','Community themes','Temas de comunidad')]
    ].map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="devOpenSection('${id}')">${icon(ic,42)}<span>${label}</span>${id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:''}${id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:''}</button>`).join('')}
      <button type="button" class="dev-tile dev-tile-assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
@@ -19201,6 +19250,12 @@ function renderDeveloperSettings(){
      <p>${L('يفتح ورقة إصلاح الستريك كما تطلع للعضو عند غيابه 3 أيام، ببيانات تجريبية آمنة: ما ينخصم شيء من رصيدك ولا يتغيّر ستريكك الحقيقي.','Opens the streak-repair sheet exactly as a member who missed 3 days sees it, with safe trial data: nothing is deducted and your real streak is untouched.','Abre la hoja de reparación tal como la ve un miembro que faltó 3 días, con datos de prueba seguros: no se descuenta nada ni cambia tu racha real.')}</p>
      <div class="dev-row"><button class="dev-btn gold" onclick="devTryStreakRepair()">${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</button></div>
    </div>
+
+   <div class="dev-card" data-dev-section="commthemes">
+      <h2>${icon('palette',18)} ${L('ثيمات المجتمع','Community themes','Temas de comunidad')}</h2>
+      <p>${L('ثيمات جاهزة من ملف الهويات تطبّقها على أي مجتمع من هنا فقط، دون تغيير ثيم التطبيق الأساسي. اختيار «الحالي» يرجّع ألوان المجتمع اللي قبل الثيم الجاهز.','Ready-made identity themes you apply to any community from here only, without changing the app theme. Choosing Current restores the community colors from before the ready-made theme.','Temas listos que aplicas a cualquier comunidad solo desde aquí. Actual restaura los colores anteriores.')}</p>
+      <div id="devThemeBox">${devThemeBoxHtml(d)}</div>
+    </div>
 
    <div class="dev-card" data-dev-section="roles">
      <h2>${icon('crown',18)} ${L('تجربة الأدوار','Role trial')}</h2>
