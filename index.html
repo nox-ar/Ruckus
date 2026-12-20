@@ -34,10 +34,15 @@ if(_mf&&window.URL&&URL.createObjectURL){_mf.href=URL.createObjectURL(new Blob([
    on this device only, before first paint, overriding the personal
    theme pick until switched off. Boot verifies the account. */
 try{var _rt=JSON.parse(localStorage.getItem('ruckus-theme-test-device')||'null');
-var _rtbg={'rk-electric':'#1e0a4a','rk-indigo':'#0b1026','rk-pink':'#24082e','rk-blueviolet':'#0a1230','rk-black':'#07050d'};
+var _rtbg={'rk-electric':'#1e0a4a','rk-indigo':'#0b1026','rk-pink':'#24082e','rk-blueviolet':'#0a1230','rk-black':'#07050d','rk-coral':'#2a0d08','rk-lime':'#101a05','rk-sky':'#041826','rk-hotpink':'#2b0618','rk-yellow':'#241a02'};
 if(_rt&&_rt.uid&&_rtbg[_rt.theme]){document.documentElement.dataset.appTheme=_rt.theme;
 document.documentElement.classList.add('ruckus-theme-test');
-var _rtm=document.querySelector('meta[name="theme-color"]');if(_rtm)_rtm.content=_rtbg[_rt.theme];}}catch(e){}
+var _rtm=document.querySelector('meta[name="theme-color"]');if(_rtm)_rtm.content=_rtbg[_rt.theme];
+/* logo + R letter take the trial color everywhere, favicon included */
+if(document.documentElement.classList.contains('ruckus-test')){var _rl='/ruckus-test-logo-'+_rt.theme.slice(3)+'.webp';
+document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href=_rl;l.type='image/webp';});
+var _rm=document.querySelector('link[rel="manifest"]');
+if(_rm&&window.URL&&URL.createObjectURL){_rm.href=URL.createObjectURL(new Blob([JSON.stringify({name:'Ruckus',short_name:'Ruckus',start_url:'/',display:'standalone',background_color:_rtbg[_rt.theme],theme_color:_rtbg[_rt.theme],icons:[{src:location.origin+_rl,sizes:'512x512',type:'image/webp',purpose:'any'}]})],{type:'application/manifest+json'}));}}}}catch(e){}
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
 if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');}catch(e){}</script>
@@ -3032,14 +3037,21 @@ html[data-app-theme="trustblue"]{--at-bg:#f2f6fc;--at-bg2:#e3edfa;--at-surface:#
 html[data-app-theme="desert"]{--at-bg:#221708;--at-bg2:#33230f;--at-surface:#33230f;--at-surface2:#402d14;--at-text:#fbf3e2;--at-muted:#cbb28a;--at-primary:#d9a441;--at-accent2:#e4572e;--at-border:#d9a44140;--accent:#d9a441;--at-on-primary:#2b1d05}
 html[data-app-theme="natgreen"]{--at-bg:#04301f;--at-bg2:#0a4530;--at-surface:#0a4530;--at-surface2:#0e5539;--at-text:#f2faf4;--at-muted:#a9cbb6;--at-primary:#147a49;--at-accent2:#e8c766;--at-border:#147a4940;--accent:#147a49;--at-on-primary:#ffffff}
 /* Ruckus color trials (developer-only test buttons, not in the public
-   Appearance picker): five violet-family palettes around the approved
-   purple logo/splash, applied through the normal app-theme variables
-   so every surface follows. --rk-splash-* recolors the Ruckus splash. */
-html[data-app-theme="rk-electric"]{--at-bg:#1e0a4a;--at-bg2:#34137d;--at-surface:#2a1060;--at-surface2:#3a1a7d;--at-text:#f6f1ff;--at-muted:#c9b8f5;--at-primary:#7c3aed;--at-accent2:#a855f7;--at-border:#a855f755;--accent:#7c3aed;--at-on-primary:#ffffff;--rk-splash-a:#6d28ff;--rk-splash-b:#3b1d9e;--rk-splash-c:#1d0a4d}
-html[data-app-theme="rk-indigo"]{--at-bg:#0b1026;--at-bg2:#1a2148;--at-surface:#171e42;--at-surface2:#212a5c;--at-text:#eef0ff;--at-muted:#aebaf2;--at-primary:#4f46e5;--at-accent2:#818cf8;--at-border:#818cf855;--accent:#4f46e5;--at-on-primary:#ffffff;--rk-splash-a:#3730a3;--rk-splash-b:#1e1b4b;--rk-splash-c:#070b24}
-html[data-app-theme="rk-pink"]{--at-bg:#24082e;--at-bg2:#42124f;--at-surface:#371040;--at-surface2:#4a1857;--at-text:#fff0f7;--at-muted:#ecb9e4;--at-primary:#b5179e;--at-accent2:#ec4899;--at-border:#ec489955;--accent:#b5179e;--at-on-primary:#ffffff;--rk-splash-a:#a21caf;--rk-splash-b:#701a75;--rk-splash-c:#2a0a33}
-html[data-app-theme="rk-blueviolet"]{--at-bg:#0a1230;--at-bg2:#182463;--at-surface:#16215c;--at-surface2:#1f2d75;--at-text:#eef4ff;--at-muted:#aec4f2;--at-primary:#2563eb;--at-accent2:#7c3aed;--at-border:#7c3aed55;--accent:#2563eb;--at-on-primary:#ffffff;--rk-splash-a:#1d4ed8;--rk-splash-b:#3730a3;--rk-splash-c:#0a1030}
-html[data-app-theme="rk-black"]{--at-bg:#07050d;--at-bg2:#17102a;--at-surface:#120b21;--at-surface2:#1e1436;--at-text:#f4f0ff;--at-muted:#bcaedc;--at-primary:#6d28d9;--at-accent2:#a855f7;--at-border:#a855f74d;--accent:#6d28d9;--at-on-primary:#ffffff;--rk-splash-a:#2e1065;--rk-splash-b:#170b33;--rk-splash-c:#05030a}
+   Appearance picker): five violet-family palettes plus five wild ones
+   (coral/lime/sky/hot pink/yellow), applied through the normal
+   app-theme variables so every surface follows. --rk-splash-* recolors
+   the splash and --rk-logo swaps in that color's recolored R logo
+   (background and letter tinted to match) at every logo spot. */
+html[data-app-theme="rk-electric"]{--rk-logo:url(/ruckus-test-logo-electric.webp);--rk-logo-glow:#7c3aed66;--at-bg:#1e0a4a;--at-bg2:#34137d;--at-surface:#2a1060;--at-surface2:#3a1a7d;--at-text:#f6f1ff;--at-muted:#c9b8f5;--at-primary:#7c3aed;--at-accent2:#a855f7;--at-border:#a855f755;--accent:#7c3aed;--at-on-primary:#ffffff;--rk-splash-a:#6d28ff;--rk-splash-b:#3b1d9e;--rk-splash-c:#1d0a4d}
+html[data-app-theme="rk-indigo"]{--rk-logo:url(/ruckus-test-logo-indigo.webp);--rk-logo-glow:#4f46e566;--at-bg:#0b1026;--at-bg2:#1a2148;--at-surface:#171e42;--at-surface2:#212a5c;--at-text:#eef0ff;--at-muted:#aebaf2;--at-primary:#4f46e5;--at-accent2:#818cf8;--at-border:#818cf855;--accent:#4f46e5;--at-on-primary:#ffffff;--rk-splash-a:#3730a3;--rk-splash-b:#1e1b4b;--rk-splash-c:#070b24}
+html[data-app-theme="rk-pink"]{--rk-logo:url(/ruckus-test-logo-pink.webp);--rk-logo-glow:#ec489966;--at-bg:#24082e;--at-bg2:#42124f;--at-surface:#371040;--at-surface2:#4a1857;--at-text:#fff0f7;--at-muted:#ecb9e4;--at-primary:#b5179e;--at-accent2:#ec4899;--at-border:#ec489955;--accent:#b5179e;--at-on-primary:#ffffff;--rk-splash-a:#a21caf;--rk-splash-b:#701a75;--rk-splash-c:#2a0a33}
+html[data-app-theme="rk-blueviolet"]{--rk-logo:url(/ruckus-test-logo-blueviolet.webp);--rk-logo-glow:#2563eb66;--at-bg:#0a1230;--at-bg2:#182463;--at-surface:#16215c;--at-surface2:#1f2d75;--at-text:#eef4ff;--at-muted:#aec4f2;--at-primary:#2563eb;--at-accent2:#7c3aed;--at-border:#7c3aed55;--accent:#2563eb;--at-on-primary:#ffffff;--rk-splash-a:#1d4ed8;--rk-splash-b:#3730a3;--rk-splash-c:#0a1030}
+html[data-app-theme="rk-black"]{--rk-logo:url(/ruckus-test-logo-black.webp);--rk-logo-glow:#6d28d966;--at-bg:#07050d;--at-bg2:#17102a;--at-surface:#120b21;--at-surface2:#1e1436;--at-text:#f4f0ff;--at-muted:#bcaedc;--at-primary:#6d28d9;--at-accent2:#a855f7;--at-border:#a855f74d;--accent:#6d28d9;--at-on-primary:#ffffff;--rk-splash-a:#2e1065;--rk-splash-b:#170b33;--rk-splash-c:#05030a}
+html[data-app-theme="rk-coral"]{--rk-logo:url(/ruckus-test-logo-coral.webp);--rk-logo-glow:#ff6a4d66;--at-bg:#2a0d08;--at-bg2:#4a1710;--at-surface:#3d130c;--at-surface2:#552015;--at-text:#fff3ee;--at-muted:#f3b8a6;--at-primary:#e63e2a;--at-accent2:#ff8a5c;--at-border:#ff7a5955;--accent:#e63e2a;--at-on-primary:#ffffff;--rk-splash-a:#ff6a4d;--rk-splash-b:#e63e2a;--rk-splash-c:#57150c}
+html[data-app-theme="rk-lime"]{--rk-logo:url(/ruckus-test-logo-lime.webp);--rk-logo-glow:#84cc1666;--at-bg:#101a05;--at-bg2:#1e3008;--at-surface:#1a2a08;--at-surface2:#263b0d;--at-text:#f4ffe8;--at-muted:#b9d98f;--at-primary:#4d7c0f;--at-accent2:#a3e635;--at-border:#a3e63555;--accent:#4d7c0f;--at-on-primary:#ffffff;--rk-splash-a:#84cc16;--rk-splash-b:#4d7c0f;--rk-splash-c:#1a2e05}
+html[data-app-theme="rk-sky"]{--rk-logo:url(/ruckus-test-logo-sky.webp);--rk-logo-glow:#38bdf866;--at-bg:#041826;--at-bg2:#07304d;--at-surface:#062a42;--at-surface2:#0a3a59;--at-text:#eef9ff;--at-muted:#a5d3ee;--at-primary:#0284c7;--at-accent2:#38bdf8;--at-border:#38bdf855;--accent:#0284c7;--at-on-primary:#ffffff;--rk-splash-a:#38bdf8;--rk-splash-b:#0369a1;--rk-splash-c:#082f49}
+html[data-app-theme="rk-hotpink"]{--rk-logo:url(/ruckus-test-logo-hotpink.webp);--rk-logo-glow:#ec489966;--at-bg:#2b0618;--at-bg2:#4d0a2c;--at-surface:#3f0824;--at-surface2:#570d33;--at-text:#fff0f6;--at-muted:#f3a8c6;--at-primary:#db2777;--at-accent2:#f472b6;--at-border:#f472b655;--accent:#db2777;--at-on-primary:#ffffff;--rk-splash-a:#ec4899;--rk-splash-b:#be185d;--rk-splash-c:#500724}
+html[data-app-theme="rk-yellow"]{--rk-logo:url(/ruckus-test-logo-yellow.webp);--rk-logo-glow:#facc1566;--at-bg:#241a02;--at-bg2:#3d2c04;--at-surface:#332504;--at-surface2:#473307;--at-text:#fffbe8;--at-muted:#e8d48f;--at-primary:#eab308;--at-accent2:#facc15;--at-border:#facc1555;--accent:#eab308;--at-on-primary:#2b1d05;--rk-splash-a:#facc15;--rk-splash-b:#ca8a04;--rk-splash-c:#422006}
 html[data-app-theme] body{background:var(--at-bg);color:var(--at-text)}
 html[data-app-theme] #app{background:linear-gradient(180deg,var(--at-bg2),var(--at-bg) 45%);color:var(--at-text)}
 html[data-app-theme] #nav{background:var(--at-surface);border-top-color:var(--at-border)}
@@ -4442,13 +4454,13 @@ html[data-app-theme] button:disabled{opacity:.55}
    the logo beside the (renamed) title. Only under html.ruckus-test,
    which only the developer trial flag sets on his own device. */
 .ruckus-brand-img{display:none}
-html.ruckus-test .logo-ring,html.ruckus-test #appUpdateVeil .uv-ring{background-image:url(/ruckus-test-logo.webp)!important;background-size:cover!important;background-position:center!important;border:0!important;border-radius:26%!important;outline:none!important;box-shadow:0 18px 44px #6d28d966!important}
+html.ruckus-test .logo-ring,html.ruckus-test #appUpdateVeil .uv-ring{background-image:var(--rk-logo,url(/ruckus-test-logo.webp))!important;background-size:cover!important;background-position:center!important;border:0!important;border-radius:26%!important;outline:none!important;box-shadow:0 18px 44px var(--rk-logo-glow,#6d28d966)!important}
 html.ruckus-test .logo-ring>span:not(.splash-rings),html.ruckus-test #appUpdateVeil .uv-ring span{visibility:hidden}
 html.ruckus-test #splash .logo-ring::before,html.ruckus-test #splash .logo-ring::after{display:none}
-html.ruckus-test .splash-bg-logo,html.ruckus-test .maint-bg-logo{background:url(/ruckus-test-logo.webp) center/cover no-repeat;border-radius:26%}
+html.ruckus-test .splash-bg-logo,html.ruckus-test .maint-bg-logo{background:var(--rk-logo,url(/ruckus-test-logo.webp)) center/cover no-repeat;border-radius:26%}
 html.ruckus-test .splash-bg-logo i,html.ruckus-test .splash-bg-logo b,html.ruckus-test .maint-bg-logo i,html.ruckus-test .maint-bg-logo b{display:none}
-html.ruckus-test .ruckus-brand-img{display:inline-block;width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-inline-end:8px;background:url(/ruckus-test-logo.webp) center/cover no-repeat;box-shadow:0 6px 16px #6d28d955}
-html.ruckus-test .bc-notif .s-ic{background:url(/ruckus-test-logo.webp) center/cover no-repeat;color:transparent;border-radius:9px}
+html.ruckus-test .ruckus-brand-img{display:inline-block;width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-inline-end:8px;background:var(--rk-logo,url(/ruckus-test-logo.webp)) center/cover no-repeat;box-shadow:0 6px 16px var(--rk-logo-glow,#6d28d955)}
+html.ruckus-test .bc-notif .s-ic{background:var(--rk-logo,url(/ruckus-test-logo.webp)) center/cover no-repeat;color:transparent;border-radius:9px}
 
 /* Ruckus trial splash: same as the approved preview — purple
    gradient, logo with faint rings, Ruckus, nothing under the name,
@@ -4890,7 +4902,8 @@ function toggleLanguage(){setSection(section==='ar'?'en':section==='en'?'es':'ar
    with — never a developer site-wide theme. Dark/light/auto removed. */
 const APP_THEME_KEYS=['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'];
 const siteDefaultTheme='';
-/* Ruckus color trials: five developer-only test colors, each with its
+/* Ruckus color trials: ten developer-only test colors (five violet
+   family + five wild), each with its
    own test button in developer settings. Local flag on this device,
    bound to the developer account (verified at boot); never saved to
    the account, never in the public Appearance picker. While one is
@@ -4901,7 +4914,12 @@ const RUCKUS_THEME_TRIALS={
  'rk-indigo':{id:'rktheme-indigo',name:['نيلي ليلي','Indigo night','Índigo nocturno'],desc:['نيلي غامق هادي لليل','Calm deep indigo for the night','Índigo profundo y calmado'],bg:'#0b1026',surface:'#171e42',primary:'#4f46e5',accent:'#818cf8'},
  'rk-pink':{id:'rktheme-pink',name:['بنفسجي وردي','Pink violet','Violeta rosado'],desc:['بنفسجي يميل للوردي والماجنتا','Violet leaning pink and magenta','Violeta tirando a rosa'],bg:'#24082e',surface:'#371040',primary:'#b5179e',accent:'#ec4899'},
  'rk-blueviolet':{id:'rktheme-blueviolet',name:['أزرق بنفسجي','Blue violet','Azul violeta'],desc:['أزرق عميق بلمسة بنفسجية','Deep blue with a violet touch','Azul profundo con violeta'],bg:'#0a1230',surface:'#16215c',primary:'#2563eb',accent:'#7c3aed'},
- 'rk-black':{id:'rktheme-black',name:['أسود بنفسجي','Black violet','Negro violeta'],desc:['أسود تقريبًا وتوهج بنفسجي','Near-black with a violet glow','Casi negro con brillo violeta'],bg:'#07050d',surface:'#120b21',primary:'#6d28d9',accent:'#a855f7'}};
+ 'rk-black':{id:'rktheme-black',name:['أسود بنفسجي','Black violet','Negro violeta'],desc:['أسود تقريبًا وتوهج بنفسجي','Near-black with a violet glow','Casi negro con brillo violeta'],bg:'#07050d',surface:'#120b21',primary:'#6d28d9',accent:'#a855f7'},
+ 'rk-coral':{id:'rktheme-coral',name:['برتقالي مرجاني','Coral orange','Naranja coral'],desc:['شاطح مثل صورة اللوقو المرجانية','Wild, like the coral logo picture','Llamativo, como el logo coral'],bg:'#2a0d08',surface:'#3d130c',primary:'#e63e2a',accent:'#ff8a5c'},
+ 'rk-lime':{id:'rktheme-lime',name:['أخضر ليموني','Lime green','Verde lima'],desc:['ليموني صارخ يلفت العين','Loud lime that pops','Lima llamativo'],bg:'#101a05',surface:'#1a2a08',primary:'#4d7c0f',accent:'#a3e635'},
+ 'rk-sky':{id:'rktheme-sky',name:['سماوي','Sky blue','Celeste'],desc:['سماوي فاتح وصافي','Bright clear sky','Celeste claro'],bg:'#041826',surface:'#062a42',primary:'#0284c7',accent:'#38bdf8'},
+ 'rk-hotpink':{id:'rktheme-hotpink',name:['وردي صارخ','Hot pink','Rosa intenso'],desc:['وردي صارخ ما يمر مرور الكرام','Hot pink, impossible to miss','Rosa intenso'],bg:'#2b0618',surface:'#3f0824',primary:'#db2777',accent:'#f472b6'},
+ 'rk-yellow':{id:'rktheme-yellow',name:['أصفر','Yellow','Amarillo'],desc:['أصفر مشمس وشاطح','Sunny loud yellow','Amarillo soleado'],bg:'#241a02',surface:'#332504',primary:'#eab308',accent:'#facc15'}};
 let ruckusThemeTrial=(function(){try{const v=JSON.parse(localStorage.getItem('ruckus-theme-test-device')||'null');
   return v&&v.uid&&RUCKUS_THEME_TRIALS[v.theme]?v.theme:'';}catch(e){return '';}})();
 function effectiveAppTheme(){return ruckusThemeTrial||(appSettings.appThemeSet?appSettings.appTheme:'');}
@@ -4970,7 +4988,7 @@ function applyAppSettings(){
   const effTheme=effectiveAppTheme();
   if(effTheme)de.dataset.appTheme=effTheme;else delete de.dataset.appTheme;
   const _mt=document.querySelector('meta[name="theme-color"]');
-  if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f','rk-electric':'#1e0a4a','rk-indigo':'#0b1026','rk-pink':'#24082e','rk-blueviolet':'#0a1230','rk-black':'#07050d'}[effTheme]||'#120d2e');
+  if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f','rk-electric':'#1e0a4a','rk-indigo':'#0b1026','rk-pink':'#24082e','rk-blueviolet':'#0a1230','rk-black':'#07050d','rk-coral':'#2a0d08','rk-lime':'#101a05','rk-sky':'#041826','rk-hotpink':'#2b0618','rk-yellow':'#241a02'}[effTheme]||'#120d2e');
   de.classList.toggle('reduce-motion',!!appSettings.reduceMotion);
   de.classList.toggle('data-saver',!!appSettings.dataSaver);
   if(OrigAudioContext){
@@ -5309,7 +5327,7 @@ function ruckusApplyDom(root){
   els.forEach(el=>{if(el.closest&&el.closest('[data-ruckus-keep]'))return;
     ['title','aria-label','placeholder','alt'].forEach(a=>{const v=el.getAttribute&&el.getAttribute(a);
       if(v&&/Saudimino|\bS\+/.test(v))el.setAttribute(a,ruckusBrandText(v));});});
-  root.querySelectorAll('img[src="/icon-192.png"],img[src="/icon-512.png"]').forEach(img=>{img.src='/ruckus-test-logo.webp';});
+  root.querySelectorAll('img[src="/icon-192.png"],img[src="/icon-512.png"]').forEach(img=>{img.src=ruckusThemeTrial?'/ruckus-test-logo-'+ruckusThemeTrial.slice(3)+'.webp':'/ruckus-test-logo.webp';});
 }
 let ruckusObserver=null;
 function ruckusStartObserver(){
@@ -22319,14 +22337,19 @@ function renderDeveloperSettings(){
       'rktheme-indigo':['palette',L('تست نيلي ليلي','Test indigo night','Probar índigo nocturno')],
       'rktheme-pink':['palette',L('تست بنفسجي وردي','Test pink violet','Probar violeta rosado')],
       'rktheme-blueviolet':['palette',L('تست أزرق بنفسجي','Test blue violet','Probar azul violeta')],
-      'rktheme-black':['palette',L('تست أسود بنفسجي','Test black violet','Probar negro violeta')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]};
+      'rktheme-black':['palette',L('تست أسود بنفسجي','Test black violet','Probar negro violeta')],
+      'rktheme-coral':['palette',L('تست برتقالي مرجاني','Test coral orange','Probar naranja coral')],
+      'rktheme-lime':['palette',L('تست أخضر ليموني','Test lime green','Probar verde lima')],
+      'rktheme-sky':['palette',L('تست سماوي','Test sky blue','Probar celeste')],
+      'rktheme-hotpink':['palette',L('تست وردي صارخ','Test hot pink','Probar rosa intenso')],
+      'rktheme-yellow':['palette',L('تست أصفر','Test yellow','Probar amarillo')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]};
      const badge=id=>(id==='ruckus'&&ruckusTestOn)||(ruckusThemeTrial&&RUCKUS_THEME_TRIALS[ruckusThemeTrial].id===id)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','emailtest']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
-       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['ruckus','rktheme-electric','rktheme-indigo','rktheme-pink','rktheme-blueviolet','rktheme-black','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
+       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['ruckus','rktheme-electric','rktheme-indigo','rktheme-pink','rktheme-blueviolet','rktheme-black','rktheme-coral','rktheme-lime','rktheme-sky','rktheme-hotpink','rktheme-yellow','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
      return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
          <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
@@ -22375,7 +22398,7 @@ function renderDeveloperSettings(){
        <i style="width:16px;height:16px;border-radius:50%;background:${t.primary};border:1px solid #ffffff55"></i>
        <i style="width:16px;height:16px;border-radius:50%;background:${t.accent};border:1px solid #ffffff55"></i>
        <b style="color:#fff;font-size:calc(13px*var(--fs,1))">${L(...t.desc)}</b></div>
-     <p>${L('يطبق هذا اللون ثيمًا كاملًا للتطبيق عندك لحالك على هذا الجهاز (المقدمة والدخول واستكشف والدردشات وكل الشاشات) مع هوية Ruckus، ويتجاوز ثيمك الشخصي مؤقتًا. ما ينحفظ بحسابك ولا يشوفه أحد غيرك، وإطفاؤه يرجّع ثيمك وهويتك كما كانا. التبديل يعيد تحميل الصفحة.','Applies this color as a full app theme for you alone on this device (splash, login, explore, chats, every screen) together with the Ruckus identity, temporarily overriding your personal theme. It is not saved to your account and nobody else sees it; turning it off restores your theme and identity as they were. Toggling reloads the page.','Aplica este color como tema completo solo para ti en este dispositivo, con la identidad Ruckus. Al apagarlo todo vuelve como estaba.')}</p>
+     <p>${L('يطبق هذا اللون ثيمًا كاملًا للتطبيق عندك لحالك على هذا الجهاز (المقدمة والدخول واستكشف والدردشات وكل الشاشات) مع هوية Ruckus، واللوقو نفسه وحرف R يتلونون بلون الثيم بكل مواضعهم، ويتجاوز ثيمك الشخصي مؤقتًا. ما ينحفظ بحسابك ولا يشوفه أحد غيرك، وإطفاؤه يرجّع ثيمك وهويتك كما كانا. التبديل يعيد تحميل الصفحة.','Applies this color as a full app theme for you alone on this device (splash, login, explore, chats, every screen) together with the Ruckus identity, temporarily overriding your personal theme. It is not saved to your account and nobody else sees it; turning it off restores your theme and identity as they were. Toggling reloads the page.','Aplica este color como tema completo solo para ti en este dispositivo, con la identidad Ruckus. Al apagarlo todo vuelve como estaba.')}</p>
      <label class="dev-switch-row" style="cursor:pointer;padding:8px 0">
        <span class="dev-switch"><input type="checkbox" ${on?'checked':''} onchange="devToggleRuckusTheme('${key}',this.checked)"><i></i></span>
        <b>${L('تست ','Test ','Probar ')}${L(...t.name)}</b>
