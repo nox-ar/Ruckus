@@ -4425,7 +4425,7 @@ html[data-app-theme] button:disabled{opacity:.55}
 <button id="drawerHandle" type="button" aria-label="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open" title="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open"><span class="dh-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></button>
 <div id="swipeBackPreview" aria-hidden="true"></div>
 <div id="drawerWrap"><div class="drawer-bg" onclick="closeDrawer()"></div><div class="drawer" id="drawer"></div></div>
-<div id="sheetWrap"><div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet" id="sheet"></div></div>
+<div id="sheetWrap"><div class="sheet-bg" onclick="sheetBgClick()"></div><div class="sheet" id="sheet"></div></div>
 <div id="profileCardWrap"><div class="pcard-bg" onclick="closeChatProfile()"></div><div class="pcard" id="profileCard"></div></div>
 <div id="maintenanceWrap" class="hidden"></div>
 <div id="toast"></div>
@@ -6483,6 +6483,7 @@ function topbar(){
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
 function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;closeSheet();}
 function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet');}$('#sheetWrap').classList.remove('open');}
 
 /* Translation (chat messages + posts) between Arabic / English /
@@ -6550,7 +6551,8 @@ function resetSheetDrag(sh){
   const eligible=()=>wrap.classList.contains('open')
     &&!sh.classList.contains('boost-warn-sheet')
     &&!sh.classList.contains('host-transfer-sheet')
-    &&!sh.classList.contains('dm-invite-sheet');
+    &&!sh.classList.contains('dm-invite-sheet')
+    &&!sh.classList.contains('guest-register-sheet');
   function start(x,y,target){
     if(!eligible()||sh.scrollTop>0)return;
     if(target&&target.closest&&target.closest('input,textarea,select,[contenteditable="true"]'))return;
@@ -7767,7 +7769,7 @@ function openGuestRegisterSheet(roomName){
    <p>${L('أنت تتفرج على','You are watching','Estás viendo')} <b dir="auto">${esc(roomName||'')}</b> ${L('كضيف. سوِّ حسابك وادخل الشات وشارك معهم — التسجيل بالإيميل أو Google وياخذ ثواني.','as a guest. Create your account to join the chat and take part — sign up with email or Google in seconds.','como invitado. Crea tu cuenta para unirte al chat: con correo o Google en segundos.')}</p>
    <button class="gr-signup" onclick="guestGoAuth('signup')">${L('إنشاء حساب','Create account','Crear cuenta')}</button>
    <button class="gr-login" onclick="guestGoAuth('login')">${L('عندي حساب — تسجيل الدخول','I have an account — log in','Ya tengo cuenta: iniciar sesión')}</button>
-   <button class="gr-keep" onclick="closeSheet()">${L('أكمل المعاينة بس','Just keep previewing','Seguir solo mirando')}</button>`,'guest-register-sheet');
+   `,'guest-register-sheet');
 }
 function guestGoAuth(mode){
   clearTimeout(guestChatTimer);closeSheet();
