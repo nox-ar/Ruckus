@@ -15303,21 +15303,37 @@ function profileCardDrawPlusFrame(ctx,cx,cy,r){
   ctx.restore();
 }
 function profileCardDrawPlus(ctx,x,y,w){
-  const h=w*40/48,s=w/48;
-  const grad=ctx.createLinearGradient(x,y,x+w*0.7,y+h);
+  /* Same mark as the profile's plusMark() SVG (viewBox 48x40, gold
+     gradient splusGold, golden drop-shadow). The gradient must be
+     built in the mark's local coordinates AFTER translate/scale:
+     building it from the card-space x/y made the canvas sample the
+     far pale end of the gradient, so the badge looked washed out. */
+  const s=w/48;
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  const grad=ctx.createLinearGradient(0,0,48*0.7,40);
   grad.addColorStop(0,'#ffe9a3');grad.addColorStop(0.35,'#f3c94e');
   grad.addColorStop(0.65,'#d99a16');grad.addColorStop(1,'#f0bd3a');
-  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-  ctx.strokeStyle=grad;ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.shadowColor='rgba(0,0,0,.82)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;
-  ctx.lineWidth=7;ctx.beginPath();
-  ctx.moveTo(31.5,8.5);ctx.bezierCurveTo(25,3.8,13.5,4.2,10.8,10.6);
-  ctx.bezierCurveTo(8.4,16.4,14.5,19.4,21,22.2);
-  ctx.bezierCurveTo(27.8,25.1,31.6,28,29.6,32.4);
-  ctx.bezierCurveTo(27.4,37.3,16.2,38,10.2,33.2);ctx.stroke();
-  ctx.lineWidth=6.2;ctx.beginPath();
-  ctx.moveTo(39.5,3.5);ctx.lineTo(39.5,15.5);
-  ctx.moveTo(33.5,9.5);ctx.lineTo(45.5,9.5);ctx.stroke();
+  const shine=ctx.createLinearGradient(2,0,30,16);
+  shine.addColorStop(0,'rgba(255,255,255,0)');
+  shine.addColorStop(0.5,'rgba(255,251,232,.55)');
+  shine.addColorStop(1,'rgba(255,255,255,0)');
+  const strokeMark=style=>{
+    ctx.strokeStyle=style;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.lineWidth=7;ctx.beginPath();
+    ctx.moveTo(31.5,8.5);ctx.bezierCurveTo(25,3.8,13.5,4.2,10.8,10.6);
+    ctx.bezierCurveTo(8.4,16.4,14.5,19.4,21,22.2);
+    ctx.bezierCurveTo(27.8,25.1,31.6,28,29.6,32.4);
+    ctx.bezierCurveTo(27.4,37.3,16.2,38,10.2,33.2);ctx.stroke();
+    ctx.lineWidth=6.2;ctx.beginPath();
+    ctx.moveTo(39.5,3.5);ctx.lineTo(39.5,15.5);
+    ctx.moveTo(33.5,9.5);ctx.lineTo(45.5,9.5);ctx.stroke();
+  };
+  ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=2.2;ctx.shadowOffsetY=1.4;
+  strokeMark(grad);
+  ctx.shadowColor='rgba(255,211,77,.45)';ctx.shadowBlur=3.4;ctx.shadowOffsetY=0;
+  strokeMark(grad);
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  strokeMark(shine);
   ctx.restore();
 }
 async function renderProfileCardBlob(data){
@@ -15390,7 +15406,7 @@ async function renderProfileCardBlob(data){
   ctx.textAlign='center';ctx.textBaseline='middle';
   const fontFor=size=>`900 ${size}px system-ui,-apple-system,"Segoe UI",Arial,sans-serif`;
   let size=96;ctx.font=fontFor(size);
-  const nameMaxW=data.plus?W-340:W-150;
+  const nameMaxW=data.plus?W-280:W-150;
   while(size>46&&ctx.measureText(name).width>nameMaxW){size-=6;ctx.font=fontFor(size);}
   let lines=[name];
   if(ctx.measureText(name).width>nameMaxW){
@@ -15404,12 +15420,22 @@ async function renderProfileCardBlob(data){
     while(size>40&&Math.max(...lines.map(l=>ctx.measureText(l).width))>nameMaxW){size-=5;ctx.font=fontFor(size);}
   }
   const lineH=size*1.22,nameY=cy+r+92;
+  /* Name + S+ are one centred group, badge on the inline-end side
+     exactly like the profile (left in Arabic UI, right otherwise),
+     sized off the name font like .name-badge.plus.profile
+     (21x18 beside a 25px name) and centred on the name's cap height. */
+  const splusW=data.plus?Math.round(size*0.88):0,plusGap=data.plus?Math.round(size*0.16):0;
+  const firstW=ctx.measureText(lines[0]).width,groupW=firstW+plusGap+splusW;
+  const badgeLeft=lang==='ar';
+  const nameX=data.plus?(badgeLeft?cx+(splusW+plusGap)/2:cx-(splusW+plusGap)/2):cx;
   ctx.fillStyle=profileCardReadable(data.accent);
   ctx.shadowColor='rgba(0,0,0,.72)';ctx.shadowBlur=24;ctx.shadowOffsetY=5;
-  lines.forEach((line,i)=>ctx.fillText(line,cx,nameY+i*lineH));
+  lines.forEach((line,i)=>ctx.fillText(line,i===0?nameX:cx,nameY+i*lineH));
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
   if(data.plus){
-    const nw=Math.max(...lines.map(l=>ctx.measureText(l).width)),pw2=82;
-    profileCardDrawPlus(ctx,arabic?cx-nw/2-pw2-20:cx+nw/2+20,nameY-34,pw2);
+    const plusH=splusW*40/48;
+    profileCardDrawPlus(ctx,badgeLeft?cx-groupW/2:cx+groupW/2-splusW,
+      nameY-plusH/2-size*0.04,splusW);
   }
   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
   const showRole=data.roleBadgeVisible!==false&&['agent','leader','curator'].includes(data.role);
