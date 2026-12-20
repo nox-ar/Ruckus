@@ -6513,15 +6513,53 @@ async function toggleFavFromCard(){
   toast(chatCardData.favorite?'أضيف للمفضلين':'أزيل من المفضلين');
  }catch(e){toast(e.message);}
 }
-async function blockFromCard(){
+/* In-app confirmation sheet for blocking/banning: native confirm() can be
+   silently suppressed in some webviews, which would either block without
+   asking or do nothing at all. Every block/ban entry point goes through
+   this (community bans use openBanConfirm, which is already a sheet). */
+let pendingConfirmSheet=null;
+function openConfirmSheet(opts){
+  pendingConfirmSheet=opts||{};
+  openSheet(`<div class="mod-ban-title">${esc(pendingConfirmSheet.title||'')}</div>
+   ${pendingConfirmSheet.text?`<div class="mod-ban-text">${esc(pendingConfirmSheet.text)}</div>`:''}
+   <button type="button" class="mod-ban-row danger" data-confirm-sheet="yes" onclick="confirmSheetYes()">${esc(pendingConfirmSheet.confirmLabel||L('تأكيد','Confirm','Confirmar'))}</button>
+   <button type="button" class="mod-ban-row cancel" data-confirm-sheet="no" onclick="confirmSheetNo()">${L('إلغاء','Cancel','Cancelar')}</button>`);
+  $('#sheet').classList.add('mod-ban-sheet');
+}
+async function confirmSheetYes(){
+  const p=pendingConfirmSheet;pendingConfirmSheet=null;closeSheet();
+  if(p&&p.onConfirm)await p.onConfirm();
+}
+function confirmSheetNo(){
+  const p=pendingConfirmSheet;pendingConfirmSheet=null;closeSheet();
+  if(p&&p.onCancel)p.onCancel();
+}
+function blockConfirmText(){return L('بيوقف الرسائل والدعوات بينكم، وتقدر تفك الحظر بعدين.','Messages and invites between you will stop. You can unblock later.','Se detendrán los mensajes e invitaciones entre ustedes. Puedes desbloquear después.');}
+async function doBlockFromCard(want){
   if(!chatCardData)return;
-  const u=chatCardData.user,want=!u.blockedByMe;
+  const u=chatCardData.user;
   try{
     const d=await post(`/api/users/${u.id}/block`,{blocked:want});
     u.blockedByMe=d.blocked;
+    if(typeof globalProfileBlocked!=='undefined')globalProfileBlocked[u.id]=d.blocked;
     renderChatProfileCard();
-  toast(d.blocked?'تم حظر المستخدم ':'تم إلغاء الحظر ');
+  toast(d.blocked?L('تم حظر المستخدم','User blocked','Usuario bloqueado'):L('تم إلغاء الحظر','User unblocked','Usuario desbloqueado'));
  }catch(e){toast(e.message);}
+}
+function blockFromCard(){
+  if(!chatCardData)return;
+  const u=chatCardData.user,want=!u.blockedByMe;
+  if(!want)return doBlockFromCard(false);
+  /* The sheet sits below the profile card layer, so hide the card (keeping
+     its data) while confirming, then bring it back either way. */
+  $('#profileCardWrap').classList.remove('open');
+  const back=()=>{if(chatCardData)renderChatProfileCard();};
+  openConfirmSheet({
+    title:L('حظر هذا المستخدم؟','Block this user?','¿Bloquear a este usuario?'),
+    text:blockConfirmText(),
+    confirmLabel:L('حظر','Block','Bloquear'),
+    onConfirm:async()=>{await doBlockFromCard(true);back();},
+    onCancel:back});
 }
 async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);}
 let lastInteractAt=Date.now();
@@ -9555,11 +9593,20 @@ async function reportTarget(targetType,targetId,communityId=null){
  try{await post('/api/report',{targetType,targetId,reason,communityId});closeSheet();closeChatProfile();toast(L('وصل بلاغك للإدارة، شكرًا','Your report reached the admins, thank you'));}
  catch(e){toast(e.message);}
 }
-async function blockUser(uid,blocked){
+async function doBlockUser(uid,blocked){
   try{const d=await post(`/api/users/${uid}/block`,{blocked});closeSheet();
-  toast(d.blocked?'تم حظر المستخدم ':'تم إلغاء الحظر ');
+  if(typeof globalProfileBlocked!=='undefined')globalProfileBlocked[uid]=d.blocked;
+  toast(d.blocked?L('تم حظر المستخدم','User blocked','Usuario bloqueado'):L('تم إلغاء الحظر','User unblocked','Usuario desbloqueado'));
     if(curComm)openCommunity(curComm.id,commTab,true);else render();
  }catch(e){toast(e.message);}
+}
+function blockUser(uid,blocked){
+  if(!blocked)return doBlockUser(uid,false);
+  openConfirmSheet({
+    title:L('حظر هذا المستخدم؟','Block this user?','¿Bloquear a este usuario?'),
+    text:blockConfirmText(),
+    confirmLabel:L('حظر','Block','Bloquear'),
+    onConfirm:()=>doBlockUser(uid,true)});
 }
 async function refreshAfterPostAction(pid,cid){
   closeSheet();
@@ -13022,8 +13069,17 @@ async function deleteChatMessage(mId,roomId,cid){
 }
 /* Kick a member out of the room (host / co-hosts only; the server
    refuses everyone else, the host, and co-host-on-co-host). */
-async function kickFromRoom(roomId,cid,userId,name){
-  if(!confirm(L('طرد ','Kick ')+(name||L('هذا العضو','this member'))+L(' من الغرفة؟ يقدر يرجع ينضم بعدين، هذا مو حظر من المجتمع.',' from the room? They can rejoin later; this is not a community ban.')))return;
+function kickFromRoom(roomId,cid,userId,name){
+  const cardOpen=$('#profileCardWrap').classList.contains('open');
+  if(cardOpen)$('#profileCardWrap').classList.remove('open');
+  openConfirmSheet({
+    title:L('طرد ','Kick ')+(name||L('هذا العضو','this member'))+L(' من الغرفة؟',' from the room?',' de la sala?'),
+    text:L('يقدر يرجع ينضم بعدين، هذا مو حظر من المجتمع.','They can rejoin later; this is not a community ban.','Puede volver a unirse después; no es un baneo de la comunidad.'),
+    confirmLabel:L('طرد','Kick','Expulsar'),
+    onConfirm:()=>doKickFromRoom(roomId,cid,userId),
+    onCancel:()=>{if(cardOpen&&chatCardData)renderChatProfileCard();}});
+}
+async function doKickFromRoom(roomId,cid,userId){
   try{
     await post('/api/rooms/'+roomId+'/kick',{userId});
     closeSheet();closeChatProfile();
@@ -14903,13 +14959,22 @@ async function copyMemberProfileLink(cid,uid){
     closeSheet();toast(L('تم نسخ رابط العضو','Member link copied'));
   }catch(e){toast(url);}
 }
-async function blockFromProfile(cid,uid,blocked){
-  if(blocked&&!confirm(L('حظر هذا المستخدم؟','Block this user?')))return;
+async function doBlockFromProfile(cid,uid,blocked){
   try{
     const d=await post(`/api/users/${uid}/block`,{blocked});
-    closeSheet();toast(d.blocked?L('تم حظر المستخدم','User blocked'):L('تم إلغاء الحظر','User unblocked'));
+    if(typeof globalProfileBlocked!=='undefined')globalProfileBlocked[uid]=d.blocked;
+    closeSheet();toast(d.blocked?L('تم حظر المستخدم','User blocked','Usuario bloqueado'):L('تم إلغاء الحظر','User unblocked','Usuario desbloqueado'));
     openMemberProfile(cid,uid);
   }catch(e){toast(e.message);}
+}
+function blockFromProfile(cid,uid,blocked){
+  if(!blocked)return doBlockFromProfile(cid,uid,false);
+  openConfirmSheet({
+    title:L('حظر هذا المستخدم؟','Block this user?','¿Bloquear a este usuario?'),
+    text:blockConfirmText(),
+    confirmLabel:L('حظر','Block','Bloquear'),
+    onConfirm:()=>doBlockFromProfile(cid,uid,true),
+    onCancel:()=>profileOtherMenu(cid,uid)});
 }
 function profileOtherMenu(cid,uid){
   const c=commData&&commData.community&&commData.community.id===cid?commData.community:null;
@@ -15513,12 +15578,40 @@ function renderSupportPage(){
   }
   view.innerHTML=`<div class="support-page">${head}${body}</div>`;
 }
+const globalProfileBlocked={};
+async function doBlockFromGlobalProfile(uid,blocked){
+  try{
+    const d=await post(`/api/users/${uid}/block`,{blocked});
+    globalProfileBlocked[uid]=d.blocked;
+    closeSheet();
+    toast(d.blocked?L('تم حظر المستخدم','User blocked','Usuario bloqueado'):L('تم إلغاء الحظر','User unblocked','Usuario desbloqueado'));
+    openGlobalProfile(uid,{keepScroll:true});
+  }catch(e){toast(e.message);}
+}
+function blockFromGlobalProfile(uid,blocked){
+  if(!blocked)return doBlockFromGlobalProfile(uid,false);
+  openConfirmSheet({
+    title:L('حظر هذا المستخدم؟','Block this user?','¿Bloquear a este usuario?'),
+    text:blockConfirmText(),
+    confirmLabel:L('حظر','Block','Bloquear'),
+    onConfirm:()=>doBlockFromGlobalProfile(uid,true),
+    onCancel:()=>globalProfileMenu(uid)});
+}
 function globalProfileMenu(uid){
   const isMe=uid===me.id;
+  if(!isMe&&!(uid in globalProfileBlocked)){
+    /* Menu opened without a fresh profile load: fetch the real block state
+       first so the row says Block or Unblock correctly. */
+    api('/api/users/'+uid).then(d=>{globalProfileBlocked[uid]=!!(d.user&&d.user.blockedByMe);globalProfileMenu(uid);})
+      .catch(()=>{globalProfileBlocked[uid]=false;globalProfileMenu(uid);});
+    return;
+  }
   const chev=`<span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span>`;
   openSheet(`
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${isMe?L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil'):L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})"><span class="gp-menu-ic">${icon('link',40,'#7c3aed')}</span><span class="gp-menu-label">${L('نسخ رابط البروفايل','Copy profile link','Copiar enlace del perfil')}</span></button>
+    ${!isMe?`<button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="block" onclick="blockFromGlobalProfile(${uid},${globalProfileBlocked[uid]?'false':'true'})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${globalProfileBlocked[uid]?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},null)"><span class="gp-menu-ic">${icon('flag',40,'#f59e0b')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>`:''}
     ${isMe?`${appLanguageRowHtml('global-menu')}
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()"><span class="gp-menu-ic support" aria-hidden="true">!</span><span class="gp-menu-label">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</span>${chev}</button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()"><span class="gp-menu-ic">${icon('refresh',40,'#ec4899')}</span><span class="gp-menu-label">${L('بدّل حساب','Switch account','Cambiar de cuenta')}</span>${chev}</button>
@@ -15974,6 +16067,7 @@ async function openGlobalProfile(uid,opts={}){
   if(isCommunityLocked()){toast(L('أنت داخل المجتمع — اخرج بزر العودة أعلى المجتمع أو Exit من القائمة الجانبية للبروفايل العالمي','You are inside the community — exit to view the global profile'));return openMemberProfile(lockedCommunityId,uid,opts);}
   clearTimers();curComm=null;syncGlobalNav();stopProfileAudio();
   const d=await api('/api/users/'+uid);recordScreen({type:'globalProfile',uid});const u=d.user,gp=d.globalProfile||{},isMe=uid===me.id;
+  globalProfileBlocked[uid]=!!u.blockedByMe;
   const gu={...u,name:gp.name||u.name,avatar:gp.avatar||'',accent:gp.accent||u.accent,online:u.online};
   if(isMe){me.coins=u.coins;me.visibility=u.visibility;me.plus=!!u.plus;me.plusUntil=+u.plusUntil||0;}
   const plusPlan=(boot&&boot.plusPlan)||{price:300,days:30};
@@ -17168,10 +17262,17 @@ async function reportGameChat(matchId,msgId){
   try{await post('/api/report',{targetType:'game-chat',targetId:msgId,matchId,reason});toast('وصل بلاغك، شكرًا');}
   catch(e){toast(e.message);}
 }
-async function blockGameOpponent(uid){
-  if(!confirm('تحظر هذا اللاعب؟ بيوقف الشات والدعوات بينكم.'))return;
-  try{await post(`/api/users/${uid}/block`,{blocked:true});toast('تم الحظر');}
-  catch(e){toast(e.message);}
+function blockGameOpponent(uid){
+  openConfirmSheet({
+    title:L('حظر هذا اللاعب؟','Block this player?','¿Bloquear a este jugador?'),
+    text:L('بيوقف الشات والدعوات بينكم، وتقدر تفك الحظر بعدين.','Chat and invites between you will stop. You can unblock later.','Se detendrán el chat y las invitaciones entre ustedes. Puedes desbloquear después.'),
+    confirmLabel:L('حظر','Block','Bloquear'),
+    onConfirm:async()=>{
+      try{await post(`/api/users/${uid}/block`,{blocked:true});
+        if(typeof globalProfileBlocked!=='undefined')globalProfileBlocked[uid]=true;
+        toast(L('تم الحظر','Blocked','Bloqueado'));}
+      catch(e){toast(e.message);}
+    }});
 }
 function botChatHtml(){
   const chat={messages:botChatMessages,unread:0};
