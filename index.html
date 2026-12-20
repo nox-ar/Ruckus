@@ -3510,6 +3510,257 @@ html[data-app-theme] .topbar .search{background:var(--at-surface2);color:var(--a
 
 
 
+/* ===== App-theme integration sweep (2026-12-20) =====
+   Last in the stylesheet on purpose: pastel/Jeddah must win over the
+   light-appearance layer too, so light/system users don't get a
+   pastel + grey-violet mix. Community covers/banners, custom chat
+   photos and white dropdown menus keep their own colors. */
+html[data-app-theme] body{background:var(--at-bg);color:var(--at-text)}
+html[data-app-theme] #app{background:radial-gradient(circle at 85% -5%,color-mix(in srgb,var(--at-accent2) 25%,transparent),transparent 42%),linear-gradient(180deg,var(--at-bg2),var(--at-bg) 55%);color:var(--at-text)}
+html[data-app-theme] #nav{background:var(--at-surface);border-top-color:var(--at-border)}
+html[data-app-theme] #nav button{color:var(--at-muted)}
+html[data-app-theme] #nav button.on{color:var(--at-primary)}
+html[data-app-theme] .card,html[data-app-theme] .comm-card,html[data-app-theme] .feat-card,html[data-app-theme] .room-card,html[data-app-theme] .notif-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 2px 10px #00000014}
+html[data-app-theme] input,html[data-app-theme] textarea,html[data-app-theme] select{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] input::placeholder,html[data-app-theme] textarea::placeholder{color:var(--at-muted)}
+html[data-app-theme] .muted{color:var(--at-muted)}
+html[data-app-theme] .btn,html[data-app-theme] .chip,html[data-app-theme] .search,html[data-app-theme] .icon-btn{background:var(--at-surface2);color:var(--at-text);border-color:var(--at-border)}
+html[data-app-theme] .btn.primary,html[data-app-theme] .chip.on,html[data-app-theme] .tab.on{background:var(--at-primary);color:#fff}
+html[data-app-theme] .btn.green,html[data-app-theme] .btn.red{color:#fff}
+html[data-app-theme] .tab{background:var(--at-surface2);color:var(--at-muted)}
+html[data-app-theme] .drawer{background:var(--at-surface);color:var(--at-text)}
+html[data-app-theme] .sheet:not(.profile-menu-sheet):not(.mod-ws-sheet):not(.mod-ban-sheet):not(.post-menu-sheet):not(.comm-menu-sheet):not(.host-transfer-sheet):not(.role-action-sheet){background:var(--at-surface);color:var(--at-text)}
+html[data-app-theme] .sheet-item,html[data-app-theme] .mrow,html[data-app-theme] .menu-item{border-bottom-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .comment,html[data-app-theme] .opt{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .comm-tab{color:var(--at-muted)}
+html[data-app-theme] .comm-tab.on{color:var(--at-primary);border-bottom-color:var(--at-primary)}
+html[data-app-theme] .comm-tabs{border-bottom-color:var(--at-border)}
+html[data-app-theme] .lang-switch,html[data-app-theme] .lang-dd-btn{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .lang-switch button{color:var(--at-muted)}
+html[data-app-theme] .lang-switch button.on{background:var(--at-primary);color:#fff}
+html[data-app-theme] .notif-settings-row,html[data-app-theme] .notif-filter{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .online-sheet .mrow-lg{border-bottom-color:var(--at-border)}
+html[data-app-theme] .pinned-row{color:var(--at-text)}
+html[data-app-theme] .levelbar{border-color:var(--at-border)}
+html[data-app-theme] .levelbar .lt{color:var(--at-text)}
+html[data-app-theme] .week:before{background:var(--at-border)}
+html[data-app-theme] .wdot{background:var(--at-surface2);border-color:var(--at-surface);color:var(--at-muted)}
+/* global profile */
+html[data-app-theme] .gp-page{background:radial-gradient(circle at 85% 0%,color-mix(in srgb,var(--at-accent2) 22%,transparent),transparent 240px),radial-gradient(circle at 8% 40%,color-mix(in srgb,var(--at-primary) 16%,transparent),transparent 220px);color:var(--at-text)}
+html[data-app-theme] .gp-card,html[data-app-theme] .gp-tabs-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 14px 34px #0000001f}
+html[data-app-theme] .gp-cover{background:radial-gradient(circle at 88% -20%,color-mix(in srgb,var(--at-accent2) 55%,transparent),transparent 55%),linear-gradient(140deg,var(--at-primary),var(--at-accent2))}
+html[data-app-theme] .gp-icon-btn{color:var(--at-text)}
+html[data-app-theme] .gp-coins{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:#fff}
+html[data-app-theme] .gp-username,html[data-app-theme] .gp-follows button,html[data-app-theme] .gp-bio h3,html[data-app-theme] .gp-music>h3{color:var(--at-muted)}
+html[data-app-theme] .gp-follows b{color:var(--at-text)}
+html[data-app-theme] .gp-title-chip{border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .gp-edit{background:var(--at-surface2);color:var(--at-text);border:1px solid var(--at-border)}
+html[data-app-theme] .gp-bio p{color:var(--at-text)}
+html[data-app-theme] .gp-bio .gp-bio-empty,html[data-app-theme] .gp-empty{color:var(--at-muted)}
+html[data-app-theme] .gp-music .music-card{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .gp-music .music-card span{color:var(--at-muted)}
+html[data-app-theme] .gp-music .music-card .music-plus{color:var(--at-primary)}
+html[data-app-theme] .gp-tabs button{color:var(--at-muted)}
+html[data-app-theme] .gp-tabs button.on{color:var(--at-primary)}
+html[data-app-theme] .gp-tabs button.on:after{background:var(--at-primary)}
+html[data-app-theme] .gp-wall-comment{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .gp-page input{background:var(--at-surface2)!important;color:var(--at-text)!important;border-color:var(--at-border)}
+/* community profile */
+html[data-app-theme] .profile2-top{background:radial-gradient(circle at 88% -8%,color-mix(in srgb,var(--at-accent2) 33%,transparent),transparent 34%),linear-gradient(165deg,var(--at-bg2),var(--at-bg) 70%);color:var(--at-text)}
+html[data-app-theme] .profile2-back,html[data-app-theme] .profile2-menu{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 6px 18px #0000001a}
+html[data-app-theme] .profile2-status{background:var(--at-surface);border-color:var(--at-border);color:var(--at-muted)}
+html[data-app-theme] .profile2-name{text-shadow:none;color:var(--at-text)}
+html[data-app-theme="pastel"] .profile2-name>span[style*="color:#fff"],html[data-app-theme="pastel"] .gp-name>span[style*="color:#fff"]{color:var(--at-text)!important}
+html[data-app-theme] .profile2-username{color:var(--at-muted)}
+html[data-app-theme] .profile2-level{border-color:var(--at-border);background:linear-gradient(180deg,var(--at-surface2),color-mix(in srgb,var(--at-primary) 18%,transparent))}
+html[data-app-theme] .profile2-level .fill{background:linear-gradient(90deg,var(--at-accent2),var(--at-primary))}
+html[data-app-theme] .profile2-level .lv-text{color:var(--at-text);text-shadow:none}
+html[data-app-theme] .profile2-stats{background:var(--at-surface);border-color:var(--at-border);box-shadow:0 12px 28px #00000014;color:var(--at-text)}
+html[data-app-theme] .profile2-stats>*+*{border-left-color:var(--at-border)}
+html[data-app-theme] .profile2-stats b{color:var(--at-text)}
+html[data-app-theme] .profile2-stats span{color:var(--at-muted)}
+html[data-app-theme] .profile2-lower{background:linear-gradient(180deg,var(--at-surface),var(--at-bg));color:var(--at-text)}
+html[data-app-theme] .profile2-lower h3,html[data-app-theme] .profile2-bio-head h3{color:var(--at-text)}
+html[data-app-theme] .profile2-bio-head span,html[data-app-theme] .profile2-bio .bio-tap{color:var(--at-muted)}
+html[data-app-theme] .profile2-tabs{border-top-color:var(--at-border)}
+html[data-app-theme] .profile2-tabs button{background:var(--at-surface2);color:var(--at-muted)}
+html[data-app-theme] .profile2-tabs button.on{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:#fff;box-shadow:0 8px 18px color-mix(in srgb,var(--at-primary) 35%,transparent)}
+html[data-app-theme] .profile2-title-chip{border-color:var(--at-border);color:var(--at-muted)}
+html[data-app-theme] .profile-wiki-head h3,html[data-app-theme] .profile-wiki-reorder{color:var(--at-muted)}
+html[data-app-theme] .profile-wiki-card,html[data-app-theme] .profile-wiki-name{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .profile-wiki-add,html[data-app-theme] .profile-wiki-empty{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-muted)}
+html[data-app-theme] .profile-wiki-move{background:var(--at-surface2);color:var(--at-text)}
+/* chat interior: default background follows theme; custom photo keeps
+   its image (inline background-image) under a theme-tinted shade */
+html[data-app-theme] .chat-bg-layer{background-color:var(--at-bg)}
+html[data-app-theme] .chat-bg-layer:not(.sadu):not([style*="url("]){background-image:linear-gradient(160deg,var(--at-bg2),var(--at-bg))!important}
+html[data-app-theme] .chat-bg-layer::after{background:linear-gradient(180deg,color-mix(in srgb,var(--at-bg) 14%,transparent),color-mix(in srgb,var(--at-bg) 28%,transparent) 55%,color-mix(in srgb,var(--at-bg) 40%,transparent))}
+html[data-app-theme] .chat-screen .chat-head-wrap,html[data-app-theme] .chat-screen .dm-head{color:var(--at-text);text-shadow:0 1px 4px color-mix(in srgb,var(--at-bg) 85%,transparent)}
+html[data-app-theme] .chat-screen>.muted,html[data-app-theme] .chat-screen .chat-empty{color:var(--at-muted);text-shadow:none}
+html[data-app-theme] .chat-screen .composer{background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--at-bg) 55%,transparent) 42%,color-mix(in srgb,var(--at-bg) 85%,transparent))}
+html[data-app-theme] .chat-screen #quoteBar,html[data-app-theme] .chat-screen .join-chat-bar{background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--at-bg) 80%,transparent));text-shadow:none;color:var(--at-text)}
+html[data-app-theme] .chat-ptr{background:var(--at-surface);color:var(--at-text);border:1px solid var(--at-border)}
+html[data-app-theme] .msg-meta-bottom{color:var(--at-muted);text-shadow:none}
+html[data-app-theme] .msg-row .msg-actions-btn{color:var(--at-muted)}
+html[data-app-theme] .load-older-btn{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .msg-row.me .bubble:not(.poll-bubble){background:var(--at-primary);color:#fff}
+html[data-app-theme] .composer{background:var(--at-surface);border-top:1px solid var(--at-border)}
+/* store + wheel */
+html[data-app-theme] .store-title{color:var(--at-text)}
+html[data-app-theme] .store-balance{background:linear-gradient(90deg,var(--at-primary),var(--at-accent2));color:#fff}
+html[data-app-theme] .store-balance .sb-plus{color:var(--at-primary)}
+html[data-app-theme] .store-round{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .store-cat{color:var(--at-muted)}
+html[data-app-theme] .store-cat .sc-tile{background:var(--at-surface2);color:var(--at-primary);border:1px solid var(--at-border)}
+html[data-app-theme] .store-cat.on{color:var(--at-primary)}
+html[data-app-theme] .store-cat.on::after{background:var(--at-primary)}
+html[data-app-theme] .store-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 2px 10px #00000014}
+html[data-app-theme] .store-preview{background:var(--at-surface2)}
+html[data-app-theme] .store-card-name{color:var(--at-text)}
+html[data-app-theme] .store-card-kind,html[data-app-theme] .store-old-price,html[data-app-theme] .store-empty{color:var(--at-muted)}
+html[data-app-theme] .store-free{background:var(--at-surface2);color:var(--at-muted)}
+html[data-app-theme] .store-cell{background:var(--at-surface);color:var(--at-text)}
+html[data-app-theme] .wallet-store-btn{background:var(--at-primary);color:#fff}
+html[data-app-theme] .wheel-page{background:radial-gradient(420px 320px at 50% 0,color-mix(in srgb,var(--at-accent2) 38%,transparent),transparent),linear-gradient(180deg,var(--at-bg2),var(--at-bg));color:var(--at-text)}
+html[data-app-theme] .wheel-status{color:var(--at-muted)}
+html[data-app-theme] .wheel-prize{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .wheel-community-chip{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .wheel-community-logo{background:var(--at-surface2)}
+html[data-app-theme] .wheel-mini{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+/* leaderboard (inline container background overridden; custom
+   leaderboard photo still shows under the theme shade) */
+html[data-app-theme] [data-lb-cid]:not([style*="url("]){background:linear-gradient(180deg,var(--at-bg2),var(--at-bg) 340px)!important}
+html[data-app-theme] [data-lb-cid]{color:var(--at-text)}
+html[data-app-theme] .lb-tab{color:var(--at-muted);background:var(--at-surface2)}
+html[data-app-theme] .lb-tab.on{background:var(--at-primary);color:#fff}
+html[data-app-theme] .lb-row{background:var(--at-surface);border-bottom-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .mountains{background:linear-gradient(160deg,transparent 55%,color-mix(in srgb,var(--at-accent2) 45%,transparent) 56%),linear-gradient(200deg,transparent 45%,color-mix(in srgb,var(--at-primary) 40%,transparent) 46%),linear-gradient(175deg,transparent 62%,color-mix(in srgb,var(--at-primary) 55%,transparent) 63%)}
+html[data-app-theme] .podium .muted{color:var(--at-muted)!important}
+html[data-app-theme] [data-lb-cid] p[style]{color:var(--at-muted)!important}
+html[data-app-theme] [data-lb-cid] .card{background:var(--at-surface)!important;color:var(--at-text)}
+html[data-app-theme] .rank-row{border-bottom-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .badge-chip{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .badge-chip.sel{background:var(--at-primary);color:#fff}
+html[data-app-theme] .repbar{border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .repbar .fillb{background:linear-gradient(90deg,var(--at-accent2),var(--at-primary))}
+html[data-app-theme] .check-grid i{background:var(--at-surface2)}
+html[data-app-theme] .check-grid i.on{background:var(--at-primary)}
+html[data-app-theme] [data-lb-cid] div[style*="background:#000"]{background:var(--at-surface)!important;color:var(--at-text);border:1px solid var(--at-border)}
+/* games */
+html[data-app-theme] .game-card{background:linear-gradient(150deg,var(--at-primary),var(--at-accent2))!important;color:#fff;box-shadow:0 10px 24px color-mix(in srgb,var(--at-primary) 35%,transparent)}
+html[data-app-theme] .game-card .muted{color:#ffffffd9}
+html[data-app-theme] .game-chat{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .game-chat-head{color:var(--at-text)}
+html[data-app-theme] .game-chat-body{border-top-color:var(--at-border)}
+html[data-app-theme] .game-chat-msg{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .game-chat-msg.me{background:var(--at-primary);color:#fff}
+html[data-app-theme] .game-chat-quick button{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .game-chat-stickers button{background:var(--at-surface2)}
+html[data-app-theme] .xo button{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .mem button{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .mem button.open{background:var(--at-surface)}
+/* floating bar inside community */
+html[data-app-theme] .floatbar{background:color-mix(in srgb,var(--at-surface) 97%,transparent);border-color:var(--at-border);box-shadow:0 14px 38px #00000026;color:var(--at-text)}
+html[data-app-theme] .floatbar button{color:var(--at-text)}
+html[data-app-theme] .floatbar .fb-ic,html[data-app-theme] .floatbar .fb-plain{color:var(--at-muted)}
+html[data-app-theme] .floatbar button.plus{border-color:var(--at-primary);color:var(--at-primary)}
+html[data-app-theme] .floatbar button.plus.open{background:var(--at-primary);color:#fff;border-color:var(--at-primary)}
+html[data-app-theme] .floatbar .fb-ava{border-color:var(--at-surface)}
+html[data-app-theme] .floatbar .fb-ava.empty{background:var(--at-surface2);color:var(--at-muted)}
+html[data-app-theme] .floatbar .fb-dot{border-color:var(--at-surface)}
+/* all-members page */
+html[data-app-theme] .am-page{background:var(--at-bg);color:var(--at-text)}
+html[data-app-theme] .am-head{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:#fff}
+html[data-app-theme] .am-iconbtn{color:#fff}
+html[data-app-theme] .am-sec{background:var(--at-surface2);color:var(--at-primary)}
+html[data-app-theme] .am-row{border-bottom-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme="pastel"] .am-name-line b[style*="color:#fff"]{color:var(--at-text)!important}
+html[data-app-theme] .am-sub,html[data-app-theme] .am-self,html[data-app-theme] .am-empty{color:var(--at-muted)}
+html[data-app-theme] .am-search .am-search-ic{color:var(--at-muted)}
+/* new-member start + starter assistant */
+html[data-app-theme] .new-start{background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--at-accent2) 30%,transparent),transparent 55%),color-mix(in srgb,var(--at-bg) 96%,transparent);color:var(--at-text)}
+html[data-app-theme] .ns-kicker,html[data-app-theme] .ns-skip,html[data-app-theme] .ns-sub,html[data-app-theme] .ns-meta small,html[data-app-theme] .ns-empty{color:var(--at-muted)}
+html[data-app-theme] .ns-tile{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .ns-tile.sel{border-color:var(--at-primary);background:var(--at-surface2)}
+html[data-app-theme] .ns-row{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .ns-empty{background:var(--at-surface)}
+html[data-app-theme] .ns-continue{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));box-shadow:0 12px 28px color-mix(in srgb,var(--at-primary) 40%,transparent)}
+html[data-app-theme] .ns-join.joined{background:var(--at-surface2);color:var(--at-primary)}
+html[data-app-theme] .assistant-guide.ag-dim{background:color-mix(in srgb,var(--at-bg) 72%,transparent)}
+html[data-app-theme] .assistant-ring{border-color:var(--at-primary);box-shadow:0 0 0 9999px color-mix(in srgb,var(--at-bg) 72%,transparent),0 0 0 4px color-mix(in srgb,var(--at-primary) 30%,transparent),0 0 24px color-mix(in srgb,var(--at-primary) 55%,transparent)}
+html[data-app-theme] .ag-sheet{background:linear-gradient(180deg,var(--at-surface),var(--at-bg));border-top-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .ag-handle{background:var(--at-border)}
+html[data-app-theme] .ag-dots i{background:var(--at-border)}
+html[data-app-theme] .ag-dots i.on{background:var(--at-primary)}
+html[data-app-theme] .ag-skip,html[data-app-theme] .ag-sub{color:var(--at-muted)}
+html[data-app-theme] .ag-next{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));box-shadow:0 12px 28px color-mix(in srgb,var(--at-primary) 40%,transparent)}
+/* wiki catalog + entry + post page bar */
+html[data-app-theme] .wiki-cat{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .wiki-cat-head{background:linear-gradient(160deg,var(--at-primary),var(--at-accent2));color:#fff}
+html[data-app-theme] .wiki-cat-note{color:var(--at-muted)}
+html[data-app-theme] .wiki-folder-row{border-top-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .wiki-folder-row .cnt{color:var(--at-muted)}
+html[data-app-theme] .wiki-entry-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .wiki-tabs button{background:var(--at-surface2);color:var(--at-muted)}
+html[data-app-theme] .wiki-tabs button.on{background:var(--at-primary);color:#fff}
+html[data-app-theme] .wreq-tabs button{color:var(--at-muted)}
+html[data-app-theme] .wreq-tabs button.on{color:var(--at-primary);border-bottom-color:var(--at-primary)}
+html[data-app-theme] .wiki-main{background:var(--at-surface);color:var(--at-text)}
+html[data-app-theme] .wiki-main-img{background:var(--at-surface2)}
+html[data-app-theme] .wiki-info-table td:first-child{color:var(--at-primary)}
+html[data-app-theme] .wiki-pick-row{border-bottom-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .wiki-pick-radio{border-color:var(--at-border)}
+html[data-app-theme] .wiki-contrib{color:var(--at-muted)}
+html[data-app-theme] .wiki-entry-page,html[data-app-theme] .post-page{background:var(--at-bg);color:var(--at-text)}
+html[data-app-theme] .wiki-entry-hero{background:linear-gradient(180deg,color-mix(in srgb,var(--at-primary) 55%,#000),color-mix(in srgb,var(--at-primary) 30%,transparent) 62%,var(--at-bg) 100%)}
+html[data-app-theme] .wiki-entry-herofade{background:linear-gradient(180deg,#000000b3 0%,#00000059 42%,transparent 62%,var(--at-bg) 100%)}
+html[data-app-theme] .wiki-entry-sec,html[data-app-theme] .post-page-sec{background:var(--at-surface)}
+html[data-app-theme] .wiki-entry-sec>h3,html[data-app-theme] .post-page-sec>h3{background:var(--at-surface2);color:var(--at-muted)}
+html[data-app-theme] .wiki-entry-about,html[data-app-theme] .post-page-text,html[data-app-theme] .post-page .blog-panel{color:var(--at-text)}
+html[data-app-theme] .wiki-entry-person{background:var(--at-surface);border-top-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .wiki-entry-person b,html[data-app-theme] .post-page-author .nm{color:var(--at-primary)}
+html[data-app-theme] .wiki-entry-person .when,html[data-app-theme] .wiki-entry-empty,html[data-app-theme] .post-page-author .tm,html[data-app-theme] .post-page-counts{color:var(--at-muted)}
+html[data-app-theme] .wiki-add-desc{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .wiki-coins-wrap{background:var(--at-surface);border-top-color:var(--at-border)}
+html[data-app-theme] .wiki-entry-extra .wiki-info-table td{border-color:var(--at-border)}
+html[data-app-theme] .wiki-entry-extra .wiki-info-table td:first-child{color:var(--at-primary)}
+html[data-app-theme] .post-page-title,html[data-app-theme] .post-page-author{color:var(--at-text)}
+html[data-app-theme] .post-page .opt{background:var(--at-surface2);color:var(--at-text);border-color:var(--at-border)}
+html[data-app-theme] .post-page .opt .fill{background:color-mix(in srgb,var(--at-primary) 28%,transparent)}
+html[data-app-theme] .blog-panel{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .blog-block-wrap{background:var(--at-surface);border-bottom-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .blog-toolbar{background:var(--at-surface);color:var(--at-text);border:1px solid var(--at-border)}
+html[data-app-theme] .blog-toolbar button{color:var(--at-text)}
+html[data-app-theme] .blog-toolbar button.on{background:var(--at-surface2);color:var(--at-primary)}
+/* contact / support */
+html[data-app-theme] .support-page{color:var(--at-text)}
+html[data-app-theme] .support-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .support-card input,html[data-app-theme] .support-card textarea,html[data-app-theme] .support-attach{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .support-type{color:var(--at-muted);border-color:var(--at-border)}
+html[data-app-theme] .support-type.on{color:#fff}
+html[data-app-theme] .support-send{background:var(--at-primary);color:#fff}
+html[data-app-theme] .support-note{color:var(--at-muted)}
+html[data-app-theme] .support-ticket{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .support-reply{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .support-status.closed{background:var(--at-surface2);color:var(--at-muted)}
+/* developer settings leftovers (white text on white cards) */
+html[data-app-theme] .dev-page{color:var(--at-text)}
+html[data-app-theme] .dev-card,html[data-app-theme] .dev-tile{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 10px 26px #00000014}
+html[data-app-theme] .dev-card p,html[data-app-theme] .dev-sub{color:var(--at-muted)}
+html[data-app-theme] .dev-card label,html[data-app-theme] .dev-store-settings label{color:var(--at-text)}
+html[data-app-theme] .dev-btn.ghost{background:var(--at-surface2);color:var(--at-text);border:1px solid var(--at-border)}
+html[data-app-theme] .dev-btn.blue{background:var(--at-primary);color:#fff}
+html[data-app-theme] .dev-section-back{background:var(--at-surface2);color:var(--at-text);border:1px solid var(--at-border)}
+html[data-app-theme] .dev-acct-filter{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .dev-acct-sub,html[data-app-theme] .dev-acct-empty,html[data-app-theme] .dev-stat span,html[data-app-theme] .dev-bar span,html[data-app-theme] .dev-wheel-name span,html[data-app-theme] .dev-store-card .dev-frame-main span{color:var(--at-muted)}
+html[data-app-theme] .dev-stat,html[data-app-theme] .dev-store-card,html[data-app-theme] .dev-store-tab{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .dev-store-price-row input,html[data-app-theme] .dev-wheel-name input,html[data-app-theme] .dev-wheel-ctl input{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .dev-wheel-ctl button{background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .dev-theme-card{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .dev-theme-desc{color:var(--at-muted)}
+html[data-app-theme] .dev-bar i{background:linear-gradient(180deg,var(--at-accent2),var(--at-primary))}
+html[data-app-theme] .drawer-dev-item{color:var(--at-primary)!important}
+
 /* font-size safeguards: bigger text must never break the layout */
 html,body{overflow-x:clip}
 button{max-width:100%}
