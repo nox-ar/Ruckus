@@ -17,7 +17,7 @@ try{var _ap=localStorage.getItem('saudimino-appearance');if(_ap!=='dark'&&_ap!==
 document.documentElement.dataset.appearanceChoice=_ap;
 document.documentElement.dataset.appearance=_ap==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):_ap;
 try{var _at=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}').appTheme;if(_at==='pastel'||_at==='jeddah'){document.documentElement.dataset.appTheme=_at;var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_at==='pastel'?'#fff6f1':'#062a3a';}}catch(e){}
-if(document.documentElement.dataset.appearance==='light'){var _mt=document.querySelector('meta[name="theme-color"]');if(_mt)_mt.content='#f4f5fb';}}catch(e){}
+if(!document.documentElement.dataset.appTheme&&document.documentElement.dataset.appearance==='light'){var _mt=document.querySelector('meta[name="theme-color"]');if(_mt)_mt.content='#f4f5fb';}}catch(e){}
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
 if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
@@ -3410,6 +3410,43 @@ select{color-scheme:light}
 @keyframes lvupRing{from{transform:scale(.55);opacity:1}to{transform:scale(1.7);opacity:0}}
 @media (prefers-reduced-motion:reduce){.lvup,.lvup-badge,.lvup-title,.lvup-sub{animation:none}.lvup-rays,.lvup .boost-unlock-confetti{display:none}}
 
+/* Login + signup follow the developer app theme too. This block sits
+   after the light-appearance layer so pastel/Jeddah win over it, and
+   covers the auth-only pieces the generic theme rules miss (logo ring,
+   inline-colored links, hints, language switcher). No data-app-theme
+   (the «current» theme) = unchanged. */
+html[data-app-theme] body{background:var(--at-bg);color:var(--at-text)}
+html[data-app-theme] #app{background:radial-gradient(circle at 85% -5%,var(--at-accent2)40,transparent 42%),linear-gradient(180deg,var(--at-bg2),var(--at-bg) 55%);color:var(--at-text)}
+html[data-app-theme] .auth-wrap{color:var(--at-text)}
+html[data-app-theme] .auth-wrap h1{color:var(--at-text)}
+html[data-app-theme] .auth-wrap .muted{color:var(--at-muted)}
+html[data-app-theme] .auth-wrap .card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 10px 30px #0000001f}
+html[data-app-theme] .auth-wrap input{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .auth-wrap input::placeholder{color:var(--at-muted)}
+html[data-app-theme] .auth-wrap input:focus{border-color:var(--at-primary);outline:2px solid var(--at-primary)44}
+html[data-app-theme] .auth-wrap .btn.primary{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2))!important;color:#fff}
+html[data-app-theme] .auth-wrap .btn:not(.primary){background:var(--at-surface2);color:var(--at-text)}
+html[data-app-theme] .auth-wrap a{color:var(--at-primary)!important}
+html[data-app-theme] .auth-wrap .forgot-row a,html[data-app-theme] .auth-wrap .gmail-hint{color:var(--at-muted)!important}
+html[data-app-theme] .auth-wrap .logo-ring{background:radial-gradient(circle at 50% 45%,var(--at-surface2),var(--at-bg2));border-color:var(--at-primary);box-shadow:0 0 34px var(--at-primary)66,inset 0 0 24px var(--at-accent2)44;color:var(--at-text)}
+html[data-app-theme] .auth-wrap .lang-dd-btn{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .auth-wrap .err{color:#e5484d}
+
+html[data-app-theme] #maintenanceWrap{background:radial-gradient(circle at 18% 30%,var(--at-accent2)55,transparent 46%),radial-gradient(circle at 88% 72%,var(--at-primary)55,transparent 44%),radial-gradient(circle at 50% 38%,var(--at-bg2),var(--at-bg) 74%);color:var(--at-text)}
+html[data-app-theme] .maint-card{color:var(--at-text)}
+html[data-app-theme] .maint-card .logo-ring{background:radial-gradient(circle at 50% 45%,var(--at-surface2),var(--at-bg2));border-color:var(--at-primary);box-shadow:0 0 34px var(--at-primary)66,inset 0 0 24px var(--at-accent2)44;color:var(--at-text)}
+html[data-app-theme] .maint-chip{border-color:var(--at-accent2);background:var(--at-surface);color:var(--at-accent2)}
+html[data-app-theme] .maint-msg{color:var(--at-muted)}
+html[data-app-theme] .maint-bg-logo i{border-color:var(--at-primary)}
+html[data-app-theme] .maint-bg-logo i:nth-child(2){border-color:var(--at-accent2)}
+html[data-app-theme] .maint-bg-logo b{color:var(--at-text)}
+html[data-app-theme] .maint-gear rect{fill:var(--at-accent2)}
+html[data-app-theme] .maint-gear-wrap stop:first-child{stop-color:var(--at-accent2)}
+html[data-app-theme] .maint-gear-wrap stop:last-child{stop-color:var(--at-primary)}
+html[data-app-theme] .maint-gear-wrap svg>circle{fill:var(--at-surface)99;stroke:var(--at-primary)}
+html[data-app-theme] .maint-progress{background:var(--at-border)}
+html[data-app-theme] .maint-progress i{background:linear-gradient(90deg,var(--at-primary),var(--at-accent2))}
+
 /* font-size safeguards: bigger text must never break the layout */
 html,body{overflow-x:clip}
 button{max-width:100%}
@@ -3844,7 +3881,7 @@ function resolvedAppearance(){return appearance==='system'?(appearanceMq&&appear
 function applyAppearance(){
   const r=resolvedAppearance(),de=document.documentElement;
   de.dataset.appearance=r;de.dataset.appearanceChoice=appearance;
-  const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=r==='light'?'#f4f5fb':'#120d2e';
+  const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=de.dataset.appTheme==='pastel'?'#fff6f1':de.dataset.appTheme==='jeddah'?'#062a3a':(r==='light'?'#f4f5fb':'#120d2e');
   document.querySelectorAll('[data-appearance-choice]').forEach(b=>b.classList.toggle('on',b.dataset.appearanceChoice===appearance));
 }
 if(appearanceMq){const onMq=()=>{if(appearance==='system')applyAppearance();};
