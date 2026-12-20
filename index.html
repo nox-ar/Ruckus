@@ -491,6 +491,13 @@ body.swipe-back-active{overflow-x:hidden}
 .notif-pref.dim{opacity:.45}
 .notif-pref .switch{border:0;cursor:pointer;padding:0}
 .notif-off-label{color:#f87171;font-size:calc(11.5px*var(--fs,1));font-weight:800}
+.push-prompt{text-align:center;padding:6px 4px 2px}
+.push-prompt-ic{width:72px;height:72px;margin:2px auto 12px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#0ea5e9);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px #22c55e45}
+.push-prompt h3{font-size:calc(20px*var(--fs,1));margin:0 0 8px}
+.push-prompt p{font-size:calc(14px*var(--fs,1));line-height:1.85;margin:0 auto 6px;max-width:340px}
+.push-prompt .push-prompt-note{font-size:calc(12px*var(--fs,1))}
+.push-prompt-enable{width:100%;min-height:52px;font-size:calc(16px*var(--fs,1));font-weight:900;margin-top:14px}
+.push-prompt-later{width:100%;min-height:48px;font-size:calc(15px*var(--fs,1));font-weight:800;margin-top:9px;background:#f1f0f7;color:#3d3866;border:0;border-radius:999px;cursor:pointer}
 html[data-appearance="light"] .notif-card{background:#f1eefc}
 html[data-appearance="light"] .notif-settings-row,html[data-appearance="light"] .notif-filter{background:#eceef8;border-color:#d8dbe6}
 html[data-appearance="light"] .notif-mark{border-color:#c9cbe0}
@@ -6878,6 +6885,7 @@ async function bootApp(){
   if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);
   if(me&&me.interestsPending)setTimeout(maybeShowNewStart,600);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
+  if(me){pushPromptTries=0;setTimeout(maybeShowPushPrompt,1000);}
   if(me){
     try{
       const saved=JSON.parse(sessionStorage.getItem('saudimino-refresh-restore')||'null');
@@ -7274,6 +7282,97 @@ async function ensurePushSubscription(){
     return sub;
   }catch(e){return currentPushSub();}
 }
+
+/* ===== Push enable prompt on entry =====
+   Members who have not enabled Push on this device get one clear
+   sheet shortly after entering (after email verification, the
+   welcome gift, new-member start and the starter assistant, never
+   stacked on them): one tap enables, "Later" snoozes a week on
+   this device for this account so it does not nag every entry.
+   The snooze is stamped when the sheet shows, so closing it by the
+   backdrop also counts as later. Denied / unsupported devices get
+   plain instructions instead of a dead enable button, snoozed a
+   month. Turning Push off in settings snoozes a month too. */
+let pushPromptTimer=null,pushPromptShownFor=0,pushPromptTries=0;
+function pushPromptKey(){return 'saudimino-push-prompt-'+(me?me.id:'');}
+function pushPromptSnooze(days){
+  try{localStorage.setItem(pushPromptKey(),String(Date.now()+days*86400e3));}catch(e){}
+}
+function pushPromptSnoozed(){
+  try{return (+localStorage.getItem(pushPromptKey())||0)>Date.now();}catch(e){return false;}
+}
+async function maybeShowPushPrompt(){
+  if(!me||pushPromptShownFor===me.id)return;
+  const retry=ms=>{clearTimeout(pushPromptTimer);
+    if(++pushPromptTries>120)return; /* give up this entry; next entry retries */
+    pushPromptTimer=setTimeout(maybeShowPushPrompt,ms);};
+  if(document.hidden||document.getElementById('splash')||document.getElementById('pinLock')
+    ||document.documentElement.classList.contains('app-updating')
+    ||document.getElementById('welcomeGift')||welcomeGiftShowing||me.welcomeGiftPending
+    ||document.getElementById('newStart')||newStartShowing||me.interestsPending
+    ||document.getElementById('assistantGuide')||assistantShowing||me.assistantPending
+    ||document.getElementById('peakParty')||document.getElementById('promoCelebrate')
+    ||document.getElementById('lvup')
+    ||($('#sheetWrap')&&$('#sheetWrap').classList.contains('open'))){retry(1200);return;}
+  if(me.emailVerified===false){retry(2000);return;}
+  if(pushPromptSnoozed())return;
+  const uid=me.id;
+  if(pushSupported()){
+    const sub=await currentPushSub().catch(()=>null);
+    if(!me||me.id!==uid||pushPromptShownFor===uid)return;
+    if(sub)return; /* already enabled on this device */
+    if(Notification.permission==='granted'){
+      /* Permission granted but no subscription (turned off here or
+         pruned): still prompt, one tap re-subscribes. */
+    }
+  }
+  if(!me||me.id!==uid)return;
+  /* Re-check blockers after the await above. */
+  if(document.getElementById('splash')||document.getElementById('welcomeGift')
+    ||document.getElementById('newStart')||document.getElementById('assistantGuide')
+    ||($('#sheetWrap')&&$('#sheetWrap').classList.contains('open'))){retry(1200);return;}
+  pushPromptShownFor=uid;
+  const supported=pushSupported();
+  const denied=supported&&Notification.permission==='denied';
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  pushPromptSnooze(supported&&!denied?7:30);
+  const body=!supported
+    ?(ios&&!standalone
+      ?L('على الآيفون: أضف Saudimino للشاشة الرئيسية أولًا (مشاركة ← إضافة إلى الشاشة الرئيسية)، ثم افتحه من الأيقونة وفعّل الإشعارات من إعدادات إشعارات الجوال.','On iPhone: add Saudimino to your Home Screen first (Share → Add to Home Screen), open it from the icon, then enable notifications in Push Notification Settings.','En iPhone: añade Saudimino a tu pantalla de inicio primero (Compartir → Añadir a pantalla de inicio), ábrelo desde el icono y activa las notificaciones en los ajustes de notificaciones.')
+      :L('متصفحك الحالي ما يدعم إشعارات Push. جرّب تثبيت Saudimino كتطبيق أو متصفحًا أحدث عشان توصلك المنشنات والرسائل برا التطبيق.','This browser does not support push notifications. Try installing Saudimino as an app or a newer browser so mentions and messages reach you outside the app.','Este navegador no admite notificaciones push. Prueba a instalar Saudimino como app o un navegador más nuevo para recibir menciones y mensajes fuera de la app.'))
+    :denied
+      ?L('الإشعارات محظورة من إعدادات المتصفح لهذا الموقع. اسمح بها من إعدادات الموقع ثم فعّلها من إعدادات إشعارات الجوال، عشان توصلك المنشنات والرسائل برا التطبيق.','Notifications are blocked in this site’s browser settings. Allow them there, then enable them in Push Notification Settings so mentions and messages reach you outside the app.','Las notificaciones están bloqueadas en los ajustes del navegador para este sitio. Permítelas allí y actívalas en los ajustes de notificaciones para recibir menciones y mensajes fuera de la app.')
+      :L('فعّلها عشان توصلك المنشنات والرسائل على جوالك حتى والتطبيق مقفل. بضغطة وحدة، وتقدر تقفلها أي وقت من إعدادات إشعارات الجوال.','Turn them on so mentions and messages reach your phone even when the app is closed. One tap, and you can turn them off anytime in Push Notification Settings.','Actívalas para que las menciones y los mensajes lleguen a tu teléfono aunque la app esté cerrada. Un toque, y puedes desactivarlas cuando quieras en los ajustes de notificaciones.');
+  openSheet(`<div class="push-prompt" role="dialog" aria-modal="true"
+      aria-label="${L('تفعيل إشعارات الجوال','Turn on phone notifications','Activar notificaciones del teléfono')}">
+    <div class="push-prompt-ic">${icon('bell',34)}</div>
+    <h3>${L('فعّل إشعارات الجوال','Turn on phone notifications','Activa las notificaciones')}</h3>
+    <p class="muted" id="pushPromptBody">${body}</p>
+    ${supported&&!denied?`<button type="button" class="btn green push-prompt-enable" id="pushPromptEnable"
+      onclick="enablePushFromPrompt(this)">${icon('bell',18)} ${L('تفعيل الإشعارات','Enable notifications','Activar notificaciones')}</button>`:''}
+    <button type="button" class="push-prompt-later" onclick="closeSheet()">${supported&&!denied
+      ?L('لاحقًا','Later','Más tarde'):L('فهمت','Got it','Entendido')}</button>
+    ${supported&&!denied?`<p class="muted push-prompt-note" style="margin-top:10px">${L('إذا أجلتها بنذكّرك بعد أسبوع، مو كل مرة تدخل.','If you put it off, we will remind you in a week — not every time you enter.','Si lo dejas para luego, te lo recordaremos en una semana, no cada vez que entres.')}</p>`:''}
+  </div>`);
+}
+async function enablePushFromPrompt(btn){
+  if(btn){btn.disabled=true;btn.textContent=L('جارٍ التفعيل…','Enabling…','Activando…');}
+  await enablePush();
+  const sub=await currentPushSub().catch(()=>null);
+  if(sub){
+    try{localStorage.removeItem(pushPromptKey());}catch(e){}
+    closeSheet();return;
+  }
+  /* Not enabled (permission refused or an error): explain in place
+     and leave the Later button; the week snooze is already stamped. */
+  const body=document.getElementById('pushPromptBody');
+  if(body&&pushSupported()&&Notification.permission==='denied')
+    body.textContent=L('ما انسمح بالإشعارات. تقدر تسمح بها من إعدادات المتصفح لهذا الموقع، ثم تفعّلها من إعدادات إشعارات الجوال وقت ما تبغى.','Notification permission was not granted. You can allow it in this site’s browser settings, then enable notifications in Push Notification Settings whenever you like.','No se concedió el permiso de notificaciones. Puedes permitirlo en los ajustes del navegador para este sitio y activar las notificaciones cuando quieras.');
+  if(btn){btn.disabled=false;
+    btn.innerHTML=`${icon('bell',18)} ${L('حاول مرة ثانية','Try again','Intentar de nuevo')}`;}
+}
+
 let notifState={cid:null,filter:'all'};
 function notifCatOf(n){
   if(n.category)return n.category;
@@ -7480,20 +7579,21 @@ async function toggleCommunityNotify(cid,key,on){
 async function enablePush(){
   try{
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast(L('ما انسمح بالإشعارات','Notification permission was not granted'));loadPushDevice();return;}
+    if(perm!=='granted'){toast(L('ما انسمح بالإشعارات','Notification permission was not granted','No se concedió el permiso de notificaciones'));loadPushDevice();return;}
     const reg=await navigator.serviceWorker.ready;
     pushCfg=await api('/api/push/config',{fresh:true});
     let sub=await ensurePushSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToBytes(pushCfg.publicKey)});
     await post('/api/push/subscribe',{subscription:sub.toJSON()});
-    toast(L('تفعّلت إشعارات Push ✓','Push notifications enabled ✓'));
-  }catch(e){toast(e.message||L('تعذر تفعيل الإشعارات','Could not enable notifications'));}
+    toast(L('تفعّلت إشعارات Push ✓','Push notifications enabled ✓','Notificaciones push activadas ✓'));
+  }catch(e){toast(e.message||L('تعذر تفعيل الإشعارات','Could not enable notifications','No se pudieron activar las notificaciones'));}
   loadPushDevice();
 }
 async function disablePush(){
   try{
     const sub=await currentPushSub();
     if(sub){await post('/api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();}
+    pushPromptSnooze(30);
     toast(L('أوقفت إشعارات Push على هذا الجهاز','Push notifications turned off on this device'));
   }catch(e){toast(e.message);}
   loadPushDevice();
