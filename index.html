@@ -1845,11 +1845,11 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .msg-discard{color:#ffffffaa;font-size:calc(11px*var(--fs,1));padding:4px 6px}
 .read-ticks{color:#7dd3fc;font-weight:900;letter-spacing:-2px}
 /* chat mentions by nickname */
-.mention-box{margin:0 10px 6px;background:rgba(24,17,48,.97);border:1px solid #ffffff2a;border-radius:18px;box-shadow:0 12px 30px #000a;overflow:hidden;max-height:264px;overflow-y:auto}
+.mention-box{margin:0;background:rgba(8,6,16,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:none;border-radius:14px 14px 0 0;box-shadow:0 -8px 24px #0008;overflow:hidden;max-height:228px;overflow-y:auto}
 .mention-box.hidden{display:none}
 .mention-head{padding:9px 14px 4px;color:#b9aef5;font-size:calc(11.5px*var(--fs,1));font-weight:900}
-.mention-item{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:8px 12px;color:#fff}
-.mention-item.on,.mention-item:active{background:#7c3aed55}
+.mention-item{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:7px 12px;color:#fff;background:transparent;border:none}
+.mention-item.on,.mention-item:active{background:#ffffff1f}
 .mention-item .mn-name{flex:1;min-width:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mention-item .mn-user{color:#b9aef5;font-size:calc(11.5px*var(--fs,1));flex:none}
 .mention-chip{display:inline;background:#7c3aed2e;color:#6d28d9;font-weight:900;border-radius:7px;padding:0 5px;cursor:pointer;unicode-bidi:plaintext}
@@ -3361,11 +3361,6 @@ body.community-immersive .chat-screen{width:100vw;max-width:none}
 .lang-dd-menu{background:#fff;border-color:#e3e5f2;box-shadow:0 16px 40px #12082e33}
 .lang-dd-opt{color:#1b1830}
 .lang-dd-opt:hover,.lang-dd-opt.on{background:#f0efff}
-.mention-box{background:#fff;border-color:#e3e5f2;color:#1b1830;box-shadow:0 12px 30px #12082e2e}
-.mention-head{color:#8a86a3}
-.mention-item{color:#1b1830}
-.mention-item.on,.mention-item:active{background:#f0efff}
-.mention-item .mn-user{color:#8a86a3}
 .sheet{background:#fff;color:#1b1830}
 .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .muted{color:#6b6884}
 .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .card{background:#f7f7fc;border-color:#e7e5f4}
@@ -11795,8 +11790,7 @@ function hideMentionBox(st){
 function renderMentionBox(st){
   const box=$('#mentionBox');if(!box)return;
   if(!st.mentionQuery||!st.mentionMatches.length){box.classList.add('hidden');box.innerHTML='';return;}
-  box.innerHTML='<div class="mention-head">'+L('اذكر عضوًا بالنيك نيم','Mention a member by nickname')+'</div>'
-    +st.mentionMatches.map((u,i)=>`<button type="button" class="mention-item ${i===st.mentionIndex?'on':''}" data-mention-id="${u.id}">${avatar(u,34)}<span class="mn-name" dir="auto">@${esc(memberDisplayName(u))}</span>${nameBadge(u)}<span class="mn-user" dir="ltr">${esc(u.username||'')}</span></button>`).join('');
+  box.innerHTML=st.mentionMatches.map((u,i)=>`<button type="button" class="mention-item ${i===st.mentionIndex?'on':''}" data-mention-id="${u.id}">${avatar(u,36)}<span class="mn-name" dir="auto">${esc(memberDisplayName(u))}</span></button>`).join('');
   box.classList.remove('hidden');
   box.querySelectorAll('[data-mention-id]').forEach(btn=>{
     btn.addEventListener('mousedown',e=>e.preventDefault());
