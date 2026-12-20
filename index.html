@@ -15139,7 +15139,7 @@ function scrSyncPosition(l){
 function scrEmbedUrl(item,l){
   const url=item.url,kind=item.kind||scrKindOf(url),playing=l.videoState&&l.videoState.playing;
   const start=scrSyncPosition(l);
-  if(kind==='youtube'){const id=scrYtId(url);return id?'https://www.youtube.com/embed/'+id+'?autoplay='+(playing?1:0)+'&start='+start+'&rel=0&playsinline=1&controls=0&modestbranding=1&enablejsapi=1&origin='+encodeURIComponent(location.origin):'';}
+  if(kind==='youtube'){const id=scrYtId(url);return id?'https://www.youtube.com/embed/'+id+'?autoplay='+(playing?1:0)+'&start='+start+'&rel=0&playsinline=1&mute=1&controls=0&modestbranding=1&enablejsapi=1&origin='+encodeURIComponent(location.origin):'';}
   if(kind==='soundcloud')return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(url)+'&auto_play='+(playing?'true':'false')+'&visual=true';
   if(kind==='twitch'){
     const m=url.match(/twitch\.tv\/(?:videos\/(\d+)|([\w]+))/i);
@@ -15156,10 +15156,10 @@ function scrPlayerHtml(l){
     <b>${L('المضيف ما أضاف فيديوهات بعد','The host has not added videos yet')}</b>
     ${l.hostId===me.id?`<button class="btn green" onclick="scrOpenQueue()">${L('إضافة فيديوهات','Add Videos')}</button>`:''}</div></div>`;
   const kind=item.kind||scrKindOf(item.url);
-  const key=esc((l.currentIndex||0)+'|'+item.url.slice(0,120)+'|'+(l.videoState&&l.videoState.playing?1:0)+'|'+(l.videoState&&l.videoState.updatedAt||0));
+  const key=esc((l.currentIndex||0)+'|'+item.url.slice(0,120));
   const embed=scrEmbedUrl(item,l);
   let inner='';
-  if(embed)inner=`<iframe id="scrYtFrame" src="${esc(embed)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen title="${esc(item.title||'Video')}"></iframe>`;
+  if(embed)inner=`<iframe id="scrYtFrame" onload="scrYtListen(this)" src="${esc(embed)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen title="${esc(item.title||'Video')}"></iframe>`;
   else if(kind==='phone-video'||kind==='video-file')inner=`<video src="${esc(item.url)}" playsinline ${l.videoState.playing?'autoplay':''} data-scr-media></video>`;
   else if(kind==='phone-music'||kind==='audio-file')inner=`<div class="scr-audio-box">${icon('music',44)}<b>${esc(item.title||'')}</b><audio src="${esc(item.url)}" ${l.videoState.playing?'autoplay':''} data-scr-media></audio></div>`;
   else inner=`<div class="scr-audio-box">${icon('link',40)}<b>${esc(item.title||L('رابط','Link'))}</b>
@@ -15171,31 +15171,74 @@ function scrPlayerHtml(l){
    <div class="scr-ov">
     <div class="scr-ov-top">
       <button class="scr-ov-btn" onclick="scrOpenQueue()" aria-label="${L('قائمة التشغيل','Playlist')}"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2.4H3zM3 10.8h18v2.4H3zM3 16.6h11v2.4H3z"/><path d="M17.5 15.2v7l6-3.5z"/></svg></button>
-      <span class="scr-ov-title" dir="auto">${esc(item.title||L('فيديو','Video'))}</span>
+      <span class="scr-ov-title" id="scrOvTitle" dir="auto">${esc(item.title||L('فيديو','Video'))}</span>
       <button class="scr-ov-btn" onclick="scrFullscreen()" aria-label="${L('ملء الشاشة','Fullscreen')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h6v2.4H6.4V10H4zM14 4h6v6h-2.4V6.4H14zM4 14h2.4v3.6H10V20H4zM17.6 14H20v6h-6v-2.4h3.6z"/></svg></button>
     </div>
-    <button class="scr-ov-center" onclick="scrCenterTap()" aria-label="${playing?L('إيقاف','Pause'):L('تشغيل','Play')}">${playing
-      ?'<svg width="54" height="54" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
-      :'<svg width="58" height="58" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>'}</button>
+    <button class="scr-ov-center" id="scrCenterBtn" onclick="scrCenterTap()" aria-label="${L('تشغيل','Play')}"><svg width="58" height="58" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></button>
     <div class="scr-ov-bottom">
       <span id="scrPosTime">${scrFmtDur(pos)||'0:00'}</span>
       <div class="scr-progress" onclick="scrSeek(event)"><div class="scr-progress-track">
         <div class="scr-progress-fill" id="scrProgFill" style="width:${pct}%"></div>
         <div class="scr-progress-dot" id="scrProgDot" style="left:${pct}%"></div>
       </div></div>
-      <span>${dur?scrFmtDur(dur):'--:--'}</span>
+      <span id="scrDurTime">${dur?scrFmtDur(dur):'--:--'}</span>
       <button class="scr-ov-btn" id="scrVolBtn" onclick="scrToggleMutePlayer()" aria-label="${L('الصوت','Volume')}">${scrPlayerMuted?'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4.5v-15L8 9H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>':'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4.5v-15L8 9H4z"/><path d="M16 8.8a4.6 4.6 0 0 1 0 6.4M18.4 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>'}</button>
     </div>
    </div></div>`;
 }
-let scrPlayerMuted=false;
+/* iOS blocks unmuted autoplay, so the embed starts muted (mute=1) and
+   actually plays; the first tap on the player unmutes with sound inside
+   the tap gesture. scrYtState is the real YouTube player state from the
+   iframe API, so the centre icon never claims "playing" over a thumbnail. */
+let scrPlayerMuted=true,scrYtState=null;
+const SCR_VOL_OFF='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4.5v-15L8 9H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const SCR_VOL_ON='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4.5v-15L8 9H4z"/><path d="M16 8.8a4.6 4.6 0 0 1 0 6.4M18.4 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 function scrYtCmd(func,args){
   const f=$('#scrYtFrame');if(!f||!f.contentWindow)return;
   f.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'https://www.youtube.com');
 }
+function scrYtListen(f){
+  if(!f||!f.contentWindow)return;
+  f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'https://www.youtube.com');
+}
+function scrSetCenterIcon(){
+  const b=$('#scrCenterBtn');if(!b)return;
+  const playing=scrYtState===1||scrYtState===3;
+  b.innerHTML=playing
+    ?'<svg width="54" height="54" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
+    :'<svg width="58" height="58" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  b.setAttribute('aria-label',playing?L('إيقاف','Pause'):L('تشغيل','Play'));
+}
+function scrSetMutedUI(){
+  const b=$('#scrVolBtn');if(b)b.innerHTML=scrPlayerMuted?SCR_VOL_OFF:SCR_VOL_ON;
+}
+/* Play with sound; must run synchronously inside a tap for iOS. */
+function scrPlayAudible(){
+  scrPlayerMuted=false;scrSetMutedUI();
+  const media=document.querySelector('[data-scr-media]');
+  if(media){media.muted=false;media.play().catch(()=>{});return;}
+  scrYtCmd('unMute');scrYtCmd('setVolume',[100]);scrYtCmd('playVideo');
+}
+function scrLoadYtItem(item,idx,playing,mutedFirst){
+  const id=item&&scrYtId(item.url);if(!id||!$('#scrYtFrame'))return false;
+  if(mutedFirst){scrPlayerMuted=true;scrSetMutedUI();scrYtCmd('mute');}
+  scrYtState=null;scrSetCenterIcon();
+  scrYtCmd(playing?'loadVideoById':'cueVideoById',[{videoId:id,startSeconds:0}]);
+  const holder=document.querySelector('[data-scr-player]');
+  if(holder)holder.dataset.scrPlayer=idx+'|'+item.url.slice(0,120);
+  const t=$('#scrOvTitle');if(t)t.textContent=item.title||L('فيديو','Video');
+  const d=$('#scrDurTime');if(d)d.textContent=item.duration?scrFmtDur(item.duration):'--:--';
+  return true;
+}
 function scrCenterTap(){
   const l=scrLiveCache;if(!l)return;
-  if(l.hostId===me.id)scrHostControl('toggle');else scrResync();
+  const isHost=l.hostId===me.id;
+  const serverPlaying=!!(l.videoState&&l.videoState.playing);
+  const media=document.querySelector('[data-scr-media]');
+  const actuallyPlaying=media?!media.paused:(scrYtState===1||scrYtState===3);
+  if(serverPlaying&&!actuallyPlaying){scrPlayAudible();return;}
+  if(serverPlaying&&scrPlayerMuted){scrPlayAudible();return;}
+  if(isHost)scrHostControl('toggle');else scrResync();
 }
 function scrFullscreen(){
   const w=document.querySelector('.scr-player-wrap');if(!w)return;
@@ -15203,10 +15246,10 @@ function scrFullscreen(){
   else if(w.webkitRequestFullscreen)w.webkitRequestFullscreen();
 }
 function scrToggleMutePlayer(){
-  scrPlayerMuted=!scrPlayerMuted;
-  scrYtCmd(scrPlayerMuted?'mute':'unMute');
-  const media=document.querySelector('[data-scr-media]');if(media)media.muted=scrPlayerMuted;
-  const b=$('#scrVolBtn');if(b)b.innerHTML=scrPlayerMuted?'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4.5v-15L8 9H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>':'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4.5v-15L8 9H4z"/><path d="M16 8.8a4.6 4.6 0 0 1 0 6.4M18.4 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  if(scrPlayerMuted){scrPlayAudible();return;}
+  scrPlayerMuted=true;scrSetMutedUI();
+  scrYtCmd('mute');
+  const media=document.querySelector('[data-scr-media]');if(media)media.muted=true;
 }
 async function scrSeek(e){
   const l=scrLiveCache;if(!l||l.hostId!==me.id)return;
@@ -15214,7 +15257,10 @@ async function scrSeek(e){
   if(!dur)return;
   const r=e.currentTarget.getBoundingClientRect();
   const ratio=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
-  try{await post('/api/live/'+l.id+'/video',{currentIndex:l.currentIndex||0,playing:!!l.videoState.playing,position:Math.floor(dur*ratio)});
+  const target=Math.floor(dur*ratio);
+  scrYtCmd('seekTo',[target,true]);
+  if(l.videoState.playing)scrYtCmd('playVideo');
+  try{await post('/api/live/'+l.id+'/video',{currentIndex:l.currentIndex||0,playing:!!l.videoState.playing,position:target});
     scrRoomSig='';scrRoomPanel(chatState.room,chatState.cid,true);}catch(err){toast(err.message);}
 }
 function scrOpenQueue(){
@@ -15228,6 +15274,11 @@ async function scrHostControl(action){
   if(action==='next'){if(idx>=queue.length-1){toast(L('هذا آخر عنصر في القائمة','This is the last item'));return;}idx++;playing=true;position=0;}
   if(action==='prev'){if(idx<=0){toast(L('هذا أول عنصر في القائمة','This is the first item'));return;}idx--;playing=true;position=0;}
   if(action==='toggle'){playing=!playing;}
+  if(action==='next'||action==='prev')scrLoadYtItem(queue[idx],idx,true,false);
+  else if(action==='toggle'){
+    if(playing)scrPlayAudible();
+    else{scrYtCmd('pauseVideo');const m=document.querySelector('[data-scr-media]');if(m)m.pause();}
+  }
   try{
     await post('/api/live/'+l.id+'/video',{currentIndex:idx,playing,position});
     if(scrInRoomPanel(l)){scrRoomSig='';scrRoomPanel(chatState.room,chatState.cid,true);}
@@ -15236,13 +15287,20 @@ async function scrHostControl(action){
 }
 async function scrPlayIndex(i){
   const l=scrLiveCache;if(!l||l.hostId!==me.id)return;
+  scrLoadYtItem((l.queue||[])[i],i,true,false);
   try{await post('/api/live/'+l.id+'/video',{currentIndex:i,playing:true,position:0});
     if(scrInRoomPanel(l)){scrRoomSig='';scrRoomPanel(chatState.room,chatState.cid,true);}else if(l.roomId)openRoom(l.roomId,l.communityId);}
   catch(e){toast(e.message);}
 }
 function scrResync(){
   const l=scrLiveCache;if(!l)return;
+  if($('#scrYtFrame')){
+    scrYtCmd('seekTo',[scrSyncPosition(l),true]);
+    if(l.videoState&&l.videoState.playing)scrPlayAudible();else scrYtCmd('pauseVideo');
+    toast(L('تزامنت مع المضيف','Synced with the host'));return;
+  }
   const slot=$('#scrPlayerSlot');if(!slot)return;
+  scrPlayerMuted=true;scrYtState=null;
   slot.innerHTML=scrPlayerHtml(l);scrBindMedia(l);
   toast(L('تزامنت مع المضيف','Synced with the host'));
 }
@@ -15251,6 +15309,7 @@ window.addEventListener('message',e=>{
   if(!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(e.origin||''))return;
   let d=e.data;try{if(typeof d==='string')d=JSON.parse(d);}catch(err){return;}
   const state=d&&d.info&&d.info.playerState;
+  if(typeof state==='number'){scrYtState=state;scrSetCenterIcon();}
   if(state!==0)return;
   const l=scrLiveCache;if(!l||l.hostId!==me.id||l.type!=='screen')return;
   const guard=l.id+'|'+(l.currentIndex||0)+'|'+(l.videoState&&l.videoState.updatedAt||0);
@@ -15265,6 +15324,7 @@ function scrBindMedia(l){
     media.dataset.scrBound='1';
     media.addEventListener('ended',()=>{if(scrLiveCache&&scrLiveCache.hostId===me.id)scrHostControl('next');});
   }
+  media.muted=scrPlayerMuted;
   const pos=scrSyncPosition(l);
   if(Math.abs((media.currentTime||0)-pos)>4&&pos>0){try{media.currentTime=pos;}catch(e){}}
   if(l.videoState&&l.videoState.playing&&media.paused)media.play().catch(()=>{});
@@ -15296,6 +15356,7 @@ async function scrRoomPanel(r,cid,force){
     else post('/api/live/'+screen.id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});
     const d=await api('/api/live/'+screen.id);const l=d.live;
     if(!$('#roomScreenBar')||!chatState||chatState.id!==r.id)return;
+    const prevLive=scrLiveCache&&scrLiveCache.id===l.id?scrLiveCache:null;
     l._clockOffset=(l.serverNow||Date.now())-Date.now();scrLiveCache=l;
     const queue=l.queue||[],isHost=l.hostId===me.id;
     const hostPart=l.participants.find(x=>x.userId===l.hostId);
@@ -15306,6 +15367,40 @@ async function scrRoomPanel(r,cid,force){
     if(sig===scrRoomSig&&bar.innerHTML)return;
     scrRoomSig=sig;
     const oldPlayer=bar.querySelector('[data-scr-player]');
+    const curItem0=queue[l.currentIndex||0];
+    const newKey=curItem0?(l.currentIndex||0)+'|'+curItem0.url.slice(0,120):'';
+    /* Never detach/reparent the player on a poll: Safari reloads the
+       YouTube iframe and it falls back to the thumbnail. Update the
+       strip in place and drive the existing player with commands. */
+    if(oldPlayer&&bar.querySelector('.scr-room-panel')){
+      const cnt=bar.querySelector('.scr-count');if(cnt)cnt.innerHTML='<i></i>'+l.participants.length;
+      const wrap=bar.querySelector('.scr-host-wrap');
+      if(wrap){const badge=wrap.querySelector('.scr-mute-badge');
+        if(hostPart&&hostPart.muted&&!badge){const b=document.createElement('span');b.className='scr-mute-badge';b.innerHTML=icon('mic-off',15);wrap.insertBefore(b,wrap.querySelector('.scr-host-pill'));}
+        else if((!hostPart||!hostPart.muted)&&badge)badge.remove();}
+      scrSyncComposer(l,cid);
+      if(oldPlayer.dataset.scrPlayer!==newKey){
+        if(curItem0&&scrLoadYtItem(curItem0,l.currentIndex||0,!!(l.videoState&&l.videoState.playing),true)){
+          syncChatHeadSpace();return;
+        }
+      }else{
+        const t=$('#scrOvTitle');if(t&&curItem0)t.textContent=curItem0.title||L('فيديو','Video');
+        if(prevLive&&$('#scrYtFrame')){
+          const wasPlaying=!!(prevLive.videoState&&prevLive.videoState.playing);
+          const nowPlaying=!!(l.videoState&&l.videoState.playing);
+          if(wasPlaying!==nowPlaying){
+            if(nowPlaying){scrPlayerMuted=true;scrSetMutedUI();scrYtCmd('mute');scrYtCmd('seekTo',[scrSyncPosition(l),true]);scrYtCmd('playVideo');}
+            else scrYtCmd('pauseVideo');
+          }else if(nowPlaying&&(l.videoState.updatedAt||0)!==(prevLive.videoState&&prevLive.videoState.updatedAt||0)
+              &&Math.abs(scrSyncPosition(l)-scrSyncPosition(prevLive))>4){
+            scrYtCmd('seekTo',[scrSyncPosition(l),true]);
+          }
+        }
+        scrBindMedia(l);
+        syncChatHeadSpace();return;
+      }
+    }
+    scrPlayerMuted=true;scrYtState=null;
     bar.innerHTML=`<div class="scr-room-panel">
       <div class="scr-vid-strip">
         <span class="scr-host-wrap"><button class="chat-avatar-btn" onclick="openChatProfile(${l.hostId},${cid})">${hostAvatar(hostPart?hostPart.user:l.host,54,true)}</button>
@@ -15320,8 +15415,7 @@ async function scrRoomPanel(r,cid,force){
       <div id="scrPlayerSlot">${scrPlayerHtml(l)}</div>
     </div>`;
     scrSyncComposer(l,cid);
-    const newPlayer=bar.querySelector('[data-scr-player]');
-    if(oldPlayer&&newPlayer&&oldPlayer.dataset.scrPlayer===newPlayer.dataset.scrPlayer)newPlayer.replaceWith(oldPlayer);
+    scrSetMutedUI();scrSetCenterIcon();
     scrBindMedia(l);
     const curItem=queue[l.currentIndex||0];
     if(isHost&&curItem&&curItem.duration&&l.videoState.playing&&scrSyncPosition(l)>curItem.duration+3){
