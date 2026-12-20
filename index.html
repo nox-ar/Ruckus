@@ -534,6 +534,15 @@ html[data-appearance="light"] .notif-badge{border-color:#fff}
 /* members */
 .mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
 .mrow-lg{gap:8px;padding:6px 2px;font-size:calc(13px*var(--fs,1))}.mrow-lg .muted{font-size:calc(11.5px*var(--fs,1))}
+/* Member row spacing: avatar, name, role chip and level badge sit close
+   as one unit — the avatar box no longer reserves 68px around a 40-44px
+   photo (that read as a big empty gap before the name), and the chip /
+   level get the same small gap after the name instead of touching. */
+.online-sheet .mrow{gap:7px;padding:7px 2px}
+.online-sheet .mrow .online-ava{width:52px;height:52px;flex:none}
+.online-sheet .mrow .grow>b{font-size:calc(14.5px*var(--fs,1))}
+.online-sheet .mrow:not(.mrow-lg) .name-badges{margin-inline-start:6px}
+.online-sheet .mrow:not(.mrow-lg) .lv-badge{margin-inline-start:6px}
 .mrow-lg .role-name-line{display:flex;align-items:center;gap:6px;justify-content:flex-start}.mrow-lg .role-name{flex:0 1 auto;min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow-lg .role-note{display:block;text-align:start}
 /* Visible separator line between each leader / curator row in the members list */
 .online-sheet .mrow-lg{border-bottom:1px solid #ffffff26}
@@ -1994,9 +2003,9 @@ html[data-appearance="dark"] .mc-chip.on{background:#7c3aed;color:#fff}
 html[dir="rtl"] .am-search input{padding:11px 16px 11px 42px}
 .am-search .am-search-ic{position:absolute;top:50%;inset-inline-end:15px;transform:translateY(-50%);color:#9a9aa0;line-height:0;pointer-events:none}
 .am-sec{background:#241a52;color:#cfc9f5;font-size:calc(13px*var(--fs,1));font-weight:800;padding:7px 14px;margin-top:6px}
-.am-row{display:flex;align-items:center;gap:11px;width:100%;padding:9px 14px;text-align:start;color:inherit;cursor:pointer;border-bottom:1px solid #ffffff0d}
+.am-row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;text-align:start;color:inherit;cursor:pointer;border-bottom:1px solid #ffffff0d}
 .am-main{flex:1;min-width:0}
-.am-name-line{display:flex;align-items:center;gap:7px;min-width:0}
+.am-name-line{display:flex;align-items:center;gap:6px;min-width:0}
 .am-name-line b{font-size:calc(16px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
 .am-sub{display:block;color:#a5a0c4;font-size:calc(12px*var(--fs,1));margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2771,7 +2780,7 @@ html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
 .studio-wrap .mrow{color:#23233a;border-bottom:1px solid #eef0f7}
 .studio-wrap h2.sec{color:#23233a}
 .studio-role-page{background:#fff;min-height:calc(100dvh - 66px);padding:14px 18px calc(34px + env(safe-area-inset-bottom));color:#23233a}
-.studio-role-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 2px;text-align:start;background:#fff;color:#23233a}
+.studio-role-row{display:flex;align-items:center;gap:9px;width:100%;padding:10px 2px;text-align:start;background:#fff;color:#23233a}
 .studio-role-row:active{background:#f7f7fb}
 .studio-role-name{display:block;font-size:calc(17px*var(--fs,1));font-weight:650;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.studio-role-row .lv-badge{flex:none}
 .studio-role-chip{flex:none;border-radius:8px;padding:5px 13px;font-size:calc(14px*var(--fs,1));font-weight:700;color:#fff;background:#00c853}
