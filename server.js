@@ -4615,7 +4615,7 @@ async function api(req,res,url){
     if(scopeId&&(!scope||!me||!activeMember(me.id,scopeId)))return send(res,403,{error:'البحث داخل المجتمع للأعضاء فقط'});
     const memberIds=scope?new Set(state.memberships.filter(m=>m.communityId===scope.id&&isActiveMembership(m)).map(m=>m.userId)):null;
     return send(res,200,{scopeCommunityId:scopeId,
-      communities:state.communities.filter(c=>(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&activeMember(me.id,c.id))))&&(c.name+c.tagline+(c.topics||[]).join(' ')).toLowerCase().includes(q)).map(c=>communityView(c,me&&me.id)),
+      communities:state.communities.filter(c=>(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&activeMember(me.id,c.id))))&&(c.name+c.tagline+(c.slug||'')+(c.topics||[]).join(' ')).toLowerCase().includes(q.replace(/^.*\/c\//,''))).map(c=>communityView(c,me&&me.id)),
       users:state.users.filter(u=>(scope?memberIds.has(u.id):userSection(u)===userSection(me))&&(u.name+u.username).toLowerCase().includes(q)).slice(0,20).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
       posts:state.posts.filter(p=>!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&(scope?p.communityId===scope.id:inMySection(state.communities.find(c=>c.id===p.communityId),me))&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).toLowerCase().includes(q)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
   }

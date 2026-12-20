@@ -2987,6 +2987,18 @@ html[dir="ltr"] #view.comm-enter-slide{animation-name:commSlideInL;box-shadow:18
 #sheetWrap.open .sheet:not(.boost-warn-sheet):not(.host-transfer-sheet){animation:sheetUp .3s cubic-bezier(.22,.9,.3,1)}
 @keyframes sheetFade{from{opacity:0}to{opacity:1}}
 @keyframes sheetUp{from{opacity:.55;transform:translate(-50%,26px)}to{opacity:1;transform:translate(-50%,0)}}
+
+.gsearch-sheet{background:#14102e!important;color:#fff!important;max-height:94dvh}
+.gsearch-top{display:flex;align-items:center;gap:10px}
+.gsearch-top input{flex:1;margin:0;background:transparent;border:0;color:#fff;font-size:16px}
+.gsearch-top input::placeholder{color:#9a94c4}
+.gsearch-tabs{display:flex;gap:8px;margin:14px 0 6px}
+.gsearch-tabs button{padding:7px 18px;border-radius:999px;color:#cfc9f5;font-weight:700;background:transparent;border:0}
+.gsearch-tabs button.on{background:#3b2a7a;color:#fff}
+.gsearch-row{display:flex;gap:12px;width:100%;text-align:start;padding:12px 2px;border-bottom:1px solid #ffffff14;color:#fff;align-items:flex-start;background:none;border-inline:0;border-top:0}
+.gsearch-cover{width:64px;height:88px;border-radius:10px;object-fit:cover;flex:none;background:#2a1e5e}
+.gsearch-id{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;font-size:11px;color:#cfc9f5;margin:3px 0}
+.gsearch-tag{display:inline-block;border:1px solid #22c55e;color:#4ade80;border-radius:999px;padding:1px 10px;font-size:11px;margin-inline-end:5px}
 .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* horizontal rows: contained overscroll + gentle snap already present */
 .hscroll,.explore-row,.gp-tabs,.studio-nav,.profile-wiki-row,.comm-tabs{overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -5906,8 +5918,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet');}$('#sheetWrap').classList.remove('open');}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet');}$('#sheetWrap').classList.remove('open');}
 
 /* Drag «وش يصير الآن» down to leave it: the sheet follows the finger,
    a short pull springs back, passing ~110px (or a fast flick) closes.
@@ -7419,14 +7431,54 @@ function renderAuth(){
 }
 async function openSearch(scopeCid=null){
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
-  openSheet(`<h3>${cid?'بحث داخل المجتمع':'بحث'}</h3>${cid?'<p class="muted" style="margin-bottom:9px">النتائج من هذا المجتمع فقط. للبحث العالمي اخرج بـExit من القائمة الجانبية.</p>':''}<input id="q" placeholder="${cid?'ابحث عن عضو أو منشور في المجتمع':'ابحث عن مجتمع أو عضو أو منشور'}"><div id="res"></div>`);
-  $('#q').focus();
-  $('#q').oninput=async()=>{const q=$('#q').value.trim();if(q.length<2){$('#res').innerHTML='';return;}
-    const d=await api('/api/search?q='+encodeURIComponent(q)+(cid?'&communityId='+cid:''));
-    $('#res').innerHTML=
-      d.communities.map(c=>`<button class="mrow" onclick="closeSheet();openCommunity(${c.id})">${commIcon(c,38)}<span class="grow"><b>${esc(c.name)}</b><br><span class="muted">${c.members} ${L('عضو','members')}</span></span></button>`).join('')+
-      d.users.map(u=>`<button class="mrow" onclick="closeSheet();${cid?`openMemberProfile(${cid},${u.id})`:`openGlobalProfile(${u.id})`}">${avatar(u,38)}<span class="grow">${nameHtml(u)}<br><span class="muted">${esc(u.username)}</span></span></button>`).join('')+
-      d.posts.map(post=>`<button class="mrow" onclick="closeSheet();openPostPage(${post.id},${post.communityId})"><span class="grow"><b>${esc(post.title||'منشور')}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||'<p class="muted">لا نتائج</p>';};
+  if(cid){
+    openSheet(`<h3>بحث داخل المجتمع</h3><p class="muted" style="margin-bottom:9px">النتائج من هذا المجتمع فقط. للبحث العالمي اخرج بـExit من القائمة الجانبية.</p><input id="q" placeholder="ابحث عن عضو أو منشور في المجتمع"><div id="res"></div>`);
+    $('#q').focus();
+    $('#q').oninput=async()=>{const q=$('#q').value.trim();if(q.length<2){$('#res').innerHTML='';return;}
+      const d=await api('/api/search?q='+encodeURIComponent(q)+'&communityId='+cid);
+      $('#res').innerHTML=
+        d.users.map(u=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${u.id})">${avatar(u,38)}<span class="grow">${nameHtml(u)}<br><span class="muted">${esc(u.username)}</span></span></button>`).join('')+
+        d.posts.map(post=>`<button class="mrow" onclick="closeSheet();openPostPage(${post.id},${post.communityId})"><span class="grow"><b>${esc(post.title||'منشور')}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||'<p class="muted">لا نتائج</p>';};
+    return;
+  }
+  /* Global search: Communities is the base tab (trending list before
+     typing, like the reference), Users is the second tab. */
+  let gtab='communities',gdata=null;
+  const commRow=c=>`<button class="gsearch-row" onclick="closeSheet();openCommunity(${c.id})">
+    ${c.cardBanner||c.cover?`<img class="gsearch-cover" src="${c.cardBanner||c.cover}" alt="">`:`<span class="gsearch-cover" style="display:flex;align-items:center;justify-content:center">${commIcon(c,52)}</span>`}
+    <span class="grow"><b style="font-size:16px">${esc(c.name)}</b><br>
+    <span class="gsearch-id">Saudimino ID: ${esc(c.slug||'')}</span><br>
+    <span class="muted" style="color:#b9b3e6">${c.members} ${L('عضو','members','miembros')}${c.language?' | '+esc(c.language):''}</span><br>
+    ${(c.topics||[]).slice(0,2).map(x=>`<span class="gsearch-tag">${esc(x)}</span>`).join('')}
+    <span style="display:block;color:#e6e2ff;font-size:13px;margin-top:3px">${esc(c.tagline||c.description||'')}</span></span></button>`;
+  const userRow=u=>`<button class="gsearch-row" style="align-items:center" onclick="closeSheet();openGlobalProfile(${u.id})">${avatar(u,46)}<span class="grow">${nameHtml(u)}<br><span class="muted" style="color:#b9b3e6">${esc(u.username)}</span></span></button>`;
+  const render=()=>{
+    document.querySelectorAll('.gsearch-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===gtab));
+    $('#q').placeholder=gtab==='communities'?L('كلمات / رابط / معرّف Saudimino','Keywords / Link / Saudimino ID','Palabras / enlace / ID'):L('ابحث عن الأشخاص بالنيك نيم أو المعرّف','Search people by nickname or ID','Busca personas por apodo o ID');
+    const q=$('#q').value.trim();
+    if(gtab==='communities'&&q.length<2){
+      const comms=((boot&&boot.communities)||[]).filter(c=>!c.archived);
+      $('#res').innerHTML=`<p class="muted" style="color:#9a94c4;margin:8px 0 2px">${L('الرائج','Trending','Tendencias')}</p>`+comms.map(commRow).join('');
+      return;
+    }
+    if(q.length<2){$('#res').innerHTML=`<p class="muted" style="color:#9a94c4;text-align:center;margin-top:26px">${L('ابحث عن الأشخاص بالنيك نيم أو المعرّف','Search people by nickname or ID','Busca personas por apodo o ID')}</p>`;return;}
+    if(!gdata)return;
+    $('#res').innerHTML=(gtab==='communities'?gdata.communities.map(commRow).join(''):gdata.users.map(userRow).join(''))
+      ||`<p class="muted" style="color:#9a94c4">${L('لا نتائج','No results','Sin resultados')}</p>`;
+  };
+  openSheet(`<div class="gsearch-top"><span style="color:#fff">${icon('search',20)}</span>
+    <input id="q" placeholder="">
+    <button style="background:none;border:0;color:#fff;font-weight:700" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button></div>
+    <div class="gsearch-tabs">
+      <button data-t="communities" class="on">${L('المنتديات','Communities','Comunidades')}</button>
+      <button data-t="users">${L('الأعضاء','Users','Usuarios')}</button>
+    </div><div id="res"></div>`,'gsearch-sheet');
+  document.querySelectorAll('.gsearch-tabs button').forEach(b=>b.onclick=()=>{gtab=b.dataset.t;render();$('#q').focus();});
+  let deb=null;
+  $('#q').oninput=()=>{clearTimeout(deb);const q=$('#q').value.trim();
+    if(q.length<2){gdata=null;render();return;}
+    deb=setTimeout(async()=>{gdata=await api('/api/search?q='+encodeURIComponent(q));render();},220);};
+  render();$('#q').focus();
 }
 
 /* ===== Web Push notifications =====
@@ -11248,13 +11300,13 @@ async function openOnlineMembers(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('users',20)} ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</h3>
    ${d.online.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا أحد متصل الآن','No one online now')}</p>`}
-   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet');
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet','gsearch-sheet');
 }
 async function openLiveChatting(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('broadcast',20)} Live Chatting (${d.liveChatting.length})</h3>
    ${d.liveChatting.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا غرف مباشرة الآن','No live rooms now')}</p>`}
-   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet');
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet','gsearch-sheet');
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
@@ -11282,7 +11334,7 @@ async function openOnline(cid){
    <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,48,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')}</div>`:''}
    <div class="sec-bar">${L('القادة','Leaders')}</div>${[...(d.agents||[]),...(d.leaders||[])].map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m,'',true)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
-   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet');
+   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet','gsearch-sheet');
   $('#sheet').dataset.dragDismiss='1';
 }
 /* «يدردشون الآن» (approved preview): from the online strip's blue
