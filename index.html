@@ -11359,16 +11359,77 @@ function commDataSig(d){
     let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
     return t.length+':'+h;}catch(e){return '';}
 }
-const COMMUNITY_TAB_LABELS_ALL=()=>({chats:L('دردشات المجتمع','Community chats'),trend:L('الترند','Trend'),constitution:L('الدستور','Constitution'),wiki:L('الويكي','Wiki')});
-const COMMUNITY_TAB_LABELS=c=>{const labels=COMMUNITY_TAB_LABELS_ALL();
-  for(const t of (c&&Array.isArray(c.hiddenTabs)?c.hiddenTabs:[]))if(t!=='trend')delete labels[t];
-  for(const pg of (c&&Array.isArray(c.customPages)?c.customPages:[]))labels['page:'+pg.id]=pg.title;
-  return labels;};
+/* Home Page Layout pages (studio): every key is a real community tab
+   with real content. page:/room:/category:/url: entries are added by
+   leaders from Select a Page. */
+const HOME_PAGES=()=>({
+ constitution:{label:L('الإرشادات','Guidelines','Directrices'),icon:'scroll',color:'#f59e0b'},
+ trend:{label:L('المميز','Featured','Destacado'),icon:'star',color:'#f59e0b'},
+ latest:{label:L('أحدث المنشورات','Latest Feed','Últimas publicaciones'),icon:'clock',color:'#0ea5e9'},
+ chats:{label:L('غرف الدردشة العامة','Public Chatrooms','Salas públicas'),icon:'chat',color:'#22c55e'},
+ wiki:{label:L('الويكي','Wiki','Wiki'),icon:'book',color:'#f59e0b'},
+ quizzes:{label:L('الاختبارات','Quizzes','Cuestionarios'),icon:'note',color:'#a855f7'},
+ polls:{label:L('الاستطلاعات','Polls','Encuestas'),icon:'chart',color:'#0ea5e9'},
+ recommended:{label:L('المقترح','Recommended','Recomendado'),icon:'sparkles',color:'#a855f7'},
+ following:{label:L('منشورات من أتابعهم','Following Feed','De quienes sigo'),icon:'users',color:'#1597e8'},
+ mychats:{label:L('دردشاتي','My Chats','Mis chats'),icon:'chat',color:'#22c55e'},
+ leaderboards:{label:L('لوحات الصدارة','Leaderboards','Clasificaciones'),icon:'crown',color:'#e5484d'},
+ categories:{label:L('تصنيفات المنشورات','Post Categories','Categorías'),icon:'layers',color:'#6366f1'},
+ images:{label:L('منشورات الصور','Image Posts','Publicaciones con imagen'),icon:'image',color:'#ec4899'},
+ blogs:{label:L('المدونات','Blogs','Blogs'),icon:'note',color:'#0fb5ba'},
+ links:{label:L('منشورات الروابط','Link Posts','Publicaciones con enlace'),icon:'link',color:'#1597e8'},
+ questions:{label:L('الأسئلة','Questions','Preguntas'),icon:'help',color:'#f97316'},
+ shared:{label:L('المجلد المشترك','Shared Folder','Carpeta compartida'),icon:'folder',color:'#f59e0b'},
+ external:{label:L('المحتوى الخارجي','External Content','Contenido externo'),icon:'globe',color:'#0ea5e9'},
+ stories:{label:L('القصص','Stories','Historias'),icon:'film',color:'#7c3aed'},
+ home:{label:L('الرئيسية','Home','Inicio'),icon:'home',color:'#1597e8'}
+});
+const POST_CATEGORY_LABELS=()=>({general:L('عام','General','General'),discussion:L('نقاش','Discussion','Discusión'),
+ announcements:L('إعلانات','Announcements','Anuncios'),events:L('فعاليات','Events','Eventos'),
+ art:L('فن','Art','Arte'),games:L('ألعاب','Games','Juegos'),tech:L('تقنية','Tech','Tecnología'),
+ culture:L('ثقافة','Culture','Cultura'),sports:L('رياضة','Sports','Deportes'),other:L('أخرى','Other','Otros')});
+function homeLayoutOf(c){
+  const layout=(c&&Array.isArray(c.homeLayout)?c.homeLayout:[])
+    .filter(e=>e&&e.key).slice(0,10);
+  if(layout.length)return layout;
+  return ['constitution','trend','latest','chats','wiki','quizzes','polls'].map(key=>({key,alias:''}));
+}
+function homePageLabel(c,key){
+  const entry=homeLayoutOf(c).find(e=>e.key===key);
+  if(entry&&entry.alias)return entry.alias;
+  if(c.pageAliases&&c.pageAliases[key])return c.pageAliases[key];
+  const pages=HOME_PAGES();
+  if(pages[key])return pages[key].label;
+  if(key.startsWith('page:')){const pg=(c.customPages||[]).find(x=>'page:'+x.id===key);return pg?pg.title:key;}
+  if(key.startsWith('url:')){const pg=(c.urlPages||[]).find(x=>'url:'+x.id===key);return pg?pg.title:key;}
+  if(key.startsWith('room:')){
+    const r=(commData&&commData.rooms||[]).find(x=>'room:'+x.id===key);
+    return r?r.name:L('غرفة دردشة','Chatroom','Sala de chat');}
+  if(key.startsWith('category:'))return POST_CATEGORY_LABELS()[key.slice(9)]||key.slice(9);
+  return key;
+}
+function homePageIcon(key){
+  const pages=HOME_PAGES();
+  if(pages[key])return pages[key];
+  if(key.startsWith('room:'))return{icon:'chat',color:'#22c55e'};
+  if(key.startsWith('category:'))return{icon:'layers',color:'#6366f1'};
+  if(key.startsWith('url:'))return{icon:'globe',color:'#0ea5e9'};
+  return{icon:'note',color:'#ec4899'};
+}
+const COMMUNITY_TAB_LABELS_ALL=()=>Object.fromEntries(
+  Object.entries(HOME_PAGES()).filter(([k])=>k!=='home').map(([k,v])=>[k,v.label]));
+const COMMUNITY_TAB_LABELS=c=>Object.fromEntries(
+  homeLayoutOf(c).map(e=>[e.key,homePageLabel(c,e.key)]));
 function communityTabsOrdered(c){
-  const labels=COMMUNITY_TAB_LABELS(c),all=Object.keys(labels);
-  const order=[...(Array.isArray(c&&c.tabOrder)?c.tabOrder:[]).filter(t=>all.includes(t)),...all.filter(t=>!(c&&c.tabOrder||[]).includes(t))];
-  /* Trend is the fixed home page: always first. */
-  return ['trend',...order.filter(t=>t!=='trend')].filter(t=>labels[t]).map(t=>[t,labels[t]]);
+  return homeLayoutOf(c).map(e=>[e.key,homePageLabel(c,e.key)]);
+}
+function communityStartTab(c){
+  const keys=homeLayoutOf(c).map(e=>e.key);
+  if(c&&keys.includes(c.startTab))return c.startTab;
+  return keys.includes('trend')?'trend':keys[0];
+}
+function validCommTabKey(t){
+  return !!t&&(HOME_PAGES()[t]&&t!=='home'||/^(page|room|url):\d+$/.test(t)||/^category:[a-z]+$/.test(t));
 }
 /* Manual refresh = refresh EVERYTHING. First ask the server (bypassing
    every cache) whether a newer build of the app itself was deployed:
@@ -11478,13 +11539,124 @@ function applyCommunityTransition(kind,apply){
   v.classList.remove('comm-enter-slide','comm-enter-zoom');void v.offsetWidth;v.classList.add(cls);
   setTimeout(()=>v.classList.remove(cls),380);
 }
+function homePostsHtml(posts,c,emptyText){
+  const list=(posts||[]).filter(p=>!p.wikiCatalogCopyOf);
+  if(!list.length)return `<div class="card muted" style="margin-top:12px">${emptyText}</div>`;
+  return `<section class="latest-sec">${list.map(p=>latestRowHtml(p,c)).join('')}</section>`;
+}
+function homeTabBodyHtml(c,preview){
+  const posts=(commData.posts||[]).filter(p=>!p.wikiCatalogCopyOf);
+  const byNew=arr=>arr.slice().sort((a,b)=>b.createdAt-a.createdAt);
+  const byEng=arr=>arr.slice().sort((a,b)=>((b.engagement||0)-(a.engagement||0))||(b.createdAt-a.createdAt));
+  const empty=L('لا محتوى هنا بعد','Nothing here yet','Nada por aquí todavía');
+  if(commTab.startsWith('page:')){
+    const pg=(c.customPages||[]).find(x=>'page:'+x.id===commTab);
+    return pg?`<div class="card"><h3 style="margin-bottom:9px">${icon('note',18)} ${esc(pg.title)}</h3><p style="line-height:1.9;font-size:calc(13px*var(--fs,1));white-space:pre-wrap">${esc(pg.body||'')}</p></div>`
+      :`<div class="card muted" style="margin-top:12px">${empty}</div>`;
+  }
+  if(commTab.startsWith('url:')){
+    const pg=(c.urlPages||[]).find(x=>'url:'+x.id===commTab);
+    return pg?`<div class="card" style="text-align:center"><h3 style="margin-bottom:8px">${icon('globe',20)} ${esc(pg.title)}</h3>
+      <p class="muted" dir="ltr" style="word-break:break-all">${esc(pg.url)}</p>
+      <a class="btn primary" href="${esc(pg.url)}" target="_blank" rel="noopener noreferrer">${L('افتح الرابط','Open link','Abrir enlace')}</a></div>`
+      :`<div class="card muted" style="margin-top:12px">${empty}</div>`;
+  }
+  if(commTab.startsWith('room:')){
+    const r=(commData.rooms||[]).find(x=>'room:'+x.id===commTab);
+    return r?`<h2 class="sec">${esc(r.name)}</h2><div class="grid2">${roomCard(r,c)}</div>`
+      :`<div class="card muted" style="margin-top:12px">${empty}</div>`;
+  }
+  if(commTab.startsWith('category:')){
+    const cat=commTab.slice(9);
+    return `<h2 class="sec">${esc(POST_CATEGORY_LABELS()[cat]||cat)}</h2>`
+      +homePostsHtml(byNew(posts.filter(p=>p.category===cat)),c,empty);
+  }
+  switch(commTab){
+    case 'trend':{
+      const trendPosts=posts.filter(p=>(p.type!=='wiki'||p.featured)&&!p.pinned);
+      return pinnedRowsHtml(commData.posts,c)+trendGridHtml(trendPosts,c)+latestPostsHtml(trendPosts,c);}
+    case 'latest':
+      return `<h2 class="sec">${L('أحدث المنشورات','Latest Feed','Últimas publicaciones')}</h2>`
+        +homePostsHtml(byNew(posts.filter(p=>p.type!=='wiki')),c,empty);
+    case 'recommended':
+      return `<h2 class="sec">${L('المقترح لك','Recommended for you','Recomendado para ti')}</h2>`
+        +homePostsHtml(byEng(posts.filter(p=>p.type!=='wiki')),c,empty);
+    case 'following':
+      return `<h2 class="sec">${L('منشورات من أتابعهم','Following Feed','De quienes sigo')}</h2>`
+        +homePostsHtml(byNew(posts.filter(p=>p.author&&(p.author.isFollowing||p.authorId===(me&&me.id)))),c,
+          L('تابع أعضاء عشان تظهر منشوراتهم هنا','Follow members to see their posts here','Sigue a miembros para ver sus publicaciones'));
+    case 'chats':
+      return `<h2 class="sec">${L('غرف الدردشة العامة','Public Chatrooms','Salas públicas')}</h2>${commData.rooms.length?`<div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
+      ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}
+      ${commData.live.length?`<h2 class="sec">${L('مباشر الآن','Live now','En vivo ahora')}</h2>${commData.live.map(l=>liveCard(l)).join('')}`:''}`;
+    case 'mychats':{
+      const mine=(commData.rooms||[]).filter(r=>r.joined);
+      return `<h2 class="sec">${L('دردشاتي','My Chats','Mis chats')}</h2>
+      ${mine.length?`<div class="grid2">${mine.map(r=>roomCard(r,c)).join('')}</div>`
+        :`<div class="card muted" style="margin-top:12px">${L('ما انضممت لغرف هنا بعد','You have not joined any rooms here yet','Aún no te uniste a salas aquí')}</div>`}
+      ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCommunityDMs(${c.id})">${icon('chat',16)} ${L('كل دردشاتي','All my chats','Todos mis chats')}</button>`:''}`;}
+    case 'wiki':return wikiCatalogHtml(c);
+    case 'constitution':
+      return `<div class="card"><h3 style="margin-bottom:7px">${icon('scroll',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3>
+      <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
+      ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:14px;display:block;margin-top:10px">`:''}
+      <h3 style="margin:12px 0 7px">${L('القوانين','Rules','Reglas')}</h3><p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1))">${esc(c.rules||L('احترام جميع الأعضاء.','Respect all members.','Respeta a todos los miembros.'))}</p>
+      ${['agent','leader'].includes(c.role)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
+    case 'quizzes':return `<h2 class="sec">${L('الاختبارات','Quizzes','Cuestionarios')}</h2>`
+      +homePostsHtml(byNew(posts.filter(p=>p.type==='quiz')),c,empty);
+    case 'polls':return `<h2 class="sec">${L('الاستطلاعات','Polls','Encuestas')}</h2>`
+      +homePostsHtml(byNew(posts.filter(p=>p.type==='poll')),c,empty);
+    case 'blogs':return `<h2 class="sec">${L('المدونات','Blogs','Blogs')}</h2>`
+      +homePostsHtml(byNew(posts.filter(p=>p.type==='blog')),c,empty);
+    case 'links':return `<h2 class="sec">${L('منشورات الروابط','Link Posts','Publicaciones con enlace')}</h2>`
+      +homePostsHtml(byNew(posts.filter(p=>p.type==='link'||p.link)),c,empty);
+    case 'questions':return `<h2 class="sec">${L('الأسئلة','Questions','Preguntas')}</h2>`
+      +homePostsHtml(byNew(posts.filter(p=>p.type==='question')),c,empty);
+    case 'stories':return `<h2 class="sec">${L('القصص','Stories','Historias')}</h2>`
+      +homePostsHtml(byNew(posts.filter(p=>p.type==='story')),c,empty);
+    case 'images':return `<h2 class="sec">${L('منشورات الصور','Image Posts','Publicaciones con imagen')}</h2>`
+      +homePostsHtml(byNew(posts.filter(p=>p.type==='image'||postPhotos(p).length)),c,empty);
+    case 'categories':{
+      const labels=POST_CATEGORY_LABELS();
+      return `<h2 class="sec">${L('تصنيفات المنشورات','Post Categories','Categorías')}</h2><div class="card" style="padding:6px 12px">
+      ${Object.keys(labels).map(cat=>{
+        const n=posts.filter(p=>p.category===cat).length;
+        return `<button class="menu-item" style="color:inherit" onclick="openCommunity(${c.id},'category:${cat}')">
+          <span class="menu-ic" style="background:#6366f1">${icon('layers',18)}</span>
+          <span class="grow">${esc(labels[cat])}</span><span class="muted">${n}</span></button>`;}).join('')}</div>`;}
+    case 'leaderboards':{
+      const members=(commData.members||[]).slice().sort((a,b)=>(b.rep||0)-(a.rep||0)).slice(0,20);
+      return `<h2 class="sec">${L('لوحات الصدارة','Leaderboards','Clasificaciones')}</h2><div class="card" style="padding:6px 12px">
+      ${members.map((m,i)=>`<button class="menu-item" style="color:inherit" onclick="openMemberProfile(${c.id},${m.id})">
+        <b style="width:26px;text-align:center">${i+1}</b>${avatar(m,36)}
+        <span class="grow" dir="auto">${esc(memberDisplayName(m))}</span>
+        <span class="muted">${(m.rep||0).toLocaleString(locale())} REP</span></button>`).join('')
+        ||`<p class="muted">${empty}</p>`}</div>
+      <button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openLeaderboards(${c.id})">${icon('crown',16)} ${L('كل لوحات الصدارة','All leaderboards','Todas las clasificaciones')}</button>`;}
+    case 'shared':{
+      const folders=c.wikiFolders||[];
+      const media=byNew(posts.filter(p=>postPhotos(p).length||p.link));
+      return `<h2 class="sec">${L('المجلد المشترك','Shared Folder','Carpeta compartida')}</h2>
+      ${folders.length?`<div class="card" style="padding:6px 12px">${folders.map(f=>`<button class="menu-item" style="color:inherit" onclick="openCommunity(${c.id},'wiki')">
+        <span class="menu-ic" style="background:#f59e0b">${icon('folder',18)}</span><span class="grow" dir="auto">${esc(f.label)}</span></button>`).join('')}</div>`:''}
+      ${homePostsHtml(media,c,empty)}`;}
+    case 'external':{
+      const urls=c.urlPages||[];
+      return `<h2 class="sec">${L('المحتوى الخارجي','External Content','Contenido externo')}</h2>
+      ${urls.length?`<div class="card" style="padding:6px 12px">${urls.map(pg=>`<a class="menu-item" style="color:inherit;text-decoration:none" href="${esc(pg.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="menu-ic" style="background:#0ea5e9">${icon('globe',18)}</span><span class="grow" dir="auto">${esc(pg.title)}</span>${icon('link',16)}</a>`).join('')}</div>`:''}
+      ${homePostsHtml(byNew(posts.filter(p=>p.type==='link'||p.link)),c,empty)}`;}
+    default:
+      return `<div class="card muted" style="margin-top:12px">${empty}</div>`;
+  }
+}
 async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   const prevCommId=curComm?curComm.id:null;
   if(!transition&&!tabName&&!keepScroll&&prevCommId!==id)transition='zoom';
   if(transition==='slide'&&prevCommId===id)transition=null;
   curRoomFx=null;
   if(curComm&&commTab)commScrollY[curComm.id+':'+commTab]=window.scrollY;
-  clearTimers();commTab=(Object.keys(COMMUNITY_TAB_LABELS()).includes(tabName)||/^page:\d+$/.test(tabName||''))?tabName:'trend';
+  clearTimers();commTab=validCommTabKey(tabName)?tabName:null;
   const y=keepScroll?window.scrollY:(commScrollY[id+':'+commTab]||0);
   commData=await api('/api/communities/'+id);
   const c=commData.community;
@@ -11498,31 +11670,13 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     if(!preview){previewCommunityId=null;return openCommunityInfo(c.id,transition);}
     previewCommunityId=c.id;
   }
-  /* Home page is always Trend, fixed — entry lands there. */
-  if(!tabName)commTab='trend';
-  if(!Object.keys(COMMUNITY_TAB_LABELS(c)).includes(commTab))commTab='trend';
+  /* Entry lands on the leader-chosen start page; an explicitly
+     requested tab (deep link / drawer / other screens) still opens
+     even when it is not in the home layout. */
+  if(!commTab)commTab=communityStartTab(c);
   curComm=c;recordCommunityScreen({type:'community',cid:c.id,tab:commTab});syncGlobalNav();
   const liveRooms=commData.rooms.filter(r=>r.active);
-  let body='';
-  if(commTab.startsWith('page:')){
-    const pg=(c.customPages||[]).find(x=>'page:'+x.id===commTab);
-    body=pg?`<div class="card"><h3 style="margin-bottom:9px">${icon('note',18)} ${esc(pg.title)}</h3><p style="line-height:1.9;font-size:calc(13px*var(--fs,1));white-space:pre-wrap">${esc(pg.body||'')}</p></div>`:'';
-  }else if(commTab==='trend'){
-    const trendPosts=commData.posts.filter(p=>!p.wikiCatalogCopyOf&&(p.type!=='wiki'||p.featured)&&!p.pinned);
-    body=pinnedRowsHtml(commData.posts,c)+trendGridHtml(trendPosts,c)+latestPostsHtml(trendPosts,c);
-  }else if(commTab==='chats'){
-    body=`<h2 class="sec">دردشات المجتمع</h2>${commData.rooms.length?`<div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
-    ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}
-    ${commData.live.length?`<h2 class="sec">مباشر الآن</h2>${commData.live.map(l=>liveCard(l)).join('')}`:''}`;
-  }else if(commTab==='wiki'){
-    body=wikiCatalogHtml(c);
-  }else if(commTab==='constitution'){
-    body=`<div class="card"><h3 style="margin-bottom:7px">${icon('scroll',18)} دستور ${esc(c.name)}</h3>
-      <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
-      ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:14px;display:block;margin-top:10px">`:''}
-      <h3 style="margin:12px 0 7px">القوانين</h3><p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1))">${esc(c.rules||'احترام جميع الأعضاء.')}</p>
-      ${['agent','leader'].includes(c.role)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
-  }
+  const body=homeTabBodyHtml(c,preview);
   const activeCards=communityActiveCardsHtml(c,commData);
   const applyCommunityView=()=>{view.innerHTML=`
   <div class="comm-top ${!c.cover&&!c.banner&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.banner&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center`:commCoverBg(c)}">
@@ -11552,7 +11706,12 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   ${preview?previewBannerHtml():''}
   ${activeCards}
   <div class="comm-tabs">${communityTabsOrdered(c)
-    .map(([t,l])=>`<button class="comm-tab ${commTab===t?'on':''}" onclick="openCommunity(${c.id},'${t}')">${l}</button>`).join('')}</div>
+    .map(([t,l])=>{
+      const urlPage=t.startsWith('url:')?(c.urlPages||[]).find(x=>'url:'+x.id===t):null;
+      const act=t.startsWith('room:')?`openRoom(${t.slice(5)},${c.id})`
+        :urlPage?`window.open('${esc(urlPage.url)}','_blank','noopener')`
+        :`openCommunity(${c.id},'${t}')`;
+      return `<button class="comm-tab ${commTab===t?'on':''}" onclick="${act}">${esc(l)}</button>`;}).join('')}</div>
   ${body}
   <div style="height:${preview?150:98}px"></div>
   ${preview?previewJoinBarHtml(c):floatbarHtml(c.id,commData,c.joined)}`;
@@ -12072,6 +12231,38 @@ function shareComm(slug){
   if(navigator.share)navigator.share({title:'Saudimino',url}).catch(()=>{});
  else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('انسخ الرابط: '+url);}
 }
+function sideNavOf(c){
+  const nav=(c&&c.sideNav&&typeof c.sideNav==='object')?c.sideNav:{};
+  const top=Array.isArray(nav.top)&&nav.top.length?nav.top.slice()
+    :['home','mychats','chats','latest','leaderboards','wiki'];
+  const second=Array.isArray(nav.second)?nav.second.slice()
+    :['constitution','trend','recommended','following','categories','images','blogs','links','polls','questions','quizzes','shared','external','stories'];
+  const hidden=new Set(Array.isArray(nav.hidden)?nav.hidden:[]);
+  const seen=new Set(['home']);
+  const cleanList=list=>list.filter(k=>k&&k!=='home'&&!hidden.has(k)&&!seen.has(k)&&seen.add(k));
+  return {top:['home',...cleanList(top)],second:cleanList(second),
+    hidden:[...hidden],iconColor:nav.iconColor||''};
+}
+function sideNavItemHtml(c,key,unread){
+  const nav=sideNavOf(c);
+  const meta=homePageIcon(key);
+  const color=nav.iconColor||meta.color;
+  const label=key==='home'?L('الرئيسية','Home','Inicio'):homePageLabel(c,key);
+  const urlPage=key.startsWith('url:')?(c.urlPages||[]).find(x=>'url:'+x.id===key):null;
+  const act=key==='home'?`closeDrawer();openCommunity(${c.id})`
+    :key==='mychats'?`closeDrawer();openCommunityDMs(${c.id})`
+    :key.startsWith('room:')?`closeDrawer();openRoom(${key.slice(5)},${c.id})`
+    :urlPage?`closeDrawer();window.open('${esc(urlPage.url)}','_blank','noopener')`
+    :`closeDrawer();openCommunity(${c.id},'${key}')`;
+  return `<button class="menu-item" onclick="${act}"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,18)}</span><span class="grow" dir="auto">${esc(label)}</span>${key==='mychats'&&unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>`;
+}
+function sideNavHtml(c,unread){
+  const nav=sideNavOf(c);
+  return nav.top.map(k=>sideNavItemHtml(c,k,unread)).join('')
+    +(nav.second.length?`<div style="border-top:1px solid #ffffff22;margin:6px 2px;padding-top:6px">
+      <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#ffffff88;padding:2px 6px">${L('المستوى الثاني','Second Level','Segundo nivel')}</div>
+      ${nav.second.map(k=>sideNavItemHtml(c,k,unread)).join('')}</div>`:'');
+}
 async function openDrawer(cid,prepareOnly=false){
   const seq=++drawerSeq;
   const wrap=$('#drawerWrap'),drawerEl=$('#drawer');
@@ -12131,16 +12322,11 @@ async function openDrawer(cid,prepareOnly=false){
      ${streakWeekHtml(c.id,myM?myM.checkins:[],streakInfo)}
      ${streakInfo&&streakInfo.available?`<button type="button" class="streak-lost-banner" onclick="openStreakRepair(${c.id})">${L('ضاع ستريك الحضور، اضغط هنا للإصلاح!','Check-in streak lost. Tap here to fix it!')}</button>`:''}
      <div style="background:#00000044;border-radius:16px;padding:4px 12px;margin-top:10px">
-       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id})"><span class="menu-ic" style="background:#2ea6ff">${icon('home',18)}</span>Home</button>
-       <button class="menu-item" onclick="closeDrawer();openCommunityDMs(${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span><span class="grow">My Chats هنا</span>${unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>
-       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'chats')"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span>دردشات المجتمع</button>
+       ${sideNavHtml(c,unread)}
        ${support?`<button class="menu-item" onclick="closeDrawer();openRoom(${support.id},${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span>الدعم الفني</button>`:''}
        ${admin?`<button class="menu-item" onclick="closeDrawer();openRoom(${admin.id},${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span>الاعلانات الادارية</button>`:''}
-       <button class="menu-item" onclick="closeDrawer();openLeaderboards(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('crown',18)}</span>Leaderboards</button>
-       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'wiki')"><span class="menu-ic" style="background:#f5a623">${icon('star',18)}</span>Wiki</button>
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic" style="background:#f59e0b">${icon('check',18)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
        <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic" style="background:#64748b">${icon('help',18)}</span>${L('معلومات المجتمع','Community info')}</button>
-       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'trend')"><span class="menu-ic" style="background:#2ea6ff">${icon('clock',18)}</span>Latest</button>
        <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">${icon('gamepad',18)}</span>ألعاب المجتمع</button>
        <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic" style="background:#1597e8">${icon('coins',18)}</span><span class="grow">My Wallet</span><b>${me.coins||0}</b></button>
        ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',18)}</span><span class="grow">${L('إعدادات المطور','Developer settings')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></button>`:''}
@@ -20718,7 +20904,8 @@ async function saveStudioRoleColors(cid){
 let studioDirty=false,studioLayoutDraft=null;
 const STUDIO_SECTIONS=()=>[
  ['overview',L('محفظة المجتمع','Community wallet'),'coins',L('محفظة تبرعات رصيد سجل','wallet donations balance history')],
- ['layout',L('ترتيب الصفحات','Page layout'),'layers',L('ترتيب صفحات تبويبات غرف منشورات مميزة مثبتة افتراضية','order pages tabs rooms featured pinned default')],
+ ['layout',L('تخطيط الصفحة الرئيسية','Home Page Layout'),'layers',L('ترتيب صفحات تبويبات غرف منشورات مميزة مثبتة افتراضية alias start','order pages tabs alias start page layout')],
+ ['sidenav',L('تنقل القائمة الجانبية','Side Panel Navigation'),'menu',L('قائمة جانبية مستويان صفحات لون أيقونات','side panel navigation levels pages icon color')],
  ['welcome',L('رسالة الترحيب','Welcome message'),'announce',L('رسالة ترحيب أعضاء جدد أعلى صفحة المجتمع','welcome message new members community home')],
  ['identity',L('الهوية','Identity'),'palette',L('اسم شعار بانر غلاف لون أيقونة تصنيف لغة','name logo banner cover color icon category language')],
  ['commIcon',L('أيقونة المجتمع','Community icon'),'image',L('أيقونة شعار صورة المجتمع تغيير','community icon logo image change')],
@@ -20750,7 +20937,7 @@ const STUDIO_GROUPS=()=>[
  ['membersHub',L('الأعضاء','Members'),'users'],
  ['stats',L('الإحصائيات','Stats'),'chart']];
 const STUDIO_GROUP_OF={dashboard:'dashboard',overview:'dashboard',
- customize:'customize',layout:'customize',identity:'customize',commIcon:'customize',commCover:'customize',theme:'customize',designSizes:'customize',titleColors:'customize',rules:'customize',
+ customize:'customize',layout:'customize',sidenav:'customize',identity:'customize',commIcon:'customize',commCover:'customize',theme:'customize',designSizes:'customize',titleColors:'customize',rules:'customize',
  privacy:'customize',genName:'customize',genId:'customize',genTagline:'customize',genTopics:'customize',genDesc:'customize',genLang:'customize',rooms:'customize',content:'customize',danger:'customize',
  membersHub:'membersHub',members:'membersHub',roles:'membersHub',leaders:'membersHub',curators:'membersHub',announce:'membersHub',welcome:'membersHub',
  reports:'membersHub',stats:'stats',modHistory:'stats'};
@@ -20840,7 +21027,7 @@ function studioCustomizeHtml(c,d){
   ${studioGroupHead(L('التنقل','Navigation'))}
   <div class="studio-rows">
     ${studioRowHtml(c.id,'layout',L('تخطيط الصفحة الرئيسية','Home page layout'),L('ترتيب الصفحات والغرف والمثبّت والمميز','Order pages, rooms, pinned & featured'))}
-    ${studioRowHtml(c.id,'layout',L('تنقل القائمة الجانبية','Side panel navigation'))}
+    ${studioRowHtml(c.id,'sidenav',L('تنقل القائمة الجانبية','Side panel navigation'),L('مستويان وإظهار الصفحات ولون الأيقونات','Two levels, page visibility & icon color'))}
     ${studioRowHtml(c.id,'rooms',L('غرف الدردشة','Chat rooms'),L('إنشاء وأرشفة وحذف الغرف','Create, archive & delete rooms'))}
     ${studioRowHtml(c.id,'content',L('المحتوى','Content'),L('تثبيت وتمييز وإخفاء المنشورات','Pin, feature & hide posts'))}
   </div>
@@ -21020,7 +21207,7 @@ function markStudioDirty(){
 function studioSaveBarHtml(cid){
   return `<div class="studio-savebar ${studioDirty?'':'hidden'}" id="studioSaveBar">
    <span class="grow" style="font-size:calc(12px*var(--fs,1));font-weight:800">${L('عندك تغييرات غير محفوظة','You have unsaved changes')}</span>
-   <button class="btn" onclick="openLeaderStudio(${cid},studioTab)">${L('تجاهل','Discard')}</button>
+   <button class="btn" onclick="window._homeDraft=null;window._sideDraft=null;studioDirty=false;openLeaderStudio(${cid},studioTab)">${L('تجاهل','Discard')}</button>
    <button class="btn gold" id="studioSaveBtn" onclick="saveStudioForm(${cid})">${icon('check',16)} ${L('حفظ','Save')}</button></div>`;
 }
 function orderRowHtml(kind,id,title,sub,idx,total,extra=''){
@@ -21125,19 +21312,374 @@ async function restoreStudioTab(cid,tab){
     studioDirty=false;openLeaderStudio(cid,'layout');
   }catch(e){toast(e.message);}
 }
+/* ===== Home Page Layout + Side Panel Navigation (studio) ===== */
+function homeDraftOf(c){
+  if(!window._homeDraft||window._homeDraft.cid!==c.id)
+    window._homeDraft={cid:c.id,layout:homeLayoutOf(c).map(e=>({key:e.key,alias:e.alias||''})),
+      start:communityStartTab(c),urlPages:(c.urlPages||[]).map(x=>({...x})),edit:false};
+  return window._homeDraft;
+}
+function homeDraftLabel(c,key){
+  const d=homeDraftOf(c);
+  const entry=d.layout.find(e=>e.key===key);
+  if(entry&&entry.alias)return entry.alias;
+  if(c.pageAliases&&c.pageAliases[key])return c.pageAliases[key];
+  const pages=HOME_PAGES();if(pages[key])return pages[key].label;
+  if(key.startsWith('page:')){const pg=(c.customPages||[]).find(x=>'page:'+x.id===key);return pg?pg.title:key;}
+  if(key.startsWith('url:')){const pg=d.urlPages.find(x=>'url:'+x.id===key);return pg?pg.title:key;}
+  if(key.startsWith('room:')){
+    const r=(window._studioRooms||[]).find(x=>'room:'+x.id===key);
+    return r?r.name:L('غرفة دردشة','Chatroom','Sala de chat');}
+  if(key.startsWith('category:'))return POST_CATEGORY_LABELS()[key.slice(9)]||key.slice(9);
+  return key;
+}
+function homeLayoutHtml(c,d){
+  const draft=homeDraftOf(c);
+  window._studioRooms=d.rooms||[];
+  const row=(e,i)=>{
+    const meta=homePageIcon(e.key);
+    return `<div class="order-row">
+     <span class="num">${i+1}</span>
+     <span class="menu-ic" style="background:${esc(meta.color)};flex:none">${icon(meta.icon,18)}</span>
+     <button type="button" class="grow" style="text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-width:0"
+       onclick="homePageDialog(${c.id},'${e.key}')">
+       <b style="font-size:calc(13.5px*var(--fs,1))" dir="auto">${esc(homeDraftLabel(c,e.key))}</b>
+       ${draft.start===e.key?`<span class="chip" style="background:#2ea6ff;color:#fff;font-weight:900;margin-inline-start:6px">${L('صفحة البداية','Start Page','Página inicial')}</span>`:''}
+     </button>
+     ${draft.edit?`<span class="order-btns">
+       <button type="button" aria-label="${L('تقديم','Move up')}" ${i===0?'disabled':''} onclick="homeMove(${c.id},${i},-1)">↑</button>
+       <button type="button" aria-label="${L('تأخير','Move down')}" ${i===draft.layout.length-1?'disabled':''} onclick="homeMove(${c.id},${i},1)">↓</button>
+       <button type="button" aria-label="${L('حذف','Delete')}" style="color:#e5484d" onclick="homeRemove(${c.id},'${e.key}')">✕</button>
+     </span>`:''}
+    </div>`;};
+  const adds=[];
+  for(let i=draft.layout.length;i<10;i++)
+    adds.push(`<button type="button" class="order-row" style="width:100%;cursor:pointer;color:#16a34a;font-weight:900" onclick="homeSelectPage(${c.id})">
+      <span class="num">${i+1}</span><span class="grow" style="text-align:start">${L('إضافة...','Add...','Añadir...')}</span>${icon('plus',18)}</button>`);
+  return `<div class="studio-sec">
+    <div class="row"><h3 class="grow" style="margin:0">${icon('layers',17)} ${L('تخطيط الصفحة الرئيسية','Home Page Layout','Diseño de la página principal')}</h3>
+    <button class="btn" onclick="homeToggleEdit(${c.id})">${draft.edit?L('تم','Done','Listo'):L('تعديل','Edit','Editar')}</button></div>
+    <p class="hint">${L('اضغط أي صفحة لتغيير اسمها المستعار أو جعلها صفحة البداية. Edit للحذف والترتيب، ثم احفظ من الشريط أسفل الشاشة.','Tap a page to set its alias or make it the start page. Edit to delete and reorder, then save below.','Toca una página para cambiar su alias o hacerla inicial.')}</p>
+    <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:8px 2px">TAB ENTRIES (MAX 10)</div>
+    ${draft.layout.map(row).join('')}${adds.join('')}
+    <button class="btn primary block" style="margin-top:12px" onclick="homeManageModules(${c.id})">${L('إدارة الوحدات','Manage Modules','Gestionar módulos')}</button>
+  </div>`;
+}
+function homeRerender(cid){const d=window._homeDraft;openLeaderStudio(cid,'layout').then(()=>{if(d&&d.dirty)markStudioDirty();});}
+function homeToggleEdit(cid){
+  const c=curComm;if(!c)return;const d=homeDraftOf(c);d.edit=!d.edit;homeRerender(cid);
+}
+function homeMove(cid,i,dir){
+  const d=homeDraftOf(curComm);const j=i+dir;
+  if(j<0||j>=d.layout.length)return;
+  [d.layout[i],d.layout[j]]=[d.layout[j],d.layout[i]];
+  homeDraftOf(curComm).dirty=true;markStudioDirty();homeRerender(cid);
+}
+function homeRemove(cid,key){
+  const d=homeDraftOf(curComm);
+  if(d.layout.length<=1){toast(L('لا يمكن حذف آخر صفحة','You cannot delete the last page','No puedes eliminar la última página'));return;}
+  d.layout=d.layout.filter(e=>e.key!==key);
+  if(d.start===key)d.start=d.layout[0].key;
+  homeDraftOf(curComm).dirty=true;markStudioDirty();homeRerender(cid);
+}
+function homeAddKey(cid,key){
+  const d=homeDraftOf(curComm);
+  if(d.layout.some(e=>e.key===key)){toast(L('الصفحة موجودة أصلًا','Page already added','La página ya está'));return;}
+  if(d.layout.length>=10){toast(L('وصلت حد الصفحات (10)','Page limit reached (10)','Límite de páginas (10)'));return;}
+  d.layout.push({key,alias:''});markStudioDirty();closeSheet();homeRerender(cid);
+}
+function homePageDialog(cid,key){
+  const c=curComm,d=homeDraftOf(c),entry=d.layout.find(e=>e.key===key);if(!entry)return;
+  openSheet(`<h3 dir="auto">${esc(homeDraftLabel(c,key))}</h3>
+   <label class="lbl" for="homeAlias">${L('اسم مستعار','Alias','Alias')}</label>
+   <input id="homeAlias" maxlength="40" value="${esc(entry.alias||'')}" placeholder="${L('أضف اسمًا مستعارًا...','Add an alias...','Añade un alias...')}">
+   <label class="row" style="gap:9px;margin:14px 2px;cursor:pointer">
+     <input type="checkbox" id="homeStart" ${d.start===key?'checked':''} style="width:20px;height:20px">
+     <span><b>${L('اجعلها صفحة البداية','Set as the start page','Establecer como página inicial')}</b></span></label>
+   <div class="row" style="gap:9px">
+     <button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>
+     <button class="btn primary grow" onclick="homePageDialogDone(${cid},'${key}')">${L('تم','Done','Listo')}</button>
+   </div>`);
+}
+function homePageDialogDone(cid,key){
+  const d=homeDraftOf(curComm),entry=d.layout.find(e=>e.key===key);if(!entry)return;
+  entry.alias=($('#homeAlias')||{}).value.trim().slice(0,40);
+  if(($('#homeStart')||{}).checked)d.start=key;
+  markStudioDirty();closeSheet();homeRerender(cid);
+}
+function homeSelectPage(cid){
+  const c=curComm,d=homeDraftOf(c);
+  const inLayout=new Set(d.layout.map(e=>e.key));
+  const defs=Object.keys(HOME_PAGES()).filter(k=>k!=='home'&&!inLayout.has(k));
+  const rooms=(window._studioRooms||[]).filter(r=>!r.archived&&!inLayout.has('room:'+r.id));
+  const cats=Object.keys(POST_CATEGORY_LABELS()).filter(cat=>!inLayout.has('category:'+cat));
+  const customs=(c.customPages||[]).filter(pg=>!inLayout.has('page:'+pg.id));
+  const row=(key,label,meta)=>`<button class="menu-item" style="color:inherit" onclick="homeAddKey(${cid},'${key}')">
+    <span class="menu-ic" style="background:${esc(meta.color)}">${icon(meta.icon,18)}</span>
+    <span class="grow" dir="auto">${esc(label)}</span>${icon('plus',16)}</button>`;
+  openSheet(`<h3>${L('اختر صفحة','Select a Page','Selecciona una página')}</h3>
+   <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:10px 2px">DEFAULT PAGES</div>
+   ${defs.map(k=>row(k,HOME_PAGES()[k].label,HOME_PAGES()[k])).join('')||`<p class="muted">${L('كل الصفحات الافتراضية مضافة','All default pages are added','Todas las páginas están añadidas')}</p>`}
+   ${customs.length?`<div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:14px 2px">${L('صفحات مخصصة','CUSTOM PAGES','PÁGINAS PERSONALIZADAS')}</div>
+   ${customs.map(pg=>row('page:'+pg.id,pg.title,{icon:'note',color:'#ec4899'})).join('')}`:''}
+   <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:14px 2px">ADD NEW PAGE</div>
+   <p class="hint">${L('اختر من غرف الدردشة العامة الموجودة','Pick from existing Public Chatrooms','Elige salas públicas existentes')}</p>
+   ${rooms.map(r=>row('room:'+r.id,r.name,{icon:'chat',color:'#22c55e'})).join('')||`<p class="muted">${L('لا غرف متاحة للإضافة','No rooms available to add','No hay salas disponibles')}</p>`}
+   <p class="hint" style="margin-top:12px">${L('اختر من تصنيفات المنشورات الموجودة','Pick from existing Post Categories','Elige categorías existentes')}</p>
+   ${cats.map(cat=>row('category:'+cat,POST_CATEGORY_LABELS()[cat],{icon:'layers',color:'#6366f1'})).join('')}
+   <p class="hint" style="margin-top:12px">${L('إدخال رابط','Input URL','Introducir URL')}</p>
+   <input id="homeUrlTitle" maxlength="40" placeholder="${L('اسم الصفحة','Page name','Nombre de la página')}">
+   <input id="homeUrl" dir="ltr" style="text-align:left" placeholder="https://…">
+   <button class="btn primary block" onclick="homeAddUrl(${cid})">${L('إضافة الرابط','Add URL','Añadir URL')}</button>
+   <p class="hint" style="margin-top:14px">${L('فعّل الوحدات اللي تحتاجها من إدارة الوحدات — التفعيل يضيف الصفحة للتخطيط وإلغاؤه يحذفها.','Enable the modules you need in Manage Modules — enabling adds the page, disabling removes it.','Activa los módulos que necesites.')}</p>
+   <button class="btn block" onclick="homeManageModules(${cid})">${L('إدارة الوحدات','Manage Modules','Gestionar módulos')}</button>`);
+}
+function homeAddUrl(cid){
+  const d=homeDraftOf(curComm);
+  const title=($('#homeUrlTitle')||{}).value.trim(),url=($('#homeUrl')||{}).value.trim();
+  if(!title){toast(L('اكتب اسم الصفحة','Write a page name','Escribe un nombre'));return;}
+  let parsed;try{parsed=new URL(url);}catch(e){parsed=null;}
+  if(!parsed||parsed.protocol!=='https:'){toast(L('الرابط لازم يكون https صحيحًا','The URL must be a valid https link','La URL debe ser https válida'));return;}
+  if(d.layout.length>=10){toast(L('وصلت حد الصفحات (10)','Page limit reached (10)','Límite de páginas (10)'));return;}
+  const id=Math.max(0,...d.urlPages.map(x=>x.id))+1;
+  d.urlPages.push({id,title,url:parsed.toString()});
+  d.layout.push({key:'url:'+id,alias:''});
+  markStudioDirty();closeSheet();homeRerender(cid);
+}
+function homeManageModules(cid){
+  const c=curComm,d=homeDraftOf(c);
+  const inLayout=new Set(d.layout.map(e=>e.key));
+  const keys=Object.keys(HOME_PAGES()).filter(k=>k!=='home');
+  openSheet(`<h3>${L('إدارة الوحدات','Manage Modules','Gestionar módulos')}</h3>
+   <p class="hint">${L('التفعيل يضيف الصفحة لتخطيط الصفحة الرئيسية وإلغاؤه يحذفها منه (بحد 10 صفحات).','Enabling adds the page to the home layout; disabling removes it (max 10 pages).','Activar añade la página; desactivar la quita (máx. 10).')}</p>
+   ${keys.map(k=>{const meta=HOME_PAGES()[k],on=inLayout.has(k);
+     return `<button class="menu-item" style="color:inherit" onclick="homeToggleModule(${cid},'${k}')">
+      <span class="menu-ic" style="background:${esc(meta.color)}">${icon(meta.icon,18)}</span>
+      <span class="grow" dir="auto">${esc(meta.label)}</span>
+      <span class="chip" style="${on?'background:#22c55e;color:#fff;font-weight:900':''}">${on?L('مفعّلة','On','Activado'):L('مطفأة','Off','Desactivado')}</span></button>`;}).join('')}
+   <button class="btn primary block" style="margin-top:12px" onclick="closeSheet();homeRerender(${cid})">${L('تم','Done','Listo')}</button>`);
+}
+function homeToggleModule(cid,key){
+  const d=homeDraftOf(curComm);
+  if(d.layout.some(e=>e.key===key)){
+    if(d.layout.length<=1){toast(L('لا يمكن حذف آخر صفحة','You cannot delete the last page','No puedes eliminar la última página'));return;}
+    d.layout=d.layout.filter(e=>e.key!==key);
+    if(d.start===key)d.start=d.layout[0].key;
+  }else{
+    if(d.layout.length>=10){toast(L('وصلت حد الصفحات (10)','Page limit reached (10)','Límite de páginas (10)'));return;}
+    d.layout.push({key,alias:''});
+  }
+  homeDraftOf(curComm).dirty=true;markStudioDirty();homeManageModules(cid);
+}
+/* Side Panel Navigation draft */
+function sideDraftOf(c){
+  if(!window._sideDraft||window._sideDraft.cid!==c.id){
+    const nav=sideNavOf(c);
+    window._sideDraft={cid:c.id,top:nav.top.slice(),second:nav.second.slice(),
+      hidden:nav.hidden.slice(),iconColor:nav.iconColor||'',aliases:{...(c.pageAliases||{})}};
+  }
+  return window._sideDraft;
+}
+function sideNavStudioHtml(c){
+  const d=sideDraftOf(c);
+  const row=(key,level,i,total)=>{
+    const meta=homePageIcon(key);
+    const label=key==='home'?L('الرئيسية','Home','Inicio'):homePageLabel(c,key);
+    return `<div class="order-row">
+     ${key==='home'?'<span style="width:18px;flex:none"></span>':'<span class="grip" aria-hidden="true">⠿</span>'}
+     <span class="menu-ic" style="background:${esc(d.iconColor||meta.color)};flex:none">${icon(meta.icon,18)}</span>
+     <span class="grow" style="min-width:0"><b style="font-size:calc(13.5px*var(--fs,1))" dir="auto">${esc(label)}</b></span>
+     ${key==='home'?`<span class="chip" style="flex:none">${L('ثابت','Fixed','Fijo')}</span>`:`<span class="order-btns">
+       <button type="button" aria-label="${L('تقديم','Move up')}" ${i===0||(level==='top'&&i===1)?'disabled':''} onclick="sideMove(${c.id},'${level}',${i},-1)">↑</button>
+       <button type="button" aria-label="${L('تأخير','Move down')}" ${i===total-1?'disabled':''} onclick="sideMove(${c.id},'${level}',${i},1)">↓</button>
+       <button type="button" aria-label="${level==='top'?L('انقل للمستوى الثاني','Move to Second Level'):L('انقل للمستوى الأول','Move to Top Level')}"
+         onclick="sideMoveLevel(${c.id},'${key}')">${level==='top'?'⇩':'⇧'}</button>
+     </span>`}
+    </div>`;};
+  return `<div class="studio-sec">
+    <div class="row"><h3 class="grow" style="margin:0">${icon('menu',17)} ${L('تنقل القائمة الجانبية','Side Panel Navigation','Navegación lateral')}</h3>
+    <button class="btn" onclick="window._sideDraft=null;studioDirty=false;openLeaderStudio(${c.id},'sidenav')">${L('إلغاء','Cancel','Cancelar')}</button>
+    <button class="btn gold" id="sideSaveBtn" onclick="saveStudioForm(${c.id})">${L('حفظ','Save','Guardar')}</button></div>
+    <p class="hint">${L('رتّب الصفحات داخل المستويين أو انقلها بينهما بالأسهم، ثم احفظ. Home ثابت أولًا.','Order pages within each level or move them between levels with the arrows, then save. Home stays first.','Ordena las páginas y guarda. Inicio queda primero.')}</p>
+    <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:10px 2px">TOP LEVEL</div>
+    ${d.top.map((k,i)=>row(k,'top',i,d.top.length)).join('')}
+    <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:14px 2px">SECOND LEVEL</div>
+    ${d.second.map((k,i)=>row(k,'second',i,d.second.length)).join('')||`<p class="muted">${L('لا صفحات بالمستوى الثاني','No second-level pages','Sin páginas de segundo nivel')}</p>`}
+    <button class="btn primary block" style="margin-top:14px" onclick="sideAddRemove(${c.id})">${L('إضافة / إزالة صفحات','Add / Remove Pages','Añadir / quitar páginas')}</button>
+    <div class="row" style="margin-top:16px;gap:10px">
+      <span class="grow"><b>${L('لون أيقونات موحّد','Overwrite Icon Color','Color de iconos')}</b><br>
+      <span class="muted">${L('يوحّد لون كل أيقونات القائمة الجانبية','One color for all side panel icons','Un color para todos los iconos')}</span></span>
+      <input type="color" value="${esc(d.iconColor||'#bcbc29')}" style="width:52px;height:42px;padding:3px;flex:none"
+        onchange="sideIconColor(${c.id},this.value)" aria-label="${L('لون أيقونات موحّد','Overwrite Icon Color','Color de iconos')}">
+      <input dir="ltr" value="${esc(d.iconColor||'')}" placeholder="#bcbc29" maxlength="7"
+        style="width:96px;flex:none;text-align:left" onchange="sideIconColorHex(${c.id},this.value)"
+        aria-label="Hex">
+      <button type="button" title="${L('إلغاء اللون','Clear color','Quitar color')}" aria-label="${L('إلغاء اللون','Clear color','Quitar color')}"
+        onclick="sideIconColor(${c.id},'')"
+        style="width:42px;height:42px;flex:none;border-radius:9px;border:1.5px solid #cbd5e1;background:linear-gradient(to top right,transparent calc(50% - 1.5px),#e5484d calc(50% - 1.5px),#e5484d calc(50% + 1.5px),transparent calc(50% + 1.5px)),#fff;cursor:pointer"></button>
+    </div>
+  </div>`;
+}
+function sideRerender(cid){const d=window._sideDraft;openLeaderStudio(cid,'sidenav').then(()=>{if(d&&d.dirty)markStudioDirty();});}
+function sideMove(cid,level,i,dir){
+  const d=sideDraftOf(curComm),list=d[level],j=i+dir;
+  if(j<0||j>=list.length||list[j]==='home')return;
+  [list[i],list[j]]=[list[j],list[i]];
+  sideDraftOf(curComm).dirty=true;markStudioDirty();sideRerender(cid);
+}
+function sideMoveLevel(cid,key){
+  const d=sideDraftOf(curComm);
+  if(d.top.includes(key)){d.top=d.top.filter(k=>k!==key);d.second.unshift(key);}
+  else{d.second=d.second.filter(k=>k!==key);d.top.push(key);}
+  sideDraftOf(curComm).dirty=true;markStudioDirty();sideRerender(cid);
+}
+function sideIconColor(cid,color){
+  const d=sideDraftOf(curComm);d.iconColor=color||'';
+  sideDraftOf(curComm).dirty=true;markStudioDirty();sideRerender(cid);
+}
+function sideIconColorHex(cid,value){
+  const v=String(value||'').trim();
+  if(!/^#[0-9a-fA-F]{6}$/.test(v)){toast(L('اكتب لون hex مثل #bcbc29','Write a hex color like #bcbc29','Escribe un color hex como #bcbc29'));sideRerender(cid);return;}
+  sideIconColor(cid,v.toLowerCase());
+}
+function sideAllKeys(c){
+  const keys=[...Object.keys(HOME_PAGES()).filter(k=>k!=='home')];
+  for(const e of homeLayoutOf(c))if(!keys.includes(e.key))keys.push(e.key);
+  return keys;
+}
+function sideAddRemove(cid){
+  const c=curComm,d=sideDraftOf(c);
+  const shown=new Set([...d.top,...d.second]);
+  const order=['constitution','trend','latest','recommended','following','chats','mychats',
+    'leaderboards','categories','images','blogs','links','polls','questions','quizzes',
+    'shared','wiki','external','stories'];
+  const extra=sideAllKeys(c).filter(k=>!order.includes(k));
+  const subHtml=key=>{
+    if(window._sideSub!==key)return '';
+    let items=[];
+    if(key==='quizzes')items=(window._studioPosts||[]).filter(p=>p.type==='quiz')
+      .map(p=>esc(p.title||(p.body||'').slice(0,60)||L('اختبار','Quiz','Cuestionario')));
+    if(key==='shared')items=(c.wikiFolders||[]).map(f=>esc(f.label));
+    return `<div style="padding:4px 14px 10px 52px">${items.length
+      ?items.map(t=>`<div class="muted" dir="auto" style="padding:4px 0">• ${t}</div>`).join('')
+      :`<div class="muted">${L('لا صفحات فرعية بعد — تظهر هنا وداخل تبويبها','No subpages yet — they show here and inside its tab','Sin subpáginas todavía')}</div>`}</div>`;
+  };
+  const row=key=>{
+    const meta=homePageIcon(key),on=shown.has(key);
+    const label=(d.aliases&&d.aliases[key])||homePageLabel(c,key);
+    return `<div class="menu-item" style="color:inherit;cursor:default">
+      <span class="menu-ic" style="background:${esc(d.iconColor||meta.color)}">${icon(meta.icon,18)}</span>
+      <button type="button" class="grow" style="text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-width:0"
+        onclick="sideAliasDialog(${cid},'${key}')"><span dir="auto">${esc(label)}</span>
+        ${(key==='quizzes'||key==='shared')?`<br><span class="muted" style="font-size:calc(11.5px*var(--fs,1))">${L('إظهار الصفحات الفرعية...','Show subpages...','Mostrar subpáginas...')}</span>`:''}
+      </button>
+      ${(key==='quizzes'||key==='shared')?`<button class="btn" style="flex:none;padding:6px 9px" onclick="sideShowSub(${cid},'${key}')">${window._sideSub===key?'▾':'▸'}</button>`:''}
+      <button type="button" class="chip" style="flex:none;cursor:pointer;${on?'background:#22c55e;color:#fff;font-weight:900':''}"
+        onclick="sideTogglePage(${cid},'${key}')">${on?L('ظاهرة','Shown','Visible'):L('مخفية','Hidden','Oculta')}</button>
+    </div>${subHtml(key)}`;
+  };
+  const rooms=(window._studioRooms||[]).filter(r=>!r.archived&&!shown.has('room:'+r.id)&&!d.hidden.includes('room:'+r.id));
+  const cats=Object.keys(POST_CATEGORY_LABELS()).filter(cat=>!shown.has('category:'+cat)&&!d.hidden.includes('category:'+cat));
+  openSheet(`<h3>${L('كل الصفحات','All Pages','Todas las páginas')}</h3>
+   <p class="hint">${L('اضغط الصفحة لتغيير اسمها المستعار، والشارة لإظهارها أو إخفائها من القائمة الجانبية.','Tap a page to set its alias; tap the chip to show or hide it in the side panel.','Toca una página para su alias y la etiqueta para mostrarla u ocultarla.')}</p>
+   <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:10px 2px">DEFAULT PAGES</div>
+   ${order.map(row).join('')}
+   ${extra.length?`<div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:14px 2px">${L('صفحاتك المضافة','YOUR ADDED PAGES','TUS PÁGINAS')}</div>${extra.map(row).join('')}`:''}
+   <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:14px 2px">ADD NEW PAGE</div>
+   <p class="hint">${L('اختر من غرف الدردشة العامة الموجودة','Pick from existing Public Chatrooms','Elige salas públicas existentes')}</p>
+   ${rooms.map(r=>`<button class="menu-item" style="color:inherit" onclick="sideAddNewKey(${cid},'room:${r.id}')">
+     <span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span><span class="grow" dir="auto">${esc(r.name)}</span>${icon('plus',16)}</button>`).join('')
+     ||`<p class="muted">${L('لا غرف متاحة للإضافة','No rooms available','No hay salas disponibles')}</p>`}
+   <p class="hint" style="margin-top:12px">${L('اختر من تصنيفات المنشورات الموجودة','Pick from existing Post Categories','Elige categorías existentes')}</p>
+   ${cats.map(cat=>`<button class="menu-item" style="color:inherit" onclick="sideAddNewKey(${cid},'category:${cat}')">
+     <span class="menu-ic" style="background:#6366f1">${icon('layers',18)}</span><span class="grow">${esc(POST_CATEGORY_LABELS()[cat])}</span>${icon('plus',16)}</button>`).join('')}
+   <p class="hint" style="margin-top:12px">${L('إدخال رابط','Input URL','Introducir URL')}</p>
+   <input id="sideUrlTitle" maxlength="40" placeholder="${L('اسم الصفحة','Page name','Nombre de la página')}">
+   <input id="sideUrl" dir="ltr" style="text-align:left" placeholder="https://…">
+   <button class="btn primary block" onclick="sideAddUrl(${cid})">${L('إضافة الرابط','Add URL','Añadir URL')}</button>
+   <button class="btn block" style="margin-top:12px" onclick="closeSheet();openLeaderStudio(${cid},'layout')">${L('إدارة الوحدات','Manage Modules','Gestionar módulos')}</button>
+   <button class="btn primary block" style="margin-top:10px" onclick="closeSheet();sideRerender(${cid})">${L('تم','Done','Listo')}</button>`);
+}
+function sideShowSub(cid,key){
+  window._sideSub=window._sideSub===key?null:key;
+  sideAddRemove(cid);
+}
+function sideAddNewKey(cid,key){
+  const d=sideDraftOf(curComm);
+  d.hidden=d.hidden.filter(k=>k!==key);
+  if(!d.top.includes(key)&&!d.second.includes(key))d.second.push(key);
+  d.dirty=true;markStudioDirty();sideAddRemove(cid);
+}
+async function sideAddUrl(cid){
+  const title=($('#sideUrlTitle')||{}).value.trim(),url=($('#sideUrl')||{}).value.trim();
+  if(!title){toast(L('اكتب اسم الصفحة','Write a page name','Escribe un nombre'));return;}
+  let parsed;try{parsed=new URL(url);}catch(e){parsed=null;}
+  if(!parsed||parsed.protocol!=='https:'){toast(L('الرابط لازم يكون https صحيحًا','The URL must be a valid https link','La URL debe ser https válida'));return;}
+  try{
+    const res=await post(`/api/communities/${cid}/pages`,{title,url:parsed.toString()});
+    if(curComm&&curComm.id===cid)Object.assign(curComm,res.community);
+    const pg=(res.community.urlPages||[]).slice(-1)[0];
+    window._homeDraft=null;
+    if(pg)sideAddNewKey(cid,'url:'+pg.id);
+  }catch(e){toast(e.message);}
+}
+function sideAliasDialog(cid,key){
+  const c=curComm,d=sideDraftOf(c);
+  const current=(d.aliases&&d.aliases[key])
+    ||(homeLayoutOf(c).find(e=>e.key===key)||{}).alias||'';
+  openSheet(`<h3 dir="auto">${esc(homePageLabel(c,key))}</h3>
+   <label class="lbl" for="sideAlias">${L('اسم مستعار','Alias','Alias')}</label>
+   <input id="sideAlias" maxlength="40" value="${esc(current)}" placeholder="${L('أضف اسمًا مستعارًا...','Add an alias...','Añade un alias...')}">
+   <div class="row" style="gap:9px;margin-top:14px">
+     <button class="btn grow" onclick="sideAddRemove(${cid})">${L('إلغاء','Cancel','Cancelar')}</button>
+     <button class="btn primary grow" onclick="sideAliasDone(${cid},'${key}')">${L('تم','Done','Listo')}</button>
+   </div>`);
+}
+function sideAliasDone(cid,key){
+  const d=sideDraftOf(curComm);
+  const alias=($('#sideAlias')||{}).value.trim().slice(0,40);
+  d.aliases=d.aliases||{};
+  if(alias)d.aliases[key]=alias;else delete d.aliases[key];
+  if(window._homeDraft&&window._homeDraft.cid===cid){
+    const entry=window._homeDraft.layout.find(e=>e.key===key);
+    if(entry)entry.alias=alias;
+  }
+  d.dirty=true;markStudioDirty();sideAddRemove(cid);
+}
+function sideTogglePage(cid,key){
+  const d=sideDraftOf(curComm);
+  if(d.top.includes(key)||d.second.includes(key)){
+    d.top=d.top.filter(k=>k!==key);d.second=d.second.filter(k=>k!==key);
+    if(!d.hidden.includes(key))d.hidden.push(key);
+  }else{
+    d.hidden=d.hidden.filter(k=>k!==key);d.second.push(key);
+  }
+  sideDraftOf(curComm).dirty=true;markStudioDirty();sideAddRemove(cid);
+}
 async function saveStudioForm(cid){
   const btn=document.getElementById('studioSaveBtn');
   if(btn){btn.disabled=true;btn.textContent=L('جارٍ الحفظ…','Saving…');}
   try{
     if(studioTab==='layout'){
-      const tabOrder=orderIds('tab');
+      const draft=homeDraftOf(curComm);
       const roomOrder=orderIds('room').map(Number);
       const postOrder=orderIds('post').map(Number);
-      const payload={tabOrder,roomOrder,postOrder,
-        defaultTab:'trend'};
+      const payload={homeLayout:draft.layout,startTab:draft.start,urlPages:draft.urlPages,
+        roomOrder,postOrder};
       const d=await post(`/api/communities/${cid}/layout`,payload);
       if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
-      toast(L('انحفظ الترتيب وتطبّق على المجتمع ✓','Layout saved and applied to the community ✓'));
+      window._homeDraft=null;
+      drawerHtmlCache.clear();
+      toast(L('انحفظ تخطيط الصفحة الرئيسية وتطبّق على المجتمع ✓','Home page layout saved and applied ✓','Diseño guardado ✓'));
+    }else if(studioTab==='sidenav'){
+      const draft=sideDraftOf(curComm);
+      const payload={sideNav:{top:draft.top,second:draft.second,hidden:draft.hidden,iconColor:draft.iconColor},
+        pageAliases:draft.aliases||{}};
+      const d=await post(`/api/communities/${cid}/layout`,payload);
+      if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
+      window._sideDraft=null;
+      drawerHtmlCache.clear();
+      toast(L('انحفظ تنقل القائمة الجانبية ✓','Side panel navigation saved ✓','Navegación lateral guardada ✓'));
     }else{
       const val=id=>{const el=document.getElementById(id);return el?el.value:undefined;};
       const payload={};
@@ -21706,21 +22248,10 @@ async function openLeaderStudio(cid,tabName,nav){
     ${c.welcomeMessage?`<div class="card" style="margin:12px 0 0;border-color:#f5c54255"><b>${icon('announce',16)} ${esc(c.welcomeMessage)}</b></div>`:''}
     </div>`;
   }else if(studioTab==='layout'){
-    const tabs=communityTabsOrdered(c);
     window._studioPages=c.customPages||[];
-    window._studioTabLabels=Object.fromEntries([...tabs,...(c.hiddenTabs||[]).map(t=>[t,COMMUNITY_TAB_LABELS_ALL()[t]||t])]);
+    window._studioRooms=d.rooms||[];
     const pinnedFeatured=(d.posts||[]).filter(p=>p.pinned||p.featured);
-    const delBtn=tab=>tab==='trend'
-      ?`<span class="chip" style="flex:none;background:#22c55e22;color:#16a34a;font-weight:900">${L('الأساسية الثابتة','Fixed home','Principal fija')}</span>`
-      :`<button class="btn danger" style="flex:none;padding:7px 10px" onclick="deleteStudioTab(${c.id},'${tab}')">${L('حذف','Delete')}</button>`;
-    body=`<div class="studio-sec"><h3>${icon('layers',17)} ${L('ترتيب الصفحات','Page layout')}</h3>
-    <p class="hint">${L('صفحة الترند هي الأساسية الثابتة لكل مجتمع: أول صفحة ودائمًا صفحة الدخول وما تنحذف ولا تتغير. اسحب المقبض أو استخدم الأسهم لترتيب بقية الصفحات، ثم احفظ من الشريط أسفل الشاشة.','Trend is every community’s fixed home page: first, always the entry page, never deletable or changeable. Drag the grip or use the arrows to order the other pages, then save from the bar below.','Tendencias es la página principal fija de cada comunidad.')}</p>
-    ${tabs.map(([tab,label],i)=>orderRowHtml('tab',tab,esc(label),'',i,tabs.length,delBtn(tab))).join('')}
-    </div>
-    ${(c.hiddenTabs||[]).length?`<div class="studio-sec"><h3>${icon('eye-off',17)} ${L('صفحات محذوفة','Deleted pages')}</h3>
-    ${(c.hiddenTabs||[]).map(tab=>`<div class="order-row"><span class="grow"><b style="font-size:calc(13px*var(--fs,1))">${esc(COMMUNITY_TAB_LABELS_ALL()[tab]||tab)}</b></span>
-      <button class="btn green" onclick="restoreStudioTab(${c.id},'${tab}')">${L('استرجاع','Restore')}</button></div>`).join('')}
-    </div>`:''}
+    body=homeLayoutHtml(c,d)+`
     <div class="studio-sec"><h3>${icon('plus',17)} ${L('صفحة مخصصة','Custom page')}</h3>
     <input type="hidden" id="stPageId" value="0">
     <label class="lbl" for="stPageTitle">${L('عنوان الصفحة','Page title')}</label>
@@ -21742,6 +22273,9 @@ async function openLeaderStudio(cid,tabName,nav){
         ||`<p class="muted">${L('لا منشورات مثبّتة أو مميزة بعد','No pinned or featured posts yet')}</p>
            <button class="btn primary" onclick="openLeaderStudio(${c.id},'content')">${L('روح لقسم المحتوى','Go to Content')}</button>`}
     </div>`;
+  }else if(studioTab==='sidenav'){
+    window._studioRooms=d.rooms||[];window._studioPosts=d.posts||[];
+    body=sideNavStudioHtml(c);
   }else if(studioTab==='identity'){
     body=`<div class="studio-sec"><h3>${icon('palette',17)} ${L('هوية المجتمع','Community identity')}</h3>
     <div class="row" style="align-items:flex-end;gap:10px">
