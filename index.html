@@ -440,7 +440,7 @@ body:has(.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap) #drawerH
 /* Wiki entry + blog/post pages: the purple drawer handle must not float
    over them (it ruins the page edge); back is the fixed header arrow. */
 body:has(.wiki-entry-page,.post-page) #drawerHandle{display:none!important}
-body:has(.mc-head,.am-page) #drawerHandle{display:none!important}
+body:has(.mc-head,.am-page,.gsearch-page) #drawerHandle{display:none!important}
 /* All chats (room, DM, live, My Chats list): no purple drawer handle. */
 body:has(.chat-screen,.scr-live) #drawerHandle{display:none!important}
 /* Profile pages (community + global): no side-menu drag handle. */
@@ -2989,13 +2989,32 @@ html[dir="ltr"] #view.comm-enter-slide{animation-name:commSlideInL;box-shadow:18
 @keyframes sheetUp{from{opacity:.55;transform:translate(-50%,26px)}to{opacity:1;transform:translate(-50%,0)}}
 
 .gsearch-sheet{background:#14102e!important;color:#fff!important;max-height:94dvh}
+/* Global search is a full page (like Communities), not a sheet. */
+.gsearch-page{min-height:100dvh;background:#14102e;color:#fff;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.gsearch-head{position:sticky;top:0;z-index:5;background:#14102e;padding:calc(10px + var(--sat,0px)) 12px 8px}
 .gsearch-top{display:flex;align-items:center;gap:10px}
-.gsearch-top input{flex:1;margin:0;background:transparent;border:0;color:#fff;font-size:16px}
+.gsearch-back{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:none;cursor:pointer}
+.gsearch-top input{flex:1;min-width:0;margin:0;background:#ffffff14;border:1px solid #ffffff1f;border-radius:999px;padding:11px 16px;color:#fff;font-size:16px}
 .gsearch-top input::placeholder{color:#9a94c4}
-.gsearch-tabs{display:flex;gap:8px;margin:14px 0 6px}
-.gsearch-tabs button{padding:7px 18px;border-radius:999px;color:#cfc9f5;font-weight:700;background:transparent;border:0}
+.gsearch-cancel{flex:none;background:none;border:0;color:#fff;font-weight:700;cursor:pointer;padding:6px 2px}
+.gsearch-tabs{display:flex;gap:8px;margin:12px 0 2px}
+.gsearch-tabs button{padding:7px 18px;border-radius:999px;color:#cfc9f5;font-weight:700;background:transparent;border:0;cursor:pointer}
 .gsearch-tabs button.on{background:#3b2a7a;color:#fff}
-.gsearch-row{display:flex;gap:12px;width:100%;text-align:start;padding:12px 2px;border-bottom:1px solid #ffffff14;color:#fff;align-items:flex-start;background:none;border-inline:0;border-top:0}
+.gsearch-body{padding:0 14px}
+.gsearch-sec{color:#9a94c4;margin:10px 0 2px;font-weight:700}
+.gsearch-row{display:flex;gap:12px;width:100%;text-align:start;padding:12px 2px;border-bottom:1px solid #ffffff14;color:#fff;align-items:flex-start;background:none;border-inline:0;border-top:0;cursor:pointer}
+html[data-app-theme] .gsearch-page{background:var(--at-bg);color:var(--at-text)}
+html[data-app-theme] .gsearch-head{background:var(--at-bg)}
+html[data-app-theme] .gsearch-back,html[data-app-theme] .gsearch-cancel{color:var(--at-text)}
+html[data-app-theme] .gsearch-top input{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .gsearch-top input::placeholder{color:var(--at-muted)}
+html[data-app-theme] .gsearch-tabs button{color:var(--at-muted)}
+html[data-app-theme] .gsearch-tabs button.on{background:var(--at-primary);color:var(--at-on-primary,#fff)}
+html[data-app-theme] .gsearch-sec{color:var(--at-muted)}
+html[data-app-theme] .gsearch-row{color:var(--at-text);border-bottom-color:var(--at-border)}
+html[data-app-theme] .gsearch-row .muted{color:var(--at-muted)!important}
+html[data-app-theme] .gsearch-desc{color:var(--at-text)!important}
+html[data-app-theme="pastel"] .gsearch-row b[style*="color:#fff"],html[data-app-theme="oasis"] .gsearch-row b[style*="color:#fff"],html[data-app-theme="paper"] .gsearch-row b[style*="color:#fff"],html[data-app-theme="trustblue"] .gsearch-row b[style*="color:#fff"]{color:var(--at-text)!important}
 .gsearch-cover{width:64px;height:88px;border-radius:10px;object-fit:cover;flex:none;background:#2a1e5e}
 .gsearch-id{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;font-size:11px;color:#cfc9f5;margin:3px 0}
 .gsearch-tag{display:inline-block;border:1px solid #22c55e;color:#4ade80;border-radius:999px;padding:1px 10px;font-size:11px;margin-inline-end:5px}
@@ -6126,6 +6145,7 @@ async function restoreNavEntry(entry){
     else if(desc.type==='info')await openCommunityInfo(desc.cid);
     else if(desc.type==='communityDms')await openCommunityDMs(desc.cid);
     else if(desc.type==='allMembers')await openAllMembers(desc.cid||null);
+    else if(desc.type==='globalSearch')await openSearch();
     else if(desc.type==='room')await openRoom(desc.roomId,desc.cid);
     else if(desc.type==='roomInfo')await openRoomInfo(desc.roomId,desc.cid);
     else if(desc.type==='dm')await openDM(desc.uid,desc.cid?{cid:desc.cid,returnTo:desc.returnTo||null}:null);
@@ -7441,44 +7461,67 @@ async function openSearch(scopeCid=null){
         d.posts.map(post=>`<button class="mrow" onclick="closeSheet();openPostPage(${post.id},${post.communityId})"><span class="grow"><b>${esc(post.title||'منشور')}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||'<p class="muted">لا نتائج</p>';};
     return;
   }
-  /* Global search: Communities is the base tab (trending list before
-     typing, like the reference), Users is the second tab. */
-  let gtab='communities',gdata=null;
-  const commRow=c=>`<button class="gsearch-row" onclick="closeSheet();openCommunity(${c.id})">
+  /* Global search is a FULL PAGE (like Communities), not a bottom
+     sheet: Communities is the base tab (trending before typing),
+     Users is the second tab and lists the app's registered members
+     (newest first) before typing. */
+  clearTimers();
+  recordScreen({type:'globalSearch'});
+  syncGlobalNav();
+  let gtab=(window.__gsearchTab==='users')?'users':'communities',gdata=null,registered=null;
+  const commRow=c=>`<button class="gsearch-row" onclick="openCommunity(${c.id})">
     ${c.cardBanner||c.cover?`<img class="gsearch-cover" src="${c.cardBanner||c.cover}" alt="">`:`<span class="gsearch-cover" style="display:flex;align-items:center;justify-content:center">${commIcon(c,52)}</span>`}
     <span class="grow"><b style="font-size:16px">${esc(c.name)}</b><br>
     <span class="gsearch-id">Saudimino ID: ${esc(c.slug||'')}</span><br>
     <span class="muted" style="color:#b9b3e6">${c.members} ${L('عضو','members','miembros')}${c.language?' | '+esc(c.language):''}</span><br>
     ${(c.topics||[]).slice(0,2).map(x=>`<span class="gsearch-tag">${esc(x)}</span>`).join('')}
-    <span style="display:block;color:#e6e2ff;font-size:13px;margin-top:3px">${esc(c.tagline||c.description||'')}</span></span></button>`;
-  const userRow=u=>`<button class="gsearch-row" style="align-items:center" onclick="closeSheet();openGlobalProfile(${u.id})">${avatar(u,46)}<span class="grow">${nameHtml(u)}<br><span class="muted" style="color:#b9b3e6">${esc(u.username)}</span></span></button>`;
+    <span class="gsearch-desc" style="display:block;color:#e6e2ff;font-size:13px;margin-top:3px">${esc(c.tagline||c.description||'')}</span></span></button>`;
+  const userRow=u=>`<button class="gsearch-row" style="align-items:center" onclick="openGlobalProfile(${u.id})">${avatar(u,46)}<span class="grow">${nameHtml(u)}<br><span class="muted" style="color:#b9b3e6">${esc(u.username)}</span></span></button>`;
   const render=()=>{
+    if(!document.getElementById('gsearchPage'))return;
     document.querySelectorAll('.gsearch-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===gtab));
     $('#q').placeholder=gtab==='communities'?L('كلمات / رابط / معرّف Saudimino','Keywords / Link / Saudimino ID','Palabras / enlace / ID'):L('ابحث عن الأشخاص بالنيك نيم أو المعرّف','Search people by nickname or ID','Busca personas por apodo o ID');
     const q=$('#q').value.trim();
-    if(gtab==='communities'&&q.length<2){
-      const comms=((boot&&boot.communities)||[]).filter(c=>!c.archived);
-      $('#res').innerHTML=`<p class="muted" style="color:#9a94c4;margin:8px 0 2px">${L('الرائج','Trending','Tendencias')}</p>`+comms.map(commRow).join('');
+    if(q.length<2){
+      if(gtab==='communities'){
+        const comms=((boot&&boot.communities)||[]).filter(c=>!c.archived);
+        $('#res').innerHTML=`<p class="gsearch-sec">${L('الرائج','Trending','Tendencias')}</p>`+comms.map(commRow).join('');
+      }else if(registered===null){
+        $('#res').innerHTML=`<p class="gsearch-sec">${L('جارٍ تحميل الأعضاء…','Loading members…','Cargando miembros…')}</p>`;
+      }else{
+        $('#res').innerHTML=`<p class="gsearch-sec">${L('الأعضاء المسجلون بالتطبيق','Registered members','Miembros registrados')} (${registered.length})</p>`
+          +(registered.map(userRow).join('')||`<p class="gsearch-sec">${L('لا أعضاء بعد','No members yet','Aún no hay miembros')}</p>`);
+      }
       return;
     }
-    if(q.length<2){$('#res').innerHTML=`<p class="muted" style="color:#9a94c4;text-align:center;margin-top:26px">${L('ابحث عن الأشخاص بالنيك نيم أو المعرّف','Search people by nickname or ID','Busca personas por apodo o ID')}</p>`;return;}
     if(!gdata)return;
     $('#res').innerHTML=(gtab==='communities'?gdata.communities.map(commRow).join(''):gdata.users.map(userRow).join(''))
-      ||`<p class="muted" style="color:#9a94c4">${L('لا نتائج','No results','Sin resultados')}</p>`;
+      ||`<p class="gsearch-sec">${L('لا نتائج','No results','Sin resultados')}</p>`;
   };
-  openSheet(`<div class="gsearch-top"><span style="color:#fff">${icon('search',20)}</span>
-    <input id="q" placeholder="">
-    <button style="background:none;border:0;color:#fff;font-weight:700" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button></div>
-    <div class="gsearch-tabs">
-      <button data-t="communities" class="on">${L('المنتديات','Communities','Comunidades')}</button>
-      <button data-t="users">${L('الأعضاء','Users','Usuarios')}</button>
-    </div><div id="res"></div>`,'gsearch-sheet');
-  document.querySelectorAll('.gsearch-tabs button').forEach(b=>b.onclick=()=>{gtab=b.dataset.t;render();$('#q').focus();});
+  view.innerHTML=`<div class="gsearch-page" id="gsearchPage">
+    <div class="gsearch-head">
+      <div class="gsearch-top">
+        <button type="button" class="gsearch-back" aria-label="${L('رجوع','Back','Volver')}" onclick="navBack()">${icon('back',24)}</button>
+        <input id="q" type="search" placeholder="" autocomplete="off">
+        <button type="button" class="gsearch-cancel" onclick="navBack()">${L('إلغاء','Cancel','Cancelar')}</button>
+      </div>
+      <div class="gsearch-tabs">
+        <button type="button" data-t="communities">${L('المنتديات','Communities','Comunidades')}</button>
+        <button type="button" data-t="users">${L('الأعضاء','Users','Usuarios')}</button>
+      </div>
+    </div>
+    <div class="gsearch-body"><div id="res"></div></div>
+  </div>`;
+  window.scrollTo(0,0);
+  document.querySelectorAll('.gsearch-tabs button').forEach(b=>b.onclick=()=>{gtab=b.dataset.t;window.__gsearchTab=gtab;render();$('#q').focus();});
   let deb=null;
   $('#q').oninput=()=>{clearTimeout(deb);const q=$('#q').value.trim();
     if(q.length<2){gdata=null;render();return;}
-    deb=setTimeout(async()=>{gdata=await api('/api/search?q='+encodeURIComponent(q));render();},220);};
+    deb=setTimeout(async()=>{try{gdata=await api('/api/search?q='+encodeURIComponent(q));}catch(e){gdata=null;}render();},220);};
   render();$('#q').focus();
+  /* Registered members for the Users tab, fetched up front so the
+     tab is instant; empty query = newest registered first. */
+  api('/api/search?q=').then(d=>{registered=d.users||[];render();}).catch(()=>{registered=[];render();});
 }
 
 /* ===== Web Push notifications =====
