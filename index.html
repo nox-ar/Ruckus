@@ -1406,6 +1406,33 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .chat-head-coin{width:38px;height:38px;border-radius:50%;padding:0;flex:none;line-height:0;background:transparent;filter:drop-shadow(0 4px 10px #ffb30077)}
 .chat-head-coin img{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block}
 .chat-head-coin:active{transform:scale(.96)}
+/* Host tapping the header coin: donations actually received by the host. */
+.host-donations-sheet{background:#fff!important;color:#1b1830!important;border-radius:26px 26px 0 0;padding:12px 18px calc(18px + env(safe-area-inset-bottom));max-height:calc(100dvh - 92px);overflow-y:auto;overscroll-behavior:contain}
+.host-donations-handle{width:44px;height:5px;border-radius:999px;background:#ddd9ea;margin:0 auto 14px}
+.host-donations-head{display:flex;align-items:center;gap:12px}
+.host-donations-head img{width:48px;height:48px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 6px 14px #ffb30066)}
+.host-donations-head h3{margin:0;font-size:calc(20px*var(--fs,1));line-height:1.25;color:#1b1830}
+.host-donations-head p{margin:2px 0 0;color:#6b6884;font-size:calc(13px*var(--fs,1));font-weight:700}
+.host-donations-close{margin-inline-start:auto;width:36px;height:36px;border-radius:50%;background:#f1f0f7;color:#1b1830;display:flex;align-items:center;justify-content:center;flex:none}
+.host-donations-summary{margin:16px 0 6px;padding:16px;border-radius:20px;background:linear-gradient(135deg,#fff3c4,#ffd76a);color:#4a3200;box-shadow:inset 0 0 0 1px #f0c94d66}
+.host-donations-total{display:flex;align-items:center;gap:8px;font-size:calc(30px*var(--fs,1));font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.host-donations-total img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.host-donations-summary small{display:block;margin-top:5px;font-size:calc(12.5px*var(--fs,1));font-weight:800;color:#7a5a00}
+.host-donations-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}
+.host-donations-stat{background:#ffffff99;border-radius:14px;padding:10px 12px}
+.host-donations-stat b{display:block;font-size:calc(18px*var(--fs,1));font-variant-numeric:tabular-nums}
+.host-donations-stat span{font-size:calc(12px*var(--fs,1));font-weight:800;color:#7a5a00}
+.host-donation-row{display:flex;align-items:center;gap:11px;padding:13px 2px;border-bottom:1px solid #efedf8}
+.host-donation-main{flex:1;min-width:0}
+.host-donation-name{font-weight:900;color:#1b1830;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.host-donation-meta{margin-top:2px;color:#6b6884;font-size:calc(12.5px*var(--fs,1));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.host-donation-message{margin-top:4px;color:#3d3866;font-size:calc(13px*var(--fs,1));line-height:1.45;overflow-wrap:anywhere}
+.host-donation-amount{display:flex;align-items:center;gap:5px;flex:none;color:#138a43;font-size:calc(17px*var(--fs,1));font-weight:900;font-variant-numeric:tabular-nums}
+.host-donation-amount img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+.host-donations-empty{text-align:center;padding:34px 18px 26px;color:#6b6884;font-weight:800;line-height:1.7}
+.host-donations-empty img{width:72px;height:72px;border-radius:50%;object-fit:cover;opacity:.92;filter:drop-shadow(0 8px 18px #ffb30055)}
+.host-donations-note{margin:13px 2px 0;color:#6b6884;font-size:calc(12px*var(--fs,1));font-weight:700;line-height:1.6;text-align:center}
+.host-donations-retry{margin-top:14px;background:#7c3aed;color:#fff;border-radius:999px;padding:10px 22px;font-weight:900}
 .scr-invite{background:#15151c;color:#fff;border-radius:22px 22px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));min-height:52dvh;position:relative}
 .scr-invite h3{margin:0;font-size:calc(18px*var(--fs,1))}
 .scr-invite-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #ffffff14}
@@ -6439,8 +6466,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet');}$('#sheetWrap').classList.remove('open');}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet');}$('#sheetWrap').classList.remove('open');}
 
 /* Translation (chat messages + posts) between Arabic / English /
    Spanish: long-press a message or use the post menu, pick a target
@@ -12390,13 +12417,61 @@ function openHostDonate(roomId,cid){
   const st=chatState;
   const room=st&&st.target==='room'&&st.id===roomId?st.room:null;
   if(!room||!room.hostId){toast(L('الهوست غير متاح الآن','The host is not available right now'));return;}
-  if(room.hostId===me.id){toast(L('أنت هوست الغرفة','You are the room host'));return;}
+  if(room.hostId===me.id){openHostReceivedDonations(roomId,cid);return;}
   if(!room.joined){confirmJoinChat(roomId,cid);return;}
   const host=room.host||{};
   donateProfileCache[room.hostId]={id:room.hostId,name:memberDisplayName(host)||L('الهوست','Host'),
     username:host.username||'',avatar:host.avatar||'',color:host.color,accent:host.accent,
     frame:host.frame,plus:!!host.plus,online:!!host.online};
   openDonate(room.hostId,cid,null,{hostRoomId:roomId});
+}
+let hostReceivedDonationsReq=0;
+function hostDonationDate(ts){
+  try{return new Intl.DateTimeFormat(lang==='ar'?'ar-SA':lang==='es'?'es-ES':'en-US',
+    {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(ts));}
+  catch(e){return '';}
+}
+function renderHostReceivedDonations(stateHtml){
+  openSheet(`<div class="host-donations-handle"></div>
+    <div class="host-donations-head"><img src="${RIYAL_COIN}" alt="">
+      <div><h3>${L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas')}</h3>
+      <p>${L('كل تبرع وصلك فعليًا، الأحدث أولًا','Every donation that actually reached you, newest first','Cada donación que recibiste, de la más reciente a la más antigua')}</p></div>
+      <button type="button" class="host-donations-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',18)}</button>
+    </div>${stateHtml}`,'host-donations-sheet');
+}
+async function openHostReceivedDonations(roomId,cid){
+  const req=++hostReceivedDonationsReq;
+  renderHostReceivedDonations(`<div class="host-donations-empty">${L('جارٍ تحميل التبرعات…','Loading donations…','Cargando donaciones…')}</div>`);
+  try{
+    const d=await api('/api/wallet/received-donations?roomId='+roomId+'&communityId='+cid);
+    if(req!==hostReceivedDonationsReq)return;
+    const donations=Array.isArray(d.donations)?d.donations:[];
+    const num=n=>Number(n||0).toLocaleString(lang==='ar'?'ar-SA':lang==='es'?'es-ES':'en-US');
+    const rows=donations.map(x=>{
+      const donor=x.donor||{name:L('عضو','Member','Miembro')};
+      const meta=[donor.username?'@'+donor.username:'',x.communityName||'',hostDonationDate(x.createdAt)].filter(Boolean).join(' • ');
+      return `<div class="host-donation-row">${avatar(donor,44,'',{noDot:true})}
+        <div class="host-donation-main"><div class="host-donation-name" dir="auto">${esc(memberDisplayName(donor)||L('عضو','Member','Miembro'))}</div>
+        ${meta?`<div class="host-donation-meta" dir="auto">${esc(meta)}</div>`:''}
+        ${x.message?`<div class="host-donation-message" dir="auto">“${esc(x.message)}”</div>`:''}</div>
+        <div class="host-donation-amount"><img src="${RIYAL_COIN}" alt="">+${num(x.amount)}</div></div>`;
+    }).join('');
+    renderHostReceivedDonations(`
+      <div class="host-donations-summary">
+        <div class="host-donations-total"><img src="${RIYAL_COIN}" alt="">${num(d.totalReceived)}</div>
+        <small>${L('مجموع اللي وصلك فعليًا','Total actually received','Total recibido')}</small>
+        <div class="host-donations-stats">
+          <div class="host-donations-stat"><b>${num(d.donationCount)}</b><span>${L('تبرع','Donations','Donaciones')}</span></div>
+          <div class="host-donations-stat"><b>${num(d.donorCount)}</b><span>${L('متبرع','Donors','Donantes')}</span></div>
+        </div>
+      </div>
+      ${rows||`<div class="host-donations-empty"><img src="${RIYAL_COIN}" alt=""><div>${L('لسا ما وصلك أي تبرع','No donations have reached you yet','Aún no recibiste donaciones')}</div></div>`}
+      <div class="host-donations-note">${L('المبلغ الظاهر هو اللي وصلك فعليًا بعد حصة المجتمع إن وجدت.','Amounts shown are what actually reached you after any community share.','Los importes son lo que recibiste después de la parte de la comunidad, si la hubo.')}</div>`);
+  }catch(e){
+    if(req!==hostReceivedDonationsReq)return;
+    renderHostReceivedDonations(`<div class="host-donations-empty"><div>${esc(e.message||L('تعذر تحميل التبرعات','Could not load donations','No se pudieron cargar las donaciones'))}</div>
+      <button type="button" class="host-donations-retry" onclick="openHostReceivedDonations(${roomId},${cid})">${L('إعادة المحاولة','Retry','Reintentar')}</button></div>`);
+  }
 }
 const hostDonationFxSeen=new Set();
 function showHostDonationFx(m){
@@ -13220,7 +13295,7 @@ async function openRoom(roomId,cid,highlightId=null){
       <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}${r.onlineNow?'<span class="online-dot"></span>':''}</button>
       <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
-      ${r.joined&&r.canPost!==false?`<button class="chat-head-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
+      ${r.joined&&r.canPost!==false?`<button class="chat-head-coin" title="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" aria-label="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
     <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${roomAnnBarHtml(r,cid)}</div><div id="roomScreenBar"></div><div id="roomVoiceBar"></div>
