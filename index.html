@@ -4042,6 +4042,43 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll
   .follow-search input,.scr-search-row input{
     font-size:max(16px,calc(16px*var(--fs,1)))}
 }
+
+/* Post creation/editing screens keep their ORIGINAL colors whatever the
+   app theme (owner request 2026-12-20: blog editor fields turned brown
+   with the desert theme). Scope: rich editors (blog/wiki/quiz/poll +
+   preview, .ed-screen), public-chatroom create (.rc-wrap), simple post
+   types + drafts + wiki schedule sheet (.create-post-sheet), go-live
+   setup (.live-sheet) and screening-room queue (.screen-sheet). The
+   editor header keeps the community color (inline commColor) as before;
+   only the app theme is shut out. --accent is reset to the accent
+   setting's own value so primary buttons do not take the theme color. */
+.ed-screen,.rc-wrap,.sheet.create-post-sheet,.sheet.live-sheet,.sheet.screen-sheet{--accent:#7c3aed}
+html[data-accent="orange"] .ed-screen,html[data-accent="orange"] .rc-wrap,html[data-accent="orange"] .sheet.create-post-sheet,html[data-accent="orange"] .sheet.live-sheet,html[data-accent="orange"] .sheet.screen-sheet{--accent:#f97316}
+html[data-accent="green"] .ed-screen,html[data-accent="green"] .rc-wrap,html[data-accent="green"] .sheet.create-post-sheet,html[data-accent="green"] .sheet.live-sheet,html[data-accent="green"] .sheet.screen-sheet{--accent:#15803d}
+html[data-app-theme] .ed-screen{background:#f2f2f6;color:#23232a;box-shadow:0 70px 0 #f2f2f6}
+html[data-app-theme] .rc-wrap{color:#fff;box-shadow:0 70px 0 #140d33}
+html[data-app-theme] .ed-screen .ed-input,html[data-app-theme] .sheet.create-post-sheet .ed-input{background:#fff;border-color:#d8d8e0;color:#23232a}
+html[data-app-theme] .ed-screen .ed-input::placeholder,html[data-app-theme] .sheet.create-post-sheet .ed-input::placeholder{color:#a8a8b5}
+html[data-app-theme] .ed-screen .info-row input{background:#fff;color:#23232a}
+html[data-app-theme] .ed-screen .wiki-main{background:#fff}
+html[data-app-theme] .ed-screen .blog-panel{background:#fff;color:#23232a}
+html[data-app-theme] .ed-screen .blog-block-wrap{background:#fff;border-bottom-color:#ececf1;color:#23232a}
+html[data-app-theme] .ed-screen .blog-toolbar{background:#15151a;color:#fff;border:0}
+html[data-app-theme] .ed-screen .blog-toolbar button{color:#fff}
+html[data-app-theme] .ed-screen .blog-toolbar button.on{background:#ffffff2e;color:#fff}
+html[data-app-theme] .rc-wrap .rc-field input,html[data-app-theme] .rc-wrap .rc-field textarea{background:#ffffff1f;border-color:#ffffff44;color:#fff}
+html[data-app-theme] .rc-wrap .rc-field input::placeholder,html[data-app-theme] .rc-wrap .rc-field textarea::placeholder{color:#ffffffb8}
+html[data-app-theme] .sheet.screen-sheet .scr-search-row input,html[data-app-theme] .sheet.screen-sheet .scr-link input{background:#f2f2f5;color:#222;border-color:#e2e2e9}
+html[data-app-theme] :is(.ed-screen,.rc-wrap,.sheet.create-post-sheet,.sheet.live-sheet,.sheet.screen-sheet) .btn{background:#ffffff18;color:#fff}
+html[data-app-theme] :is(.ed-screen,.rc-wrap,.sheet.create-post-sheet,.sheet.live-sheet,.sheet.screen-sheet) .btn.red{background:#e5484d;color:#fff}
+html[data-app-theme] :is(.ed-screen,.rc-wrap,.sheet.create-post-sheet,.sheet.live-sheet,.sheet.screen-sheet) .btn.green{background:#22c55e;color:#fff}
+html[data-app-theme] :is(.ed-screen,.rc-wrap,.sheet.create-post-sheet,.sheet.live-sheet,.sheet.screen-sheet) .btn.gold{background:#f5c542;color:#3a2a00}
+html[data-app-theme] :is(.ed-screen,.rc-wrap,.sheet.create-post-sheet,.sheet.live-sheet,.sheet.screen-sheet) .chip{background:#ffffff16;color:inherit}
+html[data-app-theme] :is(.ed-screen,.rc-wrap,.sheet.create-post-sheet,.sheet.live-sheet,.sheet.screen-sheet) .chip.on{background:#fff;color:#1d7fd6}
+html[data-app-theme] .sheet.create-post-sheet .chip{background:#efedf8;color:#3d3866}
+html[data-app-theme] :is(.ed-screen,.rc-wrap) .muted{color:#b9b3e6}
+html[data-app-theme] :is(.ed-screen,.sheet.create-post-sheet) .opt{background:#171233;border-color:#ffffff1c;color:inherit}
+html[data-app-theme] .sheet.screen-sheet .icon-btn{background:#ffffff18;color:inherit}
 </style>
 </head>
 <body>
@@ -5991,7 +6028,7 @@ async function openDrafts(cid){
      ${['character','rpg'].includes(d.type)?'<span class="muted">متوقف حاليًا</span>':`<button class="btn primary" onclick="resumeDraft(${cid},${d.id})">إكمال</button>`}
      <button class="btn red" onclick="deleteDraft(${cid},${d.id})">${icon('trash',16)}</button></div>`).join('')
      ||'<div class="card muted" style="margin:0">لا مسودات بعد — ابدأ Blog أو Wiki أو Quiz أو Poll وستنحفظ مسودتك تلقائيًا أثناء الكتابة</div>'}
-   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);
+   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`,'create-post-sheet');
   window._draftCache=drafts;
 }
 function resumeDraft(cid,draftId){
@@ -6115,8 +6152,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet');}$('#sheetWrap').classList.remove('open');}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet');}$('#sheetWrap').classList.remove('open');}
 
 /* Drag «وش يصير الآن» down to leave it: the sheet follows the finger,
    a short pull springs back, passing ~110px (or a fast flick) closes.
@@ -9933,7 +9970,7 @@ function openCreatePost(cid,preset='blog',draft=null){
   <span class="muted" id="pimgName">${image?'فيه صورة محفوظة ':''}</span>
   <div class="row" style="margin-top:6px">${editing?'':`<button class="btn grow" id="saveDraft">${icon('pencil',16)} حفظ مسودة</button>`}
   <button class="btn primary grow" id="go">${editing?'حفظ التعديل':'نشر'}</button></div>
-  <p class="muted" id="draftStatus" style="margin-top:7px">${draft?'مسودة مستأنفة — التعديلات تنحفظ تلقائيًا':''}</p>`);
+  <p class="muted" id="draftStatus" style="margin-top:7px">${draft?'مسودة مستأنفة — التعديلات تنحفظ تلقائيًا':''}</p>`,'create-post-sheet');
   const collect=()=>({id:draftId,communityId:cid,type,title:$('#pt').value,body:$('#pb').value,
     options:[...document.querySelectorAll('.popt')].map(i=>i.value.trim()),
     correct:(+$('#pcorrect').value||1)-1,image,link:$('#plink').value.trim()});
@@ -10557,7 +10594,7 @@ function edScheduleSheet(){
    <input type="datetime-local" id="schedAt" class="ed-input" value="${local}">
    <button class="btn primary block" onclick="edScheduleConfirm()">${L('جدولة','Schedule')}</button>
    ${ED.data.scheduledAt?`<button class="btn red block" style="margin-top:8px" onclick="ED.data.scheduledAt=0;closeSheet();edQueueSave();renderRichEditor()">${L('إلغاء الجدولة والنشر يدويًا','Cancel schedule')}</button>`:''}
-   <button class="btn block" style="margin-top:8px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+   <button class="btn block" style="margin-top:8px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'create-post-sheet');
 }
 function edScheduleConfirm(){
   const v=$('#schedAt').value;const ts=v?new Date(v).getTime():0;
