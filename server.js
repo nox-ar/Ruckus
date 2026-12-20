@@ -5151,20 +5151,39 @@ async function api(req,res,url){
       while(rest.length>900){let cut=rest.lastIndexOf('\n',900);if(cut<400)cut=rest.lastIndexOf(' ',900);if(cut<400)cut=900;chunks.push(rest.slice(0,cut));rest=rest.slice(cut);}
       if(rest)chunks.push(rest);
       let translated='',detected='';
+      const guessSrc=t=>((t.match(/[\u0600-\u06FF]/g)||[]).length>2?'ar':(/[\u00f1\u00a1\u00bf\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc]/i.test(t)||/\b(hola|gracias|buenas|amigos|bienvenidos)\b/i.test(t)?'es':'en'));
       for(const chunk of chunks){
-        const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+target+'&dt=t&q='+encodeURIComponent(chunk);
-        const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0'}});
-        if(!r.ok)throw new Error('provider '+r.status);
-        const d=await r.json();
-        detected=detected||(Array.isArray(d)?String(d[2]||''):'');
-        translated+=(Array.isArray(d)&&Array.isArray(d[0])?d[0].map(s=>s&&s[0]||'').join(''):'');
+        let piece='';
+        try{
+          const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+target+'&dt=t&q='+encodeURIComponent(chunk);
+          const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0'}});
+          if(!r.ok)throw new Error('provider '+r.status);
+          const d=await r.json();
+          detected=detected||(Array.isArray(d)?String(d[2]||''):'');
+          piece=(Array.isArray(d)&&Array.isArray(d[0])?d[0].map(x=>x&&x[0]||'').join(''):'');
+          if(!piece.trim())throw new Error('empty');
+        }catch(e1){
+          /* Fallback provider if the primary endpoint is blocked or
+             rate-limited from the host's IP. */
+          const src=detected||guessSrc(chunk);detected=detected||src;
+          if(src===target){piece=chunk;}
+          else{
+            const u2='https://api.mymemory.translated.net/get?q='+encodeURIComponent(chunk.slice(0,480))+'&langpair='+src+'%7C'+target;
+            const r2=await fetch(u2,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0'}});
+            if(!r2.ok)throw new Error('fallback '+r2.status+' after '+(e1&&e1.message));
+            const d2=await r2.json();
+            piece=String(d2&&d2.responseData&&d2.responseData.translatedText||'');
+            if(!piece.trim()||/MYMEMORY WARNING/i.test(piece))throw new Error('fallback empty/quota after '+(e1&&e1.message));
+          }
+        }
+        translated+=piece;
       }
       if(!translated.trim())throw new Error('empty');
       const out={ok:true,translated,detected,target};
       if(cache.size>500)cache.clear();
       cache.set(key,out);
       return send(res,200,out);
-    }catch(e){return send(res,502,{error:'تعذرت الترجمة حاليًا — جرّب بعد شوي'});}
+    }catch(e){console.error('translate failed:',e&&e.message);return send(res,502,{error:'تعذرت الترجمة حاليًا — جرّب بعد شوي'});}
   }
   if(route==='stickers/custom'&&method==='GET'){
     if(needAuth())return;

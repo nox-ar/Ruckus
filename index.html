@@ -1521,43 +1521,6 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .msg-meta-top .name-badges{margin-inline-start:0}
 .msg-meta-bottom{font-size:calc(10px*var(--fs,1));color:#ffffff99;text-shadow:0 1px 3px #0009;padding-inline:6px;line-height:1.3;white-space:nowrap}
 
-/* Translation (chat messages + posts) between Arabic / English /
-   Spanish: long-press a message or use the post menu, pick a target
-   language in a white sheet; the server translates + caches. */
-let _trText='';
-function trDetect(t){t=String(t||'');const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length;if(ar>2)return 'ar';if(/[ñ¡¿áéíóúü]/i.test(t)||/\b(hola|gracias|buenas|amigos|bienvenidos)\b/i.test(t))return 'es';return 'en';}
-function openTranslateSheet(text){
-  _trText=String(text||'').trim();if(!_trText)return;
-  const src=trDetect(_trText);
-  const def=lang!==src?lang:(src==='ar'?'en':'ar');
-  openSheet(`<h3>${icon('globe',20)} ${L('ترجمة','Translate','Traducir')}</h3>
-  <div class="tr-orig" dir="auto">${esc(_trText.slice(0,600))}</div>
-  <div class="tr-chips">${[['ar','العربية'],['en','English'],['es','Español']].map(([c,n])=>`<button type="button" class="tr-chip ${c===def?'on':''}" data-tr="${c}" onclick="runTranslate('${c}')">${n}</button>`).join('')}</div>
-  <div class="tr-out" id="trOut" dir="auto">${L('جارٍ الترجمة…','Translating…','Traduciendo…')}</div>
-  <div class="tr-note">${L('ترجمة آلية — قد لا تكون دقيقة دائمًا','Machine translation — may not always be exact','Traducción automática — puede no ser exacta')}</div>
-  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`);
-  runTranslate(def);
-}
-async function runTranslate(target){
-  document.querySelectorAll('.tr-chip').forEach(b=>b.classList.toggle('on',b.dataset.tr===target));
-  const out=document.getElementById('trOut');if(!out)return;
-  out.textContent=L('جارٍ الترجمة…','Translating…','Traduciendo…');
-  try{const d=await post('/api/translate',{text:_trText,target});
-    const o=document.getElementById('trOut');if(o)o.textContent=d.translated||'';
-  }catch(e){const o=document.getElementById('trOut');if(o)o.textContent=e.message||L('تعذرت الترجمة','Translation failed','No se pudo traducir');}
-}
-function translateMessage(mId){
-  const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;
-  if(m&&m.body)openTranslateSheet(m.body);
-}
-function translatePost(pid){
-  const p=(window._postCache||{})[pid];if(!p)return;
-  const parts=[p.title||''];
-  if(p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length)parts.push(...p.blogBlocks.filter(b=>b.type!=='image'&&b.text).map(b=>b.text));
-  else if(p.body)parts.push(p.body);
-  const text=parts.filter(Boolean).join('\n\n').trim();
-  if(text)openTranslateSheet(text);else toast(L('ما في نص للترجمة','Nothing to translate','Nada que traducir'));
-}
 /* Message reactions: capsules overlapping the bubble's lower edge; the
    emoji itself is system text, so each phone shows its own emoji font. */
 
@@ -4136,6 +4099,150 @@ html[data-app-theme] .sheet.create-post-sheet .chip{background:#efedf8;color:#3d
 html[data-app-theme] :is(.ed-screen,.rc-wrap) .muted{color:#b9b3e6}
 html[data-app-theme] :is(.ed-screen,.sheet.create-post-sheet) .opt{background:#171233;border-color:#ffffff1c;color:inherit}
 html[data-app-theme] .sheet.screen-sheet .icon-btn{background:#ffffff18;color:inherit}
+
+/* ===== contrast sweep (2026-12-20, owner: icons/text unclear in some
+   themes; message-options sheet was brown with dark text) =====
+   Audited every theme's text/muted/primary/accent against bg/surface/
+   surface2 and on-primary against primary/accent (WCAG ratios), plus
+   hardcoded light-on-light and dark-on-dark leftovers. Exceptions kept:
+   white menu sheets, designed dark sheets (props/live/titles/boost/
+   online-now), community covers, profile lower white section, basic
+   chat bubble, post-creation original colors. */
+/* 1) theme variables: primary/accent were too dark as TEXT on dark
+   themes (jeddah 3.05, sadu 3.40, natgreen 2.70) and accent too light
+   on light themes (oasis 2.62, trustblue 2.88); muted on oasis/
+   trustblue was borderline. Slightly rebalanced, same identity. */
+html[data-app-theme="pastel"]{--at-accent2:#6d5bd0;--accent:#b83a5f}
+html[data-app-theme="jeddah"]{--at-primary:#0e93a8;--at-accent2:#e85d3d;--accent:#0e93a8}
+html[data-app-theme="sadu"]{--at-primary:#d64c38;--accent:#d64c38}
+html[data-app-theme="oasis"]{--at-accent2:#0d7d8c;--at-muted:#52665c}
+html[data-app-theme="trustblue"]{--at-accent2:#007a5c;--at-muted:#4f6070}
+html[data-app-theme="natgreen"]{--at-primary:#1a9e5f;--accent:#1a9e5f}
+/* gradient primary->accent buttons: the accent end was too light for
+   the on-primary text in sadu/natgreen/jeddah (gold/coral ends) */
+html[data-app-theme] .profile2-follow,html[data-app-theme] .auth-wrap .btn.primary,
+html[data-app-theme] .mc-head,html[data-app-theme] .am-head,html[data-app-theme] .wiki-cat-head,
+html[data-app-theme] .ns-continue,html[data-app-theme] .ag-next,html[data-app-theme] .store-balance,
+html[data-app-theme] .gp-coins,html[data-app-theme] .game-card,html[data-app-theme] .profile2-tabs button.on{
+  background:linear-gradient(135deg,var(--at-primary),color-mix(in srgb,var(--at-accent2) 45%,var(--at-primary)))!important;
+  color:var(--at-on-primary,#fff)}
+html[data-app-theme] .profile2-tabs button.on,html[data-app-theme] .gp-tabs button.on{color:var(--at-on-primary,#fff)}
+/* 2) menu sheets are WHITE in every theme, guaranteed last: the themed
+   surface rule and the white rule tied on specificity, so a desert/
+   sadu sheet could render brown under dark sheet-item text (message
+   options). Designed/transparent sheets keep their own look. */
+html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet){
+  background:#fff!important;color:#1b1830!important}
+html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet) .sheet-item,
+html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .mrow{color:#1b1830;border-bottom-color:#eceaf6}
+html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .muted{color:#5f5b7d}
+/* light hardcoded text that lands inside white sheets (all themes):
+   follow list, preview lock, sticker names, notif settings */
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-head-main span,
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-tabs button,
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-row-main>span,
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-empty,
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .preview-lock-text,
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .sticker-grid small,
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .pe-hint{color:#5f5b7d}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-tabs button.on{color:#1b1830;border-bottom-color:#0284c7}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-tabs button.on span{color:#0369a1}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-close{background:#f1f0f7;border-color:#e3e1f2;color:#1b1830}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-btn.on{background:#f1f0f7;border-color:#d8d5ec;color:#3d3866}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .follow-search input{background:#f4f5fb;color:#1b1830}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .notif-settings-row,
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .notif-filter{background:#f4f5fb;border-color:#e3e1f2;color:#1b1830}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .notif-filter.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .notif-mark{border-color:#c9c6e4;color:#3d3866}
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .err,
+.sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .pe-err{color:#d92d20}
+/* 3) colored buttons: the themed .btn rule repainted green/red/gold
+   backgrounds with the light surface but kept white text (join button
+   white-on-pink in the owner's screenshot) */
+html[data-app-theme] .btn.green{background:#16a34a!important;color:#fff!important}
+html[data-app-theme] .btn.red{background:#dc2626!important;color:#fff!important}
+html[data-app-theme] .btn.gold{background:#f5c542!important;color:#3a2a00!important}
+html[data-app-theme] .btn[style*="background:#"]{color:#fff}
+html[data-app-theme] .btn[style*="background:#fff"],html[data-app-theme] .btn[style*="background:#f5d90a"],
+html[data-app-theme] .btn[style*="background:#f5c542"],html[data-app-theme] .btn[style*="background:#a7f3c9"],
+html[data-app-theme] .btn[style*="background:#eef2ff"],html[data-app-theme] .btn[style*="background:#e7f8ec"]{color:#1b1830}
+html[data-app-theme] .chip[style*="background:#000"]{color:#fff}
+/* 4) community info page: background is always the dark cover/gradient,
+   so its text/icons stay white in every theme (light themes rendered
+   dark text on the dark cover) */
+.comm-info-page{color:#fff}
+.comm-info-page h2.sec{color:#fff}
+.comm-info-page .icon-btn{background:#ffffff2e;color:#fff;border:1px solid #ffffff44;backdrop-filter:blur(6px)}
+.comm-info-page .chip{background:#00000066;color:#fff;border:1px solid #ffffff33}
+.comm-info-page .btn.block[style*="background:#0e7490"]{color:#fff}
+/* 5) light hardcoded text/icons sitting on theme surfaces (light
+   themes especially): errors, gold prices/tags, unread DM, design
+   sizes, store/wheel/support accents, boosts chips, seg control */
+html[data-app-theme] .err,html[data-app-theme] .pe-err,html[data-app-theme] .support-err,
+html[data-app-theme] .pin-lock .pin-err{color:#e5484d}
+html[data-app-theme="pastel"] .err,html[data-app-theme="oasis"] .err,html[data-app-theme="paper"] .err,html[data-app-theme="trustblue"] .err,
+html[data-app-theme="pastel"] .support-err,html[data-app-theme="oasis"] .support-err,html[data-app-theme="paper"] .support-err,html[data-app-theme="trustblue"] .support-err{color:#c81e1e}
+html[data-app-theme] .dm-row.unread b{color:var(--at-text)}
+html[data-app-theme] .dm-row.unread .muted{color:var(--at-muted)}
+html[data-app-theme] .dsizes-sub,html[data-app-theme] .dsizes-where,html[data-app-theme] .dsizes-ratio{color:var(--at-muted)}
+html[data-app-theme] .theme-dark .studio-row .sub,html[data-app-theme] .theme-dark .studio-row .val,
+html[data-app-theme] .studio-row-gold .sub{color:var(--at-muted)!important}
+html[data-app-theme] .seg{background:var(--at-surface2)}
+html[data-app-theme] .seg button{color:var(--at-muted)}
+html[data-app-theme] .seg button.on{background:var(--at-primary);color:var(--at-on-primary,#fff)}
+html[data-app-theme] .boosts-frame{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] .boosts-frame .bf-bar{background:var(--at-surface2)}
+html[data-app-theme] .boosts-chip.open,html[data-app-theme] .boosts-using-chip{background:color-mix(in srgb,#16a34a 16%,transparent);color:#16a34a}
+html[data-app-theme] .boosts-chip.lock{background:var(--at-surface2);color:var(--at-muted)}
+html[data-app-theme] .boosts-chip.goal{background:color-mix(in srgb,var(--at-primary) 16%,transparent);color:var(--at-primary)}
+html[data-app-theme="pastel"] .store-price,html[data-app-theme="oasis"] .store-price,html[data-app-theme="paper"] .store-price,html[data-app-theme="trustblue"] .store-price,
+html[data-app-theme="pastel"] .price,html[data-app-theme="oasis"] .price,html[data-app-theme="paper"] .price,html[data-app-theme="trustblue"] .price,
+html[data-app-theme="pastel"] .support-code,html[data-app-theme="oasis"] .support-code,html[data-app-theme="paper"] .support-code,html[data-app-theme="trustblue"] .support-code,
+html[data-app-theme="pastel"] .pin-tag,html[data-app-theme="oasis"] .pin-tag,html[data-app-theme="paper"] .pin-tag,html[data-app-theme="trustblue"] .pin-tag,
+html[data-app-theme="pastel"] .pinned-row .pin-ic,html[data-app-theme="oasis"] .pinned-row .pin-ic,html[data-app-theme="paper"] .pinned-row .pin-ic,html[data-app-theme="trustblue"] .pinned-row .pin-ic{color:#b45309}
+html[data-app-theme="pastel"] .wheel-result,html[data-app-theme="oasis"] .wheel-result,html[data-app-theme="paper"] .wheel-result,html[data-app-theme="trustblue"] .wheel-result{color:#92400e}
+html[data-app-theme="pastel"] .gsearch-tag,html[data-app-theme="oasis"] .gsearch-tag,html[data-app-theme="paper"] .gsearch-tag,html[data-app-theme="trustblue"] .gsearch-tag{color:#15803d;border-color:#15803d}
+html[data-app-theme="pastel"] .latest-approved,html[data-app-theme="oasis"] .latest-approved,html[data-app-theme="paper"] .latest-approved,html[data-app-theme="trustblue"] .latest-approved,
+html[data-app-theme] .latest-act.reposted{color:#15803d}
+html[data-app-theme] .quiz-review-q .ok,html[data-app-theme] .gpe-user-status.ok{color:#16a34a}
+html[data-app-theme] .quiz-review-q .bad,html[data-app-theme] .gpe-user-status.bad{color:#e5484d}
+html[data-app-theme] .streak-fix-bal{color:var(--at-muted)}
+html[data-app-theme] .gmail-hint{color:var(--at-muted)}
+html[data-app-theme] .forgot-row a{color:var(--at-primary)}
+html[data-app-theme] .pp-read{color:var(--at-primary)}
+html[data-app-theme] .read-ticks{color:#0284c7}
+html[data-app-theme="jeddah"] .read-ticks,html[data-app-theme="sadu"] .read-ticks,html[data-app-theme="riyadh"] .read-ticks,
+html[data-app-theme="lemon"] .read-ticks,html[data-app-theme="desert"] .read-ticks,html[data-app-theme="natgreen"] .read-ticks{color:#7dd3fc}
+/* inline light text on themed surfaces in light themes (cover text
+   carries text-shadow and is excluded) */
+html[data-app-theme="pastel"] #view :not(.btn):not(.chip)[style*="color:#fff"]:not([style*="background"]):not([style*="text-shadow"]),
+html[data-app-theme="oasis"] #view :not(.btn):not(.chip)[style*="color:#fff"]:not([style*="background"]):not([style*="text-shadow"]),
+html[data-app-theme="paper"] #view :not(.btn):not(.chip)[style*="color:#fff"]:not([style*="background"]):not([style*="text-shadow"]),
+html[data-app-theme="trustblue"] #view :not(.btn):not(.chip)[style*="color:#fff"]:not([style*="background"]):not([style*="text-shadow"]),
+html[data-app-theme="pastel"] #view [style*="color:#b9b3e6"]:not([style*="background"]),
+html[data-app-theme="oasis"] #view [style*="color:#b9b3e6"]:not([style*="background"]),
+html[data-app-theme="paper"] #view [style*="color:#b9b3e6"]:not([style*="background"]),
+html[data-app-theme="trustblue"] #view [style*="color:#b9b3e6"]:not([style*="background"]),
+html[data-app-theme="pastel"] #view [style*="color:#cfc9f5"]:not([style*="background"]),
+html[data-app-theme="oasis"] #view [style*="color:#cfc9f5"]:not([style*="background"]),
+html[data-app-theme="paper"] #view [style*="color:#cfc9f5"]:not([style*="background"]),
+html[data-app-theme="trustblue"] #view [style*="color:#cfc9f5"]:not([style*="background"]){color:var(--at-text)!important}
+/* 6) dark hardcoded text on themed surfaces (dark themes): post page
+   comments/likes headings, wiki comments */
+html[data-app-theme] .post-comments h3,html[data-app-theme] .post-likes h3{color:var(--at-text)}
+html[data-app-theme] .post-comment{color:var(--at-text);border-top-color:var(--at-border)}
+html[data-app-theme] .wiki-entry-comments .comment{color:var(--at-text)}
+html[data-app-theme] .wall-comment-head b{color:inherit}
+html[data-app-theme] .pp-title{color:inherit}
+html[data-app-theme] .trend-caption{color:var(--at-text)}
+/* placeholders and disabled states stay readable on themed fields */
+html[data-app-theme] input::placeholder,html[data-app-theme] textarea::placeholder{color:var(--at-muted);opacity:1}
+html[data-app-theme] button:disabled{opacity:.55}
+/* current (original) theme colored buttons: white on the old bright
+   blue/green was 2.6/2.3:1; slightly deeper shades, same identity */
+.btn.primary{background:#0284c7;color:#fff}
+.btn.green{background:#16a34a;color:#fff}
+.btn.red{background:#dc2626;color:#fff}
 </style>
 </head>
 <body>
@@ -6211,6 +6318,47 @@ function topbar(){
 }
 function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
 function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet');}$('#sheetWrap').classList.remove('open');}
+
+/* Translation (chat messages + posts) between Arabic / English /
+   Spanish: long-press a message or use the post menu, pick a target
+   language in a white sheet; the server translates + caches.
+   NOTE: this JS must live in the main <script>, not <style> —
+   it was originally pasted into the stylesheet, so the menu
+   buttons called undefined functions and nothing happened. */
+let _trText='';
+function trDetect(t){t=String(t||'');const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length;if(ar>2)return 'ar';if(/[ñ¡¿áéíóúü]/i.test(t)||/\b(hola|gracias|buenas|amigos|bienvenidos)\b/i.test(t))return 'es';return 'en';}
+function openTranslateSheet(text){
+  _trText=String(text||'').trim();if(!_trText)return;
+  const src=trDetect(_trText);
+  const def=lang!==src?lang:(src==='ar'?'en':'ar');
+  openSheet(`<h3>${icon('globe',20)} ${L('ترجمة','Translate','Traducir')}</h3>
+  <div class="tr-orig" dir="auto">${esc(_trText.slice(0,600))}</div>
+  <div class="tr-chips">${[['ar','العربية'],['en','English'],['es','Español']].map(([c,n])=>`<button type="button" class="tr-chip ${c===def?'on':''}" data-tr="${c}" onclick="runTranslate('${c}')">${n}</button>`).join('')}</div>
+  <div class="tr-out" id="trOut" dir="auto">${L('جارٍ الترجمة…','Translating…','Traduciendo…')}</div>
+  <div class="tr-note">${L('ترجمة آلية — قد لا تكون دقيقة دائمًا','Machine translation — may not always be exact','Traducción automática — puede no ser exacta')}</div>
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`);
+  runTranslate(def);
+}
+async function runTranslate(target){
+  document.querySelectorAll('.tr-chip').forEach(b=>b.classList.toggle('on',b.dataset.tr===target));
+  const out=document.getElementById('trOut');if(!out)return;
+  out.textContent=L('جارٍ الترجمة…','Translating…','Traduciendo…');
+  try{const d=await post('/api/translate',{text:_trText,target});
+    const o=document.getElementById('trOut');if(o)o.textContent=d.translated||'';
+  }catch(e){const o=document.getElementById('trOut');if(o)o.textContent=e.message||L('تعذرت الترجمة','Translation failed','No se pudo traducir');}
+}
+function translateMessage(mId){
+  const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;
+  if(m&&m.body)openTranslateSheet(m.body);
+}
+function translatePost(pid){
+  const p=(window._postCache||{})[pid];if(!p)return;
+  const parts=[p.title||''];
+  if(p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length)parts.push(...p.blogBlocks.filter(b=>b.type!=='image'&&b.text).map(b=>b.text));
+  else if(p.body)parts.push(p.body);
+  const text=parts.filter(Boolean).join('\n\n').trim();
+  if(text)openTranslateSheet(text);else toast(L('ما في نص للترجمة','Nothing to translate','Nada que traducir'));
+}
 
 /* Drag «وش يصير الآن» down to leave it: the sheet follows the finger,
    a short pull springs back, passing ~110px (or a fast flick) closes.
@@ -11410,7 +11558,7 @@ async function openCommunityInfo(id,transition=null){
   curComm=c;syncGlobalNav();
   const bars=Array.from({length:7},(_,i)=>`<i style="display:inline-block;width:17px;height:15px;margin-inline-start:2px;border:1px solid #ffffff88;background:${i<c.activity?['#19d3a5','#3ecf8e','#8bd450','#d8c93a','#e8a33d','#e87a3d','#e5484d'][i]:'transparent'}"></i>`).join('');
   const applyInfoView=()=>{view.innerHTML=`
-  <div class="${!c.infoBanner&&!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.infoBanner||c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.infoBanner||c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
+  <div class="comm-info-page ${!c.infoBanner&&!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.infoBanner||c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.infoBanner||c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${esc(c.color)},#120d2e 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    ${(c.invitePermission!=='leaders'||['agent','leader'].includes(c.role))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
@@ -19679,9 +19827,9 @@ function studioThemeDraft(c){
    every member picks their own in Appearance. Colors are the file palettes. */
 const DEV_THEME_PRESETS={
  sadu:{name:['سدو حديث','Modern Sadu','Sadu moderno'],desc:['تراثي جريء ودافئ','Bold, warm heritage','Herencia cálida'],
-  bg:'#171310',surface:'#241c16',primary:'#c0392b',accent:'#e8b34b',text:'#f7efe3',muted:'#c9b8a3',gradient:'#e8b34b'},
+  bg:'#171310',surface:'#241c16',primary:'#d64c38',accent:'#e8b34b',text:'#f7efe3',muted:'#c9b8a3',gradient:'#e8b34b'},
  oasis:{name:['واحة','Oasis','Oasis'],desc:['هادئ وطبيعي ومرحّب','Calm, natural, welcoming','Calmo y natural'],
-  bg:'#f4f1e4',surface:'#ffffff',primary:'#177e5a',accent:'#12a5b4',text:'#17352a',muted:'#5f7268',gradient:'#12a5b4'},
+  bg:'#f4f1e4',surface:'#ffffff',primary:'#177e5a',accent:'#0d7d8c',text:'#17352a',muted:'#52665c',gradient:'#0d7d8c'},
  riyadh:{name:['ليل الرياض','Riyadh Night','Noche de Riad'],desc:['أفق مضيء وسهر','City lights and late nights','Luces de la ciudad'],
   bg:'#0b0d12',surface:'#161a22',primary:'#f5b301',accent:'#3ec6e0',text:'#f4f6f8',muted:'#9aa5b1',gradient:'#3ec6e0'},
  paper:{name:['ورق وحبر','Paper & Ink','Papel y tinta'],desc:['كتابة وثقافة بهدوء','Calm writing and culture','Escritura y cultura'],
@@ -19689,15 +19837,15 @@ const DEV_THEME_PRESETS={
  lemon:{name:['ليمون كهربائي','Electric Lemon','Limón eléctrico'],desc:['طاقة شبابية صريحة','Bold youthful energy','Energía juvenil'],
   bg:'#101408',surface:'#1b210e',primary:'#b6f09c',accent:'#d8ff3e',text:'#f2f7e8',muted:'#a9b894',gradient:'#d8ff3e'},
  trustblue:{name:['أزرق موثوق','Trust Blue','Azul de confianza'],desc:['وضوح وأمان ومهنية','Clear, safe, professional','Claro y profesional'],
-  bg:'#f2f6fc',surface:'#ffffff',primary:'#1450b4',accent:'#00a676',text:'#12263a',muted:'#5b6b7c',gradient:'#00a676'},
+  bg:'#f2f6fc',surface:'#ffffff',primary:'#1450b4',accent:'#007a5c',text:'#12263a',muted:'#4f6070',gradient:'#007a5c'},
  desert:{name:['صحراء ذهبية','Golden Desert','Desierto dorado'],desc:['فخامة رملية هادئة','Calm sandy luxury','Lujo arenoso'],
   bg:'#221708',surface:'#33230f',primary:'#d9a441',accent:'#e4572e',text:'#fbf3e2',muted:'#cbb28a',gradient:'#e4572e'},
  natgreen:{name:['أخضر وطني حديث','Modern National Green','Verde nacional moderno'],desc:['وطنية راسخة بهدوء','Calm, rooted national pride','Orgullo nacional'],
-  bg:'#04301f',surface:'#0a4530',primary:'#147a49',accent:'#e8c766',text:'#f2faf4',muted:'#a9cbb6',gradient:'#e8c766'},
+  bg:'#04301f',surface:'#0a4530',primary:'#1a9e5f',accent:'#e8c766',text:'#f2faf4',muted:'#a9cbb6',gradient:'#e8c766'},
  pastel:{name:['باستيل ناعم','Soft Pastel','Pastel suave'],desc:['لطيف وودود وخفيف','Gentle, friendly, light','Suave y ligero'],
-  bg:'#fff6f1',surface:'#ffffff',primary:'#b83a5f',accent:'#7c6bd9',text:'#3a2e3f',muted:'#6e5a72',gradient:'#7c6bd9'},
+  bg:'#fff6f1',surface:'#ffffff',primary:'#b83a5f',accent:'#6d5bd0',text:'#3a2e3f',muted:'#6e5a72',gradient:'#6d5bd0'},
  jeddah:{name:['بحر جدة','Jeddah Sea','Mar de Yeda'],desc:['منعش وشبابي وساحلي','Fresh, youthful, coastal','Fresco y costero'],
-  bg:'#062a3a',surface:'#0b3d52',primary:'#0b7c8c',accent:'#ff7a59',text:'#effafc',muted:'#a8cbd3',gradient:'#062a3a'}};
+  bg:'#062a3a',surface:'#0b3d52',primary:'#0e93a8',accent:'#e85d3d',text:'#effafc',muted:'#a8cbd3',gradient:'#062a3a'}};
 async function studioThemePick(cid,which,input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
   try{
