@@ -3166,7 +3166,7 @@ function mentionMembersView(room,meId){
       return {id:v.id,name:v.localName||v.name,localName:v.localName||'',username:v.username,
         avatar:v.avatar,online:v.online,role:v.role,level:v.level,color:v.color,accent:v.accent,
         accentLocal:v.accentLocal,frame:v.frame,frameLocal:v.frameLocal,plus:v.plus,
-        roleBadgeVisible:v.roleBadgeVisible,roleBadgeColors:v.roleBadgeColors,profileReset:!!v.profileReset};})
+        roleBadgeVisible:v.roleBadgeVisible,roleBadgeColors:v.roleBadgeColors,profileReset:!!v.profileReset,joined:isRoomJoined(m.userId,room)};})
     .filter(Boolean)
     .sort((a,b)=>(b.online-a.online)||String(a.name).localeCompare(String(b.name),'ar'));
 }
@@ -8042,10 +8042,10 @@ async function api(req,res,url){
       title:clean(body.title,80)||(room?defaultTitle+' • '+room.name:defaultTitle),
       queue,currentIndex:0,videoUrl:queue.length?queue[0].url:'',
       videoState:{playing:queue.length>0,position:0,updatedAt:now()},ended:false,createdAt:now(),
-      entrants:[me.id],repByUser:{},endedAt:0,participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
+      entrants:[me.id],repByUser:{},endedAt:0,invites:[],participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
     state.live.push(s); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
   }
-  const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal|invite))?$/);
+  const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal|invite|invite-respond))?$/);
   if(lm){
     const s=state.live.find(x=>x.id===+lm[1]); if(!s) return send(res,404,{error:'الغرفة غير موجودة'});
     if(method==='GET'&&!lm[3]){
@@ -8062,6 +8062,8 @@ async function api(req,res,url){
       if(!part){part={userId:me.id,role:(s.hostId===me.id||!s.askToTalk)?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
       else accrueLiveRep(s,part);
       s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
+      const myInv=(Array.isArray(s.invites)?s.invites:[]).find(x=>x.userId===me.id&&x.status==='pending');
+      if(myInv){myInv.status='accepted';myInv.respondedAt=now();part.role='speaker';}
       part.lastSeen=now();
     }
     if(sub==='leave'){ if(s.hostId===me.id&&!s.ended){s.participants.forEach(p=>accrueLiveRep(s,p));s.ended=true;s.endedAt=now();} else if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); }
@@ -8094,22 +8096,50 @@ async function api(req,res,url){
     if(sub==='invite'){
       if(s.ended)return send(res,400,{error:'الغرفة انتهت'});
       if(!part&&s.hostId!==me.id)return send(res,403,{error:'ادخل الغرفة أولًا عشان تدعو'});
-      s.inviteAt=s.inviteAt||{};
-      if(now()-(s.inviteAt[me.id]||0)<10000)return send(res,429,{error:'انتظر شوي قبل دعوة ثانية'});
       const ids=[...new Set((Array.isArray(body.userIds)?body.userIds:[]).map(Number).filter(x=>x&&x!==me.id))].slice(0,20);
       if(!ids.length)return send(res,400,{error:'اختر عضوًا للدعوة'});
       const room=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
-      let invited=0;
+      s.invites=Array.isArray(s.invites)?s.invites:[];
+      let invited=0;const pending=[];
       for(const uid of ids){
         if(s.participants.some(x=>x.userId===uid&&now()-x.lastSeen<120000))continue;
         if(s.communityId&&!activeMember(uid,s.communityId))continue;
+        /* Group members only: a room live invites people joined to
+           that chat, not the whole community. */
+        if(room&&!isRoomJoined(uid,room))continue;
+        if(eitherBlocked(me.id,uid))continue;
+        let inv=s.invites.find(x=>x.userId===uid);
+        if(inv&&inv.status==='pending'){pending.push(uid);continue;}
+        if(inv&&inv.status==='declined'&&now()-(inv.respondedAt||0)<60000)continue;
+        if(!inv){inv={userId:uid};s.invites.push(inv);}
+        inv.fromId=me.id;inv.status='pending';inv.at=now();inv.respondedAt=0;
         const link=room?'room:'+room.id:'live:'+s.id;
         const where=room?room.name:s.title;
-        if(notify(uid,'live-invite',me.name+' يدعوك لغرفة مشاهدة في '+where+' — اضغط للدخول',link,s.communityId,
-          {fromId:me.id,pushTitle:'غرفة مشاهدة',pushBody:me.name+' يدعوك للمشاهدة معًا في '+where}))invited++;
+        const kind=s.type==='voice'?'الدردشة الصوتية':s.type==='video'?'البث المباشر':'غرفة مشاهدة';
+        notify(uid,'live-invite',me.name+' يدعوك إلى '+kind+' في '+where+' — اقبل أو ارفض الدعوة',link,s.communityId,
+          {fromId:me.id,pushTitle:kind,pushBody:me.name+' يدعوك إلى '+kind+' في '+where});
+        invited++;pending.push(uid);
       }
-      if(invited)s.inviteAt[me.id]=now();
-      save(); return send(res,200,{invited});
+      save(); return send(res,200,{invited,pending});
+    }
+    if(sub==='invite-respond'){
+      if(s.ended)return send(res,400,{error:'الغرفة انتهت'});
+      s.invites=Array.isArray(s.invites)?s.invites:[];
+      const inv=s.invites.find(x=>x.userId===me.id&&x.status==='pending');
+      if(!inv)return send(res,404,{error:'ما فيه دعوة معلّقة لك'});
+      if(body.accept){
+        if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
+        else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
+        inv.status='accepted';inv.respondedAt=now();
+        if(!part){part={userId:me.id,role:'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
+        else{accrueLiveRep(s,part);part.role='speaker';part.lastSeen=now();}
+        s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
+      }else{
+        inv.status='declined';inv.respondedAt=now();
+        const room=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
+        if(inv.fromId&&inv.fromId!==me.id)notify(inv.fromId,'live-invite-declined',me.name+' رفض دعوة '+(s.type==='voice'?'الدردشة الصوتية':'اللايف')+(room?' في '+room.name:''),room?'room:'+room.id:'live:'+s.id,s.communityId,{fromId:me.id});
+      }
+      save(); return send(res,200,{live:liveView(s,me.id),accepted:!!body.accept});
     }
     save(); return send(res,200,{live:liveView(s,me.id),summary:sub==='leave'&&s.type==='screen'?liveSummary(s,me.id):undefined});
   }
@@ -8142,6 +8172,11 @@ function liveView(s,meId){
   const cur=queue[+s.currentIndex||0];
   return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,videoUrl:cur?cur.url:(/^data:/i.test(s.videoUrl||'')?'':s.videoUrl),queue,currentIndex:+s.currentIndex||0,videoState:s.videoState,
     ended:s.ended,createdAt:s.createdAt,startedAt:s.createdAt,endedAt:+s.endedAt||0,serverNow:now(),entrants:liveSummary(s,meId).entrants,myRepEarned:+(s.repByUser||{})[meId]||0,summary:s.ended?liveSummary(s,meId):null,host:publicUser(userById(s.hostId),meId),
+    invites:(Array.isArray(s.invites)?s.invites:[]).filter(x=>x.status==='pending').map(x=>{const membership=s.communityId?memberOf(x.userId,s.communityId):null;
+      return {userId:x.userId,fromId:x.fromId,status:x.status,at:x.at,user:membership?memberView(membership,meId):publicUser(userById(x.userId),meId)};}),
+    myInvite:(()=>{const x=(Array.isArray(s.invites)?s.invites:[]).find(y=>y.userId===meId&&y.status==='pending');if(!x)return null;
+      const membership=s.communityId?memberOf(x.fromId,s.communityId):null;
+      return {fromId:x.fromId,at:x.at,from:membership?memberView(membership,meId):publicUser(userById(x.fromId),meId)};})(),
     participants:s.participants.filter(p=>now()-p.lastSeen<120000).map(p=>{const membership=s.communityId?memberOf(p.userId,s.communityId):null;
       return {...p,lastSeen:meId===p.userId?p.lastSeen:undefined,user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};}),
     messages:(s.type==='screen'?[]:s.messages.slice(-100)).map(m=>{const membership=s.communityId?memberOf(m.authorId,s.communityId):null;
