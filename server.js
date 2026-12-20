@@ -253,16 +253,23 @@ const visibleFrameLocal=(u,member)=>!member?'':(member.frame==='none'?'none':vis
 // Popularity (REP) lives on each community membership, so the daily cap
 // is per member per community. The overall cap is 400 and the per-action
 // caps below sum to exactly 400 (boosts and games earn no REP).
+// "Activity popularity": activity + posts + likes received + comments
+// + poll votes + quizzes + chat share ONE combined daily cap of 190
+// (55+30+20+20+10+25+30): any of them earns until the shared pool
+// fills, so one can make up for another; the 400/day total never rises
+// (check-in 10 + shared 190 + live 100 + wiki 100 = 400).
 const REP_DAILY_CAP=400;
+const REP_SHARED_KEYS=['activity','post','like','comment','poll','quiz','chat'];
+const REP_SHARED_CAP=190;
 const REP_RULES=[
  {key:'checkin',label:'حضور يومي',points:10,dailyCap:10,note:'مرة واحدة يوميًا لكل مجتمع'},
- {key:'activity',label:'نشاط حقيقي',points:1,dailyCap:55,note:'نقطة كل 10 دقائق نشاط موثقة، والخمول أو إخفاء الصفحة لا يحسب'},
- {key:'post',label:'منشور',points:10,dailyCap:30,note:'10 للمنشور، حد 3 منشورات يوميًا لكل مجتمع'},
- {key:'comment',label:'تعليق',points:2,dailyCap:20,note:'2 للتعليق، والتعليق أقل من 10 أحرف أو المكرر لا يعطي نقاطًا'},
- {key:'like',label:'إعجاب مستلم',points:1,dailyCap:20,note:'لا نقاط لإعجاب النفس أو تكرار الإعجاب والإلغاء'},
- {key:'poll',label:'تصويت استطلاع',points:2,dailyCap:10,note:'مرة لكل استطلاع'},
- {key:'quiz',label:'اختبار',points:5,dailyCap:25,note:'5 لكل اختبار مكتمل، مرة لكل اختبار'},
- {key:'chat',label:'رسائل دردشة',points:1,dailyCap:30,note:'رسالة ذات معنى كل 20 ثانية على الأقل، والمكررة لا تعطي'},
+ {key:'activity',label:'نشاط حقيقي',points:1,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190'},
+ {key:'post',label:'منشور',points:10,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190'},
+ {key:'comment',label:'تعليق',points:2,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، وأقل من 10 أحرف أو المكرر لا يعطي'},
+ {key:'like',label:'إعجاب مستلم',points:1,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، ولا نقاط لإعجاب النفس'},
+ {key:'poll',label:'تصويت استطلاع',points:2,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، مرة لكل استطلاع'},
+ {key:'quiz',label:'اختبار',points:5,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، مرة لكل اختبار'},
+ {key:'chat',label:'رسائل دردشة',points:1,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، رسالة ذات معنى كل 20 ثانية على الأقل'},
  {key:'live',label:'غرفة المشاهدة / اللايف',points:10,dailyCap:100,note:'10 شعبية كل 10 دقائق، وكل شخص إضافي في اللايف يزيد المعدل 10٪، بسقف يومي 100'},
  {key:'wiki',label:'ويكي مقبول في الكاتالوج',points:25,dailyCap:100,note:'25 للويكي الواحد عند قبوله في الكاتالوج، مرة واحدة لكل مدخل، حد 4 يوميًا'}];
 // Daily lucky wheel (replaces the old daily reward). The server alone
@@ -3204,7 +3211,10 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   if(pts>0&&!opts.bypassCap){
     const today=dayStr();
     const todays=state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&dayStr(e.createdAt)===today);
-    if(rule){
+    if(rule&&REP_SHARED_KEYS.includes(reason)){
+      const earned=Math.max(0,todays.filter(e=>REP_SHARED_KEYS.includes(e.reason)).reduce((sum,e)=>sum+e.points,0));
+      pts=Math.min(pts,Math.max(0,REP_SHARED_CAP-earned));
+    }else if(rule){
       const earned=Math.max(0,todays.filter(e=>e.reason===reason).reduce((sum,e)=>sum+e.points,0));
       pts=Math.min(pts,Math.max(0,rule.dailyCap-earned));
     }

@@ -6935,13 +6935,18 @@ async function bootApp(){
 function repRulesHtml(rules,dailyCap){
   const cap=dailyCap||boot?.repDailyCap||400;
   const list=rules||boot?.repRules||[];
-  const capsSum=list.reduce((sum,r)=>sum+(+r.dailyCap||0),0);
+  const shared=list.filter(r=>r.shared),rest=list.filter(r=>!r.shared);
+  const capsSum=rest.reduce((sum,r)=>sum+(+r.dailyCap||0),0)+(shared.length?+shared[0].dailyCap||0:0);
+  const sharedRow=shared.length?`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
+    <span class="grow"><b>${L('شعبية النشاط','Activity popularity')}</b><br><span class="muted">${shared.map(r=>esc(r.label)+' +'+r.points).join('، ')} — ${L('كلها بسقف واحد مشترك، أي فعل منها يكسب حتى يمتلئ فيعوّض الثاني','all under one shared cap; any of them earns until it fills')}</span></span>
+    <span class="muted">${L('سقف مشترك','shared cap')} ${shared[0].dailyCap}</span></div>`:'';
   return `<div class="card" style="margin:12px 0"><b>كيف تُحسب الدقائق والسمعة (الشعبية)؟</b>
-  <p class="muted" style="line-height:1.9;margin-top:7px">الشعبية عند الأعضاء هي السمعة REP داخل كل مجتمع، وهي التي ترفع مستواك وترتيبك في Hall of Fame. الدقيقة تُحسب فقط إذا الصفحة ظاهرة وأنت نشط مؤخرًا أو داخل لايف، والخادم يتحقق من الوقت الحقيقي ويمنع مضاعفة التبويبات. الخمول أو إخفاء الصفحة لا يحسب.</p>
-  <div class="row" style="padding:9px 11px;margin:4px 0 8px;border:1px solid #22c55e55;border-radius:12px;background:#22c55e14"><span class="grow"><b>${L('الحد اليومي الإجمالي للشعبية','Total daily popularity cap')}</b><br><span class="muted">${L('لكل عضو في كل مجتمع، ومجموع حدود الأفعال تحت '+capsSum,'Per member in each community; the action caps below add up to '+capsSum)}</span></span><span class="chip" style="background:#22c55e;color:#06280f;font-weight:900">${cap} REP</span></div>
-  ${list.map(r=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
+  <p class="muted" style="line-height:1.9;margin-top:7px">الشعبية عند الأعضاء هي السمعة REP داخل كل مجتمع، وهي التي ترفع مستواك وترتيبك في Hall of Fame. «شعبية النشاط» تجمع النشاط والمنشورات والإعجاب والتعليقات والتصويت والاختبارات والدردشة بسقف واحد 190 يوميًا. الدقيقة تُحسب من نشاطك الحقيقي والصفحة ظاهرة، وكل 10 دقائق نشاط بنقطة ضمن شعبية النشاط.</p>
+  <div class="row" style="padding:9px 11px;margin:4px 0 8px;border:1px solid #22c55e55;border-radius:12px;background:#22c55e14"><span class="grow"><b>${L('الحد اليومي الإجمالي للشعبية','Total daily popularity cap')}</b></span><span class="chip">${cap} REP</span><span class="muted">${L('مجموع الأسقف','caps sum')} ${capsSum}</span></div>
+  ${sharedRow}
+  ${rest.map(r=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
     <span class="grow"><b>${esc(r.label)}</b><br><span class="muted">${esc(r.note)}</span></span>
-    <span class="chip">+${r.points} REP</span><span class="muted">حد يومي ${r.dailyCap}</span></div>`).join('')}
+    <span class="chip">+${r.points} REP</span><span class="muted">${L('حد يومي','daily cap')} ${r.dailyCap}</span></div>`).join('')}
   </div>`;
 }
 function openRepRules(){openSheet(`<h3>التفاعل والدقائق والسمعة</h3>${repRulesHtml()}
