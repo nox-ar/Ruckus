@@ -1199,6 +1199,19 @@ const COMMUNITY_TABS=['trend','chats','constitution','wiki'];
    chosen start page. Built-in page keys plus page:<id> (custom text
    page), room:<id> (existing public chatroom), category:<cat> (post
    category) and url:<id> (external https link page). */
+const sanitizeWikiCatalog=v=>{
+  const src=(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
+  return {status:['none','pending','approved','rejected'].includes(src.status)?src.status:'none',
+    note:clean(src.note,500),folderId:Math.trunc(+src.folderId)||0,
+    submittedAt:+src.submittedAt||0,reviewedAt:+src.reviewedAt||0,
+    reviewedBy:Math.trunc(+src.reviewedBy)||0};};
+function wikiPendingCount(cid){
+  const legacy=state.posts.filter(p=>p.communityId===cid&&p.type==='wiki'
+    &&sanitizeWikiCatalog(p.wikiCatalog).status==='pending').length;
+  const requests=(state.wikiCatalogRequests||[])
+    .filter(r=>r.communityId===cid&&r.status==='pending').length;
+  return legacy+requests;
+}
 const sanitizeWikiBg=v=>isImg(v)&&v.length<=650000?v:'';
 const sanitizeWikiFolders=v=>{const seen=new Set(),out=[];
   for(const f of (Array.isArray(v)?v:[])){
