@@ -1068,6 +1068,7 @@ async function initStore(){
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
   setInterval(()=>{runDuePostBroadcasts().catch(e=>console.error('post broadcasts failed:',e.message));},15000).unref();
+  startBroadcastScheduler();
 }
 /* Coalesced persistence: stringifying + writing the whole JSONB state on
    every mutation (and every 15s heartbeat) blocked the event loop and
@@ -1217,8 +1218,13 @@ function validHomeKey(key,c){
   if(m)return sanitizeUrlPages(c.urlPages).some(pg=>pg.id===+m[1]);
   m=String(key||'').match(/^room:(\d+)$/);
   if(m)return state.rooms.some(r=>r.id===+m[1]&&r.communityId===c.id&&!r.archived);
-  m=String(key||'').match(/^category:([a-z]+)$/);
-  if(m)return POST_CATEGORIES.includes(m[1]);
+  m=String(key||'').match(/^category:([a-z0-9_-]+)$/);
+  if(m)return POST_CATEGORIES.includes(m[1])
+    ||!!(c.modules&&Array.isArray(c.modules.categoriesList)
+      &&c.modules.categoriesList.some(x=>x.id===m[1]));
+  m=String(key||'').match(/^module:([a-z]+)$/);
+  if(m)return MODULE_AVAILABLE.includes(m[1])
+    &&!!(c.modules&&c.modules.enabled&&c.modules.enabled[m[1]]);
   return false;
 }
 function sanitizeHomeLayout(v,c){
@@ -1264,7 +1270,173 @@ function sanitizeSideNav(v,c){
   return {top:['home',...top],second,hidden,
     iconColor:isColor(src.iconColor)?src.iconColor:''};
 }
+const MODULE_ENABLED_DEFAULT=['chat','posts','wiki','categories','ranking','featured','shared','external','vip'];
+const MODULE_AVAILABLE=['rp','characters','narration','turns','dice','progression','writing','world'];
+const MODULE_ALL=[...MODULE_ENABLED_DEFAULT,...MODULE_AVAILABLE];
+const POST_TYPE_MODULES=['story','image','blog','quiz','question','link','poll','wiki','chatroom'];
+const DEFAULT_RANK_TITLES=Array.from({length:20},(_,i)=>'Level '+(i+1));
+function defaultModules(){
+  return {enabled:Object.fromEntries(MODULE_ALL.map(id=>[id,MODULE_ENABLED_DEFAULT.includes(id)])),
+    descriptions:{},pages:{},
+    chat:{screening:true,live:true,roomPermission:'anyone'},
+    posts:{types:Object.fromEntries(POST_TYPE_MODULES.map(t=>[t,{on:true,perm:'anyone'}]))},
+    wiki:{curation:true},
+    categoriesList:POST_CATEGORIES.map(id=>({id,label:''})),
+    ranking:{titles:DEFAULT_RANK_TITLES.slice(),leaderboards:true,
+      tabs:{active24:true,active7:true,streaks:true,quizzes:true,hof:true}},
+    featured:{featurePosts:true,layout:1,featureMembers:true,featureRooms:true},
+    shared:{uploadPerm:'anyone',managePerm:'leaders',minLevel:1,items:[]},
+    external:{sources:[]},
+    vip:{members:[]}};
+}
+function sanitizeModules(v){
+  const d=defaultModules();
+  const src=(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
+  const out=defaultModules();
+  for(const id of MODULE_ALL)
+    if(src.enabled&&src.enabled[id]!==undefined)out.enabled[id]=!!src.enabled[id];
+  if(src.descriptions&&typeof src.descriptions==='object')
+    for(const id of MODULE_ALL)out.descriptions[id]=clean(src.descriptions[id],600);
+  if(src.pages&&typeof src.pages==='object')
+    for(const id of MODULE_AVAILABLE)out.pages[id]=clean(src.pages[id],5000);
+  const chat=src.chat||{};
+  out.chat={screening:chat.screening!==false,live:chat.live!==false,
+    roomPermission:chat.roomPermission==='leaders'?'leaders':'anyone'};
+  const types=(src.posts&&src.posts.types)||{};
+  for(const t of POST_TYPE_MODULES){
+    const x=types[t]||{};
+    out.posts.types[t]={on:x.on!==false,perm:x.perm==='leaders'?'leaders':'anyone'};
+  }
+  out.wiki={curation:!(src.wiki&&src.wiki.curation===false)};
+  if(Array.isArray(src.categoriesList)&&src.categoriesList.length){
+    const seen=new Set();out.categoriesList=[];
+    for(const x of src.categoriesList.slice(0,30)){
+      const label=clean(x&&x.label,40);
+      let id=clean(x&&x.id,40).toLowerCase().replace(/[^a-z0-9_-]/g,'');
+      if(!id&&label)id='cat'+(out.categoriesList.length+1)+'-'+Math.abs([...label].reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,7)%100000);
+      if(!id||seen.has(id))continue;
+      seen.add(id);out.categoriesList.push({id,label});
+    }
+    if(!out.categoriesList.length)out.categoriesList=d.categoriesList;
+  }
+  const ranking=src.ranking||{};
+  out.ranking={titles:DEFAULT_RANK_TITLES.map((t,i)=>clean(Array.isArray(ranking.titles)?ranking.titles[i]:'',40)||t),
+    leaderboards:ranking.leaderboards!==false,
+    tabs:{active24:!(ranking.tabs&&ranking.tabs.active24===false),
+      active7:!(ranking.tabs&&ranking.tabs.active7===false),
+      streaks:!(ranking.tabs&&ranking.tabs.streaks===false),
+      quizzes:!(ranking.tabs&&ranking.tabs.quizzes===false),
+      hof:!(ranking.tabs&&ranking.tabs.hof===false)}};
+  const featured=src.featured||{};
+  out.featured={featurePosts:featured.featurePosts!==false,
+    layout:Math.min(6,Math.max(1,Math.trunc(+featured.layout)||1)),
+    featureMembers:featured.featureMembers!==false,
+    featureRooms:featured.featureRooms!==false};
+  const shared=src.shared||{};
+  const permRank={anyone:0,ranking:1,leaders:2};
+  out.shared={uploadPerm:permRank[shared.uploadPerm]!==undefined?shared.uploadPerm:'anyone',
+    managePerm:permRank[shared.managePerm]!==undefined?shared.managePerm:'leaders',
+    minLevel:Math.min(20,Math.max(1,Math.trunc(+shared.minLevel)||1)),
+    items:(Array.isArray(shared.items)?shared.items:[]).slice(0,200)
+      .filter(x=>x&&typeof x.url==='string'&&x.url)
+      .map(x=>({id:Math.trunc(+x.id)||0,url:x.url,title:clean(x.title,80),
+        by:Math.trunc(+x.by)||0,at:+x.at||0}))};
+  if(permRank[out.shared.uploadPerm]>permRank[out.shared.managePerm])
+    out.shared.uploadPerm=out.shared.managePerm;
+  const external=src.external||{};
+  out.external={sources:(Array.isArray(external.sources)?external.sources:[]).slice(0,30)
+    .map(x=>({id:Math.trunc(+x.id)||0,
+      kind:['youtube','reddit','rss'].includes(x.kind)?x.kind:'rss',
+      title:clean(x.title,80),url:safeHttpsUrl(x.url)}))
+    .filter(x=>x.url)};
+  out.vip={members:[...new Set((Array.isArray(src.vip&&src.vip.members)?src.vip.members:[])
+    .map(x=>Math.trunc(+x)).filter(x=>x>0))].slice(0,500)};
+  return out;
+}
+function moduleOn(c,id){return !!(c.modules&&c.modules.enabled&&c.modules.enabled[id]);}
+function sharedPermOk(c,userId,perm){
+  if(perm==='anyone')return activeMember(userId,c.id);
+  if(perm==='leaders')return isMod(userId,c.id);
+  const m=memberOf(userId,c.id);
+  return !!m&&isActiveMembership(m)&&levelOf(m.rep||0)>=(c.modules.shared.minLevel||1);
+}
+/* Broadcasts / official events / appeals (leader studio Members tab) */
+function sanitizeBroadcasts(v){
+  return (Array.isArray(v)?v:[]).slice(-200).filter(b=>b&&b.message).map(b=>({
+    id:Math.trunc(+b.id)||0,message:clean(b.message,120),
+    deeplink:(b.deeplink&&typeof b.deeplink==='object')
+      ?{kind:clean(b.deeplink.kind,20),id:Math.trunc(+b.deeplink.id)||0,
+        tab:clean(b.deeplink.tab,60),label:clean(b.deeplink.label,80)}:null,
+    deliverAt:+b.deliverAt||0,status:b.status==='completed'?'completed':'scheduled',
+    createdBy:Math.trunc(+b.createdBy)||0,createdAt:+b.createdAt||0,
+    sentAt:+b.sentAt||0,received:Math.trunc(+b.received)||0}));
+}
+function sanitizeEvents(v){
+  return (Array.isArray(v)?v:[]).slice(-100).filter(e=>e&&e.title).map(e=>({
+    id:Math.trunc(+e.id)||0,title:clean(e.title,100),startsAt:+e.startsAt||0,
+    description:clean(e.description,1000),by:Math.trunc(+e.by)||0,at:+e.at||0}));
+}
+function sanitizeAppeals(v){
+  return (Array.isArray(v)?v:[]).slice(-200).filter(a=>a&&a.userId).map(a=>({
+    id:Math.trunc(+a.id)||0,userId:Math.trunc(+a.userId)||0,
+    kind:a.kind==='mute'?'mute':'ban',text:clean(a.text,1000),
+    status:['pending','accepted','rejected'].includes(a.status)?a.status:'pending',
+    at:+a.at||0,decidedBy:Math.trunc(+a.decidedBy)||0,decidedAt:+a.decidedAt||0}));
+}
+function broadcastDayKey(ts){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',
+    year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts));
+}
+function broadcastLink(c,b){
+  const d=b.deeplink;
+  if(!d||!d.kind)return '';
+  if(d.kind==='chat'&&d.id)return '#chat/'+c.id+'/'+d.id;
+  if(d.kind==='post'&&d.id)return '#post/'+c.id+'/'+d.id;
+  if(d.kind==='page'&&d.tab)return '#community/'+c.id+'/'+encodeURIComponent(d.tab);
+  return '#community/'+c.id;
+}
+async function sendBroadcastNow(c,b){
+  const recipientIds=[...new Set(state.memberships
+    .filter(m=>m.communityId===c.id&&m.userId!==b.createdBy&&isActiveMembership(m))
+    .map(m=>m.userId))];
+  let received=0;
+  const link=broadcastLink(c,b);
+  for(let i=0;i<recipientIds.length;i+=20){
+    const chunk=recipientIds.slice(i,i+20);
+    const outcomes=await Promise.all(chunk.map(async uid=>{
+      const m=state.memberships.find(x=>x.userId===uid&&x.communityId===c.id&&isActiveMembership(x));
+      if(m&&sanitizeNotifyPrefs(m).all===false)return null;
+      return sendPushNotification(uid,'community-notify',c.name+': '+b.message,link,c.id,
+        {pushTitle:c.name,pushBody:b.message,urgency:'high',
+         pushTag:'broadcast:'+c.id+':'+b.id});
+    }));
+    for(const o of outcomes)if(o&&o.accepted>0)received++;
+  }
+  b.status='completed';b.sentAt=now();b.received=received;
+  logAudit(c.id,b.createdBy,'broadcast','community',c.id,b.message,{received});
+  save();
+  return received;
+}
+let broadcastTimer=null;
+function startBroadcastScheduler(){
+  if(broadcastTimer)return;
+  broadcastTimer=setInterval(async()=>{
+    try{
+      for(const c of state.communities||[]){
+        c.broadcasts=sanitizeBroadcasts(c.broadcasts);
+        for(const b of c.broadcasts)
+          if(b.status==='scheduled'&&b.deliverAt<=now())await sendBroadcastNow(c,b);
+      }
+    }catch(e){console.error('broadcast scheduler',e.message);}
+  },30000);
+  if(broadcastTimer.unref)broadcastTimer.unref();
+}
 function applyHomeLayout(c){
+  c.modules=sanitizeModules(c.modules);
+  c.broadcasts=sanitizeBroadcasts(c.broadcasts);
+  c.events=sanitizeEvents(c.events);
+  c.appeals=sanitizeAppeals(c.appeals);
+  if(c.welcomeEnabled===undefined)c.welcomeEnabled=true;
   c.customPages=sanitizeCustomPages(c.customPages);
   c.urlPages=sanitizeUrlPages(c.urlPages);
   let layout=sanitizeHomeLayout(c.homeLayout,c);
@@ -3841,7 +4013,28 @@ function communityAnalytics(c){
       checkins:members.filter(m=>(m.checkins||[]).includes(ds)).length};
   });
   const act=communityActivity(c);
-  return {activity:communityView(c,null).activity,uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,boosts:c.boosts||0,members:members.length,
+  const since30=now()-30*864e5;
+  const activeIn=since=>{
+    const set=new Set();
+    posts.filter(p=>p.createdAt>=since).forEach(p=>set.add(p.authorId));
+    comments.filter(cm=>cm.createdAt>=since).forEach(cm=>set.add(cm.authorId));
+    messages.filter(m=>m.createdAt>=since).forEach(m=>set.add(m.authorId));
+    members.forEach(m=>{if((m.checkins||[]).some(d=>new Date(d).getTime()>=since))set.add(m.userId);
+      const u=userById(m.userId);if(u&&minutesIn(u,now()-since,cid)>0)set.add(m.userId);});
+    return set.size;};
+  const totalMinutes=members.reduce((sum,m)=>{
+    const u=userById(m.userId);return sum+(u?((u.activityTotals||{})[cid]||0):0);},0);
+  const leaders=members.filter(m=>['agent','leader','curator'].includes(m.role)).map(m=>{
+    const u=userById(m.userId);
+    const actions=state.auditLog.filter(a=>a.communityId===cid&&a.actorId===m.userId&&a.createdAt>=since7).length;
+    return {...memberView(m,null),minutes7:u?minutesIn(u,7*864e5,cid):0,modActions7:actions};
+  }).sort((a,b)=>b.modActions7-a.modActions7);
+  const overall={newMembersToday:members.filter(m=>broadcastDayKey(m.joinedAt)===broadcastDayKey(now())).length,
+    totalPosts:posts.length,totalHours:Math.round(totalMinutes/60*10)/10,
+    dailyActive:activeIn(since24),weeklyActive:activeIn(since7),
+    monthlyActive:activeIn(since30),totalMembers:members.length};
+  const moderation={actions7:state.auditLog.filter(a=>a.communityId===cid&&a.createdAt>=since7).length,leaders};
+  return {overall,moderation,activity:communityView(c,null).activity,uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,boosts:c.boosts||0,members:members.length,
     joined24:members.filter(m=>m.joinedAt>=since24).length,joined7:members.filter(m=>m.joinedAt>=since7).length,
     online:members.filter(m=>{const u=userById(m.userId);return u&&u.visibility!=='invisible'&&isRecentlyOnline(u);}).length,
     activeUnique7:actors.size,
@@ -5795,7 +5988,7 @@ async function api(req,res,url){
     const c={id:nextId('community'),name,slug:clean(body.slug,40).toLowerCase().replace(/[^a-z0-9-]/g,'-')||('community-'+Date.now()),
       tagline:clean(body.tagline,80),description:clean(body.description,2000),color:isColor(body.color)?body.color:'#5b1220',
       icon:clean(body.icon,24)||'svg:chat',ownerId:me.id,language:userSection(me)==='en'?'English':userSection(me)==='es'?'Spanish':'Arabic',category:clean(body.category,30)||'عام',
-      rules:clean(body.rules,1000),boosts:0,boostEvents:[],logo:isImg(body.logo)?body.logo:'',cover:isImg(body.cover)?body.cover:(isImg(body.banner)?body.banner:''),banner:isImg(body.banner)?body.banner:(isImg(body.cover)?body.cover:''),themePrimaryBg:'',themeSecondaryBg:'',headerLogo:'',cardBanner:'',infoBanner:'',sideBanner:'',leaderboardBg:'',themeGradient:'',themePreset:'',themePrevColor:'',themePrevGradient:'',topics:sanitizeTopics(body.topics,body.category),searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',privacy:['public','approval','closed'].includes(body.privacy)?body.privacy:'public',archived:false,saudi:false,official:'',roleBadgeColors:{...DEFAULT_ROLE_BADGE_COLORS},customPages:[],urlPages:[],hiddenTabs:COMMUNITY_TABS.filter(t=>!DEFAULT_HOME_LAYOUT.includes(t)),tabOrder:DEFAULT_HOME_LAYOUT.slice(),homeLayout:DEFAULT_HOME_LAYOUT.map(key=>({key,alias:''})),startTab:'trend',defaultTab:'trend',sideNav:{top:DEFAULT_SIDE_TOP.slice(),second:DEFAULT_SIDE_SECOND.slice(),hidden:[],iconColor:''},welcomeMessage:'',walletCoins:0,donationLedger:[],createdAt:now()};
+      rules:clean(body.rules,1000),boosts:0,boostEvents:[],logo:isImg(body.logo)?body.logo:'',cover:isImg(body.cover)?body.cover:(isImg(body.banner)?body.banner:''),banner:isImg(body.banner)?body.banner:(isImg(body.cover)?body.cover:''),themePrimaryBg:'',themeSecondaryBg:'',headerLogo:'',cardBanner:'',infoBanner:'',sideBanner:'',leaderboardBg:'',themeGradient:'',themePreset:'',themePrevColor:'',themePrevGradient:'',topics:sanitizeTopics(body.topics,body.category),searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',privacy:['public','approval','closed'].includes(body.privacy)?body.privacy:'public',archived:false,saudi:false,official:'',roleBadgeColors:{...DEFAULT_ROLE_BADGE_COLORS},customPages:[],urlPages:[],hiddenTabs:COMMUNITY_TABS.filter(t=>!DEFAULT_HOME_LAYOUT.includes(t)),tabOrder:DEFAULT_HOME_LAYOUT.slice(),homeLayout:DEFAULT_HOME_LAYOUT.map(key=>({key,alias:''})),startTab:'trend',defaultTab:'trend',sideNav:{top:DEFAULT_SIDE_TOP.slice(),second:DEFAULT_SIDE_SECOND.slice(),hidden:[],iconColor:''},modules:defaultModules(),pageAliases:{},welcomeMessage:'',walletCoins:0,donationLedger:[],createdAt:now()};
     state.communities.push(c);
     state.memberships.push({userId:me.id,communityId:c.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
     ensureRooms(c); save();
@@ -5829,7 +6022,7 @@ async function api(req,res,url){
     if(!c)return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|modules|broadcasts|events|appeal|appeals-decide|welcome-toggle|shared-upload|shared-delete|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -5923,11 +6116,14 @@ async function api(req,res,url){
           donations:(Array.isArray(c.donationLedger)?c.donationLedger:[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,50)
             .map(x=>({...x,from:publicUser(userById(x.fromId),me.id),to:publicUser(userById(x.toId),me.id)}))},
         members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me.id)).filter(Boolean),
+        bannedMembers:state.memberships.filter(m=>m.communityId===c.id&&m.status==='banned').map(m=>memberView(m,me.id)).filter(Boolean),
+        appeals:sanitizeAppeals(c.appeals).map(a=>({...a,user:publicUser(userById(a.userId),me.id)})),
+        broadcasts:sanitizeBroadcasts(c.broadcasts),
         joinRequests:state.joinRequests.filter(r=>r.communityId===c.id&&r.status==='pending').map(r=>({...r,user:publicUser(userById(r.userId),me.id)})),
         rooms:state.rooms.filter(r=>r.communityId===c.id).sort(roomOrderSort).map(r=>roomView(r,me.id)),
         posts:state.posts.filter(p=>p.communityId===c.id).sort(postOrderSort).slice(0,100).map(p=>postView(p,me.id)),
         reports:relevantReports(c.id),
-        audit:state.auditLog.filter(a=>a.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,100)
+        audit:state.auditLog.filter(a=>a.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,300)
           .map(a=>({...a,actor:publicUser(userById(a.actorId),me.id),target:a.targetType==='user'?publicUser(userById(a.targetId),me.id):null})),
         permissions:PERMISSIONS,repRules:REP_RULES,repDailyCap:REP_DAILY_CAP});
     }
@@ -6033,7 +6229,7 @@ async function api(req,res,url){
         // Return after leaving: everything was preserved (rep, level,
         // streak, role, community profile) and comes back exactly as it
         // was, with no approval/closed gate for a returning member.
-        myM.status='active';myM.leftAt=0;myM.welcomePending=!!c.welcomeMessage;
+        myM.status='active';myM.leftAt=0;myM.welcomePending=!!c.welcomeMessage&&c.welcomeEnabled!==false;
         save(); return send(res,200,{community:communityView(c,me.id),returned:true});
       }
       if(!myM){
@@ -6046,7 +6242,7 @@ async function api(req,res,url){
         }
         const role=(!c.ownerId)?'agent':'member';
         if(role==='agent') c.ownerId=me.id;
-        state.memberships.push({userId:me.id,communityId:c.id,role,rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,welcomePending:role==='member'&&!!c.welcomeMessage,joinedAt:now()});
+        state.memberships.push({userId:me.id,communityId:c.id,role,rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,welcomePending:role==='member'&&!!c.welcomeMessage&&c.welcomeEnabled!==false,joinedAt:now()});
       }
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
@@ -6290,6 +6486,133 @@ async function api(req,res,url){
       logAudit(c.id,me.id,'community-tab-restore','community',c.id,tab);
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
+    if(sub==='broadcasts'&&method==='GET'){
+      if(!isLeader(me.id,c.id))return send(res,403,{error:'البثوث لوكيل المجتمع والقادة فقط'});
+      applyHomeLayout(c);
+      const today=broadcastDayKey(now());
+      const sentToday=c.broadcasts.filter(b=>broadcastDayKey(b.createdAt)===today).length;
+      return send(res,200,{broadcasts:c.broadcasts.slice().sort((a,b)=>b.createdAt-a.createdAt),
+        canSend:Math.max(0,5-sentToday),audience:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length});
+    }
+    if(sub==='broadcasts'&&method==='POST'){
+      if(!isLeader(me.id,c.id))return send(res,403,{error:'البث لوكيل المجتمع والقادة فقط'});
+      applyHomeLayout(c);
+      const message=clean(body.message,120);
+      if(!message)return send(res,400,{error:'اكتب رسالة البث'});
+      const today=broadcastDayKey(now());
+      if(c.broadcasts.filter(b=>broadcastDayKey(b.createdAt)===today).length>=5)
+        return send(res,400,{error:'وصلت حد البثوث اليوم (5 لكل مجتمع)'});
+      const deliverAt=Math.max(now(),+body.deliverAt||now());
+      const b={id:Math.max(0,...c.broadcasts.map(x=>x.id))+1,message,
+        deeplink:body.deeplink&&typeof body.deeplink==='object'
+          ?{kind:clean(body.deeplink.kind,20),id:Math.trunc(+body.deeplink.id)||0,
+            tab:clean(body.deeplink.tab,60),label:clean(body.deeplink.label,80)}:null,
+        deliverAt,status:'scheduled',createdBy:me.id,createdAt:now(),sentAt:0,received:0};
+      c.broadcasts.push(b);
+      if(deliverAt<=now()+1000)await sendBroadcastNow(c,b);
+      save();
+      return send(res,201,{broadcast:b,community:communityView(c,me.id)});
+    }
+    if(sub==='events'&&method==='POST'){
+      if(!isLeader(me.id,c.id))return send(res,403,{error:'الفعاليات الرسمية لوكيل المجتمع والقادة فقط'});
+      applyHomeLayout(c);
+      if(body.deleteId){
+        c.events=c.events.filter(e=>e.id!==Math.trunc(+body.deleteId));
+      }else{
+        const title=clean(body.title,100);
+        if(!title)return send(res,400,{error:'اكتب عنوان الفعالية'});
+        c.events.push({id:Math.max(0,...c.events.map(x=>x.id))+1,title,
+          startsAt:+body.startsAt||now(),description:clean(body.description,1000),
+          by:me.id,at:now()});
+        logAudit(c.id,me.id,'official-event','community',c.id,title);
+      }
+      save();return send(res,200,{community:communityView(c,me.id)});
+    }
+    if(sub==='appeal'&&method==='POST'){
+      applyHomeLayout(c);
+      const m=myM;
+      const kind=m&&m.status==='banned'?'ban':(m&&m.mutedUntil>now()?'mute':null);
+      if(!kind)return send(res,400,{error:'الطعن للمحظور أو المكتوم فقط'});
+      const text=clean(body.text,1000);
+      if(!text)return send(res,400,{error:'اكتب سبب الطعن'});
+      if(c.appeals.some(a=>a.userId===me.id&&a.status==='pending'))
+        return send(res,400,{error:'عندك طعن قيد المراجعة أصلًا'});
+      c.appeals.push({id:Math.max(0,...c.appeals.map(x=>x.id))+1,userId:me.id,
+        kind,text,status:'pending',at:now(),decidedBy:0,decidedAt:0});
+      save();return send(res,201,{ok:true});
+    }
+    if(sub==='appeals-decide'&&method==='POST'){
+      if(!isLeader(me.id,c.id))return send(res,403,{error:'مراجعة الطعون لوكيل المجتمع والقادة فقط'});
+      applyHomeLayout(c);
+      const appeal=c.appeals.find(a=>a.id===Math.trunc(+body.appealId)&&a.status==='pending');
+      if(!appeal)return send(res,404,{error:'الطعن غير موجود أو محسوم'});
+      appeal.status=body.accept?'accepted':'rejected';
+      appeal.decidedBy=me.id;appeal.decidedAt=now();
+      if(body.accept){
+        const m=memberOf(appeal.userId,c.id);
+        if(m){if(appeal.kind==='ban'&&m.status==='banned')m.status='active';
+          if(appeal.kind==='mute')m.mutedUntil=0;}
+      }
+      logAudit(c.id,me.id,'appeal-'+appeal.status,'user',appeal.userId,appeal.kind);
+      notify(appeal.userId,'appeal',body.accept?'قُبل طعنك في '+c.name:'رُفض طعنك في '+c.name,'',c.id);
+      save();return send(res,200,{community:communityView(c,me.id)});
+    }
+    if(sub==='welcome-toggle'&&method==='POST'){
+      if(!isLeader(me.id,c.id))return send(res,403,{error:'رسالة الترحيب لوكيل المجتمع والقادة فقط'});
+      c.welcomeEnabled=!!body.enabled;
+      logAudit(c.id,me.id,'welcome-'+(c.welcomeEnabled?'on':'off'),'community',c.id,'');
+      save();return send(res,200,{community:communityView(c,me.id)});
+    }
+    if(sub==='modules'&&method==='POST'){
+      if(!isLeader(me.id,c.id)) return send(res,403,{error:'إدارة الوحدات لوكيل المجتمع والقادة فقط'});
+      applyHomeLayout(c);
+      const next=sanitizeModules(body.modules);
+      // Preserve shared items unless explicitly sent (settings forms
+      // do not carry the uploaded files list).
+      if(!(body.modules&&body.modules.shared&&Array.isArray(body.modules.shared.items)))
+        next.shared.items=c.modules.shared.items;
+      const disabled=MODULE_ALL.filter(id=>c.modules.enabled[id]&&!next.enabled[id]);
+      const pageKeysFor=id=>MODULE_AVAILABLE.includes(id)?['module:'+id]
+        :id==='chat'?['chats','mychats']:id==='wiki'?['wiki']
+        :id==='categories'?['categories']:id==='ranking'?['leaderboards']
+        :id==='featured'?['trend']:id==='shared'?['shared']
+        :id==='external'?['external']:id==='posts'?['latest','recommended','following','images','blogs','links','questions','quizzes','polls','stories']:[];
+      const removeKeys=new Set(disabled.flatMap(pageKeysFor));
+      if(removeKeys.size&&c.homeLayout.every(e=>removeKeys.has(e.key)))
+        return send(res,400,{error:'لا يمكن تعطيل وحدة تشيل آخر صفحة في التخطيط — أضف صفحة ثانية أولًا'});
+      c.modules=next;
+      if(removeKeys.size){
+        c.homeLayout=c.homeLayout.filter(e=>!removeKeys.has(e.key));
+        if(c.sideNav){
+          c.sideNav.top=c.sideNav.top.filter(k=>!removeKeys.has(k));
+          c.sideNav.second=c.sideNav.second.filter(k=>!removeKeys.has(k));
+        }
+      }
+      applyHomeLayout(c);
+      logAudit(c.id,me.id,'community-modules','community',c.id,disabled.length?'تعطيل: '+disabled.join(','):'تحديث الوحدات');
+      save(); return send(res,200,{community:communityView(c,me.id)});
+    }
+    if(sub==='shared-upload'&&method==='POST'){
+      applyHomeLayout(c);
+      if(!moduleOn(c,'shared'))return send(res,403,{error:'المجلد المشترك معطّل في هذا المجتمع'});
+      if(!sharedPermOk(c,me.id,c.modules.shared.uploadPerm))
+        return send(res,403,{error:'ما عندك صلاحية الرفع للمجلد المشترك'});
+      if(!isImg(body.image))return send(res,400,{error:'اختر صورة صحيحة للرفع'});
+      const item={id:Math.max(0,...c.modules.shared.items.map(x=>x.id))+1,
+        url:registerImage(body.image),title:clean(body.title,80),by:me.id,at:now()};
+      c.modules.shared.items.unshift(item);
+      c.modules.shared.items=c.modules.shared.items.slice(0,200);
+      save(); return send(res,201,{item,community:communityView(c,me.id)});
+    }
+    if(sub==='shared-delete'&&method==='POST'){
+      applyHomeLayout(c);
+      const item=c.modules.shared.items.find(x=>x.id===Math.trunc(+body.itemId));
+      if(!item)return send(res,404,{error:'الملف غير موجود'});
+      if(item.by!==me.id&&!sharedPermOk(c,me.id,c.modules.shared.managePerm))
+        return send(res,403,{error:'ما عندك صلاحية إدارة المجلد المشترك'});
+      c.modules.shared.items=c.modules.shared.items.filter(x=>x.id!==item.id);
+      save(); return send(res,200,{community:communityView(c,me.id)});
+    }
     if(sub==='layout'&&method==='POST'){
       // One save for the whole studio layout section: page tab order,
       // default landing tab, room order, and pinned/featured post order.
@@ -6449,8 +6772,8 @@ async function api(req,res,url){
       req.status=body.decision==='approve'?'approved':'rejected';req.decidedBy=me.id;req.decidedAt=now();
       if(req.status==='approved'){
         const existing=memberOf(req.userId,c.id);
-        if(existing&&existing.status==='left'){existing.status='active';existing.leftAt=0;existing.welcomePending=!!c.welcomeMessage;}
-        else if(!existing)state.memberships.push({userId:req.userId,communityId:c.id,role:'member',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,welcomePending:!!c.welcomeMessage,joinedAt:now()});
+        if(existing&&existing.status==='left'){existing.status='active';existing.leftAt=0;existing.welcomePending=!!c.welcomeMessage&&c.welcomeEnabled!==false;}
+        else if(!existing)state.memberships.push({userId:req.userId,communityId:c.id,role:'member',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,welcomePending:!!c.welcomeMessage&&c.welcomeEnabled!==false,joinedAt:now()});
       }
       notify(req.userId,'join-request',req.status==='approved'?'قُبل طلب انضمامك إلى '+c.name:'رُفض طلب انضمامك إلى '+c.name,'',c.id);
       logAudit(c.id,me.id,'join-'+req.status,'user',req.userId,clean(body.reason,300));
@@ -6786,6 +7109,12 @@ async function api(req,res,url){
       // those types remain visible and editable via the edit route below.
       if(['character','rpg'].includes(body.type)) return send(res,400,{error:'إنشاء RPG والشخصيات متوقف حاليًا'});
       const type=['blog','poll','quiz','wiki','story','question','image','link'].includes(body.type)?body.type:'blog';
+      applyHomeLayout(c);
+      if(!moduleOn(c,'posts'))return send(res,403,{error:'وحدة المنشورات معطّلة في هذا المجتمع'});
+      const typeRule=c.modules.posts.types[type];
+      if(typeRule&&!typeRule.on)return send(res,403,{error:'نوع المنشور هذا معطّل من إدارة المجتمع'});
+      if(typeRule&&typeRule.perm==='leaders'&&!isLeader(me.id,c.id))
+        return send(res,403,{error:'نوع المنشور هذا للقادة فقط'});
       const title=clean(body.title,120),text=clean(body.body,4000);
       let options=Array.isArray(body.options)?body.options.map(o=>clean(o,80)).filter(Boolean).slice(0,6):[];
       const link=clean(body.link,500);
@@ -6814,6 +7143,12 @@ async function api(req,res,url){
     }
     if(sub==='rooms'&&method==='POST'){
       if(!activeMember(me.id,c.id,true)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت مكتوم/محظور'});
+      applyHomeLayout(c);
+      if(!moduleOn(c,'chat'))return send(res,403,{error:'وحدة الدردشة معطّلة في هذا المجتمع'});
+      const roomRule=c.modules.posts.types.chatroom;
+      if(roomRule&&!roomRule.on)return send(res,403,{error:'إنشاء الغرف العامة معطّل من إدارة المجتمع'});
+      if((c.modules.chat.roomPermission==='leaders'||(roomRule&&roomRule.perm==='leaders'))&&!isLeader(me.id,c.id))
+        return send(res,403,{error:'إنشاء الغرف العامة للقادة فقط'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       const name=clean(body.name,40); if(!name) return send(res,400,{error:'اسم الغرفة مطلوب'});
       if(body.cover&&!isImg(body.cover))return send(res,400,{error:'غلاف الغرفة غير صالح أو كبير جدًا'});
@@ -6992,6 +7327,10 @@ async function api(req,res,url){
       if(p.authorId!==me.id)return send(res,403,{error:'صاحب المدخل هو من يرسله للكاتالوج'});
       if(!activeMember(me.id,p.communityId,true))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
       if(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt)return send(res,400,{error:'المدخل مجدول ولم يُنشر بعد'});
+      const commForCuration=state.communities.find(c=>c.id===p.communityId);
+      if(commForCuration){applyHomeLayout(commForCuration);
+        if(!moduleOn(commForCuration,'wiki')||!commForCuration.modules.wiki.curation)
+          return send(res,403,{error:'تنسيق الويكي معطّل من إدارة المجتمع'});}
       const cat=sanitizeWikiCatalog(p.wikiCatalog);
       const comm=state.communities.find(c=>c.id===p.communityId);
       const notifyAdmins=duplicate=>state.memberships
@@ -8159,6 +8498,13 @@ async function api(req,res,url){
     const comm=cid?state.communities.find(c=>c.id===cid):null;
     if(comm&&comm.archived)return send(res,403,{error:'المجتمع مؤرشف'});
     const type=['voice','screen','video'].includes(body.type)?body.type:'voice';
+    if(comm){applyHomeLayout(comm);
+      if(!moduleOn(comm,'chat'))return send(res,403,{error:'وحدة الدردشة معطّلة في هذا المجتمع'});
+      if(type==='screen'&&!comm.modules.chat.screening)
+        return send(res,403,{error:'غرفة المشاهدة معطّلة من إدارة المجتمع'});
+      if(type!=='screen'&&!comm.modules.chat.live)
+        return send(res,403,{error:'البث المباشر معطّل من إدارة المجتمع'});
+    }
     if(type==='screen'&&!room)return send(res,400,{error:'المشاهدة تصير داخل شات — اختر الشات أولًا'});
     if(room){
       const existing=state.live.find(l=>!l.ended&&l.roomId===room.id&&l.type===type);
