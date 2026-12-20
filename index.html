@@ -5134,7 +5134,7 @@ function floatbarHtml(cid,data,joined){
     <button onclick="openDrawer(${cid})" aria-label="${t('menu')}"><span class="fb-ic">${plainIcon('menu',30)}${menuDot?'<span class="fb-dot"></span>':''}</span>${t('menu')}</button>
     <button onclick="openOnline(${cid})" aria-label="${t('online')}"><span class="fb-online">${navAvatar(faces[0],'fb-ava a')}${navAvatar(faces[1],'fb-ava b')}${online.length?`<span class="fb-count">${online.length>99?'99+':online.length}</span>`:''}</span>${t('online')}</button>
     <button class="plus create-plus-trigger" onclick="${joined?`toggleCreateMenu(${cid},this)`:`joinComm(${cid})`}" aria-label="${t('create')}" aria-expanded="false">+</button>
-    <button onclick="openCommunityDMs(${cid})" aria-label="${t('chats')}"><span class="fb-ic">${icon('chat',32)}${chatDot?'<span class="fb-dot"></span>':''}</span>${t('chats')}</button>
+    <button onclick="openCommunityDMs(${cid})" aria-label="${t('chats')}"><span class="fb-ic">${plainIcon('chat',30)}${chatDot?'<span class="fb-dot"></span>':''}</span>${t('chats')}</button>
     <button onclick="openMemberProfile(${cid},${me.id})" aria-label="${t('me')}"><span class="fb-ic">${navAvatar(myMember,'fb-me')}</span>${t('me')}</button>
   </div>`;
 }
