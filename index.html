@@ -1620,7 +1620,6 @@ a{color:var(--accent)}
    readable colours on each artwork. */
 .bubble[style*="bubble-lightning"] .quote{background:#ffffff26;color:#e8f4ff}
 .bubble[style*="bubble-bows"] .quote{background:#7c1d3f1f;color:#7c1d3f}
-.msg-row .msg-actions-btn{align-self:center;opacity:.55;flex:none}
 .composer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:7px;padding:9px 12px;background:#120d2ef2;z-index:65;align-items:center}
 .composer input{margin:0;border-radius:999px}
 .dm-row{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;border-bottom:1px solid #ffffff0d;width:100%;text-align:right}
@@ -1891,7 +1890,6 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .load-older-btn{display:block;margin:10px auto 0;background:#ffffff1c;color:#fff;font-weight:800;font-size:calc(12.5px*var(--fs,1));padding:8px 18px;border-radius:999px}
 html[data-appearance="light"] .load-older-btn{background:#17123314;color:#171233}
 html[data-appearance="light"] .msg-meta-bottom{color:#3f3a5c;text-shadow:none}
-html[data-appearance="light"] .msg-row .msg-actions-btn{color:#5b5478;opacity:.85}
 .typing-bar{position:fixed;bottom:calc(74px + var(--kb,0px) + env(safe-area-inset-bottom));inset-inline-start:14px;z-index:64;background:rgba(24,17,48,.92);color:#e7e2ff;font-size:calc(12.5px*var(--fs,1));font-weight:700;padding:7px 13px;border-radius:999px;box-shadow:0 6px 18px #0008;opacity:0;transform:translateY(6px);pointer-events:none;transition:.2s;max-width:82vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .typing-bar.show{opacity:1;transform:none}
 body.sticker-open .typing-bar{bottom:calc(46dvh + 74px)}
@@ -2111,6 +2109,7 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .sticker-del{position:absolute;top:0;inset-inline-end:2px;color:#e5484d;padding:3px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0002}
 .chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:14px;margin:2px 0;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .sticker-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.sticker-msg img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .sticker-msg img{-webkit-user-drag:none;pointer-events:none}
 .msg-row.swipe-replying{transition:none}
 .msg-row.swipe-reset{transition:transform .18s ease}
@@ -2126,7 +2125,6 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .sticker-pack-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px}
 .sticker-msg{padding:2px}
 .bubble.sticker-bubble{background:transparent!important;box-shadow:none;border:0;padding:2px 4px}
-.msg-actions-btn{color:#cfc9f5;padding:4px;align-self:center}
 /* community Logo + Cover cards */
 .comm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:4px 12px}
 .comm-grid .comm-card{border-radius:15px;aspect-ratio:2/3;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -3435,7 +3433,6 @@ body.community-immersive .chat-screen{width:100vw;max-width:none}
 .ev-banner .ev-x{min-width:36px;min-height:36px}
 .icon-btn::after{content:'';position:absolute;inset:-5px;border-radius:50%}
 .pcard-close{width:38px;height:38px}
-.msg-actions-btn{min-width:36px;min-height:36px}
 .store-fav,.store-buy{min-width:38px;min-height:38px}
 .chat-screen>.chat-head-wrap .chat-head-main{pointer-events:auto;cursor:pointer}
 .boost-unlock,.join-welcome,.welcome-gift,.promo-celebrate{overflow-y:auto}
@@ -3766,7 +3763,6 @@ html[data-app-theme] .chat-screen .composer{background:linear-gradient(180deg,tr
 html[data-app-theme] .chat-screen #quoteBar,html[data-app-theme] .chat-screen .join-chat-bar{background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--at-bg) 80%,transparent));text-shadow:none;color:var(--at-text)}
 html[data-app-theme] .chat-ptr{background:var(--at-surface);color:var(--at-text);border:1px solid var(--at-border)}
 html[data-app-theme] .msg-meta-bottom{color:var(--at-muted);text-shadow:none}
-html[data-app-theme] .msg-row .msg-actions-btn{color:var(--at-muted)}
 html[data-app-theme] .load-older-btn{background:var(--at-surface2);color:var(--at-text)}
 /* basic chat bubble is fixed to the original theme colors and never
    follows the app theme/accent: mine blue, theirs white (previews too);
@@ -12382,9 +12378,11 @@ function msgTextHtml(m,cid,profileCtx){
 }
 function bindChatComposer(st){
   const input=$('#mbody'),send=$('#send');
-  if(!input)return;
-  try{const draft=localStorage.getItem(chatDraftKey(st));
-    if(draft&&!input.value)input.value=draft;}catch(e){}
+  /* No early return when the composer is absent (read-only room,
+     blocked DM): the message long-press/swipe binding below must
+     still run so message options open by long-press everywhere. */
+  try{const draft=input?localStorage.getItem(chatDraftKey(st)):null;
+    if(draft&&input&&!input.value)input.value=draft;}catch(e){}
   chatComposerGrow(input);
   const doSend=async()=>{
     const v=input.value.trim();if(!v)return;
@@ -12399,7 +12397,7 @@ function bindChatComposer(st){
     input.focus();
   };
   if(send)send.onclick=doSend;
-  input.onkeydown=e=>{
+  if(input)input.onkeydown=e=>{
     if(st.mentionQuery&&st.mentionMatches.length){
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
         st.mentionIndex=(st.mentionIndex+(e.key==='ArrowDown'?1:-1)+st.mentionMatches.length)%st.mentionMatches.length;
@@ -12410,15 +12408,15 @@ function bindChatComposer(st){
     }
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doSend();}
   };
-  input.oninput=()=>{
+  if(input)input.oninput=()=>{
     chatComposerGrow(input);
     updateMentionBox(st,input);
     try{if(input.value)localStorage.setItem(chatDraftKey(st),input.value);
       else localStorage.removeItem(chatDraftKey(st));}catch(e){}
     if(input.value.trim())chatSendTyping(st);
   };
-  input.onfocus=()=>setTimeout(()=>{if(st.atBottom)chatScrollBottom(false);},300);
-  input.onblur=()=>setTimeout(()=>{if(chatState===st)hideMentionBox(st);},180);
+  if(input)input.onfocus=()=>setTimeout(()=>{if(st.atBottom)chatScrollBottom(false);},300);
+  if(input)input.onblur=()=>setTimeout(()=>{if(chatState===st)hideMentionBox(st);},180);
   const box=$('#msgs');
   if(box&&!box._swipeBound){
     box._swipeBound=true;let sx=0,sy=0,row=null,lpTimer=null,lpFired=false,swiping=false,buzzed=false;
@@ -12594,7 +12592,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     ${msgReactionsHtml(m)}
     ${status?`<div class="msg-meta-bottom">${status.replace(/ · $/,'')}</div>`:''}
     ${m.failed?`<div><button class="msg-retry" onclick="retryPending('${m.clientId}')">${L('إعادة المحاولة','Retry')}</button><button class="msg-discard" onclick="discardPending('${m.clientId}')">${L('تجاهل','Discard')}</button></div>`:''}
-   </div>${(m.type==='sticker'||m.type==='audio')&&realId?`<button class="msg-actions-btn" title="${L('خيارات الرسالة','Message options')}" onclick="messageActions(${m.id},${mine},${roomId||'null'},${cid||'null'})">${icon('menu',18)}</button>`:''}</div>`;
+   </div></div>`;
 }
 function setQuote(id,body,authorName=''){quoteMsg={id,body,authorName};renderQuoteBar();const i=$('#mbody');if(i)i.focus();}
 /* Tap a chat photo to see it full-screen, uncropped; tap anywhere,
@@ -12625,7 +12623,7 @@ function emojiTextHtml(html){return html;}
 const STICKER_FACES=['smile','grin','wink','cool','shy','think','tongue','laugh','rofl','sweat','xd','party','love','kiss','hug','sad','cry','tear','plead','tired','sigh','angry','steam','wow','shock','sleep','calm','yawn'];
 function stickerArt(st,size=72){
   if(!st)return '';
-  if(st.custom&&st.image)return `<img class="custom-sticker-img" src="${st.image}" alt="${esc(st.label||'ملصق')}" loading="lazy" decoding="async" style="width:${size}px;height:${size}px">`;
+  if(st.custom&&st.image)return `<img class="custom-sticker-img" draggable="false" src="${st.image}" alt="${esc(st.label||'ملصق')}" loading="lazy" decoding="async" style="width:${size}px;height:${size}px">`;
   const bg=st.bg||'#ffd93b',fg=st.fg||'#7a4a00',art=st.art||'smile';
   if(art.startsWith('tw:'))return nativeEmoji(art.slice(3),size,st.label||'');
   if(art==='sadu')return `<span class="sticker-art sadu" style="width:${size}px;height:${size}px;border-radius:${size*.24}px;display:inline-flex;align-items:center;justify-content:center;color:#f3e2c7">${icon('palm',Math.round(size*.62))}</span>`;
