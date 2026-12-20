@@ -610,7 +610,7 @@ function normalize(){
       x.joined=!!x.pinned||!!(room&&room.hostId===x.userId)||state.messages.some(m=>m.roomId===x.roomId&&m.authorId===x.userId);}
     x.joined=!!x.joined;if(!x.joined)x.pinned=false;x.joinedAt=+x.joinedAt||0;});
   state.dmPrefs=(Array.isArray(state.dmPrefs)?state.dmPrefs:[]).filter(x=>x&&userById(x.userId)&&userById(x.otherId));
-  state.dmPrefs.forEach(x=>{x.communityId=+x.communityId||null;Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'all',pinned:!!x.pinned,bubble:x.bubble||'',background:sanitizeBackground(x.background),clearedBeforeId:+x.clearedBeforeId||0,leftAt:+x.leftAt||0});});
+  state.dmPrefs.forEach(x=>{x.communityId=+x.communityId||null;Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'all',pinned:!!x.pinned,bubble:x.bubble||'',bubbleColor:BUBBLE_COLORS.includes(x.bubbleColor)?x.bubbleColor:'',background:sanitizeBackground(x.background),clearedBeforeId:+x.clearedBeforeId||0,leftAt:+x.leftAt||0});});
   /* DM leave migration: an old per-user leftAt with no activity after it
      becomes a real leave (the other side sees it, return needs a new
      invitation); if both sides had left, the chat is deleted. */
@@ -2618,7 +2618,8 @@ const dmInviteView=(conv,meId)=>{if(!conv)return {status:'none',fromId:0,mine:fa
     leftMine:+dmLeftBy(conv)[meId]||0,leftOther:+dmLeftBy(conv)[otherId]||0,
     retryAt:status==='declined'&&+conv.inviteFrom===meId?(+conv.inviteRespondedAt||0)+DM_INVITE_RETRY_MS:0};};
 const dmAccepted=conv=>!conv||!['pending','declined'].includes(conv.inviteStatus);
-const dmPrefsView=(uid,otherId,cid=null)=>{const p=dmPref(uid,otherId,false,cid);return {notify:p.notify,pinned:!!p.pinned,bubble:p.bubble||'',background:p.background||'',leftAt:+p.leftAt||0};};
+const BUBBLE_COLORS=['#2ea6ff','#7c3aed','#ec4899','#22c55e','#f59e0b','#ef4444','#0ea5e9','#111827'];
+const dmPrefsView=(uid,otherId,cid=null)=>{const p=dmPref(uid,otherId,false,cid);return {notify:p.notify,pinned:!!p.pinned,bubble:p.bubble||'',bubbleColor:p.bubbleColor||'',background:p.background||'',leftAt:+p.leftAt||0};};
 const isCoHostEarly=(uid,r)=>!!uid&&Array.isArray(r.coHosts)&&r.coHosts.includes(uid);
 const canManageRoom=(uid,r)=>!!uid&&!!activeMember(uid,r.communityId)&&(r.hostId===uid||isCoHostEarly(uid,r));
 const canEditRoom=canManageRoom;
@@ -2853,7 +2854,7 @@ function roomView(r,meId){
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
     canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
-    pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||''},
+    pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||''},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
     readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
     live:roomLiveSummary(r.id),...roomOnlineView(r,meId),
@@ -2943,7 +2944,7 @@ function msgView(m,meId){
   return {...m,viewOnce:vo,poll:pollView(m,meId),reactions:reactionsView(m,meId,room?room.communityId:null),
     author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId),
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
-    myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,
+    myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,myBubbleColor:meId&&m.authorId===meId&&pref?(pref.bubbleColor||''):undefined,
     quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden&&!(meId&&hasBlocked(meId,q.authorId))?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
 }
 /* Chat mentions by nickname: the client sends mentionIds picked from the
@@ -7133,7 +7134,8 @@ async function api(req,res,url){
       if(body.notify!==undefined)pref.notify=body.notify;
       if(body.pinned!==undefined)pref.pinned=!!body.pinned;
       if(body.bubble!==undefined)pref.bubble=bubbleId;
-      save();return send(res,200,{room:roomView(room,me.id),myPrefs:{notify:pref.notify,pinned:pref.pinned,bubble:pref.bubble}});
+      if(body.bubbleColor!==undefined){if(!BUBBLE_COLORS.includes(body.bubbleColor))return send(res,400,{error:'لون فقاعة غير صحيح'});pref.bubbleColor=body.bubbleColor;}
+      save();return send(res,200,{room:roomView(room,me.id),myPrefs:{notify:pref.notify,pinned:pref.pinned,bubble:pref.bubble,bubbleColor:pref.bubbleColor||''}});
     }
     if(sub==='search'&&method==='GET'){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
@@ -7566,6 +7568,7 @@ async function api(req,res,url){
           if(body.notify!==undefined)pf.notify=body.notify;
           if(body.pinned!==undefined)pf.pinned=!!body.pinned;
           if(body.bubble!==undefined)pf.bubble=bId;
+      if(body.bubbleColor!==undefined){if(!BUBBLE_COLORS.includes(body.bubbleColor))return send(res,400,{error:'لون فقاعة غير صحيح'});pf.bubbleColor=body.bubbleColor;}
           if(body.background!==undefined)pf.background=sanitizeBackground(body.background);
           save();return send(res,200,{myPrefs:dmPrefsView(me.id,other.id,scopeCid)});
         }
@@ -7587,7 +7590,7 @@ async function api(req,res,url){
         viewed:m.authorId!==me.id&&(m.viewOnce.viewedBy||[]).includes(me.id),
         views:(m.viewOnce.viewedBy||[]).length}:undefined;
       return {...m,viewOnce:vo,poll:pollView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
-        myBubble:m.authorId===me.id?(pf.bubble||''):undefined,
+        myBubble:m.authorId===me.id?(pf.bubble||''):undefined,myBubbleColor:m.authorId===me.id?(pf.bubbleColor||''):undefined,
         favorite:state.favMessages.some(f=>f.userId===me.id&&f.messageId===m.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid),
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
         quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
