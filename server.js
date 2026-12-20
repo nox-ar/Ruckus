@@ -504,6 +504,7 @@ function normalize(){
       c.themeGradient=c.themePrevGradient||'';c.themePreset='';c.themePrevColor='';c.themePrevGradient='';}});}
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),searchable:c.searchable!==false,listing:['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed',listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:c.slug==='saudimino-ar'?'ar':c.slug==='saudimino-en'?'en':c.slug==='saudimino-es'?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id),peakMilestones:sanitizePeakMilestones(c.peakMilestones)}));
+  state.communities.forEach(c=>applyHomeLayout(c));
   state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,wallCommentPolicy:['all','following','self'].includes(m.wallCommentPolicy)?m.wallCommentPolicy:'all',roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profilePostPins=Array.isArray(m.profilePostPins)?[...new Set(m.profilePostPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.savedPosts=Array.isArray(m.savedPosts)?[...new Set(m.savedPosts.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[];m.titles=sanitizeTitles(m.titles);if(!m.titles.length&&m.title)m.titles=[{text:clean(m.title,40),color:TITLE_COLORS[0]}];m.title=m.titles.length?m.titles[0].text:'';m.peakBadges=Array.isArray(m.peakBadges)?[...new Set(m.peakBadges.map(x=>+x).filter(x=>[10,25,50].includes(x)))].sort((a,b)=>a-b):[];m.featuredMember=!!m.featuredMember;m.featuredAt=+m.featuredAt||0;m.featuredUntil=+m.featuredUntil||(m.featuredMember?(m.featuredAt||now())+2*864e5:0);if(m.featuredMember&&m.featuredUntil<=now()){m.featuredMember=false;m.featuredAt=0;m.featuredUntil=0;}m.welcomePending=!!m.welcomePending;m.pendingModNotice=sanitizeModNotice(m.pendingModNotice);m.pendingRoleOffer=sanitizeRoleOffer(m.pendingRoleOffer);m.modNoticeAckedAuditId=+m.modNoticeAckedAuditId||0;m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
   // Backfill a pending warning/strike notice from the audit log so a
   // member warned before this feature still sees the notice box when
@@ -1192,44 +1193,96 @@ const sanitizeRoleBadgeColors=v=>({agent:isColor(v&&v.agent)?v.agent.toLowerCase
 /* Trend is every community's fixed home page: always first,
    always the default on entry, never deletable. */
 const COMMUNITY_TABS=['trend','chats','constitution','wiki'];
-// Wiki catalog: entries are submitted by their author, reviewed by the
-// community admins (agent/leaders/curators) and, once approved, placed in
-// a leader-made folder. Folders + the wiki page background live on the
-// community; the submission state lives on the wiki post itself.
-const sanitizeWikiBg=v=>(typeof v==='string'&&(isColor(v)||BG_PRESETS_WIKI.includes(v)||(v.length<450000&&/^(data:image\/(png|jpeg|webp);base64,|\/img\/[a-f0-9]{32}$)/.test(v))))?v:'';
-const BG_PRESETS_WIKI=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles'];
-const sanitizeWikiFolders=v=>{const seen=new Set(),out=[];
-  for(const f of (Array.isArray(v)?v:[])){
-    const id=Math.trunc(+(f&&f.id)),label=clean(f&&f.label,40);
-    if(!Number.isInteger(id)||id<=0||seen.has(id)||!label)continue;
-    seen.add(id);out.push({id,label,background:sanitizeWikiBg(f.background),createdAt:+f.createdAt||0,createdBy:+f.createdBy||0});
-    if(out.length>=30)break;
-  }return out;};
-const sanitizeWikiCatalog=v=>{const o=(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
-  return {status:['pending','approved','rejected'].includes(o.status)?o.status:'none',
-    note:clean(o.note,500),folderId:Math.trunc(+o.folderId)||0,
-    submittedAt:+o.submittedAt||0,reviewedAt:+o.reviewedAt||0,reviewedBy:+o.reviewedBy||0};};
-const wikiPendingCount=cid=>state.posts.filter(p=>p.communityId===cid&&p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status==='pending').length+(state.wikiCatalogRequests||[]).filter(r=>r.communityId===cid&&r.status==='pending').length;
-// Leader-made custom pages live on the community and appear as extra
-// tabs ('page:<id>') that can be reordered/defaulted like built-in tabs.
-const sanitizeCustomPages=v=>{const seen=new Set(),out=[];
+/* Home Page Layout (studio): up to 10 tab entries the agent/leaders
+   arrange like the reference clip — order, delete, add, alias and a
+   chosen start page. Built-in page keys plus page:<id> (custom text
+   page), room:<id> (existing public chatroom), category:<cat> (post
+   category) and url:<id> (external https link page). */
+const HOME_PAGE_KEYS=['constitution','trend','latest','chats','wiki','quizzes','polls',
+  'recommended','following','mychats','leaderboards','categories','images','blogs','links',
+  'questions','shared','external','stories'];
+const DEFAULT_HOME_LAYOUT=['constitution','trend','latest','chats','wiki','quizzes','polls'];
+const sanitizeUrlPages=v=>{const seen=new Set(),out=[];
   for(const pg of (Array.isArray(v)?v:[])){
-    const id=Math.trunc(+(pg&&pg.id)),title=clean(pg&&pg.title,40);
-    if(!Number.isInteger(id)||id<=0||seen.has(id)||!title)continue;
-    seen.add(id);out.push({id,title,body:clean(pg.body,5000)});
+    const id=Math.trunc(+(pg&&pg.id)),title=clean(pg&&pg.title,40),url=safeHttpsUrl(pg&&pg.url);
+    if(!Number.isInteger(id)||id<=0||seen.has(id)||!title||!url)continue;
+    seen.add(id);out.push({id,title,url});
     if(out.length>=10)break;
   }return out;};
-// Built-in tabs a leader deleted in the studio stay deleted (hiddenTabs)
-// until restored there; custom pages are deleted for real instead.
-const sanitizeHiddenTabs=(v,pages)=>[...new Set((Array.isArray(v)?v:[])
-  .filter(t=>COMMUNITY_TABS.includes(t)&&t!=='trend'))]; // Trend can never be hidden
-const validCommunityTab=(t,pages,hidden)=>(COMMUNITY_TABS.includes(t)&&!sanitizeHiddenTabs(hidden,pages).includes(t))||sanitizeCustomPages(pages).some(pg=>'page:'+pg.id===t);
-const sanitizeTabOrder=(v,pages,hidden)=>{const hid=sanitizeHiddenTabs(hidden,pages);
-  const all=[...COMMUNITY_TABS.filter(t=>!hid.includes(t)),...sanitizeCustomPages(pages).map(pg=>'page:'+pg.id)];
+function validHomeKey(key,c){
+  if(HOME_PAGE_KEYS.includes(key))return true;
+  let m=String(key||'').match(/^page:(\d+)$/);
+  if(m)return sanitizeCustomPages(c.customPages).some(pg=>pg.id===+m[1]);
+  m=String(key||'').match(/^url:(\d+)$/);
+  if(m)return sanitizeUrlPages(c.urlPages).some(pg=>pg.id===+m[1]);
+  m=String(key||'').match(/^room:(\d+)$/);
+  if(m)return state.rooms.some(r=>r.id===+m[1]&&r.communityId===c.id&&!r.archived);
+  m=String(key||'').match(/^category:([a-z]+)$/);
+  if(m)return POST_CATEGORIES.includes(m[1]);
+  return false;
+}
+function sanitizeHomeLayout(v,c){
   const seen=new Set(),out=[];
-  for(const t of (Array.isArray(v)?v:[])) if(all.includes(t)&&!seen.has(t)){seen.add(t);out.push(t);}
-  for(const t of all) if(!seen.has(t))out.push(t);
-  return ['trend',...out.filter(t=>t!=='trend')];}; // Trend fixed first
+  for(const e of (Array.isArray(v)?v:[])){
+    const key=clean(e&&e.key,60);
+    if(!key||seen.has(key)||!validHomeKey(key,c))continue;
+    seen.add(key);out.push({key,alias:clean(e.alias,40)});
+    if(out.length>=10)break;
+  }
+  return out;
+}
+/* Build the layout for a community that predates Home Page Layout:
+   the reference default, minus pages leaders had deleted, plus their
+   custom pages, capped at 10. */
+function migrateHomeLayout(c){
+  const hidden=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
+  const keys=DEFAULT_HOME_LAYOUT.filter(k=>!hidden.includes(k));
+  for(const pg of sanitizeCustomPages(c.customPages))
+    if(keys.length<10&&!keys.includes('page:'+pg.id))keys.push('page:'+pg.id);
+  return keys.slice(0,10).map(key=>({key,alias:''}));
+}
+const sanitizeHiddenTabs=(v,pages)=>[...new Set((Array.isArray(v)?v:[]).filter(t=>COMMUNITY_TABS.includes(t)))];
+const sanitizeTabOrder=(v,pages,hidden)=>[...new Set((Array.isArray(v)?v:[]).map(t=>clean(t,60)).filter(Boolean))].slice(0,10);
+const validCommunityTab=(t,pages,hidden)=>HOME_PAGE_KEYS.includes(t)||/^(page|room|url):\d+$/.test(t||'')||/^category:[a-z]+$/.test(t||'');
+const DEFAULT_SIDE_TOP=['home','mychats','chats','latest','leaderboards','wiki'];
+const DEFAULT_SIDE_SECOND=['constitution','trend','recommended','following','categories','images','blogs','links','polls','questions','quizzes','shared','external','stories'];
+function sanitizeSideNav(v,c){
+  const src=(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
+  const cleanList=list=>[...new Set((Array.isArray(list)?list:[]).map(x=>clean(x,60))
+    .filter(k=>k==='home'||validHomeKey(k,c)))];
+  let top=cleanList(src.top),second=cleanList(src.second),hidden=cleanList(src.hidden).filter(k=>k!=='home');
+  if(!top.length&&!second.length){top=DEFAULT_SIDE_TOP.slice();second=DEFAULT_SIDE_SECOND.slice();}
+  top=top.filter(k=>k!=='home');second=second.filter(k=>k!=='home');
+  const seen=new Set(['home']);
+  top=top.filter(k=>!seen.has(k)&&seen.add(k));
+  second=second.filter(k=>!seen.has(k)&&seen.add(k));
+  hidden=hidden.filter(k=>!seen.has(k));
+  const hiddenSet=new Set(hidden);
+  for(const k of HOME_PAGE_KEYS)if(!seen.has(k)&&!hiddenSet.has(k)){second.push(k);seen.add(k);}
+  for(const e of sanitizeHomeLayout(c.homeLayout,c))
+    if(!seen.has(e.key)&&!hiddenSet.has(e.key)){second.push(e.key);seen.add(e.key);}
+  return {top:['home',...top],second,hidden,
+    iconColor:isColor(src.iconColor)?src.iconColor:''};
+}
+function applyHomeLayout(c){
+  c.customPages=sanitizeCustomPages(c.customPages);
+  c.urlPages=sanitizeUrlPages(c.urlPages);
+  let layout=sanitizeHomeLayout(c.homeLayout,c);
+  if(!layout.length)layout=migrateHomeLayout(c);
+  c.homeLayout=layout;
+  const keys=layout.map(e=>e.key);
+  if(!keys.includes(c.startTab))c.startTab=keys.includes('trend')?'trend':keys[0];
+  c.defaultTab=c.startTab;
+  c.tabOrder=keys.slice();
+  c.hiddenTabs=COMMUNITY_TABS.filter(t=>!keys.includes(t));
+  c.sideNav=sanitizeSideNav(c.sideNav,c);
+  const aliases={};
+  if(c.pageAliases&&typeof c.pageAliases==='object'&&!Array.isArray(c.pageAliases))
+    for(const [k,v] of Object.entries(c.pageAliases).slice(0,60))
+      if(validHomeKey(k,c)&&clean(v,40))aliases[k]=clean(v,40);
+  c.pageAliases=aliases;
+  return c;
+}
 const sanitizeIdOrder=(v,max=300)=>Array.isArray(v)?[...new Set(v.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,max):[];
 const roleBadgeColorsOf=c=>sanitizeRoleBadgeColors(c&&c.roleBadgeColors);
 const isImg=v=>typeof v==='string' && (v===''||/^\/img\/[a-f0-9]{32}$/.test(v)||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<700000;
@@ -5742,7 +5795,7 @@ async function api(req,res,url){
     const c={id:nextId('community'),name,slug:clean(body.slug,40).toLowerCase().replace(/[^a-z0-9-]/g,'-')||('community-'+Date.now()),
       tagline:clean(body.tagline,80),description:clean(body.description,2000),color:isColor(body.color)?body.color:'#5b1220',
       icon:clean(body.icon,24)||'svg:chat',ownerId:me.id,language:userSection(me)==='en'?'English':userSection(me)==='es'?'Spanish':'Arabic',category:clean(body.category,30)||'عام',
-      rules:clean(body.rules,1000),boosts:0,boostEvents:[],logo:isImg(body.logo)?body.logo:'',cover:isImg(body.cover)?body.cover:(isImg(body.banner)?body.banner:''),banner:isImg(body.banner)?body.banner:(isImg(body.cover)?body.cover:''),themePrimaryBg:'',themeSecondaryBg:'',headerLogo:'',cardBanner:'',infoBanner:'',sideBanner:'',leaderboardBg:'',themeGradient:'',themePreset:'',themePrevColor:'',themePrevGradient:'',topics:sanitizeTopics(body.topics,body.category),searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',privacy:['public','approval','closed'].includes(body.privacy)?body.privacy:'public',archived:false,saudi:false,official:'',roleBadgeColors:{...DEFAULT_ROLE_BADGE_COLORS},customPages:[],hiddenTabs:[],tabOrder:[...COMMUNITY_TABS],defaultTab:'trend',welcomeMessage:'',walletCoins:0,donationLedger:[],createdAt:now()};
+      rules:clean(body.rules,1000),boosts:0,boostEvents:[],logo:isImg(body.logo)?body.logo:'',cover:isImg(body.cover)?body.cover:(isImg(body.banner)?body.banner:''),banner:isImg(body.banner)?body.banner:(isImg(body.cover)?body.cover:''),themePrimaryBg:'',themeSecondaryBg:'',headerLogo:'',cardBanner:'',infoBanner:'',sideBanner:'',leaderboardBg:'',themeGradient:'',themePreset:'',themePrevColor:'',themePrevGradient:'',topics:sanitizeTopics(body.topics,body.category),searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',privacy:['public','approval','closed'].includes(body.privacy)?body.privacy:'public',archived:false,saudi:false,official:'',roleBadgeColors:{...DEFAULT_ROLE_BADGE_COLORS},customPages:[],urlPages:[],hiddenTabs:COMMUNITY_TABS.filter(t=>!DEFAULT_HOME_LAYOUT.includes(t)),tabOrder:DEFAULT_HOME_LAYOUT.slice(),homeLayout:DEFAULT_HOME_LAYOUT.map(key=>({key,alias:''})),startTab:'trend',defaultTab:'trend',sideNav:{top:DEFAULT_SIDE_TOP.slice(),second:DEFAULT_SIDE_SECOND.slice(),hidden:[],iconColor:''},welcomeMessage:'',walletCoins:0,donationLedger:[],createdAt:now()};
     state.communities.push(c);
     state.memberships.push({userId:me.id,communityId:c.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
     ensureRooms(c); save();
@@ -6089,12 +6142,12 @@ async function api(req,res,url){
       }
       if(body.welcomeMessage!==undefined)c.welcomeMessage=clean(body.welcomeMessage,300);
       if(body.customPages!==undefined)c.customPages=sanitizeCustomPages(body.customPages);
-      if(body.hiddenTabs!==undefined)c.hiddenTabs=sanitizeHiddenTabs(body.hiddenTabs,c.customPages);
-      c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
-      if(body.tabOrder!==undefined)c.tabOrder=sanitizeTabOrder(body.tabOrder,c.customPages,c.hiddenTabs);
-      else c.tabOrder=sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs);
-      c.defaultTab='trend'; // fixed home page, not changeable
-      c.defaultTab='trend';
+      if(body.urlPages!==undefined)c.urlPages=sanitizeUrlPages(body.urlPages);
+      if(body.homeLayout!==undefined)c.homeLayout=body.homeLayout;
+      if(body.startTab!==undefined)c.startTab=clean(body.startTab,60);
+      if(body.sideNav!==undefined)c.sideNav=body.sideNav;
+      if(body.pageAliases!==undefined)c.pageAliases=body.pageAliases;
+      applyHomeLayout(c);
       if(body.logo!==undefined&&isImg(body.logo))c.logo=body.logo;
       // Community banner and cover are separate images: banner (header
       // banner, adopted 1600x900) drives the rotating Explore banner,
@@ -6165,69 +6218,75 @@ async function api(req,res,url){
       await persistNow(); return send(res,200,{community:communityView(c,me.id)});
     }
     if(sub==='pages'&&method==='POST'){
-      // Leader/agent adds (or edits) a custom community page; it becomes
-      // a tab at the end of the order until reordered in the studio.
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'إضافة صفحات المجتمع لوكيل المجتمع والقادة فقط'});
-      const title=clean(body.title,40),pageBody=clean(body.body,5000);
+      applyHomeLayout(c);
+      const title=clean(body.title,40);
       if(!title)return send(res,400,{error:'اكتب عنوان الصفحة'});
-      c.customPages=sanitizeCustomPages(c.customPages);
+      if(body.url!==undefined){
+        const url=safeHttpsUrl(body.url);
+        if(!url)return send(res,400,{error:'الرابط لازم يكون https صحيحًا'});
+        const editId=Math.trunc(+body.pageId);
+        const existing=c.urlPages.find(pg=>pg.id===editId);
+        if(existing){existing.title=title;existing.url=url;}
+        else{
+          if(c.homeLayout.length>=10)return send(res,400,{error:'وصلت حد صفحات التخطيط (10) — احذف صفحة أولًا'});
+          const id=Math.max(0,...c.urlPages.map(pg=>pg.id))+1;
+          c.urlPages.push({id,title,url});
+          c.homeLayout.push({key:'url:'+id,alias:''});
+        }
+        applyHomeLayout(c);
+        logAudit(c.id,me.id,existing?'community-url-page-edit':'community-url-page-add','community',c.id,title);
+        save(); return send(res,200,{community:communityView(c,me.id)});
+      }
+      const pageBody=clean(body.body,5000);
       const editId=Math.trunc(+body.pageId);
       const existing=c.customPages.find(pg=>pg.id===editId);
       if(existing){existing.title=title;existing.body=pageBody;}
       else{
-        if(c.customPages.length>=10)return send(res,400,{error:'وصلت حد الصفحات المخصصة (10)'});
+        if(c.homeLayout.length>=10)return send(res,400,{error:'وصلت حد صفحات التخطيط (10) — احذف صفحة أولًا'});
         const id=Math.max(0,...c.customPages.map(pg=>pg.id))+1;
         c.customPages.push({id,title,body:pageBody});
-        c.tabOrder=sanitizeTabOrder([...(c.tabOrder||[]),'page:'+id],c.customPages,c.hiddenTabs);
+        c.homeLayout.push({key:'page:'+id,alias:''});
       }
+      applyHomeLayout(c);
       logAudit(c.id,me.id,existing?'community-page-edit':'community-page-add','community',c.id,title);
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
     if(sub==='pages-delete'&&method==='POST'){
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'حذف صفحات المجتمع لوكيل المجتمع والقادة فقط'});
+      applyHomeLayout(c);
       const pageId=Math.trunc(+body.pageId);
-      c.customPages=sanitizeCustomPages(c.customPages);
-      c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
-      c.tabOrder=sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs);
-      if(c.customPages.some(pg=>pg.id===pageId)&&c.tabOrder.length<=1)
+      const key=(body.url?'url:':'page:')+pageId;
+      if(c.homeLayout.some(e=>e.key===key)&&c.homeLayout.length<=1)
         return send(res,400,{error:'لا يمكن حذف آخر صفحة في المجتمع'});
-      c.customPages=c.customPages.filter(pg=>pg.id!==pageId);
-      c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
-      c.tabOrder=sanitizeTabOrder(c.tabOrder.filter(t=>t!=='page:'+pageId),c.customPages,c.hiddenTabs);
-      c.defaultTab='trend';
+      if(body.url)c.urlPages=c.urlPages.filter(pg=>pg.id!==pageId);
+      else c.customPages=c.customPages.filter(pg=>pg.id!==pageId);
+      c.homeLayout=c.homeLayout.filter(e=>e.key!==key);
+      applyHomeLayout(c);
       logAudit(c.id,me.id,'community-page-delete','community',c.id,'حذف صفحة مخصصة');
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
     if(sub==='tabs-delete'&&method==='POST'){
-      // Leader/agent deletes any page tab, built-in or custom. Built-ins
-      // go to hiddenTabs so they can be restored from the studio; custom
-      // pages are removed for real (same as pages-delete).
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'حذف صفحات المجتمع لوكيل المجتمع والقادة فقط'});
-      const tab=clean(body.tab,40);
-      c.customPages=sanitizeCustomPages(c.customPages);
-      c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
-      c.tabOrder=sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs);
-      if(tab==='trend')return send(res,400,{error:'صفحة الترند هي الأساسية الثابتة للمجتمع وما تنحذف'});
-      if(!c.tabOrder.includes(tab))return send(res,400,{error:'صفحة غير موجودة أو محذوفة أصلًا'});
-      if(c.tabOrder.length<=1)return send(res,400,{error:'لا يمكن حذف آخر صفحة في المجتمع'});
-      if(tab.startsWith('page:')){
-        const pageId=Math.trunc(+tab.slice(5));
-        c.customPages=c.customPages.filter(pg=>pg.id!==pageId);
-      }else if(!c.hiddenTabs.includes(tab))c.hiddenTabs.push(tab);
-      c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
-      c.tabOrder=sanitizeTabOrder(c.tabOrder.filter(t=>t!==tab),c.customPages,c.hiddenTabs);
-      c.defaultTab='trend';
+      applyHomeLayout(c);
+      const tab=clean(body.tab,60);
+      if(!c.homeLayout.some(e=>e.key===tab))return send(res,400,{error:'صفحة غير موجودة أو محذوفة أصلًا'});
+      if(c.homeLayout.length<=1)return send(res,400,{error:'لا يمكن حذف آخر صفحة في المجتمع'});
+      if(tab.startsWith('page:'))c.customPages=c.customPages.filter(pg=>pg.id!==+tab.slice(5));
+      if(tab.startsWith('url:'))c.urlPages=c.urlPages.filter(pg=>pg.id!==+tab.slice(4));
+      c.homeLayout=c.homeLayout.filter(e=>e.key!==tab);
+      applyHomeLayout(c);
       logAudit(c.id,me.id,'community-tab-delete','community',c.id,tab);
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
     if(sub==='tabs-restore'&&method==='POST'){
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'استرجاع صفحات المجتمع لوكيل المجتمع والقادة فقط'});
-      const tab=clean(body.tab,40);
-      if(!COMMUNITY_TABS.includes(tab))return send(res,400,{error:'صفحة أساسية غير صحيحة'});
-      c.customPages=sanitizeCustomPages(c.customPages);
-      c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages).filter(t=>t!==tab);
-      c.tabOrder=sanitizeTabOrder([...(c.tabOrder||[]),tab],c.customPages,c.hiddenTabs);
-      c.defaultTab='trend';
+      applyHomeLayout(c);
+      const tab=clean(body.tab,60);
+      if(!validHomeKey(tab,c))return send(res,400,{error:'صفحة غير صحيحة'});
+      if(c.homeLayout.length>=10)return send(res,400,{error:'وصلت حد صفحات التخطيط (10)'});
+      if(!c.homeLayout.some(e=>e.key===tab))c.homeLayout.push({key:tab,alias:''});
+      applyHomeLayout(c);
       logAudit(c.id,me.id,'community-tab-restore','community',c.id,tab);
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
@@ -6235,13 +6294,21 @@ async function api(req,res,url){
       // One save for the whole studio layout section: page tab order,
       // default landing tab, room order, and pinned/featured post order.
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'ترتيب صفحات المجتمع لوكيل المجتمع والقادة فقط'});
+      applyHomeLayout(c);
       if(body.customPages!==undefined)c.customPages=sanitizeCustomPages(body.customPages);
-      if(body.hiddenTabs!==undefined)c.hiddenTabs=sanitizeHiddenTabs(body.hiddenTabs,c.customPages);
-      c.hiddenTabs=sanitizeHiddenTabs(c.hiddenTabs,c.customPages);
-      if(body.tabOrder!==undefined)c.tabOrder=sanitizeTabOrder(body.tabOrder,c.customPages,c.hiddenTabs);
-      else c.tabOrder=sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs);
-      c.defaultTab='trend'; // fixed home page, not changeable
-      c.defaultTab='trend';
+      if(body.urlPages!==undefined)c.urlPages=sanitizeUrlPages(body.urlPages);
+      if(body.homeLayout!==undefined){
+        if(!Array.isArray(body.homeLayout)||!body.homeLayout.length)
+          return send(res,400,{error:'لازم تبقى صفحة وحدة على الأقل في التخطيط'});
+        if(body.homeLayout.length>10)return send(res,400,{error:'حد صفحات التخطيط 10'});
+        const layout=sanitizeHomeLayout(body.homeLayout,c);
+        if(!layout.length)return send(res,400,{error:'صفحات التخطيط غير صحيحة'});
+        c.homeLayout=layout;
+      }
+      if(body.startTab!==undefined)c.startTab=clean(body.startTab,60);
+      if(body.sideNav!==undefined)c.sideNav=body.sideNav;
+      if(body.pageAliases!==undefined)c.pageAliases=body.pageAliases;
+      applyHomeLayout(c);
       if(body.welcomeMessage!==undefined)c.welcomeMessage=clean(body.welcomeMessage,300);
       if(body.roomOrder!==undefined){
         const ids=sanitizeIdOrder(body.roomOrder);
