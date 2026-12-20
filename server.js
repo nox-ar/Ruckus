@@ -398,12 +398,12 @@ function normalize(){
   state.site=(state.site&&typeof state.site==='object'&&!Array.isArray(state.site))?state.site:{};
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
-  state.site.appTheme=['pastel','jeddah'].includes(state.site.appTheme)?state.site.appTheme:'';
+  state.site.appTheme=['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(state.site.appTheme)?state.site.appTheme:'';
   // One-time: the app theme used to be per-developer-account; seed the
   // new site-wide theme from the developer's current choice so the
   // theme they already applied shows for everyone immediately.
   if(!state.site.appThemeGlobal20261220At){state.site.appThemeGlobal20261220At=now();
-    const devTheme=u=>{const t=u&&u.appSettings&&u.appSettings.appTheme;return ['pastel','jeddah'].includes(t)?t:'';};
+    const devTheme=u=>{const t=u&&u.appSettings&&u.appSettings.appTheme;return ['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(t)?t:'';};
     const owner=(state.users||[]).find(u=>isCoinOwner(u));
     const qa=(state.users||[]).find(u=>isDeveloperAccount(u)&&!isCoinOwner(u));
     state.site.appTheme=devTheme(owner)||devTheme(qa)||state.site.appTheme;}
@@ -1246,7 +1246,7 @@ function sanitizeAppSettings(raw){
   return {fontSize:['small','medium','large'].includes(r.fontSize)?r.fontSize:'medium',
     reduceMotion:!!r.reduceMotion,sounds:r.sounds!==false,dataSaver:!!r.dataSaver,
     accentColor:['purple','orange','green'].includes(r.accentColor)?r.accentColor:'purple',
-    appTheme:['pastel','jeddah'].includes(r.appTheme)?r.appTheme:''};
+    appTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(r.appTheme)?r.appTheme:''};
 }
 function tokenHash(t){return crypto.createHash('sha256').update(t).digest('hex');}
 const userById=id=>state.users.find(u=>u.id===id);
@@ -1838,7 +1838,7 @@ function applyExistingEmailAccountsUnverify(){
 }
 function globalAppTheme(){
   const t=state.site&&state.site.appTheme;
-  return ['pastel','jeddah'].includes(t)?t:'';
+  return ['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(t)?t:'';
 }
 function siteStatusView(){
   const site=state.site||{};
@@ -4197,7 +4197,7 @@ async function api(req,res,url){
       return send(res,200,{ok:true,emailed,ticket:supportTicketView(ticket,true),developer:developerData(me)});
     }
     if(route==='developer/app-theme'&&method==='POST'){
-      if(!['','pastel','jeddah'].includes(body.appTheme))
+      if(!['','pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(body.appTheme))
         return send(res,400,{error:'ثيم غير صالح'});
       state.site.appTheme=body.appTheme;
       await persistNow();
@@ -4609,7 +4609,7 @@ async function api(req,res,url){
       return send(res,400,{error:'حجم خط غير صالح'});
     if(body.accentColor!==undefined&&!['purple','orange','green'].includes(body.accentColor))
       return send(res,400,{error:'لون غير صالح'});
-    if(body.appTheme!==undefined&&!['','pastel','jeddah'].includes(body.appTheme))
+    if(body.appTheme!==undefined&&!['','pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(body.appTheme))
       return send(res,400,{error:'ثيم غير صالح'});
     if(body.appTheme!==undefined&&!isDeveloperAccount(me))
       return send(res,403,{error:'ثيم التطبيق للمطور فقط'});
