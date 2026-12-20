@@ -270,7 +270,7 @@ const REP_RULES=[
  {key:'poll',label:'تصويت استطلاع',points:2,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، مرة لكل استطلاع'},
  {key:'quiz',label:'اختبار',points:5,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، مرة لكل اختبار'},
  {key:'chat',label:'رسائل دردشة',points:1,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، رسالة ذات معنى كل 20 ثانية على الأقل'},
- {key:'live',label:'غرفة المشاهدة / اللايف',points:10,dailyCap:100,note:'10 شعبية كل 10 دقائق، وكل شخص إضافي في اللايف يزيد المعدل 10٪، بسقف يومي 100'},
+ {key:'live',label:'غرفة المشاهدة / اللايف',points:1,dailyCap:100,note:'شعبية وحدة كل دقيقة، وكل شخص إضافي في الغرفة يزيد المعدل 1٪، بسقف يومي 100'},
  {key:'wiki',label:'ويكي مقبول في الكاتالوج',points:25,dailyCap:100,note:'25 للويكي الواحد عند قبوله في الكاتالوج، مرة واحدة لكل مدخل، حد 4 يوميًا'}];
 // Daily lucky wheel (replaces the old daily reward). The server alone
 // draws the prize with these weights out of 1000; big prizes are rare.
@@ -3449,8 +3449,8 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   state.repLedger=state.repLedger.filter(e=>now()-e.createdAt<90*864e5).slice(-5000);
   return pts;
 }
-// Screening-room / live REP: 10 REP per 10 minutes present, and every
-// additional person in the live raises the accrual rate by 10%. Presence
+// Screening-room / live REP: 1 REP per minute present, and every
+// additional person in the room raises the accrual rate by 1%. Presence
 // heartbeats arrive every ~20s; each interval is weighted by the other
 // active participants and capped so idle gaps cannot farm minutes. The
 // daily live cap (100) and overall cap (400) still apply via awardRep.
@@ -3460,12 +3460,14 @@ function accrueLiveRep(s,part){
   if(elapsed<=0)return 0;
   const countedMs=Math.min(elapsed,65000);
   const others=s.participants.filter(p=>p.userId!==part.userId&&t-p.lastSeen<120000).length;
-  part.repLiveWeightedMs=(+part.repLiveWeightedMs||0)+countedMs*(1+0.1*others);
+  part.repLiveWeightedMs=(+part.repLiveWeightedMs||0)+countedMs*(1+0.01*others);
   let awarded=0;
-  while(part.repLiveWeightedMs>=600000){
-    part.repLiveWeightedMs-=600000;
+  while(part.repLiveWeightedMs>=60000){
+    part.repLiveWeightedMs-=60000;
     part.repLiveBlocks=(+part.repLiveBlocks||0)+1;
-    awarded+=awardRep(part.userId,s.communityId,10,'live','live:'+s.id+':'+part.userId+':'+dayStr()+':'+part.repLiveBlocks);
+    // Timestamp in the key: leaving and rejoining the same room resets
+    // repLiveBlocks, and a repeated key would be deduped by awardRep.
+    awarded+=awardRep(part.userId,s.communityId,1,'live','live:'+s.id+':'+part.userId+':'+dayStr()+':'+part.repLiveBlocks+':'+t);
   }
   if(awarded){s.repByUser=s.repByUser||{};s.repByUser[part.userId]=(+s.repByUser[part.userId]||0)+awarded;}
   return awarded;
