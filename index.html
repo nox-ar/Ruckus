@@ -9909,6 +9909,26 @@ function pickFile(accept,cb){
 function pickImage(cb,max=800){if(appSettings.dataSaver)max=Math.min(max,480);
   pickFile('image/*',async f=>{try{cb(await fileToDataUrl(f,max));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}});
 }
+/* Chat gallery: `multiple` makes iOS open the photo library itself
+   instead of the black system sheet (Take Photo / Photo Library /
+   Browse) that a single image/* input shows first, and lets the
+   member send several photos at once. */
+function pickImages(cb,max=900){
+  if(appSettings.dataSaver)max=Math.min(max,480);
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';inp.multiple=true;
+  inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{
+    const files=[...(inp.files||[])].slice(0,10);inp.remove();
+    const imgs=[];
+    for(const f of files){
+      try{imgs.push(await fileToDataUrl(f,max));}
+      catch(e){toast(L('تعذر قراءة صورة','Could not read a photo'));}
+    }
+    if(imgs.length)cb(imgs);
+  };
+  inp.click();
+}
 function pickMedia(cb){
   pickFile('image/*,video/mp4,video/webm',async f=>{
     if(f.type.startsWith('video/')){
@@ -12813,7 +12833,7 @@ async function buyStickerPack(packId){
 }
 function attachChatImage(){
   if(!stickerPanelState)return;
-  pickImage(img=>sendChatImage(img),900);
+  pickImages(async imgs=>{for(const img of imgs)await sendChatImage(img);},900);
 }
 
 /* Chat poll: create from the composer +, vote/change by tapping an
@@ -12995,7 +13015,9 @@ async function publishChatPoll(){
   }catch(e){/* failed bubble stays with retry when in-chat */}
 }
 function attachComposerImage(target,id,cid){
-  pickImage(img=>sendChatImage(img,{target,id,cid:cid||null}),900);
+  pickImages(async imgs=>{
+    for(const img of imgs)await sendChatImage(img,{target,id,cid:cid||null});
+  },900);
 }
 async function sendChatImage(image,ctx){
   const st=ctx||stickerPanelState; if(!st||!image)return;
