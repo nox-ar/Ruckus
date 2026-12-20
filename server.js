@@ -8190,7 +8190,8 @@ async function api(req,res,url){
     if(sub==='signal'){ s.signals.push({fromId:me.id,toId:+body.toId,data:body.data,createdAt:now()}); s.signals=s.signals.slice(-200); }
     if(sub==='invite'){
       if(s.ended)return send(res,400,{error:'الغرفة انتهت'});
-      if(!part&&s.hostId!==me.id)return send(res,403,{error:'ادخل الغرفة أولًا عشان تدعو'});
+      const inviteRoom=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
+      if(s.hostId!==me.id&&!(inviteRoom&&canManageRoom(me.id,inviteRoom)))return send(res,403,{error:'الدعوة للفويس للهوست والكو هوست بس'});
       const ids=[...new Set((Array.isArray(body.userIds)?body.userIds:[]).map(Number).filter(x=>x&&x!==me.id))].slice(0,20);
       if(!ids.length)return send(res,400,{error:'اختر عضوًا للدعوة'});
       const room=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
@@ -8226,8 +8227,8 @@ async function api(req,res,url){
         if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
         else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
         inv.status='accepted';inv.respondedAt=now();
-        if(!part){part={userId:me.id,role:'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
-        else{accrueLiveRep(s,part);part.role='speaker';part.lastSeen=now();}
+        if(!part){part={userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
+        else{accrueLiveRep(s,part);part.role='speaker';part.muted=false;part.lastSeen=now();}
         s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       }else{
         inv.status='declined';inv.respondedAt=now();
