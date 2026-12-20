@@ -6016,7 +6016,7 @@ function floatbarHtml(cid,data,joined){
 /* RPG and Character creation are paused for now (user request); existing
    published posts of those types still display and remain editable. */
 const CREATE_ITEMS=[
-  ['story','Story','film','#7c3aed'],['live','Go Live','play','#c026d3'],
+  ['story','Story','film','#7c3aed'],
   ['question','Question','help','#f97316'],['chatroom','Public Chatroom','chat','#22c55e'],
   ['image','Image','image','#ec2d6b'],['link','Link','link','#4f5df5'],
   ['quiz','Quiz','note','#ec2d9b'],['poll','Poll','chart','#0ea5e9'],
@@ -12663,7 +12663,7 @@ function roomLiveBarHtml(r,cid){
   const label=first?L('لايف الآن','Live now'):L('بث مباشر','Go Live');
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const screenId=live.screen?live.screen.id:0;
-  if(!first&&!r.canManageRoom)return '';
+  if(!r.canManageRoom)return '';
   const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0},${screenId},'${first?first.type:''}',${r.canManageRoom?1:0})">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   return `<div class="room-live-actions">${btn}</div>`;
 }
@@ -15163,7 +15163,7 @@ async function openDM(userId,context=null,highlightId=null){
     <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
     ${st.invite.status==='accepted'||(st.invite.status==='pending'&&st.invite.mine)?`<button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
     <button class="chat-head-btn" onclick="openDmSettings(${o.id},${ctxCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button>`:''}</div>
-    ${st.invite.status==='accepted'&&!st.invite.leftMine&&!st.invite.leftOther?`<div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',17)}<span>${L('بث مباشر','Go Live')}</span></button></div>`:''}</div>
+    </div>
   ${!d.blocked&&st.invite.status==='pending'?dmInviteBannerHtml(o,st.invite,ctxCid,dmComm?dmComm.name:''):''}
   ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,ctxCid,dmComm?dmComm.name:'')}</div>`:''}
   <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
