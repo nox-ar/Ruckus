@@ -1040,12 +1040,14 @@ async function initStore(){
       max:5,connectionTimeoutMillis:10000,idleTimeoutMillis:30000,query_timeout:30000});
     await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL)');
     await pool.query('CREATE TABLE IF NOT EXISTS app_images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL)');
+    await pool.query('CREATE TABLE IF NOT EXISTS app_screen_media (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, owner_id INT NOT NULL DEFAULT 0, size INT NOT NULL DEFAULT 0, created_at BIGINT NOT NULL DEFAULT 0)');
+    try{const sm=await pool.query('SELECT hash,mime,owner_id,size,created_at FROM app_screen_media');for(const r of sm.rows)screenMediaMeta.set(r.hash,{mime:r.mime,ownerId:+r.owner_id||0,size:+r.size||0,createdAt:+r.created_at||0,persisted:true});}catch(e){console.error('screen media meta load failed:',e.message);}
     const r=await pool.query('SELECT data FROM app_state WHERE id=1');
     if(r.rows.length) state=Object.assign(emptyState(),r.rows[0].data);
     else await pool.query('INSERT INTO app_state (id,data) VALUES (1,$1)',[JSON.stringify(state)]);
     console.log('Store: PostgreSQL (Neon)');
   }else{
-    loadLocalImages();
+    loadLocalImages(); loadLocalScreenMedia();
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
@@ -1060,7 +1062,8 @@ async function initStore(){
   extractStateImages();
   try{ await persistImages(); }catch(e){ console.error('image migration failed:',e.message); }
   save();
-  setInterval(()=>{try{if(pruneEphemeral())save();}catch(e){}},3600e3).unref();
+  cleanupScreenMedia().catch(e=>console.error('screen media cleanup failed:',e.message));
+  setInterval(()=>{try{if(pruneEphemeral())save();}catch(e){} cleanupScreenMedia().catch(()=>{});},3600e3).unref();
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
   setInterval(()=>{runDuePostBroadcasts().catch(e=>console.error('post broadcasts failed:',e.message));},15000).unref();
@@ -1077,8 +1080,8 @@ async function persistState(){
   try{
     do{
       persistAgain=false;
-      extractStateImages();
-      await persistImages(); // images first: state refs must never dangle
+      extractStateImages(); extractScreenMedia();
+      await persistImages(); await persistScreenMedia(); // media first: state refs must never dangle
       const json=JSON.stringify(state);
       const hash=crypto.createHash('sha256').update(json).digest('hex');
       if(hash===lastPersistedHash)continue; // heartbeat-only: nothing changed
@@ -2649,10 +2652,103 @@ const canModRoom=(uid,r)=>canEditRoom(uid,r)||isMod(uid,r.communityId)||isCoHost
 
 /* Screening-room playlist: up to 50 items. Links must be https (YouTube,
    SoundCloud, Twitch, Kick, Drive or a direct media file). Phone
-   videos/music arrive as data URIs, capped per file and in total because
-   the whole app state is one JSONB document — the client states this
-   900KB-per-file web limit explicitly instead of pretending full uploads. */
-const SCREEN_FILE_MAX=900*1024, SCREEN_QUEUE_DATA_MAX=1800*1024;
+   videos/music upload as raw binary to /api/screen-media and live in
+   app_screen_media (never inside the JSONB app state, so saves stay
+   slim); the queue only carries a hash. Caps keep Render memory,
+   Neon storage and per-viewer bandwidth bounded: 900KB per file,
+   ~1.35MB of device audio per queue, and unreferenced uploads are
+   deleted after two hours. */
+const SCREEN_FILE_MAX=900*1024, SCREEN_QUEUE_DATA_MAX=1350*1024;
+const SCREEN_MIMES=new Set(['audio/mpeg','audio/mp4','audio/x-m4a','audio/ogg','audio/wav','audio/x-wav']);
+const screenUploadLog=new Map(),screenUploadingUsers=new Set();let screenUploadsActive=0;
+const screenMediaMeta=new Map(); // hash -> {mime,ownerId,size,createdAt,persisted}
+const screenMediaBufs=new Map(); // hash -> Buffer (bounded, evicted once persisted)
+const SCREEN_MEDIA_BUF_MAX=32*1024*1024;
+const SCREEN_MEDIA_FILE=path.join(__dirname,'screen-media.json');
+function evictScreenMediaBufs(){
+  let bytes=0;for(const b of screenMediaBufs.values())bytes+=b.length;
+  if(bytes<=SCREEN_MEDIA_BUF_MAX)return;
+  for(const [hash,b] of screenMediaBufs){
+    if(bytes<=SCREEN_MEDIA_BUF_MAX)break;
+    const m=screenMediaMeta.get(hash);
+    if(m&&m.persisted){bytes-=b.length;screenMediaBufs.delete(hash);}
+  }
+}
+function registerScreenMedia(buf,mime,ownerId){
+  const hash='scr'+crypto.createHash('sha256').update(String(ownerId||0)+':').update(buf).digest('hex').slice(0,40);
+  if(!screenMediaMeta.has(hash))
+    screenMediaMeta.set(hash,{mime,ownerId:+ownerId||0,size:buf.length,createdAt:now(),persisted:false});
+  if(!screenMediaBufs.has(hash))screenMediaBufs.set(hash,buf);
+  return hash;
+}
+function loadLocalScreenMedia(){
+  try{
+    const all=JSON.parse(fs.readFileSync(SCREEN_MEDIA_FILE,'utf8'));
+    for(const hash of Object.keys(all||{})){
+      const e=all[hash];
+      if(e&&e.mime&&e.data){screenMediaMeta.set(hash,{mime:e.mime,ownerId:+e.ownerId||0,size:+e.size||0,createdAt:+e.createdAt||0,persisted:true});
+        screenMediaBufs.set(hash,Buffer.from(e.data,'base64'));}
+    }
+  }catch(e){}
+}
+async function persistScreenMedia(){
+  const pending=[...screenMediaMeta.entries()].filter(([h,m])=>!m.persisted&&screenMediaBufs.has(h));
+  if(!pending.length)return;
+  if(pool){
+    for(const [hash,m] of pending)
+      await pool.query('INSERT INTO app_screen_media (hash,mime,data,owner_id,size,created_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (hash) DO NOTHING',
+        [hash,m.mime,screenMediaBufs.get(hash).toString('base64'),m.ownerId,m.size,m.createdAt]);
+  }else{
+    const all={};
+    for(const [hash,m] of screenMediaMeta)if(screenMediaBufs.has(hash))
+      all[hash]={mime:m.mime,ownerId:m.ownerId,size:m.size,createdAt:m.createdAt,data:screenMediaBufs.get(hash).toString('base64')};
+    await fs.promises.writeFile(SCREEN_MEDIA_FILE,JSON.stringify(all));
+  }
+  pending.forEach(([,m])=>{m.persisted=true;});
+  evictScreenMediaBufs();
+}
+async function loadScreenMedia(hash){
+  const meta=screenMediaMeta.get(hash); if(!meta)return null;
+  let buf=screenMediaBufs.get(hash);
+  if(!buf&&pool){
+    try{
+      const r=await pool.query('SELECT data FROM app_screen_media WHERE hash=$1',[hash]);
+      if(r.rows.length){buf=Buffer.from(r.rows[0].data,'base64');screenMediaBufs.set(hash,buf);evictScreenMediaBufs();}
+    }catch(e){}
+  }
+  return buf?{mime:meta.mime,buf}:null;
+}
+/* Uploads nobody queued (sheet closed, room ended and pruned) must not
+   accumulate in Neon: drop unreferenced media older than two hours. */
+async function cleanupScreenMedia(){
+  const referenced=new Set();
+  for(const l of state.live||[])for(const q of l.queue||[])if(q&&q.mediaHash)referenced.add(q.mediaHash);
+  const cut=now()-2*3600e3, drop=[];
+  for(const [hash,m] of screenMediaMeta)
+    if(!referenced.has(hash)&&(+m.createdAt||0)<cut)drop.push(hash);
+  if(!drop.length)return;
+  if(pool)await pool.query('DELETE FROM app_screen_media WHERE hash=ANY($1)',[drop]);
+  for(const h of drop){screenMediaMeta.delete(h);screenMediaBufs.delete(h);}
+  if(!pool){
+    const all={};
+    for(const [hash,m] of screenMediaMeta)if(screenMediaBufs.has(hash))
+      all[hash]={mime:m.mime,ownerId:m.ownerId,size:m.size,createdAt:m.createdAt,data:screenMediaBufs.get(hash).toString('base64')};
+    await fs.promises.writeFile(SCREEN_MEDIA_FILE,JSON.stringify(all));
+  }
+}
+/* Legacy queues stored phone files as data URIs inside the state;
+   move them out on the next save so the JSONB document slims down. */
+function extractScreenMedia(){
+  try{
+    for(const l of state.live||[])for(const q of l.queue||[]){
+      const dm=q&&String(q.url||'').match(/^data:([\w/+.-]+);base64,(.+)$/s);
+      if(!dm)continue;
+      const buf=Buffer.from(dm[2],'base64');
+      q.mediaHash=registerScreenMedia(buf,dm[1],q.addedBy||l.hostId||0);
+      q.mediaMime=dm[1];q.mediaSize=buf.length;q.url='';
+    }
+  }catch(e){}
+}
 function screenItemKind(url){
   const u=String(url||'');
   if(/^data:video\//i.test(u))return 'phone-video';
@@ -2676,27 +2772,47 @@ function cleanScreenQueue(input,uid,existingQueue=null){
     // 3.5s poll); the host's edit sheet sends back the media placeholder
     // URL instead, and the stored data URI is restored here by item id.
     const ph=url.match(/^\/api\/live\/\d+\/media\/([\w-]{1,60})$/);
+    let prevItem=null;
     if(ph&&Array.isArray(existingQueue)){
-      const prev=existingQueue.find(x=>x.id===ph[1]&&/^data:(video|audio)\//i.test(x.url||''));
-      if(prev)url=prev.url;
+      prevItem=existingQueue.find(x=>x.id===ph[1]&&(x.mediaHash||/^data:(video|audio)\//i.test(x.url||'')))||null;
+      if(prevItem&&!prevItem.mediaHash)url=prevItem.url;
     }
-    if(!url)continue;
-    const isData=/^data:(video|audio)\//i.test(url);
-    if(isData){
-      if(url.length>SCREEN_FILE_MAX*1.4)return {error:'ملف الجهاز أكبر من حد الويب (900KB للملف) — استخدم رابطًا للملفات الكبيرة'};
-      dataBytes+=url.length;
-      if(dataBytes>SCREEN_QUEUE_DATA_MAX)return {error:'مجموع ملفات الجهاز في القائمة تجاوز حد الويب — احذف ملفًا أو استخدم روابط'};
+    // Device file: uploaded raw beforehand, referenced by hash. The
+    // hash must be the caller's own upload (or already in this queue),
+    // with server-known mime/size — client-sent sizes are never trusted.
+    let mediaHash=clean(raw.mediaHash,60)||(prevItem?prevItem.mediaHash||'':'');
+    if(/^data:video\//i.test(url)&&!prevItem)return {error:'ملفات الجهاز صوت فقط — الفيديو من يوتيوب'};
+    const legacyData=/^data:audio\//i.test(url)?url.match(/^data:([\w/+.-]+);base64,(.+)$/s):null;
+    if(!mediaHash&&legacyData){
+      const buf=Buffer.from(legacyData[2],'base64');
+      if(buf.length>SCREEN_FILE_MAX)return {error:'ملف الصوت أكبر من الحد (900KB للملف)'};
+      mediaHash=registerScreenMedia(buf,legacyData[1],uid);
+    }
+    let mediaMime='',mediaSize=0;
+    if(mediaHash){
+      const meta=screenMediaMeta.get(mediaHash);
+      const inQueue=Array.isArray(existingQueue)&&existingQueue.some(x=>x.mediaHash===mediaHash);
+      if(!meta||(!inQueue&&meta.ownerId!==uid))return {error:'ملف الجهاز غير موجود — أعد إضافته'};
+      if(!inQueue&&!meta.mime.startsWith('audio/'))return {error:'ملفات الجهاز صوت فقط — الفيديو من يوتيوب'};
+      if(meta.size>SCREEN_FILE_MAX)return {error:'ملف الصوت أكبر من الحد (900KB للملف)'};
+      dataBytes+=meta.size;
+      if(dataBytes>SCREEN_QUEUE_DATA_MAX)return {error:'مجموع ملفات الصوت في القائمة تجاوز الحد — احذف ملفًا'};
+      mediaMime=meta.mime;mediaSize=meta.size;url='';
     }else{
-      if(url.length>500||!/^https:\/\//i.test(url))return {error:'رابط غير صالح — الصق رابط https من يوتيوب أو SoundCloud أو Twitch أو Kick أو Drive'};
+      if(!url)continue;
+      const grandfathered=Array.isArray(existingQueue)&&existingQueue.some(x=>x.url===url);
+      if(url.length>500||!/^https:\/\//i.test(url))return {error:'رابط غير صالح — الصق رابط يوتيوب'};
+      if(!grandfathered&&screenItemKind(url)!=='youtube')return {error:'التشغيل من يوتيوب فقط — الصق رابط يوتيوب'};
     }
-    const kind=screenItemKind(url);
+    const kind=mediaHash?(mediaMime.startsWith('audio/')?'phone-music':'phone-video'):screenItemKind(url);
     let itemId=clean(raw.id,60)||('q'+now()+'-'+out.length);
     if(usedIds.has(itemId))itemId=itemId+'-'+out.length;
     usedIds.add(itemId);
     out.push({id:itemId,url,kind,source:clean(raw.source,30)||kind,
       title:clean(raw.title,140)||'فيديو',channel:clean(raw.channel,100),
       thumbnail:/^https:\/\//i.test(String(raw.thumbnail||''))?clean(raw.thumbnail,500):'',
-      duration:Math.max(0,Math.min(86400,+raw.duration||0)),addedBy:uid||raw.addedBy||null});
+      duration:Math.max(0,Math.min(86400,+raw.duration||0)),addedBy:uid||raw.addedBy||null,
+      ...(mediaHash?{mediaHash,mediaMime,mediaSize}:{})});
   }
   return {queue:out};
 }
@@ -3987,11 +4103,42 @@ function applyGameMove(match,me,move){
 async function api(req,res,url){
   const parts=url.pathname.split('/').filter(Boolean);
   const route=parts.slice(1).join('/'), method=req.method, me=currentUser(req);
-  const body=method==='POST'?await readBody(req):{};
+  const body=method==='POST'&&route!=='screen-media'?await readBody(req):{};
   const needAuth=()=>{ if(!me){send(res,401,{error:'سجّل دخولك أولًا'});return true;} return false; };
   publishDuePosts(); maybeTestBotMessage();
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
+
+  // Raw device-audio upload for the screening room (900KB cap). Binary
+  // body, never JSON/base64, stored outside the app state; the queue
+  // then references it by hash. Rate + concurrency caps protect the
+  // small Render instance and Neon storage from upload floods.
+  if(route==='screen-media'&&method==='POST'){
+    if(needAuth())return;
+    const mime=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
+    if(!SCREEN_MIMES.has(mime))return send(res,400,{error:'ملفات الجهاز صوت فقط — الفيديو من يوتيوب'});
+    const declared=+req.headers['content-length']||0;
+    if(declared>SCREEN_FILE_MAX)return send(res,413,{error:'ملف الصوت أكبر من الحد (900KB للملف)'});
+    const t=now();
+    screenUploadLog.set(me.id,(screenUploadLog.get(me.id)||[]).filter(x=>t-x<3600e3));
+    if(screenUploadLog.get(me.id).length>=10)return send(res,429,{error:'رفعت ملفات كثيرة — انتظر شوي'});
+    if(screenUploadsActive>=3||screenUploadingUsers.has(me.id))return send(res,429,{error:'فيه رفع جارٍ — انتظر يخلص'});
+    screenUploadsActive++;screenUploadingUsers.add(me.id);
+    try{
+      const chunks=[];let size=0,tooBig=false;
+      for await(const c of req){size+=c.length;if(size>SCREEN_FILE_MAX){tooBig=true;break;}chunks.push(c);}
+      if(tooBig)return send(res,413,{error:'ملف الصوت أكبر من الحد (900KB للملف)'});
+      if(!size)return send(res,400,{error:'الملف فاضي'});
+      const buf=Buffer.concat(chunks);
+      const hash=registerScreenMedia(buf,mime,me.id);
+      await persistScreenMedia();
+      screenUploadLog.get(me.id).push(now());
+      return send(res,201,{mediaHash:hash,mediaMime:mime,mediaSize:buf.length});
+    }catch(e){
+      console.error('screen media upload failed:',e.message);
+      return send(res,500,{error:'تعذر حفظ الملف — جرّب مرة ثانية'});
+    }finally{screenUploadsActive--;screenUploadingUsers.delete(me.id);}
+  }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
     return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion()},{'Cache-Control':'no-store'});
@@ -7827,11 +7974,15 @@ async function api(req,res,url){
     if(!s)return send(res,404,{error:'الغرفة غير موجودة'});
     const err=liveAccessError(s); if(err)return send(res,me?403:401,{error:err});
     const item=(s.queue||[]).find(x=>x.id===mediaMatch[2]);
-    const dm=item&&String(item.url||'').match(/^data:([\w/+.-]+);base64,(.+)$/s);
-    if(!dm)return send(res,404,{error:'الملف غير موجود'});
-    const buf=Buffer.from(dm[2],'base64');
+    let mime='',buf=null;
+    if(item&&item.mediaHash){const loaded=await loadScreenMedia(item.mediaHash);if(loaded){mime=loaded.mime;buf=loaded.buf;}}
+    if(!buf){
+      const dm=item&&String(item.url||'').match(/^data:([\w/+.-]+);base64,(.+)$/s);
+      if(dm){mime=dm[1];buf=Buffer.from(dm[2],'base64');}
+    }
+    if(!buf)return send(res,404,{error:'الملف غير موجود'});
     const range=String(req.headers.range||'').match(/^bytes=(\d*)-(\d*)$/);
-    res.setHeader('Content-Type',dm[1]);
+    res.setHeader('Content-Type',mime);
     res.setHeader('Cache-Control','private, max-age=3600');
     res.setHeader('Accept-Ranges','bytes');
     if(range&&(range[1]||range[2])){
@@ -7972,10 +8123,10 @@ function dmView(d,meId){
     mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
 }
 function liveView(s,meId){
-  // Phone files stay server-side: clients get a media URL per item, so a
-  // 900KB file is downloaded once by the player instead of riding every
+  // Phone files stay server-side: clients get a media URL per item, so
+  // the file is downloaded once by the player instead of riding every
   // 3.5s room poll for every participant.
-  const queue=(Array.isArray(s.queue)?s.queue:[]).map(item=>/^data:(video|audio)\//i.test(item.url||'')
+  const queue=(Array.isArray(s.queue)?s.queue:[]).map(item=>(item.mediaHash||/^data:(video|audio)\//i.test(item.url||''))
     ?{...item,url:'/api/live/'+s.id+'/media/'+item.id}:item);
   const cur=queue[+s.currentIndex||0];
   return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,videoUrl:cur?cur.url:(/^data:/i.test(s.videoUrl||'')?'':s.videoUrl),queue,currentIndex:+s.currentIndex||0,videoState:s.videoState,

@@ -14826,7 +14826,7 @@ async function startLive(type,cid){
 }
 /* ---------- Screening room playlist (Add Videos flow) ---------- */
 let scrState=null;
-const SCR_FILE_MAX=900*1024;
+const SCR_FILE_MAX=900*1024,SCR_QUEUE_MAX=1350*1024;
 function scrFmtDur(sec){sec=Math.max(0,Math.round(+sec||0));if(!sec)return '';const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'):m+':'+String(x).padStart(2,'0');}
 function scrYtId(url){const m=String(url||'').match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{6,20})/);return m?m[1]:'';}
 function scrKindOf(url){
@@ -14880,9 +14880,8 @@ function renderScreenSheet(){
   let html='';
   if(st.view==='add'){
     const cards=[
-      ['phone-video','#00c853','video',L('فيديوهات الجهاز','Phone videos'),L('اختر عدة مرة واحدة','Pick several at once')],
       ['youtube','#ff0033','search',L('بحث يوتيوب','Search YouTube'),L('أضف عدة دون مغادرة','Add several without leaving')],
-      ['link','#1d7fd6','link',L('لصق رابط','Paste a link'),'YouTube, SoundCloud, Twitch, Kick or Drive'],
+      ['link','#1d7fd6','link',L('لصق رابط يوتيوب','Paste a YouTube link'),'YouTube'],
       ['phone-music','#a855f7','music',L('موسيقى الجهاز','Phone music'),L('أغنية واحدة كل مرة','One song at a time')]
     ];
     html=scrHead(L('إضافة إلى القائمة','Add to the list'))+`
@@ -14890,7 +14889,7 @@ function renderScreenSheet(){
        <button class="scr-add-card" onclick="scrPickSource('${kind}')">
          <span class="scr-add-ic" style="background:${color}">${icon(ic,26)}</span>
          <b>${t}</b><span>${sub}</span></button>`).join('')}</div>
-     <p class="scr-note">${L('حد الويب الصريح: ملف الجهاز حتى 900KB للملف عشان يتزامن للكل؛ الملفات الكبيرة حطها برابط.','Explicit web limit: a phone file up to 900KB each so it syncs to everyone; use a link for larger files.')}</p>
+     <p class="scr-note">${L('التشغيل من يوتيوب، وملفات الجهاز صوت فقط حتى 900KB للملف.','Playback is from YouTube; device files are audio only, up to 900KB each.')}</p>
      <button class="scr-cancel" onclick="scrBackToList()">${L('إلغاء','Cancel')}</button>`;
   }else if(st.view==='search'){
     html=scrHead(L('بحث يوتيوب','Search YouTube'))+`
@@ -14911,7 +14910,7 @@ function renderScreenSheet(){
     html=scrHead(L('لصق رابط','Paste a link'))+`
      <div class="scr-link">
        <input id="scrLink" dir="ltr" placeholder="https://www.youtube.com/watch?v=…" onkeydown="if(event.key==='Enter')scrPasteAdd()">
-       <p class="scr-note">YouTube, SoundCloud, Twitch, Kick, Drive${L(' أو رابط MP4/MP3 مباشر',' or a direct MP4/MP3 link')}</p>
+       <p class="scr-note">${L('رابط يوتيوب فقط','YouTube links only')}</p>
        ${st.error?`<p class="scr-note" style="color:#e5484d">${esc(st.error)}</p>`:''}
        <button class="scr-start on" style="width:100%;margin:16px 0 0" onclick="scrPasteAdd()">${L('إضافة إلى القائمة','Add to the list')}</button>
      </div>`;
@@ -14984,24 +14983,29 @@ function scrFileDuration(file,kind){
 async function scrAddFiles(files,kind){
   const st=scrState;if(!st||!files.length)return;
   const picked=kind==='phone-music'?files.slice(0,1):files;
-  let skipped=0;const addedIds=[];
+  let skipped=0,tooBig=0;const addedIds=[];
+  let queueBytes=st.queue.reduce((n,q)=>n+(+q.mediaSize||0),0);
   for(const file of picked){
-    if(file.size>SCR_FILE_MAX){skipped++;continue;}
-    const dataUrl=await new Promise((resolve,reject)=>{
-      const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);
-    }).catch(()=>null);
-    if(!dataUrl){skipped++;continue;}
+    if(file.size>SCR_FILE_MAX||queueBytes+file.size>SCR_QUEUE_MAX){tooBig++;continue;}
+    // Raw binary upload (no base64): the server stores the file outside
+    // the app state and the queue references it by hash.
+    const mime=file.type||(kind==='phone-music'?'audio/mpeg':'video/mp4');
+    const up=await fetch('/api/screen-media',{method:'POST',headers:{'Content-Type':mime},body:file})
+      .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'upload failed');return d;})
+      .catch(e=>{toast(e.message);return null;});
+    if(!up||!up.mediaHash){skipped++;continue;}
+    queueBytes+=up.mediaSize||file.size;
     const duration=await scrFileDuration(file,kind);
     const fid='q'+Date.now()+'-'+st.queue.length;addedIds.push(fid);
-    st.queue.push({id:fid,url:dataUrl,kind,source:kind,
-      title:file.name.replace(/\.[^.]+$/,''),channel:'',thumbnail:'',duration});
+    st.queue.push({id:fid,url:'',mediaHash:up.mediaHash,mediaMime:up.mediaMime,mediaSize:up.mediaSize,
+      kind,source:kind,title:file.name.replace(/\.[^.]+$/,''),channel:'',thumbnail:'',duration});
   }
   st.view='list';renderScreenSheet();
   if(st.mode==='edit'&&addedIds.length){
     try{await scrPersistEdit();toast(L('انضاف للقائمة ✓','Added to the list ✓'));}
     catch(e){st.queue=st.queue.filter(q=>!addedIds.includes(q.id));toast(e.message);renderScreenSheet();}
   }
-  if(skipped)toast(L('تخطينا '+skipped+' ملف أكبر من حد الويب 900KB — حطه برابط','Skipped '+skipped+' file(s) over the 900KB web limit — use a link'));
+  if(tooBig)toast(L('تخطينا '+tooBig+' ملف: ملفات الجهاز صوت فقط والحد 900KB للملف','Skipped '+tooBig+' file(s): device files are audio only, 900KB per file'));
 }
 async function scrSearch(){
   const st=scrState;if(!st||st.searching)return;
@@ -15058,7 +15062,7 @@ async function scrToggleResult(i){
 async function scrPasteAdd(){
   const st=scrState;if(!st)return;
   const url=($('#scrLink')?$('#scrLink').value:'').trim();
-  if(!/^https:\/\//i.test(url)){st.error=L('الصق رابط https صحيح','Paste a valid https link');renderScreenSheet();return;}
+  if(!scrYtId(url)){st.error=L('الصق رابط يوتيوب صحيح — التشغيل من يوتيوب فقط','Paste a valid YouTube link — playback is from YouTube only');renderScreenSheet();return;}
   const kind=scrKindOf(url);
   const yt=scrYtId(url);
   const item={id:'q'+Date.now()+'-'+st.queue.length,url,kind,source:kind,
