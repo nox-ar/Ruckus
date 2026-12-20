@@ -5132,6 +5132,40 @@ async function api(req,res,url){
     save();
     return send(res,200,{prize:wheelPrizeView(prize,index),awarded,message,pendingPrize:pending,coins:me.coins,wheel:wheelStatus(me,null)});
   }
+  if(route==='translate'&&method==='POST'){
+    if(needAuth())return;
+    const target=['ar','en','es'].includes(body.target)?body.target:'';
+    const text=String(body.text||'').trim().slice(0,2000);
+    if(!target||!text)return send(res,400,{error:'نص أو لغة غير صحيحة'});
+    /* Per-member rate limit + in-memory cache so repeat translations
+       of the same message/post cost nothing. */
+    const rl=globalThis.__trRate||(globalThis.__trRate=new Map());
+    const hits=(rl.get(me.id)||[]).filter(t=>t>now()-60000);
+    if(hits.length>=40)return send(res,429,{error:'ترجمات كثيرة بسرعة — انتظر دقيقة'});
+    hits.push(now());rl.set(me.id,hits);
+    const cache=globalThis.__trCache||(globalThis.__trCache=new Map());
+    const key=target+':'+crypto.createHash('sha256').update(text).digest('hex');
+    if(cache.has(key))return send(res,200,cache.get(key));
+    try{
+      const chunks=[];let rest=text;
+      while(rest.length>900){let cut=rest.lastIndexOf('\n',900);if(cut<400)cut=rest.lastIndexOf(' ',900);if(cut<400)cut=900;chunks.push(rest.slice(0,cut));rest=rest.slice(cut);}
+      if(rest)chunks.push(rest);
+      let translated='',detected='';
+      for(const chunk of chunks){
+        const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+target+'&dt=t&q='+encodeURIComponent(chunk);
+        const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0'}});
+        if(!r.ok)throw new Error('provider '+r.status);
+        const d=await r.json();
+        detected=detected||(Array.isArray(d)?String(d[2]||''):'');
+        translated+=(Array.isArray(d)&&Array.isArray(d[0])?d[0].map(s=>s&&s[0]||'').join(''):'');
+      }
+      if(!translated.trim())throw new Error('empty');
+      const out={ok:true,translated,detected,target};
+      if(cache.size>500)cache.clear();
+      cache.set(key,out);
+      return send(res,200,out);
+    }catch(e){return send(res,502,{error:'تعذرت الترجمة حاليًا — جرّب بعد شوي'});}
+  }
   if(route==='stickers/custom'&&method==='GET'){
     if(needAuth())return;
     return send(res,200,{stickers:customStickersOf(me).map(customStickerView),limit:CUSTOM_STICKER_MAX,maxBytes:CUSTOM_STICKER_MAX_BYTES});

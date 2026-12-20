@@ -1520,6 +1520,44 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .msg-meta-top .lv-badge{display:inline-flex;line-height:0;flex:none}
 .msg-meta-top .name-badges{margin-inline-start:0}
 .msg-meta-bottom{font-size:calc(10px*var(--fs,1));color:#ffffff99;text-shadow:0 1px 3px #0009;padding-inline:6px;line-height:1.3;white-space:nowrap}
+
+/* Translation (chat messages + posts) between Arabic / English /
+   Spanish: long-press a message or use the post menu, pick a target
+   language in a white sheet; the server translates + caches. */
+let _trText='';
+function trDetect(t){t=String(t||'');const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length;if(ar>2)return 'ar';if(/[ñ¡¿áéíóúü]/i.test(t)||/\b(hola|gracias|buenas|amigos|bienvenidos)\b/i.test(t))return 'es';return 'en';}
+function openTranslateSheet(text){
+  _trText=String(text||'').trim();if(!_trText)return;
+  const src=trDetect(_trText);
+  const def=lang!==src?lang:(src==='ar'?'en':'ar');
+  openSheet(`<h3>${icon('globe',20)} ${L('ترجمة','Translate','Traducir')}</h3>
+  <div class="tr-orig" dir="auto">${esc(_trText.slice(0,600))}</div>
+  <div class="tr-chips">${[['ar','العربية'],['en','English'],['es','Español']].map(([c,n])=>`<button type="button" class="tr-chip ${c===def?'on':''}" data-tr="${c}" onclick="runTranslate('${c}')">${n}</button>`).join('')}</div>
+  <div class="tr-out" id="trOut" dir="auto">${L('جارٍ الترجمة…','Translating…','Traduciendo…')}</div>
+  <div class="tr-note">${L('ترجمة آلية — قد لا تكون دقيقة دائمًا','Machine translation — may not always be exact','Traducción automática — puede no ser exacta')}</div>
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`);
+  runTranslate(def);
+}
+async function runTranslate(target){
+  document.querySelectorAll('.tr-chip').forEach(b=>b.classList.toggle('on',b.dataset.tr===target));
+  const out=document.getElementById('trOut');if(!out)return;
+  out.textContent=L('جارٍ الترجمة…','Translating…','Traduciendo…');
+  try{const d=await post('/api/translate',{text:_trText,target});
+    const o=document.getElementById('trOut');if(o)o.textContent=d.translated||'';
+  }catch(e){const o=document.getElementById('trOut');if(o)o.textContent=e.message||L('تعذرت الترجمة','Translation failed','No se pudo traducir');}
+}
+function translateMessage(mId){
+  const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;
+  if(m&&m.body)openTranslateSheet(m.body);
+}
+function translatePost(pid){
+  const p=(window._postCache||{})[pid];if(!p)return;
+  const parts=[p.title||''];
+  if(p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length)parts.push(...p.blogBlocks.filter(b=>b.type!=='image'&&b.text).map(b=>b.text));
+  else if(p.body)parts.push(p.body);
+  const text=parts.filter(Boolean).join('\n\n').trim();
+  if(text)openTranslateSheet(text);else toast(L('ما في نص للترجمة','Nothing to translate','Nada que traducir'));
+}
 /* Message reactions: capsules overlapping the bubble's lower edge; the
    emoji itself is system text, so each phone shows its own emoji font. */
 
@@ -1592,7 +1630,7 @@ a{color:var(--accent)}
 .pin-lock .pin-logo{width:84px;height:84px;border-radius:24px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:calc(44px*var(--fs,1));font-weight:900;color:#fff}
 .pin-lock input{width:min(260px,80vw);text-align:center;font-size:calc(26px*var(--fs,1));letter-spacing:8px;padding:12px;border-radius:14px;border:1.5px solid #ffffff33;background:#ffffff14;color:#fff}
 .pin-lock .pin-err{color:#ff8a8a;min-height:18px;font-weight:700}
-.msg-reactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:-9px;padding-inline:6px;position:relative;z-index:2}
+.tr-chips{display:flex;gap:8px;margin:10px 0}.tr-chip{flex:1;padding:10px 6px;border-radius:12px;border:1.5px solid #e2e2ea;background:#f6f6fa;color:#23233a;font-weight:800;font-size:14px;cursor:pointer}.tr-chip.on{border-color:#22c55e;background:#e8f9ef;color:#15803d}.tr-orig{background:#f4f4f8;border-radius:12px;padding:10px 12px;color:#55556b;font-size:13.5px;line-height:1.7;white-space:pre-wrap;max-height:110px;overflow:auto}.tr-out{background:#eef7ff;border:1.5px solid #bfe0ff;border-radius:12px;padding:12px;color:#12314f;font-size:15.5px;line-height:1.8;white-space:pre-wrap;min-height:56px}.tr-note{color:#8a8aa0;font-size:11.5px;margin-top:8px;text-align:center}.msg-main{display:flex;flex-direction:column}.msg-reactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:-9px;padding-inline:6px;position:relative;z-index:2}
 .msg-row.me .msg-reactions{justify-content:flex-end}
 .rx-cap{display:inline-flex;align-items:center;justify-content:center;gap:3px;background:#fff;color:#1b1830;border:1px solid #e3e5f2;border-radius:999px;padding:2px 7px;font-size:calc(13px*var(--fs,1));line-height:1;box-shadow:0 2px 6px #0003;cursor:pointer;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .rx-cap>span{display:inline-flex;align-items:center;justify-content:center;height:1em;line-height:1}
@@ -9739,6 +9777,7 @@ function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false
   const canEdit=mine||(isWiki&&mp.canContribute);
   openPostMenuDrop(`
     ${postMenuRow('link','#e3f2fd',isWiki?L('نسخ رابط الويكي','Copy wiki link'):L('نسخ رابط المنشور','Copy post link'),`copyPostLink(${pid},${cid})`)}
+    ${postMenuRow('globe','#e6f7ee',L('ترجمة','Translate','Traducir'),`translatePost(${pid})`)}
     ${canEdit?postMenuRow('pencil','#f3e8ff',isWiki&&!mine?L('المساهمة في المدخل','Contribute to this entry'):L('تعديل','Edit'),`openEditPost(${pid},${cid})`):''}
     ${postMenuRow('pin','#e2f7e9',mp&&mp.profilePinnedByMe?L('إزالة التثبيت من بروفايلي','Unpin from my profile'):L('تثبيت في بروفايلي','Pin to my profile'),`toggleProfilePinPost(${pid},${cid})`)}
     ${(mine||canModerate)?postMenuRow('trash','#fdecec',L('حذف','Delete'),`deletePost(${pid},${cid})`,'danger'):''}
@@ -13545,6 +13584,7 @@ function messageActions(mId,mine,roomId,cid){
   ${m&&m.type!=='system'&&m.type!=='donation'?reactionBarHtml(m):''}
   ${m?`<button class="sheet-item" onclick="closeSheet();setQuote(${mId},${esc(JSON.stringify(String(m.body||'').slice(0,200)))},${esc(JSON.stringify(authorName))})">${icon('back',20)} ${L('رد','Reply')}</button>`:''}
   ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${icon('copy',20)} ${L('نسخ','Copy')}</button>`:''}
+  ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="translateMessage(${mId})">${icon('globe',20)} ${L('ترجمة الرسالة','Translate message','Traducir mensaje')}</button>`:''}
   ${m?`<button class="sheet-item" onclick="closeSheet();${roomId?`toggleFavMessage(${roomId},${mId})`:`toggleDmFavMessage(${st?st.id:'null'},${mId})`}">${icon(m.favorite?'star':'star-o',20)} ${m.favorite?L('إزالة من المفضلة','Remove from favorites'):L('تفضيل الرسالة','Favorite message')}</button>`:''}
   ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${icon('sticker',20)} ${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
   ${canDelete?`<button class="sheet-item" style="color:#e5484d" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${icon('trash',20)} ${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
