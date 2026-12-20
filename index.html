@@ -1815,7 +1815,7 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .room-member-chip .nm{display:block;font-size:calc(11.5px*var(--fs,1));margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room-invite-dot{width:52px;height:52px;border-radius:50%;border:2px dashed #b9c0d4;color:#7c3aed;display:flex;align-items:center;justify-content:center;margin:0 auto;background:#f7f5ff}
 .leave-conv{display:block;width:calc(100% - 32px);margin:22px auto 6px;background:#e5484d;color:#fff;border:none;border-radius:14px;padding:15px;font-size:calc(16px*var(--fs,1));font-weight:700;cursor:pointer}
-.bubble-preview{display:inline-block;padding:5px 12px;border-radius:14px;font-size:calc(12.5px*var(--fs,1));color:#fff;flex:none}
+.bubble-preview{display:inline-block;padding:5px 12px;border-radius:14px;font-size:calc(12.5px*var(--fs,1));background:#2ea6ff;color:#fff;flex:none}
 .bg-preview{width:34px;height:34px;border-radius:9px;flex:none;border:1px solid #e3e6ef;background-size:cover;background-position:center}
 .room-host-note{max-width:340px;margin:8px auto 0;padding:0 18px;text-align:center;font-size:calc(13px*var(--fs,1));color:#5b6070;line-height:1.55}
 .mem-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 6px;background:#fff;padding:16px 12px;text-align:center}
@@ -1971,6 +1971,7 @@ html[data-appearance="light"] .am-sub,html[data-appearance="light"] .am-self,htm
 .pcard::-webkit-scrollbar{display:none}
 .pcard-avatar{position:absolute;top:-46px;left:50%;transform:translateX(-50%);z-index:5;line-height:0}
 .pcard-avatar .avatar{border:4px solid #fff;box-shadow:0 8px 24px #0005}
+.pcard-avatar .avatar:has(.plus-frame-art,.avatar-frame-img){border-color:transparent}
 .pcard-avatar .online-dot{width:16px;height:16px;left:7px;right:auto;bottom:7px;border:3px solid #fff;z-index:2}
 .pcard-flag{position:absolute;top:14px;left:16px;font-size:calc(19px*var(--fs,1));color:#9aa0b4;padding:5px}
 .pcard-close{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:50%;background:#eef1f8;color:#555;font-size:calc(16px*var(--fs,1))}
@@ -3629,7 +3630,15 @@ html[data-app-theme] .chat-ptr{background:var(--at-surface);color:var(--at-text)
 html[data-app-theme] .msg-meta-bottom{color:var(--at-muted);text-shadow:none}
 html[data-app-theme] .msg-row .msg-actions-btn{color:var(--at-muted)}
 html[data-app-theme] .load-older-btn{background:var(--at-surface2);color:var(--at-text)}
-html[data-app-theme] .msg-row.me .bubble:not(.poll-bubble){background:var(--at-primary);color:var(--at-on-primary,#fff)}
+/* basic chat bubble follows the app theme (mine = primary, theirs =
+   tinted surface); purchased/image bubbles keep their inline css */
+.bubble.basic-bubble{background:#2ea6ff;color:#fff}
+html[data-app-theme] .msg-row .bubble.basic-bubble{background:color-mix(in srgb,var(--at-primary) 14%,var(--at-surface));color:var(--at-text);border:1px solid var(--at-border)}
+html[data-app-theme] .msg-row.me .bubble.basic-bubble{background:var(--at-primary);color:var(--at-on-primary,#fff);border-color:transparent}
+html[data-app-theme] .bubble.basic-bubble{background:var(--at-primary);color:var(--at-on-primary,#fff)}
+html[data-app-theme] .msg-row .bubble.basic-bubble .quote{background:color-mix(in srgb,var(--at-text) 10%,transparent);color:var(--at-muted)}
+html[data-app-theme] .msg-row.me .bubble.basic-bubble .quote{background:color-mix(in srgb,var(--at-on-primary,#fff) 20%,transparent);color:var(--at-on-primary,#fff)}
+html[data-app-theme] .bubble-preview{background:var(--at-primary);color:var(--at-on-primary,#fff)}
 html[data-app-theme] .composer{background:var(--at-surface);border-top:1px solid var(--at-border)}
 /* store + wheel */
 html[data-app-theme] .store-title{color:var(--at-text)}
@@ -5046,7 +5055,7 @@ function commIconInner(c,size=54){
   return esc(v); // legacy user-chosen community symbol stays as chosen
 }
 const frameCss=id=>{if(id==='frame-plus')return 'box-shadow:0 0 18px #f5d90a88;';const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
-const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*1.28);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusGold)" stroke-width="4.2"/><circle class="splus-shine" cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusShine)" stroke-width="4.2"/><circle cx="60" cy="60" r="47.9" fill="none" stroke="#fff3b0" stroke-width=".8" opacity=".55"/><circle cx="60" cy="60" r="53.1" fill="none" stroke="#b8860b" stroke-width=".8" opacity=".45"/></svg>`;};
+const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*120/101);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusGold)" stroke-width="4.2"/><circle class="splus-shine" cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusShine)" stroke-width="4.2"/><circle cx="60" cy="60" r="53.1" fill="none" stroke="#b8860b" stroke-width=".8" opacity=".45"/></svg>`;};
 const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(16,Math.round(size*.4)),h=Math.round(w*40/48),sway=Math.max(5,Math.round(size*.22));return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.38)}px;--sway:${sway}px" aria-hidden="true">${plusMark()}</span>`;};
 const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*(it.imgScale||1.45*512/436));return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
@@ -6250,7 +6259,7 @@ function renderChatProfileCard(){
   $('#profileCard').innerHTML=`
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
     <button class="pcard-close" title="إغلاق" aria-label="إغلاق" onclick="closeChatProfile()">${icon('x',18)}</button>
-    <div class="pcard-avatar">${isMe?hostAvatar(u,92,!!(d.returnTo&&d.returnTo.type==='room'&&chatState&&chatState.target==='room'&&chatState.id===d.returnTo.roomId&&chatState.room&&chatState.room.hostId===u.id)):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('${d.cid?'member':'global'}',${d.cid||'null'},${u.id})">${hostAvatar(u,92,!!(d.returnTo&&d.returnTo.type==='room'&&chatState&&chatState.target==='room'&&chatState.id===d.returnTo.roomId&&chatState.room&&chatState.room.hostId===u.id))}</button>`}</div>
+    <div class="pcard-avatar">${isMe?avatar(u,92):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('${d.cid?'member':'global'}',${d.cid||'null'},${u.id})">${avatar(u,92)}</button>`}</div>
     <div class="pcard-name">${chatCardName(u)}${leftCommunityHtml(u)}</div>
     <div class="pcard-username">${esc(u.username||'')}</div>
     ${isMe?`<div class="pcard-status">${esc(status)}</div>`:''}
@@ -12049,7 +12058,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''}" style="${m.type==='sticker'||m.type==='poll'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
+    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
     ${msgReactionsHtml(m)}
@@ -13003,7 +13012,7 @@ async function openRoomBubble(roomId,cid){
   openSheet(`<h3>${icon('chat',18)} ${L('أسلوب فقاعة الشات','Chat Bubble Style')}</h3>
     <p class="muted" style="line-height:1.8">${L('اختر فقاعة، أو ارجع للفقاعة الأساسية.','Pick a bubble, or go back to the basic bubble.')}</p>
     <div class="bubble-pick-grid">
-      <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div></div>
+      <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble basic-bubble" style="display:inline-block">${L('فقاعة الشات','Chat bubble')}</div></div>
       <div class="bubble-pick-name" data-no-i18n>${L('الفقاعة الأساسية','Basic bubble','Burbuja básica')}</div>
       ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">${L('استخدام الأساسية','Use basic','Usar la básica')}</button>`}</div>
       ${all.map(cell).join('')}
@@ -13215,7 +13224,7 @@ async function openDmBubble(userId,cid){
   openSheet(`<h3>${icon('chat',18)} ${L('ستايل فقاعة الشات','Chat Bubble Style')}</h3>
     <p class="muted" style="line-height:1.8">${L('اختر فقاعة لرسائلك في هذه المحادثة، أو ارجع للفقاعة الأساسية.','Pick a bubble for your messages in this chat, or go back to the basic bubble.')}</p>
     <div class="bubble-pick-grid">
-      <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;background:#2ea6ff;color:#fff">${L('فقاعة الشات','Chat bubble')}</div></div>
+      <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble basic-bubble" style="display:inline-block">${L('فقاعة الشات','Chat bubble')}</div></div>
       <div class="bubble-pick-name" data-no-i18n>${L('الفقاعة الأساسية','Basic bubble','Burbuja básica')}</div>
       ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'basic')">${L('استخدام الأساسية','Use basic','Usar la básica')}</button>`}</div>
       ${all.map(cell).join('')}
@@ -17671,7 +17680,7 @@ async function renderStore(cid=null){
           :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco')}" onclick="removeGlobalFrame()">+</button>`,!me.frame)}
       ${visible(byKind('frame')).map(cell).join('')}</div>`;
   }else if(storeTab==='Bubbles'){
-    body=`<div class="store-grid2">${plainCard(`<div class="bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:12px 18px;background:#2ea6ff;color:#fff">${L('أهلًا!','Hello!','¡Hola!')}</div>`,
+    body=`<div class="store-grid2">${plainCard(`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:12px 18px">${L('أهلًا!','Hello!','¡Hola!')}</div>`,
         L('الفقاعة الأساسية','Basic bubble','Burbuja básica'),L('فقاعة شات','Chat bubble','Burbuja de chat'),
         !me.bubble?`<span class="store-owned">✓ ${L('مملوك','Owned','Tuyo')}</span>`
           :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic','Usar la básica')}" onclick="removeGlobalBubble()">+</button>`,!me.bubble)}
