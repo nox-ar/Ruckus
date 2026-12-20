@@ -1007,7 +1007,7 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+  normalize(); seed(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -1748,6 +1748,20 @@ function applyOwnerSaudiStreakGap3d20261220(){
   m.checkins=kept.sort();
   console.log('Set owner Saudi check-in gap: missed '+gap.slice().sort().join(', ')+' (3 days)');
   return 1;
+}
+function applyMaintenanceOff20261220(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.maintenanceOff20261220At)return 0;
+  // One-time (owner request 2026-12-20): maintenance was left on while
+  // testing its themed screen, locking members out. Switch it off once;
+  // the owner can re-enable it any time from developer settings.
+  state.grants.maintenanceOff20261220At=now();
+  if(state.site&&state.site.maintenance&&state.site.maintenance.enabled){
+    state.site.maintenance={...state.site.maintenance,enabled:false,updatedAt:now()};
+    console.log('Maintenance switched off (one-time 2026-12-20)');
+    return 1;
+  }
+  return 0;
 }
 function applyPlusStreakRepairFreeOnceMigration(){
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};

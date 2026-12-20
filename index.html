@@ -2421,8 +2421,8 @@ html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
  background:linear-gradient(90deg,#f5d90a,#ff9f1a);color:#3a2a00;font-weight:900;font-size:calc(13px*var(--fs,1));line-height:1.55;
  padding:calc(8px + env(safe-area-inset-top)) 14px 8px;box-shadow:0 8px 22px #0007;white-space:pre-wrap;overflow-wrap:anywhere}
 #siteBanner .ui-icon{flex:none}
-#maintenanceWrap{position:fixed;inset:0;z-index:190;background:radial-gradient(circle at 18% 30%,#4c1d95cc,transparent 46%),radial-gradient(circle at 88% 72%,#0e4a7acc,transparent 44%),radial-gradient(circle at 50% 38%,#1b2a6b,#070b28 74%);
- display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden}
+#maintenanceWrap{position:fixed;inset:0;z-index:205;background:radial-gradient(circle at 18% 30%,#4c1d95cc,transparent 46%),radial-gradient(circle at 88% 72%,#0e4a7acc,transparent 44%),radial-gradient(circle at 50% 38%,#1b2a6b,#070b28 74%);
+ display:flex;align-items:center;justify-content:center;padding:22px;overflow-y:auto;overflow-x:hidden}
 #maintenanceWrap::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#ffffffcc 50%,transparent 51%),radial-gradient(1px 1px at 84% 12%,#ffffff99 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 30%,#ffffffb3 50%,transparent 51%),radial-gradient(1px 1px at 24% 42%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 52%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 8% 64%,#ffffff80 50%,transparent 51%),radial-gradient(1.5px 1.5px at 66% 78%,#ffffff99 50%,transparent 51%),radial-gradient(1px 1px at 36% 88%,#ffffff80 50%,transparent 51%),radial-gradient(1px 1px at 52% 8%,#ffffff99 50%,transparent 51%),radial-gradient(1.5px 1.5px at 94% 84%,#ffffff80 50%,transparent 51%);pointer-events:none}
 .maint-bg-logo{position:absolute;left:50%;top:47%;width:min(140vw,640px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.1;pointer-events:none;animation:maintBgDrift 14s ease-in-out infinite alternate}
 .maint-bg-logo i{position:absolute;inset:0;border:10px solid #7dd3fc;border-radius:50%}
@@ -2435,7 +2435,7 @@ html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
 @keyframes maintLogoPulse{0%,100%{box-shadow:0 0 26px #2ea6ff88,inset 0 0 24px #19d3ff55}50%{box-shadow:0 0 44px #2ea6ffcc,inset 0 0 30px #19d3ff88}}
 .maint-card h1{font-size:calc(30px*var(--fs,1));margin-top:14px;letter-spacing:.4px}
 .maint-chip{display:inline-block;margin-top:12px;padding:7px 26px;border:1.5px solid #f5c542;border-radius:999px;background:#3a2a0088;color:#f5c542;font-size:calc(16px*var(--fs,1));font-weight:900}
-.maint-gear-wrap{width:min(64vw,238px);margin:24px auto 4px;filter:drop-shadow(0 14px 30px #0009)}
+.maint-gear-wrap{width:min(52vw,200px);aspect-ratio:1;margin:18px auto 2px;filter:drop-shadow(0 14px 30px #0009)}
 .maint-gear{transform-origin:120px 120px;animation:maintGear 4s linear infinite}
 @keyframes maintGear{0%{transform:rotate(0)}5%{transform:rotate(30deg)}12.5%{transform:rotate(30deg)}17.5%{transform:rotate(60deg)}25%{transform:rotate(60deg)}30%{transform:rotate(90deg)}37.5%{transform:rotate(90deg)}42.5%{transform:rotate(120deg)}50%{transform:rotate(120deg)}55%{transform:rotate(150deg)}62.5%{transform:rotate(150deg)}67.5%{transform:rotate(180deg)}75%{transform:rotate(180deg)}80%{transform:rotate(210deg)}87.5%{transform:rotate(210deg)}92.5%{transform:rotate(240deg)}100%{transform:rotate(270deg)}}
 .maint-card h2{font-size:calc(34px*var(--fs,1));margin-top:14px;font-weight:900}
@@ -2767,7 +2767,7 @@ html[data-app-theme] .comm-tab{color:var(--at-muted)}
 html[data-app-theme] .comm-tab.on{color:var(--at-primary);border-bottom-color:var(--at-primary)}
 html[data-app-theme] .drawer{background:var(--at-surface);color:var(--at-text)}
 html[data-app-theme] .sheet:not(.profile-menu-sheet):not(.mod-ws-sheet):not(.mod-ban-sheet):not(.post-menu-sheet):not(.comm-menu-sheet):not(.host-transfer-sheet):not(.role-action-sheet){background:var(--at-surface);color:var(--at-text)}
-html[data-app-theme] .profile2-top{background:radial-gradient(circle at 88% -8%,var(--at-accent2)55,transparent 34%),linear-gradient(165deg,var(--at-bg2),var(--at-bg) 70%);color:var(--at-text)}
+html[data-app-theme] .profile2-top{background:radial-gradient(circle at 88% -8%,color-mix(in srgb,var(--at-accent2) 33%,transparent),transparent 34%),linear-gradient(165deg,var(--at-bg2),var(--at-bg) 70%);color:var(--at-text)}
 html[data-app-theme] .profile2-username{color:var(--at-muted)}
 html[data-app-theme] .profile2-edit,html[data-app-theme] .profile2-follow{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:#fff}
 html[data-app-theme] .dsizes-wrap,html[data-app-theme] .theme-dark{background:linear-gradient(180deg,var(--at-bg2),var(--at-bg) 240px);color:var(--at-text)}
@@ -3416,25 +3416,25 @@ select{color-scheme:light}
    inline-colored links, hints, language switcher). No data-app-theme
    (the «current» theme) = unchanged. */
 html[data-app-theme] body{background:var(--at-bg);color:var(--at-text)}
-html[data-app-theme] #app{background:radial-gradient(circle at 85% -5%,var(--at-accent2)40,transparent 42%),linear-gradient(180deg,var(--at-bg2),var(--at-bg) 55%);color:var(--at-text)}
+html[data-app-theme] #app{background:radial-gradient(circle at 85% -5%,color-mix(in srgb,var(--at-accent2) 25%,transparent),transparent 42%),linear-gradient(180deg,var(--at-bg2),var(--at-bg) 55%);color:var(--at-text)}
 html[data-app-theme] .auth-wrap{color:var(--at-text)}
 html[data-app-theme] .auth-wrap h1{color:var(--at-text)}
 html[data-app-theme] .auth-wrap .muted{color:var(--at-muted)}
 html[data-app-theme] .auth-wrap .card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 10px 30px #0000001f}
 html[data-app-theme] .auth-wrap input{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
 html[data-app-theme] .auth-wrap input::placeholder{color:var(--at-muted)}
-html[data-app-theme] .auth-wrap input:focus{border-color:var(--at-primary);outline:2px solid var(--at-primary)44}
+html[data-app-theme] .auth-wrap input:focus{border-color:var(--at-primary);outline:2px solid color-mix(in srgb,var(--at-primary) 27%,transparent)}
 html[data-app-theme] .auth-wrap .btn.primary{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2))!important;color:#fff}
 html[data-app-theme] .auth-wrap .btn:not(.primary){background:var(--at-surface2);color:var(--at-text)}
 html[data-app-theme] .auth-wrap a{color:var(--at-primary)!important}
 html[data-app-theme] .auth-wrap .forgot-row a,html[data-app-theme] .auth-wrap .gmail-hint{color:var(--at-muted)!important}
-html[data-app-theme] .auth-wrap .logo-ring{background:radial-gradient(circle at 50% 45%,var(--at-surface2),var(--at-bg2));border-color:var(--at-primary);box-shadow:0 0 34px var(--at-primary)66,inset 0 0 24px var(--at-accent2)44;color:var(--at-text)}
+html[data-app-theme] .auth-wrap .logo-ring{background:radial-gradient(circle at 50% 45%,var(--at-surface2),var(--at-bg2));border-color:var(--at-primary);box-shadow:0 0 34px color-mix(in srgb,var(--at-primary) 40%,transparent),inset 0 0 24px color-mix(in srgb,var(--at-accent2) 27%,transparent);color:var(--at-text)}
 html[data-app-theme] .auth-wrap .lang-dd-btn{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
 html[data-app-theme] .auth-wrap .err{color:#e5484d}
 
-html[data-app-theme] #maintenanceWrap{background:radial-gradient(circle at 18% 30%,var(--at-accent2)55,transparent 46%),radial-gradient(circle at 88% 72%,var(--at-primary)55,transparent 44%),radial-gradient(circle at 50% 38%,var(--at-bg2),var(--at-bg) 74%);color:var(--at-text)}
+html[data-app-theme] #maintenanceWrap{background:radial-gradient(circle at 18% 30%,color-mix(in srgb,var(--at-accent2) 33%,transparent),transparent 46%),radial-gradient(circle at 88% 72%,color-mix(in srgb,var(--at-primary) 33%,transparent),transparent 44%),radial-gradient(circle at 50% 38%,var(--at-bg2),var(--at-bg) 74%);color:var(--at-text)}
 html[data-app-theme] .maint-card{color:var(--at-text)}
-html[data-app-theme] .maint-card .logo-ring{background:radial-gradient(circle at 50% 45%,var(--at-surface2),var(--at-bg2));border-color:var(--at-primary);box-shadow:0 0 34px var(--at-primary)66,inset 0 0 24px var(--at-accent2)44;color:var(--at-text)}
+html[data-app-theme] .maint-card .logo-ring{background:radial-gradient(circle at 50% 45%,var(--at-surface2),var(--at-bg2));border-color:var(--at-primary);box-shadow:0 0 34px color-mix(in srgb,var(--at-primary) 40%,transparent),inset 0 0 24px color-mix(in srgb,var(--at-accent2) 27%,transparent);color:var(--at-text)}
 html[data-app-theme] .maint-chip{border-color:var(--at-accent2);background:var(--at-surface);color:var(--at-accent2)}
 html[data-app-theme] .maint-msg{color:var(--at-muted)}
 html[data-app-theme] .maint-bg-logo i{border-color:var(--at-primary)}
@@ -3443,9 +3443,48 @@ html[data-app-theme] .maint-bg-logo b{color:var(--at-text)}
 html[data-app-theme] .maint-gear rect{fill:var(--at-accent2)}
 html[data-app-theme] .maint-gear-wrap stop:first-child{stop-color:var(--at-accent2)}
 html[data-app-theme] .maint-gear-wrap stop:last-child{stop-color:var(--at-primary)}
-html[data-app-theme] .maint-gear-wrap svg>circle{fill:var(--at-surface)99;stroke:var(--at-primary)}
+html[data-app-theme] XX>circle{fill:color-mix(in srgb,var(--at-surface) 60%,transparent);stroke:var(--at-primary)}
 html[data-app-theme] .maint-progress{background:var(--at-border)}
 html[data-app-theme] .maint-progress i{background:linear-gradient(90deg,var(--at-primary),var(--at-accent2))}
+/* Splash + maintenance + dev switch follow the app theme (pastel/Jeddah).
+   Also fixes: maintenance background was transparent (invalid
+   var()+alpha colors) so sign-in showed through and the gear disc was
+   huge/black; dev switch track was white-on-white under pastel. */
+html[data-app-theme] #splash{background:radial-gradient(circle at 18% 30%,color-mix(in srgb,var(--at-accent2) 33%,transparent),transparent 46%),radial-gradient(circle at 88% 72%,color-mix(in srgb,var(--at-primary) 33%,transparent),transparent 44%),radial-gradient(circle at 50% 38%,var(--at-bg2),var(--at-bg) 74%);color:var(--at-text)}
+html[data-app-theme] #splash::before{opacity:.35}
+html[data-app-theme] .splash-bg-logo i{border-color:var(--at-primary)}
+html[data-app-theme] .splash-bg-logo i:nth-child(2){border-color:var(--at-accent2)}
+html[data-app-theme] .splash-bg-logo b{color:var(--at-text)}
+html[data-app-theme] #splash .splash-best{color:var(--at-text);text-shadow:0 0 20px color-mix(in srgb,var(--at-primary) 40%,transparent)}
+html[data-app-theme] #splash .logo-ring{background:radial-gradient(circle at 50% 45%,var(--at-surface2),var(--at-bg2));border-color:var(--at-primary);outline-color:color-mix(in srgb,var(--at-accent2) 40%,transparent);box-shadow:0 0 44px color-mix(in srgb,var(--at-primary) 40%,transparent),inset 0 0 28px color-mix(in srgb,var(--at-accent2) 27%,transparent);color:var(--at-text)}
+html[data-app-theme] #splash .splash-rings i{border-color:color-mix(in srgb,var(--at-primary) 33%,transparent)}
+html[data-app-theme] #splash .splash-rings i:nth-child(2){border-color:color-mix(in srgb,var(--at-accent2) 33%,transparent)}
+html[data-app-theme] #splash .logo-ring::before{background:var(--at-primary);box-shadow:0 0 10px var(--at-primary)}
+html[data-app-theme] #splash .logo-ring::after{background:var(--at-accent2);box-shadow:0 0 10px var(--at-accent2)}
+html[data-app-theme] #splash h1{color:var(--at-text)}
+html[data-app-theme] #splash .splash-tag{color:var(--at-muted)}
+html[data-app-theme] #splash .splash-dua{color:var(--at-primary);text-shadow:none}
+html[data-app-theme] #splash .splash-dua::after{background:linear-gradient(90deg,transparent,var(--at-primary),var(--at-accent2),var(--at-primary),transparent)}
+html[data-app-theme] #splash .splash-pct{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+html[data-app-theme] #splash .splash-bar{background:color-mix(in srgb,var(--at-primary) 14%,transparent);border-color:var(--at-border)}
+html[data-app-theme] #splash .splash-fill{background:linear-gradient(90deg,var(--at-accent2),var(--at-primary));background-size:310px 100%}
+html[data-app-theme] #splash .splash-ball{background:radial-gradient(circle at 35% 35%,#fff,var(--at-accent2) 45%,var(--at-primary))}
+html[data-app-theme] #splash .splash-dev{color:var(--at-muted)}
+#maintenanceWrap{background-color:#070b28}
+html[data-app-theme] #maintenanceWrap{background-color:var(--at-bg)}
+.maint-gear-wrap svg{display:block;width:100%;height:100%}
+.maint-card{max-height:100%;margin:auto}
+html[data-app-theme] .dev-card p{color:var(--at-muted)}
+html[data-app-theme] .dev-card label{color:var(--at-text)}
+html[data-app-theme] .dev-section-back{background:var(--at-surface2);color:var(--at-text);border:1px solid var(--at-border)}
+html[data-app-theme] .dev-switch i{background:var(--at-surface2);border:2px solid var(--at-muted)}
+html[data-app-theme] .dev-switch i::after{background:var(--at-muted);top:1px}
+html[data-app-theme] .dev-switch input:checked+i{background:#e5484d;border-color:#e5484d}
+html[data-app-theme] .dev-switch input:checked+i::after{background:#fff}
+.dev-card label.dev-switch-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dev-switch-row b{white-space:nowrap}
+.dev-switch-row .muted{white-space:nowrap}
+
 
 /* font-size safeguards: bigger text must never break the layout */
 html,body{overflow-x:clip}
