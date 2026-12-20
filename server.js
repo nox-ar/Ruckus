@@ -1650,7 +1650,7 @@ function changeCoins(user,amount,opts={}){
   const entry={id:nextId('coinLedger'),userId:user.id,amount,balanceAfter:user.coins,
     type:clean(opts.type,40)||'adjustment',title:clean(opts.title,80)||'حركة عملات',
     description:clean(opts.description,160),communityId:opts.communityId||null,
-    counterpartyId:opts.counterpartyId||null,postId:opts.postId||null,gift:!!opts.gift,createdAt:now()};
+    counterpartyId:opts.counterpartyId||null,postId:opts.postId||null,roomId:opts.roomId||null,gift:!!opts.gift,createdAt:now()};
   state.coinLedger.push(entry);
   state.coinLedger=state.coinLedger.filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
   return entry;
@@ -5155,27 +5155,33 @@ async function api(req,res,url){
     const cid=+url.searchParams.get('communityId')||0;
     if(!room||room.communityId!==cid||room.hostId!==me.id)
       return send(res,403,{error:'التبرعات المستلمة تظهر لهوست الغرفة فقط'});
-    const received=state.coinLedger
-      .filter(x=>x.userId===me.id&&x.type==='donation-received'&&+x.amount>0)
+    // Only donations made in THIS chat: host donations are recorded as
+    // donation messages in the room, so scope strictly to this room and
+    // to donations addressed to the current host. Donations from other
+    // chats, posts or profiles never appear here.
+    const received=state.messages
+      .filter(m=>m.roomId===room.id&&m.type==='donation'&&m.donation&&+m.donation.toId===me.id)
+      .map(m=>({id:m.id,donorId:+m.donation.fromId||m.authorId,
+        amount:Math.max(0,Math.trunc(+(m.donation.received!=null?m.donation.received:(+m.donation.amount||0)-(+m.donation.communityShare||0))||0)),
+        message:clean(m.donation.message,160),createdAt:+m.createdAt||0}))
+      .filter(x=>x.amount>0)
       .sort((a,b)=>b.createdAt-a.createdAt);
+    const comm=state.communities.find(c=>c.id===room.communityId);
     const donations=received.slice(0,100).map(x=>{
-      const donor=x.counterpartyId?userById(x.counterpartyId):null;
-      const membership=donor&&x.communityId?state.memberships.find(m=>m.userId===donor.id&&m.communityId===x.communityId):null;
+      const donor=x.donorId?userById(x.donorId):null;
+      const membership=donor?state.memberships.find(m=>m.userId===donor.id&&m.communityId===room.communityId):null;
       const view=donor?(membership?memberView(membership,me.id):publicUser(donor,me.id)):null;
-      const comm=x.communityId?state.communities.find(c=>c.id===x.communityId):null;
-      const description=String(x.description||'');
-      const sep=description.indexOf(' — ');
-      return {id:x.id,amount:Math.trunc(+x.amount||0),createdAt:+x.createdAt||0,
-        communityId:x.communityId||null,communityName:comm?comm.name:'',
-        message:sep>=0?description.slice(sep+3):'',
+      return {id:x.id,amount:x.amount,createdAt:x.createdAt,
+        communityId:room.communityId,communityName:comm?comm.name:'',
+        roomId:room.id,message:x.message,
         donor:view?{id:view.id,name:view.localName||view.name,username:view.username||'',
           avatar:view.avatar||'',color:view.color,accent:view.accentLocal||view.accent,
           frame:view.frameLocal||view.frame,plus:!!view.plus,online:!!view.online}:null};
     });
-    return send(res,200,{donations,
-      totalReceived:received.reduce((sum,x)=>sum+Math.max(0,Math.trunc(+x.amount||0)),0),
+    return send(res,200,{donations,roomId:room.id,
+      totalReceived:received.reduce((sum,x)=>sum+x.amount,0),
       donationCount:received.length,
-      donorCount:new Set(received.map(x=>x.counterpartyId).filter(Boolean)).size});
+      donorCount:new Set(received.map(x=>x.donorId).filter(Boolean)).size});
   }
   if(route==='wallet/donate-info'&&method==='GET'){
     if(needAuth())return;
@@ -5232,12 +5238,12 @@ async function api(req,res,url){
     // keeps recipient + community === amount, so no coin is lost.
     const communityShare=validCid?Math.floor(amount*0.10):0;
     const received=amount-communityShare;
-    changeCoins(me,-amount,{type:'donation-sent',title:'تبرع مرسل',description:(message?to.name+' — '+message:to.name)+(communityShare?' (وصل '+received+' و'+communityShare+' لمحفظة المجتمع)':''),communityId:validCid,counterpartyId:to.id,postId:donatePost?donatePost.id:null,gift:true});
-    changeCoins(to,received,{type:'donation-received',title:'تبرع مستلم',description:message?me.name+' — '+message:me.name,communityId:validCid,counterpartyId:me.id,postId:donatePost?donatePost.id:null,gift:true});
+    changeCoins(me,-amount,{type:'donation-sent',title:'تبرع مرسل',description:(message?to.name+' — '+message:to.name)+(communityShare?' (وصل '+received+' و'+communityShare+' لمحفظة المجتمع)':''),communityId:validCid,counterpartyId:to.id,postId:donatePost?donatePost.id:null,roomId:hostRoom?hostRoom.id:null,gift:true});
+    changeCoins(to,received,{type:'donation-received',title:'تبرع مستلم',description:message?me.name+' — '+message:me.name,communityId:validCid,counterpartyId:me.id,postId:donatePost?donatePost.id:null,roomId:hostRoom?hostRoom.id:null,gift:true});
     if(validCid){
       comm.walletCoins=Math.max(0,Math.trunc(+comm.walletCoins||0))+communityShare;
       comm.donationLedger=[...(Array.isArray(comm.donationLedger)?comm.donationLedger:[]),
-        {id:now()+Math.floor(Math.random()*1000),fromId:me.id,toId:to.id,amount,received,communityShare,message,postId:donatePost?donatePost.id:null,createdAt:now()}].slice(-500);
+        {id:now()+Math.floor(Math.random()*1000),fromId:me.id,toId:to.id,amount,received,communityShare,message,postId:donatePost?donatePost.id:null,roomId:hostRoom?hostRoom.id:null,createdAt:now()}].slice(-500);
     }
     notify(to.id,'gift',me.name+' تبرع لك بـ'+received+' عملة'+(communityShare?' و'+communityShare+' راحت لمحفظة المجتمع':'')+(message?' — '+message:''),'wallet',validCid);
     let hostMessage=null;
