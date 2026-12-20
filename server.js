@@ -579,7 +579,12 @@ function normalize(){
     createdAt:d.createdAt||now(),updatedAt:d.updatedAt||d.createdAt||now()}));
   const normMsg=m=>{ if(m.quoteId===undefined)m.quoteId=null; m.type=m.type||'text'; m.sticker=m.sticker||''; m.audio=m.audio||''; m.duration=+m.duration||0; m.hidden=!!m.hidden; };
   state.messages.forEach(normMsg);
-  state.dms.forEach(d=>{d.communityId=+d.communityId||null;(d.messages||[]).forEach(normMsg);});
+  state.dms.forEach(d=>{d.communityId=+d.communityId||null;(d.messages||[]).forEach(normMsg);
+    /* DM invitations: conversations that predate them are accepted as-is;
+       only a conv explicitly created as an invitation can be pending. */
+    if(!['pending','accepted','declined'].includes(d.inviteStatus))d.inviteStatus='accepted';
+    d.inviteFrom=+d.inviteFrom||0;d.inviteAt=+d.inviteAt||0;d.inviteRespondedAt=+d.inviteRespondedAt||0;
+    if(d.inviteStatus!=='accepted'&&!d.userIds.includes(d.inviteFrom))d.inviteStatus='accepted';});
   state.favMessages.forEach(f=>{f.communityId=+f.communityId||null;});
   state.rooms.forEach(r=>{
     const comm=state.communities.find(c=>c.id===r.communityId);
@@ -2586,6 +2591,13 @@ function dmPref(uid,otherId,create=false,cid=null){
   if(!x&&create){x={...def};state.dmPrefs.push(x);}
   return x||def;
 }
+const DM_INVITE_RETRY_MS=24*3600e3;
+const dmInviteView=(conv,meId)=>{if(!conv)return {status:'none',fromId:0,mine:false,at:0,respondedAt:0,retryAt:0};
+  const status=['pending','accepted','declined'].includes(conv.inviteStatus)?conv.inviteStatus:'accepted';
+  return {status,fromId:+conv.inviteFrom||0,mine:+conv.inviteFrom===meId,at:+conv.inviteAt||0,
+    respondedAt:+conv.inviteRespondedAt||0,
+    retryAt:status==='declined'&&+conv.inviteFrom===meId?(+conv.inviteRespondedAt||0)+DM_INVITE_RETRY_MS:0};};
+const dmAccepted=conv=>!conv||!['pending','declined'].includes(conv.inviteStatus);
 const dmPrefsView=(uid,otherId,cid=null)=>{const p=dmPref(uid,otherId,false,cid);return {notify:p.notify,pinned:!!p.pinned,bubble:p.bubble||'',background:p.background||'',leftAt:+p.leftAt||0};};
 const isCoHostEarly=(uid,r)=>!!uid&&Array.isArray(r.coHosts)&&r.coHosts.includes(uid);
 const canManageRoom=(uid,r)=>!!uid&&!!activeMember(uid,r.communityId)&&(r.hostId===uid||isCoHostEarly(uid,r));
@@ -3074,7 +3086,7 @@ function pushCategoryOf(type){
   if(['like','repost'].includes(type))return 'likes';
   if(['comment','wall'].includes(type))return 'comments';
   if(type==='follow')return 'follows';
-  if(['game-invite','room-invite','join-request'].includes(type))return 'invites';
+  if(['game-invite','room-invite','join-request','dm-invite','dm-invite-accepted'].includes(type))return 'invites';
   return 'other';
 }
 const b64url=buf=>Buffer.from(buf).toString('base64url');
@@ -5445,7 +5457,7 @@ async function api(req,res,url){
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&(+d.communityId||null)===c.id
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))
-          .reduce((s,d)=>s+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
+          .reduce((s,d)=>s+(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id?1:0)+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
         live:canLookInside?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
     }
     if(sub==='online'&&method==='GET'){
@@ -7314,7 +7326,10 @@ async function api(req,res,url){
   if(route==='my-chats'&&method==='GET'){
     if(needAuth())return;
     const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)&&inMySection(state.communities.find(c=>c.id===m.communityId),me)).map(m=>m.communityId);
-    const dms=state.dms.filter(d=>{const dcid=+d.communityId||null;if(dcid?!mine.includes(dcid):(['en','es'].includes(d.section)?d.section:'ar')!==userSection(me))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id),false,dcid);return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||0)-((a.lastMessage&&a.lastMessage.createdAt)||0)));
+    const dms=state.dms.filter(d=>{const dcid=+d.communityId||null;if(dcid?!mine.includes(dcid):(['en','es'].includes(d.section)?d.section:'ar')!==userSection(me))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id),false,dcid);
+      if(d.inviteStatus==='declined'&&+d.inviteFrom!==me.id)return false;
+      if(d.inviteStatus==='pending')return (+d.inviteAt||0)>pf.leftAt;
+      return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||b.inviteAt||0)-((a.lastMessage&&a.lastMessage.createdAt)||a.inviteAt||0)));
     return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id&&state.follows.some(x=>x.fromId===me.id&&x.toId===f.favId)&&state.follows.some(x=>x.fromId===f.favId&&x.toId===me.id)).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
@@ -7339,7 +7354,7 @@ async function api(req,res,url){
     state.favorites.push({userId:me.id,favId:targetId});
     save(); return send(res,200,{ok:true,favorite:true});
   }
-  const dm=route.match(/^dms\/(\d+)(\/(typing|read|search|settings|clear|favorites|leave))?$/);
+  const dm=route.match(/^dms\/(\d+)(\/(typing|read|search|settings|clear|favorites|leave|invite))?$/);
   if(dm){
     if(needAuth())return;
     const other=userById(+dm[1]); if(!other) return send(res,404,{error:'المستخدم غير موجود'});
@@ -7348,6 +7363,62 @@ async function api(req,res,url){
     const scopeCid=reqCid&&state.communities.some(c=>c.id===reqCid)&&activeMember(me.id,reqCid)?reqCid:null;
     if(reqCid&&!scopeCid)return send(res,403,{error:'انضم للمجتمع أولًا'});
     let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id)&&(+d.communityId||null)===scopeCid);
+    const inviteScopeName=scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||'المجتمع'):'العالمي';
+    const sendDmInvite=()=>{
+      conv={id:nextId('dm'),userIds:[me.id,other.id],communityId:scopeCid,messages:[],
+        section:scopeCid?communitySection(state.communities.find(c=>c.id===scopeCid)):userSection(me),
+        createdAt:now(),inviteStatus:'pending',inviteFrom:me.id,inviteAt:now(),inviteRespondedAt:0};
+      state.dms.push(conv);
+      const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;
+      const avatar=pushAvatarFor(me,scopeCid,other.id);
+      notify(other.id,'dm-invite',nicknameOf(me.id,scopeCid)+' يدعوك لمحادثة خاصة ('+inviteScopeName+')',
+        'dm:'+me.id,scopeCid,{fromId:me.id,pushTitle:nicknameOf(me.id,scopeCid),
+          pushBody:'دعوة محادثة خاصة — '+inviteScopeName,pushIcon:avatar,pushBadge:avatar});
+      save();return conv;};
+    if(dm[3]==='invite'&&method==='POST'){
+      if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+      const action=body.action||'send';
+      if(action==='send'){
+        if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
+        if(!conv){sendDmInvite();return send(res,201,{ok:true,invite:dmInviteView(conv,me.id)});}
+        if(dmAccepted(conv))return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
+        if(conv.inviteStatus==='pending'){
+          if(+conv.inviteFrom===me.id)return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
+          /* Inviting back while their invitation is pending accepts it. */
+          conv.inviteStatus='accepted';conv.inviteRespondedAt=now();save();
+          return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});}
+        /* declined */
+        if(+conv.inviteFrom!==me.id){
+          /* The person who declined may start a fresh invitation. */
+          state.dms=state.dms.filter(d=>d!==conv);sendDmInvite();
+          return send(res,201,{ok:true,invite:dmInviteView(conv,me.id)});}
+        const retryAt=(+conv.inviteRespondedAt||0)+DM_INVITE_RETRY_MS;
+        if(now()<retryAt)return send(res,429,{error:'انرفضت دعوتك — تقدر ترسل دعوة جديدة بعد يوم',invite:dmInviteView(conv,me.id)});
+        state.dms=state.dms.filter(d=>d!==conv);sendDmInvite();
+        return send(res,201,{ok:true,invite:dmInviteView(conv,me.id)});
+      }
+      if(!conv)return send(res,404,{error:'ما فيه دعوة محادثة'});
+      if(action==='accept'||action==='decline'){
+        if(conv.inviteStatus!=='pending'||+conv.inviteFrom===me.id)
+          return send(res,400,{error:'ما فيه دعوة بانتظار ردك',invite:dmInviteView(conv,me.id)});
+        conv.inviteStatus=action==='accept'?'accepted':'declined';
+        conv.inviteRespondedAt=now();
+        const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;
+        if(action==='accept'){
+          const avatar=pushAvatarFor(me,scopeCid,other.id);
+          notify(other.id,'dm-invite-accepted',nicknameOf(me.id,scopeCid)+' قبل دعوة المحادثة الخاصة ('+inviteScopeName+')',
+            'dm:'+me.id,scopeCid,{fromId:me.id,pushTitle:nicknameOf(me.id,scopeCid),
+              pushBody:'قبل دعوة المحادثة — '+inviteScopeName,pushIcon:avatar,pushBadge:avatar});}
+        save();return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
+      }
+      if(action==='cancel'){
+        if(conv.inviteStatus!=='pending'||+conv.inviteFrom!==me.id)
+          return send(res,400,{error:'ما فيه دعوة منك لإلغائها',invite:dmInviteView(conv,me.id)});
+        state.dms=state.dms.filter(d=>d!==conv);save();
+        return send(res,200,{ok:true,invite:dmInviteView(null,me.id)});
+      }
+      return send(res,400,{error:'إجراء غير صحيح'});
+    }
     if(!conv){
       if(!(method==='POST'&&!dm[3])){
         const emptyValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
@@ -7366,10 +7437,12 @@ async function api(req,res,url){
         }
         if(dm[3]==='clear'||dm[3]==='leave'){const pf=dmPref(me.id,other.id,true,scopeCid);if(dm[3]==='leave')pf.leftAt=now();save();return send(res,200,{ok:true,myPrefs:dmPrefsView(me.id,other.id,scopeCid)});}
         if(dm[3])return send(res,200,{ok:true,typing:[],unread:0});
-        return send(res,200,{communityId:scopeCid,other:emptyOther,myPrefs:dmPrefsView(me.id,other.id,scopeCid),blocked:eitherBlocked(me.id,other.id),messages:[],hasMore:false,hasNewer:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,typing:[],readUpTo:0,unread:0,deletedIds:[],mentionMembers:[{id:other.id,name:nicknameOf(other.id,emptyValid),localName:'',username:other.username,avatar:emptyOther?emptyOther.avatar:other.avatar,online:emptyOther?emptyOther.online:false,role:null,level:1,color:other.color,accent:other.accent,accentLocal:'',frame:visibleFrame(other,other.frame),frameLocal:'',plus:isPlus(other),profileReset:false}]});
+        return send(res,200,{communityId:scopeCid,invite:dmInviteView(null,me.id),other:emptyOther,myPrefs:dmPrefsView(me.id,other.id,scopeCid),blocked:eitherBlocked(me.id,other.id),messages:[],hasMore:false,hasNewer:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,typing:[],readUpTo:0,unread:0,deletedIds:[],mentionMembers:[{id:other.id,name:nicknameOf(other.id,emptyValid),localName:'',username:other.username,avatar:emptyOther?emptyOther.avatar:other.avatar,online:emptyOther?emptyOther.online:false,role:null,level:1,color:other.color,accent:other.accent,accentLocal:'',frame:visibleFrame(other,other.frame),frameLocal:'',plus:isPlus(other),profileReset:false}]});
       }
       if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
-      conv={id:nextId('dm'),userIds:[me.id,other.id],communityId:scopeCid,messages:[],section:scopeCid?communitySection(state.communities.find(c=>c.id===scopeCid)):userSection(me),createdAt:now()};state.dms.push(conv);save();
+      if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+      sendDmInvite();
+      return send(res,403,{error:'أرسلنا دعوة محادثة — تقدر ترسل بعد ما يقبلها',invite:dmInviteView(conv,me.id)});
     }
     const dmKey='dm:'+(scopeCid||0)+':'+[me.id,other.id].sort((a,b)=>a-b).join(':');
     const dmMsgView=(m,ctxCid)=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
@@ -7384,6 +7457,7 @@ async function api(req,res,url){
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
         quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
     if(dm[3]==='typing'&&method==='POST'){
+      if(!dmAccepted(conv))return send(res,200,{ok:true,typing:[],invite:dmInviteView(conv,me.id)});
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       setTyping(dmKey,me.id,body.typing!==false);
       return send(res,200,{ok:true,typing:typingUsers(dmKey,me.id)});
@@ -7409,6 +7483,10 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true});
     }
     if(dm[3]==='leave'&&method==='POST'){
+      if(conv.inviteStatus==='pending'){
+        if(+conv.inviteFrom===me.id)state.dms=state.dms.filter(d=>d!==conv);
+        else{conv.inviteStatus='declined';conv.inviteRespondedAt=now();}
+        save();return send(res,200,{ok:true,invite:dmInviteView(conv.inviteStatus==='declined'?conv:null,me.id)});}
       const pf=dmPref(me.id,other.id,true,scopeCid);
       pf.leftAt=now();pf.pinned=false;
       save();return send(res,200,{ok:true});
@@ -7428,7 +7506,7 @@ async function api(req,res,url){
       save();return send(res,200,{favorite:want});
     }
     if(dm[3]==='search'&&method==='GET'){
-      if(eitherBlocked(me.id,other.id))return send(res,200,{results:[]});
+      if(eitherBlocked(me.id,other.id)||!dmAccepted(conv))return send(res,200,{results:[]});
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
       if(!q)return send(res,200,{results:[]});
       const sValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
@@ -7436,12 +7514,12 @@ async function api(req,res,url){
         .slice(-100).reverse().map(m=>dmMsgView(m,sValid))});
     }
     if(method==='GET'&&!dm[3]){
-      if(eitherBlocked(me.id,other.id)) return send(res,200,{other:publicUser(other,me.id),blocked:true,messages:[],hasMore:false,typing:[]});
+      if(eitherBlocked(me.id,other.id)) return send(res,200,{communityId:scopeCid,invite:dmInviteView(conv,me.id),other:publicUser(other,me.id),blocked:true,messages:[],hasMore:false,typing:[]});
       settleExpiredPolls(conv.messages,(m,r)=>{
         conv.messages.push({id:nextId('message'),authorId:m.authorId,type:'poll-result',
           body:r.winners.join('، '),pollResult:r,mentions:[],quoteId:null,clientId:'',read:false,createdAt:now()});});
       const myDmPref=dmPref(me.id,other.id,false,scopeCid);
-      const page=pageMessages(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),url);
+      const page=pageMessages(dmAccepted(conv)?conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)):[],url);
       const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
       const wantRead=url.searchParams.get('read')!=='0'
         &&!url.searchParams.get('before')&&!url.searchParams.get('around');
@@ -7454,14 +7532,14 @@ async function api(req,res,url){
         deletedIds:conv.messages.filter(m=>m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id),rxNow:now()};
       const validCtx=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
       if(url.searchParams.get('lite')==='1')
-        return send(res,200,{communityId:scopeCid,...meta,myPrefs:dmPrefsView(me.id,other.id,scopeCid),other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
+        return send(res,200,{communityId:scopeCid,invite:dmInviteView(conv,me.id),...meta,myPrefs:dmPrefsView(me.id,other.id,scopeCid),other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
           reactionUpdates:reactionUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,validCtx,+url.searchParams.get('rxAfter')||0),
           pollUpdates:pollUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,+url.searchParams.get('plAfter')||0),
           messages:page.messages.map(m=>dmMsgView(m,validCtx))});
       const otherNick=nicknameOf(other.id,validCtx);
       const otherMem=validCtx?memberOf(other.id,validCtx):null;
       const otherView=otherMem?memberView(otherMem,me.id):publicUser(other,me.id);
-      return send(res,200,{communityId:scopeCid,other:validCtx?otherView:publicUser(other,me.id),myPrefs:dmPrefsView(me.id,other.id,scopeCid),blocked:false,...meta,
+      return send(res,200,{communityId:scopeCid,invite:dmInviteView(conv,me.id),other:validCtx?otherView:publicUser(other,me.id),myPrefs:dmPrefsView(me.id,other.id,scopeCid),blocked:false,...meta,
         mentionMembers:[{id:other.id,name:otherNick,localName:otherMem?(otherMem.localName||(otherMem.profileReset?'عضو مخالف':'')):'',
           username:otherView?otherView.username:other.username,avatar:otherView?otherView.avatar:other.avatar,
           online:otherView?otherView.online:false,role:otherMem?otherMem.role:null,
@@ -7472,6 +7550,10 @@ async function api(req,res,url){
     }
     if(method==='POST'&&!dm[3]){
       if(eitherBlocked(me.id,other.id)) return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+      if(!dmAccepted(conv)){
+        if(conv.inviteStatus==='pending'&&+conv.inviteFrom===other.id){
+          conv.inviteStatus='accepted';conv.inviteRespondedAt=now();save();
+        }else return send(res,403,{error:conv.inviteStatus==='declined'?'انرفضت دعوة المحادثة':'بانتظار قبول دعوة المحادثة',invite:dmInviteView(conv,me.id)});}
       const clientId=clean(body.clientId,80);
       if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
       const validCtx=scopeCid;
@@ -7630,9 +7712,11 @@ function dmView(d,meId){
   const otherId=d.userIds.find(id=>id!==meId), dcid=+d.communityId||null, pref=dmPref(meId,otherId,false,dcid);
   const alive=d.messages.filter(m=>!m.deleted&&m.id>(pref.clearedBeforeId||0)), last=alive[alive.length-1];
   const comm=dcid?state.communities.find(c=>c.id===dcid):null, om=dcid?memberOf(otherId,dcid):null;
+  const invite=dmInviteView(d,meId);
   return {id:d.id,communityId:dcid,communityName:comm?comm.name:'',pinned:!!pref.pinned,other:om?memberView(om,meId):publicUser(userById(otherId),meId),
-    lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
-    unread:alive.filter(m=>m.authorId!==meId&&!m.read).length,
+    invite,inviteAt:invite.respondedAt||invite.at||0,
+    lastMessage:invite.status==='accepted'&&last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
+    unread:(invite.status==='pending'&&!invite.mine?1:0)+alive.filter(m=>m.authorId!==meId&&!m.read).length,
     mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
 }
 function liveView(s,meId){
