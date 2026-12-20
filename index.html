@@ -114,7 +114,12 @@ html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
 .notif-count.plus{font-size:calc(8.5px*var(--fs,1));letter-spacing:-.3px}
 html[data-appearance="light"] .notif-count{border-color:#fff}
 /* bottom nav */
-#nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af2;backdrop-filter:blur(8px);display:flex;border-top:1px solid #ffffff14;z-index:60}
+/* Bottom nav lives OUTSIDE #app (direct body child) and centers with
+   left/right+auto margins, solid background, no backdrop-filter:
+   inside #app, a leftover transform/will-change on #app (swipe-back)
+   captures position:fixed, and iOS repaint-lags a blurred fixed bar
+   while scrolling Explore, leaving it floating over the cards. */
+#nav{position:fixed;bottom:0;left:0;right:0;margin-inline:auto;width:100%;max-width:480px;background:#100b2a;display:flex;border-top:1px solid #ffffff14;z-index:60;transform:translateZ(0)}
 #nav button{flex:1;color:#a79fe0;font-size:calc(10px*var(--fs,1));padding:6px 0 9px}
 #nav button.on{color:#2ea6ff}
 #nav .ic{display:block;font-size:calc(17px*var(--fs,1));line-height:1.2}
@@ -3228,7 +3233,7 @@ button:active>.ui-icon,button:active .ui-icon{transform:scale(.94)}
 .icon-btn:hover{background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff1f,0 4px 14px #0005}
 .chip .ui-icon,.btn .ui-icon,.explore-sec .ui-icon,h2.sec .ui-icon{vertical-align:-.22em}
 /* bottom nav: soft active pill behind the icon only, label untouched */
-#nav{background:#100b2ae8;backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35)}
+#nav{background:#100b2a}
 #nav button{transition:color .18s ease}
 #nav .ic{display:flex;align-items:center;justify-content:center;width:42px;height:29px;margin:0 auto 1px;border-radius:999px;line-height:1;transition:background-color .2s ease,box-shadow .2s ease,transform .2s cubic-bezier(.22,.9,.3,1)}
 #nav button.on .ic{background:linear-gradient(135deg,#2ea6ff33,#7c5cff33);box-shadow:inset 0 0 0 1px #2ea6ff55,0 5px 16px #2ea6ff2b;transform:translateY(-1px)}
@@ -3521,7 +3526,7 @@ html[data-appearance="light"] .chip.on{background:#7c3aed;color:#fff}
 html[data-appearance="light"] .err{color:#d92d20}
 html[data-appearance="light"] .search{background:#fff;border:1px solid #e3e5f2;color:#6b6884}
 html[data-appearance="light"] .icon-btn{background:#fff;border:1px solid #e3e5f2;color:#2a2650}
-html[data-appearance="light"] #nav{background:#fffffff2;border-top-color:#e3e5f2}
+html[data-appearance="light"] #nav{background:#fff;border-top-color:#e3e5f2}
 html[data-appearance="light"] #nav button{color:#8a87a8}
 html[data-appearance="light"] #nav button.on{color:#7c3aed}
 html[data-appearance="light"] .comm-card,html[data-appearance="light"] .room-card,html[data-appearance="light"] .feat-card{background:#fff;border-color:#e3e5f2;box-shadow:0 2px 10px #23233a0d}
@@ -4414,13 +4419,14 @@ html[data-app-theme] button:disabled{opacity:.55}
 <div id="appUpdateVeil" role="status" aria-live="polite"><div class="uv-ring"><i class="uv-spin"></i><span>S</span></div><b>جارٍ التحديث</b><small>ثوانٍ وترجع لنفس مكانك</small></div>
 <div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
+</div>
 <nav id="nav" class="hidden">
 <button data-tab="discover"><span class="ic" data-icon="compass" data-size="22"></span>اكتشف</button>
 <button data-tab="communities"><span class="ic" data-icon="users" data-size="22"></span>المجتمعات</button>
 <button data-tab="chats" aria-label="My Chats"><span class="ic" data-icon="chat" data-size="22"></span>My Chats</button>
 <button data-tab="games"><span class="ic" data-icon="gamepad" data-size="22"></span>الألعاب</button>
 <button data-tab="store"><span class="ic" data-icon="store" data-size="22"></span>المتجر</button>
-</nav></div>
+</nav>
 <div id="scrDock" class="scr-dock"><div id="scrDockPanel"></div><div class="scr-mini-btns"><button type="button" class="scr-mini-btn" onclick="scrDockExpand()" title="تكبير / Expand" aria-label="تكبير المشاهدة / Expand screening"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h6v2.4H6.4V10H4zM14 4h6v6h-2.4V6.4H14zM4 14h2.4v3.6H10V20H4zM17.6 14H20v6h-6v-2.4h3.6z"/></svg></button><button type="button" class="scr-mini-btn" onclick="scrDockClose()" title="إغلاق / Close" aria-label="إغلاق المشاهدة / Close screening"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>
 <button id="drawerHandle" type="button" aria-label="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open" title="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open"><span class="dh-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></button>
 <div id="swipeBackPreview" aria-hidden="true"></div>
