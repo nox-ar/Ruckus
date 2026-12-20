@@ -427,18 +427,8 @@ button.big-card{width:100%;border:none;text-align:start;font:inherit;cursor:poin
 #drawerWrap.open{visibility:visible;pointer-events:auto}
 .drawer-bg{position:absolute;inset:0;background:#000a;opacity:0;transition:opacity .25s ease}
 #drawerWrap.open .drawer-bg{opacity:1}
-.drawer{position:absolute;top:0;bottom:0;left:0;right:auto;width:min(88vw,362px);display:flex;overflow:hidden;box-shadow:0 0 40px #000;transform:translateX(-105%);transition:transform .25s cubic-bezier(.32,.72,.24,1);will-change:transform;direction:ltr}
-.drawer-main{direction:rtl}
-html[dir="ltr"] .drawer-main{direction:ltr}
-.drawer-comm-name{font-style:italic;font-weight:900;font-size:calc(21px*var(--fs,1));line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.drawer-sec{margin-top:16px}
-.drawer-sec-title{font-size:calc(13px*var(--fs,1));font-weight:900;color:#ffffffcc;padding:0 6px 4px}
-.drawer-card{background:#00000044;border-radius:16px;padding:4px 12px}
-.drawer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 2px 4px}
-.drawer-grid-item{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:inherit;font:inherit;font-size:calc(11px*var(--fs,1));font-weight:700;text-align:center;padding:8px 2px;border-radius:14px;cursor:pointer;line-height:1.25}
-.drawer-grid-item:active{background:#ffffff1a}
-.drawer-grid-item .menu-ic{width:44px;height:44px}
-.drawer-see{display:flex;align-items:center;gap:11px;width:100%;background:none;border:0;color:#ffffffcc;font:inherit;font-size:calc(14px*var(--fs,1));font-weight:800;padding:11px 4px;cursor:pointer;text-align:start}
+.drawer{position:absolute;top:0;bottom:0;inset-inline-start:0;width:min(84vw,340px);display:flex;overflow:hidden;box-shadow:0 0 40px #000;transform:translateX(105%);transition:transform .25s cubic-bezier(.32,.72,.24,1);will-change:transform}
+html[dir="ltr"] .drawer{transform:translateX(-105%)}
 #drawerWrap.open .drawer{transform:translateX(0)}
 @media(prefers-reduced-motion:reduce){.drawer,.drawer-bg{transition:none}}
 .rail{width:58px;flex:none;background:#151515;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:14px;overflow-y:auto;scrollbar-width:none}
@@ -495,7 +485,7 @@ html[dir="rtl"] .streak-fix-learn{margin:-2px 34px 6px 0}
 .streak-fix-bal{margin-top:12px;text-align:center;color:#aaa;font-size:calc(13px*var(--fs,1))}
 .streak-fix-bal button{background:none;border:0;padding:0;color:#3b5bdb;font:inherit;font-weight:700;cursor:pointer}
 /* edge swipe back + drawer handle */
-#drawerHandle{position:fixed;top:46%;left:0;right:auto;width:34px;height:72px;z-index:80;display:none;align-items:center;justify-content:flex-start;padding:0;background:transparent;border:0;touch-action:none;cursor:grab}
+#drawerHandle{position:fixed;top:46%;inset-inline-start:0;width:34px;height:72px;z-index:80;display:none;align-items:center;justify-content:flex-start;padding:0;background:transparent;border:0;touch-action:none;cursor:grab}
 body.community-locked #drawerHandle{display:flex}
 /* The leader studio is its own app-like screen: the community drawer
    handle must not float over it (video bug: purple pill stuck on the
@@ -6804,32 +6794,6 @@ function resetSheetDrag(sh){
   sh.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false;}},true);
 })();
 let drawerSeq=0;const drawerHtmlCache=new Map();
-let drawerSeeMore=false,pendingDrawerCtx=null,drawerRestoreState=null;
-function drawerCaptureState(cid){
-  const main=document.querySelector('#drawer .drawer-main');
-  return {cid,scroll:main?main.scrollTop:0,seeMore:drawerSeeMore,tab:(typeof commTab!=='undefined'?commTab:'trend')};
-}
-function drawerNav(cid,fn){
-  pendingDrawerCtx=drawerCaptureState(cid);
-  closeDrawer();
-  const r=fn();
-  setTimeout(()=>{if(pendingDrawerCtx&&pendingDrawerCtx.cid===cid)pendingDrawerCtx=null;},4000);
-  return r;
-}
-function drawerToggleSeeMore(cid){
-  drawerSeeMore=!drawerSeeMore;
-  const grid=document.getElementById('drawerSecondGrid');
-  const btn=document.getElementById('drawerSeeBtn');
-  if(grid)grid.classList.toggle('hidden',!drawerSeeMore);
-  if(btn)btn.innerHTML=drawerSeeMore
-    ?`${icon('chev-up',18)}<span>${L('عرض أقل...','See Less...','Ver menos...')}</span>`
-    :`${icon('chev-down',18)}<span>${L('عرض المزيد...','See More...','Ver más...')}</span>`;
-}
-async function drawerReturnTo(ctx){
-  drawerRestoreState=ctx;
-  await openCommunity(ctx.cid,ctx.tab||'trend',true);
-  await openDrawer(ctx.cid);
-}
 function closeDrawer(){drawerSeq++;const w=$('#drawerWrap');w.classList.remove('open');const d=$('#drawer');if(d){d.style.transform='';d.style.transition='';}const bg=w.querySelector('.drawer-bg');if(bg)bg.style.opacity='';document.body.classList.remove('drawer-dragging');}
 /* ===== Community navigation lock: one source of truth =====
    navMode='community' + lockedCommunityId means every screen stays inside
@@ -6932,16 +6896,11 @@ function navSnapshotTop(){
 }
 function recordScreen(desc,opts={}){
   if(!me||!desc)return;
-  if(pendingDrawerCtx&&desc.cid===pendingDrawerCtx.cid&&!desc.drawerCtx){
-    desc={...desc,drawerCtx:pendingDrawerCtx};pendingDrawerCtx=null;
-  }
-  if(navRestoring){const top=navTop();if(top){if(top.desc.drawerCtx&&!desc.drawerCtx)desc={...desc,drawerCtx:top.desc.drawerCtx};top.desc=desc;}return;}
+  if(navRestoring){const top=navTop();if(top)top.desc=desc;return;}
   const entry={desc,html:'',scrollY:0};
   if(opts.reset){navStack=[entry];navReplaceNext=false;return;}
   const top=navTop();
-  if(top&&navKey(top.desc)===navKey(desc)){
-    if(top.desc.drawerCtx&&!desc.drawerCtx)desc={...desc,drawerCtx:top.desc.drawerCtx};
-    top.desc=desc;navReplaceNext=false;return;}
+  if(top&&navKey(top.desc)===navKey(desc)){top.desc=desc;navReplaceNext=false;return;}
   if(top&&top.desc.type==='gameMatch'&&desc.type==='gameMatch'){top.desc=desc;top.html='';navReplaceNext=false;return;}
   if(navReplaceNext&&navStack.length){
     navReplaceNext=false;
@@ -7020,19 +6979,6 @@ function navCanBack(){
   return navStack.length>1;
 }
 async function navBackInternal(fallback){
-  const topEntry=navTop(),dctx=topEntry&&topEntry.desc&&topEntry.desc.drawerCtx;
-  if(dctx){
-    navStack.pop();
-    const below=navTop();
-    if(below&&below.desc.type==='community'&&below.desc.cid===dctx.cid){
-      await restoreNavEntry(below);
-      drawerRestoreState=dctx;await openDrawer(dctx.cid);
-    }else{
-      navStack.push({desc:{type:'community',cid:dctx.cid,tab:dctx.tab||'trend'},html:'',scrollY:0});
-      await drawerReturnTo(dctx);
-    }
-    return true;
-  }
   if(navStack.length>1){
     navStack.pop();
     await restoreNavEntry(navTop());
@@ -7157,7 +7103,7 @@ let edgeGesture=null;
 function drawerDragSet(progress){
   const wrap=$('#drawerWrap'),drawer=$('#drawer');
   const w=drawer.offsetWidth||Math.min(window.innerWidth*.84,340);
-  const hidden=-105;
+  const hidden=swipeRtl()?100:-100;
   drawer.style.transform=`translateX(${hidden*(1-progress)}%)`;
   const bg=wrap.querySelector('.drawer-bg');
   if(bg)bg.style.opacity=String(Math.max(0,Math.min(1,progress)));
@@ -7221,7 +7167,7 @@ function edgeGestureStart(x,y,pointerId,target,fromHandle){
 }
 function edgeGestureMove(x,y,ev){
   const g=edgeGesture;if(!g)return;
-  const dx=g.kind==='drawer'?(x-g.x0):swipeInwardDx(g.x0,x),dy=y-g.y0;
+  const dx=swipeInwardDx(g.x0,x),dy=y-g.y0;
   g.x=x;g.y=y;g.points.push({x,t:Date.now()});
   if(g.points.length>8)g.points.shift();
   if(!g.claimed){
@@ -7244,9 +7190,9 @@ function edgeGestureMove(x,y,ev){
 }
 function edgeGestureEnd(cancelled){
   const g=edgeGesture;edgeGesture=null;if(!g)return;
-  const dx=g.kind==='drawer'?(g.x-g.x0):swipeInwardDx(g.x0,g.x);
+  const dx=swipeInwardDx(g.x0,g.x);
   const first=g.points[0],last=g.points[g.points.length-1];
-  const velocity=last&&first&&last.t>first.t?(g.kind==='drawer'?(last.x-first.x):swipeInwardDx(first.x,last.x))/(last.t-first.t):0;
+  const velocity=last&&first&&last.t>first.t?swipeInwardDx(first.x,last.x)/(last.t-first.t):0;
   if(g.kind==='drawer'){
     if(!g.claimed){ // a tap on the handle opens the drawer
       document.body.classList.remove('drawer-dragging');
@@ -11394,8 +11340,6 @@ async function createRoomSubmit(){
 }
 
 function communityBack(cid){
-  const top=navTop();
-  if(top&&top.desc&&top.desc.drawerCtx&&top.desc.drawerCtx.cid===cid){navBack();return;}
   // Header back always leaves the community (any tab, incl. Trend):
   // unlock, exit fullscreen, and land on global Discover — same as drawer Exit.
   if(isCommunityLocked()&&lockedCommunityId===cid){exitCommunityMode('discover');return;}
@@ -12389,41 +12333,25 @@ function sideNavOf(c){
   return {top:['home',...cleanList(top)],second:cleanList(second),
     hidden:[...hidden],iconColor:nav.iconColor||''};
 }
-function sideNavAction(c,key){
-  const urlPage=key.startsWith('url:')?(c.urlPages||[]).find(x=>'url:'+x.id===key):null;
-  if(key==='home')return `openCommunity(${c.id})`;
-  if(key==='mychats')return `openCommunityDMs(${c.id})`;
-  if(key.startsWith('room:'))return `openRoom(${key.slice(5)},${c.id})`;
-  if(urlPage)return `window.open('${esc(urlPage.url)}','_blank','noopener')`;
-  return `openCommunity(${c.id},'${key}')`;
-}
 function sideNavItemHtml(c,key,unread){
   const nav=sideNavOf(c);
   const meta=homePageIcon(key);
   const color=nav.iconColor||meta.color;
   const label=key==='home'?L('الرئيسية','Home','Inicio'):homePageLabel(c,key);
-  return `<button class="menu-item" onclick="drawerNav(${c.id},()=>{${sideNavAction(c,key)}})"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,18)}</span><span class="grow" dir="auto">${esc(label)}</span>${key==='mychats'&&unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>`;
-}
-function sideNavGridItemHtml(c,key){
-  const nav=sideNavOf(c);
-  const meta=homePageIcon(key);
-  const color=nav.iconColor||meta.color;
-  const label=homePageLabel(c,key);
-  return `<button class="drawer-grid-item" onclick="drawerNav(${c.id},()=>{${sideNavAction(c,key)}})"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,22)}</span><span dir="auto">${esc(label)}</span></button>`;
+  const urlPage=key.startsWith('url:')?(c.urlPages||[]).find(x=>'url:'+x.id===key):null;
+  const act=key==='home'?`closeDrawer();openCommunity(${c.id})`
+    :key==='mychats'?`closeDrawer();openCommunityDMs(${c.id})`
+    :key.startsWith('room:')?`closeDrawer();openRoom(${key.slice(5)},${c.id})`
+    :urlPage?`closeDrawer();window.open('${esc(urlPage.url)}','_blank','noopener')`
+    :`closeDrawer();openCommunity(${c.id},'${key}')`;
+  return `<button class="menu-item" onclick="${act}"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,18)}</span><span class="grow" dir="auto">${esc(label)}</span>${key==='mychats'&&unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>`;
 }
 function sideNavHtml(c,unread){
   const nav=sideNavOf(c);
   return nav.top.map(k=>sideNavItemHtml(c,k,unread)).join('')
-    +(nav.second.length?`<button type="button" class="drawer-see" id="drawerSeeBtn" onclick="drawerToggleSeeMore(${c.id})">${drawerSeeMore?icon('chev-up',18):icon('chev-down',18)}<span>${drawerSeeMore?L('عرض أقل...','See Less...','Ver menos...'):L('عرض المزيد...','See More...','Ver más...')}</span></button>
-      <div class="drawer-grid ${drawerSeeMore?'':'hidden'}" id="drawerSecondGrid">${nav.second.map(k=>sideNavGridItemHtml(c,k)).join('')}</div>`:'');
-}
-function drawerMenuRow(c,iconName,color,label,action,badge=''){
-  return `<button class="menu-item" onclick="drawerNav(${c.id},()=>{${action}})"><span class="menu-ic" style="background:${color}">${icon(iconName,18)}</span><span class="grow" dir="auto">${label}</span>${badge}</button>`;
-}
-async function copyCommunityInvite(cid,slug){
-  const link=location.origin+'/c/'+(slug||cid);
-  try{await navigator.clipboard.writeText(link);toast(L('اننسخ رابط دعوة المجتمع ✓','Community invite link copied ✓','Enlace copiado ✓'));}
-  catch(e){prompt(L('انسخ رابط الدعوة','Copy the invite link'),link);}
+    +(nav.second.length?`<div style="border-top:1px solid #ffffff22;margin:6px 2px;padding-top:6px">
+      <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#ffffff88;padding:2px 6px">${L('المستوى الثاني','Second Level','Segundo nivel')}</div>
+      ${nav.second.map(k=>sideNavItemHtml(c,k,unread)).join('')}</div>`:'');
 }
 async function openDrawer(cid,prepareOnly=false){
   const seq=++drawerSeq;
@@ -12471,49 +12399,34 @@ async function openDrawer(cid,prepareOnly=false){
      ${(()=>{const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(x=>x.joined&&!x.archived)).slice();if(c.joined&&!mine.some(x=>x.id===c.id))mine.push(c);return mine.map(x=>`<button type="button" class="ric ${x.saudi?'sadu':''} ${x.id===c.id?'current':''}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-current="${x.id===c.id?'true':'false'}" style="${x.saudi?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id},null,false,'slide')">${x.saudi&&!x.logo?saudiIcon(42):commIconInner(x,42)}</button>`).join('');})()}
    </div>
    <div class="drawer-main ${c.saudi&&!c.sideBanner&&!c.themeSecondaryBg?'sadu':''}" style="${c.sideBanner||c.themeSecondaryBg?`background-image:linear-gradient(180deg,#120d2e59,#120d2eb3),url(${c.sideBanner||c.themeSecondaryBg});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(180deg,${esc(c.color)},${esc(c.themeGradient||'#120d2e')})`}">
-     <div class="row" style="gap:6px"><span class="drawer-comm-name grow" dir="auto">${esc(c.name)}</span>
-     <button class="icon-btn" title="${L('بحث داخل المجتمع','Search in community')}" aria-label="${L('بحث داخل المجتمع','Search in community')}" onclick="drawerNav(${c.id},()=>openSearch(${c.id}))">${icon('search',19)}</button>
-     <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications')}" aria-label="${L('تنبيهات المجتمع','Community notifications')}" onclick="drawerNav(${c.id},()=>openNotifications(${c.id}))">${icon('bell',19)}</button></div>
-     <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="drawerNav(${c.id},()=>openMemberProfile(${c.id},${me.id}))">${avatar(myM||me,92,'margin:10px auto 0')}
-       <span style="display:block;font-size:calc(16px*var(--fs,1));font-weight:800;margin-top:8px" dir="auto">${esc((myM&&myM.localName)||me.name)}</span></button>
-     <div class="levelbar drawer-levelbar" onclick="drawerNav(${c.id},()=>openAchievements(${c.id}))" style="cursor:pointer" role="button" aria-label="${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}">
+     <div class="row"><span class="muted" style="letter-spacing:2px;color:#ffffffaa">READ&nbsp; WRITE&nbsp; CHAT</span><span class="grow"></span>
+     <button class="icon-btn" title="بحث داخل المجتمع" onclick="closeDrawer();openSearch(${c.id})">${icon('search',18)}</button>
+     <button class="icon-btn" title="تنبيهات المجتمع" onclick="closeDrawer();openNotifications(${c.id})">${icon('bell',18)}</button></div>
+     <h2 style="text-align:center;font-size:calc(21px*var(--fs,1));margin:14px 0 10px">${esc(c.name)}</h2>
+     <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,104,'margin:0 auto')}
+       <span style="display:block;font-size:calc(16px*var(--fs,1));font-weight:800;margin-top:9px">${esc((myM&&myM.localName)||me.name)}</span></button>
+     <div class="levelbar drawer-levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer" role="button" aria-label="${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}">
        <div class="fillb" style="width:${myM?repLevelPct(myM.rep,myM.level):0}%"></div>
        <span class="dl-badge">${lvBadge(myM?myM.level:1,42)}</span>
        <span class="lt">${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}</span></div>
      ${streakWeekHtml(c.id,myM?myM.checkins:[],streakInfo)}
      ${streakInfo&&streakInfo.available?`<button type="button" class="streak-lost-banner" onclick="openStreakRepair(${c.id})">${L('ضاع ستريك الحضور، اضغط هنا للإصلاح!','Check-in streak lost. Tap here to fix it!')}</button>`:''}
-     <div class="drawer-card" style="margin-top:10px">
+     <div style="background:#00000044;border-radius:16px;padding:4px 12px;margin-top:10px">
        ${sideNavHtml(c,unread)}
-     </div>
-     ${['agent','leader','curator'].includes(c.role)?`<div class="drawer-sec">
-       <div class="drawer-sec-title">${L('إدارة المجتمع','Community Management','Gestión de la comunidad')}</div>
-       <div class="drawer-card">
-       ${drawerMenuRow(c,'flag','#e5484d',L('مركز البلاغات','Flag Center','Centro de reportes'),['agent','leader'].includes(c.role)?`openLeaderStudio(${c.id},'reports','reset')`:`openModerationTools(${c.id},'flags')`)}
-       ${drawerMenuRow(c,'check','#f59e0b',L('طلبات الويكي','Wiki Submissions','Envíos de wiki'),`openWikiSubmissions(${c.id})`,c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:'')}
-       ${['agent','leader'].includes(c.role)?drawerMenuRow(c,'star','#f5d90a',L('ترتيب المنشورات المميزة','Reorder Featured Posts','Reordenar destacados'),`openLeaderStudio(${c.id},'layout','reset')`):''}
-       ${drawerMenuRow(c,'shield','#7c3aed',L('كل أدوات الإشراف','All Moderation Tools','Todas las herramientas'),`openModerationTools(${c.id})`)}
-       ${['agent','leader'].includes(c.role)?drawerMenuRow(c,'tools','#0ea5a4',L('إعداد المجتمع','Community Setup','Configuración'),`openLeaderStudio(${c.id},'dashboard','reset')`):''}
-       </div></div>`:''}
-     <div class="drawer-sec">
-       <div class="drawer-sec-title">${L('خيارات','Options','Opciones')}</div>
-       <div class="drawer-card">
-       ${drawerMenuRow(c,'users','#22c55e',L('كل الأعضاء','All Members','Todos los miembros'),`openAllMembers(${c.id})`)}
-       ${drawerMenuRow(c,'bookmark','#f59e0b',L('منشوراتي المحفوظة','My Saved Posts','Mis guardados'),`memberProfileTab='saved';openMemberProfile(${c.id},${me.id})`)}
-       <button class="menu-item" onclick="copyCommunityInvite(${c.id},'${esc(c.slug||'')}')"><span class="menu-ic" style="background:#0ea5e9">${icon('share',18)}</span><span class="grow">${L('دعوة أعضاء','Invite Members','Invitar miembros')}<span style="display:block;font-size:calc(11px*var(--fs,1));color:#ffffff99" dir="ltr">/${esc(c.slug||c.id)}</span></span></button>
-       <button class="menu-item" onclick="openAppSettings()"><span class="menu-ic" style="background:#64748b">${icon('settings',18)}</span><span class="grow">${L('الإعدادات','Settings','Ajustes')}</span></button>
-       ${drawerMenuRow(c,'scroll','#8b5cf6',L('الدستور','Guidelines','Normas'),`openCommunity(${c.id},'constitution')`)}
-       ${drawerMenuRow(c,'coins','#1597e8',L('محفظة المجتمع','Community wallet','Cartera de la comunidad'),['agent','leader'].includes(c.role)?`openLeaderStudio(${c.id},'overview','reset')`:`openWallet('community:${c.id}')`)}
-       ${drawerMenuRow(c,'help','#64748b',L('عن هذا المجتمع','About This Community','Acerca de esta comunidad'),`openCommunityInfo(${c.id})`)}
-       ${support?drawerMenuRow(c,'chat','#22c55e',L('الدعم الفني','Support'),`openRoom(${support.id},${c.id})`):''}
-       ${admin?drawerMenuRow(c,'announce','#22c55e',L('الإعلانات الإدارية','Admin announcements'),`openRoom(${admin.id},${c.id})`):''}
-       ${drawerMenuRow(c,'gamepad','#0ea5a4',L('ألعاب المجتمع','Community games'),`openCommunityGames(${c.id})`)}
-       ${drawerMenuRow(c,'coins','#1597e8',L('محفظتي','My Wallet'),`openWallet('community:${c.id}')`,`<b>${me.coins||0}</b>`)}
-       ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="drawerNav(${c.id},()=>openDeveloperSettings(${c.id}))"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',18)}</span><span class="grow">${L('إعدادات المطور','Developer settings')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></button>`:''}
-       ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?L('تفعيل إشعارات المجتمع','Unmute community notifications'):L('كتم إشعارات المجتمع','Mute community notifications')}</button>`:''}
-       ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>${L('مغادرة عضوية المجتمع','Leave community')}</button>`:''}
+       ${support?`<button class="menu-item" onclick="closeDrawer();openRoom(${support.id},${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span>الدعم الفني</button>`:''}
+       ${admin?`<button class="menu-item" onclick="closeDrawer();openRoom(${admin.id},${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span>الاعلانات الادارية</button>`:''}
+       ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic" style="background:#f59e0b">${icon('check',18)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
+       <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic" style="background:#64748b">${icon('help',18)}</span>${L('معلومات المجتمع','Community info')}</button>
+       <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">${icon('gamepad',18)}</span>ألعاب المجتمع</button>
+       <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic" style="background:#1597e8">${icon('coins',18)}</span><span class="grow">My Wallet</span><b>${me.coins||0}</b></button>
+       ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',18)}</span><span class="grow">${L('إعدادات المطور','Developer settings')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></button>`:''}
+       ${['agent','leader'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic" style="background:#f5d90a;color:#3a2a00">${icon('tools',18)}</span>${L('استوديو الوكيل/القائد','Agent/Leader studio')}</button>`:''}
+       ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('shield',18)}</span>أدوات الإشراف</button>`:''}
+       ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
+       ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>مغادرة عضوية المجتمع</button>`:''}
        ${themeRowHtml()}
-       </div></div>
-     <div class="lock-note" style="margin-top:12px">${L('أنت داخل','You are inside')} <b dir="auto">${esc(c.name)}</b>. ${L('أيقونات المجتمعات يسار تبدّل بين مجتمعاتك، والخروج للعالمي من','The icons on the left switch communities; exit to global with')} <b>Exit</b>.</div>
+     </div>
+     <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
    </div>`;
   if(seq!==drawerSeq)return;
   drawerEl.innerHTML=drawerHtml;
@@ -12521,18 +12434,6 @@ async function openDrawer(cid,prepareOnly=false){
   drawerHtmlCache.set(cacheKey,{html:drawerHtml,at:Date.now()});
   drawerPreparedCid=cid;
   if(!prepareOnly){drawerEl.style.transform='';wrap.classList.add('open');}
-  if(drawerRestoreState&&drawerRestoreState.cid===cid){
-    const st=drawerRestoreState;drawerRestoreState=null;
-    drawerSeeMore=!!st.seeMore;
-    const grid=document.getElementById('drawerSecondGrid');
-    if(grid)grid.classList.toggle('hidden',!drawerSeeMore);
-    const btn=document.getElementById('drawerSeeBtn');
-    if(btn)btn.innerHTML=drawerSeeMore
-      ?`${icon('chev-up',18)}<span>${L('عرض أقل...','See Less...','Ver menos...')}</span>`
-      :`${icon('chev-down',18)}<span>${L('عرض المزيد...','See More...','Ver más...')}</span>`;
-    const main=drawerEl.querySelector('.drawer-main');
-    if(main)requestAnimationFrame(()=>{main.scrollTop=st.scroll||0;});
-  }
 }
 async function toggleNotifyMute(cid){
  try{const d=await post(`/api/communities/${cid}/notify-mute`,{});toast(d.notifyMuted?'كُتمت إشعارات المجتمع ':'فُعّلت إشعارات المجتمع ');closeDrawer();openCommunity(cid,commTab,true);}
@@ -23504,76 +23405,37 @@ async function deleteCommunity(cid,communityName){
  try{await post(`/api/communities/${cid}/delete`,{confirm});await refreshBoot();exitCommunityMode('communities','حُذف المجتمع، رجعناك للعالمي');}
  catch(e){toast(e.message);}
 }
-let modSection=null,modRooms=[];
-async function openModerationTools(cid,section=null){
+async function openModerationTools(cid){
   clearTimers();
-  try{
-    const [d,comm]=await Promise.all([api(`/api/communities/${cid}/moderation`),api('/api/communities/'+cid).catch(()=>null)]);
-    modData=d;modRooms=(comm&&comm.rooms)||[];
-  }catch(e){toast(e.message);return;}
-  modSection=section;
-  renderModerationTools(cid);
-}
-function modToolRow(cid,iconName,color,label,action,badge=''){
-  return `<button class="menu-item" style="color:inherit" onclick="${action}"><span class="menu-ic" style="background:${color}">${icon(iconName,18)}</span><span class="grow">${label}</span>${badge}<span style="color:#ffffff88">‹</span></button>`;
-}
-function renderModerationTools(cid){
+  try{modData=await api(`/api/communities/${cid}/moderation`);}
+ catch(e){toast(e.message);return;}
   const d=modData,c=d.community;
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   curComm=c;recordCommunityScreen({type:'moderation',cid});syncGlobalNav();
-  const leader=['agent','leader'].includes(c.role);
-  const sec=modSection;
-  const backBtn=sec
-    ?`<button class="btn" onclick="modSection=null;renderModerationTools(${c.id})">‹ ${L('رجوع','Back')}</button>`
-    :`<button class="btn" onclick="navBack()">‹ ${L('رجوع','Back')}</button>`;
-  let body='';
-  if(!sec){
-    const openReports=(d.reports||[]).filter(r=>r.status==='open').length;
-    body=`<div class="drawer-card" style="background:#ffffff14">
-      ${modToolRow(c.id,'flag','#e5484d',L('مركز البلاغات','Flag Center'),leader?`openLeaderStudio(${c.id},'reports','reset')`:`modSection='flags';renderModerationTools(${c.id})`,openReports?`<span class="badge-n" style="position:static;background:#e5484d">${openReports}</span>`:'')}
-      ${modToolRow(c.id,'check','#f59e0b',L('طلبات الويكي','Wiki Submissions'),`openWikiSubmissions(${c.id})`,c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:'')}
-      ${leader?modToolRow(c.id,'chat','#22c55e',L('الدردشات العامة المميزة','Featured Public Chatrooms'),`openLeaderStudio(${c.id},'layout','reset')`):''}
-      ${leader?modToolRow(c.id,'star','#f5d90a',L('ترتيب المنشورات المميزة','Reorder Featured Posts'),`openLeaderStudio(${c.id},'layout','reset')`):''}
-      ${modToolRow(c.id,'users','#8b5cf6',L('ترتيب الأعضاء المميزين','Reorder Featured Members'),`modSection='featuredMembers';renderModerationTools(${c.id})`)}
-      ${modToolRow(c.id,'eye-off','#64748b',L('المنشورات المعطلة','Disabled Posts'),`modSection='disabledPosts';renderModerationTools(${c.id})`)}
-      ${modToolRow(c.id,'clock','#0ea5e9',L('تاريخ الإشراف','Moderation History'),leader?`openLeaderStudio(${c.id},'modHistory','reset')`:`modSection='history';renderModerationTools(${c.id})`)}
-      ${modToolRow(c.id,'chat','#e5484d',L('الدردشات العامة المعطلة','Disabled Public Chats'),`modSection='disabledChats';renderModerationTools(${c.id})`)}
-      ${modToolRow(c.id,'ban','#e5484d',L('الأعضاء المحظورون','Banned Members'),leader?`openLeaderStudio(${c.id},'memberListBanned','reset')`:`modSection='banned';renderModerationTools(${c.id})`)}
-      ${modToolRow(c.id,'plus','#22c55e',L('أحدث الدردشات العامة','Recently Created Public Chatrooms'),`modSection='recentRooms';renderModerationTools(${c.id})`)}
-    </div>`;
-  }else if(sec==='flags'){
-    body=`<h2 class="sec" style="margin-inline:0">${L('البلاغات','Reports')}</h2>${reportsHtml(d.reports,c.id,false)}`;
-  }else if(sec==='disabledPosts'){
-    const hidden=d.posts.filter(p=>p.hidden);
-    body=`<h2 class="sec" style="margin-inline:0">${L('المنشورات المعطلة','Disabled Posts')}</h2>`
-      +(hidden.map(p=>`<div class="card" style="margin:0 0 9px"><b>${esc(p.title||(p.body||'').slice(0,60))}</b>
-        <div class="row" style="flex-wrap:wrap;margin-top:8px">
-        <button class="btn" onclick="modPostAction(${c.id},${p.id},'hide')">${L('إظهار','Show')}</button>
-        <button class="btn red" onclick="modPostAction(${c.id},${p.id},'delete')">${L('حذف','Delete')}</button></div></div>`).join('')
-      ||`<p class="muted">${L('لا منشورات معطلة','No disabled posts')}</p>`);
-  }else if(sec==='featuredMembers'||sec==='banned'){
-    const list=sec==='banned'?d.members.filter(m=>m.status==='banned'):d.members.filter(m=>m.featuredMember);
-    body=`<h2 class="sec" style="margin-inline:0">${sec==='banned'?L('الأعضاء المحظورون','Banned Members'):L('الأعضاء المميزون','Featured Members')}</h2>`
-      +(list.map(m=>`<div class="card" style="margin:0 0 9px"><div class="row">${avatar(m,40)}
-        <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${m.status==='banned'?L('محظور','Banned'):L('مميز','Featured')}</span></span>
-        <button class="btn" onclick="openMemberProfile(${c.id},${m.id})">${L('البروفايل','Profile')}</button></div></div>`).join('')
-      ||`<p class="muted">${sec==='banned'?L('لا أعضاء محظورون','No banned members'):L('لا أعضاء مميزون حاليًا — التمييز من بروفايل العضو','No featured members — feature from a member profile')}</p>`);
-  }else if(sec==='disabledChats'||sec==='recentRooms'){
-    const rooms=sec==='disabledChats'?modRooms.filter(r=>r.archived)
-      :modRooms.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,20);
-    body=`<h2 class="sec" style="margin-inline:0">${sec==='disabledChats'?L('الدردشات العامة المعطلة','Disabled Public Chats'):L('أحدث الدردشات العامة','Recently Created Public Chatrooms')}</h2>`
-      +(rooms.map(r=>`<div class="card" style="margin:0 0 9px"><div class="row"><span class="grow"><b dir="auto">${esc(r.name)}</b><br><span class="muted">${r.archived?L('مؤرشفة','Archived'):L('نشطة','Active')}</span></span>
-        <button class="btn" onclick="openRoom(${r.id},${c.id})">${L('فتح','Open')}</button></div></div>`).join('')
-      ||`<p class="muted">${sec==='disabledChats'?L('لا دردشات معطلة','No disabled chats'):L('لا غرف بعد','No rooms yet')}</p>`);
-  }else if(sec==='history'){
-    body=`<h2 class="sec" style="margin-inline:0">${L('تاريخ الإشراف','Moderation History')}</h2>${auditHtml(d.audit)}`;
-  }
   view.innerHTML=`<div style="padding:calc(12px + var(--sat)) 12px 80px">
-    <div class="row">${backBtn}<span class="grow"></span>
-    ${leader?`<button class="btn gold" onclick="openLeaderStudio(${c.id},'dashboard','reset')">${L('إعداد المجتمع','Community Setup')}</button>`:''}</div>
-    <h1 style="font-size:calc(19px*var(--fs,1));text-align:center;margin:16px 0 4px">${icon('shield',18)} ${L('كل أدوات الإشراف','All Moderation Tools')}</h1>
-    <p class="muted" style="text-align:center" dir="auto">${esc(c.name)}</p>
-    ${body}
+    <div class="row"><button class="btn" onclick="navBack()">‹ رجوع</button><span class="grow"></span>
+    ${['agent','leader'].includes(c.role)?`<button class="btn gold" onclick="openLeaderStudio(${c.id})">${L('استوديو الوكيل/القائد','Agent/Leader studio')}</button>`:''}</div>
+    <h1 style="font-size:calc(19px*var(--fs,1));text-align:center;margin:16px 0 4px">${icon('shield',18)} أدوات الإشراف</h1>
+    <p class="muted" style="text-align:center">${esc(c.name)} • بلاغات ومحتوى وأعضاء، بدون إعدادات هوية المجتمع</p>
+    <h2 class="sec" style="margin-inline:0">البلاغات</h2>${reportsHtml(d.reports,c.id,false)}
+    <h2 class="sec" style="margin-inline:0">محتوى مثبت/مميز/مخفي</h2>
+    ${d.posts.map(p=>`<div class="card" style="margin:0 0 9px"><b>${esc(p.title||p.body.slice(0,60))}</b>
+      <div class="muted" style="margin:5px 0">${p.pinned?icon('pin',14)+' مثبت ':''}${p.featured?icon('star',14)+' مميز ':''}${p.hidden?icon('eye-off',14)+' مخفي':''}</div>
+      <div class="row" style="flex-wrap:wrap">
+      <button class="btn" onclick="modPostAction(${c.id},${p.id},'pin')">${p.pinned?'إلغاء التثبيت':'تثبيت'}</button>
+      <button class="btn" onclick="modPostAction(${c.id},${p.id},'feature')">${p.featured?'إلغاء التمييز':'تمييز'}</button>
+      <button class="btn" onclick="modPostAction(${c.id},${p.id},'hide')">${p.hidden?'إظهار':'إخفاء'}</button>
+      <button class="btn red" onclick="modPostAction(${c.id},${p.id},'delete')">حذف</button></div></div>`).join('')||'<p class="muted">لا محتوى إشرافي خاص</p>'}
+    <h2 class="sec" style="margin-inline:0">أعضاء مكتومون/محظورون/محذّرون</h2>
+    ${d.members.map(m=>`<div class="card" style="margin:0 0 9px"><div class="row">${avatar(m,40)}
+      <span class="grow">${nameHtml(m,m.level)}<br><span class="muted">${m.status==='banned'?icon('ban',16)+' محظور':m.mutedUntil>Date.now()?icon('mic-off',16)+' مكتوم':'نشط'} • تحذيرات ${m.warnings||0} • ضربات ${m.strikes||0}</span></span></div>
+      ${roleRank(m.role)<roleRank(c.role)?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
+      <button class="btn" onclick="moderateMember(${c.id},${m.id},'warn')">${L('تحذير','Warn')}</button>
+      ${c.role!=='curator'?`<button class="btn" onclick="moderateMember(${c.id},${m.id},'mute')">${L('كتم ساعة','Mute 1h')}</button>
+      <button class="btn" onclick="moderateMember(${c.id},${m.id},'unmute')">${L('فك كتم','Unmute')}</button>`:''}
+      <button class="btn red" onclick="moderateMember(${c.id},${m.id},'kick')">${L('طرد','Kick')}</button></div>`:''}</div>`).join('')||`<p class="muted">${L('لا أعضاء بحالات إشرافية','No members with moderation status')}</p>`}
+    <h2 class="sec" style="margin-inline:0">سجل الإجراءات</h2>${auditHtml(d.audit)}
+    ${permissionsHtml(d.permissions)}
   </div>`;
   pageScrollTo(0);
 }
