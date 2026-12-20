@@ -3417,6 +3417,25 @@ select{color-scheme:light}
 .lvup-ring{position:fixed;border:3px solid #f5c542;border-radius:50%;pointer-events:none;z-index:481;animation:lvupRing .8s ease-out both}
 @keyframes lvupRing{from{transform:scale(.55);opacity:1}to{transform:scale(1.7);opacity:0}}
 @media (prefers-reduced-motion:reduce){.lvup,.lvup-badge,.lvup-title,.lvup-sub{animation:none}.lvup-rays,.lvup .boost-unlock-confetti{display:none}}
+/* «حفلة الذروة» (approved preview): white card, gold number circle,
+   confetti for ~3s, «تمام» button; ذكرى badges on the community profile. */
+.peak-party{position:fixed;inset:0;z-index:482;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#062a3acc;backdrop-filter:blur(3px);animation:boostUnlockBg .3s ease;padding:20px}
+.peak-card{position:relative;background:#fff;color:#12303c;border-radius:26px;padding:28px 24px 22px;width:min(88vw,340px);text-align:center;box-shadow:0 24px 60px #000a;animation:lvupIn .7s cubic-bezier(.18,1.45,.32,1) both}
+.peak-num{width:112px;height:112px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd968,#f5b301);border:5px solid #ff7a59;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4a2c00;box-shadow:0 10px 26px #f5b30166}
+.peak-num b{font-size:calc(40px*var(--fs,1));line-height:1;font-weight:900}
+.peak-num span{font-size:calc(13px*var(--fs,1));font-weight:900}
+.peak-title{margin-top:16px;font-size:calc(25px*var(--fs,1));font-weight:900}
+.peak-sub{margin-top:7px;font-size:calc(15px*var(--fs,1));line-height:1.8;color:#5b7280;font-weight:700}
+.peak-done{margin-top:18px;width:100%;padding:13px;border:0;border-radius:999px;background:linear-gradient(135deg,#0b7c8c,#0a5a68);color:#fff;font-size:calc(16px*var(--fs,1));font-weight:900;cursor:pointer}
+.peak-badges{margin-top:16px;text-align:center}
+.peak-badges h4{margin:0 0 10px;font-size:calc(14px*var(--fs,1));font-weight:900}
+.peak-badge-row{display:flex;justify-content:center;gap:16px}
+.peak-badge{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:calc(11.5px*var(--fs,1));font-weight:800;color:#8a94a6}
+.peak-badge i{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(19px*var(--fs,1));font-weight:900;background:#9aa3ad;color:#fff;border:2px solid #ffffff88}
+.peak-badge.got{color:#b8860b}
+.peak-badge.got i{background:radial-gradient(circle at 35% 30%,#ffd968,#f5b301);color:#4a2c00;border-color:#ff7a59;box-shadow:0 6px 16px #f5b30155}
+.peak-badge.got.t10 i{background:radial-gradient(circle at 35% 30%,#7dd3fc,#0284c7);color:#fff;border-color:#bae6fd}
+@media (prefers-reduced-motion:reduce){.peak-party,.peak-card{animation:none}.peak-party .boost-unlock-confetti{display:none}}
 
 /* Login + signup follow the developer app theme too. This block sits
    after the light-appearance layer so pastel/Jeddah win over it, and
@@ -6294,7 +6313,7 @@ async function blockFromCard(){
   toast(d.blocked?'تم حظر المستخدم ':'تم إلغاء الحظر ');
  }catch(e){toast(e.message);}
 }
-async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);}
+async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);}
 let lastInteractAt=Date.now();
 /* Interaction-minutes heartbeat. It runs on its OWN interval, deliberately
    outside the `timers` registry: render()/clearTimers() must never kill it
@@ -6328,7 +6347,7 @@ async function heartbeatBeat(opts={}){
         headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       d=await r.json().catch(()=>null);
     }else d=await post('/api/heartbeat',payload);
-    if(d&&d.credited>0)onMinutesCredited(d);
+    if(d&&d.credited>0)onMinutesCredited(d);if(d&&Array.isArray(d.peakParties)&&d.peakParties.length&&me){me.pendingPeakParties=d.peakParties;checkPendingPeakParties();}
     return d;
   }catch(e){return null;}finally{hbInFlight=false;}
 }
@@ -10248,7 +10267,7 @@ function checkPendingLevelUps(){
 function showNextLevelUp(){
   if(lvupShowing||!lvupQueue.length)return;
   /* Never interrupt another celebration or an open sheet/menu. */
-  if(document.getElementById('promoCelebrate')||document.querySelector('#sheetWrap.open')||document.querySelector('.welcome-join,.welcome-gift,.join-welcome')){
+  if(document.getElementById('promoCelebrate')||document.getElementById('peakParty')||document.querySelector('#sheetWrap.open')||document.querySelector('.welcome-join,.welcome-gift,.join-welcome')){
     setTimeout(showNextLevelUp,1600);return;}
   showLevelUp(lvupQueue.shift());
 }
@@ -10303,6 +10322,63 @@ function showLevelUp(item){
   };
   wrap.addEventListener('click',finish);
   setTimeout(finish,reduced?1800:2400);
+}
+/* «حفلة الذروة» (idea 3): shown once per threshold (10/25/50 online at
+   once) the first time the community ever reaches that number — never
+   repeated. Server queues pendingPeakParties for everyone who was
+   online; shown once and acked. */
+let peakQueue=[],peakShowing=false;
+function checkPendingPeakParties(){
+  if(!me||!Array.isArray(me.pendingPeakParties)||!me.pendingPeakParties.length)return;
+  for(const x of me.pendingPeakParties)
+    if(!peakQueue.some(q=>q.communityId===x.communityId&&q.threshold===x.threshold))peakQueue.push(x);
+  me.pendingPeakParties=[];
+  showNextPeakParty();
+}
+function showNextPeakParty(){
+  if(peakShowing||!peakQueue.length)return;
+  if(document.getElementById('promoCelebrate')||document.getElementById('lvup')||document.querySelector('#sheetWrap.open')||document.querySelector('.welcome-join,.welcome-gift,.join-welcome')){
+    setTimeout(showNextPeakParty,1600);return;}
+  showPeakParty(peakQueue.shift());
+}
+function showPeakParty(item){
+  const threshold=[10,25,50].includes(+item.threshold)?+item.threshold:25;
+  document.getElementById('peakParty')?.remove();
+  peakShowing=true;
+  const reduced=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ||!!(me&&me.appSettings&&me.appSettings.reduceMotion);
+  playPromotionSound();
+  try{navigator.vibrate&&navigator.vibrate([25,45,25]);}catch(e){}
+  const colors=['#f5c542','#22c55e','#a855f7','#38bdf8','#ec4899','#ff7a59'];
+  const confetti=reduced?'':Array.from({length:44},(_,i)=>{
+    const sz=5+Math.random()*7;
+    return `<span class="boost-unlock-confetti" style="left:${Math.random()*100}%;width:${sz}px;height:${sz*(Math.random()<.5?1:.45)}px;background:${colors[i%colors.length]};border-radius:${Math.random()<.5?'50%':'2px'};animation-duration:${2.2+Math.random()*.8}s;animation-delay:${Math.random()*.5}s;--spin:${360+Math.random()*540}deg"></span>`;
+  }).join('');
+  const wrap=document.createElement('div');
+  wrap.id='peakParty';wrap.className='peak-party';
+  wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
+  wrap.innerHTML=`${confetti}<div class="peak-card">
+    <div class="peak-num"><b>${threshold}</b><span>${L('متصل','online','en línea')}</span></div>
+    <div class="peak-title">${L('حفلة الذروة!','Peak party!','¡Fiesta pico!')}</div>
+    <div class="peak-sub">${L(threshold+' عضو متصل بنفس اللحظة',''+threshold+' members online at the same time',threshold+' miembros en línea al mismo tiempo')}${item.communityName?'<br>'+L('في مجتمع ','in ')+esc(item.communityName):''}<br>${L('أول مرة نوصل هالرقم — كنت موجود وقتها ✓','First time we reach this number — you were here ✓','Primera vez que llegamos — estabas aquí ✓')}</div>
+    <button type="button" class="peak-done">${L('تمام','Done','Vale')}</button>
+  </div>`;
+  document.body.appendChild(wrap);
+  const btn=wrap.querySelector('.peak-done');
+  btn?.focus();
+  btn?.addEventListener('click',()=>{
+    wrap.remove();peakShowing=false;
+    if(!item.trial&&item.communityId)post('/api/peak-party/ack',{communityId:item.communityId,threshold}).catch(()=>{});
+    setTimeout(showNextPeakParty,250);
+  });
+}
+/* ذكرى badges row for the community profile / achievements. */
+function peakBadgesHtml(got){
+  const have=new Set((got||[]).map(x=>+x));
+  if(!have.size)return '';
+  return `<div class="peak-badges"><h4>${L('شارات الذكرى','Memory badges','Insignias de recuerdo')}</h4>
+   <div class="peak-badge-row">${[10,25,50].map(t=>`<span class="peak-badge${have.has(t)?' got t'+t:''}"><i>${t}</i>${have.has(t)?L('حاضر','was here','presente'):L('لسّا','not yet','aún no')}</span>`).join('')}</div>
+   <p class="muted" style="margin:9px 0 0;font-size:calc(12px*var(--fs,1))">${L('كنت موجود وقتها — تنحفظ ببروفايلك بالمجتمع','You were there — kept on your community profile','Estabas ahí — queda en tu perfil')}</p></div>`;
 }
 /* Developer-only trial: replay the promotion celebration (animation +
    sound) for Curator or Leader from developer settings, no role change. */
@@ -15977,7 +16053,7 @@ async function openMemberProfile(cid,uid,opts={}){
     })+profile2Lower({
       music:m.musicLocal||'',song:m.profileSong||null,isMe,cid,
       title:(m.titles&&m.titles.length)?'':m.titleLocal||(m.roleBadgeVisible===false?'':m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
-      badges:(m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'',
+      badges:((m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(b)}</span>`).join('')}</div>`:'')+peakBadgesHtml(m.peakBadges),
       bio:m.bioLocal||'',joinedAt:m.joinedAt,wiki:profileWikiSection(cid,uid,m,isMe),
       tabs:`<div class="profile2-tabs">${tabs.map(([t,l])=>`<button class="${memberProfileTab===t?'on':''}" onclick="memberProfileTab='${t}';openMemberProfile(${cid},${uid},{keepScroll:true})">${l}</button>`).join('')}</div>`,
       content,
@@ -16435,6 +16511,7 @@ async function openAchievements(cid,uid=me.id){
    <p class="muted" style="text-align:center;color:#ffffffbb">${d.isMe?'Pick up to 3 achievements to show on your profile':'Badges shown on this profile'}</p>
    <div style="text-align:center;margin-top:10px">${d.badges.map(b=>
    `<button class="badge-chip ${b.unlocked?'':'locked'} ${(d.selected||[]).includes(b.label)?'sel':''}" onclick="${d.isMe&&b.unlocked?`openBadges(${cid})`:`toast('${b.unlocked?'شارة مفتوحة':'هذا الإنجاز مقفل بعد'}')`}">${badgeIcon(b.icon)} ${esc(b.label)}</button>`).join('')}</div>
+   ${peakBadgesHtml(d.peakBadges)}
    <h3 style="text-align:center;font-size:calc(15px*var(--fs,1));margin-top:26px">${d.isMe?'My Stats':'Stats'}</h3>
    <p class="muted" style="text-align:center;color:#ffffffbb">Numbers are refreshed with a delay</p>
    <div class="stat-circle" style="border-color:#12d67c"><b data-minutes24 data-cid="${cid}">${d.stats.minutes24}</b><span>Minutes</span><span class="muted" style="color:#ffffffbb">Last 24 Hours</span></div>
@@ -19574,7 +19651,7 @@ function renderDeveloperSettings(){
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],support:['flag',L('التواصل والبلاغات','Contact & reports')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
-      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],
+      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],
       apptheme:['palette',L('ثيم التطبيق','App theme','Tema de la app')]};
      const badge=id=>id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
@@ -19582,7 +19659,7 @@ function renderDeveloperSettings(){
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','emailtest']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
-       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['apptheme','promoanim','lvupanim','modnotice','streakfix']]];
+       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['apptheme','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
      return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
          <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
@@ -19623,6 +19700,14 @@ function renderDeveloperSettings(){
      <p>${L('يشغّل أنميشن دخول لفل جديد بصوته كما يطلع للعضو، دون تغيير شعبيتك أو لفلك.','Plays the new-level celebration with its sound, exactly as a member sees it, without changing your REP or level.')}</p>
      <div class="dev-row"><button class="dev-btn green" onclick="devTryLevelUp(4)">${L('تجربة لفل 4','Try level 4')}</button>
      <button class="dev-btn gold" onclick="devTryLevelUp(20)">${L('تجربة لفل 20','Try level 20')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="peakparty">
+     <h2>${icon('sparkles',18)} ${L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')}</h2>
+     <p>${L('يشغّل احتفال حفلة الذروة كما يطلع للأعضاء أول مرة يوصل المجتمع الرقم (10 أو 25 أو 50 متصلًا بنفس اللحظة) — مرة وحدة بس لكل رقم وما يتكرر. التجربة ما تسجّل رقمًا ولا تعطي شارة.','Plays the peak-party celebration exactly as members see it the first time a community reaches 10, 25 or 50 online at once — once per number, never repeated. The trial records nothing and grants no badge.','Muestra la celebración tal como la ven los miembros la primera vez. La prueba no registra nada.')}</p>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryPeakParty(10)">${L('تجربة 10','Try 10')}</button>
+     <button class="dev-btn gold" onclick="devTryPeakParty(25)">${L('تجربة 25','Try 25')}</button>
+     <button class="dev-btn" onclick="devTryPeakParty(50)">${L('تجربة 50','Try 50')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="modnotice">
@@ -20140,6 +20225,7 @@ async function devAddRep(){
   }catch(e){toast(e.message);}
 }
 function devTryLevelUp(level){showLevelUp({communityId:devCid||0,level,communityName:'',trial:true});}
+function devTryPeakParty(threshold){if(!me||!me.isDeveloper)return;const c=(boot&&boot.communities||[]).find(x=>x.id===devCid)||(boot&&boot.communities||[])[0];showPeakParty({communityId:c?c.id:0,threshold,communityName:c?c.name:'',trial:true});}
 function devTryStreakRepair(){
   // Safe trial: fake 3 missed days, same sheet as a real repair, but
   // confirming only simulates success — no server call, no deduction,
