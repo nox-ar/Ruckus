@@ -1845,8 +1845,9 @@ function applyExistingEmailAccountsUnverify(){
   return marked;
 }
 function globalAppTheme(){
-  const t=state.site&&state.site.appTheme;
-  return ['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(t)?t:'';
+  /* Fixed default for everyone on entry is Current (the original
+     theme), never a developer site-wide theme. */
+  return '';
 }
 function siteStatusView(){
   const site=state.site||{};
@@ -4278,7 +4279,7 @@ async function api(req,res,url){
     if(route==='developer/app-theme'&&method==='POST'){
       if(!['','pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(body.appTheme))
         return send(res,400,{error:'ثيم غير صالح'});
-      state.site.appTheme=body.appTheme;
+      state.site.appTheme=''; /* fixed Current default; no site-wide theme */
       await persistNow();
       return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
     }

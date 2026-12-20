@@ -15,7 +15,7 @@
 <script>/* app theme: resolve before first paint, no flash (dark/light/auto removed) */
 try{localStorage.removeItem('saudimino-appearance');document.documentElement.dataset.appearance='dark';
 var _as=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
-var _at=_as.effectiveTheme!==undefined?_as.effectiveTheme:_as.appTheme;
+var _at=_as.appThemeSet?_as.appTheme:''; /* fixed default = Current (original) for everyone; only a personal pick applies */
 var _bg={pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'};
 if(_bg[_at]){document.documentElement.dataset.appTheme=_at;var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_bg[_at];}}catch(e){}
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
@@ -4333,14 +4333,12 @@ async function pickAppLanguage(code){
 function toggleLanguage(){setSection(section==='ar'?'en':section==='en'?'es':'ar');}
 /* App themes for everyone: each member picks their own theme in
    Appearance (the ten identities + Current), saved on the account.
-   Members who never picked follow the developer's site-wide default.
-   Dark/light/auto appearance modes are removed. */
+   The fixed default for everyone on entry (visitors and members who
+   never picked) is Current — the original theme the site started
+   with — never a developer site-wide theme. Dark/light/auto removed. */
 const APP_THEME_KEYS=['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'];
-let siteDefaultTheme=(function(){try{const v=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
-  if(APP_THEME_KEYS.includes(v.siteTheme))return v.siteTheme;
-  /* pre-personal-theme cache: appTheme held the site-wide theme */
-  return (!v.appThemeSet&&APP_THEME_KEYS.includes(v.appTheme))?v.appTheme:'';}catch(e){return '';}})();
-function effectiveAppTheme(){return appSettings.appThemeSet?appSettings.appTheme:siteDefaultTheme;}
+const siteDefaultTheme='';
+function effectiveAppTheme(){return appSettings.appThemeSet?appSettings.appTheme:'';}
 function appThemeName(key){return key&&typeof DEV_THEME_PRESETS!=='undefined'&&DEV_THEME_PRESETS[key]
   ?L(...DEV_THEME_PRESETS[key].name):L('الحالي','Current','Actual');}
 function themeCardsHtml(cur,handler){
@@ -4367,7 +4365,7 @@ function themeCardsHtml(cur,handler){
 }
 function themePickNoteHtml(){
   return appSettings.appThemeSet?''
-    :`<p class="theme-pick-note">${L('هذا الثيم الافتراضي من المطور — اختر أي ثيم وبيصير ثيمك أنت وينحفظ بحسابك.','This is the developer default — pick any theme and it becomes yours, saved on your account.','Tema predeterminado del desarrollador: elige uno y será el tuyo.')}</p>`;
+    :`<p class="theme-pick-note">${L('الثيم الافتراضي للجميع هو «الحالي» الأساسي — اختر أي ثيم وبيصير ثيمك أنت وينحفظ بحسابك.','The default for everyone is the original Current theme — pick any theme and it becomes yours, saved on your account.','El predeterminado para todos es el tema original: elige uno y será el tuyo.')}</p>`;
 }
 async function pickAppTheme(key,reopen){
   await setAppSetting('appTheme',key);
@@ -4980,12 +4978,10 @@ function applySiteStatus(site){
     appTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(site.appTheme)?site.appTheme:'',
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
-  /* Developer default theme: applies to visitors and to members who
-     never picked their own theme; a personal choice always wins. */
-  if(siteDefaultTheme!==siteStatus.appTheme){
-    siteDefaultTheme=siteStatus.appTheme;
-    applyAppSettings();
-  }
+  /* Fixed default: Current (original) for everyone; the site status
+     theme never applies — only a member's personal pick does. */
+  siteStatus.appTheme='';
+  applyAppSettings();
   const banner=$('#siteBanner');
   if(banner){
     const ownerMaint=siteStatus.maintenance.enabled&&me&&me.isDeveloper;
@@ -20093,15 +20089,14 @@ function renderDeveloperSettings(){
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],support:['flag',L('التواصل والبلاغات','Contact & reports')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
-      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],
-      apptheme:['palette',L('ثيم التطبيق','App theme','Tema de la app')]};
+      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]};
      const badge=id=>id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','emailtest']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
-       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['apptheme','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
+       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['promoanim','lvupanim','peakparty','modnotice','streakfix']]];
      return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
          <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
@@ -20165,12 +20160,6 @@ function renderDeveloperSettings(){
      <p>${L('يفتح ورقة إصلاح الستريك كما تطلع للعضو عند غيابه 3 أيام، ببيانات تجريبية آمنة: ما ينخصم شيء من رصيدك ولا يتغيّر ستريكك الحقيقي.','Opens the streak-repair sheet exactly as a member who missed 3 days sees it, with safe trial data: nothing is deducted and your real streak is untouched.','Abre la hoja de reparación tal como la ve un miembro que faltó 3 días, con datos de prueba seguros: no se descuenta nada ni cambia tu racha real.')}</p>
      <div class="dev-row"><button class="dev-btn gold" onclick="devTryStreakRepair()">${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</button></div>
    </div>
-
-   <div class="dev-card" data-dev-section="apptheme">
-      <h2>${icon('palette',18)} ${L('ثيم التطبيق','App theme','Tema de la app')}</h2>
-      <p>${L('ثيمات جاهزة من ملف الهويات تنطبق على التطبيق كاملًا عند الكل — الزوار والأعضاء، الدخول والتسجيل والصيانة واستكشف والمجتمعات والشات والبروفايل والمتجر والقوائم. اختيار «الحالي» يرجّع ثيم التطبيق الأساسي عند الكل.','Ready-made identity themes applied to the whole app for everyone — visitors and members, sign-in, sign-up, maintenance, Explore, communities, chat, profile, store and menus. Current restores the default app theme for everyone.','Temas listos para toda la app, para todos. Actual restaura el tema predeterminado.')}</p>
-      <div id="devThemeBox">${devAppThemeBoxHtml()}</div>
-    </div>
 
    <div class="dev-card" data-dev-section="roles">
      <h2>${icon('crown',18)} ${L('تجربة الأدوار','Role trial')}</h2>
