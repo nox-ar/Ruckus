@@ -1961,7 +1961,7 @@ function walletData(me){
     giftCandidates:candidateIds.map(id=>publicUser(userById(id),me.id)).filter(Boolean).slice(0,80)};
 }
 function parseMessage(body,me){
-  const type=['text','sticker','audio','image','poll'].includes(body.type)?body.type:'text';
+  const type=['text','sticker','audio','image','poll','view-once'].includes(body.type)?body.type:'text';
   if(type==='sticker'){
     const st=findStickerForUser(me,body.sticker);
     if(!st) return {error:'ملصق غير معروف'};
@@ -2000,6 +2000,20 @@ function parseMessage(body,me){
     const image=String(body.image||'');
     if(!image||!isImg(image)) return {error:'الصورة غير صالحة أو كبيرة جدًا'};
     return {type,body:'صورة',sticker:'',audio:'',image,duration:0};
+  }
+  if(type==='view-once'){
+    /* View-once photo/video: media is stored prefixed so the image
+       extractor never turns it into a public cached /img/<hash> URL;
+       msgView strips it for everyone and only the view endpoint hands
+       it out, once per recipient. */
+    const media=String(body.media||'');
+    const kind=media.startsWith('data:video/')?'video':'photo';
+    if(kind==='photo'&&!isImg(media))return {error:'الصورة غير صالحة أو كبيرة جدًا'};
+    if(kind==='video'&&(!/^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=\s]+$/.test(media)||media.length>1400000))
+      return {error:'الفيديو غير صالح أو كبير — الحد ~1MB'};
+    return {type,body:kind==='video'?'فيديو عرض مرة واحدة':'صورة عرض مرة واحدة',
+      sticker:'',audio:'',image:'',duration:0,
+      viewOnce:{kind,media:'vo:'+media,viewedBy:[]}};
   }
   if(type==='poll'){
     const question=clean(body.question||body.body,200);
@@ -2878,7 +2892,10 @@ function msgView(m,meId){
   const pref=m.roomId?roomPref(meId,m.roomId):null;
   const room=m.roomId?state.rooms.find(r=>r.id===m.roomId):null;
   const membership=room?memberOf(m.authorId,room.communityId):null;
-  return {...m,poll:pollView(m,meId),reactions:reactionsView(m,meId,room?room.communityId:null),
+  const vo=m.type==='view-once'&&m.viewOnce?{kind:m.viewOnce.kind||'photo',
+    viewed:!!meId&&m.authorId!==meId&&(m.viewOnce.viewedBy||[]).includes(meId),
+    views:(m.viewOnce.viewedBy||[]).length}:undefined;
+  return {...m,viewOnce:vo,poll:pollView(m,meId),reactions:reactionsView(m,meId,room?room.communityId:null),
     author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId),
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
     myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,
@@ -6797,6 +6814,36 @@ async function api(req,res,url){
       reactionsUpdatedAt:msg.reactionsUpdatedAt});
   }
 
+  const msgViewOnce=route.match(/^messages\/(\d+)\/view-once$/);
+  if(msgViewOnce&&method==='POST'){
+    if(needAuth())return;
+    let msg=state.messages.find(x=>x.id===+msgViewOnce[1]);
+    let dmConv=null;
+    if(!msg){for(const d of state.dms){const f=(d.messages||[]).find(x=>x.id===+msgViewOnce[1]);if(f){msg=f;dmConv=d;break;}}}
+    if(!msg||msg.deleted||msg.clearedAll||msg.type!=='view-once'||!msg.viewOnce)
+      return send(res,404,{error:'الرسالة غير موجودة'});
+    const room=msg.roomId?state.rooms.find(r=>r.id===msg.roomId):null;
+    if(room){
+      if(!activeMember(me.id,room.communityId)||!isRoomJoined(me.id,room))
+        return send(res,403,{error:'انضم للشات أولًا'});
+      if(hasBlocked(me.id,msg.authorId))return send(res,404,{error:'الرسالة غير موجودة'});
+    }else if(dmConv){
+      if(!dmConv.userIds.includes(me.id))return send(res,404,{error:'الرسالة غير موجودة'});
+      const otherId=dmConv.userIds.find(id=>id!==me.id);
+      if(eitherBlocked(me.id,otherId))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+    }else return send(res,404,{error:'الرسالة غير موجودة'});
+    if(!Array.isArray(msg.viewOnce.viewedBy))msg.viewOnce.viewedBy=[];
+    const mine=msg.authorId===me.id;
+    if(!mine&&msg.viewOnce.viewedBy.includes(me.id))
+      return send(res,410,{error:'انفتحت خلاص — العرض مرة واحدة بس'});
+    if(!mine){msg.viewOnce.viewedBy.push(me.id);save();}
+    /* Keep the vo: prefix on the wire too: send() rewrites bare data
+       URIs to public cached /img/<hash> URLs, which would let the
+       recipient reopen the media forever. The client strips it. */
+    const media=String(msg.viewOnce.media||'');
+    return send(res,200,{ok:true,kind:msg.viewOnce.kind||'photo',media,
+      views:msg.viewOnce.viewedBy.length});
+  }
   const msgPollVote=route.match(/^messages\/(\d+)\/poll-vote$/);
   if(msgPollVote&&method==='POST'){
     if(needAuth())return;
@@ -7324,7 +7371,10 @@ async function api(req,res,url){
     const dmMsgView=(m,ctxCid)=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
       const authorMem=ctxCid?memberOf(m.authorId,ctxCid):null;
       const pf=dmPref(me.id,other.id);
-      return {...m,poll:pollView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
+      const vo=m.type==='view-once'&&m.viewOnce?{kind:m.viewOnce.kind||'photo',
+        viewed:m.authorId!==me.id&&(m.viewOnce.viewedBy||[]).includes(me.id),
+        views:(m.viewOnce.viewedBy||[]).length}:undefined;
+      return {...m,viewOnce:vo,poll:pollView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
         myBubble:m.authorId===me.id?(pf.bubble||''):undefined,
         favorite:state.favMessages.some(f=>f.userId===me.id&&f.messageId===m.id&&f.dmOtherId===other.id),
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),

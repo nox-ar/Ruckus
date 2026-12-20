@@ -2059,6 +2059,30 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .composer-emoji{font-size:calc(27px*var(--fs,1));line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 .composer-send{width:40px;height:40px;border-radius:50%;background:#2ea6ff;color:#fff;display:none;align-items:center;justify-content:center;flex:none}
 .composer-send.show{display:flex}
+/* Composer like the reference: + and stickers left, white field,
+   blue send arrow right (dir=ltr on the bar, field dir=auto). */
+.composer{direction:ltr}
+.composer textarea{direction:rtl;text-align:right;background:#fff!important;color:#222!important}
+.composer textarea[dir="auto"]{unicode-bidi:plaintext}
+.composer-plus{color:#fff;font-size:calc(34px*var(--fs,1))}
+.composer-send{display:flex!important;background:transparent!important;border:0;color:#0a84ff;width:38px;height:44px;padding:0}
+.composer-send .ui-icon{width:30px;height:30px}
+.composer-mic{width:36px}
+.composer-coin{width:38px;height:38px}.composer-coin img{width:38px;height:38px}
+/* iOS-style action sheet for the composer + */
+.sheet.composer-plus-sheet{background:transparent;box-shadow:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));overflow:visible;max-height:none}
+.cp-actions{background:#f2f2f7;border-radius:14px;overflow:hidden}
+.cp-action{width:100%;display:block;background:#f2f2f7;border:0;border-bottom:1px solid #d9d9de;padding:17px 14px;font-size:calc(19px*var(--fs,1));font-weight:500;color:#0a64ff;text-align:center;cursor:pointer;font-family:inherit}
+.cp-action:last-child{border-bottom:0}
+.cp-action:active{background:#e3e3e8}
+.cp-cancel{width:100%;display:block;background:#fff;border:0;border-radius:14px;margin-top:10px;padding:17px 14px;font-size:calc(19px*var(--fs,1));font-weight:700;color:#0a64ff;text-align:center;cursor:pointer;font-family:inherit}
+.view-once-btn{display:flex;align-items:center;gap:9px;background:transparent;border:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:2px 0;text-align:start}
+.view-once-btn .vo-ic{width:30px;height:30px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:calc(14px*var(--fs,1));flex:none}
+.view-once-btn.opened{opacity:.55;cursor:default}
+.vo-viewer{position:fixed;inset:0;z-index:400;background:#000;display:flex;align-items:center;justify-content:center}
+.vo-viewer img,.vo-viewer video{max-width:100%;max-height:100%;object-fit:contain}
+.vo-close{position:absolute;top:calc(14px + env(safe-area-inset-top));inset-inline-end:14px;width:42px;height:42px;border-radius:50%;border:0;background:#ffffff2b;color:#fff;font-size:20px;cursor:pointer;z-index:2}
+.vo-tag{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#ffffff2b;color:#fff;border-radius:999px;padding:7px 16px;font-weight:800;white-space:nowrap}
 #quoteBar{display:block;padding:0 14px;background:rgba(38,28,54,.55);backdrop-filter:blur(14px)}
 #quoteBar:empty{display:none;padding:0}
 .sticker-panel{background:#f7f7fa;color:#222;height:46dvh;display:flex;flex-direction:column;border-top:1px solid #e5e7eb}
@@ -5954,8 +5978,8 @@ function topbar(){
   ${globalRefreshBtn()}
   <button class="icon-btn" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet');}$('#sheetWrap').classList.remove('open');}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;$('#sheetWrap').classList.add('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet');}$('#sheetWrap').classList.remove('open');}
 
 /* Drag «وش يصير الآن» down to leave it: the sheet follows the finger,
    a short pull springs back, passing ~110px (or a fast flick) closes.
@@ -11460,13 +11484,13 @@ async function openOnlineMembers(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('users',20)} ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</h3>
    ${d.online.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا أحد متصل الآن','No one online now')}</p>`}
-   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet','gsearch-sheet');
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet','gsearch-sheet','composer-plus-sheet');
 }
 async function openLiveChatting(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('broadcast',20)} Live Chatting (${d.liveChatting.length})</h3>
    ${d.liveChatting.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا غرف مباشرة الآن','No live rooms now')}</p>`}
-   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet','gsearch-sheet');
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet','gsearch-sheet','composer-plus-sheet');
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
@@ -11494,7 +11518,7 @@ async function openOnline(cid){
    <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,48,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')}</div>`:''}
    <div class="sec-bar">${L('القادة','Leaders')}</div>${[...(d.agents||[]),...(d.leaders||[])].map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m,'',true)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
-   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet','gsearch-sheet');
+   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet','gsearch-sheet','composer-plus-sheet');
   $('#sheet').dataset.dragDismiss='1';
 }
 /* «يدردشون الآن» (approved preview): from the online strip's blue
@@ -12550,6 +12574,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
+    :m.type==='view-once'?viewOnceHtml(m)
     :m.type==='poll'&&m.poll?chatPollHtml(m)
     :m.type==='audio'&&m.audio?`<div class="voice-msg"><audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div></div>`
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
@@ -12562,7 +12587,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
+    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'?'':bubbleCss(bub)}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
@@ -12703,10 +12728,10 @@ function composerHtml(target,id,cid){
   <div class="composer">
     <button class="composer-btn composer-plus" title="${L('إضافة','Add','Añadir')}" aria-label="${L('إضافة','Add','Añadir')}" onclick="openComposerPlus('${target}',${id},${cid||'null'})">+</button>
     <button class="composer-btn" id="stickerToggle" title="${L('لوحة الملصقات','Stickers')}" aria-label="${L('لوحة الملصقات','Stickers')}" onclick="toggleStickerPanel('${target}',${id},${cid||'null'})"><span class="composer-emoji" aria-hidden="true">😊</span></button>
-    <textarea id="mbody" rows="1" placeholder="${L('اكتب رسالة','Write a message')}" autocomplete="off" enterkeyhint="send"></textarea>
-    <button class="composer-btn" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
-    <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}">${icon('send',22)}</button>
+    <textarea id="mbody" rows="1" dir="auto" placeholder="${L('اكتب رسالة','Write a message')}" autocomplete="off" enterkeyhint="send"></textarea>
+    <button class="composer-btn composer-mic" title="${L('رسالة صوتية','Voice message')}" aria-label="${L('رسالة صوتية','Voice message')}" onclick="recordVoice('${target}',${id})">${icon('mic',24)}</button>
     ${target==='room'?`<button class="composer-coin" title="${L('تبرع','Donate')}" aria-label="${L('تبرع','Donate')}" onclick="openHostDonate(${id},${cid||'null'})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
+    <button class="composer-send" id="send" title="${L('إرسال','Send')}" aria-label="${L('إرسال','Send')}">${icon('send',30)}</button>
   </div><div id="stickerPanel" class="sticker-panel hidden"></div></div>`;
 }
 async function toggleStickerPanel(target,id,cid,forceOpen=false){
@@ -12840,10 +12865,80 @@ async function voteChatPoll(mId,option){
   }
 }
 function openComposerPlus(target,id,cid){
-  openSheet(`<h3>${L('إضافة','Add','Añadir')}</h3>
-  <button class="sheet-item" onclick="closeSheet();attachComposerImage('${target}',${id},${cid||'null'})">${icon('image',20)} ${L('إرسال صورة','Send photo','Enviar foto')}</button>
-  <button class="sheet-item" onclick="openChatPollCreate('${target}',${id},${cid||'null'})">${icon('poll',20)} ${L('إنشاء تصويت','Create poll','Crear encuesta')}</button>
-  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`);
+  const item=(label,fn)=>`<button type="button" class="cp-action" onclick="${fn}">${label}</button>`;
+  openSheet(`<div class="cp-actions">
+  ${item(L('ستايل فقاعة الشات','Chat Bubble Style','Estilo de burbuja'),`openComposerBubble('${target}',${id},${cid||'null'})`)}
+  ${item(L('كاميرا','Camera','Cámara'),`closeSheet();composerCamera('${target}',${id},${cid||'null'})`)}
+  ${item(L('المعرض','Gallery','Galería'),`closeSheet();attachComposerImage('${target}',${id},${cid||'null'})`)}
+  ${item('① '+L('صورة أو فيديو عرض مرة واحدة','View once photo or video','Foto o video de una vista'),`closeSheet();composerViewOnce('${target}',${id},${cid||'null'})`)}
+  ${item(L('إنشاء تصويت','Create poll','Crear encuesta'),`openChatPollCreate('${target}',${id},${cid||'null'})`)}
+  </div>
+  <button type="button" class="cp-cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`,'composer-plus-sheet');
+}
+function openComposerBubble(target,id,cid){
+  if(target==='room')openRoomBubble(id,cid,true);
+  else openDmBubble(id,cid,true);
+}
+function composerCamera(target,id,cid){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
+  inp.onchange=async()=>{if(!inp.files[0])return;
+    try{sendChatImage(await fileToDataUrl(inp.files[0],900),{target,id,cid:cid||null});}
+    catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}};
+  inp.click();
+}
+function composerViewOnce(target,id,cid){
+  pickMedia(media=>sendViewOnce(media,{target,id,cid:cid||null}));
+}
+async function sendViewOnce(media,ctx){
+  const st=ctx; if(!st||!media)return;
+  const kind=String(media).startsWith('data:video/')?'video':'photo';
+  const payload={type:'view-once',media,kind,quoteId:quoteMsg?quoteMsg.id:null};
+  clearQuote();closeStickerPanel();
+  if(chatState&&chatState.target===st.target&&chatState.id===st.id){
+    try{await sendChatPayload(payload,{type:'view-once',body:kind==='video'?'فيديو عرض مرة واحدة':'صورة عرض مرة واحدة',viewOnce:{kind,viewed:false,views:0}});}
+    catch(e){/* failed bubble stays with retry */}
+    return;
+  }
+  try{await post(chatEndpoint(st.target,st.id),{...payload,communityId:st.cid||undefined});
+    if(st.target==='room')await openRoom(st.id,st.cid);else await openDM(st.id,dmContext);
+  }catch(e){toast(e.message);}
+}
+function viewOnceHtml(m){
+  const vo=m.viewOnce||{kind:'photo',viewed:false,views:0};
+  const mine=m.authorId===me.id;
+  const label=vo.kind==='video'?L('فيديو عرض مرة واحدة','View once video','Video de una vista')
+    :L('صورة عرض مرة واحدة','View once photo','Foto de una vista');
+  if(!mine&&vo.viewed)
+    return `<span class="view-once-btn opened"><span class="vo-ic">①</span><span>${label} · ${L('انفتحت','Opened','Abierta')}</span></span>`;
+  const sub=mine?(vo.views?L('انفتحت','Opened','Abierta')+' · '+vo.views:L('لسّا ما انفتحت','Not opened yet','Aún sin abrir')):L('اضغط للعرض','Tap to view','Toca para ver');
+  return `<button type="button" class="view-once-btn" onclick="event.stopPropagation();openViewOnce(${m.id})"><span class="vo-ic">①</span><span>${label}<br><small>${sub}</small></span></button>`;
+}
+async function openViewOnce(mId){
+  let d;
+  try{d=await post('/api/messages/'+mId+'/view-once',{});}
+  catch(e){toast(e.message||L('انفتحت خلاص','Already opened','Ya se abrió'));
+    const m=chatState?chatState.messages.find(x=>x.id===mId):null;
+    if(m&&m.viewOnce){m.viewOnce.viewed=true;const row=document.getElementById('msg-'+mId);
+      if(row)row.outerHTML=msgRow(m,chatState.target==='room'?chatState.id:null,chatState.cid,{dm:chatState.target==='dm'});}
+    return;}
+  d.media=String(d.media||'').replace(/^vo:/,'');
+  const v=document.createElement('div');v.className='vo-viewer';v.id='voViewer';
+  v.innerHTML=`<button class="vo-close" aria-label="${L('إغلاق','Close')}">✕</button>`
+    +(d.kind==='video'?`<video src="${d.media}" controls autoplay playsinline></video>`
+      :`<img src="${d.media}" alt="">`)
+    +`<div class="vo-tag">① ${L('عرض مرة واحدة','View once','Una vista')}</div>`;
+  const close=()=>{
+    v.remove();document.removeEventListener('keydown',esc);
+    const m=chatState?chatState.messages.find(x=>x.id===mId):null;
+    if(m){m.viewOnce={...(m.viewOnce||{}),kind:d.kind,viewed:true,views:d.views||((m.viewOnce||{}).views||0)};
+      const row=document.getElementById('msg-'+mId);
+      if(row)row.outerHTML=msgRow(m,chatState.target==='room'?chatState.id:null,chatState.cid,{dm:chatState.target==='dm'});}
+  };
+  const esc=e=>{if(e.key==='Escape')close();};
+  v.addEventListener('click',e=>{if(e.target===v||e.target.closest('.vo-close'))close();});
+  document.addEventListener('keydown',esc);
+  document.body.appendChild(v);
 }
 let chatPollDraft=null;
 function openChatPollCreate(target,id,cid){
@@ -13527,9 +13622,9 @@ async function toggleRoomPin(roomId,cid,btn){
     if(roomInfoData)roomInfoData.room.myPrefs.pinned=on;
  }catch(e){toast(e.message);}
 }
-async function openRoomBubble(roomId,cid){
+async function openRoomBubble(roomId,cid,fromChat=false){
   if(!boot||!boot.store)await refreshBoot();
-  const cur=roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs.bubble:'';
+  const cur=roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs.bubble:(chatState&&chatState.target==='room'&&chatState.id===roomId&&chatState.room&&chatState.room.myPrefs?chatState.room.myPrefs.bubble:'');
   const basicOn=cur==='basic'||(!cur&&!me.bubble);
   const NEW_BUBBLES=['bubble-lightning','bubble-bows'];
   const all=(boot.store||[]).filter(i=>i.kind==='bubble'&&!i.hidden&&(!i.plus||me.plus))
@@ -13538,31 +13633,34 @@ async function openRoomBubble(roomId,cid){
     return `<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div></div>
       <div class="bubble-pick-name" data-no-i18n>${esc(storeItemName(i))}</div>
       ${cur===i.id?'':owned
-        ?`<button class="btn primary" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}')">${L('استخدام هنا','Use here')}</button>`
-        :`<button class="btn primary" style="margin-top:7px" onclick="buyRoomBubble(${roomId},${cid},'${i.id}')">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
+        ?`<button class="btn primary" style="margin-top:7px" onclick="setRoomBubble(${roomId},${cid},'${i.id}',${fromChat})">${L('استخدام هنا','Use here')}</button>`
+        :`<button class="btn primary" style="margin-top:7px" onclick="buyRoomBubble(${roomId},${cid},'${i.id}',${fromChat})">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
   openSheet(`<h3>${icon('chat',18)} ${L('أسلوب فقاعة الشات','Chat Bubble Style')}</h3>
     <p class="muted" style="line-height:1.8">${L('اختر فقاعة، أو ارجع للفقاعة الأساسية.','Pick a bubble, or go back to the basic bubble.')}</p>
     <div class="bubble-pick-grid">
       <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble basic-bubble" style="display:inline-block">${L('فقاعة الشات','Chat bubble')}</div></div>
       <div class="bubble-pick-name" data-no-i18n>${L('الفقاعة الأساسية','Basic bubble','Burbuja básica')}</div>
-      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid})">${L('استخدام الأساسية','Use basic','Usar la básica')}</button>`}</div>
+      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setBasicBubble(${roomId},${cid},${fromChat})">${L('استخدام الأساسية','Use basic','Usar la básica')}</button>`}</div>
       ${all.map(cell).join('')}
     </div>
     <button class="btn block" style="margin-top:14px;background:#2b2b2b;color:#fff" onclick="closeSheet();storeTab='Bubbles';openCommunityStore(${cid})">${icon('store',16)} ${L('المزيد من الفقاعات','More Chat Bubbles')}</button>
     <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
 }
-async function setBasicBubble(roomId,cid){
+async function setBasicBubble(roomId,cid,fromChat=false){
  try{const d=await post('/api/store/equip',{itemId:'',kind:'bubble'});me=d.user;
-  await setRoomBubble(roomId,cid,'basic');}
+  await setRoomBubble(roomId,cid,'basic',fromChat);}
  catch(e){toast(e.message);}
 }
-async function setRoomBubble(roomId,cid,bubble){
- try{await post(`/api/rooms/${roomId}/settings`,{bubble});closeSheet();toast(L('انحفظ أسلوب الفقاعة','Bubble style saved'));openRoomInfo(roomId,cid);}
+async function setRoomBubble(roomId,cid,bubble,fromChat=false){
+ try{await post(`/api/rooms/${roomId}/settings`,{bubble});closeSheet();toast(L('انحفظ أسلوب الفقاعة','Bubble style saved'));
+  if(roomInfoData&&roomInfoData.room)roomInfoData.room.myPrefs.bubble=bubble;
+  if(chatState&&chatState.target==='room'&&chatState.id===roomId&&chatState.room&&chatState.room.myPrefs)chatState.room.myPrefs.bubble=bubble;
+  if(!fromChat)openRoomInfo(roomId,cid);}
  catch(e){toast(e.message);}
 }
-async function buyRoomBubble(roomId,cid,itemId){
+async function buyRoomBubble(roomId,cid,itemId,fromChat=false){
  try{const d=await post('/api/store/buy',{itemId});me=d.user;await refreshBoot();
-  await setRoomBubble(roomId,cid,itemId);}
+  await setRoomBubble(roomId,cid,itemId,fromChat);}
  catch(e){toast(e.message);}
 }
 function openRoomAnnouncement(roomId,cid){
@@ -13739,9 +13837,9 @@ async function toggleDmPin(userId,btn){
     toast(on?L('ثُبتت المحادثة أعلى دردشاتي','Chat pinned to top of My Chats'):L('أُلغي تثبيت المحادثة','Chat unpinned'));}
   catch(e){toast(e.message);}
 }
-async function openDmBubble(userId,cid){
+async function openDmBubble(userId,cid,fromChat=false){
   if(!boot||!boot.store)await refreshBoot();
-  const cur=dmSettingsData?dmSettingsData.prefs.bubble:'';
+  const cur=dmSettingsData?dmSettingsData.prefs.bubble:(chatState&&chatState.target==='dm'&&chatState.id===userId&&chatState.myPrefs?chatState.myPrefs.bubble||'':'');
   const basicOn=cur==='basic'||(!cur&&!me.bubble);
   const NEW_BUBBLES=['bubble-lightning','bubble-bows'];
   const all=(boot.store||[]).filter(i=>i.kind==='bubble'&&!i.hidden&&(!i.plus||me.plus))
@@ -13750,24 +13848,27 @@ async function openDmBubble(userId,cid){
     return `<div class="store-cell bubble-pick-cell${cur===i.id?' sel':''}">${cur===i.id?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble" style="display:inline-block;${bubbleCss(i.id)}">${L('فقاعة الشات','Chat bubble')}</div></div>
       <div class="bubble-pick-name" data-no-i18n>${esc(storeItemName(i))}</div>
       ${cur===i.id?'':owned
-        ?`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'${i.id}')">${L('استخدام هنا','Use here')}</button>`
-        :`<button class="btn primary" style="margin-top:7px" onclick="buyDmBubble(${userId},${cid||'null'},'${i.id}')">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
+        ?`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'${i.id}',${fromChat})">${L('استخدام هنا','Use here')}</button>`
+        :`<button class="btn primary" style="margin-top:7px" onclick="buyDmBubble(${userId},${cid||'null'},'${i.id}',${fromChat})">${L('شراء واستخدام','Buy & use')} • ${i.price}</button>`}</div>`;};
   openSheet(`<h3>${icon('chat',18)} ${L('ستايل فقاعة الشات','Chat Bubble Style')}</h3>
     <p class="muted" style="line-height:1.8">${L('اختر فقاعة لرسائلك في هذه المحادثة، أو ارجع للفقاعة الأساسية.','Pick a bubble for your messages in this chat, or go back to the basic bubble.')}</p>
     <div class="bubble-pick-grid">
       <div class="store-cell bubble-pick-cell${basicOn?' sel':''}">${basicOn?`<span class="bubble-pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}<div class="bubble-pick-preview"><div class="bubble basic-bubble" style="display:inline-block">${L('فقاعة الشات','Chat bubble')}</div></div>
       <div class="bubble-pick-name" data-no-i18n>${L('الفقاعة الأساسية','Basic bubble','Burbuja básica')}</div>
-      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'basic')">${L('استخدام الأساسية','Use basic','Usar la básica')}</button>`}</div>
+      ${basicOn?'':`<button class="btn primary" style="margin-top:7px" onclick="setDmBubble(${userId},${cid||'null'},'basic',${fromChat})">${L('استخدام الأساسية','Use basic','Usar la básica')}</button>`}</div>
       ${all.map(cell).join('')}
     </div>
     <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
 }
-async function setDmBubble(userId,cid,bubble){
-  try{await post('/api/dms/'+userId+'/settings',{bubble});closeSheet();toast(L('انحفظ ستايل الفقاعة','Bubble style saved'));openDmSettings(userId,cid);}
+async function setDmBubble(userId,cid,bubble,fromChat=false){
+  try{await post('/api/dms/'+userId+'/settings',{bubble});closeSheet();toast(L('انحفظ ستايل الفقاعة','Bubble style saved'));
+    if(dmSettingsData)dmSettingsData.prefs.bubble=bubble;
+    if(chatState&&chatState.target==='dm'&&chatState.id===userId){chatState.myPrefs=chatState.myPrefs||{};chatState.myPrefs.bubble=bubble;}
+    if(!fromChat)openDmSettings(userId,cid);}
   catch(e){toast(e.message);}
 }
-async function buyDmBubble(userId,cid,itemId){
-  try{const d=await post('/api/store/buy',{itemId});me=d.user;await refreshBoot();await setDmBubble(userId,cid,itemId);}
+async function buyDmBubble(userId,cid,itemId,fromChat=false){
+  try{const d=await post('/api/store/buy',{itemId});me=d.user;await refreshBoot();await setDmBubble(userId,cid,itemId,fromChat);}
   catch(e){toast(e.message);}
 }
 function openDmBackground(userId,cid){
@@ -13844,7 +13945,7 @@ async function openDM(userId,context=null,highlightId=null){
   let d;try{d=await api('/api/dms/'+userId+q);}catch(e){toast(e.message||L('تعذر فتح المحادثة الخاصة','Could not open the private chat'));return;}
   const o=d.other;
   if(chatState!==st)return;
-  st.other=o;st.mentionMembers=d.mentionMembers||[];chatApplyPage(st,d,'initial');
+  st.other=o;st.myPrefs=d.myPrefs||{};st.mentionMembers=d.mentionMembers||[];chatApplyPage(st,d,'initial');
   const dmComm=ctxCid?((curComm&&curComm.id===ctxCid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===ctxCid)):null;
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml((d.myPrefs&&d.myPrefs.background)||'',dmComm)}
   <div class="dm-head">
