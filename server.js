@@ -2651,12 +2651,20 @@ function screenItemKind(url){
   if(/\.(mp3|m4a|ogg|wav)(\?|#|$)/i.test(u))return 'audio-file';
   return 'link';
 }
-function cleanScreenQueue(input,uid){
+function cleanScreenQueue(input,uid,existingQueue=null){
   if(!Array.isArray(input))return null;
   if(input.length>50)return {error:'قائمة المشاهدة حدها 50 عنصرًا'};
-  const out=[];let dataBytes=0;
+  const out=[];let dataBytes=0;const usedIds=new Set();
   for(const raw of input){
-    const url=String((raw&&raw.url)||'').trim();
+    let url=String((raw&&raw.url)||'').trim();
+    // liveView never sends phone-file data URIs (they would ride every
+    // 3.5s poll); the host's edit sheet sends back the media placeholder
+    // URL instead, and the stored data URI is restored here by item id.
+    const ph=url.match(/^\/api\/live\/\d+\/media\/([\w-]{1,60})$/);
+    if(ph&&Array.isArray(existingQueue)){
+      const prev=existingQueue.find(x=>x.id===ph[1]&&/^data:(video|audio)\//i.test(x.url||''));
+      if(prev)url=prev.url;
+    }
     if(!url)continue;
     const isData=/^data:(video|audio)\//i.test(url);
     if(isData){
@@ -2667,7 +2675,10 @@ function cleanScreenQueue(input,uid){
       if(url.length>500||!/^https:\/\//i.test(url))return {error:'رابط غير صالح — الصق رابط https من يوتيوب أو SoundCloud أو Twitch أو Kick أو Drive'};
     }
     const kind=screenItemKind(url);
-    out.push({id:clean(raw.id,60)||('q'+now()+'-'+out.length),url,kind,source:clean(raw.source,30)||kind,
+    let itemId=clean(raw.id,60)||('q'+now()+'-'+out.length);
+    if(usedIds.has(itemId))itemId=itemId+'-'+out.length;
+    usedIds.add(itemId);
+    out.push({id:itemId,url,kind,source:clean(raw.source,30)||kind,
       title:clean(raw.title,140)||'فيديو',channel:clean(raw.channel,100),
       thumbnail:/^https:\/\//i.test(String(raw.thumbnail||''))?clean(raw.thumbnail,500):'',
       duration:Math.max(0,Math.min(86400,+raw.duration||0)),addedBy:uid||raw.addedBy||null});
@@ -7754,19 +7765,29 @@ async function api(req,res,url){
     if(!q)return send(res,400,{error:'اكتب كلمة البحث'});
     try{
       const r=await fetch('https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&hl=ar',{
-        headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15','Accept-Language':'ar,en;q=0.8'}});
+        signal:AbortSignal.timeout(8000),
+        headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36','Accept-Language':'ar,en;q=0.8'}});
       if(!r.ok)throw new Error('youtube '+r.status);
       const html=await r.text();
       const results=[];const seen=new Set();
-      const re=/"videoRenderer":\{"videoId":"([\w-]{6,20})"[\s\S]{0,4000}?"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"\}[\s\S]{0,4000}?(?:"ownerText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)")?[\s\S]{0,2000}?(?:"lengthText":\{"accessibility":\{"accessibilityData":\{"label":"[^"]*"\}\},"simpleText":"([\d:]+)")?/g;
+      const unesc=t=>{try{return JSON.parse('"'+String(t||'')+'"');}catch(e){return String(t||'');}};
+      // Segment-based parse: field order in videoRenderer varies
+      // (lengthText can precede ownerText), so one rigid regex lost
+      // channel/duration. Each result is read from its own slice.
+      const idRe=/"videoRenderer":\{"videoId":"([\w-]{6,20})"/g;
       let m;
-      const unesc=t=>{try{return JSON.parse('"'+String(t||'').replace(/"/g,'\\"')+'"');}catch(e){return String(t||'');}};
-      while((m=re.exec(html))&&results.length<20){
-        const id=m[1];if(seen.has(id))continue;seen.add(id);
-        const parts=String(m[4]||'').split(':').map(Number);
-        const duration=parts.length?parts.reduce((a,x)=>a*60+(x||0),0):0;
+      while((m=idRe.exec(html))&&results.length<20){
+        const id=m[1];if(seen.has(id))continue;
+        const seg=html.slice(m.index,m.index+6000);
+        const titleM=seg.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/);
+        if(!titleM)continue;
+        seen.add(id);
+        const chanM=seg.match(/"(?:ownerText|longBylineText)":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/);
+        const lenM=seg.match(/"lengthText":\{[\s\S]{0,200}?"simpleText":"([\d:]+)"/);
+        const parts=String(lenM?lenM[1]:'').split(':').map(Number);
+        const duration=parts.length&&parts[0]?parts.reduce((a,x)=>a*60+(x||0),0):0;
         results.push({id,url:'https://www.youtube.com/watch?v='+id,kind:'youtube',source:'youtube',
-          title:unesc(m[2])||'YouTube',channel:unesc(m[3])||'YouTube',
+          title:unesc(titleM[1])||'YouTube',channel:chanM?unesc(chanM[1]):'YouTube',
           thumbnail:'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg',duration});
       }
       if(!results.length)return send(res,502,{error:'بحث يوتيوب ما رجّع نتائج الحين — الصق الرابط بدلًا منه'});
@@ -7775,10 +7796,42 @@ async function api(req,res,url){
       return send(res,502,{error:'تعذر بحث يوتيوب الحين — الصق الرابط بدلًا منه'});
     }
   }
+  // Screening/live access: a live id alone must not expose the room's
+  // chat, participants or queue to guests or non-members.
+  const liveAccessError=s=>{
+    if(!me)return 'سجّل دخولك أولًا';
+    if(s.roomId)return roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));
+    if(s.communityId&&!activeMember(me.id,s.communityId))return 'لازم تكون عضوًا نشطًا في المجتمع';
+    return null;
+  };
+  const mediaMatch=route.match(/^live\/(\d+)\/media\/([\w-]{1,60})$/);
+  if(mediaMatch&&method==='GET'){
+    const s=state.live.find(x=>x.id===+mediaMatch[1]);
+    if(!s)return send(res,404,{error:'الغرفة غير موجودة'});
+    const err=liveAccessError(s); if(err)return send(res,me?403:401,{error:err});
+    const item=(s.queue||[]).find(x=>x.id===mediaMatch[2]);
+    const dm=item&&String(item.url||'').match(/^data:([\w/+.-]+);base64,(.+)$/s);
+    if(!dm)return send(res,404,{error:'الملف غير موجود'});
+    const buf=Buffer.from(dm[2],'base64');
+    const range=String(req.headers.range||'').match(/^bytes=(\d*)-(\d*)$/);
+    res.setHeader('Content-Type',dm[1]);
+    res.setHeader('Cache-Control','private, max-age=3600');
+    res.setHeader('Accept-Ranges','bytes');
+    if(range&&(range[1]||range[2])){
+      let start=range[1]?+range[1]:Math.max(0,buf.length-(+range[2]||0));
+      let end=range[1]&&range[2]?Math.min(buf.length-1,+range[2]):buf.length-1;
+      if(start>end||start>=buf.length){res.writeHead(416,{'Content-Range':'bytes */'+buf.length});return res.end();}
+      res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+buf.length,'Content-Length':end-start+1});
+      return res.end(buf.subarray(start,end+1));
+    }
+    res.writeHead(200,{'Content-Length':buf.length});
+    return res.end(buf);
+  }
   // Go Live
   if(route==='live'&&method==='GET'){
+    if(needAuth())return;
     const cid=url.searchParams.get('communityId');
-    return send(res,200,{live:state.live.filter(l=>!l.ended&&(cid?l.communityId===+cid:inMySection(state.communities.find(c=>c.id===l.communityId),me))).map(l=>liveView(l,me&&me.id))});
+    return send(res,200,{live:state.live.filter(l=>!l.ended&&!liveAccessError(l)&&(cid?l.communityId===+cid:inMySection(state.communities.find(c=>c.id===l.communityId),me))).map(l=>liveView(l,me.id))});
   }
   if(route==='live'&&method==='POST'){
     if(needAuth())return;
@@ -7797,7 +7850,7 @@ async function api(req,res,url){
       const existing=state.live.find(l=>!l.ended&&l.roomId===room.id&&l.type===type);
       if(existing){
         if(type==='screen'&&Array.isArray(body.queue)&&body.queue.length&&existing.hostId===me.id){
-          const cleaned=cleanScreenQueue(body.queue,me.id);
+          const cleaned=cleanScreenQueue(body.queue,me.id,existing.queue);
           if(cleaned.error)return send(res,400,{error:cleaned.error});
           existing.queue=cleaned.queue;existing.currentIndex=0;
           existing.videoUrl=existing.queue[0].url;
@@ -7820,10 +7873,11 @@ async function api(req,res,url){
       participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
     state.live.push(s); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
   }
-  const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal))?$/);
+  const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal|invite))?$/);
   if(lm){
     const s=state.live.find(x=>x.id===+lm[1]); if(!s) return send(res,404,{error:'الغرفة غير موجودة'});
     if(method==='GET'&&!lm[3]){
+      const err=liveAccessError(s); if(err)return send(res,me?403:401,{error:err});
       const mySignals=me?s.signals.filter(x=>x.toId===me.id):[];
       if(me) s.signals=s.signals.filter(x=>x.toId!==me.id);
       return send(res,200,{live:liveView(s,me&&me.id),signals:mySignals});
@@ -7847,7 +7901,7 @@ async function api(req,res,url){
     }
     if(sub==='video'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'});
       if(Array.isArray(body.queue)){
-        const cleaned=cleanScreenQueue(body.queue,me.id);
+        const cleaned=cleanScreenQueue(body.queue,me.id,s.queue);
         if(cleaned.error)return send(res,400,{error:cleaned.error});
         s.queue=cleaned.queue;
       }else if(body.videoUrl!==undefined){
@@ -7860,8 +7914,29 @@ async function api(req,res,url){
       else s.currentIndex=Math.max(0,Math.min(+s.currentIndex||0,Math.max(0,s.queue.length-1)));
       const cur=s.queue[s.currentIndex];
       s.videoUrl=cur?cur.url:'';
-      s.videoState={playing:body.playing===undefined?!!(s.videoState&&s.videoState.playing):!!body.playing,position:Math.max(0,+body.position||0),updatedAt:now()}; }
+      const maxPos=cur&&cur.duration?cur.duration:86400;
+      s.videoState={playing:!!cur&&(body.playing===undefined?!!(s.videoState&&s.videoState.playing):!!body.playing),position:Math.min(maxPos,Math.max(0,+body.position||0)),updatedAt:now()}; }
     if(sub==='signal'){ s.signals.push({fromId:me.id,toId:+body.toId,data:body.data,createdAt:now()}); s.signals=s.signals.slice(-200); }
+    if(sub==='invite'){
+      if(s.ended)return send(res,400,{error:'الغرفة انتهت'});
+      if(!part&&s.hostId!==me.id)return send(res,403,{error:'ادخل الغرفة أولًا عشان تدعو'});
+      s.inviteAt=s.inviteAt||{};
+      if(now()-(s.inviteAt[me.id]||0)<10000)return send(res,429,{error:'انتظر شوي قبل دعوة ثانية'});
+      const ids=[...new Set((Array.isArray(body.userIds)?body.userIds:[]).map(Number).filter(x=>x&&x!==me.id))].slice(0,20);
+      if(!ids.length)return send(res,400,{error:'اختر عضوًا للدعوة'});
+      const room=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
+      let invited=0;
+      for(const uid of ids){
+        if(s.participants.some(x=>x.userId===uid&&now()-x.lastSeen<120000))continue;
+        if(s.communityId&&!activeMember(uid,s.communityId))continue;
+        const link=room?'room:'+room.id:'live:'+s.id;
+        const where=room?room.name:s.title;
+        if(notify(uid,'live-invite',me.name+' يدعوك لغرفة مشاهدة في '+where+' — اضغط للدخول',link,s.communityId,
+          {fromId:me.id,pushTitle:'غرفة مشاهدة',pushBody:me.name+' يدعوك للمشاهدة معًا في '+where}))invited++;
+      }
+      if(invited)s.inviteAt[me.id]=now();
+      save(); return send(res,200,{invited});
+    }
     save(); return send(res,200,{live:liveView(s,me.id)});
   }
   return send(res,404,{error:'غير موجود'});
@@ -7878,7 +7953,13 @@ function dmView(d,meId){
     mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
 }
 function liveView(s,meId){
-  return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,videoUrl:s.videoUrl,queue:Array.isArray(s.queue)?s.queue:[],currentIndex:+s.currentIndex||0,videoState:s.videoState,
+  // Phone files stay server-side: clients get a media URL per item, so a
+  // 900KB file is downloaded once by the player instead of riding every
+  // 3.5s room poll for every participant.
+  const queue=(Array.isArray(s.queue)?s.queue:[]).map(item=>/^data:(video|audio)\//i.test(item.url||'')
+    ?{...item,url:'/api/live/'+s.id+'/media/'+item.id}:item);
+  const cur=queue[+s.currentIndex||0];
+  return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,videoUrl:cur?cur.url:(/^data:/i.test(s.videoUrl||'')?'':s.videoUrl),queue,currentIndex:+s.currentIndex||0,videoState:s.videoState,
     ended:s.ended,createdAt:s.createdAt,host:publicUser(userById(s.hostId),meId),
     participants:s.participants.filter(p=>now()-p.lastSeen<120000).map(p=>{const membership=s.communityId?memberOf(p.userId,s.communityId):null;
       return {...p,lastSeen:meId===p.userId?p.lastSeen:undefined,user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};}),
