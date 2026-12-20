@@ -15573,7 +15573,7 @@ async function scrStart(){
     }
   }catch(e){toast(e.message);}
 }
-let rtc={pcs:{},stream:null,videoStream:null,remoteVideoStream:null,liveId:null,muted:false,hand:false};
+let rtc={pcs:{},stream:null,videoStream:null,remoteVideoStream:null,liveId:null,muted:false,hand:false,makingOffer:{},iceQueue:{},audioEls:{},iceServers:null,icePromise:null};
 /* ---------- Screening live screen helpers ---------- */
 let scrLiveCache=null;
 function scrSyncPosition(l){
@@ -16176,7 +16176,7 @@ async function voiceRoomPanel(r,cid,force){
   voiceFetchAt=nowMs;
   let l;
   try{const d=await api('/api/live/'+voice.id);l=d.live;
-    if(d.signals&&d.signals.length)handleSignals(d.signals,l);
+    if(d.signals&&d.signals.length)await handleSignals(d.signals,l);
   }catch(e){return;}
   if(!$('#roomVoiceBar'))return;
   voiceLiveCache=l;rtc.liveId=l.id;
@@ -16184,6 +16184,7 @@ async function voiceRoomPanel(r,cid,force){
     voicePresenceAt=nowMs;
     post('/api/live/'+l.id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});
   }
+  if(l.participants.some(p=>p.userId===me.id))connectVoicePeers(l);
   const sig=JSON.stringify([l.participants.map(p=>[p.userId,p.role,p.muted,p.hand]),
     (l.invites||[]).map(x=>x.userId),l.myInvite?l.myInvite.fromId:0,rtc.muted]);
   if(sig!==voiceRoomSig||force||!bar.innerHTML){voiceRoomSig=sig;renderVoicePanel(l,cid);}
@@ -16231,7 +16232,9 @@ async function voiceJoin(id,cid){
   try{
     await post('/api/live/'+id+'/join');
     const d=await api('/api/live/'+id);voiceLiveCache=d.live;voiceRoomSig='';
+    if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
     const mePart=d.live.participants.find(p=>p.userId===me.id);
+    if(mePart)rtc.muted=!!mePart.muted;
     const canTalk=d.live.hostId===me.id||!d.live.askToTalk||(mePart&&mePart.role==='speaker');
     if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,cid,true);
     startVoice(id,canTalk?1:0);
@@ -16360,7 +16363,7 @@ async function voiceInviteRespond(id,accept,cid){
         if(chatState&&chatState.target==='room'&&chatState.id===d.live.roomId)voiceRoomPanel(chatState.room,cid||d.live.communityId,true);
         else await openRoom(d.live.roomId,d.live.communityId);
       }else openLive(id);
-      startVoice(id,1);
+      rtc.muted=false;startVoice(id,1);
       toast(L('انضممت للدردشة الصوتية 🎙','You joined the voice chat 🎙'));
     }else{
       toast(L('رفضت الدعوة','Invitation declined'));
@@ -16371,6 +16374,7 @@ async function voiceInviteRespond(id,accept,cid){
 async function openLive(id){
   try{
     const pre=await api('/api/live/'+id);
+    if(pre.signals&&pre.signals.length)await handleSignals(pre.signals,pre.live);
     if(pre.live&&pre.live.type==='voice'&&pre.live.roomId){await openRoom(pre.live.roomId,pre.live.communityId);return;}
     if(pre.live&&pre.live.type==='screen'){
       if(pre.live.roomId){await openRoom(pre.live.roomId,pre.live.communityId);return;}
@@ -16392,7 +16396,7 @@ async function openLive(id){
       if(!validateCommunityAccess(comm.community)){clearTimers();stopVoice();if(!isCommunityLocked())openCommunityInfo(l.communityId);return;}
       curComm=comm.community;syncGlobalNav();
     }else if(isCommunityLocked()){guardGlobalNavigation();return openCommunity(lockedCommunityId,'chats',true);}
-    handleSignals(d.signals||[],l);
+    await handleSignals(d.signals||[],l);if(l.participants.some(p=>p.userId===me.id))connectVoicePeers(l);
     const speakers=l.participants.filter(p=>p.role==='speaker'),listeners=l.participants.filter(p=>p.role!=='speaker');
     const myPart=l.participants.find(p=>p.userId===me.id);
     const canTalk=l.hostId===me.id||!l.askToTalk||(myPart&&myPart.role==='speaker');
@@ -16453,12 +16457,26 @@ async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:u
 else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
 else openLive(id);}
 async function setVideo(id){scrOpenQueue();}
-async function toggleMute(id,canTalk=1){if(!canTalk&&rtc.muted){toast(L('طلب التحدث مفعّل — ارفع يدك أولًا','Ask to talk is on — raise your hand first'));return;}const prev=rtc.muted;rtc.muted=!rtc.muted;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
-  try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.muted=prev;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);toast(e.message||L('تعذر تحديث حالة الميكروفون','Could not update microphone state'));return;}if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
-else openLive(id);}
+async function toggleMute(id,canTalk=1){
+  if(!canTalk){toast(L('طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف','Ask to talk is on — raise your hand and wait for host approval'));return;}
+  if(!rtc.stream||rtc.muted){
+    rtc.muted=false;
+    await startVoice(id,1);
+    try{await post(`/api/live/${id}/presence`,{muted:false,hand:rtc.hand});}catch(e){}
+  }else{
+    const prev=rtc.muted;rtc.muted=true;
+    rtc.stream.getAudioTracks().forEach(t=>t.enabled=false);
+    try{await post(`/api/live/${id}/presence`,{muted:true,hand:rtc.hand});}
+    catch(e){rtc.muted=prev;rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);toast(e.message||L('تعذر تحديث حالة الميكروفون','Could not update microphone state'));return;}
+  }
+  if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}
+  else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
+  else openLive(id);
+}
 async function toggleHand(id){const prev=rtc.hand;rtc.hand=!rtc.hand;try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.hand=prev;toast(e.message||L('تعذر تحديث رفع اليد','Could not update hand raise'));return;}if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}else openLive(id);}
 async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});return navBackInternal(()=>{if(isCommunityLocked())openCommunity(lockedCommunityId,'chats');else if(dmContext&&dmContext.cid)openCommunityDMs(dmContext.cid);else setTab('chats',true,{reset:true});});}
-function stopVoice(){Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};
+function stopVoice(){Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};rtc.makingOffer={};rtc.iceQueue={};
+  Object.values(rtc.audioEls).forEach(a=>{try{a.pause();a.srcObject=null;a.remove();}catch(e){}});rtc.audioEls={};
   if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}
   if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
   rtc.remoteVideoStream=null;}
@@ -16473,11 +16491,10 @@ async function startHostVideo(liveId,mode){
     }
     if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>t.stop());
     rtc.videoStream=stream;
-    stream.getVideoTracks().forEach(t=>t.onended=()=>stopHostVideo(liveId));
-    const d=await api('/api/live/'+liveId);
-    for(const part of d.live.participants){
-      if(part.userId===me.id)continue;
-      const pc=rtc.pcs[part.userId]||newPC(liveId,part.userId);
+    const lv=$('#localVideo');if(lv)lv.srcObject=stream;
+    const d=await api('/api/live/'+liveId);if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
+    for(const part of d.live.participants){if(part.userId===me.id)continue;
+      const pc=rtc.pcs[part.userId]||await newPC(liveId,part.userId);
       stream.getTracks().forEach(track=>{
         const sender=pc.getSenders().find(x=>x.track&&x.track.kind===track.kind);
         if(sender)sender.replaceTrack(track);else pc.addTrack(track,stream);
@@ -16494,47 +16511,136 @@ async function stopHostVideo(liveId){
  toast('توقف الفيديو');
   if(liveId)openLive(liveId);
 }
-async function startVoice(liveId,canTalk=1){
-  if(!canTalk){toast(L('طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف','Ask to talk is on — raise your hand and wait for host approval'));return;}
-  try{
-    rtc.stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
-  toast('الصوت مفعّل (اتصال مباشر بين الحاضرين)');
-    const d=await api('/api/live/'+liveId);
-    for(const p of d.live.participants){if(p.userId!==me.id)await makeOffer(liveId,p.userId);}
- }catch(e){toast('ما قدرنا نوصل للميكروفون: '+e.message);}
+async function rtcIceServers(){
+  if(rtc.iceServers)return rtc.iceServers;
+  if(!rtc.icePromise)rtc.icePromise=api('/api/live/ice-servers')
+    .then(d=>Array.isArray(d.iceServers)&&d.iceServers.length?d.iceServers:null)
+    .catch(()=>null);
+  rtc.iceServers=await rtc.icePromise||[
+    {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+    {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}
+  ];
+  return rtc.iceServers;
 }
-function newPC(liveId,peerId){
-  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-  rtc.pcs[peerId]=pc;
-  if(rtc.stream)rtc.stream.getTracks().forEach(t=>pc.addTrack(t,rtc.stream));
+function rtcRemoteAudio(peerId,stream){
+  let a=rtc.audioEls[peerId];
+  if(!a){
+    a=document.createElement('audio');
+    a.autoplay=true;a.playsInline=true;a.setAttribute('playsinline','');
+    a.style.display='none';document.body.appendChild(a);rtc.audioEls[peerId]=a;
+  }
+  if(a.srcObject!==stream)a.srcObject=stream;
+  a.play().catch(()=>{});
+  return a;
+}
+function rtcAttachMic(pc){
+  if(!rtc.stream)return;
+  const track=rtc.stream.getAudioTracks()[0];if(!track)return;
+  const transceiver=pc.getTransceivers().find(t=>(t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio')||(t.sender&&t.sender.track&&t.sender.track.kind==='audio'));
+  if(transceiver){
+    transceiver.direction='sendrecv';
+    if(transceiver.sender.track!==track)transceiver.sender.replaceTrack(track).catch(()=>{});
+  }else pc.addTrack(track,rtc.stream);
+}
+async function ensureMic(){
+  if(rtc.stream&&rtc.stream.getAudioTracks().some(t=>t.readyState==='live')){
+    rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);return rtc.stream;
+  }
+  rtc.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
+  Object.values(rtc.pcs).forEach(pc=>rtcAttachMic(pc));
+  return rtc.stream;
+}
+async function startVoice(liveId,canTalk=1){
+  rtc.liveId=liveId;
+  try{
+    if(canTalk)await ensureMic();
+    const d=await api('/api/live/'+liveId);
+    if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
+    await connectVoicePeers(d.live,true);
+    Object.values(rtc.audioEls).forEach(a=>a.play().catch(()=>{}));
+    if(canTalk)toast(L('المايك شغال','Microphone on'));
+  }catch(e){toast(L('ما قدرنا نوصل للميكروفون: ','Could not reach the microphone: ')+e.message);}
+}
+async function connectVoicePeers(l,forceOffer){
+  if(!l||!Array.isArray(l.participants))return;
+  if(!l.participants.some(p=>p.userId===me.id))return;
+  rtc.liveId=l.id;
+  const ids=new Set(l.participants.map(p=>p.userId));
+  for(const peerId of Object.keys(rtc.pcs)){
+    if(!ids.has(+peerId)){try{rtc.pcs[peerId].close();}catch(e){}delete rtc.pcs[peerId];
+      if(rtc.audioEls[peerId]){rtc.audioEls[peerId].remove();delete rtc.audioEls[peerId];}}
+  }
+  for(const p of l.participants){
+    if(p.userId===me.id)continue;
+    let pc=rtc.pcs[p.userId];
+    if(!pc||pc.connectionState==='closed'||pc.connectionState==='failed'){
+      if(pc){try{pc.close();}catch(e){}delete rtc.pcs[p.userId];}
+      pc=await newPC(l.id,p.userId);
+      if(me.id<p.userId)await makeOffer(l.id,p.userId);
+    }else if(forceOffer&&rtc.stream){
+      rtcAttachMic(pc);
+      await makeOffer(l.id,p.userId);
+    }
+  }
+}
+async function newPC(liveId,peerId){
+  const pc=new RTCPeerConnection({iceServers:await rtcIceServers()});
+  rtc.pcs[peerId]=pc;rtc.iceQueue[peerId]=rtc.iceQueue[peerId]||[];
+  const audioTrack=rtc.stream&&rtc.stream.getAudioTracks()[0];
+  pc.addTransceiver(audioTrack||'audio',{direction:audioTrack?'sendrecv':'recvonly',streams:rtc.stream?[rtc.stream]:[]});
   if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>pc.addTrack(t,rtc.videoStream));
   pc.ontrack=e=>{
     if(e.track&&e.track.kind==='video'){
       rtc.remoteVideoStream=e.streams[0]||new MediaStream([e.track]);
       const rv=$('#remoteVideo');if(rv)rv.srcObject=rtc.remoteVideoStream;
-    }else{const a=new Audio();a.srcObject=e.streams[0];a.play().catch(()=>{});}
+    }else rtcRemoteAudio(peerId,e.streams[0]||new MediaStream([e.track]));
   };
-  pc.onicecandidate=e=>{if(e.candidate)post(`/api/live/${liveId}/signal`,{toId:peerId,data:{ice:e.candidate}});};
+  pc.onicecandidate=e=>{if(e.candidate)post(`/api/live/${liveId}/signal`,{toId:peerId,data:{ice:e.candidate}}).catch(()=>{});};
+  pc.oniceconnectionstatechange=()=>{
+    if(pc.iceConnectionState==='failed'&&me.id<peerId){
+      try{pc.restartIce();}catch(e){}
+      makeOffer(liveId,peerId).catch(()=>{});
+    }
+  };
   return pc;
 }
 async function makeOffer(liveId,peerId){
-  const pc=rtc.pcs[peerId]||newPC(liveId,peerId);
-  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-  await post(`/api/live/${liveId}/signal`,{toId:peerId,data:{sdp:pc.localDescription}});
+  const pc=rtc.pcs[peerId]||await newPC(liveId,peerId);
+  if(rtc.makingOffer[peerId])return;
+  try{
+    rtc.makingOffer[peerId]=true;
+    const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+    await post(`/api/live/${liveId}/signal`,{toId:peerId,data:{sdp:pc.localDescription}});
+  }catch(e){}
+  finally{rtc.makingOffer[peerId]=false;}
 }
 async function handleSignals(signals,l){
+  if(!l||!Array.isArray(signals))return;
+  rtc.liveId=l.id;
   for(const s of signals){
     try{
-      const pc=rtc.pcs[s.fromId]||newPC(l.id,s.fromId);
-      if(s.data.sdp){
+      const pc=rtc.pcs[s.fromId]||await newPC(l.id,s.fromId);
+      if(s.data&&s.data.sdp){
+        const polite=me.id<s.fromId;
+        const collision=s.data.sdp.type==='offer'&&(rtc.makingOffer[s.fromId]||pc.signalingState!=='stable');
+        if(collision&&!polite)continue;
+        if(collision)await pc.setLocalDescription({type:'rollback'});
         await pc.setRemoteDescription(new RTCSessionDescription(s.data.sdp));
+        const queued=rtc.iceQueue[s.fromId]||[];rtc.iceQueue[s.fromId]=[];
+        for(const ice of queued)await pc.addIceCandidate(new RTCIceCandidate(ice)).catch(()=>{});
         if(s.data.sdp.type==='offer'){
-          if(!rtc.stream){try{rtc.stream=await navigator.mediaDevices.getUserMedia({audio:true});rtc.stream.getTracks().forEach(t=>pc.addTrack(t,rtc.stream));}catch(e){}}
-          const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+          const mePart=l.participants.find(p=>p.userId===me.id);
+          const canTalk=l.hostId===me.id||!l.askToTalk||(mePart&&mePart.role==='speaker');
+          if(canTalk&&!rtc.muted&&!rtc.stream){try{await ensureMic();}catch(e){}}
+          rtcAttachMic(pc);
+          const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
           await post(`/api/live/${l.id}/signal`,{toId:s.fromId,data:{sdp:pc.localDescription}});
         }
-      }else if(s.data.ice){await pc.addIceCandidate(new RTCIceCandidate(s.data.ice));}
+      }else if(s.data&&s.data.ice){
+        if(pc.remoteDescription)await pc.addIceCandidate(new RTCIceCandidate(s.data.ice)).catch(()=>{});
+        else (rtc.iceQueue[s.fromId]=rtc.iceQueue[s.fromId]||[]).push(s.data.ice);
+      }
     }catch(e){}
   }
 }
