@@ -2920,34 +2920,53 @@ function nicknameOf(uid,cid){
 function resolveMentions(text,mentionIds,candidates){
   const byId=new Map(candidates.map(c=>[c.userId,c]));
   const out=[],seen=new Set();
-  const add=c=>{if(c&&!seen.has(c.userId)){seen.add(c.userId);out.push({userId:c.userId,name:c.name});}};
   const body=String(text||'');
-  const mentionedInText=name=>{
-    const needle='@'+name; let i=body.indexOf(needle);
-    while(i>=0){
-      const before=i?body[i-1]:' ', after=body[i+needle.length]||' ';
-      if(!/[\p{L}\p{N}_]/u.test(before)&&!/[\p{L}\p{N}_]/u.test(after))return true;
-      i=body.indexOf(needle,i+1);
+  const lowerBody=body.toLowerCase();
+  /* Match @nickname or @username, case-insensitively, and snapshot the
+     alias exactly as typed so the mention chip renders. */
+  const mentionedAlias=c=>{
+    for(const alias of [c.name,c.username]){
+      if(!alias)continue;
+      const needle='@'+String(alias).toLowerCase(); let i=lowerBody.indexOf(needle);
+      while(i>=0){
+        const before=i?body[i-1]:' ', after=body[i+needle.length]||' ';
+        if(!/[\p{L}\p{N}_]/u.test(before)&&!/[\p{L}\p{N}_]/u.test(after))
+          return body.slice(i+1,i+needle.length);
+        i=lowerBody.indexOf(needle,i+1);
+      }
     }
-    return false;
+    return '';
   };
-  (Array.isArray(mentionIds)?mentionIds:[]).slice(0,20).forEach(id=>{const c=byId.get(+id);if(c&&mentionedInText(c.name))add(c);});
-  const counts={}; candidates.forEach(c=>counts[c.name]=(counts[c.name]||0)+1);
-  [...candidates].sort((a,b)=>b.name.length-a.name.length)
-    .forEach(c=>{if(counts[c.name]===1&&mentionedInText(c.name))add(c);});
+  const add=c=>{if(c&&!seen.has(c.userId)){const alias=mentionedAlias(c);
+    if(alias){seen.add(c.userId);out.push({userId:c.userId,name:alias});}}};
+  (Array.isArray(mentionIds)?mentionIds:[]).slice(0,20).forEach(id=>add(byId.get(+id)));
+  const counts={};
+  candidates.forEach(c=>{[c.name,c.username].filter(Boolean)
+    .forEach(a=>{const k=String(a).toLowerCase();counts[k]=(counts[k]||0)+1;});});
+  [...candidates].sort((a,b)=>String(b.name).length-String(a.name).length)
+    .forEach(c=>{if([c.name,c.username].filter(Boolean)
+      .some(a=>counts[String(a).toLowerCase()]===1))add(c);});
   return out.slice(0,20);
+}
+/* A member who never joined this room can still be mentioned (that is
+   the point of mentioning them); only an explicit leave excludes them. */
+function roomLeftExplicitly(uid,room){
+  const pref=state.roomPrefs.find(p=>p.userId===uid&&p.roomId===room.id);
+  return !!pref&&!pref.joined&&(+pref.joinedAt>0);
 }
 function roomMentionCandidates(room,authorId){
   return state.memberships
     .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==authorId
-      &&isRoomJoined(m.userId,room)&&!eitherBlocked(authorId,m.userId))
-    .map(m=>({userId:m.userId,name:nicknameOf(m.userId,room.communityId)}));
+      &&!roomLeftExplicitly(m.userId,room)&&!eitherBlocked(authorId,m.userId))
+    .map(m=>{const u=userById(m.userId);
+      return {userId:m.userId,name:nicknameOf(m.userId,room.communityId),
+        username:u?String(u.username||'').replace(/^@/,''):''};});
 }
 function mentionMembersView(room,meId){
   if(!meId)return [];
   return state.memberships
     .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==meId
-      &&isRoomJoined(m.userId,room)&&!eitherBlocked(meId,m.userId))
+      &&!roomLeftExplicitly(m.userId,room)&&!eitherBlocked(meId,m.userId))
     .map(m=>{const v=memberView(m,meId);if(!v)return null;
       return {id:v.id,name:v.localName||v.name,localName:v.localName||'',username:v.username,
         avatar:v.avatar,online:v.online,role:v.role,level:v.level,color:v.color,accent:v.accent,
@@ -2959,12 +2978,16 @@ function mentionMembersView(room,meId){
 function notifyRoomMessage(room,msg,author){
   const quote=msg.quoteId?state.messages.find(x=>x.id===msg.quoteId):null;
   const authorNick=nicknameOf(author.id,room.communityId);
-  state.memberships.filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==author.id&&isRoomJoined(m.userId,room)).forEach(m=>{
+  state.memberships.filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==author.id).forEach(m=>{
     if(eitherBlocked(author.id,m.userId))return;
     const u=userById(m.userId); if(!u)return;
     const pref=roomPref(m.userId,room.id);
     const mentioned=(msg.mentions||[]).some(x=>x.userId===m.userId);
     const replied=quote&&quote.authorId===m.userId;
+    /* Ordinary room messages only reach room members; a mention/reply
+       reaches the member even if they never joined this room (unless
+       they explicitly left it), so its Push actually arrives. */
+    if(!isRoomJoined(m.userId,room)&&(!mentioned&&!replied||roomLeftExplicitly(m.userId,room)))return;
     if(pref.notify==='mute')return;
     if(pref.notify==='mentions'&&!mentioned&&!replied)return;
     const kind=mentioned?'mention':replied?'reply':'room-message';
@@ -7416,7 +7439,7 @@ async function api(req,res,url){
       const quoteRaw=body.quoteId?conv.messages.find(x=>x.id===+body.quoteId):null;
       const quote=quoteRaw&&!quoteRaw.deleted?quoteRaw:null;
       const mentions=parsed.type==='text'
-        ?resolveMentions(parsed.body,body.mentionIds,[{userId:other.id,name:nicknameOf(other.id,validCtx)}]):[];
+        ?resolveMentions(parsed.body,body.mentionIds,[{userId:other.id,name:nicknameOf(other.id,validCtx),username:String(other.username||'').replace(/^@/,'')}]):[];
       const msg={id:nextId('message'),authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',read:false,createdAt:now()};
       setTyping(dmKey,me.id,false);
       const ownPref=dmPref(me.id,other.id);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true);pf2.leftAt=0;}

@@ -11828,10 +11828,14 @@ function pickMention(st,userId){
 function deriveMentions(st,text){
   const out=[],seen=new Set();
   const add=(userId,name)=>{if(userId&&userId!==me.id&&!seen.has(userId)){seen.add(userId);out.push({userId,name});}};
-  (st.selectedMentions||[]).forEach(x=>{if(text.includes('@'+x.name))add(x.userId,x.name);});
-  const counts={};(st.mentionMembers||[]).forEach(u=>{const n=mentionNickname(u);counts[n]=(counts[n]||0)+1;});
+  const lower=text.toLowerCase();
+  (st.selectedMentions||[]).forEach(x=>{if(lower.includes('@'+String(x.name).toLowerCase()))add(x.userId,x.name);});
+  const aliasesOf=u=>[mentionNickname(u),String(u.username||'').replace(/^@/,'')].filter(Boolean);
+  const counts={};(st.mentionMembers||[]).forEach(u=>aliasesOf(u)
+    .forEach(a=>{const k=a.toLowerCase();counts[k]=(counts[k]||0)+1;}));
   [...(st.mentionMembers||[])].sort((a,b)=>mentionNickname(b).length-mentionNickname(a).length)
-    .forEach(u=>{const n=mentionNickname(u);if(n&&counts[n]===1&&text.includes('@'+n))add(u.id,n);});
+    .forEach(u=>{const a=aliasesOf(u).find(x=>counts[x.toLowerCase()]===1
+      &&lower.includes('@'+x.toLowerCase()));if(a)add(u.id,a);});
   return out.slice(0,20);
 }
 function msgTextHtml(m,cid,profileCtx){
