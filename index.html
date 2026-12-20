@@ -2987,8 +2987,8 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .dm-accept-btns .btn{flex:1;min-height:48px;font-size:calc(15px*var(--fs,1));color:#fff}
 .dm-accept-btns .btn.green{background:#22c55e}
 .dm-accept-btns .btn.red{background:#e5484d}
-/* pull-up-to-refresh pill for My Chats (same gesture as in chat) */
-.mc-ptr{position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));z-index:70}
+/* pull-down-to-refresh pill for My Chats: drops in from under the header */
+.mc-ptr{position:fixed;top:calc(72px + env(safe-area-inset-top));z-index:70}
 .dm-invite-banner{position:relative;z-index:2;margin:10px 12px 0;background:#fff;color:#23233a;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px #0005;text-align:center}
 .dm-invite-banner p{color:#6b6884;line-height:1.75;margin:6px 0 0;font-size:calc(13.5px*var(--fs,1))}
 .dm-invite-banner .dm-invite-btns{margin-top:12px}
@@ -11795,11 +11795,11 @@ async function openViewingNow(cid){
 }
 let chatFilter='all';
 function mcSetFilter(f){chatFilter=f;renderChats();}
-/* Pull up to refresh in My Chats (global + inside a community), same
-   gesture as in chat: only arms at the very bottom of the list (or when
-   the list is shorter than the screen), so ordinary upward scrolling
-   is untouched; releasing past the threshold force-refreshes the list
-   fresh from the server, keeping scroll position and search text. */
+/* Pull down to refresh in My Chats (global + inside a community):
+   only arms at the very top of the list, so ordinary scrolling is
+   untouched; releasing past the threshold force-refreshes the list
+   fresh from the server, keeping search text. (Inside a conversation
+   the pull-up gesture at the bottom stays as it was.) */
 let mcPtrCid=null,mcPtrBusy=false,mcPtrBound=false;
 function mcPtrEl(){
   let el=document.getElementById('mcPtr');
@@ -11810,17 +11810,17 @@ function mcPtrShow(pull,ready,busy){
   const el=mcPtrEl();
   const label=busy?L('جارٍ تحديث دردشاتي…','Refreshing chats…','Actualizando chats…')
     :ready?L('اترك للتحديث','Release to refresh','Suelta para actualizar')
-    :L('اسحب لفوق للتحديث','Pull up to refresh','Desliza hacia arriba para actualizar');
+    :L('اسحب لتحت للتحديث','Pull down to refresh','Desliza hacia abajo para actualizar');
   el.innerHTML=icon('refresh',16)+'<span>'+esc(label)+'</span>';
   el.classList.toggle('ready',!!ready&&!busy);
   el.classList.toggle('spin',!!busy);
   const shown=busy?1:Math.min(1,pull/72);
   el.style.opacity=shown;
-  el.style.transform='translate(-50%,'+(busy?0:Math.round(14-shown*14))+'px)';
+  el.style.transform='translate(-50%,'+(busy?0:Math.round(-14+shown*14))+'px)';
 }
 function mcPtrHide(){
   const el=document.getElementById('mcPtr');if(!el)return;
-  el.style.opacity=0;el.style.transform='translate(-50%,14px)';
+  el.style.opacity=0;el.style.transform='translate(-50%,-14px)';
   el.classList.remove('ready','spin');
 }
 async function refreshMyChatsList(){
@@ -11853,10 +11853,12 @@ function bindMcPullRefresh(cid){
     if(!tracking||e.touches.length!==1)return;
     if(mcPtrBusy||!onList()){tracking=false;mcPtrHide();return;}
     const t=e.touches[0];
-    const doc=document.documentElement;
-    const atBottom=window.innerHeight+window.scrollY>=doc.scrollHeight-2;
-    if(!atBottom){anchorY=t.clientY;startX=t.clientX;pull=0;mcPtrHide();return;}
-    const dy=anchorY-t.clientY,dx=t.clientX-startX;
+    /* Only arm at the very top: anywhere else a downward drag is
+       ordinary scrolling back up. The anchor keeps resetting until
+       the top is reached, so scrolling to the top and continuing
+       down in one touch still arms it. */
+    if(window.scrollY>2){anchorY=t.clientY;startX=t.clientX;pull=0;mcPtrHide();return;}
+    const dy=t.clientY-anchorY,dx=t.clientX-startX;
     if(dy<=0){pull=0;mcPtrHide();return;}
     if(Math.abs(dx)>Math.abs(dy)*1.2){pull=0;mcPtrHide();return;}
     pull=dy*0.55;
