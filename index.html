@@ -2967,6 +2967,10 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .dm-invite-dialog-foot .cancel{color:#b5b5c0}
 .dm-invite-dialog-foot .send{color:#0a84ff}
 .dm-invite-dialog-foot button:disabled{opacity:.45}
+.dm-invite-banner{position:relative;z-index:2;margin:10px 12px 0;background:#fff;color:#23233a;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px #0005;text-align:center}
+.dm-invite-banner p{color:#6b6884;line-height:1.75;margin:6px 0 0;font-size:calc(13.5px*var(--fs,1))}
+.dm-invite-banner .dm-invite-btns{margin-top:12px}
+.dm-invite-banner .dm-invite-msg{margin-top:10px}
 .dm-invite-wait{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;color:#8a6d00;background:#fff7dd;border-radius:14px;padding:11px;font-weight:800;font-size:calc(13px*var(--fs,1))}
 .chat-bg-layer{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:0;pointer-events:none;background-color:#171233}
 body.community-immersive .chat-bg-layer{max-width:none;width:100vw}
@@ -11420,7 +11424,7 @@ function mcDmRow(x,cid,showCommunity=false){
     ?(inv.mine?L('بانتظار قبول دعوة المحادثة','Waiting for the chat invitation to be accepted','Esperando que acepte la invitación')
       :L('دعوة محادثة — اضغط للقبول أو الرفض','Chat invitation — tap to accept or decline','Invitación de chat: toca para aceptar o rechazar'))
     :inv.status==='declined'?L('انرفضت دعوة المحادثة','Chat invitation declined','Invitación rechazada'):null;
-  const invText=invLabel&&inv.message?invLabel+' — '+inv.message:invLabel;
+  const invText=inv.status==='pending'&&x.lastMessage?invLabel+' — '+lastMessagePreview(x.lastMessage):(invLabel&&inv.message?invLabel+' — '+inv.message:invLabel);
   const dcid=x.communityId||cid||null;
   return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
     <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
@@ -14030,12 +14034,12 @@ function dmInviteHtml(o,inv,ctxCid,commName){
   const msgBox=inv.message?`<div class="dm-invite-msg"><small>${inv.mine?L('رسالة دعوتك','Your invitation message','Tu mensaje de invitación'):L('رسالة الدعوة','Invitation message','Mensaje de invitación')}</small><div>${esc(inv.message)}</div></div>`:'';
   const sendBtn=label=>`<div class="dm-invite-btns"><button class="btn green" onclick="openDmInviteDialog(${o.id},${ctxCid||'null'})">${label}</button></div>`;
   if(inv.status==='pending'&&!inv.mine)return head+`
-    ${msgBox}<p>${L('يدعوك لمحادثة خاصة هنا. إذا قبلت تقدرون تسولفون، وإذا رفضت ما تنفتح المحادثة.','They invite you to a private chat here. Accept to start chatting, or decline and it stays closed.','Te invita a un chat privado aquí. Acepta para chatear o rechaza y seguirá cerrado.')}</p>
+    ${msgBox}<p>${L('يدعوك لمحادثة خاصة هنا، ورسائله تحت. إذا قبلت تقدرون تسولفون، وإذا رفضت تنقفل المحادثة.','They invite you to a private chat here; their messages are below. Accept to start chatting, or decline and it closes.','Te invita a un chat privado aquí; sus mensajes están abajo. Acepta para chatear o rechaza y se cerrará.')}</p>
     <div class="dm-invite-btns"><button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
     <button class="btn" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div></div>`;
   if(inv.status==='pending'&&inv.mine)return head+`
     <div class="dm-invite-wait">${icon('clock',17)} ${L('أرسلت الدعوة — بانتظار القبول','Invitation sent — waiting for acceptance','Invitación enviada: esperando aceptación')}</div>
-    ${msgBox}<p>${L('ما تقدر ترسل رسائل لين يقبل الدعوة.','You cannot send messages until they accept.','No podrás enviar mensajes hasta que acepte.')}</p>
+    ${msgBox}<p>${L('تقدر ترسل رسائل من الحين، وهو يشوفها ويقرر يقبل أو يرفض.','You can send messages now; they will see them and decide to accept or decline.','Ya puedes enviar mensajes; los verá y decidirá si acepta o rechaza.')}</p>
     <div class="dm-invite-btns"><button class="btn" onclick="${act('cancel')}">${L('إلغاء الدعوة','Cancel invitation','Cancelar invitación')}</button></div></div>`;
   if(inv.status==='declined'&&inv.mine){
     const canRetry=!inv.retryAt||Date.now()>=inv.retryAt;
@@ -14046,8 +14050,22 @@ function dmInviteHtml(o,inv,ctxCid,commName){
     <p>${L('رفضت دعوته قبل. إذا غيّرت رأيك أرسل دعوة من عندك.','You declined their invitation. Send one of your own if you changed your mind.','Rechazaste su invitación. Envía una tuya si cambiaste de opinión.')}</p>
     ${sendBtn(L('إرسال دعوة','Send invitation','Enviar invitación'))}</div>`;
   return head+`
-    <p>${L('ما بدأت محادثة خاصة هنا بعد. أرسل دعوة، وإذا قبلها تنفتح المحادثة بينكم بهذا النطاق بس.','No private chat here yet. Send an invitation; if they accept, the chat opens in this scope only.','Aún no hay chat privado aquí. Envía una invitación; si acepta, el chat se abrirá solo en este ámbito.')}</p>
+    <p>${L('ما بدأت محادثة خاصة هنا بعد. أرسل دعوة وادخل المحادثة واكتب من الحين، وهو يشوف رسائلك ويقرر يقبل أو يرفض — بهذا النطاق بس.','No private chat here yet. Send an invitation, enter the chat and write right away; they will see your messages and decide to accept or decline — in this scope only.','Aún no hay chat privado aquí. Envía una invitación, entra al chat y escribe ya; verá tus mensajes y decidirá si acepta o rechaza, solo en este ámbito.')}</p>
     ${sendBtn(L('إرسال دعوة محادثة','Send chat invitation','Enviar invitación de chat'))}</div>`;
+}
+function dmInviteBannerHtml(o,inv,ctxCid,commName){
+  const scope=ctxCid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(commName||'')
+    :L('محادثة خاصة عالمية','Global private chat','Chat privado global');
+  const act=a=>`dmInviteAction(${o.id},${ctxCid||'null'},'${a}',this)`;
+  const msgBox=inv.message?`<div class="dm-invite-msg"><small>${inv.mine?L('رسالة دعوتك','Your invitation message','Tu mensaje de invitación'):L('رسالة الدعوة','Invitation message','Mensaje de invitación')}</small><div>${esc(inv.message)}</div></div>`:'';
+  if(inv.mine)return `<div class="dm-invite-banner"><span class="dm-invite-scope" style="margin-top:0">${scope}</span>
+    <div class="dm-invite-wait">${icon('clock',17)} ${L('أرسلت الدعوة — بانتظار القبول','Invitation sent — waiting for acceptance','Invitación enviada: esperando aceptación')}</div>
+    ${msgBox}<p>${L('تقدر ترسل رسائل من الحين، وهو يشوفها ويقرر يقبل أو يرفض.','You can send messages now; they will see them and decide to accept or decline.','Ya puedes enviar mensajes; los verá y decidirá si acepta o rechaza.')}</p>
+    <div class="dm-invite-btns"><button class="btn" onclick="${act('cancel')}">${L('إلغاء الدعوة','Cancel invitation','Cancelar invitación')}</button></div></div>`;
+  return `<div class="dm-invite-banner"><span class="dm-invite-scope" style="margin-top:0">${scope}</span>
+    ${msgBox}<p>${L('يدعوك لمحادثة خاصة هنا، ورسائله تحت. إذا قبلت تقدرون تسولفون، وإذا رفضت تنقفل المحادثة.','They invite you to a private chat here; their messages are below. Accept to start chatting, or decline and it closes.','Te invita a un chat privado aquí; sus mensajes están abajo. Acepta para chatear o rechaza y se cerrará.')}</p>
+    <div class="dm-invite-btns"><button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
+    <button class="btn" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div></div>`;
 }
 function openDmInviteDialog(userId,cid){
   const comm=cid?((curComm&&curComm.id===cid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===cid)):null;
@@ -14102,18 +14120,19 @@ async function openDM(userId,context=null,highlightId=null){
     <div class="chat-head"><button class="chat-head-btn" onclick="navBack()" aria-label="${L('عودة','Back')}">${icon('back',26)}</button>
     <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})">${avatar(o,44)}</button>
     <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
-    ${st.invite.status==='accepted'?`<button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
+    ${st.invite.status==='accepted'||(st.invite.status==='pending'&&st.invite.mine)?`<button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
     <button class="chat-head-btn" onclick="openDmSettings(${o.id},${ctxCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button>`:''}</div>
     ${st.invite.status==='accepted'?`<div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',17)}<span>${L('بث مباشر','Go Live')}</span></button></div>`:''}</div>
-  ${!d.blocked&&st.invite.status!=='accepted'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,ctxCid,dmComm?dmComm.name:'')}</div>`:''}
-  <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
+  ${!d.blocked&&st.invite.status==='pending'?dmInviteBannerHtml(o,st.invite,ctxCid,dmComm?dmComm.name:''):''}
+  ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,ctxCid,dmComm?dmComm.name:'')}</div>`:''}
+  <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
   <div id="loadOlderWrap"></div>
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
-  ${d.blocked||st.invite.status!=='accepted'?'':composerHtml('dm',userId,ctxCid)}</div>`;
+  ${d.blocked||(st.invite.status!=='accepted'&&!(st.invite.status==='pending'&&st.invite.mine))?'':composerHtml('dm',userId,ctxCid)}</div>`;
   syncChatHeadSpace();
-  if(!d.blocked&&st.invite.status==='accepted')chatRenderAll(st);
+  if(!d.blocked&&(st.invite.status==='accepted'||st.invite.status==='pending'))chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
   if(highlightId){

@@ -7442,8 +7442,9 @@ async function api(req,res,url){
       }
       if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+      /* First message creates the invitation and is sent right away;
+         the other side sees it and decides to accept or decline. */
       sendDmInvite();
-      return send(res,403,{error:'أرسلنا دعوة محادثة — تقدر ترسل بعد ما يقبلها',invite:dmInviteView(conv,me.id)});
     }
     const dmKey='dm:'+(scopeCid||0)+':'+[me.id,other.id].sort((a,b)=>a-b).join(':');
     const dmMsgView=(m,ctxCid)=>{const q=m.quoteId?conv.messages.find(x=>x.id===m.quoteId):null;
@@ -7458,7 +7459,7 @@ async function api(req,res,url){
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
         quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
     if(dm[3]==='typing'&&method==='POST'){
-      if(!dmAccepted(conv))return send(res,200,{ok:true,typing:[],invite:dmInviteView(conv,me.id)});
+      if(conv.inviteStatus==='declined')return send(res,200,{ok:true,typing:[],invite:dmInviteView(conv,me.id)});
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       setTyping(dmKey,me.id,body.typing!==false);
       return send(res,200,{ok:true,typing:typingUsers(dmKey,me.id)});
@@ -7507,7 +7508,7 @@ async function api(req,res,url){
       save();return send(res,200,{favorite:want});
     }
     if(dm[3]==='search'&&method==='GET'){
-      if(eitherBlocked(me.id,other.id)||!dmAccepted(conv))return send(res,200,{results:[]});
+      if(eitherBlocked(me.id,other.id)||conv.inviteStatus==='declined')return send(res,200,{results:[]});
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
       if(!q)return send(res,200,{results:[]});
       const sValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
@@ -7520,7 +7521,7 @@ async function api(req,res,url){
         conv.messages.push({id:nextId('message'),authorId:m.authorId,type:'poll-result',
           body:r.winners.join('، '),pollResult:r,mentions:[],quoteId:null,clientId:'',read:false,createdAt:now()});});
       const myDmPref=dmPref(me.id,other.id,false,scopeCid);
-      const page=pageMessages(dmAccepted(conv)?conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)):[],url);
+      const page=pageMessages(conv.inviteStatus!=='declined'?conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)):[],url);
       const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
       const wantRead=url.searchParams.get('read')!=='0'
         &&!url.searchParams.get('before')&&!url.searchParams.get('around');
@@ -7551,10 +7552,13 @@ async function api(req,res,url){
     }
     if(method==='POST'&&!dm[3]){
       if(eitherBlocked(me.id,other.id)) return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
-      if(!dmAccepted(conv)){
-        if(conv.inviteStatus==='pending'&&+conv.inviteFrom===other.id){
-          conv.inviteStatus='accepted';conv.inviteRespondedAt=now();save();
-        }else return send(res,403,{error:conv.inviteStatus==='declined'?'انرفضت دعوة المحادثة':'بانتظار قبول دعوة المحادثة',invite:dmInviteView(conv,me.id)});}
+      if(conv.inviteStatus==='declined')
+        return send(res,403,{error:'انرفضت دعوة المحادثة',invite:dmInviteView(conv,me.id)});
+      if(conv.inviteStatus==='pending'&&+conv.inviteFrom===other.id){
+        /* Replying to a pending invitation accepts it. The inviter may
+           send messages while it is still pending; the other side sees
+           them and decides to accept or decline. */
+        conv.inviteStatus='accepted';conv.inviteRespondedAt=now();save();}
       const clientId=clean(body.clientId,80);
       if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
       const validCtx=scopeCid;
@@ -7716,7 +7720,7 @@ function dmView(d,meId){
   const invite=dmInviteView(d,meId);
   return {id:d.id,communityId:dcid,communityName:comm?comm.name:'',pinned:!!pref.pinned,other:om?memberView(om,meId):publicUser(userById(otherId),meId),
     invite,inviteAt:invite.respondedAt||invite.at||0,
-    lastMessage:invite.status==='accepted'&&last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
+    lastMessage:invite.status!=='declined'&&last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
     unread:(invite.status==='pending'&&!invite.mine?1:0)+alive.filter(m=>m.authorId!==meId&&!m.read).length,
     mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
 }
