@@ -8088,7 +8088,7 @@ async function api(req,res,url){
     if(room){
       if(body.communityId&&+body.communityId!==cid)return send(res,400,{error:'الغرفة لا تنتمي لهذا المجتمع'});
       const err=roomLiveError(me.id,room,true); if(err)return send(res,403,{error:err});
-    }else if(cid&&!activeMember(me.id,cid,true)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت مكتوم/محظور'});
+    }else return send(res,403,{error:'اللايف يبدأ من داخل الشات، والهوست والكو هوست بس يقدرون يشغلونه'});
     const comm=cid?state.communities.find(c=>c.id===cid):null;
     if(comm&&comm.archived)return send(res,403,{error:'المجتمع مؤرشف'});
     const type=['voice','screen','video'].includes(body.type)?body.type:'voice';
