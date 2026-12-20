@@ -12639,8 +12639,12 @@ function cleanupChat(){
   if(sheet&&sheet.classList.contains('host-transfer-sheet'))closeSheet();
   if(chatState&&chatState.onScroll){window.removeEventListener('scroll',chatState.onScroll);
     const el=chatScrollEl();if(el)el.removeEventListener('scroll',chatState.onScroll);}
-  if(typeof scrDockMode!=='undefined'&&scrDockMode==='room'&&!scrDockWantRoom){
-    requestAnimationFrame(()=>{if(scrDockMode==='room'&&!scrDockWantRoom&&!(chatState&&chatState.target==='room'&&scrLiveCache&&chatState.id===scrLiveCache.roomId))scrDockSetMode('mini');});
+  if(typeof scrDockMode!=='undefined'&&scrDockMode==='room'){
+    /* Leaving the hosting chat for ANY other screen (chat settings,
+       member profile, ...) shrinks the player to the mini clip. The
+       frame delay lets a same-room reopen re-register chatState first,
+       so returning to the hosting chat keeps it full-size. */
+    requestAnimationFrame(()=>{if(scrDockMode==='room'&&!(chatState&&chatState.target==='room'&&scrLiveCache&&chatState.id===scrLiveCache.roomId))scrDockSetMode('mini');});
   }
   chatState=null;
   document.body.classList.remove('chat-open');
@@ -15394,8 +15398,11 @@ function scrDockPlace(instant){
       if(instant){void dock.offsetWidth;dock.classList.remove('no-anim');}
       return;
     }
-    if(scrDockWantRoom){if(instant)dock.classList.remove('no-anim');return;}
-    scrDockMode='mini';dock.classList.remove('room');dock.classList.add('mini');
+    /* No slot: only stay full-size while the hosting chat itself is
+       (re)loading. On any other screen (settings/profile/...) shrink
+       to mini instead of covering it at full size. */
+    if(scrDockWantRoom&&chatState&&chatState.target==='room'&&scrLiveCache&&chatState.id===scrLiveCache.roomId){if(instant)dock.classList.remove('no-anim');return;}
+    scrDockMode='mini';scrDockWantRoom=false;dock.classList.remove('room');dock.classList.add('mini');
   }
   const app=scrDockAppRect();
   const w=Math.min(210,Math.max(158,app.width*0.47));
