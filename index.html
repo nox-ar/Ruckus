@@ -5012,6 +5012,63 @@ async function checkForAppUpdate(force){
     await reloadIntoLatestApp(lockedCommunityId||(curComm&&curComm.id)||null,tab);
   }catch(e){}finally{appUpdateChecking=false;}
 }
+/* Push deep link: capture the target synchronously at script start,
+   before the update check can reload the page (its refresh-restore
+   used to win and the chat/post from the notification was lost).
+   sessionStorage survives that reload; bootApp consumes it first. */
+function capturePendingPush(){
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.has('push')){
+      sessionStorage.setItem('saudimino-pending-push',JSON.stringify(
+        {link:q.get('pushLink')||'',cid:+q.get('pushCid')||null,at:Date.now()}));
+      history.replaceState(null,'',location.pathname+location.hash);
+    }
+  }catch(e){}
+}
+capturePendingPush();
+function takePendingPush(){
+  try{
+    const v=JSON.parse(sessionStorage.getItem('saudimino-pending-push')||'null');
+    sessionStorage.removeItem('saudimino-pending-push');
+    if(v&&Date.now()-(v.at||0)<10*60000)return v;
+  }catch(e){}
+  return null;
+}
+async function openPushTarget(link,pcid){
+  const rm=String(link||'').match(/^room:(\d+)(?::(\d+))?$/),
+        dmn=String(link||'').match(/^dm:(\d+)(?::(\d+))?$/),
+        pm2=String(link||'').match(/^post:(\d+)$/);
+  /* Enter exactly like a normal tap: community context first (locks
+     navigation, hides the global bar, back lands in My Chats), then
+     the chat itself — awaited, so no background render can race it
+     and leave a headerless chat under the global bottom bar. */
+  try{
+    if((rm||dmn)&&pcid){
+      await openCommunity(pcid,'chats',true);
+      if(isCommunityLocked()&&lockedCommunityId===pcid)await openCommunityDMs(pcid);
+    }else if(dmn){tab='chats';await render();}
+    if(rm&&pcid)await openRoom(+rm[1],pcid,rm[2]?+rm[2]:undefined);
+    else if(dmn)await openDM(+dmn[1],pcid?{cid:pcid}:null,dmn[2]?+dmn[2]:undefined);
+    else if(pm2&&pcid){await openCommunity(pcid,'trend',true);await openPostPage(+pm2[1],pcid);}
+    else openNotifications(pcid);
+  }catch(e){render();}
+}
+if('serviceWorker' in navigator){
+  /* App already open: the worker messages us instead of navigate()
+     (which iOS may silently refuse, leaving the user where they were
+     after the splash). Ack so the worker knows not to fall back. */
+  navigator.serviceWorker.addEventListener('message',e=>{
+    if(!e.data||e.data.type!=='PUSH_OPEN')return;
+    try{if(e.ports&&e.ports[0])e.ports[0].postMessage({ok:true});}catch(_){}
+    let link='',cid=null;
+    try{const q=new URL(e.data.url||'',location.origin).searchParams;
+      link=q.get('pushLink')||'';cid=+q.get('pushCid')||null;}catch(_){}
+    if(me){openPushTarget(link,cid).catch(()=>{});}
+    else{try{sessionStorage.setItem('saudimino-pending-push',
+      JSON.stringify({link,cid,at:Date.now()}));}catch(_){}}
+  });
+}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   const hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
@@ -7270,6 +7327,18 @@ async function bootApp(){
   if(me&&me.interestsPending)setTimeout(maybeShowNewStart,600);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
   if(me){pushPromptTries=0;setTimeout(maybeShowPushPrompt,1000);}
+  bindDeepLinkHashChange();
+  if(me){
+    /* A tapped push notification wins over the update refresh-restore:
+       land on its chat/post right after the splash, every time. */
+    const pendingPush=takePendingPush();
+    if(pendingPush){
+      try{sessionStorage.removeItem('saudimino-refresh-restore');}catch(e){}
+      await openPushTarget(pendingPush.link,pendingPush.cid);
+      hideAppUpdateVeil();
+      return;
+    }
+  }
   if(me){
     try{
       const saved=JSON.parse(sessionStorage.getItem('saudimino-refresh-restore')||'null');
@@ -7287,31 +7356,8 @@ async function bootApp(){
       }
     }catch(e){}
   }
-  bindDeepLinkHashChange();
   if(me&&/^#(post|chat|member)\//.test(location.hash||'')){
     try{if(await openDeepLinkFromHash()){hideAppUpdateVeil();return;}}catch(e){}
-  }
-  const pushParams=new URLSearchParams(location.search);
-  if(me&&pushParams.has('push')){
-    const link=pushParams.get('pushLink')||'',pcid=+pushParams.get('pushCid')||null;
-    try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
-    const rm=link.match(/^room:(\d+)(?::(\d+))?$/),dmn=link.match(/^dm:(\d+)(?::(\d+))?$/),pm2=link.match(/^post:(\d+)$/);
-    /* Enter exactly like a normal tap: community context first (locks
-       navigation, hides the global bar, back lands in My Chats), then
-       the chat itself — awaited, so no background render can race it
-       and leave a headerless chat under the global bottom bar. */
-    try{
-      if((rm||dmn)&&pcid){
-        await openCommunity(pcid,'chats',true);
-        if(isCommunityLocked()&&lockedCommunityId===pcid)await openCommunityDMs(pcid);
-      }else if(dmn){tab='chats';await render();}
-      if(rm&&pcid)await openRoom(+rm[1],pcid,rm[2]?+rm[2]:undefined);
-      else if(dmn)await openDM(+dmn[1],pcid?{cid:pcid}:null,dmn[2]?+dmn[2]:undefined);
-      else if(pm2&&pcid){await openCommunity(pcid,'trend',true);await openPostPage(+pm2[1],pcid);}
-      else openNotifications(pcid);
-    }catch(e){render();}
-    hideAppUpdateVeil();
-    return;
   }
   if(me){try{if(await openDeepLinkFromHash()){hideAppUpdateVeil();return;}}catch(e){}}
   render();

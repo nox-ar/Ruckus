@@ -14297,8 +14297,27 @@ self.addEventListener('push',e=>{
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
   const target=(e.notification.data&&e.notification.data.url)||'/?push=1';
-  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
-    for(const c of list){if('focus' in c){c.navigate(target).catch(()=>{});return c.focus();}}
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(async list=>{
+    for(const c of list){
+      if(!('focus' in c))continue;
+      /* App already open: hand it the deep link by message and let it
+         route in place (no reload, no splash). navigate() alone is
+         silently refused by iOS in some states, which stranded the
+         user on the splash/previous screen. Only if no ack comes
+         back (old build without the listener) fall back to navigate. */
+      const acked=await new Promise(resolve=>{
+        let done=false;const fin=v=>{if(!done){done=true;resolve(v);}};
+        try{
+          const ch=new MessageChannel();
+          ch.port1.onmessage=()=>fin(true);
+          c.postMessage({type:'PUSH_OPEN',url:target},[ch.port2]);
+        }catch(_){fin(false);}
+        setTimeout(()=>fin(false),900);
+      });
+      await c.focus().catch(()=>{});
+      if(!acked&&c.navigate)await c.navigate(target).catch(()=>{});
+      return;
+    }
     return clients.openWindow(target);
   }));
 });`;
