@@ -1199,6 +1199,22 @@ const COMMUNITY_TABS=['trend','chats','constitution','wiki'];
    chosen start page. Built-in page keys plus page:<id> (custom text
    page), room:<id> (existing public chatroom), category:<cat> (post
    category) and url:<id> (external https link page). */
+const sanitizeWikiBg=v=>isImg(v)&&v.length<=650000?v:'';
+const sanitizeWikiFolders=v=>{const seen=new Set(),out=[];
+  for(const f of (Array.isArray(v)?v:[])){
+    const id=Math.trunc(+(f&&f.id)),label=clean(f&&f.label,60);
+    if(!Number.isInteger(id)||id<=0||seen.has(id)||!label)continue;
+    seen.add(id);out.push({id,label,background:sanitizeWikiBg(f.background),
+      createdAt:+f.createdAt||0,createdBy:Math.trunc(+f.createdBy)||0});
+    if(out.length>=50)break;
+  }return out;};
+const sanitizeCustomPages=v=>{const seen=new Set(),out=[];
+  for(const pg of (Array.isArray(v)?v:[])){
+    const id=Math.trunc(+(pg&&pg.id)),title=clean(pg&&pg.title,40);
+    if(!Number.isInteger(id)||id<=0||seen.has(id)||!title)continue;
+    seen.add(id);out.push({id,title,body:clean(pg.body,5000)});
+    if(out.length>=10)break;
+  }return out;};
 const HOME_PAGE_KEYS=['constitution','trend','latest','chats','wiki','quizzes','polls',
   'recommended','following','mychats','leaderboards','categories','images','blogs','links',
   'questions','shared','external','stories'];
