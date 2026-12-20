@@ -12434,8 +12434,8 @@ function hostDonationDate(ts){
 function renderHostReceivedDonations(stateHtml){
   openSheet(`<div class="host-donations-handle"></div>
     <div class="host-donations-head"><img src="${RIYAL_COIN}" alt="">
-      <div><h3>${L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas')}</h3>
-      <p>${L('كل تبرع وصلك فعليًا، الأحدث أولًا','Every donation that actually reached you, newest first','Cada donación que recibiste, de la más reciente a la más antigua')}</p></div>
+      <div><h3>${L('تبرعات هذا الشات','Donations in this chat','Donaciones de este chat')}</h3>
+      <p>${L('التبرعات اللي جتك في هذا الشات بس، الأحدث أولًا','Only donations you received in this chat, newest first','Solo las donaciones que recibiste en este chat, de la más reciente a la más antigua')}</p></div>
       <button type="button" class="host-donations-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',18)}</button>
     </div>${stateHtml}`,'host-donations-sheet');
 }
@@ -12459,13 +12459,13 @@ async function openHostReceivedDonations(roomId,cid){
     renderHostReceivedDonations(`
       <div class="host-donations-summary">
         <div class="host-donations-total"><img src="${RIYAL_COIN}" alt="">${num(d.totalReceived)}</div>
-        <small>${L('مجموع اللي وصلك فعليًا','Total actually received','Total recibido')}</small>
+        <small>${L('مجموع اللي وصلك من هذا الشات','Total received from this chat','Total recibido de este chat')}</small>
         <div class="host-donations-stats">
           <div class="host-donations-stat"><b>${num(d.donationCount)}</b><span>${L('تبرع','Donations','Donaciones')}</span></div>
           <div class="host-donations-stat"><b>${num(d.donorCount)}</b><span>${L('متبرع','Donors','Donantes')}</span></div>
         </div>
       </div>
-      ${rows||`<div class="host-donations-empty"><img src="${RIYAL_COIN}" alt=""><div>${L('لسا ما وصلك أي تبرع','No donations have reached you yet','Aún no recibiste donaciones')}</div></div>`}
+      ${rows||`<div class="host-donations-empty"><img src="${RIYAL_COIN}" alt=""><div>${L('لسا ما جاك أي تبرع في هذا الشات','No donations in this chat yet','Aún no hay donaciones en este chat')}</div></div>`}
       <div class="host-donations-note">${L('المبلغ الظاهر هو اللي وصلك فعليًا بعد حصة المجتمع إن وجدت.','Amounts shown are what actually reached you after any community share.','Los importes son lo que recibiste después de la parte de la comunidad, si la hubo.')}</div>`);
   }catch(e){
     if(req!==hostReceivedDonationsReq)return;
