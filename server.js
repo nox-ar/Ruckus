@@ -5155,16 +5155,16 @@ async function api(req,res,url){
       for(const chunk of chunks){
         let piece='';
         try{
-          /* Primary: Google's translate-pa web endpoint. The older
-             translate_a/gtx endpoint answers 429 to datacenter IPs
+          /* Primary: Volcengine's public web translate endpoint (no key).
+             Google's translate_a/gtx answers 429 to datacenter IPs
              (Render's included) and MyMemory's free quota is shared
              per IP, so both failed live with «تعذرت الترجمة». */
-          let r;for(let attempt=0;;attempt++){try{r=await fetch('https://translate-pa.googleapis.com/v1/translateHtml',{method:'POST',signal:AbortSignal.timeout(12000),headers:{'content-type':'application/json+protobuf','x-goog-api-key':'AIzaSyATBXajvzQLTDHEQbcpq0Ihe0vWDHmO520','user-agent':'Mozilla/5.0'},body:JSON.stringify([[[chunk],'auto',target],'wt_lib'])});break;}catch(fe){if(attempt>=1)throw fe;}}
+          let r;for(let attempt=0;;attempt++){try{r=await fetch('https://translate.volcengine.com/crx/translate/v1/',{method:'POST',signal:AbortSignal.timeout(12000),headers:{'content-type':'application/json','user-agent':'Mozilla/5.0'},body:JSON.stringify({source_language:guessSrc(chunk),target_language:target,text:chunk})});break;}catch(fe){if(attempt>=1)throw fe;}}
           if(!r.ok)throw new Error('provider '+r.status);
           const d=await r.json();
-          detected=detected||(Array.isArray(d)&&Array.isArray(d[1])?String(d[1][0]||''):'');
-          piece=(Array.isArray(d)&&Array.isArray(d[0])?String(d[0][0]||''):'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
-          if(!piece.trim())throw new Error('empty');
+          detected=detected||guessSrc(chunk);
+          piece=String(d&&d.translation||'');
+          if(!piece.trim()||(piece.trim()===chunk.trim()&&guessSrc(chunk)!==target))throw new Error('empty');
         }catch(e0){try{
           const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+target+'&dt=t&q='+encodeURIComponent(chunk);
           const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0'}});
