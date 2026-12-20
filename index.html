@@ -443,6 +443,8 @@ body:has(.wiki-entry-page,.post-page) #drawerHandle{display:none!important}
 body:has(.mc-head,.am-page) #drawerHandle{display:none!important}
 /* All chats (room, DM, live, My Chats list): no purple drawer handle. */
 body:has(.chat-screen,.scr-live) #drawerHandle{display:none!important}
+/* Profile pages (community + global): no side-menu drag handle. */
+body:has(.profile2-top,.gp-page) #drawerHandle{display:none!important}
 #drawerHandle .dh-pill{width:21px;height:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#8b5cf6,#5b3df0);box-shadow:0 3px 14px #000a,inset 0 0 0 1px #ffffff55;color:#fff;display:flex;align-items:center;justify-content:center}
 html[dir="rtl"] #drawerHandle .dh-pill{border-radius:14px 0 0 14px}
 #drawerHandle .dh-pill svg{width:14px;height:14px;pointer-events:none}
@@ -3623,6 +3625,54 @@ html[data-app-theme] .profile-wiki-head h3,html[data-app-theme] .profile-wiki-re
 html[data-app-theme] .profile-wiki-card,html[data-app-theme] .profile-wiki-name{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
 html[data-app-theme] .profile-wiki-add,html[data-app-theme] .profile-wiki-empty{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-muted)}
 html[data-app-theme] .profile-wiki-move{background:var(--at-surface2);color:var(--at-text)}
+/* Profile lower section stays natural white, theme or not (user
+   2026-12-20): stats, music, bio and wiki keep the original white
+   look in both the community profile and the global profile. The
+   themed top/cover above them is untouched. */
+html .profile2-stats,html[data-app-theme] .profile2-stats{background:#fff;border-color:#e3e5f2;box-shadow:0 12px 28px #23233a14;color:#222;backdrop-filter:none}
+html .profile2-stats>*+*,html[data-app-theme] .profile2-stats>*+*{border-left-color:#eef0f7}
+html .profile2-stats b,html[data-app-theme] .profile2-stats b{color:#1b1830}
+html .profile2-stats span,html[data-app-theme] .profile2-stats span{color:#6b6884}
+html .profile2-stats .profile2-stat-btn:hover,html[data-app-theme] .profile2-stats .profile2-stat-btn:hover{background:#f4f5fb}
+html .profile2-lower,html[data-app-theme] .profile2-lower{background:linear-gradient(180deg,#ffffff,#f7f7fc);color:#222}
+html .profile2-lower h3,html .profile2-bio-head h3,html[data-app-theme] .profile2-lower h3,html[data-app-theme] .profile2-bio-head h3{color:#333}
+html .profile2-bio-head span,html .profile2-bio .bio-tap,html[data-app-theme] .profile2-bio-head span,html[data-app-theme] .profile2-bio .bio-tap{color:#888}
+html .profile2-lower .music-card,html[data-app-theme] .profile2-lower .music-card{background:#fff;border-color:#c9c4e8;color:#222}
+html .profile2-lower .music-card.has-song,html[data-app-theme] .profile2-lower .music-card.has-song{border-color:#d9f2e6}
+html .profile2-lower .music-card span,html[data-app-theme] .profile2-lower .music-card span{color:#777}
+html .profile2-lower .music-card .music-plus,html[data-app-theme] .profile2-lower .music-card .music-plus{color:#555}
+html .profile2-tabs,html[data-app-theme] .profile2-tabs{border-top-color:#e5e7eb}
+html .profile2-tabs button,html[data-app-theme] .profile2-tabs button{background:#f3f4f6;color:#333}
+html .profile2-tabs button.on,html[data-app-theme] .profile2-tabs button.on{background:linear-gradient(135deg,#2a1e63,#7c5cff);color:#fff;box-shadow:0 8px 18px #7c5cff33}
+html .profile2-title-chip,html[data-app-theme] .profile2-title-chip{border-color:#d8dae0;color:#555}
+html .profile-wiki-head h3,html .profile-wiki-reorder,html[data-app-theme] .profile-wiki-head h3,html[data-app-theme] .profile-wiki-reorder{color:#777}
+html .profile-wiki-card,html .profile-wiki-name,html[data-app-theme] .profile-wiki-card,html[data-app-theme] .profile-wiki-name{background:#fff;border-color:#e5e7eb;color:#333}
+html .profile-wiki-add,html[data-app-theme] .profile-wiki-add{background:#fff;border-color:#c9ccd4;color:#b9bcc4}
+html .profile-wiki-empty,html[data-app-theme] .profile-wiki-empty{background:#fafafa;border-color:#d8dae0;color:#999}
+html .profile-wiki-move,html[data-app-theme] .profile-wiki-move{background:#f3f4f6;color:#333}
+html .gp-card,html .gp-tabs-card,html[data-app-theme] .gp-card,html[data-app-theme] .gp-tabs-card{background:#fff;border-color:#e3e5f2;color:#222;box-shadow:0 14px 34px #23233a14}
+html .gp-body,html[data-app-theme] .gp-body{background:#fff;color:#222}
+html .gp-avatar .avatar,html[data-app-theme] .gp-avatar .avatar{box-shadow:0 0 0 4px #fff}
+html .gp-avatar .online-dot,html[data-app-theme] .gp-avatar .online-dot{border-color:#fff}
+html .gp-name,html[data-app-theme] .gp-name{color:#222;text-shadow:none}
+html .gp-name>span[style*="color:#fff"],html[data-app-theme] .gp-name>span[style*="color:#fff"]{color:#222!important}
+html .gp-username,html .gp-follows button,html .gp-bio h3,html .gp-music>h3,html[data-app-theme] .gp-username,html[data-app-theme] .gp-follows button,html[data-app-theme] .gp-bio h3,html[data-app-theme] .gp-music>h3{color:#777}
+html .gp-follows b,html[data-app-theme] .gp-follows b{color:#1b1830}
+html .gp-title-chip,html[data-app-theme] .gp-title-chip{border-color:#d8dae0;color:#555}
+html .gp-edit,html[data-app-theme] .gp-edit{background:#f3f4f6;color:#222}
+html .gp-bio,html[data-app-theme] .gp-bio{border-top-color:#eef0f7}
+html .gp-bio p,html .gp-bio .bio-tap,html[data-app-theme] .gp-bio p,html[data-app-theme] .gp-bio .bio-tap{color:#333}
+html .gp-bio .gp-bio-empty,html .gp-empty,html[data-app-theme] .gp-bio .gp-bio-empty,html[data-app-theme] .gp-empty{color:#999}
+html .gp-music .music-card,html[data-app-theme] .gp-music .music-card{background:#fff;border-color:#c9c4e8;color:#222;box-shadow:0 10px 26px #2a1e6312}
+html .gp-music .music-card.has-song,html[data-app-theme] .gp-music .music-card.has-song{border-color:#d9f2e6}
+html .gp-music .music-card span,html[data-app-theme] .gp-music .music-card span{color:#777}
+html .gp-music .music-card .music-plus,html[data-app-theme] .gp-music .music-card .music-plus{color:#555}
+html .gp-tabs,html[data-app-theme] .gp-tabs{border-bottom-color:#eef0f7}
+html .gp-tabs button,html[data-app-theme] .gp-tabs button{color:#777}
+html .gp-tabs button.on,html[data-app-theme] .gp-tabs button.on{color:#1b1830}
+html .gp-tabs button.on:after,html[data-app-theme] .gp-tabs button.on:after{background:#1b1830}
+html .gp-wall-comment,html[data-app-theme] .gp-wall-comment{background:#f7f7fc;color:#333}
+html .gp-page input,html[data-app-theme] .gp-page input{background:#fff!important;color:#222!important;border-color:#d8dae0}
 /* chat interior: default background follows theme; custom photo keeps
    its image (inline background-image) under a theme-tinted shade */
 html[data-app-theme] .chat-bg-layer{background-color:var(--at-bg)}
@@ -6150,7 +6200,7 @@ function drawerDragSet(progress){
 }
 function startDrawerDrag(x,y,pointerId){
   if(!isCommunityLocked()||document.body.classList.contains('studio-open'))return false;
-  if(document.querySelector('.wiki-entry-page,.post-page,.chat-screen,.scr-live,.mc-head'))return false;
+  if(document.querySelector('.wiki-entry-page,.post-page,.chat-screen,.scr-live,.mc-head,.profile2-top,.gp-page'))return false;
   const cached=drawerHtmlCache.get(lockedCommunityId+':'+lang);
   if(cached)$('#drawer').innerHTML=cached.html;
   prepareDrawer(lockedCommunityId);
