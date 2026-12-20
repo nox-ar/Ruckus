@@ -12664,9 +12664,7 @@ function roomLiveBarHtml(r,cid){
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const screenId=live.screen?live.screen.id:0;
   const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0},${screenId},'${first?first.type:''}')">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
-  const donateBtn=r.hostId&&r.hostId!==me.id&&r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)
-    ?`<button class="host-donate-coin" title="${L('تبرع للهوست','Donate to the host')}" aria-label="${L('دونيشن للهوست','Donate to the host')}" onclick="openHostDonate(${r.id},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:'';
-  return `<div class="room-live-actions">${btn}${donateBtn}</div>`;
+  return `<div class="room-live-actions">${btn}</div>`;
 }
 /* Announcements bar (video spec): thin orange strip, megaphone, 1/2
    counter, long text marquees sideways, tap cycles to the next one. */
@@ -13596,7 +13594,7 @@ async function openRoom(roomId,cid,highlightId=null){
       <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}${r.onlineNow?'<span class="online-dot"></span>':''}</button>
       <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
-      ${r.joined&&r.canPost!==false?`<button class="chat-head-coin" title="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" aria-label="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
+      ${r.joined&&r.canPost!==false&&(r.hostId===me.id||(r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)))?`<button class="chat-head-coin" title="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" aria-label="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
     <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${roomAnnBarHtml(r,cid)}</div><div id="roomScreenBar"></div><div id="roomVoiceBar"></div>
