@@ -1594,8 +1594,9 @@ a{color:var(--accent)}
 .pin-lock .pin-err{color:#ff8a8a;min-height:18px;font-weight:700}
 .msg-reactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:-9px;padding-inline:6px;position:relative;z-index:2}
 .msg-row.me .msg-reactions{justify-content:flex-end}
-.rx-cap{display:inline-flex;align-items:center;gap:3px;background:#fff;color:#1b1830;border:1px solid #e3e5f2;border-radius:999px;padding:2px 7px;font-size:calc(13px*var(--fs,1));line-height:1.3;box-shadow:0 2px 6px #0003;cursor:pointer;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
-.rx-cap b{font-size:calc(11px*var(--fs,1));font-family:inherit}
+.rx-cap{display:inline-flex;align-items:center;justify-content:center;gap:3px;background:#fff;color:#1b1830;border:1px solid #e3e5f2;border-radius:999px;padding:2px 7px;font-size:calc(13px*var(--fs,1));line-height:1;box-shadow:0 2px 6px #0003;cursor:pointer;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.rx-cap>span{display:inline-flex;align-items:center;justify-content:center;height:1em;line-height:1}
+.rx-cap b{display:inline-flex;align-items:center;height:1em;font-size:calc(11px*var(--fs,1));line-height:1;font-family:inherit;font-variant-numeric:tabular-nums}
 .rx-cap.mine{background:#e3f2ff;border-color:#2ea6ff;color:#0b5f9e}
 .rx-bar{display:flex;justify-content:space-between;gap:2px;background:#f4f5fb;border:1px solid #eceaf6;border-radius:999px;padding:6px 8px;margin:2px 0 12px}
 .rx-bar button{width:42px;height:42px;border-radius:50%;font-size:calc(24px*var(--fs,1));line-height:1;display:grid;place-items:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
@@ -1824,8 +1825,7 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .vr-track{stroke:var(--vr-track)}
 .vr-prog{stroke:var(--vr-prog);stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132}
 .voice-disc-core{position:absolute;inset:5px;border-radius:50%;background:var(--vd-core);display:flex;align-items:center;justify-content:center;color:var(--vd-icon);box-shadow:0 2px 7px #0003}
-.voice-disc-core svg{width:17px;height:17px;fill:currentColor}
-.voice-disc-core .vp-play{margin-left:2px}
+.voice-disc-core svg{display:block;flex:none;width:17px;height:17px;fill:currentColor}
 .voice-msg audio{display:none}
 .playing-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:66px;border-radius:9px;background:#fff;color:#222;font-weight:900;font-size:calc(17px*var(--fs,1));box-shadow:0 3px 9px #0007;cursor:pointer;border:2px solid transparent}
 .playing-card.red{color:#d92d20}.playing-card.sel{border-color:#22c55e;transform:translateY(-7px)}
@@ -12914,7 +12914,7 @@ async function openRoom(roomId,cid,highlightId=null){
    Only one voice plays at a time; progress fills ring and bars and the
    time counts up, then everything resets at the end. */
 function fmtVoiceTime(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
-function voicePlayIcon(){return '<svg class="vp-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';}
+function voicePlayIcon(){return '<svg class="vp-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4.5v15l13-7.5z"/></svg>';}
 function voicePauseIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';}
 function voiceMsgHtml(m,bub){
   const pat=[10,16,12,20,14,22,11,18,9,15,21,13,17,10,19,12,16,8,14,20,11,15,9,13,17,10];
@@ -13571,7 +13571,7 @@ function msgReactionsHtml(m){
   const list=(m&&m.reactions)||[];
   if(!list.length)return '';
   return `<div class="msg-reactions">`+list.map(r=>
-    `<button type="button" class="rx-cap${r.mine?' mine':''}" title="${L('مين تفاعل','Who reacted','Quién reaccionó')}" onclick="event.stopPropagation();openReactionsWho(${m.id})"><span>${esc(r.emoji)}</span><b>${r.count}</b></button>`).join('')+'</div>';
+    `<button type="button" class="rx-cap${r.mine?' mine':''}" title="${L('مين تفاعل','Who reacted','Quién reaccionó')}" onclick="event.stopPropagation();openReactionsWho(${m.id})"><span>${esc(r.emoji)}</span>${r.count>1?`<b>${r.count}</b>`:''}</button>`).join('')+'</div>';
 }
 function patchMsgReactions(m){
   const row=document.getElementById('msg-'+m.id);if(!row)return;
