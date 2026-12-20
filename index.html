@@ -3484,6 +3484,30 @@ html[data-app-theme] .dev-switch input:checked+i::after{background:#fff}
 .dev-card label.dev-switch-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dev-switch-row b{white-space:nowrap}
 .dev-switch-row .muted{white-space:nowrap}
+/* Explore + My Chats dark leftovers follow the app theme */
+html[data-app-theme] .explore-searchbar{background:var(--at-surface)!important;border:1px solid var(--at-border);box-shadow:0 2px 10px #00000014;color:var(--at-text)}
+html[data-app-theme] .explore-searchbar .icon-btn{color:var(--at-muted)}
+html[data-app-theme] .explore-search-btn{color:var(--at-muted)!important}
+html[data-app-theme] .explore-empty{color:var(--at-muted)}
+html[data-app-theme] .explore-dua{background:linear-gradient(135deg,var(--at-surface2),var(--at-surface));color:var(--at-primary);border-color:var(--at-border);box-shadow:0 6px 18px #00000014}
+html[data-app-theme] .comm-card,html[data-app-theme] .feat-card{background:var(--at-surface);border-color:var(--at-border)}
+html[data-app-theme] .mc-head{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:#fff}
+html[data-app-theme] .mc-create{background:#fff;color:var(--at-primary)}
+html[data-app-theme] .mc-search .mc-search-ic{color:var(--at-muted)}
+html[data-app-theme] .mc-members{background:var(--at-surface);color:var(--at-text);border-color:var(--at-border);box-shadow:0 2px 10px #00000014}
+html[data-app-theme] .mc-member-row{color:var(--at-text)}
+html[data-app-theme] .mc-member-row+.mc-member-row{border-top-color:var(--at-border)}
+html[data-app-theme] .mc-faces .avatar{border-color:var(--at-surface)}
+html[data-app-theme] .mc-faces .more{background:var(--at-surface2);color:var(--at-primary);border-color:var(--at-surface)}
+html[data-app-theme] .mc-dots{color:var(--at-muted)}
+html[data-app-theme] .mc-fav-add{border-color:var(--at-border);color:var(--at-primary)}
+html[data-app-theme] .mc-fav-cell{color:var(--at-text)}
+html[data-app-theme] .mc-chip{background:var(--at-surface2);color:var(--at-muted);border:1px solid var(--at-border)}
+html[data-app-theme] .mc-chip.on{background:var(--at-primary);color:#fff;border-color:var(--at-primary)}
+html[data-app-theme] .mc-row{color:var(--at-text);border-bottom-color:var(--at-border)}
+html[data-app-theme] .mc-row .sub,html[data-app-theme] .mc-row .when{color:var(--at-muted)}
+html[data-app-theme] .topbar .search{background:var(--at-surface2);color:var(--at-muted)}
+
 
 
 /* font-size safeguards: bigger text must never break the layout */
@@ -7437,11 +7461,11 @@ async function renderDiscover(){
   view.innerHTML=`
   <div style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh">
    <h1 style="text-align:center;font-size:calc(17px*var(--fs,1));padding:calc(14px + var(--sat)) 0 9px">Saudimino</h1>
-   <div style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
+   <div class="explore-searchbar" style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
      <span onclick="openGlobalProfile(${me.id})" style="cursor:pointer">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,30)}</span>
      <button class="icon-btn" style="background:transparent" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot.unread)}</button>
      <span style="display:flex">${globalRefreshBtn()}</span>
-     <button class="grow" style="text-align:start;color:#cfc9f5;font-size:calc(12.5px*var(--fs,1))" onclick="openSearch()">${t('searchPh')}</button>
+     <button class="grow explore-search-btn" style="text-align:start;color:#cfc9f5;font-size:calc(12.5px*var(--fs,1))" onclick="openSearch()">${t('searchPh')}</button>
      ${languageSwitcherHtml()}
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
