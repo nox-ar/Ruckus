@@ -19,6 +19,16 @@ var _at=_as.appThemeSet?_as.appTheme:''; /* fixed default = Current (original) f
 var _bg={pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'};
 if(_bg[_at]){document.documentElement.dataset.appTheme=_at;var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_bg[_at];}}catch(e){}
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
+/* Ruckus identity trial (developer only): a device flag set from
+   developer settings rebrands this device visually before first
+   paint; boot verifies it belongs to the signed-in developer
+   account and clears+reloads otherwise. No data is renamed. */
+try{var _rk=JSON.parse(localStorage.getItem('ruckus-test-device')||'null');
+if(_rk&&_rk.uid){document.documentElement.classList.add('ruckus-test');document.title='Ruckus';
+var _am=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(_am)_am.content='Ruckus';
+document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='/ruckus-test-logo.webp';l.type='image/webp';});
+var _mf=document.querySelector('link[rel="manifest"]');
+if(_mf&&window.URL&&URL.createObjectURL){_mf.href=URL.createObjectURL(new Blob([JSON.stringify({name:'Ruckus',short_name:'Ruckus',start_url:'/',display:'standalone',background_color:'#120d2e',theme_color:'#6d28d9',icons:[{src:location.origin+'/ruckus-test-logo.webp',sizes:'512x512',type:'image/webp',purpose:'any'}]})],{type:'application/manifest+json'}));}}}catch(e){}
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
 if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');}catch(e){}</script>
@@ -4408,6 +4418,19 @@ html[data-app-theme] button:disabled{opacity:.55}
 .btn.primary{background:#0284c7;color:#fff}
 .btn.green{background:#16a34a;color:#fff}
 .btn.red{background:#dc2626;color:#fff}
+
+/* Ruckus identity trial: purple R logo replaces the S ring on the
+   splash, auth, maintenance and update veil; explore header gets
+   the logo beside the (renamed) title. Only under html.ruckus-test,
+   which only the developer trial flag sets on his own device. */
+.ruckus-brand-img{display:none}
+html.ruckus-test .logo-ring,html.ruckus-test #appUpdateVeil .uv-ring{background-image:url(/ruckus-test-logo.webp)!important;background-size:cover!important;background-position:center!important;border:0!important;border-radius:26%!important;outline:none!important;box-shadow:0 18px 44px #6d28d966!important}
+html.ruckus-test .logo-ring>span:not(.splash-rings),html.ruckus-test #appUpdateVeil .uv-ring span{visibility:hidden}
+html.ruckus-test #splash .logo-ring::before,html.ruckus-test #splash .logo-ring::after{display:none}
+html.ruckus-test .splash-bg-logo,html.ruckus-test .maint-bg-logo{background:url(/ruckus-test-logo.webp) center/cover no-repeat;border-radius:26%}
+html.ruckus-test .splash-bg-logo i,html.ruckus-test .splash-bg-logo b,html.ruckus-test .maint-bg-logo i,html.ruckus-test .maint-bg-logo b{display:none}
+html.ruckus-test .ruckus-brand-img{display:inline-block;width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-inline-end:8px;background:url(/ruckus-test-logo.webp) center/cover no-repeat;box-shadow:0 6px 16px #6d28d955}
+html.ruckus-test .bc-notif .s-ic{background:url(/ruckus-test-logo.webp) center/cover no-repeat;color:transparent;border-radius:9px}
 </style>
 </head>
 <body>
@@ -4415,7 +4438,7 @@ html[data-app-theme] button:disabled{opacity:.55}
 <linearGradient id="splusGold" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="0.35" stop-color="#f3c94e"/><stop offset="0.65" stop-color="#d99a16"/><stop offset="1" stop-color="#f0bd3a"/></linearGradient>
 <linearGradient id="splusShine" x1="-1.2" y1="0" x2="-0.2" y2="0.35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fffbe8" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animate attributeName="x1" values="-1.2;-1.2;1.1;1.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="-0.2;-0.2;2.1;2.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/></linearGradient>
 </defs></svg>
-<div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><p class="splash-best">التطبيق الأفضل</p><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><h1>Saudimino</h1><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar-wrap"><span class="splash-pct">0٪</span><div class="splash-bar"><i class="splash-fill"><b></b></i><span class="splash-ball"></span><span class="splash-burst" aria-hidden="true"><em style="--x:26px;--y:-20px;background:#22c55e"></em><em style="--x:34px;--y:-6px;background:#a7f3c9"></em><em style="--x:30px;--y:10px;background:#2ea6ff"></em><em style="--x:16px;--y:22px;background:#f5c542"></em><em style="--x:-4px;--y:28px;background:#22c55e"></em><em style="--x:-20px;--y:18px;background:#a855f7"></em><em style="--x:-26px;--y:-2px;background:#2ea6ff"></em><em style="--x:-14px;--y:-22px;background:#f5c542"></em><em style="--x:8px;--y:-28px;background:#a7f3c9"></em></span></div></div><p class="splash-dev">تطوير: عقيل</p></div></div>
+<div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><p class="splash-best">التطبيق الأفضل</p><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><h1>Saudimino</h1><script>if(document.documentElement.classList.contains('ruckus-test'))document.querySelector('#splash h1').textContent='Ruckus';</script><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar-wrap"><span class="splash-pct">0٪</span><div class="splash-bar"><i class="splash-fill"><b></b></i><span class="splash-ball"></span><span class="splash-burst" aria-hidden="true"><em style="--x:26px;--y:-20px;background:#22c55e"></em><em style="--x:34px;--y:-6px;background:#a7f3c9"></em><em style="--x:30px;--y:10px;background:#2ea6ff"></em><em style="--x:16px;--y:22px;background:#f5c542"></em><em style="--x:-4px;--y:28px;background:#22c55e"></em><em style="--x:-20px;--y:18px;background:#a855f7"></em><em style="--x:-26px;--y:-2px;background:#2ea6ff"></em><em style="--x:-14px;--y:-22px;background:#f5c542"></em><em style="--x:8px;--y:-28px;background:#a7f3c9"></em></span></div></div><p class="splash-dev">تطوير: عقيل</p></div></div>
 <div id="appUpdateVeil" role="status" aria-live="polite"><div class="uv-ring"><i class="uv-spin"></i><span>S</span></div><b>جارٍ التحديث</b><small>ثوانٍ وترجع لنفس مكانك</small></div>
 <div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
@@ -5209,6 +5232,54 @@ document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.datas
 applyI18n(document.body);i18nObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 
 let me=null, boot=null, emailVerifyPromptPending=false, tab='discover', timers=[], curComm=null, commTab='trend';
+/* ===== Ruckus identity trial (developer only, this device) =====
+   Visual only: renames Saudimino->Ruckus and S+->R+ in rendered
+   text/attributes (official forums become Ruckus AR/EN/ES) and
+   swaps in the purple R logo via html.ruckus-test CSS. Nothing is
+   written to the server or renamed in data; switching it off in
+   developer settings clears the flag and reloads back to normal. */
+let ruckusTestOn=document.documentElement.classList.contains('ruckus-test');
+const ruckusBrandText=t=>t.replace(/Saudimino\+/g,'Ruckus+').replace(/Saudimino/g,'Ruckus').replace(/\bS\+/g,'R+');
+function ruckusApplyDom(root){
+  if(!ruckusTestOn||!root||root.nodeType!==1)return;
+  if(root.closest&&root.closest('[data-ruckus-keep]'))return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+    const par=n.parentElement;
+    if(!par||par.closest('script,style,textarea,[contenteditable="true"],[data-ruckus-keep]'))return NodeFilter.FILTER_REJECT;
+    return /Saudimino|\bS\+/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+  const nodes=[];let n;while((n=walker.nextNode()))nodes.push(n);
+  nodes.forEach(t=>{const v=ruckusBrandText(t.nodeValue);if(v!==t.nodeValue)t.nodeValue=v;});
+  const els=[root,...root.querySelectorAll('[title],[aria-label],[placeholder],[alt]')];
+  els.forEach(el=>{if(el.closest&&el.closest('[data-ruckus-keep]'))return;
+    ['title','aria-label','placeholder','alt'].forEach(a=>{const v=el.getAttribute&&el.getAttribute(a);
+      if(v&&/Saudimino|\bS\+/.test(v))el.setAttribute(a,ruckusBrandText(v));});});
+  root.querySelectorAll('img[src="/icon-192.png"],img[src="/icon-512.png"]').forEach(img=>{img.src='/ruckus-test-logo.webp';});
+}
+let ruckusObserver=null;
+function ruckusStartObserver(){
+  if(!ruckusTestOn||ruckusObserver||!document.body)return;
+  ruckusApplyDom(document.body);
+  ruckusObserver=new MutationObserver(ms=>{for(const m of ms){
+    if(m.type==='characterData'){const par=m.target.parentElement;if(par)ruckusApplyDom(par);}
+    else m.addedNodes.forEach(node=>{if(node.nodeType===1)ruckusApplyDom(node);
+      else if(node.nodeType===3&&node.parentElement)ruckusApplyDom(node.parentElement);});}});
+  ruckusObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+function ruckusVerifyAccount(){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('ruckus-test-device')||'null');}catch(e){}
+  if(!saved)return;
+  if(!me||!me.isDeveloper||+saved.uid!==+me.id){
+    try{localStorage.removeItem('ruckus-test-device');}catch(e){}
+    if(ruckusTestOn)location.reload();
+  }
+}
+function devToggleRuckusTest(on){
+  if(!me||!me.isDeveloper)return;
+  try{if(on)localStorage.setItem('ruckus-test-device',JSON.stringify({uid:me.id,at:Date.now()}));
+      else localStorage.removeItem('ruckus-test-device');}catch(e){}
+  location.reload();
+}
+ruckusStartObserver();
 let navMode='global', lockedCommunityId=null, navStack=[], navRestoring=false, navReplaceNext=false, dmContext=null;
 /* Community preview before joining: previewCommunityId is the community a
    non-member is looking inside. It is NOT the community lock: no
@@ -5761,7 +5832,7 @@ function roleBadgeStyle(u,role){
   const lum=(0.2126*(n>>16&255)+0.7152*(n>>8&255)+0.0722*(n&255))/255;
   return `background:linear-gradient(145deg,color-mix(in srgb,${color} 68%,#fff),${color} 58%,color-mix(in srgb,${color} 72%,#000));color:${lum>0.72?'#111827':'#fff'};border-color:color-mix(in srgb,${color} 35%,#fff);box-shadow:0 3px 12px ${color}66`;
 }
-const plusMark=()=>`<svg class="splus" viewBox="0 0 48 40" aria-hidden="true" focusable="false"><g fill="none" stroke-linecap="round"><path d="M31.5 8.5C25 3.8 13.5 4.2 10.8 10.6 8.4 16.4 14.5 19.4 21 22.2c6.8 2.9 10.6 5.8 8.6 10.2-2.2 4.9-13.4 5.6-19.4.8" stroke="url(#splusGold)" stroke-width="7"/><path d="M39.5 3.5v12M33.5 9.5h12" stroke="url(#splusGold)" stroke-width="6.2"/><path class="splus-shine" d="M31.5 8.5C25 3.8 13.5 4.2 10.8 10.6 8.4 16.4 14.5 19.4 21 22.2c6.8 2.9 10.6 5.8 8.6 10.2-2.2 4.9-13.4 5.6-19.4.8" stroke="url(#splusShine)" stroke-width="7"/><path class="splus-shine" d="M39.5 3.5v12M33.5 9.5h12" stroke="url(#splusShine)" stroke-width="6.2"/></g></svg>`;
+const plusMark=()=>{const letter=ruckusTestOn?'M10 34V7h13c6.5 0 10 3.4 10 8.2 0 4.9-3.6 8.3-10 8.3H10m13.5 0L32 34':'M31.5 8.5C25 3.8 13.5 4.2 10.8 10.6 8.4 16.4 14.5 19.4 21 22.2c6.8 2.9 10.6 5.8 8.6 10.2-2.2 4.9-13.4 5.6-19.4.8';return `<svg class="splus" viewBox="0 0 48 40" aria-hidden="true" focusable="false"><g fill="none" stroke-linecap="round"><path d="${letter}" stroke="url(#splusGold)" stroke-width="7"/><path d="M39.5 3.5v12M33.5 9.5h12" stroke="url(#splusGold)" stroke-width="6.2"/><path class="splus-shine" d="${letter}" stroke="url(#splusShine)" stroke-width="7"/><path class="splus-shine" d="M39.5 3.5v12M33.5 9.5h12" stroke="url(#splusShine)" stroke-width="6.2"/></g></svg>`;};
 const nameBadge=(u,role,profile=false)=>{
   const r=role||(u&&u.role);
   const items=[];
@@ -7825,10 +7896,10 @@ async function openGuestChatPreview(cid,roomId){
 async function bootApp(){
   resetPageShift();
   startSitePoll();
-  try{await refreshBoot(emailVerifyPromptPending);}
+  try{await refreshBoot(emailVerifyPromptPending);ruckusVerifyAccount();}
   catch(e){
     if(e.data&&e.data.maintenance){
-      try{me=(await api('/api/me')).user;}catch(_){me=null;}
+      try{me=(await api('/api/me')).user;}catch(_){me=null;}ruckusVerifyAccount();
       applySiteStatus(e.data.site);renderAuth();return;
     }
     throw e;
@@ -8908,7 +8979,7 @@ async function renderDiscover(){
      :`<p class="explore-empty"${target?` data-assistant="${target}"`:''}>${emptyText}</p>`}`;
   view.innerHTML=`
   <div style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh">
-   <h1 style="text-align:center;font-size:calc(17px*var(--fs,1));padding:calc(14px + var(--sat)) 0 9px">Saudimino</h1>
+   <h1 style="text-align:center;font-size:calc(17px*var(--fs,1));padding:calc(14px + var(--sat)) 0 9px"><span class="ruckus-brand-img" aria-hidden="true"></span>Saudimino</h1>
    <div class="explore-searchbar" style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
      <span onclick="openGlobalProfile(${me.id})" style="cursor:pointer">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,30)}</span>
      <button class="icon-btn" style="background:transparent" onclick="openNotifications()">${icon('bell',18)}${notifCountBadge(boot.unread)}</button>
@@ -22148,14 +22219,14 @@ function renderDeveloperSettings(){
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],support:['flag',L('التواصل والبلاغات','Contact & reports')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
-      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]};
-     const badge=id=>id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
+      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],ruckus:['sparkles',L('تجربة هوية Ruckus','Try Ruckus identity','Probar identidad Ruckus')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]};
+     const badge=id=>id==='ruckus'&&ruckusTestOn?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','emailtest']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
-       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['promoanim','lvupanim','peakparty','modnotice','streakfix']]];
+       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['ruckus','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
      return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
          <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
@@ -22182,6 +22253,16 @@ function renderDeveloperSettings(){
      <input id="devAcctSearch" data-no-i18n placeholder="${L('ابحث بالاسم أو اسم المستخدم أو الإيميل…','Search by name, username, or email…')}" value="${esc(devAcctQuery)}" oninput="devAcctQuery=this.value;devRenderAccounts()">
      <div class="dev-acct-filters" id="devAcctFilters"></div>
      <div id="devAcctList"></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="ruckus" data-ruckus-keep>
+     <h2>${icon('sparkles',18)} ${L('تجربة هوية Ruckus','Try Ruckus identity','Probar identidad Ruckus')}
+       <span class="grow"></span><span class="dev-status ${ruckusTestOn?'live':''}">${ruckusTestOn?L('شغالة عندك','On for you','Activa para ti'):L('مطفأة','Off','Apagada')}</span></h2>
+     <p>${L('تشغّل شكل Ruckus الجديد عندك لحالك على هذا الجهاز: الاسم واللوقو البنفسجي وعضوية R+ بنفس حركتها وخطها، والمنتديات الرسمية Ruckus AR/EN/ES. ما يتغيّر أي اسم أو بيانات أو عضوية عند أحد، وإطفاؤها يرجّع كل شي كما كان. التبديل يعيد تحميل الصفحة.','Turns on the new Ruckus look for you alone on this device: name, purple logo, R+ membership with the same motion and lettering, and official forums as Ruckus AR/EN/ES. No name, data or membership changes for anyone, and turning it off restores everything. Toggling reloads the page.','Activa el nuevo aspecto Ruckus solo para ti en este dispositivo. No cambia ningún dato y al apagarlo todo vuelve.')}</p>
+     <label class="dev-switch-row" style="cursor:pointer;padding:8px 0">
+       <span class="dev-switch"><input type="checkbox" id="devRuckusOn" ${ruckusTestOn?'checked':''} onchange="devToggleRuckusTest(this.checked)"><i></i></span>
+       <b>${L('تجربة هوية Ruckus عندي','Ruckus identity trial for me','Prueba Ruckus para mí')}</b>
+       <span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('(لك لحالك على هذا الجهاز)','(only you, this device)','(solo tú, este dispositivo)')}</span></label>
    </div>
 
    <div class="dev-card" data-dev-section="promoanim">
