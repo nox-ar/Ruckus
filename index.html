@@ -1806,8 +1806,27 @@ iframe.screen{width:100%;border:0;border-radius:14px;aspect-ratio:16/9;backgroun
 .sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 .sticker-grid button{background:#ffffff12;border-radius:14px;padding:12px 4px;font-size:calc(24px*var(--fs,1))}
 .sticker-grid small{display:block;font-size:calc(10px*var(--fs,1));color:#cfc9f5;margin-top:3px}
-.bubble audio{width:210px;max-width:100%;height:36px;display:block;-webkit-touch-callout:none;touch-action:manipulation}
-.voice-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* Voice message disc player (approved option 3): big play disc with a
+   progress ring, short waveform that fills as it plays, duration below.
+   Mine: white disc, blue triangle, gold ring on the blue bubble.
+   Theirs: dark disc, white triangle, green ring on the white bubble. */
+.voice-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;width:min(238px,64vw);direction:ltr;--vw-on:#1d1830;--vw-off:#c9c9d1;--vr-track:#d9d9e0;--vr-prog:#22c55e;--vd-core:#1d1830;--vd-icon:#fff;--vt:#222}
+.msg-row.me .voice-msg{--vw-on:#fff;--vw-off:#ffffff73;--vr-track:#ffffff59;--vr-prog:#f5c542;--vd-core:#fff;--vd-icon:#2ea6ff;--vt:#fff}
+.voice-msg.on-custom{--vw-on:#fff;--vw-off:#ffffff80;--vr-track:#ffffff66;--vr-prog:#f5c542;--vd-core:#fffffff2;--vd-icon:#1d1830;--vt:#fff}
+.voice-disc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.voice-wave{display:flex;align-items:center;gap:2.5px;height:24px}
+.voice-wave i{flex:1;min-width:2px;border-radius:99px;background:var(--vw-off);height:var(--h)}
+.voice-wave i.on{background:var(--vw-on)}
+.voice-time{font-size:calc(11px*var(--fs,1));font-weight:700;color:var(--vt);line-height:1;font-variant-numeric:tabular-nums}
+.voice-disc-btn{position:relative;flex:none;width:46px;height:46px;border:0;background:none;padding:0;cursor:pointer;border-radius:50%;touch-action:manipulation}
+.voice-ring{position:absolute;inset:0;width:46px;height:46px;transform:rotate(-90deg)}
+.voice-ring circle{fill:none;stroke-width:3}
+.vr-track{stroke:var(--vr-track)}
+.vr-prog{stroke:var(--vr-prog);stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132}
+.voice-disc-core{position:absolute;inset:5px;border-radius:50%;background:var(--vd-core);display:flex;align-items:center;justify-content:center;color:var(--vd-icon);box-shadow:0 2px 7px #0003}
+.voice-disc-core svg{width:17px;height:17px;fill:currentColor}
+.voice-disc-core .vp-play{margin-left:2px}
+.voice-msg audio{display:none}
 .playing-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:66px;border-radius:9px;background:#fff;color:#222;font-weight:900;font-size:calc(17px*var(--fs,1));box-shadow:0 3px 9px #0007;cursor:pointer;border:2px solid transparent}
 .playing-card.red{color:#d92d20}.playing-card.sel{border-color:#22c55e;transform:translateY(-7px)}
 .playing-card:disabled{opacity:.45;cursor:default}
@@ -12748,7 +12767,15 @@ function bindChatComposer(st){
       else localStorage.removeItem(chatDraftKey(st));}catch(e){}
     if(input.value.trim())chatSendTyping(st);
   };
-  if(input)input.onfocus=()=>setTimeout(()=>{if(st.atBottom)chatScrollBottom(false);},300);
+  /* Tapping the writing box swaps the sticker/emoji panel for the
+     keyboard: close the panel on touch/focus so the keyboard takes
+     its place instead of stacking above it. */
+  if(input&&!input._panelSwapBound){input._panelSwapBound=true;
+    const swapToKeyboard=()=>{if(stickerPanelState)closeStickerPanel();};
+    input.addEventListener('pointerdown',swapToKeyboard);
+    input.addEventListener('touchstart',swapToKeyboard,{passive:true});}
+  if(input)input.onfocus=()=>{if(stickerPanelState)closeStickerPanel();
+    setTimeout(()=>{if(st.atBottom)chatScrollBottom(false);},300);};
   if(input)input.onblur=()=>setTimeout(()=>{if(chatState===st)hideMentionBox(st);},180);
   const box=$('#msgs');
   if(box&&!box._swipeBound){
@@ -12875,6 +12902,56 @@ async function openRoom(roomId,cid,highlightId=null){
   }
   st.pollHandle=every(2500,()=>pollChat());
 }
+/* Voice disc player: play/pause disc with progress ring + waveform.
+   Only one voice plays at a time; progress fills ring and bars and the
+   time counts up, then everything resets at the end. */
+function fmtVoiceTime(s){s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function voicePlayIcon(){return '<svg class="vp-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';}
+function voicePauseIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';}
+function voiceMsgHtml(m,bub){
+  const pat=[10,16,12,20,14,22,11,18,9,15,21,13,17,10,19,12,16,8,14,20,11,15,9,13,17,10];
+  const rot=(Math.abs(+m.id||0))%pat.length;
+  const bars=pat.slice(rot).concat(pat.slice(0,rot));
+  return `<div class="voice-msg${bub?' on-custom':''}" data-voice-msg data-total="${+m.duration||0}">
+   <div class="voice-disc-main"><div class="voice-wave" aria-hidden="true">${bars.map(h=>`<i style="--h:${h}px"></i>`).join('')}</div><div class="voice-time" data-voice-time>${fmtVoiceTime(m.duration)}</div></div>
+   <button type="button" class="voice-disc-btn" aria-label="${L('تشغيل الرسالة الصوتية','Play voice message','Reproducir mensaje de voz')}" onclick="event.stopPropagation();toggleVoiceMsg(this)"><svg class="voice-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="vr-track" cx="24" cy="24" r="21"/><circle class="vr-prog" cx="24" cy="24" r="21"/></svg><span class="voice-disc-core" data-voice-icon>${voicePlayIcon()}</span></button>
+   <audio preload="none" src="${m.audio}" onloadedmetadata="voiceMsgMeta(this)" ontimeupdate="voiceMsgProgress(this)" onplay="voiceMsgState(this)" onpause="voiceMsgState(this)" onended="voiceMsgEnded(this)"></audio></div>`;
+}
+function toggleVoiceMsg(btn){
+  const wrap=btn.closest('[data-voice-msg]');const a=wrap&&wrap.querySelector('audio');if(!a)return;
+  if(a.paused){
+    document.querySelectorAll('.voice-msg audio').forEach(o=>{if(o!==a&&!o.paused)o.pause();});
+    const p=a.play();if(p&&p.catch)p.catch(()=>voiceMsgState(a));
+  }else a.pause();
+}
+function voiceMsgState(a){
+  const wrap=a.closest('[data-voice-msg]');if(!wrap)return;
+  const ic=wrap.querySelector('[data-voice-icon]');if(ic)ic.innerHTML=a.paused?voicePlayIcon():voicePauseIcon();
+  const btn=wrap.querySelector('.voice-disc-btn');
+  if(btn)btn.setAttribute('aria-label',a.paused?L('تشغيل الرسالة الصوتية','Play voice message','Reproducir mensaje de voz'):L('إيقاف الرسالة الصوتية','Pause voice message','Pausar mensaje de voz'));
+}
+function voiceMsgMeta(a){
+  const wrap=a.closest('[data-voice-msg]');if(!wrap||!isFinite(a.duration)||a.duration<=0)return;
+  wrap.dataset.total=a.duration;
+  if(a.paused&&!a.currentTime){const t=wrap.querySelector('[data-voice-time]');if(t)t.textContent=fmtVoiceTime(a.duration);}
+}
+function voiceMsgProgress(a){
+  const wrap=a.closest('[data-voice-msg]');if(!wrap)return;
+  const total=(isFinite(a.duration)&&a.duration>0)?a.duration:(+wrap.dataset.total||0);
+  const frac=total>0?Math.min(1,Math.max(0,a.currentTime/total)):0;
+  const ring=wrap.querySelector('.vr-prog');if(ring)ring.style.strokeDashoffset=String(132*(1-frac));
+  const bars=wrap.querySelectorAll('.voice-wave i');const on=Math.round(frac*bars.length);
+  bars.forEach((b,i)=>b.classList.toggle('on',i<on));
+  const t=wrap.querySelector('[data-voice-time]');
+  if(t)t.textContent=fmtVoiceTime(a.currentTime>0?a.currentTime:total);
+}
+function voiceMsgEnded(a){
+  const wrap=a.closest('[data-voice-msg]');if(!wrap)return;
+  const ring=wrap.querySelector('.vr-prog');if(ring)ring.style.strokeDashoffset='132';
+  wrap.querySelectorAll('.voice-wave i').forEach(b=>b.classList.remove('on'));
+  const t=wrap.querySelector('[data-voice-time]');if(t)t.textContent=fmtVoiceTime(+wrap.dataset.total||a.duration||0);
+  voiceMsgState(a);
+}
 function msgRow(m,roomId=null,cid=null,opts={}){
   if(m.type==='dm-left'){
     const who=m.authorId===me.id?L('غادرت المحادثة','You left the conversation','Saliste de la conversación')
@@ -12913,7 +12990,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
     :m.type==='view-once'?viewOnceHtml(m)
     :m.type==='poll'&&m.poll?chatPollHtml(m)
-    :m.type==='audio'&&m.audio?`<div class="voice-msg"><audio controls preload="none" src="${m.audio}"></audio><div class="muted" style="color:inherit">${icon('mic',18)} ${m.duration||0} ${L('ثانية','sec')}</div></div>`
+    :m.type==='audio'&&m.audio?voiceMsgHtml(m,bub)
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
   const authorName=author?memberDisplayName(author):L('عضو','Member');
