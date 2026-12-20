@@ -584,7 +584,10 @@ function normalize(){
        only a conv explicitly created as an invitation can be pending. */
     if(!['pending','accepted','declined'].includes(d.inviteStatus))d.inviteStatus='accepted';
     d.inviteFrom=+d.inviteFrom||0;d.inviteAt=+d.inviteAt||0;d.inviteRespondedAt=+d.inviteRespondedAt||0;
-    if(d.inviteStatus!=='accepted'&&!d.userIds.includes(d.inviteFrom))d.inviteStatus='accepted';});
+    if(d.inviteStatus!=='accepted'&&!d.userIds.includes(d.inviteFrom))d.inviteStatus='accepted';
+    const lb=(d.leftBy&&typeof d.leftBy==='object'&&!Array.isArray(d.leftBy))?d.leftBy:{};
+    d.leftBy={};(d.userIds||[]).forEach(id=>{if(+lb[id]>0)d.leftBy[id]=+lb[id];});
+    d.reinviteFromLeft=!!d.reinviteFromLeft;});
   state.favMessages.forEach(f=>{f.communityId=+f.communityId||null;});
   state.rooms.forEach(r=>{
     const comm=state.communities.find(c=>c.id===r.communityId);
@@ -608,6 +611,18 @@ function normalize(){
     x.joined=!!x.joined;if(!x.joined)x.pinned=false;x.joinedAt=+x.joinedAt||0;});
   state.dmPrefs=(Array.isArray(state.dmPrefs)?state.dmPrefs:[]).filter(x=>x&&userById(x.userId)&&userById(x.otherId));
   state.dmPrefs.forEach(x=>{x.communityId=+x.communityId||null;Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'all',pinned:!!x.pinned,bubble:x.bubble||'',background:sanitizeBackground(x.background),clearedBeforeId:+x.clearedBeforeId||0,leftAt:+x.leftAt||0});});
+  /* DM leave migration: an old per-user leftAt with no activity after it
+     becomes a real leave (the other side sees it, return needs a new
+     invitation); if both sides had left, the chat is deleted. */
+  state.dms=state.dms.filter(d=>{
+    if(d.inviteStatus==='accepted'){
+      const lastAt=(d.messages||[]).reduce((mx,m)=>Math.max(mx,+m.createdAt||0),0);
+      (d.userIds||[]).forEach(id=>{
+        if(d.leftBy[id])return;
+        const pf=state.dmPrefs.find(x=>x.userId===id&&x.otherId===d.userIds.find(y=>y!==id)&&(+x.communityId||null)===(+d.communityId||null));
+        if(pf&&pf.leftAt>0&&lastAt<=pf.leftAt)d.leftBy[id]=pf.leftAt;});
+      if((d.userIds||[]).length===2&&d.userIds.every(id=>d.leftBy[id]))return false;}
+    return true;});
   // Legacy members may have sent in a room (or host it) without any
   // roomPrefs row at all; the loop above cannot migrate a missing row.
   // Create joined prefs for them so My Chats includes those rooms. An
@@ -2592,10 +2607,15 @@ function dmPref(uid,otherId,create=false,cid=null){
   return x||def;
 }
 const DM_INVITE_RETRY_MS=24*3600e3;
-const dmInviteView=(conv,meId)=>{if(!conv)return {status:'none',fromId:0,mine:false,message:'',at:0,respondedAt:0,retryAt:0};
+const dmLeftBy=conv=>(conv&&conv.leftBy&&typeof conv.leftBy==='object')?conv.leftBy:{};
+const dmHasLeft=(conv,uid)=>+(dmLeftBy(conv)[uid]||0)>0;
+const dmAnyLeft=conv=>Object.keys(dmLeftBy(conv)).length>0;
+const dmInviteView=(conv,meId)=>{if(!conv)return {status:'none',fromId:0,mine:false,message:'',at:0,respondedAt:0,retryAt:0,leftMine:0,leftOther:0};
   const status=['pending','accepted','declined'].includes(conv.inviteStatus)?conv.inviteStatus:'accepted';
+  const otherId=(conv.userIds||[]).find(id=>id!==meId);
   return {status,fromId:+conv.inviteFrom||0,mine:+conv.inviteFrom===meId,message:String(conv.inviteMessage||''),at:+conv.inviteAt||0,
     respondedAt:+conv.inviteRespondedAt||0,
+    leftMine:+dmLeftBy(conv)[meId]||0,leftOther:+dmLeftBy(conv)[otherId]||0,
     retryAt:status==='declined'&&+conv.inviteFrom===meId?(+conv.inviteRespondedAt||0)+DM_INVITE_RETRY_MS:0};};
 const dmAccepted=conv=>!conv||!['pending','declined'].includes(conv.inviteStatus);
 const dmPrefsView=(uid,otherId,cid=null)=>{const p=dmPref(uid,otherId,false,cid);return {notify:p.notify,pinned:!!p.pinned,bubble:p.bubble||'',background:p.background||'',leftAt:+p.leftAt||0};};
@@ -5456,7 +5476,8 @@ async function api(req,res,url){
         // Bottom-nav red dots: real unread counts for this community only.
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&(+d.communityId||null)===c.id
-          &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))
+          &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))
+          &&(!dmHasLeft(d,me.id)||(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id)))
           .reduce((s,d)=>s+(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id?1:0)+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
         live:canLookInside?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
     }
@@ -7329,6 +7350,9 @@ async function api(req,res,url){
     const dms=state.dms.filter(d=>{const dcid=+d.communityId||null;if(dcid?!mine.includes(dcid):(['en','es'].includes(d.section)?d.section:'ar')!==userSection(me))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id),false,dcid);
       if(d.inviteStatus==='declined'&&+d.inviteFrom!==me.id)return false;
       if(d.inviteStatus==='pending')return (+d.inviteAt||0)>pf.leftAt;
+      /* I left: hidden from my list until a new invitation arrives.
+         They left: stays in my list showing that they left. */
+      if(dmHasLeft(d,me.id))return false;
       return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||b.inviteAt||0)-((a.lastMessage&&a.lastMessage.createdAt)||a.inviteAt||0)));
     return send(res,200,{rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
@@ -7364,38 +7388,63 @@ async function api(req,res,url){
     if(reqCid&&!scopeCid)return send(res,403,{error:'انضم للمجتمع أولًا'});
     let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id)&&(+d.communityId||null)===scopeCid);
     const inviteScopeName=scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||'المجتمع'):'العالمي';
+    const notifyDmInvite=inviteMessage=>{
+      const avatar=pushAvatarFor(me,scopeCid,other.id);
+      notify(other.id,'dm-invite',nicknameOf(me.id,scopeCid)+' يدعوك لمحادثة خاصة ('+inviteScopeName+')'+(inviteMessage?': '+inviteMessage:''),
+        'dm:'+me.id,scopeCid,{fromId:me.id,pushTitle:nicknameOf(me.id,scopeCid),
+          pushBody:inviteMessage||('دعوة محادثة خاصة — '+inviteScopeName),pushIcon:avatar,pushBadge:avatar});};
     const sendDmInvite=()=>{
       const inviteMessage=clean(body.message,300);
       conv={id:nextId('dm'),userIds:[me.id,other.id],communityId:scopeCid,messages:[],
         section:scopeCid?communitySection(state.communities.find(c=>c.id===scopeCid)):userSection(me),
-        createdAt:now(),inviteStatus:'pending',inviteFrom:me.id,inviteMessage,inviteAt:now(),inviteRespondedAt:0};
+        createdAt:now(),inviteStatus:'pending',inviteFrom:me.id,inviteMessage,inviteAt:now(),inviteRespondedAt:0,leftBy:{},reinviteFromLeft:false};
       state.dms.push(conv);
       const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;
-      const avatar=pushAvatarFor(me,scopeCid,other.id);
-      notify(other.id,'dm-invite',nicknameOf(me.id,scopeCid)+' يدعوك لمحادثة خاصة ('+inviteScopeName+')'+(inviteMessage?': '+inviteMessage:''),
-        'dm:'+me.id,scopeCid,{fromId:me.id,pushTitle:nicknameOf(me.id,scopeCid),
-          pushBody:inviteMessage||('دعوة محادثة خاصة — '+inviteScopeName),pushIcon:avatar,pushBadge:avatar});
+      notifyDmInvite(inviteMessage);
       save();return conv;};
+    /* Re-invitation on an existing conversation (after a leave, or after
+       a decline with history): keep the messages, back to pending. The
+       sender rejoins as inviter; a leaver on the other side stays marked
+       left until they accept. */
+    const reInviteDm=()=>{
+      const inviteMessage=clean(body.message,300);
+      conv.reinviteFromLeft=dmHasLeft(conv,me.id);
+      if(conv.leftBy)delete conv.leftBy[me.id];
+      conv.inviteStatus='pending';conv.inviteFrom=me.id;conv.inviteMessage=inviteMessage;
+      conv.inviteAt=now();conv.inviteRespondedAt=0;
+      const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;
+      notifyDmInvite(inviteMessage);
+      save();return conv;};
+    const clearDmLeft=()=>{
+      conv.leftBy={};conv.reinviteFromLeft=false;
+      dmPref(me.id,other.id,true,scopeCid).leftAt=0;
+      dmPref(other.id,me.id,true,scopeCid).leftAt=0;};
     if(dm[3]==='invite'&&method==='POST'){
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       const action=body.action||'send';
       if(action==='send'){
         if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
         if(!conv){sendDmInvite();return send(res,201,{ok:true,invite:dmInviteView(conv,me.id)});}
-        if(dmAccepted(conv))return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
+        if(dmAccepted(conv)){
+          /* Someone left: coming back needs a brand-new invitation that
+             the other side accepts or declines. */
+          if(dmAnyLeft(conv)){reInviteDm();return send(res,201,{ok:true,invite:dmInviteView(conv,me.id)});}
+          return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});}
         if(conv.inviteStatus==='pending'){
           if(+conv.inviteFrom===me.id)return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
           /* Inviting back while their invitation is pending accepts it. */
-          conv.inviteStatus='accepted';conv.inviteRespondedAt=now();save();
+          conv.inviteStatus='accepted';conv.inviteRespondedAt=now();clearDmLeft();save();
           return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});}
         /* declined */
         if(+conv.inviteFrom!==me.id){
           /* The person who declined may start a fresh invitation. */
-          state.dms=state.dms.filter(d=>d!==conv);sendDmInvite();
+          if(conv.messages.length){reInviteDm();}
+          else{state.dms=state.dms.filter(d=>d!==conv);sendDmInvite();}
           return send(res,201,{ok:true,invite:dmInviteView(conv,me.id)});}
         const retryAt=(+conv.inviteRespondedAt||0)+DM_INVITE_RETRY_MS;
         if(now()<retryAt)return send(res,429,{error:'انرفضت دعوتك — تقدر ترسل دعوة جديدة بعد يوم',invite:dmInviteView(conv,me.id)});
-        state.dms=state.dms.filter(d=>d!==conv);sendDmInvite();
+        if(conv.messages.length){reInviteDm();}
+        else{state.dms=state.dms.filter(d=>d!==conv);sendDmInvite();}
         return send(res,201,{ok:true,invite:dmInviteView(conv,me.id)});
       }
       if(!conv)return send(res,404,{error:'ما فيه دعوة محادثة'});
@@ -7404,7 +7453,8 @@ async function api(req,res,url){
           return send(res,400,{error:'ما فيه دعوة بانتظار ردك',invite:dmInviteView(conv,me.id)});
         conv.inviteStatus=action==='accept'?'accepted':'declined';
         conv.inviteRespondedAt=now();
-        const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;
+        if(action==='accept')clearDmLeft();
+        else{const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;}
         if(action==='accept'){
           const avatar=pushAvatarFor(me,scopeCid,other.id);
           notify(other.id,'dm-invite-accepted',nicknameOf(me.id,scopeCid)+' قبل دعوة المحادثة الخاصة ('+inviteScopeName+')',
@@ -7415,6 +7465,14 @@ async function api(req,res,url){
       if(action==='cancel'){
         if(conv.inviteStatus!=='pending'||+conv.inviteFrom!==me.id)
           return send(res,400,{error:'ما فيه دعوة منك لإلغائها',invite:dmInviteView(conv,me.id)});
+        if(conv.reinviteFromLeft||dmAnyLeft(conv)){
+          /* Cancelling a re-invitation after a leave returns to the left
+             state (history kept), it does not delete the chat. */
+          conv.inviteStatus='accepted';conv.inviteRespondedAt=now();
+          if(conv.reinviteFromLeft){conv.leftBy=conv.leftBy||{};conv.leftBy[me.id]=now();
+            const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=conv.leftBy[me.id];pf.pinned=false;}
+          conv.reinviteFromLeft=false;save();
+          return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});}
         state.dms=state.dms.filter(d=>d!==conv);save();
         return send(res,200,{ok:true,invite:dmInviteView(null,me.id)});
       }
@@ -7459,7 +7517,7 @@ async function api(req,res,url){
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
         quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
     if(dm[3]==='typing'&&method==='POST'){
-      if(conv.inviteStatus==='declined')return send(res,200,{ok:true,typing:[],invite:dmInviteView(conv,me.id)});
+      if(conv.inviteStatus==='declined'||dmAnyLeft(conv))return send(res,200,{ok:true,typing:[],invite:dmInviteView(conv,me.id)});
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       setTyping(dmKey,me.id,body.typing!==false);
       return send(res,200,{ok:true,typing:typingUsers(dmKey,me.id)});
@@ -7485,13 +7543,42 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true});
     }
     if(dm[3]==='leave'&&method==='POST'){
+      const deleteDm=()=>{
+        state.dms=state.dms.filter(d=>d!==conv);
+        state.favMessages=state.favMessages.filter(f=>!(((f.userId===me.id&&f.dmOtherId===other.id)||(f.userId===other.id&&f.dmOtherId===me.id))&&(+f.communityId||null)===scopeCid));
+        save();return send(res,200,{ok:true,deleted:true,invite:dmInviteView(null,me.id)});};
       if(conv.inviteStatus==='pending'){
-        if(+conv.inviteFrom===me.id)state.dms=state.dms.filter(d=>d!==conv);
-        else{conv.inviteStatus='declined';conv.inviteRespondedAt=now();}
-        save();return send(res,200,{ok:true,invite:dmInviteView(conv.inviteStatus==='declined'?conv:null,me.id)});}
+        if(+conv.inviteFrom===me.id){
+          /* Inviter leaving: a re-invitation after a leave falls back to
+             the left state; inviting someone who had left and then
+             leaving too means both left, so the chat is deleted. */
+          if(dmHasLeft(conv,other.id))return deleteDm();
+          if(conv.reinviteFromLeft){
+            conv.inviteStatus='accepted';conv.inviteRespondedAt=now();conv.reinviteFromLeft=false;
+            conv.leftBy=conv.leftBy||{};conv.leftBy[me.id]=now();
+            const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=conv.leftBy[me.id];pf.pinned=false;
+            save();return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});}
+          return deleteDm();}
+        /* Recipient leaving a pending invitation declines it; if the
+           inviter had already left before re-inviting, both have now
+           left and the chat is deleted. */
+        if(conv.reinviteFromLeft)return deleteDm();
+        conv.inviteStatus='declined';conv.inviteRespondedAt=now();
+        conv.leftBy=conv.leftBy||{};conv.leftBy[me.id]=now();
+        const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=conv.leftBy[me.id];pf.pinned=false;
+        save();return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});}
+      if(dmHasLeft(conv,me.id))return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
+      conv.leftBy=conv.leftBy||{};conv.leftBy[me.id]=now();
       const pf=dmPref(me.id,other.id,true,scopeCid);
-      pf.leftAt=now();pf.pinned=false;
-      save();return send(res,200,{ok:true});
+      pf.leftAt=conv.leftBy[me.id];pf.pinned=false;
+      /* Both sides left: the chat is deleted for good. */
+      if(dmHasLeft(conv,other.id))return deleteDm();
+      /* The other side sees that I left: a system row in the chat (also
+         the list preview and unread count), no composer until a new
+         invitation is accepted. */
+      conv.messages.push({id:nextId('message'),authorId:me.id,type:'dm-left',body:'',
+        mentions:[],quoteId:null,clientId:'',read:false,createdAt:now()});
+      save();return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
     }
     if(dm[3]==='favorites'&&method==='GET'){
       const ids=new Set(state.favMessages.filter(f=>f.userId===me.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid).map(f=>f.messageId));
@@ -7554,11 +7641,13 @@ async function api(req,res,url){
       if(eitherBlocked(me.id,other.id)) return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       if(conv.inviteStatus==='declined')
         return send(res,403,{error:'انرفضت دعوة المحادثة',invite:dmInviteView(conv,me.id)});
+      if(conv.inviteStatus==='accepted'&&dmAnyLeft(conv))
+        return send(res,403,{error:'غادر أحدكما المحادثة — الرجوع بدعوة جديدة يقبلها الطرف الثاني أو يرفضها',invite:dmInviteView(conv,me.id)});
       if(conv.inviteStatus==='pending'&&+conv.inviteFrom===other.id){
         /* Replying to a pending invitation accepts it. The inviter may
            send messages while it is still pending; the other side sees
            them and decides to accept or decline. */
-        conv.inviteStatus='accepted';conv.inviteRespondedAt=now();save();}
+        conv.inviteStatus='accepted';conv.inviteRespondedAt=now();clearDmLeft();save();}
       const clientId=clean(body.clientId,80);
       if(scopeCid&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
       const validCtx=scopeCid;
@@ -7718,7 +7807,7 @@ function dmView(d,meId){
   const alive=d.messages.filter(m=>!m.deleted&&m.id>(pref.clearedBeforeId||0)), last=alive[alive.length-1];
   const comm=dcid?state.communities.find(c=>c.id===dcid):null, om=dcid?memberOf(otherId,dcid):null;
   const invite=dmInviteView(d,meId);
-  return {id:d.id,communityId:dcid,communityName:comm?comm.name:'',pinned:!!pref.pinned,other:om?memberView(om,meId):publicUser(userById(otherId),meId),
+  return {id:d.id,communityId:dcid,communityName:comm?comm.name:'',pinned:!!pref.pinned,leftMine:invite.leftMine,leftOther:invite.leftOther,other:om?memberView(om,meId):publicUser(userById(otherId),meId),
     invite,inviteAt:invite.respondedAt||invite.at||0,
     lastMessage:invite.status!=='declined'&&last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
     unread:(invite.status==='pending'&&!invite.mine?1:0)+alive.filter(m=>m.authorId!==meId&&!m.read).length,

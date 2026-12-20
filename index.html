@@ -11358,7 +11358,7 @@ function chatListTime(ts){
 }
 function lastMessagePreview(m){
   if(!m)return 'لا رسائل بعد — ابدأ المحادثة';
-  const body=m.type==='sticker'?L('ملصق','Sticker'):m.type==='audio'?L('رسالة صوتية','Voice message'):m.type==='image'?L('صورة','Photo'):(m.body||L('رسالة','Message'));
+  const body=m.type==='dm-left'?L('غادر المحادثة','left the conversation','salió de la conversación'):m.type==='sticker'?L('ملصق','Sticker'):m.type==='audio'?L('رسالة صوتية','Voice message'):m.type==='image'?L('صورة','Photo'):(m.body||L('رسالة','Message'));
   return (m.authorName?resetNameLabel(m.authorName)+': ':'')+body;
 }
 function myChatRoomRow(r,showCommunity=false){
@@ -11432,7 +11432,8 @@ function mcDmRow(x,cid,showCommunity=false){
   const invLabel=inv.status==='pending'
     ?(inv.mine?L('بانتظار قبول دعوة المحادثة','Waiting for the chat invitation to be accepted','Esperando que acepte la invitación')
       :L('دعوة محادثة — اضغط للقبول أو الرفض','Chat invitation — tap to accept or decline','Invitación de chat: toca para aceptar o rechazar'))
-    :inv.status==='declined'?L('انرفضت دعوة المحادثة','Chat invitation declined','Invitación rechazada'):null;
+    :inv.status==='declined'?L('انرفضت دعوة المحادثة','Chat invitation declined','Invitación rechazada')
+    :(inv.leftOther||x.leftOther)?L('غادر المحادثة','Left the conversation','Salió de la conversación'):null;
   const invText=inv.status==='pending'&&x.lastMessage?invLabel+' — '+lastMessagePreview(x.lastMessage):(invLabel&&inv.message?invLabel+' — '+inv.message:invLabel);
   const dcid=x.communityId||cid||null;
   return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
@@ -12271,7 +12272,8 @@ async function pollChat(){
     if(badge){badge.textContent=d.unread>99?'99+':(d.unread||'');badge.style.display=d.unread?'':'none';}
   }
   if(st.target==='dm'&&d.other)st.other=d.other;
-  if(st.target==='dm'&&d.invite&&st.invite&&d.invite.status!==st.invite.status){
+  if(st.target==='dm'&&d.invite&&st.invite&&(d.invite.status!==st.invite.status
+      ||(d.invite.leftMine||0)!==(st.invite.leftMine||0)||(d.invite.leftOther||0)!==(st.invite.leftOther||0))){
     openDM(st.id,st.cid?{cid:st.cid}:null);return 2500;}
   if(st.target==='dm'&&d.readUpTo){
     let changed=false;
@@ -12651,6 +12653,12 @@ async function openRoom(roomId,cid,highlightId=null){
   st.pollHandle=every(2500,()=>pollChat());
 }
 function msgRow(m,roomId=null,cid=null,opts={}){
+  if(m.type==='dm-left'){
+    const who=m.authorId===me.id?L('غادرت المحادثة','You left the conversation','Saliste de la conversación')
+      :esc(m.author?memberDisplayName(m.author):L('العضو','Member','Miembro'))+' '+L('غادر المحادثة','left the conversation','salió de la conversación');
+    return '<div class="chat-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="chat-system-msg">'
+      +icon('back',16)+'<span dir="auto">'+who+'</span></span></div>';
+  }
   if(m.type==='system'){
     return '<div class="chat-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="chat-system-msg">'
       +icon('crown',16)+'<span dir="auto">'+esc(m.body)+'</span></span></div>';
@@ -14023,12 +14031,14 @@ async function clearDmChat(userId,cid){
 }
 function openDmLeave(userId,cid){
   openSheet(`<h3>${icon('back',18)} ${L('مغادرة المحادثة','Leave Conversation')}</h3>
-    <p class="muted" style="line-height:1.9">${L('تختفي المحادثة من دردشاتي، وترجع إذا وصلتك رسالة جديدة.','The chat disappears from My Chats and returns if a new message arrives.')}</p>
+    <p class="muted" style="line-height:1.9">${L('يظهر عند الطرف الثاني إنك غادرت المحادثة، وما تقدرون تسولفون إلا بدعوة جديدة يقبلها أو يرفضها. وإذا غادر هو بعد، ينحذف الشات نهائيًا.','The other person will see that you left, and you can only chat again through a new invitation they accept or decline. If they leave too, the chat is deleted for good.','La otra persona verá que saliste, y solo podrán chatear de nuevo con una invitación que acepte o rechace. Si también sale, el chat se elimina.')}</p>
     <button class="btn red block" style="margin-top:12px" onclick="leaveDmChat(${userId},${cid||'null'})">${L('مغادرة المحادثة','Leave Conversation')}</button>
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
 async function leaveDmChat(userId,cid){
-  try{await post('/api/dms/'+userId+'/leave',{communityId:cid||undefined});closeSheet();toast(L('غادرت المحادثة','You left the conversation'));
+  try{const d=await post('/api/dms/'+userId+'/leave',{communityId:cid||undefined});closeSheet();myChatsCache=null;
+    toast(d&&d.deleted?L('غادرتما المحادثة — انحذف الشات','You both left — the chat was deleted','Ambos salieron: el chat se eliminó')
+      :L('غادرت المحادثة — بيظهر عنده إنك غادرت','You left — they will see that you left','Saliste: verá que saliste'));
     if(cid)openCommunityDMs(cid);else renderChats();}
   catch(e){toast(e.message);}
 }
@@ -14130,8 +14140,9 @@ async function openDM(userId,context=null,highlightId=null){
     <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
     ${st.invite.status==='accepted'||(st.invite.status==='pending'&&st.invite.mine)?`<button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
     <button class="chat-head-btn" onclick="openDmSettings(${o.id},${ctxCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button>`:''}</div>
-    ${st.invite.status==='accepted'?`<div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',17)}<span>${L('بث مباشر','Go Live')}</span></button></div>`:''}</div>
+    ${st.invite.status==='accepted'&&!st.invite.leftMine&&!st.invite.leftOther?`<div class="room-live-actions"><button class="go-live-pill" onclick="openGoLive(${ctxCid||'null'},${o.id})">${icon('broadcast',17)}<span>${L('بث مباشر','Go Live')}</span></button></div>`:''}</div>
   ${!d.blocked&&st.invite.status==='pending'?dmInviteBannerHtml(o,st.invite,ctxCid,dmComm?dmComm.name:''):''}
+  ${!d.blocked&&st.invite.status==='accepted'&&(st.invite.leftMine||st.invite.leftOther)?`<div class="dm-invite-bar"><span class="txt">${st.invite.leftMine?L('غادرت المحادثة','You left the conversation','Saliste de la conversación'):esc(memberDisplayName(o))+' '+L('غادر المحادثة','left the conversation','salió de la conversación')}</span><button class="btn green" onclick="openDmInviteDialog(${o.id},${ctxCid||'null'})">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`:''}
   ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,ctxCid,dmComm?dmComm.name:'')}</div>`:''}
   <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
   <div id="loadOlderWrap"></div>
@@ -14139,7 +14150,7 @@ async function openDM(userId,context=null,highlightId=null){
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
-  ${d.blocked||(st.invite.status!=='accepted'&&!(st.invite.status==='pending'&&st.invite.mine))?'':composerHtml('dm',userId,ctxCid)}</div>`;
+  ${d.blocked||st.invite.leftMine||st.invite.leftOther||(st.invite.status!=='accepted'&&!(st.invite.status==='pending'&&st.invite.mine))?'':composerHtml('dm',userId,ctxCid)}</div>`;
   syncChatHeadSpace();
   if(!d.blocked&&(st.invite.status==='accepted'||st.invite.status==='pending'))chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
