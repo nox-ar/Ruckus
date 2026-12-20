@@ -7809,7 +7809,17 @@ async function openGuestChatPreview(cid,roomId){
   if(sc)sc.scrollTop=sc.scrollHeight;
   requestAnimationFrame(()=>{if(sc)sc.scrollTop=sc.scrollHeight;});
   clearTimeout(guestChatTimer);
-  guestChatTimer=setTimeout(()=>{if(!me)openGuestRegisterSheet(r.name);},4000);
+  /* The 4-second teaser is counted from the guest's first preview on
+     this device, so refreshing the page does not restart it and the
+     fixed register sheet comes straight back. A fresh teaser is
+     allowed again after a day. */
+  let guestPreviewDelay=4000;
+  try{
+    const now=Date.now(),first=+localStorage.getItem('saudiminoGuestPreviewAt')||0;
+    if(first&&now-first<86400000)guestPreviewDelay=Math.max(0,4000-(now-first));
+    else localStorage.setItem('saudiminoGuestPreviewAt',String(now));
+  }catch(e){}
+  guestChatTimer=setTimeout(()=>{if(!me)openGuestRegisterSheet(r.name);},guestPreviewDelay);
   return true;
 }
 async function bootApp(){
