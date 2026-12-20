@@ -1360,6 +1360,27 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .scr-bottom{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding:10px 2px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--at-bg,#120d2e) 34%);z-index:5}
 .scr-sync{display:flex;align-items:center;gap:8px;margin-top:9px}
 #roomScreenBar{flex:none;width:100%;position:relative;z-index:1}
+.scr-dock-slot{width:100%;height:0}
+/* Floating screening player: one persistent dock outside #view, so the
+   YouTube iframe is never detached/reparented (Safari would reload it to
+   the thumbnail). In the chat it sits exactly over #scrDockSlot; pressing
+   back shrinks it to a mini clip that floats over the whole app. */
+.scr-dock{position:fixed;left:50%;top:120px;width:min(92vw,440px);z-index:84;visibility:hidden;pointer-events:none;transition:left .32s cubic-bezier(.32,.72,.24,1),top .32s cubic-bezier(.32,.72,.24,1),width .32s cubic-bezier(.32,.72,.24,1)}
+.scr-dock.on{visibility:visible;pointer-events:auto}
+.scr-dock.no-anim,.scr-dock.dragging{transition:none}
+.scr-dock .scr-room-panel{margin:0}
+.scr-dock.mini{border-radius:14px;overflow:hidden;background:#000;box-shadow:0 14px 36px #000b,0 0 0 1px #ffffff2e;touch-action:none;cursor:grab}
+.scr-dock.mini:active{cursor:grabbing}
+.scr-dock.mini .scr-vid-strip,.scr-dock.mini .scr-ov-top,.scr-dock.mini .scr-ov-bottom{display:none}
+.scr-dock.mini .scr-player-wrap{border-radius:0}
+.scr-dock.mini .scr-ov-center svg{width:36px;height:36px;opacity:.94}
+.scr-dock.mini .scr-audio-box{padding:10px;gap:6px}
+.scr-dock.mini .scr-audio-box b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(12px*var(--fs,1))}
+.scr-mini-btns{display:none}
+.scr-dock.mini .scr-mini-btns{display:flex;gap:6px;position:absolute;top:6px;inset-inline-end:6px;z-index:4}
+.scr-mini-btn{width:29px;height:29px;border-radius:50%;background:#0000008c;color:#fff;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.scr-mini-btn:active{transform:scale(.92)}
+@media(prefers-reduced-motion:reduce){.scr-dock{transition:none}}
 /* Screening panel exactly like the reference clip: host avatar outside a
    long translucent pill (count + plus inside it) above the player, the
    player carries title/progress overlays, chat stays below untouched and
@@ -4326,6 +4347,7 @@ html[data-app-theme] button:disabled{opacity:.55}
 <button data-tab="games"><span class="ic" data-icon="gamepad" data-size="22"></span>الألعاب</button>
 <button data-tab="store"><span class="ic" data-icon="store" data-size="22"></span>المتجر</button>
 </nav></div>
+<div id="scrDock" class="scr-dock"><div id="scrDockPanel"></div><div class="scr-mini-btns"><button type="button" class="scr-mini-btn" onclick="scrDockExpand()" title="تكبير / Expand" aria-label="تكبير المشاهدة / Expand screening"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h6v2.4H6.4V10H4zM14 4h6v6h-2.4V6.4H14zM4 14h2.4v3.6H10V20H4zM17.6 14H20v6h-6v-2.4h3.6z"/></svg></button><button type="button" class="scr-mini-btn" onclick="scrDockClose()" title="إغلاق / Close" aria-label="إغلاق المشاهدة / Close screening"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>
 <button id="drawerHandle" type="button" aria-label="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open" title="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open"><span class="dh-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></button>
 <div id="swipeBackPreview" aria-hidden="true"></div>
 <div id="drawerWrap"><div class="drawer-bg" onclick="closeDrawer()"></div><div class="drawer" id="drawer"></div></div>
@@ -6720,6 +6742,7 @@ async function navBack(){
   if(type==='developer'){devBack();return true;}
   if(type==='wallet'){walletBack();return true;}
   if(type==='live'){leaveLive(top.desc.id);return true;}
+  if(navStack.length>1&&typeof scrDockSetMode==='function')scrDockSetMode('mini');
   return navBackInternal();
 }
 function enterCommunityMode(c){
@@ -12616,6 +12639,9 @@ function cleanupChat(){
   if(sheet&&sheet.classList.contains('host-transfer-sheet'))closeSheet();
   if(chatState&&chatState.onScroll){window.removeEventListener('scroll',chatState.onScroll);
     const el=chatScrollEl();if(el)el.removeEventListener('scroll',chatState.onScroll);}
+  if(typeof scrDockMode!=='undefined'&&scrDockMode==='room'&&!scrDockWantRoom){
+    requestAnimationFrame(()=>{if(scrDockMode==='room'&&!scrDockWantRoom&&!(chatState&&chatState.target==='room'&&scrLiveCache&&chatState.id===scrLiveCache.roomId))scrDockSetMode('mini');});
+  }
   chatState=null;
   document.body.classList.remove('chat-open');
 }
@@ -13139,6 +13165,7 @@ if(window.visualViewport&&!window._kbBound){
 
 async function openRoom(roomId,cid,highlightId=null){
   if(cid&&previewGate(cid))return;
+  if(typeof scrLiveCache!=='undefined'&&scrLiveCache&&scrLiveCache.roomId===roomId&&scrDockLiveId===scrLiveCache.id)scrDockWantRoom=true;
   clearTimers();quoteMsg=null;
   const st=chatInitState('room',roomId,cid);
   const q=highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80';
@@ -13175,6 +13202,7 @@ async function openRoom(roomId,cid,highlightId=null){
   const transferForMe=!!(r.hostTransferRequest&&r.hostTransferRequest.userId===me.id);
   if(!transferForMe&&!r.joined&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
   maybeHostTransferPrompt(st);
+  if(r.live&&r.live.screen)scrRoomPanel(r,cid,true);
   if(highlightId){
     const el=document.getElementById('msg-'+highlightId);
     if(el){el.classList.add('hl');st.atBottom=false;
@@ -15056,8 +15084,7 @@ async function scrPersistEdit(){
     scrLiveCache.currentIndex=st.currentIndex;
     scrLiveCache.videoState={playing,position:same?st.origPosition:0,updatedAt:Date.now()};
     scrRoomSig='';
-    const roomId=scrLiveCache.roomId,cid=scrLiveCache.communityId;
-    if(roomId&&chatState&&chatState.target==='room'&&chatState.id===roomId)scrRoomPanel(chatState.room,cid,true);
+    scrDockRefresh(true);
   }
 }
 async function scrToggleResult(i){
@@ -15113,7 +15140,7 @@ async function scrStart(){
       await scrPersistEdit();
       const roomId=scrLiveCache&&scrLiveCache.roomId,cid=scrLiveCache&&scrLiveCache.communityId;
       scrState=null;closeSheet();
-      if(roomId&&chatState&&chatState.target==='room'&&chatState.id===roomId){scrRoomSig='';scrRoomPanel(chatState.room,cid,true);}
+      if(scrDockLiveId){scrRoomSig='';scrDockRefresh(true);}
       else if(roomId)openRoom(roomId,cid);
     }else{
       const d=await post('/api/live',{type:'screen',communityId:st.ctx.cid||null,roomId:st.ctx.roomId||null,
@@ -15256,7 +15283,7 @@ async function scrSeek(e){
   scrYtCmd('seekTo',[target,true]);
   if(l.videoState.playing)scrYtCmd('playVideo');
   try{await post('/api/live/'+l.id+'/video',{currentIndex:l.currentIndex||0,playing:!!l.videoState.playing,position:target});
-    scrRoomSig='';scrRoomPanel(chatState.room,chatState.cid,true);}catch(err){toast(err.message);}
+    scrRoomSig='';scrDockRefresh(true);}catch(err){toast(err.message);}
 }
 function scrOpenQueue(){
   if(!scrLiveCache)return;
@@ -15276,15 +15303,14 @@ async function scrHostControl(action){
   }
   try{
     await post('/api/live/'+l.id+'/video',{currentIndex:idx,playing,position});
-    if(scrInRoomPanel(l)){scrRoomSig='';scrRoomPanel(chatState.room,chatState.cid,true);}
-    else if(l.roomId)openRoom(l.roomId,l.communityId);
+    scrRoomSig='';scrDockRefresh(true);
   }catch(e){toast(e.message);}
 }
 async function scrPlayIndex(i){
   const l=scrLiveCache;if(!l||l.hostId!==me.id)return;
   scrLoadYtItem((l.queue||[])[i],i,true,false);
   try{await post('/api/live/'+l.id+'/video',{currentIndex:i,playing:true,position:0});
-    if(scrInRoomPanel(l)){scrRoomSig='';scrRoomPanel(chatState.room,chatState.cid,true);}else if(l.roomId)openRoom(l.roomId,l.communityId);}
+    scrRoomSig='';scrDockRefresh(true);}
   catch(e){toast(e.message);}
 }
 function scrResync(){
@@ -15328,55 +15354,132 @@ function scrBindMedia(l){
    room messages, chat + composer stay below it. The panel lives in the
    floating head wrap, so head-space sync reserves its height. */
 let scrRoomJoinedId=0,scrRoomFetchAt=0,scrRoomSig='';
-function scrInRoomPanel(l){return !!(l&&l.roomId&&chatState&&chatState.target==='room'&&chatState.id===l.roomId&&$('#roomScreenBar'));}
-async function scrRoomPanel(r,cid,force){
-  const bar=$('#roomScreenBar');if(!bar)return;
-  const screen=r&&r.live&&r.live.screen;
-  if(!screen){
-    const prev=scrLiveCache&&scrLiveCache.roomId===r.id?scrLiveCache:null;
-    if(bar.innerHTML){bar.innerHTML='';bar._sig='';scrRoomSig='';}
-    scrSyncComposer(null);
-    if(prev)scrLiveCache=null;
-    scrRoomJoinedId=0;syncChatHeadSpace();
-    if(prev&&prev.type==='screen'&&scrSummaryShownId!==prev.id&&prev.participants.some(x=>x.userId===me.id)){
-      scrSummaryShownId=prev.id;
-      api('/api/live/'+prev.id).then(d=>{if(d.live&&d.live.ended)scrShowSummary(d.live.summary);}).catch(()=>{});
+/* Floating mini player: the panel lives in #scrDock, a persistent node
+   outside #view, so navigating never detaches the YouTube iframe (Safari
+   reloads a reparented iframe back to its thumbnail). In the hosting chat
+   the dock is positioned exactly over #scrDockSlot, a placeholder that
+   reserves the head space; pressing back (or navigating anywhere else)
+   shrinks the dock to just the clip, floating over the app while the
+   user browses. Tap the clip to unmute/play as before, the expand button
+   returns to the chat, X leaves (host: end-room confirm), and the mini
+   clip can be dragged to either side. A dock poll keeps presence (REP
+   accrual), sync and end detection alive while mini. */
+let scrDockMode='hidden',scrDockLiveId=0,scrDockWantRoom=false,scrDockPollInt=null,scrDockPresenceAt=0,scrDockPos=null,scrDockDraggedAt=0;
+function scrDockEl(){return $('#scrDock');}
+function scrDockPanelEl(){return $('#scrDockPanel');}
+function scrInRoomPanel(l){return !!(l&&scrDockMode==='room'&&scrDockLiveId===l.id&&$('#scrDockSlot'));}
+function scrDockAppRect(){
+  const app=$('#app'),r=app?app.getBoundingClientRect():null;
+  const width=Math.min(window.innerWidth,r&&r.width?r.width:window.innerWidth);
+  const left=r?Math.max(0,Math.min(r.left,window.innerWidth-width)):(window.innerWidth-width)/2;
+  return{left,width,right:left+width};
+}
+function scrDockPlace(instant){
+  const dock=scrDockEl();if(!dock||scrDockMode==='hidden')return;
+  if(instant)dock.classList.add('no-anim');
+  dock.classList.add('on');
+  dock.classList.toggle('mini',scrDockMode==='mini');
+  dock.classList.toggle('room',scrDockMode==='room');
+  if(scrDockMode==='room'){
+    const slot=$('#scrDockSlot');
+    if(slot){
+      const r=slot.getBoundingClientRect();
+      dock.style.left=(r.left+10)+'px';dock.style.top=(r.top+4)+'px';
+      dock.style.width=Math.max(0,r.width-20)+'px';
+      const need=dock.offsetHeight+10;
+      if(Math.abs(slot.offsetHeight-need)>1){
+        slot.style.height=need+'px';syncChatHeadSpace();
+        requestAnimationFrame(()=>scrDockPlace());
+      }
+      if(instant){void dock.offsetWidth;dock.classList.remove('no-anim');}
+      return;
     }
-    return;
+    if(scrDockWantRoom){if(instant)dock.classList.remove('no-anim');return;}
+    scrDockMode='mini';dock.classList.remove('room');dock.classList.add('mini');
   }
-  if(!force&&Date.now()-scrRoomFetchAt<2400&&scrLiveCache&&scrLiveCache.id===screen.id)return;
+  const app=scrDockAppRect();
+  const w=Math.min(210,Math.max(158,app.width*0.47));
+  dock.style.width=w+'px';
+  const h=dock.offsetHeight||Math.round(w*9/16);
+  let x=scrDockPos?scrDockPos.x:app.right-w-12;
+  let y=scrDockPos?scrDockPos.y:window.innerHeight-h-92;
+  x=Math.min(Math.max(x,app.left+8),Math.max(app.left+8,app.right-w-8));
+  const kb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb'))||0;
+  y=Math.min(Math.max(y,54),Math.max(54,window.innerHeight-h-78-kb));
+  dock.style.left=x+'px';dock.style.top=y+'px';
+  scrDockPos={x,y};
+  if(instant){void dock.offsetWidth;dock.classList.remove('no-anim');}
+}
+function scrDockSetMode(mode){
+  if(scrDockMode==='hidden'||!scrDockLiveId)return;
+  scrDockMode=mode;scrDockWantRoom=mode==='room';
+  scrDockPlace();
+}
+function scrDockExpand(){
+  const l=scrLiveCache;if(!l||!l.roomId)return;
+  scrDockWantRoom=true;scrDockMode='room';
+  openRoom(l.roomId,l.communityId);
+}
+function scrDockClose(){
+  const l=scrLiveCache;if(!l)return;
+  if(l.hostId===me.id)scrEndConfirm();else scrLeaveLive();
+}
+function scrDockClear(){
+  scrDockMode='hidden';scrDockLiveId=0;scrDockWantRoom=false;
+  scrRoomJoinedId=0;scrRoomSig='';scrLiveCache=null;
+  if(scrDockPollInt){clearInterval(scrDockPollInt);scrDockPollInt=null;}
+  const dock=scrDockEl();if(dock)dock.classList.remove('on','mini','room');
+  const panel=scrDockPanelEl();if(panel)panel.innerHTML='';
+  const slot=$('#scrDockSlot');if(slot)slot.style.height='0px';
+}
+function scrDockStartPoll(){
+  if(scrDockPollInt)return;
+  scrDockPollInt=setInterval(()=>{if(!document.hidden&&scrDockLiveId)scrDockRefresh(false);},2500);
+}
+async function scrDockRefresh(force){
+  const id=scrDockLiveId||(scrLiveCache&&scrLiveCache.id);if(!id)return;
+  if(!force&&Date.now()-scrRoomFetchAt<2400&&scrLiveCache&&scrLiveCache.id===id){scrDockPlace();return;}
   scrRoomFetchAt=Date.now();
   try{
-    if(scrRoomJoinedId!==screen.id){await post('/api/live/'+screen.id+'/join').catch(()=>{});scrRoomJoinedId=screen.id;}
-    else post('/api/live/'+screen.id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});
-    const d=await api('/api/live/'+screen.id);const l=d.live;
-    if(!$('#roomScreenBar')||!chatState||chatState.id!==r.id)return;
+    if(scrRoomJoinedId!==id){await post('/api/live/'+id+'/join').catch(()=>{});scrRoomJoinedId=id;scrDockPresenceAt=Date.now();}
+    else if(Date.now()-scrDockPresenceAt>15000){scrDockPresenceAt=Date.now();post('/api/live/'+id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});}
+    const d=await api('/api/live/'+id);const l=d.live;
+    if(scrDockLiveId!==id)return;
+    if(!l||l.ended){
+      const wasParticipant=!!(scrLiveCache&&scrLiveCache.participants.some(x=>x.userId===me.id));
+      const summary=l&&l.summary;
+      scrDockClear();scrSyncComposer(null);syncChatHeadSpace();
+      if(summary&&wasParticipant&&scrSummaryShownId!==id){scrSummaryShownId=id;scrShowSummary(summary);}
+      return;
+    }
     const prevLive=scrLiveCache&&scrLiveCache.id===l.id?scrLiveCache:null;
-    l._clockOffset=(l.serverNow||Date.now())-Date.now();scrLiveCache=l;
-    const queue=l.queue||[],isHost=l.hostId===me.id;
+    l._clockOffset=(l.serverNow||Date.now())-Date.now();scrLiveCache=l;scrDockLiveId=l.id;
+    scrDockStartPoll();
+    const panel=scrDockPanelEl();if(!panel)return;
+    const queue=l.queue||[],isHost=l.hostId===me.id,cid=l.communityId;
     const hostPart=l.participants.find(x=>x.userId===l.hostId);
     const sig=[l.id,l.currentIndex,l.videoState&&l.videoState.playing,l.videoState&&l.videoState.updatedAt,
       l.participants.map(x=>x.userId+(x.muted?'m':'')+(x.hand?'h':'')).join(','),
       queue.map(q=>q.id+q.title).join(',')].join('|');
     if(!scrTimerInt)scrTimerInt=setInterval(scrTickTimer,1000);
-    if(sig===scrRoomSig&&bar.innerHTML)return;
+    if(sig===scrRoomSig&&panel.innerHTML){scrDockPlace();return;}
     scrRoomSig=sig;
-    const oldPlayer=bar.querySelector('[data-scr-player]');
+    const oldPlayer=panel.querySelector('[data-scr-player]');
     const curItem0=queue[l.currentIndex||0];
     const newKey=curItem0?(l.currentIndex||0)+'|'+curItem0.url.slice(0,120):'';
     /* Never detach/reparent the player on a poll: Safari reloads the
        YouTube iframe and it falls back to the thumbnail. Update the
        strip in place and drive the existing player with commands. */
-    if(oldPlayer&&bar.querySelector('.scr-room-panel')){
-      const cnt=bar.querySelector('.scr-count');if(cnt)cnt.innerHTML='<i></i>'+l.participants.length;
-      const wrap=bar.querySelector('.scr-host-wrap');
+    if(oldPlayer&&panel.querySelector('.scr-room-panel')){
+      const cnt=panel.querySelector('.scr-count');if(cnt)cnt.innerHTML='<i></i>'+l.participants.length;
+      const wrap=panel.querySelector('.scr-host-wrap');
       if(wrap){const badge=wrap.querySelector('.scr-mute-badge');
         if(hostPart&&hostPart.muted&&!badge){const b=document.createElement('span');b.className='scr-mute-badge';b.innerHTML=icon('mic-off',15);wrap.insertBefore(b,wrap.querySelector('.scr-host-pill'));}
         else if((!hostPart||!hostPart.muted)&&badge)badge.remove();}
       scrSyncComposer(l,cid);
       if(oldPlayer.dataset.scrPlayer!==newKey){
         if(curItem0&&scrLoadYtItem(curItem0,l.currentIndex||0,!!(l.videoState&&l.videoState.playing),true)){
-          syncChatHeadSpace();return;
+          scrDockPlace();return;
         }
       }else{
         const t=$('#scrOvTitle');if(t&&curItem0)t.textContent=curItem0.title||L('فيديو','Video');
@@ -15392,11 +15495,13 @@ async function scrRoomPanel(r,cid,force){
           }
         }
         scrBindMedia(l);
-        syncChatHeadSpace();return;
+        scrDockPlace();return;
       }
     }
+    const wasHidden=scrDockMode==='hidden'||!panel.innerHTML;
+    if(scrDockMode==='hidden')scrDockMode='room';
     scrPlayerMuted=true;scrYtState=null;
-    bar.innerHTML=`<div class="scr-room-panel">
+    panel.innerHTML=`<div class="scr-room-panel">
       <div class="scr-vid-strip">
         <span class="scr-host-wrap"><button class="chat-avatar-btn" onclick="openChatProfile(${l.hostId},${cid})">${hostAvatar(hostPart?hostPart.user:l.host,54,true)}</button>
           ${hostPart&&hostPart.muted?`<span class="scr-mute-badge">${icon('mic-off',15)}</span>`:''}
@@ -15418,9 +15523,71 @@ async function scrRoomPanel(r,cid,force){
       if(scrEndedGuard!==guard){scrEndedGuard=guard;
         if((l.currentIndex||0)<queue.length-1)scrHostControl('next');else scrHostControl('toggle');}
     }
-    syncChatHeadSpace();
-  }catch(e){/* panel retries on next room poll */}
+    scrDockPlace(wasHidden);
+  }catch(e){/* dock retries on next poll */}
 }
+async function scrRoomPanel(r,cid,force){
+  const bar=$('#roomScreenBar');if(!bar||!r)return;
+  const screen=r.live&&r.live.screen;
+  if(!screen){
+    bar.innerHTML='';
+    if(scrDockLiveId&&scrLiveCache&&scrLiveCache.roomId===r.id){
+      const prev=scrLiveCache;
+      scrDockClear();scrSyncComposer(null);
+      if(prev.type==='screen'&&scrSummaryShownId!==prev.id&&prev.participants.some(x=>x.userId===me.id)){
+        scrSummaryShownId=prev.id;
+        api('/api/live/'+prev.id).then(d=>{if(d.live&&d.live.ended)scrShowSummary(d.live.summary);}).catch(()=>{});
+      }
+    }
+    syncChatHeadSpace();
+    return;
+  }
+  if(!$('#scrDockSlot'))bar.innerHTML='<div id="scrDockSlot" class="scr-dock-slot"></div>';
+  if(scrDockLiveId!==screen.id){scrDockLiveId=screen.id;scrRoomSig='';scrDockMode='room';scrDockWantRoom=true;}
+  else if(scrDockWantRoom)scrDockMode='room';
+  await scrDockRefresh(force);
+  scrDockPlace();syncChatHeadSpace();
+}
+/* Drag the mini clip around; it snaps to the nearer side. A plain tap
+   still reaches the player (unmute/play), so capture only starts once
+   the finger actually moves. */
+(function scrDockBindDrag(){
+  const dock=scrDockEl();if(!dock)return;
+  let drag=null;
+  dock.addEventListener('pointerdown',e=>{
+    if(scrDockMode!=='mini'||e.target.closest('.scr-mini-btn'))return;
+    drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:dock.offsetLeft,y:dock.offsetTop,moved:false};
+  });
+  dock.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+    if(!drag.moved&&Math.hypot(dx,dy)<7)return;
+    if(!drag.moved){drag.moved=true;dock.classList.add('dragging');
+      try{dock.setPointerCapture(e.pointerId);}catch(err){}}
+    const app=scrDockAppRect(),w=dock.offsetWidth,h=dock.offsetHeight;
+    const x=Math.min(Math.max(drag.x+dx,app.left+6),Math.max(app.left+6,app.right-w-6));
+    const y=Math.min(Math.max(drag.y+dy,50),Math.max(50,window.innerHeight-h-74));
+    dock.style.left=x+'px';dock.style.top=y+'px';scrDockPos={x,y};
+    e.preventDefault();
+  });
+  const end=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const moved=drag.moved;drag=null;dock.classList.remove('dragging');
+    if(moved){
+      scrDockDraggedAt=Date.now();
+      const app=scrDockAppRect(),w=dock.offsetWidth;
+      const cx=dock.offsetLeft+w/2;
+      scrDockPos={x:cx<app.left+app.width/2?app.left+10:app.right-w-10,y:dock.offsetTop};
+      scrDockPlace();
+    }
+  };
+  dock.addEventListener('pointerup',end);
+  dock.addEventListener('pointercancel',end);
+  dock.addEventListener('click',e=>{
+    if(Date.now()-scrDockDraggedAt<350){e.preventDefault();e.stopPropagation();}
+  },true);
+  window.addEventListener('resize',()=>scrDockPlace());
+})();
 /* No live buttons in the composer row (invite/mic/end/dots removed by
    request); invite/end stay in the live menu, and the donate coin sits
    in the chat head beside search. Emoji + voice mic stay as normal. */
@@ -15433,7 +15600,7 @@ async function scrLeaveLive(){
   const l=scrLiveCache;if(!l)return;
   stopVoice();
   await post('/api/live/'+l.id+'/leave').catch(()=>{});
-  scrSummaryShownId=l.id;scrLiveCache=null;scrRoomJoinedId=0;scrRoomSig='';
+  scrSummaryShownId=l.id;scrDockClear();
   const bar=$('#roomScreenBar');if(bar){bar.innerHTML='';syncChatHeadSpace();}
   scrSyncComposer(null);
   toast(L('غادرت غرفة المشاهدة','Left the screening room'));
@@ -15474,7 +15641,7 @@ async function scrEndLive(){
   closeSheet();
   const d=await post('/api/live/'+l.id+'/leave').catch(()=>null);
   scrSummaryShownId=l.id;
-  scrLiveCache=null;scrRoomJoinedId=0;scrRoomSig='';
+  scrDockClear();
   const bar=$('#roomScreenBar');if(bar){bar.innerHTML='';syncChatHeadSpace();}
   scrSyncComposer(null);
   if(d&&d.summary)scrShowSummary(d.summary);
@@ -16731,7 +16898,8 @@ async function openAccountSwitch(){
 }
 function resetAccountClientState(){
   appSettings={...appSettings,appTheme:'',appThemeSet:false};applyAppSettings();
-  clearTimers();apiCacheClear();closeSheet();closeDrawer();
+  clearTimers();if(typeof scrDockClear==='function')scrDockClear();
+  apiCacheClear();closeSheet();closeDrawer();
   boot=null;curComm=null;previewCommunityId=null;navMode='global';lockedCommunityId=null;
   navStack=[];dmContext=null;gameComm=null;tab='discover';
   const b=document.getElementById('evBanner');if(b)b.remove();
