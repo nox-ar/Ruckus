@@ -390,13 +390,13 @@ html[dir="ltr"] .drawer{transform:translateX(-105%)}
 .menu-item{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid #ffffff14;font-size:calc(14px*var(--fs,1));font-weight:700;cursor:pointer;width:100%;text-align:right}
 .menu-ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(16px*var(--fs,1));flex:none;color:#fff}
 .levelbar{height:34px;border:1.5px solid #ffffff55;border-radius:999px;position:relative;overflow:visible;margin:8px 6px}
-.levelbar .fillb{height:100%;background:linear-gradient(90deg,#19d3ff,#2ea6ff);border-radius:999px}
+.levelbar .fillb{height:100%;max-width:100%;background:linear-gradient(90deg,#19d3ff,#2ea6ff);border-radius:999px}
 .levelbar .lt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(11px*var(--fs,1));font-weight:800}
 /* Side-menu level bar (approved preview): badge overlapping the start of
    the bar, blue fill by in-level progress, dark track, white outline,
    level text centered. Direction is LTR like the reference screenshot. */
 .drawer-levelbar{direction:ltr;height:30px;margin:14px 6px 10px 26px;background:#101010;border:1.5px solid #fff;border-radius:999px}
-.drawer-levelbar .fillb{background:linear-gradient(90deg,#19b6ff,#1d9bf0);border-radius:999px 0 0 999px;min-width:18px}
+.drawer-levelbar .fillb{background:linear-gradient(90deg,#19b6ff,#1d9bf0);border-radius:999px;min-width:18px;max-width:100%}
 .drawer-levelbar .dl-badge{position:absolute;left:-24px;top:50%;transform:translateY(-50%);z-index:2;line-height:0;filter:drop-shadow(0 2px 5px #0009)}
 .drawer-levelbar .lt{color:#fff;font-size:calc(13px*var(--fs,1));font-weight:700;text-shadow:0 1px 3px #0008;pointer-events:none}
 .week{display:flex;justify-content:space-between;padding:6px 10px;position:relative}
@@ -922,7 +922,7 @@ html[data-appearance="light"] .support-note{color:#6b6b85}.sheet.mod-ws-sheet{ba
 .role-color-editor{margin:0 0 12px;border:1px solid #f5d90a66}.role-color-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #ffffff14}.role-color-row:first-of-type{border-top:none}.role-color-name{min-width:92px;font-weight:900}.role-color-swatches{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.role-color-btn{width:32px;height:32px;border-radius:50%;border:2px solid #ffffff55;cursor:pointer;padding:0}.role-color-btn.sel{border-color:#fff;box-shadow:0 0 0 2px #22c55e,0 4px 12px #0007}.role-color-custom{display:inline-flex;align-items:center;gap:6px;color:#c9c4e8;font-size:calc(12px*var(--fs,1))}.role-color-custom input{width:46px;height:36px;padding:2px;margin:0}
 .profile2-username{color:#c9c4e8;font-size:calc(11px*var(--fs,1));margin-top:2px}
 .profile2-level{width:104px;height:18px;margin:9px auto 0;border:1.5px solid #ffffff66;border-radius:999px;position:relative;overflow:visible;background:linear-gradient(180deg,#ffffff1c,#00000066);box-shadow:inset 0 1px 0 #ffffff33,0 8px 22px #0006;cursor:pointer;backdrop-filter:blur(8px)}
-.profile2-level .fill{position:absolute;top:0;bottom:0;inset-inline-start:0;background:linear-gradient(90deg,#19d3ff,#2ea6ff 55%,#7c5cff);border-radius:999px;box-shadow:0 0 16px #2ea6ff88}
+.profile2-level .fill{position:absolute;top:0;bottom:0;inset-inline-start:0;max-width:100%;background:linear-gradient(90deg,#19d3ff,#2ea6ff 55%,#7c5cff);border-radius:999px}
 .profile2-level .lv-medal{position:absolute;inset-inline-start:-8px;top:50%;transform:translateY(-50%);width:26px;height:29px;display:flex;align-items:center;justify-content:center;line-height:0;z-index:2}
 .profile2-level .lv-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(10.5px*var(--fs,1));padding-inline-start:14px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000}
 .profile2-actions{margin-top:10px;display:flex;justify-content:center;gap:8px}
