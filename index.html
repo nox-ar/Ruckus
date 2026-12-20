@@ -14961,7 +14961,7 @@ function scrFileDuration(file,kind){
 async function scrAddFiles(files,kind){
   const st=scrState;if(!st||!files.length)return;
   const picked=kind==='phone-music'?files.slice(0,1):files;
-  let skipped=0;
+  let skipped=0;const addedIds=[];
   for(const file of picked){
     if(file.size>SCR_FILE_MAX){skipped++;continue;}
     const dataUrl=await new Promise((resolve,reject)=>{
@@ -14969,10 +14969,15 @@ async function scrAddFiles(files,kind){
     }).catch(()=>null);
     if(!dataUrl){skipped++;continue;}
     const duration=await scrFileDuration(file,kind);
-    st.queue.push({id:'q'+Date.now()+'-'+st.queue.length,url:dataUrl,kind,source:kind,
+    const fid='q'+Date.now()+'-'+st.queue.length;addedIds.push(fid);
+    st.queue.push({id:fid,url:dataUrl,kind,source:kind,
       title:file.name.replace(/\.[^.]+$/,''),channel:'',thumbnail:'',duration});
   }
   st.view='list';renderScreenSheet();
+  if(st.mode==='edit'&&addedIds.length){
+    try{await scrPersistEdit();toast(L('انضاف للقائمة ✓','Added to the list ✓'));}
+    catch(e){st.queue=st.queue.filter(q=>!addedIds.includes(q.id));toast(e.message);renderScreenSheet();}
+  }
   if(skipped)toast(L('تخطينا '+skipped+' ملف أكبر من حد الويب 900KB — حطه برابط','Skipped '+skipped+' file(s) over the 900KB web limit — use a link'));
 }
 async function scrSearch(){
@@ -14986,13 +14991,46 @@ async function scrSearch(){
   }catch(e){st.results=[];st.error=e.message;}
   st.searching=false;renderScreenSheet();
 }
-function scrToggleResult(i){
-  const st=scrState;if(!st)return;const r=st.results[i];if(!r)return;
+/* In edit mode (room already running) an Add must reach the server at
+   once: the sheet can be swiped/closed straight from search, and a
+   queue that only lives in scrState is silently discarded then —
+   the user saw "Added ✓" but the video never joined the room. */
+async function scrPersistEdit(){
+  const st=scrState;if(!st||st.mode!=='edit')return;
+  const cur=st.queue[st.currentIndex];
+  const same=cur&&st.origCurrentId&&cur.id===st.origCurrentId;
+  const playing=cur?(same?st.origPlaying:true):false;
+  await post('/api/live/'+st.liveId+'/video',{queue:st.queue,currentIndex:st.currentIndex,
+    playing,position:same?st.origPosition:0});
+  st.origCurrentId=cur?cur.id:null;st.origPlaying=playing;
+  if(!same)st.origPosition=0;
+  if(scrLiveCache&&scrLiveCache.id===st.liveId){
+    scrLiveCache.queue=JSON.parse(JSON.stringify(st.queue));
+    scrLiveCache.currentIndex=st.currentIndex;
+    scrLiveCache.videoState={playing,position:same?st.origPosition:0,updatedAt:Date.now()};
+    scrRoomSig='';
+    const roomId=scrLiveCache.roomId,cid=scrLiveCache.communityId;
+    if(roomId&&chatState&&chatState.target==='room'&&chatState.id===roomId)scrRoomPanel(chatState.room,cid,true);
+  }
+}
+async function scrToggleResult(i){
+  const st=scrState;if(!st||st.saving)return;const r=st.results[i];if(!r)return;
   const at=st.queue.findIndex(q=>q.url===r.url);
-  if(at>=0)st.queue.splice(at,1);
+  let removed=null;
+  if(at>=0)removed=st.queue.splice(at,1)[0];
   else if(st.queue.length>=50){toast(L('القائمة حدها 50 عنصرًا','The list holds up to 50 items'));return;}
   else st.queue.push({...r,id:'q'+Date.now()+'-'+st.queue.length});
   renderScreenSheet();
+  if(st.mode!=='edit')return;
+  st.saving=true;
+  try{await scrPersistEdit();toast(removed?L('انشال من القائمة','Removed from the list'):L('انضاف للقائمة ✓','Added to the list ✓'));}
+  catch(e){
+    if(removed)st.queue.splice(Math.min(at,st.queue.length),0,removed);
+    else{const k=st.queue.findIndex(q=>q.url===r.url);if(k>=0)st.queue.splice(k,1);}
+    toast(e.message);
+    if(scrState===st&&$('#sheetWrap').classList.contains('open'))renderScreenSheet();
+  }
+  st.saving=false;
 }
 async function scrPasteAdd(){
   const st=scrState;if(!st)return;
@@ -15016,15 +15054,16 @@ async function scrPasteAdd(){
     }
   }catch(e){}
   st.queue.push(item);st.view='list';st.error='';renderScreenSheet();
+  if(st.mode==='edit'){
+    try{await scrPersistEdit();toast(L('انضاف للقائمة ✓','Added to the list ✓'));}
+    catch(e){const k=st.queue.findIndex(q=>q.id===item.id);if(k>=0)st.queue.splice(k,1);toast(e.message);renderScreenSheet();}
+  }
 }
 async function scrStart(){
   const st=scrState;if(!st||(!st.queue.length&&st.mode!=='edit'))return;
   try{
     if(st.mode==='edit'){
-      const cur=st.queue[st.currentIndex];
-      const same=cur&&st.origCurrentId&&cur.id===st.origCurrentId;
-      await post('/api/live/'+st.liveId+'/video',{queue:st.queue,currentIndex:st.currentIndex,
-        playing:cur?(same?st.origPlaying:true):false,position:same?st.origPosition:0});
+      await scrPersistEdit();
       const roomId=scrLiveCache&&scrLiveCache.roomId,cid=scrLiveCache&&scrLiveCache.communityId;
       scrState=null;closeSheet();
       if(roomId&&chatState&&chatState.target==='room'&&chatState.id===roomId){scrRoomSig='';scrRoomPanel(chatState.room,cid,true);}
