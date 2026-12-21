@@ -1032,6 +1032,10 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .rk-dev-cat.on{background:#2563eb;border-color:#2563eb;color:#fff}
 .rk-dev-cat .n{background:#eff6ff;color:#2563eb;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex:none;font-size:calc(15px*var(--fs,1))}
 .rk-dev-cat.on .n{background:#fff}
+.rk-dev-cat.resolved{grid-column:1/-1;border-color:#bbf7d0;color:#15803d}
+.rk-dev-cat.resolved .n{background:#dcfce7;color:#15803d}
+.rk-dev-cat.resolved.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.rk-dev-cat.resolved.on .n{background:#fff;color:#15803d}
 .rk-dev-list-h{font-size:calc(19px*var(--fs,1));font-weight:900;margin:0 0 10px;color:#101828}
 .rk-dev-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;background:#fff;border:1.5px solid #dbe3f0;border-radius:16px;padding:16px 14px;margin-bottom:10px;font-family:inherit;cursor:pointer;text-align:start;color:#101828}
 .rk-dev-row .t{font-size:calc(16px*var(--fs,1));font-weight:800;overflow-wrap:anywhere}
@@ -23891,7 +23895,7 @@ function devSupportEmptyReply(id){
 }
 function devSupportHtml(d){
   const list=d.supportTickets||[];
-  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')]];
+  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['resolved',L('تم حلها','Resolved','Resueltos')]];
   const open=devSupportOpenId!=null?list.find(t=>t.id===devSupportOpenId):null;
   if(open){
     const t=open;const draft=devSupportDrafts[t.id]||{};
@@ -23924,8 +23928,8 @@ function devSupportHtml(d){
     </div>`;
   }
   const f=cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report';
-  const shown=list.filter(t=>t.type===f);
-  const grid=`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')"><span>${label}</span><span class="n">${list.filter(t=>t.type===id).length}</span></button>`).join('')}</div>`;
+  const shown=f==='resolved'?list.filter(t=>t.status==='closed'):list.filter(t=>t.type===f&&t.status!=='closed');
+  const grid=`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${id==='resolved'?'resolved':''} ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')"><span>${label}</span><span class="n">${id==='resolved'?list.filter(t=>t.status==='closed').length:list.filter(t=>t.type===id&&t.status!=='closed').length}</span></button>`).join('')}</div>`;
   const head=`<div class="rk-dev-list-h">${cats.find(c=>c[0]===f)[1]}</div>`;
   if(!shown.length)return grid+head+`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
   return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id})"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}</span></button>`).join('')
@@ -23940,8 +23944,11 @@ async function devSupportAction(id,status){
   if(status==='replied'&&!reply){toast(L('اكتب الرد أولًا','Write the reply first'));return;}
   if(status==='replied'&&!staffName){toast(L('اكتب اسم الموظف أولًا','Write the staff name first'));return;}
   try{
+    const cur=((devData&&devData.supportTickets)||[]).find(t=>t.id===id);
     const d=await post('/api/developer/support-ticket',{id,status,reply,staffName});
     delete devSupportDrafts[id];
+    if(status==='closed'){devSupportFilter='resolved';devSupportOpenId=null;}
+    else if(status==='reviewing'&&cur){devSupportFilter=cur.type;devSupportOpenId=null;}
     devData=d.developer;renderDeveloperSettings();devOpenSection('support');
     toast(status==='replied'
       ?(d.emailed?L('انرسل الرد بالإيميل وداخل التطبيق ✓','Reply sent by email and in-app ✓')
