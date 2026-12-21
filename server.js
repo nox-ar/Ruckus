@@ -3448,6 +3448,8 @@ function msgView(m,meId){
     author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId),
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
     myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,myBubbleColor:meId&&m.authorId===meId&&pref?(pref.bubbleColor||''):undefined,
+    authorBubble:(()=>{const ap=m.roomId?roomPref(m.authorId,m.roomId):null;return ap?(ap.bubble||''):'';})(),
+    authorBubbleColor:(()=>{const ap=m.roomId?roomPref(m.authorId,m.roomId):null;return ap?(ap.bubbleColor||''):'';})(),
     quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden&&!(meId&&hasBlocked(meId,q.authorId))?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
 }
 /* Chat mentions by nickname: the client sends mentionIds picked from the
@@ -4123,12 +4125,20 @@ function touch(me,communityId){
   if(!me) return;
   me.lastSeen=now();
 }
+/* One equipped frame everywhere: choosing a frame (store, global or
+   community profile) syncs the global frame and clears per-community
+   overrides so it never appears to change by itself between screens.
+   Boost frames stay community-local (handled by the caller). */
+function syncFrameEverywhere(u,frameId){
+  u.frame=frameId||'';u.frameOptOut=!frameId;
+  state.memberships.forEach(m=>{if(m.userId===u.id)m.frame='';});
+}
 function equipItem(u,item){
-  if(item.kind==='frame'){u.frame=item.id;u.frameOptOut=false;}
+  if(item.kind==='frame'){syncFrameEverywhere(u,item.id);}
   else if(item.kind==='bubble')u.bubble=item.id;
   else if(item.kind==='effect')u.effect=item.id;
   else if(item.kind==='set'&&item.parts){
-    if(item.parts.frame){u.frame=item.parts.frame;u.frameOptOut=false;}u.bubble=item.parts.bubble||u.bubble;
+    if(item.parts.frame){syncFrameEverywhere(u,item.parts.frame);}u.bubble=item.parts.bubble||u.bubble;
     u.nameStyle=item.parts.style||u.nameStyle;u.effect=item.parts.effect||u.effect;
   }
   else u.nameStyle=item.id;
@@ -5395,7 +5405,7 @@ async function api(req,res,url){
     }
     if(body.donationCoinVisible!==undefined)gp.donationCoinVisible=!!body.donationCoinVisible;
     if(nextUsername)me.username=nextUsername;
-    if(nextFrame!==undefined){me.frame=nextFrame;me.frameOptOut=!nextFrame;}
+    if(nextFrame!==undefined){syncFrameEverywhere(me,nextFrame);}
     save();return send(res,200,{user:publicUser(me,me.id),globalProfile:globalProfileView(me)});
   }
   if(route==='profile/privacy'&&method==='GET'){
@@ -5959,7 +5969,7 @@ async function api(req,res,url){
     if(needAuth())return;
     const item=STORE.find(i=>i.id===body.itemId);
     if(body.itemId===''){
-      if(body.kind==='frame'){me.frame='';me.frameOptOut=true;} else if(body.kind==='bubble')me.bubble='';
+      if(body.kind==='frame'){syncFrameEverywhere(me,'');} else if(body.kind==='bubble')me.bubble='';
       else if(body.kind==='effect')me.effect=''; else me.nameStyle='';
     }
     else if(item&&me.owned.includes(item.id)){
@@ -5975,7 +5985,9 @@ async function api(req,res,url){
     changeCoins(me,-PLUS_PLAN.price,{type:'plus',title:'Saudimino+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
     if(!isPlus(me))me.plusSince=now();me.plusUntil=Math.max(now(),+me.plusUntil||0)+PLUS_PLAN.days*864e5;
     ['frame-plus','bubble-plus'].forEach(id=>{if(!me.owned.includes(id))me.owned.push(id);});
-    if(!me.frame&&!me.frameOptOut)me.frame='frame-plus'; if(!me.bubble)me.bubble='bubble-plus';
+    /* Plus grants the exclusive frame/bubble as OWNED only — never
+       auto-equips them; the frame and the basic chat bubble stay as the
+       member left them until they change them themselves. */
     save(); return send(res,200,{user:publicUser(me,me.id),plusPlan:PLUS_PLAN});
   }
   // multiplayer games: real-player lobby, queue, follower invites, server matches
@@ -7296,7 +7308,7 @@ async function api(req,res,url){
       if(body.frame!==undefined){const f=clean(body.frame,40);const item=STORE.find(i=>i.id===f&&i.kind==='frame');const bf=boostFrameById(f);
         if(bf){if(!boostFrameUnlocked(bf,c,myM))return send(res,400,{error:bf.needsContribution&&(+c.boosts||0)>=bf.threshold?'هذا الإطار لمن شارك بالبوستات في هذا المجتمع — بوست واحد على الأقل يفتحه لك':'هذا الإطار ينفتح عند '+bf.threshold.toLocaleString('en-US')+' بوست في المجتمع',field:'frame'});}
         else if(f&&f!=='none'&&(!item||!me.owned.includes(f)))return send(res,400,{error:'هذا الإطار غير مملوك لك',field:'frame'});
-        if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Saudimino+',field:'frame'});local.frame=f;}
+        if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Saudimino+',field:'frame'});local.frame=f;if(!bf){syncFrameEverywhere(me,f==='none'?'':f);}}
       if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
       if(body.tint!==undefined)local.tint=!!body.tint;
       if(body.donationCoinVisible!==undefined)local.donationCoinVisible=!!body.donationCoinVisible;
@@ -8292,6 +8304,8 @@ async function api(req,res,url){
     state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&!eitherBlocked(me.id,m.userId))
       .forEach(m=>{const cur=bestByUser.get(m.userId);
         if(!cur||rank(m.role)>rank(cur.role)||(rank(m.role)===rank(cur.role)&&(m.joinedAt||0)>(cur.joinedAt||0)))bestByUser.set(m.userId,m);});
+    state.users.filter(u=>!u.isTestBot&&userSection(u)===userSection(me)&&!eitherBlocked(me.id,u.id))
+      .forEach(u=>{if(!bestByUser.has(u.id))bestByUser.set(u.id,{userId:u.id,communityId:0,role:'member',joinedAt:u.createdAt||0});});
     const grouped=groupedMembers([...bestByUser.values()],me.id,
       m=>{const c=state.communities.find(x=>x.id===m.communityId);return {communityId:m.communityId,communityName:c?c.name:''};});
     return send(res,200,{...grouped,community:null});
@@ -8310,9 +8324,9 @@ async function api(req,res,url){
     return send(res,200,{privateGroups,rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
       live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id&&state.follows.some(x=>x.fromId===me.id&&x.toId===f.favId)&&state.follows.some(x=>x.fromId===f.favId&&x.toId===me.id)).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
-      membersCount:new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)).map(m=>m.userId)).size,
-      members:[...new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&m.userId!==me.id).map(m=>m.userId))]
-        .map(id=>publicUser(userById(id),me.id)).filter(u=>u&&!eitherBlocked(me.id,u.id))
+      membersCount:state.users.filter(u=>!u.isTestBot&&userSection(u)===userSection(me)).length,
+      members:state.users.filter(u=>u.id!==me.id&&!u.isTestBot&&userSection(u)===userSection(me))
+        .map(u=>publicUser(u,me.id)).filter(u=>u&&!eitherBlocked(me.id,u.id))
         .sort((a,b)=>(b.online-a.online)).slice(0,12),
       online:[...new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&m.userId!==me.id).map(m=>m.userId))]
         .map(id=>publicUser(userById(id),me.id)).filter(u=>u&&u.online&&!eitherBlocked(me.id,u.id)).slice(0,30)});
@@ -8360,7 +8374,7 @@ async function api(req,res,url){
     ids.forEach(id=>pgNotifyInvite(g,me,id));
     save();return send(res,200,{ok:true,group:pgView(g,me.id)});
   }
-  const privGrpRoute=route.match(/^private-groups\/(\d+)(\/(messages|typing|read|invite|invite-response|leave|settings|search|favorites))?$/);
+  const privGrpRoute=route.match(/^private-groups\/(\d+)(\/(messages|typing|read|invite|invite-response|leave|settings|search|favorites|clear))?$/);
   if(privGrpRoute){
     if(needAuth())return;
     const g=(state.privateGroups||[]).find(x=>x.id===+privGrpRoute[1]);
@@ -8403,8 +8417,13 @@ async function api(req,res,url){
       if(body.pinned!==undefined)mem.pinned=!!body.pinned;
       if(body.bubble!==undefined)mem.bubble=clean(body.bubble,40);
       if(body.bubbleColor!==undefined)mem.bubbleColor=BUBBLE_COLORS.includes(body.bubbleColor)?body.bubbleColor:'';
+      if(body.background!==undefined){if(!(body.background===''||isImg(body.background)||isColor(body.background)||/^linear-gradient\(/.test(body.background)))return send(res,400,{error:'الخلفية غير صالحة'});mem.background=body.background;}
       save();return send(res,200,{ok:true,group:pgView(g,me.id),
-        myPrefs:{notify:mem.notify,pinned:!!mem.pinned,bubble:mem.bubble||'',bubbleColor:mem.bubbleColor||''}});
+        myPrefs:{notify:mem.notify,pinned:!!mem.pinned,bubble:mem.bubble||'',bubbleColor:mem.bubbleColor||'',background:mem.background||''}});
+    }
+    if(sub==='clear'&&method==='POST'){
+      mem.clearedBeforeId=(g.messages||[]).reduce((mx,m)=>Math.max(mx,m.id),0);save();
+      return send(res,200,{ok:true});
     }
     if(sub==='read'&&method==='POST'){
       mem.lastReadId=Math.max(mem.lastReadId||0,+body.lastId||0);save();
@@ -8423,6 +8442,11 @@ async function api(req,res,url){
       if(i>=0&&!want)state.favMessages.splice(i,1);
       else if(i<0&&want)state.favMessages.push({userId:me.id,messageId:msg.id,privateGroupId:g.id,createdAt:now()});
       save();return send(res,200,{ok:true,favorite:want});
+    }
+    if(sub==='favorites'&&method==='GET'){
+      if(!pgActive(g,me.id))return send(res,403,{error:'اقبل الدعوة أولًا'});
+      const favIds=new Set(state.favMessages.filter(f=>f.userId===me.id&&f.privateGroupId===g.id).map(f=>f.messageId));
+      return send(res,200,{messages:(g.messages||[]).filter(m=>favIds.has(m.id)&&!m.deleted).slice(-100).reverse().map(m=>pgMsgView(m,me.id,g))});
     }
     if(sub==='search'&&method==='GET'){
       if(!pgActive(g,me.id))return send(res,403,{error:'اقبل الدعوة أولًا'});
@@ -8459,12 +8483,12 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true,message:pgMsgView(msg,me.id,g)});
     }
     if(!sub&&method==='GET'){
-      const alive=(g.messages||[]).filter(m=>!m.deleted&&!m.hidden&&!hasBlocked(me.id,m.authorId));
+      const alive=(g.messages||[]).filter(m=>!m.deleted&&!m.hidden&&!hasBlocked(me.id,m.authorId)&&m.id>(mem.clearedBeforeId||0));
       const page=pageMessages(alive,url);
       const read=url.searchParams.get('read')!=='0';
       if(read&&pgActive(g,me.id)){mem.lastReadId=Math.max(mem.lastReadId||0,page.totalLatestId||0);save();}
       return send(res,200,{group:pgView(g,me.id),
-        myPrefs:{notify:mem.notify,pinned:!!mem.pinned,bubble:mem.bubble||'',bubbleColor:mem.bubbleColor||''},
+        myPrefs:{notify:mem.notify,pinned:!!mem.pinned,bubble:mem.bubble||'',bubbleColor:mem.bubbleColor||'',background:mem.background||''},
         mentionMembers:g.members.filter(m=>['owner','member'].includes(m.status)).map(m=>publicUser(userById(m.userId),me.id)).filter(Boolean),
         messages:page.messages.map(m=>pgMsgView(m,me.id,g)),
         hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,latestId:page.latestId,totalLatestId:page.totalLatestId,
@@ -8611,6 +8635,8 @@ async function api(req,res,url){
         views:(m.viewOnce.viewedBy||[]).length}:undefined;
       return {...m,viewOnce:vo,poll:pollView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
         myBubble:m.authorId===me.id?(pf.bubble||''):undefined,myBubbleColor:m.authorId===me.id?(pf.bubbleColor||''):undefined,
+        authorBubble:(()=>{const ap=dmPref(m.authorId,m.authorId===me.id?other.id:me.id,false,scopeCid);return ap?(ap.bubble||''):'';})(),
+        authorBubbleColor:(()=>{const ap=dmPref(m.authorId,m.authorId===me.id?other.id:me.id,false,scopeCid);return ap?(ap.bubbleColor||''):'';})(),
         favorite:state.favMessages.some(f=>f.userId===me.id&&f.messageId===m.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid),
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
         quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
@@ -9052,6 +9078,8 @@ function pgMsgView(m,meId,g){
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
     myBubble:meId&&m.authorId===meId&&mem?(mem.bubble||''):undefined,
     myBubbleColor:meId&&m.authorId===meId&&mem?(mem.bubbleColor||''):undefined,
+    authorBubble:(()=>{const am=pgMember(g,m.authorId);return am?(am.bubble||''):'';})(),
+    authorBubbleColor:(()=>{const am=pgMember(g,m.authorId);return am?(am.bubbleColor||''):'';})(),
     quote:q&&!q.deleted&&!q.hidden?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,null)}:null};
 }
 function pgView(g,meId){
