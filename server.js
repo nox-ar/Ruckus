@@ -8313,8 +8313,10 @@ async function api(req,res,url){
   }
   if(route==='my-chats'&&method==='GET'){
     if(needAuth())return;
-    const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)&&inMySection(state.communities.find(c=>c.id===m.communityId),me)).map(m=>m.communityId);
-    const dms=state.dms.filter(d=>{const dcid=+d.communityId||null;if(dcid?!mine.includes(dcid):(['en','es'].includes(d.section)?d.section:'ar')!==userSection(me))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id),false,dcid);
+    /* Chats from every section show together: joined communities in
+       other sections and global DMs from other sections included. */
+    const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId);
+    const dms=state.dms.filter(d=>{const dcid=+d.communityId||null;if(dcid&&!mine.includes(dcid))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id),false,dcid);
       if(d.inviteStatus==='declined'&&+d.inviteFrom!==me.id)return false;
       if(d.inviteStatus==='pending')return (+d.inviteAt||0)>pf.leftAt;
       /* I left: hidden from my list until a new invitation arrives.
