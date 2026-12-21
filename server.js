@@ -2609,6 +2609,7 @@ function followUserView(uid,meId,cid,followedAt){
     frame:reset?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:presenceOnline(u,meId),isTestBot:!!u.isTestBot,
     isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
+    level:member?levelOf(member.rep||0):Math.max(1,...state.memberships.filter(x=>x.userId===u.id&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,
     isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,
     followedAt:+followedAt||0};
