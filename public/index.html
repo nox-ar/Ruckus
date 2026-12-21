@@ -934,7 +934,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .support-card{width:100%;max-width:100%;min-width:0;background:#1d1547;border:1px solid #ffffff1c;border-radius:16px;padding:14px;margin-bottom:12px;overflow:hidden}
 .support-card label{display:block;font-size:calc(13.5px*var(--fs,1));font-weight:800;margin:13px 0 7px}
 .support-card label:first-child{margin-top:0}
-.support-card input,.support-card textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:#120d2e;border:1px solid #ffffff26;border-radius:12px;color:#fff;padding:12px 13px;font-family:inherit;font-size:calc(16px*var(--fs,1));line-height:1.45}
+.support-card input,.support-card textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:#120d2e;border:1px solid #ffffff26;border-radius:12px;color:#fff;padding:12px 13px;font-family:inherit;font-size:max(16px,calc(16px*var(--fs,1)));line-height:1.45}
 .support-card textarea{min-height:104px;resize:vertical}
 .support-types{display:flex;flex-wrap:wrap;gap:7px}
 .support-type{border:1.5px solid #ffffff33;background:transparent;color:#cfc9f5;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;font-family:inherit;font-size:calc(13px*var(--fs,1));max-width:100%}
@@ -4309,7 +4309,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll
   .post-bottombar input,.dev-store-price-row input,.dev-wheel-name input,
   .dev-wheel-ctl input,.studio-gen-input,.mc-search input,
   .follow-search input,.scr-search-row input{
-    font-size:max(16px,calc(16px*var(--fs,1)))}
+    /* !important: specific field rules (e.g. .support-card input at
+       16px*--fs = 14.7px on small font) outrank this element rule and
+       iOS auto-zoomed on focus, leaving the screen shifted/clipped
+       after leaving the support form (2026-12-21). */
+    font-size:max(16px,calc(16px*var(--fs,1)))!important}
 }
 
 /* Post creation/editing screens keep their ORIGINAL colors whatever the
@@ -7143,6 +7147,7 @@ async function navBack(){
   if(type==='developer'){devBack();return true;}
   if(type==='wallet'){walletBack();return true;}
   if(type==='live'){leaveLive(top.desc.id);return true;}
+  if(type==='support'&&typeof resetStuckZoom==='function')resetStuckZoom();
   if(navStack.length>1&&typeof scrDockSetMode==='function')scrDockSetMode('mini');
   return navBackInternal();
 }
@@ -18157,6 +18162,41 @@ function supportTicketHtml(t){
     ${t.reply?`<div class="support-reply"><b>${L('ردّنا:','Our reply:','Nuestra respuesta:')}</b>\n<span data-no-i18n>${esc(t.reply)}</span></div>`:''}
   </div>`;
 }
+/* iOS auto-zoom on a focused field can stay stuck after the field is
+   removed by a re-render (support submit/back), leaving the next screen
+   magnified, shifted and clipped (owner screenshot 2026-12-21). Blur,
+   clear any horizontal scroll, and if the visual viewport is still
+   zoomed/panned, briefly pin maximum-scale=1 to snap it back to 1,
+   then restore the original viewport meta so pinch zoom still works. */
+let _zoomResetTimer=null;
+function resetStuckZoom(){
+  try{const ae=document.activeElement;
+    if(ae&&ae.blur&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))ae.blur();}catch(e){}
+  const clearX=()=>{try{window.scrollTo({left:0,top:window.scrollY||0,behavior:'instant'});}
+    catch(e){try{window.scrollTo(0,window.scrollY||0);}catch(_){}}};
+  clearX();
+  const vv=window.visualViewport;
+  if(!vv||(vv.scale<=1.01&&Math.abs(vv.offsetLeft)<=1))return;
+  const meta=document.querySelector('meta[name="viewport"]');
+  if(!meta)return;
+  if(!meta.dataset.origContent)meta.dataset.origContent=meta.getAttribute('content')||'';
+  meta.setAttribute('content','width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');
+  clearX();
+  clearTimeout(_zoomResetTimer);
+  _zoomResetTimer=setTimeout(()=>{
+    meta.setAttribute('content',meta.dataset.origContent);
+    clearX();
+  },400);
+}
+/* Leaving a support field for anything that is not another field
+   (tap outside, send, back) also un-sticks the zoom. */
+document.addEventListener('focusout',e=>{
+  if(!e.target||!e.target.closest||!e.target.closest('.support-page'))return;
+  setTimeout(()=>{
+    const ae=document.activeElement;
+    if(!ae||!/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))resetStuckZoom();
+  },60);
+});
 async function openSupportPage(){
   closeSheet();closeDrawer();
   if(!supportState)supportState={type:'report',title:'',details:'',email:(me&&me.email)||'',image:'',tickets:[],sent:null,error:'',sending:false};
@@ -18170,11 +18210,12 @@ async function openSupportPage(){
   window.scrollTo(0,0);
 }
 function supportBack(){
+  resetStuckZoom();
   if(me){navBack();}
   else renderAuth();
 }
 function supportSetType(t){
-  supportSyncInputs();supportState.type=t;renderSupportPage();
+  supportSyncInputs();resetStuckZoom();supportState.type=t;renderSupportPage();
 }
 function supportSyncInputs(){
   const g=id=>{const el=document.getElementById(id);return el?el.value:null;};
@@ -18184,17 +18225,18 @@ function supportSyncInputs(){
   if(email!==null)supportState.email=email;
 }
 function supportPickImage(){
-  supportSyncInputs();
+  supportSyncInputs();resetStuckZoom();
   pickImage(dataUrl=>{supportState.image=dataUrl;renderSupportPage();},1100);
 }
-function supportRemoveImage(){supportSyncInputs();supportState.image='';renderSupportPage();}
+function supportRemoveImage(){supportSyncInputs();resetStuckZoom();supportState.image='';renderSupportPage();}
 function supportNew(){
+  resetStuckZoom();
   supportState={...supportState,type:'report',title:'',details:'',image:'',sent:null,error:''};
   renderSupportPage();window.scrollTo(0,0);
 }
 async function supportSubmit(){
   const st=supportState;if(!st||st.sending)return;
-  supportSyncInputs();st.error='';
+  supportSyncInputs();resetStuckZoom();st.error='';
   if(st.title.trim().length<3)st.error=L('اكتب عنوانًا أوضح','Write a clearer title','Escribe un título más claro');
   else if(st.details.trim().length<5)st.error=L('اكتب التفاصيل عشان نفهم المشكلة','Write the details so we understand','Escribe los detalles para entenderlo');
   else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.email.trim()))st.error=L('اكتب إيميل صحيح عشان نرد عليك','Enter a valid email so we can reply','Escribe un correo válido para responderte');
@@ -18206,7 +18248,7 @@ async function supportSubmit(){
     st.sent=d.ticket;
     st.tickets=[d.ticket,...st.tickets.filter(t=>t.id!==d.ticket.id)];
   }catch(e){st.error=e.message;}
-  st.sending=false;renderSupportPage();window.scrollTo(0,0);
+  st.sending=false;renderSupportPage();window.scrollTo(0,0);resetStuckZoom();
 }
 function renderSupportPage(){
   const st=supportState;if(!st)return;
