@@ -1957,7 +1957,11 @@ async function issueEmailCode(user,kind){
         :en?`Welcome to Saudimino! Your email verification code is: ${code}\nIt expires in 15 minutes. If you did not create this account, ignore this email.`
         :`أهلًا بك في Saudimino! رمز توثيق إيميلك هو: ${code}\nينتهي بعد 15 دقيقة. إذا ما أنشأت هذا الحساب، تجاهل هذي الرسالة.`);
   try{
-    await sendBrevoEmail(user.email,user.name,subject,text);
+    await sendBrevoEmail(user.email,user.name,subject,text,{htmlContent:supportEmailHtml({
+      heading:kind==='reset'?'رمز استعادة كلمة المرور':'وثّق إيميلك',
+      subheading:'أهلًا بك في Ruckus',code:'',statusLabel:'رمز توثيق',statusBg:'#dbeafe',statusColor:'#1d4ed8',
+      detailsLabel:'رمزك',details:code,detailsAccent:true,
+      footerNote:'ينتهي الرمز بعد 15 دقيقة. إذا ما طلبته، تجاهل هذي الرسالة.'})});
     return {sent:true};
   }catch(e){
     recordBrevoError(e);
@@ -4891,7 +4895,10 @@ async function api(req,res,url){
           +'إيميل التواصل: '+email+'\n'
           +(me?('العضو: '+(me.name+' '+(me.username||'')).trim()+' (حساب '+me.id+')\n'):'المرسل: زائر (مو مسجل دخول)\n')
           +'\nنص التقديم:\n'+message,
-          {replyToEmail:email,replyToName:me?me.name:email});
+          {replyToEmail:email,replyToName:me?me.name:email,
+          htmlContent:supportEmailHtml({heading:'وصل تقديم جديد للفريق العربي',code:'',statusLabel:'تقديم جديد',statusBg:'#dcfce7',statusColor:'#166534',
+            rows:[['إيميل التواصل',email],['المرسل',me?(me.name+' '+(me.username||'')).trim():'زائر (مو مسجل دخول)']],
+            detailsLabel:'نص التقديم',details:message,buttonText:'فتح صفحة التقديم',buttonUrl:'https://ruckusar.site/team-ar'})});
       }catch(e){recordBrevoError(e);}
     }
     for(const dev of state.users.filter(u=>isDeveloperAccount(u)&&(!me||u.id!==me.id)))
@@ -5150,7 +5157,9 @@ async function api(req,res,url){
       try{
         const r=await sendBrevoEmail(me.email,me.name,
           'رسالة اختبار من Saudimino',
-          'هذي رسالة اختبار من إعدادات مطوّر Saudimino. وصولها يعني أن إرسال رموز التوثيق شغال.');
+          'هذي رسالة اختبار من إعدادات مطوّر Saudimino. وصولها يعني أن إرسال رموز التوثيق شغال.',
+          {htmlContent:supportEmailHtml({heading:'رسالة اختبار',code:'',statusLabel:'اختبار',statusBg:'#dcfce7',statusColor:'#166534',
+            detailsLabel:'النتيجة',details:'وصولها يعني أن إرسال رموز التوثيق شغال.',detailsAccent:true})});
         return send(res,200,{ok:true,configured:true,to:me.email,
           messageId:r.messageId||'',emailDiag:brevoDiagView()});
       }catch(e){
