@@ -5842,6 +5842,13 @@ async function devToggleIdentity(on){
     location.reload();
   }catch(e){toast(e.message||L('تعذر تبديل الهوية','Could not switch identity','No se pudo cambiar'));}
 }
+async function devToggleEmailVerify(on){
+  try{const d=await post('/api/developer/email-verification',{enabled:on});
+    if(boot&&boot.site)boot.site.emailVerificationRequired=on;
+    toast(on?L('توثيق الإيميل صار لازم للتسجيل','Email verification now required for signup'):L('توثيق الإيميل انطفى — التسجيل بدون رمز','Email verification off — signup without a code'));
+    openDeveloperSettings();
+  }catch(e){toast(e.message);}
+}
 ruckusStartObserver();
 let navMode='global', lockedCommunityId=null, navStack=[], navRestoring=false, navReplaceNext=false, dmContext=null;
 /* Community preview before joining: previewCommunityId is the community a
@@ -24868,14 +24875,14 @@ function renderDeveloperSettings(){
       listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],stats:['chart',L('إحصائيات الموقع','Site statistics')],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
-      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],
+      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')]};
      const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
-       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','officialemail','teamar','emailtest']],
+       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','officialemail','teamar','emailtest','emailverify']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
        [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
@@ -24918,6 +24925,15 @@ function renderDeveloperSettings(){
    </div>
 
 
+   <div class="dev-card" data-dev-section="emailverify">
+     <h2>${icon('shield',18)} ${L('توثيق الإيميل للتسجيل','Email verification for signup')}
+       <span class="grow"></span><span class="dev-status ${(boot.site&&boot.site.emailVerificationRequired!==false)?'live':''}">${(boot.site&&boot.site.emailVerificationRequired!==false)?L('شغال','On'):L('مطفي','Off')}</span></h2>
+     <p>${L('إذا شغال: التسجيل بـGmail فقط ولازم رمز توثيق يوصل للإيميل، وغير الموثّق ما يقدر يدخل كامل. إذا مطفي: التسجيل بأي إيميل وكلمة مرور بدون رمز.','On: Gmail-only signup with a verification code. Off: any email and password, no code.')}</p>
+     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
+       <span class="dev-switch"><input type="checkbox" ${(boot.site&&boot.site.emailVerificationRequired!==false)?'checked':''} onchange="devToggleEmailVerify(this.checked)"><i></i></span>
+       <b>${L('لازم توثيق إيميل عشان التسجيل','Email verification required for signup')}</b>
+     </div>
+   </div>
    <div class="dev-card" data-dev-section="fakeads">
      <h2>${icon('announce',18)} ${L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')}
        <span class="grow"></span><span class="dev-status ${appSettings.fakeAdsTest?'live':''}">${appSettings.fakeAdsTest?L('شغالة','On','Activa'):L('مطفية','Off','Apagada')}</span></h2>
