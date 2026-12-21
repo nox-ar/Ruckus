@@ -6932,7 +6932,7 @@ function officialIcon(c,size=54){
   if(identityRuckus()){
     /* The exact app logo artwork, recolored per section only:
        AR blue, EN orange, ES red. No redrawn R, no badge overlay. */
-    return `<img src="/official-logo-${c.official}.webp" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;border-radius:26%;object-fit:cover;display:block;flex:none;box-shadow:0 6px 18px #00000055" loading="lazy" decoding="async" draggable="false">`;
+    return `<span style="width:${size}px;height:${size}px;border-radius:26%;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:none;background:${P.primary};box-shadow:0 6px 18px #00000055"><img src="/official-logo-${c.official}.webp" alt="" width="${size}" height="${size}" style="width:88%;height:88%;object-fit:contain;display:block" loading="lazy" decoding="async" draggable="false"></span>`;
   }
   const ring=Math.max(1.5,size*.035);
   return `<div style="position:relative;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#ffffff38,transparent 46%),linear-gradient(150deg,${P.primary},${P.dark});display:flex;align-items:center;justify-content:center;flex:none;border:${ring}px solid #f5c542;box-shadow:0 6px 18px #00000055,inset 0 0 0 ${Math.max(1,size*.02)}px #ffffff2e,inset 0 -${size*.12}px ${size*.22}px #00000038">
@@ -9248,7 +9248,7 @@ function bannerScene(c,opts){
          ghost R, gold official chip, accent line along the bottom. */
       return `<div style="position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 85% 12%,${P.light}59 0 64px,transparent 65px),linear-gradient(165deg,${P.primary} 0%,${P.primary} 38%,${P.dark} 100%)">
       <img src="${P.flag}" alt="" style="position:absolute;right:0;top:0;width:64%;height:100%;object-fit:cover;opacity:.38;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48%);mask-image:linear-gradient(90deg,transparent,#000 48%)">
-      <img src="/official-logo-${c.official}.webp" alt="" aria-hidden="true" style="position:absolute;right:3%;top:16%;width:min(38vw,150px);height:min(38vw,150px);border-radius:26%;object-fit:cover;opacity:.22">
+      <img src="/official-logo-${c.official}.webp" alt="" aria-hidden="true" style="position:absolute;right:3%;top:16%;width:min(38vw,150px);height:min(38vw,150px);border-radius:26%;object-fit:contain;opacity:.22">
       <div style="position:absolute;inset:0;background:linear-gradient(90deg,#00000040,transparent 55%),linear-gradient(180deg,transparent 55%,#00000073)"></div>
       ${[[36,26],[92,16],[160,30],[238,18],[322,28],[372,14]].map(q=>`<span style="position:absolute;left:${q[0]/4}%;top:${q[1]/1.5}%;width:7px;height:7px;background:#f5c542;opacity:.8;transform:rotate(45deg)"></span>`).join('')}
       ${opts&&opts.header?'':`<span class="official-chip" style="position:absolute;top:12px;right:12px">${P.chip}</span>`}
