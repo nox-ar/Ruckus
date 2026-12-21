@@ -14803,6 +14803,10 @@ async function loadCustomStickers(force=false){
    data URL fits the server limit (256KB). Throws a clear Arabic error
    when even the smallest version is too big. */
 function stickerFileToDataUrl(file){
+  if(file.type==='image/gif'){
+    if(file.size>1024*1024)return Promise.reject(new Error(L('ملصق GIF كبير — الحد 1MB، اختر واحدًا أصغر','GIF sticker is too large — 1MB max')));
+    return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error(L('تعذر قراءة الصورة','Could not read the image')));r.readAsDataURL(file);});
+  }
   return new Promise((resolve,reject)=>{
     const img=new Image(),url=URL.createObjectURL(file);
     img.onload=()=>{
@@ -14835,7 +14839,7 @@ function createCustomSticker(){
       const image=await stickerFileToDataUrl(f);
       const d=await post('/api/stickers/custom',{image,label:L('ملصقي','My sticker')});
       customStickers=d.stickers||[d.sticker,...customStickers];customStickersLoaded=true;customStickersOwnerId=me.id;
-      if(stickerPanelState){stickerPanelState.tab='mine';renderStickerPanel();}
+      if(stickerPanelState){stickerPanelState.tab='fav';stickerPanelState.favSub='mine';renderStickerPanel();}
       toast(L('انحفظ الملصق عندك ✓','Sticker saved to your stickers ✓'));
     }catch(e){toast(e.message);}
   });
