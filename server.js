@@ -9026,8 +9026,7 @@ function sitemapXml(req){
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     +'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls+'\n</urlset>\n';
 }
-const ADS_TXT='# Saudimino ads.txt — no authorized sellers yet.\n'
-  +'# The publisher line will be added here once an ad account is approved.\n';
+const ADS_TXT='google.com, pub-9864994062614863, DIRECT, f08c47fec0942fa0\n';
 
 
 // ---------- static ----------
