@@ -959,6 +959,37 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .support-status.reviewing{background:#4a3800;color:#f5c542}.support-status.replied{background:#06351f;color:#4ade80}
 .support-status.closed{background:#2b2b3d;color:#b9b3e6}
 .support-reply{background:#120d2e;border-radius:11px;padding:10px 12px;margin-top:9px;white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere;max-width:100%}
+.support-page.rk{background:#eef2f8;color:#101828;padding:0 14px calc(96px + env(safe-area-inset-bottom));min-height:100dvh;box-sizing:border-box}
+.rk-support-head{margin:0 -14px 16px;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;background:linear-gradient(180deg,#2563eb,#1e40af);color:#fff;display:flex;align-items:center;gap:12px}
+.rk-support-head img{width:46px;height:46px;border-radius:12px;border:2px solid #ffffff88;flex:none;display:block}
+.rk-support-head .rk-titles{flex:1;min-width:0}
+.rk-support-head h1{margin:0;font-size:calc(21px*var(--fs,1));font-weight:900;color:#fff;line-height:1.3}
+.rk-support-head .rk-sub{color:#dbeafe;font-size:calc(13px*var(--fs,1));font-weight:700}
+.rk-support-back{background:transparent;border:0;color:#fff;font-size:calc(26px*var(--fs,1));cursor:pointer;padding:6px 2px;line-height:1;flex:none;font-family:inherit}
+.support-page.rk .support-card{background:#fff;border-color:#e2e8f0;color:#101828;border-radius:20px;padding:16px}
+.support-page.rk .support-card input,.support-page.rk .support-card textarea,.support-page.rk .support-attach{background:#f8fafc;border-color:#dbe3f0;color:#101828}
+.support-page.rk .support-type{color:#5b6b84;border-color:#dbe3f0;background:#fff}
+.support-page.rk .support-type.on{color:#fff}
+.support-page.rk .support-send{background:#2563eb;color:#fff;border-radius:14px}
+.support-page.rk .support-note{color:#64748b}
+.rk-new-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;background:#2563eb;color:#fff;border:0;border-radius:14px;padding:15px;font-family:inherit;font-size:calc(16px*var(--fs,1));font-weight:900;cursor:pointer}
+.rk-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.rk-filter{border:1.5px solid #dbe3f0;background:#fff;color:#5b6b84;border-radius:999px;padding:7px 16px;font-family:inherit;font-size:calc(13.5px*var(--fs,1));font-weight:800;cursor:pointer}
+.rk-filter.on{background:#101828;border-color:#101828;color:#fff}
+.support-page.rk .support-ticket{background:#fff;border:1px solid #e8edf5;border-radius:20px;padding:16px;margin-bottom:12px;color:#101828;box-shadow:0 2px 10px #0f172a0d}
+.rk-ticket-top{display:flex;align-items:center;justify-content:space-between;gap:10px;direction:ltr}
+.rk-ticket-code{color:#2563eb;font-weight:900;font-size:calc(17px*var(--fs,1));direction:ltr;unicode-bidi:isolate}
+.support-page.rk .support-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 13px;font-size:calc(12.5px*var(--fs,1))}
+.support-page.rk .support-status i{width:8px;height:8px;border-radius:50%;background:currentColor;display:block;flex:none}
+.support-page.rk .support-status.reviewing{background:#fef3c7;color:#92400e}
+.support-page.rk .support-status.replied,.support-page.rk .support-status.closed{background:#dcfce7;color:#166534}
+.rk-ticket-title{font-size:calc(17px*var(--fs,1));font-weight:900;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}
+.rk-ticket-meta{color:#64748b;font-size:calc(13px*var(--fs,1));margin-top:2px}
+.rk-reply{background:#eff6ff;border:1px solid #bfdbfe;border-inline-start:6px solid #2563eb;border-radius:14px;padding:12px 14px;margin-top:12px;line-height:1.8;overflow-wrap:anywhere}
+.rk-reply b{color:#2563eb;display:block;margin-bottom:4px}
+.rk-reply .rk-reply-text{white-space:pre-wrap;color:#1e293b}
+.rk-reports-foot{text-align:center;color:#64748b;font-size:calc(13px*var(--fs,1));margin:18px 0 4px}
+.rk-reports-empty{text-align:center;color:#64748b;font-weight:700;padding:26px 10px}
 .gp-menu-row{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 20px;font-size:calc(16.5px*var(--fs,1));font-weight:700;line-height:1.35}
 .gp-menu-ic{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0}
 .gp-menu-ic .ui-icon{display:block}
@@ -18152,16 +18183,19 @@ const SUPPORT_EXAMPLES={
 function supportExample(t,kind){const x=SUPPORT_EXAMPLES[t]||SUPPORT_EXAMPLES.report;return L(x[kind][0],x[kind][1],x[kind][2]);}
 function supportStatusLabel(st){
   return st==='replied'?L('تم الرد','Replied','Respondido')
-    :st==='closed'?L('انتهى','Closed','Cerrado')
+    :st==='closed'?L('تم الحل','Resolved','Resuelto')
     :L('قيد المراجعة','Under review','En revisión');}
 function supportTicketHtml(t){
   return `<div class="support-ticket">
-    <div class="row"><b class="grow" style="min-width:0" data-no-i18n>${esc(t.title)}</b>
-      <span class="support-status ${esc(t.status)}">${supportStatusLabel(t.status)}</span></div>
-    <div class="muted" style="margin-top:5px"><span class="support-code">#${esc(t.code)}</span> • ${supportTypeLabel(t.type)} • ${notifRelTime(t.createdAt)}</div>
-    ${t.reply?`<div class="support-reply"><b>${L('ردّنا:','Our reply:','Nuestra respuesta:')}</b>\n<span data-no-i18n>${esc(t.reply)}</span></div>`:''}
+    <div class="rk-ticket-top"><span class="rk-ticket-code">${esc(t.code)}</span>
+      <span class="support-status ${esc(t.status)}"><i></i>${supportStatusLabel(t.status)}</span></div>
+    <div class="rk-ticket-title" data-no-i18n>${esc(t.title)}</div>
+    <div class="rk-ticket-meta">${supportTypeLabel(t.type)} - ${notifRelTime(t.createdAt)}</div>
+    ${t.reply?`<div class="rk-reply"><b>${L('رد','Reply from','Respuesta de')} <span data-no-i18n>${esc(t.repliedByName||L('فريق الدعم','Support','Soporte'))}</span> - ${L('فريق','Team','Equipo')} Ruckus</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
   </div>`;
 }
+function supportSetFilter(f){supportState.filter=f;renderSupportPage();}
+function supportShowList(){resetStuckZoom();supportState.view='list';supportState.sent=null;renderSupportPage();window.scrollTo(0,0);}
 /* iOS auto-zoom on a focused field can stay stuck after the field is
    removed by a re-render (support submit/back), leaving the next screen
    magnified, shifted and clipped (owner screenshot 2026-12-21). Blur,
@@ -18199,12 +18233,13 @@ document.addEventListener('focusout',e=>{
 });
 async function openSupportPage(){
   closeSheet();closeDrawer();
-  if(!supportState)supportState={type:'report',title:'',details:'',email:(me&&me.email)||'',image:'',tickets:[],sent:null,error:'',sending:false};
+  if(!supportState)supportState={type:'report',title:'',details:'',email:(me&&me.email)||'',image:'',tickets:[],sent:null,error:'',sending:false,view:'new',filter:'all'};
   if(me&&!supportState.email)supportState.email=me.email||'';
   if(me){
     recordScreen({type:'support'});
     try{supportState.tickets=(await api('/api/support/tickets',{fresh:true})).tickets||[];}
     catch(e){supportState.error=e.message;}
+    if(supportState.tickets.length&&!supportState.sent&&!supportState.title&&!supportState.details)supportState.view='list';
   }
   renderSupportPage();
   window.scrollTo(0,0);
@@ -18231,7 +18266,7 @@ function supportPickImage(){
 function supportRemoveImage(){supportSyncInputs();resetStuckZoom();supportState.image='';renderSupportPage();}
 function supportNew(){
   resetStuckZoom();
-  supportState={...supportState,type:'report',title:'',details:'',image:'',sent:null,error:''};
+  supportState={...supportState,type:'report',title:'',details:'',image:'',sent:null,error:'',view:'new'};
   renderSupportPage();window.scrollTo(0,0);
 }
 async function supportSubmit(){
@@ -18252,11 +18287,21 @@ async function supportSubmit(){
 }
 function renderSupportPage(){
   const st=supportState;if(!st)return;
-  const head=`<div class="support-head">
-    <button type="button" class="icon-btn" aria-label="${L('رجوع','Back','Atrás')}" onclick="supportBack()">${icon('back',20)}</button>
-    <h1>${st.sent?L('بلاغاتي','My reports','Mis reportes'):L('تواصل معنا','Contact us','Contáctanos')}</h1></div>`;
+  const inList=!!(me&&st.view==='list'&&!st.sent);
+  const head=`<div class="rk-support-head">
+    <img src="/icon-192.png?v=ruckus1" alt="Ruckus">
+    <div class="rk-titles"><h1>${(st.sent||inList)?L('بلاغاتي','My reports','Mis reportes'):L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</h1>
+    <div class="rk-sub">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</div></div>
+    <button type="button" class="rk-support-back" aria-label="${L('رجوع','Back','Atrás')}" onclick="supportBack()">${icon('back',22)}</button></div>`;
   let body='';
-  if(st.sent){
+  if(inList){
+    const f=st.filter||'all';
+    const shown=st.tickets.filter(t=>f==='all'?true:f==='reviewing'?t.status==='reviewing':(t.status==='replied'||t.status==='closed'));
+    body=`<button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button>
+    <div class="rk-filters">${[['all',L('الكل','All','Todos')],['reviewing',L('قيد المراجعة','Under review','En revisión')],['resolved',L('تم الحل','Resolved','Resuelto')]].map(([id,label])=>`<button type="button" class="rk-filter ${f===id?'on':''}" onclick="supportSetFilter('${id}')">${label}</button>`).join('')}</div>
+    ${shown.length?shown.map(supportTicketHtml).join(''):`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`}
+    <div class="rk-reports-foot">${L('يوصلك رد الفريق هنا وبالإيميل','The team reply reaches you here and by email','La respuesta del equipo te llega aquí y por correo')}</div>`;
+  }else if(st.sent){
     const t=st.sent;
     body=`<div class="support-card"><div class="support-ok">
       <div class="ring">✓</div>
@@ -18272,7 +18317,7 @@ function renderSupportPage(){
     </div></div>
     ${st.tickets.length?`<h3 style="margin:18px 2px 10px">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</h3>
       ${st.tickets.map(supportTicketHtml).join('')}`:''}
-    <button type="button" class="support-send" style="background:#7c3aed" onclick="supportNew()">${L('بلاغ جديد','New report','Nuevo reporte')}</button>`;
+    <button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button>`;
   }else{
     body=`<div class="support-card">
       <label>${L('وش عندك؟','What do you have?','¿Qué tienes?')}</label>
@@ -18295,11 +18340,12 @@ function renderSupportPage(){
       ${st.error?`<div class="support-err">${esc(st.error)}</div>`:''}
       <button type="button" class="support-send" ${st.sending?'disabled':''} onclick="supportSubmit()">${st.sending?L('جارٍ الإرسال…','Sending…','Enviando…'):L('إرسال البلاغ','Send report','Enviar reporte')}</button>
       <p class="support-note">${L('يصل لإيميل الموقع الرسمي مباشرة','Goes straight to the official site email','Llega directo al correo oficial del sitio')}</p>
+      ${me&&st.tickets.length?`<p class="support-note"><a href="#" onclick="event.preventDefault();supportShowList()" style="color:#2563eb;font-weight:900">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</a></p>`:''}
     </div>
     ${me&&st.tickets.length?`<h3 style="margin:18px 2px 10px">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</h3>
       ${st.tickets.map(supportTicketHtml).join('')}`:''}`;
   }
-  view.innerHTML=`<div class="support-page">${head}${body}</div>`;
+  view.innerHTML=`<div class="support-page rk">${head}${body}</div>`;
 }
 const globalProfileBlocked={};
 async function doBlockFromGlobalProfile(uid,blocked){
