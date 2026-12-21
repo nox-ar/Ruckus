@@ -2638,7 +2638,7 @@ body.kb-open .composer{padding-bottom:8px}
 .comm-grid .comm-card-logo.official-center{width:54px!important;height:54px!important;top:14px;border-radius:15px}
 .comm-official-strip{display:flex;align-items:center;justify-content:center;gap:6px;margin:7px auto 0;width:fit-content;max-width:100%;background:linear-gradient(135deg,#f5c542,#eab308);border-radius:999px;padding:5px 18px;color:#241a02;font-size:calc(13.5px*var(--fs,1));font-weight:900;box-shadow:0 4px 14px #0007;white-space:nowrap}
 .comm-grid .comm-official-strip{margin-top:5px;padding:3px 13px;font-size:calc(11px*var(--fs,1))}
-.feat-wrap{width:158px;flex:none}
+.feat-wrap{width:136px;flex:none}
 
 /* language direction: Arabic RTL (Menu right, drawer from right), English LTR */
 .lang-switch{display:flex;background:#ffffff14;border:1px solid #ffffff22;border-radius:999px;padding:3px;gap:3px;direction:ltr;min-width:0}
@@ -3119,7 +3119,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .explore-sec{font-size:calc(16px*var(--fs,1));font-weight:900;padding:16px 16px 8px;display:flex;align-items:center;gap:8px}
 .explore-row{display:flex;gap:11px;overflow-x:auto;padding:2px 12px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
 .explore-row::-webkit-scrollbar{display:none}
-.explore-row .feat-wrap{width:140px;flex:none;scroll-snap-align:start}
+.explore-row .feat-wrap{width:120px;flex:none;scroll-snap-align:start}
 .explore-empty{color:#a79fe0;padding:4px 16px 10px;font-size:calc(13px*var(--fs,1))}
 .explore-dua{margin:18px 12px 22px;padding:14px 16px;border-radius:16px;text-align:center;font-size:calc(17px*var(--fs,1));font-weight:800;line-height:1.9;color:#ffe9a8;background:linear-gradient(135deg,#14532dcc,#0b3d2ecc 55%,#241a52cc);border:1px solid #d4af3755;box-shadow:0 6px 18px #00000033}
 
@@ -9715,7 +9715,7 @@ async function renderDiscover(){
      <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot.unread)}</button>
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
-   ${c?`<div id="homeBanner" style="margin:12px;border-radius:18px;overflow:hidden;position:relative;aspect-ratio:16/9;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
+   ${c?`<div id="homeBanner" style="margin:12px;border-radius:18px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
      ${bannerScene(c)}
      <div style="position:relative;padding:14px">
        <div class="row"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:54px;height:54px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,54)}</span>
