@@ -2556,10 +2556,11 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .sticker-pick{width:100%;padding:6px 2px;border-radius:14px;color:#444}
 .sticker-pick:active{background:#ececf3}
 .sticker-pick small{display:block;font-size:calc(10px*var(--fs,1));color:#777;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sticker-fav{position:absolute;top:0;inset-inline-end:2px;color:#c7c7d1;padding:3px}
-.sticker-fav.on{color:#f5a623}
-.sticker-tabs{display:flex;background:#fff;border-top:1px solid #e5e7eb;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-.sticker-tabs button{flex:1;color:#8a8fa3;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;border-radius:10px}
+.sticker-fav{position:absolute;top:2px;inset-inline-start:6px;color:#fff;background:#f59e0b;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 6px #0002}
+.sticker-fav.on{background:#f97316;color:#fff}
+.sticker-tabs{display:flex;direction:ltr;background:#fff;border-top:1px solid #e5e7eb;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.sticker-tabs button{flex:none;width:52px;height:46px;color:#8a8fa3;display:flex;align-items:center;justify-content:center;padding:4px 0;border-radius:12px}
+.sticker-tabs button.sticker-tab-community{margin-left:auto;border-left:1px solid #e5e7eb;border-radius:0;padding-left:10px;width:64px}
 .sticker-tabs button.on{color:#222;background:#f1f1f6}
 .sticker-tabs small{font-size:calc(9px*var(--fs,1))}
 .sticker-search{font-size:calc(16px*var(--fs,1));background:#fff!important;color:#222!important;border:1px solid #ddd!important;border-radius:999px!important}
@@ -14896,11 +14897,12 @@ function renderStickerPanel(){
       ${p.owned?`<span class="chip" style="background:#dcfce7;color:#166534">${icon('check',14)} مملوكة</span>`
         :`<button class="btn gold" onclick="buyStickerPack('${p.id}')">${icon('coins',16)} ${p.price}</button>`}
     </div>`).join('')}</div>`;
-  }else if(st.tab==='packs'){
-    body=packs.map(p=>`<h4 class="sticker-pack-title">${esc(p.name)} ${p.owned?'':`• ${p.price} عملة`}</h4>
-      ${p.owned?`<div class="sticker-grid">${all.filter(x=>x.packId===p.id).map(stickerCell).join('')}</div>`
-        :`<div class="sticker-locked">${all.filter(x=>x.packId===p.id).slice(0,4).map(x=>stickerArt(x,56)).join('')}
-          <button class="btn gold" onclick="buyStickerPack('${p.id}')">${icon('coins',16)} شراء الحزمة بـ${p.price}</button></div>`}`).join('');
+  }else if(st.tab==='saved'){
+    body=`<h4 class="sticker-pack-title">${L('ملصقاتي','My stickers')}</h4><div class="sticker-grid">
+      <div class="sticker-cell"><button class="sticker-create-cell" onclick="createCustomSticker()">${icon('plus',26)}${L('إنشاء ملصق','Create sticker')}<small>${L('صورة من الاستديو','Photo from library')}</small></button></div>
+      ${customStickers.map(stickerCell).join('')}</div>`
+      +packs.filter(p=>p.owned).map(p=>`<h4 class="sticker-pack-title">${esc(p.name)}</h4>
+      <div class="sticker-grid">${all.filter(x=>x.packId===p.id).map(stickerCell).join('')}</div>`).join('');
   }else if(st.tab==='mine'){
     body=`<div class="sticker-grid">
       <div class="sticker-cell"><button class="sticker-create-cell" onclick="createCustomSticker()">${icon('plus',26)}${L('إنشاء ملصق','Create sticker')}<small>${L('صورة من الاستديو • حد 256KB','Photo from library • 256KB max')}</small></button></div>
@@ -14913,17 +14915,18 @@ function renderStickerPanel(){
     if(st.tab==='faces'){const seen=new Set();list=list.filter(x=>x.art&&x.art.startsWith('tw:')&&!seen.has(x.art)&&seen.add(x.art));}
     else if(st.tab==='fav')list=stickerStore.get('fav').map(stickerById).filter(Boolean);
     else if(st.tab==='recent')list=stickerStore.get('recent').map(stickerById).filter(Boolean);
-    else if(st.tab==='community')list=list.filter(x=>x.packId==='pack-saudi');
+    else if(st.tab==='community')list=all.filter(x=>x.packId==='pack-saudi');
     else if(st.tab==='search'&&st.query){const q=st.query.toLowerCase();list=[...customStickers,...all].filter(x=>x.owned&&(x.label+' '+x.keywords+' '+x.packName).toLowerCase().includes(q));}
     body=`${st.tab==='search'?`<input class="sticker-search" placeholder="ابحث بالعربي أو الإنجليزي… مثال: ضحك / laugh" value="${esc(st.query)}" oninput="stickerPanelState.query=this.value;renderStickerPanel();const i=document.querySelector('.sticker-search');i.focus();i.setSelectionRange(i.value.length,i.value.length)">`:''}
     <div class="sticker-grid">${list.map(stickerCell).join('')||'<p class="sticker-empty">لا ملصقات هنا بعد — جرّب البحث أو أضف للمفضلة بالنجمة.</p>'}</div>`;
   }
-  const tab=(id,ic,label)=>`<button class="${st.tab===id?'on':''}" title="${label}" onclick="stickerPanelState.tab='${id}';renderStickerPanel()">${icon(ic,22)}<small>${label}</small></button>`;
+  const tab=(id,ic,label)=>`<button class="${st.tab===id?'on':''}" title="${label}" aria-label="${label}" onclick="stickerPanelState.tab='${id}';renderStickerPanel()">${icon(ic,28)}</button>`;
+  const comm=st.cid?((boot.communities||[]).concat(boot.myCommunities||[]).find(c=>c.id===st.cid)):null;
   panel.innerHTML=`<div class="sticker-attach"><button onclick="attachChatImage()">${icon('image',20)} ${L('إرفاق صورة','Attach image')}</button><button class="create" onclick="createCustomSticker()">${icon('plus',18)} ${L('إنشاء ملصق','Create sticker')}</button><span>${L('من الاستديو','From your library')}</span></div><div class="sticker-panel-body">${body}</div>
   <div class="sticker-tabs">
-    ${tab('store','store','المتجر')}${tab('search','search','بحث')}${tab('faces','smile','وجوه')}
-    ${tab('mine','sticker','ملصقاتي')}${tab('fav','star','مفضلة')}${tab('recent','clock','حديثة')}${tab('packs','layers','حزم')}
-    ${st.cid?tab('community','palm','المجتمع'):''}
+    ${tab('store','store',L('المتجر','Store'))}${tab('search','search',L('بحث','Search'))}${tab('faces','smile',L('الوجوه','Faces'))}
+    ${tab('fav','star',L('المميزة','Featured'))}${tab('saved','layers',L('حزمي المحفوظة','Saved packs'))}
+    ${comm?`<button class="sticker-tab-community ${st.tab==='community'?'on':''}" title="${esc(comm.name)}" aria-label="${esc(comm.name)}" onclick="stickerPanelState.tab='community';renderStickerPanel()">${commIcon(comm,36)}</button>`:''}
   </div>`;
 }
 function toggleStickerFav(id){
