@@ -4805,15 +4805,25 @@ html[data-app-theme] .uni-search .lang-dd-btn,html[data-app-theme] .gc-search .l
 .post-page,.wiki-entry-page{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,var(--phone-w,480px));margin:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;overflow-anchor:none;z-index:58;scrollbar-width:none}
 .post-page::-webkit-scrollbar,.wiki-entry-page::-webkit-scrollbar{display:none}
 .wiki-entry-page{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-/* Bottom-bar glitch fix (2026-12-21, user video): while momentum-
-   scrolling on iPhone the floating bar detached and floated mid-screen,
-   then snapped back — iOS repaint-lag on a fixed bar with a huge soft
-   shadow over a heavy page. Give both bars their own compositor layer,
-   a solid background (no translucent gradient / backdrop blur to
-   repaint every frame) and a much lighter shadow. */
-#nav{transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;contain:layout paint;isolation:isolate;background:#141b2e;box-shadow:0 8px 24px #0009,inset 0 1px 0 #ffffff2e}
+/* Bottom bar must never drift (2026-12-21, user videos x2): layer
+   hints + solid background were NOT enough — on iPhone the fixed bar
+   still detached mid-screen during momentum scroll and snapped back
+   at scroll end (iOS fixed-element repaint lag over a heavy page,
+   aggravated by overflow-x:hidden/clip on html/body). Radical fix:
+   app shell. The document never scrolls at all; #app is the one
+   scroll container (same pattern that fixed post/wiki pages), so a
+   viewport-fixed bar physically cannot move with the content.
+   A shim right before the main script maps window.scrollTo/scrollY
+   onto #app, so every existing scroll save/restore/pull-refresh/
+   guide call keeps working unchanged. Sticky headers now stick
+   within #app. Chat/post/wiki keep their own fixed containers. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#app{position:fixed;top:0;bottom:0;left:0;right:0;z-index:1;overflow-y:auto;overflow-x:hidden;overflow-x:clip;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
+#app::-webkit-scrollbar{display:none}
+html.assistant-lock #app{overflow:hidden}
+#nav{transform:none;background:#141b2e;box-shadow:0 8px 24px #0009,inset 0 1px 0 #ffffff2e}
 html[data-app-theme] #nav{background:#141b2e}
-.floatbar{transform:translate3d(-50%,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;contain:layout paint;isolation:isolate;backdrop-filter:none;-webkit-backdrop-filter:none;background:#2b2b2e;box-shadow:0 8px 24px #0009}
+.floatbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:#2b2b2e;box-shadow:0 8px 24px #0009}
 </style>
 </head>
 <body>
@@ -4842,6 +4852,34 @@ html[data-app-theme] #nav{background:#141b2e}
 <div id="maintenanceWrap" class="hidden"></div>
 <div id="toast"></div>
 <div id="installBar" class="hidden"></div>
+<script>/* App-shell scroll shim (2026-12-21): the document never scrolls;
+   #app is the scroll container so the fixed bottom bar can never
+   drift on iOS. Map the window scroll API onto #app so all existing
+   save/restore/pull-refresh/guide code works unchanged. scrollX/
+   scrollY/pageXOffset/pageYOffset are [Replaceable] on Window. */
+(function(){
+  var app=document.getElementById('app');if(!app)return;
+  window.__appScroller=app;
+  var nativeScrollTo=window.scrollTo.bind(window);
+  window.scrollTo=function(a,b){
+    try{
+      if(a&&typeof a==='object')app.scrollTo({left:a.left||0,top:a.top||0,behavior:a.behavior||'auto'});
+      else app.scrollTo(a||0,b||0);
+    }catch(e){try{app.scrollTop=(a&&typeof a==='object')?(a.top||0):(b||0);}catch(_){nativeScrollTo(a,b);}}
+  };
+  window.scrollBy=function(a,b){
+    try{
+      if(a&&typeof a==='object')app.scrollBy({left:a.left||0,top:a.top||0,behavior:a.behavior||'auto'});
+      else app.scrollBy(a||0,b||0);
+    }catch(e){}
+  };
+  try{
+    Object.defineProperty(window,'scrollY',{configurable:true,get:function(){return app.scrollTop;}});
+    Object.defineProperty(window,'pageYOffset',{configurable:true,get:function(){return app.scrollTop;}});
+    Object.defineProperty(window,'scrollX',{configurable:true,get:function(){return app.scrollLeft;}});
+    Object.defineProperty(window,'pageXOffset',{configurable:true,get:function(){return app.scrollLeft;}});
+  }catch(e){}
+})();</script>
 <script>
 const $=s=>document.querySelector(s), view=$('#view');
 
