@@ -4727,6 +4727,18 @@ html.ruckus-test #splash .logo-ring::before,html.ruckus-test #splash .logo-ring:
 html.ruckus-test .splash-bg-logo,html.ruckus-test .maint-bg-logo{background:var(--rk-logo,url(/ruckus-logo-blueviolet.webp)) center/cover no-repeat;border-radius:26%}
 html.ruckus-test .splash-bg-logo i,html.ruckus-test .splash-bg-logo b,html.ruckus-test .maint-bg-logo i,html.ruckus-test .maint-bg-logo b{display:none}
 html.ruckus-test .ruckus-brand-img{display:inline-block;width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-inline-end:8px;background:var(--rk-logo,url(/ruckus-logo-blueviolet.webp)) center/cover no-repeat;box-shadow:0 6px 16px var(--rk-logo-glow,#6d28d955)}
+
+/* Home wordmark (owner idea 2026-12-21): the R logo box is the first
+   letter, followed by italic heavy "uckus" — rest of header unchanged. */
+.rk-wordmark-rest{display:none}
+html.ruckus-test .rk-wordmark-legacy{display:none}
+html.ruckus-test .rk-wordmark{display:inline-flex;align-items:center;justify-content:center;direction:ltr}
+html.ruckus-test .rk-wordmark .ruckus-brand-img{width:38px;height:38px;border-radius:10px;margin:0 3px 0 0;vertical-align:baseline;flex:none}
+html.ruckus-test .rk-wordmark-rest{display:inline-block;font-family:'Arial Black',Arial,sans-serif;font-style:italic;font-weight:900;font-size:calc(31px*var(--fs,1));line-height:1;letter-spacing:-1.5px;color:#fff;transform:translateY(3px);
+  background:linear-gradient(100deg,#fff 42%,var(--at-accent2,#bfe0ff) 50%,#fff 58%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:rkWordmarkShine 2.8s ease-in-out infinite}
+@keyframes rkWordmarkShine{0%{background-position:120% 0}55%,100%{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){html.ruckus-test .rk-wordmark-rest{animation:none}}
 html.ruckus-test .bc-notif .s-ic{background:var(--rk-logo,url(/ruckus-logo-blueviolet.webp)) center/cover no-repeat;color:transparent;border-radius:9px}
 
 /* Ruckus trial splash: same as the approved preview — purple
@@ -9677,7 +9689,7 @@ async function renderDiscover(){
      :`<p class="explore-empty"${target?` data-assistant="${target}"`:''}>${emptyText}</p>`}`;
   view.innerHTML=`
   <div style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh">
-   <h1 style="text-align:center;font-size:calc(17px*var(--fs,1));padding:calc(14px + var(--sat)) 0 9px"><span class="ruckus-brand-img" aria-hidden="true"></span>Saudimino</h1>
+   <h1 class="rk-home-brand" style="text-align:center;font-size:calc(17px*var(--fs,1));padding:calc(14px + var(--sat)) 0 9px"><span class="rk-wordmark" dir="ltr"><span class="ruckus-brand-img" aria-hidden="true"></span><span class="rk-wordmark-rest" aria-hidden="true">uckus</span><span class="rk-wordmark-legacy">Saudimino</span></span></h1>
    <div class="gc-top" style="padding-top:2px">
      <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(${me.id})" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,40,'',{frame:true})}</button>
      <div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>${t('searchPh')}</span></button>${languageSwitcherHtml()}</div>
