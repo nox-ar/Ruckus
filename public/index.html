@@ -2296,6 +2296,43 @@ html[data-appearance="dark"] .mc-chip.on{background:#7c3aed;color:#fff}
 .mc-row .when{flex:none;text-align:center;color:#8a8698;font-size:calc(11px*var(--fs,1))}
 .mc-row .thumbwrap{position:relative;flex:none}
 .mc-row .unread-dot{position:absolute;top:-2px;inset-inline-start:-2px;width:11px;height:11px;border-radius:50%;background:#ef4444;border:2px solid var(--bg,#fff);z-index:2}
+
+/* Global chats page shape (user reference): avatar + search pill +
+   bell, community icon strip (Recent / Global / my communities),
+   All/Unread/Live/Pinned chips, Live now cards, Conversations. */
+.gc-top{display:flex;align-items:center;gap:10px;padding:calc(12px + var(--sat,0px)) 14px 8px}
+.gc-search{flex:1;display:flex;align-items:center;gap:8px;background:#ffffff14;border:1px solid #ffffff1f;border-radius:999px;padding:0 14px;min-width:0}
+.gc-search input{flex:1;background:none;border:0;outline:0;color:inherit;padding:12px 0;font-size:calc(15px*var(--fs,1));min-width:0}
+.gc-search .sec-code{font-weight:800;font-size:calc(13px*var(--fs,1));opacity:.85;flex:none}
+.gc-bell{position:relative;flex:none;background:none;border:0;color:inherit;cursor:pointer;padding:4px}
+.gc-strip{display:flex;gap:14px;overflow-x:auto;padding:12px 14px 4px;scrollbar-width:none}
+.gc-strip::-webkit-scrollbar{display:none}
+.gc-scope{flex:none;width:62px;background:none;border:0;color:inherit;cursor:pointer;text-align:center;padding:0}
+.gc-scope .ic{width:58px;height:58px;margin:0 auto;border-radius:17px;background:#ffffff14;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.gc-scope .ic img,.gc-scope .ic>div{width:100%!important;height:100%!important;border-radius:17px!important}
+.gc-scope.on .ic{outline:2.5px solid #14e0c8;outline-offset:1px;color:#14e0c8}
+.gc-scope .nm{display:block;margin-top:6px;font-size:calc(12px*var(--fs,1));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.75}
+.gc-scope.on .nm{opacity:1}
+.gc-chips{display:flex;gap:10px;overflow-x:auto;padding:14px 14px 6px;scrollbar-width:none}
+.gc-chips::-webkit-scrollbar{display:none}
+.gc-chip{flex:none;padding:11px 24px;border-radius:999px;background:#ffffff14;color:inherit;font-weight:700;font-size:calc(14.5px*var(--fs,1));border:1.5px solid transparent;cursor:pointer}
+.gc-chip.on{background:transparent;border-color:#14e0c8;color:#14e0c8}
+.gc-sec{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 10px}
+.gc-sec h2{margin:0;font-size:calc(20px*var(--fs,1));font-weight:900}
+.gc-sec .seeall{background:none;border:0;color:inherit;opacity:.6;font-weight:700;cursor:pointer;font-size:calc(13.5px*var(--fs,1))}
+.gc-live-row{display:flex;gap:12px;overflow-x:auto;padding:0 14px 6px;scrollbar-width:none}
+.gc-live-row::-webkit-scrollbar{display:none}
+.gc-live-card{flex:none;width:44%;max-width:190px;background:none;border:0;color:inherit;text-align:start;cursor:pointer;padding:0}
+.gc-live-thumb{position:relative;height:96px;border-radius:16px;background:linear-gradient(150deg,#3b2a7a,#171233);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.gc-live-thumb .live-pill{position:absolute;top:8px;inset-inline-start:8px;background:#00000088;color:#fff;border-radius:999px;padding:3px 10px;font-size:calc(11.5px*var(--fs,1));font-weight:800;display:flex;gap:5px;align-items:center}
+.gc-live-thumb .live-pill i{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block}
+.gc-live-card .ttl{font-weight:800;font-size:calc(14.5px*var(--fs,1));margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-live-card .act{display:flex;align-items:center;gap:7px;margin-top:5px;opacity:.75;font-size:calc(12px*var(--fs,1))}
+.gc-live-card .act .avatar{margin-inline-start:-9px;border:2px solid var(--bg,#171233)}
+.gc-live-card .act .avatar:first-child{margin-inline-start:0}
+.mc-row .comm-line{display:flex;align-items:center;gap:5px;color:#8a8698;font-size:calc(12px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-row .side-ic{display:flex;align-items:center;gap:7px;justify-content:flex-end;margin-top:7px;color:#8a8698}
+.mc-row .red-dot{width:12px;height:12px;border-radius:50%;background:#ef4444;flex:none}
 .mc-muted{color:#b45309;font-size:calc(11px*var(--fs,1));font-weight:700}
 /* «كل الأعضاء» full page (approved preview): dark head with back /
    title / search, green invite bar, section bars, member rows with
@@ -12773,9 +12810,9 @@ function mcRoomRow(r,showCommunity=false){
   return `<button class="mc-row" data-search="${esc((r.name+' '+(r.communityName||'')+' '+lastMessagePreview(r.lastMessage)).toLowerCase())}" onclick="openRoom(${r.id},${r.communityId})">
     <span class="thumbwrap">${r.unread?'<span class="unread-dot"></span>':''}<span class="room-thumb" style="width:50px;height:50px;border-radius:14px;${cover?`background-image:url(&quot;${esc(cover)}&quot;)`:'background:#7c3aed'}">${cover?'':icon('chat',20)}</span></span>
     <span class="grow"><b>${r.pinned?icon('pin',13)+' ':''}${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}
-    <span class="sub">${esc(lastMessagePreview(r.lastMessage))}</span>
-    <span class="sub">${showCommunity?esc(r.communityName)+' • ':''}${L('دردشة عامة','Public chat')}${muted?` • <span class="mc-muted">${L('مكتومة','Muted')}</span>`:''}</span></span>
-    <span class="when">${chatListTime(when)}<br>${r.mentionUnread?`<span class="mention-badge">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:3px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
+    ${showCommunity&&r.communityName?`<span class="comm-line">${esc(r.communityName)}</span>`:''}
+    <span class="sub">${esc(lastMessagePreview(r.lastMessage))}</span></span>
+    <span class="when">${chatListTime(when)}<span class="side-ic">${muted?icon('bell-off',16):''}${r.mentionUnread?`<span class="mention-badge">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
 }
 function mcDmRow(x,cid,showCommunity=false){
   const inv=x.invite||{status:'accepted'};
@@ -12790,8 +12827,9 @@ function mcDmRow(x,cid,showCommunity=false){
   return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
     <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
     <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>${nameBadge(x.other)}
-    <span class="sub">${invText?esc(invText):x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span>${showCommunity?`<span class="sub">${x.communityId?esc(x.communityName||''):L('العالمي','Global')} • ${L('محادثة خاصة','Private chat')}</span>`:''}</span>
-    <span class="when">${chatListTime(when)}<br>${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?`<span class="badge-n" style="position:static;margin-top:3px">${x.unread>99?'99+':x.unread}</span>`:''}</span></button>`;
+    ${showCommunity?`<span class="comm-line">${x.communityId?esc(x.communityName||''):L('العالمي','Global')}</span>`:''}
+    <span class="sub">${invText?esc(invText):x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span></span>
+    <span class="when">${chatListTime(when)}<span class="side-ic">${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
 }
 function mcGroupRow(g){
   const when=(g.lastMessage&&g.lastMessage.createdAt)||g.createdAt||0;
@@ -12802,9 +12840,9 @@ function mcGroupRow(g){
   return `<button class="mc-row" data-search="${esc((name+' '+lastMessagePreview(g.lastMessage)).toLowerCase())}" onclick="openPrivateGroup(${g.id})">
     <span class="thumbwrap">${g.unread?'<span class="unread-dot"></span>':''}<span class="avatars-over" style="display:inline-flex">${faces.map(m=>avatar(m,34)).join('')||icon('users',22)}</span></span>
     <span class="grow"><b>${g.pinned?icon('pin',13)+' ':''}${esc(name)}</b>
-    <span class="sub">${esc(sub)}</span>
-    <span class="sub">${L('قروب خاص','Private group','Grupo privado')} • ${g.memberCount} ${L('أعضاء','members','miembros')}${g.invitedCount?' • '+g.invitedCount+' '+L('مدعو','invited','invitados'):''}${g.notify==='mute'?' • <span class="mc-muted">'+L('مكتومة','Muted')+'</span>':''}</span></span>
-    <span class="when">${chatListTime(when)}<br>${g.mentionUnread?`<span class="mention-badge">@${g.mentionUnread>9?'9+':g.mentionUnread}</span>`:''}${g.unread?`<span class="badge-n" style="position:static;margin-top:3px">${g.unread>99?'99+':g.unread}</span>`:''}</span></button>`;
+    <span class="comm-line">${L('قروب خاص','Private group','Grupo privado')} • ${g.memberCount} ${L('أعضاء','members','miembros')}${g.invitedCount?' • '+g.invitedCount+' '+L('مدعو','invited','invitados'):''}</span>
+    <span class="sub">${esc(sub)}</span></span>
+    <span class="when">${chatListTime(when)}<span class="side-ic">${g.notify==='mute'?icon('bell-off',16):''}${g.mentionUnread?`<span class="mention-badge">@${g.mentionUnread>9?'9+':g.mentionUnread}</span>`:''}${g.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
 }
 function mcListHtml(rooms,dms,cid,showCommunity,groups){
   const items=[
@@ -13138,6 +13176,9 @@ function filterChatList(q){
   document.querySelectorAll('[data-search]').forEach(el=>{
     el.style.display=!q||el.dataset.search.includes(q)?'':'none';});
 }
+let gcScope='recent',gcChip='all';
+function gcSetScope(v){gcScope=v;renderChats();}
+function gcSetChip(v){gcChip=v;renderChats();}
 async function renderChats(fresh=false){
   if(isCommunityLocked())return openCommunityDMs(lockedCommunityId);
   mcContextCid=null;
@@ -13150,16 +13191,43 @@ async function renderChats(fresh=false){
     }).catch(()=>{});
   }else{d=await refreshMyChats();}
   recordScreen({type:'tab',tab:'chats'});
-  const showRooms=chatFilter==='dm'?[]:d.rooms, showDms=chatFilter==='groups'?[]:d.dms, showGroups=chatFilter==='dm'?[]:(d.privateGroups||[]);
+  const myComms=((boot&&boot.myCommunities)||[]).filter(c=>c.joined&&!c.archived);
+  let rooms=d.rooms||[],dms=d.dms||[],groups=d.privateGroups||[],live=d.live||[];
+  if(gcScope==='global'){rooms=[];dms=dms.filter(x=>!x.communityId);live=[];}
+  else if(gcScope!=='recent'){const cid=+gcScope;rooms=rooms.filter(r=>r.communityId===cid);dms=dms.filter(x=>x.communityId===cid);groups=[];live=live.filter(l=>l.communityId===cid);}
+  const unreadCount=[...rooms,...dms,...groups].filter(x=>x.unread).length;
+  if(gcChip==='unread'){rooms=rooms.filter(x=>x.unread);dms=dms.filter(x=>x.unread);groups=groups.filter(x=>x.unread);}
+  else if(gcChip==='pinned'){rooms=rooms.filter(x=>x.pinned);dms=dms.filter(x=>x.pinned);groups=groups.filter(x=>x.pinned);}
+  else if(gcChip==='live'){const liveRooms=new Set(live.map(l=>l.roomId).filter(Boolean));rooms=rooms.filter(r=>liveRooms.has(r.id)||r.active);dms=[];groups=[];}
+  const scopeBtn=(v,ic,nm)=>`<button class="gc-scope ${String(gcScope)===String(v)?'on':''}" onclick="gcSetScope('${v}')"><span class="ic">${ic}</span><span class="nm">${esc(nm)}</span></button>`;
+  const chip=(v,l)=>`<button class="gc-chip ${gcChip===v?'on':''}" onclick="gcSetChip('${v}')">${l}</button>`;
+  const liveCardGc=l=>`<button class="gc-live-card" onclick="${(l.type==='screen'||l.type==='voice')&&l.roomId?`openRoom(${l.roomId},${l.communityId})`:`openLive(${l.id})`}">
+    <span class="gc-live-thumb"><span class="live-pill"><i></i>Live</span>${l.host?avatar(l.host,54,'',{frame:true,noDot:true}):icon('film',34)}</span>
+    <span class="ttl" style="display:block">${esc(l.title||'Live')}</span>
+    <span class="act">${(l.participants||[]).slice(0,3).map(p=>avatar(p.user||p,24,'',{noDot:true,noFrame:true})).join('')}<span>${(l.participants||[]).length} ${L('نشط الآن','active now','activos ahora')}</span></span></button>`;
   view.innerHTML=`
-  <div class="mc-head"><span style="width:38px"></span><h2>${L('دردشاتي','My Chats')}</h2>
-    ${globalRefreshBtn()}
-    <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
-  <div class="mc-search"><span class="mc-search-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('بحث في دردشاتك','Search your chats')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
+  <div class="gc-top">
+    <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,42,'',{frame:true})}</button>
+    <div class="gc-search">${icon('search',19)}<input id="chatSearch" type="search" placeholder="${L('بحث','Search','Buscar')}" oninput="filterChatList(this.value)" autocomplete="off"><span class="sec-code">${(me.section||'ar').toUpperCase()} ▾</span></div>
+    <button class="gc-bell" aria-label="${L('التنبيهات','Notifications')}" onclick="openNotifications()">${icon('bell',26)}</button>
+  </div>
+  <div class="gc-strip">
+    ${scopeBtn('recent',icon('refresh',27),L('الأخيرة','Recent','Recientes'))}
+    ${scopeBtn('global',icon('globe',27),L('العالمي','Global','Global'))}
+    ${myComms.map(c=>scopeBtn(c.id,commIcon(c,58),c.name)).join('')}
+  </div>
+  <div class="gc-chips">
+    ${chip('all',L('الكل','All','Todo'))}
+    ${chip('unread',L('غير المقروءة','Unread','No leídos')+(unreadCount?' · '+unreadCount:''))}
+    ${chip('live','Live · '+(d.live||[]).length)}
+    ${chip('pinned',L('المثبّتة','Pinned','Fijados'))}
+  </div>
+  ${live.length&&gcChip!=='unread'&&gcChip!=='pinned'?`<div class="gc-sec"><h2>Live now</h2><button class="seeall" onclick="gcSetChip('live')">${L('عرض الكل','See All','Ver todo')}</button></div>
+  <div class="gc-live-row">${live.map(liveCardGc).join('')}</div>`:''}
   ${mcOnlineHtml(d.members||d.online||[],d.favorites||[],d.membersCount||0,'openAllMembers()',u=>`openDM(${u.id})`,(d.online||[]).length)}
-  ${mcChipsHtml('mcSetFilter')}
-  ${d.live.length&&chatFilter!=='dm'?`<h2 class="sec"><span class="live-dot-ui"></span> Live now</h2>${d.live.map(l=>liveCard(l)).join('')}`:''}
-  <div>${mcListHtml(showRooms,showDms,null,true,showGroups)}</div>
+  <div class="gc-sec"><h2>${L('المحادثات','Conversations','Conversaciones')}</h2>
+    <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
+  <div>${mcListHtml(rooms,dms,null,true,groups)}</div>
   <div style="height:90px"></div>`;
   bindMcPullRefresh(null);
 }
@@ -14329,7 +14397,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   }
   const mine=m.authorId===me.id;
   const author=m.author||(mine?me:null);
-  const bub=mine&&m.myBubble?(m.myBubble==='basic'?'':m.myBubble):(author&&author.bubble);
+  const bub=m.authorBubble&&m.authorBubble!=='basic'?m.authorBubble:'';
   const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
   const isRoomHost=!!roomId&&!!chatState&&chatState.target==='room'&&chatState.id===roomId&&!!chatState.room&&chatState.room.hostId===m.authorId;
   const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</button>`;
@@ -14350,7 +14418,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'?'':bubbleCss(bub)}${mine&&!bub&&m.myBubbleColor?';background:'+m.myBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
+    <div class="bubble ${m.type==='sticker'?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'?'':bubbleCss(bub)}${mine&&!bub&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
     ${msgReactionsHtml(m)}
@@ -14638,13 +14706,13 @@ function openComposerPlus(target,id,cid){
 }
 function openComposerBubble(target,id,cid){
   if(target==='room')openRoomBubble(id,cid,true);
-  else if(target==='group')openGroupBubble(id);
+  else if(target==='group')openGroupBubble(id,true);
   else openDmBubble(id,cid,true);
 }
-async function openGroupBubble(groupId){
+async function openGroupBubble(groupId,fromChat=false){
   if(!boot||!boot.store)await refreshBoot();
-  const prefs=(chatState&&chatState.target==='group'&&chatState.id===groupId?chatState.myPrefs:null)||{};
-  bubblePickCtx={kind:'group',groupId,cid:null,fromChat:true,cur:prefs.bubble||'',color:prefs.bubbleColor||'#2ea6ff',changed:false,showColors:false,showNote:false};
+  const prefs=(pgSettingsData&&pgSettingsData.groupId===groupId?pgSettingsData.prefs:(chatState&&chatState.target==='group'&&chatState.id===groupId?chatState.myPrefs:null))||{};
+  bubblePickCtx={kind:'group',groupId,cid:null,fromChat,cur:prefs.bubble||'',color:prefs.bubbleColor||'#2ea6ff',changed:false,showColors:false,showNote:false};
   renderBubblePickPage();
 }
 function composerCamera(target,id,cid){
@@ -15177,7 +15245,7 @@ async function openRoomInfo(roomId,cid){
     <div class="room-set-group">
       ${row('bell',L('إشعارات هذه الغرفة','Notifications for this room'),notifyLabel(prefs.notify),'openRoomNotify('+roomId+','+cid+')')}
       <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="toggleRoomPin(${roomId},${cid},this)" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
-      ${row('chat',L('أسلوب فقاعة الشات','Chat Bubble Style'),'','openRoomBubble('+roomId+','+cid+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||me.bubble))+'">Aa</span>')}
+      ${row('chat',L('أسلوب فقاعة الشات','Chat Bubble Style'),'','openRoomBubble('+roomId+','+cid+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||''))+'">Aa</span>')}
     </div>
     ${canManageRoom?`<div class="room-set-group">
       ${row('announce',L('الإعلانات','Announcements'),roomAnnouncements(r).length>1?roomAnnouncements(r).length+' '+L('إعلانات','announcements'):roomAnnouncements(r).length?esc(roomAnnouncements(r)[0].text.slice(0,60)):'','openRoomAnnouncement('+roomId+','+cid+')')}
@@ -15411,7 +15479,7 @@ async function openDmBubble(userId,cid,fromChat=false){
 function renderBubblePickPage(){
   const c=bubblePickCtx;if(!c)return;
   clearTimers();closeSheet();
-  const basicOn=c.cur==='basic'||(!c.cur&&!me.bubble);
+  const basicOn=c.cur==='basic'||!c.cur;
   const NEW_BUBBLES=['bubble-lightning','bubble-bows'];
   const all=(boot.store||[]).filter(i=>i.kind==='bubble'&&!i.hidden&&(!i.plus||me.plus))
     .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
@@ -15439,6 +15507,7 @@ async function saveBubblePick(patch){
     if(roomInfoData&&roomInfoData.room)Object.assign(roomInfoData.room.myPrefs,patch);
     if(chatState&&chatState.target==='room'&&chatState.id===c.roomId&&chatState.room&&chatState.room.myPrefs)Object.assign(chatState.room.myPrefs,patch);
   }else if(c.kind==='group'){await post('/api/private-groups/'+c.groupId+'/settings',patch);
+    if(pgSettingsData&&pgSettingsData.groupId===c.groupId)Object.assign(pgSettingsData.prefs,patch);
     if(chatState&&chatState.target==='group'&&chatState.id===c.groupId){chatState.myPrefs=chatState.myPrefs||{};Object.assign(chatState.myPrefs,patch);}
   }else{await post('/api/dms/'+c.userId+'/settings',{...patch,communityId:c.cid||undefined});
     if(dmSettingsData)Object.assign(dmSettingsData.prefs,patch);
@@ -15451,7 +15520,6 @@ async function pickBubbleHere(id){
       const it=(boot.store||[]).find(i=>i.id===id);
       if(!(it&&it.plus&&me.plus)){const d=await post('/api/store/buy',{itemId:id});me=d.user;await refreshBoot();}
     }
-    if(id==='basic'){const d=await post('/api/store/equip',{itemId:'',kind:'bubble'});me=d.user;}
     await saveBubblePick({bubble:id});c.cur=id;c.changed=true;renderBubblePickPage();
     toast(L('انحفظ أسلوب الفقاعة','Bubble style saved'));
   }catch(e){toast(e.message);}
@@ -15465,6 +15533,7 @@ function bubblePickDone(){
   const c=bubblePickCtx;bubblePickCtx=null;if(!c)return;
   if(c.fromChat){if(c.kind==='room')openRoom(c.roomId,c.cid);else if(c.kind==='group')openPrivateGroup(c.groupId);else openDM(c.userId,c.cid?{cid:c.cid}:null);}
   else if(c.kind==='room')openRoomInfo(c.roomId,c.cid);
+  else if(c.kind==='group')openPrivateGroupSettings(c.groupId);
   else openDmSettings(c.userId,c.cid);
 }
 function openRoomAnnouncement(roomId,cid){
@@ -15603,7 +15672,7 @@ async function openDmSettings(userId,cid=null){
     <div class="room-set-group">
       ${row('bell',L('إشعارات هذه الغرفة','Notifications for this room'),notifyLabel(prefs.notify),'openDmNotify('+userId+','+(cid||'null')+')')}
       <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="toggleDmPin(${userId},this,${cid||'null'})" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
-      ${row('chat',L('ستايل فقاعة الشات','Chat Bubble Style'),'','openDmBubble('+userId+','+(cid||'null')+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||me.bubble))+'">Aa</span>')}
+      ${row('chat',L('ستايل فقاعة الشات','Chat Bubble Style'),'','openDmBubble('+userId+','+(cid||'null')+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||''))+'">Aa</span>')}
       ${row('image',L('تغيير الخلفية','Change Background'),'','openDmBackground('+userId+','+(cid||'null')+')','<span class="bg-preview" style="'+(prefs.background?bgCss(prefs.background):'background:linear-gradient(150deg,#7c3aed,#241a52)')+'"></span>')}
     </div>
     <div class="room-set-group">
@@ -15844,7 +15913,7 @@ async function openPrivateGroup(groupId,highlightId=null){
   chatApplyPage(st,d,'initial');
   const active=g.myStatus==='owner'||g.myStatus==='member';
   const faces=g.members.filter(m=>m.id!==me.id).slice(0,3);
-  view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml('',null)}
+  view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml((st.myPrefs&&st.myPrefs.background)||'',null)}
   <div class="dm-head">
     <div class="chat-head"><button class="chat-head-btn" onclick="navBack()" aria-label="${L('عودة','Back')}">${icon('back',26)}</button>
     <button class="chat-avatar-btn" onclick="openPrivateGroupSettings(${g.id})"><span class="avatars-over" style="display:inline-flex">${faces.map(m=>avatar(m,34)).join('')||icon('users',24)}</span></button>
@@ -15882,24 +15951,103 @@ async function respondPrivateGroupInvite(groupId,accept){
     if(accept)openPrivateGroup(groupId);else{tab='chats';renderChats(true);}
   }catch(e){toast(e.message);}
 }
-function openPrivateGroupSettings(groupId){
-  const st=chatState;const g=st&&st.target==='group'&&st.id===groupId?st.group:null;
-  if(!g)return;
+/* Private-group settings: same page shape as DM settings (head,
+   member chips + Add, grouped rows, red leave button). */
+let pgSettingsData=null;
+async function openPrivateGroupSettings(groupId){
+  clearTimers();
+  let d;try{d=await api('/api/private-groups/'+groupId+'?limit=1&read=0');}
+  catch(e){toast(e.message);return;}
+  const g=d.group,prefs=d.myPrefs||{notify:'all',pinned:false,bubble:'',background:''};
+  pgSettingsData={groupId,g,prefs};
   const owner=g.myStatus==='owner';
-  openSheet(`<h3>${icon('users',18)} ${esc(pgDisplayName(g))}</h3>
-   <p class="muted">${L('قروب خاص','Private group','Grupo privado')} • ${g.memberCount} ${L('أعضاء','members','miembros')}</p>
-   ${g.members.map(m=>`<div class="mrow">${avatar(m,42)}<span class="grow"><b>${esc(memberDisplayName(m))}</b>${nameBadge(m)}<br><span class="muted">${m.status==='owner'?L('صاحب القروب','Group owner','Propietario'):m.status==='invited'?L('مدعو — بانتظار القبول','Invited — waiting','Invitado — esperando'):L('عضو','Member','Miembro')}</span></span></div>`).join('')}
-   ${owner?`<button class="btn primary block" style="margin-top:10px" onclick="openPrivateGroupInvite(${g.id})">${L('دعوة أعضاء','Invite members','Invitar miembros')}</button>
-   <input id="pgRename" maxlength="60" value="${esc(g.name||'')}" placeholder="${L('اسم القروب','Group name','Nombre del grupo')}" style="margin-top:10px">
-   <button class="btn block" style="margin-top:8px" onclick="renamePrivateGroup(${g.id})">${L('حفظ الاسم','Save name','Guardar nombre')}</button>`:''}
-   <button class="btn block" style="margin-top:8px" onclick="togglePrivateGroupSetting(${g.id},'pinned',${g.pinned?'false':'true'})">${g.pinned?L('إلغاء التثبيت','Unpin'):L('تثبيت في دردشاتي','Pin in My Chats')}</button>
-   <button class="btn block" style="margin-top:8px" onclick="togglePrivateGroupSetting(${g.id},'notify','${g.notify==='mute'?'all':'mute'}')">${g.notify==='mute'?L('إلغاء الكتم','Unmute'):L('كتم الإشعارات','Mute notifications')}</button>
-   ${!owner&&g.myStatus==='member'?`<button class="btn block" style="margin-top:8px;background:#fee2e2;color:#b91c1c" onclick="leavePrivateGroup(${g.id})">${L('مغادرة القروب','Leave group','Salir del grupo')}</button>`:''}
-   <button class="btn block" style="margin-top:8px" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
+  const chev='<span class="chev">›</span>';
+  const row=(ic,label,sub,onclick,extra='')=>`<button class="set-row" onclick="${onclick}"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span>${extra}${chev}</button>`;
+  const chip=(u,label,onclick)=>`<button class="room-member-chip" onclick="${onclick}">${avatar(u,52)}<span class="nm">${esc(label)}</span></button>`;
+  view.innerHTML=`<div class="room-info">
+    <div class="mc-head" style="background:#fff"><button class="icon-btn" aria-label="${L('عودة للمحادثة','Back to chat')}" onclick="openPrivateGroup(${groupId})">${icon('back',22)}</button>
+      <h2>${L('إعدادات المحادثة','Chat settings')}</h2><span style="width:38px"></span></div>
+    <div class="room-members-row" style="margin-top:0;border-top:none">
+      ${g.members.map(m=>chip(m,m.id===me.id?L('أنت','You'):memberDisplayName(m),`openChatProfile(${m.id},null)`)).join('')}
+      ${owner?`<button class="room-member-chip" onclick="openPrivateGroupInvite(${groupId})"><span class="room-invite-dot">${icon('plus',22)}</span><span class="nm">${L('إضافة','Add')}</span></button>`:''}
+    </div>
+    <div class="room-set-group">
+      ${row('search',L('بحث في الشات','Search in chat'),'','openPrivateGroupSearch('+groupId+')')}
+      ${row('star',L('الرسائل المفضلة','Favorite messages'),'','openPrivateGroupFavMessages('+groupId+')')}
+      <button class="set-row danger" onclick="openPrivateGroupClear(${groupId})"><span class="set-ic">${icon('trash',21)}</span><span class="grow">${L('مسح الشات','Clear chat')}</span>${chev}</button>
+    </div>
+    <div class="room-set-group">
+      ${row('bell',L('إشعارات هذه الغرفة','Notifications for this room'),notifyLabel(prefs.notify),'openPrivateGroupNotify('+groupId+')')}
+      <div class="set-row"><span class="set-ic">${icon('pin',21)}</span><span class="grow">${L('تثبيت في دردشاتي','Pin to My Chats')}</span><button class="switch ${prefs.pinned?'on':''}" onclick="togglePrivateGroupPin(${groupId},this)" aria-label="${L('تثبيت في دردشاتي','Pin to My Chats')}"></button></div>
+      ${row('chat',L('ستايل فقاعة الشات','Chat Bubble Style'),'','openGroupBubble('+groupId+')','<span class="bubble-preview" style="'+bubbleCss(prefs.bubble==='basic'?'':(prefs.bubble||''))+'">Aa</span>')}
+      ${row('image',L('تغيير الخلفية','Change Background'),'','openPrivateGroupBackground('+groupId+')','<span class="bg-preview" style="'+(prefs.background?bgCss(prefs.background):'background:linear-gradient(150deg,#7c3aed,#241a52)')+'"></span>')}
+    </div>
+    ${owner?`<div class="room-set-group">
+      <div class="set-row"><span class="set-ic">${icon('edit',21)}</span><span class="grow">${L('اسم القروب','Group name','Nombre del grupo')}</span></div>
+      <div style="display:flex;gap:8px;padding:0 14px 14px"><input id="pgRename" maxlength="60" value="${esc(g.name||'')}" placeholder="${L('اسم القروب','Group name','Nombre del grupo')}" style="flex:1">
+      <button class="btn primary" onclick="renamePrivateGroup(${groupId})">${L('حفظ الاسم','Save name','Guardar nombre')}</button></div>
+    </div>`:''}
+    ${!owner&&g.myStatus==='member'?`<button class="leave-conv" onclick="leavePrivateGroup(${groupId})">${L('مغادرة القروب','Leave group','Salir del grupo')}</button>`:''}
+    <div style="height:30px"></div>
+  </div>`;
+  window.scrollTo(0,0);
+}
+function openPrivateGroupNotify(groupId){
+  const cur=pgSettingsData?pgSettingsData.prefs.notify:'all';
+  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:right" onclick="setPrivateGroupNotify(${groupId},'${v}')">${cur===v?icon('check',18):'○'} ${l}<br><span class="muted">${sub}</span></button>`;
+  openSheet(`<h3>${icon('bell',18)} ${L('إشعارات هذه الغرفة','Notifications for this room')}</h3>
+    ${opt('all',L('كل الرسائل','All messages'),L('إشعار عند كل رسالة جديدة','Notify on every new message'))}
+    ${opt('mentions',L('المنشن فقط','Mentions only'),L('إشعار إذا ذُكرت بـ @ فقط','Notify only when mentioned'))}
+    ${opt('mute',L('كتم الإشعارات','Mute notifications'),L('لن تصلك إشعارات من هذه المحادثة','No notifications from this chat'))}
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+async function setPrivateGroupNotify(groupId,notify){
+  try{await post('/api/private-groups/'+groupId+'/settings',{notify});closeSheet();toast(L('انحفظ إعداد الإشعارات','Notification setting saved'));openPrivateGroupSettings(groupId);}
+  catch(e){toast(e.message);}
+}
+async function togglePrivateGroupPin(groupId,btn){
+  const on=!btn.classList.contains('on');
+  try{await post('/api/private-groups/'+groupId+'/settings',{pinned:on});btn.classList.toggle('on',on);
+    if(pgSettingsData)pgSettingsData.prefs.pinned=on;
+    toast(on?L('ثُبتت المحادثة أعلى دردشاتي','Chat pinned to top of My Chats'):L('أُلغي تثبيت المحادثة','Chat unpinned'));}
+  catch(e){toast(e.message);}
+}
+function openPrivateGroupBackground(groupId){
+  const cur=pgSettingsData?pgSettingsData.prefs.background:'';
+  openSheet(`<h3>${icon('image',18)} ${L('تغيير الخلفية','Change Background')}</h3>
+    <p class="muted" style="line-height:1.8">${L('خلفية تظهر خلف رسائل هذه المحادثة عندك.','A background shown behind this chat’s messages for you.')}</p>
+    ${bgPickerHtml(cur||'','pickPrivateGroupBg')}
+    <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
+}
+async function pickPrivateGroupBg(val){
+  const d=pgSettingsData;if(!d)return;
+  if(val==='upload'){pickImage(async img=>{try{await post('/api/private-groups/'+d.groupId+'/settings',{background:img});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openPrivateGroupSettings(d.groupId);}catch(e){toast(e.message);}},900);return;}
+  try{await post('/api/private-groups/'+d.groupId+'/settings',{background:val});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openPrivateGroupSettings(d.groupId);}
+  catch(e){toast(e.message);}
+}
+async function openPrivateGroupFavMessages(groupId){
+  try{const d=await api('/api/private-groups/'+groupId+'/favorites');
+    openSheet(`<h3>${icon('star',18)} ${L('الرسائل المفضلة','Favorite messages')}</h3>
+      ${d.messages.length?d.messages.map(m=>`<div class="mrow">${avatar(m.author,34)}
+        <span class="grow" onclick="closeSheet();openPrivateGroup(${groupId},${m.id})" style="cursor:pointer">
+        <b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span></div>`).join('')
+        :'<p class="muted" style="text-align:center;padding:18px;line-height:1.9">'+L('لا رسائل مفضلة بعد. اضغط مطوّلًا على أي رسالة واختر «تفضيل الرسالة».','No favorite messages yet. Long-press any message and choose Favorite message.')+'</p>'}
+      <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);}
+  catch(e){toast(e.message);}
+}
+function openPrivateGroupClear(groupId){
+  openSheet(`<h3>${icon('trash',18)} ${L('مسح الشات','Clear chat')}</h3>
+    <p class="muted" style="line-height:1.9">${L('تختفي الرسائل القديمة من شاشتك فقط وتبقى عند البقية.','Old messages disappear from your screen only and stay with the others.')}</p>
+    <button class="btn red block" style="margin-top:12px" onclick="clearPrivateGroupChat(${groupId})">${L('مسح الشات من عندي فقط','Clear chat for me only')}</button>
+    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+}
+async function clearPrivateGroupChat(groupId){
+  try{await post('/api/private-groups/'+groupId+'/clear',{});closeSheet();toast(L('مُسح الشات من عندك فقط','Chat cleared for you only'));openPrivateGroup(groupId);}
+  catch(e){toast(e.message);}
 }
 async function renamePrivateGroup(groupId){
   const name=($('#pgRename')||{}).value||'';
-  try{await post('/api/private-groups/'+groupId+'/settings',{name});closeSheet();openPrivateGroup(groupId);}
+  try{await post('/api/private-groups/'+groupId+'/settings',{name});toast(L('انحفظ اسم القروب','Group name saved','Nombre guardado'));openPrivateGroupSettings(groupId);}
   catch(e){toast(e.message);}
 }
 async function togglePrivateGroupSetting(groupId,key,value){
