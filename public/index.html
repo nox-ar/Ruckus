@@ -4767,6 +4767,13 @@ html[data-app-theme] .search-plain-btn{color:var(--at-text)}
 html[data-app-theme] .uni-search,html[data-app-theme] .gc-search{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text);box-shadow:none}
 html[data-app-theme] .uni-search .lang-dd-btn,html[data-app-theme] .gc-search .lang-dd-btn{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
 .search-plain-btn{width:40px;height:40px;min-width:40px;min-height:40px}
+/* Post/wiki pages are their own fixed scroll container (2026-12-21):
+   window-scroll resets kept losing to iOS momentum/anchoring, so the
+   page opened parked at the comments. A fresh container always starts
+   at scrollTop 0 — top bar, then the title. */
+.post-page,.wiki-entry-page{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,var(--phone-w,480px));margin:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;overflow-anchor:none;z-index:58;scrollbar-width:none}
+.post-page::-webkit-scrollbar,.wiki-entry-page::-webkit-scrollbar{display:none}
+.wiki-entry-page{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -7254,7 +7261,8 @@ function navSnapshotTop(){
   const top=navTop();if(!top||!view)return;
   const html=view.innerHTML||'';
   if(html&&html.length<420000&&!/جاري فتح|Loading…/.test(html.slice(0,120)))top.html=html;
-  top.scrollY=window.scrollY||0;
+  const box=typeof postScrollEl==='function'?postScrollEl():null;
+  top.scrollY=box?box.scrollTop:(window.scrollY||0);
 }
 function recordScreen(desc,opts={}){
   if(!me||!desc)return;
@@ -7328,7 +7336,10 @@ async function restoreNavEntry(entry){
     else if(desc.cid)await openCommunity(desc.cid,'trend',true);
     else await renderDiscover();
   }finally{navRestoring=false;}
-  if(!['room','dm','live','member','globalProfile'].includes(desc.type))pageScrollTo(entry.scrollY||0);
+  if(desc.type==='postPage'||desc.type==='wikiEntry'){
+    const box=typeof postScrollEl==='function'?postScrollEl():null;
+    if(box)box.scrollTop=entry.scrollY||0;
+  }else if(!['room','dm','live','member','globalProfile'].includes(desc.type))pageScrollTo(entry.scrollY||0);
 }
 function navOverlayOpen(){
   return $('#drawerWrap').classList.contains('open')||$('#profileCardWrap').classList.contains('open')
@@ -10167,9 +10178,9 @@ async function openWikiEntry(pid,cid){
   wikiEntryState={pid,cid};startPostPresence(pid);
   closeSheet();
   recordCommunityScreen({type:'wikiEntry',cid,pid});syncGlobalNav();
-  pageScrollTo(0);
   view.innerHTML=wikiEntryHtml(p,cid);
-  scrollPageTop(()=>wikiEntryState&&wikiEntryState.pid===pid);
+  {const box=postScrollEl();if(box)box.scrollTop=0;
+   requestAnimationFrame(()=>{const b=postScrollEl();if(b&&wikiEntryState&&wikiEntryState.pid===pid)b.scrollTop=0;});}
   bindPosts(async()=>{
     try{const d=await api('/api/communities/'+cid);commData=d;curComm=d.community;
       const fresh=d.posts.find(x=>x.id===pid);if(fresh)window._postCache[pid]=fresh;}catch(e){}
@@ -10758,14 +10769,12 @@ function postPageContentHtml(p,cid){
   return html;
 }
 function scrollPageTop(guard){if(!guard||guard())pageScrollTo(0);}
+function postScrollEl(){return document.querySelector('.post-page,.wiki-entry-page');}
 function scrollPostToTitle(pid){
+  const el=postScrollEl();if(el)el.scrollTop=0;
   requestAnimationFrame(()=>{
     if(!postPageState||postPageState.pid!==pid)return;
-    const el=document.querySelector('.post-page-title')||document.querySelector('.post-page-author');
-    const bar=document.querySelector('.post-page-top');
-    if(!el){pageScrollTo(0);return;}
-    const y=el.getBoundingClientRect().top+window.scrollY-(bar?bar.offsetHeight:0)-10;
-    pageScrollTo(Math.max(0,y));
+    const box=postScrollEl();if(box)box.scrollTop=0;
   });
 }
 async function openPostPage(pid,cid){
@@ -10779,7 +10788,6 @@ async function openPostPage(pid,cid){
   postPageState={pid,cid};wikiEntryState=null;startPostPresence(pid);
   closeSheet();
   recordCommunityScreen({type:'postPage',cid,pid});syncGlobalNav();
-  pageScrollTo(0);
   const photos=postPhotos(p);
   const canDonate=!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false;
   view.innerHTML=`<div class="post-page" data-post="${p.id}" data-comm="${cid}">
