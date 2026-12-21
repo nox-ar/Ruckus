@@ -2577,7 +2577,8 @@ body.kb-open .composer{padding-bottom:8px}
 .custom-sticker-img{display:block;object-fit:contain;border-radius:12px}
 .sticker-create-cell{width:100%;min-height:104px;border:2px dashed #c7c7d1;border-radius:14px;color:#555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:calc(12px*var(--fs,1));padding:8px 2px}
 .sticker-create-cell small{font-weight:600;color:#999;font-size:calc(10px*var(--fs,1))}
-.sticker-del{position:absolute;top:0;inset-inline-end:2px;color:#e5484d;padding:3px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0002}
+.sticker-del{position:absolute;top:2px;inset-inline-end:4px;color:#e5484d;padding:3px;background:none;border:0;box-shadow:none;display:none;z-index:2}
+.sticker-cell.show-del .sticker-del{display:block}
 .chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:14px;margin:2px 0;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .sticker-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .sticker-msg img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
@@ -14895,10 +14896,19 @@ function closeStickerPanel(){
   stickerPanelState=null;const p=$('#stickerPanel');if(p)p.classList.add('hidden');
   document.body.classList.remove('sticker-open');
 }
+let stickerLpTimer=null,stickerLpFired=false;
+function stickerLongPress(el,ev){
+  stickerLpFired=false;clearTimeout(stickerLpTimer);
+  stickerLpTimer=setTimeout(()=>{stickerLpFired=true;
+    document.querySelectorAll('.sticker-cell.show-del').forEach(c=>c.classList.remove('show-del'));
+    const cell=el.closest('.sticker-cell');if(cell)cell.classList.add('show-del');
+    if(navigator.vibrate)navigator.vibrate(10);},450);
+}
+function stickerLongPressEnd(){clearTimeout(stickerLpTimer);}
 function stickerCell(st){
   const fav=stickerStore.get('fav').includes(st.id);
   return `<div class="sticker-cell">
-    <button class="sticker-pick" title="${esc(st.label)}" onclick="sendStickerFromPanel('${st.id}')">${stickerArt(st,72)}<small>${esc(st.label)}</small></button>
+    <button class="sticker-pick" title="${esc(st.label)}" onclick="sendStickerFromPanel('${st.id}')" ${st.custom?`onpointerdown="stickerLongPress(this,event)" onpointerup="stickerLongPressEnd()" onpointerleave="stickerLongPressEnd()" oncontextmenu="event.preventDefault()"`:''}>${stickerArt(st,72)}<small>${esc(st.label)}</small></button>
     ${st.custom?`<button class="sticker-del" title="${L('حذف الملصق','Delete sticker')}" onclick="deleteCustomSticker('${st.id}')">${icon('trash',15)}</button>`
       :`<button class="sticker-fav ${fav?'on':''}" title="مفضلة" onclick="toggleStickerFav('${st.id}')">${icon(fav?'star':'star-o',16)}</button>`}
   </div>`;
@@ -15181,7 +15191,7 @@ async function sendChatImage(image,ctx){
   try{await sendChatPayload({type:'image',image,quoteId:q?q.id:null},{type:'image',body:'صورة',image});}
   catch(e){/* failed bubble stays with retry */}
 }
-async function sendStickerFromPanel(stickerId){
+async function sendStickerFromPanel(stickerId){if(stickerLpFired){stickerLpFired=false;return;}
   const st=stickerPanelState; if(!st)return;
   stickerStore.set('recent',[stickerId,...stickerStore.get('recent').filter(x=>x!==stickerId)]);
   if(!chatState||chatState.target!==st.target||chatState.id!==st.id){
