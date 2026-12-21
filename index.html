@@ -2308,19 +2308,19 @@ html[data-appearance="dark"] .mc-chip.on{background:#7c3aed;color:#fff}
 /* Global chats page shape (user reference): avatar + search pill +
    bell, community icon strip (Recent / Global / my communities),
    All/Unread/Live/Pinned chips, Live now cards, Conversations. */
-.gc-top{display:flex;align-items:center;gap:10px;padding:calc(12px + var(--sat,0px)) 14px 8px}
-.gc-search{flex:1;display:flex;align-items:center;gap:9px;height:48px;background:#ffffff14;border:1px solid #ffffff24;border-radius:999px;padding:0 6px 0 16px;min-width:0;box-shadow:inset 0 1px 0 #ffffff14}
-[dir="rtl"] .gc-search{padding:0 16px 0 6px}
+.gc-top{display:flex;align-items:center;gap:9px;padding:calc(10px + var(--sat,0px)) 14px 6px}
+.gc-search{flex:1;display:flex;align-items:center;gap:8px;height:44px;background:#ffffff14;border:1px solid #ffffff24;border-radius:999px;padding:0 5px 0 14px;min-width:0;box-shadow:inset 0 1px 0 #ffffff14}
+[dir="rtl"] .gc-search{padding:0 14px 0 5px}
 .gc-search:focus-within{border-color:#ffffff45;background:#ffffff1c}
 .gc-search>.gc-search-ic{flex:none;display:flex;opacity:.75}
-.gc-search input{flex:1;background:none;border:0;outline:0;color:inherit;padding:0;height:100%;font-size:max(16px,calc(15px*var(--fs,1)));font-weight:600;min-width:0;-webkit-appearance:none;appearance:none}
+.gc-search input{flex:1 1 auto;width:auto;margin:0;background:transparent;border:0;border-radius:0;outline:0;color:inherit;padding:0;height:100%;line-height:1;font-size:max(16px,calc(15px*var(--fs,1)));font-weight:600;min-width:0;-webkit-appearance:none;appearance:none}
 .gc-search input::placeholder{color:inherit;opacity:.55;font-weight:600}
 .gc-search input::-webkit-search-cancel-button,.gc-search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
 .gc-search .lang-dd{flex:none}
-.gc-search .lang-dd-btn{background:#ffffff17;border:1px solid #ffffff1f;border-radius:999px;padding:7px 11px;color:inherit;font-weight:900;font-size:calc(13px*var(--fs,1));letter-spacing:.4px;min-height:36px}
-.gc-search .lang-dd-btn .flag{width:22px;height:15px}
+.gc-search .lang-dd-btn{background:#ffffff17;border:1px solid #ffffff1f;border-radius:999px;padding:5px 10px;color:inherit;font-weight:900;font-size:calc(12.5px*var(--fs,1));letter-spacing:.4px;min-height:32px;height:32px}
+.gc-search .lang-dd-btn .flag{width:20px;height:14px}
 .gc-search .lang-dd-menu{z-index:300}
-.gc-bell{position:relative;flex:none;background:none;border:0;color:inherit;cursor:pointer;padding:4px}
+.gc-bell{position:relative;flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;padding:0}
 .gc-strip{display:flex;gap:14px;overflow-x:auto;padding:12px 14px 4px;scrollbar-width:none}
 .gc-strip::-webkit-scrollbar{display:none}
 .gc-scope{flex:none;width:62px;background:none;border:0;color:inherit;cursor:pointer;text-align:center;padding:0}
@@ -13223,9 +13223,9 @@ async function renderChats(fresh=false){
     <span class="act">${(l.participants||[]).slice(0,3).map(p=>avatar(p.user||p,24,'',{noDot:true,noFrame:true})).join('')}<span>${(l.participants||[]).length} ${L('نشط الآن','active now','activos ahora')}</span></span></button>`;
   view.innerHTML=`
   <div class="gc-top">
-    <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,42,'',{frame:true})}</button>
+    <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,40,'',{frame:true})}</button>
     <div class="gc-search"><span class="gc-search-ic">${icon('search',19)}</span><input id="chatSearch" type="search" placeholder="${L('بحث','Search','Buscar')}" oninput="filterChatList(this.value)" autocomplete="off">${languageSwitcherHtml()}</div>
-    <button class="gc-bell" aria-label="${L('التنبيهات','Notifications')}" onclick="openNotifications()">${icon('bell',26)}</button>
+    <button class="gc-bell" aria-label="${L('التنبيهات','Notifications')}" onclick="openNotifications()">${icon('bell',24)}</button>
   </div>
   <div class="gc-strip">
     ${scopeBtn('recent',icon('refresh',27),L('الأخيرة','Recent','Recientes'))}
