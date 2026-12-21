@@ -35,6 +35,11 @@ const BREVO_API_KEY=(process.env.BREVO_API_KEY||'').trim();
 const BREVO_SENDER_EMAIL=(process.env.BREVO_SENDER_EMAIL||'').trim().toLowerCase();
 const BREVO_SENDER_NAME=(process.env.BREVO_SENDER_NAME||'Saudimino').trim()||'Saudimino';
 const BREVO_API_URL=(process.env.BREVO_API_URL||'https://api.brevo.com/v3/smtp/email').trim();
+// Resend backup provider: used automatically when Brevo fails (e.g. its
+// sending suspension) or is not configured. Key in env only.
+const RESEND_API_KEY=(process.env.RESEND_API_KEY||'').trim();
+const RESEND_SENDER_EMAIL=(process.env.RESEND_SENDER_EMAIL||'ruckus@ruckusar.site').trim().toLowerCase();
+const RESEND_API_URL=(process.env.RESEND_API_URL||'https://api.resend.com/emails').trim();
 // Official site inbox: contact/report tickets are delivered here (not to
 // the personal Brevo sender address). SUPPORT_INBOX_EMAIL overrides it.
 const SUPPORT_INBOX_EMAIL=(process.env.SUPPORT_INBOX_EMAIL||'ruckusar2030@gmail.com').trim().toLowerCase();
@@ -391,9 +396,9 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,privateGroup:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,privateGroup:0,teamApplication:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],privateGroups:[] };
+    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],privateGroups:[],teamApplications:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 // The HTTP port opens immediately at boot (Render's deploy port scan
@@ -499,7 +504,12 @@ function normalize(){
       reply:clean(t.reply,4000),repliedAt:+t.repliedAt||0,repliedBy:+t.repliedBy||0,staffName:clean(t.staffName,60),
       emailSent:!!t.emailSent,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
     .slice(-2000);
-  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets'}[k]]||[]).map(x=>x.id||0)), 0);
+  state.teamApplications=(Array.isArray(state.teamApplications)?state.teamApplications:[])
+    .filter(a=>a&&+a.id>0)
+    .map(a=>({id:+a.id,userId:+a.userId||0,email:canonicalEmail(a.email).slice(0,160),
+      message:clean(a.message,2000),createdAt:+a.createdAt||0,updatedAt:+a.updatedAt||+a.createdAt||0}))
+    .filter(a=>a.email&&a.message).slice(-2000);
+  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets',teamApplication:'teamApplications'}[k]]||[]).map(x=>x.id||0)), 0);
   state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.appearance;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appSettings:sanitizeAppSettings(u.appSettings),pinSalt:typeof u.pinSalt==='string'?u.pinSalt:'',pinHash:typeof u.pinHash==='string'?u.pinHash:'',pinAttempts:Math.max(0,Math.trunc(+u.pinAttempts||0)),pinLockedUntil:+u.pinLockedUntil||0,lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],pendingPeakParties:Array.isArray(u.pendingPeakParties)?u.pendingPeakParties.filter(x=>x&&+x.communityId>0&&[10,25,50].includes(+x.threshold)).map(x=>({communityId:+x.communityId,threshold:+x.threshold,at:+x.at||0})).slice(-10):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
@@ -1662,12 +1672,13 @@ function sanitizeEmailCode(v){
   if(!out.hash&&!out.lastSentAt&&!out.sendCount)return null;
   return out;
 }
-const brevoConfigured=()=>!!(BREVO_API_KEY&&BREVO_SENDER_EMAIL);
+const resendConfigured=()=>!!RESEND_API_KEY;
+const brevoConfigured=()=>!!((BREVO_API_KEY&&BREVO_SENDER_EMAIL)||resendConfigured());
 // Safe in-memory diagnostics for the developer settings: last Brevo
 // outcome (HTTP status + Brevo code/message only — never the API key
 // or any verification code), so a silent send failure is visible.
 let lastBrevoError=null,lastBrevoOkAt=0;
-const brevoDiagView=()=>({configured:brevoConfigured(),
+const brevoDiagView=()=>({configured:brevoConfigured(),resendConfigured:resendConfigured(),
   senderEmail:BREVO_SENDER_EMAIL||'',lastOkAt:lastBrevoOkAt,
   lastError:lastBrevoError});
 function recordBrevoError(e){
@@ -1816,7 +1827,7 @@ function officialEmailHtml({typeLabel,staffName,body}){
     +'</td></tr></table></body></html>';
 }
 const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+code).digest('hex');
-function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
+function sendBrevoEmailOnce(toEmail,toName,subject,text,opts={}){
   return new Promise((resolve,reject)=>{
     let url;try{url=new URL(BREVO_API_URL);}catch(e){return reject(new Error('bad brevo url'));}
     subject=brandText(subject);text=brandText(text);
@@ -1851,6 +1862,49 @@ function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
     req.on('error',e=>reject(Object.assign(e,{brevoMessage:e.message})));
     req.end(payload);
   });
+}
+function sendResendEmail(toEmail,toName,subject,text,opts={}){
+  return new Promise((resolve,reject)=>{
+    let url;try{url=new URL(RESEND_API_URL);}catch(e){return reject(new Error('bad resend url'));}
+    subject=brandText(subject);text=brandText(text);
+    const payload=JSON.stringify({from:brandName()+' <'+RESEND_SENDER_EMAIL+'>',
+      to:[toEmail],
+      ...(opts.replyToEmail?{reply_to:opts.replyToEmail}:{}),
+      ...(opts.attachment&&opts.attachment.content?{attachments:[{filename:opts.attachment.name||'attachment.jpg',content:opts.attachment.content}]}:{}),
+      subject,text,
+      html:opts.htmlContent?brandText(opts.htmlContent)
+        :'<div dir="auto" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9;color:#1d1547">'
+        +text.split('\n').map(l=>l.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('<br>')+'</div>'});
+    const lib=url.protocol==='http:'?http:https;
+    const req=lib.request(url,{method:'POST',headers:{Authorization:'Bearer '+RESEND_API_KEY,
+      'Content-Type':'application/json',Accept:'application/json',
+      'Content-Length':Buffer.byteLength(payload)}},r=>{
+      let d='';r.setEncoding('utf8');
+      r.on('data',c=>{d+=c;if(d.length>1e5)req.destroy(new Error('response too large'));});
+      r.on('end',()=>{
+        if(r.statusCode<200||r.statusCode>=300){
+          let message='';try{message=String(JSON.parse(d).message||'');}catch(_){}
+          return reject(Object.assign(new Error('resend '+r.statusCode),
+            {status:r.statusCode,brevoCode:'resend',brevoMessage:message||d.slice(0,200)}));
+        }
+        let messageId='';try{messageId=String(JSON.parse(d).id||'');}catch(_){}
+        lastBrevoOkAt=now();lastBrevoError=null;
+        resolve({ok:true,messageId,provider:'resend'});
+      });
+    });
+    req.setTimeout(8000,()=>req.destroy(new Error('resend timeout')));
+    req.on('error',e=>reject(Object.assign(e,{brevoMessage:e.message})));
+    req.end(payload);
+  });
+}
+// Brevo first, Resend automatically when Brevo fails or is unconfigured.
+async function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
+  if(BREVO_API_KEY&&BREVO_SENDER_EMAIL){
+    try{return await sendBrevoEmailOnce(toEmail,toName,subject,text,opts);}
+    catch(e){ if(!resendConfigured())throw e; recordBrevoError(e); }
+  }
+  if(resendConfigured())return sendResendEmail(toEmail,toName,subject,text,opts);
+  throw new Error('email not configured');
 }
 // Issue + send a fresh code of the given kind ('verify' | 'reset').
 // Respects the resend cooldown and a daily cap per kind; returns
@@ -2414,6 +2468,10 @@ function developerData(me){
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
   return {coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,testBots:testBotsView(),stats:developerStats(),wheel:wheelSettingsView(),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
+    teamApplications:(state.teamApplications||[]).slice().sort((a,b)=>(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt)).slice(0,200)
+      .map(a=>{const u=a.userId?userById(a.userId):null;return {id:a.id,email:a.email,message:a.message,
+        createdAt:a.createdAt,updatedAt:a.updatedAt||a.createdAt,
+        user:u?{id:u.id,name:u.name,username:u.username}:null};}),
     listingRequests:state.communities.filter(c=>c.listing==='pending'||c.listing==='rejected')
       .sort((a,b)=>(b.listingSubmittedAt||0)-(a.listingSubmittedAt||0)).map(c=>{
         const agentM=state.memberships.find(m=>m.communityId===c.id&&m.role==='agent'&&isActiveMembership(m));
@@ -4782,6 +4840,43 @@ async function api(req,res,url){
       notify(dev.id,'support-ticket','رسالة تواصل جديدة '+supportTicketCode(ticket)+': '+title,'support-ticket:'+ticket.id,null,{fromId:me?me.id:null});
     save();
     return send(res,201,{ok:true,ticket:supportTicketView(ticket)});
+  }
+  // Arabic-team application link (/team-ar): anyone can apply with a
+  // contact email + a free-text note on whether they are interested.
+  // Stored for developer settings, developers notified, and emailed to
+  // the site inbox when Brevo is configured. Re-applying with the same
+  // email updates the existing application instead of duplicating it.
+  if(route==='team/apply'&&method==='POST'){
+    const email=canonicalEmail(body.email||(me?me.email:''));
+    const message=clean(body.message,2000);
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      return send(res,400,{error:'اكتب إيميل تواصل صحيح',field:'email'});
+    if(message.length<2)
+      return send(res,400,{error:'اكتب في المربع هل أنت مهتم أو لا',field:'message'});
+    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+    if(!supportRateOk('team:'+(me?'u'+me.id:'ip'+ip)+':'+email))
+      return send(res,429,{error:'أرسلت طلبات كثيرة — جرّب بعد ساعة'});
+    state.teamApplications=state.teamApplications||[];
+    let app=state.teamApplications.find(a=>a.email===email);
+    if(app){app.message=message;app.userId=me?me.id:app.userId;app.updatedAt=now();}
+    else{app={id:nextId('teamApplication'),userId:me?me.id:0,email,message,createdAt:now(),updatedAt:now()};
+      state.teamApplications.push(app);state.teamApplications=state.teamApplications.slice(-2000);}
+    save();
+    if(brevoConfigured()){
+      try{
+        await sendBrevoEmail(SUPPORT_INBOX_EMAIL,brandName(),
+          'تقديم للفريق العربي: '+email,
+          'وصل تقديم جديد للفريق العربي من رابط https://ruckusar.site/team-ar\n\n'
+          +'إيميل التواصل: '+email+'\n'
+          +(me?('العضو: '+(me.name+' '+(me.username||'')).trim()+' (حساب '+me.id+')\n'):'المرسل: زائر (مو مسجل دخول)\n')
+          +'\nنص التقديم:\n'+message,
+          {replyToEmail:email,replyToName:me?me.name:email});
+      }catch(e){recordBrevoError(e);}
+    }
+    for(const dev of state.users.filter(u=>isDeveloperAccount(u)&&(!me||u.id!==me.id)))
+      notify(dev.id,'team-application','تقديم جديد للفريق العربي: '+email,'team-application:'+app.id,null,{fromId:me?me.id:null});
+    save();
+    return send(res,201,{ok:true});
   }
   // Developer settings: developer accounts only (site owner + Muse QA).
   // Every developer endpoint rejects anyone else with 403 and leaves no
@@ -9391,7 +9486,7 @@ a{color:#2ea6ff;font-weight:700;text-decoration:none}</style></head><body><div c
 // name stays "Saudimino" in the source strings and brandText() maps
 // it to Ruckus (or keeps the legacy identity) at serve time, exactly
 // like /privacy. No member content is exposed here.
-const PUBLIC_PATHS=['/about','/terms','/rules','/privacy','/contact'];
+const PUBLIC_PATHS=['/about','/terms','/rules','/privacy','/contact','/team-ar'];
 function publicNav(current){
   const items=[['/about','عن التطبيق'],['/terms','الشروط'],['/rules','قواعد المحتوى'],['/privacy','الخصوصية'],['/contact','تواصل معنا']];
   return '<nav class="nav">'+items.map(([h,l])=>'<a href="'+h+'"'+(h===current?' aria-current="page" class="on"':'')+'>'+l+'</a>').join('')+'</nav>';
@@ -9549,6 +9644,36 @@ function contactPage(){
   +'<p>نراجع الرسائل ونرد على إيميل الرد الذي تكتبه. البلاغات سرية، ولا نشارك بياناتك مع أطراف '
   +'خارجية إلا لتشغيل الخدمة كما في <a href="/privacy">سياسة الخصوصية</a>.</p>');
 }
+function teamArPage(){
+  return publicPage('/team-ar','التقديم للفريق العربي — Saudimino',
+  'قدّم للانضمام إلى الفريق العربي في Saudimino: اكتب إيميل التواصل ورسالتك.',
+  '<h1>التقديم للفريق العربي</h1>'
+  +'<p>مهتم تنضم للفريق العربي؟ حط إيميل التواصل حقك، واكتب في المربع إذا أنت مهتم أو لا، وأي شي تبي تقوله لنا.</p>'
+  +'<form id="teamForm" style="margin-top:16px">'
+  +'<label for="teamEmail" style="display:block;font-weight:800;color:#1e3a8a;margin-bottom:6px">إيميل التواصل</label>'
+  +'<input id="teamEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="you@example.com" '
+  +'style="width:100%;padding:13px 14px;border:1.5px solid #c7d7fb;border-radius:14px;font-size:16px;text-align:left;background:#fff;color:#14213d">'
+  +'<label for="teamMsg" style="display:block;font-weight:800;color:#1e3a8a;margin:16px 0 6px">هل أنت مهتم؟</label>'
+  +'<textarea id="teamMsg" rows="5" maxlength="2000" placeholder="اكتب هنا إذا أنت مهتم أو لا…" '
+  +'style="width:100%;padding:13px 14px;border:1.5px solid #c7d7fb;border-radius:14px;font-size:16px;background:#fff;color:#14213d;font-family:inherit;resize:vertical"></textarea>'
+  +'<p id="teamErr" style="display:none;color:#dc2626;font-weight:700;margin-top:10px"></p>'
+  +'<button id="teamBtn" type="submit" style="display:block;width:100%;margin-top:16px;background:#2563eb;color:#fff;'
+  +'font-weight:900;font-size:17px;border:0;border-radius:14px;padding:14px;cursor:pointer">إرسال التقديم</button>'
+  +'</form>'
+  +'<div id="teamDone" style="display:none;text-align:center;padding:18px 0 6px">'
+  +'<div style="font-size:44px;line-height:1">✅</div>'
+  +'<h2 style="margin-top:10px">وصل تقديمك</h2>'
+  +'<p>شكرًا لك! بنراجع تقديمك ونتواصل معك على إيميلك.</p></div>'
+  +'<script>document.getElementById("teamForm").addEventListener("submit",async function(e){e.preventDefault();'
+  +'var email=document.getElementById("teamEmail").value.trim(),message=document.getElementById("teamMsg").value.trim();'
+  +'var err=document.getElementById("teamErr"),btn=document.getElementById("teamBtn");'
+  +'err.style.display="none";btn.disabled=true;btn.textContent="جارٍ الإرسال…";'
+  +'try{var r=await fetch("/api/team/apply",{method:"POST",headers:{"Content-Type":"application/json"},'
+  +'body:JSON.stringify({email:email,message:message})});var d=await r.json().catch(function(){return{}});'
+  +'if(!r.ok)throw new Error(d.error||"تعذر الإرسال — جرّب مرة ثانية");'
+  +'document.getElementById("teamForm").style.display="none";document.getElementById("teamDone").style.display="block";'
+  +'}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال التقديم";}});</'+'script>');
+}
 function publicOrigin(req){
   const proto=String(req.headers['x-forwarded-proto']||'https').split(',')[0].trim()||'https';
   const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();
@@ -9557,7 +9682,7 @@ function publicOrigin(req){
 function robotsTxt(req){
   const o=publicOrigin(req);
   return 'User-agent: *\n'
-    +'Allow: /about\nAllow: /terms\nAllow: /rules\nAllow: /privacy\nAllow: /contact\n'
+    +'Allow: /about\nAllow: /terms\nAllow: /rules\nAllow: /privacy\nAllow: /contact\nAllow: /team-ar\n'
     +'Disallow: /api/\nDisallow: /c/\n'
     +(o?'\nSitemap: '+o+'/sitemap.xml\n':'');
 }
@@ -24022,9 +24147,9 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'){
+  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'){
     const page=publicRoute==='/about'?aboutPage():publicRoute==='/terms'?termsPage()
-      :publicRoute==='/rules'?rulesPage():contactPage();
+      :publicRoute==='/rules'?rulesPage():publicRoute==='/team-ar'?teamArPage():contactPage();
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(brandText(page));
   }
