@@ -12956,7 +12956,7 @@ async function renderChats(fresh=false){
 }
 async function openCreateRoomPicker(){
   if(isCommunityLocked())return openCreateRoomIn(lockedCommunityId);
-  await refreshBoot();const mine=boot.communities.filter(c=>c.joined&&!c.archived);
+  await refreshBoot();const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(c=>c.joined)).filter(c=>c.joined&&!c.archived);
   if(!mine.length){toast(L('انضم لمجتمع أولًا','Join a community first'));return;}
   if(mine.length===1)return openCreateRoomIn(mine[0].id);
   openSheet(`<h3>${L('اختر المجتمع','Choose community')}</h3>
@@ -19389,7 +19389,7 @@ function peField(label,input,hint,errId){
 }
 async function chooseCommunityProfileToEdit(tabName='basics'){
   await refreshBoot();
-  const joined=(boot.communities||[]).filter(c=>c.joined&&!c.archived);
+  const joined=((boot.myCommunities&&boot.myCommunities.length)?boot.myCommunities:(boot.communities||[]).filter(c=>c.joined)).filter(c=>c.joined&&!c.archived);
   if(!joined.length){toast('انضم لمجتمع أولًا — تحرير البروفايل داخل كل مجتمع فقط');return;}
   if(joined.length===1)return openProfileEditor('community',joined[0].id,tabName);
   openSheet(`<h3>اختر المجتمع</h3><p class="muted" style="margin-bottom:8px">تحرير البروفايل داخل كل مجتمع فقط، ولكل مجتمع بروفايله الخاص.</p>
@@ -21357,7 +21357,7 @@ function studioCopyText(text){
   else toast(text);
 }
 function studioSwitchCommunity(cid){
-  const mine=((boot&&boot.communities)||[]).filter(x=>x.joined&&!x.archived&&['agent','leader'].includes(x.role));
+  const mine=(((boot&&boot.myCommunities&&boot.myCommunities.length)?boot.myCommunities:(boot&&boot.communities)||[])).filter(x=>x.joined&&!x.archived&&['agent','leader'].includes(x.role));
   if(mine.length<=1){toast(L('ما عندك مجتمع ثاني تقوده حاليًا','You do not lead another community yet'));return;}
   openSheet(`<div class="sheet-head"><b>${L('تبديل المجتمع','Switch community')}</b>
     <button class="icon-btn" onclick="closeSheet()">${icon('x',18)}</button></div>
@@ -22784,6 +22784,8 @@ async function openLeaderStudio(cid,tabName,nav){
   try{d=studioData=await api(`/api/communities/${cid}/studio`);if(studioSeq!==studioNavSeq)return;}
   catch(e){toast(e.message);return;}
   const c=d.community,a=d.analytics;
+  const cSec=c.language==='English'?'en':c.language==='Spanish'?'es':'ar';
+  if(me&&cSec!==section)await setSection(cSec,{rerender:false,keepAppLang:true});
   if(c.archived&&c.role==='agent'&&lockedCommunityId!==c.id){curComm=c;recordScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
   else if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   else{curComm=c;recordCommunityScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
