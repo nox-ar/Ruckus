@@ -1586,6 +1586,15 @@ const userById=id=>state.users.find(u=>u.id===id);
 // Dots/plus-tags are NOT folded, so existing addresses keep working.
 const canonicalEmail=v=>String(v||'').trim().toLowerCase().replace(/@googlemail\.com$/,'@gmail.com');
 const isGmailEmail=v=>/^[^@\s]+@gmail\.com$/.test(canonicalEmail(v));
+/* TEMPORARY (owner, 2026-12-21): email verification is OFF while
+   Brevo sending is suspended — signup accepts any email address with
+   a normal password, no code is sent, and unverified accounts get
+   full access (gift/assistant/onboarding/Google link). Flip back to
+   true to restore Gmail-only signup + code verification; accounts
+   created meanwhile stay unverified internally and will be asked to
+   verify then. Password-reset codes are unaffected. */
+const EMAIL_VERIFICATION_REQUIRED=false;
+const emailGateOpen=u=>!EMAIL_VERIFICATION_REQUIRED||!u||u.emailVerified!==false;
 const findUserByEmail=v=>{const e=canonicalEmail(v);return state.users.find(u=>canonicalEmail(u.email)===e)||null;};
 
 // ---------- Email verification / password reset (Brevo) ----------
@@ -1970,7 +1979,7 @@ function googleSignIn(claims,opts={}){
   // through) a Google identity that happens to share its address:
   // whoever registered it may not own that inbox. The owner verifies
   // by email code first, then linking works as before.
-  if(!user&&byEmail&&byEmail.emailVerified===false)
+  if(EMAIL_VERIFICATION_REQUIRED&&!user&&byEmail&&byEmail.emailVerified===false)
     throw googleAuthError('فيه حساب بهذا الإيميل غير موثّق بعد — وثّقه برمز الإيميل أولًا، وبعدها اربط Google',409);
   const existing=user||byEmail;
   if(existing&&(existing.banned||existing.suspended))
@@ -2674,7 +2683,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?u.emailVerified!==false:undefined,welcomeGiftPending:meId===u.id?u.emailVerified!==false&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?u.emailVerified!==false&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?u.emailVerified!==false&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -5142,10 +5151,9 @@ async function api(req,res,url){
     const name=clean(body.name,40),email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
     if(name.length<2) return send(res,400,{error:'الاسم قصير'});
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res,400,{error:'إيميل غير صحيح'});
-    // New email signups are Gmail-only (googlemail.com canonicalizes
-    // above). Existing accounts on other domains are untouched: they
-    // still log in and reset their password as before.
-    if(!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',field:'email'});
+    // Gmail-only while verification is required; any address while
+    // it is temporarily off (see EMAIL_VERIFICATION_REQUIRED).
+    if(EMAIL_VERIFICATION_REQUIRED&&!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',field:'email'});
     if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل'});
     if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك'});
     if(accountLimitReached(req,null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
@@ -5157,9 +5165,9 @@ async function api(req,res,url){
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,language:['ar','en','es'].includes(body.language)?body.language:'ar',section:['ar','en','es'].includes(body.language)?body.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
     state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'}); touch(user,null);
-    const sent=await issueEmailCode(user,'verify'); save();
+    const sent=EMAIL_VERIFICATION_REQUIRED?await issueEmailCode(user,'verify'):{sent:false}; save();
     return send(res,201,{user:publicUser(user,user.id),
-      emailVerification:{required:true,sent:sent.sent,sendingEnabled:brevoConfigured()}},
+      emailVerification:{required:EMAIL_VERIFICATION_REQUIRED,sent:sent.sent,sendingEnabled:brevoConfigured()}},
       startSession(user.id,req));
   }
   if(route==='login'&&method==='POST'){
@@ -5704,7 +5712,7 @@ async function api(req,res,url){
   // wallet: coin ledger, subscriptions, history, gifts. No real-money gateway yet.
   if(route==='wallet/welcome-gift/claim'&&method==='POST'){
     if(needAuth())return;
-    if(me.emailVerified===false)
+    if(!emailGateOpen(me))
       return send(res,403,{error:'وثّق إيميلك أولًا عشان تستلم هدية الـ67',emailVerified:false});
     if(me.welcomeGiftClaimedAt||!me.welcomeGiftPending)
       return send(res,409,{error:'هدية الترحيب مستلمة من قبل',coins:me.coins,welcomeGiftPending:false});
@@ -5722,7 +5730,7 @@ async function api(req,res,url){
   // tour clears it server-side so it never shows again on any device.
   if(route==='assistant/complete'&&method==='POST'){
     if(needAuth())return;
-    if(me.emailVerified===false)
+    if(!emailGateOpen(me))
       return send(res,403,{error:'وثّق إيميلك أولًا',emailVerified:false});
     me.assistantPending=false;
     if(!me.assistantSeenAt)me.assistantSeenAt=now();
@@ -5735,7 +5743,7 @@ async function api(req,res,url){
   // normal join route. Skipping saves an empty list.
   if(route==='onboarding/interests'&&method==='POST'){
     if(needAuth())return;
-    if(me.emailVerified===false)
+    if(!emailGateOpen(me))
       return send(res,403,{error:'وثّق إيميلك أولًا',emailVerified:false});
     const allowed=['anime','gaming','art','writing','tech','kpop'];
     me.interests=Array.isArray(body.interests)?[...new Set(body.interests.filter(x=>allowed.includes(x)))]:[];
