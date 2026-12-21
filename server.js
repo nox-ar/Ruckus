@@ -1093,6 +1093,11 @@ function applyOfficialAccount(){
   }
   if(!u.emailVerified){u.emailVerified=true;u.emailVerifiedAt=u.emailVerifiedAt||now();}
   if(!u.avatar)u.avatar='/icon-512.png?v=ruckus2';
+  // The global profile shows its own avatar; keep the app logo there too
+  // (a Google sign-in / profile save can leave it blank -> letter fallback).
+  u.globalProfile=u.globalProfile||{};
+  if(!u.globalProfile.avatar)u.globalProfile.avatar='/icon-512.png?v=ruckus2';
+  if(!u.globalProfile.name)u.globalProfile.name=u.name||'Ruckus';
   // Present as a member of the three official forums.
   for(const c of state.communities.filter(x=>x.official)){
     let m=state.memberships.find(x=>x.userId===u.id&&x.communityId===c.id);
