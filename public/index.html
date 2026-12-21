@@ -19032,23 +19032,31 @@ const PROFILE_CARD_PRESETS={
   'preset:navy-circles':['#1e3a8a','#070d2b']};
 async function profileCardData(scope,cid,uid){
   if(scope==='member'){
-    let d=(commData&&commData.community&&commData.community.id===cid)?commData:null;
-    if(!d){d=await api('/api/communities/'+cid);commData=d;}
-    const m=(d.members||[]).find(x=>x.id===uid);
+    /* Per-community card: always fetch THIS community fresh (never reuse
+       a cached commData from another community, e.g. السعودية) and use
+       only this membership's local identity, REP, level and role. */
+    const d=await api('/api/communities/'+cid),c=d.community||{};
+    const m=(d.members||[]).find(x=>x.id===uid)||(d.leftMembers||[]).find(x=>x.id===uid);
     if(!m)throw new Error(L('هذا العضو مو في المجتمع','This member is not in the community'));
-    return {name:memberDisplayName(m,L('عضو','Member')),username:m.username||'',avatar:m.avatar||'',
+    return {scope:'member',communityName:c.name||'',communityLogo:c.logo||'',
+      communityColor:commThemeColor(c),
+      name:memberDisplayName(m,L('عضو','Member')),username:m.username||'',avatar:m.avatar||'',
       accent:m.accentLocal||m.accent||m.color||'#7c5cff',
-      cover:m.cover||'',bg:m.bgLocal||m.bg||'',frame:effectiveFrame(m),
+      cover:'',bg:m.bgLocal||'',frame:effectiveFrame(m),
       role:m.role||null,roleBadgeVisible:m.roleBadgeVisible!==false,
       roleBadgeColors:m.roleBadgeColors,plus:!!m.plus,
       rep:m.rep||0,level:m.level||1,followers:m.followers||0,following:m.following||0};
   }
+  /* Global card: global profile only. No community REP/level may leak in
+     (the server's u.reputation/u.level aggregate every community, which
+     made the global card look like the السعودية community card). */
   const d=await api('/api/users/'+uid),u=d.user,gp=d.globalProfile||{};
-  return {name:gp.name||u.name||L('عضو','Member'),username:u.username||'',avatar:gp.avatar||'',
+  return {scope:'global',communityName:'',communityLogo:'',communityColor:'',
+    name:gp.name||u.name||L('عضو','Member'),username:u.username||'',avatar:gp.avatar||'',
     accent:gp.accent||u.accent||u.color||'#7c5cff',
     cover:gp.cover||'',bg:'',frame:effectiveFrame(u),
     role:null,roleBadgeVisible:true,roleBadgeColors:undefined,plus:!!u.plus,
-    rep:u.reputation||0,level:u.level||1,followers:u.followers||0,following:u.following||0};
+    rep:0,level:0,followers:u.followers||0,following:u.following||0};
 }
 function profileCardFrameRings(frame){
   const css=frameCss(frame)||'';
@@ -19130,6 +19138,42 @@ async function renderProfileCardBlob(data){
   shade.addColorStop(0.52,'rgba(10,6,32,.28)');
   shade.addColorStop(1,'rgba(10,6,32,.78)');
   ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+  /* Scope chip: a community card is branded with ITS community (logo +
+     name + theme colour); the global card says so and names no community. */
+  {
+    const chipText=data.scope==='member'?(data.communityName||L('مجتمع','Community','Comunidad'))
+      :L('الملف العالمي','Global profile','Perfil global');
+    const chipColor=data.scope==='member'?(data.communityColor||'#5b3df0'):'#2563eb';
+    ctx.font='900 40px system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
+    const textW=Math.min(W-260,ctx.measureText(chipText).width);
+    const logoImg=data.scope==='member'&&data.communityLogo
+      ?await profileCardLoadImage(data.communityLogo):null;
+    const logoS=logoImg?56:0,chipH=84,chipW=textW+64+(logoS?logoS+18:0);
+    const chipX=(W-chipW)/2,chipY=64;
+    ctx.save();
+    ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=24;ctx.shadowOffsetY=8;
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(chipX,chipY,chipW,chipH,chipH/2);
+    else ctx.rect(chipX,chipY,chipW,chipH);
+    ctx.fillStyle='rgba(10,6,32,.66)';ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(chipX,chipY,chipW,chipH,chipH/2);
+    else ctx.rect(chipX,chipY,chipW,chipH);
+    ctx.lineWidth=3;ctx.strokeStyle=chipColor;ctx.stroke();
+    const rtlChip=/[\u0600-\u06FF]/.test(chipText);
+    if(logoImg){
+      const lx=rtlChip?chipX+chipW-14-logoS:chipX+14,ly=chipY+(chipH-logoS)/2;
+      ctx.save();ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(lx,ly,logoS,logoS,16);else ctx.rect(lx,ly,logoS,logoS);
+      ctx.clip();profileCardDrawCover(ctx,logoImg,lx,ly,logoS,logoS);ctx.restore();
+    }
+    ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.direction=rtlChip?'rtl':'ltr';
+    ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=10;ctx.shadowOffsetY=2;
+    ctx.fillText(chipText,W/2+(logoS?(rtlChip?-(logoS+18)/2:(logoS+18)/2):0),chipY+chipH/2+2,textW);
+    ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  }
   // Avatar with its frame rings
   const cx=W/2,cy=405,r=185;
   const rings=profileCardFrameRings(data.frame);
@@ -19226,7 +19270,8 @@ async function renderProfileCardBlob(data){
     ctx.fillText(roleText,bx+roleW/2,badgeY+2);
     bx+=roleW+gap;
   }
-  // Level bar: hexagonal badge + progress fill, like the profile level pill
+  // Level bar (community cards only; global has no community level)
+  const showLevel=data.scope==='member';
   const level=Math.max(1,Math.min(20,Math.round(+data.level)||1));
   const rep=Math.max(0,+data.rep||0);
   const prevRep=REP_LEVELS[level-1]||0,nextRep=REP_LEVELS[level]||200000;
@@ -19234,6 +19279,7 @@ async function renderProfileCardBlob(data){
   const hasBadge=!!roleText;
   const levelY=badgeY+(hasBadge?96:34),levelW=440,levelH=78,levelX=cx-levelW/2;
   const rtl=lang==='ar';
+  if(showLevel){
   ctx.save();
   ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=26;ctx.shadowOffsetY=10;
   ctx.beginPath();
@@ -19266,8 +19312,9 @@ async function renderProfileCardBlob(data){
   ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=12;ctx.shadowOffsetY=3;
   ctx.fillText(L('المستوى '+level,'Level '+level),cx+(rtl?-26:26),levelY+2);
   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  }
   // Stats bar: (Popularity) / Following / Followers, like the profile card
-  const statsY=levelY+82,statsH=196,statsX=90,statsW=W-180;
+  const statsY=showLevel?levelY+82:badgeY+150,statsH=196,statsX=90,statsW=W-180;
   ctx.save();
   ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=34;ctx.shadowOffsetY=14;
   ctx.beginPath();
@@ -19282,10 +19329,12 @@ async function renderProfileCardBlob(data){
   else ctx.rect(statsX,statsY,statsW,statsH);
   ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,255,255,.28)';ctx.stroke();
   const fmt=n=>Math.max(0,Math.round(+n)||0).toLocaleString('en-US');
-  const stats=[[fmt(rep),L('(الشعبية)','(Popularity)')],
+  const stats=showLevel?[[fmt(rep),L('(الشعبية)','(Popularity)')],
     [fmt(data.following),L('المتابَعون','Following')],
+    [fmt(data.followers),L('المتابِعون','Followers')]]
+    :[[fmt(data.following),L('المتابَعون','Following')],
     [fmt(data.followers),L('المتابِعون','Followers')]];
-  const colW=statsW/3;
+  const colW=statsW/stats.length;
   stats.forEach(([num,label],i)=>{
     const colCx=rtl?statsX+statsW-colW*(i+0.5):statsX+colW*(i+0.5);
     if(i>0){
