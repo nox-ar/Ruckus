@@ -1628,6 +1628,7 @@ function supportTicketView(t,forDeveloper=false){
   return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,details:t.details,
     replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',status:t.status,
     reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,
+    repliedByName:t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:'',
     createdAt:t.createdAt,updatedAt:t.updatedAt||t.createdAt,
     ...(forDeveloper?{user:u?{id:u.id,name:u.name,username:u.username,email:u.email||''}:null}:{})};
 }
@@ -1644,7 +1645,7 @@ function supportRateOk(key){
 // Table layout + inline styles only, so Gmail renders it as designed.
 const escHtml=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,buttonText,buttonUrl,footerNote}){
+function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,buttonText,buttonUrl,footerNote,statusLabel,statusBg,statusColor,compact,ticketTitle,detailsAccent}){
   // Stacked label-over-value rows: side-by-side RTL cells overlapped in
   // Gmail's dark mode. Every text node carries an explicit color with
   // !important and every cell a bgcolor, so Gmail dark-mode inversion
@@ -1668,21 +1669,23 @@ function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,but
     +'<body style="margin:0;padding:0;background-color:#eef2f8;font-family:Tahoma,Arial,sans-serif">'
     +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef2f8" style="background-color:#eef2f8"><tr><td align="center" style="padding:28px 12px">'
     +'<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#ffffff" class="rk-card" style="width:100%;max-width:560px;background-color:#ffffff !important;border-radius:24px;overflow:hidden">'
-    +'<tr><td bgcolor="#1e40af" class="rk-head" style="background-color:#1e40af !important;background:linear-gradient(180deg,#2563eb,#1e40af);padding:30px 32px 26px;text-align:right">'
+    +'<tr><td bgcolor="#1e40af" class="rk-head" style="background-color:#1e40af !important;background:linear-gradient(180deg,#2563eb,#1e40af);padding:'+(compact?'20px 28px 18px':'30px 32px 26px')+';text-align:right">'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-    +'<td style="vertical-align:middle"><img src="https://ruckusar.site/icon-192.png?v=ruckus1" width="64" height="64" alt="Ruckus" style="display:block;width:64px;height:64px;border-radius:16px;border:0"></td>'
-    +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="color:'+W+' !important;font-family:\'Arial Black\',Arial,Helvetica,sans-serif;font-size:32px;font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1.1;text-align:right">Ruckus</div></td></tr></table>'
-    +'<div style="margin-top:22px;color:'+W+' !important;font-size:24px;font-weight:900;line-height:1.5">'+escHtml(heading)+'</div>'
+    +'<td style="vertical-align:middle"><img src="https://ruckusar.site/icon-192.png?v=ruckus1" width="'+(compact?48:64)+'" height="'+(compact?48:64)+'" alt="Ruckus" style="display:block;width:'+(compact?48:64)+'px;height:'+(compact?48:64)+'px;border-radius:'+(compact?12:16)+'px;border:0"></td>'
+    +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="color:'+W+' !important;font-family:\'Arial Black\',Arial,Helvetica,sans-serif;font-size:'+(compact?26:32)+'px;font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1.1;text-align:right">Ruckus</div></td></tr></table>'
+    +'<div style="margin-top:'+(compact?14:22)+'px;color:'+W+' !important;font-size:'+(compact?20:24)+'px;font-weight:900;line-height:1.5">'+escHtml(heading)+'</div>'
     +(subheading?'<div style="color:#dbeafe !important;font-size:15px;line-height:1.8">'+escHtml(subheading)+'</div>':'')
     +'</td></tr>'
     +'<tr><td bgcolor="#ffffff" class="rk-body" style="background-color:#ffffff !important;padding:26px 32px 30px;text-align:right">'
     +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-    +'<td bgcolor="#ffffff" style="background-color:#ffffff !important;vertical-align:top;text-align:right"><span style="display:inline-block;background-color:#fef3c7;color:#92400e !important;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:800">قيد المراجعة</span></td>'
+    +'<td bgcolor="#ffffff" style="background-color:#ffffff !important;vertical-align:top;text-align:right"><span style="display:inline-block;background-color:'+(statusBg||'#fef3c7')+';color:'+(statusColor||'#92400e')+' !important;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:800">'+escHtml(statusLabel||'قيد المراجعة')+'</span></td>'
     +'<td bgcolor="#ffffff" dir="ltr" style="background-color:#ffffff !important;text-align:left;vertical-align:top"><div class="rk-code" style="color:#1d4ed8 !important;font-size:26px;font-weight:900;line-height:1.2">'+escHtml(code)+'</div>'
     +'<div class="rk-muted" style="color:#5b6b84 !important;font-size:13px">رقم البلاغ</div></td></tr></table>'
     +(rowHtml?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff !important;margin-top:14px;border-top:1px solid #e8edf5">'+rowHtml+'</table>':'')
-    +(details?'<div class="rk-muted" style="margin-top:20px;color:#5b6b84 !important;font-size:15px;font-weight:800;text-align:right">'+escHtml(detailsLabel||'التفاصيل')+'</div>'
-      +'<div dir="auto" style="margin-top:8px;background-color:#f8fafc !important;border:1px solid #e2e8f0;border-radius:16px;padding:16px 18px;color:#1e293b !important;font-size:16px;line-height:1.9;text-align:right;word-break:break-word">'
+    +(ticketTitle?'<div class="rk-muted" style="margin-top:20px;color:#5b6b84 !important;font-size:13px;font-weight:800;text-align:right">عنوان البلاغ</div>'
+      +'<div dir="auto" style="margin-top:2px;color:#101828 !important;font-size:19px;font-weight:900;line-height:1.6;text-align:right;word-break:break-word">'+escHtml(ticketTitle)+'</div>':'')
+    +(details?'<div class="rk-muted" style="margin-top:20px;color:'+(detailsAccent?'#2563eb':'#5b6b84')+' !important;font-size:15px;font-weight:800;text-align:right">'+escHtml(detailsLabel||'التفاصيل')+'</div>'
+      +'<div dir="auto" style="margin-top:8px;background-color:'+(detailsAccent?'#eff6ff':'#f8fafc')+' !important;border:1px solid '+(detailsAccent?'#bfdbfe':'#e2e8f0')+(detailsAccent?';border-right:6px solid #2563eb':'')+';border-radius:16px;padding:16px 18px;color:#1e293b !important;font-size:16px;line-height:1.9;text-align:right;word-break:break-word">'
       +escHtml(details).replace(/\n/g,'<br>')+'</div>':'')
     +(buttonText?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" bgcolor="#2563eb" class="rk-btn" style="background-color:#2563eb !important;border-radius:999px">'
       +'<a href="'+escHtml(buttonUrl||'https://ruckusar.site/')+'" style="display:block;padding:15px 24px;color:#ffffff !important;font-size:17px;font-weight:900;text-decoration:none">'+escHtml(buttonText)+'</a>'
@@ -4904,9 +4907,26 @@ async function api(req,res,url){
         ticket.reply=reply;ticket.repliedAt=now();ticket.repliedBy=me.id;
         if(brevoConfigured()&&ticket.replyEmail){
           try{
-            await sendBrevoEmail(ticket.replyEmail,'','رد Saudimino على بلاغك '+supportTicketCode(ticket),
-              'أهلًا،\n\nردّينا على رسالتك «'+ticket.title+'» ('+supportTicketCode(ticket)+'):\n\n'+reply
-              +'\n\n— فريق Saudimino');
+            const staffName=me.name||'فريق الدعم';
+            const statusLabel=status==='closed'?'تم الحل':status==='replied'?'تم الرد':'قيد المراجعة';
+            const statusGreen=status!=='reviewing';
+            await sendBrevoEmail(ticket.replyEmail,'','رد '+staffName+' — فريق Saudimino على بلاغك '+supportTicketCode(ticket),
+              'رد '+staffName+' — فريق Saudimino\n\n'
+              +'عنوان البلاغ: '+ticket.title+'\n'
+              +'رقم البلاغ: '+supportTicketCode(ticket)+'\n'
+              +'الحالة: '+statusLabel+'\n\n'
+              +'رد الفريق:\n'+reply
+              +'\n\nتقدر ترد من خانة «بلاغاتي» داخل التطبيق: https://ruckusar.site/',
+              {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
+               htmlContent:supportEmailHtml({compact:true,heading:'وصلك رد من فريقنا',
+                 subheading:'رد '+staffName+' — فريق Saudimino',
+                 code:supportTicketCode(ticket),
+                 statusLabel,statusBg:statusGreen?'#dcfce7':'#fef3c7',
+                 statusColor:statusGreen?'#166534':'#92400e',
+                 ticketTitle:ticket.title,
+                 detailsLabel:'رد الفريق',details:reply,detailsAccent:true,
+                 buttonText:'فتح التطبيق',buttonUrl:'https://ruckusar.site/',
+                 footerNote:'تقدر ترد من خانة «بلاغاتي» داخل التطبيق'})});
             emailed=true;
           }catch(e){recordBrevoError(e);}
         }
