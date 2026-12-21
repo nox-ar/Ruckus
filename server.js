@@ -1560,6 +1560,7 @@ function sanitizeAppSettings(raw){
     appTheme:RUCKUS_THEME_KEYS.includes(r.appTheme)?r.appTheme:'',
     appThemeSet:r.appThemeSet===true&&RUCKUS_THEME_KEYS.includes(r.appTheme),
     legacyTheme,
+    fakeAdsTest:!!r.fakeAdsTest,
     legacyThemeSet:r.legacyThemeSet===true||(r.appThemeSet===true&&LEGACY_THEME_KEYS.includes(r.appTheme))};
 }
 function appIdentity(){return state.site&&state.site.identity==='legacy'?'legacy':'ruckus';}
@@ -5302,7 +5303,9 @@ async function api(req,res,url){
       ...(body.dataSaver!==undefined?{dataSaver:!!body.dataSaver}:{}),
       ...(body.accentColor!==undefined?{accentColor:body.accentColor}:{}),
       ...(body.appTheme!==undefined?{appTheme:body.appTheme,appThemeSet:true}:{}),
-      ...(body.legacyTheme!==undefined?{legacyTheme:body.legacyTheme,legacyThemeSet:true}:{})});
+      ...(body.legacyTheme!==undefined?{legacyTheme:body.legacyTheme,legacyThemeSet:true}:{}),
+      /* Fake-ads trial is developer-only; anyone else's flag is forced off. */
+      ...(body.fakeAdsTest!==undefined?{fakeAdsTest:isDeveloperAccount(me)&&!!body.fakeAdsTest}:{})});
     save();
     return send(res,200,{appSettings:sanitizeAppSettings(me.appSettings),site:siteStatusView(),user:publicUser(me,me.id)});
   }
