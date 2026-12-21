@@ -8450,6 +8450,8 @@ function pageScrollTo(y){
      short new page parked at its bottom. A newer pageScrollTo (back
      restore, pull-refresh) cancels this repeat via the token. */
   requestAnimationFrame(()=>{if(seq===pageScrollSeq)jump();});
+  setTimeout(()=>{if(seq===pageScrollSeq)jump();},60);
+  setTimeout(()=>{if(seq===pageScrollSeq)jump();},250);
 }
 function render(){
   clearTimers();closeDrawer();syncGlobalNav();resetPageShift();
@@ -10600,10 +10602,7 @@ function postPageContentHtml(p,cid){
   }
   return html;
 }
-function scrollPageTop(guard){
-  const go=()=>{if(guard&&!guard())return;try{window.scrollTo({left:0,top:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}};
-  go();requestAnimationFrame(go);setTimeout(go,60);setTimeout(go,250);
-}
+function scrollPageTop(guard){if(!guard||guard())pageScrollTo(0);}
 async function openPostPage(pid,cid){
   if(postOpenGate(pid,cid))return;
   let p=(window._postCache||{})[pid];
