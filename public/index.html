@@ -4684,6 +4684,27 @@ html.ruckus-test #splash .splash-ball,html.ruckus-test #splash .splash-burst{dis
 html.ruckus-test #splash .splash-pct{position:static;transform:none;display:block;text-align:center;margin-top:12px;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#e6e1ff;font-size:calc(15px*var(--fs,1));font-weight:700}
 html.ruckus-test #splash .splash-dua{order:2;color:#e6e1ff;font-size:calc(17px*var(--fs,1));font-weight:700;text-shadow:none}
 html.ruckus-test #splash .splash-dua::after{display:none}
+
+/* Modern floating bottom bar (approved preview 2026-12-21): dark glass
+   capsule, transparent line icons (no colored discs), active tab gets a
+   filled capsule behind its icon, press compresses then rebounds with a
+   soft wave. Background stays near-solid (no backdrop-filter) so iOS
+   never repaint-lags it while scrolling. */
+#nav{bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:456px;padding:7px 6px;border:1px solid #ffffff2b;border-radius:28px;background:linear-gradient(180deg,#ffffff1a,#ffffff07),#111827f2;box-shadow:0 18px 44px #000a,inset 0 1px 0 #ffffff2e}
+html[data-app-theme] #nav{background:linear-gradient(180deg,#ffffff1a,#ffffff07),#111827f2;border-color:#ffffff2b}
+#app{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#nav button{color:#c7cede;font-size:calc(11px*var(--fs,1));font-weight:650;padding:2px 0 3px;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html[data-app-theme] #nav button{color:#c7cede}
+#nav button.on{color:#fff;font-weight:850}
+html[data-app-theme] #nav button.on{color:#fff}
+#nav .ic{position:relative;width:54px;height:36px;margin:0 auto 2px;border-radius:18px;color:#dbe4f0;transition:transform .28s cubic-bezier(.2,1.6,.3,1),background-color .2s ease,color .2s ease}
+#nav .ic .ui-icon{width:26px;height:26px}
+#nav button.on .ic{background:linear-gradient(135deg,var(--at-primary,#2563eb),var(--at-accent2,#1d4ed8));color:#fff;box-shadow:0 8px 20px #2563eb55,inset 0 1px 0 #ffffff55;transform:translateY(-2px);animation:navCapsulePop .42s cubic-bezier(.2,1.6,.3,1)}
+#nav button.on .ic::after{content:'';position:absolute;inset:0;border-radius:18px;border:2px solid var(--at-primary,#2563eb);opacity:0;pointer-events:none;animation:navCapsuleWave .55s ease-out}
+#nav button:active .ic{transform:scale(.86);transition-duration:.09s}
+@keyframes navCapsulePop{0%{transform:translateY(2px) scale(.8)}55%{transform:translateY(-4px) scale(1.1)}100%{transform:translateY(-2px) scale(1)}}
+@keyframes navCapsuleWave{0%{opacity:.65;transform:scale(1)}100%{opacity:0;transform:scale(1.28,1.45)}}
+@media (prefers-reduced-motion:reduce){#nav .ic{transition:none}#nav button.on .ic,#nav button.on .ic::after{animation:none}}
 </style>
 </head>
 <body>
@@ -5552,14 +5573,15 @@ function icon(name,size=18,discOverride){
   const sw=s<=16?3.4:s<=24?3.1:2.8;
   return `<svg class="ui-icon" data-icon-name="${name}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.6" fill="${disc}"/><g transform="translate(4.55 4.55) scale(.62)" fill="none" stroke="#fff" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`;
 }
-/* Transparent line icons for the floating community bottom bar only:
+/* Transparent line icons for the floating bottom bars (global + community):
    light-gray outline glyphs with no colored disc, as in the user's
    screenshot. Everywhere else keeps the filled colored discs. */
 function plainIcon(name,size=30){
   const paths={
     menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
     chat:'<path d="M20.5 14.8a3 3 0 0 1-3 3H8l-4.5 3.7V6.5a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M8 8.2h8.5M8 12h5.5"/>',
-    users:'<circle cx="9.2" cy="8.2" r="3.4"/><path d="M3.4 19.6c.7-3.2 2.9-4.8 5.8-4.8s5.1 1.6 5.8 4.8"/><path d="M15.8 5.4a3.4 3.4 0 0 1 0 5.7M17.9 15.1c1.6.7 2.5 2.2 2.8 4.5"/>'
+    users:'<circle cx="9.2" cy="8.2" r="3.4"/><path d="M3.4 19.6c.7-3.2 2.9-4.8 5.8-4.8s5.1 1.6 5.8 4.8"/><path d="M15.8 5.4a3.4 3.4 0 0 1 0 5.7M17.9 15.1c1.6.7 2.5 2.2 2.8 4.5"/>',
+    compass:ICON_PATHS.compass,tools:ICON_PATHS.tools,gamepad:ICON_PATHS.gamepad,store:ICON_PATHS.store,'chat-round':ICON_PATHS.chat
   };
   return `<svg class="ui-icon fb-plain" data-icon-name="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.menu}</svg>`;
 }
@@ -7111,11 +7133,11 @@ function syncGlobalNav(){
     items.forEach(([tabName,iconName,label],i)=>{
       const b=btns[i];if(!b)return;
       const badge=tabName==='chats'?(b.querySelector('.badge-n')||{}).outerHTML||'':'';
-      const sig=tabName+'|'+lang+'|'+(badge?'1':'0');
+      const sig=tabName+'|'+lang+'|'+(badge?'1':'0')+'|plain2';
       if(b.dataset.navSig===sig)return;
       b.dataset.tab=tabName;b.dataset.navSig=sig;b.dataset.navLang=lang;
       b.setAttribute('aria-label',tabName==='developer'?L('إعدادات المطور','Developer settings','Ajustes de desarrollador'):label);
-      b.innerHTML=`<span class="ic"${badge?' style="position:relative"':''}>${icon(iconName,22)}${badge}</span>${label}`;
+      b.innerHTML=`<span class="ic"${badge?' style="position:relative"':''}>${plainIcon(iconName==='chat'?'chat-round':iconName,26)}${badge}</span>${label}`;
     });
   }
 }
@@ -9415,7 +9437,7 @@ async function renderDiscover(){
   const c=comms[bannerIdx];
   const chatsUnread=boot.unread||0;
   const navChats=document.querySelector('#nav button[data-tab="chats"]');
-  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${icon('chat',18)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>${t('chats')}`;
+  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${plainIcon('chat-round',26)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>${t('chats')}`;
   const mine=comms.filter(x=>x.joined);
   const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
   const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
