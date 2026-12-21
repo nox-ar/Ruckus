@@ -1703,6 +1703,63 @@ function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,but
     +'<div style="margin-top:4px;color:#64748b !important;font-size:13px">هذه رسالة تلقائية من نظام البلاغات</div>'
     +'</td></tr></table></body></html>';
 }
+
+// Official outreach email (developer settings): collaboration / job
+// offer / free-form, matching the approved received-email preview —
+// blue Ruckus header with the real logo, type label, greeting, body,
+// contact-type box, visit button and staff signature. Same Gmail
+// dark-mode hardening as the support emails.
+const OFFICIAL_EMAIL_TYPES={collab:'عرض تعاون',job:'عرض وظيفة',free:'إيميل رسمي'};
+const officialEmailRate=new Map(); // developer id -> [timestamps]
+function officialEmailRateOk(id){
+  const t=now(),arr=(officialEmailRate.get(id)||[]).filter(x=>t-x<3600e3);
+  if(arr.length>=30){officialEmailRate.set(id,arr);return false;}
+  arr.push(t);officialEmailRate.set(id,arr);return true;
+}
+function officialEmailHtml({typeLabel,staffName,body}){
+  const W='#ffffff';
+  const paras=String(body||'').split(/\n{2,}/).map(x=>x.trim()).filter(Boolean);
+  const bodyHtml=paras.map((p,i)=>{
+    const html=escHtml(p).replace(/\n/g,'<br>');
+    if(i===0&&p.length<=70)
+      return '<div dir="auto" style="color:#101828 !important;font-size:26px;font-weight:900;line-height:1.6;text-align:right;word-break:break-word">'+html+'</div>';
+    return '<div dir="auto" style="margin-top:18px;color:#334155 !important;font-size:17px;line-height:2;text-align:right;word-break:break-word">'+html+'</div>';
+  }).join('');
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1">'
+    +'<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">'
+    +'<style>:root{color-scheme:light only}'
+    +'@media (prefers-color-scheme:dark){'
+    +'.rk-head{background-color:#1e40af !important}.rk-head div,.rk-head span{color:#ffffff !important}'
+    +'.rk-card,.rk-body{background-color:#ffffff !important}'
+    +'.rk-btn{background-color:#2563eb !important}.rk-btn a{color:#ffffff !important}'
+    +'}</style></head>'
+    +'<body style="margin:0;padding:0;background-color:#eef2f8;font-family:Tahoma,Arial,sans-serif">'
+    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef2f8" style="background-color:#eef2f8"><tr><td align="center" style="padding:28px 12px">'
+    +'<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#ffffff" class="rk-card" style="width:100%;max-width:560px;background-color:#ffffff !important;border-radius:24px;overflow:hidden">'
+    +'<tr><td bgcolor="#1e40af" class="rk-head" style="background-color:#1e40af !important;background:linear-gradient(180deg,#2563eb,#1e40af);padding:26px 32px 22px;text-align:right">'
+    +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+    +'<td style="vertical-align:middle"><img src="https://ruckusar.site/icon-192.png?v=ruckus1" width="58" height="58" alt="Ruckus" style="display:block;width:58px;height:58px;border-radius:15px;border:0"></td>'
+    +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="color:'+W+' !important;font-family:\'Arial Black\',Arial,Helvetica,sans-serif;font-size:30px;font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1.1;text-align:right">Ruckus</div></td></tr></table>'
+    +'<div style="margin-top:14px;color:#dbeafe !important;font-size:15px;font-weight:700;line-height:1.8">إيميل رسمي من فريق التطبيق</div>'
+    +'</td></tr>'
+    +'<tr><td bgcolor="#ffffff" class="rk-body" style="background-color:#ffffff !important;padding:26px 32px 30px;text-align:right">'
+    +'<div style="color:#2563eb !important;font-size:15px;font-weight:900;text-align:right">'+escHtml(typeLabel)+'</div>'
+    +'<div style="margin-top:14px">'+bodyHtml+'</div>'
+    +'<div style="margin-top:24px;background-color:#eff6ff !important;border:1px solid #bfdbfe;border-right:6px solid #2563eb;border-radius:16px;padding:16px 18px;text-align:right">'
+    +'<div style="color:#101828 !important;font-size:16px;font-weight:900;line-height:1.9">نوع التواصل: '+escHtml(typeLabel==='إيميل رسمي'?'تواصل رسمي':typeLabel.replace(/^عرض /,'')+' رسمي')+'</div>'
+    +'<div style="color:#334155 !important;font-size:15px;line-height:1.9">الرد: على هذا الإيميل مباشرة</div></div>'
+    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" bgcolor="#2563eb" class="rk-btn" style="background-color:#2563eb !important;border-radius:999px">'
+    +'<a href="https://ruckusar.site/" style="display:block;padding:15px 24px;color:#ffffff !important;font-size:17px;font-weight:900;text-decoration:none">زيارة تطبيق Ruckus</a>'
+    +'</td></tr></table>'
+    +'<div style="margin-top:26px;border-top:1px solid #e8edf5;padding-top:18px;text-align:right">'
+    +'<div dir="auto" style="color:#101828 !important;font-size:17px;font-weight:900;line-height:1.7">'+escHtml(staffName)+'</div>'
+    +'<div style="color:#64748b !important;font-size:14px;line-height:1.8">فريق Ruckus AR</div></div>'
+    +'</td></tr></table>'
+    +'<div style="margin-top:20px;color:#64748b !important;font-size:13px;line-height:1.9">وصلك هذا الإيميل من <b dir="ltr">Ruckus</b> عبر بريدنا الرسمي<br>'
+    +'<a href="https://ruckusar.site/" dir="ltr" style="color:#2563eb !important;text-decoration:none;font-weight:700">ruckusar.site</a></div>'
+    +'</td></tr></table></body></html>';
+}
 const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+code).digest('hex');
 function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
   return new Promise((resolve,reject)=>{
@@ -4893,6 +4950,45 @@ async function api(req,res,url){
       }catch(e){
         const diag=recordBrevoError(e);
         return send(res,502,{ok:false,configured:true,to:me.email,
+          error:'رفض Brevo الإرسال: '+(diag.message||diag.status||'خطأ غير معروف'),
+          emailDiag:brevoDiagView()});
+      }
+    }
+    if(route==='developer/official-email'&&method==='POST'){
+      // Official outreach (collaboration / job offer / free-form) from
+      // the app mailbox. Developer-only like every route here. The
+      // test button sends the exact same email to the developer's own
+      // address (subject marked تست) so the received shape can be
+      // checked before a real send; it never goes to the typed address.
+      const test=!!body.test;
+      const type=OFFICIAL_EMAIL_TYPES[body.type]?body.type:'free';
+      const typeLabel=OFFICIAL_EMAIL_TYPES[type];
+      const to=test?canonicalEmail(me.email):canonicalEmail(body.to);
+      const recipientName=test?(me.name||''):clean(body.recipientName,80);
+      const staffName=clean(body.staffName,60)||me.name||'فريق Ruckus';
+      const subject=(test?'[تست] ':'')+(clean(body.subject,160)||typeLabel+' — Ruckus');
+      const emailBody=clean(body.body,8000);
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))
+        return send(res,400,{error:test?'إيميل حسابك غير صالح':'اكتب إيميل المستلم صحيح',field:'to'});
+      if(emailBody.length<10)
+        return send(res,400,{error:'اكتب نص الرسالة أولًا',field:'body'});
+      if(!brevoConfigured())
+        return send(res,503,{ok:false,configured:false,
+          error:'متغيرات Brevo غير مكتملة في بيئة الخادم',emailDiag:brevoDiagView()});
+      if(!officialEmailRateOk(me.id))
+        return send(res,429,{error:'أرسلت إيميلات رسمية كثيرة — جرّب بعد ساعة'});
+      try{
+        const r=await sendBrevoEmail(to,recipientName||to,subject,
+          emailBody+'\n\n—\n'+staffName+'\nفريق Ruckus AR\nhttps://ruckusar.site/',
+          {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
+           htmlContent:officialEmailHtml({typeLabel,staffName,body:emailBody})});
+        logAudit(null,me.id,'developer-official-email','site',0,
+          (test?'تست ':'')+typeLabel+' إلى '+to);
+        save();
+        return send(res,200,{ok:true,test,to,type,messageId:r.messageId||'',emailDiag:brevoDiagView()});
+      }catch(e){
+        const diag=recordBrevoError(e);
+        return send(res,502,{ok:false,configured:true,to,
           error:'رفض Brevo الإرسال: '+(diag.message||diag.status||'خطأ غير معروف'),
           emailDiag:brevoDiagView()});
       }
