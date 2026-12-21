@@ -919,6 +919,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .pe-switch input:focus-visible+i{outline:3px solid #2ea6ff;outline-offset:2px}
 .pe-gal-add{aspect-ratio:1;border:2px dashed #ffffff44;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:calc(26px*var(--fs,1));cursor:pointer;color:#cfc9f5}
 .profile2-top{position:relative;padding:10px 12px 0;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 88% -8%,#7c5cff55,transparent 34%),radial-gradient(circle at -12% 34%,#2ea6ff33,transparent 38%),linear-gradient(165deg,#34246f 0%,#1d154d 48%,#120d2e 100%)}
+.profile2-top[style*="url("]:before,.profile2-top[style*="url("]:after,.profile2-top[style^="background:#"]:before,.profile2-top[style^="background:#"]:after{display:none}
 .profile2-top:before,.profile2-top:after{content:'';position:absolute;border-radius:50%;pointer-events:none;z-index:0}.profile2-top:before{width:230px;height:230px;right:-105px;top:92px;background:radial-gradient(circle,#8b5cf633,transparent 68%);border:1px solid #ffffff14}.profile2-top:after{width:170px;height:170px;left:-88px;top:330px;background:radial-gradient(circle,#19b6ff26,transparent 68%);border:1px solid #ffffff10}
 .profile2-bar,.profile2-center,.profile2-ribbons,.profile2-stats{position:relative;z-index:1}
 .profile2-bar{display:flex;align-items:center;gap:10px;min-height:34px}
@@ -17710,9 +17711,9 @@ let profileTab='posts';
 function profileCoverStyle(bg,cover){
   const isImg=v=>typeof v==='string'&&(/^(\/img\/|data:image\/|https?:\/\/)/.test(v));
   const img=isImg(bg)?bg:(isImg(cover)?cover:'');
-  if(img)return `background-image:linear-gradient(180deg,#0003,#120d2e99),url(${img});background-size:cover;background-position:center`;
+  if(img)return `background-image:url(${img});background-size:cover;background-position:center`;
   const col=(typeof bg==='string'&&bg.startsWith('#'))?bg:((typeof cover==='string'&&cover.startsWith('#'))?cover:'');
-  if(col)return `background:radial-gradient(circle at 88% -8%,#7c5cff55,transparent 34%),linear-gradient(165deg,${esc(col)},#1d154d 58%,#120d2e)`;
+  if(col)return `background:${esc(col)}`;
   return 'background:radial-gradient(circle at 88% -8%,#7c5cff55,transparent 34%),radial-gradient(circle at -12% 34%,#2ea6ff33,transparent 38%),linear-gradient(165deg,#34246f 0%,#1d154d 48%,#120d2e 100%)';
 }
 let donateProfileCache={};
@@ -19273,7 +19274,7 @@ async function openGlobalProfile(uid,opts={}){
     globalProfileTab==='stories'?postList(byType(['story']))
     :`${d.wall.map(w=>`<div class="gp-wall-comment">${avatar(w.author,30)}<span><b>${esc(w.author?w.author.name:L('عضو','Member'))}:</b> ${esc(w.body)}</span></div>`).join('')||`<p class="gp-empty">${L('لا تعليقات على الحائط بعد','No wall comments yet')}</p>`}
       ${!isMe?`<div class="row" style="margin-top:9px"><input id="wallBody" placeholder="${L('اكتب على الحائط…','Write on the wall…')}" style="margin:0;background:#ffffff14;color:#fff"><button class="btn primary" onclick="postWall(${u.id})">${L('نشر','Post')}</button></div>`:''}`;
-  const coverStyle=gp.cover?(gp.cover.startsWith('#')?`background:linear-gradient(140deg,${esc(gp.cover)},#241a52)`:`background-image:url(${gp.cover});background-size:cover;background-position:center`):'';
+  const coverStyle=gp.cover?(gp.cover.startsWith('#')?`background:${esc(gp.cover)}`:`background-image:url(${gp.cover});background-size:cover;background-position:center`):'';
   view.innerHTML=`<div class="gp-page">
     <div class="gp-topbar">
       <button class="gp-icon-btn gp-back" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',24)}</button>
@@ -19371,7 +19372,7 @@ function gpeSync(){
 function renderGlobalProfileEditor(){
   if(!gpe)return;recordScreen({type:'globalEditor'});const d=gpe.draft;
   const u={...me,name:d.name,avatar:d.avatar,accent:d.accent,online:true,frame:d.frame==='none'?'':d.frame,frameLocal:d.frame};
-  const coverStyle=d.cover?(d.cover.startsWith('#')?`background:linear-gradient(140deg,${esc(d.cover)},#241a52)`:`background-image:url(${d.cover});background-size:cover;background-position:center`):'';
+  const coverStyle=d.cover?(d.cover.startsWith('#')?`background:${esc(d.cover)}`:`background-image:url(${d.cover});background-size:cover;background-position:center`):'';
   view.innerHTML=`<div class="gp-page">
     <div class="row gpe-head"><button class="icon-btn" onclick="gpeCancel()">‹</button>
       <h2 class="grow" style="font-size:calc(16px*var(--fs,1));text-align:center">${L('تعديل البروفايل العالمي','Edit global profile')}</h2>
