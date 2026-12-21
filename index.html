@@ -1009,6 +1009,12 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .rk-reply{background:#eff6ff;border:1px solid #bfdbfe;border-inline-start:6px solid #2563eb;border-radius:14px;padding:12px 14px;margin-top:12px;line-height:1.8;overflow-wrap:anywhere}
 .rk-reply b{color:#2563eb;display:block;margin-bottom:4px}
 .rk-reply .rk-reply-text{white-space:pre-wrap;color:#1e293b}
+.rk-ticket-head{display:block;width:100%;box-sizing:border-box;background:none;border:0;padding:0;margin:0;font-family:inherit;color:inherit;text-align:start;cursor:pointer}
+.rk-ticket-chev{color:#94a3b8;font-size:calc(15px*var(--fs,1));font-weight:900;transition:transform .18s;display:inline-block}
+.support-ticket.open .rk-ticket-chev{transform:rotate(180deg)}
+.rk-ticket-details{margin-top:12px;background:#f8fafc;border:1px solid #e8edf5;border-radius:14px;padding:12px 14px;line-height:1.8;overflow-wrap:anywhere;white-space:pre-wrap;color:#1e293b}
+.rk-ticket-details b{color:#2563eb;display:block;margin-bottom:4px}
+.rk-ticket-img{display:block;max-width:100%;border-radius:14px;margin-top:12px}
 .rk-reports-foot{text-align:center;color:#64748b;font-size:calc(13px*var(--fs,1));margin:18px 0 4px}
 .rk-reports-empty{text-align:center;color:#64748b;font-weight:700;padding:26px 10px}
 .dev-card.rk-dev-support{background:#eef2f8;border-color:#dbe3f0;color:#101828;padding:0;overflow:hidden}
@@ -9119,7 +9125,7 @@ async function openNotifLink(link,cid,type,fromId){
     }
     await openSupportPage();
     if(supportState&&supportState.tickets&&supportState.tickets.length){
-      supportState.view='list';supportState.sent=null;renderSupportPage();
+      supportState.view='list';supportState.sent=null;supportState.openTicketId=+sup[1];renderSupportPage();
     }
     return true;
   }
@@ -18830,13 +18836,25 @@ function supportStatusLabel(st){
     :st==='closed'?L('تم الحل','Resolved','Resuelto')
     :L('قيد المراجعة','Under review','En revisión');}
 function supportTicketHtml(t){
-  return `<div class="support-ticket">
-    <div class="rk-ticket-top"><span class="rk-ticket-code">${esc(t.code)}</span>
-      <span class="support-status ${esc(t.status)}"><i></i>${supportStatusLabel(t.status)}</span></div>
-    <div class="rk-ticket-title" data-no-i18n>${esc(t.title)}</div>
-    <div class="rk-ticket-meta">${supportTypeLabel(t.type)} - ${notifRelTime(t.createdAt)}</div>
-    ${t.reply?`<div class="rk-reply"><b>${L('رد','Reply from','Respuesta de')} <span data-no-i18n>${esc(t.repliedByName||L('فريق الدعم','Support','Soporte'))}</span> - ${L('فريق','Team','Equipo')} Ruckus</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
+  /* Details (the report text, screenshot and team reply) stay hidden
+     until the member taps the report card. */
+  const open=!!(supportState&&supportState.openTicketId===t.id);
+  return `<div class="support-ticket ${open?'open':''}">
+    <button type="button" class="rk-ticket-head" aria-expanded="${open}" onclick="supportToggleTicket(${t.id})">
+      <span class="rk-ticket-top"><span class="rk-ticket-code">${esc(t.code)}</span>
+        <span class="support-status ${esc(t.status)}"><i></i>${supportStatusLabel(t.status)}</span></span>
+      <span class="rk-ticket-title" style="display:block" data-no-i18n>${esc(t.title)}</span>
+      <span class="rk-ticket-meta" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${supportTypeLabel(t.type)} - ${notifRelTime(t.createdAt)}</span><span class="rk-ticket-chev" aria-hidden="true">⌄</span></span>
+    </button>
+    ${open?`${t.details?`<div class="rk-ticket-details"><b>${L('تفاصيل البلاغ','Report details','Detalles del reporte')}</b><span data-no-i18n>${esc(t.details)}</span></div>`:''}
+    ${t.image?`<img class="rk-ticket-img" src="${esc(t.image)}" alt="">`:''}
+    ${t.reply?`<div class="rk-reply"><b>${L('رد','Reply from','Respuesta de')} <span data-no-i18n>${esc(t.repliedByName||L('فريق الدعم','Support','Soporte'))}</span> - ${L('فريق','Team','Equipo')} Ruckus</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}`:''}
   </div>`;
+}
+function supportToggleTicket(id){
+  if(!supportState)return;
+  supportState.openTicketId=supportState.openTicketId===id?null:id;
+  const y=window.scrollY;renderSupportPage();window.scrollTo(0,y);
 }
 function supportSetFilter(f){supportState.filter=f;renderSupportPage();}
 function supportShowList(){resetStuckZoom();supportState.view='list';supportState.sent=null;renderSupportPage();window.scrollTo(0,0);}
