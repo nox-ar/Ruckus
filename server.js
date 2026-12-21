@@ -8794,7 +8794,7 @@ function liveView(s,meId){
 function privacyPage(lang){
   const en=lang==='en';
   const t=en?{
-    title:'Privacy Policy — Saudimino',h:'Privacy Policy',updated:'Last updated: 19 December 2026',
+    title:'Privacy Policy — Saudimino',h:'Privacy Policy',updated:'Last updated: 21 December 2026',
     intro:'Saudimino is a communities app. This page explains, simply and honestly, what data we store and why.',
     sections:[
       ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
@@ -8805,10 +8805,11 @@ function privacyPage(lang){
       ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
       ['Cookies and device storage','We use HttpOnly session cookies to keep you signed in (one per saved account on this device, up to five, so you can switch accounts), and your language choice is saved on your device (localStorage).'],
       ['Deleting your account and contact','To request deletion of your account and data, or for any privacy question, use the Contact & reports page inside Saudimino (in your global profile menu, or under the sign-in form if you cannot sign in). We verify that the request comes from the account owner, then delete the account and its profile data; some records may remain for a limited time in backups or moderation logs where needed for safety.'],
+      ['Advertising','Saudimino does not currently show third-party ads and does not use your data for advertising. If advertising is enabled later (for example Google AdSense), Google and its partners may use cookies or similar technologies to serve and measure ads on public parts of the service, and this policy will be updated here before that starts, with the consent choices required in your region. Ads will not be placed in private chats, direct messages or live voice/video rooms.'],
       ['Changes','If this policy changes, the updated version will be published on this page with a new date.']],
     home:'Back to Saudimino',other:'العربية',otherHref:'/privacy?lang=ar'
   }:{
-    title:'سياسة الخصوصية — Saudimino',h:'سياسة الخصوصية',updated:'آخر تحديث: 19 ديسمبر 2026',
+    title:'سياسة الخصوصية — Saudimino',h:'سياسة الخصوصية',updated:'آخر تحديث: 21 ديسمبر 2026',
     intro:'Saudimino تطبيق مجتمعات. هذه الصفحة تشرح ببساطة وصدق وش البيانات اللي نخزنها وليش.',
     sections:[
       ['وش نخزن','اسم حسابك واسم المستخدم وإيميلك؛ بروفايلك (الصورة والنبذة والنوت والخلفية وخيارات مشابهة)؛ المجتمعات اللي تنضم لها ودورك فيها؛ المحتوى اللي تنشئه (المنشورات والتعليقات ورسائل الشات والملصقات والرسائل الصوتية)؛ دقائق النشاط والسمعة REP وتسجيل الحضور والعملات وسجل المحفظة؛ التنبيهات؛ وخيارات اللغة والظهور. إذا سجلت بالإيميل، كلمة مرورك تنحفظ مشفرة بـscrypt فقط ولا تنحفظ كنص واضح أبدًا.'],
@@ -8819,24 +8820,212 @@ function privacyPage(lang){
       ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Neon، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
       ['الكوكيز والتخزين على الجهاز','نستخدم كوكي جلسة واحد HttpOnly عشان تبقى مسجل دخولك، واختيار لغتك ينحفظ على جهازك (localStorage).'],
       ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، استخدم صفحة التواصل والبلاغات داخل Saudimino (من قائمة بروفايلك العالمي، أو أسفل صفحة الدخول إذا ما تقدر تدخل حسابك)، أو راسل إيميل الموقع الرسمي saudimino2030@gmail.com. نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
+      ['الإعلانات','Saudimino لا يعرض حاليًا إعلانات من طرف ثالث ولا يستخدم بياناتك للإعلانات. إذا فُعّلت الإعلانات لاحقًا (مثل Google AdSense) فقد تستخدم Google وشركاؤها الكوكيز أو تقنيات مشابهة لعرض الإعلانات وقياسها في الأجزاء العامة من الخدمة، وستُحدّث هذه السياسة هنا قبل أن يبدأ ذلك، مع خيارات الموافقة المطلوبة في منطقتك. لن توضع إعلانات في الدردشات الخاصة أو الرسائل المباشرة أو غرف الصوت واللايف.'],
       ['التغييرات','إذا تغيرت هذه السياسة، تنشر النسخة المحدثة في هذه الصفحة بتاريخ جديد.']],
     home:'العودة إلى Saudimino',other:'English',otherHref:'/privacy?lang=en'
   };
   return `<!DOCTYPE html><html lang="${en?'en':'ar'}" dir="${en?'ltr':'rtl'}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title><meta name="description" content="${t.intro}"><link rel="canonical" href="/privacy"><meta property="og:type" content="website"><meta property="og:title" content="${t.title}"><meta property="og:description" content="${t.intro}"><meta property="og:url" content="/privacy">
 <style>body{margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:26px 18px 44px}.logo{width:72px;height:72px;margin:8px auto 10px;border-radius:50%;
 border:5px solid #2ea6ff;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:#fff;
 box-shadow:0 0 22px #2ea6ff88;background:#171233}h1{text-align:center;font-size:24px;margin:8px 0 4px}
 .updated,.intro{text-align:center;color:#b9b3e6;line-height:1.9}.card{background:#1d1547;border:1px solid #ffffff1f;
 border-radius:18px;padding:18px;margin-top:16px}h2{font-size:16px;margin:18px 0 6px}h2:first-child{margin-top:0}
-p{color:#e6e2ff;line-height:2;margin:0}.links{display:flex;gap:16px;justify-content:center;margin-top:22px}
+p{color:#e6e2ff;line-height:2;margin:0}.links{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:22px}
 a{color:#2ea6ff;font-weight:700;text-decoration:none}</style></head><body><div class="wrap">
-<div class="logo">S</div><h1>${t.h}</h1><p class="updated">${t.updated}</p><p class="intro">${t.intro}</p>
+<div class="logo">${appIdentity()==='ruckus'?'R':'S'}</div><h1>${t.h}</h1><p class="updated">${t.updated}</p><p class="intro">${t.intro}</p>
 <div class="card">${t.sections.map(([h,b])=>`<h2>${h}</h2><p>${b}</p>`).join('')}</div>
-<div class="links"><a href="/">${t.home}</a><a href="${t.otherHref}">${t.other}</a></div>
+<div class="links"><a href="/">${t.home}</a><a href="/about">عن التطبيق</a><a href="/terms">الشروط</a><a href="/rules">قواعد المحتوى</a><a href="/contact">تواصل معنا</a><a href="${t.otherHref}">${t.other}</a></div>
 </div></body></html>`;
 }
+
+
+// ---------- public pages (crawlable, no sign-in) ----------
+// Standalone server-rendered pages so visitors, search engines and
+// ad reviewers can understand Saudimino without an account. Brand
+// name stays "Saudimino" in the source strings and brandText() maps
+// it to Ruckus (or keeps the legacy identity) at serve time, exactly
+// like /privacy. No member content is exposed here.
+const PUBLIC_PATHS=['/about','/terms','/rules','/privacy','/contact'];
+function publicNav(current){
+  const items=[['/about','عن التطبيق'],['/terms','الشروط'],['/rules','قواعد المحتوى'],['/privacy','الخصوصية'],['/contact','تواصل معنا']];
+  return '<nav class="nav">'+items.map(([h,l])=>'<a href="'+h+'"'+(h===current?' aria-current="page" class="on"':'')+'>'+l+'</a>').join('')+'</nav>';
+}
+function publicPage(path,title,desc,body){
+  const letter=appIdentity()==='ruckus'?'R':'S';
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  +'<meta name="viewport" content="width=device-width, initial-scale=1">'
+  +'<title>'+title+'</title><meta name="description" content="'+desc+'">'
+  +'<link rel="canonical" href="'+path+'">'
+  +'<meta property="og:type" content="website"><meta property="og:title" content="'+title+'">'
+  +'<meta property="og:description" content="'+desc+'"><meta property="og:url" content="'+path+'">'
+  +'<meta name="theme-color" content="#2563eb">'
+  +'<style>*{box-sizing:border-box}body{margin:0;background:#eef3ff;color:#14213d;'
+  +'font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.95}'
+  +'header{background:linear-gradient(160deg,#1d4ed8,#2563eb 55%,#38bdf8);color:#fff;'
+  +'padding:34px 18px 26px;text-align:center}'
+  +'.logo{width:74px;height:74px;margin:0 auto 10px;border-radius:22px;background:#fff;'
+  +'color:#2563eb;text-align:center;line-height:74px;font-size:44px;'
+  +'font-weight:900;box-shadow:0 10px 26px #1e3a8a55}'
+  +'header .brand{font-size:26px;font-weight:900;letter-spacing:.3px}'
+  +'header .tag{opacity:.92;margin-top:2px}'
+  +'.wrap{max-width:720px;margin:0 auto;padding:18px 16px 46px}'
+  +'.nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 16px}'
+  +'.nav a{background:#fff;color:#1d4ed8;border:1px solid #c7d7fb;border-radius:999px;'
+  +'padding:5px 14px;margin:0 3px 8px;font-size:14px;font-weight:700;text-decoration:none}'
+  +'.nav a.on{background:#2563eb;color:#fff;border-color:#2563eb}'
+  +'.card{background:#fff;border:1px solid #dbe6fd;border-radius:18px;padding:20px 20px 8px;'
+  +'box-shadow:0 4px 18px #2563eb14}'
+  +'h1{font-size:24px;margin:0 0 6px;color:#1e3a8a}h2{font-size:17px;margin:20px 0 4px;color:#1d4ed8}'
+  +'p{margin:0 0 12px;color:#26365c}ul{margin:0 0 14px;padding-inline-start:22px;color:#26365c}'
+  +'li{margin-bottom:6px}.en{direction:ltr;text-align:left;border-top:1px dashed #c7d7fb;'
+  +'margin-top:18px;padding-top:14px}'
+  +'.cta{display:block;text-align:center;background:#2563eb;color:#fff;font-weight:800;'
+  +'border-radius:14px;padding:13px;margin:18px 0 4px;text-decoration:none;font-size:16px}'
+  +'footer{text-align:center;color:#64748b;font-size:13px;margin-top:20px}'
+  +'a{color:#1d4ed8}bdi{unicode-bidi:isolate}</style></head><body>'
+  +'<header><div dir="ltr" style="display:inline-block;width:74px;height:74px;margin-bottom:10px;border-radius:22px;background:#ffffff;color:#2563eb;text-align:center;line-height:74px;font-size:44px;font-weight:900">'+letter+'</div><div class="brand">Saudimino</div>'
+  +'<div class="tag">تطبيق مجتمعات يصنعها الأعضاء بأنفسهم</div></header>'
+  +'<div class="wrap">'+publicNav(path)+'<main class="card">'+body
+  +'<a class="cta" href="/">افتح التطبيق وسجّل دخولك</a></main>'
+  +'<footer>Saudimino — مجتمعات عربية وإنجليزية وإسبانية</footer></div></body></html>';
+}
+function aboutPage(){
+  return publicPage('/about','عن Saudimino — تطبيق مجتمعات',
+  'Saudimino تطبيق مجتمعات عربي يصنع فيه الأعضاء مجتمعاتهم بأنفسهم: منشورات وويكي ودردشات وغرف مشاهدة وصوتية وشعبية ولفلات.',
+  '<h1>عن Saudimino</h1>'
+  +'<p>Saudimino تطبيق مجتمعات على الويب بروح تطبيقات المجتمعات المعروفة، لكن بهوية عربية أولًا: '
+  +'المجتمعات يصنعها المستخدمون بأنفسهم حول اهتماماتهم، ولكل مجتمع صفحاته ودردشاته وقواعده وقادته. '
+  +'يوجد مجتمع «السعودية» من الأساس، وتقدر تنضم لمجتمعات جاهزة أو تصنع مجتمعك الخاص وتدعو له أعضاءك.</p>'
+  +'<h2>وش تقدر تسوي فيه؟</h2><ul>'
+  +'<li><b>مجتمعات بأقسام لغة مستقلة:</b> قسم عربي وإنجليزي وإسباني، لكل قسم مجتمعاته ودردشاته ومنتداه الرسمي، وحسابك وعملاتك وأصدقاؤك مشتركة بين الأقسام.</li>'
+  +'<li><b>منشورات ومدونات وويكي:</b> انشر صورًا ومدونات وأسئلة واستطلاعات واختبارات، وابنِ ويكي لمجتمعك يراجعه القادة ويدخل كاتالوج المجتمع.</li>'
+  +'<li><b>دردشات حية:</b> غرف دردشة عامة وخاصة، رسائل صوتية وملصقات وتصويت ومنشن، وغرف مشاهدة تتفرج فيها مع أعضاء مجتمعك على مقاطع يوتيوب وأنتم تدردشون، ودردشات صوتية بمتحدثين.</li>'
+  +'<li><b>شعبية ولفلات:</b> نشاطك الحقيقي في كل مجتمع يكسبك شعبية (REP) ويرفع لفلك من 1 إلى 20، مع تسجيل حضور وسلسلة أيام وشارات.</li>'
+  +'<li><b>أدوار وإشراف:</b> لكل مجتمع وكيل وقادة ومنسقون يديرونه من لوحة RCM: صفحات المجتمع وقواعده وبثوثه وفعالياته وإحصائياته، مع تحذير وكتم وحظر وبلاغات وطعون.</li>'
+  +'<li><b>بروفايل ومتجر:</b> بروفايل عالمي وبروفايل لكل مجتمع، إطارات وفقاعات شات وملصقات مخصصة وعجلة حظ يومية وعملة الريال داخل التطبيق.</li>'
+  +'<li><b>ثيمات:</b> خمسة ثيمات ملونة للتطبيق يختار منها العضو ما يناسبه، ولغة تطبيق مستقلة عن قسم اللغة.</li></ul>'
+  +'<h2>لمن التطبيق؟</h2>'
+  +'<p>لأي شخص يبغى مجتمعًا صغيرًا حول اهتمامه — ألعاب، أنمي، كورة، دراسة، أو مدينته — يديره بنفسه '
+  +'بدل ما يضيع في منصات ضخمة. الدخول بالإيميل (Gmail) أو بحساب Google، والتطبيق يعمل من المتصفح '
+  +'ويُثبّت على الشاشة الرئيسية كتطبيق ويب.</p>'
+  +'<div class="en" lang="en"><h2>About Saudimino</h2>'
+  +'<p>Saudimino is a web communities app with an Arabic-first identity. Members create their own '
+  +'communities around their interests; each community has its own pages, chatrooms, rules and leaders. '
+  +'It runs three independent language sections — Arabic, English and Spanish — each with its own '
+  +'communities, chats and official forum, while your account, coins and friends are shared.</p>'
+  +'<p>Inside a community you can post blogs, photos, questions, polls and quizzes, build a moderated '
+  +'wiki catalog, chat in public and private rooms, watch YouTube together in screening rooms, talk in '
+  +'voice rooms, and earn reputation (REP) and levels 1–20 for real activity. Community agents, leaders '
+  +'and curators manage everything from the RCM console: layout, modules, broadcasts, events, '
+  +'moderation and stats. Sign-in is by Gmail or Google, and the app installs to your home screen as a PWA.</p></div>');
+}
+function termsPage(){
+  return publicPage('/terms','شروط الاستخدام — Saudimino',
+  'شروط استخدام تطبيق Saudimino: الحساب، المحتوى، العملات داخل التطبيق، الإشراف، وإنهاء الخدمة.',
+  '<h1>شروط الاستخدام</h1><p>آخر تحديث: 21 ديسمبر 2026. باستخدامك Saudimino فأنت توافق على هذه الشروط '
+  +'وعلى <a href="/rules">قواعد المحتوى</a> و<a href="/privacy">سياسة الخصوصية</a>.</p>'
+  +'<h2>الحساب</h2><ul>'
+  +'<li>التسجيل بالإيميل يتطلب عنوان Gmail موثّقًا برمز، أو الدخول بحساب Google.</li>'
+  +'<li>أنت مسؤول عن حسابك وكلمة مرورك وعن كل نشاط يصدر منه، ولا تشارك بيانات دخولك مع أحد.</li>'
+  +'<li>حساب واحد للشخص؛ إنشاء حسابات للتحايل على حظر أو لكسب عملات وشعبية ممنوع.</li>'
+  +'<li>اختر اسم مستخدم واسم عرض لا ينتحلان شخصًا أو جهة ولا يخالفان قواعد المحتوى.</li></ul>'
+  +'<h2>المحتوى الذي تنشره</h2>'
+  +'<p>محتواك يبقى ملكك، وبنشرك في Saudimino تمنحنا ترخيصًا غير حصري لعرضه وتخزينه وتوزيعه داخل '
+  +'الخدمة لتشغيلها (عرضه للأعضاء، النسخ الاحتياطي، الإشراف). أنت مسؤول عن محتواك وعن امتلاكك حق '
+  +'نشره، ويحق لقادة المجتمع وفريق الموقع إخفاء أو حذف أي محتوى مخالف دون إشعار مسبق.</p>'
+  +'<h2>المجتمعات وإدارتها</h2>'
+  +'<p>المجتمعات يديرها أعضاؤها (الوكيل والقادة والمنسقون) بقواعدهم الخاصة ما دامت لا تخالف قواعد '
+  +'المحتوى العامة. إدارة Saudimino ليست طرفًا في خلافات المجتمعات الداخلية، لكنها تتدخل عند مخالفة '
+  +'القواعد العامة أو الأنظمة.</p>'
+  +'<h2>العملات والمزايا داخل التطبيق</h2>'
+  +'<p>عملة الريال داخل Saudimino عملة افتراضية للاستخدام داخل التطبيق فقط (متجر، إطارات، تبرع '
+  +'داخلي) وليست مالًا حقيقيًا ولا تُستبدل نقدًا ولا تُنقل خارج التطبيق. العضويات والمزايا المدفوعة '
+  +'بالعملات تُفعّل فورًا داخل الحساب. قد نعدّل أسعار المتجر والمكافآت مع إبقاء ما اشتريته كما هو.</p>'
+  +'<h2>الإعلانات</h2>'
+  +'<p>قد تظهر إعلانات في أجزاء عامة من الخدمة مستقبلًا. لا تُمنح عملات أو شعبية أو مزايا مقابل '
+  +'مشاهدة الإعلانات أو الضغط عليها، والضغط المتعمد أو المتكرر على الإعلانات ممنوع.</p>'
+  +'<h2>الاستخدام الممنوع</h2><ul>'
+  +'<li>أي محتوى أو سلوك يخالف <a href="/rules">قواعد المحتوى</a>.</li>'
+  +'<li>محاولة اختراق الخدمة أو حسابات الأعضاء أو تجاوز حدود الاستخدام والصلاحيات.</li>'
+  +'<li>جمع بيانات الأعضاء آليًا (scraping) أو إرسال سبام أو روابط احتيالية.</li>'
+  +'<li>بيع الحسابات أو العملات أو الشعبية خارج التطبيق.</li></ul>'
+  +'<h2>الإيقاف وإنهاء الخدمة</h2>'
+  +'<p>يحق لنا تحذير الحساب أو كتمه أو حظره أو حذفه عند مخالفة الشروط أو القواعد، بحسب خطورة '
+  +'المخالفة وتكرارها، مع إمكان الطعن من داخل التطبيق أو عبر <a href="/contact">صفحة التواصل</a>. '
+  +'الخدمة تُقدَّم «كما هي» وقد تتوقف للصيانة أو تتغير ميزاتها؛ وسنعلن عن التغييرات الجوهرية في '
+  +'هذه الصفحة بتاريخ جديد.</p>'
+  +'<h2>التواصل</h2><p>لأي استفسار عن الشروط راسلنا من <a href="/contact">صفحة التواصل</a>.</p>');
+}
+function rulesPage(){
+  return publicPage('/rules','قواعد المحتوى والإشراف — Saudimino',
+  'قواعد محتوى Saudimino: الممنوعات، الإشراف في المجتمعات، البلاغات والطعون وحقوق النشر.',
+  '<h1>قواعد المحتوى والإشراف</h1><p>آخر تحديث: 21 ديسمبر 2026. هذه القواعد تسري على كل مجتمعات '
+  +'Saudimino ودردشاته ومنشوراته، وتضيف المجتمعات قواعدها الخاصة فوقها لا بدلًا عنها.</p>'
+  +'<h2>الممنوع منعًا باتًا</h2><ul>'
+  +'<li>المحتوى الجنسي الصريح أو الإيحائي الموجه لقاصر، وأي استغلال أو تحرش بالقاصرين.</li>'
+  +'<li>التهديد بالعنف أو التحريض عليه، وتمجيد الإرهاب أو الجماعات المتطرفة.</li>'
+  +'<li>خطاب الكراهية والتمييز والتنمر المستهدف والتشهير بالأشخاص.</li>'
+  +'<li>نشر بيانات خاصة بالآخرين (أرقام، عناوين، صور خاصة) دون إذنهم.</li>'
+  +'<li>الاحتيال والسبام والروابط الخبيثة وانتحال الشخصيات والجهات.</li>'
+  +'<li>بيع أو ترويج ممنوعات أو خدمات غير نظامية.</li>'
+  +'<li>المحتوى المنسوخ المنتهك لحقوق النشر دون إذن أو نسبة واضحة.</li></ul>'
+  +'<h2>آداب عامة</h2><ul>'
+  +'<li>احترم قواعد كل مجتمع وإعلانات قادته؛ ما يصلح في مجتمع قد لا يصلح في آخر.</li>'
+  +'<li>لا إغراق (flood) في الدردشات، ولا منشن جماعي مزعج، ولا إعادة نشر متكررة.</li>'
+  +'<li>الخلافات الشخصية تُحل بالحظر الشخصي أو البلاغ، لا بالتشهير العلني.</li></ul>'
+  +'<h2>الإشراف</h2>'
+  +'<p>لكل مجتمع وكيل وقادة ومنسقون يراجعون المحتوى والبلاغات، ويقدرون إخفاء المحتوى المخالف '
+  +'والتحذير والكتم والحظر بحسب الخطورة. فريق الموقع يشرف على القواعد العامة ويقدر يتدخل في أي '
+  +'مجتمع عند مخالفتها. إجراءات الإشراف مسجلة في تاريخ إشراف المجتمع، والمحتوى المبلَّغ عنه بخطر '
+  +'واضح يُخفى مؤقتًا حتى المراجعة.</p>'
+  +'<h2>البلاغات والطعون</h2>'
+  +'<p>أي عضو يقدر يبلّغ عن منشور أو رسالة أو عضو من داخل التطبيق، أو يراسلنا من '
+  +'<a href="/contact">صفحة التواصل والبلاغات</a>. البلاغات سرية ولا تصل للمبلَّغ عنه. من تعرض لكتم '
+  +'أو حظر يقدر يطعن من داخل مجتمعه أو عبر صفحة التواصل، ويُراجع الطعن من قادة المجتمع أو فريق الموقع.</p>'
+  +'<h2>حقوق النشر</h2>'
+  +'<p>إذا رأيت محتواك منشورًا دون إذنك، راسلنا من <a href="/contact">صفحة التواصل</a> مع رابط '
+  +'المحتوى وإثبات الملكية، وسنراجع ونزيل المخالف. تكرار انتهاك حقوق النشر يعرض الحساب للحظر.</p>');
+}
+function contactPage(){
+  return publicPage('/contact','تواصل معنا — Saudimino',
+  'تواصل مع فريق Saudimino: بلاغات المحتوى، مشاكل الحساب، حقوق النشر والاستفسارات عبر الإيميل الرسمي.',
+  '<h1>تواصل معنا</h1>'
+  +'<p>أسرع طريقة داخل التطبيق: صفحة «تواصل معنا وبلاغ» من قائمة بروفايلك العالمي، أو أسفل صفحة '
+  +'الدخول إذا ما تقدر تدخل حسابك. كل رسالة تأخذ رقم متابعة وتقدر تشوف حالتها ورد الفريق عليها.</p>'
+  +'<h2>الإيميل الرسمي</h2>'
+  +'<p><bdi><a href="mailto:saudimino2030@gmail.com">saudimino2030@gmail.com</a></bdi></p>'
+  +'<h2>وش ترسل لنا؟</h2><ul>'
+  +'<li><b>بلاغ محتوى:</b> رابط المنشور أو اسم المجتمع والعضو ووصف المخالفة.</li>'
+  +'<li><b>مشكلة حساب:</b> اسم المستخدم وإيميل الحساب ووصف المشكلة (لا ترسل كلمة مرورك أبدًا).</li>'
+  +'<li><b>حقوق نشر:</b> رابط المحتوى المخالف وإثبات ملكيتك للمحتوى الأصلي.</li>'
+  +'<li><b>حذف حساب أو بيانات:</b> من إيميل الحساب نفسه عشان نتحقق أن الطلب من صاحبه.</li>'
+  +'<li><b>اقتراحات واستفسارات عامة</b> عن التطبيق ومجتمعاته.</li></ul>'
+  +'<p>نراجع الرسائل ونرد على إيميل الرد الذي تكتبه. البلاغات سرية، ولا نشارك بياناتك مع أطراف '
+  +'خارجية إلا لتشغيل الخدمة كما في <a href="/privacy">سياسة الخصوصية</a>.</p>');
+}
+function publicOrigin(req){
+  const proto=String(req.headers['x-forwarded-proto']||'https').split(',')[0].trim()||'https';
+  const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();
+  return host?proto+'://'+host:'';
+}
+function robotsTxt(req){
+  const o=publicOrigin(req);
+  return 'User-agent: *\n'
+    +'Allow: /about\nAllow: /terms\nAllow: /rules\nAllow: /privacy\nAllow: /contact\n'
+    +'Disallow: /api/\nDisallow: /c/\n'
+    +(o?'\nSitemap: '+o+'/sitemap.xml\n':'');
+}
+function sitemapXml(req){
+  const o=publicOrigin(req);
+  const urls=PUBLIC_PATHS.map(p=>'  <url><loc>'+o+p+'</loc><changefreq>monthly</changefreq></url>').join('\n');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'
+    +'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls+'\n</urlset>\n';
+}
+const ADS_TXT='# Saudimino ads.txt — no authorized sellers yet.\n'
+  +'# The publisher line will be added here once an ad account is approved.\n';
+
 
 // ---------- static ----------
 const MIME={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
@@ -23210,6 +23399,25 @@ async function serveStatic(req,res,url){
     return serveEmbeddedAsset(res,'icon-192.png',()=>Buffer.from(PWA_ICON_192,'base64'),()=>{PWA_ICON_192=null;},'image/png');
   if(url.pathname==='/icon-512.png')
     return serveEmbeddedAsset(res,'icon-512.png',()=>Buffer.from(PWA_ICON_512,'base64'),()=>{PWA_ICON_512=null;},'image/png');
+  const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
+  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'){
+    const page=publicRoute==='/about'?aboutPage():publicRoute==='/terms'?termsPage()
+      :publicRoute==='/rules'?rulesPage():contactPage();
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
+    return res.end(brandText(page));
+  }
+  if(url.pathname==='/robots.txt'){
+    res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-cache'});
+    return res.end(robotsTxt(req));
+  }
+  if(url.pathname==='/sitemap.xml'){
+    res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'no-cache'});
+    return res.end(sitemapXml(req));
+  }
+  if(url.pathname==='/ads.txt'){
+    res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-cache'});
+    return res.end(brandText(ADS_TXT));
+  }
   if(url.pathname==='/privacy'||url.pathname==='/privacy/'){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(brandText(privacyPage(['en','es'].includes(url.searchParams.get('lang'))?'en':'ar')));
