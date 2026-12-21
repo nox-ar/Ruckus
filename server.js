@@ -1637,6 +1637,48 @@ function supportRateOk(key){
   if(arr.length>=5){supportRate.set(key,arr);return false;}
   arr.push(t);supportRate.set(key,arr);return true;
 }
+// Branded HTML for support emails (new-ticket notice to the app inbox
+// and the automatic acknowledgement to the reporter), matching the
+// approved report-email preview: blue Ruckus header, white card,
+// ticket code + status chip, labelled rows, details box and button.
+// Table layout + inline styles only, so Gmail renders it as designed.
+const escHtml=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,buttonText,buttonUrl,footerNote}){
+  const rowHtml=(rows||[]).map(([label,value])=>
+    '<tr><td style="padding:13px 0;border-bottom:1px solid #e8edf5;color:#5b6b84;font-size:15px;font-weight:700;white-space:nowrap;vertical-align:top">'+escHtml(label)+'</td>'
+    +'<td dir="auto" style="padding:13px 0;border-bottom:1px solid #e8edf5;color:#101828;font-size:16px;font-weight:700;text-align:left;vertical-align:top;word-break:break-word">'+escHtml(value)+'</td></tr>').join('');
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+    +'<body style="margin:0;padding:0;background:#eef2f8;font-family:Tahoma,Arial,sans-serif">'
+    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f8;padding:28px 12px"><tr><td align="center">'
+    +'<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(16,24,40,.12)">'
+    +'<tr><td style="background:#1d4ed8;background:linear-gradient(180deg,#2563eb,#1e40af);padding:30px 32px 26px;color:#ffffff;text-align:right">'
+    +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+    +'<td style="width:58px;height:58px;border:2px solid rgba(255,255,255,.75);border-radius:16px;background:rgba(255,255,255,.16);color:#ffffff;font-size:34px;font-weight:900;text-align:center;vertical-align:middle">R</td>'
+    +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="font-size:30px;font-weight:900;line-height:1.1;text-align:right">Ruckus</div>'
+    +'<div style="font-size:16px;color:#bfdbfe;line-height:1.5">ضجة</div></td></tr></table>'
+    +'<div style="margin-top:22px;font-size:24px;font-weight:900;line-height:1.5">'+escHtml(heading)+'</div>'
+    +(subheading?'<div style="font-size:15px;color:#dbeafe;line-height:1.8">'+escHtml(subheading)+'</div>':'')
+    +'</td></tr>'
+    +'<tr><td style="padding:26px 32px 30px">'
+    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+    +'<td style="vertical-align:top"><span style="display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:800">قيد المراجعة</span></td>'
+    +'<td dir="ltr" style="text-align:left;vertical-align:top"><div style="color:#2563eb;font-size:26px;font-weight:900;line-height:1.2">'+escHtml(code)+'</div>'
+    +'<div style="color:#5b6b84;font-size:13px">رقم البلاغ</div></td></tr></table>'
+    +(rowHtml?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;border-top:1px solid #e8edf5">'+rowHtml+'</table>':'')
+    +(details?'<div style="margin-top:20px;color:#5b6b84;font-size:15px;font-weight:800">'+escHtml(detailsLabel||'التفاصيل')+'</div>'
+      +'<div dir="auto" style="margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:16px 18px;color:#1e293b;font-size:16px;line-height:1.9;word-break:break-word">'
+      +escHtml(details).replace(/\n/g,'<br>')+'</div>':'')
+    +(buttonText?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" style="background:#2563eb;border-radius:999px">'
+      +'<a href="'+escHtml(buttonUrl||'https://ruckusar.site/')+'" style="display:block;padding:15px 24px;color:#ffffff;font-size:17px;font-weight:900;text-decoration:none">'+escHtml(buttonText)+'</a>'
+      +'</td></tr></table>':'')
+    +(footerNote?'<div style="margin-top:16px;color:#8494ab;font-size:13px;line-height:1.8;text-align:center">'+escHtml(footerNote)+'</div>':'')
+    +'</td></tr></table>'
+    +'<div dir="ltr" style="margin-top:20px;color:#64748b;font-size:14px">Ruckus &bull; ruckusar.site</div>'
+    +'<div style="margin-top:4px;color:#94a3b8;font-size:13px">هذه رسالة تلقائية من نظام البلاغات</div>'
+    +'</td></tr></table></body></html>';
+}
 const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+code).digest('hex');
 function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
   return new Promise((resolve,reject)=>{
@@ -1648,7 +1690,8 @@ function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
       ...(opts.attachment&&opts.attachment.content?{attachment:[{name:opts.attachment.name||'attachment.jpg',content:opts.attachment.content}]}:{}),
       subject,
       textContent:text,
-      htmlContent:'<div dir="auto" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9;color:#1d1547">'
+      htmlContent:opts.htmlContent?brandText(opts.htmlContent)
+        :'<div dir="auto" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9;color:#1d1547">'
         +text.split('\n').map(l=>l.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('<br>')+'</div>'});
     const lib=url.protocol==='http:'?http:https;
     const req=lib.request(url,{method:'POST',headers:{'api-key':BREVO_API_KEY,
@@ -4506,19 +4549,50 @@ async function api(req,res,url){
     const att=image.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
     save();
     if(brevoConfigured()){
+      const code=supportTicketCode(ticket);
+      const memberLabel=me?(me.name+' '+(me.username||'')).trim():'زائر (مو مسجل دخول)';
       try{
-        await sendBrevoEmail(SUPPORT_INBOX_EMAIL,'Saudimino',
-          '['+supportTicketCode(ticket)+'] '+SUPPORT_TYPE_LABELS[type]+': '+title,
-          'بلاغ/رسالة جديدة من صفحة التواصل في Saudimino\n'
-          +'رقم البلاغ: '+supportTicketCode(ticket)+'\n'
+        await sendBrevoEmail(SUPPORT_INBOX_EMAIL,brandName(),
+          '['+code+'] '+SUPPORT_TYPE_LABELS[type]+': '+title,
+          'وصل بلاغ جديد من صفحة التواصل في Saudimino\n\n'
+          +'رقم البلاغ: '+code+'\n'
+          +'الحالة: قيد المراجعة\n'
           +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
           +'العنوان: '+title+'\n'
-          +(me?('العضو: '+me.name+' '+(me.username||'')+' (حساب '+me.id+')\n'):'المرسل: زائر (مو مسجل دخول)\n')
+          +(me?('العضو: '+memberLabel+' (حساب '+me.id+')\n'):'المرسل: '+memberLabel+'\n')
           +'إيميل الرد: '+replyEmail+'\n\nالتفاصيل:\n'+details
-          +(image?'\n\n(فيه صورة مرفقة مع الرسالة)':''),
+          +(image?'\n\n(فيه صورة مرفقة مع الرسالة)':'')
+          +'\n\nيُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد.',
           {replyToEmail:replyEmail,replyToName:me?me.name:replyEmail,
-           attachment:att?{name:supportTicketCode(ticket)+'.'+(att[1]==='jpeg'?'jpg':att[1]),content:att[2]}:null});
+           attachment:att?{name:code+'.'+(att[1]==='jpeg'?'jpg':att[1]),content:att[2]}:null,
+           htmlContent:supportEmailHtml({heading:'وصل بلاغ جديد من صفحة التواصل',
+             subheading:'راجعه وردّ على العضو من لوحة البلاغات',code,
+             rows:[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
+               ['العضو',memberLabel],['إيميل الرد',replyEmail],
+               ...(image?[['المرفقات','فيه صورة مرفقة مع الرسالة']]:[])],
+             detailsLabel:'التفاصيل',details,
+             buttonText:'فتح البلاغات',buttonUrl:'https://ruckusar.site/',
+             footerNote:'يُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد'})});
         ticket.emailSent=true;ticket.updatedAt=now();save();
+      }catch(e){recordBrevoError(e);}
+      // Automatic acknowledgement to the reporter, same design.
+      try{
+        await sendBrevoEmail(replyEmail,me?me.name:replyEmail,
+          'استلمنا بلاغك '+code+' — Saudimino',
+          'أهلًا'+(me?' '+me.name:'')+'،\n\n'
+          +'استلمنا بلاغك رقم '+code+'، وهو الآن قيد المراجعة.\n'
+          +'سنراجعه ونرد عليك على هذا الإيميل، ويصلك الرد أيضًا داخل التطبيق إن كنت مسجلًا.\n\n'
+          +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
+          +'العنوان: '+title+'\n\n'
+          +'شكرًا لتواصلك معنا.\nفريق Saudimino',
+          {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
+           htmlContent:supportEmailHtml({heading:'استلمنا بلاغك، شكرًا لك',
+             subheading:'بلاغك قيد المراجعة، وسنرد عليك على هذا الإيميل',code,
+             rows:[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
+               ['الحالة','قيد المراجعة']],
+             detailsLabel:'رسالتك',details,
+             buttonText:'فتح Saudimino',buttonUrl:'https://ruckusar.site/',
+             footerNote:'احتفظ برقم البلاغ للمتابعة، وسيصلك ردنا على هذا الإيميل'})});
       }catch(e){recordBrevoError(e);}
     }
     for(const dev of state.users.filter(u=>isDeveloperAccount(u)&&(!me||u.id!==me.id)))
