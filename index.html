@@ -4748,6 +4748,25 @@ html[data-app-theme] #nav button.on{color:#fff}
 html[data-app-theme] .search-plain-btn{color:var(--at-text)}
 .search-plain-btn:hover{background:transparent!important;box-shadow:none!important}
 .search-plain-btn .ui-icon{width:26px;height:26px;display:block}
+/* Unified top search (communities + My Chats + explore, user request
+   2026-12-21): one identical pill everywhere — 44px, same surface,
+   border, purple search disc, placeholder size, and the section
+   switcher (flag) kept inside the pill at the end. The chats input
+   must stay transparent: the app-theme input rule otherwise paints
+   a dark rectangle inside the pill. */
+.topbar,.gc-top{gap:9px;padding-inline:14px}
+.uni-search,.gc-search{flex:1;display:flex;align-items:center;gap:8px;height:44px;min-width:0;background:#ffffff14;border:1px solid #ffffff24;border-radius:999px;padding:0;padding-inline-start:8px;padding-inline-end:5px;box-shadow:inset 0 1px 0 #ffffff14;color:inherit}
+.uni-search-main{flex:1;display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:0;margin:0;color:inherit;cursor:pointer;text-align:start;font-size:calc(15px*var(--fs,1));font-weight:600}
+.uni-search-main>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:.55}
+.uni-search-main .ui-icon,.gc-search>.gc-search-ic{flex:none;display:flex;opacity:1}
+.gc-search input{background:transparent!important;border:0!important;box-shadow:none!important}
+.uni-search .lang-dd,.gc-search .lang-dd{flex:none}
+.uni-search .lang-dd-btn,.gc-search .lang-dd-btn{background:#ffffff17;border:1px solid #ffffff2e;border-radius:999px;padding:5px 10px;color:inherit;font-weight:900;font-size:calc(12.5px*var(--fs,1));letter-spacing:.4px;min-height:32px;height:32px}
+.uni-search .lang-dd-btn .flag,.gc-search .lang-dd-btn .flag{width:20px;height:14px}
+.uni-search .lang-dd-menu,.gc-search .lang-dd-menu{z-index:300}
+html[data-app-theme] .uni-search,html[data-app-theme] .gc-search{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text);box-shadow:none}
+html[data-app-theme] .uni-search .lang-dd-btn,html[data-app-theme] .gc-search .lang-dd-btn{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
+.search-plain-btn{width:40px;height:40px;min-width:40px;min-height:40px}
 </style>
 </head>
 <body>
@@ -7007,10 +7026,10 @@ function globalRefreshBtn(){
 function notifCountBadge(n){return n?`<span class="notif-count${n>9?' plus':''}">${n>9?'9+':n}</span>`:'';}
 function topbar(){
   if(isCommunityLocked())return `<div class="topbar"><button class="icon-btn" onclick="navBack()">‹</button>
-  <button class="search" onclick="openSearch(${lockedCommunityId})">${icon('search',18)} بحث داخل المجتمع</button>
+  <div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch(${lockedCommunityId})">${icon('search',20)}<span>بحث داخل المجتمع</span></button></div>
   <button class="icon-btn search-plain-btn" onclick="openNotifications(${lockedCommunityId})">${plainIcon('bell',26)}</button>
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
-  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button><button class="search" onclick="openSearch()">${icon('search',18)} ابحث في Saudimino</button>
+  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,40,'',{frame:true})}</button><div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>ابحث في Saudimino</span></button>${languageSwitcherHtml()}</div>
   ${globalRefreshBtn()}
   <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
@@ -9559,12 +9578,11 @@ async function renderDiscover(){
   view.innerHTML=`
   <div style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh">
    <h1 style="text-align:center;font-size:calc(17px*var(--fs,1));padding:calc(14px + var(--sat)) 0 9px"><span class="ruckus-brand-img" aria-hidden="true"></span>Saudimino</h1>
-   <div class="explore-searchbar" style="margin:0 12px;background:#3b2a7a;border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px">
-     <span onclick="openGlobalProfile(${me.id})" style="cursor:pointer">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,30)}</span>
+   <div class="gc-top" style="padding-top:2px">
+     <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(${me.id})" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,40,'',{frame:true})}</button>
+     <div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>${t('searchPh')}</span></button>${languageSwitcherHtml()}</div>
+     ${globalRefreshBtn()}
      <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot.unread)}</button>
-     <span style="display:flex">${globalRefreshBtn()}</span>
-     <button class="grow explore-search-btn" style="text-align:start;color:#cfc9f5;font-size:calc(12.5px*var(--fs,1))" onclick="openSearch()">${t('searchPh')}</button>
-     ${languageSwitcherHtml()}
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
    ${c?`<div id="homeBanner" style="margin:12px;border-radius:18px;overflow:hidden;position:relative;aspect-ratio:16/9;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
@@ -13379,7 +13397,7 @@ async function renderChats(fresh=false){
   view.innerHTML=`
   <div class="gc-top">
     <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,40,'',{frame:true})}</button>
-    <div class="gc-search"><span class="gc-search-ic">${icon('search',19)}</span><input id="chatSearch" type="search" placeholder="${L('بحث','Search','Buscar')}" oninput="filterChatList(this.value)" autocomplete="off">${languageSwitcherHtml()}</div>
+    <div class="gc-search"><span class="gc-search-ic">${icon('search',20)}</span><input id="chatSearch" type="search" placeholder="${L('بحث','Search','Buscar')}" oninput="filterChatList(this.value)" autocomplete="off">${languageSwitcherHtml()}</div>
     <button class="gc-bell search-plain-btn" aria-label="${L('التنبيهات','Notifications')}" onclick="openNotifications()">${plainIcon('bell',26)}</button>
   </div>
   <div class="gc-strip">
