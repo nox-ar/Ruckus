@@ -1645,38 +1645,52 @@ function supportRateOk(key){
 const escHtml=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,buttonText,buttonUrl,footerNote}){
+  // Stacked label-over-value rows: side-by-side RTL cells overlapped in
+  // Gmail's dark mode. Every text node carries an explicit color with
+  // !important and every cell a bgcolor, so Gmail dark-mode inversion
+  // cannot turn header text black on blue or wash out the card.
+  const W='#ffffff';
   const rowHtml=(rows||[]).map(([label,value])=>
-    '<tr><td style="padding:13px 0;border-bottom:1px solid #e8edf5;color:#5b6b84;font-size:15px;font-weight:700;white-space:nowrap;vertical-align:top">'+escHtml(label)+'</td>'
-    +'<td dir="auto" style="padding:13px 0;border-bottom:1px solid #e8edf5;color:#101828;font-size:16px;font-weight:700;text-align:left;vertical-align:top;word-break:break-word">'+escHtml(value)+'</td></tr>').join('');
+    '<tr><td bgcolor="#ffffff" style="background-color:#ffffff !important;padding:14px 0 12px;border-bottom:1px solid #e8edf5;text-align:right">'
+    +'<div style="color:#5b6b84 !important;font-size:13px;font-weight:700;line-height:1.6">'+escHtml(label)+'</div>'
+    +'<div dir="auto" style="color:#101828 !important;font-size:16px;font-weight:700;line-height:1.7;text-align:right;word-break:break-word">'+escHtml(value)+'</div>'
+    +'</td></tr>').join('');
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
-    +'<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-    +'<body style="margin:0;padding:0;background:#eef2f8;font-family:Tahoma,Arial,sans-serif">'
-    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f8;padding:28px 12px"><tr><td align="center">'
-    +'<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(16,24,40,.12)">'
-    +'<tr><td style="background:#1d4ed8;background:linear-gradient(180deg,#2563eb,#1e40af);padding:30px 32px 26px;color:#ffffff;text-align:right">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1">'
+    +'<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">'
+    +'<style>:root{color-scheme:light only}'
+    +'@media (prefers-color-scheme:dark){'
+    +'.rk-head{background-color:#1e40af !important}.rk-head div,.rk-head span{color:#ffffff !important}'
+    +'.rk-card,.rk-body{background-color:#ffffff !important}'
+    +'.rk-dark{color:#101828 !important}.rk-muted{color:#5b6b84 !important}'
+    +'.rk-code{color:#1d4ed8 !important}.rk-btn{background-color:#2563eb !important}.rk-btn a{color:#ffffff !important}'
+    +'}</style></head>'
+    +'<body style="margin:0;padding:0;background-color:#eef2f8;font-family:Tahoma,Arial,sans-serif">'
+    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef2f8" style="background-color:#eef2f8"><tr><td align="center" style="padding:28px 12px">'
+    +'<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#ffffff" class="rk-card" style="width:100%;max-width:560px;background-color:#ffffff !important;border-radius:24px;overflow:hidden">'
+    +'<tr><td bgcolor="#1e40af" class="rk-head" style="background-color:#1e40af !important;background:linear-gradient(180deg,#2563eb,#1e40af);padding:30px 32px 26px;text-align:right">'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-    +'<td style="width:58px;height:58px;border:2px solid rgba(255,255,255,.75);border-radius:16px;background:rgba(255,255,255,.16);color:#ffffff;font-size:34px;font-weight:900;text-align:center;vertical-align:middle">R</td>'
-    +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="font-size:30px;font-weight:900;line-height:1.1;text-align:right">Ruckus</div>'
-    +'<div style="font-size:16px;color:#bfdbfe;line-height:1.5">ضجة</div></td></tr></table>'
-    +'<div style="margin-top:22px;font-size:24px;font-weight:900;line-height:1.5">'+escHtml(heading)+'</div>'
-    +(subheading?'<div style="font-size:15px;color:#dbeafe;line-height:1.8">'+escHtml(subheading)+'</div>':'')
+    +'<td style="vertical-align:middle"><img src="https://ruckusar.site/icon-192.png" width="64" height="64" alt="Ruckus" style="display:block;width:64px;height:64px;border-radius:16px;border:0"></td>'
+    +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="color:'+W+' !important;font-size:30px;font-weight:900;line-height:1.1;text-align:right">Ruckus</div></td></tr></table>'
+    +'<div style="margin-top:22px;color:'+W+' !important;font-size:24px;font-weight:900;line-height:1.5">'+escHtml(heading)+'</div>'
+    +(subheading?'<div style="color:#dbeafe !important;font-size:15px;line-height:1.8">'+escHtml(subheading)+'</div>':'')
     +'</td></tr>'
-    +'<tr><td style="padding:26px 32px 30px">'
+    +'<tr><td bgcolor="#ffffff" class="rk-body" style="background-color:#ffffff !important;padding:26px 32px 30px;text-align:right">'
     +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-    +'<td style="vertical-align:top"><span style="display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:800">قيد المراجعة</span></td>'
-    +'<td dir="ltr" style="text-align:left;vertical-align:top"><div style="color:#2563eb;font-size:26px;font-weight:900;line-height:1.2">'+escHtml(code)+'</div>'
-    +'<div style="color:#5b6b84;font-size:13px">رقم البلاغ</div></td></tr></table>'
-    +(rowHtml?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;border-top:1px solid #e8edf5">'+rowHtml+'</table>':'')
-    +(details?'<div style="margin-top:20px;color:#5b6b84;font-size:15px;font-weight:800">'+escHtml(detailsLabel||'التفاصيل')+'</div>'
-      +'<div dir="auto" style="margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:16px 18px;color:#1e293b;font-size:16px;line-height:1.9;word-break:break-word">'
+    +'<td bgcolor="#ffffff" style="background-color:#ffffff !important;vertical-align:top;text-align:right"><span style="display:inline-block;background-color:#fef3c7;color:#92400e !important;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:800">قيد المراجعة</span></td>'
+    +'<td bgcolor="#ffffff" dir="ltr" style="background-color:#ffffff !important;text-align:left;vertical-align:top"><div class="rk-code" style="color:#1d4ed8 !important;font-size:26px;font-weight:900;line-height:1.2">'+escHtml(code)+'</div>'
+    +'<div class="rk-muted" style="color:#5b6b84 !important;font-size:13px">رقم البلاغ</div></td></tr></table>'
+    +(rowHtml?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff !important;margin-top:14px;border-top:1px solid #e8edf5">'+rowHtml+'</table>':'')
+    +(details?'<div class="rk-muted" style="margin-top:20px;color:#5b6b84 !important;font-size:15px;font-weight:800;text-align:right">'+escHtml(detailsLabel||'التفاصيل')+'</div>'
+      +'<div dir="auto" style="margin-top:8px;background-color:#f8fafc !important;border:1px solid #e2e8f0;border-radius:16px;padding:16px 18px;color:#1e293b !important;font-size:16px;line-height:1.9;text-align:right;word-break:break-word">'
       +escHtml(details).replace(/\n/g,'<br>')+'</div>':'')
-    +(buttonText?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" style="background:#2563eb;border-radius:999px">'
-      +'<a href="'+escHtml(buttonUrl||'https://ruckusar.site/')+'" style="display:block;padding:15px 24px;color:#ffffff;font-size:17px;font-weight:900;text-decoration:none">'+escHtml(buttonText)+'</a>'
+    +(buttonText?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" bgcolor="#2563eb" class="rk-btn" style="background-color:#2563eb !important;border-radius:999px">'
+      +'<a href="'+escHtml(buttonUrl||'https://ruckusar.site/')+'" style="display:block;padding:15px 24px;color:#ffffff !important;font-size:17px;font-weight:900;text-decoration:none">'+escHtml(buttonText)+'</a>'
       +'</td></tr></table>':'')
-    +(footerNote?'<div style="margin-top:16px;color:#8494ab;font-size:13px;line-height:1.8;text-align:center">'+escHtml(footerNote)+'</div>':'')
+    +(footerNote?'<div style="margin-top:16px;color:#64748b !important;font-size:13px;line-height:1.8;text-align:center">'+escHtml(footerNote)+'</div>':'')
     +'</td></tr></table>'
-    +'<div dir="ltr" style="margin-top:20px;color:#64748b;font-size:14px">Ruckus &bull; ruckusar.site</div>'
-    +'<div style="margin-top:4px;color:#94a3b8;font-size:13px">هذه رسالة تلقائية من نظام البلاغات</div>'
+    +'<div dir="ltr" style="margin-top:20px;color:#475569 !important;font-size:14px">Ruckus &bull; ruckusar.site</div>'
+    +'<div style="margin-top:4px;color:#64748b !important;font-size:13px">هذه رسالة تلقائية من نظام البلاغات</div>'
     +'</td></tr></table></body></html>';
 }
 const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+code).digest('hex');
