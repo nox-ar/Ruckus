@@ -138,6 +138,13 @@ const isCoinOwner=u=>!!u&&String(u.email||'').trim().toLowerCase()===OWNER_COIN_
 // bugs/vulnerabilities. isCoinOwner stays owner-only for owner-specific
 // finds and one-off grants; every developer tool checks this instead.
 const QA_DEVELOPER_EMAIL='muse-qa@example.com';
+/* Official app account (owner request 2026-12-21): registered with the
+   app email and shown with a golden check everywhere its name appears.
+   The badge is derived server-side from the email, so no other account
+   can claim it. Login is via Google with the app email (or password
+   reset); no password is stored or shown. */
+const OFFICIAL_ACCOUNT_EMAIL='ruckusar2030@gmail.com';
+const isOfficialAccount=u=>!!u&&String(u.email||'').trim().toLowerCase()===OFFICIAL_ACCOUNT_EMAIL;
 const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL);
 const COIN_PACKS=[
  {id:'coins-475',coins:475,base:475,bonus:0,priceSar:4.99},
@@ -505,7 +512,7 @@ function normalize(){
   if(!state.appThemeCommunityClear20261220At){state.appThemeCommunityClear20261220At=now();
     (state.communities||[]).forEach(c=>{if(c.themePreset){if(c.themePrevColor)c.color=c.themePrevColor;
       c.themeGradient=c.themePrevGradient||'';c.themePreset='';c.themePrevColor='';c.themePrevGradient='';}});}
-  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),searchable:c.searchable!==false,listing:['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed',listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:c.slug==='saudimino-ar'?'ar':c.slug==='saudimino-en'?'en':c.slug==='saudimino-es'?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
+  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:(c.banner||''),banner:typeof c.banner==='string'?c.banner:(c.cover||''),themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),hiddenFromNonMembers:isHiddenFromNonMembers(c),searchable:isHiddenFromNonMembers(c)?false:c.searchable!==false,listing:isHiddenFromNonMembers(c)?'unlisted':(['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed'),listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:c.slug==='saudimino-ar'?'ar':c.slug==='saudimino-en'?'en':c.slug==='saudimino-es'?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id),peakMilestones:sanitizePeakMilestones(c.peakMilestones)}));
   state.communities.forEach(c=>applyHomeLayout(c));
   state.memberships.forEach(m=>{delete m.capsuleFont;delete m.capsuleColor;Object.assign(m,{rep:m.rep||0,checkins:m.checkins||[],localName:m.localName||'',bio:m.bio||'',title:m.title||'',music:m.music||'',note:m.note||null,bg:m.bg||'',accent:m.accent||'',frame:migrateBoostFrameId(m.frame||''),badges:m.badges||[],tint:!!m.tint,donationCoinVisible:m.donationCoinVisible!==false,wallCommentPolicy:['all','following','self'].includes(m.wallCommentPolicy)?m.wallCommentPolicy:'all',roleBadgeVisible:m.roleBadgeVisible!==false,status:['active','banned','left'].includes(m.status)?m.status:'active',leftAt:+m.leftAt||0,streakRepairCount:Math.max(0,Math.trunc(+m.streakRepairCount||0)),mutedUntil:+m.mutedUntil||0,warnings:+m.warnings||0,strikes:+m.strikes||0,profileHide:(m.profileHide&&typeof m.profileHide==='object'&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))?{name:!!m.profileHide.name,avatar:!!m.profileHide.avatar,bg:!!m.profileHide.bg,reason:clean(m.profileHide.reason,300),by:+m.profileHide.by||0,at:+m.profileHide.at||0}:(m.profileHidden?{name:true,avatar:true,bg:true,reason:'',by:0,at:0}:null),profileHidden:!!(m.profileHide&&(m.profileHide.name||m.profileHide.avatar||m.profileHide.bg))||!!m.profileHidden,profileReset:!!m.profileReset,notifyMuted:!!m.notifyMuted,boostCount:Math.max(0,Math.trunc(+m.boostCount||0)),joinedAt:m.joinedAt||now()});m.wikiOrder=Array.isArray(m.wikiOrder)?[...new Set(m.wikiOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.wikiPins=Array.isArray(m.wikiPins)?[...new Set(m.wikiPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.profilePostPins=Array.isArray(m.profilePostPins)?[...new Set(m.profilePostPins.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,200):[];m.savedPosts=Array.isArray(m.savedPosts)?[...new Set(m.savedPosts.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[];m.titles=sanitizeTitles(m.titles);if(!m.titles.length&&m.title)m.titles=[{text:clean(m.title,40),color:TITLE_COLORS[0]}];m.title=m.titles.length?m.titles[0].text:'';m.peakBadges=Array.isArray(m.peakBadges)?[...new Set(m.peakBadges.map(x=>+x).filter(x=>[10,25,50].includes(x)))].sort((a,b)=>a-b):[];m.featuredMember=!!m.featuredMember;m.featuredAt=+m.featuredAt||0;m.featuredUntil=+m.featuredUntil||(m.featuredMember?(m.featuredAt||now())+2*864e5:0);if(m.featuredMember&&m.featuredUntil<=now()){m.featuredMember=false;m.featuredAt=0;m.featuredUntil=0;}m.welcomePending=!!m.welcomePending;m.pendingModNotice=sanitizeModNotice(m.pendingModNotice);m.pendingRoleOffer=sanitizeRoleOffer(m.pendingRoleOffer);m.modNoticeAckedAuditId=+m.modNoticeAckedAuditId||0;m.profileSong=sanitizeProfileSong(m.profileSong).song||(m.music?{source:'legacy',id:'',title:clean(m.music,160),artist:'',artwork:'',duration:0,streamUrl:'',externalUrl:''}:null);if(m.profileSong)m.music=m.profileSong.title;});
@@ -1062,7 +1069,41 @@ async function initStore(){
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
     console.log('Store: local data.json (set DATABASE_URL for production)');
   }
-  normalize(); seed(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+  
+function applyOfficialAccount(){
+  let u=state.users.find(x=>isOfficialAccount(x));
+  if(!u){
+    const taken=new Set(state.users.map(x=>normalizeUsername(x.username)));
+    const username=['@ruckus','@ruckusar','@ruckus_official'].find(x=>!taken.has(normalizeUsername(x)))||('@ruckus'+(state.seq.user+1));
+    u={id:nextId('user'),name:'Ruckus',username,email:OFFICIAL_ACCOUNT_EMAIL,signupMethod:'email',
+      googleLinkedAt:0,lastLoginAt:0,salt:null,passHash:null,bio:'الحساب الرسمي لتطبيق Ruckus',
+      color:'#2563eb',accent:'#2563eb',avatar:'/icon-512.png?v=ruckus2',cover:'',bg:'',
+      note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,
+      coins:0,supporterPoints:0,owned:[],title:'',badges:[],gallery:[],tint:false,
+      activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,
+      repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:true,emailVerifiedAt:now(),
+      emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,
+      heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now(),
+      language:'ar',section:'ar',welcomeGiftPending:false,welcomeGiftClaimedAt:now(),
+      assistantPending:false,assistantSeenAt:now(),interests:[],interestsPending:false,interestsSeenAt:now(),
+      globalProfile:{name:'Ruckus',avatar:'/icon-512.png?v=ruckus2',accent:'#2563eb',
+        bio:'الحساب الرسمي لتطبيق Ruckus',title:'',cover:'',music:'',profileSong:null,donationCoinVisible:true}};
+    state.users.push(u);
+    console.log('Seeded official account '+username);
+  }
+  if(!u.emailVerified){u.emailVerified=true;u.emailVerifiedAt=u.emailVerifiedAt||now();}
+  if(!u.avatar)u.avatar='/icon-512.png?v=ruckus2';
+  // Present as a member of the three official forums.
+  for(const c of state.communities.filter(x=>x.official)){
+    let m=state.memberships.find(x=>x.userId===u.id&&x.communityId===c.id);
+    if(!m){m={userId:u.id,communityId:c.id,role:'member',rep:0,checkins:[],status:'active',
+      mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()};state.memberships.push(m);}
+    else if(m.status==='left'){m.status='active';m.leftAt=0;}
+  }
+  return u;
+}
+
+normalize(); seed(); applyOfficialAccount(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -2039,6 +2080,24 @@ function activeMember(uid,cid,forContent=false){
   if(forContent&&isMuted(m))return null;
   return m;
 }
+/* Hidden from non-members (owner request 2026-12-21, while the app is
+   being evaluated): السعودية، فيديو قيمز، لا لعقيل and Muse QA TEST
+   show only to their joined members (developer accounts keep access
+   for management). They are forced unlisted + unsearchable on every
+   load, and every discovery/detail surface checks canSeeCommunity.
+   Reversible: remove a name here and relist the community. */
+function isHiddenFromNonMembers(c){
+  if(!c||c.official)return false;
+  const name=String(c.name||'').trim();
+  return !!c.saudi||c.slug==='saudi-arabia'||name==='السعودية'
+    ||name.includes('فيديو قيمز')||name==='لا لعقيل'||/muse qa/i.test(name);
+}
+function canSeeCommunity(c,viewerId){
+  if(!isHiddenFromNonMembers(c))return true;
+  if(!viewerId)return false;
+  if(isDeveloperAccount(userById(viewerId)))return true;
+  return !!activeMember(viewerId,c.id);
+}
 function logAudit(communityId,actorId,action,targetType,targetId,reason='',meta={}){
   state.auditLog.push({id:nextId('audit'),communityId,actorId,action,targetType,targetId,reason:clean(reason,300),meta,createdAt:now()});
   state.auditLog=state.auditLog.slice(-2000);
@@ -2683,7 +2742,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.name,username:u.username,officialAccount:isOfficialAccount(u),email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -2727,8 +2786,8 @@ function memberView(m,meId){
    join date and follow state only — never coins/email/gallery. */
 function slimMemberListView(m,meId,extra={}){
   const v=memberView(m,meId);if(!v)return null;
-  const {id,name,localName,username,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
-  return {id,name,localName,username,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
+  const {id,name,localName,username,officialAccount,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
+  return {id,name,localName,username,officialAccount:!!officialAccount,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
 }
 /* «كل الأعضاء» page order (owner-approved preview): leaders first
    (agent merged in, always first), then curators, then forum members
@@ -2766,7 +2825,7 @@ function communityView(c,meId){
     // inside (posts, chat list, wiki) without joining, unless the
     // community is closed/archived or they are banned from it. Joining
     // a chat or interacting still requires membership (enforced below).
-    previewable:!!meId&&!isActiveMembership(m)&&!(m&&m.status==='banned')&&!c.archived&&c.privacy!=='closed',
+    previewable:!!meId&&canSeeCommunity(c,meId)&&!isActiveMembership(m)&&!(m&&m.status==='banned')&&!c.archived&&c.privacy!=='closed',
     joinPending:!!meId&&state.joinRequests.some(r=>r.communityId===c.id&&r.userId===meId&&r.status==='pending'),mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,notifyPrefs:isActiveMembership(m)?sanitizeNotifyPrefs(m):undefined,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
     online:onlineMembers.length,
@@ -2893,6 +2952,7 @@ function canSeePost(p,viewerId){
   if(p.expiresAt&&p.expiresAt<=now()&&!isAuthor&&!mod)return false;
   if(isAuthor||mod)return true;
   const comm=state.communities.find(c=>c.id===p.communityId);
+  if(comm&&!canSeeCommunity(comm,viewerId))return false;
   if(comm&&(comm.privacy==='closed'||comm.archived)&&!(viewerId&&activeMember(viewerId,p.communityId)))return false;
   if(p.visibility==='members')return !!viewerId&&!!activeMember(viewerId,p.communityId);
   if(p.visibility==='followers')return !!viewerId&&state.follows.some(f=>f.fromId===viewerId&&f.toId===p.authorId);
@@ -2991,8 +3051,8 @@ function publishDuePosts(){
    liker and commenter made navigation payloads megabytes. */
 function slimUserView(u){
   if(!u)return null;
-  const {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot,left}=u;
-  return {id,name,username,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot:!!isTestBot,left:!!left};
+  const {id,name,username,officialAccount,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot,left}=u;
+  return {id,name,username,officialAccount:!!officialAccount,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot:!!isTestBot,left:!!left};
 }
 function postView(p,meId,opts={}){
   const a=userById(p.authorId), m=a?memberOf(a.id,p.communityId):null;
@@ -5373,7 +5433,7 @@ async function api(req,res,url){
   if(guestRoom&&method==='GET'){
     const room=state.rooms.find(x=>x.id===+guestRoom[1]);
     const comm=room?state.communities.find(c=>c.id===room.communityId):null;
-    if(!room||!comm||room.archived||comm.archived||comm.privacy!=='public'||room.kind!=='chat')
+    if(!room||!comm||room.archived||comm.archived||comm.privacy!=='public'||room.kind!=='chat'||isHiddenFromNonMembers(comm))
       return send(res,404,{error:'هذه الدردشة غير متاحة للمعاينة'});
     const slimAuthor=uid=>{
       const m=memberOf(uid,comm.id),v=m?memberView(m,null):publicUser(userById(uid),null);
@@ -5406,7 +5466,7 @@ async function api(req,res,url){
   if(route==='bootstrap'&&method==='GET'){
     const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
     const memberCount=new Map();state.memberships.forEach(m=>memberCount.set(m.communityId,(memberCount.get(m.communityId)||0)+1));
-    const comms=state.communities.filter(c=>inMySection(c,me)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id))))).slice().sort((a,b)=>((b.official?1:0)-(a.official?1:0))||actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
+    const comms=state.communities.filter(c=>inMySection(c,me)&&canSeeCommunity(c,me&&me.id)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id))))).slice().sort((a,b)=>((b.official?1:0)-(a.official?1:0))||actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
     const commViewById=new Map(comms.map(c=>[c.id,c]));
     const visiblePosts=state.posts.filter(p=>canSeePost(p,me&&me.id)&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId)));
     // feed/globalFeatured/featured were full post payloads duplicated
@@ -5468,7 +5528,7 @@ async function api(req,res,url){
     if(scopeId&&(!scope||!me||!activeMember(me.id,scopeId)))return send(res,403,{error:'البحث داخل المجتمع للأعضاء فقط'});
     const memberIds=scope?new Set(state.memberships.filter(m=>m.communityId===scope.id&&isActiveMembership(m)).map(m=>m.userId)):null;
     return send(res,200,{scopeCommunityId:scopeId,
-      communities:state.communities.filter(c=>(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&activeMember(me.id,c.id))))&&(c.name+c.tagline+(c.slug||'')+(c.topics||[]).join(' ')).toLowerCase().includes(q.replace(/^.*\/c\//,''))).map(c=>communityView(c,me&&me.id)),
+      communities:state.communities.filter(c=>canSeeCommunity(c,me&&me.id)&&(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&activeMember(me.id,c.id))))&&(c.name+c.tagline+(c.slug||'')+(c.topics||[]).join(' ')).toLowerCase().includes(q.replace(/^.*\/c\//,''))).map(c=>communityView(c,me&&me.id)),
       /* Empty global query = the registered members list (newest
          first, test bots excluded) shown before typing. */
       users:state.users.filter(u=>!u.isTestBot&&(scope?memberIds.has(u.id):userSection(u)===userSection(me))&&(u.name+u.username).toLowerCase().includes(q)).sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0)).slice(0,scope||q?20:100).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
@@ -6326,7 +6386,7 @@ async function api(req,res,url){
   }
 
   // communities
-  if(route==='communities'&&method==='GET') return send(res,200,{communities:state.communities.filter(c=>inMySection(c,me)).map(c=>communityView(c,me&&me.id))});
+  if(route==='communities'&&method==='GET') return send(res,200,{communities:state.communities.filter(c=>inMySection(c,me)&&canSeeCommunity(c,me&&me.id)).map(c=>communityView(c,me&&me.id))});
   if(route==='communities'&&method==='POST'){
     if(needAuth())return;
     const name=clean(body.name,40); if(name.length<2) return send(res,400,{error:'اسم المجتمع قصير'});
@@ -6364,7 +6424,7 @@ async function api(req,res,url){
   const slugMatch=route.match(/^communities\/by-slug\/([A-Za-z0-9_-]{3,25})$/);
   if(slugMatch&&method==='GET'){
     const c=state.communities.find(x=>String(x.slug||'').toLowerCase()===slugMatch[1].toLowerCase());
-    if(!c)return send(res,404,{error:'المجتمع غير موجود'});
+    if(!c||!canSeeCommunity(c,me&&me.id))return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
   const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|modules|broadcasts|events|appeal|appeals-decide|welcome-toggle|shared-upload|shared-delete|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like))?$/);
@@ -6372,6 +6432,7 @@ async function api(req,res,url){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
     if(!sub&&method==='GET'){
+      if(!canSeeCommunity(c,me&&me.id))return send(res,404,{error:'المجتمع غير موجود'});
       const cv=communityView(c,me&&me.id);
       const canLookInside=cv.joined||cv.previewable;
       return send(res,200,{community:cv,
@@ -6568,6 +6629,7 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true});
     }
     if(sub==='join'&&method==='POST'){
+      if(isHiddenFromNonMembers(c)&&!myM&&!isDeveloperAccount(me))return send(res,404,{error:'المجتمع غير موجود'});
       if(c.archived)return send(res,403,{error:'هذا المجتمع مؤرشف حاليًا'});
       if(myM&&myM.status==='banned')return send(res,403,{error:'أنت محظور من هذا المجتمع'});
       if(myM&&myM.status==='left'){
@@ -6673,7 +6735,7 @@ async function api(req,res,url){
       else if(body.category!==undefined){c.category=clean(body.category,30)||c.category;c.topics=sanitizeTopics([c.category,...(c.topics||[])]);}
       if(body.language!==undefined)c.language=['English','Spanish'].includes(body.language)?body.language:'Arabic';
       if(body.privacy!==undefined&&['public','approval','closed'].includes(body.privacy))c.privacy=body.privacy;
-      if(body.searchable!==undefined)c.searchable=!!body.searchable;
+      if(body.searchable!==undefined&&!isHiddenFromNonMembers(c))c.searchable=!!body.searchable;
       if(body.listing!==undefined&&body.listing==='unlisted'&&c.listing==='listed')c.listing='unlisted';
       if(body.invitePermission!==undefined&&['anyone','leaders'].includes(body.invitePermission))c.invitePermission=body.invitePermission;
       if(body.descriptionImage!==undefined){
@@ -6746,6 +6808,7 @@ async function api(req,res,url){
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
     if(sub==='submit-listing'&&method==='POST'){
+      if(isHiddenFromNonMembers(c))return send(res,403,{error:'هذا المجتمع مخفي عن غير المنضمين حاليًا'});
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'إرسال المجتمع للإدراج لوكيل المجتمع والقادة فقط'});
       if(c.archived)return send(res,403,{error:'المجتمع مؤرشف — ألغِ الأرشفة أولًا'});
       if(c.listing==='listed')return send(res,400,{error:'المجتمع مدرج في استكشف أصلًا'});
@@ -9004,7 +9067,7 @@ async function api(req,res,url){
   if(route==='live'&&method==='GET'){
     if(needAuth())return;
     const cid=url.searchParams.get('communityId');
-    return send(res,200,{live:state.live.filter(l=>!l.ended&&!liveAccessError(l)&&(cid?l.communityId===+cid:inMySection(state.communities.find(c=>c.id===l.communityId),me))).map(l=>liveView(l,me.id))});
+    return send(res,200,{live:state.live.filter(l=>!l.ended&&!liveAccessError(l)&&canSeeCommunity(state.communities.find(c=>c.id===l.communityId),me.id)&&(cid?l.communityId===+cid:inMySection(state.communities.find(c=>c.id===l.communityId),me))).map(l=>liveView(l,me.id))});
   }
   if(route==='live'&&method==='POST'){
     if(needAuth())return;
