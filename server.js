@@ -489,7 +489,7 @@ function normalize(){
       replyEmail:canonicalEmail(t.replyEmail).slice(0,160),
       image:isImg(t.image)?t.image:'',
       status:['reviewing','replied','closed'].includes(t.status)?t.status:'reviewing',
-      reply:clean(t.reply,4000),repliedAt:+t.repliedAt||0,repliedBy:+t.repliedBy||0,
+      reply:clean(t.reply,4000),repliedAt:+t.repliedAt||0,repliedBy:+t.repliedBy||0,staffName:clean(t.staffName,60),
       emailSent:!!t.emailSent,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
     .slice(-2000);
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets'}[k]]||[]).map(x=>x.id||0)), 0);
@@ -1628,7 +1628,7 @@ function supportTicketView(t,forDeveloper=false){
   return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,details:t.details,
     replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',status:t.status,
     reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,
-    repliedByName:t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:'',
+    repliedByName:t.staffName||(t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:''),
     createdAt:t.createdAt,updatedAt:t.updatedAt||t.createdAt,
     ...(forDeveloper?{user:u?{id:u.id,name:u.name,username:u.username,email:u.email||''}:null}:{})};
 }
@@ -4557,7 +4557,7 @@ async function api(req,res,url){
     if(!supportRateOk((me?'u'+me.id:'ip'+ip)+':'+replyEmail))
       return send(res,429,{error:'أرسلت رسائل كثيرة — جرّب بعد ساعة'});
     const ticket={id:nextId('supportTicket'),userId:me?me.id:0,type,title,details,replyEmail,
-      image,status:'reviewing',reply:'',repliedAt:0,repliedBy:0,emailSent:false,
+      image,status:'reviewing',reply:'',repliedAt:0,repliedBy:0,staffName:'',emailSent:false,
       createdAt:now(),updatedAt:now()};
     state.supportTickets.push(ticket);
     state.supportTickets=state.supportTickets.slice(-2000);
@@ -4898,20 +4898,21 @@ async function api(req,res,url){
       const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id);
       if(!ticket)return send(res,404,{error:'البلاغ غير موجود'});
       const reply=clean(body.reply,4000);
+      const staffName=clean(body.staffName,60)||ticket.staffName||me.name||'فريق الدعم';
       const status=['reviewing','replied','closed'].includes(body.status)?body.status:(reply?'replied':ticket.status);
       if(status==='replied'&&!reply&&!ticket.reply)
         return send(res,400,{error:'اكتب الرد أولًا'});
       ticket.status=status;ticket.updatedAt=now();
+      if(clean(body.staffName,60))ticket.staffName=staffName;
       let emailed=false;
       if(reply){
-        ticket.reply=reply;ticket.repliedAt=now();ticket.repliedBy=me.id;
+        ticket.reply=reply;ticket.repliedAt=now();ticket.repliedBy=me.id;ticket.staffName=staffName;
         if(brevoConfigured()&&ticket.replyEmail){
           try{
-            const staffName=me.name||'فريق الدعم';
             const statusLabel=status==='closed'?'تم الحل':status==='replied'?'تم الرد':'قيد المراجعة';
             const statusGreen=status!=='reviewing';
-            await sendBrevoEmail(ticket.replyEmail,'','رد '+staffName+' — فريق Saudimino على بلاغك '+supportTicketCode(ticket),
-              'رد '+staffName+' — فريق Saudimino\n\n'
+            await sendBrevoEmail(ticket.replyEmail,'','رد '+staffName+' — فريق '+brandName()+' على بلاغك '+supportTicketCode(ticket),
+              'رد '+staffName+' — فريق '+brandName()+'\n\n'
               +'عنوان البلاغ: '+ticket.title+'\n'
               +'رقم البلاغ: '+supportTicketCode(ticket)+'\n'
               +'الحالة: '+statusLabel+'\n\n'
@@ -4919,7 +4920,7 @@ async function api(req,res,url){
               +'\n\nتقدر ترد من خانة «بلاغاتي» داخل التطبيق: https://ruckusar.site/',
               {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
                htmlContent:supportEmailHtml({compact:true,heading:'وصلك رد من فريقنا',
-                 subheading:'رد '+staffName+' — فريق Saudimino',
+                 subheading:'رد '+staffName+' — فريق '+brandName(),
                  code:supportTicketCode(ticket),
                  statusLabel,statusBg:statusGreen?'#dcfce7':'#fef3c7',
                  statusColor:statusGreen?'#166534':'#92400e',
