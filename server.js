@@ -225,15 +225,16 @@ const stickerPacksFor=u=>STICKER_PACKS.map(p=>({id:p.id,name:p.name,price:p.pric
 const CUSTOM_STICKER_MAX=60;
 const CUSTOM_STICKER_MAX_BYTES=256*1024;
 function customStickerImageError(image){
-  const m=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(image||''));
-  if(!m)return 'الصورة غير صالحة — اختر صورة PNG أو JPG أو WebP من الاستديو';
+  const m=/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/.exec(String(image||''));
+  if(!m)return 'الصورة غير صالحة — اختر صورة PNG أو JPG أو WebP أو GIF من الاستديو';
   let buf; try{buf=Buffer.from(m[2],'base64');}catch(e){return 'الصورة تالفة، جرّب صورة ثانية';}
   if(!buf.length)return 'الصورة تالفة، جرّب صورة ثانية';
-  if(buf.length>CUSTOM_STICKER_MAX_BYTES)return 'الملصق كبير — الحد 256KB بعد الضغط، اختر صورة أبسط أو أصغر';
+  if(buf.length>(m[1]==='gif'?1024*1024:CUSTOM_STICKER_MAX_BYTES))return m[1]==='gif'?'ملصق GIF كبير — الحد 1MB، اختر واحدًا أصغر':'الملصق كبير — الحد 256KB بعد الضغط، اختر صورة أبسط أو أصغر';
   const sig=m[1]==='png'?buf.length>8&&buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47
     :m[1]==='jpeg'?buf.length>3&&buf[0]===0xff&&buf[1]===0xd8
+    :m[1]==='gif'?buf.length>6&&buf.toString('ascii',0,4)==='GIF8'
     :buf.length>12&&buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP';
-  return sig?'':'الصورة غير صالحة — اختر صورة PNG أو JPG أو WebP من الاستديو';
+  return sig?'':'الصورة غير صالحة — اختر صورة PNG أو JPG أو WebP أو GIF من الاستديو';
 }
 const customStickersOf=u=>(u&&Array.isArray(u.customStickers))?u.customStickers:[];
 const customStickerView=s=>({id:s.id,label:s.label||'ملصقي',keywords:'ملصقي مخصص custom mine',art:'custom',image:s.image,bg:'transparent',fg:'',packId:'pack-custom',packName:'ملصقاتي',price:0,owned:true,custom:true,createdAt:+s.createdAt||0});
