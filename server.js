@@ -1917,13 +1917,14 @@ function sendResendEmail(toEmail,toName,subject,text,opts={}){
     req.end(payload);
   });
 }
-// Brevo first, Resend automatically when Brevo fails or is unconfigured.
+// Resend first (domain verified 2026-12-21; Brevo sending is suspended
+// and may accept-then-drop, so it is only the fallback now).
 async function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
-  if(BREVO_API_KEY&&BREVO_SENDER_EMAIL){
-    try{return await sendBrevoEmailOnce(toEmail,toName,subject,text,opts);}
-    catch(e){ if(!resendConfigured())throw e; recordBrevoError(e); }
+  if(resendConfigured()){
+    try{return await sendResendEmail(toEmail,toName,subject,text,opts);}
+    catch(e){ if(!(BREVO_API_KEY&&BREVO_SENDER_EMAIL))throw e; recordBrevoError(e); }
   }
-  if(resendConfigured())return sendResendEmail(toEmail,toName,subject,text,opts);
+  if(BREVO_API_KEY&&BREVO_SENDER_EMAIL)return sendBrevoEmailOnce(toEmail,toName,subject,text,opts);
   throw new Error('email not configured');
 }
 // Issue + send a fresh code of the given kind ('verify' | 'reset').
