@@ -19532,7 +19532,7 @@ async function openGlobalProfile(uid,opts={}){
   globalProfileBlocked[uid]=!!u.blockedByMe;
   const gu={...u,name:gp.name||u.name,avatar:gp.avatar||u.avatar||'',accent:gp.accent||u.accent,online:u.online};
   if(isMe){me.coins=u.coins;me.visibility=u.visibility;me.plus=!!u.plus;me.plusUntil=+u.plusUntil||0;}
-  const plusPlan=(boot&&boot.plusPlan)||{price:300,days:30};
+  const plusPlan=(boot&&boot.plusPlan)||{price:500,days:30};
   donateProfileCache[u.id]={id:u.id,name:gu.name,username:u.username||'',avatar:gu.avatar,color:u.color,accent:gu.accent,frame:u.frame,plus:!!u.plus,online:!!u.online};
   const byType=t=>d.posts.filter(p=>t.includes(p.type));
   if(!['wall','stories'].includes(globalProfileTab))globalProfileTab='wall';
@@ -21580,7 +21580,7 @@ async function walletSendGift(){
   }catch(e){toast(e.message);}
 }
 function renderWalletSubscriptions(){
-  const w=walletData,plan=w.plusPlan||{price:300,days:30};
+  const w=walletData,plan=w.plusPlan||{price:500,days:30};
   view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('My Subscriptions','navBack()')}</div>
    ${w.plus?`<div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Saudimino+</span>
       <h2>Saudimino+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
@@ -21705,7 +21705,7 @@ async function renderStore(cid=null){
   <p class="muted" style="text-align:center;margin:14px">Ruckus</p>`;
 }
 function openPlusSheet(){
-  const plan=(boot&&boot.plusPlan)||{price:300,days:30};
+  const plan=(boot&&boot.plusPlan)||{price:500,days:30};
   const active=!!me.plus,until=+me.plusUntil||0;
   openSheet(`<div class="plus-sheet"><div class="plus-sheet-logo">${plusMark()}</div>
    <h3>${L('اشتراكي العالمي — Saudimino+','My global subscription — Saudimino+')}</h3>
