@@ -9,11 +9,22 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Saudimino">
+<meta name="apple-mobile-web-app-title" content="Ruckus">
+<meta name="description" content="Ruckus — تطبيق مجتمعات عربي، المجتمعات يصنعها المستخدمون بأنفسهم">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ruckus">
+<meta property="og:title" content="Ruckus">
+<meta property="og:description" content="تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم">
+<meta property="og:url" content="https://ruckusar.site/">
+<meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Ruckus">
+<meta name="twitter:description" content="تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم">
+<meta name="twitter:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
-<title>Saudimino</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=ruckus2">
+<link rel="apple-touch-icon" href="/icon-192.png?v=ruckus2">
+<title>Ruckus</title>
 <script>/* Identity + app theme before first paint, no flash.
    Identity is server-side (developer toggle in developer settings):
    'ruckus' (default) or 'legacy' (Saudimino). The device caches the
@@ -37,6 +48,9 @@ if(_idn==='ruckus'){
   if(_mf&&window.URL&&URL.createObjectURL){_mf.href=URL.createObjectURL(new Blob([JSON.stringify({name:'Ruckus',short_name:'Ruckus',start_url:'/',display:'standalone',background_color:_bgc,theme_color:_bgc,icons:[{src:location.origin+_rl,sizes:'512x512',type:'image/webp',purpose:'any'}]})],{type:'application/manifest+json'}));}
 }else{
   _at=(_as.legacyThemeSet&&_oldBg[_as.legacyTheme])?_as.legacyTheme:'';_bgc=_oldBg[_at]||'#120d2e';
+  document.title='Saudimino';
+  var _am2=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(_am2)_am2.content='Saudimino';
+  document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='/icon-192.png';l.type='image/png';});
 }
 if(_at)document.documentElement.dataset.appTheme=_at;
 var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_bgc;
@@ -8747,7 +8761,6 @@ function renderAuth(initialMode){
    <div class="card" style="margin:0"><div class="err" id="err"></div>
    <input id="name" placeholder="${t('name')}" class="hidden">
    <input id="email" type="email" placeholder="${t('email')}" autocomplete="email">
-   <p class="gmail-hint hidden" id="gmailHint">${L('التسجيل بالإيميل متاح بـGmail فقط (@gmail.com)','Email signup is Gmail only (@gmail.com)')}</p>
    <input id="pass" type="password" placeholder="${t('password')}" autocomplete="current-password">
    <p class="forgot-row" id="forgotRow"><a href="#" id="forgot">${L('نسيت كلمة المرور؟','Forgot your password?')}</a></p>
    <button class="btn primary block" id="go">${t('login')}</button>
@@ -8762,22 +8775,13 @@ function renderAuth(initialMode){
   $('#sw').onclick=e=>{e.preventDefault();mode=mode==='login'?'signup':'login';
     $('#name').classList.toggle('hidden',mode==='login');
     $('#forgotRow').classList.toggle('hidden',mode!=='login');
-    $('#gmailHint').classList.toggle('hidden',mode!=='signup');
-    $('#email').placeholder=mode==='signup'?'name@gmail.com':t('email');
+    $('#email').placeholder=mode==='signup'?'name@email.com':t('email');
     $('#err').textContent='';
   $('#go').textContent=mode==='login'?t('login'):t('signup');
   $('#swT').textContent=mode==='login'?t('noAccount'):t('haveAccount');
   $('#sw').textContent=mode==='login'?t('signup'):t('login');syncAuthFakeAd();};
   $('#go').onclick=async()=>{try{
     const wasSignup=mode==='signup';
-    if(wasSignup){
-      const em=$('#email').value.trim().toLowerCase().replace(/@googlemail\.com$/,'@gmail.com');
-      if(!/^[^@\s]+@gmail\.com$/.test(em)){
-        $('#err').textContent=L('التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com','Email signup is Gmail only — use an address ending in @gmail.com');
-        $('#email').focus();return;
-      }
-      $('#email').value=em;
-    }
     const d=await post(mode==='login'?'/api/login':'/api/signup',{email:$('#email').value,password:$('#pass').value,name:$('#name').value,language:langChosenOnAuth?lang:undefined});
     addingAccount=false;resetAccountClientState();me=d.user;
     emailVerifyPromptPending=!(wasSignup&&me&&me.emailVerified===false);
