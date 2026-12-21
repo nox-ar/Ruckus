@@ -10012,7 +10012,7 @@ async function openWikiEntry(pid,cid){
   closeSheet();
   recordCommunityScreen({type:'wikiEntry',cid,pid});syncGlobalNav();
   view.innerHTML=wikiEntryHtml(p,cid);
-  window.scrollTo(0,0);
+  scrollPageTop(()=>wikiEntryState&&wikiEntryState.pid===pid);
   bindPosts(async()=>{
     try{const d=await api('/api/communities/'+cid);commData=d;curComm=d.community;
       const fresh=d.posts.find(x=>x.id===pid);if(fresh)window._postCache[pid]=fresh;}catch(e){}
@@ -10600,6 +10600,10 @@ function postPageContentHtml(p,cid){
   }
   return html;
 }
+function scrollPageTop(guard){
+  const go=()=>{if(guard&&!guard())return;try{window.scrollTo({left:0,top:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}};
+  go();requestAnimationFrame(go);setTimeout(go,60);setTimeout(go,250);
+}
 async function openPostPage(pid,cid){
   if(postOpenGate(pid,cid))return;
   let p=(window._postCache||{})[pid];
@@ -10646,7 +10650,7 @@ async function openPostPage(pid,cid){
    </section>
   </div>
   ${postBottomBarHtml(p,cid)}`;
-  window.scrollTo(0,0);
+  scrollPageTop(()=>postPageState&&postPageState.pid===pid);
 }
 async function postPageBack(cid){
   postPageState=null;stopPostPresence(true);
