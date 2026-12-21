@@ -1299,6 +1299,13 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .profile2-stats>*{flex:1;min-width:0}.profile2-stats>*+*{border-left:1px solid #ffffff33}
 .profile2-stat-btn{color:inherit;padding:2px 0;border-radius:14px;cursor:pointer;transition:transform .12s,background .12s}
 .profile2-stat-btn:hover{background:#ffffff0d}.profile2-stat-btn:active{transform:scale(.96)}
+.follow-page{background:#fff;color:#111;min-height:100dvh;margin:-12px -12px -90px}
+.follow-page-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(14px + var(--sat,0px)) 14px 14px;color:#fff}
+.follow-page-head h2{flex:1;text-align:center;margin:0;font-size:calc(19px*var(--fs,1));font-weight:700}
+.follow-page-back{background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:0 6px;cursor:pointer;flex:none}
+.follow-page .follow-row{display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px;border-bottom:1px solid #e8e8e8;cursor:pointer;text-align:start;color:#111;background:#fff}
+.follow-page .follow-row b{display:flex;align-items:center;gap:7px;font-size:calc(16px*var(--fs,1));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.follow-page .follow-empty{color:#888}
 .follow-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .follow-head-main{flex:1;min-width:0}.follow-head-main b{display:block;font-size:calc(15px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .follow-head-main span{color:#b9b3e6;font-size:calc(11.5px*var(--fs,1))}
@@ -19492,49 +19499,33 @@ function followRowsHtml(){
   const st=followListState;if(!st)return '';
   if(st.loading)return '<div class="follow-empty">جارٍ التحميل…</div>';
   if(st.error)return `<div class="follow-empty">${esc(st.error)}<br><button class="btn primary" style="margin-top:10px" onclick="openFollowList(${st.uid},'${st.tab}',${st.cid||'null'})">إعادة المحاولة</button></div>`;
-  const d=st.data||{},q=st.query.trim().toLowerCase();
-  const all=d[st.tab]||[];
-  const rows=all.filter(u=>!q||((u.localName||'')+' '+u.name+' '+u.username).toLowerCase().includes(q));
-  if(!rows.length)return `<div class="follow-empty">${icon('users',30)}<br>${q?'لا نتائج مطابقة لبحثك':st.tab==='followers'?'لا متابِعين بعد':'لا يتابع أحدًا بعد'}</div>`;
+  const rows=(st.data||{})[st.tab]||[];
+  if(!rows.length)return `<div class="follow-empty">${st.tab==='followers'?L('لا متابِعين بعد','No followers yet'):L('لا يتابع أحدًا بعد','Not following anyone yet')}</div>`;
   return rows.map(u=>{
     const nm=memberDisplayName(u);
-    return `<div class="follow-row" role="button" tabindex="0" aria-label="فتح بروفايل ${esc(nm)}"
+    let col=u.accentLocal||u.accent||u.color||'#111';
+    if(['#fff','#ffffff','white'].includes(String(col).toLowerCase()))col='#111';
+    return `<div class="follow-row" role="button" tabindex="0" aria-label="${esc(nm)}"
       onclick="openFollowProfile(${u.id},${u.isMember?'true':'false'})"
       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFollowProfile(${u.id},${u.isMember?'true':'false'})}">
-      ${avatar(u,46)}
-      <span class="follow-row-main">
-        <b style="color:${esc(u.accentLocal||u.accent||u.color||'#fff')};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}${nameBadge(u)}</b>
-        <span>${esc(u.username)}</span>
-      </span>
-      ${u.id===me.id?'<span class="chip">أنت</span>'
-        :`<button type="button" class="follow-btn ${u.isFollowing?'on':''}" title="${u.isFollowing?'Unfollow':'Follow'}"
-            aria-label="${u.isFollowing?'إلغاء متابعة':'متابعة'} ${esc(nm)}"
-            onclick="event.stopPropagation();toggleFollowFromList(${u.id},this)">${u.isFollowing?'Following':'Follow'}</button>`}
+      ${avatar(u,58)}
+      <b style="color:${esc(col)};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}${nameBadge(u)}${lvBadge(u.level||1,24)}</b>
     </div>`;
   }).join('');
 }
 function renderFollowListSheet(){
   const st=followListState;if(!st)return;
-  const d=st.data,target=d?d.user:null;
-  const counts=d?d.counts:{followers:0,following:0};
-  openSheet(`
-    <div class="follow-head">
-      ${target?avatar(target,40):''}
-      <span class="follow-head-main">
-        <b>${target?esc(memberDisplayName(target)):'الحسابات'}</b>
-        <span>${target?esc(target.username):''}</span>
-      </span>
-      <button type="button" class="follow-close" aria-label="إغلاق" onclick="closeSheet()">${icon('x',18)}</button>
+  closeSheet();
+  const title=st.tab==='followers'?L('المتابِعون','Followers','Seguidores'):L('المتابَعون','Following','Siguiendo');
+  const headBg=st.cid&&curComm&&curComm.id===st.cid?commThemeDark(curComm):'var(--at-primary,#4a0e24)';
+  view.innerHTML=`<div class="follow-page">
+    <div class="follow-page-head" style="background:${headBg}">
+      <button type="button" class="follow-page-back" aria-label="${L('رجوع','Back')}" onclick="followListState=null;navBack()">‹</button>
+      <h2>${title}</h2><span style="width:42px;flex:none"></span>
     </div>
-    <div class="follow-tabs" role="tablist">
-      <button type="button" role="tab" class="${st.tab==='followers'?'on':''}" onclick="followListTab('followers')">Followers <span>${counts.followers||0}</span></button>
-      <button type="button" role="tab" class="${st.tab==='following'?'on':''}" onclick="followListTab('following')">Following <span>${counts.following||0}</span></button>
-    </div>
-    <div class="follow-search">${icon('search',18)}
-      <input id="followListSearch" placeholder="Search" maxlength="60" value="${esc(st.query)}"
-        oninput="followListSearch(this.value)" aria-label="بحث في القائمة">
-    </div>
-    <div id="followListRows">${followRowsHtml()}</div>`);
+    <div id="followListRows">${followRowsHtml()}</div>
+  </div>`;
+  pageScrollTo(0);
 }
 async function toggleFollowFromList(uid,btn){
   const st=followListState;if(!st)return;
