@@ -386,7 +386,7 @@ const PERMISSIONS={
 function emptyState(){
   return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:'',updatedAt:0},appTheme:''},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[] };
+    dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 // The HTTP port opens immediately at boot (Render's deploy port scan
@@ -405,7 +405,10 @@ function normalize(){
   state.site=(state.site&&typeof state.site==='object'&&!Array.isArray(state.site))?state.site:{};
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
-  state.site.appTheme=['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(state.site.appTheme)?state.site.appTheme:'';
+  state.site.appTheme='';
+  /* App identity: 'ruckus' (approved, default) or 'legacy' (Saudimino),
+     toggled by the developer; stored server-side so it reaches all. */
+  state.site.identity=state.site.identity==='legacy'?'legacy':'ruckus';
   // One-time: the app theme used to be per-developer-account; seed the
   // new site-wide theme from the developer's current choice so the
   // theme they already applied shows for everyone immediately.
@@ -1540,13 +1543,30 @@ const validUsername=v=>/^@[a-z0-9_]{3,24}$/.test(v);
 function hashPass(p,s){return crypto.scryptSync(p,s,64).toString('hex');}
 /* App settings (gear beside the global-profile menu): font size, reduce
    motion, app sounds, data saver; PIN lock hash lives separately. */
+const RUCKUS_THEME_KEYS=['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'];
+const LEGACY_THEME_KEYS=['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'];
 function sanitizeAppSettings(raw){
   const r=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:{};
+  /* Old identity picks migrate to legacyTheme so reverting the
+     identity restores each member's old theme; the Ruckus pick is
+     kept separately and returns when Ruckus is switched back on. */
+  const legacyTheme=LEGACY_THEME_KEYS.includes(r.legacyTheme)?r.legacyTheme
+    :LEGACY_THEME_KEYS.includes(r.appTheme)?r.appTheme:'';
   return {fontSize:['small','medium','large'].includes(r.fontSize)?r.fontSize:'medium',
     reduceMotion:!!r.reduceMotion,sounds:r.sounds!==false,dataSaver:!!r.dataSaver,
     accentColor:['purple','orange','green'].includes(r.accentColor)?r.accentColor:'purple',
-    appTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(r.appTheme)?r.appTheme:'',
-    appThemeSet:r.appThemeSet===true};
+    appTheme:RUCKUS_THEME_KEYS.includes(r.appTheme)?r.appTheme:'',
+    appThemeSet:r.appThemeSet===true&&RUCKUS_THEME_KEYS.includes(r.appTheme),
+    legacyTheme,
+    legacyThemeSet:r.legacyThemeSet===true||(r.appThemeSet===true&&LEGACY_THEME_KEYS.includes(r.appTheme))};
+}
+function appIdentity(){return state.site&&state.site.identity==='legacy'?'legacy':'ruckus';}
+function brandName(){return appIdentity()==='ruckus'?'Ruckus':'Saudimino';}
+function brandText(s){
+  const t=String(s==null?'':s);
+  return appIdentity()==='ruckus'
+    ?t.replace(/Saudimino\+/g,'Ruckus+').replace(/Saudimino/g,'Ruckus').replace(/\bS\+/g,'R+')
+    :t;
 }
 function tokenHash(t){return crypto.createHash('sha256').update(t).digest('hex');}
 const userById=id=>state.users.find(u=>u.id===id);
@@ -1618,7 +1638,8 @@ const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+cod
 function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
   return new Promise((resolve,reject)=>{
     let url;try{url=new URL(BREVO_API_URL);}catch(e){return reject(new Error('bad brevo url'));}
-    const payload=JSON.stringify({sender:{email:BREVO_SENDER_EMAIL,name:BREVO_SENDER_NAME},
+    subject=brandText(subject);text=brandText(text);
+    const payload=JSON.stringify({sender:{email:BREVO_SENDER_EMAIL,name:BREVO_SENDER_NAME==='Saudimino'?brandName():BREVO_SENDER_NAME},
       to:[{email:toEmail,name:toName||toEmail}],
       ...(opts.replyToEmail?{replyTo:{email:opts.replyToEmail,name:opts.replyToName||opts.replyToEmail}}:{}),
       ...(opts.attachment&&opts.attachment.content?{attachment:[{name:opts.attachment.name||'attachment.jpg',content:opts.attachment.content}]}:{}),
@@ -2144,7 +2165,7 @@ function globalAppTheme(){
 function siteStatusView(){
   const site=state.site||{};
   return {announcement:(site.announcement&&site.announcement.text)||'',
-    appTheme:globalAppTheme(),
+    appTheme:globalAppTheme(),identity:appIdentity(),
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
 }
@@ -3619,7 +3640,7 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
     result.eligible=true;
     const pushIcon=normalizePushIcon(opts.pushIcon);
     const pushBadge=normalizePushIcon(opts.pushBadge);
-    const payload={title:String(opts.pushTitle||'Saudimino').slice(0,90),body:String(opts.pushBody!==undefined?opts.pushBody:(text||'')).slice(0,180),type,category:cat,icon:pushIcon,badge:pushBadge,
+    const payload={title:brandText(String(opts.pushTitle||brandName())).slice(0,90),body:brandText(String(opts.pushBody!==undefined?opts.pushBody:(text||''))).slice(0,180),type,category:cat,icon:pushIcon,badge:pushBadge,
       link:link||'',communityId:communityId||null,
       tag:String(opts.pushTag||(cat+':'+(link||communityId||''))).slice(0,120),
       url:'/?push=1'+(link?'&pushLink='+encodeURIComponent(link):'')+(communityId?'&pushCid='+communityId:'')};
@@ -4779,6 +4800,13 @@ async function api(req,res,url){
       save();
       return send(res,200,{ok:true,emailed,ticket:supportTicketView(ticket,true),developer:developerData(me)});
     }
+    if(route==='developer/identity'&&method==='POST'){
+      if(!['ruckus','legacy'].includes(body.identity))
+        return send(res,400,{error:'هوية غير صالحة'});
+      state.site.identity=body.identity;
+      await persistNow();
+      return send(res,200,{ok:true,identity:appIdentity(),site:siteStatusView(),developer:developerData(me)});
+    }
     if(route==='developer/app-theme'&&method==='POST'){
       if(!['','pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(body.appTheme))
         return send(res,400,{error:'ثيم غير صالح'});
@@ -5234,7 +5262,9 @@ async function api(req,res,url){
       return send(res,400,{error:'حجم خط غير صالح'});
     if(body.accentColor!==undefined&&!['purple','orange','green'].includes(body.accentColor))
       return send(res,400,{error:'لون غير صالح'});
-    if(body.appTheme!==undefined&&!['','pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(body.appTheme))
+    if(body.appTheme!==undefined&&!RUCKUS_THEME_KEYS.includes(body.appTheme))
+      return send(res,400,{error:'ثيم غير صالح'});
+    if(body.legacyTheme!==undefined&&!['',...LEGACY_THEME_KEYS].includes(body.legacyTheme))
       return send(res,400,{error:'ثيم غير صالح'});
     me.appSettings=sanitizeAppSettings({...cur,
       ...(body.fontSize!==undefined?{fontSize:body.fontSize}:{}),
@@ -5242,7 +5272,8 @@ async function api(req,res,url){
       ...(body.sounds!==undefined?{sounds:!!body.sounds}:{}),
       ...(body.dataSaver!==undefined?{dataSaver:!!body.dataSaver}:{}),
       ...(body.accentColor!==undefined?{accentColor:body.accentColor}:{}),
-      ...(body.appTheme!==undefined?{appTheme:body.appTheme,appThemeSet:true}:{})});
+      ...(body.appTheme!==undefined?{appTheme:body.appTheme,appThemeSet:true}:{}),
+      ...(body.legacyTheme!==undefined?{legacyTheme:body.legacyTheme,legacyThemeSet:true}:{})});
     save();
     return send(res,200,{appSettings:sanitizeAppSettings(me.appSettings),site:siteStatusView(),user:publicUser(me,me.id)});
   }
@@ -23099,17 +23130,22 @@ async function serveStatic(req,res,url){
     if(asset.buf)return res.end(asset.buf);
     return fs.createReadStream(asset.file).pipe(res);
   }
-  const rkLogoMatch=url.pathname.match(/^\/ruckus-test-logo(?:-([a-z]+))?\.webp$/);
+  const rkLogoMatch=url.pathname.match(/^\/ruckus-(?:test-)?logo(?:-([a-z]+))?\.webp$/);
   if(rkLogoMatch){
-    const u=currentUser(req);
     const b64=rkLogoMatch[1]?RUCKUS_TEST_LOGO_VARIANTS[rkLogoMatch[1]]:RUCKUS_TEST_LOGO_WEBP;
-    if(!u||!isDeveloperAccount(u)||!b64){res.writeHead(404,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end('not found');}
+    if(!b64){res.writeHead(404,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end('not found');}
     const buf=Buffer.from(b64,'base64');
-    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'private, max-age=86400','Content-Length':buf.length});
+    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=86400','Content-Length':buf.length});
     return res.end(buf);
   }
   if(url.pathname==='/manifest.webmanifest'){
-    res.writeHead(200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'public, max-age=86400'});
+    res.writeHead(200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'no-cache'});
+    if(appIdentity()==='ruckus')return res.end(JSON.stringify({name:'Ruckus',short_name:'Ruckus',
+      description:'تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم',
+      lang:'ar',dir:'rtl',start_url:'/',scope:'/',display:'standalone',orientation:'portrait',
+      background_color:'#0d1526',theme_color:'#0d1526',
+      icons:[{src:'/ruckus-logo-blueviolet.webp',sizes:'512x512',type:'image/webp',purpose:'any'},
+             {src:'/ruckus-logo-blueviolet.webp',sizes:'512x512',type:'image/webp',purpose:'maskable'}]}));
     return res.end(PWA_MANIFEST);
   }
   if(url.pathname==='/sw.js'){
@@ -23122,7 +23158,7 @@ async function serveStatic(req,res,url){
     return serveEmbeddedAsset(res,'icon-512.png',()=>Buffer.from(PWA_ICON_512,'base64'),()=>{PWA_ICON_512=null;},'image/png');
   if(url.pathname==='/privacy'||url.pathname==='/privacy/'){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
-    return res.end(privacyPage(['en','es'].includes(url.searchParams.get('lang'))?'en':'ar'));
+    return res.end(brandText(privacyPage(['en','es'].includes(url.searchParams.get('lang'))?'en':'ar')));
   }
   if(url.pathname==='/')return serveIndex(req,res);
   const file=url.pathname;
