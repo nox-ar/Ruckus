@@ -990,6 +990,31 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .rk-reply .rk-reply-text{white-space:pre-wrap;color:#1e293b}
 .rk-reports-foot{text-align:center;color:#64748b;font-size:calc(13px*var(--fs,1));margin:18px 0 4px}
 .rk-reports-empty{text-align:center;color:#64748b;font-weight:700;padding:26px 10px}
+.dev-card.rk-dev-support{background:#eef2f8;border-color:#dbe3f0;color:#101828;padding:0;overflow:hidden}
+.rk-dev-support-head{background:linear-gradient(180deg,#2563eb,#1e40af);color:#fff;padding:16px;display:flex;align-items:center;gap:12px}
+.rk-dev-support-head img{width:46px;height:46px;border-radius:12px;border:2px solid #ffffff88;flex:none;display:block;background:#fff}
+.rk-dev-support-head h2{margin:0;color:#fff;font-size:calc(20px*var(--fs,1));font-weight:900}
+.rk-dev-support-head .rk-sub{color:#dbeafe;font-size:calc(13px*var(--fs,1));font-weight:700}
+.rk-dev-support-body{padding:4px 14px 16px}
+.rk-dev-support-body>p{color:#64748b}
+.rk-dev-support .rk-filters{margin:12px 0}
+.rk-dev-support .rk-filter.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rk-dev-ticket{background:#fff;border:1px solid #e8edf5;border-radius:20px;padding:16px;margin-bottom:12px;color:#101828;box-shadow:0 2px 10px #0f172a0d}
+.rk-dev-ticket .support-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 13px;font-size:calc(12.5px*var(--fs,1));font-weight:900;flex:none}
+.rk-dev-ticket .support-status i{width:8px;height:8px;border-radius:50%;background:currentColor;display:block;flex:none}
+.rk-dev-ticket .support-status.reviewing{background:#fef3c7;color:#92400e}
+.rk-dev-ticket .support-status.replied,.rk-dev-ticket .support-status.closed{background:#dcfce7;color:#166534}
+.rk-dev-meta{color:#64748b;font-size:calc(12.5px*var(--fs,1));line-height:1.8;overflow-wrap:anywhere}
+.rk-dev-details{color:#1e293b;font-size:calc(14px*var(--fs,1));line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+.rk-dev-ticket input,.rk-dev-ticket textarea{width:100%;box-sizing:border-box;background:#f8fafc;border:1.5px solid #dbe3f0;border-radius:14px;color:#101828;padding:13px;font-family:inherit;font-size:max(16px,calc(15px*var(--fs,1)));margin-top:10px}
+.rk-dev-ticket textarea{min-height:76px;resize:vertical}
+.rk-dev-actions{display:flex;gap:8px;margin-top:10px}
+.rk-dev-actions button{flex:1;border:0;border-radius:14px;padding:13px 6px;font-family:inherit;font-size:calc(14px*var(--fs,1));font-weight:900;cursor:pointer}
+.rk-dev-actions .go{background:#16a34a;color:#fff}
+.rk-dev-actions .wait{background:#fff;border:1.5px solid #dbe3f0;color:#d97706}
+.rk-dev-actions .end{background:#fee2e2;color:#dc2626}
+html[data-app-theme] .dev-card.rk-dev-support{background:#eef2f8;border-color:#dbe3f0;color:#101828}
+html[data-app-theme] .rk-dev-support-body>p{color:#64748b}
 .gp-menu-row{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 20px;font-size:calc(16.5px*var(--fs,1));font-weight:700;line-height:1.35}
 .gp-menu-ic{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0}
 .gp-menu-ic .ui-icon{display:block}
@@ -23786,34 +23811,51 @@ async function devListingReview(cid,action){
       :L('انرفض الإدراج ووصل السبب لقادة المجتمع','Listing rejected and the reason reached the leaders'));
   }catch(e){toast(e.message);}
 }
+let devSupportFilter='all';const devSupportDrafts={};
+function devSupportSyncDrafts(){
+  document.querySelectorAll('[data-dev-sup-name]').forEach(el=>{devSupportDrafts[el.dataset.devSupName]={...(devSupportDrafts[el.dataset.devSupName]||{}),staffName:el.value};});
+  document.querySelectorAll('[data-dev-sup-reply]').forEach(el=>{devSupportDrafts[el.dataset.devSupReply]={...(devSupportDrafts[el.dataset.devSupReply]||{}),reply:el.value};});
+}
+function devSupportSetFilter(f){devSupportSyncDrafts();devSupportFilter=f;renderDeveloperSettings();devOpenSection('support');}
 function devSupportHtml(d){
   const list=d.supportTickets||[];
-  if(!list.length)return `<p style="text-align:center;padding:14px">${L('لا بلاغات بعد','No reports yet')}</p>`;
-  return list.map(t=>`<div class="dev-acct" style="align-items:flex-start">
-    <span style="width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#3a2a00;font-weight:900;background:#f5c542">!</span>
-    <div class="dev-acct-main">
-      <div class="dev-acct-name"><span data-no-i18n>${esc(t.title)}</span>
-        <span class="support-status ${esc(t.status)}">${supportStatusLabel(t.status)}</span></div>
-      <div class="dev-acct-sub"><span class="support-code">#${esc(t.code)}</span> • ${supportTypeLabel(t.type)} • ${devAccountDate(t.createdAt)}
-        ${t.emailSent?' • '+L('وصل للإيميل','emailed'):''}</div>
-      <div class="dev-acct-sub" data-no-i18n>${t.user?esc(t.user.name)+' '+esc(t.user.username||'')+' • ':L('زائر','Guest')+' • '}<span dir="ltr">${esc(t.replyEmail||'')}</span></div>
-      <div class="dev-acct-sub" data-no-i18n style="white-space:pre-wrap;color:inherit">${esc(t.details)}</div>
-      ${t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:12px;margin-top:8px">`:''}
-      ${t.reply?`<div class="support-reply"><b>${L('ردّك:','Your reply:')}</b>\n<span data-no-i18n>${esc(t.reply)}</span></div>`:''}
-      <textarea id="devSupReply${t.id}" rows="3" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…')}" style="margin-top:10px"></textarea>
-      <div class="dev-row" style="margin-top:9px">
-        <button class="dev-btn green" onclick="devSupportAction(${t.id},'replied')">${L('رد وإرسال','Reply & send')}</button>
-        <button class="dev-btn ghost" onclick="devSupportAction(${t.id},'reviewing')">${L('قيد المراجعة','Under review')}</button>
-        <button class="dev-btn red" onclick="devSupportAction(${t.id},'closed')">${L('إنهاء','Close')}</button>
+  const f=devSupportFilter;
+  const shown=list.filter(t=>f==='all'||(f==='reviewing'?t.status==='reviewing':t.status!=='reviewing'));
+  const filters=`<div class="rk-filters">${[['all',L('الكل','All','Todos')],['reviewing',L('قيد المراجعة','Under review','En revisión')],['resolved',L('تم الحل','Resolved','Resuelto')]].map(([id,label])=>`<button type="button" class="rk-filter ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')">${label}</button>`).join('')}</div>`;
+  if(!list.length)return filters+`<div class="rk-reports-empty">${L('لا بلاغات بعد','No reports yet','Sin reportes aún')}</div>`;
+  if(!shown.length)return filters+`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
+  return filters+shown.map(t=>{
+    const draft=devSupportDrafts[t.id]||{};
+    const staffName=draft.staffName!==undefined?draft.staffName:(t.repliedByName||(me&&me.name)||'');
+    return `<div class="rk-dev-ticket">
+      <div class="rk-ticket-top"><span class="rk-ticket-code">${esc(t.code)}</span>
+        <span class="support-status ${esc(t.status)}"><i></i>${supportStatusLabel(t.status)}</span></div>
+      <div class="rk-ticket-title" data-no-i18n>${esc(t.title)}</div>
+      <div class="rk-dev-meta">${supportTypeLabel(t.type)} - ${notifRelTime(t.createdAt)} • ${devAccountDate(t.createdAt)}${t.emailSent?' • '+L('وصل للإيميل','emailed','enviado por correo'):''}<br>
+      <span data-no-i18n>${t.user?esc(t.user.name)+' '+esc(t.user.username||''):L('زائر','Guest','Invitado')} • <span dir="ltr">${esc(t.replyEmail||'')}</span></span></div>
+      <div class="rk-dev-details" data-no-i18n>${esc(t.details)}</div>
+      ${t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:14px;margin-top:10px;display:block">`:''}
+      ${t.reply?`<div class="rk-reply"><b>${L('ردّك','Your reply','Tu respuesta')}${t.repliedByName?' — <span data-no-i18n>'+esc(t.repliedByName)+'</span>':''}</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
+      <input id="devSupName${t.id}" data-dev-sup-name="${t.id}" maxlength="60" data-no-i18n placeholder="${L('اسم الموظف','Staff name','Nombre del empleado')}" value="${esc(staffName)}">
+      <textarea id="devSupReply${t.id}" data-dev-sup-reply="${t.id}" rows="3" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…','Escribe la respuesta…')}">${esc(draft.reply||'')}</textarea>
+      <div class="rk-dev-actions">
+        <button type="button" class="go" onclick="devSupportAction(${t.id},'replied')">${L('رد وإرسال','Reply & send','Responder y enviar')}</button>
+        <button type="button" class="wait" onclick="devSupportAction(${t.id},'reviewing')">${L('قيد المراجعة','Under review','En revisión')}</button>
+        <button type="button" class="end" onclick="devSupportAction(${t.id},'closed')">${L('إنهاء','Close','Cerrar')}</button>
       </div>
-    </div></div>`).join('');
+    </div>`;}).join('');
 }
 async function devSupportAction(id,status){
+  devSupportSyncDrafts();
   const el=document.getElementById('devSupReply'+id);
+  const nameEl=document.getElementById('devSupName'+id);
   const reply=el?el.value.trim():'';
+  const staffName=nameEl?nameEl.value.trim():'';
   if(status==='replied'&&!reply){toast(L('اكتب الرد أولًا','Write the reply first'));return;}
+  if(status==='replied'&&!staffName){toast(L('اكتب اسم الموظف أولًا','Write the staff name first'));return;}
   try{
-    const d=await post('/api/developer/support-ticket',{id,status,reply});
+    const d=await post('/api/developer/support-ticket',{id,status,reply,staffName});
+    delete devSupportDrafts[id];
     devData=d.developer;renderDeveloperSettings();devOpenSection('support');
     toast(status==='replied'
       ?(d.emailed?L('انرسل الرد بالإيميل وداخل التطبيق ✓','Reply sent by email and in-app ✓')
@@ -24076,10 +24118,14 @@ function renderDeveloperSettings(){
      <button class="dev-btn gold" onclick="devEmailTest()">${icon('send',18)} ${L('أرسل رسالة اختبار لإيميلي','Send a test email to me')}</button>
    </div>
 
-   <div class="dev-card" data-dev-section="support">
-     <h2>${icon('flag',18)} ${L('التواصل والبلاغات','Contact & reports')}</h2>
-     <p>${L('رسائل صفحة التواصل والبلاغات. الرد يصل صاحبها بالإيميل وداخل التطبيق، وتتغير حالتها عنده.','Messages from the Contact & reports page. Your reply reaches the sender by email and inside the app, and their status updates.')}</p>
+   <div class="dev-card rk-dev-support" data-dev-section="support">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('التواصل والبلاغات','Contact & reports','Contacto y reportes')}</h2>
+       <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
+     <div class="rk-dev-support-body">
+     <p>${L('رسائل صفحة التواصل والبلاغات. الرد يصل صاحبها بالإيميل وداخل التطبيق، وتتغير حالتها عنده.','Messages from the Contact & reports page. Your reply reaches the sender by email and inside the app, and their status updates.','Mensajes de contacto y reportes. Tu respuesta llega por correo y en la app.')}</p>
      ${devSupportHtml(d)}
+     </div>
    </div>
 
    <div class="dev-card danger" data-dev-section="maintenance">
