@@ -4791,9 +4791,9 @@ function applyLanguageDirection(){
   document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   applySplashLanguage();
 }
-function flagSrc(code){return code==='ar'?'/flag-sa.webp':code==='es'?'/flag-es.webp':'/flag-us.webp';}
+function flagSrc(code){if(code==='ar'){try{return localStorage.getItem('app-identity')==='legacy'?'/flag-sa.webp':'/flag-ps.webp';}catch(e){return '/flag-ps.webp';}}return code==='es'?'/flag-es.webp':'/flag-us.webp';}
 function flagSvg(code){
-  /* The actual flags (Saudi shahada + sword, Spain coat of arms,
+  /* The actual flags (Palestine for Arabic in Ruckus, Spain coat of arms,
      US stars), served as cached images — never system emoji. */
   return `<img class="flag" src="${flagSrc(code)}" alt="" aria-hidden="true" draggable="false">`;
 }
@@ -6859,7 +6859,7 @@ function saudiIcon(size=54){
    Legacy identity restores the old green/navy/red + S mark exactly.
    Custom leader logo/cover/banner images always win over these. */
 const OFFICIAL_RUCKUS={
-  ar:{primary:'#2563eb',light:'#60a5fa',dark:'#0d1526',accent:'#22c55e',badgeTx:'#052e16',flag:'/flag-sa.webp',chip:'رسمي',label:'AR'},
+  ar:{primary:'#2563eb',light:'#60a5fa',dark:'#0d1526',accent:'#22c55e',badgeTx:'#052e16',flag:'/flag-ps.webp',chip:'رسمي',label:'AR'},
   en:{primary:'#ea580c',light:'#fb923c',dark:'#170c04',accent:'#f97316',badgeTx:'#ffffff',flag:'/flag-us.webp',chip:'Official',label:'EN'},
   es:{primary:'#dc2626',light:'#f87171',dark:'#1a0505',accent:'#ef4444',badgeTx:'#ffffff',flag:'/flag-es.webp',chip:'Oficial',label:'ES'}};
 const OFFICIAL_LEGACY={
@@ -14548,7 +14548,7 @@ function openComposerPlus(target,id,cid){
   ${item(L('كاميرا','Camera','Cámara'),`closeSheet();composerCamera('${target}',${id},${cid||'null'})`)}
   ${item(L('المعرض','Gallery','Galería'),`attachComposerImage('${target}',${id},${cid||'null'});closeSheet()`)}
   ${item('① '+L('صورة أو فيديو عرض مرة واحدة','View once photo or video','Foto o video de una vista'),`closeSheet();composerViewOnce('${target}',${id},${cid||'null'})`)}
-  ${item(L('إنشاء تصويت','Create poll','Crear encuesta'),`openChatPollCreate('${target}',${id},${cid||'null'})`)}
+  ${target==='room'?item(L('إنشاء تصويت','Create poll','Crear encuesta'),`openChatPollCreate('${target}',${id},${cid||'null'})`):''}
   </div>
   <button type="button" class="cp-cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`,'composer-plus-sheet');
 }
@@ -14619,6 +14619,7 @@ async function openViewOnce(mId){
 }
 let chatPollDraft=null;
 function openChatPollCreate(target,id,cid){
+  if(target!=='room')return; /* polls are public-room only, never DMs */
   chatPollDraft={target,id,cid:cid||null,hours:1};
   openSheet(`<div class="cp-create"><h3>${L('إنشاء تصويت','Create poll','Crear encuesta')}</h3>
   <label>${L('السؤال','Question','Pregunta')}</label>
