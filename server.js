@@ -1401,7 +1401,9 @@ function sanitizeBroadcasts(v){
         tab:clean(b.deeplink.tab,60),label:clean(b.deeplink.label,80)}:null,
     deliverAt:+b.deliverAt||0,status:b.status==='completed'?'completed':'scheduled',
     createdBy:Math.trunc(+b.createdBy)||0,createdAt:+b.createdAt||0,
-    sentAt:+b.sentAt||0,received:Math.trunc(+b.received)||0}));
+    sentAt:+b.sentAt||0,received:Math.trunc(+b.received)||0,
+    kind:b.kind==='post'?'post':'',postId:Math.trunc(+b.postId)||0,
+    postBroadcastId:Math.trunc(+b.postBroadcastId)||0}));
 }
 function sanitizeEvents(v){
   return (Array.isArray(v)?v:[]).slice(-100).filter(e=>e&&e.title).map(e=>({
@@ -1457,7 +1459,7 @@ function startBroadcastScheduler(){
       for(const c of state.communities||[]){
         c.broadcasts=sanitizeBroadcasts(c.broadcasts);
         for(const b of c.broadcasts)
-          if(b.status==='scheduled'&&b.deliverAt<=now())await sendBroadcastNow(c,b);
+          if(b.kind!=='post'&&b.status==='scheduled'&&b.deliverAt<=now())await sendBroadcastNow(c,b);
       }
     }catch(e){console.error('broadcast scheduler',e.message);}
   },30000);
@@ -2766,10 +2768,35 @@ function canSeePost(p,viewerId){
    community mute + notify switches via sendPushNotification and stores
    no notification-list row (type community-notify is Push-only). */
 let postBroadcastRunning=false;
+/* Mirror a post broadcast into the community broadcast log (c.broadcasts)
+   so it shows in RCM Recent Broadcasts with details and counts toward
+   the 5/day limit, exactly like a regular RCM broadcast. Push delivery
+   itself is unchanged (deliverPostBroadcast); the regular broadcast
+   scheduler skips kind:'post' rows. Cancelled/skipped rows are removed
+   from the log. Broadcasts sent before this mirror existed are not
+   backfilled. */
+function syncPostBroadcastRecord(b){
+  const c=state.communities.find(x=>x.id===b.communityId);
+  if(!c)return null;
+  c.broadcasts=sanitizeBroadcasts(c.broadcasts);
+  const i=c.broadcasts.findIndex(x=>x.postBroadcastId===b.id);
+  if(b.status==='cancelled'||b.status==='skipped'){
+    if(i>=0)c.broadcasts.splice(i,1);
+    return null;
+  }
+  const rec={id:i>=0?c.broadcasts[i].id:Math.max(0,...c.broadcasts.map(x=>x.id))+1,
+    message:b.title,deeplink:{kind:'post',id:b.postId,tab:'',label:'منشور'},
+    deliverAt:b.sendAt,status:b.status==='sent'?'completed':'scheduled',
+    createdBy:b.createdBy,createdAt:b.createdAt,sentAt:b.sentAt||0,
+    received:b.counts?Math.trunc(+b.counts.receivedUsers)||0:0,
+    kind:'post',postId:b.postId,postBroadcastId:b.id};
+  if(i>=0)c.broadcasts[i]=rec;else c.broadcasts.push(rec);
+  return rec;
+}
 async function deliverPostBroadcast(b){
   const p=state.posts.find(x=>x.id===b.postId);
-  const counts={recipients:0,sent:0,mutedSkipped:0,pushAttempted:0,pushAccepted:0,pushFailed:0,pushNoSubscription:0,pushCategoryOff:0};
-  if(!p||p.hidden){b.status='skipped';b.counts=counts;
+  const counts={recipients:0,sent:0,mutedSkipped:0,pushAttempted:0,pushAccepted:0,pushFailed:0,pushNoSubscription:0,pushCategoryOff:0,receivedUsers:0};
+  if(!p||p.hidden){b.status='skipped';b.counts=counts;syncPostBroadcastRecord(b);
     logAudit(b.communityId,b.createdBy,'post-broadcast-skipped','post',b.postId,b.title);
     try{await persistNow();}catch(e){save();}
     return counts;}
@@ -2789,10 +2816,11 @@ async function deliverPostBroadcast(b){
       uid,'community-notify','', 'post:'+p.id,p.communityId,
       {pushTitle:b.title,pushBody:'',urgency:'high',pushTag:tag})));
     for(const o of outcomes){counts.pushAttempted+=o.attempted;counts.pushAccepted+=o.accepted;counts.pushFailed+=o.failed;
+      if(o.accepted>0)counts.receivedUsers++;
       if(o.skipped==='no-subscription')counts.pushNoSubscription++;
       if(o.skipped==='category-off'||o.skipped==='community-off')counts.pushCategoryOff++;}
   }
-  b.status='sent';b.sentAt=now();b.counts=counts;
+  b.status='sent';b.sentAt=now();b.counts=counts;syncPostBroadcastRecord(b);
   logAudit(b.communityId,b.createdBy,'post-broadcast','post',p.id,b.title,{...counts,scheduled:b.sendAt>b.createdAt});
   try{await persistNow();}catch(e){save();console.error('post-broadcast persist failed:',e.message);}
   return counts;
@@ -7517,7 +7545,7 @@ async function api(req,res,url){
       if(pm[2]==='broadcast-cancel'){
         const b=state.postBroadcasts.find(x=>x.id===+body.broadcastId&&x.postId===p.id);
         if(!b||b.status!=='pending')return send(res,404,{error:'البث المجدول غير موجود أو انبث خلاص'});
-        b.status='cancelled';
+        b.status='cancelled';syncPostBroadcastRecord(b);
         logAudit(p.communityId,me.id,'post-broadcast-cancelled','post',p.id,b.title,{sendAt:b.sendAt});
         let persisted=true;
         try{await persistNow();}catch(e){persisted=false;save();}
@@ -7529,10 +7557,16 @@ async function api(req,res,url){
       const sendAt=Math.trunc(+body.sendAt||0);
       if(sendAt&&sendAt<=now()+5000)return send(res,400,{error:'وقت البث المجدول لازم يكون بالمستقبل'});
       if(sendAt>now()+366*864e5)return send(res,400,{error:'وقت البث بعيد مرة — اختر وقتًا أقرب'});
+      const comm=state.communities.find(x=>x.id===p.communityId);
+      if(comm){comm.broadcasts=sanitizeBroadcasts(comm.broadcasts);
+        const today=broadcastDayKey(now());
+        if(comm.broadcasts.filter(x=>broadcastDayKey(x.createdAt)===today).length>=5)
+          return send(res,400,{error:'وصلت حد البثوث اليوم (5 لكل مجتمع)'});}
       const b={id:nextId('broadcast'),postId:p.id,communityId:p.communityId,title,
         sendAt:sendAt||now(),status:'pending',createdBy:me.id,createdAt:now(),sentAt:0,counts:null};
       state.postBroadcasts.push(b);
       state.postBroadcasts=state.postBroadcasts.slice(-500);
+      syncPostBroadcastRecord(b);
       if(sendAt){
         logAudit(p.communityId,me.id,'post-broadcast-scheduled','post',p.id,title,{sendAt});
         let persisted=true;
@@ -7583,7 +7617,7 @@ async function api(req,res,url){
       state.memberships.forEach(mm=>{if(Array.isArray(mm.profilePostPins))mm.profilePostPins=mm.profilePostPins.filter(id=>id!==p.id);
         if(Array.isArray(mm.wikiPins))mm.wikiPins=mm.wikiPins.filter(id=>id!==p.id);
         if(Array.isArray(mm.savedPosts))mm.savedPosts=mm.savedPosts.filter(id=>id!==p.id);});
-      (state.postBroadcasts||[]).forEach(b=>{if(b.postId===p.id&&b.status==='pending')b.status='cancelled';});
+      (state.postBroadcasts||[]).forEach(b=>{if(b.postId===p.id&&b.status==='pending'){b.status='cancelled';syncPostBroadcastRecord(b);}});
       state.wikiCatalogRequests=(state.wikiCatalogRequests||[]).filter(r=>r.postId!==p.id);
       state.comments=state.comments.filter(cm=>cm.postId!==p.id);
       state.likes=state.likes.filter(l=>l.postId!==p.id);
