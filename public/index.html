@@ -10611,6 +10611,16 @@ function postPageContentHtml(p,cid){
   return html;
 }
 function scrollPageTop(guard){if(!guard||guard())pageScrollTo(0);}
+function scrollPostToTitle(pid){
+  requestAnimationFrame(()=>{
+    if(!postPageState||postPageState.pid!==pid)return;
+    const el=document.querySelector('.post-page-title')||document.querySelector('.post-page-author');
+    const bar=document.querySelector('.post-page-top');
+    if(!el){pageScrollTo(0);return;}
+    const y=el.getBoundingClientRect().top+window.scrollY-(bar?bar.offsetHeight:0)-10;
+    pageScrollTo(Math.max(0,y));
+  });
+}
 async function openPostPage(pid,cid){
   if(postOpenGate(pid,cid))return;
   let p=(window._postCache||{})[pid];
@@ -10658,7 +10668,7 @@ async function openPostPage(pid,cid){
    </section>
   </div>
   ${postBottomBarHtml(p,cid)}`;
-  scrollPageTop(()=>postPageState&&postPageState.pid===pid);
+  scrollPostToTitle(pid);
 }
 async function postPageBack(cid){
   postPageState=null;stopPostPresence(true);
