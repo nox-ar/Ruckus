@@ -2809,7 +2809,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 /* Full post page, matched to the reference video: white page, navy header,
    title/author/counts, Photos, star divider, Give Props, Likes, Comments,
    fixed bottom bar (Say something + heart/repost/download/share). */
-.post-page{margin:-12px -12px 0;background:#fff;color:#17142b;min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.post-page{overflow-anchor:none;margin:-12px -12px 0;background:#fff;color:#17142b;min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .post-page-top{position:sticky;top:0;z-index:65;box-shadow:0 6px 18px #0003;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0a2e;color:#fff}
 .post-page-top button{min-width:44px;height:44px;background:none;color:#fff;font-size:calc(30px*var(--fs,1));font-weight:900;display:flex;align-items:center;justify-content:center}
 .post-page-body{padding:16px 18px 8px}
@@ -8440,18 +8440,25 @@ function resetPageShift(){
     if(window.scrollX)window.scrollTo({left:0,top:window.scrollY,behavior:'instant'});
   }catch(e){try{window.scrollTo(0,window.scrollY);}catch(_){}}
 }
-let pageScrollSeq=0;
+let pageScrollSeq=0,pageScrollCancel=null;
 function pageScrollTo(y){
   const seq=++pageScrollSeq,target=Math.max(0,+y||0);
-  const jump=()=>{try{window.scrollTo({left:0,top:target,behavior:'instant'});}
-    catch(e){window.scrollTo(0,target);}};
+  if(pageScrollCancel)pageScrollCancel();
+  const jump=()=>{if(seq!==pageScrollSeq)return;
+    try{window.scrollTo({left:0,top:target,behavior:'instant'});}
+    catch(e){window.scrollTo(0,target);}
+    if(document.scrollingElement)document.scrollingElement.scrollTop=target;};
+  /* Hold the target while late layout/images settle (posts were opening
+     parked at the bottom on iOS). Any real user scroll, or a newer
+     pageScrollTo (back restore), cancels the hold immediately. */
+  const cancel=()=>{if(seq===pageScrollSeq)pageScrollSeq++;
+    removeEventListener('touchstart',cancel,true);removeEventListener('wheel',cancel,true);};
+  pageScrollCancel=cancel;
+  addEventListener('touchstart',cancel,{capture:true,passive:true});
+  addEventListener('wheel',cancel,{capture:true,passive:true});
   jump();
-  /* Repeat next frame: iOS scroll anchoring / late layout can leave a
-     short new page parked at its bottom. A newer pageScrollTo (back
-     restore, pull-refresh) cancels this repeat via the token. */
-  requestAnimationFrame(()=>{if(seq===pageScrollSeq)jump();});
-  setTimeout(()=>{if(seq===pageScrollSeq)jump();},60);
-  setTimeout(()=>{if(seq===pageScrollSeq)jump();},250);
+  requestAnimationFrame(jump);
+  [60,250,600,1000].forEach(ms=>setTimeout(jump,ms));
 }
 function render(){
   clearTimers();closeDrawer();syncGlobalNav();resetPageShift();
@@ -10013,6 +10020,7 @@ async function openWikiEntry(pid,cid){
   wikiEntryState={pid,cid};startPostPresence(pid);
   closeSheet();
   recordCommunityScreen({type:'wikiEntry',cid,pid});syncGlobalNav();
+  pageScrollTo(0);
   view.innerHTML=wikiEntryHtml(p,cid);
   scrollPageTop(()=>wikiEntryState&&wikiEntryState.pid===pid);
   bindPosts(async()=>{
@@ -10614,6 +10622,7 @@ async function openPostPage(pid,cid){
   postPageState={pid,cid};wikiEntryState=null;startPostPresence(pid);
   closeSheet();
   recordCommunityScreen({type:'postPage',cid,pid});syncGlobalNav();
+  pageScrollTo(0);
   const photos=postPhotos(p);
   const canDonate=!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false;
   view.innerHTML=`<div class="post-page" data-post="${p.id}" data-comm="${cid}">
