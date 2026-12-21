@@ -1008,6 +1008,20 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .rk-dev-details{color:#1e293b;font-size:calc(14px*var(--fs,1));line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
 .rk-dev-ticket input,.rk-dev-ticket textarea{width:100%;box-sizing:border-box;background:#f8fafc;border:1.5px solid #dbe3f0;border-radius:14px;color:#101828;padding:13px;font-family:inherit;font-size:max(16px,calc(15px*var(--fs,1)));margin-top:10px}
 .rk-dev-ticket textarea{min-height:76px;resize:vertical}
+.rk-tpl{margin-top:14px}
+.rk-tpl h3{margin:0;font-size:calc(16px*var(--fs,1));font-weight:900;color:#101828}
+.rk-tpl .rk-tpl-sub{color:#64748b;font-size:calc(12.5px*var(--fs,1));margin-top:2px}
+.rk-tpl-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.rk-tpl-chip{border:1.5px solid #dbe3f0;background:#fff;color:#5b6b84;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;font-family:inherit;font-size:calc(13px*var(--fs,1))}
+.rk-tpl-chip.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rk-tpl-card{display:flex;gap:10px;align-items:flex-start;width:100%;box-sizing:border-box;text-align:start;background:#fff;border:1.5px solid #e8edf5;border-radius:16px;padding:13px 14px;margin-top:10px;cursor:pointer;font-family:inherit;color:#101828}
+.rk-tpl-card.on{background:#eff6ff;border-color:#2563eb}
+.rk-tpl-card .rk-tpl-dot{width:20px;height:20px;border-radius:50%;border:2px solid #cbd5e1;flex:none;margin-top:2px;box-sizing:border-box}
+.rk-tpl-card.on .rk-tpl-dot{border-color:#2563eb;background:radial-gradient(circle,#2563eb 0 5px,#fff 6px)}
+.rk-tpl-card b{display:block;font-size:calc(14.5px*var(--fs,1));font-weight:900}
+.rk-tpl-card span{display:block;color:#64748b;font-size:calc(13px*var(--fs,1));line-height:1.7;margin-top:2px;white-space:pre-wrap}
+.rk-tpl-empty{border-style:dashed}
+.rk-tpl-empty .rk-tpl-plus{color:#2563eb;font-size:22px;font-weight:900;line-height:1;flex:none}
 .rk-dev-actions{display:flex;gap:8px;margin-top:10px}
 .rk-dev-actions button{flex:1;border:0;border-radius:14px;padding:13px 6px;font-family:inherit;font-size:calc(14px*var(--fs,1));font-weight:900;cursor:pointer}
 .rk-dev-actions .go{background:#16a34a;color:#fff}
@@ -23817,6 +23831,51 @@ function devSupportSyncDrafts(){
   document.querySelectorAll('[data-dev-sup-reply]').forEach(el=>{devSupportDrafts[el.dataset.devSupReply]={...(devSupportDrafts[el.dataset.devSupReply]||{}),reply:el.value};});
 }
 function devSupportSetFilter(f){devSupportSyncDrafts();devSupportFilter=f;renderDeveloperSettings();devOpenSection('support');}
+const DEV_SUPPORT_TEMPLATES={
+  report:{title:['تم اتخاذ الإجراء','Action taken','Acción tomada'],text:'شكرًا لبلاغك وحرصك على سلامة المجتمع. راجعنا الموضوع بدقة واتخذنا الإجراء المناسب، ونقدّر مساعدتك لنا في الحفاظ على بيئة آمنة للجميع.\nفريق Ruckus AR'},
+  technical:{title:['تم الإصلاح','Fixed','Solucionado'],text:'شكرًا لتنبيهك عن المشكلة. فحصناها وأصلحناها، جرّب الآن وإذا استمرت معك أرسل لنا التفاصيل مرة ثانية.\nفريق Ruckus AR'},
+  suggestion:{title:['شكرًا لاقتراحك','Thanks for your suggestion','Gracias por tu sugerencia'],text:'شكرًا لاقتراحك الجميل. وصلنا وندرسه بعناية، وإذا ناسب خططنا بنضيفه في تحديث قادم.\nفريق Ruckus AR'},
+  question:{title:['تم الرد على استفسارك','Your question answered','Tu consulta respondida'],text:'شكرًا لتواصلك معنا. تمت مراجعة استفسارك والرد عليه، وإذا احتجت شي ثاني لا تتردد تكلمنا.\nفريق Ruckus AR'}
+};
+function devSupportTplHtml(t,draft){
+  const type=DEV_SUPPORT_TEMPLATES[draft.tplType]?draft.tplType:(DEV_SUPPORT_TEMPLATES[t.type]?t.type:'report');
+  const tpl=DEV_SUPPORT_TEMPLATES[type];
+  const sel=draft.tplSel||'';
+  return `<div class="rk-tpl" id="devSupTpl${t.id}">
+    <h3>${L('قوالب الرد الجاهزة','Ready reply templates','Plantillas de respuesta')}</h3>
+    <div class="rk-tpl-sub">${L('اختر قالبًا حسب نوع البلاغ، ويعبّي خانة الرد تلقائيًا وتقدر تزيد كتابة عليه.','Pick a template by report type; it fills the reply box and you can add to it.','Elige una plantilla; rellena la respuesta y puedes añadir texto.')}</div>
+    <div class="rk-tpl-chips">${SUPPORT_TYPES.map(([id,ar,en,es])=>`<button type="button" class="rk-tpl-chip ${id===type?'on':''}" data-tpl-chip="${id}" onclick="devSupportPickTemplate(${t.id},'${id}')">${L(ar,en,es)}</button>`).join('')}</div>
+    <button type="button" class="rk-tpl-card ${sel===type?'on':''}" data-tpl-card onclick="devSupportPickTemplate(${t.id},'${type}')">
+      <span class="rk-tpl-dot"></span><span style="flex:1;min-width:0"><b>${L(tpl.title[0],tpl.title[1],tpl.title[2])}</b><span data-no-i18n>${esc(tpl.text)}</span></span>
+    </button>
+    <button type="button" class="rk-tpl-card rk-tpl-empty ${sel==='empty'?'on':''}" data-tpl-empty onclick="devSupportEmptyReply(${t.id})">
+      <span class="rk-tpl-plus">+</span><span style="flex:1;min-width:0"><b>${L('رد فاضي','Blank reply','Respuesta en blanco')}</b><span>${L('اكتب الرد بنفسك من الصفر.','Write the reply yourself from scratch.','Escribe la respuesta desde cero.')}</span></span>
+    </button>
+  </div>`;
+}
+function devSupportPickTemplate(id,type){
+  devSupportSyncDrafts();
+  const tpl=DEV_SUPPORT_TEMPLATES[type];if(!tpl)return;
+  devSupportDrafts[id]={...(devSupportDrafts[id]||{}),tplType:type,tplSel:type,reply:tpl.text};
+  const el=document.getElementById('devSupReply'+id);if(el){el.value=tpl.text;el.focus();}
+  const box=document.getElementById('devSupTpl'+id);
+  if(box){
+    box.querySelectorAll('[data-tpl-chip]').forEach(c=>c.classList.toggle('on',c.dataset.tplChip===type));
+    const card=box.querySelector('[data-tpl-card]');
+    if(card){card.classList.add('on');card.setAttribute('onclick',`devSupportPickTemplate(${id},'${type}')`);
+      card.querySelector('b').textContent=L(tpl.title[0],tpl.title[1],tpl.title[2]);
+      card.querySelector('[data-no-i18n]').textContent=tpl.text;}
+    const empty=box.querySelector('[data-tpl-empty]');if(empty)empty.classList.remove('on');
+  }
+}
+function devSupportEmptyReply(id){
+  devSupportSyncDrafts();
+  devSupportDrafts[id]={...(devSupportDrafts[id]||{}),tplSel:'empty',reply:''};
+  const el=document.getElementById('devSupReply'+id);if(el){el.value='';el.focus();}
+  const box=document.getElementById('devSupTpl'+id);
+  if(box){const card=box.querySelector('[data-tpl-card]');if(card)card.classList.remove('on');
+    const empty=box.querySelector('[data-tpl-empty]');if(empty)empty.classList.add('on');}
+}
 function devSupportHtml(d){
   const list=d.supportTickets||[];
   const f=devSupportFilter;
@@ -23836,6 +23895,7 @@ function devSupportHtml(d){
       <div class="rk-dev-details" data-no-i18n>${esc(t.details)}</div>
       ${t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:14px;margin-top:10px;display:block">`:''}
       ${t.reply?`<div class="rk-reply"><b>${L('ردّك','Your reply','Tu respuesta')}${t.repliedByName?' — <span data-no-i18n>'+esc(t.repliedByName)+'</span>':''}</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
+      ${devSupportTplHtml(t,draft)}
       <input id="devSupName${t.id}" data-dev-sup-name="${t.id}" maxlength="60" data-no-i18n placeholder="${L('اسم الموظف','Staff name','Nombre del empleado')}" value="${esc(staffName)}">
       <textarea id="devSupReply${t.id}" data-dev-sup-reply="${t.id}" rows="3" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…','Escribe la respuesta…')}">${esc(draft.reply||'')}</textarea>
       <div class="rk-dev-actions">
