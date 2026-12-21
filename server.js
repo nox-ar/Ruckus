@@ -2971,7 +2971,7 @@ function publishDuePosts(){
       p.publishedAt=p.scheduledAt;p.createdAt=p.scheduledAt;changed=true;
       if(!p.repAwarded){p.repAwarded=true;
         awardRep(p.authorId,p.communityId,10,'post','post:'+p.id);}
-      notify(p.authorId,'post','نُشر الويكي المجدول: '+(p.title||''),'',p.communityId);
+      notify(p.authorId,'post','نُشر الويكي المجدول: '+(p.title||''),'post:'+p.id,p.communityId);
     }
   }
   if(changed)save();
@@ -5621,7 +5621,7 @@ async function api(req,res,url){
       if(i>=0) state.follows.splice(i,1);
       else{
         if(eitherBlocked(me.id,u.id)) return send(res,403,{error:'الحظر يمنع المتابعة'});
-        state.follows.push({fromId:me.id,toId:u.id,createdAt:now()}); notify(u.id,'follow',me.name+' بدأ بمتابعتك','',null,{fromId:me.id});
+        state.follows.push({fromId:me.id,toId:u.id,createdAt:now()}); notify(u.id,'follow',me.name+' بدأ بمتابعتك','user:'+me.id,null,{fromId:me.id});
       }
       save(); return send(res,200,{user:publicUser(u,me.id),isFollowing:i<0});
     }
@@ -5636,7 +5636,7 @@ async function api(req,res,url){
       if(eitherBlocked(me.id,u.id)) return send(res,403,{error:'الحظر يمنع التعليق على الحائط'});
       const text=clean(body.body,500); if(!text) return send(res,400,{error:'اكتب شيئًا'});
       state.wall.push({id:nextId('wall'),fromId:me.id,toId:u.id,body:text,createdAt:now()});
-      notify(u.id,'wall',me.name+' كتب على حائطك','',null,{fromId:me.id}); save(); return send(res,201,{ok:true});
+      notify(u.id,'wall',me.name+' كتب على حائطك','wall:global',null,{fromId:me.id}); save(); return send(res,201,{ok:true});
     }
   }
   if(route==='report'&&method==='POST'){
@@ -6516,7 +6516,7 @@ async function api(req,res,url){
       const text=clean(body.body,500);if(!text)return send(res,400,{error:'اكتب شيئًا'});
       const w={id:nextId('wall'),fromId:me.id,toId:targetId,communityId:c.id,body:text,createdAt:now(),likes:[]};
       state.wall.push(w);
-      if(targetId!==me.id)notify(targetId,'wall',me.name+' كتب على حائطك','',c.id,{fromId:me.id});
+      if(targetId!==me.id)notify(targetId,'wall',me.name+' كتب على حائطك','wall:community',c.id,{fromId:me.id});
       save();return send(res,201,{ok:true,comment:wallCommentView(w,me.id)});
     }
     if(sub==='wall-settings'&&method==='POST'){
@@ -7519,7 +7519,7 @@ async function api(req,res,url){
     let repAwarded=0;
     if(i>=0){cm.likes.splice(i,1);repAwarded=reverseRep('commentlike:'+me.id+':'+cm.id);}
     else{cm.likes.push(me.id);
-      if(cm.authorId!==me.id){repAwarded=awardRep(cm.authorId,p.communityId,1,'like','commentlike:'+me.id+':'+cm.id);notify(cm.authorId,'like',me.name+' أعجب بتعليقك','',p.communityId,{fromId:me.id});}}
+      if(cm.authorId!==me.id){repAwarded=awardRep(cm.authorId,p.communityId,1,'like','commentlike:'+me.id+':'+cm.id);notify(cm.authorId,'like',me.name+' أعجب بتعليقك','post:'+p.id,p.communityId,{fromId:me.id});}}
     const cmAuthorM=memberOf(cm.authorId,p.communityId);
     save(); return send(res,200,{likes:cm.likes.length,liked:cm.likes.includes(me.id),repAwarded,authorRep:cmAuthorM?cmAuthorM.rep:0,authorLevel:cmAuthorM?levelOf(cmAuthorM.rep):1});
   }
@@ -7536,7 +7536,7 @@ async function api(req,res,url){
       let repAwarded=0;
       if(i>=0){state.likes.splice(i,1);repAwarded=reverseRep('like:'+me.id+':'+p.id);}
       else {state.likes.push({userId:me.id,postId:p.id,createdAt:now()});
-        if(p.authorId!==me.id){repAwarded=awardRep(p.authorId,p.communityId,1,'like','like:'+me.id+':'+p.id);notify(p.authorId,'like',me.name+' أعجب بمنشورك','',p.communityId,{fromId:me.id});}}
+        if(p.authorId!==me.id){repAwarded=awardRep(p.authorId,p.communityId,1,'like','like:'+me.id+':'+p.id);notify(p.authorId,'like',me.name+' أعجب بمنشورك','post:'+p.id,p.communityId,{fromId:me.id});}}
       const authorM=memberOf(p.authorId,p.communityId);
       save(); return send(res,200,{post:postView(p,me.id),repAwarded,authorRep:authorM?authorM.rep:0,authorLevel:authorM?levelOf(authorM.rep):1});
     }
@@ -7545,7 +7545,7 @@ async function api(req,res,url){
       const i=state.reposts.findIndex(r=>r.postId===p.id&&r.userId===me.id);
       if(i>=0)state.reposts.splice(i,1);
       else{state.reposts.push({userId:me.id,postId:p.id,createdAt:now()});
-        if(p.authorId!==me.id)notify(p.authorId,'repost',me.name+' أعاد نشر منشورك','',p.communityId,{fromId:me.id});}
+        if(p.authorId!==me.id)notify(p.authorId,'repost',me.name+' أعاد نشر منشورك','post:'+p.id,p.communityId,{fromId:me.id});}
       save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='comments'){
@@ -7570,9 +7570,9 @@ async function api(req,res,url){
       state.comments.push(comment);
       if(text.length>=10&&!duplicate)awardRep(me.id,p.communityId,2,'comment','comment:'+comment.id);
       if(parent&&parent.authorId!==me.id)
-        notify(parent.authorId,'comment',me.name+(sticker?' رد على تعليقك بملصق':' رد على تعليقك'),'',p.communityId,{fromId:me.id});
+        notify(parent.authorId,'comment',me.name+(sticker?' رد على تعليقك بملصق':' رد على تعليقك'),'post:'+p.id,p.communityId,{fromId:me.id});
       else if(!parent&&p.authorId!==me.id)
-        notify(p.authorId,'comment',me.name+(sticker?' علّق على منشورك بملصق':' علّق على منشورك'),'',p.communityId,{fromId:me.id});
+        notify(p.authorId,'comment',me.name+(sticker?' علّق على منشورك بملصق':' علّق على منشورك'),'post:'+p.id,p.communityId,{fromId:me.id});
       save(); return send(res,201,{post:postView(p,me.id),commentId:comment.id});
     }
     if(pm[2]==='vote'){
@@ -7640,9 +7640,9 @@ async function api(req,res,url){
       if(wikiContribution){
         p.wikiContributors=[...new Set([...(p.wikiContributors||[]),me.id])].slice(0,100);
         logAudit(p.communityId,me.id,'wiki-contribute','post',p.id,'');
-        notify(p.authorId,'wiki',me.name+' ساهم في مدخل الويكي «'+(p.title||'')+'»','',p.communityId,{fromId:me.id});
+        notify(p.authorId,'wiki',me.name+' ساهم في مدخل الويكي «'+(p.title||'')+'»','post:'+p.id,p.communityId,{fromId:me.id});
       }else if(p.authorId!==me.id){logAudit(p.communityId,me.id,'post-edit','post',p.id,clean(body.reason,300));
-        notify(p.authorId,'moderation','عدّل المشرف منشورك في المجتمع','',p.communityId);}
+        notify(p.authorId,'moderation','عدّل المشرف منشورك في المجتمع','post:'+p.id,p.communityId);}
       save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='wiki-submit'){
@@ -7659,7 +7659,7 @@ async function api(req,res,url){
       const comm=state.communities.find(c=>c.id===p.communityId);
       const notifyAdmins=duplicate=>state.memberships
         .filter(x=>x.communityId===p.communityId&&['agent','leader','curator'].includes(x.role)&&isActiveMembership(x)&&x.userId!==me.id)
-        .forEach(x=>notify(x.userId,'wiki-submission',(duplicate?'طلب ويكي مكرر للمراجعة في ':'طلب ويكي جديد للمراجعة في ')+(comm?comm.name:'المجتمع')+': '+(p.title||''),'',p.communityId));
+        .forEach(x=>notify(x.userId,'wiki-submission',(duplicate?'طلب ويكي مكرر للمراجعة في ':'طلب ويكي جديد للمراجعة في ')+(comm?comm.name:'المجتمع')+': '+(p.title||''),'post:'+p.id,p.communityId));
       if(cat.status==='pending'||cat.status==='approved'){
         // Resubmitting an entry that is already in the catalog (or
         // already pending) is allowed: it becomes a fresh review
@@ -7695,7 +7695,7 @@ async function api(req,res,url){
         if(action==='reject'){
           req.status='rejected';req.reviewedAt=now();req.reviewedBy=me.id;
           logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));
-          notify(p.authorId,'wiki','رُفض طلب مدخل الويكي «'+(p.title||'')+'» من كاتالوج '+(comm?comm.name:'المجتمع')+(body.reason?' — '+clean(body.reason,200):''),'',p.communityId);
+          notify(p.authorId,'wiki','رُفض طلب مدخل الويكي «'+(p.title||'')+'» من كاتالوج '+(comm?comm.name:'المجتمع')+(body.reason?' — '+clean(body.reason,200):''),'post:'+p.id,p.communityId);
           save();return send(res,200,{post:postView(p,me.id),wikiRequest:req,wikiPendingCount:wikiPendingCount(p.communityId)});
         }
         if(action!=='approve')return send(res,400,{error:'إجراء مراجعة غير صحيح'});
@@ -7715,7 +7715,7 @@ async function api(req,res,url){
           req.resultPostId=p.id;
           awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);
           logAudit(p.communityId,me.id,'wiki-approve','post',p.id,folder.label);
-          notify(p.authorId,'wiki',me.name+' اعتمد مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId,{fromId:me.id});
+          notify(p.authorId,'wiki',me.name+' اعتمد مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});
         }else if(decision==='replace'){
           // Update the catalog entry already there (same post): new
           // folder/note/review stamp; content is already current.
@@ -7723,7 +7723,7 @@ async function api(req,res,url){
             submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
           req.resultPostId=p.id;
           logAudit(p.communityId,me.id,'wiki-replace','post',p.id,folder.label);
-          notify(p.authorId,'wiki',me.name+' استبدل مدخل الويكي «'+(p.title||'')+'» الموجود في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId,{fromId:me.id});
+          notify(p.authorId,'wiki',me.name+' استبدل مدخل الويكي «'+(p.title||'')+'» الموجود في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});
         }else{
           // Add as a second catalog entry: a fresh copy of the wiki
           // post, approved into the chosen folder, starting clean.
@@ -7736,7 +7736,7 @@ async function api(req,res,url){
           state.posts.push(clone);
           req.resultPostId=clone.id;result=clone;
           logAudit(p.communityId,me.id,'wiki-add-duplicate','post',clone.id,folder.label);
-          notify(p.authorId,'wiki',me.name+' أضاف مدخل الويكي «'+(p.title||'')+'» كمدخل جديد في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId,{fromId:me.id});
+          notify(p.authorId,'wiki',me.name+' أضاف مدخل الويكي «'+(p.title||'')+'» كمدخل جديد في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});
         }
         save();return send(res,200,{post:postView(result,me.id),wikiRequest:req,wikiPendingCount:wikiPendingCount(p.communityId)});
       }
@@ -7748,11 +7748,11 @@ async function api(req,res,url){
         if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});
         p.wikiCatalog={...cat,status:'approved',folderId:folder.id,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,action==='move'?'wiki-move':'wiki-approve','post',p.id,folder.label);
-        if(action==='approve'){awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);notify(p.authorId,'wiki',me.name+' اعتمد مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'',p.communityId,{fromId:me.id});}
+        if(action==='approve'){awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);notify(p.authorId,'wiki',me.name+' اعتمد مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});}
       }else if(action==='reject'){
         p.wikiCatalog={...cat,status:'rejected',folderId:0,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));
-        notify(p.authorId,'wiki','رُفض طلب مدخل الويكي «'+(p.title||'')+'» من كاتالوج '+(comm?comm.name:'المجتمع')+(body.reason?' — '+clean(body.reason,200):''),'',p.communityId);
+        notify(p.authorId,'wiki','رُفض طلب مدخل الويكي «'+(p.title||'')+'» من كاتالوج '+(comm?comm.name:'المجتمع')+(body.reason?' — '+clean(body.reason,200):''),'post:'+p.id,p.communityId);
       }else return send(res,400,{error:'إجراء مراجعة غير صحيح'});
       save();return send(res,200,{post:postView(p,me.id),wikiPendingCount:wikiPendingCount(p.communityId)});
     }
@@ -7837,7 +7837,7 @@ async function api(req,res,url){
       if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>=roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'إخفاء المحتوى لوكيل المجتمع والقادة والمنسقين فقط'});
       if(!p.hidden&&!clean(body.reason,300))return send(res,400,{error:'اكتب سبب حجب المنشور'});
       p.hidden=!p.hidden;p.hideReason=p.hidden?clean(body.reason,300):'';
-      if(p.authorId!==me.id)notify(p.authorId,'moderation',(p.hidden?'حُجب منشورك':'أُعيد إظهار منشورك')+' في المجتمع'+(p.hideReason?' — '+p.hideReason:''),'',p.communityId);
+      if(p.authorId!==me.id)notify(p.authorId,'moderation',(p.hidden?'حُجب منشورك':'أُعيد إظهار منشورك')+' في المجتمع'+(p.hideReason?' — '+p.hideReason:''),'post:'+p.id,p.communityId);
       logAudit(p.communityId,me.id,p.hidden?'post-hide':'post-unhide','post',p.id,p.hideReason);
       save(); return send(res,200,{post:postView(p,me.id)});
     }
