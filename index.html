@@ -14932,7 +14932,7 @@ function renderStickerPanel(){
     let list=[];
     if(sub==='mine')list=customStickers;
     else if(sub==='popular')list=[...stickerStore.get('recent').map(stickerById).filter(Boolean),...all.filter(x=>x.owned&&x.art&&x.art.startsWith('tw:'))].filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
-    else list=stickerStore.get('fav').map(stickerById).filter(Boolean);
+    else list=[...customStickers,...stickerStore.get('fav').map(stickerById).filter(Boolean)].filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
     const subBtn=(id,label)=>`<button class="sticker-sub ${sub===id?'on':''}" onclick="stickerPanelState.favSub='${id}';renderStickerPanel()">${label}</button>`;
     body=`<div class="sticker-fav-head"><b>${L('الملصقات المميزة','Favorite Stickers')}</b>${subBtn('popular',L('الأكثر شعبية','Most popular'))}${subBtn('mine',L('ملصقاتي','My Stickers'))}</div>
     <div class="sticker-grid">
