@@ -2511,6 +2511,7 @@ button .ui-icon{pointer-events:none}
 .composer-wrap{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:65}
 body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .composer{position:relative;left:auto;transform:none;width:100%;max-width:none;display:flex;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(38,28,54,.55);backdrop-filter:blur(14px);align-items:center}
+body.kb-open .composer{padding-bottom:8px}
 .composer input{flex:1;margin:0;border:0;border-radius:999px;background:#fff;color:#222;padding:11px 16px;font-size:calc(15px*var(--fs,1))}
 .composer input::placeholder{color:#9aa0a6}
 .composer-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
@@ -3941,7 +3942,7 @@ button:active:not(:disabled) .ui-icon{transform:scale(.98)}
    and background never travel as a block while messages scroll. */
 html:has(body.chat-open),body.chat-open{height:100%;overflow:hidden;overscroll-behavior:none}
 body.chat-open #app,body.chat-open #view{height:100dvh;min-height:0;overflow:hidden}
-.chat-screen{position:fixed;top:var(--vv-top,0px);height:var(--vv-h,100dvh);bottom:auto;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:auto;min-height:0;z-index:45;overflow:hidden;isolation:isolate}
+.chat-screen{position:fixed;top:var(--vv-top,0px);bottom:var(--kb,0px);height:auto;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:auto;min-height:0;z-index:45;overflow:hidden;isolation:isolate}
 /* a chat is a full screen: the global bottom bar never floats over
    its composer, however the chat was opened (push, alerts, global) */
 body:has(.chat-screen) #nav{display:none!important}
@@ -14561,7 +14562,7 @@ if(window.visualViewport&&!window._kbBound){
     /* iOS shifts the visual viewport down when the keyboard opens;
        pinning the chat shell to its top keeps the header on screen */
     document.documentElement.style.setProperty('--vv-top',(kb>80?vv.offsetTop:0)+'px');
-    document.documentElement.style.setProperty('--vv-h',vv.height+'px');
+    document.body.classList.toggle('kb-open',kb>80);
   };
   window.visualViewport.addEventListener('resize',upd);
   window.visualViewport.addEventListener('scroll',upd);
