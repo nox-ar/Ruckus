@@ -2560,6 +2560,10 @@ body.community-immersive .composer-wrap{max-width:none;width:100vw}
 .comm-grid .comm-card-bottom.has-active{padding:30px 6px 8px}
 .comm-grid .comm-active-strip{gap:5px;margin-top:5px;padding:3px 9px;font-size:calc(10.5px*var(--fs,1));border-width:1px}
 .comm-grid .comm-active-dot{width:7px;height:7px}
+.comm-card-logo.official-center{left:50%;right:auto;inset-inline-start:auto;transform:translateX(-50%);top:16px;border:0;background:transparent;box-shadow:none}
+.comm-grid .comm-card-logo.official-center{width:54px!important;height:54px!important;top:14px;border-radius:15px}
+.comm-official-strip{display:flex;align-items:center;justify-content:center;gap:6px;margin:7px auto 0;width:fit-content;max-width:100%;background:linear-gradient(135deg,#f5c542,#eab308);border-radius:999px;padding:5px 18px;color:#241a02;font-size:calc(13.5px*var(--fs,1));font-weight:900;box-shadow:0 4px 14px #0007;white-space:nowrap}
+.comm-grid .comm-official-strip{margin-top:5px;padding:3px 13px;font-size:calc(11px*var(--fs,1))}
 .feat-wrap{width:158px;flex:none}
 
 /* language direction: Arabic RTL (Menu right, drawer from right), English LTR */
@@ -9234,9 +9238,9 @@ function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
   const cardImg=c.cardBanner||c.cover||c.banner;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(c.name)}">
-    <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg?`background-image:url(${cardImg});background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c):''}</div>
-    <span class="comm-card-logo" style="width:56px;height:56px;${c.official&&identityRuckus()?'left:10px;right:auto;inset-inline-start:auto;border:0;background:transparent;box-shadow:none':''}">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
-    <div class="comm-card-bottom${active?' has-active':''}"><div class="comm-card-name">${esc(c.name)}</div>${active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('نشط الآن','Active now')} ${active}</div>`:''}</div>
+    <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg?`background-image:url(${cardImg});background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c,{noChip:true}):''}</div>
+    <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
+    <div class="comm-card-bottom${active||(c.official&&identityRuckus())?' has-active':''}"><div class="comm-card-name">${esc(c.name)}</div>${c.official&&identityRuckus()?`<div class="comm-official-strip">${icon('star',13)} ${L('رسمي','Official','Oficial')}</div>`:active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('نشط الآن','Active now')} ${active}</div>`:''}</div>
   </div>`;
 }
 function bannerScene(c,opts){
@@ -9248,10 +9252,10 @@ function bannerScene(c,opts){
          ghost R, gold official chip, accent line along the bottom. */
       return `<div style="position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 85% 12%,${P.light}59 0 64px,transparent 65px),linear-gradient(165deg,${P.primary} 0%,${P.primary} 38%,${P.dark} 100%)">
       <img src="${P.flag}" alt="" style="position:absolute;right:0;top:0;width:64%;height:100%;object-fit:cover;opacity:.38;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48%);mask-image:linear-gradient(90deg,transparent,#000 48%)">
-      <img src="/official-logo-${c.official}.webp?v=2" alt="" aria-hidden="true" style="position:absolute;right:3%;top:16%;width:min(38vw,150px);height:min(38vw,150px);border-radius:26%;object-fit:contain;opacity:.22">
+      <img src="/official-logo-${c.official}.webp?v=2" alt="" aria-hidden="true" style="position:absolute;left:50%;transform:translateX(-50%);top:10%;width:min(38vw,150px);height:min(38vw,150px);border-radius:26%;object-fit:contain;opacity:.18">
       <div style="position:absolute;inset:0;background:linear-gradient(90deg,#00000040,transparent 55%),linear-gradient(180deg,transparent 55%,#00000073)"></div>
       ${[[36,26],[92,16],[160,30],[238,18],[322,28],[372,14]].map(q=>`<span style="position:absolute;left:${q[0]/4}%;top:${q[1]/1.5}%;width:7px;height:7px;background:#f5c542;opacity:.8;transform:rotate(45deg)"></span>`).join('')}
-      ${opts&&opts.header?'':`<span class="official-chip" style="position:absolute;top:12px;right:12px">${P.chip}</span>`}
+      ${opts&&(opts.header||opts.noChip)?'':`<span class="official-chip" style="position:absolute;top:12px;right:12px">${P.chip}</span>`}
       <div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,${P.accent} 22%,${P.accent} 78%,transparent);box-shadow:0 0 12px ${P.accent}88"></div>
     </div>`;
     }
