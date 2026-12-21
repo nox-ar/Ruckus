@@ -3319,7 +3319,7 @@ html[data-app-theme] #app{background:linear-gradient(180deg,var(--at-bg2),var(--
 html[data-app-theme] #nav{background:var(--at-surface);border-top-color:var(--at-border)}
 html[data-app-theme] #nav button{color:var(--at-muted)}
 html[data-app-theme] #nav button.on{color:var(--at-primary)}
-html[data-app-theme] .card,html[data-app-theme] .comm-card,html[data-app-theme] .dev-card,html[data-app-theme] .dev-tile,html[data-app-theme] .store-card,html[data-app-theme] .notif-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 2px 10px #00000014}
+html[data-app-theme] .card,html[data-app-theme] .comm-card,html[data-app-theme] .dev-card,html[data-app-theme] .dev-tile,html[data-app-theme] .store-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 2px 10px #00000014}
 html[data-app-theme] input,html[data-app-theme] textarea,html[data-app-theme] select{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
 html[data-app-theme] .muted,html[data-app-theme] .dev-sub,html[data-app-theme] .dev-theme-desc{color:var(--at-muted)}
 html[data-app-theme] h2.sec,html[data-app-theme] .post h3{color:var(--at-text)}
@@ -4181,7 +4181,7 @@ html[data-app-theme] #app{background:radial-gradient(circle at 85% -5%,color-mix
 html[data-app-theme] #nav{background:var(--at-surface);border-top-color:var(--at-border)}
 html[data-app-theme] #nav button{color:var(--at-muted)}
 html[data-app-theme] #nav button.on{color:var(--at-primary)}
-html[data-app-theme] .card,html[data-app-theme] .comm-card,html[data-app-theme] .feat-card,html[data-app-theme] .room-card,html[data-app-theme] .notif-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 2px 10px #00000014}
+html[data-app-theme] .card,html[data-app-theme] .comm-card,html[data-app-theme] .feat-card,html[data-app-theme] .room-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 2px 10px #00000014}
 html[data-app-theme] input,html[data-app-theme] textarea,html[data-app-theme] select{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text)}
 html[data-app-theme] input::placeholder,html[data-app-theme] textarea::placeholder{color:var(--at-muted)}
 html[data-app-theme] .muted{color:var(--at-muted)}
@@ -4824,6 +4824,19 @@ html.assistant-lock #app{overflow:hidden}
 #nav{transform:none;background:#141b2e;box-shadow:0 8px 24px #0009,inset 0 1px 0 #ffffff2e}
 html[data-app-theme] #nav{background:#141b2e}
 .floatbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:#2b2b2e;box-shadow:0 8px 24px #0009}
+/* Notifications sheet = approved preview in every theme (2026-12-21,
+   user screenshot: rows rendered dark navy with unreadable text).
+   The sheet is white, so rows keep preview colors: unread light
+   blue rounded + blue dot, read transparent with thin divider,
+   dark name, slate text. Last in stylesheet on purpose. */
+.sheet .notif-card{background:#eaf1fe!important;color:#1b1830!important;border-color:transparent;box-shadow:none}
+.sheet .notif-card.read{background:transparent!important;border-radius:0;border-bottom:1px solid #eef0f6}
+.sheet .notif-name{color:#1b1830}
+.sheet .notif-text{color:#45425e}
+.sheet .notif-time{color:#9a97ad}
+.sheet .notif-group{color:#8a87a0}
+.sheet .notif-badge{border-color:#fff}
+.sheet .notif-action.plain{background:#eef0f6;color:#3d3a52}
 </style>
 </head>
 <body>
