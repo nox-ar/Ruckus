@@ -956,7 +956,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .support-ticket b,.support-ticket .muted{min-width:0;overflow-wrap:anywhere}
 .support-code{color:#f5c542;font-weight:900;direction:ltr;unicode-bidi:isolate;flex:none}
 .support-status{border-radius:999px;padding:4px 10px;font-size:calc(11.5px*var(--fs,1));font-weight:900;flex:none;white-space:nowrap}
-.support-status.reviewing{background:#4a3800;color:#f5c542}.support-status.replied{background:#06351f;color:#4ade80}
+.support-status.reviewing{background:#4a3800;color:#f5c542}.support-status.replied{background:#3a2a00;color:#fbbf24}
 .support-status.closed{background:#2b2b3d;color:#b9b3e6}
 .support-reply{background:#120d2e;border-radius:11px;padding:10px 12px;margin-top:9px;white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere;max-width:100%}
 .support-page.rk{background:#eef2f8;color:#101828;padding:0 14px calc(96px + env(safe-area-inset-bottom));min-height:100dvh;box-sizing:border-box}
@@ -982,7 +982,8 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .support-page.rk .support-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 13px;font-size:calc(12.5px*var(--fs,1))}
 .support-page.rk .support-status i{width:8px;height:8px;border-radius:50%;background:currentColor;display:block;flex:none}
 .support-page.rk .support-status.reviewing{background:#fef3c7;color:#92400e}
-.support-page.rk .support-status.replied,.support-page.rk .support-status.closed{background:#dcfce7;color:#166534}
+.support-page.rk .support-status.replied{background:#fef3c7;color:#92400e}
+.support-page.rk .support-status.closed{background:#dcfce7;color:#166534}
 .rk-ticket-title{font-size:calc(17px*var(--fs,1));font-weight:900;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}
 .rk-ticket-meta{color:#64748b;font-size:calc(13px*var(--fs,1));margin-top:2px}
 .rk-reply{background:#eff6ff;border:1px solid #bfdbfe;border-inline-start:6px solid #2563eb;border-radius:14px;padding:12px 14px;margin-top:12px;line-height:1.8;overflow-wrap:anywhere}
@@ -1003,7 +1004,8 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .rk-dev-ticket .support-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 13px;font-size:calc(12.5px*var(--fs,1));font-weight:900;flex:none}
 .rk-dev-ticket .support-status i{width:8px;height:8px;border-radius:50%;background:currentColor;display:block;flex:none}
 .rk-dev-ticket .support-status.reviewing{background:#fef3c7;color:#92400e}
-.rk-dev-ticket .support-status.replied,.rk-dev-ticket .support-status.closed{background:#dcfce7;color:#166534}
+.rk-dev-ticket .support-status.replied{background:#fef3c7;color:#92400e}
+.rk-dev-ticket .support-status.closed{background:#dcfce7;color:#166534}
 .rk-dev-meta{color:#64748b;font-size:calc(12.5px*var(--fs,1));line-height:1.8;overflow-wrap:anywhere}
 .rk-dev-details{color:#1e293b;font-size:calc(14px*var(--fs,1));line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
 .rk-dev-ticket input,.rk-dev-ticket textarea{width:100%;box-sizing:border-box;background:#f8fafc;border:1.5px solid #dbe3f0;border-radius:14px;color:#101828;padding:13px;font-family:inherit;font-size:max(16px,calc(15px*var(--fs,1)));margin-top:10px}
@@ -18246,7 +18248,7 @@ const SUPPORT_EXAMPLES={
     details:['اكتب سؤالك وبنرد عليك هنا وبالإيميل','Write your question and we’ll reply here and by email','Escribe tu pregunta y te responderemos aquí y por correo']}};
 function supportExample(t,kind){const x=SUPPORT_EXAMPLES[t]||SUPPORT_EXAMPLES.report;return L(x[kind][0],x[kind][1],x[kind][2]);}
 function supportStatusLabel(st){
-  return st==='replied'?L('تم الرد','Replied','Respondido')
+  return st==='replied'?L('قيد الانتظار','Waiting','En espera')
     :st==='closed'?L('تم الحل','Resolved','Resuelto')
     :L('قيد المراجعة','Under review','En revisión');}
 function supportTicketHtml(t){
@@ -18360,9 +18362,9 @@ function renderSupportPage(){
   let body='';
   if(inList){
     const f=st.filter||'all';
-    const shown=st.tickets.filter(t=>f==='all'?true:f==='reviewing'?t.status==='reviewing':(t.status==='replied'||t.status==='closed'));
+    const shown=st.tickets.filter(t=>f==='all'?true:f==='reviewing'?t.status==='reviewing':f==='waiting'?t.status==='replied':t.status==='closed');
     body=`<button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button>
-    <div class="rk-filters">${[['all',L('الكل','All','Todos')],['reviewing',L('قيد المراجعة','Under review','En revisión')],['resolved',L('تم الحل','Resolved','Resuelto')]].map(([id,label])=>`<button type="button" class="rk-filter ${f===id?'on':''}" onclick="supportSetFilter('${id}')">${label}</button>`).join('')}</div>
+    <div class="rk-filters">${[['all',L('الكل','All','Todos')],['reviewing',L('قيد المراجعة','Under review','En revisión')],['waiting',L('قيد الانتظار','Waiting','En espera')],['resolved',L('تم الحل','Resolved','Resuelto')]].map(([id,label])=>`<button type="button" class="rk-filter ${f===id?'on':''}" onclick="supportSetFilter('${id}')">${label}</button>`).join('')}</div>
     ${shown.length?shown.map(supportTicketHtml).join(''):`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`}
     <div class="rk-reports-foot">${L('يوصلك رد الفريق هنا وبالإيميل','The team reply reaches you here and by email','La respuesta del equipo te llega aquí y por correo')}</div>`;
   }else if(st.sent){
@@ -23921,9 +23923,9 @@ function devSupportHtml(d){
       <input id="devSupName${t.id}" data-dev-sup-name="${t.id}" maxlength="60" data-no-i18n placeholder="${L('اسم الموظف','Staff name','Nombre del empleado')}" value="${esc(staffName)}">
       <textarea id="devSupReply${t.id}" data-dev-sup-reply="${t.id}" rows="5" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…','Escribe la respuesta…')}">${esc(draft.reply||'')}</textarea>
       <div class="rk-dev-actions">
-        <button type="button" class="go" onclick="devSupportAction(${t.id},'replied')">${L('رد وإرسال','Reply & send','Responder y enviar')}</button>
-        <button type="button" class="wait" onclick="devSupportAction(${t.id},'reviewing')">${L('قيد المراجعة','Under review','En revisión')}</button>
-        <button type="button" class="end" onclick="devSupportAction(${t.id},'closed')">${L('إنهاء','Close','Cerrar')}</button>
+        <button type="button" class="go" onclick="devSupportAction(${t.id},'replied',this)">${L('رد وإرسال','Reply & send','Responder y enviar')}</button>
+        <button type="button" class="wait" onclick="devSupportAction(${t.id},'reviewing',this)">${L('قيد المراجعة','Under review','En revisión')}</button>
+        <button type="button" class="end" onclick="devSupportAction(${t.id},'closed',this)">${L('إنهاء','Close','Cerrar')}</button>
       </div>
     </div>`;
   }
@@ -23935,28 +23937,51 @@ function devSupportHtml(d){
   return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id})"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}</span></button>`).join('')
     +`<div class="rk-dev-hint">${L('اضغط على البلاغ لفتح صفحته الكاملة','Tap a report to open its full page','Toca un reporte para abrirlo')}</div>`;
 }
-async function devSupportAction(id,status){
+const devSupportBusy=new Set();
+async function devSupportAction(id,status,btn){
+  if(devSupportBusy.has(id))return;
   devSupportSyncDrafts();
   const el=document.getElementById('devSupReply'+id);
   const nameEl=document.getElementById('devSupName'+id);
-  const reply=el?el.value.trim():'';
-  const staffName=nameEl?nameEl.value.trim():'';
+  /* Closing / reopening must never carry the unsent reply draft: the
+     server used to treat it as a reply and wait on the Brevo email
+     before answering, so tapping إنهاء with a template in the box
+     looked dead and the ticket stayed in its type tab. Only
+     رد وإرسال sends the draft. */
+  const reply=status==='replied'&&el?el.value.trim():'';
+  const staffName=status==='replied'&&nameEl?nameEl.value.trim():'';
   if(status==='replied'&&!reply){toast(L('اكتب الرد أولًا','Write the reply first'));return;}
   if(status==='replied'&&!staffName){toast(L('اكتب اسم الموظف أولًا','Write the staff name first'));return;}
+  devSupportBusy.add(id);
+  const btnLabel=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent=status==='closed'?L('جارٍ الإنهاء…','Closing…'):L('جارٍ الحفظ…','Saving…');}
   try{
     const cur=((devData&&devData.supportTickets)||[]).find(t=>t.id===id);
     const d=await post('/api/developer/support-ticket',{id,status,reply,staffName});
+    if(!d.ticket||d.ticket.status!==status)
+      throw new Error(L('الخادم ما أكّد تغيير الحالة','Server did not confirm the status change'));
     delete devSupportDrafts[id];
     if(status==='closed'){devSupportFilter='resolved';devSupportOpenId=null;}
     else if(status==='reviewing'&&cur){devSupportFilter=cur.type;devSupportOpenId=null;}
-    devData=d.developer;renderDeveloperSettings();devOpenSection('support');
-    toast(status==='replied'
-      ?(d.emailed?L('انرسل الرد بالإيميل وداخل التطبيق ✓','Reply sent by email and in-app ✓')
-                  :L('انحفظ الرد داخل التطبيق — الإيميل ما انرسل','Reply saved in-app — email was not sent'))
-      :L('تحدّثت حالة البلاغ ✓','Report status updated ✓'));
-  }catch(e){toast(e.message);}
+    devData=d.developer;
+    /* Patch the row from the confirmed ticket too, so the counts and
+       tabs move even if the developer payload is ever stale. */
+    if(devData&&Array.isArray(devData.supportTickets)){
+      const i=devData.supportTickets.findIndex(t=>t.id===id);
+      if(i>=0)devData.supportTickets[i]={...devData.supportTickets[i],...d.ticket};
+    }
+    renderDeveloperSettings();devOpenSection('support');
+    toast(status==='closed'
+      ?L('انحل البلاغ وراح لخانة «تم حلها» ✓','Report resolved and moved to Resolved ✓')
+      :status==='replied'
+      ?(d.emailed?L('انرسل الرد — البلاغ قيد الانتظار لين تنهيه ✓','Reply sent — report is waiting until you close it ✓')
+                  :L('انحفظ الرد داخل التطبيق — البلاغ قيد الانتظار لين تنهيه','Reply saved in-app — report is waiting until you close it'))
+      :L('رجع البلاغ قيد المراجعة ✓','Report back under review ✓'));
+  }catch(e){
+    toast((status==='closed'?L('ما انحل البلاغ: ','Could not resolve: '):'')+(e.message||e));
+    if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent=btnLabel;}
+  }finally{devSupportBusy.delete(id);}
 }
-
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
   recordScreen({type:'developer',cid:devCid});
@@ -23983,7 +24008,7 @@ function renderDeveloperSettings(){
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')]};
-     const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
+     const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','emailtest']],
