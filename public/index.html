@@ -13224,7 +13224,6 @@ async function renderChats(fresh=false){
   </div>
   ${live.length&&gcChip!=='unread'&&gcChip!=='pinned'?`<div class="gc-sec"><h2>Live now</h2><button class="seeall" onclick="gcSetChip('live')">${L('عرض الكل','See All','Ver todo')}</button></div>
   <div class="gc-live-row">${live.map(liveCardGc).join('')}</div>`:''}
-  ${mcOnlineHtml(d.members||d.online||[],d.favorites||[],d.membersCount||0,'openAllMembers()',u=>`openDM(${u.id})`,(d.online||[]).length)}
   <div class="gc-sec"><h2>${L('المحادثات','Conversations','Conversaciones')}</h2>
     <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
   <div>${mcListHtml(rooms,dms,null,true,groups)}</div>
