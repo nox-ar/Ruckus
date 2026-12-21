@@ -4912,8 +4912,8 @@ async function api(req,res,url){
         ticket.reply=reply;ticket.repliedAt=now();ticket.repliedBy=me.id;ticket.staffName=staffName;
         if(brevoConfigured()&&ticket.replyEmail){
           try{
-            const statusLabel=status==='closed'?'تم الحل':status==='replied'?'تم الرد':'قيد المراجعة';
-            const statusGreen=status!=='reviewing';
+            const statusLabel=status==='closed'?'تم الحل':status==='replied'?'قيد الانتظار':'قيد المراجعة';
+            const statusGreen=status==='closed';
             await sendBrevoEmail(ticket.replyEmail,'','رد '+staffName+' — فريق '+brandName()+' على بلاغك '+supportTicketCode(ticket),
               'رد '+staffName+' — فريق '+brandName()+'\n\n'
               +'عنوان البلاغ: '+ticket.title+'\n'
