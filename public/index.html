@@ -1056,6 +1056,42 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .rk-tpl-pill.dashed{border-style:dashed}
 html[data-app-theme] .dev-card.rk-dev-support{background:#eef2f8;border-color:#dbe3f0;color:#101828}
 html[data-app-theme] .rk-dev-support-body>p{color:#64748b}
+.rk-off-sender{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #e8edf5;border-radius:18px;padding:14px 16px;margin:14px 0;color:#101828}
+.rk-off-sender .ic{width:44px;height:44px;border-radius:50%;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;flex:none}
+.rk-off-sender b{display:block;font-size:calc(15.5px*var(--fs,1));font-weight:900}
+.rk-off-sender span{display:block;color:#64748b;font-size:calc(13px*var(--fs,1));direction:ltr;text-align:end;overflow-wrap:anywhere}
+.rk-off-types{display:flex;gap:8px;margin:10px 0 14px}
+.rk-off-type{flex:1;border:1.5px solid #dbe3f0;background:#fff;color:#5b6b84;border-radius:999px;padding:12px 6px;font-family:inherit;font-size:calc(14.5px*var(--fs,1));font-weight:900;cursor:pointer}
+.rk-off-type.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rk-off-form{background:#fff;border:1px solid #e8edf5;border-radius:22px;padding:18px 16px;color:#101828;box-shadow:0 2px 10px #0f172a0d}
+.rk-off-form label{display:block;font-weight:900;font-size:calc(14.5px*var(--fs,1));margin:14px 0 7px;color:#101828}
+.rk-off-form label:first-child{margin-top:0}
+.rk-off-form input,.rk-off-form textarea{width:100%;box-sizing:border-box;background:#f8fafc;border:1.5px solid #dbe3f0;border-radius:14px;color:#101828;padding:13px;font-family:inherit;font-size:max(16px,calc(15px*var(--fs,1)))}
+.rk-off-form textarea{min-height:190px;resize:vertical;line-height:1.9}
+.rk-off-note{background:#eff6ff;color:#2563eb;border-radius:14px;padding:12px 14px;text-align:center;font-weight:800;font-size:calc(13.5px*var(--fs,1));margin:14px 0}
+.rk-off-send{width:100%;border:0;border-radius:18px;background:#16a34a;color:#fff;padding:17px;font-family:inherit;font-size:calc(17px*var(--fs,1));font-weight:900;cursor:pointer}
+.rk-off-send:disabled{opacity:.55}
+.rk-off-row{display:flex;gap:10px;margin-top:12px}
+.rk-off-row button{flex:1;border:1.5px solid #bfdbfe;background:#fff;color:#2563eb;border-radius:16px;padding:14px 6px;font-family:inherit;font-size:calc(14.5px*var(--fs,1));font-weight:900;cursor:pointer}
+.rk-off-row button:disabled{opacity:.55}
+.rk-off-preview{color:#101828;text-align:start}
+.rk-off-mail{background:#fff;border-radius:24px;overflow:hidden;border:1px solid #e8edf5}
+.rk-off-mail-head{background:linear-gradient(180deg,#2563eb,#1e40af);color:#fff;padding:22px}
+.rk-off-mail-head .row{display:flex;align-items:center;gap:12px}
+.rk-off-mail-head img{width:52px;height:52px;border-radius:14px;background:#fff;display:block}
+.rk-off-mail-head .brand{font-family:'Arial Black',Arial,sans-serif;font-style:italic;font-weight:900;font-size:27px;letter-spacing:-1px;color:#fff}
+.rk-off-mail-head .sub{color:#dbeafe;font-weight:700;margin-top:10px}
+.rk-off-mail-body{padding:22px;background:#fff}
+.rk-off-mail-type{color:#2563eb;font-weight:900}
+.rk-off-mail-greet{font-size:24px;font-weight:900;margin-top:12px;line-height:1.6;color:#101828}
+.rk-off-mail-p{color:#334155;line-height:2;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rk-off-mail-box{margin-top:20px;background:#eff6ff;border:1px solid #bfdbfe;border-inline-start:6px solid #2563eb;border-radius:16px;padding:14px 16px;color:#101828}
+.rk-off-mail-btn{display:block;text-align:center;background:#2563eb;color:#fff;border-radius:999px;padding:15px;font-weight:900;margin-top:20px;text-decoration:none}
+.rk-off-mail-sign{margin-top:22px;border-top:1px solid #e8edf5;padding-top:16px;color:#101828}
+.rk-off-mail-sign span{display:block;color:#64748b;margin-top:2px}
+.rk-off-mail-foot{text-align:center;color:#64748b;font-size:13px;margin-top:16px;line-height:1.9}
+html[data-app-theme] .dev-card.rk-dev-support .rk-off-form,html[data-app-theme] .dev-card.rk-dev-support .rk-off-sender{background:#fff;color:#101828}
+
 .gp-menu-row{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 20px;font-size:calc(16.5px*var(--fs,1));font-weight:700;line-height:1.35}
 .gp-menu-ic{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0}
 .gp-menu-ic .ui-icon{display:block}
@@ -24382,6 +24418,142 @@ async function devSupportAction(id,status,btn){
     if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent=btnLabel;}
   }finally{devSupportBusy.delete(id);}
 }
+
+/* Official outreach email (developer only): collaboration / job offer /
+   free-form templates, in-app preview of the received shape, a test
+   button that sends it to my own inbox, and the real send. The draft
+   lives outside the render so switching dev sections keeps it. */
+const DEV_OFFICIAL_TEMPLATES={
+  collab:{label:['تعاون','Collaboration','Colaboración'],typeLabel:'عرض تعاون',
+    subject:name=>'عرض تعاون مع تطبيق Ruckus',
+    body:name=>'السلام عليكم '+(name||'أستاذ محمد')+'،\n\nيسعدنا التواصل معك من فريق Ruckus، ونرغب بعرض فرصة تعاون معنا تناسب خبرتك واهتماماتك.\n\nنؤمن أن وجودك معنا بيضيف قيمة حقيقية لمجتمعنا، ويسعدنا نناقش معك التفاصيل والخطوات القادمة في الوقت اللي يناسبك.\n\nبانتظار ردك، وشاكرين لك وقتك واهتمامك.'},
+  job:{label:['عرض وظيفة','Job offer','Oferta de empleo'],typeLabel:'عرض وظيفة',
+    subject:name=>'عرض وظيفة في فريق Ruckus',
+    body:name=>'السلام عليكم '+(name||'أستاذ محمد')+'،\n\nيسعدنا التواصل معك من فريق Ruckus، ونرغب بعرض فرصة عمل معنا تناسب خبرتك واهتماماتك.\n\nنؤمن أن وجودك معنا بيضيف قيمة حقيقية لمجتمعنا، ويسعدنا نناقش معك تفاصيل الوظيفة والخطوات القادمة في الوقت اللي يناسبك.\n\nبانتظار ردك، وشاكرين لك وقتك واهتمامك.'},
+  free:{label:['إيميل حر','Free-form','Libre'],typeLabel:'إيميل رسمي',
+    subject:name=>'',
+    body:name=>'السلام عليكم '+(name||'')+'،\n\n'}
+};
+let devOfficial=null;
+function devOfficialState(){
+  if(!devOfficial){
+    const t=DEV_OFFICIAL_TEMPLATES.collab;
+    devOfficial={type:'collab',to:'',recipient:'',staff:(me&&me.name)||'',
+      subject:t.subject(''),body:t.body(''),autoSubject:true,autoBody:true};
+  }
+  return devOfficial;
+}
+function devOfficialSync(){
+  const s=devOfficialState(),g=id=>{const el=document.getElementById(id);return el?el.value:null;};
+  const to=g('devOffTo'),recipient=g('devOffRecipient'),staff=g('devOffStaff'),
+    subject=g('devOffSubject'),body=g('devOffBody');
+  if(to!==null)s.to=to;
+  if(staff!==null)s.staff=staff;
+  if(subject!==null){s.autoSubject=subject===DEV_OFFICIAL_TEMPLATES[s.type].subject(s.recipient);s.subject=subject;}
+  if(body!==null){s.autoBody=body===DEV_OFFICIAL_TEMPLATES[s.type].body(s.recipient);s.body=body;}
+  if(recipient!==null)s.recipient=recipient;
+  return s;
+}
+function devOfficialRecipientInput(el){
+  const s=devOfficialState();
+  const wasAutoBody=s.autoBody,wasAutoSubject=s.autoSubject;
+  s.recipient=el.value;
+  if(wasAutoBody){s.body=DEV_OFFICIAL_TEMPLATES[s.type].body(s.recipient);
+    const b=document.getElementById('devOffBody');if(b)b.value=s.body;}
+  if(wasAutoSubject){s.subject=DEV_OFFICIAL_TEMPLATES[s.type].subject(s.recipient);
+    const b=document.getElementById('devOffSubject');if(b)b.value=s.subject;}
+}
+function devOfficialSetType(type){
+  const s=devOfficialSync();
+  if(!DEV_OFFICIAL_TEMPLATES[type])return;
+  s.type=type;
+  if(s.autoSubject)s.subject=DEV_OFFICIAL_TEMPLATES[type].subject(s.recipient);
+  if(s.autoBody)s.body=DEV_OFFICIAL_TEMPLATES[type].body(s.recipient);
+  renderDeveloperSettings();devOpenSection('officialemail');
+}
+function devOfficialHtml(d){
+  const s=devOfficialState();
+  const sender=(d.emailDiag&&d.emailDiag.senderEmail)||'ruckusar2030@gmail.com';
+  return `<div class="rk-off-sender"><span class="ic">${icon('send',22)}</span>
+      <div style="flex:1;min-width:0"><b>${L('يُرسل من بريد التطبيق الرسمي','Sent from the official app mailbox','Desde el correo oficial')}</b>
+      <span>Ruckus &lt;${esc(sender)}&gt;</span></div></div>
+    <b style="color:#101828">${L('نوع الإيميل','Email type','Tipo de correo')}</b>
+    <div class="rk-off-types">${Object.keys(DEV_OFFICIAL_TEMPLATES).map(id=>
+      `<button type="button" class="rk-off-type ${s.type===id?'on':''}" onclick="devOfficialSetType('${id}')">${L(...DEV_OFFICIAL_TEMPLATES[id].label)}</button>`).join('')}</div>
+    <div class="rk-off-form">
+      <label>${L('إلى','To','Para')}</label>
+      <input id="devOffTo" type="email" dir="ltr" data-no-i18n placeholder="name@example.com" value="${esc(s.to)}">
+      <label>${L('اسم المستلم','Recipient name','Nombre del destinatario')}</label>
+      <input id="devOffRecipient" maxlength="80" data-no-i18n placeholder="${L('مثال: أستاذ محمد','e.g. Mr. Mohammed','Ej.: Sr. Mohammed')}" value="${esc(s.recipient)}" oninput="devOfficialRecipientInput(this)">
+      <label>${L('اسم الموظف المرسل','Sending staff name','Nombre del remitente')}</label>
+      <input id="devOffStaff" maxlength="60" data-no-i18n placeholder="${L('اسمك اللي يظهر بتوقيع الإيميل','Your name in the email signature','Tu nombre en la firma')}" value="${esc(s.staff)}">
+      <label>${L('الموضوع','Subject','Asunto')}</label>
+      <input id="devOffSubject" maxlength="160" data-no-i18n placeholder="${L('عرض تعاون مع تطبيقنا','Collaboration offer','Oferta de colaboración')}" value="${esc(s.subject)}">
+      <label>${L('نص الرسالة','Message','Mensaje')}</label>
+      <textarea id="devOffBody" maxlength="8000" data-no-i18n>${esc(s.body)}</textarea>
+    </div>
+    <div class="rk-off-note">${L('القالب يعبّي النص والتوقيع تلقائيًا قبل الإرسال','The template fills the text and signature before sending','La plantilla completa el texto y la firma')}</div>
+    <button type="button" class="rk-off-send" id="devOffSendBtn" onclick="devOfficialSend(false,this)">${L('إرسال الإيميل الرسمي','Send official email','Enviar correo oficial')}</button>
+    <div class="rk-off-row">
+      <button type="button" id="devOffTestBtn" onclick="devOfficialSend(true,this)">${L('زر تست — أرسله لإيميلي','Test — send to my email','Prueba — a mi correo')}</button>
+      <button type="button" onclick="devOfficialPreview()">${L('معاينة شكل الإيميل','Preview the email','Vista previa')}</button>
+    </div>`;
+}
+function devOfficialPreview(){
+  const s=devOfficialSync(),tpl=DEV_OFFICIAL_TEMPLATES[s.type];
+  const paras=s.body.split(/\n{2,}/).map(x=>x.trim()).filter(Boolean);
+  const greet=paras.length&&paras[0].length<=70?paras[0]:'';
+  const rest=greet?paras.slice(1):paras;
+  openSheet(`<div class="rk-off-preview">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <b style="flex:1;min-width:0;overflow-wrap:anywhere" data-no-i18n>${esc(s.subject||tpl.typeLabel)}</b>
+      <span style="background:#eff6ff;color:#2563eb;border-radius:999px;padding:4px 12px;font-weight:900;flex:none">${L('رسمي','Official','Oficial')}</span></div>
+    <div class="rk-off-mail">
+      <div class="rk-off-mail-head"><div class="row"><img src="/icon-192.png?v=ruckus1" alt="">
+        <span class="brand" dir="ltr">Ruckus</span></div>
+        <div class="sub">${L('إيميل رسمي من فريق التطبيق','Official email from the app team','Correo oficial del equipo')}</div></div>
+      <div class="rk-off-mail-body">
+        <div class="rk-off-mail-type">${esc(tpl.typeLabel)}</div>
+        ${greet?`<div class="rk-off-mail-greet" data-no-i18n>${esc(greet)}</div>`:''}
+        ${rest.map(p=>`<div class="rk-off-mail-p" data-no-i18n>${esc(p)}</div>`).join('')}
+        <div class="rk-off-mail-box"><b>${L('نوع التواصل: ','Contact type: ','Tipo: ')}${esc(s.type==='free'?'تواصل رسمي':tpl.typeLabel.replace(/^عرض /,'')+' رسمي')}</b>
+          <div>${L('الرد: على هذا الإيميل مباشرة','Reply: directly to this email','Respuesta: a este correo')}</div></div>
+        <span class="rk-off-mail-btn">${L('زيارة تطبيق Ruckus','Visit the Ruckus app','Visitar Ruckus')}</span>
+        <div class="rk-off-mail-sign"><b data-no-i18n>${esc(s.staff||(me&&me.name)||'')}</b><span>${L('فريق Ruckus AR','Ruckus AR team','Equipo Ruckus AR')}</span></div>
+      </div>
+    </div>
+    <div class="rk-off-mail-foot">${L('وصلك هذا الإيميل من Ruckus عبر بريدنا الرسمي','You received this from Ruckus via our official mailbox','Recibiste esto de Ruckus')}<br><span dir="ltr">ruckusar.site</span></div>
+    <button type="button" class="rk-off-send" style="margin-top:14px" onclick="closeSheet()">${L('تمام','Done','Listo')}</button>
+  </div>`);
+}
+let devOfficialBusy=false;
+async function devOfficialSend(test,btn){
+  if(devOfficialBusy)return;
+  const s=devOfficialSync();
+  if(!test&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.to.trim())){
+    toast(L('اكتب إيميل المستلم صحيح','Write a valid recipient email','Escribe un correo válido'));return;}
+  if(s.body.trim().length<10){
+    toast(L('اكتب نص الرسالة أولًا','Write the message first','Escribe el mensaje'));return;}
+  if(!test&&!confirm(L('إرسال الإيميل الرسمي إلى ','Send the official email to ','Enviar el correo oficial a ')+s.to.trim()+'؟'))return;
+  devOfficialBusy=true;
+  const label=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent=L('جارٍ الإرسال…','Sending…','Enviando…');}
+  try{
+    const d=await post('/api/developer/official-email',{test,type:s.type,to:s.to.trim(),
+      recipientName:s.recipient.trim(),staffName:s.staff.trim(),
+      subject:s.subject.trim(),body:s.body.trim()});
+    if(devData&&d.emailDiag)devData.emailDiag=d.emailDiag;
+    toast(test?L('انرسل تست الإيميل الرسمي لإيميلك ✓ شيّك بريدك','Official-email test sent to your inbox ✓','Prueba enviada a tu correo ✓')
+              :L('انرسل الإيميل الرسمي ✓','Official email sent ✓','Correo oficial enviado ✓'));
+  }catch(e){
+    const g=e.data&&e.data.emailDiag;
+    if(g&&devData)devData.emailDiag=g;
+    toast(e.message);
+  }finally{
+    devOfficialBusy=false;
+    if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent=label;}
+  }
+}
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
   recordScreen({type:'developer',cid:devCid});
@@ -24404,14 +24576,14 @@ function renderDeveloperSettings(){
       listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],stats:['chart',L('إحصائيات الموقع','Site statistics')],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
-      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],support:['flag',L('التواصل والبلاغات','Contact & reports')],
+      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')]};
      const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
-       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','emailtest']],
+       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','officialemail','emailtest']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
        [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
@@ -24643,6 +24815,16 @@ function renderDeveloperSettings(){
      <div class="rk-dev-support-body">
      <p>${L('رسائل صفحة التواصل والبلاغات. الرد يصل صاحبها بالإيميل وداخل التطبيق، وتتغير حالتها عنده.','Messages from the Contact & reports page. Your reply reaches the sender by email and inside the app, and their status updates.','Mensajes de contacto y reportes. Tu respuesta llega por correo y en la app.')}</p>
      ${devSupportHtml(d)}
+     </div>
+   </div>
+
+
+   <div class="dev-card rk-dev-support" data-dev-section="officialemail">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('إيميلات رسمية','Official emails','Correos oficiales')}</h2>
+       <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
+     <div class="rk-dev-support-body">
+     ${devOfficialHtml(d)}
      </div>
    </div>
 
