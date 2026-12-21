@@ -3716,12 +3716,15 @@ function sanitizeNotifyPrefs(m){
    - host/co-host/kick events: inside the chat only (system row);
    - leader broadcasts (notify-members + announcements): Push only,
      never a row in the notifications list;
-   - ordinary chat messages (room messages and DMs): Push only too —
-     no notification row per message filling the notifications list.
-     Mentions and replies stay in the list: they are aimed at you. */
+   - anything chat-related (room/DM/group messages, chat replies,
+     room/DM/group/live invites and their accept/decline): Push only —
+     never a row in the notifications list; they live in My Chats.
+     Only a mention stays in the list, linked to its message. */
 const NEVER_NOTIFY_TYPES=new Set(['join','leave']);
 const CHAT_ONLY_NOTIFY_TYPES=new Set(['room-host-transfer','room-host','room-cohost','room-kick']);
-const PUSH_ONLY_NOTIFY_TYPES=new Set(['community-notify','announcement','room-message','dm','group-message']);
+const PUSH_ONLY_NOTIFY_TYPES=new Set(['community-notify','announcement','room-message','dm','group-message',
+  'reply','room-invite','dm-invite','dm-invite-accepted','group-invite',
+  'group-invite-accepted','group-invite-declined','live-invite','live-invite-declined']);
 const notificationListVisible=n=>!!n&&!NEVER_NOTIFY_TYPES.has(n.type)
   &&!CHAT_ONLY_NOTIFY_TYPES.has(n.type)&&!PUSH_ONLY_NOTIFY_TYPES.has(n.type);
 function notifyGroupOf(type){
@@ -8660,8 +8663,9 @@ async function api(req,res,url){
         if(m.notify==='mute'&&!mentioned)return;
         if(m.notify==='mentions'&&!mentioned)return;
         notify(m.userId,mentioned?'mention':'group-message',
-          me.name+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview,
-          'group:'+g.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview,pushOnly:true});
+          mentioned?me.name+' ذكرك'+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview
+            :me.name+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview,
+          'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview});
       });
       save();return send(res,200,{ok:true,message:pgMsgView(msg,me.id,g)});
     }
