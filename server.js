@@ -4897,9 +4897,12 @@ async function api(req,res,url){
     if(route==='developer/support-ticket'&&method==='POST'){
       const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id);
       if(!ticket)return send(res,404,{error:'البلاغ غير موجود'});
-      const reply=clean(body.reply,4000);
+      const status=['reviewing','replied','closed'].includes(body.status)?body.status:(clean(body.reply,4000)?'replied':ticket.status);
+      /* Only an explicit reply carries text. Closing/reopening with a
+         draft in the box must not wait on (or send) a Brevo email —
+         that made إنهاء look dead and left the ticket unresolved. */
+      const reply=status==='replied'?clean(body.reply,4000):'';
       const staffName=clean(body.staffName,60)||ticket.staffName||me.name||'فريق الدعم';
-      const status=['reviewing','replied','closed'].includes(body.status)?body.status:(reply?'replied':ticket.status);
       if(status==='replied'&&!reply&&!ticket.reply)
         return send(res,400,{error:'اكتب الرد أولًا'});
       ticket.status=status;ticket.updatedAt=now();
@@ -4935,7 +4938,10 @@ async function api(req,res,url){
           notify(ticket.userId,'support-reply','ردّينا على بلاغك '+supportTicketCode(ticket)+': '+reply.slice(0,160),
             'support-ticket:'+ticket.id,null,{fromId:me.id});
       }
-      save();
+      /* Durable before we answer: a coalesced save lost to a restart
+         would resurrect the ticket in its type tab after the owner
+         was told it moved to تم حلها. */
+      try{await persistNow();}catch(e){save();}
       return send(res,200,{ok:true,emailed,ticket:supportTicketView(ticket,true),developer:developerData(me)});
     }
     if(route==='developer/identity'&&method==='POST'){
