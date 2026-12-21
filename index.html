@@ -6417,7 +6417,7 @@ function roleButtonsHtml(cid,m,myRole,fn='studioRole'){
   }
   return '';
 }
-const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null},null):'';
+const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null,officialAccount:false},null):'';
 function resetNameLabel(name){return name==='عضو مخالف'?L('عضو مخالف','Violating Member'):name;}
 function memberDisplayName(u,fallback=''){
   if(!u)return fallback;
