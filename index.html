@@ -23918,7 +23918,7 @@ function devSupportHtml(d){
       ${t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:14px;margin-top:10px;display:block">`:''}
     </div>
     ${t.reply?`<div class="rk-reply" style="margin:0 0 12px"><b>${L('ردّك السابق','Your previous reply','Tu respuesta anterior')}${t.repliedByName?' — <span data-no-i18n>'+esc(t.repliedByName)+'</span>':''}</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
-    <div class="rk-dev-ticket">
+    ${t.status==='closed'?'':`<div class="rk-dev-ticket">
       ${devSupportTplHtml(t,draft)}
       <input id="devSupName${t.id}" data-dev-sup-name="${t.id}" maxlength="60" data-no-i18n placeholder="${L('اسم الموظف','Staff name','Nombre del empleado')}" value="${esc(staffName)}">
       <textarea id="devSupReply${t.id}" data-dev-sup-reply="${t.id}" rows="5" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…','Escribe la respuesta…')}">${esc(draft.reply||'')}</textarea>
@@ -23927,7 +23927,7 @@ function devSupportHtml(d){
         <button type="button" class="wait" onclick="devSupportAction(${t.id},'reviewing',this)">${L('قيد المراجعة','Under review','En revisión')}</button>
         <button type="button" class="end" onclick="devSupportAction(${t.id},'closed',this)">${L('إنهاء','Close','Cerrar')}</button>
       </div>
-    </div>`;
+    </div>`}`;
   }
   const f=cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report';
   const shown=f==='resolved'?list.filter(t=>t.status==='closed'):list.filter(t=>t.type===f&&t.status!=='closed');
