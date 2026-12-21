@@ -4700,10 +4700,11 @@ html[data-app-theme] #nav button.on{color:#fff}
 #nav .ic{position:relative;width:54px;height:36px;margin:0 auto 2px;border-radius:18px;color:#dbe4f0;transition:transform .28s cubic-bezier(.2,1.6,.3,1),background-color .2s ease,color .2s ease}
 #nav .ic .ui-icon{width:26px;height:26px}
 #nav button.on .ic{background:linear-gradient(135deg,var(--at-primary,#2563eb),var(--at-accent2,#1d4ed8));color:#fff;box-shadow:0 8px 20px #2563eb55,inset 0 1px 0 #ffffff55;transform:translateY(-2px);animation:navCapsulePop .42s cubic-bezier(.2,1.6,.3,1)}
-#nav button.on .ic::after{content:'';position:absolute;inset:0;border-radius:18px;border:2px solid var(--at-primary,#2563eb);opacity:0;pointer-events:none;animation:navCapsuleWave .55s ease-out}
+#nav button{overflow:visible}
+#nav button.on .ic::after{content:'';position:absolute;left:50%;bottom:calc(100% + 4px);width:46px;height:15px;border-radius:50%;border:2px solid var(--at-primary,#2563eb);opacity:0;pointer-events:none;animation:navCapsuleWave .6s ease-out}
 #nav button:active .ic{transform:scale(.86);transition-duration:.09s}
 @keyframes navCapsulePop{0%{transform:translateY(2px) scale(.8)}55%{transform:translateY(-4px) scale(1.1)}100%{transform:translateY(-2px) scale(1)}}
-@keyframes navCapsuleWave{0%{opacity:.65;transform:scale(1)}100%{opacity:0;transform:scale(1.28,1.45)}}
+@keyframes navCapsuleWave{0%{opacity:.8;transform:translate(-50%,8px) scale(.45)}100%{opacity:0;transform:translate(-50%,-16px) scale(1.15)}}
 @media (prefers-reduced-motion:reduce){#nav .ic{transition:none}#nav button.on .ic,#nav button.on .ic::after{animation:none}}
 </style>
 </head>
@@ -25099,7 +25100,7 @@ async function devToggleMaintenance(el){
    so nothing in the layout is touched and badges never get clipped. */
 (function(){
   const SEL='button,a[href],[role="button"],input[type="button"],input[type="submit"],summary,[onclick]';
-  const EXCLUDE='.drawer-bg,.sheet-bg,.pcard-bg,.bubble,#drawerHandle';
+  const EXCLUDE='.drawer-bg,.sheet-bg,.pcard-bg,.bubble,#drawerHandle,#nav button';
   let active=null;
   function pressable(t){
     if(!t||!t.closest)return null;
