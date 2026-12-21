@@ -12,37 +12,34 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Saudimino</title>
-<script>/* app theme: resolve before first paint, no flash (dark/light/auto removed) */
+<script>/* Identity + app theme before first paint, no flash.
+   Identity is server-side (developer toggle in developer settings):
+   'ruckus' (default) or 'legacy' (Saudimino). The device caches the
+   last known identity; boot re-checks it against the server and
+   reloads if it changed, so a toggle reaches everyone. */
 try{localStorage.removeItem('saudimino-appearance');document.documentElement.dataset.appearance='dark';
+var _idn=localStorage.getItem('app-identity');if(_idn!=='legacy')_idn='ruckus';
 var _as=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
-var _at=_as.appThemeSet?_as.appTheme:''; /* fixed default = Current (original) for everyone; only a personal pick applies */
-var _bg={pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'};
-if(_bg[_at]){document.documentElement.dataset.appTheme=_at;var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_bg[_at];}}catch(e){}
+var _rkThemes={'rk-blue':'#0d1526','rk-hotpink':'#1e0714','rk-magenta':'#170826','rk-coral':'#1f0a08','rk-night':'#0b0618'};
+var _rkLogos={'rk-blue':'blueviolet','rk-hotpink':'hotpink','rk-magenta':'pink','rk-coral':'coral','rk-night':'electric'};
+var _oldBg={pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f'};
+var _at='',_bgc='#120d2e';
+if(_idn==='ruckus'){
+  document.documentElement.classList.add('ruckus-test');
+  _at=_rkThemes[_as.appTheme]?_as.appTheme:'rk-blue';_bgc=_rkThemes[_at];
+  document.title='Ruckus';
+  var _am=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(_am)_am.content='Ruckus';
+  var _rl='/ruckus-logo-'+_rkLogos[_at]+'.webp';
+  document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href=_rl;l.type='image/webp';});
+  var _mf=document.querySelector('link[rel="manifest"]');
+  if(_mf&&window.URL&&URL.createObjectURL){_mf.href=URL.createObjectURL(new Blob([JSON.stringify({name:'Ruckus',short_name:'Ruckus',start_url:'/',display:'standalone',background_color:_bgc,theme_color:_bgc,icons:[{src:location.origin+_rl,sizes:'512x512',type:'image/webp',purpose:'any'}]})],{type:'application/manifest+json'}));}
+}else{
+  _at=(_as.legacyThemeSet&&_oldBg[_as.legacyTheme])?_as.legacyTheme:'';_bgc=_oldBg[_at]||'#120d2e';
+}
+if(_at)document.documentElement.dataset.appTheme=_at;
+var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_bgc;
+}catch(e){}
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
-/* Ruckus identity trial (developer only): a device flag set from
-   developer settings rebrands this device visually before first
-   paint; boot verifies it belongs to the signed-in developer
-   account and clears+reloads otherwise. No data is renamed. */
-try{var _rk=JSON.parse(localStorage.getItem('ruckus-test-device')||'null');
-if(_rk&&_rk.uid){document.documentElement.classList.add('ruckus-test');document.title='Ruckus';
-var _am=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(_am)_am.content='Ruckus';
-document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='/ruckus-test-logo.webp';l.type='image/webp';});
-var _mf=document.querySelector('link[rel="manifest"]');
-if(_mf&&window.URL&&URL.createObjectURL){_mf.href=URL.createObjectURL(new Blob([JSON.stringify({name:'Ruckus',short_name:'Ruckus',start_url:'/',display:'standalone',background_color:'#120d2e',theme_color:'#6d28d9',icons:[{src:location.origin+'/ruckus-test-logo.webp',sizes:'512x512',type:'image/webp',purpose:'any'}]})],{type:'application/manifest+json'}));}}}catch(e){}
-/* Ruckus color trials (developer only): five separate test buttons in
-   developer settings; the chosen color applies as the full app theme
-   on this device only, before first paint, overriding the personal
-   theme pick until switched off. Boot verifies the account. */
-try{var _rt=JSON.parse(localStorage.getItem('ruckus-theme-test-device')||'null');
-var _rtbg={'rk-electric':'#1e0a4a','rk-indigo':'#0b1026','rk-pink':'#24082e','rk-blueviolet':'#0a1230','rk-black':'#07050d','rk-coral':'#2a0d08','rk-lime':'#101a05','rk-sky':'#041826','rk-hotpink':'#2b0618','rk-yellow':'#241a02'};
-if(_rt&&_rt.uid&&_rtbg[_rt.theme]){document.documentElement.dataset.appTheme=_rt.theme;
-document.documentElement.classList.add('ruckus-theme-test');
-var _rtm=document.querySelector('meta[name="theme-color"]');if(_rtm)_rtm.content=_rtbg[_rt.theme];
-/* logo + R letter take the trial color everywhere, favicon included */
-if(document.documentElement.classList.contains('ruckus-test')){var _rl='/ruckus-test-logo-'+_rt.theme.slice(3)+'.webp';
-document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href=_rl;l.type='image/webp';});
-var _rm=document.querySelector('link[rel="manifest"]');
-if(_rm&&window.URL&&URL.createObjectURL){_rm.href=URL.createObjectURL(new Blob([JSON.stringify({name:'Ruckus',short_name:'Ruckus',start_url:'/',display:'standalone',background_color:_rtbg[_rt.theme],theme_color:_rtbg[_rt.theme],icons:[{src:location.origin+_rl,sizes:'512x512',type:'image/webp',purpose:'any'}]})],{type:'application/manifest+json'}));}}}}catch(e){}
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
 if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');}catch(e){}</script>
@@ -3048,16 +3045,11 @@ html[data-app-theme="natgreen"]{--at-bg:#04301f;--at-bg2:#0a4530;--at-surface:#0
    app-theme variables so every surface follows. --rk-splash-* recolors
    the splash and --rk-logo swaps in that color's recolored R logo
    (background and letter tinted to match) at every logo spot. */
-html[data-app-theme="rk-electric"]{--rk-logo:url(/ruckus-test-logo-electric.webp);--rk-logo-glow:#7c3aed66;--at-bg:#1e0a4a;--at-bg2:#34137d;--at-surface:#2a1060;--at-surface2:#3a1a7d;--at-text:#f6f1ff;--at-muted:#c9b8f5;--at-primary:#7c3aed;--at-accent2:#a855f7;--at-border:#a855f755;--accent:#7c3aed;--at-on-primary:#ffffff;--rk-splash-a:#6d28ff;--rk-splash-b:#3b1d9e;--rk-splash-c:#1d0a4d}
-html[data-app-theme="rk-indigo"]{--rk-logo:url(/ruckus-test-logo-indigo.webp);--rk-logo-glow:#4f46e566;--at-bg:#0b1026;--at-bg2:#1a2148;--at-surface:#171e42;--at-surface2:#212a5c;--at-text:#eef0ff;--at-muted:#aebaf2;--at-primary:#4f46e5;--at-accent2:#818cf8;--at-border:#818cf855;--accent:#4f46e5;--at-on-primary:#ffffff;--rk-splash-a:#3730a3;--rk-splash-b:#1e1b4b;--rk-splash-c:#070b24}
-html[data-app-theme="rk-pink"]{--rk-logo:url(/ruckus-test-logo-pink.webp);--rk-logo-glow:#ec489966;--at-bg:#24082e;--at-bg2:#42124f;--at-surface:#371040;--at-surface2:#4a1857;--at-text:#fff0f7;--at-muted:#ecb9e4;--at-primary:#b5179e;--at-accent2:#ec4899;--at-border:#ec489955;--accent:#b5179e;--at-on-primary:#ffffff;--rk-splash-a:#a21caf;--rk-splash-b:#701a75;--rk-splash-c:#2a0a33}
-html[data-app-theme="rk-blueviolet"]{--rk-logo:url(/ruckus-test-logo-blueviolet.webp);--rk-logo-glow:#2563eb66;--at-bg:#0a1230;--at-bg2:#182463;--at-surface:#16215c;--at-surface2:#1f2d75;--at-text:#eef4ff;--at-muted:#aec4f2;--at-primary:#2563eb;--at-accent2:#7c3aed;--at-border:#7c3aed55;--accent:#2563eb;--at-on-primary:#ffffff;--rk-splash-a:#1d4ed8;--rk-splash-b:#3730a3;--rk-splash-c:#0a1030}
-html[data-app-theme="rk-black"]{--rk-logo:url(/ruckus-test-logo-black.webp);--rk-logo-glow:#6d28d966;--at-bg:#07050d;--at-bg2:#17102a;--at-surface:#120b21;--at-surface2:#1e1436;--at-text:#f4f0ff;--at-muted:#bcaedc;--at-primary:#6d28d9;--at-accent2:#a855f7;--at-border:#a855f74d;--accent:#6d28d9;--at-on-primary:#ffffff;--rk-splash-a:#2e1065;--rk-splash-b:#170b33;--rk-splash-c:#05030a}
-html[data-app-theme="rk-coral"]{--rk-logo:url(/ruckus-test-logo-coral.webp);--rk-logo-glow:#ff6a4d66;--at-bg:#2a0d08;--at-bg2:#4a1710;--at-surface:#3d130c;--at-surface2:#552015;--at-text:#fff3ee;--at-muted:#f3b8a6;--at-primary:#e63e2a;--at-accent2:#ff8a5c;--at-border:#ff7a5955;--accent:#e63e2a;--at-on-primary:#ffffff;--rk-splash-a:#ff6a4d;--rk-splash-b:#e63e2a;--rk-splash-c:#57150c}
-html[data-app-theme="rk-lime"]{--rk-logo:url(/ruckus-test-logo-lime.webp);--rk-logo-glow:#84cc1666;--at-bg:#101a05;--at-bg2:#1e3008;--at-surface:#1a2a08;--at-surface2:#263b0d;--at-text:#f4ffe8;--at-muted:#b9d98f;--at-primary:#4d7c0f;--at-accent2:#a3e635;--at-border:#a3e63555;--accent:#4d7c0f;--at-on-primary:#ffffff;--rk-splash-a:#84cc16;--rk-splash-b:#4d7c0f;--rk-splash-c:#1a2e05}
-html[data-app-theme="rk-sky"]{--rk-logo:url(/ruckus-test-logo-sky.webp);--rk-logo-glow:#38bdf866;--at-bg:#041826;--at-bg2:#07304d;--at-surface:#062a42;--at-surface2:#0a3a59;--at-text:#eef9ff;--at-muted:#a5d3ee;--at-primary:#0284c7;--at-accent2:#38bdf8;--at-border:#38bdf855;--accent:#0284c7;--at-on-primary:#ffffff;--rk-splash-a:#38bdf8;--rk-splash-b:#0369a1;--rk-splash-c:#082f49}
-html[data-app-theme="rk-hotpink"]{--rk-logo:url(/ruckus-test-logo-hotpink.webp);--rk-logo-glow:#ec489966;--at-bg:#2b0618;--at-bg2:#4d0a2c;--at-surface:#3f0824;--at-surface2:#570d33;--at-text:#fff0f6;--at-muted:#f3a8c6;--at-primary:#db2777;--at-accent2:#f472b6;--at-border:#f472b655;--accent:#db2777;--at-on-primary:#ffffff;--rk-splash-a:#ec4899;--rk-splash-b:#be185d;--rk-splash-c:#500724}
-html[data-app-theme="rk-yellow"]{--rk-logo:url(/ruckus-test-logo-yellow.webp);--rk-logo-glow:#facc1566;--at-bg:#241a02;--at-bg2:#3d2c04;--at-surface:#332504;--at-surface2:#473307;--at-text:#fffbe8;--at-muted:#e8d48f;--at-primary:#eab308;--at-accent2:#facc15;--at-border:#facc1555;--accent:#eab308;--at-on-primary:#2b1d05;--rk-splash-a:#facc15;--rk-splash-b:#ca8a04;--rk-splash-c:#422006}
+html[data-app-theme="rk-blue"]{--rk-logo:url(/ruckus-logo-blueviolet.webp);--rk-logo-glow:#2563eb66;--at-bg:#0d1526;--at-bg2:#16213a;--at-surface:#16213a;--at-surface2:#1e2c4d;--at-text:#f8fafc;--at-muted:#b9c6e4;--at-primary:#2563eb;--at-accent2:#60a5fa;--at-border:#60a5fa40;--accent:#2563eb;--at-on-primary:#ffffff;--rk-splash-a:#2451e6;--rk-splash-b:#1e2a8a;--rk-splash-c:#0b1026}
+html[data-app-theme="rk-hotpink"]{--rk-logo:url(/ruckus-logo-hotpink.webp);--rk-logo-glow:#db277766;--at-bg:#1e0714;--at-bg2:#2e0e20;--at-surface:#2e0e20;--at-surface2:#3d1530;--at-text:#fff5f9;--at-muted:#ebc3d6;--at-primary:#db2777;--at-accent2:#f9a8d4;--at-border:#f78fbf40;--accent:#db2777;--at-on-primary:#ffffff;--rk-splash-a:#f43f8e;--rk-splash-b:#c2185b;--rk-splash-c:#500724}
+html[data-app-theme="rk-magenta"]{--rk-logo:url(/ruckus-logo-pink.webp);--rk-logo-glow:#a21caf66;--at-bg:#170826;--at-bg2:#241038;--at-surface:#241038;--at-surface2:#30184a;--at-text:#faf5ff;--at-muted:#d8c7f2;--at-primary:#a21caf;--at-accent2:#e879f9;--at-border:#e08cff40;--accent:#a21caf;--at-on-primary:#ffffff;--rk-splash-a:#b517c9;--rk-splash-b:#7e22ce;--rk-splash-c:#2e1065}
+html[data-app-theme="rk-coral"]{--rk-logo:url(/ruckus-logo-coral.webp);--rk-logo-glow:#e63b2e66;--at-bg:#1f0a08;--at-bg2:#2e1210;--at-surface:#2e1210;--at-surface2:#3d1a16;--at-text:#fff7f5;--at-muted:#f0c9c2;--at-primary:#e63b2e;--at-accent2:#fca5a5;--at-border:#ff9d8f40;--accent:#e63b2e;--at-on-primary:#ffffff;--rk-splash-a:#ff5a4e;--rk-splash-b:#dc2626;--rk-splash-c:#450a0a}
+html[data-app-theme="rk-night"]{--rk-logo:url(/ruckus-logo-electric.webp);--rk-logo-glow:#7c3aed66;--at-bg:#0b0618;--at-bg2:#17102b;--at-surface:#17102b;--at-surface2:#211740;--at-text:#f5f3ff;--at-muted:#c9bee8;--at-primary:#7c3aed;--at-accent2:#a78bfa;--at-border:#b79cff40;--accent:#7c3aed;--at-on-primary:#ffffff;--rk-splash-a:#2e1065;--rk-splash-b:#170826;--rk-splash-c:#05010f}
 html[data-app-theme] body{background:var(--at-bg);color:var(--at-text)}
 html[data-app-theme] #app{background:linear-gradient(180deg,var(--at-bg2),var(--at-bg) 45%);color:var(--at-text)}
 html[data-app-theme] #nav{background:var(--at-surface);border-top-color:var(--at-border)}
@@ -4460,13 +4452,13 @@ html[data-app-theme] button:disabled{opacity:.55}
    the logo beside the (renamed) title. Only under html.ruckus-test,
    which only the developer trial flag sets on his own device. */
 .ruckus-brand-img{display:none}
-html.ruckus-test .logo-ring,html.ruckus-test #appUpdateVeil .uv-ring{background-image:var(--rk-logo,url(/ruckus-test-logo.webp))!important;background-size:cover!important;background-position:center!important;border:0!important;border-radius:26%!important;outline:none!important;box-shadow:0 18px 44px var(--rk-logo-glow,#6d28d966)!important}
+html.ruckus-test .logo-ring,html.ruckus-test #appUpdateVeil .uv-ring{background-image:var(--rk-logo,url(/ruckus-logo-blueviolet.webp))!important;background-size:cover!important;background-position:center!important;border:0!important;border-radius:26%!important;outline:none!important;box-shadow:0 18px 44px var(--rk-logo-glow,#6d28d966)!important}
 html.ruckus-test .logo-ring>span:not(.splash-rings),html.ruckus-test #appUpdateVeil .uv-ring span{visibility:hidden}
 html.ruckus-test #splash .logo-ring::before,html.ruckus-test #splash .logo-ring::after{display:none}
-html.ruckus-test .splash-bg-logo,html.ruckus-test .maint-bg-logo{background:var(--rk-logo,url(/ruckus-test-logo.webp)) center/cover no-repeat;border-radius:26%}
+html.ruckus-test .splash-bg-logo,html.ruckus-test .maint-bg-logo{background:var(--rk-logo,url(/ruckus-logo-blueviolet.webp)) center/cover no-repeat;border-radius:26%}
 html.ruckus-test .splash-bg-logo i,html.ruckus-test .splash-bg-logo b,html.ruckus-test .maint-bg-logo i,html.ruckus-test .maint-bg-logo b{display:none}
-html.ruckus-test .ruckus-brand-img{display:inline-block;width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-inline-end:8px;background:var(--rk-logo,url(/ruckus-test-logo.webp)) center/cover no-repeat;box-shadow:0 6px 16px var(--rk-logo-glow,#6d28d955)}
-html.ruckus-test .bc-notif .s-ic{background:var(--rk-logo,url(/ruckus-test-logo.webp)) center/cover no-repeat;color:transparent;border-radius:9px}
+html.ruckus-test .ruckus-brand-img{display:inline-block;width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-inline-end:8px;background:var(--rk-logo,url(/ruckus-logo-blueviolet.webp)) center/cover no-repeat;box-shadow:0 6px 16px var(--rk-logo-glow,#6d28d955)}
+html.ruckus-test .bc-notif .s-ic{background:var(--rk-logo,url(/ruckus-logo-blueviolet.webp)) center/cover no-repeat;color:transparent;border-radius:9px}
 
 /* Ruckus trial splash: same as the approved preview — purple
    gradient, logo with faint rings, Ruckus, nothing under the name,
@@ -4901,46 +4893,43 @@ async function pickAppLanguage(code){
   await setLanguage(code);
 }
 function toggleLanguage(){setSection(section==='ar'?'en':section==='en'?'es':'ar');}
-/* App themes for everyone: each member picks their own theme in
-   Appearance (the ten identities + Current), saved on the account.
-   The fixed default for everyone on entry (visitors and members who
-   never picked) is Current — the original theme the site started
-   with — never a developer site-wide theme. Dark/light/auto removed. */
+/* App themes: identity Ruckus (default) has the five approved
+   themes — blue is the default for everyone and visitors, the other
+   four are member picks saved on the account. Legacy identity
+   (developer toggle) restores the original Current default and the
+   ten old identity themes; each identity keeps its own saved pick,
+   so toggling back and forth loses nothing. */
 const APP_THEME_KEYS=['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'];
+const RUCKUS_THEME_KEYS=['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'];
+const RUCKUS_THEMES={
+ 'rk-blue':{name:['الأزرق الأساسي','Base Blue','Azul base'],desc:['الأساسي الافتراضي للكل','The default for everyone','El predeterminado'],bg:'#0d1526',surface:'#16213a',primary:'#2563eb',accent:'#60a5fa',text:'#f8fafc',muted:'#b9c6e4'},
+ 'rk-hotpink':{name:['وردي صارخ','Hot Pink','Rosa intenso'],desc:['طاقة ومرح صارخ','Loud energy and fun','Energía y diversión'],bg:'#1e0714',surface:'#2e0e20',primary:'#db2777',accent:'#f9a8d4',text:'#fff5f9',muted:'#ebc3d6'},
+ 'rk-magenta':{name:['بنفسجي ماجنتا','Magenta Violet','Violeta magenta'],desc:['أقرب لروح Ruckus','Closest to the Ruckus spirit','El más Ruckus'],bg:'#170826',surface:'#241038',primary:'#a21caf',accent:'#e879f9',text:'#faf5ff',muted:'#d8c7f2'},
+ 'rk-coral':{name:['أحمر مرجاني','Coral Red','Rojo coral'],desc:['دافئ وجريء','Warm and bold','Cálido y atrevido'],bg:'#1f0a08',surface:'#2e1210',primary:'#e63b2e',accent:'#fca5a5',text:'#fff7f5',muted:'#f0c9c2'},
+ 'rk-night':{name:['بنفسجي غامق ليلي','Night Violet','Violeta nocturno'],desc:['أريح لليل','Easiest at night','Ideal de noche'],bg:'#0b0618',surface:'#17102b',primary:'#7c3aed',accent:'#a78bfa',text:'#f5f3ff',muted:'#c9bee8'}};
 const siteDefaultTheme='';
-/* Ruckus color trials: ten developer-only test colors (five violet
-   family + five wild), each with its
-   own test button in developer settings. Local flag on this device,
-   bound to the developer account (verified at boot); never saved to
-   the account, never in the public Appearance picker. While one is
-   on it overrides the personal theme pick; switching it off returns
-   to the personal pick exactly as it was. */
-const RUCKUS_THEME_TRIALS={
- 'rk-electric':{id:'rktheme-electric',name:['بنفسجي كهربائي','Electric violet','Violeta eléctrico'],desc:['نفس بنفسجي اللوقو بس أنشط وأفتح','The logo violet, brighter and livelier','El violeta del logo, más vivo'],bg:'#1e0a4a',surface:'#2a1060',primary:'#7c3aed',accent:'#a855f7'},
- 'rk-indigo':{id:'rktheme-indigo',name:['نيلي ليلي','Indigo night','Índigo nocturno'],desc:['نيلي غامق هادي لليل','Calm deep indigo for the night','Índigo profundo y calmado'],bg:'#0b1026',surface:'#171e42',primary:'#4f46e5',accent:'#818cf8'},
- 'rk-pink':{id:'rktheme-pink',name:['بنفسجي وردي','Pink violet','Violeta rosado'],desc:['بنفسجي يميل للوردي والماجنتا','Violet leaning pink and magenta','Violeta tirando a rosa'],bg:'#24082e',surface:'#371040',primary:'#b5179e',accent:'#ec4899'},
- 'rk-blueviolet':{id:'rktheme-blueviolet',name:['أزرق بنفسجي','Blue violet','Azul violeta'],desc:['أزرق عميق بلمسة بنفسجية','Deep blue with a violet touch','Azul profundo con violeta'],bg:'#0a1230',surface:'#16215c',primary:'#2563eb',accent:'#7c3aed'},
- 'rk-black':{id:'rktheme-black',name:['أسود بنفسجي','Black violet','Negro violeta'],desc:['أسود تقريبًا وتوهج بنفسجي','Near-black with a violet glow','Casi negro con brillo violeta'],bg:'#07050d',surface:'#120b21',primary:'#6d28d9',accent:'#a855f7'},
- 'rk-coral':{id:'rktheme-coral',name:['برتقالي مرجاني','Coral orange','Naranja coral'],desc:['شاطح مثل صورة اللوقو المرجانية','Wild, like the coral logo picture','Llamativo, como el logo coral'],bg:'#2a0d08',surface:'#3d130c',primary:'#e63e2a',accent:'#ff8a5c'},
- 'rk-lime':{id:'rktheme-lime',name:['أخضر ليموني','Lime green','Verde lima'],desc:['ليموني صارخ يلفت العين','Loud lime that pops','Lima llamativo'],bg:'#101a05',surface:'#1a2a08',primary:'#4d7c0f',accent:'#a3e635'},
- 'rk-sky':{id:'rktheme-sky',name:['سماوي','Sky blue','Celeste'],desc:['سماوي فاتح وصافي','Bright clear sky','Celeste claro'],bg:'#041826',surface:'#062a42',primary:'#0284c7',accent:'#38bdf8'},
- 'rk-hotpink':{id:'rktheme-hotpink',name:['وردي صارخ','Hot pink','Rosa intenso'],desc:['وردي صارخ ما يمر مرور الكرام','Hot pink, impossible to miss','Rosa intenso'],bg:'#2b0618',surface:'#3f0824',primary:'#db2777',accent:'#f472b6'},
- 'rk-yellow':{id:'rktheme-yellow',name:['أصفر','Yellow','Amarillo'],desc:['أصفر مشمس وشاطح','Sunny loud yellow','Amarillo soleado'],bg:'#241a02',surface:'#332504',primary:'#eab308',accent:'#facc15'}};
-let ruckusThemeTrial=(function(){try{const v=JSON.parse(localStorage.getItem('ruckus-theme-test-device')||'null');
-  return v&&v.uid&&RUCKUS_THEME_TRIALS[v.theme]?v.theme:'';}catch(e){return '';}})();
-function effectiveAppTheme(){return ruckusThemeTrial||(appSettings.appThemeSet?appSettings.appTheme:'');}
-function appThemeName(key){return key&&RUCKUS_THEME_TRIALS[key]?L(...RUCKUS_THEME_TRIALS[key].name)
-  :key&&typeof DEV_THEME_PRESETS!=='undefined'&&DEV_THEME_PRESETS[key]
-  ?L(...DEV_THEME_PRESETS[key].name):L('الحالي','Current','Actual');}
+let appIdentity=(function(){try{return localStorage.getItem('app-identity')==='legacy'?'legacy':'ruckus';}catch(e){return 'ruckus';}})();
+const identityRuckus=()=>appIdentity==='ruckus';
+function effectiveAppTheme(){
+  if(identityRuckus())return RUCKUS_THEME_KEYS.includes(appSettings.appTheme)?appSettings.appTheme:'rk-blue';
+  return appSettings.legacyThemeSet&&APP_THEME_KEYS.includes(appSettings.legacyTheme)?appSettings.legacyTheme:'';
+}
+function appThemeName(key){
+  if(RUCKUS_THEMES[key])return L(...RUCKUS_THEMES[key].name);
+  return key&&typeof DEV_THEME_PRESETS!=='undefined'&&DEV_THEME_PRESETS[key]
+    ?L(...DEV_THEME_PRESETS[key].name):L('الحالي','Current','Actual');
+}
 function themeCardsHtml(cur,handler){
-  const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
-    ...DEV_THEME_PRESETS};
+  const brand=identityRuckus()?'Ruckus':'Saudimino';
+  const palettes=identityRuckus()?RUCKUS_THEMES
+    :{'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
+      ...DEV_THEME_PRESETS};
   const card=(key,name,desc)=>{
     const p=palettes[key];
     return `<button type="button" class="dev-theme-card ${cur===key?'on':''}" onclick="${handler}('${key}')">
       <span class="dt-check">${icon('check',13)}</span>
       <span class="dev-theme-prev" style="background:${p.bg}">
-        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">Saudimino</span>
+        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">${brand}</span>
         <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
         <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
         <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
@@ -4949,17 +4938,22 @@ function themeCardsHtml(cur,handler){
       <span class="dev-theme-desc">${desc}</span>
       <span class="dev-theme-dots">${[p.bg,p.surface,p.primary,p.accent,p.text].map(col=>`<i style="background:${col}"></i>`).join('')}</span>
     </button>`;};
+  if(identityRuckus())return `<div class="dev-theme-grid">
+      ${RUCKUS_THEME_KEYS.map(k=>card(k,L(...RUCKUS_THEMES[k].name),L(...RUCKUS_THEMES[k].desc))).join('')}
+    </div>`;
   return `<div class="dev-theme-grid">
       ${card('',L('الحالي','Current','Actual'),L('ثيم التطبيق الأساسي','The default app theme','El tema actual'))}
       ${Object.keys(DEV_THEME_PRESETS).map(k=>card(k,L(...DEV_THEME_PRESETS[k].name),L(...DEV_THEME_PRESETS[k].desc))).join('')}
     </div>`;
 }
 function themePickNoteHtml(){
-  return appSettings.appThemeSet?''
+  if(identityRuckus())return appSettings.appThemeSet?''
+    :`<p class="theme-pick-note">${L('الأزرق الأساسي هو الافتراضي للكل — اختر أي لون وبيصير ثيمك أنت وينحفظ بحسابك.','Base Blue is the default for everyone — pick any color and it becomes yours, saved on your account.','El azul base es el predeterminado: elige un color y será el tuyo.')}</p>`;
+  return appSettings.legacyThemeSet?''
     :`<p class="theme-pick-note">${L('الثيم الافتراضي للجميع هو «الحالي» الأساسي — اختر أي ثيم وبيصير ثيمك أنت وينحفظ بحسابك.','The default for everyone is the original Current theme — pick any theme and it becomes yours, saved on your account.','El predeterminado para todos es el tema original: elige uno y será el tuyo.')}</p>`;
 }
 async function pickAppTheme(key,reopen){
-  await setAppSetting('appTheme',key);
+  await setAppSetting(identityRuckus()?'appTheme':'legacyTheme',key);
   toast(L('انطبق ثيم «','Theme “')+appThemeName(key)+L('» عليك ✓','” applied for you ✓','” aplicado ✓'));
   if(reopen)reopen();
 }
@@ -4982,9 +4976,12 @@ let appSettings=(function(){try{const v=JSON.parse(localStorage.getItem('saudimi
   return {fontSize:['small','medium','large'].includes(v.fontSize)?v.fontSize:'medium',
     reduceMotion:!!v.reduceMotion,sounds:v.sounds!==false,dataSaver:!!v.dataSaver,
     accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple',
-    appTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme)?v.appTheme:'',
-    appThemeSet:v.appThemeSet===true};}
-  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',appTheme:'',appThemeSet:false};}})();
+    appTheme:['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'].includes(v.appTheme)?v.appTheme:'',
+    appThemeSet:v.appThemeSet===true&&['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'].includes(v.appTheme),
+    legacyTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.legacyTheme)?v.legacyTheme
+      :['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme)?v.appTheme:'',
+    legacyThemeSet:v.legacyThemeSet===true||(v.appThemeSet===true&&['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme))};}
+  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',appTheme:'',appThemeSet:false,legacyTheme:'',legacyThemeSet:false};}})();
 const OrigAudioContext=window.AudioContext||window.webkitAudioContext;
 function applyAppSettings(){
   const de=document.documentElement;
@@ -4994,7 +4991,7 @@ function applyAppSettings(){
   const effTheme=effectiveAppTheme();
   if(effTheme)de.dataset.appTheme=effTheme;else delete de.dataset.appTheme;
   const _mt=document.querySelector('meta[name="theme-color"]');
-  if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f','rk-electric':'#1e0a4a','rk-indigo':'#0b1026','rk-pink':'#24082e','rk-blueviolet':'#0a1230','rk-black':'#07050d','rk-coral':'#2a0d08','rk-lime':'#101a05','rk-sky':'#041826','rk-hotpink':'#2b0618','rk-yellow':'#241a02'}[effTheme]||'#120d2e');
+  if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f','rk-blue':'#0d1526','rk-hotpink':'#1e0714','rk-magenta':'#170826','rk-coral':'#1f0a08','rk-night':'#0b0618'}[effTheme]||'#120d2e');
   de.classList.toggle('reduce-motion',!!appSettings.reduceMotion);
   de.classList.toggle('data-saver',!!appSettings.dataSaver);
   if(OrigAudioContext){
@@ -5012,7 +5009,7 @@ function applyAppSettings(){
   try{localStorage.setItem('saudimino-app-settings',JSON.stringify({...appSettings,siteTheme:siteDefaultTheme,effectiveTheme:effectiveAppTheme()}));}catch(e){}
 }
 async function setAppSetting(key,value){
-  appSettings={...appSettings,[key]:value,...(key==='appTheme'?{appThemeSet:true}:{})};
+  appSettings={...appSettings,[key]:value,...(key==='appTheme'?{appThemeSet:true}:key==='legacyTheme'?{legacyThemeSet:true}:{})};
   applyAppSettings();
   if(typeof me!=='undefined'&&me){
     me.appSettings=appSettings;
@@ -5312,14 +5309,17 @@ document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.datas
 applyI18n(document.body);i18nObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 
 let me=null, boot=null, emailVerifyPromptPending=false, tab='discover', timers=[], curComm=null, commTab='trend';
-/* ===== Ruckus identity trial (developer only, this device) =====
-   Visual only: renames Saudimino->Ruckus and S+->R+ in rendered
-   text/attributes (official forums become Ruckus AR/EN/ES) and
-   swaps in the purple R logo via html.ruckus-test CSS. Nothing is
-   written to the server or renamed in data; switching it off in
-   developer settings clears the flag and reloads back to normal. */
-let ruckusTestOn=document.documentElement.classList.contains('ruckus-test');
+/* ===== App identity (Ruckus default / legacy Saudimino) =====
+   Server-side identity, toggled by the developer in developer
+   settings and cached on the device. Ruckus renames Saudimino->Ruckus
+   and S+->R+ in rendered text/attributes (official forums become
+   Ruckus AR/EN/ES) and swaps in the R logo via html.ruckus-test CSS.
+   Legacy restores everything exactly; no data is renamed either way,
+   so toggling back and forth is always safe. */
+let ruckusTestOn=identityRuckus();
 const ruckusBrandText=t=>t.replace(/Saudimino\+/g,'Ruckus+').replace(/Saudimino/g,'Ruckus').replace(/\bS\+/g,'R+');
+const RUCKUS_LOGO_BY_THEME={'rk-blue':'blueviolet','rk-hotpink':'hotpink','rk-magenta':'pink','rk-coral':'coral','rk-night':'electric'};
+function ruckusLogoUrl(){return '/ruckus-logo-'+(RUCKUS_LOGO_BY_THEME[effectiveAppTheme()]||'blueviolet')+'.webp';}
 function ruckusApplyDom(root){
   if(!ruckusTestOn||!root||root.nodeType!==1)return;
   if(root.closest&&root.closest('[data-ruckus-keep]'))return;
@@ -5333,7 +5333,7 @@ function ruckusApplyDom(root){
   els.forEach(el=>{if(el.closest&&el.closest('[data-ruckus-keep]'))return;
     ['title','aria-label','placeholder','alt'].forEach(a=>{const v=el.getAttribute&&el.getAttribute(a);
       if(v&&/Saudimino|\bS\+/.test(v))el.setAttribute(a,ruckusBrandText(v));});});
-  root.querySelectorAll('img[src="/icon-192.png"],img[src="/icon-512.png"]').forEach(img=>{img.src=ruckusThemeTrial?'/ruckus-test-logo-'+ruckusThemeTrial.slice(3)+'.webp':'/ruckus-test-logo.webp';});
+  root.querySelectorAll('img[src="/icon-192.png"],img[src="/icon-512.png"]').forEach(img=>{img.src=ruckusLogoUrl();});
 }
 let ruckusObserver=null;
 function ruckusStartObserver(){
@@ -5345,42 +5345,13 @@ function ruckusStartObserver(){
       else if(node.nodeType===3&&node.parentElement)ruckusApplyDom(node.parentElement);});}});
   ruckusObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 }
-function ruckusVerifyAccount(){
-  let saved=null,themeSaved=null;
-  try{saved=JSON.parse(localStorage.getItem('ruckus-test-device')||'null');}catch(e){}
-  try{themeSaved=JSON.parse(localStorage.getItem('ruckus-theme-test-device')||'null');}catch(e){}
-  let bad=false;
-  if(saved&&(!me||!me.isDeveloper||+saved.uid!==+me.id)){
-    try{localStorage.removeItem('ruckus-test-device');}catch(e){}bad=bad||ruckusTestOn;}
-  if(themeSaved&&(!me||!me.isDeveloper||+themeSaved.uid!==+me.id||!RUCKUS_THEME_TRIALS[themeSaved.theme])){
-    try{localStorage.removeItem('ruckus-theme-test-device');}catch(e){}bad=bad||!!ruckusThemeTrial;}
-  if(bad)location.reload();
-}
-/* Each color has its own test button: turning one on applies it as
-   the full app theme on this device (and switches the Ruckus identity
-   on with it so the splash/logo match, remembering whether it was
-   already on); turning it off restores the personal theme pick and
-   the identity exactly as they were before the color trial. */
-function devToggleRuckusTheme(key,on){
-  if(!me||!me.isDeveloper||!RUCKUS_THEME_TRIALS[key])return;
-  let prev=null;try{prev=JSON.parse(localStorage.getItem('ruckus-theme-test-device')||'null');}catch(e){}
-  try{
-    if(on){
-      const identityWasOn=prev&&prev.uid===me.id?!!prev.identityWasOn:ruckusTestOn;
-      localStorage.setItem('ruckus-theme-test-device',JSON.stringify({uid:me.id,theme:key,identityWasOn,at:Date.now()}));
-      localStorage.setItem('ruckus-test-device',JSON.stringify({uid:me.id,at:Date.now()}));
-    }else{
-      localStorage.removeItem('ruckus-theme-test-device');
-      if(prev&&!prev.identityWasOn)localStorage.removeItem('ruckus-test-device');
-    }
-  }catch(e){}
-  location.reload();
-}
-function devToggleRuckusTest(on){
+async function devToggleIdentity(on){
   if(!me||!me.isDeveloper)return;
-  try{if(on)localStorage.setItem('ruckus-test-device',JSON.stringify({uid:me.id,at:Date.now()}));
-      else localStorage.removeItem('ruckus-test-device');}catch(e){}
-  location.reload();
+  try{
+    const d=await post('/api/developer/identity',{identity:on?'ruckus':'legacy'});
+    try{localStorage.setItem('app-identity',d.identity||(on?'ruckus':'legacy'));}catch(e){}
+    location.reload();
+  }catch(e){toast(e.message||L('تعذر تبديل الهوية','Could not switch identity','No se pudo cambiar'));}
 }
 ruckusStartObserver();
 let navMode='global', lockedCommunityId=null, navStack=[], navRestoring=false, navReplaceNext=false, dmContext=null;
@@ -5690,12 +5661,18 @@ function toast(msg){const el=$('#toast');el.textContent=translatePhrase(msg);el.
    the first tap, since browsers block autoplay sound), a big
    transparent logo drifting behind it, no retry button and no developer sign-in; it
    polls site status and lifts itself when maintenance ends. */
-let siteStatus={announcement:'',appTheme:'',maintenance:{enabled:false,message:''}};
+let siteStatus={announcement:'',appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:''}};
 let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
 function applySiteStatus(site){
   if(!site)return;
-  siteStatus={announcement:site.announcement||'',
-    appTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(site.appTheme)?site.appTheme:'',
+  const _srvIdentity=site.identity==='legacy'?'legacy':'ruckus';
+  if(_srvIdentity!==appIdentity){
+    appIdentity=_srvIdentity;
+    try{localStorage.setItem('app-identity',_srvIdentity);}catch(e){}
+    location.reload();return;
+  }
+  siteStatus={announcement:site.announcement||'',identity:_srvIdentity,
+    appTheme:'',
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
   /* Fixed default: Current (original) for everyone; the site status
@@ -7708,7 +7685,7 @@ function showAssistant(replay=false){
         <circle cx="102" cy="29" r="8" fill="#7dd3fc"/></g>
         <circle cx="60" cy="62" r="42" fill="url(#agBall)" stroke="#93c5fd" stroke-width="1.5"/>
         <ellipse cx="45" cy="40" rx="14" ry="9" fill="#fff" opacity=".35" transform="rotate(-20 45 40)"/>
-        <text x="60" y="40" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">S</text>
+        <text x="60" y="40" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">${identityRuckus()?'R':'S'}</text>
         <g class="ag-eye"><circle cx="47" cy="62" r="4.5" fill="#0b1026"/><circle cx="48.5" cy="60.5" r="1.4" fill="#fff"/></g>
         <g class="ag-eye"><circle cx="73" cy="62" r="4.5" fill="#0b1026"/><circle cx="74.5" cy="60.5" r="1.4" fill="#fff"/></g>
         <ellipse cx="38" cy="74" rx="6" ry="4" fill="#f9a8d4" opacity=".9"/>
@@ -8013,10 +7990,10 @@ async function openGuestChatPreview(cid,roomId){
 async function bootApp(){
   resetPageShift();
   startSitePoll();
-  try{await refreshBoot(emailVerifyPromptPending);ruckusVerifyAccount();}
+  try{await refreshBoot(emailVerifyPromptPending);}
   catch(e){
     if(e.data&&e.data.maintenance){
-      try{me=(await api('/api/me')).user;}catch(_){me=null;}ruckusVerifyAccount();
+      try{me=(await api('/api/me')).user;}catch(_){me=null;}
       applySiteStatus(e.data.site);renderAuth();return;
     }
     throw e;
@@ -12319,7 +12296,7 @@ async function copyText(text){
 }
 function shareComm(slug){
   const url=location.origin+'/c/'+slug;
-  if(navigator.share)navigator.share({title:'Saudimino',url}).catch(()=>{});
+  if(navigator.share)navigator.share({title:identityRuckus()?'Ruckus':'Saudimino',url}).catch(()=>{});
  else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('انسخ الرابط: '+url);}
 }
 function sideNavOf(c){
@@ -14941,7 +14918,7 @@ async function copyChatLink(roomId,cid){
 }
 function shareChatLink(roomId,cid){
   const url=chatLink(roomId,cid);
-  if(navigator.share)navigator.share({title:'Saudimino',url}).catch(()=>{});
+  if(navigator.share)navigator.share({title:identityRuckus()?'Ruckus':'Saudimino',url}).catch(()=>{});
   else copyChatLink(roomId,cid);
 }
 async function inviteToRoom(roomId,cid){
@@ -17934,7 +17911,7 @@ async function openAccountSwitch(){
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function resetAccountClientState(){
-  appSettings={...appSettings,appTheme:'',appThemeSet:false};applyAppSettings();
+  appSettings={...appSettings,appTheme:'',appThemeSet:false,legacyTheme:'',legacyThemeSet:false};applyAppSettings();
   clearTimers();if(typeof scrDockClear==='function')scrDockClear();
   apiCacheClear();closeSheet();closeDrawer();
   boot=null;curComm=null;previewCommunityId=null;navMode='global';lockedCommunityId=null;
@@ -23570,50 +23547,6 @@ async function devSupportAction(id,status){
   }catch(e){toast(e.message);}
 }
 
-/* Developer default theme: shows for visitors and members who never
-   picked their own theme in Appearance. Picking one asks for
-   confirmation first; Current restores the base theme as default. */
-function devAppThemeBoxHtml(){
-  const cur=siteStatus.appTheme||'';
-  return themeCardsHtml(cur,'devAppThemePick')+`
-    <p style="margin-top:12px">${cur
-      ?L('هذا الثيم الافتراضي للي ما اختار ثيمه بنفسه؛ اللي اختار ثيمًا من المظهر يبقى على اختياره.','This is the default theme for members who never picked their own; personal choices stay.','Tema predeterminado para quien no eligió el suyo.')
-      :L('اختر ثيمًا افتراضيًا للي ما اختار ثيمه بنفسه، وبيطلع لك تأكيد قبل تطبيقه.','Pick a default theme for members who never picked their own; you will confirm first.','Elige el tema predeterminado y confirma.')}</p>`;
-}
-/* Picking a theme only asks first — nothing applies or saves
-   until the confirmation button is pressed. */
-function devAppThemePick(key){
-  const cur=siteStatus.appTheme||'';
-  if(key===cur){toast(L('هذا الثيم الافتراضي أصلًا ✓','This is already the default theme ✓','Ya es el tema predeterminado ✓'));return;}
-  const palettes={'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
-    ...DEV_THEME_PRESETS};
-  const p=palettes[key];
-  const name=key?L(...DEV_THEME_PRESETS[key].name):L('الحالي','Current','Actual');
-  openSheet(`<h3>${icon('palette',18)} ${L('تطبيق الثيم؟','Apply this theme?','¿Aplicar este tema?')}</h3>
-    <div class="dev-theme-prev" style="background:${p.bg};border-radius:14px;overflow:hidden;border:1px solid ${p.muted}55;margin-bottom:12px">
-      <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">Saudimino</span>
-      <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
-      <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
-      <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
-    </div>
-    <p style="margin:0 0 14px">${L(`تبغى تخلي ثيم «${name}» الافتراضي للي ما اختار ثيمه بنفسه؟ اللي اختار ثيمًا يبقى على اختياره، وما بيتغيّر شيء إلا بعد التأكيد.`,`Make the “${name}” theme the default for members who never picked their own? Personal choices stay; nothing changes until you confirm.`,`¿Tema «${name}» predeterminado para quien no eligió el suyo? Nada cambia hasta confirmar.`)}</p>
-    <div class="dev-row" style="display:flex;gap:10px">
-      <button class="btn primary" style="flex:1;background:${p.primary};color:#fff" onclick="devAppThemeConfirm('${key}')">${icon('check',16)} ${L('تأكيد التطبيق','Confirm','Confirmar')}</button>
-      <button class="btn" style="flex:1" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>
-    </div>`);
-}
-async function devAppThemeConfirm(key){
-  closeSheet();
-  try{
-    const d=await post('/api/developer/app-theme',{appTheme:key});
-    if(d.site)applySiteStatus(d.site);
-    if(d.developer)devData=d.developer;
-  }catch(e){toast(e.message||L('تعذر تطبيق الثيم','Could not apply theme','No se pudo aplicar'));return;}
-  const box=document.getElementById('devThemeBox');
-  if(box)box.innerHTML=devAppThemeBoxHtml();
-  toast(key?L('صار الثيم الافتراضي للي ما اختار ✓','Default theme set for members who never picked ✓','Tema predeterminado ✓')
-           :L('رجع الافتراضي لثيم التطبيق الحالي ✓','Default is back to the current app theme ✓','Predeterminado actual ✓'));
-}
 function renderDeveloperSettings(){
   const d=devData;if(!d)return;
   recordScreen({type:'developer',cid:devCid});
@@ -23638,24 +23571,15 @@ function renderDeveloperSettings(){
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],support:['flag',L('التواصل والبلاغات','Contact & reports')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
-      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],ruckus:['sparkles',L('تجربة هوية Ruckus','Try Ruckus identity','Probar identidad Ruckus')],
-      'rktheme-electric':['palette',L('تست بنفسجي كهربائي','Test electric violet','Probar violeta eléctrico')],
-      'rktheme-indigo':['palette',L('تست نيلي ليلي','Test indigo night','Probar índigo nocturno')],
-      'rktheme-pink':['palette',L('تست بنفسجي وردي','Test pink violet','Probar violeta rosado')],
-      'rktheme-blueviolet':['palette',L('تست أزرق بنفسجي','Test blue violet','Probar azul violeta')],
-      'rktheme-black':['palette',L('تست أسود بنفسجي','Test black violet','Probar negro violeta')],
-      'rktheme-coral':['palette',L('تست برتقالي مرجاني','Test coral orange','Probar naranja coral')],
-      'rktheme-lime':['palette',L('تست أخضر ليموني','Test lime green','Probar verde lima')],
-      'rktheme-sky':['palette',L('تست سماوي','Test sky blue','Probar celeste')],
-      'rktheme-hotpink':['palette',L('تست وردي صارخ','Test hot pink','Probar rosa intenso')],
-      'rktheme-yellow':['palette',L('تست أصفر','Test yellow','Probar amarillo')],streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]};
-     const badge=id=>(id==='ruckus'&&ruckusTestOn)||(ruckusThemeTrial&&RUCKUS_THEME_TRIALS[ruckusThemeTrial].id===id)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
+      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
+      streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]};
+     const badge=id=>(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','emailtest']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
-       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['ruckus','rktheme-electric','rktheme-indigo','rktheme-pink','rktheme-blueviolet','rktheme-black','rktheme-coral','rktheme-lime','rktheme-sky','rktheme-hotpink','rktheme-yellow','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
+       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
      return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
          <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
@@ -23663,7 +23587,7 @@ function renderDeveloperSettings(){
          </radialGradient></defs>
          <circle cx="60" cy="62" r="46" fill="url(#devAgBall)" stroke="#93c5fd" stroke-width="2"/>
          <ellipse cx="44" cy="38" rx="15" ry="9" fill="#fff" opacity=".35" transform="rotate(-20 44 38)"/>
-         <text x="60" y="42" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">S</text>
+         <text x="60" y="42" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">${identityRuckus()?'R':'S'}</text>
          <circle cx="46" cy="64" r="5" fill="#0b1026"/><circle cx="74" cy="64" r="5" fill="#0b1026"/>
          <ellipse cx="36" cy="77" rx="7" ry="4.5" fill="#f9a8d4" opacity=".9"/>
          <ellipse cx="84" cy="77" rx="7" ry="4.5" fill="#f9a8d4" opacity=".9"/>
@@ -23684,32 +23608,15 @@ function renderDeveloperSettings(){
      <div id="devAcctList"></div>
    </div>
 
-   <div class="dev-card" data-dev-section="ruckus" data-ruckus-keep>
-     <h2>${icon('sparkles',18)} ${L('تجربة هوية Ruckus','Try Ruckus identity','Probar identidad Ruckus')}
-       <span class="grow"></span><span class="dev-status ${ruckusTestOn?'live':''}">${ruckusTestOn?L('شغالة عندك','On for you','Activa para ti'):L('مطفأة','Off','Apagada')}</span></h2>
-     <p>${L('تشغّل شكل Ruckus الجديد عندك لحالك على هذا الجهاز: الاسم واللوقو البنفسجي وعضوية R+ بنفس حركتها وخطها، والمنتديات الرسمية Ruckus AR/EN/ES. ما يتغيّر أي اسم أو بيانات أو عضوية عند أحد، وإطفاؤها يرجّع كل شي كما كان. التبديل يعيد تحميل الصفحة.','Turns on the new Ruckus look for you alone on this device: name, purple logo, R+ membership with the same motion and lettering, and official forums as Ruckus AR/EN/ES. No name, data or membership changes for anyone, and turning it off restores everything. Toggling reloads the page.','Activa el nuevo aspecto Ruckus solo para ti en este dispositivo. No cambia ningún dato y al apagarlo todo vuelve.')}</p>
-     <label class="dev-switch-row" style="cursor:pointer;padding:8px 0">
-       <span class="dev-switch"><input type="checkbox" id="devRuckusOn" ${ruckusTestOn?'checked':''} onchange="devToggleRuckusTest(this.checked)"><i></i></span>
-       <b>${L('تجربة هوية Ruckus عندي','Ruckus identity trial for me','Prueba Ruckus para mí')}</b>
-       <span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('(لك لحالك على هذا الجهاز)','(only you, this device)','(solo tú, este dispositivo)')}</span></label>
+      <div class="dev-card" data-dev-section="identity" data-ruckus-keep>
+     <h2>${icon('sparkles',18)} ${L('هوية التطبيق','App identity','Identidad de la app')}
+       <span class="grow"></span><span class="dev-status ${identityRuckus()?'live':''}">${identityRuckus()?'Ruckus':'Saudimino'}</span></h2>
+     <p>${L('الهوية المعتمدة هي Ruckus بثيماتها الخمسة (الأزرق الأساسي افتراضيًا). إذا تراجعت عن القرار بأي لحظة، أطفئ المفتاح وترجع الهوية القديمة Saudimino كاملة للكل فورًا: الاسم واللوقو وS+ والمنتديات الرسمية والثيم الأساسي القديم. اختيارات ثيمات الأعضاء ما تنحذف، وترجع كما هي إذا شغّلتها من جديد. التبديل يعيد تحميل الصفحة.','The approved identity is Ruckus with its five themes (Base Blue by default). If you ever reverse the decision, switch this off and the old Saudimino identity returns for everyone at once: name, logo, S+, official forums and the old default theme. Members’ theme picks are kept and come back when you switch it on again. Toggling reloads the page.','La identidad aprobada es Ruckus. Al apagarlo vuelve Saudimino para todos; los temas elegidos se conservan.')}</p>
+     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
+       <span class="dev-switch"><input type="checkbox" id="devIdentityOn" ${identityRuckus()?'checked':''} onchange="devToggleIdentity(this.checked)"><i></i></span>
+       <b>${L('هوية Ruckus مفعّلة للكل','Ruckus identity on for everyone','Identidad Ruckus para todos')}</b>
+     </div>
    </div>
-
-   ${Object.keys(RUCKUS_THEME_TRIALS).map(key=>{const t=RUCKUS_THEME_TRIALS[key],on=ruckusThemeTrial===key;return `
-   <div class="dev-card" data-dev-section="${t.id}" data-ruckus-keep>
-     <h2>${icon('palette',18)} ${L('تست لون Ruckus: ','Ruckus color test: ','Prueba de color Ruckus: ')}${L(...t.name)}
-       <span class="grow"></span><span class="dev-status ${on?'live':''}">${on?L('شغالة عندك','On for you','Activa para ti'):L('مطفأة','Off','Apagada')}</span></h2>
-     <div style="height:74px;border-radius:14px;background:linear-gradient(160deg,${t.primary},${t.bg} 75%);border:1px solid ${t.accent}66;display:flex;align-items:flex-end;gap:6px;padding:10px;margin:4px 0 10px">
-       <i style="width:16px;height:16px;border-radius:50%;background:${t.bg};border:1px solid #ffffff55"></i>
-       <i style="width:16px;height:16px;border-radius:50%;background:${t.surface};border:1px solid #ffffff55"></i>
-       <i style="width:16px;height:16px;border-radius:50%;background:${t.primary};border:1px solid #ffffff55"></i>
-       <i style="width:16px;height:16px;border-radius:50%;background:${t.accent};border:1px solid #ffffff55"></i>
-       <b style="color:#fff;font-size:calc(13px*var(--fs,1))">${L(...t.desc)}</b></div>
-     <p>${L('يطبق هذا اللون ثيمًا كاملًا للتطبيق عندك لحالك على هذا الجهاز (المقدمة والدخول واستكشف والدردشات وكل الشاشات) مع هوية Ruckus، واللوقو نفسه وحرف R يتلونون بلون الثيم بكل مواضعهم، ويتجاوز ثيمك الشخصي مؤقتًا. ما ينحفظ بحسابك ولا يشوفه أحد غيرك، وإطفاؤه يرجّع ثيمك وهويتك كما كانا. التبديل يعيد تحميل الصفحة.','Applies this color as a full app theme for you alone on this device (splash, login, explore, chats, every screen) together with the Ruckus identity, temporarily overriding your personal theme. It is not saved to your account and nobody else sees it; turning it off restores your theme and identity as they were. Toggling reloads the page.','Aplica este color como tema completo solo para ti en este dispositivo, con la identidad Ruckus. Al apagarlo todo vuelve como estaba.')}</p>
-     <label class="dev-switch-row" style="cursor:pointer;padding:8px 0">
-       <span class="dev-switch"><input type="checkbox" ${on?'checked':''} onchange="devToggleRuckusTheme('${key}',this.checked)"><i></i></span>
-       <b>${L('تست ','Test ','Probar ')}${L(...t.name)}</b>
-       <span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('(لك لحالك على هذا الجهاز)','(only you, this device)','(solo tú, este dispositivo)')}</span></label>
-   </div>`;}).join('')}
 
    <div class="dev-card" data-dev-section="promoanim">
      <h2>${icon('sparkles',18)} ${L('تجربة أنميشن الترقية','Try promotion animation')}</h2>
