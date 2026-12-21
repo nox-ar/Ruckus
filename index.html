@@ -4840,9 +4840,9 @@ function showSectionSwitchAnimation(code){
 async function setSection(next,opts={}){
   if(!['ar','en','es'].includes(next))return;
   const changed=next!==section;
-  /* Big-flag drop animation for a real user section switch; silent
-     switches (rerender:false, e.g. opening a community from another
-     section via push) and re-picking the same section don't play it. */
+  /* Big-flag drop animation for a real user section switch (flag
+     switchers only — entering a community never switches section);
+     re-picking the same section doesn't play it. */
   const switchAnim=(changed&&opts.rerender!==false&&opts.animate!==false)
     ?showSectionSwitchAnimation(next):null;
   section=next;
@@ -7098,7 +7098,7 @@ function validateCommunityAccess(c,opts={}){
 }
 function checkLockedMembershipFromBoot(){
   if(!isCommunityLocked()||!boot)return true;
-  const c=(boot.communities||[]).find(x=>x.id===lockedCommunityId);
+  const c=(boot.myCommunities||[]).find(x=>x.id===lockedCommunityId)||(boot.communities||[]).find(x=>x.id===lockedCommunityId);
   if(c&&c.joined&&!c.archived&&!c.banned){curComm=c;syncGlobalNav();return true;}
  exitCommunityMode('communities',c&&c.banned?'تم حظرك من هذا المجتمع، رجعناك للعالمي':c&&c.archived?'هذا المجتمع مؤرشف، رجعناك للعالمي':'ما عادك عضو في هذا المجتمع، رجعناك للعالمي');
   return false;
@@ -8737,7 +8737,7 @@ function notifCardHtml(n){
 function renderNotifList(){
   const box=document.getElementById('notifList');if(!box)return;
   const cid=notifState.cid,f=notifState.filter;
-  let list=(boot.notifications||[]).filter(n=>!cid||n.communityId===cid);
+  let list=(boot.notifications||[]).filter(n=>cid?n.communityId===cid:(!n.section||n.section===section));
   if(f!=='all')list=list.filter(n=>notifCatOf(n)===f);
   if(!list.length){box.innerHTML=`<p class="muted" style="text-align:center;padding:26px 0">${L('لا تنبيهات بعد','No notifications yet')}</p>`;return;}
   const startToday=new Date();startToday.setHours(0,0,0,0);
@@ -8756,7 +8756,7 @@ async function markAllNotifsRead(){
   const cid=notifState.cid;
   try{await post('/api/notifications/read',cid?{communityId:cid}:{});}catch(e){toast(e.message);return;}
   (boot.notifications||[]).forEach(n=>{if(!cid||n.communityId===cid)n.read=true;});
-  boot.unread=(boot.notifications||[]).filter(n=>!n.read).length;
+  boot.unread=(boot.notifications||[]).filter(n=>!n.read&&(!n.section||n.section===section)).length;
   renderNotifList();syncGlobalNav();
   toast(L('تعليم الكل كمقروء ✓','All marked as read ✓'));
 }
@@ -8765,7 +8765,7 @@ async function clearAllNotifs(){
   if(!confirm(L('مسح كل التنبيهات؟ ما تقدر ترجعها.','Clear all notifications? This cannot be undone.')))return;
   try{await post('/api/notifications/clear',cid?{communityId:cid}:{});}catch(e){toast(e.message);return;}
   boot.notifications=(boot.notifications||[]).filter(n=>cid&&n.communityId!==cid);
-  boot.unread=(boot.notifications||[]).filter(n=>!n.read).length;
+  boot.unread=(boot.notifications||[]).filter(n=>!n.read&&(!n.section||n.section===section)).length;
   renderNotifList();syncGlobalNav();
   toast(L('انمسحت التنبيهات','Notifications cleared'));
 }
@@ -8778,7 +8778,7 @@ async function openNotifications(scopeCid=null){
   if(isCommunityLocked()&&!checkLockedMembershipFromBoot())return;
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
   notifState={cid,filter:'all'};
-  const comm=cid?(boot.communities||[]).find(c=>c.id===cid):null;
+  const comm=cid?((boot.myCommunities||[]).find(c=>c.id===cid)||(boot.communities||[]).find(c=>c.id===cid)||(curComm&&curComm.id===cid?curComm:null)):null;
   const filters=[['all',L('الكل','All')],['mentions',L('المنشنات','Mentions')],
     ['comments',L('التعليقات','Comments')],['likes',L('الإعجاب','Likes')],
     ['follows',L('المتابِعون','Followers')],['messages',L('الرسائل','Messages')],
@@ -8806,7 +8806,7 @@ async function markNotifsSeenOnOpen(cid){
   if(!had)return;
   try{await post('/api/notifications/read',cid?{communityId:cid}:{});}catch(e){return;}
   (boot.notifications||[]).forEach(n=>{if(!cid||n.communityId===cid)n.read=true;});
-  boot.unread=(boot.notifications||[]).filter(n=>!n.read).length;
+  boot.unread=(boot.notifications||[]).filter(n=>!n.read&&(!n.section||n.section===section)).length;
   if(!cid||(commData&&commData.community&&commData.community.id===cid)){
     if(commData)commData.unreadNotifications=0;
     document.querySelectorAll('.notif-count').forEach(el=>{if(!cid||el.closest('.comm-top-icon'))el.remove();});
@@ -11803,8 +11803,10 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   const y=keepScroll?window.scrollY:(commScrollY[id+':'+commTab]||0);
   commData=await api('/api/communities/'+id);
   const c=commData.community;
-  const cSection=c.language==='English'?'en':c.language==='Spanish'?'es':'ar';
-  if(me&&cSection!==section)await setSection(cSection,{rerender:false,keepAppLang:true});
+  /* Entering a community from another section (My Communities, side
+     rail, deep link, push) never moves the member's chosen section:
+     the community opens inside it and exiting lands back in that
+     same section. Only the flag switchers change the section. */
   if(isCommunityLocked()&&lockedCommunityId!==c.id&&!c.joined){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
   const preview=!c.joined&&!!c.previewable&&!isCommunityLocked();
   if(c.joined)previewCommunityId=null;
@@ -22784,8 +22786,8 @@ async function openLeaderStudio(cid,tabName,nav){
   try{d=studioData=await api(`/api/communities/${cid}/studio`);if(studioSeq!==studioNavSeq)return;}
   catch(e){toast(e.message);return;}
   const c=d.community,a=d.analytics;
-  const cSec=c.language==='English'?'en':c.language==='Spanish'?'es':'ar';
-  if(me&&cSec!==section)await setSection(cSec,{rerender:false,keepAppLang:true});
+  /* RCM for a community from another section also keeps the member's
+     chosen section fixed (same rule as openCommunity). */
   if(c.archived&&c.role==='agent'&&lockedCommunityId!==c.id){curComm=c;recordScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
   else if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   else{curComm=c;recordCommunityScreen({type:'studio',cid,tab:studioTab});syncGlobalNav();}
