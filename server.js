@@ -4074,13 +4074,27 @@ function appVersion(){
    revalidate and cost a 304 (headers only) instead of the whole page;
    a new deploy changes the version/ETag, so revalidation then returns
    the fresh page in full. */
+/* Link previews (iMessage/WhatsApp/…) read the static head without
+   running JS, so the served head must already carry the active
+   identity: Ruckus + R logo by default, Saudimino + S only when the
+   developer toggle restored the legacy identity. The static file
+   ships the Ruckus head; legacy rewrites it here. */
+function indexHtml(version){
+  let raw=fs.readFileSync(path.join(PUBLIC_DIR,'index.html'),'utf8');
+  if(appIdentity()==='legacy'){
+    raw=raw.replace('<title>Ruckus</title>','<title>Saudimino</title>')
+      .replace('name="apple-mobile-web-app-title" content="Ruckus"','name="apple-mobile-web-app-title" content="Saudimino"')
+      .replace(/content="Ruckus"/g,'content="Saudimino"')
+      .replace(/Ruckus — /g,'Saudimino — ')
+      .replace(/\/icon-(192|512)\.png\?v=ruckus2/g,'/icon-$1.png');
+  }
+  return raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
+}
 function ensureIndexCache(){
   const version=appVersion();
-  const etag='"'+version+'"';
+  const etag='"'+version+'-'+appIdentity()+'"';
   if(indexCache&&indexCache.etag===etag)return indexCache;
-  const file=path.join(PUBLIC_DIR,'index.html');
-  let raw=fs.readFileSync(file,'utf8');
-  raw=raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
+  let raw=indexHtml(version);
   raw=Buffer.from(raw);
   indexCache={etag,version,gz:zlib.gzipSync(raw,{level:9}),br:null};
   const cacheRef=indexCache;
@@ -4090,9 +4104,8 @@ function ensureIndexCache(){
   return indexCache;
 }
 function serveIndex(req,res){
-  const file=path.join(PUBLIC_DIR,'index.html');
   const version=appVersion();
-  const etag='"'+version+'"';
+  const etag='"'+version+'-'+appIdentity()+'"';
   const inm=req.headers['if-none-match'];
   if(inm&&inm.split(',').map(s=>s.trim().replace(/^W\//,'')).includes(etag)){
     res.writeHead(304,{ETag:etag,'Cache-Control':'no-cache, must-revalidate',Vary:'Accept-Encoding'});
@@ -4102,7 +4115,7 @@ function serveIndex(req,res){
   const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache, must-revalidate',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
   if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(indexCache.br);}
   if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
-  let plain=fs.readFileSync(file,'utf8').replace('</head>','<meta name="app-version" content="'+version+'"></head>');
+  let plain=indexHtml(version);
   h['Content-Length']=Buffer.byteLength(plain);res.writeHead(200,h);res.end(plain);
 }
 function readBody(req){
