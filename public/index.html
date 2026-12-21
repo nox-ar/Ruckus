@@ -1475,7 +1475,6 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
    orange announcement, centered time pills, composer +/emoji/input/mic/coin */
 .chat-head-ava{position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:visible;background:#7c5cff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(18px*var(--fs,1))}
 .chat-head-ava img{width:44px;height:44px;border-radius:50%;object-fit:cover;display:block}
-.chat-head-ava .online-dot{position:absolute;bottom:0;inset-inline-end:0;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #241436}
 .chat-head-main{flex:1;min-width:0}
 .chat-head-main .chat-head-title{font-size:calc(17px*var(--fs,1))}
 .chat-head-sub{font-size:calc(12px*var(--fs,1));color:#cfc9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -6359,9 +6358,11 @@ function avatar(u,size=38,extra='',opts={}){
   /* Frames only where they are actually noticeable (48px+, profiles and
      other prominent spots). Small avatars (comments, lists,
      notifications, wiki requests) skip the frame image,
-     glow and animated S+ art entirely — cheaper to render in long lists. */
+     glow and animated S+ art entirely — cheaper to render in long lists.
+     The online dot likewise only rides large/profile-size avatars
+     (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${plusFrameLogo(fid,size)}${!opts.noDot&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -8388,7 +8389,7 @@ async function openGuestChatPreview(cid,roomId){
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml(r.background,c)}
   <div class="chat-head-wrap"><div class="chat-head">
     <button class="chat-head-btn" onclick="guestGoAuth('login')" aria-label="${L('رجوع','Back','Volver')}">${icon('back',26)}</button>
-    <span class="chat-head-ava">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}${r.onlineNow?'<span class="online-dot"></span>':''}</span>
+    <span class="chat-head-ava">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}</span>
     <div class="chat-head-main"><div class="chat-head-title" dir="auto">${esc(r.name)}</div>
     <div class="chat-head-sub">${esc(c.name)} · ${r.participantsCount||0} ${L('عضو','members','miembros')} - ${r.onlineNow||0} ${L('متصلين','online','en línea')}</div></div>
     <span class="guest-preview-chip">${icon('eye',14)} ${L('معاينة ضيف','Guest preview','Vista de invitado')}</span>
@@ -14505,7 +14506,7 @@ async function openRoom(roomId,cid,highlightId=null){
   <div class="chat-head-wrap">
     <div class="chat-head">
       <button class="chat-head-btn" onclick="navBack()" title="${L('عودة للدردشات','Back to chats')}" aria-label="${L('عودة للدردشات','Back to chats')}">${icon('back',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
-      <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}${r.onlineNow?'<span class="online-dot"></span>':''}</button>
+      <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}</button>
       <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
       ${r.joined&&r.canPost!==false&&(r.hostId===me.id||(r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)))?`<button class="chat-head-coin" title="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" aria-label="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
