@@ -3941,7 +3941,7 @@ button:active:not(:disabled) .ui-icon{transform:scale(.98)}
    and background never travel as a block while messages scroll. */
 html:has(body.chat-open),body.chat-open{height:100%;overflow:hidden;overscroll-behavior:none}
 body.chat-open #app,body.chat-open #view{height:100dvh;min-height:0;overflow:hidden}
-.chat-screen{position:fixed;top:var(--vv-top,0px);bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:auto;min-height:0;z-index:45;overflow:hidden;isolation:isolate}
+.chat-screen{position:fixed;top:var(--vv-top,0px);height:var(--vv-h,100dvh);bottom:auto;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:auto;min-height:0;z-index:45;overflow:hidden;isolation:isolate}
 /* a chat is a full screen: the global bottom bar never floats over
    its composer, however the chat was opened (push, alerts, global) */
 body:has(.chat-screen) #nav{display:none!important}
@@ -14561,6 +14561,7 @@ if(window.visualViewport&&!window._kbBound){
     /* iOS shifts the visual viewport down when the keyboard opens;
        pinning the chat shell to its top keeps the header on screen */
     document.documentElement.style.setProperty('--vv-top',(kb>80?vv.offsetTop:0)+'px');
+    document.documentElement.style.setProperty('--vv-h',vv.height+'px');
   };
   window.visualViewport.addEventListener('resize',upd);
   window.visualViewport.addEventListener('scroll',upd);
