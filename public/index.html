@@ -1277,6 +1277,28 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .room-ann-track.scroll{animation:roomAnnScroll var(--ann-dur,8s) ease-in-out infinite alternate}
 @keyframes roomAnnScroll{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--ann-shift,0px))}}
 @media (prefers-reduced-motion: reduce){.room-ann-track.scroll{animation:none}}
+/* Fake test ads (developer toggle only, approved previews ads-preview-1..6):
+   white sponsored card with amber border + «إعلان» chip, and a thin
+   dismissible strip for the public chat. Fixed light colors so the ad
+   reads the same on every theme, exactly like the previews. */
+.fake-ad{margin:12px;background:#fff;border:2px solid #f5b301;border-radius:18px;padding:12px 14px 14px;color:#17142b;box-shadow:0 6px 18px #00000014}
+.fake-ad-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.fake-ad-chip{background:#fef3c7;color:#92400e;font-weight:900;font-size:calc(12px*var(--fs,1));border-radius:999px;padding:3px 12px}
+.fake-ad-sponsored{color:#8a87a0;font-size:calc(12px*var(--fs,1));font-weight:700}
+.fake-ad-banner{border-radius:12px;background:linear-gradient(120deg,#7c3aed,#db2777 55%,#f97316);color:#fff;font-weight:900;font-size:calc(24px*var(--fs,1));text-align:center;padding:26px 10px}
+.fake-ad-store{color:#8a87a0;font-size:calc(12px*var(--fs,1));font-weight:700;margin-top:11px}
+.fake-ad-title{font-weight:900;font-size:calc(18px*var(--fs,1));margin-top:2px}
+.fake-ad-sub{color:#6b6884;font-size:calc(13px*var(--fs,1));margin-top:3px}
+.fake-ad-cta{margin-top:11px;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:900;font-size:calc(14px*var(--fs,1));cursor:pointer}
+.fake-ad-cta:active{transform:scale(.97)}
+.fake-ad-bar{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;background:#fff;border:2px solid #f5b301;border-radius:14px;padding:7px 10px;color:#17142b;pointer-events:auto}
+.fake-ad-bar .fake-ad-chip{flex:none}
+.fake-ad-bar-main{flex:1;min-width:0;text-align:start}
+.fake-ad-bar-title{font-weight:900;font-size:calc(14.5px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fake-ad-bar-sub{color:#6b6884;font-size:calc(11.5px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fake-ad-bar-x{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid #d9d7e6;background:#fff;color:#17142b;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#roomFakeAdBar{flex:none;width:100%;position:relative;z-index:1}
+
 /* chat structure (approved preview): header avatar+sub, red live pill,
    orange announcement, centered time pills, composer +/emoji/input/mic/coin */
 .chat-head-ava{position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:visible;background:#7c5cff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(18px*var(--fs,1))}
@@ -4997,13 +5019,13 @@ function themeRowHtml(){
 let appSettings=(function(){try{const v=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
   return {fontSize:['small','medium','large'].includes(v.fontSize)?v.fontSize:'medium',
     reduceMotion:!!v.reduceMotion,sounds:v.sounds!==false,dataSaver:!!v.dataSaver,
-    accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple',
+    accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple',fakeAdsTest:!!v.fakeAdsTest,
     appTheme:['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'].includes(v.appTheme)?v.appTheme:'',
     appThemeSet:v.appThemeSet===true&&['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'].includes(v.appTheme),
     legacyTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.legacyTheme)?v.legacyTheme
       :['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme)?v.appTheme:'',
     legacyThemeSet:v.legacyThemeSet===true||(v.appThemeSet===true&&['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme))};}
-  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',appTheme:'',appThemeSet:false,legacyTheme:'',legacyThemeSet:false};}})();
+  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',fakeAdsTest:false,appTheme:'',appThemeSet:false,legacyTheme:'',legacyThemeSet:false};}})();
 const OrigAudioContext=window.AudioContext||window.webkitAudioContext;
 function applyAppSettings(){
   const de=document.documentElement;
@@ -5045,8 +5067,69 @@ function syncAppSettingsFromMe(){
   if(typeof me!=='undefined'&&me&&me.appSettings){
     appSettings={...appSettings,...me.appSettings};applyAppSettings();
   }
+  /* Mirror the developer fake-ads trial to this device for the logged-out
+     signup page; a non-developer account clears it so the public never
+     sees test ads on a shared device. */
+  if(typeof me!=='undefined'&&me){
+    try{
+      if(me.isDeveloper)localStorage.setItem('ruckus-fake-ads-test',appSettings.fakeAdsTest?'1':'0');
+      else localStorage.removeItem('ruckus-fake-ads-test');
+    }catch(e){}
+  }
   maybeShowPinLock();
 }
+/* Fake test ads: developer-only trial of the approved ad placements
+   (ads-preview-1..6). The toggle lives in developer settings, is saved
+   on the developer account (appSettings.fakeAdsTest) and mirrored to
+   this device so the signup page can show it while logged out on the
+   same device. It NEVER shows to the public: a signed-in non-developer
+   hides it and clears the device flag. The developer who enabled the
+   test sees the fake ads even with Plus/R+ (trial-only exception);
+   regular Plus/R+ members never see ads. Default off. */
+function fakeAdsEnabled(){
+  if(typeof me!=='undefined'&&me){
+    if(!me.isDeveloper)return false;
+    return !!(appSettings&&appSettings.fakeAdsTest);
+  }
+  try{return localStorage.getItem('ruckus-fake-ads-test')==='1';}catch(e){return false;}
+}
+function fakeAdCardHtml(place){
+  if(!fakeAdsEnabled())return '';
+  return `<div class="fake-ad" data-fake-ad="${place}" aria-label="${L('إعلان وهمي للتجربة','Fake test ad','Anuncio de prueba')}">
+   <div class="fake-ad-top"><span class="fake-ad-chip">${L('إعلان','Ad','Anuncio')}</span><span class="fake-ad-sponsored">${L('مموّل','Sponsored','Patrocinado')}</span></div>
+   <div class="fake-ad-banner">${L('عرض خاص','Special offer','Oferta especial')}</div>
+   <div class="fake-ad-store">${L('متجر النجوم','Star Store','Tienda Estrella')}</div>
+   <div class="fake-ad-title">${L('خصم 40٪ على السماعات','40% off headphones','40% en auriculares')}</div>
+   <div class="fake-ad-sub">${L('شحن سريع داخل السعودية لفترة محدودة','Fast shipping inside Saudi Arabia, limited time','Envío rápido en Arabia Saudí, por tiempo limitado')}</div>
+   <button type="button" class="fake-ad-cta" onclick="toast(L('إعلان وهمي للتجربة بس','Just a fake test ad','Solo un anuncio de prueba'))">${L('تسوّق الآن','Shop now','Comprar ahora')}</button>
+  </div>`;
+}
+function fakeAdChatBarHtml(r){
+  if(!fakeAdsEnabled())return '';
+  const live=(r&&r.live)||{};
+  if(live.voice||live.screen||live.video)return '';
+  try{if(sessionStorage.getItem('ruckus-fake-ad-chat-dismissed')==='1')return '';}catch(e){}
+  return `<div class="fake-ad-bar" data-fake-ad="public-chat">
+   <span class="fake-ad-chip">${L('إعلان','Ad','Anuncio')}</span>
+   <span class="fake-ad-bar-main"><span class="fake-ad-bar-title">${L('خصم 40٪ على السماعات','40% off headphones','40% en auriculares')}</span>
+   <span class="fake-ad-bar-sub" style="display:block">${L('متجر النجوم - شحن سريع داخل السعودية','Star Store - fast shipping in Saudi Arabia','Tienda Estrella - envío rápido')}</span></span>
+   <button type="button" class="fake-ad-bar-x" aria-label="${L('إغلاق الإعلان','Dismiss ad','Cerrar anuncio')}" onclick="dismissFakeAdChat()">✕</button>
+  </div>`;
+}
+function dismissFakeAdChat(){
+  try{sessionStorage.setItem('ruckus-fake-ad-chat-dismissed','1');}catch(e){}
+  const bar=$('#roomFakeAdBar');if(bar){bar.innerHTML='';bar._sig='';}
+  if(typeof syncChatHeadSpace==='function')syncChatHeadSpace();
+}
+async function devToggleFakeAds(on){
+  if(!me||!me.isDeveloper)return;
+  try{localStorage.setItem('ruckus-fake-ads-test',on?'1':'0');}catch(e){}
+  await setAppSetting('fakeAdsTest',!!on);
+  toast(on?L('اشتغلت الإعلانات الوهمية للتجربة','Fake test ads on','Anuncios de prueba activados')
+          :L('طفت الإعلانات الوهمية','Fake test ads off','Anuncios de prueba apagados'));
+  if(typeof devData!=='undefined'&&devData){renderDeveloperSettings();devApplySection();}
+}
+
 applyAppSettings();
 function openAppSettings(){
   const seg=(key,opts)=>`<div class="as-seg">${opts.map(([v,l])=>
@@ -8422,7 +8505,9 @@ function renderAuth(initialMode){
    <p class="muted" style="text-align:center;margin-top:12px"><a id="privacyLink" href="/privacy?lang=${lang}" style="color:#2ea6ff">${t('privacy')}</a></p>
    <p class="muted" style="text-align:center;margin-top:10px"><a href="#" onclick="event.preventDefault();openSupportPage()" style="color:#f5c542;font-weight:800">${L('تواصل معنا وبلاغ — ما تقدر تدخل حسابك؟','Contact us & report — can’t sign in?','Contacto y reportes: ¿no puedes entrar?')}</a></p>
    <p class="muted" style="text-align:center;margin-top:12px"><span id="swT">${t('noAccount')}</span> <a href="#" id="sw" style="color:#2ea6ff">${t('signup')}</a></p>
-   <p class="muted" style="text-align:center;margin-top:14px">${t('developed')}</p></div></div>`;
+   <p class="muted" style="text-align:center;margin-top:14px">${t('developed')}</p></div>
+   <div id="authFakeAd"></div></div>`;
+  const syncAuthFakeAd=()=>{const el=$('#authFakeAd');if(el)el.innerHTML=mode==='signup'?fakeAdCardHtml('signup'):'';};
   $('#forgot').onclick=e=>{e.preventDefault();openForgotPasswordSheet($('#email').value.trim());};
   $('#sw').onclick=e=>{e.preventDefault();mode=mode==='login'?'signup':'login';
     $('#name').classList.toggle('hidden',mode==='login');
@@ -8432,7 +8517,7 @@ function renderAuth(initialMode){
     $('#err').textContent='';
   $('#go').textContent=mode==='login'?t('login'):t('signup');
   $('#swT').textContent=mode==='login'?t('noAccount'):t('haveAccount');
-  $('#sw').textContent=mode==='login'?t('signup'):t('login');};
+  $('#sw').textContent=mode==='login'?t('signup'):t('login');syncAuthFakeAd();};
   $('#go').onclick=async()=>{try{
     const wasSignup=mode==='signup';
     if(wasSignup){
@@ -9199,6 +9284,7 @@ async function renderDiscover(){
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
      ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:99px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
+   ${fakeAdCardHtml('explore')}
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'),'suggested')}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities')}</h2>
    <div class="hscroll">${(boot.featuredCommunities||[]).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
@@ -9746,6 +9832,7 @@ function wikiEntryHtml(p,cid){
    <section class="wiki-entry-sec"><h3>${L('المساهمون','Contributors')}</h3>
     ${(p.wikiContributors&&p.wikiContributors.length)?p.wikiContributors.map(u=>person(u,'')).join(''):`<div class="wiki-entry-empty">${L('لا مساهمين بعد','No contributors yet')}</div>`}
    </section>
+   ${fakeAdCardHtml('post-end')}
    <section class="wiki-entry-sec"><h3>${L('التعليقات','Comments')} (${(p.commentsCount??(p.comments||[]).length)})</h3>
     <div class="wiki-entry-comments comments">
      ${commentsThreadHtml(p,cid)}
@@ -10268,9 +10355,11 @@ async function latestRepost(pid,cid,btn){
 function latestPostsHtml(posts,c){
   if(!posts.length)return '';
   const latest=posts.slice().sort((a,b)=>b.createdAt-a.createdAt);
+  const adAt=latest.length>=4?3:latest.length;
+  const rows=latest.map((p,i)=>latestRowHtml(p,c)+((i+1===adAt&&latest.length>=2)?fakeAdCardHtml('community-trend'):'')).join('');
   return `<section class="latest-sec">
    <div class="latest-bar" style="background:${commThemeColor(c)}">Latest</div>
-   ${latest.map(p=>latestRowHtml(p,c)).join('')}
+   ${rows}
   </section>`;
 }
 let postPageState=null;
@@ -10390,6 +10479,7 @@ async function openPostPage(pid,cid){
     ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
       :`<div class="muted">${L('لا إعجاب بعد','No likes yet')}</div>`}
    </section>
+   ${fakeAdCardHtml('post-end')}
    <section class="post-comments"><h3>Comments<span>${(p.commentsCount??(p.comments||[]).length)}</span></h3>
     ${commentsThreadHtml(p,cid)
       ||`<div class="muted">${L('لا تعليقات بعد — اكتب أول تعليق تحت','No comments yet — write the first one below')}</div>`}
@@ -13040,6 +13130,8 @@ function setRoomBars(r,cid){
   if(typeof voiceRoomPanel==='function')voiceRoomPanel(r,cid);
   const bar=$('#roomLiveBar');
   if(bar){const html=roomLiveBarHtml(r,cid);if(bar._sig!==html){bar._sig=html;bar.innerHTML=html;}}
+  const adBar=$('#roomFakeAdBar');
+  if(adBar){const html=fakeAdChatBarHtml(r);if(adBar._sig!==html){adBar._sig=html;adBar.innerHTML=html;syncChatHeadSpace();}}
   const ann=$('#roomAnnBar');
   if(ann){const html=roomAnnBarHtml(r,cid);if(ann._sig!==html){ann._sig=html;ann.innerHTML=html;measureRoomAnn();}}
 }
@@ -13942,6 +14034,7 @@ async function openRoom(roomId,cid,highlightId=null){
       ${r.joined&&r.canPost!==false&&(r.hostId===me.id||(r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)))?`<button class="chat-head-coin" title="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" aria-label="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
+    <div id="roomFakeAdBar">${fakeAdChatBarHtml(r)}</div>
     <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${roomAnnBarHtml(r,cid)}</div><div id="roomScreenBar"></div><div id="roomVoiceBar"></div>
   </div>
   <div class="chat-scroll"><div id="loadOlderWrap"></div>
@@ -23664,14 +23757,14 @@ function renderDeveloperSettings(){
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],support:['flag',L('التواصل والبلاغات','Contact & reports')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
-      streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')]};
-     const badge=id=>(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
+      streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')]};
+     const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status==='reviewing')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status==='reviewing').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','emailtest']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
-       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
+       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
      return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
          <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
@@ -23710,6 +23803,16 @@ function renderDeveloperSettings(){
      </div>
    </div>
 
+
+   <div class="dev-card" data-dev-section="fakeads">
+     <h2>${icon('announce',18)} ${L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')}
+       <span class="grow"></span><span class="dev-status ${appSettings.fakeAdsTest?'live':''}">${appSettings.fakeAdsTest?L('شغالة','On','Activa'):L('مطفية','Off','Apagada')}</span></h2>
+     <p>${L('يحط إعلانات وهمية موسومة «إعلان» بأماكن المعاينات المعتمدة عشان تشوف شكلها قبل أدسنس: استكشف بين الأقسام، ترند المجتمع بعد عدة منشورات، نهاية المنشور قبل التعليقات، أسفل نموذج التسجيل، وشريط علوي ينقفل بالشات العام. ما تظهر للعامة أبدًا — لك ولحساب QA بس، وتظهر لك حتى لو عندك عضوية بلس/R+ (استثناء للتست بس، وبقية أعضاء بلس بلا إعلانات). إعلان واحد بالشاشة، وممنوعة بالخاص واللايف والمشاهدة والصوتية والدخول والإعدادات والإشعارات والمحفظة والتبرع. بصفحة التسجيل تظهر على نفس الجهاز بعد تسجيل الخروج.','Puts fake ads labeled “Ad” in the approved preview spots so you can see them before AdSense: Explore between sections, community Trend after several posts, end of post before comments, below the signup form, and a dismissible top strip in public chat. Never visible to the public — only you and QA, and they show for you even with Plus/R+ (trial-only exception; other Plus members stay ad-free). One ad per screen; never in DMs, live, screening, voice, login, settings, notifications, wallet or donations. On the signup page it shows on this same device after logging out.','Pone anuncios de prueba en los lugares aprobados. Nunca visibles para el público, solo para ti y QA, y se te muestran incluso con Plus/R+ (solo en la prueba; el resto de Plus sin anuncios).')}</p>
+     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
+       <span class="dev-switch"><input type="checkbox" id="devFakeAdsOn" ${appSettings.fakeAdsTest?'checked':''} onchange="devToggleFakeAds(this.checked)"><i></i></span>
+       <b>${L('الإعلانات الوهمية شغالة عندي','Fake ads on for me','Anuncios de prueba para mí')}</b>
+     </div>
+   </div>
    <div class="dev-card" data-dev-section="promoanim">
      <h2>${icon('sparkles',18)} ${L('تجربة أنميشن الترقية','Try promotion animation')}</h2>
      <p>${L('يشغّل أنميشن قبول الترقية بصوته كما يطلع للعضو عند قبوله، دون تغيير دورك.','Plays the promotion-accept celebration with its sound, exactly as a member sees it on accepting, without changing your role.')}</p>
