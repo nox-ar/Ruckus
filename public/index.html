@@ -5911,24 +5911,11 @@ function takePendingPush(){
   return null;
 }
 async function openPushTarget(link,pcid){
-  const rm=String(link||'').match(/^room:(\d+)(?::(\d+))?$/),
-        dmn=String(link||'').match(/^dm:(\d+)(?::(\d+))?$/),
-        grpm=String(link||'').match(/^group:(\d+)$/),
-        pm2=String(link||'').match(/^post:(\d+)$/);
-  /* Enter exactly like a normal tap: community context first (locks
-     navigation, hides the global bar, back lands in My Chats), then
-     the chat itself — awaited, so no background render can race it
-     and leave a headerless chat under the global bottom bar. */
+  /* Same navigator as tapping a notification card, so a push about a
+     post / report / wallet / follow lands on its target too — not
+     just chats. No target at all still opens the alerts list. */
   try{
-    if((rm||dmn)&&pcid){
-      await openCommunity(pcid,'chats',true);
-      if(isCommunityLocked()&&lockedCommunityId===pcid)await openCommunityDMs(pcid);
-    }else if(dmn){tab='chats';await render();}
-    if(rm&&pcid)await openRoom(+rm[1],pcid,rm[2]?+rm[2]:undefined);
-    else if(dmn)await openDM(+dmn[1],pcid?{cid:pcid}:null,dmn[2]?+dmn[2]:undefined);
-    else if(grpm)await openPrivateGroup(+grpm[1]);
-    else if(pm2&&pcid){await openCommunity(pcid,'trend',true);await openPostPage(+pm2[1],pcid);}
-    else openNotifications(pcid);
+    if(!await openNotifLink(link,pcid,'',null))openNotifications(pcid);
   }catch(e){render();}
 }
 if('serviceWorker' in navigator){
@@ -9033,12 +9020,89 @@ function notifTypeBadge(n){
   const m=map[cat]||map.other;
   return `<span class="notif-badge" style="background:${m[1]}">${icon(m[0],11)}</span>`;
 }
+/* Tapping a notification (card or push) must land on what it is
+   about. Returns false only when there is truly no target. */
+async function openNotifLink(link,cid,type,fromId){
+  link=String(link||'');cid=cid?+cid:null;type=type||'';
+  const rm=link.match(/^room:(\d+)(?::(\d+))?$/),dmn=link.match(/^dm:(\d+)(?::(\d+))?$/),
+    grpn=link.match(/^group:(\d+)$/),pm=link.match(/^post:(\d+)$/),
+    sup=link.match(/^support-ticket:(\d+)$/),usr=link.match(/^user:(\d+)$/),
+    comm=link.match(/^community:(\d+)$/),mat=link.match(/^game-match:(\d+)$/),
+    live=link.match(/^live:(\d+)$/);
+  closeSheet();
+  /* Enter exactly like a normal tap: community context first (locks
+     navigation, hides the global bar, back lands in My Chats), then
+     the chat itself — awaited, so no background render can race it. */
+  if(rm&&cid){
+    await openCommunity(cid,'chats',true);
+    if(isCommunityLocked()&&lockedCommunityId===cid)await openCommunityDMs(cid);
+    await openRoom(+rm[1],cid,rm[2]?+rm[2]:undefined);return true;
+  }
+  if(dmn){
+    if(cid){
+      await openCommunity(cid,'chats',true);
+      if(isCommunityLocked()&&lockedCommunityId===cid)await openCommunityDMs(cid);
+    }else{tab='chats';await render();}
+    await openDM(+dmn[1],cid?{cid}:null,dmn[2]?+dmn[2]:undefined);return true;
+  }
+  if(grpn){await openPrivateGroup(+grpn[1]);return true;}
+  if(pm){
+    let pcid=cid;
+    if(!pcid){try{const d=await api('/api/posts/'+pm[1]);pcid=d.post&&d.post.communityId;}catch(e){}}
+    if(pcid){await openCommunity(pcid,'trend',true);await openPostPage(+pm[1],pcid);return true;}
+    return false;
+  }
+  if(sup){
+    /* A new report goes to the developer's report page; a reply goes
+       to the member's own «بلاغاتي» list. */
+    if(type==='support-ticket'&&me&&me.isDeveloper){
+      await openDeveloperSettings();
+      const t=(devData&&devData.supportTickets||[]).find(x=>x.id===+sup[1]);
+      if(t){devSupportFilter=t.status==='closed'?'resolved':t.type;devSupportOpen(t.id);}
+      else devOpenSection('support');
+      return true;
+    }
+    await openSupportPage();
+    if(supportState&&supportState.tickets&&supportState.tickets.length){
+      supportState.view='list';supportState.sent=null;renderSupportPage();
+    }
+    return true;
+  }
+  if(link==='wallet'||type==='gift'||type==='coins'){await openWallet();return true;}
+  if(mat){await openGameMatch(+mat[1]);return true;}
+  if(live){await openLive(+live[1]);return true;}
+  if(usr){await openGlobalProfile(+usr[1]);return true;}
+  if(type==='follow'&&fromId){await openGlobalProfile(fromId);return true;}
+  if(type==='wall'){
+    if(cid)await openMemberProfile(cid,me.id);else await openGlobalProfile(me.id);
+    return true;
+  }
+  if(type==='support-reply'){await openSupportPage();return true;}
+  if(type==='support-ticket'&&me&&me.isDeveloper){
+    await openDeveloperSettings();devOpenSection('support');return true;
+  }
+  if(type==='boost-frame'){await renderStore(cid||null);return true;}
+  const targetCid=comm?+comm[1]:cid;
+  if(targetCid){await openCommunity(targetCid,'trend',true);return true;}
+  if(fromId){await openGlobalProfile(fromId);return true;}
+  return false;
+}
+async function openNotifCard(ev,id){
+  /* Buttons inside the card (accept/open/…) keep their own action. */
+  if(ev&&ev.target&&ev.target.closest&&ev.target.closest('button'))return;
+  const n=(boot.notifications||[]).find(x=>x.id===id);
+  if(!n)return;
+  try{
+    if(!await openNotifLink(n.link,n.communityId,n.type,(n.from&&n.from.id)||n.fromId||null))
+      toast(L('هذا الإشعار ما له صفحة يفتحها','This notification has no page to open','Esta notificación no tiene página'));
+  }catch(e){toast(e.message||L('تعذر فتح الإشعار','Could not open the notification','No se pudo abrir la notificación'));}
+}
 function notifCardHtml(n){
   const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/),rm=(n.link||'').match(/^room:(\d+)(?::(\d+))?$/),dmn=(n.link||'').match(/^dm:(\d+)(?::(\d+))?$/),grpn=(n.link||'').match(/^group:(\d+)$/);
   const comm=n.communityId?(boot.communities||[]).find(c=>c.id===n.communityId):null;
   const face=n.from?avatar(n.from,44):(comm?commIcon(comm,44):`<span class="notif-face">${icon('bell',20)}</span>`);
   const title=n.from?n.from.name:(n.communityName||'Saudimino');
-  return `<div class="notif-card ${n.read?'read':''}">
+  return `<div class="notif-card ${n.read?'read':''}" role="button" tabindex="0" style="cursor:pointer" onclick="openNotifCard(event,${n.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotifCard(event,${n.id})}">
     <span class="notif-ava">${face}${notifTypeBadge(n)}</span>
     <span class="grow" style="min-width:0">
       <span class="row" style="align-items:baseline;gap:6px"><b class="grow ell">${esc(title)}</b>
