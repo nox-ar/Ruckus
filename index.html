@@ -550,23 +550,29 @@ body.swipe-back-active{overflow-x:hidden}
 .sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#1d1547;border-radius:20px 20px 0 0;padding:16px 14px 26px;scrollbar-width:none}
 .sheet::-webkit-scrollbar{display:none}
 .sheet h3{font-size:calc(15px*var(--fs,1));margin-bottom:10px}
-.notif-head{display:flex;align-items:center;gap:8px;margin:-4px 0 10px}
-.notif-clear{background:#e11d2e;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:900;font-size:calc(13px*var(--fs,1));min-height:40px;cursor:pointer}
-.notif-back{background:none;border:0;color:inherit;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.notif-settings-row{display:flex;align-items:center;gap:9px;width:100%;background:#ffffff10;border:0;color:inherit;border-radius:12px;padding:13px 12px;font-size:calc(14px*var(--fs,1));cursor:pointer;text-align:start}
+.notif-head{display:flex;align-items:center;gap:8px;margin:-2px 0 8px}
+.notif-clear{background:#ffe9ec;color:#e11d2e;border:0;border-radius:999px;padding:6px 15px;font-weight:900;font-size:calc(12.5px*var(--fs,1));min-height:34px;cursor:pointer}
+.notif-back{background:#f1f2f7;border:0;color:inherit;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.notif-settings-row{display:flex;align-items:center;gap:9px;width:100%;background:#f4f5fa;border:0;color:inherit;border-radius:12px;padding:10px 12px;font-size:calc(13px*var(--fs,1));cursor:pointer;text-align:start}
 .notif-mark{background:none;border:1.5px solid #ffffff38;color:inherit;border-radius:999px;padding:7px 13px;font-size:calc(12px*var(--fs,1));font-weight:700;cursor:pointer;min-height:36px}
-.notif-filters{display:flex;gap:7px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.notif-filters{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}
 .notif-filters::-webkit-scrollbar{display:none}
-.notif-filter{flex:none;background:#ffffff10;border:1.5px solid #ffffff26;color:inherit;border-radius:999px;padding:8px 16px;font-size:calc(13px*var(--fs,1));font-weight:700;cursor:pointer;min-height:38px}
-.notif-filter.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
-.notif-group{font-size:calc(12px*var(--fs,1));font-weight:900;opacity:.65;margin:14px 2px 7px}
-.notif-card{display:flex;gap:11px;background:#ffffff10;border-radius:16px;padding:12px;margin-bottom:9px;align-items:flex-start}
-.notif-card.read{opacity:.62}
+.notif-filter{flex:none;background:#f4f5fa;border:1.5px solid transparent;color:#3d3a52;border-radius:999px;padding:6px 15px;font-size:calc(12.5px*var(--fs,1));font-weight:700;cursor:pointer;min-height:33px}
+.notif-filter.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.notif-group{font-size:calc(11.5px*var(--fs,1));font-weight:800;color:#8a87a0;margin:12px 2px 4px}
+.notif-card{display:flex;gap:10px;background:#eaf1fe;border-radius:14px;padding:9px 10px;margin-bottom:4px;align-items:flex-start}
+.notif-card.read{background:transparent;border-radius:0;border-bottom:1px solid #eef0f6}
 .notif-ava{position:relative;flex:none;display:inline-flex}
-.notif-face{width:44px;height:44px;border-radius:50%;background:#7c5cff;display:flex;align-items:center;justify-content:center}
-.notif-badge{position:absolute;bottom:-2px;inset-inline-end:-2px;width:19px;height:19px;border-radius:50%;border:2px solid #1d1547;color:#fff;font-size:calc(11px*var(--fs,1));font-weight:900;display:flex;align-items:center;justify-content:center}
-.notif-dot{width:9px;height:9px;border-radius:50%;background:#8b5cf6;flex:none;margin-top:5px}
-.notif-text{display:block;font-size:calc(13.5px*var(--fs,1));line-height:1.65;margin-top:2px;overflow-wrap:anywhere}
+.notif-face{width:42px;height:42px;border-radius:50%;background:#7c5cff;display:flex;align-items:center;justify-content:center}
+.notif-badge{position:absolute;bottom:-2px;inset-inline-end:-2px;width:18px;height:18px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:calc(10px*var(--fs,1));font-weight:900;display:flex;align-items:center;justify-content:center}
+.notif-dot{width:8px;height:8px;border-radius:50%;background:#2563eb;flex:none;margin-top:4px}
+.notif-name{font-size:calc(13.5px*var(--fs,1));line-height:1.4}
+.notif-time{font-size:calc(11px*var(--fs,1));color:#9a97ad;flex:none}
+.notif-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:calc(13px*var(--fs,1));line-height:1.55;color:#45425e;margin-top:1px;overflow-wrap:anywhere}
+.notif-actions{display:flex;gap:7px;margin-top:6px}
+.notif-action{display:inline-flex;align-items:center;border:0;border-radius:999px;padding:5px 17px;font-size:calc(12.5px*var(--fs,1));font-weight:800;cursor:pointer;background:var(--accent);color:#fff}
+.notif-action.green{background:#16a34a}
+.notif-action.plain{background:#eef0f6;color:#3d3a52}
 .notif-pref{display:flex;align-items:center;gap:10px;padding:13px 2px;border-bottom:1px solid #ffffff12}
 .notif-pref.dim{opacity:.45}
 .notif-pref .switch{border:0;cursor:pointer;padding:0}
@@ -3985,9 +3991,11 @@ body.community-immersive .chat-screen{width:100vw;max-width:none}
 .sheet-item{border-bottom-color:#eceaf6;color:#1b1830}
 .sheet:not(.online-now-sheet) :not(.btn)[style*="color:#fff"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#fff"][style*="background:#fff"],.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#cfc9f5"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#b9b3e6"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#e9e4ff"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#c9c4e8"]:not([style*="background"]){color:#1b1830!important}
 .sheet:not(.online-now-sheet) [style*="background:#ffffff1"],.sheet:not(.online-now-sheet) [style*="background:#ffffff0"]{background:#f4f4fa!important}
-.notif-settings-row,.notif-filter{background:#f4f4fa;border-color:#e3e5f2}
-.notif-filter.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
-.notif-card{background:#f7f7fc}
+.notif-settings-row{background:#f4f5fa}
+.notif-filter{background:#f4f5fa;border-color:transparent}
+.notif-filter.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.notif-card{background:#eaf1fe}
+.notif-card.read{background:transparent}
 .notif-pref{border-bottom-color:#eceaf6}
 .notif-badge{border-color:#fff}
 .sheet.profile-menu-sheet{background:#fff}
@@ -9033,15 +9041,22 @@ async function enablePushFromPrompt(btn){
 }
 
 let notifState={cid:null,filter:'all'};
+/* Chat-related notifications never sit in the list (owner rule) —
+   only a mention does, and tapping it lands on the mention message.
+   The rest still arrive as Push and live in My Chats. The server
+   already keeps them out; this guards any stale cached rows. */
+const CHAT_NOTIF_TYPES=new Set(['dm','room-message','group-message','reply',
+  'room-invite','dm-invite','dm-invite-accepted','group-invite',
+  'group-invite-accepted','group-invite-declined','live-invite','live-invite-declined']);
+const isChatNotif=n=>!!n&&n.type!=='mention'&&CHAT_NOTIF_TYPES.has(n.type);
 function notifCatOf(n){
   if(n.category)return n.category;
   const t=n.type||'';
   if(t==='mention')return 'mentions';
-  if(['dm','room-message','reply'].includes(t))return 'messages';
   if(['like','repost'].includes(t))return 'likes';
   if(['comment','wall'].includes(t))return 'comments';
   if(t==='follow')return 'follows';
-  if(['game-invite','room-invite','join-request','room-host-transfer','dm-invite','dm-invite-accepted'].includes(t))return 'invites';
+  if(['game-invite','join-request'].includes(t))return 'invites';
   return 'other';
 }
 function notifRelTime(ts){
@@ -9054,9 +9069,9 @@ function notifRelTime(ts){
 }
 function notifTypeBadge(n){
   const cat=notifCatOf(n);
-  const map={likes:['heart','#ec4899'],comments:['chat','#0ea5e9'],follows:['users','#22c55e'],
-    messages:['chat','#7c5cff'],invites:['mail','#f59e0b'],other:['bell','#64748b']};
-  if(cat==='mentions')return `<span class="notif-badge" style="background:#06b6d4">@</span>`;
+  const map={likes:['heart','#ec4899'],comments:['chat','#22c55e'],follows:['users','#22c55e'],
+    invites:['check','#2563eb'],other:['bell','#f59e0b']};
+  if(cat==='mentions')return `<span class="notif-badge" style="background:#7c3aed">@</span>`;
   const m=map[cat]||map.other;
   return `<span class="notif-badge" style="background:${m[1]}">${icon(m[0],11)}</span>`;
 }
@@ -9065,7 +9080,7 @@ function notifTypeBadge(n){
 async function openNotifLink(link,cid,type,fromId){
   link=String(link||'');cid=cid?+cid:null;type=type||'';
   const rm=link.match(/^room:(\d+)(?::(\d+))?$/),dmn=link.match(/^dm:(\d+)(?::(\d+))?$/),
-    grpn=link.match(/^group:(\d+)$/),pm=link.match(/^post:(\d+)$/),
+    grpn=link.match(/^group:(\d+)(?::(\d+))?$/),pm=link.match(/^post:(\d+)$/),
     sup=link.match(/^support-ticket:(\d+)$/),usr=link.match(/^user:(\d+)$/),
     comm=link.match(/^community:(\d+)$/),mat=link.match(/^game-match:(\d+)$/),
     live=link.match(/^live:(\d+)$/);
@@ -9085,7 +9100,7 @@ async function openNotifLink(link,cid,type,fromId){
     }else{tab='chats';await render();}
     await openDM(+dmn[1],cid?{cid}:null,dmn[2]?+dmn[2]:undefined);return true;
   }
-  if(grpn){await openPrivateGroup(+grpn[1]);return true;}
+  if(grpn){await openPrivateGroup(+grpn[1],grpn[2]?+grpn[2]:undefined);return true;}
   if(pm){
     let pcid=cid;
     if(!pcid){try{const d=await api('/api/posts/'+pm[1]);pcid=d.post&&d.post.communityId;}catch(e){}}
@@ -9138,29 +9153,26 @@ async function openNotifCard(ev,id){
   }catch(e){toast(e.message||L('تعذر فتح الإشعار','Could not open the notification','No se pudo abrir la notificación'));}
 }
 function notifCardHtml(n){
-  const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/),rm=(n.link||'').match(/^room:(\d+)(?::(\d+))?$/),dmn=(n.link||'').match(/^dm:(\d+)(?::(\d+))?$/),grpn=(n.link||'').match(/^group:(\d+)$/);
+  const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/);
   const comm=n.communityId?(boot.communities||[]).find(c=>c.id===n.communityId):null;
-  const face=n.from?avatar(n.from,44):(comm?commIcon(comm,44):`<span class="notif-face">${icon('bell',20)}</span>`);
-  const title=n.from?n.from.name:(n.communityName||'Saudimino');
+  const face=n.from?avatar(n.from,42):(comm?commIcon(comm,42):`<span class="notif-face">${icon('bell',19)}</span>`);
+  const title=n.from?n.from.name:(n.communityName||'Ruckus');
   return `<div class="notif-card ${n.read?'read':''}" role="button" tabindex="0" style="cursor:pointer" onclick="openNotifCard(event,${n.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotifCard(event,${n.id})}">
     <span class="notif-ava">${face}${notifTypeBadge(n)}</span>
     <span class="grow" style="min-width:0">
-      <span class="row" style="align-items:baseline;gap:6px"><b class="grow ell">${esc(title)}</b>
-      <span class="muted" style="font-size:calc(11px*var(--fs,1));flex:none">${notifRelTime(n.createdAt)}</span>
+      <span class="row" style="align-items:baseline;gap:6px"><b class="grow ell notif-name">${esc(title)}</b>
+      <span class="notif-time">${notifRelTime(n.createdAt)}</span>
       ${n.read?'':'<span class="notif-dot" aria-label="'+L('غير مقروء','Unread')+'"></span>'}</span>
       <span class="notif-text">${esc(n.text)}</span>
-      ${inv&&n.type==='game-invite'?`<span class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="btn grow" onclick="rejectGameInvite(${inv[1]})">رفض</button></span>`:''}
-      ${mat?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button>`:''}
-      ${tr?`<span class="row" style="gap:7px;margin-top:8px"><button class="btn green grow" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="btn grow" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></span>`:''}
-      ${rm&&n.communityId?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openRoom(${rm[1]},${n.communityId}${rm[2]?','+rm[2]:''})">${rm[2]?L('فتح الرسالة','Open message'):L('فتح الغرفة','Open room')}</button>`:''}
-      ${dmn?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openDM(${dmn[1]},${n.communityId?'{cid:'+n.communityId+'}':'null'}${dmn[2]?','+dmn[2]:''})">${dmn[2]?L('فتح الرسالة','Open message'):L('فتح المحادثة','Open conversation')}</button>`:''}
-      ${grpn?`<button class="btn primary block" style="margin-top:8px" onclick="closeSheet();openPrivateGroup(${grpn[1]})">${L('فتح القروب','Open group','Abrir grupo')}</button>`:''}
+      ${inv&&n.type==='game-invite'?`<span class="notif-actions"><button class="notif-action green" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="notif-action plain" onclick="rejectGameInvite(${inv[1]})">رفض</button></span>`:''}
+      ${mat?`<span class="notif-actions"><button class="notif-action" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button></span>`:''}
+      ${tr?`<span class="notif-actions"><button class="notif-action green" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="notif-action plain" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></span>`:''}
     </span></div>`;
 }
 function renderNotifList(){
   const box=document.getElementById('notifList');if(!box)return;
   const cid=notifState.cid,f=notifState.filter;
-  let list=(boot.notifications||[]).filter(n=>cid?n.communityId===cid:(!n.section||n.section===section));
+  let list=(boot.notifications||[]).filter(n=>!isChatNotif(n)&&(cid?n.communityId===cid:(!n.section||n.section===section)));
   if(f!=='all')list=list.filter(n=>notifCatOf(n)===f);
   if(!list.length){box.innerHTML=`<p class="muted" style="text-align:center;padding:26px 0">${L('لا تنبيهات بعد','No notifications yet')}</p>`;return;}
   const startToday=new Date();startToday.setHours(0,0,0,0);
@@ -9204,7 +9216,7 @@ async function openNotifications(scopeCid=null){
   const comm=cid?((boot.myCommunities||[]).find(c=>c.id===cid)||(boot.communities||[]).find(c=>c.id===cid)||(curComm&&curComm.id===cid?curComm:null)):null;
   const filters=[['all',L('الكل','All')],['mentions',L('المنشنات','Mentions')],
     ['comments',L('التعليقات','Comments')],['likes',L('الإعجاب','Likes')],
-    ['follows',L('المتابِعون','Followers')],['messages',L('الرسائل','Messages')],
+    ['follows',L('المتابِعون','Followers')],
     ['invites',L('الدعوات','Invites')],['other',L('أخرى','Other')]];
   openSheet(`<div class="notif-head">
       <button class="notif-clear" onclick="clearAllNotifs()">${L('مسح الكل','Clear All')}</button>
@@ -16112,7 +16124,8 @@ async function openPrivateGroup(groupId,highlightId=null){
   clearTimers();quoteMsg=null;
   recordScreen({type:'group',gid:groupId});
   const st=chatInitState('group',groupId,null);
-  let d;try{d=await api('/api/private-groups/'+groupId+'?limit=80');}
+  const q=highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80';
+  let d;try{d=await api('/api/private-groups/'+groupId+q);}
   catch(e){toast(e.message||L('تعذر فتح القروب','Could not open the group'));return;}
   if(chatState!==st)return;
   const g=d.group;st.group=g;st.myPrefs=d.myPrefs||{};st.mentionMembers=d.mentionMembers||[];
@@ -16144,9 +16157,16 @@ async function openPrivateGroup(groupId,highlightId=null){
   chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
-  st.atBottom=true;chatScrollBottom(false);
-  requestAnimationFrame(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);});
-  setTimeout(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},160);
+  if(highlightId){
+    const el=document.getElementById('msg-'+highlightId);
+    if(el){el.classList.add('hl');st.atBottom=false;
+      setTimeout(()=>el.scrollIntoView({block:'center'}),30);}
+    chatUpdatePill(st);
+  }else{
+    st.atBottom=true;chatScrollBottom(false);
+    requestAnimationFrame(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);});
+    setTimeout(()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},160);
+  }
   st.pollHandle=every(2500,()=>pollChat());
 }
 async function respondPrivateGroupInvite(groupId,accept){
