@@ -5760,7 +5760,7 @@ function plainIcon(name,size=30){
     menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
     chat:'<path d="M20.5 14.8a3 3 0 0 1-3 3H8l-4.5 3.7V6.5a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M8 8.2h8.5M8 12h5.5"/>',
     users:'<circle cx="9.2" cy="8.2" r="3.4"/><path d="M3.4 19.6c.7-3.2 2.9-4.8 5.8-4.8s5.1 1.6 5.8 4.8"/><path d="M15.8 5.4a3.4 3.4 0 0 1 0 5.7M17.9 15.1c1.6.7 2.5 2.2 2.8 4.5"/>',
-    compass:ICON_PATHS.compass,tools:ICON_PATHS.tools,gamepad:ICON_PATHS.gamepad,store:ICON_PATHS.store,'chat-round':ICON_PATHS.chat,bell:ICON_PATHS.bell,refresh:ICON_PATHS.refresh
+    compass:ICON_PATHS.compass,tools:ICON_PATHS.tools,gamepad:ICON_PATHS.gamepad,store:ICON_PATHS.store,'chat-round':ICON_PATHS.chat,bell:ICON_PATHS.bell,refresh:ICON_PATHS.refresh,palette:ICON_PATHS.palette
   };
   return `<svg class="ui-icon fb-plain" data-icon-name="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.menu}</svg>`;
 }
@@ -7159,6 +7159,7 @@ function topbar(){
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
   return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,40,'',{frame:true})}</button><div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>ابحث في Saudimino</span></button>${languageSwitcherHtml()}</div>
   ${globalRefreshBtn()}
+  <button class="icon-btn search-plain-btn" title="${L('تغيير الثيم','Change theme')}" aria-label="${L('تغيير الثيم','Change theme')}" onclick="openThemePicker()" style="color:#ec4899">${plainIcon('palette',26)}</button>
   <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
 function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');requestAnimationFrame(()=>{sh.scrollTop=0;});}
@@ -9708,6 +9709,7 @@ async function renderDiscover(){
      <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(${me.id})" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me.globalProfile?{...me,name:me.globalProfile.name,avatar:me.globalProfile.avatar,accent:me.globalProfile.accent}:me,40,'',{frame:true})}</button>
      <div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>${t('searchPh')}</span></button>${languageSwitcherHtml()}</div>
      ${globalRefreshBtn()}
+     <button class="icon-btn search-plain-btn" title="${L('تغيير الثيم','Change theme')}" aria-label="${L('تغيير الثيم','Change theme')}" onclick="openThemePicker()" style="color:#ec4899">${plainIcon('palette',26)}</button>
      <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot.unread)}</button>
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
