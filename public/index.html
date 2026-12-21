@@ -1027,6 +1027,27 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .rk-dev-actions .go{background:#16a34a;color:#fff}
 .rk-dev-actions .wait{background:#fff;border:1.5px solid #dbe3f0;color:#d97706}
 .rk-dev-actions .end{background:#fee2e2;color:#dc2626}
+.rk-dev-cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px}
+.rk-dev-cat{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1.5px solid #dbe3f0;border-radius:16px;padding:16px 14px;font-family:inherit;font-size:calc(16px*var(--fs,1));font-weight:900;color:#101828;cursor:pointer;text-align:start}
+.rk-dev-cat.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rk-dev-cat .n{background:#eff6ff;color:#2563eb;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex:none;font-size:calc(15px*var(--fs,1))}
+.rk-dev-cat.on .n{background:#fff}
+.rk-dev-list-h{font-size:calc(19px*var(--fs,1));font-weight:900;margin:0 0 10px;color:#101828}
+.rk-dev-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;background:#fff;border:1.5px solid #dbe3f0;border-radius:16px;padding:16px 14px;margin-bottom:10px;font-family:inherit;cursor:pointer;text-align:start;color:#101828}
+.rk-dev-row .t{font-size:calc(16px*var(--fs,1));font-weight:800;overflow-wrap:anywhere}
+.rk-dev-row .c{color:#2563eb;font-weight:900;direction:ltr;unicode-bidi:isolate;flex:none}
+.rk-dev-hint{text-align:center;color:#64748b;font-size:calc(13px*var(--fs,1));margin:6px 0 2px}
+.rk-dev-back{background:none;border:0;color:#2563eb;font-family:inherit;font-size:calc(15px*var(--fs,1));font-weight:900;cursor:pointer;padding:12px 0 4px}
+.rk-dev-meta-rows{margin-top:12px;display:grid;gap:8px}
+.rk-dev-meta-rows div{display:flex;justify-content:space-between;gap:14px}
+.rk-dev-meta-rows span{color:#64748b;font-weight:700;flex:none}
+.rk-dev-meta-rows b{overflow-wrap:anywhere;text-align:end}
+.rk-dev-sec{background:#fff;border:1px solid #e8edf5;border-radius:20px;padding:16px;margin-bottom:12px;color:#101828}
+.rk-dev-sec h3{margin:0 0 8px;color:#2563eb;font-size:calc(16px*var(--fs,1));font-weight:900}
+.rk-tpl-pills{display:flex;gap:8px;margin-top:10px}
+.rk-tpl-pill{flex:1;border:1.5px solid #dbe3f0;background:#fff;color:#5b6b84;border-radius:999px;padding:11px 8px;font-weight:900;cursor:pointer;font-family:inherit;font-size:calc(14px*var(--fs,1))}
+.rk-tpl-pill.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rk-tpl-pill.dashed{border-style:dashed}
 html[data-app-theme] .dev-card.rk-dev-support{background:#eef2f8;border-color:#dbe3f0;color:#101828}
 html[data-app-theme] .rk-dev-support-body>p{color:#64748b}
 .gp-menu-row{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 20px;font-size:calc(16.5px*var(--fs,1));font-weight:700;line-height:1.35}
@@ -23825,12 +23846,14 @@ async function devListingReview(cid,action){
       :L('انرفض الإدراج ووصل السبب لقادة المجتمع','Listing rejected and the reason reached the leaders'));
   }catch(e){toast(e.message);}
 }
-let devSupportFilter='all';const devSupportDrafts={};
+let devSupportFilter='report';let devSupportOpenId=null;const devSupportDrafts={};
 function devSupportSyncDrafts(){
   document.querySelectorAll('[data-dev-sup-name]').forEach(el=>{devSupportDrafts[el.dataset.devSupName]={...(devSupportDrafts[el.dataset.devSupName]||{}),staffName:el.value};});
   document.querySelectorAll('[data-dev-sup-reply]').forEach(el=>{devSupportDrafts[el.dataset.devSupReply]={...(devSupportDrafts[el.dataset.devSupReply]||{}),reply:el.value};});
 }
-function devSupportSetFilter(f){devSupportSyncDrafts();devSupportFilter=f;renderDeveloperSettings();devOpenSection('support');}
+function devSupportSetFilter(f){devSupportSyncDrafts();devSupportFilter=f;devSupportOpenId=null;renderDeveloperSettings();devOpenSection('support');}
+function devSupportOpen(id){devSupportSyncDrafts();devSupportOpenId=id;renderDeveloperSettings();devOpenSection('support');window.scrollTo(0,0);}
+function devSupportBack(){devSupportSyncDrafts();devSupportOpenId=null;renderDeveloperSettings();devOpenSection('support');}
 const DEV_SUPPORT_TEMPLATES={
   report:{title:['تم اتخاذ الإجراء','Action taken','Acción tomada'],text:'شكرًا لبلاغك وحرصك على سلامة المجتمع. راجعنا الموضوع بدقة واتخذنا الإجراء المناسب، ونقدّر مساعدتك لنا في الحفاظ على بيئة آمنة للجميع.\nفريق Ruckus AR'},
   technical:{title:['تم الإصلاح','Fixed','Solucionado'],text:'شكرًا لتنبيهك عن المشكلة. فحصناها وأصلحناها، جرّب الآن وإذا استمرت معك أرسل لنا التفاصيل مرة ثانية.\nفريق Ruckus AR'},
@@ -23839,18 +23862,14 @@ const DEV_SUPPORT_TEMPLATES={
 };
 function devSupportTplHtml(t,draft){
   const type=DEV_SUPPORT_TEMPLATES[draft.tplType]?draft.tplType:(DEV_SUPPORT_TEMPLATES[t.type]?t.type:'report');
-  const tpl=DEV_SUPPORT_TEMPLATES[type];
   const sel=draft.tplSel||'';
+  const typeLabel=supportTypeLabel(type);
   return `<div class="rk-tpl" id="devSupTpl${t.id}">
     <h3>${L('قوالب الرد الجاهزة','Ready reply templates','Plantillas de respuesta')}</h3>
-    <div class="rk-tpl-sub">${L('اختر قالبًا حسب نوع البلاغ، ويعبّي خانة الرد تلقائيًا وتقدر تزيد كتابة عليه.','Pick a template by report type; it fills the reply box and you can add to it.','Elige una plantilla; rellena la respuesta y puedes añadir texto.')}</div>
-    <div class="rk-tpl-chips">${SUPPORT_TYPES.map(([id,ar,en,es])=>`<button type="button" class="rk-tpl-chip ${id===type?'on':''}" data-tpl-chip="${id}" onclick="devSupportPickTemplate(${t.id},'${id}')">${L(ar,en,es)}</button>`).join('')}</div>
-    <button type="button" class="rk-tpl-card ${sel===type?'on':''}" data-tpl-card onclick="devSupportPickTemplate(${t.id},'${type}')">
-      <span class="rk-tpl-dot"></span><span style="flex:1;min-width:0"><b>${L(tpl.title[0],tpl.title[1],tpl.title[2])}</b><span data-no-i18n>${esc(tpl.text)}</span></span>
-    </button>
-    <button type="button" class="rk-tpl-card rk-tpl-empty ${sel==='empty'?'on':''}" data-tpl-empty onclick="devSupportEmptyReply(${t.id})">
-      <span class="rk-tpl-plus">+</span><span style="flex:1;min-width:0"><b>${L('رد فاضي','Blank reply','Respuesta en blanco')}</b><span>${L('اكتب الرد بنفسك من الصفر.','Write the reply yourself from scratch.','Escribe la respuesta desde cero.')}</span></span>
-    </button>
+    <div class="rk-tpl-pills">
+      <button type="button" class="rk-tpl-pill ${sel===type?'on':''}" data-tpl-card onclick="devSupportPickTemplate(${t.id},'${type}')">${L('قالب','Template','Plantilla')} ${typeLabel}</button>
+      <button type="button" class="rk-tpl-pill dashed ${sel==='empty'?'on':''}" data-tpl-empty onclick="devSupportEmptyReply(${t.id})">${L('رد فاضي','Blank reply','Respuesta en blanco')}</button>
+    </div>
   </div>`;
 }
 function devSupportPickTemplate(id,type){
@@ -23859,14 +23878,8 @@ function devSupportPickTemplate(id,type){
   devSupportDrafts[id]={...(devSupportDrafts[id]||{}),tplType:type,tplSel:type,reply:tpl.text};
   const el=document.getElementById('devSupReply'+id);if(el){el.value=tpl.text;el.focus();}
   const box=document.getElementById('devSupTpl'+id);
-  if(box){
-    box.querySelectorAll('[data-tpl-chip]').forEach(c=>c.classList.toggle('on',c.dataset.tplChip===type));
-    const card=box.querySelector('[data-tpl-card]');
-    if(card){card.classList.add('on');card.setAttribute('onclick',`devSupportPickTemplate(${id},'${type}')`);
-      card.querySelector('b').textContent=L(tpl.title[0],tpl.title[1],tpl.title[2]);
-      card.querySelector('[data-no-i18n]').textContent=tpl.text;}
-    const empty=box.querySelector('[data-tpl-empty]');if(empty)empty.classList.remove('on');
-  }
+  if(box){const card=box.querySelector('[data-tpl-card]');if(card)card.classList.add('on');
+    const empty=box.querySelector('[data-tpl-empty]');if(empty)empty.classList.remove('on');}
 }
 function devSupportEmptyReply(id){
   devSupportSyncDrafts();
@@ -23878,32 +23891,45 @@ function devSupportEmptyReply(id){
 }
 function devSupportHtml(d){
   const list=d.supportTickets||[];
-  const f=devSupportFilter;
-  const shown=list.filter(t=>f==='all'||(f==='reviewing'?t.status==='reviewing':t.status!=='reviewing'));
-  const filters=`<div class="rk-filters">${[['all',L('الكل','All','Todos')],['reviewing',L('قيد المراجعة','Under review','En revisión')],['resolved',L('تم الحل','Resolved','Resuelto')]].map(([id,label])=>`<button type="button" class="rk-filter ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')">${label}</button>`).join('')}</div>`;
-  if(!list.length)return filters+`<div class="rk-reports-empty">${L('لا بلاغات بعد','No reports yet','Sin reportes aún')}</div>`;
-  if(!shown.length)return filters+`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
-  return filters+shown.map(t=>{
-    const draft=devSupportDrafts[t.id]||{};
+  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')]];
+  const open=devSupportOpenId!=null?list.find(t=>t.id===devSupportOpenId):null;
+  if(open){
+    const t=open;const draft=devSupportDrafts[t.id]||{};
     const staffName=draft.staffName!==undefined?draft.staffName:(t.repliedByName||(me&&me.name)||'');
-    return `<div class="rk-dev-ticket">
-      <div class="rk-ticket-top"><span class="rk-ticket-code">${esc(t.code)}</span>
-        <span class="support-status ${esc(t.status)}"><i></i>${supportStatusLabel(t.status)}</span></div>
-      <div class="rk-ticket-title" data-no-i18n>${esc(t.title)}</div>
-      <div class="rk-dev-meta">${supportTypeLabel(t.type)} - ${notifRelTime(t.createdAt)} • ${devAccountDate(t.createdAt)}${t.emailSent?' • '+L('وصل للإيميل','emailed','enviado por correo'):''}<br>
-      <span data-no-i18n>${t.user?esc(t.user.name)+' '+esc(t.user.username||''):L('زائر','Guest','Invitado')} • <span dir="ltr">${esc(t.replyEmail||'')}</span></span></div>
+    return `<button type="button" class="rk-dev-back" onclick="devSupportBack()">‹ ${L('رجوع للبلاغات','Back to reports','Volver')}</button>
+    <div class="rk-dev-ticket">
+      <div class="rk-ticket-top"><span class="support-status ${esc(t.status)}"><i></i>${supportStatusLabel(t.status)}</span>
+        <span class="rk-ticket-title" style="margin:0" data-no-i18n>${esc(t.title)}</span></div>
+      <div class="rk-dev-meta-rows">
+        <div><span>${L('رقم البلاغ','Report no.','N.º de reporte')}</span><b dir="ltr">${esc(t.code)}</b></div>
+        <div><span>${L('العضو','Member','Miembro')}</span><b data-no-i18n>${t.user?esc(t.user.name)+' '+esc(t.user.username||''):L('زائر','Guest','Invitado')}</b></div>
+        <div><span>${L('إيميل الرد','Reply email','Correo de respuesta')}</span><b dir="ltr" data-no-i18n>${esc(t.replyEmail||'')}</b></div>
+        <div><span>${L('الوقت','Time','Hora')}</span><b>${notifRelTime(t.createdAt)} • ${devAccountDate(t.createdAt)}</b></div>
+      </div>
+    </div>
+    <div class="rk-dev-sec"><h3>${L('تفاصيل البلاغ','Report details','Detalles')}</h3>
       <div class="rk-dev-details" data-no-i18n>${esc(t.details)}</div>
       ${t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:14px;margin-top:10px;display:block">`:''}
-      ${t.reply?`<div class="rk-reply"><b>${L('ردّك','Your reply','Tu respuesta')}${t.repliedByName?' — <span data-no-i18n>'+esc(t.repliedByName)+'</span>':''}</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
+    </div>
+    ${t.reply?`<div class="rk-reply" style="margin:0 0 12px"><b>${L('ردّك السابق','Your previous reply','Tu respuesta anterior')}${t.repliedByName?' — <span data-no-i18n>'+esc(t.repliedByName)+'</span>':''}</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
+    <div class="rk-dev-ticket">
       ${devSupportTplHtml(t,draft)}
       <input id="devSupName${t.id}" data-dev-sup-name="${t.id}" maxlength="60" data-no-i18n placeholder="${L('اسم الموظف','Staff name','Nombre del empleado')}" value="${esc(staffName)}">
-      <textarea id="devSupReply${t.id}" data-dev-sup-reply="${t.id}" rows="3" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…','Escribe la respuesta…')}">${esc(draft.reply||'')}</textarea>
+      <textarea id="devSupReply${t.id}" data-dev-sup-reply="${t.id}" rows="5" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…','Escribe la respuesta…')}">${esc(draft.reply||'')}</textarea>
       <div class="rk-dev-actions">
         <button type="button" class="go" onclick="devSupportAction(${t.id},'replied')">${L('رد وإرسال','Reply & send','Responder y enviar')}</button>
         <button type="button" class="wait" onclick="devSupportAction(${t.id},'reviewing')">${L('قيد المراجعة','Under review','En revisión')}</button>
         <button type="button" class="end" onclick="devSupportAction(${t.id},'closed')">${L('إنهاء','Close','Cerrar')}</button>
       </div>
-    </div>`;}).join('');
+    </div>`;
+  }
+  const f=cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report';
+  const shown=list.filter(t=>t.type===f);
+  const grid=`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')"><span>${label}</span><span class="n">${list.filter(t=>t.type===id).length}</span></button>`).join('')}</div>`;
+  const head=`<div class="rk-dev-list-h">${cats.find(c=>c[0]===f)[1]}</div>`;
+  if(!shown.length)return grid+head+`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
+  return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id})"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}</span></button>`).join('')
+    +`<div class="rk-dev-hint">${L('اضغط على البلاغ لفتح صفحته الكاملة','Tap a report to open its full page','Toca un reporte para abrirlo')}</div>`;
 }
 async function devSupportAction(id,status){
   devSupportSyncDrafts();
