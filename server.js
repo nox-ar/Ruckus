@@ -4086,10 +4086,10 @@ async function aiReply(history,user){
 
 const aiImageLog=new Map(),aiLastLog=new Map();
 const AI_IMAGE_HOURLY_LIMIT=100; // generous free-provider cap, still stops abuse
-/* An explicit picture/design request goes to Pollinations (free, no key),
-   with Gemini image generation as fallback when its billing is enabled;
-   ordinary talk about a picture stays a normal chat reply. The member's
-   own words are the prompt, so Arabic subjects/styles/text survive. */
+/* An explicit picture/design request goes to Pollinations only (free,
+   no key); ordinary talk about a picture stays a normal chat reply.
+   The member's own words are the prompt, so Arabic subjects/styles/text
+   survive. */
 function aiImagePrompt(requestText,history){
   const last=[...(history||[])].reverse().find(m=>m&&m.role!=='model'&&m.text);
   let text=clean(requestText||(last&&last.text),1000);
@@ -4155,61 +4155,9 @@ async function pollinationsImage(prompt){
   }
   return {error:lastError};
 }
-async function geminiImage(prompt){
-  const key=process.env.GEMINI_API_KEY;
-  if(!key)return {error:'nokey'};
-  const payload={
-    contents:[{role:'user',parts:[{text:
-      'Create exactly one polished image for this request. Follow the requested subject, style, composition and any exact text. Do not add a watermark or unrelated text.\n\nRequest: '+prompt}]}],
-    generationConfig:{responseModalities:['TEXT','IMAGE'],
-      imageConfig:{aspectRatio:aiImageAspectRatio(prompt),imageSize:'1K'}}
-  };
-  const errors=[];
-  for(const model of ['gemini-3.1-flash-lite-image','gemini-3.1-flash-image','gemini-2.5-flash-image']){
-    try{
-      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
-        method:'POST',signal:AbortSignal.timeout(90000),
-        headers:{'content-type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify(payload)});
-      const raw=await r.text().catch(()=> '');
-      if(!r.ok){
-        /* Gemini image models have no free tier: a project without
-           billing gets 429 RESOURCE_EXHAUSTED with limit 0 from the very
-           first request. That is not a used-up daily quota, so keep it
-           apart from a real quota/rate limit. */
-        const billing=/limit:\s*0\b|free[_ ]?tier|billing/i.test(raw);
-        console.error('gemini image error',model,r.status,raw.slice(0,300));
-        errors.push(r.status===429?(billing?'billing':'quota'):billing?'billing':'unavailable');
-        continue;
-      }
-      let d=null;try{d=JSON.parse(raw);}catch(e){}
-      const parts=(d&&d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[];
-      const caption=stripAiEmoji(parts.map(part=>part&&part.text||'').join(' ')).slice(0,300);
-      for(const part of parts){
-        const inline=part&&(part.inlineData||part.inline_data);
-        const data=String(inline&&inline.data||'').replace(/\s+/g,'');
-        if(!data||data.length>8000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))continue;
-        let buf=null;try{buf=Buffer.from(data,'base64');}catch(e){}
-        if(!buf||buf.length<100||buf.length>6*1024*1024)continue;
-        const mime=aiImageMime(buf);
-        if(mime)return {image:'data:'+mime+';base64,'+data,caption:caption||'تمام، سويتها لك'};
-      }
-      console.error('gemini image empty',model);
-      errors.push('unavailable');
-    }catch(e){
-      console.error('gemini image fetch failed',model,e.message);
-      errors.push('unavailable');
-    }
-  }
-  if(errors.includes('billing'))return {error:'billing'};
-  if(errors.length&&errors.every(e=>e==='quota'))return {error:'quota'};
-  return {error:'unavailable'};
-}
-
 /* Pollinations' anonymous tier is shared by server IP, so serialize image
    jobs (one at a time, starts at least 5s apart) and cap the waiting queue.
-   Gemini only runs if the free provider fails and a key is configured;
-   without Gemini billing it simply fails through to the generic notice. */
+   It is the only image provider. */
 let aiImageQueue=Promise.resolve(),aiImagePending=0,aiImageLastStart=0;
 function aiGenerateImage(prompt){
   if(aiImagePending>=20)return Promise.resolve({error:'busy'});
@@ -4220,10 +4168,6 @@ function aiGenerateImage(prompt){
     aiImageLastStart=now();
     const free=await pollinationsImage(prompt);
     if(free.image)return free;
-    if(process.env.GEMINI_API_KEY){
-      const gemini=await geminiImage(prompt);
-      if(gemini.image)return gemini;
-    }
     return {error:free.error==='quota'?'quota':'unavailable'};
   };
   const run=aiImageQueue.then(job,job);
