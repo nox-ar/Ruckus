@@ -7864,7 +7864,7 @@ function blockFromCard(){
     onConfirm:async()=>{await doBlockFromCard(true);back();},
     onCancel:back});
 }
-async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);}
+async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);if(typeof checkPurchaseNotice==='function')setTimeout(checkPurchaseNotice,300);}
 let lastInteractAt=Date.now();
 /* Interaction-minutes heartbeat. It runs on its OWN interval, deliberately
    outside the `timers` registry: render()/clearTimers() must never kill it
@@ -8530,7 +8530,7 @@ async function checkPurchaseNotice(){
     ov.innerHTML=`<div style="width:min(430px,100%);text-align:center;background:rgba(20,16,48,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.55);border-radius:28px;padding:24px 20px;color:var(--fg,#fff);text-shadow:0 1px 8px rgba(0,0,0,.35);box-shadow:0 20px 60px rgba(0,0,0,.25)">
       <img src="${RIYAL_COIN}" style="width:64px;height:64px">
       <h3 style="margin:10px 0">${L('تم الشراء بنجاح 🎉','Purchase successful 🎉')}</h3>
-      <p style=\"margin:0 0 20px\">${L('انضافت '+tx.amount+' ريال لمحفظتك، بتلقاها هناك.','Added '+tx.amount+' coins to your wallet.')}</p>
+      <p style="margin:0 0 20px">${L('انضافت '+tx.amount+' ريال لمحفظتك، بتلقاها هناك.','Added '+tx.amount+' coins to your wallet.')}</p>
       <div style="display:flex;gap:8px"><button class="btn gold" style="flex:1;border-radius:14px;padding:14px" id="purchaseGoWallet">${L('المحفظة','Wallet')}</button>
       <button style="flex:1;border-radius:14px;padding:14px;background:transparent;border:1px solid rgba(255,255,255,.45);color:inherit;font-weight:800" id="purchaseOk">${L('تمام','OK')}</button></div></div>`;
     document.body.appendChild(ov);
