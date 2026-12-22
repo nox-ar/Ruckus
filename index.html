@@ -15166,27 +15166,27 @@ async function loadCustomStickers(force=false){
    when even the smallest version is too big. */
 function stickerFileToDataUrl(file){
   if(file.type==='image/gif'){
-    if(file.size>1024*1024)return Promise.reject(new Error(L('ملصق GIF كبير — الحد 1MB، اختر واحدًا أصغر','GIF sticker is too large — 1MB max')));
+    if(file.size>3*1024*1024)return Promise.reject(new Error(L('ملصق GIF كبير — الحد 3MB، اختر واحدًا أصغر','GIF sticker is too large — 3MB max')));
     return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error(L('تعذر قراءة الصورة','Could not read the image')));r.readAsDataURL(file);});
   }
   return new Promise((resolve,reject)=>{
     const img=new Image(),url=URL.createObjectURL(file);
     img.onload=()=>{
       URL.revokeObjectURL(url);
-      for(const max of [512,448,384,320,256,192]){
+      for(const max of [1024,896,768,640,512,384,256]){
         const scale=Math.min(1,max/Math.max(img.width,img.height));
         const cv=document.createElement('canvas');
         cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
         cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-        for(const q of [.88,.78,.68,.58]){
+        for(const q of [.94,.9,.85,.78,.68]){
           const out=cv.toDataURL('image/webp',q);
-          if(out.startsWith('data:image/webp')&&out.length<=350000)return resolve(out);
+          if(out.startsWith('data:image/webp')&&out.length<=1400000)return resolve(out);
           if(!out.startsWith('data:image/webp'))break;
         }
         const png=cv.toDataURL('image/png');
-        if(png.length<=350000)return resolve(png);
+        if(png.length<=1400000)return resolve(png);
       }
-      reject(new Error(L('الصورة كبيرة مرة حتى بعد الضغط — الحد 256KB، اختر صورة أبسط أو أصغر','Image is too large even after compression — 256KB max, pick a simpler or smaller photo')));
+      reject(new Error(L('الصورة كبيرة مرة حتى بعد الضغط — الحد 1MB، اختر صورة أبسط أو أصغر','Image is too large even after compression — 1MB max, pick a simpler or smaller photo')));
     };
     img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error(L('تعذر قراءة الصورة','Could not read the image')));};
     img.src=url;
