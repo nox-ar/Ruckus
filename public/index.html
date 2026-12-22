@@ -25186,7 +25186,7 @@ function renderDeveloperSettings(){
    <div class="dev-card" data-dev-section="gumroadtest">
      <h2>تجربة دفع Gumroad</h2>
      <p>منتج تجربة بـ0 ريال يعطي عملة وحدة للحساب اللي ينكتب يوزره عند الدفع، عشان نتأكد إن التوصيل شغال.</p>
-     <button class="btn gold" style="width:100%;border-radius:999px;padding:14px" onclick="window.open('https://ruckusar.gumroad.com/l/gsmkwo?wanted=true&price=0'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">ابدأ التجربة — 0 ريال</button>
+     <pre style="white-space:pre-wrap;font-size:11px;direction:ltr;text-align:left">${esc(JSON.stringify(d.gumroadLog||[],null,1).slice(-1500))}</pre><button class="btn gold" style="width:100%;border-radius:999px;padding:14px" onclick="window.open('https://ruckusar.gumroad.com/l/gsmkwo?wanted=true&price=0'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">ابدأ التجربة — 0 ريال</button>
    </div>
 
    <div class="dev-card danger" data-dev-section="maintenance">
