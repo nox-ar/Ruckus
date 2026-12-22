@@ -21497,7 +21497,7 @@ function playRps(){
   let my=0,bot=0,over=false;
   const names={rock:'🪨 حجر',paper:'📄 ورقة',scissors:'✂️ مقص'},beats={rock:'scissors',paper:'rock',scissors:'paper'};
   function draw(msg){
-    view.innerHTML=`<div style="padding:14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'rps',true)" style="float:right">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'rps',true)" style="float:right">‹ لوبي اللعبة</button>
      <h2 style="margin:34px 0 6px">حجر ورقة مقص</h2><p class="muted">الأول لـ3 يفوز — أنت ${my} • البوت ${bot}</p>
      <p style="margin:18px 0;font-size:calc(18px*var(--fs,1))">${msg}</p>
      <div class="row" style="justify-content:center;gap:10px">${Object.keys(names).map(k=>`<button class="btn primary rpsPick" data-k="${k}" style="padding:14px 18px" ${over?'disabled':''}>${names[k]}</button>`).join('')}</div>
@@ -21522,7 +21522,7 @@ function playChess(){
   function draw(){
     const legal=over?[]:clientChessMoves(board,0);
     const hints=selected!==null?legal.filter(x=>x.from===selected):[];
-    view.innerHTML=`<div style="padding:14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'chess',true)" style="float:right">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'chess',true)" style="float:right">‹ لوبي اللعبة</button>
      <h2 style="margin:34px 0 6px">شطرنج</h2><p class="muted">${msg}</p>
      <div style="display:grid;grid-template-columns:repeat(8,42px);justify-content:center;margin:14px auto;width:fit-content;border-radius:8px;overflow:hidden">
      ${board.map((v,i)=>{const r=Math.floor(i/8),c=i%8,white=v&&v===v.toUpperCase();
@@ -21601,7 +21601,7 @@ function playCheckers(){
   function draw(){
     const legal=over?[]:allMoves(true);
     const hints=selected?legal.filter(m=>m.from[0]===selected[0]&&m.from[1]===selected[1]):[];
-    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
     <h2 style="text-align:center;margin:14px 0 4px">الداما ${icon('checkers',20)}</h2>
     <p class="muted" style="text-align:center">${msg}<br>قطعك ${counts()[0]} • قطع البوت ${counts()[1]}</p>
     <div class="checkers">${board.map((row,r)=>row.map((v,c)=>{
@@ -21656,7 +21656,7 @@ function playCrazyEights(){
     return `<button class="playing-card ${red?'red':''}" ${clickable?`onclick="crazyPlay(${i})" ${playable(card)?'':'disabled'}`:'disabled'}><span>${card.r}</span><span style="font-size:calc(22px*var(--fs,1))">${card.s}</span></button>`;
   }
   function draw(){
-    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
     <h2 style="text-align:center;margin:14px 0 4px">ثمانية مجنونة ${icon('cards',20)}</h2>
     <p class="muted" style="text-align:center">${msg}</p>
     <div class="card" style="text-align:center;margin-top:12px">
@@ -21697,7 +21697,7 @@ function playXO(){
   const win=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
   const winner=b=>{for(const w of win)if(b[w[0]]&&b[w[0]]===b[w[1]]&&b[w[1]]===b[w[2]])return b[w[0]];return b.every(x=>x)?'draw':'';};
   function draw(msg){
-    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
     <h2 style="text-align:center;margin:14px 0 4px">إكس أو ${icon('xo',20)}</h2><p class="muted" style="text-align:center">${msg||'دورك — أنت X'}</p>
     <div class="xo">${board.map((v,i)=>`<button onclick="xoMove(${i})" style="color:${v==='X'?'#2ea6ff':'#ff6fae'}">${v}</button>`).join('')}</div>
     <div style="text-align:center"><button class="btn primary" onclick="playXO()">لعبة جديدة ضد البوت</button></div><div id="botGameChat">${botChatHtml()}</div></div>`;
@@ -21722,7 +21722,7 @@ function playMemory(){
   let cards=[...icons,...icons].sort(()=>Math.random()-.5).map((ic,i)=>({ic,open:false,done:false}));
   let first=null,lock=false,matched=0;
   function draw(){
-    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
     <h2 style="text-align:center;margin:14px 0 4px">الذاكرة ${icon('cards',18)}</h2>
     <p class="muted" style="text-align:center">طابِق ${matched} من ${icons.length} أزواج</p>
     <div class="mem">${cards.map((c,i)=>`<button class="${c.open||c.done?'open':''}" onclick="memFlip(${i})">${c.open||c.done?icon(c.ic,32):'؟'}</button>`).join('')}</div>
@@ -21738,7 +21738,7 @@ function playMemory(){
   draw();
 }
 function playDice(){
-  view.innerHTML=`<div style="padding:14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'dice',true)" style="float:right">‹ لوبي اللعبة</button>
+  view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'dice',true)" style="float:right">‹ لوبي اللعبة</button>
    <h2 style="margin:34px 0 6px">النرد ${icon('dice',18)}</h2><p class="muted">اختر رقمًا ثم ارمِ النرد</p>
    <div id="diceFace" style="margin:18px 0">${icon('dice',64)}</div>
    <div class="row" style="justify-content:center;gap:8px">${[1,2,3,4,5,6].map(n=>`<button class="btn dicePick" data-n="${n}">${n}</button>`).join('')}</div>
@@ -21762,7 +21762,7 @@ function playConnect(){
       let ok=true;for(let k=0;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=R||cc<0||cc>=C||board[rr][cc]!==who){ok=false;break;}}
       if(ok)return true;}}return false;}
   function draw(msg){
-    view.innerHTML=`<div style="padding:14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
     <h2 style="text-align:center;margin:14px 0 4px">أربع في صف ${icon('connect',20)}</h2>
     <p class="muted" style="text-align:center">${msg||'دورك — اضغط عمودًا'}</p>
     <div style="display:grid;grid-template-columns:repeat(7,44px);gap:5px;justify-content:center;margin:14px 0;background:#1d4ed8;padding:10px;border-radius:8px;width:fit-content;margin-inline:auto">
