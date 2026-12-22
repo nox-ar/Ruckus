@@ -21658,7 +21658,7 @@ function renderWallet(){
       <span class="wallet-pack-coin">${icon('coins',32)}</span>
       <div class="grow"><b>${p.coins} Coins</b>${p.bonus?`<div>${p.base} + ${p.bonus}</div>`:''}</div>
       <button onclick="walletBuyPack('${p.id}')">SAR ${p.priceSar.toFixed(2)}</button></div>`).join('')}</div>
-   <p class="wallet-pay-note">الدفع الحقيقي غير مفعّل بعد — أسعار SAR للعرض، والضغط عليها ما يخصم ولا يضيف عملات.</p>
+   <p class="wallet-pay-note">${L('الدفع آمن عبر Gumroad بالبطاقة أو Apple Pay — اكتب يوزرك في Ruckus عند الدفع عشان توصلك العملات تلقائيًا.','Secure payment via Gumroad by card or Apple Pay — enter your Ruckus username at checkout so coins arrive automatically.')}</p>
    <button class="wallet-store-btn" onclick="walletVisitStore()">${icon('star',18)} Visit the store ${icon('star',18)}</button>
   </div>`;
   window.scrollTo(0,0);
