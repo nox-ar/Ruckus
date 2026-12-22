@@ -21085,7 +21085,7 @@ async function renderGames(){
   <div id="gameLobbySummary"><div class="card muted">جاري تحميل دعواتك ومبارياتك…</div></div>
   <div class="tabs">${['All','Board','Dice','Cards'].map(t=>`<button class="tab ${gameFilter===t?'on':''}" onclick="gameFilter='${t}';renderGames()">${t}</button>`).join('')}</div>
   <div class="game-grid" style="margin-top:10px">
-    ${shown.map(g=>`<div class="game-card" style="background:${g.bg}" onclick="openGameLobby('${g.id}')"><div class="gi">${icon(g.icon,40)}</div><b>${g.name}</b><div class="muted">لاعب حقيقي • ادعُ متابِعينك</div><div class="muted">${g.cat}</div></div>`).join('')}
+    ${shown.map(g=>`<div class="game-card" style="background:${g.bg};padding:0;overflow:hidden" onclick="openGameLobby('${g.id}')"><img src="/game-${g.id}.jpg" style="width:100%;height:110px;object-fit:cover;display:block"><div style="padding:10px"><b>${g.name}</b><div class="muted">لاعب حقيقي • ادعُ متابِعينك</div><div class="muted">${g.cat}</div></div></div>`).join('')}
   </div>`;
   try{
     const d=await fetchGameLobby();
