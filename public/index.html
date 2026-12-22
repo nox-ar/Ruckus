@@ -4553,6 +4553,15 @@ html[data-app-theme] .post-page-title,html[data-app-theme] .post-page-author{col
 html[data-app-theme] .post-page .opt{background:var(--at-surface2);color:var(--at-text);border-color:var(--at-border)}
 html[data-app-theme] .post-page .opt .fill{background:color-mix(in srgb,var(--at-primary) 28%,transparent)}
 html[data-app-theme] .blog-panel{background:var(--at-surface2);color:var(--at-text)}
+/* Blog paragraphs carry the author color inline (blogPanelHtml), which
+   outranks the themed panel color above: the two near-black palette inks
+   (#1c1c22 default, #5b1220) rendered black-on-dark on dark themes
+   (owner screenshot 2026-12-22). They are routed through --blog-ink*
+   variables so dark themes lift them to the theme text color; light
+   themes, the unthemed white panel and the editor preview keep the
+   original inks. Other author colors stay as chosen. */
+html:is([data-app-theme="rk-blue"],[data-app-theme="rk-hotpink"],[data-app-theme="rk-magenta"],[data-app-theme="rk-coral"],[data-app-theme="rk-night"],[data-app-theme="jeddah"],[data-app-theme="sadu"],[data-app-theme="riyadh"],[data-app-theme="lemon"],[data-app-theme="desert"],[data-app-theme="natgreen"]) .blog-panel{--blog-ink:var(--at-text);--blog-ink2:var(--at-text)}
+html[data-app-theme] .ed-screen .blog-panel{--blog-ink:#1c1c22;--blog-ink2:#5b1220}
 html[data-app-theme] .blog-block-wrap{background:var(--at-surface);border-bottom-color:var(--at-border);color:var(--at-text)}
 html[data-app-theme] .blog-toolbar{background:var(--at-surface);color:var(--at-text);border:1px solid var(--at-border)}
 html[data-app-theme] .blog-toolbar button{color:var(--at-text)}
@@ -11919,10 +11928,14 @@ function renderPollEditor(){
 }
 /* ---- Blog ---- */
 const BLOG_COLORS=['#1c1c22','#5b1220','#7c5cff','#0b84ff','#0a9d58','#e5484d','#f59e0b','#0fb5ba'];
+/* Near-black palette inks go through CSS variables so dark app themes can
+   lift them to the theme text color (see .blog-panel rules); everywhere
+   else the variable fallback is the original ink. */
+const BLOG_DARK_INK={'#1c1c22':'var(--blog-ink,#1c1c22)','#5b1220':'var(--blog-ink2,#5b1220)'};
 function blogPanelHtml(blocks){
   return `<div class="blog-panel">${(blocks||[]).map(b=>b.type==='image'
     ?`<img src="${b.image}" alt="">`
-    :`<p style="white-space:pre-wrap;margin:0 0 10px;color:${esc(b.format.color)};font-weight:${b.format.bold?800:400};font-style:${b.format.italic?'italic':'normal'};font-size:${b.format.size==='heading'?19:b.format.size==='large'?16:13.5}px">${esc(b.text)}</p>`).join('')}</div>`;
+    :`<p style="white-space:pre-wrap;margin:0 0 10px;color:${BLOG_DARK_INK[String(b.format.color||'').toLowerCase()]||esc(b.format.color)};font-weight:${b.format.bold?800:400};font-style:${b.format.italic?'italic':'normal'};font-size:${b.format.size==='heading'?19:b.format.size==='large'?16:13.5}px">${esc(b.text)}</p>`).join('')}</div>`;
 }
 function renderBlogEditor(){
   const d=ED.data;
