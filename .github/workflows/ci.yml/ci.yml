@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check server
+        run: node --check server.js
+      - name: Syntax check client script
+        run: |
+          python3 -c "
+          import re,pathlib
+          s=pathlib.Path('index.html').read_text()
+          pathlib.Path('/tmp/app.js').write_text(max(re.findall(r'<script>(.*?)</script>',s,re.S),key=len))"
+          node --check /tmp/app.js
+      - name: index.html matches public copy
+        run: diff -q index.html public/index.html
+      - name: Smoke test live site
+        run: |
+          sleep 60
+          curl -sf https://ruckusar.site/api/health
+          echo
