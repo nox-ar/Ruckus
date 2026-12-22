@@ -4084,8 +4084,10 @@ async function aiReply(history,user){
   return {error:errors.every(e=>e==='quota')?'quota':'unavailable'};
 }
 
-const aiImageLog=new Map(); // stricter per-member cap: image calls cost more than chat
-/* An explicit picture/design request goes to Gemini image generation;
+const aiImageLog=new Map(),aiLastLog=new Map();
+const AI_IMAGE_HOURLY_LIMIT=100; // generous free-provider cap, still stops abuse
+/* An explicit picture/design request goes to Pollinations (free, no key),
+   with Gemini image generation as fallback when its billing is enabled;
    ordinary talk about a picture stays a normal chat reply. The member's
    own words are the prompt, so Arabic subjects/styles/text survive. */
 function aiImagePrompt(requestText,history){
@@ -4110,6 +4112,48 @@ function aiImageAspectRatio(prompt){
   if(/(?:بانر|banner|عرضي|أفقي|افقي|يوتيوب|youtube|16\s*[:\/]\s*9)/i.test(prompt))return '16:9';
   if(/(?:بوستر|poster|غلاف\s*كتاب|3\s*[:\/]\s*4)/i.test(prompt))return '3:4';
   return '1:1';
+}
+
+function aiImageMime(buf){
+  if(!buf||buf.length<100||buf.length>6*1024*1024)return '';
+  return buf.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png'
+    :buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff?'image/jpeg'
+    :buf.subarray(0,4).toString('latin1')==='RIFF'&&buf.subarray(8,12).toString('latin1')==='WEBP'?'image/webp':'';
+}
+function aiImageDimensions(prompt){
+  const ratio=aiImageAspectRatio(prompt);
+  if(ratio==='9:16')return {width:720,height:1280};
+  if(ratio==='16:9')return {width:1280,height:720};
+  if(ratio==='3:4')return {width:768,height:1024};
+  return {width:1024,height:1024};
+}
+async function pollinationsImage(prompt){
+  const {width,height}=aiImageDimensions(prompt);
+  let lastError='unavailable';
+  for(const model of ['flux','turbo']){
+    try{
+      const params=new URLSearchParams({width:String(width),height:String(height),model,
+        seed:String(Math.floor(Math.random()*1000000000)),nologo:'true',private:'true',enhance:'true'});
+      const r=await fetch('https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?'+params,{
+        signal:AbortSignal.timeout(90000),
+        headers:{accept:'image/*','user-agent':'RuckusBot/1.0'}});
+      if(!r.ok){
+        console.error('pollinations image error',model,r.status);
+        lastError=r.status===429?'quota':'unavailable';
+        if(r.status===429)break; // do not hammer the free tier with a second model
+        continue;
+      }
+      const declared=Number(r.headers.get('content-length')||0);
+      if(declared>6*1024*1024){console.error('pollinations image too large',model,declared);continue;}
+      const buf=Buffer.from(await r.arrayBuffer());
+      const mime=aiImageMime(buf);
+      if(mime)return {image:'data:'+mime+';base64,'+buf.toString('base64'),caption:'تمام، سويتها لك'};
+      console.error('pollinations image invalid',model,r.headers.get('content-type'),buf.length);
+    }catch(e){
+      console.error('pollinations image fetch failed',model,e.message);
+    }
+  }
+  return {error:lastError};
 }
 async function geminiImage(prompt){
   const key=process.env.GEMINI_API_KEY;
@@ -4147,9 +4191,7 @@ async function geminiImage(prompt){
         if(!data||data.length>8000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))continue;
         let buf=null;try{buf=Buffer.from(data,'base64');}catch(e){}
         if(!buf||buf.length<100||buf.length>6*1024*1024)continue;
-        const mime=buf.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png'
-          :buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff?'image/jpeg'
-          :buf.subarray(0,4).toString('latin1')==='RIFF'&&buf.subarray(8,12).toString('latin1')==='WEBP'?'image/webp':'';
+        const mime=aiImageMime(buf);
         if(mime)return {image:'data:'+mime+';base64,'+data,caption:caption||'تمام، سويتها لك'};
       }
       console.error('gemini image empty',model);
@@ -4163,6 +4205,31 @@ async function geminiImage(prompt){
   if(errors.length&&errors.every(e=>e==='quota'))return {error:'quota'};
   return {error:'unavailable'};
 }
+
+/* Pollinations' anonymous tier is shared by server IP, so serialize image
+   jobs (one at a time, starts at least 5s apart) and cap the waiting queue.
+   Gemini only runs if the free provider fails and a key is configured;
+   without Gemini billing it simply fails through to the generic notice. */
+let aiImageQueue=Promise.resolve(),aiImagePending=0,aiImageLastStart=0;
+function aiGenerateImage(prompt){
+  if(aiImagePending>=20)return Promise.resolve({error:'busy'});
+  aiImagePending++;
+  const job=async()=>{
+    const wait=Math.max(0,5000-(now()-aiImageLastStart));
+    if(wait)await new Promise(r=>setTimeout(r,wait));
+    aiImageLastStart=now();
+    const free=await pollinationsImage(prompt);
+    if(free.image)return free;
+    if(process.env.GEMINI_API_KEY){
+      const gemini=await geminiImage(prompt);
+      if(gemini.image)return gemini;
+    }
+    return {error:free.error==='quota'?'quota':'unavailable'};
+  };
+  const run=aiImageQueue.then(job,job);
+  aiImageQueue=run.then(()=>{},()=>{});
+  return run.finally(()=>{aiImagePending--;});
+}
 function aiNotice(userId,kind,text,post){
   const k=userId+':'+kind,t=now();
   if(t-(aiNoticeLog.get(k)||0)<60000)return;
@@ -4173,37 +4240,37 @@ function aiNotice(userId,kind,text,post){
 async function maybeAiReply(user,history,post,typingKey,scope='',requestText=''){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
   const imagePrompt=aiImagePrompt(requestText,history);
-  if(imagePrompt&&!process.env.GEMINI_API_KEY)
-    return aiNotice(user.id,'imagenokey'+scope,'تصميم الصور مو مفعّل عندي الحين',post);
-  if(!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
+  if(!imagePrompt&&!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
     return aiNotice(user.id,'nokey'+scope,'أنا '+aiBotNameFor(user.id)+' بس الشات مو مفعّل بعد، جرّب بعدين',post);
   const t=now();
   const log=(aiChatLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
-  if((log.length&&t-log[log.length-1]<3000)||log.length>=30)
+  if(t-(aiLastLog.get(user.id)||0)<3000||(!imagePrompt&&log.length>=30))
     return aiNotice(user.id,'rate'+scope,'على مهلك عليّ شوي، وصلت حد رسايلك معي هالساعة',post);
   if(imagePrompt){
     const imageLog=(aiImageLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
-    if(imageLog.length>=10)
+    if(imageLog.length>=AI_IMAGE_HOURLY_LIMIT)
       return aiNotice(user.id,'imagerate'+scope,'خلص حد الصور هالساعة، جرّب بعد شوي',post);
+    imageLog.push(t); // reserve the slot; released below if generation fails
     aiImageLog.set(user.id,imageLog);
+  }else{
+    log.push(t);aiChatLog.set(user.id,log);
   }
-  log.push(t);aiChatLog.set(user.id,log);
+  aiLastLog.set(user.id,t);
   let typingTimer=null;
   if(typingKey){setTyping(typingKey,bot.id,true);
     typingTimer=setInterval(()=>setTyping(typingKey,bot.id,true),3000);}
   try{
     if(imagePrompt){
-      const out=await geminiImage(imagePrompt);
-      if(out.image){
-        const done=(aiImageLog.get(user.id)||[]).filter(ts=>now()-ts<3600e3);
-        done.push(now());aiImageLog.set(user.id,done);
-        post({text:out.caption,image:out.image});
+      const out=await aiGenerateImage(imagePrompt);
+      if(out.image)post({text:out.caption,image:out.image});
+      else{
+        const reserved=aiImageLog.get(user.id)||[];
+        const at=reserved.indexOf(t); if(at>=0)reserved.splice(at,1);
+        aiImageLog.set(user.id,reserved);
+        if(out.error==='quota'||out.error==='busy')
+          aiNotice(user.id,'imagequota'+scope,'الصور مضغوطة الحين، جرّب بعد شوي',post);
+        else aiNotice(user.id,'imagedown'+scope,'ما قدرت أصممها الحين، جرّب بعد شوي',post);
       }
-      else if(out.error==='billing')
-        aiNotice(user.id,'imagebilling'+scope,'هههه ما اقدر أصمم الحين، تصميم الصور يحتاج تفعيل فوترة مشروع Gemini، مو خلص حد اليوم',post);
-      else if(out.error==='quota')
-        aiNotice(user.id,'imagequota'+scope,'خلص حد الصور عندي اليوم، أرجع بكرة',post);
-      else aiNotice(user.id,'imagedown'+scope,'ما قدرت أصممها الحين، جرّب بعد شوي',post);
       return;
     }
     const out=await aiReply(history,user);
