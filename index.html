@@ -8527,8 +8527,8 @@ async function checkPurchaseNotice(){
     if(Date.now()-tx.createdAt>864e5)return;
     const ov=document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:24px';
-    ov.innerHTML=`<div style="width:min(340px,100%);text-align:center;background:rgba(20,16,48,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.55);border-radius:28px;padding:24px 20px;color:var(--fg,#fff);text-shadow:0 1px 8px rgba(0,0,0,.35);box-shadow:0 20px 60px rgba(0,0,0,.25)">
-      <img src="${RIYAL_COIN}" style="width:84px;height:84px">
+    ov.innerHTML=`<div style="width:min(430px,100%);text-align:center;background:rgba(20,16,48,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.55);border-radius:28px;padding:24px 20px;color:var(--fg,#fff);text-shadow:0 1px 8px rgba(0,0,0,.35);box-shadow:0 20px 60px rgba(0,0,0,.25)">
+      <img src="${RIYAL_COIN}" style="width:64px;height:64px">
       <h3 style="margin:10px 0">${L('تم الشراء بنجاح 🎉','Purchase successful 🎉')}</h3>
       <p style=\"margin:0 0 20px\">${L('انضافت '+tx.amount+' ريال لمحفظتك، بتلقاها هناك.','Added '+tx.amount+' coins to your wallet.')}</p>
       <div style="display:flex;gap:8px"><button class="btn gold" style="flex:1;border-radius:14px;padding:14px" id="purchaseGoWallet">${L('المحفظة','Wallet')}</button>
