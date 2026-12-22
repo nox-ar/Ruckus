@@ -416,7 +416,7 @@ button.big-card{width:100%;border:none;text-align:start;font:inherit;cursor:poin
 .live-tag{background:#e5484d;color:#fff;font-size:calc(9px*var(--fs,1));font-weight:900;border-radius:5px;padding:2px 6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 12px}
 /* floating community bottom bar: dark capsule, Menu / Online / + / Chats / Me */
-.floatbar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:min(96vw,480px);background:rgba(43,43,46,.97);border:1px solid #ffffff14;border-radius:8px;display:grid;grid-template-columns:1fr 1.15fr .95fr 1fr 1fr;align-items:center;padding:8px 10px 7px;z-index:55;box-shadow:0 14px 38px #000c;backdrop-filter:blur(14px)}
+.floatbar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:min(96vw,480px);background:rgba(43,43,46,.97);border:1px solid #ffffff14;border-radius:999px;display:grid;grid-template-columns:1fr 1.15fr .95fr 1fr 1fr;align-items:center;padding:8px 10px 7px;z-index:55;box-shadow:0 14px 38px #000c;backdrop-filter:blur(14px)}
 .floatbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 0 0;font-size:calc(11px*var(--fs,1));font-weight:600;color:#fff;line-height:1.15;min-width:0}
 .floatbar .fb-ic{position:relative;height:38px;display:flex;align-items:center;justify-content:center;color:#d9d9de}
 .floatbar .fb-dot{position:absolute;top:1px;right:-3px;width:13px;height:13px;border-radius:50%;background:#ff2d3f;border:2px solid #2b2b2e;z-index:3}
@@ -4786,7 +4786,7 @@ html.ruckus-test #splash .splash-dua::after{display:none}
    filled capsule behind its icon, press compresses then rebounds with a
    soft wave. Background stays near-solid (no backdrop-filter) so iOS
    never repaint-lags it while scrolling. */
-#nav{bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:456px;padding:7px 6px;border:1px solid #ffffff2b;border-radius:8px;background:linear-gradient(180deg,#ffffff1a,#ffffff07),#111827f2;box-shadow:0 18px 44px #000a,inset 0 1px 0 #ffffff2e}
+#nav{bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:456px;padding:7px 6px;border:1px solid #ffffff2b;border-radius:999px;background:linear-gradient(180deg,#ffffff1a,#ffffff07),#111827f2;box-shadow:0 18px 44px #000a,inset 0 1px 0 #ffffff2e}
 html[data-app-theme] #nav{background:linear-gradient(180deg,#ffffff1a,#ffffff07),#111827f2;border-color:#ffffff2b}
 #app{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 #nav button{color:#c7cede;font-size:calc(11px*var(--fs,1));font-weight:650;padding:2px 0 3px;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
