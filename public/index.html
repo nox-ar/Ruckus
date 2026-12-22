@@ -12483,7 +12483,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
       <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15)}</span>`:''}</div></div>
-      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)} 🤖" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img class="ai-robot" src="/ai-robot.png?v=1" alt=""><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
+      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img class="ai-robot" src="/ai-robot.png?v=1" alt=""><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
       <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
@@ -13643,9 +13643,9 @@ async function renderChats(fresh=false){
   <div class="gc-live-row">${live.map(liveCardGc).join('')}</div>`:''}
   <div class="gc-sec"><h2>${L('المحادثات','Conversations','Conversaciones')}</h2>
     <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
-  ${boot&&boot.aiBot?`<button data-search="جوجو ذكاء اصطناعي jojo ai" onclick="openDM(${boot.aiBot.id})" style="display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:4px 12px 12px;padding:12px;border-radius:8px;border:1px solid var(--at-border,#ffffff22);background:var(--at-surface2,#241a4d);color:var(--at-text,#fff);cursor:pointer;text-align:right;font:inherit">
-    <img src="${esc(boot.aiBot.avatar||'')}" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none">
-    <span style="flex:1;min-width:0"><b style="font-size:16px">${esc(boot.aiBot.name)} 🤖</b><br>
+  ${boot&&boot.aiBot?`<button data-search="Ai Ruckus جوجو ذكاء اصطناعي jojo ai" onclick="openDM(${boot.aiBot.id})" style="display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:4px 12px 12px;padding:12px;border-radius:8px;border:1px solid var(--at-border,#ffffff22);background:var(--at-surface2,#241a4d);color:var(--at-text,#fff);cursor:pointer;text-align:right;font:inherit">
+    <img src="${esc(boot.aiBot.avatar||'')}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+    <span style="flex:1;min-width:0"><b style="font-size:16px">${esc(boot.aiBot.name)}</b><br>
     <span style="color:var(--at-muted,#b9b0d8);font-size:13px">${L('مساعد ذكاء اصطناعي — سولف معه خاص أو منشنه بالشات','AI assistant — DM it or @mention it in chat','Asistente de IA — escríbele o menciónalo en el chat')}</span></span>
     ${icon('chev',18)}</button>`:''}
   <div>${mcListHtml(rooms,dms,null,true,groups)}</div>
@@ -16114,6 +16114,7 @@ async function openDmSettings(userId,cid=null){
       ${chip(o,memberDisplayName(o),`openChatProfile(${o.id},${cid||'null'})`)}
       <button class="room-member-chip" onclick="dmSettingsPlus(${userId},${cid||'null'})"><span class="room-invite-dot">${icon('plus',22)}</span><span class="nm">${L('إضافة','Add')}</span></button>
     </div>
+    ${o.isAiBot?`<div class="room-set-group">${row('edit',L('اسم البوت عندك','Bot name for you'),esc(memberDisplayName(o)),'renameAiBot('+userId+','+(cid||'null')+')')}</div>`:''}
     <div class="room-set-group">
       ${row('search',L('بحث في الشات','Search in chat'),'','openDmSearch('+userId+','+(cid||'null')+')')}
       ${row('star',L('الرسائل المفضلة','Favorite messages'),'','openDmFavMessages('+userId+','+(cid||'null')+')')}
@@ -16133,6 +16134,22 @@ async function openDmSettings(userId,cid=null){
     <div style="height:30px"></div>
   </div>`;
   window.scrollTo(0,0);
+}
+function renameAiBot(userId,cid){
+  const cur=(boot&&boot.aiBot&&boot.aiBot.customName)||'';
+  openSheet(`<h3>${icon('edit',18)} ${L('اسم البوت عندك','Bot name for you')}</h3>
+    <p style="color:#666;font-size:14px;margin:4px 0 12px">${L('سمّه بكيفك، الاسم يبان عندك بس. اتركه فاضي يرجع Ai Ruckus','Name it your way — only you see it. Leave empty for Ai Ruckus')}</p>
+    <input id="aiBotNameInp" maxlength="30" value="${esc(cur)}" placeholder="Ai Ruckus" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:8px;font:inherit;font-size:16px;box-sizing:border-box">
+    <button class="btn block" style="margin-top:12px" onclick="saveAiBotName(${userId},${cid||'null'})">${L('حفظ','Save')}</button>`);
+  setTimeout(()=>{const i=document.getElementById('aiBotNameInp');if(i)i.focus();},50);
+}
+async function saveAiBotName(userId,cid){
+  const name=(document.getElementById('aiBotNameInp')||{}).value||'';
+  try{const r=await api('/api/profile/ai-bot-name',{method:'POST',body:JSON.stringify({name})});
+    if(boot&&boot.aiBot){boot.aiBot.name=r.name;boot.aiBot.customName=r.aiBotName;}
+    if(me)me.aiBotName=r.aiBotName;
+    closeSheet();toast(L('انحفظ الاسم','Name saved'));openDmSettings(userId,cid);
+  }catch(e){toast(e.message);}
 }
 function dmSettingsPlus(userId,cid){
   openSheet(`<h3>${icon('plus',18)} ${L('إضافة','Add')}</h3>
