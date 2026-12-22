@@ -9242,9 +9242,11 @@ async function enablePushFromPrompt(btn){
 
 let notifState={cid:null,filter:'all'};
 /* Chat-related notifications never sit in the list (owner rule) —
-   only a mention does, and tapping it lands on the mention message.
-   The rest still arrive as Push and live in My Chats. The server
-   already keeps them out; this guards any stale cached rows. */
+   only a standalone mention does, and tapping it lands on the
+   mention message. A quote reply is Push-only even when it also
+   mentions the quoted member. The rest still arrive as Push and
+   live in My Chats. The server already keeps them out; this guards
+   any stale cached rows. */
 const CHAT_NOTIF_TYPES=new Set(['dm','room-message','group-message','reply',
   'room-invite','dm-invite','dm-invite-accepted','group-invite',
   'group-invite-accepted','group-invite-declined','live-invite','live-invite-declined']);
