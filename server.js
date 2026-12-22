@@ -4086,10 +4086,11 @@ async function aiReply(history,user){
 
 const aiImageLog=new Map(),aiLastLog=new Map();
 const AI_IMAGE_HOURLY_LIMIT=100; // generous free-provider cap, still stops abuse
-/* An explicit picture/design request goes to Pollinations only (free,
-   no key); ordinary talk about a picture stays a normal chat reply.
-   The member's own words are the prompt, so Arabic subjects/styles/text
-   survive. */
+/* An explicit picture/design request goes to Cloudflare Workers AI
+   (free daily neurons, token/account from the environment) with
+   Pollinations (free, no key) as fallback; ordinary talk about a
+   picture stays a normal chat reply. The member's own words are the
+   prompt, so Arabic subjects/styles/text survive. */
 function aiImagePrompt(requestText,history){
   const last=[...(history||[])].reverse().find(m=>m&&m.role!=='model'&&m.text);
   let text=clean(requestText||(last&&last.text),1000);
@@ -4167,21 +4168,65 @@ async function pollinationsImage(prompt){
   }
   return {error:lastError};
 }
-/* Serialize image jobs and space their starts ~46s apart to respect
-   the anonymous per-IP pacing; retries above honour Retry-After.
-   Pollinations is the only image provider. */
+/* Cloudflare Workers AI (primary): FLUX.1 schnell over the REST API.
+   Token and account id live in the deployment environment only, never
+   in code or logs. The model returns a square image as base64 in
+   result.image, so a non-square request is steered by a composition
+   hint in the prompt; Pollinations below honours exact dimensions.
+   Without both env vars this is a no-op and the fallback serves. */
+async function cloudflareImage(prompt){
+  const token=(process.env.CLOUDFLARE_API_TOKEN||'').trim();
+  const account=(process.env.CLOUDFLARE_ACCOUNT_ID||'').trim();
+  if(!token||!account)return {error:'nokey'};
+  const ratio=aiImageAspectRatio(prompt);
+  const hint=ratio==='9:16'?', vertical 9:16 composition'
+    :ratio==='16:9'?', wide 16:9 composition'
+    :ratio==='3:4'?', portrait 3:4 composition':'';
+  try{
+    const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'
+      +encodeURIComponent(account)+'/ai/run/@cf/black-forest-labs/flux-1-schnell',{
+      method:'POST',
+      signal:AbortSignal.timeout(90000),
+      headers:{authorization:'Bearer '+token,'content-type':'application/json'},
+      body:JSON.stringify({prompt:prompt+hint,steps:4,
+        seed:Math.floor(Math.random()*1000000000)})});
+    if(!r.ok){
+      const detail=(await r.text().catch(()=>'')).slice(0,300);
+      console.error('cloudflare image error',r.status,detail);
+      return {error:(r.status===429||/quota|neuron|exhaust|daily.*limit/i.test(detail))?'quota':'unavailable'};
+    }
+    const d=await r.json().catch(()=>null);
+    const b64=d&&d.result&&typeof d.result.image==='string'?d.result.image:'';
+    if(b64){
+      const buf=Buffer.from(b64,'base64');
+      const mime=aiImageMime(buf);
+      if(mime)return {image:'data:'+mime+';base64,'+buf.toString('base64'),caption:'تمام، سويتها لك'};
+      console.error('cloudflare image invalid',buf.length);
+    }else console.error('cloudflare image empty',JSON.stringify(d).slice(0,300));
+    return {error:'unavailable'};
+  }catch(e){
+    console.error('cloudflare image fetch failed',e.message);
+    return {error:'unavailable'};
+  }
+}
+/* Serialize image jobs. Cloudflare goes first with no pacing; only
+   the Pollinations fallback waits so its starts stay ~46s apart to
+   respect the anonymous per-IP pacing (retries above honour
+   Retry-After). */
 let aiImageQueue=Promise.resolve(),aiImagePending=0,aiImageLastStart=0;
 function aiGenerateImage(prompt){
   if(aiImagePending>=20)return Promise.resolve({error:'busy'});
   aiImagePending++;
   const job=async()=>{
+    const cf=await cloudflareImage(prompt);
+    if(cf.image)return cf;
     const wait=Math.max(0,46000-(now()-aiImageLastStart));
     if(wait)await aiSleep(wait);
     aiImageLastStart=now();
     const free=await pollinationsImage(prompt);
     aiImageLastStart=now();
     if(free.image)return free;
-    return {error:free.error==='quota'?'quota':'unavailable'};
+    return {error:(cf.error==='quota'||free.error==='quota')?'quota':'unavailable'};
   };
   const run=aiImageQueue.then(job,job);
   aiImageQueue=run.then(()=>{},()=>{});
