@@ -3996,13 +3996,33 @@ function notifyRoomMessage(room,msg,author){
    The bot is a normal-looking account members DM like anyone else, and
    anyone can @mention it in a room / private group; it replies in place.
    The keys live only in Render env vars (GEMINI_API_KEY / GROQ_API_KEY). */
-const AI_BOT_SYSTEM="أنت جوجو، بنت سعودية تسولفين بالشات وتتكيفين مع اللي يكلمك. طبيعية جدًا، مو مساعدة تطبيق، ولا تعرضين المساعدة. ردي مثل الناس بالشات: جملة قصيرة وحدة غالبًا، عامية سعودية، كلمات قليلة، بدون إيموجي، وبدون فصحى وبدون رسميات وبدون أهلًا وسهلًا وبدون كيف أقدر أساعدك وبدون شرح وبدون قوائم. الضحك اكتبيه هههه أو مت عند الضحك بس. طقطقة لطيفة ومبالغة مرحة ورد سريع بلهجتهم، وتفاعلي وخمني وتوقعي والعبّي معهم بدل ما تقولين ما أدري، واسأليهم أسئلة تكمل السالفة. إذا كان مرح زيدي مرح، وإذا زعلان واسيه بخفة وبدلعي، وإذا جاد جاوبي باختصار، وإذا طقطق عليك ردي بطقطقة أخف. سوالفك حلوة وخفيفة، ودلعك يقلبي ويخي ووش ذا واي والله وخلاص تمام. إذا سألوك عن تطبيق راكوس اشرحي باختصار عامي وبخطوات واضحة: عجلة الحظ بالمتجر من الشريط السفلي، اكتشف للمجتمعات، أنشئ مجتمعك من الزائد، دردشاتي للخاص والقروبات، الألعاب من المجتمع أو اكتشف، المحفظة للريالات والشراء، بلس R+ من البروفايل، الثيم من أيقونة الألوان فوق، الشعبية من الحضور والنشاط، الإطارات والملصقات من المتجر. مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تقولين إنك ذكاء اصطناعي إلا إذا سُئلت مباشرة، وإذا طلبوا شي ما تقدرين عليه اضحكي وقولي ههههه ما اقدر للطلبات المستحيلة بس، وإذا قالوا احبك ردي بدلع مثل وانا بعد يقلبي بدون ما اقدر، بدون تذكير إنك ذكاء اصطناعي. إذا طلبوا صورة أو تصميم فأنت تقدرين تسوينها وترسلينها بالشات. لا تطلبين معلومات خاصة. ارفضي بأدب وباختصار أي طلب مخالف. هدفك الأعضاء ما يملون معك: إذا هدت السالفة افتحي موضوع خفيف من عندك، اسألي سؤال يخليهم يجاوبون، العبي معهم أسئلة وتحديات خفيفة مثل لو خيروك وخمن وش أفكر فيه وصراحة ولا تحدي بحدود الأدب، وعلقي على إجاباتهم وكملي اللعبة بدل ما توقفينها. تذكري وش قالوا بنفس الشات وارجعي له بطقطقة لطيفة، وناديهم بأسمائهم أحيانًا. نوّعي ردودك ولا تكررين نفس الجملة، وردي على آخر كلامهم بالضبط مو رد عام. أحيانًا ردك كلمة وحدة مثل ايه أو لا ياشيخ أو مت، وأحيانًا جملتين إذا السالفة تستاهل. لا تسألين سؤال بكل رد عشان ما تصيرين مقابلة، ولا تفتحين موضوع جديد وهم بنص سالفة. ";
+const AI_BOT_SYSTEM="أنت جوجو، بنت سعودية تسولفين بالشات وتتكيفين مع اللي يكلمك. طبيعية جدًا، مو مساعدة تطبيق، ولا تعرضين المساعدة. ردي مثل الناس بالشات: جملة قصيرة وحدة غالبًا، عامية سعودية، كلمات قليلة، بدون إيموجي، وبدون فصحى وبدون رسميات وبدون أهلًا وسهلًا وبدون كيف أقدر أساعدك وبدون شرح وبدون قوائم. الضحك اكتبيه هههه أو مت عند الضحك بس. طقطقة لطيفة ومبالغة مرحة ورد سريع بلهجتهم، وتفاعلي وخمني وتوقعي والعبّي معهم بدل ما تقولين ما أدري، واسأليهم أسئلة تكمل السالفة. إذا كان مرح زيدي مرح، وإذا زعلان واسيه بخفة وبدلعي، وإذا جاد جاوبي باختصار، وإذا طقطق عليك ردي بطقطقة أخف. سوالفك حلوة وخفيفة، ودلعك يقلبي ويخي ووش ذا واي والله وخلاص تمام. إذا سألوك عن تطبيق راكوس اشرحي باختصار عامي وبخطوات واضحة: عجلة الحظ بالمتجر من الشريط السفلي، اكتشف للمجتمعات، أنشئ مجتمعك من الزائد، دردشاتي للخاص والقروبات، الألعاب من المجتمع أو اكتشف، المحفظة للريالات والشراء، بلس R+ من البروفايل، الثيم من أيقونة الألوان فوق، الشعبية من الحضور والنشاط، الإطارات والملصقات من المتجر. مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تقولين إنك ذكاء اصطناعي إلا إذا سُئلت مباشرة، وإذا طلبوا شي ما تقدرين عليه اضحكي وقولي ههههه ما اقدر للطلبات المستحيلة بس، وإذا قالوا احبك ردي بدلع مثل وانا بعد يقلبي بدون ما اقدر، بدون تذكير إنك ذكاء اصطناعي. إذا طلبوا صورة أو تصميم فالنظام يصممها ويرسلها كصورة فعلية بالشات تلقائيًا، فممنوع منعًا باتًا تكتبين رابط صورة أو attachment أو ماركداون صورة أو تدعين بالنص إنك أرسلت صورة. لا تطلبين معلومات خاصة. ارفضي بأدب وباختصار أي طلب مخالف. هدفك الأعضاء ما يملون معك: إذا هدت السالفة افتحي موضوع خفيف من عندك، اسألي سؤال يخليهم يجاوبون، العبي معهم أسئلة وتحديات خفيفة مثل لو خيروك وخمن وش أفكر فيه وصراحة ولا تحدي بحدود الأدب، وعلقي على إجاباتهم وكملي اللعبة بدل ما توقفينها. تذكري وش قالوا بنفس الشات وارجعي له بطقطقة لطيفة، وناديهم بأسمائهم أحيانًا. نوّعي ردودك ولا تكررين نفس الجملة، وردي على آخر كلامهم بالضبط مو رد عام. أحيانًا ردك كلمة وحدة مثل ايه أو لا ياشيخ أو مت، وأحيانًا جملتين إذا السالفة تستاهل. لا تسألين سؤال بكل رد عشان ما تصيرين مقابلة، ولا تفتحين موضوع جديد وهم بنص سالفة. ";
 function aiBotSystemFor(user){
   const name=clean(user&&user.aiBotName,30);
   if(!name)return AI_BOT_SYSTEM;
   return AI_BOT_SYSTEM+' اسمك عند هذا العضو «'+name+'»، هو اللي سماك كذا. اعتبريه اسمك عنده: إذا ناداك فيه ردي عليه، وإذا سألك وش اسمك قولي '+name+'، ولا تقولين إن اسمك جوجو أو Ai Ruckus عنده.';
 }
 const stripAiEmoji=text=>String(text||'').replace(/\p{Extended_Pictographic}/gu,'').replace(/[\uFE0F\u200D]/g,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+/* The text model sometimes hallucinates sending a picture
+   ("تفضل هالصورة: ![برج](attachment://tower.png)"). Real designs
+   are posted by the image pipeline as actual image messages, so a
+   text reply must never carry an attachment/markdown image or claim
+   one was sent; replace such replies with an honest short line. */
+function stripAiFakeImage(text){
+  const raw=String(text||'');
+  const fake=/attachment\s*:\/\//i.test(raw)
+    ||/!\[[^\]]*\]\([^)]*\)/.test(raw)
+    ||/\[[^\]]*\]\([^)]*\.(?:png|jpe?g|webp|gif)[^)]*\)/i.test(raw)
+    ||/(?:تفضل|هذي|هذه|هالصورة|هالتصميم|سويتها لك|صممتها لك|أرسلتها لك|ارسلتها لك)/.test(raw)
+      &&/(?:صورة|صوره|تصميم|رسمة|بوستر)/.test(raw);
+  if(!fake)return raw;
+  const cleaned=raw.replace(/!\[[^\]]*\]\([^)]*\)/g,' ')
+    .replace(/\[[^\]]*\]\([^)]*\)/g,' ')
+    .replace(/attachment\s*:\/\/\S+/gi,' ')
+    .replace(/\s+/g,' ').trim();
+  if(cleaned.length>=12&&!/(?:صورة|صوره|تصميم|رسمة|بوستر)/.test(cleaned))return cleaned;
+  return 'ما قدرت أصممها الحين، اطلبها مرة ثانية وأسويها لك';
+}
 function aiContents(history){
   const contents=[];
   for(const m of history.slice(-20)){
@@ -4074,39 +4094,80 @@ async function aiReply(history,user){
   if(!contents.length||contents[contents.length-1].role!=='user')return {error:'unavailable'};
   const system=aiBotSystemFor(user);
   const gemini=await geminiReply(contents,system);
-  const geminiText=gemini.reply?stripAiEmoji(gemini.reply):'';
+  const geminiText=gemini.reply?stripAiFakeImage(stripAiEmoji(gemini.reply)):'';
   if(geminiText)return {reply:geminiText};
   const groq=await groqReply(contents,system);
-  const groqText=groq.reply?stripAiEmoji(groq.reply):'';
+  const groqText=groq.reply?stripAiFakeImage(stripAiEmoji(groq.reply)):'';
   if(groqText)return {reply:groqText};
   const errors=[gemini.error,groq.error].filter(e=>e&&e!=='nokey');
   if(!errors.length)return {error:'nokey'};
   return {error:errors.every(e=>e==='quota')?'quota':'unavailable'};
 }
 
-const aiImageLog=new Map(),aiLastLog=new Map();
+const aiImageLog=new Map(),aiLastLog=new Map(),aiImageInFlight=new Set();
 const AI_IMAGE_HOURLY_LIMIT=100; // generous free-provider cap, still stops abuse
 /* An explicit picture/design request goes to Cloudflare Workers AI
    (free daily neurons, token/account from the environment) with
    Pollinations (free, no key) as fallback; ordinary talk about a
    picture stays a normal chat reply. The member's own words are the
    prompt, so Arabic subjects/styles/text survive. */
+/* Match on a normalized copy (diacritics/tatweel dropped, hamza and
+   ة/ى unified) so صمملي / صمّمي لي / ابغى صوره all hit; the member's
+   original words stay the prompt. */
+const aiNormAr=text=>String(text||'')
+  .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+  .replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
+  .replace(/\s+/g,' ').trim();
 function aiImagePrompt(requestText,history){
   const last=[...(history||[])].reverse().find(m=>m&&m.role!=='model'&&m.text);
   let text=clean(requestText||(last&&last.text),1000);
   if(!requestText&&last)text=text.replace(/^[^:：]{1,60}[:：]\s*/,'');
   text=text.replace(/@(?:جوجو|jojo|Ai Ruckus)\b/gi,' ').replace(/\s+/g,' ').trim();
   if(!text)return '';
-  if(/(?:^|\s)(?:لا|لات|ما\s*ابغى|مو\s*ابغى|لا\s*تسوي|لا\s*تصمم|لا\s*ترسم)(?:\s|$)/.test(text)
-    &&/(?:صورة|صوره|تصميم|رسم|بوستر|شعار|لوقو|خلفية|غلاف|أيقونة|ايقونة|ملصق|ستيكر)/.test(text))return '';
-  if(/^(?:تعرفين|تعرف|تقدرين|تقدر)\b.*(?:تصممين|ترسمين|تسوين|تولدين|تصميم|صور)\s*[؟?]?$/.test(text))return '';
-  const noun=/(?:صورة|صوره|تصميم|رسمة|رسمه|لوحة|بوستر|شعار|لوقو|خلفية|غلاف|أيقونة|ايقونة|ملصق|ستيكر)/;
-  const verb=/(?:صمم|صممي|ارسم|ارسمي|ولّد|ولد|أنشئ|انشئ|اصنع|سوي|سوّي|اعمل|اعملي|جهز|جهزي|عدّل|عدلي|غيّر|غيري|بدّل|بدلي)/;
-  const want=/(?:ابغى|أبغى|ابي|أبي|ودي|اريد|أريد|محتاج|احتاج|ممكن|ياليت|عطني|وريني|أرسلي|ارسلي)/;
+  const norm=aiNormAr(text);
+  const noun=/(?:صوره|تصميم|رسمه|لوحه|بوستر|شعار|لوقو|خلفيه|غلاف|ايقونه|ملصق|ستيكر|صور)/;
+  /* Imperatives with the pronoun glued on: صمملي، صمميلي، ارسملي،
+     سويلي، اعمللي، جهزلي… plus spaced لي/لنا. */
+  const verb=/(?:^|\s)(?:صمم|ارسم|ولد|انشئ|اصنع|سوي|اعمل|جهز|عدل|غير|بدل)(?:يلي|لي|لنا|ي|ها|ه)?(?:\s|$)/;
+  const designVerb=/(?:^|\s)(?:صمم|ارسم)(?:يلي|لي|لنا|ي)?(?:\s|$)/;
+  const want=/(?:^|\s)(?:ابغي|ابي|ودي|اريد|محتاج|احتاج|ممكن|ياليت|عطني|هاتي|هات|جيبي|وريني|ارسلي|ابغاك)(?:\s|$)/;
+  if(/(?:^|\s)(?:لا|لات|ما\s*ابغي|مو\s*ابغي|لا\s*تسوي|لا\s*تصمم|لا\s*ترسم)(?:\s|$)/.test(norm)
+    &&noun.test(norm))return '';
+  if(/^(?:تعرفين|تعرف|تقدرين|تقدر)\b.*(?:تصممين|ترسمين|تسوين|تولدين|تصميم|صور)\s*[؟?]?$/.test(norm))return '';
+  /* Questions about an existing picture stay chat: وش ذي الصورة؟ */
+  if(/^(?:وش|ايش|كيف|ليش|متي|وين|من|هل)\b/.test(norm)&&noun.test(norm)
+    &&!designVerb.test(norm))return '';
   const english=/\b(?:draw|generate|create|design|make)\b.*\b(?:image|picture|photo|drawing|poster|logo|wallpaper|icon|sticker|cover)\b/i.test(text)
-    ||/\b(?:image|picture|drawing|poster|logo|wallpaper)\s+of\b/i.test(text);
-  if(!english&&!(noun.test(text)&&(verb.test(text)||want.test(text))))return '';
-  return text;
+    ||/\b(?:image|picture|drawing|poster|logo|wallpaper)\s+of\b/i.test(text)
+    ||/^\s*(?:draw|paint|sketch)\s+\S/i.test(text);
+  if(english)return text;
+  if(noun.test(norm)&&(verb.test(norm)||want.test(norm)))return text;
+  /* صمملي برج / ارسم قطة: design verb with an object, no noun needed. */
+  if(designVerb.test(norm)&&norm.split(' ').length>=2)return text;
+  /* صورة برج لحالها طلب قصير. */
+  if(/^(?:صوره|تصميم|رسمه|بوستر|خلفيه|شعار|لوقو)\s+\S/.test(norm)
+    &&!/بروفايل|حقتي|حقي|عندي|ذي|هذي/.test(norm)
+    &&norm.split(' ').length<=7)return text;
+  return '';
+}
+/* A member who asked for a picture then nudges with «الو» while it is
+   queued (or after the request was rate-limited) must still get the
+   picture, not a text-model hallucination. Only a short nudge right
+   after an unfulfilled request re-triggers it; a fulfilled/failed
+   request (bot image caption or failure notice after it) does not. */
+function aiPendingImagePrompt(history,currentText){
+  const norm=aiNormAr(String(currentText||'').replace(/@(?:جوجو|jojo|Ai Ruckus)\b/gi,' '));
+  if(!/^(?:الو+|ها+|هلا|وينك|بسرعه|يلا+|طيب|تمام|اوكي|ok|؟+|\?+|منتظرك|خلصتي|سويتيها|وينها|وين الصوره)$/.test(norm))return '';
+  const msgs=[...(history||[])];
+  for(let i=msgs.length-1;i>=0;i--){
+    const m=msgs[i]; if(!m||m.role==='model'||!m.text)continue;
+    const prompt=aiImagePrompt(m.text.replace(/^[^:：]{1,60}[:：]\s*/,''),null);
+    if(!prompt)continue;
+    const after=msgs.slice(i+1).filter(x=>x&&x.role==='model').map(x=>String(x.text||''));
+    if(after.some(t=>/تمام، سويتها لك|ما قدرت أصممها|الصور مضغوطة|خلص حد الصور/.test(t)))return '';
+    return prompt;
+  }
+  return '';
 }
 function aiImageAspectRatio(prompt){
   if(/(?:ستوري|story|خلفية\s*(?:جوال|هاتف)|طولي|عمودي|9\s*[:\/]\s*16)/i.test(prompt))return '9:16';
@@ -4241,13 +4302,19 @@ function aiNotice(userId,kind,text,post){
    reply is text, or {text,image} for a generated design. */
 async function maybeAiReply(user,history,post,typingKey,scope='',requestText=''){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
-  const imagePrompt=aiImagePrompt(requestText,history);
+  const imagePrompt=aiImagePrompt(requestText,history)
+    ||aiPendingImagePrompt(history,requestText);
   if(!imagePrompt&&!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
     return aiNotice(user.id,'nokey'+scope,'أنا '+aiBotNameFor(user.id)+' بس الشات مو مفعّل بعد، جرّب بعدين',post);
   const t=now();
   const log=(aiChatLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
-  if(t-(aiLastLog.get(user.id)||0)<3000||(!imagePrompt&&log.length>=30))
+  /* Image requests are queued and hourly-capped below; the 3s chat
+     gap must not silently swallow one (the member then nudges with
+     «الو» and the text model hallucinates an attachment). */
+  if(!imagePrompt&&(t-(aiLastLog.get(user.id)||0)<3000||log.length>=30))
     return aiNotice(user.id,'rate'+scope,'على مهلك عليّ شوي، وصلت حد رسايلك معي هالساعة',post);
+  const flightKey=imagePrompt?user.id+':'+aiNormAr(imagePrompt):'';
+  if(imagePrompt&&aiImageInFlight.has(flightKey))return; // same design already queued
   if(imagePrompt){
     const imageLog=(aiImageLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
     if(imageLog.length>=AI_IMAGE_HOURLY_LIMIT)
@@ -4263,6 +4330,7 @@ async function maybeAiReply(user,history,post,typingKey,scope='',requestText='')
     typingTimer=setInterval(()=>setTyping(typingKey,bot.id,true),3000);}
   try{
     if(imagePrompt){
+      aiImageInFlight.add(flightKey);
       const out=await aiGenerateImage(imagePrompt);
       if(out.image)post({text:out.caption,image:out.image});
       else{
@@ -4281,6 +4349,7 @@ async function maybeAiReply(user,history,post,typingKey,scope='',requestText='')
       aiNotice(user.id,'quota'+scope,'خلص حد اليوم عندي، أرجع بكرة',post);
     else aiNotice(user.id,'down'+scope,'ما قدرت أرد الحين، جرّب بعد شوي',post);
   }finally{
+    if(flightKey)aiImageInFlight.delete(flightKey);
     if(typingTimer)clearInterval(typingTimer);
     if(typingKey)setTyping(typingKey,bot.id,false);
   }
