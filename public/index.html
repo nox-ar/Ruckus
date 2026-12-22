@@ -13279,7 +13279,7 @@ async function openCommunityDMs(cid){
   const memberIds=new Set(comm.members.map(m=>m.id));
   const memberById=new Map(comm.members.map(m=>[m.id,m]));
   const rooms=(d.rooms||[]).filter(r=>r.communityId===cid);
-  const dms=d.dms.filter(x=>x.communityId===cid||(x.other&&x.other.isAiBot)).map(x=>({...x,other:memberById.get(x.other.id)||x.other}));
+  const dms=d.dms.filter(x=>x.communityId===cid&&!(x.other&&x.other.isAiBot)).map(x=>({...x,other:memberById.get(x.other.id)||x.other}));
   const favs=(d.favorites||[]).filter(u=>memberIds.has(u.id)).map(u=>memberById.get(u.id)||u);
   const showRooms=chatFilter==='dm'?[]:rooms, showDms=chatFilter==='groups'?[]:dms;
   view.innerHTML=`<div class="mc-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',22)}</button>
@@ -13609,7 +13609,7 @@ async function renderChats(fresh=false){
   }else{d=await refreshMyChats();}
   recordScreen({type:'tab',tab:'chats'});
   const myComms=((boot&&boot.myCommunities)||[]).filter(c=>c.joined&&!c.archived);
-  let rooms=d.rooms||[],dms=d.dms||[],groups=d.privateGroups||[],live=d.live||[];
+  let rooms=d.rooms||[],dms=(d.dms||[]).filter(x=>!(x.other&&x.other.isAiBot)),groups=d.privateGroups||[],live=d.live||[];
   if(gcScope==='global'){rooms=[];dms=dms.filter(x=>!x.communityId);live=[];}
   else if(gcScope!=='recent'){const cid=+gcScope;rooms=rooms.filter(r=>r.communityId===cid);dms=dms.filter(x=>x.communityId===cid);groups=[];live=live.filter(l=>l.communityId===cid);}
   const unreadCount=[...rooms,...dms,...groups].filter(x=>x.unread).length;
