@@ -5455,6 +5455,16 @@ async function api(req,res,url){
     return send(res,200,{ok:true,user:publicUser(target.user,target.user.id),accounts:savedAccountsView(req,target.token)},
       sessionCookies(tokens,target.token));
   }
+  if(route==='account/delete'&&method==='POST'){
+    if(needAuth())return;
+    if(String(body.confirm||'')!=='DELETE')return send(res,400,{error:'اكتب DELETE للتأكيد'});
+    const uid=me.id;
+    state.users=state.users.filter(u=>u.id!==uid);
+    state.sessions=state.sessions.filter(x=>x.userId!==uid);
+    state.memberships=(state.memberships||[]).filter(m=>m.userId!==uid);
+    save();
+    return send(res,200,{ok:true,user:null},{'Set-Cookie':['sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax','sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']});
+  }
   if(route==='logout'&&method==='POST'){
     // Logs out ONLY the active account; other saved accounts stay on
     // this device and the next one becomes active (Instagram-style).
