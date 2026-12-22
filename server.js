@@ -16213,7 +16213,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>new Response(JSON.stringify({version:''}),{status:503,headers:{'Content-Type':'application/json'}})));
     return;
   }
-  if(e.request.mode==='navigate'&&!/^\\/(privacy|sw\\.js|manifest\\.webmanifest|icon-|frame-|bubble-|img\\/|donation-67\\.mp4|coin\\.webp|flag-[a-z]+\\.webp)/.test(u.pathname)){
+  if(e.request.mode==='navigate'&&!/^\\/(privacy|about|terms|rules|contact|team-ar|beta|app|preview-|sw\\.js|manifest\\.webmanifest|icon-|frame-|bubble-|img\\/|donation-67\\.mp4|coin\\.webp|flag-[a-z]+\\.webp)/.test(u.pathname)){
     /* App shell, stale-while-revalidate: answer with the cached page
        when there is one and revalidate '/' in the background (ETag:
        unchanged = 304, new deploy = fresh page stored for the update
