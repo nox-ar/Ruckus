@@ -19196,11 +19196,11 @@ function blockFromGlobalProfile(uid,blocked){
 }
 
 async function deleteMyAccount(){
-  openSheet(`<div style="text-align:center;padding:8px 4px">
-    <h3 style="color:#e5484d">${L('هل أنت متأكد؟','Are you sure?')}</h3>
+  openSheet(`<div style="text-align:center;padding:28px 4px 8px">
+    <h3 style="color:#e5484d;text-align:center">${L('هل أنت متأكد؟','Are you sure?')}</h3>
     <p>${L('تبغى تكمل عملية حذف حسابك؟','Do you want to continue deleting your account?')}</p>
-    <button class="btn red" style="width:100%;border-radius:8px" onclick="deleteAccountPage()">${L('إكمال العملية','Continue')}</button>
-    <button class="btn" style="width:100%;margin-top:10px;border-radius:8px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
+    <button class="btn red" style="width:100%;padding:14px;border-radius:8px" onclick="deleteAccountPage()">${L('إكمال العملية','Continue')}</button>
+    <button class="btn" style="width:100%;margin-top:10px;padding:14px;border-radius:8px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
 }
 function deleteAccountPage(){
   closeSheet();
