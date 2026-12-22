@@ -155,12 +155,12 @@ const isOfficialAccount=u=>!!u&&String(u.email||'').trim().toLowerCase()===OFFIC
 const hasGoldCheck=u=>isOfficialAccount(u)||!!(u&&u.verifiedCheck);
 const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL);
 const COIN_PACKS=[
- {id:'coins-475',coins:475,base:475,bonus:0,priceSar:4.99},
- {id:'coins-1000',coins:1000,base:950,bonus:50,priceSar:12.99},
- {id:'coins-2050',coins:2050,base:1900,bonus:150,priceSar:24.99},
- {id:'coins-3650',coins:3650,base:3325,bonus:325,priceSar:49.99},
- {id:'coins-5350',coins:5350,base:4750,bonus:600,priceSar:59.99},
- {id:'coins-11000',coins:11000,base:9500,bonus:1500,priceSar:129.99}];
+ {id:'coins-475',gumroad:'https://ruckusar.gumroad.com/l/ypgxng',coins:475,base:475,bonus:0,priceSar:4.99},
+ {id:'coins-1000',gumroad:'https://ruckusar.gumroad.com/l/ecmcy',coins:1000,base:950,bonus:50,priceSar:12.99},
+ {id:'coins-2050',gumroad:'https://ruckusar.gumroad.com/l/rtitvx',coins:2050,base:1900,bonus:150,priceSar:24.99},
+ {id:'coins-3650',gumroad:'https://ruckusar.gumroad.com/l/twosky',coins:3650,base:3325,bonus:325,priceSar:49.99},
+ {id:'coins-5350',gumroad:'https://ruckusar.gumroad.com/l/ocavz',coins:5350,base:4750,bonus:600,priceSar:59.99},
+ {id:'coins-11000',gumroad:'https://ruckusar.gumroad.com/l/qbtgl',coins:11000,base:9500,bonus:1500,priceSar:129.99}];
 const SUPPORTER_LEVELS=[{level:1,points:50,bonus:5},{level:2,points:150,bonus:10},{level:3,points:300,bonus:15},{level:4,points:600,bonus:20},{level:5,points:1000,bonus:25}];
 /* Sticker packs: face stickers use emoji codes (art 'tw:<code>') rendered client-side with each device's native emoji font, other symbols drawn client-side as unified SVG icons.
    Each sticker: [id,label,keywords,faceOrSymbol,bg,fg] — face names render as expressive SVG faces,
