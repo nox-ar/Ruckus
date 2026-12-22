@@ -4674,7 +4674,7 @@ html[data-app-theme] .profile2-tabs button.on,html[data-app-theme] .gp-tabs butt
    surface rule and the white rule tied on specificity, so a desert/
    sadu sheet could render brown under dark sheet-item text (message
    options). Designed/transparent sheets keep their own look. */
-html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet){
+html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet):not(.msg-menu-sheet){
   background:#fff!important;color:#1b1830!important}
 html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet) .sheet-item,
 html[data-app-theme] .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .mrow{color:#1b1830;border-bottom-color:#eceaf6}
@@ -4920,6 +4920,18 @@ html[data-app-theme] #nav{background:#141b2e}
 .sheet .notif-group{color:#8a87a0}
 .sheet .notif-badge{border-color:#fff}
 .sheet .notif-action.plain{background:#eef0f6;color:#3d3a52}
+/* Message options = compact action sheet (user example 2026-12-22):
+   reactions card on top, small white list with centered blue text,
+   Cancel as its own separated card. No title, no row icons. */
+.sheet.msg-menu-sheet{background:transparent!important;color:#1b1830;padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-radius:0;box-shadow:none}
+.sheet.msg-menu-sheet .rx-bar{background:#f7f7f9;border:0;border-radius:8px;padding:4px 10px;margin:0 0 8px;box-shadow:0 6px 18px #0003}
+.sheet.msg-menu-sheet .rx-bar button{width:40px;height:40px;font-size:calc(26px*var(--fs,1))}
+.sheet.msg-menu-sheet .rx-bar .rx-plus{background:transparent;color:#1b1830;font-size:calc(24px*var(--fs,1));font-weight:600}
+.msg-menu-card{background:#f7f7f9;border-radius:8px;overflow:hidden;box-shadow:0 6px 18px #0003}
+.sheet.msg-menu-sheet .sheet-item{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 12px;padding-inline-start:12px;font-size:calc(15px*var(--fs,1));font-weight:600;line-height:1.3;color:#2563eb!important;border-bottom:1px solid #e3e3e8;background:transparent}
+.sheet.msg-menu-sheet .sheet-item:active{background:#e9e9ee}
+.msg-menu-card .sheet-item:last-child{border-bottom:0}
+.sheet.msg-menu-sheet .msg-menu-cancel{margin-top:8px;background:#f7f7f9;border-radius:8px;border-bottom:0;min-height:48px;font-weight:800;box-shadow:0 6px 18px #0003}
 </style>
 </head>
 <body>
@@ -7251,9 +7263,9 @@ function topbar(){
   <button class="icon-btn search-plain-btn" title="${L('تغيير الثيم','Change theme')}" aria-label="${L('تغيير الثيم','Change theme')}" onclick="openThemePicker()" style="color:#ec4899">${plainIcon('palette',26)}</button>
   <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');requestAnimationFrame(()=>{sh.scrollTop=0;});}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');requestAnimationFrame(()=>{sh.scrollTop=0;});}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;closeSheet();}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet');}$('#sheetWrap').classList.remove('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet');}$('#sheetWrap').classList.remove('open');}
 
 /* Translation (chat messages + posts) between Arabic / English /
    Spanish: long-press a message or use the post menu, pick a target
@@ -15443,10 +15455,11 @@ function roomManagerHere(){
 function openPendingMessageMenu(clientId){
   const st=chatState;if(!st||!clientId)return;
   const m=st.messages.find(x=>x.clientId===clientId);if(!m)return;
-  openSheet(`<h3>${L('خيارات الرسالة','Message options')}</h3>
-  ${m.failed?`<button class="sheet-item" onclick="closeSheet();retryPending('${clientId}')">${icon('refresh',20)} ${L('إعادة المحاولة','Retry')}</button>`:''}
-  <button class="sheet-item" style="color:#e5484d" onclick="closeSheet();discardPending('${clientId}')">${icon('trash',20)} ${L('حذف الرسالة','Delete message')}</button>
-  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+  openSheet(`<div class="msg-menu-card">
+  ${m.failed?`<button class="sheet-item" onclick="closeSheet();retryPending('${clientId}')">${L('إعادة المحاولة','Retry')}</button>`:''}
+  <button class="sheet-item" onclick="closeSheet();discardPending('${clientId}')">${L('حذف الرسالة','Delete message')}</button>
+  </div>
+  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
 }
 function openMessageMenu(mId){
   const st=chatState;if(!st)return;
@@ -15465,17 +15478,18 @@ function messageActions(mId,mine,roomId,cid){
   const canDelete=mine||(manager&&!authorIsHost);
   const canKick=manager&&!mine&&!authorIsHost&&!(!room.isHost&&authorIsCoHost);
   const authorName=m&&m.author?memberDisplayName(m.author):L('العضو','the member');
-  openSheet(`<h3>${L('خيارات الرسالة','Message options')}</h3>
-  ${m&&m.type!=='system'&&m.type!=='donation'?reactionBarHtml(m):''}
-  ${m?`<button class="sheet-item" onclick="closeSheet();setQuote(${mId},${esc(JSON.stringify(String(m.body||'').slice(0,200)))},${esc(JSON.stringify(authorName))})">${icon('back',20)} ${L('رد','Reply')}</button>`:''}
-  ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${icon('copy',20)} ${L('نسخ','Copy')}</button>`:''}
-  ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="translateMessage(${mId})">${icon('globe',20)} ${L('ترجمة الرسالة','Translate message','Traducir mensaje')}</button>`:''}
-  ${m?`<button class="sheet-item" onclick="closeSheet();${roomId?`toggleFavMessage(${roomId},${mId})`:st&&st.target==='group'?`toggleGroupFavMessage(${st.id},${mId})`:`toggleDmFavMessage(${st?st.id:'null'},${mId})`}">${icon(m.favorite?'star':'star-o',20)} ${m.favorite?L('إزالة من المفضلة','Remove from favorites'):L('تفضيل الرسالة','Favorite message')}</button>`:''}
-  ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${icon('sticker',20)} ${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
-  ${canDelete?`<button class="sheet-item" style="color:#e5484d" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${icon('trash',20)} ${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
-  ${canKick?`<button class="sheet-item" style="color:#e5484d" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"\\'")}')">${icon('ban',20)} ${L('طرد من الغرفة','Kick from room')}</button>`:''}
-  ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${icon('flag',20)} ${L('إبلاغ عن الرسالة','Report message')}</button>`:''}
-  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+  openSheet(`${m&&m.type!=='system'&&m.type!=='donation'?reactionBarHtml(m):''}
+  <div class="msg-menu-card">
+  ${m?`<button class="sheet-item" onclick="closeSheet();setQuote(${mId},${esc(JSON.stringify(String(m.body||'').slice(0,200)))},${esc(JSON.stringify(authorName))})">${L('رد','Reply')}</button>`:''}
+  ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${L('نسخ','Copy')}</button>`:''}
+  ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="translateMessage(${mId})">${L('ترجمة الرسالة','Translate message','Traducir mensaje')}</button>`:''}
+  ${m?`<button class="sheet-item" onclick="closeSheet();${roomId?`toggleFavMessage(${roomId},${mId})`:st&&st.target==='group'?`toggleGroupFavMessage(${st.id},${mId})`:`toggleDmFavMessage(${st?st.id:'null'},${mId})`}">${m.favorite?L('إزالة من المفضلة','Remove from favorites'):L('تفضيل الرسالة','Favorite message')}</button>`:''}
+  ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
+  ${canDelete?`<button class="sheet-item" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
+  ${canKick?`<button class="sheet-item" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"\\'")}')">${L('طرد من الغرفة','Kick from room')}</button>`:''}
+  ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${L('إبلاغ عن الرسالة','Report message')}</button>`:''}
+  </div>
+  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
 }
 /* Message reactions (idea 10): long-press shows a quick emoji bar over
    the white message menu; reactions sit as capsules under the bubble
