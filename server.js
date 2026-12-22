@@ -3858,14 +3858,14 @@ async function geminiReply(history){
         body:JSON.stringify(payload)});
       if(r.status===404){console.error('gemini 404',model);continue;}
       if(r.status===429)return {error:'quota'};
+      if(r.status>=500){console.error('gemini 5xx',model,r.status);continue;}
       if(!r.ok){console.error('gemini error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));return {error:'unavailable'};}
       const d=await r.json().catch(()=>null);
       const reply=d&&d.candidates&&d.candidates[0]&&d.candidates[0].content
         ?(d.candidates[0].content.parts||[]).map(part=>part.text||'').join('').trim():'';
       if(!reply)console.error('gemini empty',model,JSON.stringify(d).slice(0,300));return reply?{reply:clean(reply,3000)}:{error:'unavailable'};
     }catch(e){
-      console.error('gemini fetch failed',model,e.message);
-      return {error:'unavailable'};
+      console.error('gemini fetch failed',model,e.message);continue;
     }
   }
   return {error:'unavailable'};
