@@ -3788,6 +3788,11 @@ const isRoomJoined=(uid,r)=>{
 };
 const isCoHost=(uid,r)=>!!uid&&Array.isArray(r.coHosts)&&r.coHosts.includes(uid);
 const canModRoom=(uid,r)=>canEditRoom(uid,r)||isMod(uid,r.communityId)||isCoHost(uid,r);
+/* Permanent room kick: the member stays out until the host or a
+   co-host invites them back (the invite lifts the ban). Temporary
+   kick is just un-joining; they can rejoin on their own. */
+const roomKickBan=(r,uid)=>!!uid&&Array.isArray(r.kickBannedUsers)&&r.kickBannedUsers.some(x=>x&&+x.userId===uid);
+const clearRoomKickBan=(r,uid)=>{if(Array.isArray(r.kickBannedUsers))r.kickBannedUsers=r.kickBannedUsers.filter(x=>!x||+x.userId!==uid);};
 
 /* Screening-room playlist: up to 50 items. Links must be https (YouTube,
    SoundCloud, Twitch, Kick, Drive or a direct media file). Phone
@@ -4160,9 +4165,10 @@ function roomView(r,meId){
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
     canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
+    kickBanned:roomKickBan(r,meId),kickBannedUsers:canManageRoom(meId,r)&&Array.isArray(r.kickBannedUsers)?r.kickBannedUsers.slice():[],
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||''},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
-    readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?'join':(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
+    readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?(roomKickBan(r,meId)?'kick-banned':'join'):(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
     live:roomLiveSummary(r.id),...roomOnlineView(r,meId),
     participantsCount:state.roomPrefs.filter(x=>x.roomId===r.id&&x.joined).length+(r.hostId&&!state.roomPrefs.some(x=>x.roomId===r.id&&x.userId===r.hostId)?1:0),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
@@ -4332,7 +4338,7 @@ function roomMentionCandidates(room,authorId){
   const botCand=bot&&bot.id!==authorId?[{userId:bot.id,name:bot.name,username:String(bot.username||'').replace(/^@/,''),aliases:['جوجو','Ai Ruckus']}]:[];
   return botCand.concat(state.memberships
     .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==authorId
-      &&!roomLeftExplicitly(m.userId,room)&&!eitherBlocked(authorId,m.userId))
+      &&!roomLeftExplicitly(m.userId,room)&&!roomKickBan(room,m.userId)&&!eitherBlocked(authorId,m.userId))
     .map(m=>{const u=userById(m.userId);
       return {userId:m.userId,name:nicknameOf(m.userId,room.communityId),
         username:u?String(u.username||'').replace(/^@/,''):''};}));
@@ -4345,7 +4351,7 @@ function mentionMembersView(room,meId){
     accentLocal:'',frame:'',frameLocal:'',plus:false,roleBadgeVisible:false,roleBadgeColors:null,profileReset:false,joined:true}]:[];
   return botEntry.concat(state.memberships
     .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==meId
-      &&!roomLeftExplicitly(m.userId,room)&&!eitherBlocked(meId,m.userId))
+      &&!roomLeftExplicitly(m.userId,room)&&!roomKickBan(room,m.userId)&&!eitherBlocked(meId,m.userId))
     .map(m=>{const v=memberView(m,meId);if(!v)return null;
       return {id:v.id,name:v.localName||v.name,localName:v.localName||'',username:v.username,
         avatar:v.avatar,online:v.online,role:v.role,level:v.level,color:v.color,accent:v.accent,
@@ -9609,11 +9615,11 @@ async function api(req,res,url){
           deletedIds:state.messages.filter(m=>m.roomId===room.id&&m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id),
           hostId:room.hostId||null,host:hostM?memberView(hostM,me&&me.id):(room.hostId?publicUser(userById(room.hostId),me&&me.id):null),
           isHost:!!me&&room.hostId===me.id,isCoHost:!!me&&isCoHost(me.id,room),canManageRoom:!!me&&canManageRoom(me.id,room),coHosts:(room.coHosts||[]).slice(),
-          joined:!!me&&isRoomJoined(me.id,room),propsEnabled:room.propsEnabled!==false,
+          joined:!!me&&isRoomJoined(me.id,room),kickBanned:!!me&&roomKickBan(room,me.id),propsEnabled:room.propsEnabled!==false,
           viewOnly:!!room.viewOnly,slowMode:+room.slowMode||0,archived:!!room.archived,name:room.name,
           muted:!!me&&(room.mutedUsers||[]).includes(me.id),
           canPost:!!me&&isRoomJoined(me.id,room)&&!!activeMember(me.id,room.communityId,true)&&!room.archived&&(room.kind!=='admin'||canModRoom(me.id,room))&&(!room.viewOnly||canModRoom(me.id,room))&&!(room.mutedUsers||[]).includes(me.id),
-          readOnly:room.archived?'archived':(room.kind==='admin'&&!(me&&canModRoom(me.id,room))?'admin':(!isRoomJoined(me.id,room)?'join':(room.viewOnly&&!canModRoom(me.id,room)?'view-only':((room.mutedUsers||[]).includes(me.id)?'muted':null)))),
+          readOnly:room.archived?'archived':(room.kind==='admin'&&!(me&&canModRoom(me.id,room))?'admin':(!isRoomJoined(me.id,room)?(me&&roomKickBan(room,me.id)?'kick-banned':'join'):(room.viewOnly&&!canModRoom(me.id,room)?'view-only':((room.mutedUsers||[]).includes(me.id)?'muted':null)))),
           clearedBeforeId:state.messages.filter(m=>m.roomId===room.id&&m.clearedAll).reduce((mx,m)=>Math.max(mx,m.id),0),
           unread:me&&isRoomJoined(me.id,room)?msgs.filter(m=>m.authorId!==me.id&&m.id>(roomPref(me.id,room.id).lastReadId||0)).length:0,
           reactionUpdates:reactionUpdatesView(msgs,me&&me.id,room.communityId,+url.searchParams.get('rxAfter')||0),
@@ -9638,8 +9644,11 @@ async function api(req,res,url){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
       const joinComm=state.communities.find(c=>c.id===room.communityId);
       if(room.archived||(joinComm&&joinComm.archived))return send(res,403,{error:'هذه الغرفة مؤرشفة'});
+      if(roomKickBan(room,me.id))
+        return send(res,403,{error:'انطردت من هذه الغرفة طردًا مؤبدًا — ما تقدر ترجع إلا بدعوة من الهوست أو مساعده',code:'room-kick-permanent'});
       const pref=roomPref(me.id,room.id,true);
-      if(!pref.joined){pref.joined=true;pref.joinedAt=now();pref.lastReadId=Math.max(pref.lastReadId||0,state.messages.filter(m=>m.roomId===room.id).reduce((mx,m)=>Math.max(mx,m.id),0));}
+      if(!pref.joined){pref.joined=true;pref.joinedAt=now();pref.lastReadId=Math.max(pref.lastReadId||0,state.messages.filter(m=>m.roomId===room.id).reduce((mx,m)=>Math.max(mx,m.id),0));
+        addRoomSystemMessage(room,me.id,nicknameOf(me.id,room.communityId)+' انضم إلى الغرفة');}
       markRoomPresence(room.id,me.id);save();
       return send(res,200,{room:roomView(room,me.id),joined:true});
     }
@@ -9784,8 +9793,13 @@ async function api(req,res,url){
       if(target&&eitherBlocked(me.id,target.userId))return send(res,403,{error:'ما تقدر تدعو هذا العضو'});
       if(!target||target.userId===me.id)return send(res,404,{error:'العضو غير موجود'});
       if(isRoomJoined(target.userId,room))return send(res,400,{error:'هذا العضو منضم للغرفة أصلًا'});
-      notify(target.userId,'room-invite',me.name+' دعاك لغرفة '+room.name,'room:'+room.id,room.communityId,{chatKey:'room:'+room.id});
-      save();return send(res,200,{ok:true});
+      const wasKickBanned=roomKickBan(room,target.userId);
+      if(wasKickBanned&&!canManageRoom(me.id,room))
+        return send(res,403,{error:'هذا العضو مطرود من الغرفة طردًا مؤبدًا — دعوته للهوست ومساعده فقط'});
+      if(wasKickBanned){clearRoomKickBan(room,target.userId);
+        logAudit(room.communityId,me.id,'room-kick-unban','room',room.id,String(target.userId));}
+      notify(target.userId,'room-invite',me.name+' دعاك لغرفة '+room.name+(wasKickBanned?' — تقدر ترجع تنضم الحين':''),'room:'+room.id,room.communityId,{chatKey:'room:'+room.id});
+      save();return send(res,200,{ok:true,unbanned:wasKickBanned});
     }
     if(sub==='mute'&&method==='POST'){
       if(!(room.hostId===me.id||isCoHost(me.id,room)||isLeader(me.id,room.communityId)))
@@ -9805,9 +9819,11 @@ async function api(req,res,url){
     if(sub==='kick'&&method==='POST'){
       /* Kick from the room: host and co-hosts only, enforced here.
          The host can never be kicked; a co-host cannot kick another
-         co-host. Kicking un-joins the member (they can rejoin later;
-         this is not a community ban), drops co-host/mute state and
-         any live seat in this room, and leaves a system row in chat. */
+         co-host. Temporary kick un-joins the member and they can
+         rejoin on their own; permanent kick also records a room ban
+         that only a host/co-host invite lifts. Either way it drops
+         co-host/mute state and any live seat, and leaves a system
+         row in chat. Neither is a community ban. */
       if(!canManageRoom(me.id,room))
         return send(res,403,{error:'طرد الأعضاء من الغرفة للهوست ومساعديه فقط'});
       const target=memberOf(+body.userId,room.communityId);
@@ -9817,18 +9833,23 @@ async function api(req,res,url){
       if(room.hostId!==me.id&&isCoHost(target.userId,room))
         return send(res,403,{error:'مساعد الهوست ما يقدر يطرد مساعد هوست ثاني'});
       if(!isRoomJoined(target.userId,room))return send(res,400,{error:'هذا العضو مو منضم للغرفة أصلًا'});
+      const kickMode=(body.mode==='permanent'||body.kind==='permanent'||body.permanent===true)?'permanent':'temporary';
       const pref=roomPref(target.userId,room.id,true);
       pref.joined=false;pref.joinedAt=0;pref.pinned=false;
+      clearRoomKickBan(room,target.userId);
+      if(kickMode==='permanent'){
+        room.kickBannedUsers=Array.isArray(room.kickBannedUsers)?room.kickBannedUsers:[];
+        room.kickBannedUsers.push({userId:target.userId,byId:me.id,at:now()});}
       room.coHosts=(room.coHosts||[]).filter(id=>id!==target.userId);
       room.mutedUsers=(room.mutedUsers||[]).filter(id=>id!==target.userId);
       if(room.hostTransferRequest&&room.hostTransferRequest.userId===target.userId)room.hostTransferRequest=null;
       state.live.forEach(l=>{if(l.roomId===room.id&&!l.ended){
         l.participants=(l.participants||[]).filter(pp=>pp.userId!==target.userId);
         if(l.hostId===target.userId)l.ended=true;}});
-      setTyping('room:'+room.id,target.userId,false);
-      logAudit(room.communityId,me.id,'room-kick','room',room.id,String(target.userId));
-      addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+' طُرد من الغرفة');
-      save();return send(res,200,{ok:true,kickedId:target.userId,room:roomView(room,me.id)});
+      setTyping('room:'+room.id,target.userId,false);clearRoomPresence(room.id,target.userId);
+      logAudit(room.communityId,me.id,'room-kick','room',room.id,target.userId+':'+kickMode);
+      addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+(kickMode==='permanent'?' طُرد من الغرفة طردًا مؤبدًا':' طُرد من الغرفة مؤقتًا'));
+      save();return send(res,200,{ok:true,kickedId:target.userId,mode:kickMode,room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
       const settingFields=['name','description','longDescription','announcement','announcements','rules','banner','cover','background','viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
