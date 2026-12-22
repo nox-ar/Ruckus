@@ -1484,7 +1484,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .donation-system-msg{display:inline-flex;align-items:center;gap:8px;max-width:92%;background:linear-gradient(135deg,#f5c542,#d99a16);color:#2a1c00;font-weight:900;font-size:calc(13.5px*var(--fs,1));border-radius:8px;padding:8px 16px;box-shadow:0 6px 18px #d99a1655;text-align:center}
 .donation-system-msg .dsm-note{font-weight:700;font-size:calc(12px*var(--fs,1));opacity:.85}
 .chat-system-row{display:flex;justify-content:center;padding:8px 14px}
-.chat-system-msg{display:inline-flex;align-items:center;gap:7px;max-width:92%;background:#ffffff1f;color:#e7e2ff;font-weight:800;font-size:calc(13px*var(--fs,1));border-radius:8px;padding:7px 15px;text-align:center}
+.chat-system-msg{display:inline-flex;align-items:center;gap:7px;max-width:92%;background:rgba(20,16,40,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-weight:600;font-size:calc(13.5px*var(--fs,1));border-radius:999px;padding:8px 18px;text-align:center;line-height:1.5}
 .host-donate-banner{position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:50%;transform:translate(-50%,-160%);z-index:390;display:flex;align-items:center;gap:10px;max-width:min(92vw,430px);background:linear-gradient(135deg,#ffe08a,#f5c542 55%,#d99a16);color:#2a1c00;font-weight:900;font-size:calc(15px*var(--fs,1));border-radius:8px;padding:10px 18px 10px 12px;box-shadow:0 14px 34px #000a,0 0 22px #f5c54288;transition:transform .45s cubic-bezier(.22,.9,.3,1.2);pointer-events:none}
 .host-donate-banner.on{transform:translate(-50%,0)}
 .host-donate-rain{position:fixed;inset:0;z-index:389;pointer-events:none;overflow:hidden}
@@ -1542,7 +1542,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .chat-role-badges .name-badge.agent,.chat-role-badges .name-badge.leader,.chat-role-badges .name-badge.curator{border-radius:4px}
 .day-sep::before,.day-sep::after{display:none}
 .day-sep{justify-content:center}
-.day-sep span{background:#00000066;padding:4px 14px}
+.day-sep span{background:rgba(20,16,40,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;padding:5px 16px;border-radius:999px}
 .composer textarea{background:#3a2d55;color:#fff;border-radius:8px;padding:11px 18px}
 .composer textarea::placeholder{color:#b9b0d8}
 .composer-plus{font-size:calc(30px*var(--fs,1));font-weight:300;line-height:1}
@@ -6095,7 +6095,15 @@ async function api(path,opts={}){
     }
   }
   const {fresh:_fresh,...fetchOpts}=opts;
-  const run=(async()=>{apiLoading(1);try{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...fetchOpts});const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}
+  const run=(async()=>{apiLoading(1);try{
+    /* Hard timeout: a hung fetch (deploy restart, sleeping server) used to
+       wedge the chat poll in-flight forever — messages stopped arriving
+       and sends stayed pending. Abort and let callers retry. */
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),isGet?12000:25000);
+    let r;try{r=await fetch(path,{headers:{'Content-Type':'application/json'},...fetchOpts,signal:ctrl.signal});}
+    catch(e){if(e&&e.name==='AbortError')throw new Error(L('الاتصال بطيء، حاول مرة ثانية','Connection timed out, try again'));throw e;}
+    finally{clearTimeout(timer);}const d=await r.json().catch(()=>({}));if(!r.ok){if(d.maintenance&&d.site&&typeof applySiteStatus==='function')applySiteStatus(d.site);const e=new Error(translatePhrase(d.error||'حدث خطأ'));e.field=d.field||'';e.data=d;e.status=r.status;throw e;}
     if(isGet&&apiCacheable(path))apiGetCache.set(path,{at:Date.now(),data:d});
     if(!isGet)apiCacheClear();
     return d;}finally{apiLoading(-1);}})();
@@ -14613,8 +14621,19 @@ async function deliverPending(clientId){
   const rec=pendingSends.get(clientId);if(!rec)return;
   const st=rec.st;
   try{
-    const d=await post(chatEndpoint(st.target,st.id),
-      {...rec.payload,communityId:st.target==='dm'?st.cid:undefined});
+    let d,lastErr=null;
+    for(let attempt=0;attempt<4;attempt++){
+      try{d=await post(chatEndpoint(st.target,st.id),
+        {...rec.payload,communityId:st.target==='dm'?st.cid:undefined});lastErr=null;break;}
+      catch(e){lastErr=e;
+        /* Retry network/timeout/5xx with the SAME clientId (the server
+           dedupes), never validation errors. A deploy restart mid-send
+           no longer loses the message. */
+        if(e.status&&e.status<500)break;
+        if(attempt<3)await new Promise(r=>setTimeout(r,1200*(attempt+1)));
+      }
+    }
+    if(lastErr)throw lastErr;
     pendingSends.delete(clientId);
     if(chatState===st&&d.message)chatAppendMessages(st,[d.message]);
     return d;
