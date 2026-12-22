@@ -8958,7 +8958,7 @@ function renderAuth(initialMode){
     if(wasSignup&&me&&me.emailVerified===false)
       openEmailVerifySheet({sent:!!(d.emailVerification&&d.emailVerification.sent),
         sendingEnabled:!(d.emailVerification&&d.emailVerification.sendingEnabled===false)});
- }catch(e){if(e.message==='حسابك محذوف'){$('#err').innerHTML=`حسابك محذوف<br>تريد استعادته؟ <a href="#" onclick="restoreAccountPage();return false" style="color:#22c55e;font-weight:800">اضغط هنا</a>`;}else $('#err').textContent=e.message;}};
+ }catch(e){if(e.message==='حسابك محذوف'){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:300;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div style="background:#1d1547;border:1px solid #ffffff2b;border-radius:8px;padding:24px;text-align:center;width:min(400px,100%)"><div style="color:#ff8a8a;font-size:22px;font-weight:900">حسابك محذوف</div><div style="margin:10px 0 18px">تريد استعادته؟ <a href="#" onclick="this.closest(\'div[style*=fixed]\').remove();restoreAccountPage();return false" style="color:#22c55e;font-weight:800">اضغط هنا</a></div><button class="btn ghost" style="width:100%;border-radius:8px" onclick="this.closest(\'div[style*=fixed]\').remove()">إغلاق</button></div>';document.body.appendChild(d);}else $('#err').textContent=e.message;}};
  if(initialMode==='signup'){$('#sw').click();}
  renderGoogleButton();
 }
