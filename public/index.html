@@ -2691,9 +2691,18 @@ body.kb-open .composer{padding-bottom:8px}
 .lang-row{display:flex;align-items:center;gap:8px;padding:10px 2px;min-width:0}
 .lang-row>span{flex:none}
 .theme-row-btn{display:flex;align-items:center;gap:7px;background:#eceef8;color:#2a2650;font-weight:800;font-size:calc(13px*var(--fs,1));border-radius:8px;padding:8px 14px;font-family:inherit;cursor:pointer}
-.theme-pick-wrap{padding:4px 20px 14px;border-bottom:1px solid #eee}
-.theme-pick-wrap .dev-theme-desc,.theme-pick-wrap .dev-theme-dots{display:none}
-.theme-pick-wrap .dev-theme-prev{height:74px}
+.theme-pick-wrap{padding:10px 8px 16px;border-bottom:1px solid #eee}
+.theme-phone-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 8px;align-items:start}
+.theme-phone{appearance:none;-webkit-appearance:none;border:0;background:none;padding:3px 0;margin:0;font-family:inherit;cursor:pointer;min-width:0;color:inherit;-webkit-tap-highlight-color:transparent}
+.theme-phone-screen{position:relative;display:block;width:100%;max-width:58px;height:104px;margin:0 auto;border:2px solid #151827;border-radius:12px;background:linear-gradient(180deg,var(--tp-primary),var(--tp-bg));box-shadow:inset 0 0 0 1px #ffffff2b,0 5px 14px #00000026;overflow:hidden;box-sizing:border-box;transition:transform .15s ease,box-shadow .15s ease}
+.theme-phone:active .theme-phone-screen{transform:scale(.96)}
+.theme-phone:focus-visible{outline:3px solid #22c55e;outline-offset:2px;border-radius:8px}
+.theme-phone.on .theme-phone-screen{outline:3px solid #22c55e;outline-offset:2px}
+.theme-phone-notch{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:22px;height:5px;border-radius:8px;background:#151827}
+.theme-phone-home{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:22px;height:3px;border-radius:8px;background:#ffffffcc}
+.theme-phone-check{position:absolute;top:6px;inset-inline-end:6px;width:22px;height:22px;border-radius:50%;background:#22c55e;color:#fff;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px #00000038;z-index:2}
+.theme-phone.on .theme-phone-check{display:flex}
+@media(prefers-reduced-motion:reduce){.theme-phone-screen{transition:none}}
 .theme-pick-note{color:#6b7280;font-size:calc(12.5px*var(--fs,1));margin:10px 2px 0}
 .lang-row .lang-switch{flex:1;min-width:0}
 /* language flag dropdown (Saudi flag = Arabic, US flag = English);
@@ -5375,30 +5384,24 @@ function appThemeName(key){
     ?L(...DEV_THEME_PRESETS[key].name):L('الحالي','Current','Actual');
 }
 function themeCardsHtml(cur,handler){
-  const brand=identityRuckus()?'Ruckus':'Saudimino';
   const palettes=identityRuckus()?RUCKUS_THEMES
     :{'':{bg:'#120d2e',surface:'#211850',primary:'#7c3aed',accent:'#a855f7',text:'#ffffff',muted:'#b9b3e6'},
       ...DEV_THEME_PRESETS};
-  const card=(key,name,desc)=>{
-    const p=palettes[key];
-    return `<button type="button" class="dev-theme-card ${cur===key?'on':''}" onclick="${handler}('${key}')">
-      <span class="dt-check">${icon('check',13)}</span>
-      <span class="dev-theme-prev" style="background:${p.bg}">
-        <span class="dt-head" style="background:linear-gradient(135deg,${p.primary},${p.accent});color:#fff">${brand}</span>
-        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55"></span>
-        <span class="dt-row" style="background:${p.surface};border:1px solid ${p.muted}55;width:72%"></span>
-        <span class="dt-btn" style="background:${p.primary}">${L('زر أساسي','Primary button','Botón')}</span>
+  const card=(key,name)=>{
+    const p=palettes[key],selected=cur===key;
+    return `<button type="button" class="theme-phone ${selected?'on':''}" onclick="${handler}('${key}')" title="${name}" aria-label="${name}" aria-pressed="${selected}">
+      <span class="theme-phone-screen" style="--tp-primary:${p.primary};--tp-bg:${p.bg}">
+        <span class="theme-phone-notch"></span>
+        <span class="theme-phone-check">${icon('check',13)}</span>
+        <span class="theme-phone-home"></span>
       </span>
-      <span class="dev-theme-name">${name}</span>
-      <span class="dev-theme-desc">${desc}</span>
-      <span class="dev-theme-dots">${[p.bg,p.surface,p.primary,p.accent,p.text].map(col=>`<i style="background:${col}"></i>`).join('')}</span>
     </button>`;};
-  if(identityRuckus())return `<div class="dev-theme-grid">
-      ${RUCKUS_THEME_KEYS.map(k=>card(k,L(...RUCKUS_THEMES[k].name),L(...RUCKUS_THEMES[k].desc))).join('')}
+  if(identityRuckus())return `<div class="theme-phone-grid">
+      ${RUCKUS_THEME_KEYS.map(k=>card(k,L(...RUCKUS_THEMES[k].name))).join('')}
     </div>`;
-  return `<div class="dev-theme-grid">
-      ${card('',L('الحالي','Current','Actual'),L('ثيم التطبيق الأساسي','The default app theme','El tema actual'))}
-      ${Object.keys(DEV_THEME_PRESETS).map(k=>card(k,L(...DEV_THEME_PRESETS[k].name),L(...DEV_THEME_PRESETS[k].desc))).join('')}
+  return `<div class="theme-phone-grid">
+      ${card('',L('الحالي','Current','Actual'))}
+      ${Object.keys(DEV_THEME_PRESETS).map(k=>card(k,L(...DEV_THEME_PRESETS[k].name))).join('')}
     </div>`;
 }
 function themePickNoteHtml(){
