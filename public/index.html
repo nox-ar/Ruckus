@@ -21671,8 +21671,15 @@ function walletPlayGames(){
 }
 function walletBuyPack(id){
   const p=(walletData&&walletData.packs||[]).find(x=>x.id===id);
-  if(p&&p.gumroad){window.open(p.gumroad+'?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank');toast(L('اكتب يوزرك في Ruckus عند الدفع عشان توصلك العملات','Enter your Ruckus username at checkout so coins reach you'));return;}
-  toast(L('الدفع غير متاح حاليًا','Payment unavailable'));
+  if(!p||!p.gumroad){toast(L('الدفع غير متاح حاليًا','Payment unavailable'));return;}
+  const url=p.gumroad+'?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):'');
+  openSheet(`<div style="text-align:center;padding:4px 2px">
+   <div style="font-size:40px">🔒</div>
+   <h3 style="margin:6px 0">${L('دفع آمن وموثوق','Safe & trusted checkout')}</h3>
+   <p class="muted" style="line-height:1.9">${L('بتدفع '+p.coins+' عملة بـ'+p.priceSar.toFixed(2)+' ريال عبر Gumroad، منصة دفع عالمية موثوقة. بيانات بطاقتك ما تمر علينا ولا تنحفظ عندنا، والدفع مشفّر بالكامل.','You pay SAR '+p.priceSar.toFixed(2)+' for '+p.coins+' coins via Gumroad, a trusted global checkout. Your card details never pass through or get stored by us, and payment is fully encrypted.')}</p>
+   <p class="muted" style="line-height:1.9">${L('اكتب يوزرك في Ruckus عند الدفع عشان توصلك العملات.','Enter your Ruckus username at checkout so coins reach you.')}</p>
+   <button class="btn gold" style="width:100%;border-radius:999px;padding:15px" onclick="window.open('${url}','_blank');closeSheet()">${L('متابعة للدفع الآمن','Continue to secure checkout')}</button>
+   <button class="plus-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
 }
 function walletVisitStore(){
   if(isCommunityLocked()){toast('المتجر العالمي بعد Exit من القائمة الجانبية — داخل المجتمع تقدر تشتري حزم الملصقات من لوحة الملصقات');return;}
