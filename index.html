@@ -13270,6 +13270,17 @@ function mcListHtml(rooms,dms,cid,showCommunity,groups){
   return items.map(i=>i.html).join('')||`<div class="card muted" style="margin:12px">${L('لا دردشات هنا بعد','No chats here yet')}</div>`;
 }
 
+/* Ai Ruckus pinned card: shown at the top of My Chats globally
+   and inside every community (incl. via the side menu), while its
+   DM row stays out of the conversations list. */
+function aiBotCardHtml(cid){
+  if(!(boot&&boot.aiBot))return '';
+  return `<button data-search="Ai Ruckus جوجو ذكاء اصطناعي jojo ai" onclick="openDM(${boot.aiBot.id}${cid?`,{cid:${cid}}`:''})" style="display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:4px 12px 12px;padding:12px;border-radius:8px;border:1px solid var(--at-border,#ffffff22);background:var(--at-surface2,#241a4d);color:var(--at-text,#fff);cursor:pointer;text-align:right;font:inherit">
+    <img src="${esc(boot.aiBot.avatar||'')}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+    <span style="flex:1;min-width:0"><b style="font-size:16px">${esc(boot.aiBot.name)}</b><br>
+    <span style="color:var(--at-muted,#b9b0d8);font-size:13px">${L('مساعد ذكاء اصطناعي — سولف معه خاص أو منشنه بالشات','AI assistant — DM it or @mention it in chat','Asistente de IA — escríbele o menciónalo en el chat')}</span></span>
+    ${icon('chev',18)}</button>`;
+}
 async function openCommunityDMs(cid){
   clearTimers();
   const comm=await api('/api/communities/'+cid);const c=comm.community;
@@ -13286,6 +13297,7 @@ async function openCommunityDMs(cid){
     <h2>${L('دردشاتي','My Chats')}</h2>
     <button class="mc-create" onclick="openCreatePicker(${cid})">+ ${L('إنشاء','Create')}</button></div>
   <div class="mc-search"><span class="mc-search-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('بحث في دردشاتك','Search your chats')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
+  ${aiBotCardHtml(cid)}
   ${mcOnlineHtml(comm.members,favs,comm.members.length,`openAllMembers(${cid})`,u=>`openDM(${u.id},{cid:${cid}})`)}
   ${mcChipsHtml('mcSetFilterComm')}
   <div>${mcListHtml(showRooms,showDms,cid,false)}</div>
@@ -13643,11 +13655,7 @@ async function renderChats(fresh=false){
   <div class="gc-live-row">${live.map(liveCardGc).join('')}</div>`:''}
   <div class="gc-sec"><h2>${L('المحادثات','Conversations','Conversaciones')}</h2>
     <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
-  ${boot&&boot.aiBot?`<button data-search="Ai Ruckus جوجو ذكاء اصطناعي jojo ai" onclick="openDM(${boot.aiBot.id})" style="display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:4px 12px 12px;padding:12px;border-radius:8px;border:1px solid var(--at-border,#ffffff22);background:var(--at-surface2,#241a4d);color:var(--at-text,#fff);cursor:pointer;text-align:right;font:inherit">
-    <img src="${esc(boot.aiBot.avatar||'')}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
-    <span style="flex:1;min-width:0"><b style="font-size:16px">${esc(boot.aiBot.name)}</b><br>
-    <span style="color:var(--at-muted,#b9b0d8);font-size:13px">${L('مساعد ذكاء اصطناعي — سولف معه خاص أو منشنه بالشات','AI assistant — DM it or @mention it in chat','Asistente de IA — escríbele o menciónalo en el chat')}</span></span>
-    ${icon('chev',18)}</button>`:''}
+  ${aiBotCardHtml(null)}
   <div>${mcListHtml(rooms,dms,null,true,groups)}</div>
   <div style="height:90px"></div>`;
   bindMcPullRefresh(null);
