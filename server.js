@@ -1932,7 +1932,7 @@ async function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
 // {sent} or {sent:false,reason:'disabled'|'cooldown'|'daily'|'failed',
 // retryAfterSec}. Never throws and never claims a send that failed.
 async function issueEmailCode(user,kind){
-  const field=kind==='reset'?'passwordResetCode':'emailVerifyCode';
+  const field=kind==='reset'?'passwordResetCode':kind==='delete'?'deleteCode':'emailVerifyCode';
   if(!brevoConfigured())return {sent:false,reason:'disabled'};
   const t=now(),prev=user[field]||null;
   const today=dayStr(t);
@@ -1946,10 +1946,10 @@ async function issueEmailCode(user,kind){
   user[field]={hash:emailCodeHash(salt,code),salt,expiresAt:t+EMAIL_CODE_TTL_MS,
     attempts:0,lastSentAt:t,sendDay:today,sendCount:sendCount+1};
   const en=user.language==='en',es=user.language==='es';
-  const subject=kind==='reset'
+  const subject=kind==='delete'?'رمز تأكيد حذف حساب Ruckus':kind==='reset'
     ?(es?'Código para restablecer tu contraseña de Saudimino':en?'Saudimino password reset code':'رمز استعادة كلمة مرور Saudimino')
     :(es?'Verifica tu correo de Saudimino':en?'Verify your Saudimino email':'وثّق إيميلك في Saudimino');
-  const text=kind==='reset'
+  const text=kind==='delete'?`رمز تأكيد حذف حسابك في Ruckus هو: ${code}\nينتهي بعد 15 دقيقة. إذا ما طلبته، تجاهل هذي الرسالة.`:kind==='reset'
     ?(es?`Tu código para restablecer la contraseña de Saudimino es: ${code}\nCaduca en 15 minutos. Si no lo pediste, ignora este correo.`
         :en?`Your Saudimino password reset code is: ${code}\nIt expires in 15 minutes. If you did not ask for it, ignore this email.`
         :`رمز استعادة كلمة مرورك في Saudimino هو: ${code}\nينتهي بعد 15 دقيقة. إذا ما طلبته، تجاهل هذي الرسالة.`)
@@ -1976,7 +1976,7 @@ async function issueEmailCode(user,kind){
 // Check a submitted code. Wrong guesses count toward the attempt cap,
 // after which the code is burned; expired codes are cleared.
 function checkEmailCode(user,kind,code){
-  const field=kind==='reset'?'passwordResetCode':'emailVerifyCode';
+  const field=kind==='reset'?'passwordResetCode':kind==='delete'?'deleteCode':'emailVerifyCode';
   const rec=user[field];
   if(!rec||!rec.hash)return {ok:false,reason:'none'};
   if(now()>rec.expiresAt){rec.hash='';rec.salt='';rec.expiresAt=0;return {ok:false,reason:'expired'};}
@@ -5368,6 +5368,7 @@ async function api(req,res,url){
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
     if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
+    if(user.deletedAt){if(now()-user.deletedAt>7*864e5){state.users=state.users.filter(u=>u.id!==user.id);save();return send(res,401,{error:'انحذف الحساب نهائيًا'});}user.deletedAt=0;}
     if(['ar','en','es'].includes(body.language)){user.language=body.language;}
     touch(user,null); save();
     return send(res,200,{user:publicUser(user,user.id)},startSession(user.id,req));
@@ -5455,13 +5456,18 @@ async function api(req,res,url){
     return send(res,200,{ok:true,user:publicUser(target.user,target.user.id),accounts:savedAccountsView(req,target.token)},
       sessionCookies(tokens,target.token));
   }
+  if(route==='account/delete/code'&&method==='POST'){
+    if(needAuth())return;
+    const r=await issueEmailCode(me,'delete');save();
+    if(r.sent)return send(res,200,{ok:true,sent:true});
+    return send(res,502,{error:'تعذر إرسال الرمز الآن — جرّب بعد دقيقة'});
+  }
   if(route==='account/delete'&&method==='POST'){
     if(needAuth())return;
-    if(String(body.confirm||'')!=='DELETE')return send(res,400,{error:'اكتب DELETE للتأكيد'});
-    const uid=me.id;
-    state.users=state.users.filter(u=>u.id!==uid);
-    state.sessions=state.sessions.filter(x=>x.userId!==uid);
-    state.memberships=(state.memberships||[]).filter(m=>m.userId!==uid);
+    const r=checkEmailCode(me,'delete',body.code);save();
+    if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
+    me.deletedAt=now();
+    state.sessions=state.sessions.filter(x=>x.userId!==me.id);
     save();
     return send(res,200,{ok:true,user:null},{'Set-Cookie':['sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax','sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']});
   }
