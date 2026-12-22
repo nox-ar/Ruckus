@@ -5605,6 +5605,18 @@ async function submitPinReset(){
   }catch(e){if(err)err.textContent=e.message;}
 }
 let pinHiddenAt=0;
+
+function openRewardedAdTest(){
+  const ads=[{t:'إعلان تجريبي 1 — Ruckus',s:10,c:2},{t:'إعلان تجريبي 2 — Ruckus+',s:20,c:5}];
+  const ad=ads[Math.floor(Math.random()*ads.length)];let left=ad.s;
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center';
+  ov.innerHTML=`<div style="font-size:64px">🎬</div><h2>${ad.t}</h2><p>ذا تست وهمي، ما فيه إعلان حقيقي ولا ريالات تنضاف</p><b id="adCount">${left}</b><button id="adClose" disabled style="padding:12px 28px;border-radius:14px;border:0;font-weight:800;opacity:.4">إغلاق</button>`;
+  document.body.appendChild(ov);
+  const iv=setInterval(()=>{left--;const el=ov.querySelector('#adCount');if(el)el.textContent=Math.max(left,0);
+    if(left<=0){clearInterval(iv);const b=ov.querySelector('#adClose');b.disabled=false;b.style.opacity=1;b.textContent='إغلاق واستلام '+ad.c+' ريالات (تست)';}},1000);
+  ov.querySelector('#adClose').onclick=()=>{clearInterval(iv);ov.remove();};
+}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pinHiddenAt=Date.now();
   else if(pinHiddenAt&&Date.now()-pinHiddenAt>30000&&typeof me!=='undefined'&&me&&me.pinEnabled){
@@ -21646,7 +21658,7 @@ function renderWallet(){
    <div class="wallet-section-title">Earn Coins</div>
    ${earnRow(L('عجلة الحظ اليومية','Daily lucky wheel'),L('لفة واحدة كل يوم وجوائز ريالات وشعبية','One spin a day for coin and popularity prizes'),e.wheel&&e.wheel.unlimited?L('لانهائية ∞','Unlimited ∞'):e.wheel&&e.wheel.spinsAvailable?e.wheel.spinsAvailable+' '+L('لفة متاحة','spin available'):L('رجع بكرة','Come back tomorrow'),'openWheel(isCommunityLocked()?lockedCommunityId:null)',L('العب','Spin'),!(e.wheel&&e.wheel.spinsAvailable))}
    ${earnRow('Check in to communities','Earn 10 coins per community',e.checkinDone+'/'+e.checkinTotal+' today','walletCheckinAll()',e.checkinTotal&&e.checkinDone>=e.checkinTotal?'Done':'Check in',!e.checkinTotal||e.checkinDone>=e.checkinTotal)}
-   ${earnRow(L('شاهد إعلان واكسب','Watch ads & earn'),L('شاهد إعلانات بدون حد، وكل إعلان يعطيك من 2 إلى 5 ريالات على حسب طوله','Watch unlimited ads; each gives 2 to 5 coins depending on its length'),L('لانهائية ∞','Unlimited ∞'),"toast('قريبًا بعد قبول أدسنس')",L('شاهد','Watch'),false)}
+   ${earnRow(L('شاهد إعلان واكسب','Watch ads & earn'),L('شاهد إعلانات بدون حد، وكل إعلان يعطيك من 2 إلى 5 ريالات على حسب طوله','Watch unlimited ads; each gives 2 to 5 coins depending on its length'),L('لانهائية ∞','Unlimited ∞'),'openRewardedAdTest()',L('شاهد','Watch'),false)}
    <div class="wallet-supporter">
      <div class="row"><span style="color:#555">${icon('star-o',20)}</span><b>Supporter level</b><span class="grow"></span><span>${s.points} points</span></div>
      <p>Thanks for supporting Saudimino. Spending coins in the store, on sticker packs, boosts, gifts and Saudimino+ earns supporter points. At 50 points you reach level 1; when real-money coin purchases launch, supporter levels will add bonus coins to those purchases.</p>
