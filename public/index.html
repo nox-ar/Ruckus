@@ -9367,7 +9367,7 @@ async function openNotifLink(link,cid,type,fromId){
     grpn=link.match(/^group:(\d+)(?::(\d+))?$/),pm=link.match(/^post:(\d+)$/),
     sup=link.match(/^support-ticket:(\d+)$/),usr=link.match(/^user:(\d+)$/),
     comm=link.match(/^community:(\d+)$/),mat=link.match(/^game-match:(\d+)$/),
-    live=link.match(/^live:(\d+)$/);
+    live=link.match(/^live:(\d+)$/),cmod=link.match(/^content-moderation:(\d+)$/);
   closeSheet();
   /* Enter exactly like a normal tap: community context first (locks
      navigation, hides the global bar, back lands in My Chats), then
@@ -9406,6 +9406,10 @@ async function openNotifLink(link,cid,type,fromId){
       supportState.view='list';supportState.sent=null;supportState.openTicketId=+sup[1];renderSupportPage();
     }
     return true;
+  }
+  if(cmod||type==='content-moderation'){
+    if(me&&me.isDeveloper){await openDeveloperSettings();devOpenSection('contentmod');return true;}
+    return false;
   }
   if(link==='wallet'||type==='gift'||type==='coins'){await openWallet();return true;}
   if(mat){await openGameMatch(+mat[1]);return true;}
@@ -25396,14 +25400,14 @@ function renderDeveloperSettings(){
       listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],stats:['chart',L('إحصائيات الموقع','Site statistics')],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
-      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
+      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('فحص المحتوى','Content moderation')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')]};
-     const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:id==='betafeedback'&&(d.betaFeedback||[]).length?`<span class="dev-badge">${(d.betaFeedback||[]).length}</span>`:'';
+     const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:id==='contentmod'&&(d.contentModeration&&d.contentModeration.pending)?`<span class="dev-badge">${d.contentModeration.pending}</span>`:id==='betafeedback'&&(d.betaFeedback||[]).length?`<span class="dev-badge">${(d.betaFeedback||[]).length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
-       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','officialemail','teamar','betafeedback','gumroadtest','emailtest','emailverify']],
+       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','contentmod','officialemail','teamar','betafeedback','gumroadtest','emailtest','emailverify']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
        [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
@@ -25686,6 +25690,39 @@ function renderDeveloperSettings(){
    </div>
 
 
+
+   <div class="dev-card rk-dev-support" data-dev-section="contentmod">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('فحص المحتوى','Content moderation')}</h2>
+       <div class="rk-sub">OpenAI Moderation</div></div>
+       <span class="grow"></span><span class="dev-status ${(d.contentModeration&&d.contentModeration.enabled)?'live':''}">${(d.contentModeration&&d.contentModeration.enabled)?L('شغال','On'):L('مطفي — ما فيه مفتاح','Off — no key')}</span></div>
+     <div class="rk-dev-support-body">
+     <p>${L('يفحص المنشورات والتعليقات ورسائل الغرف العامة والحائط (نص وصور) بعد نشرها، وإذا علّم على محتوى يوصلك تنبيه ويظهر هنا للمراجعة. ما فيه حظر أو حذف أو إخفاء تلقائي — القرار لك. الخاص والقروبات الخاصة وصور العرض مرة واحدة ما تنفحص.','Checks posts, comments, public room messages and wall comments (text and images) after publishing; flagged content notifies you and lands here for review. No automatic ban, delete or hide — you decide. DMs, private groups and view-once media are not scanned.')}</p>
+     ${(()=>{const cm=d.contentModeration||{},alerts=cm.alerts||[];
+       const kindLabel=k=>({'post':L('منشور','Post'),'comment':L('تعليق','Comment'),
+         'room-message':L('رسالة غرفة','Room message'),'wall':L('حائط','Wall')}[k]||k);
+       if(!alerts.length)return `<p>${L('ما فيه تنبيهات فحص بعد.','No moderation alerts yet.')}</p>`;
+       return `<p>${L('بانتظار المراجعة','Pending review')}: <b>${cm.pending||0}</b></p>`+alerts.map(a=>`
+       <div style="border:1px solid ${a.status==='pending'?'#f59e0b':'#e5e7eb'};border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827">
+         <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+           <b>${kindLabel(a.kind)}</b>
+           <span class="chip" style="background:${a.status==='pending'?'#fef3c7':'#dcfce7'};color:#111827">${a.status==='pending'?L('بانتظار المراجعة','Pending'):L('تمت مراجعته','Reviewed')}</span>
+           ${a.hasImage?`<span class="chip">${L('فيه صورة','Has image')}</span>`:''}
+           <span class="muted" style="font-size:12px">${new Date(a.createdAt).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'})}</span>
+         </div>
+         <div class="muted" style="font-size:12px;margin-top:4px">${esc(a.author?a.author.name:'')}${a.author&&a.author.username?' @'+esc(a.author.username):''}${a.communityName?' • '+esc(a.communityName):''}${a.context?' • '+esc(a.context):''}</div>
+         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${(a.categories||[]).map(c=>`<span class="chip" style="background:#fee2e2;color:#991b1b">${esc(c.label)} ${Math.round((c.score||0)*100)}٪</span>`).join('')}</div>
+         <p style="white-space:pre-wrap;margin:8px 0 0;overflow-wrap:anywhere">${esc(a.excerpt||'')}</p>
+         <div class="dev-row" style="margin-top:10px">
+           ${a.link?`<button class="dev-btn ghost" onclick="devOpenContentModTarget('${esc(a.link)}',${a.communityId||0})">${L('فتح المحتوى','Open content')}</button>`:''}
+           ${a.status==='pending'
+             ?`<button class="dev-btn green" onclick="devReviewContentMod(${a.id},'reviewed')">${L('تمت المراجعة','Mark reviewed')}</button>`
+             :`<button class="dev-btn ghost" onclick="devReviewContentMod(${a.id},'pending')">${L('إعادة فتح','Reopen')}</button>`}
+         </div>
+       </div>`).join('');})()}
+     </div>
+   </div>
+
    <div class="dev-card" data-dev-section="gumroadtest">
      <h2>تجربة دفع Gumroad</h2>
      <p>منتج تجربة بـ0 ريال يعطي عملة وحدة للحساب اللي ينكتب يوزره عند الدفع، عشان نتأكد إن التوصيل شغال.</p>
@@ -25707,6 +25744,17 @@ function renderDeveloperSettings(){
   </div>`;
   devResetCommOptions();devTrialSync();devRenderAccounts();devApplySection();devWheelTotal();
   window.scrollTo(0,0);
+}
+
+async function devReviewContentMod(id,status){
+  try{
+    const d=await post('/api/developer/content-moderation-review',{id,status});
+    devData=d.developer;renderDeveloperSettings();devOpenSection('contentmod');
+  }catch(e){toast(e.message);}
+}
+async function devOpenContentModTarget(link,cid){
+  try{await openNotifLink(link,cid||null,'content-moderation-target',null);}
+  catch(e){toast(e.message);}
 }
 function devFilterTiles(q){
   q=(q||'').trim().toLowerCase();
