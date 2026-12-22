@@ -5337,8 +5337,20 @@ function registerImage(dataUri){
     imgRegistry.set(hash,{mime:'image/'+m[1],buf:Buffer.from(m[2],'base64'),persisted:false});
   return '/img/'+hash;
 }
+/* ImageKit CDN (connected 2026-12-22, free plan, account ruckusar):
+   member images are served through ik.imagekit.io with resizing +
+   compression + auto format, fetched from this server as origin.
+   Stored references stay /img/<hash>; only response URLs change, and
+   resolveImages maps them back on the way in. View-once media never
+   becomes /img, so it never reaches ImageKit. */
+const IK_BASE='https://ik.imagekit.io/ruckusar';
+const ikUrl=ref=>IK_BASE+ref+'?tr=w-1200,q-82,f-auto';
 function rewriteImages(x){
-  if(typeof x==='string')return x.length>2048&&x.startsWith('data:image/')?registerImage(x):x;
+  if(typeof x==='string'){
+    if(x.length>2048&&x.startsWith('data:image/')){const r=registerImage(x);return r.startsWith('/img/')?ikUrl(r):r;}
+    if(/^\/img\/[a-f0-9]{32}$/.test(x))return ikUrl(x);
+    return x;
+  }
   if(Array.isArray(x)){let out=null;for(let i=0;i<x.length;i++){const y=rewriteImages(x[i]);if(y!==x[i]){if(!out)out=x.slice();out[i]=y;}}return out||x;}
   if(x&&typeof x==='object'){let out=null;for(const k in x){const y=rewriteImages(x[k]);if(y!==x[k]){if(!out)out={...x};out[k]=y;}}return out||x;}
   return x;
@@ -5346,7 +5358,12 @@ function rewriteImages(x){
 /* Request bodies keep /img/<hash> references as references (the image
    itself lives in app_images); only brand-new uploads arrive as data
    URIs and are extracted on the next save. */
-function resolveImages(x){return x;}
+function resolveImages(x){
+  if(typeof x==='string'){const m=/^https:\/\/ik\.imagekit\.io\/ruckusar(\/img\/[a-f0-9]{32})(\?.*)?$/.exec(x);return m?m[1]:x;}
+  if(Array.isArray(x)){let out=null;for(let i=0;i<x.length;i++){const y=resolveImages(x[i]);if(y!==x[i]){if(!out)out=x.slice();out[i]=y;}}return out||x;}
+  if(x&&typeof x==='object'){let out=null;for(const k in x){const y=resolveImages(x[k]);if(y!==x[k]){if(!out)out={...x};out[k]=y;}}return out||x;}
+  return x;
+}
 /* Move every embedded image out of the in-memory state, replacing it
    with its /img/<hash> reference. Identical photos uploaded by many
    members collapse to one stored copy. */
@@ -11007,6 +11024,7 @@ function privacyPage(lang){
       ['Signup protection (Cloudflare Turnstile)','When enabled, creating an account with email uses Cloudflare Turnstile to tell people apart from automated signups. Cloudflare receives the verification token and technical signals needed for that check; we only receive a pass/fail result and do not use it for advertising.'],
       ['Visit analytics (Cloudflare Web Analytics)','We use Cloudflare Web Analytics to count visits and see which pages are used, in aggregate. It does not use cookies and we do not use it to identify you or for advertising.'],
       ['Product analytics (PostHog)','We use PostHog (EU region) to understand which pages and features are used, in aggregate. Autocapture and session recording are off, and we do not use it for advertising.'],
+      ['Image delivery (ImageKit)','Member images (avatars, covers and post/chat photos, not view-once media) are delivered through ImageKit CDN, which resizes and compresses them. ImageKit receives the image file and standard request data such as IP address.'],
       ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
       ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
       ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
