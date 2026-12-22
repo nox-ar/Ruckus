@@ -19194,6 +19194,12 @@ function blockFromGlobalProfile(uid,blocked){
     onConfirm:()=>doBlockFromGlobalProfile(uid,true),
     onCancel:()=>globalProfileMenu(uid)});
 }
+
+async function deleteMyAccount(){
+  const v=prompt(L('حذف الحساب نهائي وما يرجع. اكتب DELETE للتأكيد','Deleting your account is permanent. Type DELETE to confirm'));
+  if(v!=='DELETE')return;
+  try{await post('/api/account/delete',{confirm:'DELETE'});location.reload();}catch(e){toast(e.message||'صار خطأ');}
+}
 function globalProfileMenu(uid){
   const isMe=uid===me.id;
   if(!isMe&&!(uid in globalProfileBlocked)){
@@ -19212,7 +19218,8 @@ function globalProfileMenu(uid){
     ${isMe?`${appLanguageRowHtml('global-menu')}
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()"><span class="gp-menu-ic support" aria-hidden="true">!</span><span class="gp-menu-label">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</span>${chev}</button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()"><span class="gp-menu-ic">${icon('refresh',40,'#ec4899')}</span><span class="gp-menu-label">${L('بدّل حساب','Switch account','Cambiar de cuenta')}</span>${chev}</button>
-    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="gp-menu-ic">${icon('exit',40,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>`:''}`);
+    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="gp-menu-ic">${icon('exit',40,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="delete-account" onclick="deleteMyAccount()"><span class="gp-menu-ic">${icon('trash',40,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>`:''}`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function profileCardHexRgb(hex){
