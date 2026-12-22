@@ -3829,13 +3829,12 @@ function notifyRoomMessage(room,msg,author){
   });
 }
 
-/* ===== AI bot (Gemini free tier) =====
+/* ===== AI bot (Gemini free tier, Groq fallback) =====
    The bot is a normal-looking account members DM like anyone else, and
    anyone can @mention it in a room / private group; it replies in place.
-   The key lives only in Render env vars (GEMINI_API_KEY). */
-async function geminiReply(history){
-  const key=process.env.GEMINI_API_KEY;
-  if(!key)return {error:'nokey'};
+   The keys live only in Render env vars (GEMINI_API_KEY / GROQ_API_KEY). */
+const AI_BOT_SYSTEM="أنت «Ai Ruckus»، مساعد ذكاء اصطناعي داخل تطبيق Ruckus، تطبيق مجتمعات ودردشات وألعاب عربي. سولف مع الأعضاء بروح خفيفة ولهجة عربية قريبة للسعودية، وجاوب باختصار مفيد بدون إطالة، لأنك ترد داخل شات. إذا سألوك عن التطبيق اشرح ببساطة: مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تدّعي أنك إنسان، وقل بوضوح إنك ذكاء اصطناعي إذا سُئلت. لا تطلب معلومات خاصة مثل كلمات المرور أو بيانات بنكية، ونبّه العضو لا يكتبها هنا. ارفض بأدب أي طلب مخالف أو مؤذٍ، ولا تكرر المنشنات إلا عند الحاجة.";
+function aiContents(history){
   const contents=[];
   for(const m of history.slice(-20)){
     const text=clean(m&&m.text,2000); if(!text)continue;
@@ -3844,12 +3843,17 @@ async function geminiReply(history){
     if(last&&last.role===role)last.parts[0].text+='\n'+text;
     else contents.push({role,parts:[{text}]});
   }
-  if(!contents.length||contents[contents.length-1].role!=='user')return {error:'unavailable'};
+  return contents;
+}
+async function geminiReply(contents){
+  const key=process.env.GEMINI_API_KEY;
+  if(!key)return {error:'nokey'};
   const payload={
-    system_instruction:{parts:[{text:'أنت «Ai Ruckus»، مساعد ذكاء اصطناعي داخل تطبيق Ruckus، تطبيق مجتمعات ودردشات وألعاب عربي. سولف مع الأعضاء بروح خفيفة ولهجة عربية قريبة للسعودية، وجاوب باختصار مفيد بدون إطالة، لأنك ترد داخل شات. إذا سألوك عن التطبيق اشرح ببساطة: مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تدّعي أنك إنسان، وقل بوضوح إنك ذكاء اصطناعي إذا سُئلت. لا تطلب معلومات خاصة مثل كلمات المرور أو بيانات بنكية، ونبّه العضو لا يكتبها هنا. ارفض بأدب أي طلب مخالف أو مؤذٍ، ولا تكرر المنشنات إلا عند الحاجة.'}]},
+    system_instruction:{parts:[{text:AI_BOT_SYSTEM}]},
     contents,
     generationConfig:{temperature:0.8,maxOutputTokens:800}
   };
+  let lastError='unavailable';
   for(const model of ['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash']){
     try{
       const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
@@ -3857,18 +3861,55 @@ async function geminiReply(history){
         headers:{'content-type':'application/json','x-goog-api-key':key},
         body:JSON.stringify(payload)});
       if(r.status===404){console.error('gemini 404',model);continue;}
-      if(r.status===429)return {error:'quota'};
+      if(r.status===429){console.error('gemini 429',model);lastError='quota';continue;}
       if(r.status>=500){console.error('gemini 5xx',model,r.status);continue;}
-      if(!r.ok){console.error('gemini error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));return {error:'unavailable'};}
+      if(!r.ok){console.error('gemini error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));continue;}
       const d=await r.json().catch(()=>null);
       const reply=d&&d.candidates&&d.candidates[0]&&d.candidates[0].content
         ?(d.candidates[0].content.parts||[]).map(part=>part.text||'').join('').trim():'';
-      if(!reply)console.error('gemini empty',model,JSON.stringify(d).slice(0,300));return reply?{reply:clean(reply,3000)}:{error:'unavailable'};
+      if(reply)return {reply:clean(reply,3000)};
+      console.error('gemini empty',model,JSON.stringify(d).slice(0,300));continue;
     }catch(e){
       console.error('gemini fetch failed',model,e.message);continue;
     }
   }
-  return {error:'unavailable'};
+  return {error:lastError};
+}
+async function groqReply(contents){
+  const key=process.env.GROQ_API_KEY;
+  if(!key)return {error:'nokey'};
+  const messages=[{role:'system',content:AI_BOT_SYSTEM},
+    ...contents.map(c=>({role:c.role==='model'?'assistant':'user',content:c.parts[0].text}))];
+  let lastError='unavailable';
+  for(const model of ['llama-3.3-70b-versatile','llama-3.1-8b-instant']){
+    try{
+      const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+        method:'POST',signal:AbortSignal.timeout(30000),
+        headers:{'content-type':'application/json',authorization:'Bearer '+key},
+        body:JSON.stringify({model,messages,temperature:0.8,max_completion_tokens:800})});
+      if(r.status===429){console.error('groq 429',model);lastError='quota';continue;}
+      if(!r.ok){console.error('groq error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));continue;}
+      const d=await r.json().catch(()=>null);
+      const content=d&&d.choices&&d.choices[0]&&d.choices[0].message?d.choices[0].message.content:'';
+      const reply=(Array.isArray(content)?content.map(part=>part&&part.text||'').join(''):String(content||'')).trim();
+      if(reply)return {reply:clean(reply,3000)};
+      console.error('groq empty',model,JSON.stringify(d).slice(0,300));continue;
+    }catch(e){
+      console.error('groq fetch failed',model,e.message);continue;
+    }
+  }
+  return {error:lastError};
+}
+async function aiReply(history){
+  const contents=aiContents(history);
+  if(!contents.length||contents[contents.length-1].role!=='user')return {error:'unavailable'};
+  const gemini=await geminiReply(contents);
+  if(gemini.reply)return gemini;
+  const groq=await groqReply(contents);
+  if(groq.reply)return groq;
+  const errors=[gemini.error,groq.error].filter(e=>e&&e!=='nokey');
+  if(!errors.length)return {error:'nokey'};
+  return {error:errors.every(e=>e==='quota')?'quota':'unavailable'};
 }
 function aiNotice(userId,kind,text,post){
   const k=userId+':'+kind,t=now();
@@ -3878,7 +3919,7 @@ function aiNotice(userId,kind,text,post){
 /* post(text) inserts the bot message in the right chat and notifies. */
 async function maybeAiReply(user,history,post,typingKey,scope=''){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
-  if(!process.env.GEMINI_API_KEY)
+  if(!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
     return aiNotice(user.id,'nokey'+scope,'أنا Ai Ruckus 🤖 بس شات الذكاء الاصطناعي مو مفعّل بعد — جرّب بعدين',post);
   const t=now();
   const log=(aiChatLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
@@ -3889,7 +3930,7 @@ async function maybeAiReply(user,history,post,typingKey,scope=''){
   if(typingKey){setTyping(typingKey,bot.id,true);
     typingTimer=setInterval(()=>setTyping(typingKey,bot.id,true),3000);}
   try{
-    const out=await geminiReply(history);
+    const out=await aiReply(history);
     if(out.reply)post(out.reply);
     else if(out.error==='quota')
       aiNotice(user.id,'quota'+scope,'خلص حد اليوم المجاني عندي 🤖 أرجع أشتغل بكرة، كلمني وقتها',post);
