@@ -1216,7 +1216,11 @@ html[data-appearance="light"] .support-note{color:#6b6b85}.sheet.mod-ws-sheet{ba
 .name-badge.official-account{width:17px;height:17px;min-height:17px;padding:0;border-radius:50%;background:linear-gradient(145deg,#ffe082,#f5b301 55%,#d97706);color:#3a2a00;border-color:#fff3c4;box-shadow:0 2px 8px #d9770688}
 .name-badge.official-account svg{width:11px;height:11px;display:block}
 .name-badge.official-account.profile{width:19px;height:19px;min-height:19px;padding:0}
-.name-badge.official-account.profile svg{width:12px;height:12px}.name-badge.profile{min-height:19px;font-size:calc(10.5px*var(--fs,1));padding:2px 8px;cursor:pointer}.name-badge.plus.profile{width:21px;height:18px;min-height:18px;padding:0}.profile2-name .name-badges{margin-inline-start:0;justify-content:center}
+.name-badge.official-account.profile svg{width:12px;height:12px}
+.name-badge.blue-check{width:17px;height:17px;min-height:17px;padding:0;border-radius:50%;background:linear-gradient(145deg,#7dd3fc,#1d9bf0 55%,#1d4ed8);color:#fff;border-color:#bae6fd;box-shadow:0 2px 8px #1d9bf088}
+.name-badge.blue-check svg{width:11px;height:11px;display:block}
+.name-badge.blue-check.profile{width:19px;height:19px;min-height:19px;padding:0}
+.name-badge.blue-check.profile svg{width:12px;height:12px}.name-badge.profile{min-height:19px;font-size:calc(10.5px*var(--fs,1));padding:2px 8px;cursor:pointer}.name-badge.plus.profile{width:21px;height:18px;min-height:18px;padding:0}.profile2-name .name-badges{margin-inline-start:0;justify-content:center}
 .role-color-editor{margin:0 0 12px;border:1px solid #f5d90a66}.role-color-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #ffffff14}.role-color-row:first-of-type{border-top:none}.role-color-name{min-width:92px;font-weight:900}.role-color-swatches{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.role-color-btn{width:32px;height:32px;border-radius:50%;border:2px solid #ffffff55;cursor:pointer;padding:0}.role-color-btn.sel{border-color:#fff;box-shadow:0 0 0 2px #22c55e,0 4px 12px #0007}.role-color-custom{display:inline-flex;align-items:center;gap:6px;color:#c9c4e8;font-size:calc(12px*var(--fs,1))}.role-color-custom input{width:46px;height:36px;padding:2px;margin:0}
 .profile2-username{color:#c9c4e8;font-size:calc(11px*var(--fs,1));margin-top:2px}
 .profile2-level{width:104px;height:18px;margin:9px auto 0;border:1.5px solid #ffffff66;border-radius:8px;position:relative;overflow:visible;background:linear-gradient(180deg,#ffffff1c,#00000066);box-shadow:inset 0 1px 0 #ffffff33,0 8px 22px #0006;cursor:pointer;backdrop-filter:blur(8px)}
@@ -6558,14 +6562,17 @@ function roleBadgeStyle(u,role){
   return `background:linear-gradient(145deg,color-mix(in srgb,${color} 68%,#fff),${color} 58%,color-mix(in srgb,${color} 72%,#000));color:${lum>0.72?'#111827':'#fff'};border-color:color-mix(in srgb,${color} 35%,#fff);box-shadow:0 3px 12px ${color}66`;
 }
 const plusMark=()=>{const letter=ruckusTestOn?'M10 34V7h13c6.5 0 10 3.4 10 8.2 0 4.9-3.6 8.3-10 8.3H10m13.5 0L32 34':'M31.5 8.5C25 3.8 13.5 4.2 10.8 10.6 8.4 16.4 14.5 19.4 21 22.2c6.8 2.9 10.6 5.8 8.6 10.2-2.2 4.9-13.4 5.6-19.4.8';return `<svg class="splus" viewBox="0 0 48 40" aria-hidden="true" focusable="false"><g fill="none" stroke-linecap="round"><path d="${letter}" stroke="url(#splusGold)" stroke-width="7"/><path d="M39.5 3.5v12M33.5 9.5h12" stroke="url(#splusGold)" stroke-width="6.2"/><path class="splus-shine" d="${letter}" stroke="url(#splusShine)" stroke-width="7"/><path class="splus-shine" d="M39.5 3.5v12M33.5 9.5h12" stroke="url(#splusShine)" stroke-width="6.2"/></g></svg>`;};
-const goldCheck=u=>u&&u.officialAccount?`<span class="name-badges"><span class="name-badge official-account" title="${L('حساب رسمي','Official account','Cuenta oficial')}" aria-label="${L('حساب رسمي','Official account','Cuenta oficial')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span></span>`:'';
+const checkSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg>';
+const goldCheck=u=>u&&u.officialAccount?`<span class="name-badges"><span class="name-badge official-account" title="${L('حساب رسمي','Official account','Cuenta oficial')}" aria-label="${L('حساب رسمي','Official account','Cuenta oficial')}">${checkSvg}</span></span>`
+  :(u&&u.blueCheck?`<span class="name-badges"><span class="name-badge blue-check" title="${L('حساب موثّق','Verified account','Cuenta verificada')}" aria-label="${L('حساب موثّق','Verified account','Cuenta verificada')}">${checkSvg}</span></span>`:'');
 const nameBadge=(u,role,profile=false)=>{
   const r=role||(u&&u.role);
   const items=[];
   // An admin may hide their role chip in a community (cosmetic only);
   // the Saudimino+ S+ mark below is unaffected.
   const showRole=!(u&&u.roleBadgeVisible===false);
-  if(u&&u.officialAccount)items.push({cls:'official-account',body:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg>',label:L('حساب رسمي','Official account','Cuenta oficial')});
+  if(u&&u.officialAccount)items.push({cls:'official-account',body:checkSvg,label:L('حساب رسمي','Official account','Cuenta oficial')});
+  else if(u&&u.blueCheck)items.push({cls:'blue-check',body:checkSvg,label:L('حساب موثّق','Verified account','Cuenta verificada')});
   if(showRole&&r==='agent')items.push({cls:'agent',body:L('الوكيل','Agent'),label:L('الوكيل','Agent'),style:roleBadgeStyle(u,'agent')});
   else if(showRole&&r==='leader')items.push({cls:'leader',body:L('قائد','Leader'),label:L('قائد المجتمع','Community leader'),style:roleBadgeStyle(u,'leader')});
   else if(showRole&&r==='curator')items.push({cls:'curator',body:L('منسق','Curator'),label:L('منسق المجتمع','Community curator'),style:roleBadgeStyle(u,'curator')});
@@ -6589,11 +6596,11 @@ function roleButtonsHtml(cid,m,myRole,fn='studioRole'){
   }
   return '';
 }
-const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null,officialAccount:false},null):'';
+const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null,officialAccount:false,blueCheck:false},null):'';
 /* Inside chats (rooms, private groups, DMs) the name line stays clean:
    no R+ membership mark and no verification check beside the name.
    Role chips stay, and both marks remain everywhere else. */
-const chatNameBadge=u=>u?nameBadge({...u,plus:false,officialAccount:false}).replace('class="name-badges"','class="name-badges chat-role-badges"'):'';
+const chatNameBadge=u=>u?nameBadge({...u,plus:false,officialAccount:false,blueCheck:false}).replace('class="name-badges"','class="name-badges chat-role-badges"'):'';
 /* Default member name color in chats is white; a color the member
    picked themself (anything but the stock purples) still shows. */
 const chatNameColor=u=>{const c=u&&(u.accentLocal||u.accent||u.color);return !c||['#7c5cff','#7c3aed','#cfc9f5'].includes(String(c).toLowerCase())?'#fff':c;};
