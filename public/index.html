@@ -8570,7 +8570,7 @@ async function bootApp(){
   syncEmailVerifyBanner();
   if(emailVerifyPromptPending){emailVerifyPromptPending=false;
     if(me&&me.emailVerified===false)setTimeout(()=>openEmailVerifySheet(),450);}
-  if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);setTimeout(checkPurchaseNotice,900);
+  if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);setTimeout(checkPurchaseNotice,3500);
   if(me&&me.interestsPending)setTimeout(maybeShowNewStart,600);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
   if(me){pushPromptTries=0;setTimeout(maybeShowPushPrompt,1000);}
