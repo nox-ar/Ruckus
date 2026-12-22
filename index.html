@@ -14941,8 +14941,12 @@ function msgRow(m,roomId=null,cid=null,opts={}){
       +icon('back',16)+'<span dir="auto">'+who+'</span></span></div>';
   }
   if(m.type==='system'){
+    /* Join/kick/leave notices carry no host crown (owner request
+       2026-12-22); legacy rows without systemKind match by body. */
+    const noCrown=['join','kick','leave'].includes(m.systemKind)
+      ||/انضم إلى الغرفة$|طُرد من الغرفة|^لقد غادر .* الدردشة$/.test(m.body||'');
     return '<div class="chat-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="chat-system-msg">'
-      +icon('crown',16)+'<span dir="auto">'+esc(m.body)+'</span></span></div>';
+      +(noCrown?'':icon('crown',16))+'<span dir="auto">'+esc(m.body)+'</span></span></div>';
   }
   if(m.type==='poll-result'){
     const r=m.pollResult||{winners:[m.body],pct:0,total:0};
