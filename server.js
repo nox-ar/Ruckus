@@ -1643,7 +1643,35 @@ function applyOwnerNox20261221(){
   state.grants.ownerNox20261221At=now();state.grants.ownerNoxAvatar20261221At=now();
   console.log('Owner account renamed to Nox (@nox) with gold check');
 }
-normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+function applySaudiVisibleJojoJoin20261222(){
+  // Owner request 2026-12-22: «روحي خليه يظهر وانضمي له» — unhide the
+  // السعودية community (saudi-arabia), relist it in Explore/search,
+  // and join the جوجو test account to it. One-time, grant-flagged;
+  // the flag is set only once both halves actually happened, so a
+  // boot before the test account exists retries on the next boot.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.saudiVisibleJojoJoin20261222At)return 0;
+  const c=state.communities.find(x=>x&&(x.slug==='saudi-arabia'||x.saudi||x.name==='السعودية'));
+  if(!c)return 0;
+  c.hiddenFromNonMembers=false;c.searchable=true;c.listing='listed';
+  c.listingRejectReason='';c.archived=false;
+  const u=state.users.find(x=>String(x.email||'').trim().toLowerCase()==='muse-qa-20261222-1531@example.com')
+    ||state.users.find(x=>String(x.username||'').trim().replace(/^@+/,'').toLowerCase()==='muse_qa_20261222_1531');
+  if(!u){console.log('Saudi community relisted; جوجو test account not found yet, join pending');return 1;}
+  let m=state.memberships.find(x=>x.userId===u.id&&x.communityId===c.id);
+  if(m&&m.status==='banned'){console.log('Saudi community relisted; جوجو test account is banned there, join skipped');return 1;}
+  if(!m){
+    m={userId:u.id,communityId:c.id,role:'member',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,welcomePending:!!c.welcomeMessage&&c.welcomeEnabled!==false,joinedAt:now()};
+    state.memberships.push(m);
+  }else if(m.status==='left'){
+    m.status='active';m.leftAt=0;m.welcomePending=!!c.welcomeMessage&&c.welcomeEnabled!==false;
+  }
+  state.joinRequests=(state.joinRequests||[]).filter(r=>!(r.userId===u.id&&r.communityId===c.id&&r.status==='pending'));
+  state.grants.saudiVisibleJojoJoin20261222At=now();
+  console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
+  return 1;
+}
+normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applySaudiVisibleJojoJoin20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -2670,16 +2698,17 @@ function activeMember(uid,cid,forContent=false){
   return m;
 }
 /* Hidden from non-members (owner request 2026-12-21, while the app is
-   being evaluated): السعودية، فيديو قيمز، لا لعقيل and Muse QA TEST
-   show only to their joined members (developer accounts keep access
-   for management). They are forced unlisted + unsearchable on every
+   being evaluated): فيديو قيمز، لا لعقيل and Muse QA TEST show only
+   to their joined members (developer accounts keep access for
+   management). They are forced unlisted + unsearchable on every
    load, and every discovery/detail surface checks canSeeCommunity.
+   السعودية (saudi-arabia) was unhidden by owner request 2026-12-22
+   and relisted by applySaudiVisibleJojoJoin20261222 below.
    Reversible: remove a name here and relist the community. */
 function isHiddenFromNonMembers(c){
   if(!c||c.official)return false;
   const name=String(c.name||'').trim();
-  return !!c.saudi||c.slug==='saudi-arabia'||name==='السعودية'
-    ||name.includes('فيديو قيمز')||name==='لا لعقيل'||/muse qa/i.test(name);
+  return name.includes('فيديو قيمز')||name==='لا لعقيل'||/muse qa/i.test(name);
 }
 function canSeeCommunity(c,viewerId){
   if(!isHiddenFromNonMembers(c))return true;
