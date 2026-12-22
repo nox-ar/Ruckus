@@ -8527,12 +8527,12 @@ async function checkPurchaseNotice(){
     if(Date.now()-tx.createdAt>864e5)return;
     const ov=document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:24px';
-    ov.innerHTML=`<div style="width:min(340px,100%);text-align:center;background:rgba(20,16,48,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.55);border-radius:36px;padding:28px 22px;color:var(--fg,#fff);text-shadow:0 1px 8px rgba(0,0,0,.35);box-shadow:0 20px 60px rgba(0,0,0,.25)">
+    ov.innerHTML=`<div style="width:min(340px,100%);text-align:center;background:rgba(20,16,48,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.55);border-radius:28px;padding:24px 20px;color:var(--fg,#fff);text-shadow:0 1px 8px rgba(0,0,0,.35);box-shadow:0 20px 60px rgba(0,0,0,.25)">
       <img src="${RIYAL_COIN}" style="width:84px;height:84px">
       <h3 style="margin:10px 0">${L('تم الشراء بنجاح 🎉','Purchase successful 🎉')}</h3>
-      <p>${L('انضافت '+tx.amount+' ريال لمحفظتك، بتلقاها هناك.','Added '+tx.amount+' coins to your wallet.')}</p>
-      <button class="btn gold" style="width:100%;border-radius:999px;padding:15px" id="purchaseGoWallet">${L('روح للمحفظة','Go to wallet')}</button>
-      <button class="plus-cancel" id="purchaseOk">${L('تمام','OK')}</button></div>`;
+      <p style=\"margin:0 0 20px\">${L('انضافت '+tx.amount+' ريال لمحفظتك، بتلقاها هناك.','Added '+tx.amount+' coins to your wallet.')}</p>
+      <div style="display:flex;gap:8px"><button class="btn gold" style="flex:1;border-radius:14px;padding:14px" id="purchaseGoWallet">${L('المحفظة','Wallet')}</button>
+      <button style="flex:1;border-radius:14px;padding:14px;background:transparent;border:1px solid rgba(255,255,255,.45);color:inherit;font-weight:800" id="purchaseOk">${L('تمام','OK')}</button></div></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#purchaseOk').onclick=()=>ov.remove();
     ov.querySelector('#purchaseGoWallet').onclick=()=>{ov.remove();openWallet();};
