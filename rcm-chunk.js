@@ -862,9 +862,6 @@ const MODULE_DEFS=()=>({
  writing:{label:L('قواعد الكتابة','Writing rules','Reglas de escritura'),icon:'pencil',color:'#64748b'},
  world:{label:L('العالم','World','Mundo'),icon:'globe',color:'#64748b'}
 });
-const MODULE_ORDER=['chat','posts','wiki','categories','ranking','featured','shared','external','vip',
- 'rp','characters','narration','turns','dice','progression','writing','world'];
-const MODULE_AVAILABLE_CLIENT=['rp','characters','narration','turns','dice','progression','writing','world'];
 function modulesOf(c){
   const m=(c&&c.modules)||{};
   const enabled={};
