@@ -21671,7 +21671,7 @@ function walletPlayGames(){
 }
 function walletBuyPack(id){
   const p=(walletData&&walletData.packs||[]).find(x=>x.id===id);
-  if(p&&p.gumroad){window.open(p.gumroad,'_blank');toast(L('اكتب يوزرك في Ruckus عند الدفع عشان توصلك العملات','Enter your Ruckus username at checkout so coins reach you'));return;}
+  if(p&&p.gumroad){window.open(p.gumroad+'?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank');toast(L('اكتب يوزرك في Ruckus عند الدفع عشان توصلك العملات','Enter your Ruckus username at checkout so coins reach you'));return;}
   toast(L('الدفع غير متاح حاليًا','Payment unavailable'));
 }
 function walletVisitStore(){
