@@ -2309,6 +2309,29 @@ const isGmailEmail=v=>/^[^@\s]+@gmail\.com$/.test(canonicalEmail(v));
    created meanwhile stay unverified internally and will be asked to
    verify then. Password-reset codes are unaffected. */
 const emailVerificationRequired=()=>!(state.site&&state.site.emailVerificationRequired===false);
+const signupRiskEnabled=()=>!(state.site&&state.site.signupRiskCheck===false);
+/* Fake-account protection: StopForumSpam reputation check on new signups.
+   Risk signal only — never an automatic ban. High confidence notifies
+   developer accounts for review. Toggle: developer settings. */
+async function checkSignupRisk(user,req){
+  try{
+    if(!signupRiskEnabled()||!user)return;
+    const ip=String((req&&req.headers['x-forwarded-for'])||'').split(',')[0].trim();
+    const q=new URLSearchParams({email:user.email||'',username:String(user.username||'').replace(/^@/,''),json:'1'});
+    if(ip)q.set('ip',ip);
+    const r=await fetch('https://api.stopforumspam.org/api?'+q.toString(),{signal:AbortSignal.timeout(8000)});
+    const d=await r.json().catch(()=>null); if(!d)return;
+    const parts=['email','username','ip'].map(k=>d[k]).filter(Boolean);
+    const conf=Math.max(0,...parts.map(x=>+x.confidence||0));
+    const appears=parts.some(x=>x.appears);
+    user.signupRisk={confidence:Math.round(conf),appears:!!appears,checkedAt:now()};
+    if(appears&&conf>=50){
+      for(const dev of state.users.filter(u=>isDeveloperAccount(u)))
+        notify(dev.id,'signup-risk','حساب جديد مشبوه ('+user.name+' '+user.username+') — ثقة سبام '+Math.round(conf)+'٪ للمراجعة، بدون حظر تلقائي','signup-risk:'+user.id,null,{fromId:user.id});
+    }
+    save();
+  }catch(e){}
+}
 const emailGateOpen=u=>!emailVerificationRequired()||!u||u.emailVerified!==false;
 const findUserByEmail=v=>{const e=canonicalEmail(v);return state.users.find(u=>canonicalEmail(u.email)===e)||null;};
 
@@ -3083,7 +3106,7 @@ function globalAppTheme(){
 }
 function siteStatusView(){
   const site=state.site||{};
-  return {announcement:(site.announcement&&site.announcement.text)||'',emailVerificationRequired:emailVerificationRequired(),
+  return {announcement:(site.announcement&&site.announcement.text)||'',emailVerificationRequired:emailVerificationRequired(),signupRiskCheck:signupRiskEnabled(),
     appTheme:globalAppTheme(),identity:appIdentity(),
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
@@ -6668,6 +6691,11 @@ async function api(req,res,url){
       await persistNow();
       return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
     }
+    if(route==='developer/signup-risk'&&method==='POST'){
+      state.site.signupRiskCheck=!!body.enabled;
+      await persistNow();
+      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+    }
     if(route==='developer/maintenance'&&method==='POST'){
       state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),updatedAt:now()};
       // Persist immediately: a debounced save lost to a restart/deploy
@@ -6745,6 +6773,7 @@ async function api(req,res,url){
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
     state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'}); touch(user,null);
     const sent=emailVerificationRequired()?await issueEmailCode(user,'verify'):{sent:false}; save();
+    checkSignupRisk(user,req).catch(()=>{});
     return send(res,201,{user:publicUser(user,user.id),
       emailVerification:{required:emailVerificationRequired(),sent:sent.sent,sendingEnabled:brevoConfigured()}},
       startSession(user.id,req));
