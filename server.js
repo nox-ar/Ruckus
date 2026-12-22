@@ -5959,7 +5959,7 @@ async function api(req,res,url){
     const map={ypgxng:475,ecmcy:1000,rtitvx:2050,twosky:3650,ocavz:5350,qbtgl:11000,gsmkwo:1};
     const per=String(body.product_permalink||body.permalink||'').split('/').pop();
     const saleId=String(body.sale_id||'');
-    state.gumroadSales=state.gumroadSales||[];
+    state.gumroadSales=state.gumroadSales||[];state.gumroadLog=(state.gumroadLog||[]).slice(-9);state.gumroadLog.push({at:Date.now(),body});save();
     if(!saleId||state.gumroadSales.includes(saleId))return send(res,200,{ok:true,duplicate:true});
     const fields=body.custom_fields||{};
     let username='';
