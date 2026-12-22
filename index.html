@@ -2028,6 +2028,42 @@ a{color:var(--accent)}
 .game-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:6px 12px}
 .game-card{border-radius:8px;padding:16px 12px;text-align:center;cursor:pointer}
 .game-card .gi{font-size:calc(34px*var(--fs,1))}
+/* game lobby (screenshot style) */
+.gl-wrap{padding:0 12px 120px;color:#fff}
+.gl-head{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 4px 10px}
+.gl-head h2{flex:1;text-align:center;font-size:calc(19px*var(--fs,1));margin:0}
+.gl-iconbtn{width:42px;height:42px;border-radius:50%;border:0;background:#ffffff14;color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.gl-iconbtn.fav{color:#ec4899}
+.gl-banner{position:relative;border-radius:8px;overflow:hidden;min-height:150px;display:flex;align-items:flex-end}
+.gl-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gl-banner-shade{position:absolute;inset:0;background:linear-gradient(90deg,#0d0a24e6 20%,#0d0a2455 65%,transparent)}
+.gl-banner-body{position:relative;padding:16px;width:100%}
+.gl-elo{position:absolute;top:12px;inset-inline-end:12px;background:#000a;border-radius:999px;padding:4px 6px 4px 12px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:calc(13px*var(--fs,1))}
+.gl-elo b{background:#fff;color:#111;border-radius:999px;padding:2px 12px}
+.gl-level{display:flex;align-items:center;gap:12px}
+.gl-star{font-size:44px;line-height:1;position:relative;color:#2ea6ff;text-shadow:0 2px 10px #000}
+.gl-star span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff}
+.gl-bar{height:10px;border-radius:999px;background:#ffffff2b;overflow:hidden;margin:8px 0 6px;max-width:340px}
+.gl-bar i{display:block;height:100%;background:linear-gradient(90deg,#2ea6ff,#22c55e);border-radius:999px}
+.gl-tabs{display:flex;gap:20px;margin:16px 4px 4px;border-bottom:1px solid #ffffff1f}
+.gl-tabs button{background:none;border:0;color:#ffffff99;font-weight:800;font-size:calc(15px*var(--fs,1));padding:0 2px 10px;cursor:pointer}
+.gl-tabs button.on{color:#2ea6ff;border-bottom:3px solid #2ea6ff}
+.gl-sec{color:#ffffff88;font-weight:800;margin:18px 4px 8px;font-size:calc(13px*var(--fs,1));letter-spacing:.4px}
+.gl-card{background:#241a5e;border-radius:8px;padding:16px;margin-bottom:12px;color:#fff}
+.gl-card .muted{color:#ffffffa8}
+.gl-row{display:flex;align-items:center;gap:12px}
+.gl-disc{width:54px;height:54px;border-radius:50%;background:#3b2a7a;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none;overflow:hidden}
+.gl-disc img{width:100%;height:100%;object-fit:cover}
+.gl-join{background:linear-gradient(180deg,#4ade80,#22c55e);color:#052e12;border:0;border-radius:999px;padding:12px 30px;font-weight:900;font-size:calc(15px*var(--fs,1));cursor:pointer;box-shadow:0 4px 0 #15803d;flex:none}
+.gl-join:active{transform:translateY(2px);box-shadow:0 2px 0 #15803d}
+.gl-botbtns{display:flex;gap:10px;margin-top:14px}
+.gl-botbtns button{flex:1;border:0;border-radius:999px;padding:14px;font-weight:900;font-size:calc(15px*var(--fs,1));cursor:pointer;color:#fff}
+.gl-easy{background:linear-gradient(180deg,#38bdf8,#2563eb);box-shadow:0 4px 0 #1e40af}
+.gl-normal{background:linear-gradient(180deg,#4ade80,#22c55e);color:#052e12;box-shadow:0 4px 0 #15803d}
+.gl-private{width:100%;text-align:start;cursor:pointer;border:0;font:inherit}
+.gl-lb-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff14}
+.gl-lb-row:last-child{border-bottom:0}
+.gl-rank{width:28px;text-align:center;font-weight:900;color:#f59e0b;flex:none}
 .game-candidate input[type=checkbox]{width:18px;height:18px;accent-color:#22c55e}
 .game-chat{margin-top:14px;background:#171233;border:1px solid #ffffff1f;border-radius:8px;overflow:hidden}
 .game-chat-head{width:100%;display:flex;align-items:center;gap:8px;padding:11px 12px;font-weight:900;color:#fff;text-align:right}
@@ -21021,15 +21057,18 @@ function sendBotChat(payload){
 
 /* ===== Real-player games lobby ===== */
 let gameLobby=null,currentGame=null,gameInviteSelection=new Set(),gameInviteSearch='',gameMatch=null,gameCheckersSelected=null,gameCrazyPending=null,gameLobbySignature='',gameChessSelected=null;
+let gameLobbyTab='play',gamePrivateOpen=false,botLevel='normal';
+const gameFavs=()=>{try{return new Set(JSON.parse(localStorage.getItem('ruckus-fav-games')||'[]'));}catch(e){return new Set();}};
+function toggleGameFav(){const s=gameFavs();s.has(currentGame)?s.delete(currentGame):s.add(currentGame);try{localStorage.setItem('ruckus-fav-games',JSON.stringify([...s]));}catch(e){}const b=$('#glFavBtn');if(b){b.classList.toggle('fav',s.has(currentGame));b.textContent=s.has(currentGame)?'♥':'♡';}toast(s.has(currentGame)?'انضافت للمفضلة ♥':'انشالت من المفضلة');}
 const GAME_META={
-  xo:{name:'إكس أو',icon:'xo',bot:'playXO()'},
-  memory:{name:'الذاكرة',icon:'cards',bot:'playMemory()'},
-  dice:{name:'النرد',icon:'dice',bot:'playDice()'},
-  connect:{name:'أربع في صف',icon:'connect',bot:'playConnect()'},
-  checkers:{name:'الداما',icon:'checkers',bot:'playCheckers()'},
-  crazy:{name:'ثمانية مجنونة',icon:'cards',bot:'playCrazyEights()'},
-  rps:{name:'حجر ورقة مقص',icon:'xo',bot:'playRps()'},
-  chess:{name:'شطرنج',icon:'crown',bot:'playChess()'}
+  xo:{name:'إكس أو',icon:'xo',bot:'playXO()',how:'حط علامتك X في خانة فاضية بالتناوب، وأول من يصفّ ثلاث علامات بخط واحد (أفقي أو عمودي أو قطري) يفوز.'},
+  memory:{name:'الذاكرة',icon:'cards',bot:'playMemory()',how:'اقلب بطاقتين كل مرة وطابِق الأزواج المتشابهة. اللي يجمع أزواج أكثر يفوز، وركّز على أماكن البطاقات اللي شفتها.'},
+  dice:{name:'النرد',icon:'dice',bot:'playDice()',how:'اختر رقمًا من 1 إلى 6 ثم ارمِ النرد؛ إذا طلع رقمك فزت بالجولة.'},
+  connect:{name:'أربع في صف',icon:'connect',bot:'playConnect()',how:'أسقط قرصك في عمود، وأول من يصفّ أربعة أقراص بلونه بخط واحد — أفقي أو عمودي أو قطري — يفوز. انتبه لخصمك واقطع عليه قبل ما يكمل أربعة!'},
+  checkers:{name:'الداما',icon:'checkers',bot:'playCheckers()',how:'حرّك قطعك قطريًا للأمام، واقفز فوق قطع خصمك لأسرها — الأسر إجباري ومتسلسل. اللي يأسر كل قطع خصمه أو يمنعه من الحركة يفوز، والقطعة اللي توصل آخر صف تصير ملكة.'},
+  crazy:{name:'ثمانية مجنونة',icon:'cards',bot:'playCrazyEights()',how:'العب ورقة تطابق اللي على الطاولة باللون أو الرقم، والثمانية ورقة حرة تغيّر بها اللون. أول من يخلص أوراقه يفوز، وإذا ما عندك ورقة مناسبة اسحب.'},
+  rps:{name:'حجر ورقة مقص',icon:'xo',bot:'playRps()',how:'اختر حجر أو ورقة أو مقص بنفس وقت خصمك: الحجر يكسر المقص، والمقص يقص الورقة، والورقة تغلّف الحجر. الأول يوصل 3 نقاط يفوز بالمباراة.'},
+  chess:{name:'شطرنج',icon:'crown',bot:'playChess()',how:'شطرنج مبسط: حرّك قطعك بقوانينها المعتادة (الجندي خطوة أو خطوتين أول مرة ويأكل قطريًا ويترقّى وزيرًا، والحصان على شكل L، والفيل والقلعة والوزير منزلقة، والملك خطوة). أسر ملك خصمك يفوزك، بدون كش أو تبييت.'}
 };
 const gameScopeId=()=>isCommunityLocked()?lockedCommunityId:(gameComm?gameComm.id:null);
 async function fetchGameLobby(force=false,summary=false){
@@ -21040,7 +21079,7 @@ async function fetchGameLobby(force=false,summary=false){
     .then(d=>{
       if(summary&&gameLobby){
         gameLobby={...gameLobby,...d,candidates:gameLobby.candidates,followers:gameLobby.followers,
-          following:gameLobby.following,members:gameLobby.members,community:gameLobby.community,games:gameLobby.games};
+          following:gameLobby.following,members:gameLobby.members,community:gameLobby.community,games:gameLobby.games,leaderboards:gameLobby.leaderboards};
         return gameLobby;
       }
       gameLobby=d;return d;
@@ -21062,6 +21101,12 @@ function gameHeader(title,backFn,iconName){
   return `<div class="topbar"><button class="icon-btn" onclick="${backFn}">‹</button>
     <h2 style="font-size:calc(16px*var(--fs,1))" class="grow">${iconName?icon(iconName,20):''} ${esc(title)}</h2>
     ${cid?`<button class="icon-btn" onclick="openDrawer(${cid})">${icon('menu',18)}</button>`:''}</div>`;
+}
+function gameLobbyHeader(meta){
+  const fav=gameFavs().has(currentGame);
+  return `<div class="gl-head"><button class="gl-iconbtn" aria-label="رجوع" onclick="navBack()">←</button>
+    <h2>${esc(meta.name)}</h2>
+    <button id="glFavBtn" class="gl-iconbtn ${fav?'fav':''}" aria-label="المفضلة" onclick="toggleGameFav()">${fav?'♥':'♡'}</button></div>`;
 }
 function gameInviteButtons(inv){
   return `<div class="row" style="gap:7px;margin-top:8px">
@@ -21135,11 +21180,11 @@ function filterGameCandidates(q){
 }
 async function openGameLobby(game,keepSelection=false){
   recordScreen({type:'gameLobby',game,cid:isCommunityLocked()?lockedCommunityId:null});
-  clearTimers();gameLobbyPollKey='';currentGame=game;gameMatch=null;gameChatOpen=false;gameChatDraft='';
+  clearTimers();gameLobbyPollKey='';currentGame=game;gameMatch=null;gameChatOpen=false;gameChatDraft='';if(!keepSelection){gameLobbyTab='play';gamePrivateOpen=false;}
   if(!keepSelection){gameInviteSelection=new Set();gameInviteSearch='';}
-  view.innerHTML=gameHeader(GAME_META[game].name,'navBack()')+'<div class="card muted">جاري فتح اللوبي…</div>';
+  view.innerHTML=gameLobbyHeader(GAME_META[game])+'<div class="card muted">جاري فتح اللوبي…</div>';
   try{await fetchGameLobby();renderGameLobby();}
-  catch(e){view.innerHTML=gameHeader(GAME_META[game].name,'navBack()')+`<div class="card muted">${esc(e.message)}</div>`;}
+  catch(e){view.innerHTML=gameLobbyHeader(GAME_META[game])+`<div class="card muted">${esc(e.message)}</div>`;}
 }
 function renderGameLobby(){
   const d=gameLobby,meta=GAME_META[currentGame],cid=gameScopeId();
@@ -21150,42 +21195,93 @@ function renderGameLobby(){
   const followers=d.followers||[];
   const followerMembers=followers.filter(u=>!cid||u.isMember);
   const followerOutside=cid?followers.filter(u=>!u.isMember):[];
-  const challenge=d.candidates.filter(u=>!cid||u.isMember);
+  const challenge=(d.candidates||[]).filter(u=>!cid||u.isMember);
   const elapsed=queue?Math.floor((Date.now()-queue.createdAt)/1000):0;
-  view.innerHTML=gameHeader(meta.name,'navBack()',meta.icon)+`
-  <div style="padding:4px 12px 24px">
-    <div class="card" style="margin-inline:0;background:linear-gradient(150deg,#3b2a7a,#171233)">
-      <h2 style="font-size:calc(18px*var(--fs,1));text-align:center">${icon(meta.icon,24)} ${meta.name}</h2>
-      <p class="muted" style="text-align:center;line-height:1.8;margin-top:6px">${cid?`المباريات هنا بين أعضاء مجتمع ${esc(gameComm?gameComm.name:'')} فقط، والخروج للعالمي من Exit.`:'العب عالميًا مع لاعب حقيقي أو ادعُ متابِعينك.'}<br>
-      سجلّك: ${icon('trophy',18)} ${d.stats.wins} فوز • ${d.stats.losses} خسارة • ${d.stats.draws} تعادل</p>
-      ${active?`<button class="btn green block" style="margin-top:12px" onclick="openGameMatch(${active.id})">عندك مباراة جارية — كمّلها</button>`:''}
-      ${queue?`<div style="text-align:center;margin-top:14px"><div style="font-size:calc(34px*var(--fs,1))">⏳</div>
-        <b>ندور لك على لاعب حقيقي…</b><p class="muted">انتظرت <span id="queueElapsed">${elapsed}</span> ثانية</p>
-        <div class="row" style="justify-content:center;margin-top:10px"><button class="btn red" onclick="cancelGameQueue()">إلغاء الانتظار</button>
-        ${elapsed>=30?`<button class="btn" onclick="startBotGame('${currentGame}')">العب ضد البوت بدل الانتظار</button>`:''}</div></div>`
-      :`<button class="btn green block" style="margin-top:14px;font-size:calc(15px*var(--fs,1));padding:13px" onclick="joinGameQueue()">${icon('gamepad',18)} العب مع لاعب حقيقي</button>`}
-    </div>
-    ${incoming.length?`<h2 class="sec" style="margin-inline:0">دعوات وصلتك</h2>${incoming.map(inv=>`<div class="card" style="margin-inline:0"><b>${esc(inv.from?inv.from.name:'لاعب')}</b> دعاك للعب ${esc(inv.gameName)}${inv.requiresJoin?' — تشمل الانضمام للمجتمع ثم اللعب':''}${gameInviteButtons(inv)}</div>`).join('')}`:''}
-    <div class="card" style="margin-inline:0;border:1.5px solid #22c55e">
-      <h3 style="font-size:calc(16px*var(--fs,1))">${icon('announce',18)} ادعُ متابِعيني</h3>
-      <p class="muted" style="line-height:1.8;margin:6px 0 10px">اختر واحدًا أو عدة من اللي يتابعونك، وأرسل لهم دعوة دفعة واحدة. أول واحد يقبل يبدأ المباراة، وباقي الدعوات تُلغى لأن المقعد امتلأ.</p>
+  const gs=(d.stats&&d.stats.byGame&&d.stats.byGame[currentGame])||{played:0,wins:0,losses:0,draws:0};
+  const level=1+Math.floor(gs.wins/5),levelPct=Math.round((gs.wins%5)/5*100);
+  const rating=Math.max(100,1200+gs.wins*15-gs.losses*10);
+  const tabBtn=(id,label)=>`<button class="${gameLobbyTab===id?'on':''}" onclick="gameLobbyTab='${id}';renderGameLobby()">${label}</button>`;
+  let body='';
+  if(gameLobbyTab==='board'){
+    const lb=(d.leaderboards&&d.leaderboards[currentGame])||[];
+    const recent=(d.recentMatches||[]).filter(m=>m.game===currentGame);
+    body=`<div class="gl-sec">المتصدرون في ${esc(meta.name)}${cid?' داخل المجتمع':''}</div>
+    <div class="gl-card">${lb.length?lb.map((r,i)=>`<div class="gl-lb-row"><span class="gl-rank">${i+1}</span>${avatar(r.user,38)}<span class="grow"><b>${esc(r.user.name)}</b>${r.user.id===me.id?' (أنت)':''}<br><span class="muted">${r.played} مباراة</span></span><b>${icon('trophy',18)} ${r.wins} فوز</b></div>`).join('')
+      :'<p class="muted" style="margin:0">ما فيه مباريات منتهية في هذي اللعبة بعد — العب أول مباراة وتصدّر القائمة!</p>'}</div>
+    <div class="gl-sec">سجلّك في اللعبة</div>
+    <div class="gl-card"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">${gs.played} مباراة</span><span class="chip">${icon('trophy',18)} ${gs.wins} فوز</span><span class="chip">${gs.losses} خسارة</span><span class="chip">${gs.draws} تعادل</span>${gs.played?`<span class="chip">نسبة الفوز ${Math.round(gs.wins/gs.played*100)}٪</span>`:''}</div>
+    ${recent.length?`<h3 style="margin:14px 0 4px">آخر مبارياتك</h3>${recent.map(m=>{const o=m.players.find(x=>x.id!==me.id);return `<div class="gl-lb-row"><span class="grow">ضد <b>${esc(o?o.name:'لاعب')}</b></span><b>${m.draw?'تعادل':m.winnerId===me.id?'فزت 🎉':'خسرت'}</b></div>`;}).join('')}`:''}</div>`;
+  }else if(gameLobbyTab==='how'){
+    body=`<div class="gl-sec">كيف تلعب ${esc(meta.name)}؟</div>
+    <div class="gl-card"><p style="line-height:1.9;margin:0">${esc(meta.how||'العب ضد لاعب حقيقي أو ادعُ أصدقاءك، وأول من يحقق شرط الفوز يكسب المباراة.')}</p>
+    <p class="muted" style="line-height:1.9;margin:12px 0 0">طرق اللعب: مباراة سريعة ضد لاعب حقيقي، أو طاولة خاصة تدعو فيها متابِعينك وأصدقاءك، أو تدريب ضد البوت بمستوى سهل أو عادي.${cid?' المباريات هنا بين أعضاء المجتمع فقط، والخروج للعالمي من Exit.':''}</p></div>`;
+  }else{
+    body=`
+    ${active?`<div class="gl-card"><div class="gl-row"><span class="gl-disc">🎮</span><span class="grow"><b>عندك مباراة جارية</b><div class="muted">كمّلها من وين وقفت</div></span><button class="gl-join" onclick="openGameMatch(${active.id})">كمّل</button></div></div>`:''}
+    ${incoming.length?`<div class="gl-sec">دعوات وصلتك</div>${incoming.map(inv=>`<div class="gl-card"><b>${esc(inv.from?inv.from.name:'لاعب')}</b> دعاك للعب ${esc(inv.gameName)}${inv.requiresJoin?' — تشمل الانضمام للمجتمع ثم اللعب':''}${gameInviteButtons(inv)}</div>`).join('')}`:''}
+    <button class="gl-card gl-private" onclick="gamePrivateOpen=!gamePrivateOpen;renderGameLobby()">
+      <span class="gl-row"><span class="gl-disc">${icon('lock',26)}</span>
+      <span class="grow"><b style="font-size:calc(16px*var(--fs,1))">طاولة خاصة مع الأصدقاء</b><div class="muted">ادعُ متابِعينك أو تحدَّ عضوًا${outgoing.length?` • عندك ${outgoing.length} دعوة معلقة`:''}</div></span>
+      <span style="font-size:22px">${gamePrivateOpen?'⌄':'‹'}</span></span>
+    </button>
+    ${gamePrivateOpen?`
+    <div class="gl-card">
+      <h3 style="margin:0 0 6px">${icon('announce',18)} ادعُ متابِعيني</h3>
+      <p class="muted" style="line-height:1.8;margin:0 0 10px">اختر واحدًا أو عدة من اللي يتابعونك، وأرسل لهم دعوة دفعة واحدة. أول واحد يقبل يبدأ المباراة، وباقي الدعوات تُلغى لأن المقعد امتلأ.</p>
       <input placeholder="ابحث في متابِعينك…" value="${esc(gameInviteSearch)}" oninput="filterGameCandidates(this.value)">
       ${cid?`<b>متابِعينك داخل المجتمع</b>${followerMembers.map(u=>gameCandidateRow(u,'followers')).join('')||'<p class="muted" style="padding:8px 0">ما عندك متابِعين أعضاء هنا بعد</p>'}
         ${followerOutside.length?`<b style="display:block;margin-top:12px">متابِعينك خارج المجتمع</b><p class="muted">دعوتهم هنا تعني: ينضمون للمجتمع أولًا ثم تبدأ المباراة، بدون ما تطلع أنت للعالمي.</p>${followerOutside.map(u=>gameCandidateRow(u,'followers')).join('')}`:''}`
-      :followers.map(u=>gameCandidateRow(u,'followers')).join('')||'<p class="muted">ما عندك متابِعين بعد — جرّب المطابقة أو تحدّي عضو</p>'}
+      :followers.map(u=>gameCandidateRow(u,'followers')).join('')||'<p class="muted">ما عندك متابِعين بعد — جرّب المباراة السريعة أو تحدّي عضو</p>'}
       <button class="btn green block" style="margin-top:12px" onclick="sendGameInvites('followers')">إرسال الدعوة (<span class="game-send-count">${gameInviteSelection.size}</span>)</button>
     </div>
-    <div class="card" style="margin-inline:0">
-      <h3>تحدَّ عضوًا / صديقًا</h3>
-      <p class="muted" style="margin:6px 0 10px">${cid?'أعضاء هذا المجتمع فقط.':'اللي تتابعهم ومتابِعينك.'}</p>
+    <div class="gl-card">
+      <h3 style="margin:0 0 6px">تحدَّ عضوًا / صديقًا</h3>
+      <p class="muted" style="margin:0 0 10px">${cid?'أعضاء هذا المجتمع فقط.':'اللي تتابعهم ومتابِعينك.'}</p>
       ${challenge.slice(0,40).map(u=>gameCandidateRow(u,'challenge')).join('')||'<p class="muted">لا لاعبين متاحين للتحدي هنا</p>'}
       <button class="btn primary block" style="margin-top:12px" onclick="sendGameInvites('challenge')">إرسال التحدي (<span class="game-send-count">${gameInviteSelection.size}</span>)</button>
     </div>
     ${(()=>{const inv=incoming[0]||outgoing[0];if(!inv)return '';const other=inv.fromId===me.id?inv.to:inv.from;
       return gameChatHtml('invite:'+inv.id,inv.chat,other);})()}
-    ${outgoing.length?`<h2 class="sec" style="margin-inline:0">دعواتك المعلقة</h2>${outgoing.map(inv=>`<div class="card" style="margin-inline:0"><div class="row">${avatar(inv.to,38)}<span class="grow"><b>${esc(inv.to?inv.to.name:'لاعب')}</b><br><span class="muted">${inv.status==='waiting-join'?'قبل وينتظر موافقة الانضمام':'بانتظار القبول'} • تنتهي ${new Date(inv.expiresAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span></span>
+    ${outgoing.length?`<div class="gl-sec">دعواتك المعلقة</div>${outgoing.map(inv=>`<div class="gl-card"><div class="row">${avatar(inv.to,38)}<span class="grow"><b>${esc(inv.to?inv.to.name:'لاعب')}</b><br><span class="muted">${inv.status==='waiting-join'?'قبل وينتظر موافقة الانضمام':'بانتظار القبول'} • تنتهي ${new Date(inv.expiresAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span></span>
       <button class="btn red" onclick="cancelGameInvite(${inv.id})">إلغاء</button></div></div>`).join('')}`:''}
-    <button class="btn block" style="margin-top:16px;opacity:.85" onclick="startBotGame('${currentGame}')">${icon('bot',18)} العب ضد البوت (خيارك أنت)</button>
+    `:''}
+    <div class="gl-sec">ابحث عن خصم</div>
+    <div class="gl-card">
+      ${queue?`<div style="text-align:center"><div style="font-size:34px">⏳</div>
+        <b>ندور لك على لاعب حقيقي…</b><p class="muted">انتظرت <span id="queueElapsed">${elapsed}</span> ثانية</p>
+        <div class="row" style="justify-content:center;margin-top:10px"><button class="btn red" onclick="cancelGameQueue()">إلغاء الانتظار</button>
+        ${elapsed>=30?`<button class="btn" onclick="startBotGame('${currentGame}','normal')">العب ضد البوت بدل الانتظار</button>`:''}</div></div>`
+      :`<div class="gl-row"><span class="gl-disc"><img src="/game-${currentGame}.jpg" alt=""></span>
+        <span class="grow"><b style="font-size:calc(16px*var(--fs,1))">مباراة سريعة</b><div class="muted">1 ضد 1 • لاعب حقيقي${cid?' من المجتمع':''}</div></span>
+        <button class="gl-join" onclick="joinGameQueue()">انضم</button></div>`}
+    </div>
+    <div class="gl-sec">تدريب</div>
+    <div class="gl-card">
+      <div class="gl-row"><span class="gl-disc">${icon('bot',28)}</span>
+      <span class="grow"><b style="font-size:calc(16px*var(--fs,1))">العب ضد البوت</b><div class="muted">تبدأ فورًا، بدون انتظار</div></span></div>
+      <div class="gl-botbtns">
+        <button class="gl-easy" onclick="startBotGame('${currentGame}','easy')">سهل</button>
+        <button class="gl-normal" onclick="startBotGame('${currentGame}','normal')">عادي</button>
+      </div>
+    </div>`;
+  }
+  view.innerHTML=gameLobbyHeader(meta)+`
+  <div class="gl-wrap">
+    <div class="gl-banner">
+      <img src="/game-${currentGame}.jpg" alt="">
+      <div class="gl-banner-shade"></div>
+      <div class="gl-elo">نقاطي <b>${rating}</b></div>
+      <div class="gl-banner-body">
+        <div class="gl-level"><span class="gl-star">★<span>${level}</span></span>
+          <span class="grow"><b style="font-size:calc(17px*var(--fs,1))">مستوى ${level}</b>
+          <span class="gl-bar" style="display:block"><i style="width:${levelPct}%"></i></span>
+          <span>مباريات: ${gs.played} • فوز: ${gs.wins}</span></span>
+        </div>
+      </div>
+    </div>
+    ${cid?`<p class="muted" style="margin:10px 4px 0">ألعاب مجتمع ${esc(gameComm?gameComm.name:'')} — المباريات بين أعضاء المجتمع فقط، والخروج للعالمي من Exit.</p>`:''}
+    <div class="gl-tabs">${tabBtn('play','العب')}${tabBtn('board','المتصدرون')}${tabBtn('how','كيف تلعب')}</div>
+    ${body}
   </div>`;
   gameLobbySignature=gameLobbySig(d);
   const pollKey=currentGame+':'+(cid||'global');
@@ -21265,7 +21361,8 @@ async function cancelGameInvite(id){
   try{await post(`/api/games/invites/${id}/cancel`);await fetchGameLobby();renderGameLobby();}
  catch(e){toast(e.message);}
 }
-function startBotGame(game){
+function startBotGame(game,level){
+  botLevel=level||'normal';
   clearTimers();gameLobbyPollKey='';gameMatch=null;botChatOpen=false;gameChatOpen=false;gameChatDraft='';
   botChatMessages=[{id:1,authorId:0,type:'text',body:'أهلًا! أنا البوت، العب وكلمني من شات اللعبة إذا حبيت.',author:{name:'البوت'}}];
   ({xo:playXO,memory:playMemory,dice:playDice,connect:playConnect,checkers:playCheckers,crazy:playCrazyEights,rps:playRps,chess:playChess}[game]||playXO)();
@@ -21536,7 +21633,7 @@ function playChess(){
         if(apply(m)==='k'){over=true;msg='فزت — أسرت ملك البوت 🏆';gameReward();return draw();}
         const botMoves=clientChessMoves(board,1);
         if(!botMoves.length){over=true;msg='تعادل — البوت ما عنده حركة';return draw();}
-        const caps=botMoves.filter(x=>x.capture),pool=caps.length&&Math.random()<0.8?caps:botMoves;
+        const caps=botMoves.filter(x=>x.capture),pool=caps.length&&Math.random()<(botLevel==='easy'?0.2:0.8)?caps:botMoves;
         const bm=pool[Math.floor(Math.random()*pool.length)];
         if(apply(bm)==='K'){over=true;msg='خسرت — البوت أسر ملكك';return draw();}
         if(!clientChessMoves(board,0).length){over=true;msg='تعادل — ما عندك حركة';return draw();}
@@ -21707,7 +21804,7 @@ function playXO(){
     let w=winner(board);
     if(!w){
       const empty=board.map((v,j)=>v?'':j).filter(x=>x!=='');
-      let move=empty.find(j=>{const b=[...board];b[j]='O';return winner(b)==='O';});
+      let move=botLevel==='easy'&&Math.random()<0.6?undefined:empty.find(j=>{const b=[...board];b[j]='O';return winner(b)==='O';});
       if(move===undefined)move=empty.find(j=>{const b=[...board];b[j]='X';return winner(b)==='X';});
       if(move===undefined)move=empty[Math.floor(Math.random()*empty.length)];
       board[move]='O';w=winner(board);
@@ -21774,7 +21871,12 @@ function playConnect(){
     if(won(1)){over=true;draw('فزت');gameReward();return;}
     const cols=[...Array(C).keys()].filter(x=>board[0][x]===0);
     if(!cols.length){over=true;draw('تعادل');return;}
-    drop(cols[Math.floor(Math.random()*cols.length)],2);
+    let pickCol=cols[Math.floor(Math.random()*cols.length)];
+    if(botLevel!=='easy'){
+      const sim=(c,who)=>{const r=drop(c,who);const w=r>=0&&won(who);if(r>=0)board[r][c]=0;return w;};
+      pickCol=cols.find(c=>sim(c,2))??cols.find(c=>sim(c,1))??pickCol;
+    }
+    drop(pickCol,2);
     if(won(2)){over=true;draw('خسرت');return;}
     draw();
   };
