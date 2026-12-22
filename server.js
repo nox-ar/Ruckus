@@ -9582,7 +9582,7 @@ a{color:#2ea6ff;font-weight:700;text-decoration:none}</style></head><body><div c
 // name stays "Saudimino" in the source strings and brandText() maps
 // it to Ruckus (or keeps the legacy identity) at serve time, exactly
 // like /privacy. No member content is exposed here.
-const PUBLIC_PATHS=['/about','/terms','/rules','/privacy','/contact','/team-ar','/beta'];
+const PUBLIC_PATHS=['/about','/terms','/rules','/privacy','/contact','/team-ar','/beta','/app'];
 function publicNav(current){
   const items=[['/about','عن التطبيق'],['/terms','الشروط'],['/rules','قواعد المحتوى'],['/privacy','الخصوصية'],['/contact','تواصل معنا']];
   return '<nav class="nav">'+items.map(([h,l])=>'<a href="'+h+'"'+(h===current?' aria-current="page" class="on"':'')+'>'+l+'</a>').join('')+'</nav>';
@@ -9782,6 +9782,15 @@ function betaPage(){
   +'<div id="bDone" style="display:none;text-align:center;padding:18px 0"><div style="font-size:44px">✅</div><h2>وصل رأيك</h2><p>شكرًا لك! رأيك يساعدنا نطوّر Ruckus.</p></div>'
   +'<script>var rating=0;document.getElementById("bStars").addEventListener("click",function(e){var r=e.currentTarget.getBoundingClientRect();rating=Math.max(1,Math.min(5,Math.ceil((r.right-e.clientX)/r.width*5)));e.currentTarget.textContent="★★★★★".slice(0,rating)+"☆☆☆☆☆".slice(0,5-rating);e.currentTarget.style.color="#f59e0b";});'
   +'document.getElementById("bForm").addEventListener("submit",async function(e){e.preventDefault();var m=document.getElementById("bMsg").value.trim(),err=document.getElementById("bErr"),btn=document.getElementById("bBtn");err.style.display="none";btn.disabled=true;btn.textContent="جارٍ الإرسال…";try{var r=await fetch("/api/beta/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,rating:rating})});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||"تعذر الإرسال");document.getElementById("bForm").style.display="none";document.getElementById("bDone").style.display="block";}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال رأيي";}});</'+'script>');
+}
+function appPage(){
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تثبيت Ruckus</title><link rel="manifest" href="/manifest.webmanifest"></head>'
+  +'<body style="margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#1d1547,#120d2e);color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box">'
+  +'<div style="width:min(430px,100%);text-align:center"><img src="/icon-192.png" width="84" height="84" style="border-radius:8px">'
+  +'<div style="font-size:28px;font-weight:900;margin-top:10px">Ruckus</div><div style="opacity:.8;margin:6px 0 20px">ثبّت التطبيق على جوالك</div>'
+  +'<button id="installBtn" style="width:100%;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:15px;font-size:17px;font-weight:900;cursor:pointer">تثبيت التطبيق</button>'
+  +'<div style="text-align:right;margin-top:22px;line-height:2;font-size:15px"><b>للآيفون:</b><br>١. اضغط زر المشاركة ⬆️<br>٢. اختر «إضافة إلى الشاشة الرئيسية»<br>٣. اضغط «إضافة»</div></div>'
+  +'<script>var p=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();p=e;});document.getElementById("installBtn").onclick=function(){if(p)p.prompt();else location.href="/";};</'+'script></body></html>';
 }
 function publicOrigin(req){
   const proto=String(req.headers['x-forwarded-proto']||'https').split(',')[0].trim()||'https';
@@ -24263,9 +24272,9 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'){
+  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'||publicRoute==='/app'){
     const page=publicRoute==='/about'?aboutPage():publicRoute==='/terms'?termsPage()
-      :publicRoute==='/rules'?rulesPage():publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage():contactPage();
+      :publicRoute==='/rules'?rulesPage():publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage():publicRoute==='/app'?appPage():contactPage();
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(brandText(page));
   }
