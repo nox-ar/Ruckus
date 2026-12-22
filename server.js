@@ -5965,7 +5965,7 @@ async function api(req,res,url){
     let username='';
     try{const f=typeof fields==='string'?JSON.parse(fields):fields;username=Object.entries(f).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||Object.values(f)[0]||'';}catch(e){}
     username=String(username||Object.entries(body).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||'').trim().replace(/^@/,'');
-    const user=state.users.find(u=>u.username&&u.username.toLowerCase()===username.toLowerCase());
+    const user=state.users.find(u=>u.username&&u.username.replace(/^@/,'').toLowerCase()===username.toLowerCase());
     if(per==='ebatlc'){
       if(user){user.globalPlusUntil=Math.max(now(),user.globalPlusUntil||0)+30*864e5;state.gumroadSales.push(saleId);save();}
       return send(res,200,{ok:true,plus:!!user});
