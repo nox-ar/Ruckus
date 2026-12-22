@@ -6626,7 +6626,7 @@ const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null,officialAccount:false,blu
 /* Inside chats (rooms, private groups, DMs) the name line stays clean:
    no R+ membership mark and no verification check beside the name.
    Role chips stay, and both marks remain everywhere else. */
-const chatNameBadge=u=>u?nameBadge({...u,plus:false,officialAccount:false,blueCheck:false}).replace('class="name-badges"','class="name-badges chat-role-badges"'):'';
+const chatNameBadge=u=>'';
 /* Default member name color in chats is white; a color the member
    picked themself (anything but the stock purples) still shows. */
 const displayNameColorValue=c=>!c||['#7c5cff','#7c3aed','#cfc9f5'].includes(String(c).toLowerCase())?'#fff':c;
@@ -13460,7 +13460,7 @@ function mcDmRow(x,cid,showCommunity=false){
   const dcid=x.communityId||cid||null;
   return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
     <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
-    <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>${nameBadge(x.other)}
+    <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>
     ${showCommunity?`<span class="comm-line">${x.other&&x.other.isAiBot?L('شات واحد بكل المجتمعات','One chat in every community','Un solo chat en todas las comunidades'):x.communityId?esc(x.communityName||''):L('العالمي','Global')}</span>`:''}
     <span class="sub">${invText?esc(invText):x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span></span>
     <span class="when">${chatListTime(when)}<span class="side-ic">${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
