@@ -1,3 +1,4 @@
+let devData=null,devCid=null,devSection=null,devAcctQuery='',devAcctFilter='all',devStoreTab='frames';
 async function openDeveloperSettings(cid){
   if(!me||!me.isDeveloper){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
   clearTimers();closeDrawer();closeSheet();closeChatProfile();
