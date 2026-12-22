@@ -21134,7 +21134,7 @@ async function renderGames(){
   <div id="gameLobbySummary"><div class="card muted">جاري تحميل دعواتك ومبارياتك…</div></div>
   <div class="tabs">${['All','Board','Dice','Cards'].map(t=>`<button class="tab ${gameFilter===t?'on':''}" onclick="gameFilter='${t}';renderGames()">${t}</button>`).join('')}</div>
   <div class="game-grid" style="margin-top:10px">
-    ${shown.map(g=>`<div class="game-card" style="background:${g.bg};padding:0;overflow:hidden" onclick="openGameLobby('${g.id}')"><img src="/game-${g.id}.jpg" style="width:100%;height:110px;object-fit:cover;display:block"><div style="padding:10px"><b>${g.name}</b><div class="muted">لاعب حقيقي • ادعُ متابِعينك</div><div class="muted">${g.cat}</div></div></div>`).join('')}
+    ${shown.map(g=>`<div class="game-card" style="background:${g.bg};padding:0;overflow:hidden" onclick="openGameLobby('${g.id}')"><img src="/game-${g.id}.jpg?v=3" style="width:100%;height:110px;object-fit:cover;display:block"><div style="padding:10px"><b>${g.name}</b><div class="muted">لاعب حقيقي • ادعُ متابِعينك</div><div class="muted">${g.cat}</div></div></div>`).join('')}
   </div>`;
   try{
     const d=await fetchGameLobby();
@@ -21252,7 +21252,7 @@ function renderGameLobby(fromTop){
         <b>ندور لك على لاعب حقيقي…</b><p class="muted">انتظرت <span id="queueElapsed">${elapsed}</span> ثانية</p>
         <div class="row" style="justify-content:center;margin-top:10px"><button class="btn red" onclick="cancelGameQueue()">إلغاء الانتظار</button>
         ${elapsed>=30?`<button class="btn" onclick="startBotGame('${currentGame}','normal')">العب ضد البوت بدل الانتظار</button>`:''}</div></div>`
-      :`<div class="gl-row"><span class="gl-disc"><img src="/game-${currentGame}.jpg" alt=""></span>
+      :`<div class="gl-row"><span class="gl-disc"><img src="/game-${currentGame}.jpg?v=3" alt=""></span>
         <span class="grow"><b style="font-size:calc(16px*var(--fs,1))">مباراة سريعة</b><div class="muted">1 ضد 1 • لاعب حقيقي${cid?' من المجتمع':''}</div></span>
         <button class="gl-join" onclick="joinGameQueue()">انضم</button></div>`}
     </div>
@@ -21269,7 +21269,7 @@ function renderGameLobby(fromTop){
   view.innerHTML=gameLobbyHeader(meta)+`
   <div class="gl-wrap">
     <div class="gl-banner">
-      <img src="/game-${currentGame}.jpg" alt="">
+      <img src="/game-${currentGame}.jpg?v=3" alt="">
       <div class="gl-banner-shade"></div>
       <div class="gl-elo">نقاطي <b>${rating}</b></div>
       <div class="gl-banner-body">
