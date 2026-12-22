@@ -8203,16 +8203,16 @@ function showAssistant(replay=false){
      btn:L('التالي','Next'),target:'[data-assistant="suggested"]'},
     {title:L('خانة المجتمعات','Communities tab'),
      sub:L('فيها بتلقى المجتمعات اللي انضميت لها، وتدخلها بسرعة بأي وقت','There you find the communities you joined, and enter them quickly anytime'),
-     btn:L('التالي','Next')},
+     btn:L('التالي','Next'),go:'communities'},
     {title:L('المتجر','The store'),
      sub:L('فيه إطارات وفقاعات وتأثيرات للأسماء تزين فيها بروفايلك وشاتك','Frames, bubbles and name effects to decorate your profile and chat'),
-     btn:L('التالي','Next')},
+     btn:L('التالي','Next'),go:'store'},
     {title:L('خانة الألعاب','Games tab'),
      sub:L('بإمكانك تلعب وتستمتع مع الأعضاء بألعاب خفيفة','Play and have fun with members in light games'),
-     btn:L('التالي','Next')},
+     btn:L('التالي','Next'),go:'games'},
     {title:L('زر تغيير الثيم','Theme button'),
      sub:L('من لوحة الألوان فوق تقدر تغيّر ثيم التطبيق كامل على ذوقك','From the palette up top you can change the whole app theme to your taste'),
-     btn:L('التالي','Next')},
+     btn:L('التالي','Next'),go:'discover'},
     {title:L('ولك هدية بعد','And a gift for you'),
      sub:L('لك 100 ريال + ال67 اللي استلمتها أصلًا، وهذا رصيدك فوق بالمتجر','You have 100 riyals + the 67 you already received, and this is your balance up here in the store'),
      btn:L('ابدأ التسوق','Start shopping'),coin:true,go:'store',target:'.store-balance'}
@@ -8302,9 +8302,9 @@ function showAssistant(replay=false){
        never shows the page undimmed with no highlight. */
     ov.classList.add('ag-dim');
     trackTarget(cur);
-    if(st.go==='store'&&tab!=='store'){
-      tab='store';storeCid=null;
-      try{await renderStore(null);}catch(e){}
+    if(st.go&&tab!==st.go){
+      tab=st.go;if(st.go==='store')storeCid=null;
+      try{await ({discover:renderDiscover,communities:renderCommunities,games:renderGames,store:()=>renderStore(null)}[st.go]||renderDiscover)();}catch(e){}
       if(!ov.isConnected||step!==cur)return;
     }
     const el=st.target?document.querySelector(st.target):null;
