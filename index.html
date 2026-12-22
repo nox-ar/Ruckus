@@ -862,8 +862,8 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .assistant-guide{position:fixed;inset:0;z-index:467;display:flex;align-items:flex-end;justify-content:center;background:transparent;animation:wgBg .35s ease;touch-action:none;overscroll-behavior:none}
 .assistant-guide.ag-dim{background:#07041b22}
 .assistant-target{pointer-events:none;filter:brightness(1.18) saturate(1.12)}
-.assistant-ring{position:fixed;z-index:466;border:2.5px solid #38bdf8;border-radius:8px;box-shadow:0 0 0 9999px #07041bb8,0 0 0 4px #38bdf833,0 0 24px #38bdf8aa,inset 0 0 18px #38bdf855;pointer-events:none;animation:agRing 1.4s ease-in-out infinite}
-@keyframes agRing{50%{box-shadow:0 0 0 9999px #07041bb8,0 0 0 7px #38bdf822,0 0 36px #38bdf8cc,inset 0 0 24px #38bdf877}}
+.assistant-ring{position:fixed;z-index:466;border:2.5px solid #38bdf8;border-radius:8px;box-shadow:0 0 0 9999px #07041b66,0 0 0 4px #38bdf833,0 0 24px #38bdf8aa,inset 0 0 18px #38bdf855;pointer-events:none;animation:agRing 1.4s ease-in-out infinite}
+@keyframes agRing{50%{box-shadow:0 0 0 9999px #07041b66,0 0 0 7px #38bdf822,0 0 36px #38bdf8cc,inset 0 0 24px #38bdf877}}
 .ag-sheet{position:relative;width:min(480px,100%);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(180deg,#171238,#100b2a);border-top:1px solid #ffffff22;border-radius:8px 8px 0 0;padding:10px 22px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px #000b;color:#fff;animation:agUp .5s cubic-bezier(.18,1.25,.32,1) both}
 @keyframes agUp{from{transform:translateY(110%)}to{transform:none}}
 .ag-handle{width:44px;height:5px;border-radius:8px;background:#ffffff55;margin:0 auto 6px}
@@ -4413,8 +4413,8 @@ html[data-app-theme] .ns-row{background:var(--at-surface);border-color:var(--at-
 html[data-app-theme] .ns-empty{background:var(--at-surface)}
 html[data-app-theme] .ns-continue{background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:var(--at-on-primary,#fff);box-shadow:0 12px 28px color-mix(in srgb,var(--at-primary) 40%,transparent)}
 html[data-app-theme] .ns-join.joined{background:var(--at-surface2);color:var(--at-primary)}
-html[data-app-theme] .assistant-guide.ag-dim{background:color-mix(in srgb,var(--at-bg) 72%,transparent)}
-html[data-app-theme] .assistant-ring{border-color:var(--at-primary);box-shadow:0 0 0 9999px color-mix(in srgb,var(--at-bg) 72%,transparent),0 0 0 4px color-mix(in srgb,var(--at-primary) 30%,transparent),0 0 24px color-mix(in srgb,var(--at-primary) 55%,transparent)}
+html[data-app-theme] .assistant-guide.ag-dim{background:color-mix(in srgb,var(--at-bg) 18%,transparent)}
+html[data-app-theme] .assistant-ring{border-color:var(--at-primary);box-shadow:0 0 0 9999px color-mix(in srgb,var(--at-bg) 40%,transparent),0 0 0 4px color-mix(in srgb,var(--at-primary) 30%,transparent),0 0 24px color-mix(in srgb,var(--at-primary) 55%,transparent)}
 html[data-app-theme] .ag-sheet{background:linear-gradient(180deg,var(--at-surface),var(--at-bg));border-top-color:var(--at-border);color:var(--at-text)}
 html[data-app-theme] .ag-handle{background:var(--at-border)}
 html[data-app-theme] .ag-dots i{background:var(--at-border)}
@@ -8206,7 +8206,7 @@ function showAssistant(replay=false){
      btn:L('التالي','Next'),go:'communities',target:'.comm-grid'},
     {title:L('المتجر','The store'),
      sub:L('فيه إطارات وفقاعات وتأثيرات للأسماء تزين فيها بروفايلك وشاتك','Frames, bubbles and name effects to decorate your profile and chat'),
-     btn:L('التالي','Next'),go:'store',target:'.store-grid,.store-items'},
+     btn:L('التالي','Next'),go:'store',target:'.store-grid2,.store-grid,.store-items'},
     {title:L('خانة الألعاب','Games tab'),
      sub:L('بإمكانك تلعب وتستمتع مع الأعضاء بألعاب خفيفة','Play and have fun with members in light games'),
      btn:L('التالي','Next'),go:'games',target:'.tabs'},
