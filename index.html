@@ -8516,6 +8516,25 @@ async function openGuestChatPreview(cid,roomId){
   guestChatTimer=setTimeout(()=>{if(!me)openGuestRegisterSheet(r.name);},guestPreviewDelay);
   return true;
 }
+
+async function checkPurchaseNotice(){
+  if(!me)return;
+  try{const d=await api('/api/wallet');const tx=(d.wallet.history||[]).find(t=>t.type==='gumroad');
+    if(!tx)return;
+    const seen=localStorage.getItem('ruckus-purchase-seen');
+    if(seen===String(tx.id))return;
+    localStorage.setItem('ruckus-purchase-seen',String(tx.id));
+    if(Date.now()-tx.createdAt>864e5)return;
+    openSheet(`<div style="text-align:center;padding:6px 2px">
+      <img src="${RIYAL_COIN}" style="width:84px;height:84px">
+      <h3 style="margin:8px 0">${L('تم الشراء بنجاح 🎉','Purchase successful 🎉')}</h3>
+      <p class="muted">${L('انضافت '+tx.amount+' ريال لمحفظتك، بتلقاها هناك.','Added '+tx.amount+' coins to your wallet.')}</p>
+      <button class="btn gold" style="width:100%;border-radius:999px;padding:15px" onclick="closeSheet();openWallet()">${L('روح للمحفظة','Go to wallet')}</button>
+      <button class="plus-cancel" onclick="closeSheet()">${L('تمام','OK')}</button></div>`);
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkPurchaseNotice,600);});
+
 async function bootApp(){
   resetPageShift();
   startSitePoll();
@@ -8546,7 +8565,7 @@ async function bootApp(){
   syncEmailVerifyBanner();
   if(emailVerifyPromptPending){emailVerifyPromptPending=false;
     if(me&&me.emailVerified===false)setTimeout(()=>openEmailVerifySheet(),450);}
-  if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);
+  if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);setTimeout(checkPurchaseNotice,900);
   if(me&&me.interestsPending)setTimeout(maybeShowNewStart,600);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
   if(me){pushPromptTries=0;setTimeout(maybeShowPushPrompt,1000);}
