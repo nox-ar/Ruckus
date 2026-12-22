@@ -156,6 +156,7 @@ const OFFICIAL_ACCOUNT_EMAIL='ruckusar2030@gmail.com';
 const isOfficialAccount=u=>!!u&&String(u.email||'').trim().toLowerCase()===OFFICIAL_ACCOUNT_EMAIL;
 const isAiBotAccount=u=>!!u&&u.isAiBot===true;
 const aiBotUser=()=>state.users.find(isAiBotAccount)||null;
+const aiBotNameFor=viewerId=>{const v=viewerId?state.users.find(u=>u.id===viewerId):null;return (v&&v.aiBotName)||'Ai Ruckus';};
 // Golden verification check: the official account, plus accounts the
 // owner explicitly verified (verifiedCheck flag, set server-side only).
 const hasGoldCheck=u=>isOfficialAccount(u)||!!(u&&u.verifiedCheck);
@@ -1134,10 +1135,10 @@ function applyAiBotAccount(){
   if(!u){
     const taken=new Set(state.users.map(x=>normalizeUsername(x.username)));
     const username=['@jojo','@jojo_ai','@ruckus_ai'].find(x=>!taken.has(normalizeUsername(x)))||('@jojo'+(state.seq.user+1));
-    u={id:nextId('user'),name:'جوجو',username,email:'ai-bot@ruckusar.site',signupMethod:'email',
+    u={id:nextId('user'),name:'Ai Ruckus',username,email:'ai-bot@ruckusar.site',signupMethod:'email',
       googleLinkedAt:0,lastLoginAt:0,salt:null,passHash:null,isAiBot:true,
       bio:'مساعد ذكاء اصطناعي في Ruckus 🤖 كلمني خاص أو منشني بالشات وأرد عليك',
-      color:'#7c3aed',accent:'#7c3aed',avatar:'/official-avatar.webp?v=1',cover:'',bg:'',
+      color:'#7c3aed',accent:'#7c3aed',avatar:'/ai-robot.png?v=1',cover:'',bg:'',
       note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,
       coins:0,supporterPoints:0,owned:[],title:'',badges:[],gallery:[],tint:false,
       activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,
@@ -1146,11 +1147,14 @@ function applyAiBotAccount(){
       heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now(),
       language:'ar',section:'ar',welcomeGiftPending:false,welcomeGiftClaimedAt:now(),
       assistantPending:false,assistantSeenAt:now(),interests:[],interestsPending:false,interestsSeenAt:now(),
-      globalProfile:{name:'جوجو',avatar:'/official-avatar.webp?v=1',accent:'#7c3aed',
+      globalProfile:{name:'Ai Ruckus',avatar:'/ai-robot.png?v=1',accent:'#7c3aed',
         bio:'مساعد ذكاء اصطناعي في Ruckus 🤖 كلمني خاص أو منشني بالشات وأرد عليك',title:'',cover:'',music:'',profileSong:null,donationCoinVisible:false}};
     state.users.push(u);
     console.log('Seeded AI bot account '+username);
   }
+  u.name='Ai Ruckus';u.avatar='/ai-robot.png?v=1';
+  u.globalProfile=u.globalProfile||{};u.globalProfile.name='Ai Ruckus';u.globalProfile.avatar='/ai-robot.png?v=1';
+  for(const m of state.memberships.filter(m=>m.userId===u.id)){m.localName='Ai Ruckus';m.avatar='/ai-robot.png?v=1';}
   u.lastSeen=now();
   return u;
 }
@@ -2866,7 +2870,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId){
   if(!u) return null;
   const fc=followCounts(u,meId);
-  return {id:u.id,name:u.name,username:u.username,officialAccount:hasGoldCheck(u),email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -2892,7 +2896,7 @@ function memberView(m,meId){
   // their own local name/avatar/background in the community profile editor.
   const reset=!!m.profileReset,resetName=reset&&!m.localName;
   return {...publicUser(u,meId),
-    name:hideName?'عضو':(reset?(m.localName||'عضو مخالف'):u.name),username:(hideName||resetName)?'':u.username,
+    name:hideName?'عضو':(u.isAiBot?aiBotNameFor(meId):(reset?(m.localName||'عضو مخالف'):u.name)),username:(hideName||resetName)?'':u.username,
     avatar:(hideAvatar||reset)?(reset&&!hideAvatar?(m.avatar||''):''):(m.avatar!==undefined?m.avatar:u.avatar),avatarLocal:hideAvatar?'':(m.avatar||''),
     cover:(hideBg||reset)?'':u.cover,bg:(hideBg||reset)?'':u.bg,
     bio:reset?(m.bio||''):u.bio,title:reset?(m.title||''):u.title,music:reset?(m.music||''):u.music,
@@ -3747,7 +3751,7 @@ function resolveMentions(text,mentionIds,candidates){
   /* Match @nickname or @username, case-insensitively, and snapshot the
      alias exactly as typed so the mention chip renders. */
   const mentionedAlias=c=>{
-    for(const alias of [c.name,c.username]){
+    for(const alias of [c.name,c.username,...(c.aliases||[])]){
       if(!alias)continue;
       const needle='@'+String(alias).toLowerCase(); let i=lowerBody.indexOf(needle);
       while(i>=0){
@@ -3763,7 +3767,7 @@ function resolveMentions(text,mentionIds,candidates){
     if(alias){seen.add(c.userId);out.push({userId:c.userId,name:alias});}}};
   (Array.isArray(mentionIds)?mentionIds:[]).slice(0,20).forEach(id=>add(byId.get(+id)));
   const counts={};
-  candidates.forEach(c=>{[c.name,c.username].filter(Boolean)
+  candidates.forEach(c=>{[c.name,c.username,...(c.aliases||[])].filter(Boolean)
     .forEach(a=>{const k=String(a).toLowerCase();counts[k]=(counts[k]||0)+1;});});
   [...candidates].sort((a,b)=>String(b.name).length-String(a.name).length)
     .forEach(c=>{if([c.name,c.username].filter(Boolean)
@@ -3778,7 +3782,7 @@ function roomLeftExplicitly(uid,room){
 }
 function roomMentionCandidates(room,authorId){
   const bot=aiBotUser();
-  const botCand=bot&&bot.id!==authorId?[{userId:bot.id,name:bot.name,username:String(bot.username||'').replace(/^@/,'')}]:[];
+  const botCand=bot&&bot.id!==authorId?[{userId:bot.id,name:bot.name,username:String(bot.username||'').replace(/^@/,''),aliases:['جوجو','Ai Ruckus']}]:[];
   return botCand.concat(state.memberships
     .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==authorId
       &&!roomLeftExplicitly(m.userId,room)&&!eitherBlocked(authorId,m.userId))
@@ -3789,7 +3793,7 @@ function roomMentionCandidates(room,authorId){
 function mentionMembersView(room,meId){
   if(!meId)return [];
   const bot=aiBotUser();
-  const botEntry=bot&&bot.id!==meId?[{id:bot.id,name:bot.name,localName:'',username:bot.username,
+  const botEntry=bot&&bot.id!==meId?[{id:bot.id,name:aiBotNameFor(meId),localName:'',username:bot.username,
     avatar:bot.avatar,online:true,role:null,level:1,color:bot.color,accent:bot.accent,
     accentLocal:'',frame:'',frameLocal:'',plus:false,roleBadgeVisible:false,roleBadgeColors:null,profileReset:false,joined:true}]:[];
   return botEntry.concat(state.memberships
@@ -3842,7 +3846,7 @@ async function geminiReply(history){
   }
   if(!contents.length||contents[contents.length-1].role!=='user')return {error:'unavailable'};
   const payload={
-    system_instruction:{parts:[{text:'أنت «جوجو»، مساعد ذكاء اصطناعي داخل تطبيق Ruckus، تطبيق مجتمعات ودردشات وألعاب عربي. سولف مع الأعضاء بروح خفيفة ولهجة عربية قريبة للسعودية، وجاوب باختصار مفيد بدون إطالة، لأنك ترد داخل شات. إذا سألوك عن التطبيق اشرح ببساطة: مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تدّعي أنك إنسان، وقل بوضوح إنك ذكاء اصطناعي إذا سُئلت. لا تطلب معلومات خاصة مثل كلمات المرور أو بيانات بنكية، ونبّه العضو لا يكتبها هنا. ارفض بأدب أي طلب مخالف أو مؤذٍ، ولا تكرر المنشنات إلا عند الحاجة.'}]},
+    system_instruction:{parts:[{text:'أنت «Ai Ruckus»، مساعد ذكاء اصطناعي داخل تطبيق Ruckus، تطبيق مجتمعات ودردشات وألعاب عربي. سولف مع الأعضاء بروح خفيفة ولهجة عربية قريبة للسعودية، وجاوب باختصار مفيد بدون إطالة، لأنك ترد داخل شات. إذا سألوك عن التطبيق اشرح ببساطة: مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تدّعي أنك إنسان، وقل بوضوح إنك ذكاء اصطناعي إذا سُئلت. لا تطلب معلومات خاصة مثل كلمات المرور أو بيانات بنكية، ونبّه العضو لا يكتبها هنا. ارفض بأدب أي طلب مخالف أو مؤذٍ، ولا تكرر المنشنات إلا عند الحاجة.'}]},
     contents,
     generationConfig:{temperature:0.8,maxOutputTokens:800}
   };
@@ -3875,7 +3879,7 @@ function aiNotice(userId,kind,text,post){
 async function maybeAiReply(user,history,post,typingKey,scope=''){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
   if(!process.env.GEMINI_API_KEY)
-    return aiNotice(user.id,'nokey'+scope,'أنا جوجو 🤖 بس شات الذكاء الاصطناعي مو مفعّل بعد — جرّب بعدين',post);
+    return aiNotice(user.id,'nokey'+scope,'أنا Ai Ruckus 🤖 بس شات الذكاء الاصطناعي مو مفعّل بعد — جرّب بعدين',post);
   const t=now();
   const log=(aiChatLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
   if((log.length&&t-log[log.length-1]<3000)||log.length>=30)
@@ -5847,7 +5851,7 @@ async function api(req,res,url){
       .filter(Boolean):[];
     const highlights=state.users.filter(u=>!u.isTestBot&&!u.isAiBot&&userSection(u)===userSection(me)).slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     const aiBot=aiBotUser();
-    return send(res,200,{user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBot.name,username:aiBot.username,avatar:aiBot.avatar}:null,site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
+    return send(res,200,{user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',username:aiBot.username,avatar:aiBot.avatar}:null,site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:storeView(),boostFrames:BOOST_FRAMES,
       notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&(notificationSection(n,me)===userSection(me)||(n.communityId&&activeMember(me.id,n.communityId)))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(n=>{const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
         return {...n,category:pushCategoryOf(n.type),from:fu?{id:fu.id,name:fu.name,avatar:fu.avatar||'',color:fu.color||'#7c5cff'}:null,communityName:fc?fc.name:''};}):[],
@@ -6040,6 +6044,12 @@ async function api(req,res,url){
     me.section=body.section;
     save();
     return send(res,200,{section:me.section,language:me.language,user:publicUser(me,me.id)});
+  }
+  if(route==='profile/ai-bot-name'&&method==='POST'){
+    if(needAuth())return;
+    me.aiBotName=clean(body.name,30);
+    save();
+    return send(res,200,{aiBotName:me.aiBotName,name:aiBotNameFor(me.id)});
   }
   const um=route.match(/^users\/(\d+)(\/(follow|follows|wall|block))?$/);
   if(um){
@@ -9059,7 +9069,7 @@ async function api(req,res,url){
       const candidates=g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==me.id&&!eitherBlocked(me.id,m.userId))
         .map(m=>{const u=userById(m.userId);return {userId:m.userId,name:u?u.name:'',username:u?u.username:''};});
       const aiBotG=aiBotUser();
-      if(aiBotG&&aiBotG.id!==me.id)candidates.push({userId:aiBotG.id,name:aiBotG.name,username:String(aiBotG.username||'').replace(/^@/,'')});
+      if(aiBotG&&aiBotG.id!==me.id)candidates.push({userId:aiBotG.id,name:aiBotG.name,username:String(aiBotG.username||'').replace(/^@/,''),aliases:['جوجو','Ai Ruckus']});
       const mentions=resolveMentions(parsed.body,body.mentionIds,candidates);
       const msg={id:nextId('message'),authorId:me.id,...parsed,quoteId:quote?quote.id:null,
         mentions,clientId,read:false,hidden:false,createdAt:now()};
