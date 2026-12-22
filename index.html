@@ -13244,7 +13244,7 @@ function mcDmRow(x,cid,showCommunity=false){
   return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
     <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
     <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>${nameBadge(x.other)}
-    ${showCommunity?`<span class="comm-line">${x.communityId?esc(x.communityName||''):L('العالمي','Global')}</span>`:''}
+    ${showCommunity?`<span class="comm-line">${x.other&&x.other.isAiBot?L('شات واحد بكل المجتمعات','One chat in every community','Un solo chat en todas las comunidades'):x.communityId?esc(x.communityName||''):L('العالمي','Global')}</span>`:''}
     <span class="sub">${invText?esc(invText):x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span></span>
     <span class="when">${chatListTime(when)}<span class="side-ic">${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
 }
@@ -13279,7 +13279,7 @@ async function openCommunityDMs(cid){
   const memberIds=new Set(comm.members.map(m=>m.id));
   const memberById=new Map(comm.members.map(m=>[m.id,m]));
   const rooms=(d.rooms||[]).filter(r=>r.communityId===cid);
-  const dms=d.dms.filter(x=>x.communityId===cid).map(x=>({...x,other:memberById.get(x.other.id)||x.other}));
+  const dms=d.dms.filter(x=>x.communityId===cid||(x.other&&x.other.isAiBot)).map(x=>({...x,other:memberById.get(x.other.id)||x.other}));
   const favs=(d.favorites||[]).filter(u=>memberIds.has(u.id)).map(u=>memberById.get(u.id)||u);
   const showRooms=chatFilter==='dm'?[]:rooms, showDms=chatFilter==='groups'?[]:dms;
   view.innerHTML=`<div class="mc-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',22)}</button>
@@ -14340,7 +14340,7 @@ async function pollChat(){
   if(st.target==='group'&&d.group){const oldStatus=st.group?st.group.myStatus:null;st.group=d.group;st.mentionMembers=d.mentionMembers||st.mentionMembers;if(oldStatus&&oldStatus!==d.group.myStatus){openPrivateGroup(st.id);return 2500;}}
   if(st.target==='dm'&&d.invite&&st.invite&&(d.invite.status!==st.invite.status
       ||(d.invite.leftMine||0)!==(st.invite.leftMine||0)||(d.invite.leftOther||0)!==(st.invite.leftOther||0))){
-    openDM(st.id,st.cid?{cid:st.cid}:null);return 2500;}
+    openDM(st.id,dmContext);return 2500;}
   if(st.target==='dm'&&d.readUpTo){
     let changed=false;
     st.messages.forEach(m=>{if(m.authorId===me.id&&typeof m.id==='number'&&m.id<=d.readUpTo&&!m.read){m.read=true;changed=true;}});
@@ -16261,7 +16261,8 @@ async function leaveDmChat(userId,cid){
 
 
 function dmInviteHtml(o,inv,ctxCid,commName){
-  const scope=ctxCid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(commName||'')
+  const scope=o&&o.isAiBot?L('شات واحد بكل المجتمعات والعالمي','One chat in every community and global','Un solo chat en todas las comunidades y global')
+    :ctxCid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(commName||'')
     :L('محادثة خاصة عالمية','Global private chat','Chat privado global');
   const head=`<div class="dm-invite-card">${avatar(o,84)}
     <h3>${esc(memberDisplayName(o))}</h3><span class="dm-invite-scope">${scope}</span>`;
@@ -16289,7 +16290,8 @@ function dmInviteHtml(o,inv,ctxCid,commName){
     ${sendBtn(L('إرسال دعوة محادثة','Send chat invitation','Enviar invitación de chat'))}</div>`;
 }
 function dmInviteBannerHtml(o,inv,ctxCid,commName){
-  const scope=ctxCid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(commName||'')
+  const scope=o&&o.isAiBot?L('شات واحد بكل المجتمعات والعالمي','One chat in every community and global','Un solo chat en todas las comunidades y global')
+    :ctxCid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(commName||'')
     :L('محادثة خاصة عالمية','Global private chat','Chat privado global');
   const act=a=>`dmInviteAction(${o.id},${ctxCid||'null'},'${a}',this)`;
   const msgBox=inv.message?`<div class="dm-invite-msg"><small>${inv.mine?L('رسالة دعوتك','Your invitation message','Tu mensaje de invitación'):L('رسالة الدعوة','Invitation message','Mensaje de invitación')}</small><div>${esc(inv.message)}</div></div>`:'';
@@ -16303,7 +16305,8 @@ function dmInviteBannerHtml(o,inv,ctxCid,commName){
 }
 function openDmInviteDialog(userId,cid){
   const comm=cid?((curComm&&curComm.id===cid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===cid)):null;
-  const scope=cid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(comm?comm.name:'')
+  const scope=isAiBotDm(userId)?L('شات واحد بكل المجتمعات والعالمي','One chat in every community and global','Un solo chat en todas las comunidades y global')
+    :cid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(comm?comm.name:'')
     :L('محادثة خاصة عالمية','Global private chat','Chat privado global');
   openSheet(`<div class="dm-invite-dialog"><h3>${L('إرسال دعوة محادثة','Send Chat Invite','Enviar invitación de chat')}</h3>
     <span class="dm-invite-scope">${scope}</span>
@@ -16328,45 +16331,50 @@ async function dmInviteAction(userId,cid,action,btn,message){
     await openDM(userId,cid?{cid}:null);
   }catch(e){if(btn)btn.disabled=false;toast(e.message);}
 }
+function isAiBotDm(userId){return !!(boot&&boot.aiBot&&+boot.aiBot.id===+userId);}
 async function openDM(userId,context=null,highlightId=null){
   clearTimers();quoteMsg=null;
   if(isCommunityLocked()&&(!context||!context.cid))context={cid:lockedCommunityId,returnTo:context&&context.returnTo||null};
   dmContext=context&&context.cid?{cid:context.cid,returnTo:context.returnTo||null}:null;
-  const ctxCid=dmContext?dmContext.cid:null;
+  /* Ai Ruckus has one private chat everywhere: the community is only
+     navigation context (back returns there); the chat scope is global. */
+  const navCid=dmContext?dmContext.cid:null;
+  const botDm=isAiBotDm(userId);
+  const ctxCid=botDm?null:navCid;
   /* A DM in a community context (push / alerts) enters that community
      first, like openRoom does — otherwise the global bottom bar stays
      over the composer and back leaves the community. */
-  if(ctxCid&&!isCommunityLocked()){
-    const comm=((boot&&boot.communities)||[]).find(x=>x.id===ctxCid);
+  if(navCid&&!isCommunityLocked()){
+    const comm=((boot&&boot.communities)||[]).find(x=>x.id===navCid);
     if(comm)enterCommunityMode(comm);
   }
   const returnTo=dmContext?dmContext.returnTo:null;
-  recordScreen({type:'dm',cid:ctxCid,uid:userId,returnTo});
+  recordScreen({type:'dm',cid:navCid,uid:userId,returnTo});
   const st=chatInitState('dm',userId,ctxCid);
   const q=(highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80')+(ctxCid?'&communityId='+ctxCid:'');
   let d;try{d=await api('/api/dms/'+userId+q);}catch(e){toast(e.message||L('تعذر فتح المحادثة الخاصة','Could not open the private chat'));return;}
   const o=d.other;
   if(chatState!==st)return;
   st.other=o;st.myPrefs=d.myPrefs||{};st.mentionMembers=d.mentionMembers||[];st.invite=d.invite||{status:'accepted'};chatApplyPage(st,d,'initial');
-  const dmComm=ctxCid?((curComm&&curComm.id===ctxCid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===ctxCid)):null;
+  const dmComm=navCid?((curComm&&curComm.id===navCid)?curComm:((boot&&boot.communities)||[]).find(x=>x.id===navCid)):null;
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml((d.myPrefs&&d.myPrefs.background)||'',dmComm)}
   <div class="dm-head">
     <div class="chat-head"><button class="chat-head-btn" onclick="navBack()" aria-label="${L('عودة','Back')}">${icon('back',26)}</button>
-    <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})">${avatar(o,44)}</button>
-    <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${ctxCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
-    ${st.invite.status==='accepted'||(st.invite.status==='pending'&&st.invite.mine)?`<button class="chat-head-btn" onclick="openDmSearch(${userId},${ctxCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
-    <button class="chat-head-btn" onclick="openDmSettings(${o.id},${ctxCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button>`:''}</div>
+    <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${navCid||'null'},${returnToArg(returnTo)})">${avatar(o,44)}</button>
+    <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${navCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
+    ${st.invite.status==='accepted'||(st.invite.status==='pending'&&st.invite.mine)?`<button class="chat-head-btn" onclick="openDmSearch(${userId},${navCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
+    <button class="chat-head-btn" onclick="openDmSettings(${o.id},${navCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button>`:''}</div>
     </div>
-  ${!d.blocked&&st.invite.status==='pending'?dmInviteBannerHtml(o,st.invite,ctxCid,dmComm?dmComm.name:''):''}
-  ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,ctxCid,dmComm?dmComm.name:'')}</div>`:''}
-  <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
+  ${!d.blocked&&st.invite.status==='pending'?dmInviteBannerHtml(o,st.invite,navCid,dmComm?dmComm.name:''):''}
+  ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,navCid,dmComm?dmComm.name:'')}</div>`:''}
+  <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${botDm?' — '+L('شات واحد بكل المجتمعات والعالمي','one chat in every community and global','un solo chat en todas las comunidades y global'):ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
   <div id="loadOlderWrap"></div>
   ${!d.blocked&&st.invite.status==='pending'&&!st.invite.mine&&st.invite.message?`<div class="dm-invite-msg" style="margin:4px 14px 10px"><small>${L('رسالة الدعوة','Invitation message','Mensaje de invitación')}</small><div>${esc(st.invite.message)}</div></div>`:''}
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
-  ${!d.blocked&&st.invite.status==='accepted'&&(st.invite.leftMine||st.invite.leftOther)?`<div class="dm-invite-bar dm-left-bottom"><span class="txt">${st.invite.leftMine?L('غادرت المحادثة','You left the conversation','Saliste de la conversación'):esc(memberDisplayName(o))+' '+L('غادر المحادثة','left the conversation','salió de la conversación')}</span><button class="btn green" onclick="openDmInviteDialog(${o.id},${ctxCid||'null'})">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`:''}
-  ${d.blocked||st.invite.leftMine||st.invite.leftOther||(st.invite.status!=='accepted'&&!(st.invite.status==='pending'&&st.invite.mine))?'':composerHtml('dm',userId,ctxCid)}</div>`;
+  ${!d.blocked&&st.invite.status==='accepted'&&(st.invite.leftMine||st.invite.leftOther)?`<div class="dm-invite-bar dm-left-bottom"><span class="txt">${st.invite.leftMine?L('غادرت المحادثة','You left the conversation','Saliste de la conversación'):esc(memberDisplayName(o))+' '+L('غادر المحادثة','left the conversation','salió de la conversación')}</span><button class="btn green" onclick="openDmInviteDialog(${o.id},${navCid||'null'})">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`:''}
+  ${d.blocked||st.invite.leftMine||st.invite.leftOther||(st.invite.status!=='accepted'&&!(st.invite.status==='pending'&&st.invite.mine))?'':composerHtml('dm',userId,navCid)}</div>`;
   syncChatHeadSpace();
   if(!d.blocked&&(st.invite.status==='accepted'||st.invite.status==='pending'))chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
