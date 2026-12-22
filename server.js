@@ -1739,7 +1739,7 @@ function supportRateOk(key){
 // Table layout + inline styles only, so Gmail renders it as designed.
 const escHtml=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,buttonText,buttonUrl,footerNote,statusLabel,statusBg,statusColor,compact,ticketTitle,detailsAccent}){
+function supportEmailHtml({heading,subheading,code,codeLabel,rows,detailsLabel,details,buttonText,buttonUrl,footerNote,statusLabel,statusBg,statusColor,compact,ticketTitle,detailsAccent}){
   // Stacked label-over-value rows: side-by-side RTL cells overlapped in
   // Gmail's dark mode. Every text node carries an explicit color with
   // !important and every cell a bgcolor, so Gmail dark-mode inversion
@@ -1774,7 +1774,7 @@ function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,but
     +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
     +'<td bgcolor="#ffffff" style="background-color:#ffffff !important;vertical-align:top;text-align:right"><span style="display:inline-block;background-color:'+(statusBg||'#fef3c7')+';color:'+(statusColor||'#92400e')+' !important;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:800">'+escHtml(statusLabel||'قيد المراجعة')+'</span></td>'
     +'<td bgcolor="#ffffff" dir="ltr" style="background-color:#ffffff !important;text-align:left;vertical-align:top"><div class="rk-code" style="color:#1d4ed8 !important;font-size:26px;font-weight:900;line-height:1.2">'+escHtml(code)+'</div>'
-    +'<div class="rk-muted" style="color:#5b6b84 !important;font-size:13px">رقم البلاغ</div></td></tr></table>'
+    +'<div class="rk-muted" style="color:#5b6b84 !important;font-size:13px">'+escHtml(codeLabel||'رقم البلاغ')+'</div></td></tr></table>'
     +(rowHtml?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff !important;margin-top:14px;border-top:1px solid #e8edf5">'+rowHtml+'</table>':'')
     +(ticketTitle?'<div class="rk-muted" style="margin-top:20px;color:#5b6b84 !important;font-size:13px;font-weight:800;text-align:right">عنوان البلاغ</div>'
       +'<div dir="auto" style="margin-top:2px;color:#101828 !important;font-size:19px;font-weight:900;line-height:1.6;text-align:right;word-break:break-word">'+escHtml(ticketTitle)+'</div>':'')
@@ -1960,7 +1960,7 @@ async function issueEmailCode(user,kind){
   try{
     await sendBrevoEmail(user.email,user.name,subject,text,{htmlContent:supportEmailHtml({
       heading:kind==='reset'?'رمز استعادة كلمة المرور':'وثّق إيميلك',
-      subheading:'أهلًا بك في Ruckus',code:'',statusLabel:'رمز توثيق',statusBg:'#dbeafe',statusColor:'#1d4ed8',
+      subheading:'أهلًا بك في Ruckus',code:'',codeLabel:'',statusLabel:'رمز توثيق',statusBg:'#dbeafe',statusColor:'#1d4ed8',
       detailsLabel:'رمزك',details:code,detailsAccent:true,
       footerNote:'ينتهي الرمز بعد 15 دقيقة. إذا ما طلبته، تجاهل هذي الرسالة.'})});
     return {sent:true};
