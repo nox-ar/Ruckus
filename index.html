@@ -860,7 +860,7 @@ html[data-appearance="light"] .pinned-row{color:#1b1830}
 /* Assistant guide: blue S ball tour at the start of the app. */
 html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscroll-behavior:none}
 .assistant-guide{position:fixed;inset:0;z-index:467;display:flex;align-items:flex-end;justify-content:center;background:transparent;animation:wgBg .35s ease;touch-action:none;overscroll-behavior:none}
-.assistant-guide.ag-dim{background:#07041b99}
+.assistant-guide.ag-dim{background:#07041b55}
 .assistant-target{pointer-events:none;filter:brightness(1.18) saturate(1.12)}
 .assistant-ring{position:fixed;z-index:466;border:2.5px solid #38bdf8;border-radius:8px;box-shadow:0 0 0 9999px #07041bb8,0 0 0 4px #38bdf833,0 0 24px #38bdf8aa,inset 0 0 18px #38bdf855;pointer-events:none;animation:agRing 1.4s ease-in-out infinite}
 @keyframes agRing{50%{box-shadow:0 0 0 9999px #07041bb8,0 0 0 7px #38bdf822,0 0 36px #38bdf8cc,inset 0 0 24px #38bdf877}}
@@ -8203,16 +8203,16 @@ function showAssistant(replay=false){
      btn:L('التالي','Next'),target:'[data-assistant="suggested"]'},
     {title:L('خانة المجتمعات','Communities tab'),
      sub:L('فيها بتلقى المجتمعات اللي انضميت لها، وتدخلها بسرعة بأي وقت','There you find the communities you joined, and enter them quickly anytime'),
-     btn:L('التالي','Next'),go:'communities'},
+     btn:L('التالي','Next'),go:'communities',target:'.comm-grid'},
     {title:L('المتجر','The store'),
      sub:L('فيه إطارات وفقاعات وتأثيرات للأسماء تزين فيها بروفايلك وشاتك','Frames, bubbles and name effects to decorate your profile and chat'),
-     btn:L('التالي','Next'),go:'store'},
+     btn:L('التالي','Next'),go:'store',target:'.store-grid,.store-items'},
     {title:L('خانة الألعاب','Games tab'),
      sub:L('بإمكانك تلعب وتستمتع مع الأعضاء بألعاب خفيفة','Play and have fun with members in light games'),
-     btn:L('التالي','Next'),go:'games'},
+     btn:L('التالي','Next'),go:'games',target:'.tabs'},
     {title:L('زر تغيير الثيم','Theme button'),
      sub:L('من لوحة الألوان فوق تقدر تغيّر ثيم التطبيق كامل على ذوقك','From the palette up top you can change the whole app theme to your taste'),
-     btn:L('التالي','Next'),go:'discover'},
+     btn:L('التالي','Next'),go:'discover',target:'button[onclick="openThemePicker()"]'},
     {title:L('ولك هدية بعد','And a gift for you'),
      sub:L('لك 100 ريال + ال67 اللي استلمتها أصلًا، وهذا رصيدك فوق بالمتجر','You have 100 riyals + the 67 you already received, and this is your balance up here in the store'),
      btn:L('ابدأ التسوق','Start shopping'),coin:true,go:'store',target:'.store-balance'}
