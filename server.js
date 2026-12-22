@@ -25876,8 +25876,8 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'){
-    try{const body=fs.readFileSync(path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':'store-chunk.js'));
+  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'){
+    try{const body=fs.readFileSync(path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':'store-chunk.js'));
       res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public,max-age=86400'});
       return res.end(body);}catch(e){res.writeHead(404);return res.end('');}
   }
