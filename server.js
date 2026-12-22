@@ -522,6 +522,38 @@ function normalize(){
       message:clean(a.message,2000),createdAt:+a.createdAt||0,updatedAt:+a.updatedAt||+a.createdAt||0}))
     .filter(a=>a.email&&a.message).slice(-2000);
   for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets',teamApplication:'teamApplications'}[k]]||[]).map(x=>x.id||0)), 0);
+  /* Message ids are one global sequence across rooms, DMs, private
+     groups and live chat. The seq recompute above only scans room
+     messages, so a stored seq that fell behind DM/group ids would
+     reissue ids already in use: the client dedupes by id and polls
+     with an id cursor, so reused ids make new messages invisible.
+     Raise the sequence past every existing message id, then renumber
+     any duplicate ids inside a single conversation. */
+  {
+    const allMsgLists=[state.messages||[],
+      ...(state.dms||[]).map(d=>d.messages||[]),
+      ...(state.privateGroups||[]).map(g=>g.messages||[]),
+      ...(state.live||[]).map(l=>l.messages||[])];
+    for(const list of allMsgLists)for(const m of list)
+      if(m&&+m.id>0)state.seq.message=Math.max(state.seq.message||0,+m.id);
+    const renumber=list=>{
+      const seen=new Set();
+      for(const m of list||[]){
+        if(!m||!(+m.id>0))continue;
+        if(seen.has(m.id))m.id=++state.seq.message;
+        seen.add(m.id);
+      }
+    };
+    const byRoom=new Map();
+    for(const m of state.messages||[]){
+      if(!byRoom.has(m.roomId))byRoom.set(m.roomId,[]);
+      byRoom.get(m.roomId).push(m);
+    }
+    byRoom.forEach(renumber);
+    (state.dms||[]).forEach(d=>renumber(d.messages));
+    (state.privateGroups||[]).forEach(g=>renumber(g.messages));
+    (state.live||[]).forEach(l=>renumber(l.messages));
+  }
   state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;delete u.appearance;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appSettings:sanitizeAppSettings(u.appSettings),pinSalt:typeof u.pinSalt==='string'?u.pinSalt:'',pinHash:typeof u.pinHash==='string'?u.pinHash:'',pinAttempts:Math.max(0,Math.trunc(+u.pinAttempts||0)),pinLockedUntil:+u.pinLockedUntil||0,lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],pendingPeakParties:Array.isArray(u.pendingPeakParties)?u.pendingPeakParties.filter(x=>x&&+x.communityId>0&&[10,25,50].includes(+x.threshold)).map(x=>({communityId:+x.communityId,threshold:+x.threshold,at:+x.at||0})).slice(-10):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
@@ -1306,11 +1338,11 @@ async function persistState(){
     }while(persistAgain);
   }finally{ persisting=false; }
 }
-function save(minGapMs=0){
+function save(minGapMs=0,maxDelayMs=4000){
   const t=Date.now();
   if(!saveDirtySince)saveDirtySince=t;
   const wait=Math.max(900-(t-saveDirtySince),minGapMs-(t-lastSaveAt),0);
-  const delay=Math.min(wait,Math.max(0,4000-(t-saveDirtySince)));
+  const delay=Math.min(wait,Math.max(0,maxDelayMs-(t-saveDirtySince)));
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async()=>{
     saveDirtySince=0;lastSaveAt=Date.now();
@@ -8992,7 +9024,7 @@ async function api(req,res,url){
       if((!lastPoint||now()-lastPoint.createdAt>=20000)&&!duplicate&&(msg.type!=='text'||msg.body.length>=8))
         awardRep(me.id,room.communityId,1,'chat','chat:'+msg.id);
       notifyRoomMessage(room,msg,me);
-      save();
+      save(0,150);
       const aiBot=aiBotUser();
       if(aiBot&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
         const history=aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
@@ -9002,7 +9034,7 @@ async function api(req,res,url){
             sticker:'',audio:'',image:'',duration:0,hidden:false,clearedAll:false,createdAt:now()};
           state.messages.push(botMsg);
           notifyRoomMessage(room,botMsg,aiBot);
-          save();
+          save(0,150);
         },'room:'+room.id,'room'+room.id).catch(e=>console.error('ai room reply failed',e.message));
       }
       return send(res,201,{message:msgView(msg,me.id)});
@@ -9249,7 +9281,7 @@ async function api(req,res,url){
           'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview,
             pushCategory:replied&&mentioned?'mentions':undefined});
       });
-      save();
+      save(0,150);
       if(aiBotG&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBotG.id)||(quote&&!quote.hidden&&quote.authorId===aiBotG.id))){
         const history=aiHistory(g.messages,aiBotG,null);
         maybeAiReply(me,history,text=>{
@@ -9268,7 +9300,7 @@ async function api(req,res,url){
               'group:'+g.id+':'+botMsg.id,null,{fromId:aiBotG.id,pushTitle:g.name||'قروب خاص',pushBody:aiBotG.name+': '+text.slice(0,160),
                 pushCategory:replied&&mentioned?'mentions':undefined});
           });
-          save();
+          save(0,150);
         },'group:'+g.id,'group'+g.id).catch(e=>console.error('ai group reply failed',e.message));
       }
       return send(res,200,{ok:true,message:pgMsgView(msg,me.id,g)});
@@ -9600,7 +9632,7 @@ async function api(req,res,url){
          // as the small circle; use the sender avatar for both so the
          // app logo does not remain beside the private message.
          pushIcon:senderAvatar,pushBadge:senderAvatar});
-      save();
+      save(0,150);
       if(other.isAiBot&&parsed.type==='text'){
         if(conv.inviteStatus!=='accepted'){conv.inviteStatus='accepted';conv.inviteRespondedAt=now();clearDmLeft();}
         const history=aiHistory(conv.messages,other);
@@ -9614,7 +9646,7 @@ async function api(req,res,url){
             'dm:'+other.id+':'+botMsg.id,validCtx,
             {fromId:other.id,pushTitle:other.name,pushBody:text.slice(0,160),
              pushIcon:other.avatar,pushBadge:other.avatar});
-          save();
+          save(0,150);
         },dmKey,'dm').catch(e=>console.error('ai dm reply failed',e.message));
       }
       return send(res,201,{message:dmMsgView(msg,validCtx)});
@@ -24758,7 +24790,18 @@ async function flushSave(){
   // Never persist before the stored state has loaded: flushing the
   // empty boot state over the database would erase everything.
   if(!storeReady)return;
-  clearTimeout(saveTimer);try{await persistState();}catch(e){}
+  clearTimeout(saveTimer);
+  /* persistState() returns immediately (setting persistAgain) while a
+     write is already in flight; exiting then would kill that write
+     and lose everything sent during it — exactly the deploy case.
+     Loop until a full write of the latest state has landed. */
+  try{
+    for(let i=0;i<400;i++){
+      await persistState();
+      if(!persisting&&!persistAgain)return;
+      await new Promise(r=>setTimeout(r,25));
+    }
+  }catch(e){}
 }
 process.on('SIGTERM',async()=>{await flushSave();process.exit(0);});
 process.on('SIGINT',async()=>{await flushSave();process.exit(0);});
