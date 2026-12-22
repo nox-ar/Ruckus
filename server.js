@@ -3988,8 +3988,8 @@ function visibleRoomMessages(r,meId){
 }
 /* Chat-only event notices (host transfer/co-host/kick): a system row
    inside the room itself, never an in-app notification or Push. */
-function addRoomSystemMessage(room,authorId,text){
-  const msg={id:nextId('message'),roomId:room.id,authorId,type:'system',body:clean(text,300),
+function addRoomSystemMessage(room,authorId,text,kind=''){
+  const msg={id:nextId('message'),roomId:room.id,authorId,type:'system',systemKind:kind||'',body:clean(text,300),
     mentions:[],image:'',clientId:'',quoteId:null,sticker:'',audio:'',duration:0,
     hidden:false,clearedAll:false,createdAt:now()};
   state.messages.push(msg);return msg;
@@ -9648,7 +9648,7 @@ async function api(req,res,url){
         return send(res,403,{error:'انطردت من هذه الغرفة طردًا مؤبدًا — ما تقدر ترجع إلا بدعوة من الهوست أو مساعده',code:'room-kick-permanent'});
       const pref=roomPref(me.id,room.id,true);
       if(!pref.joined){pref.joined=true;pref.joinedAt=now();pref.lastReadId=Math.max(pref.lastReadId||0,state.messages.filter(m=>m.roomId===room.id).reduce((mx,m)=>Math.max(mx,m.id),0));
-        addRoomSystemMessage(room,me.id,nicknameOf(me.id,room.communityId)+' انضم إلى الغرفة');}
+        addRoomSystemMessage(room,me.id,nicknameOf(me.id,room.communityId)+' انضم إلى الغرفة','join');}
       markRoomPresence(room.id,me.id);save();
       return send(res,200,{room:roomView(room,me.id),joined:true});
     }
@@ -9673,8 +9673,12 @@ async function api(req,res,url){
       return send(res,200,{ok:true,unread:msgs.filter(m=>m.authorId!==me.id&&m.id>pref.lastReadId).length});
     }
     if(sub==='leave'&&method==='POST'){
-      const pref=roomPref(me.id,room.id,true);pref.joined=false;pref.joinedAt=0;pref.pinned=false;
-      setTyping('room:'+room.id,me.id,false);clearRoomPresence(room.id,me.id);save();
+      const pref=roomPref(me.id,room.id,true);
+      const wasJoined=!!pref.joined;
+      pref.joined=false;pref.joinedAt=0;pref.pinned=false;
+      setTyping('room:'+room.id,me.id,false);clearRoomPresence(room.id,me.id);
+      if(wasJoined)addRoomSystemMessage(room,me.id,'لقد غادر '+nicknameOf(me.id,room.communityId)+' الدردشة','leave');
+      save();
       return send(res,200,{room:roomView(room,me.id),joined:false});
     }
     if(sub==='settings'&&method==='POST'){
@@ -9848,7 +9852,7 @@ async function api(req,res,url){
         if(l.hostId===target.userId)l.ended=true;}});
       setTyping('room:'+room.id,target.userId,false);clearRoomPresence(room.id,target.userId);
       logAudit(room.communityId,me.id,'room-kick','room',room.id,target.userId+':'+kickMode);
-      addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+(kickMode==='permanent'?' طُرد من الغرفة طردًا مؤبدًا':' طُرد من الغرفة مؤقتًا'));
+      addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+(kickMode==='permanent'?' طُرد من الغرفة طردًا مؤبدًا':' طُرد من الغرفة مؤقتًا'),'kick');
       save();return send(res,200,{ok:true,kickedId:target.userId,mode:kickMode,room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
