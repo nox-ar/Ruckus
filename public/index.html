@@ -21484,6 +21484,8 @@ async function openWheel(cid=null){const c=await loadStoreChunk();return c.openW
 async function showPlusCelebration(){const c=await loadStoreChunk();return c.showPlusCelebration();}
 function storeItemName(i){return i?i.name:'';}
 /* RCM loads on first open (chunk). modulesOf stays: community rendering needs it. */
+const MODULE_ORDER=['chat','posts','wiki','categories','ranking','featured','shared','external','vip','rp','characters','narration','turns','dice','progression','writing','world'];
+const MODULE_AVAILABLE_CLIENT=['rp','characters','narration','turns','dice','progression','writing','world'];
 function modulesOf(c){
   const m=(c&&c.modules)||{};
   const enabled={};
