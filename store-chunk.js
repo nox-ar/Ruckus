@@ -35,7 +35,7 @@ async function renderStore(cid=null){
           :`<button class="store-buy-full" onclick="buyEquip('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar')}</button>`)
       :i.price===0
       ?`<button class="store-buy-full" onclick="buyEquip('${i.id}')">${L('مجاني','Free','Gratis')}</button>`
-      :`<button class="store-buy-full" onclick="buyEquip('${i.id}')">${plusPrice} ${L('ريال','coins','monedas')} <s>R+ ${i.price}</s></button>`;
+      :`<button class="store-buy-full" onclick="buyEquip('${i.id}')"><img src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${plusPrice} <s style="display:inline-flex;align-items:center;gap:3px"><span class="plus-badge" style="display:inline-flex">${plusMark()}</span>${i.price}</s></button>`;
     return `<div class="store-card${eq?' sel':''}">
       <div class="store-preview">${i.exclusive||i.featured?'<span class="store-new">'+L('جديد','New','Nuevo')+'</span>':''}
         <button type="button" class="store-fav${favs.has(i.id)?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleStoreFav('${i.id}')">${icon(favs.has(i.id)?'heart':'heart-o',16)}</button>
