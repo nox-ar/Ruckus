@@ -6530,8 +6530,8 @@ async function api(req,res,url){
   }
   if(route==='games/reward'&&method==='POST'){
     if(needAuth())return;
-    if(now()-(me.gameRewardAt||0)<60000) return send(res,400,{error:'انتظر شوي قبل مكافأة ثانية'});
-    me.gameRewardAt=now();
+    if(now()-(me.gameRewardAt||0)<8000) return send(res,400,{error:'انتظر شوي قبل مكافأة ثانية'});
+    me.gameRewardAt=now(); const amt=[2,5].includes(+body.amount)?+body.amount:2; changeCoins(me,amt,{type:'ad-reward',title:'مكافأة مشاهدة إعلان',description:'إعلان تجريبي'});
     save(); return send(res,200,{coins:me.coins});
   }
 
