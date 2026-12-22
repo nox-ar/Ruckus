@@ -5361,6 +5361,21 @@ async function api(req,res,url){
       emailVerification:{required:emailVerificationRequired(),sent:sent.sent,sendingEnabled:brevoConfigured()}},
       startSession(user.id,req));
   }
+  if(route==='account/restore/code'&&method==='POST'){
+    const user=findUserByEmail(canonicalEmail(clean(body.email,120)));
+    if(!user||!user.deletedAt)return send(res,404,{error:'ما فيه حساب محذوف بهذا الإيميل'});
+    const r=await issueEmailCode(user,'delete');save();
+    if(r.sent)return send(res,200,{ok:true,sent:true});
+    return send(res,502,{error:'تعذر إرسال الرمز الآن'});
+  }
+  if(route==='account/restore'&&method==='POST'){
+    const user=findUserByEmail(canonicalEmail(clean(body.email,120)));
+    if(!user||!user.deletedAt)return send(res,404,{error:'ما فيه حساب محذوف بهذا الإيميل'});
+    const r=checkEmailCode(user,'delete',body.code);save();
+    if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
+    user.deletedAt=0;save();
+    return send(res,200,{ok:true,user:publicUser(user,user.id)},startSession(user.id,req));
+  }
   if(route==='login'&&method==='POST'){
     const email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
     const user=findUserByEmail(email);
@@ -5368,7 +5383,7 @@ async function api(req,res,url){
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
     if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
-    if(user.deletedAt){if(now()-user.deletedAt>7*864e5){state.users=state.users.filter(u=>u.id!==user.id);save();return send(res,401,{error:'انحذف الحساب نهائيًا'});}user.deletedAt=0;}
+    if(user.deletedAt){if(now()-user.deletedAt>7*864e5){state.users=state.users.filter(u=>u.id!==user.id);save();return send(res,401,{error:'انحذف الحساب نهائيًا'});}return send(res,403,{error:'حسابك محذوف',deleted:true,email:user.email});}
     if(['ar','en','es'].includes(body.language)){user.language=body.language;}
     touch(user,null); save();
     return send(res,200,{user:publicUser(user,user.id)},startSession(user.id,req));
