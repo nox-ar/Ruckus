@@ -1,0 +1,1165 @@
+async function openDeveloperSettings(cid){
+  if(!me||!me.isDeveloper){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
+  clearTimers();closeDrawer();closeSheet();closeChatProfile();
+  devCid=cid||lockedCommunityId||null;devSection=null;
+  try{devData=(await api('/api/developer')).developer;}
+  catch(e){toast(e.message);return;}
+  renderDeveloperSettings();
+}
+async function devBack(){
+  if(devSection){devShowGrid();return;}
+  return navBackInternal(async()=>{
+    if(devCid){await openCommunity(devCid,commTab||'trend',true);openDrawer(devCid);}
+    else setTab('discover',true,{reset:true});
+  });
+}
+function devUserOptions(selectedId,excludeMe){
+  return (devData.users||[]).filter(u=>!excludeMe||u.id!==me.id)
+    .map(u=>`<option value="${u.id}" data-search="${esc((memberDisplayName(u)+' '+(u.username||'')).toLowerCase())}" ${u.id===selectedId?'selected':''}>${esc(memberDisplayName(u))} ${esc(u.username||'')}${u.isMe?' — '+L('حسابي','my account'):''}</option>`).join('');
+}
+function devFilterUsers(inputId,selectId){
+  const q=($('#'+inputId).value||'').trim().toLowerCase(),sel=$('#'+selectId);
+  let firstVisible=null;
+  [...sel.options].forEach(o=>{const show=!q||(o.dataset.search||'').includes(q);o.hidden=!show;if(show&&!firstVisible)firstVisible=o;});
+  if(sel.selectedOptions[0]&&sel.selectedOptions[0].hidden&&firstVisible)sel.value=firstVisible.value;
+  if(selectId==='devResetUser')devResetCommOptions();
+}
+function devResetCommOptions(){
+  const uid=+($('#devResetUser')||{}).value;
+  const u=(devData.users||[]).find(x=>x.id===uid);
+  const sel=$('#devResetComm');if(!sel)return;
+  sel.innerHTML=(u?u.memberships:[]).map(m=>
+    `<option value="${m.communityId}" ${m.communityId===devCid?'selected':''}>${esc(m.communityName)} — ${m.checkedToday?L('مسجل اليوم','checked in today'):L('مو مسجل اليوم','not checked in today')} • ${L('سلسلة','streak')} ${m.streak}</option>`).join('')
+    ||`<option value="">${L('لا عضويات','No memberships')}</option>`;
+}
+function devListingHtml(d){
+  const reqs=d.listingRequests||[];
+  if(!reqs.length)return `<p style="text-align:center;padding:14px">${L('لا طلبات إدراج حاليًا','No listing requests right now')}</p>`;
+  return reqs.map(r=>`<div class="dev-acct" style="align-items:flex-start">
+    ${r.logo?`<img src="${esc(r.logo)}" alt="" style="width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none">`
+      :`<span style="width:52px;height:52px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:calc(20px*var(--fs,1));background:${esc(r.color||'#5b3df0')}">${esc((r.name||'S').trim().charAt(0))}</span>`}
+    <div class="dev-acct-main">
+      <div class="dev-acct-name"><span data-no-i18n>${esc(r.name)}</span>
+        <span class="dev-acct-method ${r.listing==='pending'?'linked':''}">${r.listing==='pending'?L('بانتظار المراجعة','Pending review'):L('انرفض','Rejected')}</span></div>
+      <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>/c/${esc(r.slug)}</span> • ${r.members} ${L('عضو','members')} • ${esc(r.language==='English'?'English':r.language==='Spanish'?'Español':L('العربية','Arabic','Árabe'))}${r.agentName?' • '+L('الوكيل: ','Agent: ')+esc(r.agentName):''}</div>
+      ${r.tagline?`<div class="dev-acct-sub" data-no-i18n>${esc(r.tagline)}</div>`:''}
+      ${(r.topics||[]).length?`<div class="dev-acct-sub">${L('المواضيع: ','Topics: ')}${esc(r.topics.join('، '))}</div>`:''}
+      ${r.description?`<div class="dev-acct-sub" data-no-i18n style="white-space:pre-wrap">${esc(r.description.slice(0,300))}</div>`:''}
+      <div class="dev-acct-sub">${L('أُرسل: ','Submitted: ')}${devAccountDate(r.listingSubmittedAt)}</div>
+      ${r.listing==='rejected'&&r.listingRejectReason?`<div class="dev-acct-sub" style="color:#e5484d">${L('سبب الرفض: ','Rejection reason: ')}${esc(r.listingRejectReason)}</div>`:''}
+      ${r.listing==='pending'?`<div class="dev-row" style="margin-top:9px">
+        <button class="dev-btn green" onclick="devListingReview(${r.id},'accept')">${L('قبول الإدراج','Accept listing')}</button>
+        <button class="dev-btn red" onclick="devListingReview(${r.id},'reject')">${L('رفض مع سبب','Reject with reason')}</button>
+      </div>`:''}
+    </div></div>`).join('');
+}
+async function devListingReview(cid,action){
+  let reason='';
+  if(action==='reject'){
+    reason=prompt(L('سبب رفض الإدراج (يوصل وكيل المجتمع وقادته):','Reason for rejecting the listing (sent to the Agent and Leaders):'),'');
+    if(reason===null)return;
+    reason=reason.trim();
+    if(!reason){toast(L('اكتب سبب الرفض أولًا','Write the rejection reason first'));return;}
+  }else if(!confirm(L('قبول إدراج المجتمع في استكشف؟ بيظهر في صفحة استكشف فورًا ويوصل قادته إشعار.','Accept listing this community on Explore? It appears on Explore instantly and its leaders get a notification.')))return;
+  try{
+    const d=await post('/api/developer/listing-review',{communityId:cid,action,reason});
+    devData=d.developer;renderDeveloperSettings();devOpenSection('listing');
+    toast(action==='accept'?L('انقبل الإدراج وصار المجتمع في استكشف ✓','Listing accepted — community is on Explore ✓')
+      :L('انرفض الإدراج ووصل السبب لقادة المجتمع','Listing rejected and the reason reached the leaders'));
+  }catch(e){toast(e.message);}
+}
+let devSupportFilter='report';let devSupportOpenId=null;const devSupportDrafts={};
+function devSupportSyncDrafts(){
+  document.querySelectorAll('[data-dev-sup-name]').forEach(el=>{devSupportDrafts[el.dataset.devSupName]={...(devSupportDrafts[el.dataset.devSupName]||{}),staffName:el.value};});
+  document.querySelectorAll('[data-dev-sup-reply]').forEach(el=>{devSupportDrafts[el.dataset.devSupReply]={...(devSupportDrafts[el.dataset.devSupReply]||{}),reply:el.value};});
+}
+function devSupportSetFilter(f){devSupportSyncDrafts();devSupportFilter=f;devSupportOpenId=null;renderDeveloperSettings();devOpenSection('support');}
+function devSupportOpen(id){devSupportSyncDrafts();devSupportOpenId=id;renderDeveloperSettings();devOpenSection('support');window.scrollTo(0,0);}
+function devSupportBack(){devSupportSyncDrafts();devSupportOpenId=null;renderDeveloperSettings();devOpenSection('support');}
+const DEV_SUPPORT_TEMPLATES={
+  report:{title:['تم اتخاذ الإجراء','Action taken','Acción tomada'],text:'شكرًا لبلاغك وحرصك على سلامة المجتمع. راجعنا الموضوع بدقة واتخذنا الإجراء المناسب، ونقدّر مساعدتك لنا في الحفاظ على بيئة آمنة للجميع.\nفريق Ruckus AR'},
+  technical:{title:['تم الإصلاح','Fixed','Solucionado'],text:'شكرًا لتنبيهك عن المشكلة. فحصناها وأصلحناها، جرّب الآن وإذا استمرت معك أرسل لنا التفاصيل مرة ثانية.\nفريق Ruckus AR'},
+  suggestion:{title:['شكرًا لاقتراحك','Thanks for your suggestion','Gracias por tu sugerencia'],text:'شكرًا لاقتراحك الجميل. وصلنا وندرسه بعناية، وإذا ناسب خططنا بنضيفه في تحديث قادم.\nفريق Ruckus AR'},
+  question:{title:['تم الرد على استفسارك','Your question answered','Tu consulta respondida'],text:'شكرًا لتواصلك معنا. تمت مراجعة استفسارك والرد عليه، وإذا احتجت شي ثاني لا تتردد تكلمنا.\nفريق Ruckus AR'}
+};
+function devSupportTplHtml(t,draft){
+  const type=DEV_SUPPORT_TEMPLATES[draft.tplType]?draft.tplType:(DEV_SUPPORT_TEMPLATES[t.type]?t.type:'report');
+  const sel=draft.tplSel||'';
+  const typeLabel=supportTypeLabel(type);
+  return `<div class="rk-tpl" id="devSupTpl${t.id}">
+    <h3>${L('قوالب الرد الجاهزة','Ready reply templates','Plantillas de respuesta')}</h3>
+    <div class="rk-tpl-pills">
+      <button type="button" class="rk-tpl-pill ${sel===type?'on':''}" data-tpl-card onclick="devSupportPickTemplate(${t.id},'${type}')">${L('قالب','Template','Plantilla')} ${typeLabel}</button>
+      <button type="button" class="rk-tpl-pill dashed ${sel==='empty'?'on':''}" data-tpl-empty onclick="devSupportEmptyReply(${t.id})">${L('رد فاضي','Blank reply','Respuesta en blanco')}</button>
+    </div>
+  </div>`;
+}
+function devSupportPickTemplate(id,type){
+  devSupportSyncDrafts();
+  const tpl=DEV_SUPPORT_TEMPLATES[type];if(!tpl)return;
+  devSupportDrafts[id]={...(devSupportDrafts[id]||{}),tplType:type,tplSel:type,reply:tpl.text};
+  const el=document.getElementById('devSupReply'+id);if(el){el.value=tpl.text;el.focus();}
+  const box=document.getElementById('devSupTpl'+id);
+  if(box){const card=box.querySelector('[data-tpl-card]');if(card)card.classList.add('on');
+    const empty=box.querySelector('[data-tpl-empty]');if(empty)empty.classList.remove('on');}
+}
+function devSupportEmptyReply(id){
+  devSupportSyncDrafts();
+  devSupportDrafts[id]={...(devSupportDrafts[id]||{}),tplSel:'empty',reply:''};
+  const el=document.getElementById('devSupReply'+id);if(el){el.value='';el.focus();}
+  const box=document.getElementById('devSupTpl'+id);
+  if(box){const card=box.querySelector('[data-tpl-card]');if(card)card.classList.remove('on');
+    const empty=box.querySelector('[data-tpl-empty]');if(empty)empty.classList.add('on');}
+}
+function devSupportHtml(d){
+  const list=d.supportTickets||[];
+  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['resolved',L('تم حلها','Resolved','Resueltos')]];
+  const open=devSupportOpenId!=null?list.find(t=>t.id===devSupportOpenId):null;
+  if(open){
+    const t=open;const draft=devSupportDrafts[t.id]||{};
+    const staffName=draft.staffName!==undefined?draft.staffName:(t.repliedByName||(me&&me.name)||'');
+    return `<button type="button" class="rk-dev-back" onclick="devSupportBack()">‹ ${L('رجوع للبلاغات','Back to reports','Volver')}</button>
+    <div class="rk-dev-ticket">
+      <div class="rk-ticket-top"><span class="support-status ${esc(t.status)}"><i></i>${supportStatusLabel(t.status)}</span>
+        <span class="rk-ticket-title" style="margin:0" data-no-i18n>${esc(t.title)}</span></div>
+      <div class="rk-dev-meta-rows">
+        <div><span>${L('رقم البلاغ','Report no.','N.º de reporte')}</span><b dir="ltr">${esc(t.code)}</b></div>
+        <div><span>${L('العضو','Member','Miembro')}</span><b data-no-i18n>${t.user?esc(t.user.name)+' '+esc(t.user.username||''):L('زائر','Guest','Invitado')}</b></div>
+        <div><span>${L('إيميل الرد','Reply email','Correo de respuesta')}</span><b dir="ltr" data-no-i18n>${esc(t.replyEmail||'')}</b></div>
+        <div><span>${L('الوقت','Time','Hora')}</span><b>${notifRelTime(t.createdAt)} • ${devAccountDate(t.createdAt)}</b></div>
+      </div>
+    </div>
+    <div class="rk-dev-sec"><h3>${L('تفاصيل البلاغ','Report details','Detalles')}</h3>
+      <div class="rk-dev-details" data-no-i18n>${esc(t.details)}</div>
+      ${t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:8px;margin-top:10px;display:block">`:''}
+    </div>
+    ${t.reply?`<div class="rk-reply" style="margin:0 0 12px"><b>${L('ردّك السابق','Your previous reply','Tu respuesta anterior')}${t.repliedByName?' — <span data-no-i18n>'+esc(t.repliedByName)+'</span>':''}</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
+    ${t.status==='closed'?'':`<div class="rk-dev-ticket">
+      ${devSupportTplHtml(t,draft)}
+      <input id="devSupName${t.id}" data-dev-sup-name="${t.id}" maxlength="60" data-no-i18n placeholder="${L('اسم الموظف','Staff name','Nombre del empleado')}" value="${esc(staffName)}">
+      <textarea id="devSupReply${t.id}" data-dev-sup-reply="${t.id}" rows="5" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…','Escribe la respuesta…')}">${esc(draft.reply||'')}</textarea>
+      <div class="rk-dev-actions">
+        <button type="button" class="go" onclick="devSupportAction(${t.id},'replied',this)">${L('رد وإرسال','Reply & send','Responder y enviar')}</button>
+        <button type="button" class="wait" onclick="devSupportAction(${t.id},'reviewing',this)">${L('قيد المراجعة','Under review','En revisión')}</button>
+        <button type="button" class="end" onclick="devSupportAction(${t.id},'closed',this)">${L('إنهاء','Close','Cerrar')}</button>
+      </div>
+    </div>`}`;
+  }
+  const f=cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report';
+  const shown=f==='resolved'?list.filter(t=>t.status==='closed'):list.filter(t=>t.type===f&&t.status!=='closed');
+  const grid=`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${id==='resolved'?'resolved':''} ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')"><span>${label}</span><span class="n">${id==='resolved'?list.filter(t=>t.status==='closed').length:list.filter(t=>t.type===id&&t.status!=='closed').length}</span></button>`).join('')}</div>`;
+  const head=`<div class="rk-dev-list-h">${cats.find(c=>c[0]===f)[1]}</div>`;
+  if(!shown.length)return grid+head+`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
+  return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id})"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}</span></button>`).join('')
+    +`<div class="rk-dev-hint">${L('اضغط على البلاغ لفتح صفحته الكاملة','Tap a report to open its full page','Toca un reporte para abrirlo')}</div>`;
+}
+const devSupportBusy=new Set();
+async function devSupportAction(id,status,btn){
+  if(devSupportBusy.has(id))return;
+  devSupportSyncDrafts();
+  const el=document.getElementById('devSupReply'+id);
+  const nameEl=document.getElementById('devSupName'+id);
+  /* Closing / reopening must never carry the unsent reply draft: the
+     server used to treat it as a reply and wait on the Brevo email
+     before answering, so tapping إنهاء with a template in the box
+     looked dead and the ticket stayed in its type tab. Only
+     رد وإرسال sends the draft. */
+  const reply=status==='replied'&&el?el.value.trim():'';
+  const staffName=status==='replied'&&nameEl?nameEl.value.trim():'';
+  if(status==='replied'&&!reply){toast(L('اكتب الرد أولًا','Write the reply first'));return;}
+  if(status==='replied'&&!staffName){toast(L('اكتب اسم الموظف أولًا','Write the staff name first'));return;}
+  devSupportBusy.add(id);
+  const btnLabel=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent=status==='closed'?L('جارٍ الإنهاء…','Closing…'):L('جارٍ الحفظ…','Saving…');}
+  try{
+    const cur=((devData&&devData.supportTickets)||[]).find(t=>t.id===id);
+    const d=await post('/api/developer/support-ticket',{id,status,reply,staffName});
+    if(!d.ticket||d.ticket.status!==status)
+      throw new Error(L('الخادم ما أكّد تغيير الحالة','Server did not confirm the status change'));
+    delete devSupportDrafts[id];
+    if(status==='closed'){devSupportFilter='resolved';devSupportOpenId=null;}
+    else if(status==='reviewing'&&cur){devSupportFilter=cur.type;devSupportOpenId=null;}
+    devData=d.developer;
+    /* Patch the row from the confirmed ticket too, so the counts and
+       tabs move even if the developer payload is ever stale. */
+    if(devData&&Array.isArray(devData.supportTickets)){
+      const i=devData.supportTickets.findIndex(t=>t.id===id);
+      if(i>=0)devData.supportTickets[i]={...devData.supportTickets[i],...d.ticket};
+    }
+    renderDeveloperSettings();devOpenSection('support');
+    toast(status==='closed'
+      ?L('انحل البلاغ وراح لخانة «تم حلها» ✓','Report resolved and moved to Resolved ✓')
+      :status==='replied'
+      ?(d.emailed?L('انرسل الرد — البلاغ قيد الانتظار لين تنهيه ✓','Reply sent — report is waiting until you close it ✓')
+                  :L('انحفظ الرد داخل التطبيق — البلاغ قيد الانتظار لين تنهيه','Reply saved in-app — report is waiting until you close it'))
+      :L('رجع البلاغ قيد المراجعة ✓','Report back under review ✓'));
+  }catch(e){
+    toast((status==='closed'?L('ما انحل البلاغ: ','Could not resolve: '):'')+(e.message||e));
+    if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent=btnLabel;}
+  }finally{devSupportBusy.delete(id);}
+}
+
+/* Official outreach email (developer only): collaboration / job offer /
+   free-form templates, in-app preview of the received shape, a test
+   button that sends it to my own inbox, and the real send. The draft
+   lives outside the render so switching dev sections keeps it. */
+const DEV_OFFICIAL_TEMPLATES={
+  collab:{label:['تعاون','Collaboration','Colaboración'],typeLabel:'عرض تعاون',
+    subject:name=>'عرض تعاون مع تطبيق Ruckus',
+    body:name=>'السلام عليكم '+(name||'أستاذ محمد')+'،\n\nيسعدنا التواصل معك من فريق Ruckus، ونرغب بعرض فرصة تعاون معنا تناسب خبرتك واهتماماتك.\n\nنؤمن أن وجودك معنا بيضيف قيمة حقيقية لمجتمعنا، ويسعدنا نناقش معك التفاصيل والخطوات القادمة في الوقت اللي يناسبك.\n\nبانتظار ردك، وشاكرين لك وقتك واهتمامك.'},
+  job:{label:['عرض وظيفة','Job offer','Oferta de empleo'],typeLabel:'عرض وظيفة',
+    subject:name=>'رسالة من فريق Ruckus',
+    body:name=>'السلام عليكم '+(name||'أستاذ محمد')+'،\n\nيسعدنا التواصل معك من فريق Ruckus، ونرغب بعرض فرصة عمل معنا تناسب خبرتك واهتماماتك.\n\nنؤمن أن وجودك معنا بيضيف قيمة حقيقية لمجتمعنا، ويسعدنا نناقش معك تفاصيل الوظيفة والخطوات القادمة في الوقت اللي يناسبك.\n\nبانتظار ردك، وشاكرين لك وقتك واهتمامك.'},
+  free:{label:['إيميل حر','Free-form','Libre'],typeLabel:'إيميل رسمي',
+    subject:name=>'',
+    body:name=>'السلام عليكم '+(name||'')+'،\n\n'}
+};
+let devOfficial=null;
+function devOfficialState(){
+  if(!devOfficial){
+    const t=DEV_OFFICIAL_TEMPLATES.collab;
+    devOfficial={type:'collab',to:'',recipient:'',staff:(me&&me.name)||'',
+      subject:t.subject(''),body:t.body(''),autoSubject:true,autoBody:true};
+  }
+  return devOfficial;
+}
+function devOfficialSync(){
+  const s=devOfficialState(),g=id=>{const el=document.getElementById(id);return el?el.value:null;};
+  const to=g('devOffTo'),recipient=g('devOffRecipient'),staff=g('devOffStaff'),
+    subject=g('devOffSubject'),body=g('devOffBody');
+  if(to!==null)s.to=to;
+  if(staff!==null)s.staff=staff;
+  if(subject!==null){s.autoSubject=subject===DEV_OFFICIAL_TEMPLATES[s.type].subject(s.recipient);s.subject=subject;}
+  if(body!==null){s.autoBody=body===DEV_OFFICIAL_TEMPLATES[s.type].body(s.recipient);s.body=body;}
+  if(recipient!==null)s.recipient=recipient;
+  return s;
+}
+function devOfficialRecipientInput(el){
+  const s=devOfficialState();
+  const wasAutoBody=s.autoBody,wasAutoSubject=s.autoSubject;
+  s.recipient=el.value;
+  if(wasAutoBody){s.body=DEV_OFFICIAL_TEMPLATES[s.type].body(s.recipient);
+    const b=document.getElementById('devOffBody');if(b)b.value=s.body;}
+  if(wasAutoSubject){s.subject=DEV_OFFICIAL_TEMPLATES[s.type].subject(s.recipient);
+    const b=document.getElementById('devOffSubject');if(b)b.value=s.subject;}
+}
+function devOfficialSetType(type){
+  const s=devOfficialSync();
+  if(!DEV_OFFICIAL_TEMPLATES[type])return;
+  s.type=type;
+  if(s.autoSubject)s.subject=DEV_OFFICIAL_TEMPLATES[type].subject(s.recipient);
+  if(s.autoBody)s.body=DEV_OFFICIAL_TEMPLATES[type].body(s.recipient);
+  renderDeveloperSettings();devOpenSection('officialemail');
+}
+function devOfficialHtml(d){
+  const s=devOfficialState();
+  const sender=(d.emailDiag&&d.emailDiag.senderEmail)||'ruckusar2030@gmail.com';
+  return `<div class="rk-off-sender"><span class="ic">${icon('send',22)}</span>
+      <div style="flex:1;min-width:0"><b>${L('يُرسل من بريد التطبيق الرسمي','Sent from the official app mailbox','Desde el correo oficial')}</b>
+      <span>Ruckus &lt;${esc(sender)}&gt;</span></div></div>
+    <b style="color:#101828">${L('نوع الإيميل','Email type','Tipo de correo')}</b>
+    <div class="rk-off-types">${Object.keys(DEV_OFFICIAL_TEMPLATES).map(id=>
+      `<button type="button" class="rk-off-type ${s.type===id?'on':''}" onclick="devOfficialSetType('${id}')">${L(...DEV_OFFICIAL_TEMPLATES[id].label)}</button>`).join('')}</div>
+    <div class="rk-off-form">
+      <label>${L('إلى','To','Para')}</label>
+      <input id="devOffTo" type="email" dir="ltr" data-no-i18n placeholder="name@example.com" value="${esc(s.to)}">
+      <label>${L('اسم المستلم','Recipient name','Nombre del destinatario')}</label>
+      <input id="devOffRecipient" maxlength="80" data-no-i18n placeholder="${L('مثال: أستاذ محمد','e.g. Mr. Mohammed','Ej.: Sr. Mohammed')}" value="${esc(s.recipient)}" oninput="devOfficialRecipientInput(this)">
+      <label>${L('اسم الموظف المرسل','Sending staff name','Nombre del remitente')}</label>
+      <input id="devOffStaff" maxlength="60" data-no-i18n placeholder="${L('اسمك اللي يظهر بتوقيع الإيميل','Your name in the email signature','Tu nombre en la firma')}" value="${esc(s.staff)}">
+      <label>${L('الموضوع','Subject','Asunto')}</label>
+      <input id="devOffSubject" maxlength="160" data-no-i18n placeholder="${L('عرض تعاون مع تطبيقنا','Collaboration offer','Oferta de colaboración')}" value="${esc(s.subject)}">
+      <label>${L('نص الرسالة','Message','Mensaje')}</label>
+      <textarea id="devOffBody" maxlength="8000" data-no-i18n>${esc(s.body)}</textarea>
+    </div>
+    <div class="rk-off-note">${L('القالب يعبّي النص والتوقيع تلقائيًا قبل الإرسال','The template fills the text and signature before sending','La plantilla completa el texto y la firma')}</div>
+    <button type="button" class="rk-off-send" id="devOffSendBtn" onclick="devOfficialSend(false,this)">${L('إرسال الإيميل الرسمي','Send official email','Enviar correo oficial')}</button>
+    <div class="rk-off-row">
+      <button type="button" id="devOffTestBtn" onclick="devOfficialSend(true,this)">${L('زر تست — أرسله لإيميلي','Test — send to my email','Prueba — a mi correo')}</button>
+      <button type="button" onclick="devOfficialPreview()">${L('معاينة شكل الإيميل','Preview the email','Vista previa')}</button>
+    </div>`;
+}
+function devOfficialPreview(){
+  const s=devOfficialSync(),tpl=DEV_OFFICIAL_TEMPLATES[s.type];
+  const paras=s.body.split(/\n{2,}/).map(x=>x.trim()).filter(Boolean);
+  const greet=paras.length&&paras[0].length<=70?paras[0]:'';
+  const rest=greet?paras.slice(1):paras;
+  openSheet(`<div class="rk-off-preview">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <b style="flex:1;min-width:0;overflow-wrap:anywhere" data-no-i18n>${esc(s.subject||tpl.typeLabel)}</b>
+      <span style="background:#eff6ff;color:#2563eb;border-radius:8px;padding:4px 12px;font-weight:900;flex:none">${L('رسمي','Official','Oficial')}</span></div>
+    <div class="rk-off-mail">
+      <div class="rk-off-mail-head"><div class="row"><img src="/icon-192.png?v=ruckus1" alt="">
+        <span class="brand" dir="ltr">Ruckus</span></div>
+        <div class="sub">${L('إيميل رسمي من فريق التطبيق','Official email from the app team','Correo oficial del equipo')}</div></div>
+      <div class="rk-off-mail-body">
+        <div class="rk-off-mail-type">${esc(tpl.typeLabel)}</div>
+        ${greet?`<div class="rk-off-mail-greet" data-no-i18n>${esc(greet)}</div>`:''}
+        ${rest.map(p=>`<div class="rk-off-mail-p" data-no-i18n>${esc(p)}</div>`).join('')}
+        <div class="rk-off-mail-box"><b>${L('نوع التواصل: ','Contact type: ','Tipo: ')}${esc(s.type==='free'?'تواصل رسمي':tpl.typeLabel.replace(/^عرض /,'')+' رسمي')}</b>
+          <div>${L('الرد: على هذا الإيميل مباشرة','Reply: directly to this email','Respuesta: a este correo')}</div></div>
+        <span class="rk-off-mail-btn">${L('زيارة تطبيق Ruckus','Visit the Ruckus app','Visitar Ruckus')}</span>
+        <div class="rk-off-mail-sign"><b data-no-i18n>${esc(s.staff||(me&&me.name)||'')}</b><span>${L('فريق Ruckus AR','Ruckus AR team','Equipo Ruckus AR')}</span></div>
+      </div>
+    </div>
+    <div class="rk-off-mail-foot">${L('وصلك هذا الإيميل من Ruckus عبر بريدنا الرسمي','You received this from Ruckus via our official mailbox','Recibiste esto de Ruckus')}<br><span dir="ltr">ruckusar.site</span></div>
+    <button type="button" class="rk-off-send" style="margin-top:14px" onclick="closeSheet()">${L('تمام','Done','Listo')}</button>
+  </div>`);
+}
+let devOfficialBusy=false;
+async function devOfficialSend(test,btn){
+  if(devOfficialBusy)return;
+  const s=devOfficialSync();
+  if(!test&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.to.trim())){
+    toast(L('اكتب إيميل المستلم صحيح','Write a valid recipient email','Escribe un correo válido'));return;}
+  if(s.body.trim().length<10){
+    toast(L('اكتب نص الرسالة أولًا','Write the message first','Escribe el mensaje'));return;}
+  if(!test&&!confirm(L('إرسال الإيميل الرسمي إلى ','Send the official email to ','Enviar el correo oficial a ')+s.to.trim()+'؟'))return;
+  devOfficialBusy=true;
+  const label=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent=L('جارٍ الإرسال…','Sending…','Enviando…');}
+  try{
+    const d=await post('/api/developer/official-email',{test,type:s.type,to:s.to.trim(),
+      recipientName:s.recipient.trim(),staffName:s.staff.trim(),
+      subject:s.subject.trim(),body:s.body.trim()});
+    if(devData&&d.emailDiag)devData.emailDiag=d.emailDiag;
+    toast(test?L('انرسل تست الإيميل الرسمي لإيميلك ✓ شيّك بريدك','Official-email test sent to your inbox ✓','Prueba enviada a tu correo ✓')
+              :L('انرسل الإيميل الرسمي ✓','Official email sent ✓','Correo oficial enviado ✓'));
+  }catch(e){
+    const g=e.data&&e.data.emailDiag;
+    if(g&&devData)devData.emailDiag=g;
+    toast(e.message);
+  }finally{
+    devOfficialBusy=false;
+    if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent=label;}
+  }
+}
+function renderDeveloperSettings(){
+  const d=devData;if(!d)return;
+  recordScreen({type:'developer',cid:devCid});
+  if(!isCommunityLocked()){tab='developer';syncGlobalNav();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='developer'));}
+  const site=d.site||siteStatus;
+  view.innerHTML=`<div class="dev-page">
+   <div class="dev-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="devBack()">${icon('back',20)}</button>
+     <h1>${icon('tools',20)} ${L('إعدادات المطور','Developer settings')}</h1>
+     <span class="grow"></span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></div>
+   <p class="dev-sub">${L('أدوات خاصة بحسابك وحدك، ما تظهر لأي عضو آخر. رصيدك الحالي: ','Tools for your account only, invisible to every other member. Your balance: ')}<b>${d.coins}</b> ${icon('coins',16)}</p>
+
+
+   <input class="dev-search" id="devTileSearch" data-no-i18n placeholder="${L('ابحث في أدوات المطور…','Search developer tools…','Buscar herramientas…')}" oninput="devFilterTiles(this.value)">
+   <div class="dev-grid" id="devGrid">${(()=>{
+     const tiles={
+      accounts:['users',L('سجل الحسابات','Accounts log')],roles:['crown',L('تجربة الأدوار','Role trial')],
+      checkin:['calendar',L('رست تسجيل الحضور','Reset check-in')],gift:['gift',L('إهداء القروش','Gift coins')],
+      boosts:['sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],coins:['coins',L('زيادة قروشي','Add to my coins')],
+      popularity:['star',L('زيادة شعبية','Add popularity')],store:['store',L('إعدادات المتجر','Store settings')],
+      listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],stats:['chart',L('إحصائيات الموقع','Site statistics')],
+      wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
+      announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
+      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('فحص المحتوى','Content moderation')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
+      promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
+      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
+      streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')]};
+     const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:id==='contentmod'&&(d.contentModeration&&d.contentModeration.pending)?`<span class="dev-badge">${d.contentModeration.pending}</span>`:id==='betafeedback'&&(d.betaFeedback||[]).length?`<span class="dev-badge">${(d.betaFeedback||[]).length}</span>`:'';
+     const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
+     const groups=[
+       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','contentmod','pagespeed','signuprisk','officialemail','teamar','betafeedback','gumroadtest','emailtest','emailverify']],
+       [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
+       [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
+       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
+     return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
+       <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
+         <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
+           <stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/>
+         </radialGradient></defs>
+         <circle cx="60" cy="62" r="46" fill="url(#devAgBall)" stroke="#93c5fd" stroke-width="2"/>
+         <ellipse cx="44" cy="38" rx="15" ry="9" fill="#fff" opacity=".35" transform="rotate(-20 44 38)"/>
+         <text x="60" y="42" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">${identityRuckus()?'R':'S'}</text>
+         <circle cx="46" cy="64" r="5" fill="#0b1026"/><circle cx="74" cy="64" r="5" fill="#0b1026"/>
+         <ellipse cx="36" cy="77" rx="7" ry="4.5" fill="#f9a8d4" opacity=".9"/>
+         <ellipse cx="84" cy="77" rx="7" ry="4.5" fill="#f9a8d4" opacity=".9"/>
+         <path d="M49 79 Q60 88 71 79" stroke="#0b1026" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+       </svg>
+       <span>${L('تجربة مساعد البداية','Try the starter assistant')}</span>
+       <span class="dev-badge dev-badge-new">${L('جديد','New')}</span>
+     </button>
+     <button type="button" class="dev-tile" data-dev-label="تجربة بداية العضو الجديد new member start" onclick="devReplayNewStart()">${icon('sparkles',42)}<span>${L('تجربة بداية العضو الجديد','Try new member start')}</span><span class="dev-badge dev-badge-new">${L('جديد','New')}</span></button>`:'')).join('');
+   })()}</div>
+   <button type="button" class="dev-section-back hidden" id="devSectionBack" onclick="devShowGrid()">${icon('back',18)} ${L('كل الخيارات','All options')}</button>
+
+   <div class="dev-card" data-dev-section="accounts">
+     <h2>${icon('users',18)} ${L('سجل الحسابات','Accounts log')}</h2>
+     <p>${L('كل الحسابات المسجلة وطريقة تسجيلها، الأحدث أولًا. يظهر لك وحدك.','Every registered account and how it signed up, newest first. Visible to you only.')}</p>
+     <input id="devAcctSearch" data-no-i18n placeholder="${L('ابحث بالاسم أو اسم المستخدم أو الإيميل…','Search by name, username, or email…')}" value="${esc(devAcctQuery)}" oninput="devAcctQuery=this.value;devRenderAccounts()">
+     <div class="dev-acct-filters" id="devAcctFilters"></div>
+     <div id="devAcctList"></div>
+   </div>
+
+      <div class="dev-card" data-dev-section="identity" data-ruckus-keep>
+     <h2>${icon('sparkles',18)} ${L('هوية التطبيق','App identity','Identidad de la app')}
+       <span class="grow"></span><span class="dev-status ${identityRuckus()?'live':''}">${identityRuckus()?'Ruckus':'Saudimino'}</span></h2>
+     <p>${L('الهوية المعتمدة هي Ruckus بثيماتها الخمسة (الأزرق الأساسي افتراضيًا). إذا تراجعت عن القرار بأي لحظة، أطفئ المفتاح وترجع الهوية القديمة Saudimino كاملة للكل فورًا: الاسم واللوقو وS+ والمنتديات الرسمية والثيم الأساسي القديم. اختيارات ثيمات الأعضاء ما تنحذف، وترجع كما هي إذا شغّلتها من جديد. التبديل يعيد تحميل الصفحة.','The approved identity is Ruckus with its five themes (Base Blue by default). If you ever reverse the decision, switch this off and the old Saudimino identity returns for everyone at once: name, logo, S+, official forums and the old default theme. Members’ theme picks are kept and come back when you switch it on again. Toggling reloads the page.','La identidad aprobada es Ruckus. Al apagarlo vuelve Saudimino para todos; los temas elegidos se conservan.')}</p>
+     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
+       <span class="dev-switch"><input type="checkbox" id="devIdentityOn" ${identityRuckus()?'checked':''} onchange="devToggleIdentity(this.checked)"><i></i></span>
+       <b>${L('هوية Ruckus مفعّلة للكل','Ruckus identity on for everyone','Identidad Ruckus para todos')}</b>
+     </div>
+   </div>
+
+
+   <div class="dev-card" data-dev-section="emailverify">
+     <h2>${icon('shield',18)} ${L('توثيق الإيميل للتسجيل','Email verification for signup')}
+       <span class="grow"></span><span class="dev-status ${(boot.site&&boot.site.emailVerificationRequired!==false)?'live':''}">${(boot.site&&boot.site.emailVerificationRequired!==false)?L('شغال','On'):L('مطفي','Off')}</span></h2>
+     <p>${L('إذا شغال: التسجيل بـGmail فقط ولازم رمز توثيق يوصل للإيميل، وغير الموثّق ما يقدر يدخل كامل. إذا مطفي: التسجيل بأي إيميل وكلمة مرور بدون رمز.','On: Gmail-only signup with a verification code. Off: any email and password, no code.')}</p>
+     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
+       <span class="dev-switch"><input type="checkbox" ${(boot.site&&boot.site.emailVerificationRequired!==false)?'checked':''} onchange="devToggleEmailVerify(this.checked)"><i></i></span>
+       <b>${L('لازم توثيق إيميل عشان التسجيل','Email verification required for signup')}</b>
+     </div>
+   </div>
+   <div class="dev-card" data-dev-section="signuprisk">
+     <h2>${icon('shield',18)} ${L('حماية الحسابات الوهمية','Fake-account protection')}
+       <span class="grow"></span><span class="dev-status ${(boot.site&&boot.site.signupRiskCheck!==false)?'live':''}">${(boot.site&&boot.site.signupRiskCheck!==false)?L('شغالة','On'):L('مطفية','Off')}</span></h2>
+     <p>${L('يفحص كل تسجيل جديد ضد قاعدة StopForumSpam (إيميل ويوزر وIP). إذا طلع مشبوه يوصلك تنبيه للمراجعة، بدون حظر تلقائي.','Checks every new signup against StopForumSpam (email, username, IP). Suspicious ones notify you for review, with no automatic ban.')}</p>
+     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
+       <span class="dev-switch"><input type="checkbox" ${(boot.site&&boot.site.signupRiskCheck!==false)?'checked':''} onchange="devToggleSignupRisk(this.checked)"><i></i></span>
+       <b>${L('فحص التسجيلات الجديدة','Check new signups')}</b>
+     </div>
+   </div>
+
+   <div class="dev-card" data-dev-section="fakeads">
+     <h2>${icon('announce',18)} ${L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')}
+       <span class="grow"></span><span class="dev-status ${appSettings.fakeAdsTest?'live':''}">${appSettings.fakeAdsTest?L('شغالة','On','Activa'):L('مطفية','Off','Apagada')}</span></h2>
+     <p>${L('يحط إعلانات وهمية موسومة «إعلان» بأماكن المعاينات المعتمدة عشان تشوف شكلها قبل أدسنس: استكشف بين الأقسام، ترند المجتمع بعد عدة منشورات، نهاية المنشور قبل التعليقات، أسفل نموذج التسجيل، وشريط علوي ينقفل بالشات العام. ما تظهر للعامة أبدًا — لك ولحساب QA بس، وتظهر لك حتى لو عندك عضوية بلس/R+ (استثناء للتست بس، وبقية أعضاء بلس بلا إعلانات). إعلان واحد بالشاشة، وممنوعة بالخاص واللايف والمشاهدة والصوتية والدخول والإعدادات والإشعارات والمحفظة والتبرع. بصفحة التسجيل تظهر على نفس الجهاز بعد تسجيل الخروج.','Puts fake ads labeled “Ad” in the approved preview spots so you can see them before AdSense: Explore between sections, community Trend after several posts, end of post before comments, below the signup form, and a dismissible top strip in public chat. Never visible to the public — only you and QA, and they show for you even with Plus/R+ (trial-only exception; other Plus members stay ad-free). One ad per screen; never in DMs, live, screening, voice, login, settings, notifications, wallet or donations. On the signup page it shows on this same device after logging out.','Pone anuncios de prueba en los lugares aprobados. Nunca visibles para el público, solo para ti y QA, y se te muestran incluso con Plus/R+ (solo en la prueba; el resto de Plus sin anuncios).')}</p>
+     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
+       <span class="dev-switch"><input type="checkbox" id="devFakeAdsOn" ${appSettings.fakeAdsTest?'checked':''} onchange="devToggleFakeAds(this.checked)"><i></i></span>
+       <b>${L('الإعلانات الوهمية شغالة عندي','Fake ads on for me','Anuncios de prueba para mí')}</b>
+     </div>
+   </div>
+   <div class="dev-card" data-dev-section="promoanim">
+     <h2>${icon('sparkles',18)} ${L('تجربة أنميشن الترقية','Try promotion animation')}</h2>
+     <p>${L('يشغّل أنميشن قبول الترقية بصوته كما يطلع للعضو عند قبوله، دون تغيير دورك.','Plays the promotion-accept celebration with its sound, exactly as a member sees it on accepting, without changing your role.')}</p>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryPromotion('curator')">${L('تجربة منسق','Try Curator')}</button>
+     <button class="dev-btn green" onclick="devTryPromotion('leader')">${L('تجربة قائد','Try Leader')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="lvupanim">
+     <h2>${icon('trophy',18)} ${L('تجربة أنميشن اللفل','Try level-up animation')}</h2>
+     <p>${L('يشغّل أنميشن دخول لفل جديد بصوته كما يطلع للعضو، دون تغيير شعبيتك أو لفلك.','Plays the new-level celebration with its sound, exactly as a member sees it, without changing your REP or level.')}</p>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryLevelUp(4)">${L('تجربة لفل 4','Try level 4')}</button>
+     <button class="dev-btn gold" onclick="devTryLevelUp(20)">${L('تجربة لفل 20','Try level 20')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="peakparty">
+     <h2>${icon('sparkles',18)} ${L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')}</h2>
+     <p>${L('يشغّل احتفال حفلة الذروة كما يطلع للأعضاء أول مرة يوصل المجتمع الرقم (10 أو 25 أو 50 متصلًا بنفس اللحظة) — مرة وحدة بس لكل رقم وما يتكرر. التجربة ما تسجّل رقمًا ولا تعطي شارة.','Plays the peak-party celebration exactly as members see it the first time a community reaches 10, 25 or 50 online at once — once per number, never repeated. The trial records nothing and grants no badge.','Muestra la celebración tal como la ven los miembros la primera vez. La prueba no registra nada.')}</p>
+     <p>${L('الشكل المعتمد: الموجة الخضراء — الرقم يعدّ من صفر للرقم بالأخضر وبدون نافذة.','Approved style: the green wave — counter in green, no window.','Estilo aprobado: la ola verde.')}</p>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryPeakParty(10)">${L('تجربة 10','Try 10')}</button>
+     <button class="dev-btn green" onclick="devTryPeakParty(25)">${L('تجربة 25','Try 25')}</button>
+     <button class="dev-btn green" onclick="devTryPeakParty(50)">${L('تجربة 50','Try 50')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="modnotice">
+     <h2>${icon('shield',18)} ${L('تجربة التحذير والضربة','Try warning & strike')}</h2>
+     <p>${L('يطلع لك مربع التحذير/الضربة بالمنتصف كما يطلع للعضو عند دخوله المجتمع، ويرسل إشعار Push تجريبيًا لجوالك — دون عدّ تحذير أو ضربة ودون كتم.','Shows you the warning/strike box in the middle of the screen exactly as a member sees it on entering the community, and sends a trial Push to your phone — without counting a warning/strike or muting you.')}</p>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryModNotice('warning')">⚠️ ${L('تجربة تحذير','Try warning')}</button>
+     <button class="dev-btn" style="background:#e5484d;color:#fff" onclick="devTryModNotice('strike')">⛔ ${L('تجربة ضربة','Try strike')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="streakfix">
+     <h2>${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</h2>
+     <p>${L('يفتح ورقة إصلاح الستريك كما تطلع للعضو عند غيابه 3 أيام، ببيانات تجريبية آمنة: ما ينخصم شيء من رصيدك ولا يتغيّر ستريكك الحقيقي.','Opens the streak-repair sheet exactly as a member who missed 3 days sees it, with safe trial data: nothing is deducted and your real streak is untouched.','Abre la hoja de reparación tal como la ve un miembro que faltó 3 días, con datos de prueba seguros: no se descuenta nada ni cambia tu racha real.')}</p>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryStreakRepair()">${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="roles">
+     <h2>${icon('crown',18)} ${L('تجربة الأدوار','Role trial')}</h2>
+     <p>${L('اختر مجتمعًا من عضوياتك ودورًا لتجربة مميزات كل منصب فورًا في الواجهة والخادم. دورك الأصلي محفوظ، وزر الاستعادة يرجعه كما كان — حتى لو كنت وكيل المجتمع وجرّبت دورًا أدنى.','Pick one of your communities and a role to try each rank’s powers instantly in the UI and on the server. Your original role is saved, and Restore brings it back exactly — even if you are the Agent trying a lower role.')}</p>
+     <label>${L('المجتمع','Community')}</label>
+     <select id="devTrialComm" data-no-i18n onchange="devTrialSync()">${(d.roleTrial&&d.roleTrial.memberships||[]).map(m=>`<option value="${m.communityId}" ${m.communityId===devCid?'selected':''}>${esc(m.communityName)} — ${L('دورك الحالي','current role')}: ${roleLabel(m.role)}${m.trial?' • '+L('تجربة نشطة، الأصلي','trial active, original')+': '+roleLabel(m.originalRole):''}</option>`).join('')||`<option value="">${L('لا عضويات','No memberships')}</option>`}</select>
+     <label>${L('الدور اللي تبغى تجربه','Role to try')}</label>
+     <select id="devTrialRole">
+       <option value="agent">${L('الوكيل','Agent')}</option>
+       <option value="leader">${L('قائد','Leader')}</option>
+       <option value="curator">${L('منسق','Curator')}</option>
+       <option value="member">${L('عضو','Member')}</option>
+     </select>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devApplyRoleTrial()">${L('تطبيق الدور','Apply role')}</button>
+     <button class="dev-btn ghost" id="devTrialRestore" onclick="devRestoreRoleTrial()">${L('استعادة دوري الأصلي','Restore my original role')}</button></div>
+     <p id="devTrialNote" style="margin-top:8px"></p>
+   </div>
+
+   <div class="dev-card" data-dev-section="checkin">
+     <h2>${icon('calendar',18)} ${L('رست تسجيل الحضور','Reset check-in')}</h2>
+     <p>${L('يرجع زر الحضور الأخضر للعضو اليوم في المجتمع المختار، مع عكس مكافأة اليوم (10 عملات و5 REP) وبقاء سلسلة أمس.','Brings back the green check-in button for the member today in the chosen community, reversing today’s reward (10 coins, 5 REP) and keeping yesterday’s streak.')}</p>
+     <label>${L('بحث عن عضو','Search member')}</label>
+     <input id="devResetSearch" placeholder="${L('ابحث بالاسم أو اسم المستخدم…','Search by name or username…')}" oninput="devFilterUsers('devResetSearch','devResetUser')">
+     <label>${L('العضو','Member')}</label>
+     <select id="devResetUser" data-no-i18n onchange="devResetCommOptions()">${devUserOptions(me.id,false)}</select>
+     <label>${L('المجتمع','Community')}</label>
+     <select id="devResetComm" data-no-i18n></select>
+     <button class="dev-btn green" onclick="devResetCheckin()">${L('رست تسجيل الحضور','Reset check-in')}</button>
+   </div>
+
+   <div class="dev-card" data-dev-section="gift">
+     <h2>${icon('gift',18)} ${L('إهداء القروش','Gift coins')}</h2>
+     <p>${L('تصل العملات للعضو فورًا مع إشعار هدية من المطور وسجل في History عنده، دون خصم من رصيدك.','Coins reach the member instantly with a developer-gift notification and a History entry, with nothing deducted from your balance.')}</p>
+     <label>${L('بحث عن عضو','Search member')}</label>
+     <input id="devGiftSearch" placeholder="${L('ابحث بالاسم أو اسم المستخدم…','Search by name or username…')}" oninput="devFilterUsers('devGiftSearch','devGiftUser')">
+     <label>${L('العضو','Member')}</label>
+     <select id="devGiftUser" data-no-i18n>${devUserOptions(null,true)}</select>
+     <div class="dev-row"><div><label>${L('المبلغ','Amount')}</label>
+       <input id="devGiftAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="500"></div>
+     <div><label>${L('رسالة (اختياري)','Message (optional)')}</label>
+       <input id="devGiftMessage" maxlength="160" placeholder="${L('هدية من المطور','A gift from the developer')}"></div></div>
+     <button class="dev-btn gold" onclick="devGiftCoins()">${icon('coins',18)} ${L('إرسال الهدية','Send gift')}</button>
+   </div>
+
+   <div class="dev-card" data-dev-section="boosts">
+     <h2>${icon('sparkles',18)} ${L('إهداء بوستات للمجتمع','Gift boosts to a community')}</h2>
+     <p>${L('تزيد مجموع بوستات المجتمع فعليًا دون خصم من رصيدك ودون مساهمة لأي عضو، وتفتح إطارات البوست عند بلوغ عتباتها مع إشعاراتها، وتنحفظ في سجل المطور.','Raises the community boost total for real, with nothing deducted from your balance and no member contribution credited. Boost frames unlock at their thresholds with their notifications, and the gift is recorded in the developer log.')}</p>
+     <label>${L('المجتمع','Community')}</label>
+     <select id="devBoostComm" data-no-i18n>${(d.communities||[]).map(c=>`<option value="${c.id}" ${c.id===devCid?'selected':''}>${esc(c.name)}${c.archived?' — '+L('مؤرشف','archived'):''} • ${(c.boosts||0).toLocaleString('en-US')} ${L('بوست','boosts')}</option>`).join('')||`<option value="">${L('لا مجتمعات','No communities')}</option>`}</select>
+     <label>${L('عدد البوستات','Number of boosts')}</label>
+     <input id="devBoostAmount" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="250">
+     <button class="dev-btn gold" onclick="devGiftBoosts()">${icon('sparkles',18)} ${L('إهداء البوستات','Gift boosts')}</button>
+     ${(d.boostGifts||[]).length?`<label>${L('آخر إهداءات البوستات','Recent boost gifts')}</label>
+     ${(d.boostGifts||[]).map(g=>`<p style="margin:4px 0">${esc(g.communityName)} — <span data-no-i18n>${esc(g.detail)}</span> • ${devAccountDate(g.createdAt)}</p>`).join('')}`:''}
+   </div>
+
+   <div class="dev-card" data-dev-section="coins">
+     <h2>${icon('coins',18)} ${L('زيادة قروشي','Add to my coins')}</h2>
+     <p>${L('نفس أداة محفظتك: أضف أي مبلغ موجب تختاره إلى رصيدك، وتنحفظ الحركة في History.','The same tool as in your wallet: add any positive amount you choose; the entry is saved in History.')}</p>
+     <label>${L('المبلغ','Amount')}</label>
+     <input id="devMintAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="${L('المبلغ','Amount')}">
+     <div class="dev-row"><button class="dev-btn gold" onclick="devMintCoins()">${L('إضافة','Add')}</button>
+     <button class="dev-btn" style="background:#dc2626;color:#fff" onclick="devZeroCoins()">${icon('coins',18)} ${L('تصفير قروشي','Zero my coins')}</button></div>
+     <p>${L('رصيدك الحالي: ','Your current balance: ')}<b>${(d.coins??me.coins??0).toLocaleString(locale())}</b> ${L('عملة. تصفير قروشي يخلي رصيدك صفرًا بعد تأكيدك، وتنحفظ الحركة في History.','coins. Zero my coins sets your balance to 0 after your confirmation, and the entry is saved in History.')}</p>
+   </div>
+
+   <div class="dev-card" data-dev-section="popularity">
+     <h2>${icon('star',18)} ${L('زيادة شعبية','Add popularity')}</h2>
+     <p>${L('تزيد شعبيتك (REP) في المجتمع المختار فورًا ويتحدّث لفلك مباشرة، دون ما تنحسب من حد الكسب اليومي.','Adds to your popularity (REP) in the chosen community instantly and updates your level right away, without counting toward the daily earning cap.')}</p>
+     <label>${L('المجتمع','Community')}</label>
+     <select id="devRepComm" data-no-i18n>${(d.roleTrial&&d.roleTrial.memberships||[]).map(m=>`<option value="${m.communityId}" ${m.communityId===devCid?'selected':''}>${esc(m.communityName)} — ${L('شعبيتك','your REP')}: ${(m.rep||0).toLocaleString('en-US')} • Lv${m.level||1}</option>`).join('')||`<option value="">${L('لا عضويات','No memberships')}</option>`}</select>
+     <label>${L('مقدار الشعبية','Popularity amount')}</label>
+     <div class="dev-row">${[10,50,100,500,1000,10000].map(n=>`<button type="button" class="dev-btn ghost" onclick="devRepQuick(${n})">+${n.toLocaleString('en-US')}</button>`).join('')}</div>
+     <input id="devRepAmount" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="100" style="margin-top:8px">
+     <button class="dev-btn gold" onclick="devAddRep()">${icon('star',18)} ${L('زيادة الشعبية','Add popularity')}</button>
+   </div>
+
+   <div class="dev-card" data-dev-section="store">
+     <h2>${icon('store',18)} ${L('إعدادات المتجر','Store settings')}</h2>
+     <p>${L('كل عنصر في مربع وتحته إعداداته: تغيير السعر ينعكس بالمتجر فورًا، الإخفاء المؤقت يخفيه فما يقدر أحد يشتريه ويرجع بزر الإرجاع، والحذف نهائي ما يرجع. من يملك العنصر أو جهّزه يبقى عنده كما هو في كل الحالات ويقدر يجهّزه.','Every item sits in a card with its settings underneath: price changes reflect in the store instantly, temporary hide removes it from sale until restored, and delete is permanent. Owners keep and can equip the item in all cases.')}</p>
+     <div class="dev-store-tabs">${[
+       ['frame','image',L('الإطارات','Frames')],
+       ['bubble','chat',L('الفقاعات','Bubbles')],
+       ['set','gift',L('المجموعات','Sets')],
+       ['effect','sparkles',L('التأثيرات','Effects')]
+     ].map(([id,ic,label])=>`<button type="button" class="dev-store-tab${devStoreTab===id?' on':''}" onclick="devOpenStoreTab('${id}')">${icon(ic,26)}<span>${label}</span></button>`).join('')}</div>
+     ${devStoreItemsHtml(d)}
+   </div>
+
+
+   <div class="dev-card" data-dev-section="listing">
+     <h2>${icon('flag',18)} ${L('المنتديات المرسلة للإدراج','Communities submitted for listing')}</h2>
+     <p>${L('طلبات إدراج المجتمعات في صفحة استكشف. القبول يظهر المجتمع في استكشف فورًا، والرفض لازم معه سبب يوصل وكيل المجتمع وقادته بإشعار.','Requests to list communities on Explore. Accepting shows the community on Explore instantly; rejecting requires a reason that reaches the Agent and Leaders by notification.')}</p>
+     ${devListingHtml(d)}
+   </div>
+
+   <div class="dev-card" data-dev-section="stats">
+     <h2>${icon('chart',18)} ${L('إحصائيات الموقع','Site statistics')}</h2>
+     <p>${L('أرقام حقيقية من الخادم الآن، لك وحدك.','Real numbers from the server right now, for you only.')}</p>
+     ${devStatsHtml(d)}
+     <button class="dev-btn blue" onclick="devRefreshStats()">${L('تحديث الإحصائيات','Refresh statistics')}</button>
+   </div>
+
+   <div class="dev-card" data-dev-section="wheel">
+     <h2>${icon('wheel',18)} ${L('إعدادات العجلة','Wheel settings')}</h2>
+     <p>${L('نسب جوائز عجلة الحظ اليومية. عدّل كل نسبة ولازم المجموع يكون 100٪ بالضبط. النسب ما تظهر للأعضاء أبدًا، لا بالواجهة ولا بأي رد.','Daily lucky-wheel prize odds. Edit each percentage; the total must be exactly 100%. Odds are never shown to members, in the UI or any response.')}</p>
+     ${devWheelHtml(d)}
+   </div>
+
+   <div class="dev-card" data-dev-section="bots">
+     <h2>${icon('users',18)} ${L('البوتات التجريبية','Test bots')}
+       <span class="grow"></span><span class="dev-status ${(d.testBots&&d.testBots.enabled)?'live':''}">${(d.testBots&&d.testBots.enabled)?L('مفعّلة وأونلاين','On and online'):(d.testBots&&d.testBots.deleted)?L('محذوفة','Deleted'):L('موقوفة','Paused')}</span></h2>
+     <p>${L('50 حسابًا موسومًا بوضوح «بوت تجريبي» في مجتمع السعودية والدردشة الرسمية، يظهرون أونلاين ويرسلون رسالة تجريبية متباعدة كل بضع دقائق. لا يتظاهرون بأنهم أشخاص حقيقيون ولا يقدر أحد يسجل دخولهم.','50 clearly labeled test-bot accounts in the Saudi community official chat, shown online and posting one spaced test message every few minutes. They never pretend to be real people and nobody can sign in as them.')}</p>
+     <p>${L('العدد الحالي: ','Current count: ')}<b>${(d.testBots&&d.testBots.count)||0}</b> • ${esc((d.testBots&&d.testBots.communityName)||'')} • ${esc((d.testBots&&d.testBots.roomName)||'')} • ${L('رسائلهم: ','Their messages: ')}<b>${(d.testBots&&d.testBots.messages)||0}</b></p>
+     <div class="dev-row">
+       ${(d.testBots&&d.testBots.enabled)
+         ?`<button class="dev-btn ghost" onclick="devTestBots('pause')">${L('إيقافهم (أوفلاين)','Pause (offline)')}</button>`
+         :`<button class="dev-btn green" onclick="devTestBots('${(d.testBots&&d.testBots.deleted)?'restore':'resume'}')">${(d.testBots&&d.testBots.deleted)?L('استعادتهم','Restore them'):L('تشغيلهم','Resume')}</button>`}
+       ${!(d.testBots&&d.testBots.deleted)?`<button class="dev-btn red" onclick="devTestBots('delete')">${L('حذفهم نهائيًا','Delete permanently')}</button>`:''}
+     </div>
+   </div>
+
+   <div class="dev-card" data-dev-section="announce">
+     <h2>${icon('announce',18)} ${L('الإعلان العام','Global announcement')}
+       <span class="grow"></span><span class="dev-status ${site.announcement?'live':''}">${site.announcement?L('ظاهر الآن','Live now'):L('لا إعلان','No announcement')}</span></h2>
+     <p>${L('يظهر شريطًا أعلى الموقع لكل الأعضاء والزوار فور النشر.','Shows as a banner at the top of the site for all members and visitors as soon as you publish.')}</p>
+     <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('اكتب نص الإعلان…','Write the announcement…')}">${esc(site.announcement||'')}</textarea>
+     <div class="dev-row"><button class="dev-btn blue" onclick="devPublishAnnouncement()">${L('نشر الإعلان','Publish announcement')}</button>
+     <button class="dev-btn ghost" onclick="devClearAnnouncement()">${L('إيقاف الإعلان','Stop announcement')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="emailtest">
+     <h2>${icon('send',18)} ${L('اختبار إرسال الإيميل','Email send test')}</h2>
+     <p>${L('يرسل رسالة اختبار Brevo لإيميلك أنت فقط، ويعرض نتيجة Brevo أو خطأه بالضبط (حالة ورمز ورسالة) عشان نعرف ليش رموز التوثيق ما توصل.','Sends a Brevo test email to your own address only and shows Brevo\'s exact result or error (status, code, message) so we can see why verification codes are not arriving.')}</p>
+     <p id="devEmailDiag">${devEmailDiagText(d.emailDiag)}</p>
+     <button class="dev-btn gold" onclick="devEmailTest()">${icon('send',18)} ${L('أرسل رسالة اختبار لإيميلي','Send a test email to me')}</button>
+   </div>
+
+   <div class="dev-card rk-dev-support" data-dev-section="support">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('التواصل والبلاغات','Contact & reports','Contacto y reportes')}</h2>
+       <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
+     <div class="rk-dev-support-body">
+     <p>${L('رسائل صفحة التواصل والبلاغات. الرد يصل صاحبها بالإيميل وداخل التطبيق، وتتغير حالتها عنده.','Messages from the Contact & reports page. Your reply reaches the sender by email and inside the app, and their status updates.','Mensajes de contacto y reportes. Tu respuesta llega por correo y en la app.')}</p>
+     ${devSupportHtml(d)}
+     </div>
+   </div>
+
+
+   <div class="dev-card rk-dev-support" data-dev-section="officialemail">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('إيميلات رسمية','Official emails','Correos oficiales')}</h2>
+       <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
+     <div class="rk-dev-support-body">
+     ${devOfficialHtml(d)}
+     </div>
+   </div>
+
+   <div class="dev-card rk-dev-support" data-dev-section="teamar">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('تقديمات الفريق العربي','Arabic team applications')}</h2>
+       <div class="rk-sub">ruckusar.site/team-ar</div></div></div>
+     <div class="rk-dev-support-body">
+     ${(d.teamApplications||[]).length?(d.teamApplications||[]).map(a=>`<div style="border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827">
+       <b dir="ltr">${esc(a.email)}</b>${a.user?` <span class="muted">${esc(a.user.name||'')} @${esc(a.user.username||'')}</span>`:''}
+       <div class="muted" style="font-size:12px">${new Date(a.updatedAt||a.createdAt).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'})}</div>
+       <p style="white-space:pre-wrap;margin:8px 0 0">${esc(a.message||'')}</p></div>`).join('')
+      :`<p>${L('ما وصلت تقديمات بعد.','No applications yet.')}</p>`}
+     </div>
+   </div>
+
+
+   <div class="dev-card rk-dev-support" data-dev-section="betafeedback">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('آراء النسخة التجريبية','Beta feedback')}</h2>
+       <div class="rk-sub">ruckusar.site/beta</div></div></div>
+     <div class="rk-dev-support-body">
+     ${(d.betaFeedback||[]).length?`<p>${L('وصل','Received')} <b>${(d.betaFeedback||[]).length}</b> ${L('رأي، ومتوسط التقييم','opinions, average rating')} <b>${(((d.betaFeedback||[]).filter(f=>f.rating>0).reduce((a,f)=>a+f.rating,0)/Math.max(1,(d.betaFeedback||[]).filter(f=>f.rating>0).length))||0).toFixed(1)}</b> ⭐</p>`+(d.betaFeedback||[]).map(f=>`<div style="border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827">
+       <b>${esc(f.user?f.user.name:(f.name||'زائر'))}</b>${f.user?` <span class="muted">@${esc(f.user.username||'')}</span>`:''}
+       <span style="color:#f59e0b;letter-spacing:2px">${'★'.repeat(Math.max(0,Math.min(5,f.rating||0)))}${'☆'.repeat(5-Math.max(0,Math.min(5,f.rating||0)))}</span>
+       <div class="muted" style="font-size:12px">${new Date(f.createdAt).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'})}</div>
+       <p style="white-space:pre-wrap;margin:8px 0 0">${esc(f.message||'')}</p></div>`).join('')
+      :`<p>${L('ما وصلت آراء بعد. شارك رابط ruckusar.site/beta وبتظهر آراؤهم هنا.','No feedback yet. Share ruckusar.site/beta and opinions will appear here.')}</p>`}
+     </div>
+   </div>
+
+
+
+   <div class="dev-card" data-dev-section="pagespeed">
+     <h2>${icon('chart',18)} ${L('سرعة الموقع','Site speed')}</h2>
+     <p>${L('فحص PageSpeed Insights لسرعة الموقع على الجوال من قوقل. يأخذ نحو دقيقة.','Google PageSpeed Insights check of the site speed on mobile. Takes about a minute.')}</p>
+     <div class="dev-row">
+       <button class="dev-btn green" onclick="devRunPageSpeed(this)">${L('افحص السرعة الحين','Check speed now')}</button>
+       <button class="dev-btn ghost" onclick="window.open('https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fruckusar.site%2F&form_factor=mobile','_blank')">${L('التقرير الكامل','Full report')}</button>
+     </div>
+     <div id="devPageSpeedResult" style="margin-top:12px"></div>
+   </div>
+
+   <div class="dev-card rk-dev-support" data-dev-section="contentmod">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('فحص المحتوى','Content moderation')}</h2>
+       <div class="rk-sub">OpenAI Moderation</div></div>
+       <span class="grow"></span><span class="dev-status ${(d.contentModeration&&d.contentModeration.enabled)?'live':''}">${(d.contentModeration&&d.contentModeration.enabled)?L('شغال','On'):L('مطفي — ما فيه مفتاح','Off — no key')}</span></div>
+     <div class="rk-dev-support-body">
+     <p>${L('يفحص المنشورات والتعليقات ورسائل الغرف العامة والحائط (نص وصور) بعد نشرها، وإذا علّم على محتوى يوصلك تنبيه ويظهر هنا للمراجعة. ما فيه حظر أو حذف أو إخفاء تلقائي — القرار لك. الخاص والقروبات الخاصة وصور العرض مرة واحدة ما تنفحص.','Checks posts, comments, public room messages and wall comments (text and images) after publishing; flagged content notifies you and lands here for review. No automatic ban, delete or hide — you decide. DMs, private groups and view-once media are not scanned.')}</p>
+     ${(()=>{const cm=d.contentModeration||{},alerts=cm.alerts||[];
+       const kindLabel=k=>({'post':L('منشور','Post'),'comment':L('تعليق','Comment'),
+         'room-message':L('رسالة غرفة','Room message'),'wall':L('حائط','Wall')}[k]||k);
+       if(!alerts.length)return `<p>${L('ما فيه تنبيهات فحص بعد.','No moderation alerts yet.')}</p>`;
+       return `<p>${L('بانتظار المراجعة','Pending review')}: <b>${cm.pending||0}</b></p>`+alerts.map(a=>`
+       <div style="border:1px solid ${a.status==='pending'?'#f59e0b':'#e5e7eb'};border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827">
+         <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+           <b>${kindLabel(a.kind)}</b>
+           <span class="chip" style="background:${a.status==='pending'?'#fef3c7':'#dcfce7'};color:#111827">${a.status==='pending'?L('بانتظار المراجعة','Pending'):L('تمت مراجعته','Reviewed')}</span>
+           ${a.hasImage?`<span class="chip">${L('فيه صورة','Has image')}</span>`:''}
+           <span class="muted" style="font-size:12px">${new Date(a.createdAt).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'})}</span>
+         </div>
+         <div class="muted" style="font-size:12px;margin-top:4px">${esc(a.author?a.author.name:'')}${a.author&&a.author.username?' @'+esc(a.author.username):''}${a.communityName?' • '+esc(a.communityName):''}${a.context?' • '+esc(a.context):''}</div>
+         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${(a.categories||[]).map(c=>`<span class="chip" style="background:#fee2e2;color:#991b1b">${esc(c.label)} ${Math.round((c.score||0)*100)}٪</span>`).join('')}</div>
+         <p style="white-space:pre-wrap;margin:8px 0 0;overflow-wrap:anywhere">${esc(a.excerpt||'')}</p>
+         <div class="dev-row" style="margin-top:10px">
+           ${a.link?`<button class="dev-btn ghost" onclick="devOpenContentModTarget('${esc(a.link)}',${a.communityId||0})">${L('فتح المحتوى','Open content')}</button>`:''}
+           ${a.status==='pending'
+             ?`<button class="dev-btn green" onclick="devReviewContentMod(${a.id},'reviewed')">${L('تمت المراجعة','Mark reviewed')}</button>`
+             :`<button class="dev-btn ghost" onclick="devReviewContentMod(${a.id},'pending')">${L('إعادة فتح','Reopen')}</button>`}
+         </div>
+       </div>`).join('');})()}
+     </div>
+   </div>
+
+   <div class="dev-card" data-dev-section="gumroadtest">
+     <h2>تجربة دفع Gumroad</h2>
+     <p>منتج تجربة بـ0 ريال يعطي عملة وحدة للحساب اللي ينكتب يوزره عند الدفع، عشان نتأكد إن التوصيل شغال.</p>
+     <button class="btn gold" style="width:100%;border-radius:8px;padding:14px" onclick="window.open('https://ruckusar.gumroad.com/l/gsmkwo?wanted=true&price=0'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">ابدأ التجربة — 0 ريال</button>
+   </div>
+
+   <div class="dev-card danger" data-dev-section="maintenance">
+     <h2>${icon('tools',18)} ${L('الصيانة المؤقتة','Temporary maintenance')}
+       <span class="grow"></span><span class="dev-status ${site.maintenance.enabled?'on':''}">${site.maintenance.enabled?L('مفعّلة','On'):L('مطفأة','Off')}</span></h2>
+     <p>${L('عند التفعيل يشوف كل من عداك صفحة صيانة بشعار Saudimino ورسالتك، وما يقدر يتصفح أو يسجل دخول. أنت تقدر تدخل وتوقفها من هنا.','When on, everyone except you sees a maintenance page with the Saudimino logo and your message, and cannot browse or sign in. You can still enter and switch it off here.')}</p>
+     <label class="dev-switch-row" style="cursor:pointer;padding:8px 0">
+       <span class="dev-switch"><input type="checkbox" id="devMaintOn" ${site.maintenance.enabled?'checked':''} onchange="devToggleMaintenance(this)"><i></i></span>
+       <b>${L('تفعيل الصيانة','Enable maintenance')}</b>
+       <span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('(يُحفظ فورًا عند الضغط)','(saves instantly on tap)')}</span></label>
+     <label>${L('رسالة الصيانة','Maintenance message')}</label>
+     <textarea id="devMaintMsg" rows="3" maxlength="500" data-no-i18n placeholder="${L('نشتغل على تحسينات سريعة ونرجع لكم قريبًا.','We are making quick improvements and will be back soon.')}">${esc(site.maintenance.message||'')}</textarea>
+     <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
+   </div>
+  </div>`;
+  devResetCommOptions();devTrialSync();devRenderAccounts();devApplySection();devWheelTotal();
+  window.scrollTo(0,0);
+}
+
+async function devReviewContentMod(id,status){
+  try{
+    const d=await post('/api/developer/content-moderation-review',{id,status});
+    devData=d.developer;renderDeveloperSettings();devOpenSection('contentmod');
+  }catch(e){toast(e.message);}
+}
+async function devOpenContentModTarget(link,cid){
+  try{await openNotifLink(link,cid||null,'content-moderation-target',null);}
+  catch(e){toast(e.message);}
+}
+function devFilterTiles(q){
+  q=(q||'').trim().toLowerCase();
+  document.querySelectorAll('#devGrid .dev-tile').forEach(t=>{
+    t.classList.toggle('hidden',!!q&&!(t.dataset.devLabel||'').toLowerCase().includes(q));});
+  document.querySelectorAll('#devGrid .dev-group-title').forEach(h=>{
+    let el=h.nextElementSibling,any=false;
+    while(el&&!el.classList.contains('dev-group-title')){if(el.classList.contains('dev-tile')&&!el.classList.contains('hidden'))any=true;el=el.nextElementSibling;}
+    h.classList.toggle('hidden',!any);});
+}
+function devApplySection(){
+  const grid=$('#devGrid'),back=$('#devSectionBack'),search=$('#devTileSearch');
+  if(search)search.classList.toggle('hidden',!!devSection);
+  if(grid)grid.classList.toggle('hidden',!!devSection);
+  if(back)back.classList.toggle('hidden',!devSection);
+  document.querySelectorAll('[data-dev-section]').forEach(el=>el.classList.toggle('hidden',el.dataset.devSection!==devSection));
+}
+function devOpenSection(id){devSection=id;devApplySection();window.scrollTo(0,0);}
+function devShowGrid(){devSection=null;devApplySection();window.scrollTo(0,0);}
+function devAccountMethod(a){
+  if(a.signupMethod==='google')return{cls:'google',label:'Google'};
+  if(a.signupMethod==='email'&&a.googleLinked)return{cls:'linked',label:L('إيميل + قوقل مرتبط','Email + Google linked')};
+  if(a.signupMethod==='email')return{cls:'',label:L('إيميل','Email')};
+  if(a.googleLinked)return{cls:'linked',label:L('قوقل مرتبط','Google linked')};
+  return{cls:'',label:L('غير معروف','Unknown')};
+}
+function devAccountDate(ts){
+  return ts?new Date(ts).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'}):L('غير معروف','Unknown');
+}
+function devSetAcctFilter(f){devAcctFilter=f;devRenderAccounts();}
+function devRenderAccounts(){
+  const list=$('#devAcctList'),filters=$('#devAcctFilters');
+  if(!list||!filters||!devData)return;
+  const accounts=devData.accounts||[];
+  const counts=devData.accountCounts||{all:accounts.length,google:0,email:0};
+  const defs=[['all',L('الكل','All'),counts.all],['google','Google',counts.google],['email',L('إيميل','Email'),counts.email]];
+  filters.innerHTML=defs.map(([f,label,n])=>
+    `<button class="dev-acct-filter ${devAcctFilter===f?'on':''}" onclick="devSetAcctFilter('${f}')">${label} • ${n}</button>`).join('');
+  const q=devAcctQuery.trim().toLowerCase();
+  const rows=accounts.filter(a=>{
+    if(devAcctFilter==='google'&&!(a.signupMethod==='google'||a.googleLinked))return false;
+    if(devAcctFilter==='email'&&a.signupMethod!=='email')return false;
+    if(q&&!((a.name+' '+(a.username||'')+' '+(a.email||'')).toLowerCase().includes(q)))return false;
+    return true;
+  });
+  list.innerHTML=rows.length?rows.map(a=>{
+    const m=devAccountMethod(a);
+    return `<div class="dev-acct">${avatar(a,42)}
+     <div class="dev-acct-main">
+      <div class="dev-acct-name"><span data-no-i18n>${esc(a.name)}</span>
+       <span class="dev-acct-method ${m.cls}">${m.label}</span>
+       ${a.isMe?`<span class="dev-acct-method" style="background:#f5d90a;color:#3a2a00">${L('حسابي','My account')}</span>`:''}</div>
+      <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>${esc(a.username||'')}</span> • <span dir="ltr" data-no-i18n>${esc(a.email||'—')}</span></div>
+      <div class="dev-acct-sub">${L('أنشئ','Created')}: ${devAccountDate(a.createdAt)} • ${L('آخر دخول','Last login')}: ${devAccountDate(a.lastLoginAt)}${a.googleLinked&&a.signupMethod!=='google'?` • ${L('ربط قوقل','Google linked')}: ${devAccountDate(a.googleLinkedAt)}`:''}</div>
+     </div></div>`;
+  }).join(''):`<div class="dev-acct-empty">${L('لا حسابات مطابقة','No matching accounts')}</div>`;
+}
+function devSelectedName(selectId){
+  const sel=$('#'+selectId);return sel&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'';
+}
+
+function devTrialMembership(){
+  const cid=+($('#devTrialComm')||{}).value;
+  return ((devData&&devData.roleTrial&&devData.roleTrial.memberships)||[]).find(m=>m.communityId===cid)||null;
+}
+function devTrialSync(){
+  const m=devTrialMembership(),note=$('#devTrialNote'),restore=$('#devTrialRestore'),roleSel=$('#devTrialRole');
+  if(!m){if(note)note.textContent='';if(restore)restore.disabled=true;return;}
+  if(roleSel)roleSel.value=m.role;
+  if(restore)restore.disabled=!m.trial;
+  if(note)note.innerHTML=m.trial
+    ?L('تجربة نشطة: دورك الحالي ','Trial active: your current role is ')+'<b>'+roleLabel(m.role)+'</b>'+L(' ودورك الأصلي المحفوظ ',' and your saved original role is ')+'<b>'+roleLabel(m.originalRole)+'</b>.'
+    :L('دورك الحالي في هذا المجتمع: ','Your current role in this community: ')+'<b>'+roleLabel(m.role)+'</b>.';
+}
+function devStatsHtml(d){
+  const st=d.stats;if(!st)return `<p>${L('لا إحصائيات بعد.','No statistics yet.')}</p>`;
+  const cards=[['users',st.accounts,L('الحسابات','Accounts')],
+    ['home',st.communities,L('المجتمعات','Communities')],
+    ['note',st.postsToday,L('منشورات اليوم','Posts today')],
+    ['chat',st.messagesToday,L('رسائل اليوم','Messages today')],
+    ['users',st.onlineNow,L('المتصلون الآن','Online now')],
+    ['sparkles',st.plusSubs,L('اشتراكات بلس','Plus subscriptions')]];
+  const days=st.last7Days||[],max=Math.max(1,...days.map(x=>x.total));
+  const dayName=ds=>new Date(ds+'T12:00:00').toLocaleDateString(locale(),{weekday:'short'});
+  const top=st.mostActiveCommunity;
+  return `<div class="dev-stat-grid">${cards.map(([ic,n,label])=>
+    `<div class="dev-stat">${icon(ic,26)}<b>${(+n||0).toLocaleString(locale())}</b><span>${label}</span></div>`).join('')}</div>
+   <label>${L('نشاط آخر 7 أيام (منشورات + رسائل)','Last 7 days activity (posts + messages)')}</label>
+   <div class="dev-bars">${days.map(x=>
+     `<div class="dev-bar"><b>${x.total.toLocaleString(locale())}</b><i style="height:${Math.max(3,Math.round(x.total/max*72))}px"></i><span>${dayName(x.date)}</span></div>`).join('')}</div>
+   <p style="margin-top:10px">${L('أكثر مجتمع نشاطًا آخر 7 أيام: ','Most active community in the last 7 days: ')}
+     ${top?`<b data-no-i18n>${esc(top.name)}</b> — ${top.total.toLocaleString(locale())} (${top.posts.toLocaleString(locale())} ${L('منشور','posts')} + ${top.messages.toLocaleString(locale())} ${L('رسالة','messages')})`
+       :L('لا نشاط بعد','no activity yet')}</p>`;
+}
+async function devRefreshStats(){
+  try{devData=(await api('/api/developer')).developer;renderDeveloperSettings();toast(L('تحدّثت الإحصائيات','Statistics refreshed'));}
+  catch(e){toast(e.message);}
+}
+function devWheelHtml(d){
+  const w=d.wheel;if(!w||!w.prizes)return `<p>${L('لا إعدادات عجلة بعد.','No wheel settings yet.')}</p>`;
+  return `${w.prizes.map(p=>`<div class="dev-wheel-row">
+     <div class="dev-wheel-name"><input id="devWheelName-${p.id}" type="text" maxlength="40" value="${esc(p.label)}" aria-label="${L('اسم الجائزة','Prize name')}"><span>${L('الافتراضي','Default')}: ${esc(p.defaultLabel||p.label)} · ${p.defaultPercent}٪</span></div>
+     <div class="dev-wheel-ctl">
+       <button type="button" aria-label="−" onclick="devWheelStep('${p.id}',-0.5)">−</button>
+       <input id="devWheel-${p.id}" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${p.percent}" oninput="devWheelTotal()">
+       <button type="button" aria-label="+" onclick="devWheelStep('${p.id}',0.5)">+</button>
+       <b>٪</b>
+     </div></div>`).join('')}
+   <div class="dev-wheel-total" id="devWheelTotal"></div>
+   <div class="dev-row"><button class="dev-btn green" id="devWheelSave" onclick="devSaveWheel()">${L('حفظ الأسماء والنسب','Save names and odds')}</button>
+   <button class="dev-btn ghost" onclick="devResetWheel()">${L('الافتراضي','Defaults')}</button></div>
+`;
+}
+function devWheelValues(){
+  const out={};let total=0,valid=true;
+  ((devData&&devData.wheel&&devData.wheel.prizes)||[]).forEach(p=>{
+    const input=document.getElementById('devWheel-'+p.id);
+    const v=input?Math.round((+input.value)*100)/100:NaN;
+    if(!Number.isFinite(v)||v<0||v>100)valid=false;
+    out[p.id]=v;total+=Number.isFinite(v)?v:0;});
+  return {weights:out,total:Math.round(total*100)/100,valid};
+}
+function devWheelTotal(){
+  const el=document.getElementById('devWheelTotal');if(!el)return;
+  const {total,valid}=devWheelValues(),ok=valid&&Math.abs(total-100)<0.01;
+  el.textContent=L('المجموع: ','Total: ')+total+'٪'+(ok?' ✓':L(' — لازم يكون 100٪ بالضبط',' — must be exactly 100%'));
+  el.classList.toggle('bad',!ok);
+  const save=document.getElementById('devWheelSave');if(save)save.disabled=!ok;
+}
+function devWheelStep(id,delta){
+  const input=document.getElementById('devWheel-'+id);if(!input)return;
+  input.value=Math.max(0,Math.min(100,Math.round(((+input.value||0)+delta)*100)/100));
+  devWheelTotal();
+}
+async function devSaveWheel(){
+  const {weights,total,valid}=devWheelValues();
+  if(!valid||Math.abs(total-100)>=0.01){toast(L('مجموع النسب لازم يكون 100٪ بالضبط','Odds must total exactly 100%'));return;}
+  const labels={};
+  for(const p of ((devData&&devData.wheel&&devData.wheel.prizes)||[])){
+    const input=document.getElementById('devWheelName-'+p.id);
+    const v=input?input.value.trim().slice(0,40):'';
+    if(!v){toast(L('اسم كل جائزة لازم يكون مكتوبًا','Every prize needs a name'));if(input)input.focus();return;}
+    labels[p.id]=v;
+  }
+  try{
+    const d=await post('/api/developer/wheel',{weights,labels});
+    devData=d.developer;renderDeveloperSettings();toast(L('انحفظت أسماء ونسب العجلة','Wheel names and odds saved'));
+  }catch(e){toast(e.message);}
+}
+async function devResetWheel(){
+  if(!confirm(L('إرجاع أسماء ونسب العجلة للافتراضي؟','Reset wheel names and odds to defaults?')))return;
+  try{
+    const d=await post('/api/developer/wheel',{reset:true});
+    devData=d.developer;renderDeveloperSettings();toast(L('رجعت الأسماء والنسب للافتراضي','Names and odds reset to defaults'));
+  }catch(e){toast(e.message);}
+}
+function devStorePreview(i){
+  if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},44,i.img?'margin:11px':'',{frame:true,noDot:true});
+  if(i.kind==='bubble')return `<div class="bubble" style="${i.css||''}">${L('أهلًا','Hello')}</div>`;
+  if(i.kind==='set'&&i.parts)return `${avatar({...me,frame:i.parts.frame,frameLocal:'',plus:true},38,'',{frame:true,noDot:true})}
+    <div class="bubble" style="margin-top:5px;${bubbleCss(i.parts.bubble)}">${L('مجموعة','Set')}</div>
+    <div style="margin-top:4px;font-size:calc(12px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div>`;
+  return `<div style="font-size:calc(14px*var(--fs,1));font-weight:900;padding:10px 0;${i.css||''}">${esc(me.name)}</div>`;
+}
+function devStoreItemsHtml(d){
+  const kinds=devStoreTab==='effect'?['effect','style']:[devStoreTab];
+  const items=(d.storeItems||[]).filter(i=>kinds.includes(i.kind));
+  if(!items.length)return `<p>${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.')}</p>`;
+  return `<div class="dev-store-grid">${items.map(i=>{
+    const status=i.deleted?`<span class="dev-store-badge deleted-b">${L('محذوف نهائيًا','Deleted')}</span>`
+      :i.hidden?`<span class="dev-store-badge hidden-b">${L('مخفي مؤقتًا','Temporarily hidden')}</span>`
+      :i.hiddenByPart?`<span class="dev-store-badge hidden-b">${L('مخفي لأن جزءًا منه مخفي/محذوف','Hidden because a part is hidden/deleted')}</span>`
+      :`<span class="dev-store-badge">${L('ظاهر بالمتجر','In the store')}</span>`;
+    const settings=i.deleted
+      ?`<div class="dev-store-settings"><span style="font-size:calc(11.5px*var(--fs,1));color:#b9b3e6">${L('انحذف من المتجر نهائيًا، ومن يملكه أو جهّزه يبقى عنده.','Deleted from the store for good; owners keep it.')}</span></div>`
+      :`<div class="dev-store-settings">
+        <label for="devPrice-${i.id}">${L('السعر (عملة)','Price (coins)')}${i.plus?' — '+L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+'):''}${i.basePrice!==undefined&&i.price!==i.basePrice?' • '+L('الأصلي','was')+' '+i.basePrice:''}</label>
+        <div class="dev-store-price-row">
+          <input id="devPrice-${i.id}" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="${i.price}">
+          <button class="dev-btn gold" style="width:auto" onclick="devStoreItemPrice('${i.id}')">${L('تغيير السعر','Set price')}</button>
+        </div>
+        ${i.kind!=='set'?`<div class="dev-exclusive-row"><b>${L('حصري','Exclusive','Exclusivo')}</b>
+          <label class="dev-switch" title="${L('يظهر في خانة حصري بالمتجر','Show in the store Exclusive tab')}">
+            <input type="checkbox" ${i.exclusive?'checked':''} onchange="devStoreExclusive('${i.id}',this.checked)"><i></i></label></div>`:''}
+        ${i.hidden
+          ?`<button class="dev-btn green" onclick="devStoreItemAction('${i.id}','restore')">${L('إرجاع للمتجر','Restore to store')}</button>`
+          :`<button class="dev-btn ghost" onclick="devStoreItemAction('${i.id}','hide')">${L('إخفاء مؤقت','Hide temporarily')}</button>`}
+        <button class="dev-btn red" onclick="devStoreItemAction('${i.id}','delete')">${L('حذف نهائي','Delete permanently')}</button>
+      </div>`;
+    return `<div class="dev-store-card${i.deleted?' deleted':''}">
+      <div class="dev-store-preview">${devStorePreview(i)}</div>
+      <div class="dev-frame-main"><b>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</b>
+      <span>${i.plus?L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')+' • ':''}${i.price} ${L('عملة','coins')} • ${L('يملكه','owned by')} ${i.owners} • ${L('مجهّز عند','equipped by')} ${i.equipped}</span></div>
+      ${status}
+      ${settings}
+    </div>`;
+  }).join('')}</div>`;
+}
+function devOpenStoreTab(id){devStoreTab=id;renderDeveloperSettings();}
+async function devStoreItemPost(itemId,payload,okMsg){
+  try{
+    const d=await post('/api/developer/store-items',{itemId,...payload});
+    devData=d.developer;if(d.store&&boot)boot.store=d.store;
+    renderDeveloperSettings();toast(okMsg);
+  }catch(e){toast(e.message);}
+}
+async function devStoreItemPrice(itemId){
+  const i=((devData&&devData.storeItems)||[]).find(x=>x.id===itemId);
+  const input=document.getElementById('devPrice-'+itemId);
+  const price=input?Number(input.value):NaN;
+  if(!Number.isInteger(price)||price<0||price>1000000){toast(L('السعر لازم يكون عددًا صحيحًا من 0 إلى 1000000','Price must be a whole number from 0 to 1000000'));return;}
+  if(i&&price===i.price){toast(L('هذا هو السعر الحالي أصلًا','That is already the current price'));return;}
+  if(!confirm(L('تأكيد تغيير سعر «','Confirm changing the price of “')+(i?i.name:itemId)+L('» إلى ','” to ')+price+L(' عملة؟ ينعكس بالمتجر فورًا.',' coins? It reflects in the store instantly.')))return;
+  await devStoreItemPost(itemId,{action:'price',price},L('تغيّر السعر وصار ','Price updated to ')+price+L(' عملة',' coins'));
+}
+async function devStoreExclusive(itemId,on){
+  const i=((devData&&devData.storeItems)||[]).find(x=>x.id===itemId);
+  await devStoreItemPost(itemId,{action:'exclusive',exclusive:!!on},
+    on?L('صار «','“')+(i?i.name:itemId)+L('» في خانة حصري','” is now in Exclusive')
+      :L('انشال «','“')+(i?i.name:itemId)+L('» من خانة حصري','” removed from Exclusive'));
+}
+async function devStoreItemAction(itemId,action){
+  const i=((devData&&devData.storeItems)||[]).find(x=>x.id===itemId);
+  const name=i?i.name:itemId;
+  const prompts={
+    hide:L('تأكيد إخفاء «','Confirm hiding “')+name+L('» مؤقتًا؟ يختفي من المتجر فما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده، وتقدر ترجعه أي وقت.','” temporarily? It leaves the store so nobody can buy it; owners keep it, and you can restore it anytime.'),
+    restore:L('تأكيد إرجاع «','Confirm restoring “')+name+L('» للمتجر؟','” to the store?'),
+    delete:L('تأكيد حذف «','Confirm deleting “')+name+L('» نهائيًا من المتجر؟ ما يقدر يرجع بعدها، وما يقدر أحد يشتريه، ومن يملكه أو جهّزه يبقى عنده كما هو.','” permanently from the store? It cannot come back and nobody can buy it; owners keep it as is.')};
+  if(!confirm(prompts[action]||''))return;
+  const ok={hide:L('انخفى العنصر مؤقتًا','Item hidden temporarily'),
+    restore:L('رجع العنصر للمتجر','Item restored to the store'),
+    delete:L('انحذف العنصر نهائيًا من المتجر','Item deleted permanently from the store')};
+  await devStoreItemPost(itemId,{action},ok[action]||'');
+}
+
+async function devTestBots(action){
+  const prompts={
+    pause:L('تأكيد إيقاف البوتات التجريبية؟ بيصيرون أوفلاين وتوقف رسائلهم، وحساباتهم تبقى.','Pause the test bots? They go offline and stop posting; their accounts stay.'),
+    resume:L('تأكيد تشغيل البوتات التجريبية؟ بيرجعون أونلاين ورسائلهم المتباعدة.','Resume the test bots? They come back online with spaced messages.'),
+    restore:L('تأكيد استعادة 50 بوتًا تجريبيًا موسومًا في مجتمع السعودية والدردشة الرسمية؟','Restore 50 labeled test bots in the Saudi community official chat?'),
+    delete:L('تأكيد حذف البوتات التجريبية نهائيًا مع عضوياتهم ورسائلهم؟ ما بيرجعون إلا بزر الاستعادة من هنا.','Permanently delete the test bots with their memberships and messages? They only return via Restore here.')};
+  if(!confirm(prompts[action]||''))return;
+  try{
+    const d=await post('/api/developer/test-bots',{action});
+    devData=d.developer;renderDeveloperSettings();
+    toast(action==='delete'?L('انحذفت البوتات التجريبية','Test bots deleted'):action==='pause'?L('توقفت البوتات التجريبية','Test bots paused'):L('اشتغلت البوتات التجريبية','Test bots on'));
+  }catch(e){toast(e.message);}
+}
+async function devApplyRoleTrial(){
+  const communityId=+($('#devTrialComm')||{}).value,role=($('#devTrialRole')||{}).value;
+  if(!communityId||!role){toast(L('اختر مجتمعًا ودورًا','Choose a community and a role'));return;}
+  if(!confirm(L('تأكيد تجربة دور ','Confirm trying the role ')+roleLabel(role)+L(' في هذا المجتمع؟ تتطبق صلاحياته فورًا ودورك الأصلي محفوظ للاستعادة.',' in this community? Its powers apply instantly and your original role is saved for restore.')))return;
+  try{
+    const d=await post('/api/developer/role-trial',{communityId,role});
+    devData=d.developer;await refreshBoot();renderDeveloperSettings();
+    toast(L('صار دورك الآن: ','Your role is now: ')+roleLabel(role));
+  }catch(e){toast(e.message);}
+}
+async function devRestoreRoleTrial(){
+  const communityId=+($('#devTrialComm')||{}).value;
+  if(!communityId)return;
+  if(!confirm(L('تأكيد استعادة دورك الأصلي في هذا المجتمع؟','Restore your original role in this community?')))return;
+  try{
+    const d=await post('/api/developer/role-trial/restore',{communityId});
+    devData=d.developer;await refreshBoot();renderDeveloperSettings();
+    toast(L('رجع دورك الأصلي: ','Original role restored: ')+roleLabel(d.role));
+  }catch(e){toast(e.message);}
+}
+async function devResetCheckin(){
+  const userId=+($('#devResetUser')||{}).value,communityId=+($('#devResetComm')||{}).value;
+  if(!userId||!communityId){toast(L('اختر عضوًا ومجتمعًا','Choose a member and a community'));return;}
+  if(!confirm(L('تأكيد رست تسجيل حضور ','Confirm resetting check-in for ')+devSelectedName('devResetUser')+L(' اليوم؟ بيرجع زر الحضور الأخضر وتنعكس مكافأة اليوم.',' today? The green button returns and today’s reward is reversed.')))return;
+  try{
+    const d=await post('/api/developer/reset-checkin',{userId,communityId});
+    devData=d.developer;renderDeveloperSettings();
+    toast(L('تم رست تسجيل الحضور','Check-in reset done'));
+  }catch(e){toast(e.message);}
+}
+async function devGiftCoins(){
+  const userId=+($('#devGiftUser')||{}).value,amount=Math.trunc(+(($('#devGiftAmount')||{}).value)||0);
+  const message=($('#devGiftMessage')||{}).value.trim();
+  if(!userId){toast(L('اختر عضوًا','Choose a member'));return;}
+  if(amount<1){toast(L('أدخل مبلغًا موجبًا صحيحًا','Enter a valid positive amount'));return;}
+  if(!confirm(L('تأكيد إهداء ','Confirm gifting ')+amount+L(' عملة إلى ',' coins to ')+devSelectedName('devGiftUser')+L('؟ ما بينخصم شيء من رصيدك.','? Nothing is deducted from your balance.')))return;
+  try{
+    const d=await post('/api/developer/gift-coins',{userId,amount,message});
+    devData=d.developer;renderDeveloperSettings();
+    toast(L('وصلت الهدية: ','Gift sent: ')+amount+L(' عملة',' coins'));
+  }catch(e){toast(e.message);}
+}
+async function devGiftBoosts(){
+  const communityId=+($('#devBoostComm')||{}).value,amount=Math.trunc(+(($('#devBoostAmount')||{}).value)||0);
+  if(!communityId){toast(L('اختر مجتمعًا','Choose a community'));return;}
+  if(amount<1||amount>1000000){toast(L('أدخل عدد بوستات موجبًا صحيحًا','Enter a valid positive number of boosts'));return;}
+  if(!confirm(L('تأكيد إهداء ','Confirm gifting ')+amount.toLocaleString('en-US')+L(' بوست إلى ',' boosts to ')+devSelectedName('devBoostComm')+L('؟ بيزيد مجموع بوستات المجتمع وتنفتح الإطارات عند عتباتها.','? The community boost total will rise and frames will unlock at their thresholds.')))return;
+  try{
+    const d=await post('/api/developer/gift-boosts',{communityId,amount});
+    devData=d.developer;await refreshBoot();renderDeveloperSettings();
+    toast(L('انضافت ','Added ')+amount.toLocaleString('en-US')+L(' بوست — المجموع الآن ',' boosts — total is now ')+(d.boosts||0).toLocaleString('en-US'));
+    const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);
+    if(un.length)showBoostUnlock(communityId,un);
+  }catch(e){toast(e.message);}
+}
+async function devMintCoins(){
+  const amount=Math.trunc(+(($('#devMintAmount')||{}).value)||0);
+  if(amount<1){toast(L('أدخل مبلغًا موجبًا صحيحًا','Enter a valid positive amount'));return;}
+  if(!confirm(L('تأكيد إضافة ','Confirm adding ')+amount+L(' عملة إلى رصيدك؟',' coins to your balance?')))return;
+  try{
+    const d=await post('/api/wallet/owner-mint',{amount});
+    me.coins=d.coins;if(devData)devData.coins=d.coins;
+    renderDeveloperSettings();
+    toast(L('انضافت ','Added ')+amount+L(' عملة إلى رصيدك',' coins to your balance'));
+  }catch(e){toast(e.message);}
+}
+async function devZeroCoins(){
+  const current=(devData&&devData.coins!=null)?devData.coins:(me.coins||0);
+  if(!confirm(L('تأكيد تصفير قروشك؟ رصيدك الحالي ','Confirm zeroing your coins? Your current balance is ')+current.toLocaleString(locale())+L(' عملة، وبيصير صفرًا. تنحفظ الحركة في History.',' coins and will become 0. The entry is saved in History.')))return;
+  try{
+    const d=await post('/api/wallet/owner-zero',{});
+    me.coins=d.coins;if(devData)devData.coins=d.coins;
+    renderDeveloperSettings();
+    toast(L('تصفّرت قروشك — رصيدك الآن صفر','Your coins are zeroed — your balance is now 0'));
+  }catch(e){toast(e.message);}
+}
+function devRepQuick(n){const el=$('#devRepAmount');if(el){el.value=n;el.focus();}}
+async function devAddRep(){
+  const communityId=+($('#devRepComm')||{}).value,amount=Math.trunc(+(($('#devRepAmount')||{}).value)||0);
+  if(!communityId){toast(L('اختر مجتمعًا من عضوياتك','Choose one of your communities'));return;}
+  if(amount<1||amount>1000000){toast(L('أدخل مقدار شعبية موجبًا صحيحًا','Enter a valid positive popularity amount'));return;}
+  if(!confirm(L('تأكيد زيادة شعبيتك ','Confirm adding ')+amount.toLocaleString('en-US')+L(' في ',' REP in ')+devSelectedName('devRepComm')+L('؟','?')))return;
+  try{
+    const d=await post('/api/developer/add-rep',{communityId,amount});
+    devData=d.developer;await refreshBoot();renderDeveloperSettings();
+    toast(L('صارت شعبيتك ','Your REP is now ')+(d.rep||0).toLocaleString('en-US')+' • Lv'+d.level);
+    if(d.level>d.beforeLevel)showLevelUp({communityId:d.communityId,level:d.level,communityName:d.communityName});
+  }catch(e){toast(e.message);}
+}
+function devTryLevelUp(level){showLevelUp({communityId:devCid||0,level,communityName:'',trial:true});}
+function devTryPeakParty(threshold){if(!me||!me.isDeveloper)return;const c=(boot&&boot.communities||[]).find(x=>x.id===devCid)||(boot&&boot.communities||[])[0];showPeakParty({communityId:c?c.id:0,threshold,communityName:c?c.name:'',trial:true});}
+function devTryStreakRepair(){
+  // Safe trial: fake 3 missed days, same sheet as a real repair, but
+  // confirming only simulates success — no server call, no deduction,
+  // and the real streak/coins are untouched.
+  const fmt=t=>new Date(t).toISOString().slice(0,10),todayMs=new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z').getTime();
+  const missed=[3,2,1].map(n=>fmt(todayMs-n*864e5));
+  const checkins=[...Array(7)].map((_,i)=>fmt(todayMs-(10-i)*864e5)).concat([fmt(todayMs)]);
+  const info={available:true,missedDays:3,missed,repairDay:missed[0],previousStreak:7,restoredStreak:8,cost:20,repairs:0,
+    plusFreeAvailable:!!(me&&me.plus),plusFreeUsed:false};
+  const plus=!!(me&&me.plus),plusFree=info.plusFreeAvailable,nextCost=info.cost*2,targetDay=missed[0],remaining=2;
+  openSheet(`<div class="streak-fix-sheet">
+    <div class="streak-fix-head"><h3>${L('أصلح ستريك حضورك','Fix Your Check-in Streak','Repara tu racha')}</h3>
+      <button type="button" class="streak-fix-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">×</button></div>
+    <div class="streak-fix-week">${streakWeekHtml(devCid||0,checkins,info,true,targetDay)}</div>
+    <div class="streak-fix-body">
+      <p>${L('تجربة آمنة: غبت 3 أيام. هذا الإصلاح يصلح يومًا واحدًا ضائعًا ('+targetDay+')، وباقي '+remaining+' يوم ضائع يحتاج إصلاحًا ثانيًا. ما بينخصم شيء ولا يتغيّر ستريكك الحقيقي.','Safe trial: you missed 3 days. This repair fixes one missing day ('+targetDay+'); '+remaining+' missing days will still need another repair. Nothing will be deducted and your real streak is untouched.','Prueba segura: faltaste 3 días. Esta reparación arregla un día ('+targetDay+'); quedan '+remaining+' días. No se descuenta nada ni cambia tu racha real.')}</p>
+      <label class="streak-fix-opt ${plusFree?'':'disabled'}"><input type="radio" name="streakFixPayTrial" value="plus" ${plusFree?'checked':'disabled'}>
+        <span>${L('مجاني مرة واحدة لأعضاء Ruckus+','Free once for Ruckus+ members','Gratis una vez para Ruckus+')}</span></label>
+      ${plus?'':`<button type="button" class="streak-fix-learn" onclick="openPlusSheet()">${L('اعرف أكثر','Learn more','Más información')}</button>`}
+      <label class="streak-fix-opt"><input type="radio" name="streakFixPayTrial" value="coins" ${plusFree?'':'checked'}>
+        <span style="display:inline-flex;align-items:center;gap:7px"><img src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${info.cost} ${L('ريال','coins','riales')}</span>
+        <span style="font-size:calc(12px*var(--fs,1));color:#999;font-weight:700">${L('ويتضاعف مع كل إصلاح: '+nextCost+' ثم '+(nextCost*2),'Doubles with each repair: '+nextCost+' then '+(nextCost*2),'Se duplica con cada reparación: '+nextCost+' y luego '+(nextCost*2))}</span></label>
+      <button type="button" class="streak-fix-go" onclick="devConfirmStreakRepairTrial()">${L('أصلح هذا اليوم (تجربة)','Go Ahead, Fix This Day (trial)','Reparar este día (prueba)')}</button>
+      <div class="streak-fix-bal">${L('رصيدك '+(me.coins||0)+' ريال — بالتجربة ما ينخصم شيء.','You have '+(me.coins||0)+' coins — nothing is deducted in the trial.','Tienes '+(me.coins||0)+' riales — en la prueba no se descuenta nada.')}</div>
+    </div></div>`);
+}
+function devConfirmStreakRepairTrial(){
+  closeSheet();
+  toast(L('انصلح يوم واحد (تجربة)! سلسلتك التجريبية صارت 8 أيام، وباقي يومان ضائعان. ما انخصم شيء.','One day repaired (trial)! Trial streak is now 8 days, 2 missing days left. Nothing was deducted.','¡Un día reparado (prueba)! Racha de prueba: 8 días, quedan 2. No se descontó nada.'));
+}
+async function devPublishAnnouncement(){
+  const text=($('#devAnnText')||{}).value.trim();
+  if(!text){toast(L('اكتب نص الإعلان أولًا','Write the announcement first'));return;}
+  try{
+    const d=await post('/api/developer/announcement',{text});
+    devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
+    toast(L('نُشر الإعلان العام','Global announcement published'));
+  }catch(e){toast(e.message);}
+}
+async function devClearAnnouncement(){
+  if(!confirm(L('تأكيد إيقاف الإعلان العام؟','Stop the global announcement?')))return;
+  try{
+    const d=await post('/api/developer/announcement',{text:''});
+    devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
+    toast(L('توقف الإعلان العام','Global announcement stopped'));
+  }catch(e){toast(e.message);}
+}
+function devEmailDiagText(g){
+  if(!g)return L('حالة الإرسال غير معروفة بعد.','Send status unknown yet.');
+  if(!g.configured)return L('متغيرات Brevo غير مكتملة في بيئة الخادم.','Brevo variables are incomplete in the server environment.');
+  let t=L('المرسِل: ','Sender: ')+(g.senderEmail||'—');
+  if(g.lastOkAt)t+=' • '+L('آخر إرسال ناجح: ','Last successful send: ')+new Date(g.lastOkAt).toLocaleString(locale());
+  if(g.lastError)t+=' • '+L('آخر خطأ: ','Last error: ')+(g.lastError.status||'')+' '+(g.lastError.code||'')+' '+(g.lastError.message||'');
+  return t;
+}
+async function devEmailTest(){
+  const el=$('#devEmailDiag');if(el)el.textContent=L('جارٍ الإرسال…','Sending…');
+  try{
+    const d=await post('/api/developer/email-test',{});
+    if(devData)devData.emailDiag=d.emailDiag;
+    if(el)el.textContent=devEmailDiagText(d.emailDiag);
+    toast(L('انرسلت رسالة الاختبار لإيميلك ✓','Test email sent to you ✓'));
+  }catch(e){
+    const g=e.data&&e.data.emailDiag;
+    if(g&&devData)devData.emailDiag=g;
+    if(el)el.textContent=g?devEmailDiagText(g):e.message;
+    toast(e.message);
+  }
+}
+async function devSaveMaintenance(){
+  const enabled=!!($('#devMaintOn')||{}).checked;
+  const message=($('#devMaintMsg')||{}).value.trim();
+  if(enabled&&!confirm(L('تأكيد تفعيل الصيانة؟ كل من عداك بينقفل عنه الموقع لين توقفها من هنا.','Enable maintenance? Everyone except you will be locked out until you switch it off here.')))return;
+  try{
+    const d=await post('/api/developer/maintenance',{enabled,message});
+    devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
+    toast(enabled?L('تفعّلت الصيانة المؤقتة','Temporary maintenance is on'):L('توقفت الصيانة ورجع الموقع','Maintenance is off, site is back'));
+  }catch(e){toast(e.message);}
+}
+/* The switch itself saves instantly (owner could not switch maintenance
+   off: toggling alone did nothing until the separate save button). */
+async function devToggleMaintenance(el){
+  const enabled=!!el.checked;
+  if(enabled&&!confirm(L('تأكيد تفعيل الصيانة؟ كل من عداك بينقفل عنه الموقع لين توقفها من هنا.','Enable maintenance? Everyone except you will be locked out until you switch it off here.'))){el.checked=false;return;}
+  const message=(($('#devMaintMsg')||{}).value||'').trim();
+  el.disabled=true;
+  try{
+    const d=await post('/api/developer/maintenance',{enabled,message});
+    devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
+    toast(enabled?L('تفعّلت الصيانة المؤقتة','Temporary maintenance is on'):L('توقفت الصيانة ورجع الموقع ✓','Maintenance is off, site is back ✓'));
+  }catch(e){el.checked=!enabled;el.disabled=false;toast(e.message);}
+}
+window.__devChunk={openDeveloperSettings,devBack,devSupportOpen,renderDeveloperSettings,devApplySection,devOpenSection};
