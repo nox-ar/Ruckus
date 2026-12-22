@@ -4120,8 +4120,11 @@ const AI_IMAGE_HOURLY_LIMIT=100; // generous free-provider cap, still stops abus
 /* An explicit picture/design request goes to Cloudflare Workers AI
    (free daily neurons, token/account from the environment) with
    Pollinations (free, no key) as fallback; ordinary talk about a
-   picture stays a normal chat reply. The member's own words are the
-   prompt, so Arabic subjects/styles/text survive. */
+   picture stays a normal chat reply. FLUX/Sana barely understand
+   Arabic («برج» came back as a portrait, «تفاحة» as a cityscape),
+   so the request is rewritten/translated to an English image
+   prompt before generation; aspect ratio still reads the member's
+   original words. */
 /* Match on a normalized copy (diacritics/tatweel dropped, hamza and
    ة/ى unified) so صمملي / صمّمي لي / ابغى صوره all hit; the member's
    original words stay the prompt. */
@@ -4198,16 +4201,15 @@ function aiImageMime(buf){
    server IP about every 45s. Asking for flux/turbo, a bigger image,
    or firing a second model right after the first returns 402/503,
    which is exactly how image requests used to fail. */
-function aiImageDimensions(prompt){
-  const ratio=aiImageAspectRatio(prompt);
+function aiImageDimensions(ratio){
   if(ratio==='9:16')return {width:432,height:768};
   if(ratio==='16:9')return {width:768,height:432};
   if(ratio==='3:4')return {width:576,height:768};
   return {width:768,height:768};
 }
 const aiSleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function pollinationsImage(prompt){
-  const {width,height}=aiImageDimensions(prompt);
+async function pollinationsImage(prompt,ratio){
+  const {width,height}=aiImageDimensions(ratio);
   let lastError='unavailable';
   for(let attempt=0;attempt<3;attempt++){
     try{
@@ -4217,7 +4219,7 @@ async function pollinationsImage(prompt){
         signal:AbortSignal.timeout(90000),
         headers:{accept:'image/*','user-agent':'RuckusBot/1.0'}});
       if(!r.ok){
-        const retryAfter=Number(r.headers.get('retry-after')||0);
+        const retryAfter=Number(r.headers.get('retry-after'))||0;
         console.error('pollinations image error',r.status,'retry-after',retryAfter||'-');
         lastError=(r.status===402||r.status===429)?'quota':'unavailable';
         if(attempt<2&&(r.status===402||r.status===429||r.status>=500)){
@@ -4246,11 +4248,10 @@ async function pollinationsImage(prompt){
    result.image, so a non-square request is steered by a composition
    hint in the prompt; Pollinations below honours exact dimensions.
    Without both env vars this is a no-op and the fallback serves. */
-async function cloudflareImage(prompt){
+async function cloudflareImage(prompt,ratio){
   const token=(process.env.CLOUDFLARE_API_TOKEN||process.env.CF_API_TOKEN||'').trim().replace(/^["']|["']$/g,'');
   const account=(process.env.CLOUDFLARE_ACCOUNT_ID||process.env.CF_ACCOUNT_ID||'').trim().replace(/^["']|["']$/g,'');
   if(!token||!account)return {error:'nokey'};
-  const ratio=aiImageAspectRatio(prompt);
   const hint=ratio==='9:16'?', vertical 9:16 composition'
     :ratio==='16:9'?', wide 16:9 composition'
     :ratio==='3:4'?', portrait 3:4 composition':'';
@@ -4260,7 +4261,10 @@ async function cloudflareImage(prompt){
      Workers AI Read and Edit; a Write/Edit-only token gets 401/403,
      which is classified 'auth' so logs name the real fix instead of
      the member seeing a misleading "busy" from the fallback. */
-  for(let attempt=0;attempt<2;attempt++){
+  /* Cloudflare is the primary provider, so transient failures
+     (429/5xx/network/empty) retry here up to 3 attempts before the
+     watermarked Pollinations fallback is even considered. */
+  for(let attempt=0;attempt<3;attempt++){
     try{
       const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'
         +encodeURIComponent(account)+'/ai/run/@cf/black-forest-labs/flux-1-schnell',{
@@ -4274,6 +4278,7 @@ async function cloudflareImage(prompt){
         const mime=aiImageMime(buf);
         if(mime)return {image:'data:'+mime+';base64,'+buf.toString('base64'),caption:'تمام، سويتها لك'};
         console.error('cloudflare image invalid binary',type,buf.length);
+        if(attempt<2){await aiSleep(2000*(attempt+1));continue;}
         return {error:'unavailable'};
       }
       const raw=await r.text().catch(()=>'');
@@ -4286,9 +4291,11 @@ async function cloudflareImage(prompt){
           return {error:'auth'};
         }
         const quota=r.status===429||/quota|neuron|exhaust|daily.*limit/i.test(detail);
-        if(attempt<1&&(quota||r.status>=500)){
-          const retryAfter=Number(r.headers.get('retry-after')||0);
-          await aiSleep(Math.min(15000,Math.max(2000,(retryAfter+1)*1000)));
+        const retryAfter=Number(r.headers.get('retry-after'))||0;
+        /* A long Retry-After means the daily neurons are really
+           gone; don't stall the queue, let the fallback serve. */
+        if(attempt<2&&(r.status>=500||(quota&&retryAfter<=15))){
+          await aiSleep(Math.min(15000,Math.max(2000*(attempt+1),(retryAfter+1)*1000)));
           continue;
         }
         return {error:quota?'quota':'unavailable'};
@@ -4301,14 +4308,97 @@ async function cloudflareImage(prompt){
         if(mime)return {image:'data:'+mime+';base64,'+buf.toString('base64'),caption:'تمام، سويتها لك'};
         console.error('cloudflare image invalid',buf.length);
       }else console.error('cloudflare image empty',raw.slice(0,300));
+      if(attempt<2){await aiSleep(2000*(attempt+1));continue;}
       return {error:'unavailable'};
     }catch(e){
       console.error('cloudflare image fetch failed',e.message);
-      if(attempt<1){await aiSleep(2000);continue;}
+      if(attempt<2){await aiSleep(2000*(attempt+1));continue;}
       return {error:'unavailable'};
     }
   }
   return {error:'unavailable'};
+}
+/* Rewrite an Arabic (often dialect) picture request as one English
+   image prompt. An LLM rewrite keeps subject/style/composition and
+   drops command words («صممي لي»); literal translation via the same
+   free endpoints as /api/translate is the fallback, then the
+   member's original words. English requests pass through untouched. */
+const AI_IMAGE_TRANSLATE_SYSTEM='You convert a user image request (often Arabic dialect) into ONE concise English prompt for an image generation model. Keep the exact subject, style, colors and composition. Remove command words like "design me" or "draw me". If the user wants specific text rendered in the image, keep that text verbatim in double quotes. Output only the English prompt, no explanation.';
+function aiValidEnglishPrompt(text){
+  const t=clean(String(text||'').replace(/^["'“”]+|["'“”]+$/g,''),600).trim();
+  const latin=(t.match(/[A-Za-z]/g)||[]).length;
+  const arabic=(t.match(/[\u0600-\u06FF]/g)||[]).length;
+  return (latin>=8&&latin>arabic)?t:'';
+}
+async function aiEnglishImagePrompt(prompt){
+  if(!/[\u0600-\u06FF]/.test(prompt))return prompt;
+  if(process.env.GEMINI_API_KEY){
+    try{
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{
+        method:'POST',signal:AbortSignal.timeout(12000),
+        headers:{'content-type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
+        body:JSON.stringify({system_instruction:{parts:[{text:AI_IMAGE_TRANSLATE_SYSTEM}]},
+          contents:[{role:'user',parts:[{text:prompt}]}],
+          generationConfig:{temperature:0.2,maxOutputTokens:220}})});
+      if(r.ok){
+        const d=await r.json().catch(()=>null);
+        const out=aiValidEnglishPrompt(d&&d.candidates&&d.candidates[0]&&d.candidates[0].content
+          ?(d.candidates[0].content.parts||[]).map(part=>part.text||'').join(''):'');
+        if(out)return out;
+      }else console.error('ai image translate gemini',r.status);
+    }catch(e){console.error('ai image translate gemini failed',e.message);}
+  }
+  if(process.env.GROQ_API_KEY){
+    try{
+      const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+        method:'POST',signal:AbortSignal.timeout(12000),
+        headers:{'content-type':'application/json',authorization:'Bearer '+process.env.GROQ_API_KEY},
+        body:JSON.stringify({model:'openai/gpt-oss-120b',
+          messages:[{role:'system',content:AI_IMAGE_TRANSLATE_SYSTEM},{role:'user',content:prompt}],
+          temperature:0.2,max_completion_tokens:600})});
+      if(r.ok){
+        const d=await r.json().catch(()=>null);
+        const content=d&&d.choices&&d.choices[0]&&d.choices[0].message?d.choices[0].message.content:'';
+        const out=aiValidEnglishPrompt(Array.isArray(content)
+          ?content.map(part=>part&&part.text||'').join(''):content);
+        if(out)return out;
+      }else console.error('ai image translate groq',r.status);
+    }catch(e){console.error('ai image translate groq failed',e.message);}
+  }
+  try{
+    const r=await fetch('https://translate.volcengine.com/crx/translate/v1/',{
+      method:'POST',signal:AbortSignal.timeout(10000),
+      headers:{'content-type':'application/json','user-agent':'Mozilla/5.0'},
+      body:JSON.stringify({source_language:'ar',target_language:'en',text:prompt})});
+    if(r.ok){
+      const d=await r.json().catch(()=>null);
+      const out=aiValidEnglishPrompt(d&&d.translation);
+      if(out)return out;
+    }
+  }catch(e){console.error('ai image translate volcengine failed',e.message);}
+  try{
+    const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q='
+      +encodeURIComponent(prompt),{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0'}});
+    if(r.ok){
+      const d=await r.json().catch(()=>null);
+      const out=aiValidEnglishPrompt(Array.isArray(d)&&Array.isArray(d[0])
+        ?d[0].map(x=>x&&x[0]||'').join(''):'');
+      if(out)return out;
+    }
+  }catch(e){console.error('ai image translate google failed',e.message);}
+  try{
+    const r=await fetch('https://api.mymemory.translated.net/get?q='
+      +encodeURIComponent(prompt.slice(0,480))+'&langpair=ar%7Cen',
+      {signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0'}});
+    if(r.ok){
+      const d=await r.json().catch(()=>null);
+      const piece=String(d&&d.responseData&&d.responseData.translatedText||'');
+      const out=/MYMEMORY WARNING/i.test(piece)?'':aiValidEnglishPrompt(piece);
+      if(out)return out;
+    }
+  }catch(e){console.error('ai image translate mymemory failed',e.message);}
+  console.error('ai image translate failed, using original prompt');
+  return prompt;
 }
 /* Serialize image jobs. Cloudflare goes first with no pacing; only
    the Pollinations fallback waits so its starts stay ~46s apart to
@@ -4319,12 +4409,17 @@ function aiGenerateImage(prompt){
   if(aiImagePending>=20)return Promise.resolve({error:'busy'});
   aiImagePending++;
   const job=async()=>{
-    const cf=await cloudflareImage(prompt);
-    if(cf.image)return cf;
+    /* Ratio from the member's original words (ستوري/بانر/بوستر),
+       subject from the English rewrite both providers understand. */
+    const ratio=aiImageAspectRatio(prompt);
+    const english=await aiEnglishImagePrompt(prompt);
+    const cf=await cloudflareImage(english,ratio);
+    if(cf.image){console.log('ai image served by cloudflare');return cf;}
     const wait=Math.max(0,46000-(now()-aiImageLastStart));
     if(wait)await aiSleep(wait);
     aiImageLastStart=now();
-    const free=await pollinationsImage(prompt);
+    const free=await pollinationsImage(english,ratio);
+    if(free.image)console.log('ai image served by pollinations fallback, cloudflare:'+cf.error);
     aiImageLastStart=now();
     if(free.image)return free;
     console.error('ai image failed','cloudflare:'+cf.error,'pollinations:'+free.error);
