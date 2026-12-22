@@ -12483,7 +12483,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
       <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15)}</span>`:''}</div></div>
-      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img class="ai-robot" src="/ai-robot.png?v=1" alt=""><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
+      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="border-radius:50%;object-fit:cover"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
       <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
@@ -16114,7 +16114,7 @@ async function openDmSettings(userId,cid=null){
       ${chip(o,memberDisplayName(o),`openChatProfile(${o.id},${cid||'null'})`)}
       <button class="room-member-chip" onclick="dmSettingsPlus(${userId},${cid||'null'})"><span class="room-invite-dot">${icon('plus',22)}</span><span class="nm">${L('إضافة','Add')}</span></button>
     </div>
-    ${o.isAiBot?`<div class="room-set-group">${row('edit',L('اسم البوت عندك','Bot name for you'),esc(memberDisplayName(o)),'renameAiBot('+userId+','+(cid||'null')+')')}</div>`:''}
+    ${o.isAiBot?`<div class="room-set-group">${row('edit',L('اسم البوت عندك','Bot name for you'),esc(memberDisplayName(o)),'renameAiBot('+userId+','+(cid||'null')+')')}${row('image',L('صورة البوت عندك','Bot picture for you'),'', 'changeAiBotAvatar('+userId+','+(cid||'null')+')','<img src="'+esc(o.avatar||'')+'" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%">')}</div>`:''}
     <div class="room-set-group">
       ${row('search',L('بحث في الشات','Search in chat'),'','openDmSearch('+userId+','+(cid||'null')+')')}
       ${row('star',L('الرسائل المفضلة','Favorite messages'),'','openDmFavMessages('+userId+','+(cid||'null')+')')}
@@ -16149,6 +16149,24 @@ async function saveAiBotName(userId,cid){
     if(boot&&boot.aiBot){boot.aiBot.name=r.name;boot.aiBot.customName=r.aiBotName;}
     if(me)me.aiBotName=r.aiBotName;
     closeSheet();toast(L('انحفظ الاسم','Name saved'));openDmSettings(userId,cid);
+  }catch(e){toast(e.message);}
+}
+function changeAiBotAvatar(userId,cid){
+  const cur=(boot&&boot.aiBot&&boot.aiBot.customAvatar)||'';
+  openSheet(`<h3>${icon('image',18)} ${L('صورة البوت عندك','Bot picture for you')}</h3>
+    <p style="color:#666;font-size:14px;margin:4px 0 12px">${L('اختر صورة للبوت، تظهر عندك بس بدل الروبوت','Pick a picture for the bot — only you see it instead of the robot')}</p>
+    <div style="text-align:center;margin:8px 0"><img src="${esc((boot&&boot.aiBot&&boot.aiBot.avatar)||'/ai-robot.png?v=1')}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:50%"></div>
+    <button class="btn block" onclick="pickAiBotAvatar(${userId},${cid||'null'})">${L('اختيار صورة','Choose picture')}</button>
+    ${cur?`<button class="btn block" style="margin-top:10px;background:#f3f4f6;color:#111" onclick="saveAiBotAvatar(${userId},${cid||'null'},'')">${L('رجّع الروبوت','Back to the robot')}</button>`:''}`);
+}
+function pickAiBotAvatar(userId,cid){
+  pickImage(img=>saveAiBotAvatar(userId,cid,img),400);
+}
+async function saveAiBotAvatar(userId,cid,avatar){
+  try{const r=await api('/api/profile/ai-bot-avatar',{method:'POST',body:JSON.stringify({avatar})});
+    if(boot&&boot.aiBot){boot.aiBot.avatar=r.avatar;boot.aiBot.customAvatar=r.aiBotAvatar;}
+    if(me)me.aiBotAvatar=r.aiBotAvatar;
+    closeSheet();toast(L('انحفظت الصورة','Picture saved'));openDmSettings(userId,cid);
   }catch(e){toast(e.message);}
 }
 function dmSettingsPlus(userId,cid){
