@@ -19197,22 +19197,33 @@ function blockFromGlobalProfile(uid,blocked){
 
 async function deleteMyAccount(){
   openSheet(`<div style="text-align:center;padding:8px 4px">
-    <h3 style="color:#e5484d">${L('حذف حسابي','Delete my account')}</h3>
-    <p>${L('بينحذف حسابك، وعندك مهلة أسبوع كامل تسترجعه بتسجيل الدخول. بعد الأسبوع ينحذف نهائيًا.','Your account will be deleted. You have one week to restore it by signing in. After that it is permanent.')}</p>
-    <p>${L('بنرسل رمز تأكيد لإيميلك عشان نتأكد إنك راعي الحساب.','We will send a confirmation code to your email.')}</p>
-    <button class="btn red" style="width:100%" onclick="sendDeleteCode()">${L('أرسل الرمز','Send code')}</button>
-    <div id="deleteCodeBox" style="display:none;margin-top:14px">
-      <input id="deleteCode" inputmode="numeric" maxlength="6" placeholder="${L('رمز التأكيد','Confirmation code')}" style="width:100%;text-align:center;padding:14px;border-radius:14px">
-      <button class="btn red" style="width:100%;margin-top:10px" onclick="confirmDeleteAccount()">${L('تأكيد حذف الحساب','Confirm deletion')}</button>
-    </div></div>`);
+    <h3 style="color:#e5484d">${L('هل أنت متأكد؟','Are you sure?')}</h3>
+    <p>${L('تبغى تكمل عملية حذف حسابك؟','Do you want to continue deleting your account?')}</p>
+    <button class="btn red" style="width:100%" onclick="deleteAccountPage()">${L('إكمال العملية','Continue')}</button>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
+}
+function deleteAccountPage(){
+  closeSheet();
+  const ov=document.createElement('div');ov.id='deletePage';
+  ov.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg,#111);color:var(--fg,#fff);padding:28px 22px;overflow:auto';
+  ov.innerHTML=`<button onclick="document.getElementById('deletePage').remove()" style="background:none;border:0;color:inherit;font-size:22px">‹</button>
+    <h2 style="color:#e5484d;text-align:center">${L('حذف الحساب','Delete account')}</h2>
+    <p style="text-align:center">${L('اكتب الإيميل المرتبط بحسابك وبنرسل لك كود توثيق','Enter the email linked to your account and we will send a code')}</p>
+    <input id="deleteEmail" type="email" placeholder="${L('الإيميل','Email')}" style="width:100%;padding:15px;border-radius:14px;margin:14px 0">
+    <button class="btn red" style="width:100%" onclick="sendDeleteCode()">${L('أرسل الكود','Send code')}</button>
+    <div id="deleteCodeBox" style="display:none;margin-top:18px">
+      <input id="deleteCode" inputmode="numeric" maxlength="6" placeholder="${L('كود التوثيق','Verification code')}" style="width:100%;text-align:center;padding:15px;border-radius:14px">
+      <button class="btn red" style="width:100%;margin-top:12px" onclick="confirmDeleteAccount()">${L('حذف الحساب','Delete account')}</button>
+    </div>`;
+  document.body.appendChild(ov);
 }
 async function sendDeleteCode(){
-  try{await post('/api/account/delete/code',{});document.getElementById('deleteCodeBox').style.display='block';toast(L('وصل الرمز لإيميلك','Code sent to your email'));}
+  const em=document.getElementById('deleteEmail').value.trim().toLowerCase();if(me.email&&em!==me.email.toLowerCase()){toast(L('ذا مو الإيميل المرتبط بحسابك','That is not your account email'));return;}try{await post('/api/account/delete/code',{email:em});document.getElementById('deleteCodeBox').style.display='block';toast(L('وصل الرمز لإيميلك','Code sent to your email'));}
   catch(e){toast(e.message||'صار خطأ');}
 }
 async function confirmDeleteAccount(){
   const code=document.getElementById('deleteCode').value.trim();
-  try{await post('/api/account/delete',{code});toast(L('انحذف حسابك، تقدر تسترجعه خلال أسبوع','Account deleted; restore within a week'));setTimeout(()=>location.reload(),1200);}
+  try{await post('/api/account/delete',{code});const ov=document.getElementById('deletePage');ov.innerHTML=`<div style="text-align:center;padding-top:30vh"><h2>${L('تم حذف الحساب','Account deleted')}</h2><p style="opacity:.75">${L('لديك مهلة 7 أيام قبل أن يحذف تمامًا من قاعدة البيانات','You have 7 days before it is permanently deleted from the database')}</p></div>`;setTimeout(()=>location.reload(),3500);}
   catch(e){toast(e.message||'صار خطأ');}
 }
 function globalProfileMenu(uid){
