@@ -4900,6 +4900,18 @@ async function api(req,res,url){
     save();
     return send(res,201,{ok:true});
   }
+  if(route==='beta/feedback'&&method==='POST'){
+    const message=clean(body.message,3000), rating=Math.min(5,Math.max(0,+body.rating||0));
+    if(message.length<2)return send(res,400,{error:'اكتب رأيك أول'});
+    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+    if(!supportRateOk('beta:'+(me?'u'+me.id:'ip'+ip)))return send(res,429,{error:'أرسلت آراء كثيرة — جرّب بعد ساعة'});
+    state.betaFeedback=state.betaFeedback||[];
+    state.betaFeedback.push({id:nextId('betaFeedback'),userId:me?me.id:0,name:me?me.name:'زائر',rating,message,createdAt:now()});
+    state.betaFeedback=state.betaFeedback.slice(-2000);save();
+    for(const dev of state.users.filter(u=>isDeveloperAccount(u)&&(!me||u.id!==me.id)))
+      notify(dev.id,'beta-feedback','رأي جديد بالنسخة التجريبية','beta-feedback:'+state.betaFeedback.length,null,{fromId:me?me.id:null});
+    save();return send(res,201,{ok:true});
+  }
   // Developer settings: developer accounts only (site owner + Muse QA).
   // Every developer endpoint rejects anyone else with 403 and leaves no
   // trace in their data.
@@ -9567,7 +9579,7 @@ a{color:#2ea6ff;font-weight:700;text-decoration:none}</style></head><body><div c
 // name stays "Saudimino" in the source strings and brandText() maps
 // it to Ruckus (or keeps the legacy identity) at serve time, exactly
 // like /privacy. No member content is exposed here.
-const PUBLIC_PATHS=['/about','/terms','/rules','/privacy','/contact','/team-ar'];
+const PUBLIC_PATHS=['/about','/terms','/rules','/privacy','/contact','/team-ar','/beta'];
 function publicNav(current){
   const items=[['/about','عن التطبيق'],['/terms','الشروط'],['/rules','قواعد المحتوى'],['/privacy','الخصوصية'],['/contact','تواصل معنا']];
   return '<nav class="nav">'+items.map(([h,l])=>'<a href="'+h+'"'+(h===current?' aria-current="page" class="on"':'')+'>'+l+'</a>').join('')+'</nav>';
@@ -9754,6 +9766,19 @@ function teamArPage(){
   +'if(!r.ok)throw new Error(d.error||"تعذر الإرسال — جرّب مرة ثانية");'
   +'document.getElementById("teamForm").style.display="none";document.getElementById("teamDone").style.display="block";'
   +'}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال التقديم";}});</'+'script>');
+}
+function betaPage(){
+  return publicPage('/beta','رأيك بالنسخة التجريبية — Ruckus','اكتب رأيك بالنسخة التجريبية من تطبيق Ruckus.',
+  '<h1>رأيك بالنسخة التجريبية</h1><p>جرّبت Ruckus؟ اكتب رأيك بصراحة، وش عجبك وش ما عجبك ووش تبغى يتحسن.</p>'
+  +'<form id="bForm" style="margin-top:16px"><label style="display:block;font-weight:800;color:#1e3a8a;margin-bottom:6px">تقييمك</label>'
+  +'<div id="bStars" style="font-size:34px;letter-spacing:6px;cursor:pointer;color:#cbd5e1">★★★★★</div>'
+  +'<label style="display:block;font-weight:800;color:#1e3a8a;margin:16px 0 6px">رأيك</label>'
+  +'<textarea id="bMsg" rows="6" maxlength="3000" placeholder="اكتب رأيك هنا…" style="width:100%;padding:13px 14px;border:1.5px solid #c7d7fb;border-radius:8px;font-size:16px;background:#fff;color:#14213d;font-family:inherit"></textarea>'
+  +'<p id="bErr" style="display:none;color:#dc2626;font-weight:700;margin-top:10px"></p>'
+  +'<button id="bBtn" type="submit" style="display:block;width:100%;margin-top:16px;background:#2563eb;color:#fff;font-weight:900;font-size:17px;border:0;border-radius:8px;padding:14px;cursor:pointer">إرسال رأيي</button></form>'
+  +'<div id="bDone" style="display:none;text-align:center;padding:18px 0"><div style="font-size:44px">✅</div><h2>وصل رأيك</h2><p>شكرًا لك! رأيك يساعدنا نطوّر Ruckus.</p></div>'
+  +'<script>var rating=0;document.getElementById("bStars").addEventListener("click",function(e){var r=e.currentTarget.getBoundingClientRect();rating=Math.max(1,Math.min(5,Math.ceil((r.right-e.clientX)/r.width*5)));e.currentTarget.textContent="★★★★★".slice(0,rating)+"☆☆☆☆☆".slice(0,5-rating);e.currentTarget.style.color="#f59e0b";});'
+  +'document.getElementById("bForm").addEventListener("submit",async function(e){e.preventDefault();var m=document.getElementById("bMsg").value.trim(),err=document.getElementById("bErr"),btn=document.getElementById("bBtn");err.style.display="none";btn.disabled=true;btn.textContent="جارٍ الإرسال…";try{var r=await fetch("/api/beta/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,rating:rating})});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||"تعذر الإرسال");document.getElementById("bForm").style.display="none";document.getElementById("bDone").style.display="block";}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال رأيي";}});</'+'script>');
 }
 function publicOrigin(req){
   const proto=String(req.headers['x-forwarded-proto']||'https').split(',')[0].trim()||'https';
@@ -24235,9 +24260,9 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'){
+  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'){
     const page=publicRoute==='/about'?aboutPage():publicRoute==='/terms'?termsPage()
-      :publicRoute==='/rules'?rulesPage():publicRoute==='/team-ar'?teamArPage():contactPage();
+      :publicRoute==='/rules'?rulesPage():publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage():contactPage();
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(brandText(page));
   }
