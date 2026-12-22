@@ -9059,7 +9059,9 @@ async function api(req,res,url){
     /* Chats from every section show together: joined communities in
        other sections and global DMs from other sections included. */
     const mine=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId);
-    const dms=state.dms.filter(d=>{const dcid=+d.communityId||null;if(dcid&&!mine.includes(dcid))return false;if(!d.userIds.includes(me.id)||eitherBlocked(me.id,d.userIds.find(id=>id!==me.id)))return false;const pf=dmPref(me.id,d.userIds.find(id=>id!==me.id),false,dcid);
+    /* Ai Ruckus is opened from its card at the top of My Chats, so its
+       DM itself is not repeated as a conversation-list row. */
+    const dms=state.dms.filter(d=>{const dcid=+d.communityId||null;if(dcid&&!mine.includes(dcid))return false;const otherId=d.userIds.find(id=>id!==me.id);if(!d.userIds.includes(me.id)||isAiBotAccount(userById(otherId))||eitherBlocked(me.id,otherId))return false;const pf=dmPref(me.id,otherId,false,dcid);
       if(d.inviteStatus==='declined'&&+d.inviteFrom!==me.id)return false;
       if(d.inviteStatus==='pending')return (+d.inviteAt||0)>pf.leftAt;
       /* I left: hidden from my list until a new invitation arrives.
