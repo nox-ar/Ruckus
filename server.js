@@ -51,6 +51,52 @@ const EMAIL_CODE_TTL_MS=Math.max(1000,Math.trunc(+process.env.EMAIL_CODE_TTL_MS|
 const EMAIL_CODE_RESEND_MS=process.env.EMAIL_CODE_RESEND_MS===undefined?60e3:Math.max(0,Math.trunc(+process.env.EMAIL_CODE_RESEND_MS||0));
 const EMAIL_CODE_DAILY_MAX=Math.max(1,Math.trunc(+process.env.EMAIL_CODE_DAILY_MAX||5));
 const EMAIL_CODE_MAX_ATTEMPTS=5;
+// Cloudflare Turnstile signup protection (optional): enabled only
+// when BOTH keys are set in the deployment environment. The site key
+// is public and served via /api/auth/config; the secret key never
+// reaches clients or logs. Without both keys signup works exactly
+// as before. TURNSTILE_VERIFY_URL may point at a local mock in tests.
+const TURNSTILE_SITE_KEY=(process.env.TURNSTILE_SITE_KEY||'').trim();
+const TURNSTILE_SECRET_KEY=(process.env.TURNSTILE_SECRET_KEY||'').trim();
+const TURNSTILE_VERIFY_URL=(process.env.TURNSTILE_VERIFY_URL||
+  'https://challenges.cloudflare.com/turnstile/v0/siteverify').trim();
+const turnstileEnabled=()=>!!(TURNSTILE_SITE_KEY&&TURNSTILE_SECRET_KEY);
+if(!!TURNSTILE_SITE_KEY!==!!TURNSTILE_SECRET_KEY)
+  console.error('Turnstile disabled: set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY');
+let turnstileLastFailLog=0;
+async function verifyTurnstile(token,req){
+  if(!turnstileEnabled())return {ok:true,skipped:true};
+  const response=typeof token==='string'?token.trim():'';
+  if(!response||response.length>4096)return {ok:false,reason:'missing'};
+  try{
+    const u=new URL(TURNSTILE_VERIFY_URL);
+    const local=['localhost','127.0.0.1','::1'].includes(u.hostname);
+    if(u.protocol!=='https:'&&!(local&&u.protocol==='http:'))
+      throw new Error('bad turnstile url');
+    const form=new URLSearchParams({secret:TURNSTILE_SECRET_KEY,response});
+    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'')
+      .split(',')[0].trim();
+    if(ip)form.set('remoteip',ip);
+    const res=await fetch(u,{method:'POST',signal:AbortSignal.timeout(10000),
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form});
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||!data||typeof data.success!=='boolean')
+      return {ok:false,reason:'unavailable'};
+    if(!data.success){
+      const codes=(Array.isArray(data['error-codes'])?data['error-codes']:[])
+        .map(c=>String(c).replace(/[^a-z0-9-]/gi,'').slice(0,60)).filter(Boolean);
+      if(Date.now()-turnstileLastFailLog>60000){turnstileLastFailLog=Date.now();
+        console.error('turnstile verification rejected:',codes.join(',')||'no-code');}
+      return {ok:false,reason:'rejected'};
+    }
+    if(data.action&&data.action!=='signup')return {ok:false,reason:'rejected'};
+    return {ok:true};
+  }catch(e){
+    if(Date.now()-turnstileLastFailLog>60000){turnstileLastFailLog=Date.now();
+      console.error('turnstile verification unavailable:',e&&e.name||'error');}
+    return {ok:false,reason:'unavailable'};
+  }
+}
 
 /* Sentry error reporting (optional): enabled only when SENTRY_DSN is
    set in the deployment environment. No SDK dependency and no member
@@ -5998,11 +6044,11 @@ async function api(req,res,url){
   }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled()},{'Cache-Control':'no-store'});
   }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
-  if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID});
+  if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID,turnstileSiteKey:turnstileEnabled()?TURNSTILE_SITE_KEY:''});
   // Contact & reports page (inside the site): members list their own
   // tickets; anyone (even signed out / locked out) can send one.
   if(route==='support/tickets'&&method==='GET'){
@@ -6593,6 +6639,12 @@ async function api(req,res,url){
     // it is temporarily off (see EMAIL_VERIFICATION_REQUIRED).
     if(emailVerificationRequired()&&!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',field:'email'});
     if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل'});
+    const ts=await verifyTurnstile(body.turnstileToken,req);
+    if(!ts.ok)return send(res,ts.reason==='unavailable'?503:400,{
+      error:ts.reason==='unavailable'
+        ?'تعذر التحقق الأمني الآن — جرّب مرة ثانية بعد شوي'
+        :'أكمل التحقق الأمني أولًا ثم جرّب التسجيل مرة ثانية',
+      field:'turnstile',turnstile:true});
     if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك'});
     if(accountLimitReached(req,null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     const salt=crypto.randomBytes(16).toString('hex');
@@ -10936,6 +10988,7 @@ function privacyPage(lang){
       ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
       ['Sign in with Google','If you continue with Google, Google shares your name, email address, profile picture and a Google account identifier (sub) with us. We use them only to create your Saudimino account or link Google to your existing account with the same verified email, and to show your name and picture. We do not receive your Google password, and we do not access your Gmail, Drive, contacts or any other Google data.'],
       ['Contact & reports','Messages you send from the Contact & reports page (type, title, details, an optional screenshot and your reply email) are stored so the site team can review and reply, and are emailed to the site mailbox through Brevo. Replies are sent to your reply email and shown in the app.'],
+      ['Signup protection (Cloudflare Turnstile)','When enabled, creating an account with email uses Cloudflare Turnstile to tell people apart from automated signups. Cloudflare receives the verification token and technical signals needed for that check; we only receive a pass/fail result and do not use it for advertising.'],
       ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
       ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
       ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
