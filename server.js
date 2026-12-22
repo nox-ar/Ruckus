@@ -25876,6 +25876,11 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
+  if(publicRoute==='/chunk/store.js'){
+    try{const body=fs.readFileSync(path.join(__dirname,'store-chunk.js'));
+      res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public,max-age=86400'});
+      return res.end(body);}catch(e){res.writeHead(404);return res.end('');}
+  }
   const gm=publicRoute.match(/^\/game-(xo|memory|dice|connect|checkers|crazy|chess|rps)\.jpg$/);
   if(gm){const gi=['xo','memory','dice','connect','checkers','crazy','chess','rps'].indexOf(gm[1]);if(GAME_IMGS[gi]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(GAME_IMGS[gi],'base64'));}}
   if(publicRoute==='/ai-robot.png'&&AI_ROBOT_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(AI_ROBOT_IMG,'base64'));}
