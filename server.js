@@ -5963,8 +5963,8 @@ async function api(req,res,url){
     if(!saleId||state.gumroadSales.includes(saleId))return send(res,200,{ok:true,duplicate:true});
     const fields=body.custom_fields||{};
     let username='';
-    try{const f=typeof fields==='string'?JSON.parse(fields):fields;username=f['Ruckus username']||Object.values(f)[0]||'';}catch(e){}
-    username=String(username||body['custom_fields[Ruckus username]']||'').trim().replace(/^@/,'');
+    try{const f=typeof fields==='string'?JSON.parse(fields):fields;username=Object.entries(f).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||Object.values(f)[0]||'';}catch(e){}
+    username=String(username||Object.entries(body).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||'').trim().replace(/^@/,'');
     const user=state.users.find(u=>u.username&&u.username.toLowerCase()===username.toLowerCase());
     if(per==='ebatlc'){
       if(user){user.globalPlusUntil=Math.max(now(),user.globalPlusUntil||0)+30*864e5;state.gumroadSales.push(saleId);save();}
