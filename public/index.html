@@ -21738,7 +21738,8 @@ function renderWalletSubscriptions(){
    ${w.plus?`<div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Saudimino+</span>
       <h2>Saudimino+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
       <ul><li>شارة S+ الذهبية اللامعة بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>عجلة حظ يومية بجوائز ريالات وشعبية</li></ul>
-      <button class="wallet-store-btn" onclick="walletRenewPlus()">Renew for ${plan.price} coins</button></div>`
+      <button class="wallet-store-btn" onclick="walletRenewPlus()">Renew for ${plan.price} coins</button>
+      <button class="wallet-store-btn" style="background:#111827;margin-top:9px" onclick="window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button></div>`
     :`<p class="wallet-empty">You don’t have any subscriptions yet.</p>
       <div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Saudimino+</span>
       <h2>Saudimino+</h2><p>${plan.price} عملة لمدة ${plan.days} يومًا — بالعملات داخل الموقع فقط، بدون دفع حقيقي.</p>
