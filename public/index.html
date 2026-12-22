@@ -1893,7 +1893,7 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .msg-row.me .msg-main{align-items:flex-end}
 .msg-meta-top{display:flex;align-items:center;gap:5px;max-width:100%;min-height:16px;padding-inline:4px;font-size:calc(11px*var(--fs,1));line-height:1.3}
 .msg-row.me .msg-meta-top{flex-direction:row-reverse}
-.msg-meta-top .who{font-size:calc(11.5px*var(--fs,1));font-weight:900;min-width:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.msg-meta-top .who{color:#fff;font-size:calc(11.5px*var(--fs,1));font-weight:900;min-width:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .msg-meta-top .lv-badge{display:inline-flex;line-height:0;flex:none}
 .msg-meta-top .name-badges{margin-inline-start:0}
 .msg-meta-bottom{font-size:calc(10px*var(--fs,1));color:#ffffff99;text-shadow:0 1px 3px #0009;padding-inline:6px;line-height:1.3;white-space:nowrap}
@@ -6500,6 +6500,9 @@ const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null,officialAccount:false},nu
    no R+ membership mark and no verification check beside the name.
    Role chips stay, and both marks remain everywhere else. */
 const chatNameBadge=u=>u?nameBadge({...u,plus:false,officialAccount:false}):'';
+/* Default member name color in chats is white; a color the member
+   picked themself (anything but the stock purples) still shows. */
+const chatNameColor=u=>{const c=u&&(u.accentLocal||u.accent||u.color);return !c||['#7c5cff','#7c3aed','#cfc9f5'].includes(String(c).toLowerCase())?'#fff':c;};
 function resetNameLabel(name){return name==='عضو مخالف'?L('عضو مخالف','Violating Member'):name;}
 function memberDisplayName(u,fallback=''){
   if(!u)return fallback;
@@ -8529,7 +8532,7 @@ function guestMsgRow(m,cid,room){
   return `<div class="msg-row" data-msg-id="${m.id}">
    <span class="chat-avatar-btn">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</span>
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${room&&room.hostId===m.authorId?`<span class="host-pill">${L('الهوست','Host','Anfitrión')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}<span class="muted" style="font-size:11px">${time}</span></div>
+    <div class="msg-meta-top"><span class="who" dir="auto" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${room&&room.hostId===m.authorId?`<span class="host-pill">${L('الهوست','Host','Anfitrión')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}<span class="muted" style="font-size:11px">${time}</span></div>
     <div class="bubble basic-bubble">${m.quote?`<div class="quote" dir="auto"><b>${esc(m.quote.authorName)}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}</div>
     ${rx.length?`<div class="msg-reactions">${rx.map(r=>`<span class="msg-rx">${esc(r.emoji)}${r.count>1?' '+r.count:''}</span>`).join('')}</div>`:''}
    </div></div>`;
@@ -14859,7 +14862,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
+    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'?'':bubbleCss(bub)}${mine&&!bub&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
