@@ -3856,13 +3856,13 @@ async function geminiReply(history){
         method:'POST',signal:AbortSignal.timeout(30000),
         headers:{'content-type':'application/json','x-goog-api-key':key},
         body:JSON.stringify(payload)});
-      if(r.status===404)continue;
+      if(r.status===404){console.error('gemini 404',model);continue;}
       if(r.status===429)return {error:'quota'};
       if(!r.ok){console.error('gemini error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));return {error:'unavailable'};}
       const d=await r.json().catch(()=>null);
       const reply=d&&d.candidates&&d.candidates[0]&&d.candidates[0].content
         ?(d.candidates[0].content.parts||[]).map(part=>part.text||'').join('').trim():'';
-      return reply?{reply:clean(reply,3000)}:{error:'unavailable'};
+      if(!reply)console.error('gemini empty',model,JSON.stringify(d).slice(0,300));return reply?{reply:clean(reply,3000)}:{error:'unavailable'};
     }catch(e){
       console.error('gemini fetch failed',model,e.message);
       return {error:'unavailable'};
