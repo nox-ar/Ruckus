@@ -1495,6 +1495,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 @media (prefers-reduced-motion: reduce){.host-donate-coin,.host-donate-coin::after{animation:none}}
 /* announcement bar styles above (thin orange, megaphone, 1/2, marquee) */
 .host-pill{background:#fff;color:#171233;font-size:calc(10px*var(--fs,1));font-weight:900;border-radius:4px;padding:2px 9px;flex:none}
+.chat-role-badges .name-badge.agent,.chat-role-badges .name-badge.leader,.chat-role-badges .name-badge.curator{border-radius:4px}
 .day-sep::before,.day-sep::after{display:none}
 .day-sep{justify-content:center}
 .day-sep span{background:#00000066;padding:4px 14px}
@@ -2623,6 +2624,8 @@ body.kb-open .composer{padding-bottom:8px}
 .sticker-del{position:absolute;top:2px;inset-inline-end:4px;color:#e5484d;padding:3px;background:none;border:0;box-shadow:none;display:none;z-index:2}
 .sticker-cell.show-del .sticker-del{display:block}
 .chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:8px;margin:2px 0;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.chat-image.ai-generated{aspect-ratio:auto;object-fit:contain;max-height:360px;background:transparent}
+.chat-image-caption{margin-top:6px;line-height:1.55;overflow-wrap:anywhere}
 .sticker-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .sticker-msg img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .sticker-msg img{-webkit-user-drag:none;pointer-events:none}
@@ -4843,31 +4846,31 @@ html[data-app-theme] #nav button.on{color:#fff}
 @keyframes navCapsulePop{0%{transform:translateY(2px) scale(.8)}55%{transform:translateY(-4px) scale(1.1)}100%{transform:translateY(-2px) scale(1)}}
 @keyframes navCapsuleWave{0%{opacity:.8;transform:translate(-50%,8px) scale(.45)}100%{opacity:0;transform:translate(-50%,-16px) scale(1.15)}}
 @media (prefers-reduced-motion:reduce){#nav .ic{transition:none}#nav button.on .ic,#nav button.on .ic::after{animation:none}}
-/* Search-bar refresh + notifications: same transparent line-icon style as
-   the floating bottom bar (plainIcon, no colored disc), 26px like #nav. */
-.search-plain-btn{background:transparent!important;border:0!important;box-shadow:none!important;color:#dbe4f0;width:38px;height:38px;min-width:38px;min-height:38px;padding:0;cursor:pointer}
+/* Header refresh/theme/notifications: compact transparent line icons so
+   the search bar gets the extra width (user request 2026-12-22). */
+.search-plain-btn{background:transparent!important;border:0!important;box-shadow:none!important;color:#dbe4f0;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;cursor:pointer}
 html[data-app-theme] .search-plain-btn{color:var(--at-text)}
 .search-plain-btn:hover{background:transparent!important;box-shadow:none!important}
-.search-plain-btn .ui-icon{width:26px;height:26px;display:block}
+.search-plain-btn .ui-icon{width:20px;height:20px;display:block}
 /* Unified top search (communities + My Chats + explore, user request
    2026-12-21): one identical pill everywhere — 44px, same surface,
    border, purple search disc, placeholder size, and the section
    switcher (flag) kept inside the pill at the end. The chats input
    must stay transparent: the app-theme input rule otherwise paints
    a dark rectangle inside the pill. */
-.topbar,.gc-top{gap:9px;padding-inline:14px}
-.uni-search,.gc-search{flex:1;display:flex;align-items:center;gap:8px;height:44px;min-width:0;background:#ffffff14;border:1px solid #ffffff24;border-radius:8px;padding:0;padding-inline-start:8px;padding-inline-end:5px;box-shadow:inset 0 1px 0 #ffffff14;color:inherit}
+.topbar,.gc-top{gap:5px;padding-inline:10px}
+.uni-search,.gc-search{flex:1 1 auto;display:flex;align-items:center;gap:6px;height:44px;min-width:0;background:#ffffff14;border:1px solid #ffffff24;border-radius:8px;padding:0;padding-inline-start:7px;padding-inline-end:4px;box-shadow:inset 0 1px 0 #ffffff14;color:inherit}
 .uni-search-main{flex:1;display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:0;margin:0;color:inherit;cursor:pointer;text-align:start;font-size:calc(15px*var(--fs,1));font-weight:600}
 .uni-search-main>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:.55}
 .uni-search-main .ui-icon,.gc-search>.gc-search-ic{flex:none;display:flex;opacity:1}
 .gc-search input{background:transparent!important;border:0!important;box-shadow:none!important}
 .uni-search .lang-dd,.gc-search .lang-dd{flex:none}
-.uni-search .lang-dd-btn,.gc-search .lang-dd-btn{background:#ffffff17;border:1px solid #ffffff2e;border-radius:8px;padding:5px 10px;color:inherit;font-weight:900;font-size:calc(12.5px*var(--fs,1));letter-spacing:.4px;min-height:32px;height:32px}
+.uni-search .lang-dd-btn,.gc-search .lang-dd-btn{background:#ffffff17;border:1px solid #ffffff2e;border-radius:8px;padding:5px 8px;color:inherit;font-weight:900;font-size:calc(12.5px*var(--fs,1));letter-spacing:.4px;min-height:32px;height:32px}
 .uni-search .lang-dd-btn .flag,.gc-search .lang-dd-btn .flag{width:20px;height:14px}
 .uni-search .lang-dd-menu,.gc-search .lang-dd-menu{z-index:300}
 html[data-app-theme] .uni-search,html[data-app-theme] .gc-search{background:var(--at-surface2);border-color:var(--at-border);color:var(--at-text);box-shadow:none}
 html[data-app-theme] .uni-search .lang-dd-btn,html[data-app-theme] .gc-search .lang-dd-btn{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
-.search-plain-btn{width:40px;height:40px;min-width:40px;min-height:40px}
+.search-plain-btn{width:32px;height:32px;min-width:32px;min-height:32px}
 /* Post/wiki pages are their own fixed scroll container (2026-12-21):
    window-scroll resets kept losing to iOS momentum/anchoring, so the
    page opened parked at the comments. A fresh container always starts
@@ -6499,7 +6502,7 @@ const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null,officialAccount:false},nu
 /* Inside chats (rooms, private groups, DMs) the name line stays clean:
    no R+ membership mark and no verification check beside the name.
    Role chips stay, and both marks remain everywhere else. */
-const chatNameBadge=u=>u?nameBadge({...u,plus:false,officialAccount:false}):'';
+const chatNameBadge=u=>u?nameBadge({...u,plus:false,officialAccount:false}).replace('class="name-badges"','class="name-badges chat-role-badges"'):'';
 /* Default member name color in chats is white; a color the member
    picked themself (anything but the stock purples) still shows. */
 const chatNameColor=u=>{const c=u&&(u.accentLocal||u.accent||u.color);return !c||['#7c5cff','#7c3aed','#cfc9f5'].includes(String(c).toLowerCase())?'#fff':c;};
@@ -8522,7 +8525,7 @@ function guestMsgRow(m,cid,room){
   }
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?(m.image?stickerArt({custom:true,image:m.image,label:m.body},110):stickerObj?stickerArt(stickerObj,88):esc(m.body))
-    :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${esc(m.image)}" alt="">`
+    :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${esc(m.image)}" alt="">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
     :m.type==='view-once'?`<span class="msg-text">${L('📷 صورة عرض مرة واحدة — سجّل عشان تشوفها','📷 View-once photo — register to see it','📷 Foto de una vista: regístrate para verla')}</span>`
     :m.type==='poll'&&m.poll?`<span class="msg-text">📊 <b dir="auto">${esc(m.poll.question||m.body)}</b></span>`
     :m.type==='audio'&&m.audio?voiceMsgHtml(m,false)
@@ -13939,6 +13942,24 @@ function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId,screenId
    instead of yanking the scroll position, per-chat drafts, swipe-to-reply,
    and a composer that rides above the mobile keyboard. */
 let chatState=null;
+/* Active-chat presence: while this chat is open and visible the server
+   suppresses Push for its messages (they arrive on screen by polling).
+   Renewed by every chat open/poll/refresh request via chatClient,
+   cleared on leaving the chat, hiding the app, or pagehide. */
+function chatPresenceKey(st){return !st?null:st.target==='room'?'room:'+st.id:st.target==='group'?'group:'+st.id:'dm:'+st.id+':'+(st.cid||0);}
+function chatPresenceQuery(){return '&chatClient='+encodeURIComponent(heartbeatSession);}
+function clearChatPresence(st){
+  const key=chatPresenceKey(st);if(!key||!me)return;
+  try{fetch('/api/chat-presence',{method:'POST',keepalive:true,
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({clientId:heartbeatSession,key})}).catch(()=>{});}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!chatState||!me)return;
+  if(document.hidden)clearChatPresence(chatState);
+  else pollChat().catch(()=>{});
+});
+window.addEventListener('pagehide',()=>{if(chatState)clearChatPresence(chatState);});
 const pendingSends=new Map();
 function chatDraftKey(st){return 'saudimino-draft-'+(me?me.id:0)+'-'+st.target+'-'+st.id;}
 function chatScrollEl(){return document.querySelector('.chat-scroll');}
@@ -14066,7 +14087,7 @@ async function refreshChat(){
   const wasAtBottom=st.atBottom;
   const prevTop=sc?sc.scrollTop:0,prevH=sc?sc.scrollHeight:0;
   const base=chatBase(st);
-  const path=base+'?limit=80'+(st.target==='dm'&&st.cid?'&communityId='+st.cid:'');
+  const path=base+'?limit=80'+(st.target==='dm'&&st.cid?'&communityId='+st.cid:'')+chatPresenceQuery();
   try{
     /* Drop any hung in-flight GET for this chat so the refresh (and the
        restarted poll below) never joins a dead request, and bypass the
@@ -14172,7 +14193,7 @@ function chatOnScroll(){
   else chatUpdatePill(st);
   const el=chatScrollEl();if(el&&el.scrollTop<320&&st.hasMore&&!st.loadingOlder&&!st.detached)loadOlderChat();
 }
-function cleanupChat(){
+function cleanupChat(clearPresence=true){
   if(typeof closeStickerPanel==='function')closeStickerPanel();
   if(typeof clearQuote==='function')clearQuote();
   const sheet=$('#sheet');
@@ -14186,11 +14207,12 @@ function cleanupChat(){
        so returning to the hosting chat keeps it full-size. */
     requestAnimationFrame(()=>{if(scrDockMode==='room'&&!(chatState&&chatState.target==='room'&&scrLiveCache&&chatState.id===scrLiveCache.roomId))scrDockSetMode('mini');});
   }
+  if(clearPresence)clearChatPresence(chatState);
   chatState=null;
   document.body.classList.remove('chat-open');
 }
 function chatInitState(target,id,cid){
-  cleanupChat();
+  cleanupChat(chatPresenceKey(chatState)!==chatPresenceKey({target,id,cid:cid||null}));
   const st={target,id,cid:cid||null,messages:[],ids:new Set(),hasMore:false,hasNewer:false,
     detached:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,newCount:0,
     atBottom:true,loadingOlder:false,typing:[],unreadPending:false,room:null,other:null,
@@ -14261,7 +14283,7 @@ async function loadOlderChat(){
   const sc=chatScrollEl(),prevH=sc?sc.scrollHeight:0,prevY=sc?sc.scrollTop:0;
   try{
     const base=chatBase(st);
-    const d=await api(base+'?before='+st.oldestId+'&limit=80&read=0'+(st.target==='dm'&&st.cid?'&communityId='+st.cid:''));
+    const d=await api(base+'?before='+st.oldestId+'&limit=80&read=0'+(st.target==='dm'&&st.cid?'&communityId='+st.cid:'')+chatPresenceQuery());
     if(chatState!==st)return;
     chatApplyPage(st,d,'older');
     chatRenderAll(st);
@@ -14276,7 +14298,7 @@ async function pollChat(){
   const st=chatState;if(!st||document.hidden)return 2500;
   const base=chatBase(st);
   const after=st.detached?(st.totalLatestId||st.latestId):st.latestId;
-  const d=await api(base+'?lite=1&after='+after+'&limit=100&rxAfter='+(st.rxWatermark||0)+'&plAfter='+(st.plWatermark||0)+'&read='+(st.atBottom&&!st.detached?'1':'0')+(st.target==='dm'&&st.cid?'&communityId='+st.cid:''));
+  const d=await api(base+'?lite=1&after='+after+'&limit=100&rxAfter='+(st.rxWatermark||0)+'&plAfter='+(st.plWatermark||0)+'&read='+(st.atBottom&&!st.detached?'1':'0')+(st.target==='dm'&&st.cid?'&communityId='+st.cid:'')+chatPresenceQuery());
   if(chatState!==st)return 2500;
   st.totalLatestId=d.totalLatestId||st.totalLatestId;
   if(d.typing)chatSetTyping(st,d.typing);
@@ -14485,7 +14507,7 @@ function chatSendTyping(st){
   const t=Date.now();if(t-st.lastTypingSent<2500)return;
   st.lastTypingSent=t;
   const path=chatBase(st)+'/typing';
-  post(path,{typing:true,communityId:st.target==='dm'?st.cid||undefined:undefined}).catch(()=>{});
+  post(path,{typing:true,chatClient:heartbeatSession,communityId:st.target==='dm'?st.cid||undefined:undefined}).catch(()=>{});
 }
 /* Mentions by nickname: typing @ opens suggestions of room members / the DM
    partner by their displayed nickname; picking one inserts @nickname and
@@ -14715,7 +14737,7 @@ async function openRoom(roomId,cid,highlightId=null){
   clearTimers();quoteMsg=null;
   const st=chatInitState('room',roomId,cid);
   const q=highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80';
-  const d=await api('/api/rooms/'+roomId+q);const r=d.room,c=d.community;
+  const d=await api('/api/rooms/'+roomId+q+chatPresenceQuery());const r=d.room,c=d.community;
   if(chatState!==st)return;
   if(!validateCommunityAccess(c)){clearTimers();if(!isCommunityLocked())openCommunityInfo(c.id);return;}
   curComm=c;syncGlobalNav();curRoomFx={roomId,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false};
@@ -14848,7 +14870,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
-    :m.type==='image'&&m.image?`<img class="chat-image" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`
+    :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
     :m.type==='view-once'?viewOnceHtml(m)
     :m.type==='poll'&&m.poll?chatPollHtml(m)
     :m.type==='audio'&&m.audio?voiceMsgHtml(m,bub)
@@ -16375,7 +16397,7 @@ async function openDM(userId,context=null,highlightId=null){
   recordScreen({type:'dm',cid:navCid,uid:userId,returnTo});
   const st=chatInitState('dm',userId,ctxCid);
   const q=(highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80')+(ctxCid?'&communityId='+ctxCid:'');
-  let d;try{d=await api('/api/dms/'+userId+q);}catch(e){toast(e.message||L('تعذر فتح المحادثة الخاصة','Could not open the private chat'));return;}
+  let d;try{d=await api('/api/dms/'+userId+q+chatPresenceQuery());}catch(e){clearChatPresence(st);toast(e.message||L('تعذر فتح المحادثة الخاصة','Could not open the private chat'));return;}
   const o=d.other;
   if(chatState!==st)return;
   st.other=o;st.myPrefs=d.myPrefs||{};st.mentionMembers=d.mentionMembers||[];st.invite=d.invite||{status:'accepted'};chatApplyPage(st,d,'initial');
@@ -16423,8 +16445,8 @@ async function openPrivateGroup(groupId,highlightId=null){
   recordScreen({type:'group',gid:groupId});
   const st=chatInitState('group',groupId,null);
   const q=highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80';
-  let d;try{d=await api('/api/private-groups/'+groupId+q);}
-  catch(e){toast(e.message||L('تعذر فتح القروب','Could not open the group'));return;}
+  let d;try{d=await api('/api/private-groups/'+groupId+q+chatPresenceQuery());}
+  catch(e){clearChatPresence(st);toast(e.message||L('تعذر فتح القروب','Could not open the group'));return;}
   if(chatState!==st)return;
   const g=d.group;st.group=g;st.myPrefs=d.myPrefs||{};st.mentionMembers=d.mentionMembers||[];
   chatApplyPage(st,d,'initial');
