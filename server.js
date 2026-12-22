@@ -6124,6 +6124,15 @@ async function api(req,res,url){
     return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET)},{'Cache-Control':'no-store'});
   }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
+  if(route==='cron/tick'&&method==='GET'){
+    const secret=(process.env.CRON_SECRET||'').trim();
+    if(!secret||url.searchParams.get('key')!==secret) return send(res,403,{error:'forbidden'});
+    try{publishDuePosts();}catch(e){}
+    runDuePostBroadcasts().catch(()=>{});
+    try{if(pruneEphemeral())save();}catch(e){}
+    runDailyBackup().catch(()=>{});
+    return send(res,200,{ok:true,at:Date.now()},{'Cache-Control':'no-store'});
+  }
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
   if(route==='auth/config'&&method==='GET') return send(res,200,{googleClientId:GOOGLE_CLIENT_ID,turnstileSiteKey:turnstileEnabled()?TURNSTILE_SITE_KEY:''});
   // Contact & reports page (inside the site): members list their own
