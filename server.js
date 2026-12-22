@@ -3846,7 +3846,7 @@ async function geminiReply(history){
     contents,
     generationConfig:{temperature:0.8,maxOutputTokens:800}
   };
-  for(const model of ['gemini-2.5-flash','gemini-2.0-flash']){
+  for(const model of ['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash']){
     try{
       const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
         method:'POST',signal:AbortSignal.timeout(30000),
