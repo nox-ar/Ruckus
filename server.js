@@ -1105,7 +1105,7 @@ function applyOfficialAccount(){
     state.users.push(u);
     console.log('Seeded official account '+username);
   }
-  if(!u.newMemberReset20261222){u.newMemberReset20261222=1;u.welcomeGiftPending=true;u.welcomeGiftClaimedAt=0;u.assistantPending=true;u.assistantSeenAt=0;u.interestsPending=true;u.interestsSeenAt=0;u.pushPromptSeenAt=0;}
+  if(!u.newMemberReset20261222){u.newMemberReset20261222=1;u.welcomeGiftPending=true;u.welcomeGiftClaimedAt=0;u.assistantPending=true;u.assistantSeenAt=0;u.interestsPending=true;u.interestsSeenAt=0;u.pushPromptSeenAt=0;if(u.coins<100)u.coins=100;}
   if(!u.emailVerified){u.emailVerified=true;u.emailVerifiedAt=u.emailVerifiedAt||now();}
   if(!u.avatar||u.avatar.startsWith('/icon-'))u.avatar='/official-avatar.webp?v=1';
   // The global profile shows its own avatar; keep the app logo there too
