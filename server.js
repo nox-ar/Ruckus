@@ -25893,6 +25893,27 @@ async function serveStatic(req,res,url){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(brandText(page));
   }
+  if(url.pathname==='/llms.txt'){
+    res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public,max-age=86400'});
+    return res.end(`# Ruckus (راكوس)
+> Arabic, English and Spanish interest-based communities: members create and manage communities, publish posts and blogs, chat in rooms, join live and watch rooms, and play games.
+
+## Public pages
+- [Home](https://ruckusar.site/): sign in or create an account
+- [About](https://ruckusar.site/about): what Ruckus is
+- [Install the app](https://ruckusar.site/app): iPhone and Android install guides
+- [Terms](https://ruckusar.site/terms)
+- [Community rules](https://ruckusar.site/rules)
+- [Privacy](https://ruckusar.site/privacy)
+- [Contact and reports](https://ruckusar.site/contact)
+- [Join the Arabic team](https://ruckusar.site/team-ar)
+
+## Notes for agents
+- Most community content requires a member account; do not attempt to bypass sign-in.
+- Ruckus is an independent platform, not affiliated with Amino or Anarchy.
+- Support: ruckusar2030@gmail.com
+`);
+  }
   if(url.pathname==='/robots.txt'){
     res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(robotsTxt(req));
