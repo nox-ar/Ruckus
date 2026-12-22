@@ -1494,7 +1494,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 @keyframes coinGlow{0%,100%{filter:drop-shadow(0 4px 10px #ffb30066)}50%{filter:drop-shadow(0 4px 18px #ffd76acc)}}
 @media (prefers-reduced-motion: reduce){.host-donate-coin,.host-donate-coin::after{animation:none}}
 /* announcement bar styles above (thin orange, megaphone, 1/2, marquee) */
-.host-pill{background:#fff;color:#171233;font-size:calc(10px*var(--fs,1));font-weight:900;border-radius:8px;padding:2px 9px;flex:none}
+.host-pill{background:#fff;color:#171233;font-size:calc(10px*var(--fs,1));font-weight:900;border-radius:4px;padding:2px 9px;flex:none}
 .day-sep::before,.day-sep::after{display:none}
 .day-sep{justify-content:center}
 .day-sep span{background:#00000066;padding:4px 14px}
@@ -1574,7 +1574,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .scr-live-head .icon-btn{width:40px;height:40px}
 .scr-host-strip{display:flex;align-items:center;gap:10px;background:var(--at-surface2,#ffffff14);border-radius:8px;padding:6px 8px;margin-bottom:10px}
 .scr-host-wrap{position:relative;flex:none}
-.scr-host-pill{position:absolute;left:50%;transform:translateX(-50%);bottom:-9px;background:#2a0a5e;color:#fff;font-size:calc(10px*var(--fs,1));font-weight:900;border-radius:8px;padding:2px 9px;white-space:nowrap}
+.scr-host-pill{position:absolute;left:50%;transform:translateX(-50%);bottom:-9px;background:#2a0a5e;color:#fff;font-size:calc(10px*var(--fs,1));font-weight:900;border-radius:4px;padding:2px 9px;white-space:nowrap}
 .scr-mute-badge{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#e5484dcc;border-radius:50%;width:30px;height:30px;margin:auto}
 .scr-count{width:52px;height:52px;border-radius:50%;background:var(--at-surface,#00000033);color:var(--at-text,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;flex:none}
 .scr-count i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:block}
@@ -5987,7 +5987,7 @@ const apiGetCache=new Map();
 const API_CACHE_TTL=45000;
 const API_CACHE_FRESH=8000;
 function apiCacheable(path){
-  return !/\/messages|\/api\/rooms\/\d+|\/api\/dms\/|notifications|\/live\/|\/matches\/|search|heartbeat|username-available|site-status/.test(path);
+  return !/\/messages|\/api\/rooms\/\d+|\/api\/dms\/|\/api\/private-groups\/|my-chats|notifications|\/live\/|\/matches\/|search|heartbeat|username-available|site-status/.test(path);
 }
 function apiCacheClear(){apiGetCache.clear();}
 let _lastRejToast=0;
@@ -14092,9 +14092,14 @@ async function refreshChat(){
          and older messages already loaded (load-older) stay put. */
       const fresh=d.messages||[];
       const pageOldest=fresh.length?fresh[0].id:0;
+      const pageLatest=fresh.length?fresh[fresh.length-1].id:0;
+      const goneIds=new Set(d.deletedIds||[]);
+      const clearedBefore=+d.clearedBeforeId||0;
       const kept=st.messages.filter(m=>
-        m.pending||m.failed||
-        (typeof m.id==='number'&&pageOldest&&m.id<pageOldest));
+        (m.pending||m.failed||
+        (typeof m.id==='number'&&(!pageOldest||m.id<pageOldest||m.id>pageLatest)))
+        &&!goneIds.has(m.id)
+        &&!(clearedBefore&&typeof m.id==='number'&&m.id<=clearedBefore));
       const byId=new Map();
       kept.concat(fresh).forEach(m=>byId.set(m.id,m));
       st.messages=[...byId.values()].sort((a,b)=>
