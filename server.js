@@ -10989,6 +10989,7 @@ function privacyPage(lang){
       ['Sign in with Google','If you continue with Google, Google shares your name, email address, profile picture and a Google account identifier (sub) with us. We use them only to create your Saudimino account or link Google to your existing account with the same verified email, and to show your name and picture. We do not receive your Google password, and we do not access your Gmail, Drive, contacts or any other Google data.'],
       ['Contact & reports','Messages you send from the Contact & reports page (type, title, details, an optional screenshot and your reply email) are stored so the site team can review and reply, and are emailed to the site mailbox through Brevo. Replies are sent to your reply email and shown in the app.'],
       ['Signup protection (Cloudflare Turnstile)','When enabled, creating an account with email uses Cloudflare Turnstile to tell people apart from automated signups. Cloudflare receives the verification token and technical signals needed for that check; we only receive a pass/fail result and do not use it for advertising.'],
+      ['Visit analytics (Cloudflare Web Analytics)','We use Cloudflare Web Analytics to count visits and see which pages are used, in aggregate. It does not use cookies and we do not use it to identify you or for advertising.'],
       ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
       ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
       ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
@@ -11026,10 +11027,11 @@ a{color:#2ea6ff;font-weight:700;text-decoration:none}</style></head><body><div c
 <div class="logo">${appIdentity()==='ruckus'?'R':'S'}</div><h1>${t.h}</h1><p class="updated">${t.updated}</p><p class="intro">${t.intro}</p>
 <div class="card">${t.sections.map(([h,b])=>`<h2>${h}</h2><p>${b}</p>`).join('')}</div>
 <div class="links"><a href="/">${t.home}</a><a href="/about">عن التطبيق</a><a href="/terms">الشروط</a><a href="/rules">قواعد المحتوى</a><a href="/contact">تواصل معنا</a><a href="${t.otherHref}">${t.other}</a></div>
-</div></body></html>`;
+</div>${CF_BEACON}</body></html>`;
 }
 
 
+const CF_BEACON="<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"3397fb4681484bb78a15ccf87865dc50\"}'></script><!-- End Cloudflare Web Analytics -->";
 // ---------- public pages (crawlable, no sign-in) ----------
 // Standalone server-rendered pages so visitors, search engines and
 // ad reviewers can understand Saudimino without an account. Brand
@@ -11083,7 +11085,7 @@ function publicPage(path,title,desc,body){
   +'<div class="tag">تطبيق مجتمعات يصنعها الأعضاء بأنفسهم</div></header>'
   +'<div class="wrap">'+publicNav(path)+'<main class="card">'+body
   +'<a class="cta" href="/">افتح التطبيق وسجّل دخولك</a></main>'
-  +'<footer>Saudimino — مجتمعات عربية وإنجليزية وإسبانية</footer></div></body></html>';
+  +'<footer>Saudimino — مجتمعات عربية وإنجليزية وإسبانية</footer></div>'+CF_BEACON+'</body></html>';
 }
 function aboutPage(){
   return publicPage('/about','عن Saudimino — منتديات ومجتمعات عربية ودردشة',
@@ -11253,7 +11255,7 @@ function appPage(){
   +'<a class="btn ios" href="/app/ios"><span style="font-size:26px">&#63743;</span> للآيفون</a>'
   +'<a class="btn android" href="/app/android"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 00-.66-.38l-1.86 3.22a11.6 11.6 0 00-9.84 0L5.22 5.92a.38.38 0 00-.66.38L6.4 9.48A10.8 10.8 0 00.5 18h23a10.8 10.8 0 00-5.9-8.52zM7 15.25a1.25 1.25 0 111.25-1.25A1.25 1.25 0 017 15.25zm10 0a1.25 1.25 0 111.25-1.25A1.25 1.25 0 0117 15.25z"/></svg> للأندرويد</a>'
   +'<div class="sheet"><div class="grid">'+caps.map((c,i)=>'<figure><figcaption>'+c+'</figcaption><img src="/preview-'+(i+1)+'.jpg?v=2" alt="'+c+'"></figure>').join('')+'</div></div></main>'
-  +'<script>let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e});if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script></body></html>';
+  +'<script>let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e});if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script>'+CF_BEACON+'</body></html>';
 }
 function appGuidePage(kind){
   const ios=kind==='ios';
@@ -11262,7 +11264,7 @@ function appGuidePage(kind){
   +'<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet"><style>*{box-sizing:border-box;margin:0}body{background:#1d4ed8;color:#fff;font-family:Tajawal,sans-serif;line-height:1.6;min-height:100vh;overflow-x:hidden}main{max-width:440px;margin:auto;padding:32px 16px 0;text-align:center;display:flex;flex-direction:column;min-height:100vh;overflow-x:hidden}.logo{width:100px;height:100px;object-fit:cover;clip-path:inset(8% round 8px);transform:rotate(-4deg);margin:auto}h1{font-size:30px;font-weight:900;margin:10px 0 24px}.sheet{background:#fff;color:#172554;border-radius:8px 8px 0 0;margin:0 -16px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));flex:1;display:block;text-align:right}.step{display:flex;gap:14px;width:100%}.num{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#1d4ed8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}.line{width:2px;background:#dbeafe;margin:4px auto;flex:1;min-height:22px}.rail{display:flex;flex-direction:column;align-items:center}.body{flex:1;min-width:0;padding-bottom:18px}.body b{font-size:20px}.pill{margin-top:10px;background:#eef2ff;border-radius:8px;padding:13px 16px;font-weight:800;display:flex;justify-content:space-between}.pill.blue{background:#1d4ed8;color:#fff;justify-content:center;gap:10px}.back{margin-top:auto;display:block;padding:15px;border:2px solid #dbeafe;border-radius:8px;color:#1d4ed8;text-decoration:none;font-weight:900;font-size:18px;text-align:center}</style></head><body><main>'
   +'<img class="logo" src="/icon-192.png?v=2" alt="Ruckus"><h1>تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'</h1><div class="sheet">'
   +steps.map((st,i)=>'<div class="step"><div class="rail"><div class="num">'+(i+1)+'</div>'+(i<steps.length-1?'<div class="line"></div>':'')+'</div><div class="body"><b>'+st[0]+'</b>'+(st[1]?'<div class="pill'+((i===0&&!ios)||(i===3&&ios)?' blue':'')+'"><span>'+st[2]||st[0]+'</span><span>'+st[1]+'</span></div>':'')+'</div></div>').join('')
-  +'<a class="back" href="/app">رجوع</a></div></main><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script></body></html>';
+  +'<a class="back" href="/app">رجوع</a></div></main><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script>'+CF_BEACON+'</body></html>';
 }
 function publicOrigin(req){
   const proto=String(req.headers['x-forwarded-proto']||'https').split(',')[0].trim()||'https';
