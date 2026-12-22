@@ -21187,6 +21187,7 @@ async function openGameLobby(game,keepSelection=false){
   catch(e){view.innerHTML=gameLobbyHeader(GAME_META[game])+`<div class="card muted">${esc(e.message)}</div>`;}
 }
 function renderGameLobby(){
+  const appEl=document.querySelector('#app');if(appEl)appEl.scrollTop=0;
   const d=gameLobby,meta=GAME_META[currentGame],cid=gameScopeId();
   const queue=d.queue&&d.queue.game===currentGame?d.queue:null;
   const active=d.activeMatches.find(m=>m.game===currentGame);
