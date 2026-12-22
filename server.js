@@ -9789,7 +9789,7 @@ function appPage(){
   +'<div style="width:min(430px,100%);text-align:center"><img src="/icon-192.png" width="84" height="84" style="border-radius:8px">'
   +'<div style="font-size:28px;font-weight:900;margin-top:10px">Ruckus</div><div style="opacity:.8;margin:6px 0 20px">ثبّت التطبيق على جوالك</div>'
   +'<button id="installBtn" style="width:100%;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:15px;font-size:17px;font-weight:900;cursor:pointer">تثبيت التطبيق</button>'
-  +'<div style="text-align:right;margin-top:22px;line-height:2;font-size:15px"><b>للآيفون:</b><br>١. اضغط زر المشاركة ⬆️<br>٢. اختر «إضافة إلى الشاشة الرئيسية»<br>٣. اضغط «إضافة»</div></div>'
+  +'<div style="text-align:right;margin-top:22px;line-height:2;font-size:15px"><b>للآيفون:</b><br>١. اضغط زر المشاركة ⬆️<br>٢. اختر «إضافة إلى الشاشة الرئيسية»<br>٣. اضغط «إضافة»<br><br><b>للأندرويد:</b><br>اضغط زر «تثبيت التطبيق» فوق، أو من قائمة المتصفح ⋮ اختر «تثبيت التطبيق»</div></div>'
   +'<script>var p=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();p=e;});document.getElementById("installBtn").onclick=function(){if(p)p.prompt();else location.href="/";};</'+'script></body></html>';
 }
 function publicOrigin(req){
