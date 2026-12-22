@@ -6131,6 +6131,9 @@ async function api(req,res,url){
     runDuePostBroadcasts().catch(()=>{});
     try{if(pruneEphemeral())save();}catch(e){}
     runDailyBackup().catch(()=>{});
+    try{const last=(state.grants&&state.grants.lastIndexNowAt)||0;
+      if(Date.now()-last>7*86400e3){state.grants=state.grants||{};state.grants.lastIndexNowAt=Date.now();save();
+        indexNowPing(PUBLIC_PATHS.map(p=>'https://ruckusar.site'+p));}}catch(e){}
     return send(res,200,{ok:true,at:Date.now()},{'Cache-Control':'no-store'});
   }
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
@@ -8012,6 +8015,7 @@ async function api(req,res,url){
     state.communities.push(c);
     state.memberships.push({userId:me.id,communityId:c.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});
     ensureRooms(c); save();
+    if(c.privacy==='public')indexNowPing(['https://ruckusar.site/c/'+c.slug,'https://ruckusar.site/sitemap.xml']);
     return send(res,201,{community:communityView(c,me.id)});
   }
   if(route==='checkin-all'&&method==='POST'){
@@ -11366,6 +11370,14 @@ function robotsTxt(req){
     +'Allow: /$\nAllow: /about\nAllow: /app\nAllow: /app/ios\nAllow: /app/android\nAllow: /terms\nAllow: /rules\nAllow: /privacy\nAllow: /contact\nAllow: /team-ar\nAllow: /beta\n'
     +'Disallow: /api/\nDisallow: /c/\n'
     +(o?'\nSitemap: '+o+'/sitemap.xml\n':'');
+}
+const INDEXNOW_KEY='9fcd6855b1dc53f08e751cbe52e8764c';
+function indexNowPing(urls){
+  try{
+    const list=(urls||[]).filter(Boolean).slice(0,100); if(!list.length)return;
+    fetch('https://api.indexnow.org/indexnow',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},
+      body:JSON.stringify({host:'ruckusar.site',key:INDEXNOW_KEY,keyLocation:'https://ruckusar.site/indexnow.txt',urlList:list})}).catch(()=>{});
+  }catch(e){}
 }
 function sitemapXml(req){
   const o=publicOrigin(req);
@@ -25850,6 +25862,10 @@ async function serveStatic(req,res,url){
   if(url.pathname==='/robots.txt'){
     res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(robotsTxt(req));
+  }
+  if(url.pathname==='/indexnow.txt'){
+    res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-cache'});
+    return res.end(INDEXNOW_KEY);
   }
   if(url.pathname==='/sitemap.xml'){
     res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'no-cache'});
