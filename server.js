@@ -6452,7 +6452,23 @@ async function api(req,res,url){
       const queue=state.gameQueues.find(q=>q.userId===me.id&&q.status==='waiting'&&(q.communityId||null)===cid)||null;
       if(queue)queue.expiresAt=now()+5*60000; // staying in lobby keeps queue alive; no save on poll
       const summary=url.searchParams.get('summary')==='1';
-      return send(res,200,{communityId:cid,community:summary?null:(scope.community?communityView(scope.community,me.id):null),
+      let leaderboards=null;
+      if(!summary){
+        leaderboards={};
+        GAME_IDS.forEach(g=>{
+          const map={};
+          state.gameMatches.filter(m=>m.status==='finished'&&m.game===g&&(m.communityId||null)===cid)
+            .forEach(m=>m.players.forEach(uid=>{
+              map[uid]=map[uid]||{played:0,wins:0};map[uid].played++;
+              if(m.winnerId===uid)map[uid].wins++;
+            }));
+          leaderboards[g]=Object.entries(map)
+            .map(([uid,s])=>({user:gamePlayerView(+uid,me.id,cid),played:s.played,wins:s.wins}))
+            .filter(x=>x.user)
+            .sort((a,b)=>b.wins-a.wins||b.played-a.played).slice(0,8);
+        });
+      }
+      return send(res,200,{communityId:cid,leaderboards,community:summary?null:(scope.community?communityView(scope.community,me.id):null),
         games:summary?[]:GAME_IDS.map(id=>({id,...GAME_DEFS[id]})),stats:gameStats(me.id),
         candidates:summary?[]:candidates.slice(0,80),
         followers:summary?[]:candidates.filter(u=>u.isFollower).slice(0,80),following:summary?[]:candidates.filter(u=>u.isFollowing).slice(0,80),
