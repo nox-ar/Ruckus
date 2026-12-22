@@ -1160,6 +1160,95 @@ function applyAiBotAccount(){
   return u;
 }
 
+/* Ai Ruckus has ONE private chat per member: the same conversation and
+   messages from every community and from global. Older per-community
+   bot DMs are merged into the global one at boot (messages, prefs and
+   favorites preserved), and the DM route canonicalizes the bot scope
+   to global so they can never split again. */
+function unifyAiBotDms(){
+  const bot=aiBotUser(); if(!bot)return;
+  const byOther=new Map();
+  for(const d of state.dms||[]){
+    if(!(d.userIds||[]).includes(bot.id))continue;
+    const otherId=(d.userIds||[]).find(id=>id!==bot.id);
+    if(!otherId)continue;
+    if(!byOther.has(otherId))byOther.set(otherId,[]);
+    byOther.get(otherId).push(d);
+  }
+  const drop=new Set(),activeOthers=new Set();
+  for(const [otherId,convs] of byOther){
+    const primary=convs.find(d=>!(+d.communityId||null))||convs[0];
+    const seen=new Set(),messages=[];
+    for(const d of convs)for(const m of d.messages||[]){
+      if(m&&m.id&&seen.has(m.id))continue;
+      if(m&&m.id)seen.add(m.id);
+      messages.push(m);
+    }
+    messages.sort((a,b)=>((+a.createdAt||0)-(+b.createdAt||0))||((+a.id||0)-(+b.id||0)));
+    primary.communityId=null;
+    primary.messages=messages;
+    primary.createdAt=Math.min(...convs.map(d=>+d.createdAt||now()));
+    /* If any copy was active, the unified chat is active. If the member
+       had left/declined every copy, preserve the latest state instead
+       of resurrecting the chat at boot. */
+    const active=convs.some(d=>d.inviteStatus==='accepted'&&!(d.leftBy&&+d.leftBy[otherId]>0));
+    if(active){
+      activeOthers.add(otherId);
+      primary.inviteStatus='accepted';primary.inviteFrom=otherId;
+      primary.inviteMessage='';primary.inviteAt=primary.inviteAt||primary.createdAt;
+      primary.inviteRespondedAt=primary.inviteRespondedAt||primary.createdAt;
+      primary.leftBy={};primary.reinviteFromLeft=false;
+    }else{
+      const latest=[...convs].sort((a,b)=>Math.max(+b.inviteRespondedAt||0,+b.inviteAt||0,+b.createdAt||0)
+        -Math.max(+a.inviteRespondedAt||0,+a.inviteAt||0,+a.createdAt||0))[0];
+      primary.inviteStatus=latest.inviteStatus;primary.inviteFrom=latest.inviteFrom;
+      primary.inviteMessage=latest.inviteMessage||'';primary.inviteAt=latest.inviteAt||0;
+      primary.inviteRespondedAt=latest.inviteRespondedAt||0;
+      primary.leftBy={...(latest.leftBy||{})};primary.reinviteFromLeft=!!latest.reinviteFromLeft;
+    }
+    for(const d of convs)if(d!==primary)drop.add(d);
+  }
+  if(drop.size)state.dms=state.dms.filter(d=>!drop.has(d));
+  // One global preference row per direction involving the bot.
+  const prefGroups=new Map();
+  for(const x of state.dmPrefs||[]){
+    if(x.userId!==bot.id&&x.otherId!==bot.id)continue;
+    const k=x.userId+':'+x.otherId;
+    if(!prefGroups.has(k))prefGroups.set(k,[]);
+    prefGroups.get(k).push(x);
+  }
+  const dropPrefs=new Set();
+  for(const [key,rows] of prefGroups){
+    const primary=rows.find(x=>!(+x.communityId||null))||rows[0];
+    primary.communityId=null;
+    primary.pinned=rows.some(x=>x.pinned);
+    if(!primary.bubble)primary.bubble=(rows.find(x=>x.bubble)||{}).bubble||'';
+    if(!primary.bubbleColor)primary.bubbleColor=(rows.find(x=>x.bubbleColor)||{}).bubbleColor||'';
+    if(!primary.background)primary.background=(rows.find(x=>x.background)||{}).background||'';
+    if(primary.notify==='all'){
+      const stricter=rows.find(x=>x.notify==='mute')||rows.find(x=>x.notify==='mentions');
+      if(stricter)primary.notify=stricter.notify;
+    }
+    primary.clearedBeforeId=Math.min(...rows.map(x=>+x.clearedBeforeId||0));
+    primary.leftAt=activeOthers.has(+key.split(':')[0])||activeOthers.has(+key.split(':')[1])?0:Math.max(...rows.map(x=>+x.leftAt||0));
+    for(const x of rows)if(x!==primary)dropPrefs.add(x);
+  }
+  if(dropPrefs.size)state.dmPrefs=state.dmPrefs.filter(x=>!dropPrefs.has(x));
+  // Favorites in the unified bot chat are global too.
+  const favSeen=new Set();
+  state.favMessages=(state.favMessages||[]).filter(f=>{
+    if(f.dmOtherId!==bot.id&&f.userId!==bot.id)return true;
+    f.communityId=null;
+    const k=f.userId+':'+f.dmOtherId+':'+f.messageId;
+    if(favSeen.has(k))return false;
+    favSeen.add(k);return true;
+  });
+  // Old bot DM notifications open the same unified chat, not a community copy.
+  for(const n of state.notifications||[]){
+    if(n.fromId===bot.id&&String(n.link||'').startsWith('dm:'+bot.id))n.communityId=null;
+  }
+}
+
 function applyOwnerNox20261221(){
   // Owner request 2026-12-21: his account becomes Nox everywhere —
   // global name, username @nox, local name in every community — with
@@ -1176,7 +1265,7 @@ function applyOwnerNox20261221(){
   state.grants.ownerNox20261221At=now();state.grants.ownerNoxAvatar20261221At=now();
   console.log('Owner account renamed to Nox (@nox) with gold check');
 }
-normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); applyOwnerNox20261221(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -3245,6 +3334,8 @@ function roomPref(uid,roomId,create=false){
 }
 function dmPref(uid,otherId,create=false,cid=null){
   cid=+cid||null;
+  const bot=aiBotUser();
+  if(bot&&(uid===bot.id||otherId===bot.id))cid=null;
   const def={userId:uid,otherId,communityId:cid,notify:'all',pinned:false,bubble:'',background:'',clearedBeforeId:0,leftAt:0};
   if(!uid||!otherId)return def;
   let x=state.dmPrefs.find(p=>p.userId===uid&&p.otherId===otherId&&(+p.communityId||null)===cid);
@@ -6902,7 +6993,7 @@ async function api(req,res,url){
         leftMembers:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         // Bottom-nav red dots: real unread counts for this community only.
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&!n.read).length:0,
-        dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&(+d.communityId||null)===c.id
+        dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&((+d.communityId||null)===c.id||d.userIds.some(id=>{const u=userById(id);return u&&u.isAiBot;}))
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))
           &&(!dmHasLeft(d,me.id)||(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id)))
           .reduce((s,d)=>s+(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id?1:0)+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
@@ -9183,8 +9274,11 @@ async function api(req,res,url){
     const other=userById(+dm[1]); if(!other) return send(res,404,{error:'المستخدم غير موجود'});
     if(other.id===me.id)return send(res,400,{error:'ما تقدر تراسل نفسك'});
     const reqCid=+(url.searchParams.get('communityId')||body.communityId)||null;
-    const scopeCid=reqCid&&state.communities.some(c=>c.id===reqCid)&&activeMember(me.id,reqCid)?reqCid:null;
-    if(reqCid&&!scopeCid)return send(res,403,{error:'انضم للمجتمع أولًا'});
+    /* Ai Ruckus: one unified private chat everywhere. A communityId in
+       the request is only navigation context; it never selects or
+       creates a separate conversation, prefs row, or favorite scope. */
+    const scopeCid=other.isAiBot?null:(reqCid&&state.communities.some(c=>c.id===reqCid)&&activeMember(me.id,reqCid)?reqCid:null);
+    if(reqCid&&!scopeCid&&!other.isAiBot)return send(res,403,{error:'انضم للمجتمع أولًا'});
     let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id)&&(+d.communityId||null)===scopeCid);
     const inviteScopeName=scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||'المجتمع'):'العالمي';
     const notifyDmInvite=inviteMessage=>{
