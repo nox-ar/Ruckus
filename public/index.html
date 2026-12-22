@@ -1530,7 +1530,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .chat-head-main .chat-head-title{font-size:calc(17px*var(--fs,1))}
 .chat-head-sub{font-size:calc(12px*var(--fs,1));color:#cfc9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room-live-actions{justify-content:space-between}
-.go-live-pill{background:#e5484d;padding:7px 16px;font-size:calc(13px*var(--fs,1));gap:6px}
+.go-live-pill{background:#2a0a5e;padding:7px 16px;font-size:calc(13px*var(--fs,1));gap:6px}
 .host-donate-wrap{display:inline-flex;align-items:center;gap:8px;color:#e7e2ff;font-size:calc(13px*var(--fs,1));font-weight:800}
 .host-donate-coin{position:relative;overflow:hidden;animation:coinGlow 2.4s ease-in-out infinite}
 .host-donate-coin::after{content:'';position:absolute;top:-20%;bottom:-20%;width:45%;left:-70%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:coinShine 2.4s ease-in-out infinite;pointer-events:none}
@@ -8041,7 +8041,7 @@ async function heartbeatBeat(opts={}){
     const payload={communityId:isCommunityLocked()?lockedCommunityId:null,
       visible:opts.visible!==undefined?opts.visible:document.visibilityState==='visible',
       activeAgeMs:Date.now()-lastInteractAt,
-      inLive:!!document.querySelector('.live-tag'),sessionId:heartbeatSession};
+      inLive:!!((typeof rtc!=='undefined'&&rtc&&rtc.liveId)||(typeof voiceLiveCache!=='undefined'&&voiceLiveCache&&!voiceLiveCache.ended&&(voiceLiveCache.participants||[]).some(x=>x.userId===me.id))||(typeof scrLiveCache!=='undefined'&&scrLiveCache&&!scrLiveCache.ended&&(scrLiveCache.participants||[]).some(x=>x.userId===me.id))),sessionId:heartbeatSession};
     let d;
     if(opts.keepalive){
       const r=await fetch('/api/heartbeat',{method:'POST',keepalive:true,
@@ -12993,6 +12993,7 @@ async function ackWelcomeOnJoin(cid,btn){
   if(commData&&commData.community&&commData.community.id===cid)commData.community.myWelcomePending=false;
   closeSheet();
 }
+const roomHasLive=r=>!!(r&&r.live&&(r.live.voice||r.live.screen||r.live.video));
 function roomCard(r,c,opts={}){
   const banner=r.banner||r.cover;
   const preview=isPreviewing(c.id);
@@ -13003,7 +13004,7 @@ function roomCard(r,c,opts={}){
   return `<div class="room-card${opts.tall?' tall':''}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`${opts.closeFirst?'closeSheet();':''}openRoom(${r.id},${c.id})`}">
    <div class="room-cover ${!banner&&c.saudi?'sadu':''}" style="${banner?`background-image:linear-gradient(180deg,#00000033,transparent 45%,#00000066),url(${banner});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(150deg,${commThemeColor(c)},${commThemeDark(c)})`}">
    <div class="room-cover-top">${opts.tall?`<span class="room-cover-name">${esc(r.name)}</span>`:''}
-   ${r.active?'<span class="live-tag" style="margin-inline-start:6px">Live</span>':'<span class="chip" style="margin-inline-start:6px">Recommended</span>'}
+   ${roomHasLive(r)?'<span class="live-tag" style="margin-inline-start:6px">Live</span>':'<span class="chip" style="margin-inline-start:6px">Recommended</span>'}
    ${r.pinned?'<span class="chip" style="margin-inline-start:5px">'+icon('pin',14)+' مثبتة</span>':''}
    <span style="margin-inline-start:auto">${r.host?avatar(r.host,30,'border:2px solid #fff'):''}</span></div>
    <div class="room-cover-bottom">${capsule}${facesHtml}</div></div>
@@ -13277,7 +13278,7 @@ function myChatRoomRow(r,showCommunity=false){
   const when=(r.lastMessage&&r.lastMessage.createdAt)||r.joinedAt||0;
   return `<button class="dm-row ${r.unread?'unread':''}" data-search="${esc((r.name+' '+(r.communityName||'')+' '+lastMessagePreview(r.lastMessage)).toLowerCase())}" onclick="openRoom(${r.id},${r.communityId})">
     <span class="room-thumb" style="${cover?`background-image:url(&quot;${esc(cover)}&quot;)`:'background:#22c55e'}">${cover?'':icon('chat',20)}</span>
-    <span class="grow"><b>${r.pinned?icon('pin',14)+' ':''}${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}<br>
+    <span class="grow"><b>${r.pinned?icon('pin',14)+' ':''}${esc(r.name)}</b> ${roomHasLive(r)?'<span class="live-tag">Live</span>':''}<br>
     <span class="muted ell" style="display:block">${showCommunity?esc(r.communityName)+' • ':''}${esc(lastMessagePreview(r.lastMessage))}</span></span>
     <span style="text-align:center;flex:none"><span class="muted" style="display:block;font-size:calc(10.5px*var(--fs,1))">${chatListTime(when)}</span>
     ${r.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:4px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
@@ -13332,7 +13333,7 @@ function mcRoomRow(r,showCommunity=false){
   const muted=r.notify==='mute';
   return `<button class="mc-row" data-search="${esc((r.name+' '+(r.communityName||'')+' '+lastMessagePreview(r.lastMessage)).toLowerCase())}" onclick="openRoom(${r.id},${r.communityId})">
     <span class="thumbwrap">${r.unread?'<span class="unread-dot"></span>':''}<span class="room-thumb" style="width:50px;height:50px;border-radius:8px;${cover?`background-image:url(&quot;${esc(cover)}&quot;)`:'background:#7c3aed'}">${cover?'':icon('chat',20)}</span></span>
-    <span class="grow"><b>${r.pinned?icon('pin',13)+' ':''}${esc(r.name)}</b> ${r.active?'<span class="live-tag">Live</span>':''}
+    <span class="grow"><b>${r.pinned?icon('pin',13)+' ':''}${esc(r.name)}</b> ${roomHasLive(r)?'<span class="live-tag">Live</span>':''}
     ${showCommunity&&r.communityName?`<span class="comm-line">${esc(r.communityName)}</span>`:''}
     <span class="sub">${esc(lastMessagePreview(r.lastMessage))}</span></span>
     <span class="when">${chatListTime(when)}<span class="side-ic">${muted?icon('bell-off',16):''}${r.mentionUnread?`<span class="mention-badge">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
@@ -14424,11 +14425,12 @@ async function pollChat(){
     if('readOnly' in d)st.room.readOnly=d.readOnly;
     if('propsEnabled' in d){st.room.propsEnabled=d.propsEnabled!==false;
       if(curRoomFx&&curRoomFx.roomId===st.id)curRoomFx.propsEnabled=st.room.propsEnabled;}
+    if('kickBanned' in d)st.room.kickBanned=!!d.kickBanned;
     if('joined' in d){
       const wasJoined=!!st.room.joined;
       st.room.joined=!!d.joined;
       if(wasJoined&&!st.room.joined&&!st.leaving){
-        toast(L('انطردت من هذه الغرفة','You were kicked from this room'));
+        toast(st.room.kickBanned?L('انطردت من هذه الغرفة طردًا مؤبدًا — الرجعة بدعوة من الهوست أو مساعده','Permanently kicked — only a host/co-host invite brings you back'):L('انطردت من هذه الغرفة مؤقتًا — تقدر ترجع تنضم','Temporarily kicked — you can rejoin'));
         openRoom(st.id,st.cid);return 2500;
       }
     }
@@ -14457,13 +14459,14 @@ async function pollChat(){
     if('isCoHost' in d)st.room.isCoHost=!!d.isCoHost;
     if('canManageRoom' in d)st.room.canManageRoom=!!d.canManageRoom;
     if('coHosts' in d)st.room.coHosts=d.coHosts||[];
+    if('kickBanned' in d)st.room.kickBanned=!!d.kickBanned;
     if('joined' in d){
       const wasJoined=!!st.room.joined;
       st.room.joined=!!d.joined;
       if(wasJoined&&!st.room.joined&&!st.leaving){
         /* Kicked by the host/co-host while inside: land back on the
            room cover with the Join bar instead of a dead composer. */
-        toast(L('انطردت من هذه الغرفة','You were kicked from this room'));
+        toast(st.room.kickBanned?L('انطردت من هذه الغرفة طردًا مؤبدًا — الرجعة بدعوة من الهوست أو مساعده','Permanently kicked — only a host/co-host invite brings you back'):L('انطردت من هذه الغرفة مؤقتًا — تقدر ترجع تنضم','Temporarily kicked — you can rejoin'));
         openRoom(st.id,st.cid);return 2500;
       }
     }
@@ -14854,15 +14857,17 @@ async function openRoom(roomId,cid,highlightId=null){
   <div class="msgs" id="msgs"></div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
-  ${!r.joined&&r.readOnly!=='archived'?`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
-    <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`
+  ${!r.joined&&r.readOnly!=='archived'?(r.kickBanned?`<div class="join-chat-bar"><div style="font-weight:900">${L('انطردت من هذه الغرفة طردًا مؤبدًا','You were permanently kicked from this room')}</div>
+    <div class="muted" style="margin-top:8px">${L('ما تقدر ترجع إلا بدعوة من الهوست أو مساعده','You can only return with an invite from the host or a co-host')}</div></div>`
+    :`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
+    <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`)
     :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?L('غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين','Admin announcements are read-only — only leaders and curators can post'):r.readOnly==='archived'?L('هذه الغرفة مؤرشفة','This room is archived'):r.readOnly==='view-only'?L('هذه الغرفة للعرض فقط — الإرسال للهوست والمساعدين والقائد والمنسقين','This room is view only — only the host, co-hosts, leader, and curators can send'):r.readOnly==='muted'?L('أنت مكتوم في هذه الغرفة','You are muted in this room'):L('ما تقدر ترسل هنا حاليًا','You cannot send here right now')}</div>`:composerHtml('room',roomId,cid)}</div>`;
   syncChatHeadSpace();measureRoomAnn();
   chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
   const transferForMe=!!(r.hostTransferRequest&&r.hostTransferRequest.userId===me.id);
-  if(!transferForMe&&!r.joined&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
+  if(!transferForMe&&!r.joined&&!r.kickBanned&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
   maybeHostTransferPrompt(st);
   if(r.live&&r.live.screen)scrRoomPanel(r,cid,true);
   if(r.live&&r.live.voice)voiceRoomPanel(r,cid,true);
@@ -15661,18 +15666,24 @@ async function deleteChatMessage(mId,roomId,cid){
 function kickFromRoom(roomId,cid,userId,name){
   const cardOpen=$('#profileCardWrap').classList.contains('open');
   if(cardOpen)$('#profileCardWrap').classList.remove('open');
-  openConfirmSheet({
-    title:L('طرد ','Kick ')+(name||L('هذا العضو','this member'))+L(' من الغرفة؟',' from the room?',' de la sala?'),
-    text:L('يقدر يرجع ينضم بعدين، هذا مو حظر من المجتمع.','They can rejoin later; this is not a community ban.','Puede volver a unirse después; no es un baneo de la comunidad.'),
-    confirmLabel:L('طرد','Kick','Expulsar'),
-    onConfirm:()=>doKickFromRoom(roomId,cid,userId),
-    onCancel:()=>{if(cardOpen&&chatCardData)renderChatProfileCard();}});
+  pendingKick={roomId,cid,userId,cardOpen};
+  openSheet(`<div class="mod-ban-title">${esc(L('طرد ','Kick ')+(name||L('هذا العضو','this member'))+L(' من الغرفة؟',' from the room?',' de la sala?'))}</div>
+   <button type="button" class="mod-ban-row orange" onclick="doKickFromRoom('temporary')">${L('طرد مؤقت','Temporary kick','Expulsión temporal')}<div style="font-size:calc(13px*var(--fs,1));font-weight:600;color:#7d8aa0;margin-top:3px">${L('يقدر يرجع ينضم بنفسه','They can rejoin on their own','Puede volver a unirse por su cuenta')}</div></button>
+   <button type="button" class="mod-ban-row danger" onclick="doKickFromRoom('permanent')">${L('طرد مؤبد','Permanent kick','Expulsión permanente')}<div style="font-size:calc(13px*var(--fs,1));font-weight:600;color:#7d8aa0;margin-top:3px">${L('ما يرجع إلا بدعوة من الهوست أو مساعده','They can only return with an invite from the host or a co-host','Solo puede volver con invitación del anfitrión o un coanfitrión')}</div></button>
+   <button type="button" class="mod-ban-row cancel" onclick="cancelKickFromRoom()">${L('إلغاء','Cancel','Cancelar')}</button>`,'mod-ban-sheet');
 }
-async function doKickFromRoom(roomId,cid,userId){
+let pendingKick=null;
+function cancelKickFromRoom(){
+  const pk=pendingKick;pendingKick=null;closeSheet();
+  if(pk&&pk.cardOpen&&chatCardData)renderChatProfileCard();
+}
+async function doKickFromRoom(mode){
+  const pk=pendingKick;if(!pk)return;pendingKick=null;
+  const {roomId,cid,userId}=pk;
   try{
-    await post('/api/rooms/'+roomId+'/kick',{userId});
+    await post('/api/rooms/'+roomId+'/kick',{userId,mode});
     closeSheet();closeChatProfile();
-    toast(L('انطرد من الغرفة','Kicked from the room'));
+    toast(mode==='permanent'?L('انطرد طردًا مؤبدًا','Permanently kicked'):L('انطرد مؤقتًا','Temporarily kicked'));
     if(roomInfoData&&roomInfoData.room&&roomInfoData.room.id===roomId)openRoomInfo(roomId,cid);
   }catch(e){toast(e.message);}
 }
@@ -15684,7 +15695,7 @@ function openRoomKickList(roomId,cid){
     <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},'${esc(memberDisplayName(m)).replace(/'/g,"\\'")}')">${L('طرد','Kick')}</button>
   </div>`).join('');
   openSheet(`<h3>${icon('ban',18)} ${L('طرد عضو من الغرفة','Kick a member from the room')}</h3>
-    <p class="muted" style="line-height:1.8">${L('للهوست ومساعديه فقط. الطرد يطلّع العضو من هذه الغرفة ويقدر يرجع ينضم بعدين؛ مو حظر من المجتمع.','Host and co-hosts only. Kicking removes the member from this room; they can rejoin later. It is not a community ban.')}</p>
+    <p class="muted" style="line-height:1.8">${L('للهوست ومساعديه فقط. عند الطرد تختار: مؤقت يقدر يرجع ينضم بنفسه، أو مؤبد ما يرجع إلا بدعوة من الهوست أو مساعده. مو حظر من المجتمع.','Host and co-hosts only. When kicking you choose: temporary (they can rejoin on their own) or permanent (only a host/co-host invite brings them back). Not a community ban.')}</p>
     ${rows||'<p class="muted" style="text-align:center;padding:14px">'+L('لا أعضاء يقدرون ينطردون','No members who can be kicked')+'</p>'}
     <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close')}</button>`);
 }
@@ -15957,12 +15968,13 @@ function shareChatLink(roomId,cid){
 async function inviteToRoom(roomId,cid){
   const d0=roomInfoData;const c=d0?d0.community:curComm;
   const joined=new Set((d0?d0.members:[]).map(m=>m.id));
+  const kickBannedIds=new Set(((d0&&d0.room&&d0.room.kickBannedUsers)||[]).map(x=>+x.userId));
   let candidates=[];
   try{const comm=await api('/api/communities/'+cid);candidates=(comm.members||[]).filter(m=>!joined.has(m.id)&&m.id!==me.id);}catch(e){}
   const link=chatLink(roomId,cid);
   openSheet(`<h3>${icon('users',18)} ${L('دعوة أعضاء','Invite members')}</h3>
     ${candidates.length?candidates.slice(0,30).map(m=>`<div class="mrow">${avatar(m,38)}
-      <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${esc(m.username||'')}</span></span>
+      <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${kickBannedIds.has(m.id)?L('مطرود مؤبدًا — دعوتك ترجّعه','Permanently kicked — your invite brings them back'):esc(m.username||'')}</span></span>
       <button class="btn primary" id="inv-${m.id}" onclick="sendRoomInvite(${roomId},${m.id},this)">${L('دعوة','Invite')}</button></div>`).join('')
       :'<p class="muted" style="text-align:center;padding:12px;line-height:1.8">'+L('كل أعضاء المجتمع منضمون لهذه الغرفة، أو لا أعضاء آخرين بعد.','All community members already joined this room, or there are no others yet.')+'</p>'}
     <p class="muted" style="line-height:1.8;margin-top:12px">${L('أو شارك رابط الشات نفسه، وفتحه يودي لهذه الغرفة مباشرة.','Or share the chat link itself; opening it lands in this room directly.')}</p>
@@ -18910,7 +18922,7 @@ const MOD_ACTION_LABELS={
   'transfer-leadership':['نقل القيادة','Transferred leadership'],
   'post-delete':['حذف منشورًا','Deleted a post'],'post-edit':['عدّل منشورًا','Edited a post'],
   'message-delete':['حذف رسالة لدى الجميع','Deleted a message for everyone'],
-  'room-kick':['طرد من غرفة','Kicked from a room'],'room-create':['أنشأ غرفة','Created a room'],
+  'room-kick':['طرد من غرفة','Kicked from a room'],'room-kick-unban':['رفع طرد مؤبد من غرفة','Lifted permanent room kick'],'room-create':['أنشأ غرفة','Created a room'],
   'room-delete':['حذف غرفة','Deleted a room'],'room-update':['عدّل غرفة','Updated a room'],
   'room-clear-all':['مسح شات غرفة للجميع','Cleared a room chat for everyone'],
   'community-layout':['غيّر ترتيب الصفحات','Changed page layout'],
