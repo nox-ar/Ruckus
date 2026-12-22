@@ -4451,7 +4451,9 @@ const GAME_DEFS={
   dice:{name:'النرد',icon:'dice',cat:'Dice'},
   connect:{name:'أربع في صف',icon:'connect',cat:'Board'},
   checkers:{name:'الداما',icon:'checkers',cat:'Board'},
-  crazy:{name:'ثمانية مجنونة',icon:'cards',cat:'Cards'}
+  crazy:{name:'ثمانية مجنونة',icon:'cards',cat:'Cards'},
+  rps:{name:'حجر ورقة مقص',icon:'xo',cat:'Board'},
+  chess:{name:'شطرنج',icon:'crown',cat:'Board'}
 };
 const GAME_IDS=Object.keys(GAME_DEFS);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -4541,6 +4543,12 @@ function initialGameState(game,players){
     return {cards:shuffle([...icons,...icons]),matched:Array(16).fill(false),selected:null,scores:{[players[0]]:0,[players[1]]:0},lastPair:null};
   }
   if(game==='dice')return {scores:{[players[0]]:0,[players[1]]:0},target:30,lastRoll:null,lastBy:null};
+  if(game==='rps')return {scores:{[players[0]]:0,[players[1]]:0},target:3,picks:{},round:1,lastRound:null};
+  if(game==='chess'){
+    const back=['r','n','b','q','k','b','n','r'],board=Array(64).fill('');
+    for(let c=0;c<8;c++){board[c]=back[c];board[8+c]='p';board[48+c]='P';board[56+c]=back[c].toUpperCase();}
+    return {board,lastMove:null,captured:[]};
+  }
   return {};
 }
 function createGameMatch(game,communityId,p1,p2,source='queue'){
@@ -4593,6 +4601,12 @@ function gameMatchView(match,meId){
     safeState.deckCount=(match.state.deck||[]).length;
     delete safeState.hands;delete safeState.deck;
   }
+  if(match.game==='rps'){
+    const opponent=match.players.find(x=>x!==meId);
+    safeState.myPick=(match.state.picks||{})[meId]||null;
+    safeState.opponentPicked=!!(match.state.picks||{})[opponent];
+    delete safeState.picks;
+  }
   if(match.game==='memory'){
     safeState.cards=(match.state.cards||[]).map((icon,i)=>(
       match.state.matched[i]||match.state.selected===i||(match.state.lastPair&&now()<(match.state.lastPair.revealUntil||0)&&match.state.lastPair.indices.includes(i))?icon:'؟'));
@@ -4636,6 +4650,29 @@ function checkersMoves(board,playerIndex,onlyFrom=null){
     }
   }
   return caps.length?caps:steps;
+}
+function chessMoves(board,playerIndex,onlyFrom=null){
+  const mine=v=>playerIndex===0?v===v.toUpperCase():v===v.toLowerCase();
+  const moves=[];
+  for(let idx=0;idx<64;idx++){
+    if(onlyFrom!==null&&idx!==onlyFrom)continue;
+    const v=board[idx];if(!v||!mine(v))continue;
+    const r=Math.floor(idx/8),c=idx%8,t=v.toLowerCase();
+    const push=(rr,cc)=>{if(rr<0||rr>7||cc<0||cc>7)return false;const to=rr*8+cc,target=board[to];
+      if(target&&mine(target))return false;moves.push({from:idx,to,capture:target||''});return !target;};
+    if(t==='p'){
+      const dir=playerIndex===0?-1:1,start=playerIndex===0?6:1;
+      if(r+dir>=0&&r+dir<8&&!board[(r+dir)*8+c]){moves.push({from:idx,to:(r+dir)*8+c,capture:''});
+        if(r===start&&!board[(r+2*dir)*8+c])moves.push({from:idx,to:(r+2*dir)*8+c,capture:''});}
+      for(const dc of[-1,1]){const rr=r+dir,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&board[rr*8+cc]&&!mine(board[rr*8+cc]))moves.push({from:idx,to:rr*8+cc,capture:board[rr*8+cc]});}
+    }else if(t==='n'){for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])push(r+dr,c+dc);}
+    else if(t==='k'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)push(r+dr,c+dc);}
+    else{
+      const dirs=t==='b'?[[-1,-1],[-1,1],[1,-1],[1,1]]:t==='r'?[[-1,0],[1,0],[0,-1],[0,1]]:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for(const[dr,dc]of dirs){let rr=r+dr,cc=c+dc;while(push(rr,cc)){rr+=dr;cc+=dc;}}
+    }
+  }
+  return moves;
 }
 function applyGameMove(match,me,move){
   if(match.status!=='active')return 'المباراة منتهية';
@@ -4731,6 +4768,36 @@ function applyGameMove(match,me,move){
     s.scores[me.id]=(s.scores[me.id]||0)+roll;s.lastRoll=roll;s.lastBy=me.id;match.moves++;
     if(s.scores[me.id]>=s.target)finishGameMatch(match,me.id,'win');
     else match.turn=roll===6?me.id:other;
+  }else if(match.game==='rps'){
+    const pick=String(move.pick||'');
+    if(!['rock','paper','scissors'].includes(pick))return 'اختر حجر أو ورقة أو مقص';
+    if(s.picks[me.id])return 'اخترت خلاص — بانتظار خصمك';
+    s.picks[me.id]=pick;match.moves++;
+    if(!s.picks[other]){match.turn=other;}
+    else{
+      const beats={rock:'scissors',paper:'rock',scissors:'paper'};
+      const minePick=s.picks[me.id],otherPick=s.picks[other];
+      let roundWinner=null;
+      if(minePick!==otherPick)roundWinner=beats[minePick]===otherPick?me.id:other;
+      if(roundWinner)s.scores[roundWinner]=(s.scores[roundWinner]||0)+1;
+      s.lastRound={picks:{...s.picks},winnerId:roundWinner,round:s.round};
+      s.picks={};s.round++;
+      if((s.scores[me.id]||0)>=s.target)finishGameMatch(match,me.id,'win');
+      else if((s.scores[other]||0)>=s.target)finishGameMatch(match,other,'win');
+      else match.turn=roundWinner||match.players[0];
+    }
+  }else if(match.game==='chess'){
+    const from=+move.from,to=+move.to;
+    const legal=chessMoves(s.board,pIndex);
+    const m=legal.find(x=>x.from===from&&x.to===to);
+    if(!m)return 'حركة غير قانونية';
+    let v=s.board[from];s.board[from]='';
+    if(m.capture)s.captured.push(m.capture);
+    if(v==='P'&&to<8)v='Q';if(v==='p'&&to>=56)v='q';
+    s.board[to]=v;s.lastMove={from,to};match.moves++;
+    if(m.capture&&m.capture.toLowerCase()==='k')finishGameMatch(match,me.id,'win');
+    else if(!chessMoves(s.board,1-pIndex).length)finishGameMatch(match,null,'draw',true);
+    else match.turn=other;
   }else return 'لعبة غير معروفة';
   match.updatedAt=now();match.lastSeen[me.id]=now();if(match.status==='active')match.version=(+match.version||1)+1;
   return '';
