@@ -4559,13 +4559,6 @@ function finishGameMatch(match,winnerId,reason='',draw=false){
   const rewardedToday=state.gameMatches.filter(m=>m.id!==match.id&&m.status==='finished'&&m.rewarded&&dayStr(m.finishedAt)===dayStr()
     &&m.players.slice().sort((a,b)=>a-b).join(':')===pairKey).length;
   const meaningful=match.moves>=3&&duration>=15000;
-  if(meaningful&&rewardedToday<3){
-    match.rewarded=true;
-    match.players.forEach(uid=>{
-      const u=userById(uid);if(!u)return;
-      const coins=draw?5:(uid===winnerId?10:2);changeCoins(u,coins,{type:'game-match',title:draw?'مكافأة تعادل مباراة':uid===winnerId?'مكافأة فوز مباراة':'مكافأة مشاركة مباراة',description:GAME_DEFS[match.game].name,communityId:match.communityId||null,counterpartyId:match.players.find(x=>x!==uid)||null});
-    });
-  }
   const comm=match.communityId?state.communities.find(c=>c.id===match.communityId):null;
   match.players.forEach(uid=>{
     const text=draw?`انتهت مباراة ${GAME_DEFS[match.game].name} بالتعادل`
@@ -6538,7 +6531,7 @@ async function api(req,res,url){
   if(route==='games/reward'&&method==='POST'){
     if(needAuth())return;
     if(now()-(me.gameRewardAt||0)<60000) return send(res,400,{error:'انتظر شوي قبل مكافأة ثانية'});
-    me.gameRewardAt=now(); changeCoins(me,5,{type:'game-reward',title:'مكافأة لعبة',description:'مكافأة لعب',communityId:body.communityId?+body.communityId:null});
+    me.gameRewardAt=now();
     save(); return send(res,200,{coins:me.coins});
   }
 
