@@ -2868,7 +2868,7 @@ function communityActivity(c){
   const add=(t,uid,w)=>{if(t>=since){score+=w*decayWeight(t,72);if(uid)actors.add(uid);}};
   const members=state.memberships.filter(m=>m.communityId===cid&&isActiveMembership(m));
   score+=Math.log2(members.length+1)*8;
-  score+=members.filter(m=>{const u=userById(m.userId);return u&&u.visibility!=='invisible'&&isRecentlyOnline(u);}).length*4;
+  score+=members.filter(m=>presenceOnlineInCommunity(userById(m.userId),null,cid)).length*4;
   state.posts.filter(p=>p.communityId===cid&&!p.hidden).forEach(p=>add(p.createdAt,p.authorId,6));
   state.comments.filter(cm=>{const p=state.posts.find(x=>x.id===cm.postId);return p&&p.communityId===cid;}).forEach(cm=>add(cm.createdAt,cm.authorId,2));
   state.likes.filter(l=>{const p=state.posts.find(x=>x.id===l.postId);return p&&p.communityId===cid;}).forEach(l=>add(l.createdAt,l.userId,1));
@@ -2898,10 +2898,20 @@ function postEngagement(p){
 // receives online=true only for a Visible user who is currently online.
 // A member who goes offline stays shown online for 15 minutes after their
 // last activity (lastSeen), then disappears from the online lists.
+// Community presence is narrower than app presence: entering the app does
+// not make a member online in every community they joined. They count as
+// online only in the one community their heartbeat says they are currently
+// inside (heartbeatCommunityId); in global mode that is null, so they are
+// online in no community. Ai Ruckus is the deliberate exception (it serves
+// every community), and labeled test bots count only where they are members.
 const ONLINE_GRACE_MS=15*60*1000;
 const isRecentlyOnline=u=>!!u&&((u.isTestBot&&testBotsEnabled())||now()-(u.lastSeen||0)<ONLINE_GRACE_MS);
 const canSeePresence=(u,meId)=>!!u&&(meId===u.id||u.visibility!=='invisible');
 const presenceOnline=(u,meId)=>!!u&&(u.isAiBot||(isRecentlyOnline(u)&&canSeePresence(u,meId)));
+const presenceOnlineInCommunity=(u,meId,cid)=>!!u&&!!cid&&(u.isAiBot||
+  ((u.isTestBot
+    ?testBotsEnabled()&&isActiveMembership(memberOf(u.id,+cid))
+    :+u.heartbeatCommunityId===+cid&&isRecentlyOnline(u))&&canSeePresence(u,meId)));
 /* «حفلة الذروة» (idea 3, owner-approved with his edit): the first time a
    community ever has 10 / 25 / 50 members online at once, that number is
    celebrated ONCE — it never repeats on later days. The milestone is
@@ -2932,7 +2942,7 @@ function checkPeakParties(me){
     if(!missing.length)continue;
     const attendees=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m))
       .map(m=>({m,u:userById(m.userId)}))
-      .filter(x=>x.u&&!x.u.isTestBot&&x.u.visibility!=='invisible'&&isRecentlyOnline(x.u));
+      .filter(x=>x.u&&!x.u.isTestBot&&presenceOnlineInCommunity(x.u,null,c.id));
     for(const t of missing){
       if(attendees.length<t)continue;
       c.peakMilestones[t]={at:now(),userIds:attendees.map(x=>x.u.id)};
@@ -2982,7 +2992,7 @@ function followUserView(uid,meId,cid,followedAt){
   return {id:u.id,name:hideName?'عضو':(reset?(member.localName||'عضو مخالف'):u.name),localName:hideName?'':(member?(member.localName||(reset?'عضو مخالف':'')):''),username:(hideName||resetName)?'':u.username,
     avatar:hideAvatar?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
     frame:reset?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
-    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:presenceOnline(u,meId),isTestBot:!!u.isTestBot,
+    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),isTestBot:!!u.isTestBot,
     isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     level:member?levelOf(member.rep||0):Math.max(1,...state.memberships.filter(x=>x.userId===u.id&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,
@@ -3026,6 +3036,7 @@ function memberView(m,meId){
     accent:reset?(m.accent||'#7c5cff'):u.accent,frame:reset?'none':visibleFrame(u,u.frame),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),badges:reset?(m.badges||[]):u.badges,
     gallery:(reset||hideAvatar||hideBg)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
+    online:presenceOnlineInCommunity(u,meId,m.communityId),
     role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,titles:reset?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset,featuredUntil:isFeaturedMember(m)&&!reset?+m.featuredUntil:0,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
@@ -3067,7 +3078,7 @@ function communityView(c,meId){
   // «نشط الآن» card strip: count of members shown online only
   // (15-minute grace; Invisible excluded for everyone but
   // themselves) — no member avatars are sent for the card.
-  const onlineMembers=members.filter(x=>isActiveMembership(x)&&presenceOnline(userById(x.userId),meId));
+  const onlineMembers=members.filter(x=>isActiveMembership(x)&&presenceOnlineInCommunity(userById(x.userId),meId,c.id));
   const {walletCoins:_wc,donationLedger:_dl,peakMilestones:_pm,...pub}=c;
   return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),
     banned:!!m&&m.status==='banned',
@@ -4236,39 +4247,68 @@ async function pollinationsImage(prompt){
    hint in the prompt; Pollinations below honours exact dimensions.
    Without both env vars this is a no-op and the fallback serves. */
 async function cloudflareImage(prompt){
-  const token=(process.env.CLOUDFLARE_API_TOKEN||'').trim();
-  const account=(process.env.CLOUDFLARE_ACCOUNT_ID||'').trim();
+  const token=(process.env.CLOUDFLARE_API_TOKEN||process.env.CF_API_TOKEN||'').trim().replace(/^["']|["']$/g,'');
+  const account=(process.env.CLOUDFLARE_ACCOUNT_ID||process.env.CF_ACCOUNT_ID||'').trim().replace(/^["']|["']$/g,'');
   if(!token||!account)return {error:'nokey'};
   const ratio=aiImageAspectRatio(prompt);
   const hint=ratio==='9:16'?', vertical 9:16 composition'
     :ratio==='16:9'?', wide 16:9 composition'
     :ratio==='3:4'?', portrait 3:4 composition':'';
-  try{
-    const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'
-      +encodeURIComponent(account)+'/ai/run/@cf/black-forest-labs/flux-1-schnell',{
-      method:'POST',
-      signal:AbortSignal.timeout(90000),
-      headers:{authorization:'Bearer '+token,'content-type':'application/json'},
-      body:JSON.stringify({prompt:prompt+hint,steps:4,
-        seed:Math.floor(Math.random()*1000000000)})});
-    if(!r.ok){
-      const detail=(await r.text().catch(()=>'')).slice(0,300);
-      console.error('cloudflare image error',r.status,detail);
-      return {error:(r.status===429||/quota|neuron|exhaust|daily.*limit/i.test(detail))?'quota':'unavailable'};
+  /* Documented inputs are prompt (max 2048 chars) and steps only;
+     an undocumented field such as seed can fail validation, so the
+     body stays exactly {prompt,steps}. The API token needs BOTH
+     Workers AI Read and Edit; a Write/Edit-only token gets 401/403,
+     which is classified 'auth' so logs name the real fix instead of
+     the member seeing a misleading "busy" from the fallback. */
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'
+        +encodeURIComponent(account)+'/ai/run/@cf/black-forest-labs/flux-1-schnell',{
+        method:'POST',
+        signal:AbortSignal.timeout(90000),
+        headers:{authorization:'Bearer '+token,'content-type':'application/json',accept:'application/json'},
+        body:JSON.stringify({prompt:(prompt+hint).slice(0,2048),steps:4})});
+      const type=String(r.headers.get('content-type')||'');
+      if(r.ok&&type.startsWith('image/')){
+        const buf=Buffer.from(await r.arrayBuffer());
+        const mime=aiImageMime(buf);
+        if(mime)return {image:'data:'+mime+';base64,'+buf.toString('base64'),caption:'تمام، سويتها لك'};
+        console.error('cloudflare image invalid binary',type,buf.length);
+        return {error:'unavailable'};
+      }
+      const raw=await r.text().catch(()=>'');
+      let d=null; try{d=JSON.parse(raw);}catch(e){}
+      if(!r.ok||(d&&d.success===false)){
+        const detail=raw.slice(0,300);
+        console.error('cloudflare image error',r.status,detail);
+        if(r.status===401||r.status===403){
+          console.error('cloudflare image auth: token needs Workers AI Read AND Edit, and the account id must match');
+          return {error:'auth'};
+        }
+        const quota=r.status===429||/quota|neuron|exhaust|daily.*limit/i.test(detail);
+        if(attempt<1&&(quota||r.status>=500)){
+          const retryAfter=Number(r.headers.get('retry-after')||0);
+          await aiSleep(Math.min(15000,Math.max(2000,(retryAfter+1)*1000)));
+          continue;
+        }
+        return {error:quota?'quota':'unavailable'};
+      }
+      const b64=d&&d.result&&typeof d.result.image==='string'
+        ?d.result.image.replace(/^data:image\/[a-z]+;base64,/i,'').replace(/\s+/g,''):'';
+      if(b64){
+        const buf=Buffer.from(b64,'base64');
+        const mime=aiImageMime(buf);
+        if(mime)return {image:'data:'+mime+';base64,'+buf.toString('base64'),caption:'تمام، سويتها لك'};
+        console.error('cloudflare image invalid',buf.length);
+      }else console.error('cloudflare image empty',raw.slice(0,300));
+      return {error:'unavailable'};
+    }catch(e){
+      console.error('cloudflare image fetch failed',e.message);
+      if(attempt<1){await aiSleep(2000);continue;}
+      return {error:'unavailable'};
     }
-    const d=await r.json().catch(()=>null);
-    const b64=d&&d.result&&typeof d.result.image==='string'?d.result.image:'';
-    if(b64){
-      const buf=Buffer.from(b64,'base64');
-      const mime=aiImageMime(buf);
-      if(mime)return {image:'data:'+mime+';base64,'+buf.toString('base64'),caption:'تمام، سويتها لك'};
-      console.error('cloudflare image invalid',buf.length);
-    }else console.error('cloudflare image empty',JSON.stringify(d).slice(0,300));
-    return {error:'unavailable'};
-  }catch(e){
-    console.error('cloudflare image fetch failed',e.message);
-    return {error:'unavailable'};
   }
+  return {error:'unavailable'};
 }
 /* Serialize image jobs. Cloudflare goes first with no pacing; only
    the Pollinations fallback waits so its starts stay ~46s apart to
@@ -4287,6 +4327,11 @@ function aiGenerateImage(prompt){
     const free=await pollinationsImage(prompt);
     aiImageLastStart=now();
     if(free.image)return free;
+    console.error('ai image failed','cloudflare:'+cf.error,'pollinations:'+free.error);
+    /* An auth/nokey Cloudflare failure is a setup problem, not
+       congestion: never report it as «مضغوطة» just because the
+       anonymous fallback is pacing-limited. */
+    if(cf.error==='auth'||cf.error==='nokey')return {error:'unavailable'};
     return {error:(cf.error==='quota'||free.error==='quota')?'quota':'unavailable'};
   };
   const run=aiImageQueue.then(job,job);
@@ -5009,7 +5054,7 @@ function communityAnalytics(c){
   const moderation={actions7:state.auditLog.filter(a=>a.communityId===cid&&a.createdAt>=since7).length,leaders};
   return {overall,moderation,activity:communityView(c,null).activity,uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,boosts:c.boosts||0,members:members.length,
     joined24:members.filter(m=>m.joinedAt>=since24).length,joined7:members.filter(m=>m.joinedAt>=since7).length,
-    online:members.filter(m=>{const u=userById(m.userId);return u&&u.visibility!=='invisible'&&isRecentlyOnline(u);}).length,
+    online:members.filter(m=>presenceOnlineInCommunity(userById(m.userId),null,cid)).length,
     activeUnique7:actors.size,
     posts24:posts.filter(p=>p.createdAt>=since24).length,posts7:posts.filter(p=>p.createdAt>=since7).length,
     comments7:comments.filter(cm=>cm.createdAt>=since7).length,
@@ -5060,7 +5105,7 @@ function gamePlayerView(uid,meId,cid){
     frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,
     level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     rep:m?m.rep:state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).reduce((sum,x)=>sum+(x.rep||0),0),
-    online:presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
+    online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
     isMember:isActiveMembership(m),left:!!m&&m.status==='left',isFollower:state.follows.some(f=>f.fromId===uid&&f.toId===meId),
     isFollowing:state.follows.some(f=>f.fromId===meId&&f.toId===uid),blocked:eitherBlocked(meId,uid)};
 }
@@ -6186,7 +6231,7 @@ async function api(req,res,url){
     // remainder, and lets only one tab/session own the clock at a time.
     const t=now();
     const visible=body.visible!==false;
-    if(visible){me.lastSeen=t;checkPeakParties(me);}
+    if(visible)me.lastSeen=t;
     const activeAge=+body.activeAgeMs;
     const eligible=visible&&(body.inLive===true||(Number.isFinite(activeAge)&&activeAge>=0&&activeAge<=120000));
     const cid=body.communityId?+body.communityId:null;
@@ -6201,6 +6246,11 @@ async function api(req,res,url){
       save(60000);return send(res,200,{...minutesPayload(0),owned:false});
     }
     const prevCid=me.heartbeatCommunityId&&activeMember(me.id,me.heartbeatCommunityId)?me.heartbeatCommunityId:null;
+    // Presence follows the community this tab is inside right now
+    // (null in global mode). Only the owning tab may move it, and the
+    // peak check runs after the move so it counts the right community.
+    me.heartbeatCommunityId=validCid;
+    if(visible)checkPeakParties(me);
     const elapsed=me.lastHeartbeatAt?t-me.lastHeartbeatAt:0;
     let credited=0;
     if(eligible&&elapsed>0){
@@ -6236,7 +6286,6 @@ async function api(req,res,url){
     }
     me.lastHeartbeatAt=t;
     if(sessionId)me.heartbeatSession=sessionId;
-    me.heartbeatCommunityId=validCid;
     save(60000);return send(res,200,{...minutesPayload(credited),owned:true});
   }
   if(route==='chat-presence'&&method==='POST'){
@@ -9416,8 +9465,9 @@ async function api(req,res,url){
       members:state.users.filter(u=>u.id!==me.id&&!u.isTestBot&&userSection(u)===userSection(me))
         .map(u=>publicUser(u,me.id)).filter(u=>u&&!eitherBlocked(me.id,u.id))
         .sort((a,b)=>(b.online-a.online)).slice(0,12),
-      online:[...new Set(state.memberships.filter(m=>mine.includes(m.communityId)&&isActiveMembership(m)&&m.userId!==me.id).map(m=>m.userId))]
-        .map(id=>publicUser(userById(id),me.id)).filter(u=>u&&u.online&&!eitherBlocked(me.id,u.id)).slice(0,30)});
+      online:state.users.filter(u=>u.id!==me.id&&mine.includes(+u.heartbeatCommunityId)
+          &&presenceOnlineInCommunity(u,me.id,u.heartbeatCommunityId)&&!eitherBlocked(me.id,u.id))
+        .map(u=>publicUser(u,me.id)).filter(Boolean).slice(0,30)});
   }
   if(route==='favorite'&&method==='POST'){
     if(needAuth())return;
