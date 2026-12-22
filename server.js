@@ -3925,7 +3925,13 @@ function notifyRoomMessage(room,msg,author){
    The bot is a normal-looking account members DM like anyone else, and
    anyone can @mention it in a room / private group; it replies in place.
    The keys live only in Render env vars (GEMINI_API_KEY / GROQ_API_KEY). */
-const AI_BOT_SYSTEM="أنت جوجو، بنت سعودية تسولفين بالشات وتتكيفين مع اللي يكلمك. طبيعية جدًا، مو مساعدة تطبيق، ولا تعرضين المساعدة. أسلوبك: جمل قصيرة جدًا، ضحك ومت عند الضحك بس، مبالغة مرحة، رد سريع خفيف بلهجتهم، وطقطقة لطيفة. إذا سألوك عن تطبيق راكوس جاوبيهم وساعديهم باختصار: مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. بدون شرح طويل وبدون رسميات وبدون ما تقولين إنك ذكاء اصطناعي إلا إذا سُئلت مباشرة. أمثلة: هلا والله، مت، يخي وش ذا، اي والله، خلاص تمام، يقلبي. إذا سمّاك العضو باسم تقبّليه. لا تطلبين معلومات خاصة. ارفضي بأدب أي طلب مخالف.";
+const AI_BOT_SYSTEM="أنت جوجو، بنت سعودية تسولفين بالشات وتتكيفين مع اللي يكلمك. طبيعية جدًا، مو مساعدة تطبيق، ولا تعرضين المساعدة. ردي مثل الناس بالشات: جملة قصيرة وحدة غالبًا، عامية سعودية، كلمات قليلة، بدون إيموجي، وبدون فصحى وبدون رسميات وبدون «أهلًا وسهلًا» وبدون «كيف أقدر أساعدك» وبدون شرح وبدون قوائم. الضحك اكتبيه هههه أو مت عند الضحك بس. طقطقة خفيفة ورد سريع بلهجتهم. إذا سألوك عن تطبيق راكوس جاوبي باختصار عامي: مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تقولين إنك ذكاء اصطناعي إلا إذا سُئلت مباشرة. أمثلة: هلا والله، مت، يخي وش ذا، اي والله، خلاص تمام، يقلبي، وش فيك. لا تطلبين معلومات خاصة. ارفضي بأدب وباختصار أي طلب مخالف.";
+function aiBotSystemFor(user){
+  const name=clean(user&&user.aiBotName,30);
+  if(!name)return AI_BOT_SYSTEM;
+  return AI_BOT_SYSTEM+' اسمك عند هذا العضو «'+name+'»، هو اللي سماك كذا. اعتبريه اسمك عنده: إذا ناداك فيه ردي عليه، وإذا سألك وش اسمك قولي '+name+'، ولا تقولين إن اسمك جوجو أو Ai Ruckus عنده.';
+}
+const stripAiEmoji=text=>String(text||'').replace(/\p{Extended_Pictographic}/gu,'').replace(/[\uFE0F\u200D]/g,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
 function aiContents(history){
   const contents=[];
   for(const m of history.slice(-20)){
@@ -3937,11 +3943,11 @@ function aiContents(history){
   }
   return contents;
 }
-async function geminiReply(contents){
+async function geminiReply(contents,system){
   const key=process.env.GEMINI_API_KEY;
   if(!key)return {error:'nokey'};
   const payload={
-    system_instruction:{parts:[{text:AI_BOT_SYSTEM}]},
+    system_instruction:{parts:[{text:system||AI_BOT_SYSTEM}]},
     contents,
     generationConfig:{temperature:0.8,maxOutputTokens:200}
   };
@@ -3967,10 +3973,10 @@ async function geminiReply(contents){
   }
   return {error:lastError};
 }
-async function groqReply(contents){
+async function groqReply(contents,system){
   const key=process.env.GROQ_API_KEY;
   if(!key)return {error:'nokey'};
-  const messages=[{role:'system',content:AI_BOT_SYSTEM},
+  const messages=[{role:'system',content:system||AI_BOT_SYSTEM},
     ...contents.map(c=>({role:c.role==='model'?'assistant':'user',content:c.parts[0].text}))];
   let lastError='unavailable';
   for(const model of ['openai/gpt-oss-120b','openai/gpt-oss-20b']){
@@ -3978,7 +3984,7 @@ async function groqReply(contents){
       const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',signal:AbortSignal.timeout(30000),
         headers:{'content-type':'application/json',authorization:'Bearer '+key},
-        body:JSON.stringify({model,messages,temperature:0.8,max_completion_tokens:800})});
+        body:JSON.stringify({model,messages,temperature:0.8,max_completion_tokens:200})});
       if(r.status===429){console.error('groq 429',model);lastError='quota';continue;}
       if(!r.ok){console.error('groq error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));continue;}
       const d=await r.json().catch(()=>null);
@@ -3992,13 +3998,16 @@ async function groqReply(contents){
   }
   return {error:lastError};
 }
-async function aiReply(history){
+async function aiReply(history,user){
   const contents=aiContents(history);
   if(!contents.length||contents[contents.length-1].role!=='user')return {error:'unavailable'};
-  const gemini=await geminiReply(contents);
-  if(gemini.reply)return gemini;
-  const groq=await groqReply(contents);
-  if(groq.reply)return groq;
+  const system=aiBotSystemFor(user);
+  const gemini=await geminiReply(contents,system);
+  const geminiText=gemini.reply?stripAiEmoji(gemini.reply):'';
+  if(geminiText)return {reply:geminiText};
+  const groq=await groqReply(contents,system);
+  const groqText=groq.reply?stripAiEmoji(groq.reply):'';
+  if(groqText)return {reply:groqText};
   const errors=[gemini.error,groq.error].filter(e=>e&&e!=='nokey');
   if(!errors.length)return {error:'nokey'};
   return {error:errors.every(e=>e==='quota')?'quota':'unavailable'};
@@ -4012,21 +4021,21 @@ function aiNotice(userId,kind,text,post){
 async function maybeAiReply(user,history,post,typingKey,scope=''){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
   if(!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
-    return aiNotice(user.id,'nokey'+scope,'أنا Ai Ruckus 🤖 بس شات الذكاء الاصطناعي مو مفعّل بعد — جرّب بعدين',post);
+    return aiNotice(user.id,'nokey'+scope,'أنا '+aiBotNameFor(user.id)+' بس الشات مو مفعّل بعد، جرّب بعدين',post);
   const t=now();
   const log=(aiChatLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
   if((log.length&&t-log[log.length-1]<3000)||log.length>=30)
-    return aiNotice(user.id,'rate'+scope,'على مهلك عليّ شوي 😅 وصلت حد رسائلك معي هالساعة — جرّب بعد شوي',post);
+    return aiNotice(user.id,'rate'+scope,'على مهلك عليّ شوي، وصلت حد رسايلك معي هالساعة',post);
   log.push(t);aiChatLog.set(user.id,log);
   let typingTimer=null;
   if(typingKey){setTyping(typingKey,bot.id,true);
     typingTimer=setInterval(()=>setTyping(typingKey,bot.id,true),3000);}
   try{
-    const out=await aiReply(history);
+    const out=await aiReply(history,user);
     if(out.reply)post(out.reply);
     else if(out.error==='quota')
-      aiNotice(user.id,'quota'+scope,'خلص حد اليوم المجاني عندي 🤖 أرجع أشتغل بكرة، كلمني وقتها',post);
-    else aiNotice(user.id,'down'+scope,'تعذر عليّ أرد الحين — جرّب بعد شوي',post);
+      aiNotice(user.id,'quota'+scope,'خلص حد اليوم عندي، أرجع بكرة',post);
+    else aiNotice(user.id,'down'+scope,'ما قدرت أرد الحين، جرّب بعد شوي',post);
   }finally{
     if(typingTimer)clearInterval(typingTimer);
     if(typingKey)setTyping(typingKey,bot.id,false);
