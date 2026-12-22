@@ -4120,53 +4120,66 @@ function aiImageMime(buf){
     :buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff?'image/jpeg'
     :buf.subarray(0,4).toString('latin1')==='RIFF'&&buf.subarray(8,12).toString('latin1')==='WEBP'?'image/webp':'';
 }
+/* Pollinations' anonymous tier (verified live 2026-12-22): only the
+   'sana' model, image area capped at 768x768, and one request per
+   server IP about every 45s. Asking for flux/turbo, a bigger image,
+   or firing a second model right after the first returns 402/503,
+   which is exactly how image requests used to fail. */
 function aiImageDimensions(prompt){
   const ratio=aiImageAspectRatio(prompt);
-  if(ratio==='9:16')return {width:720,height:1280};
-  if(ratio==='16:9')return {width:1280,height:720};
-  if(ratio==='3:4')return {width:768,height:1024};
-  return {width:1024,height:1024};
+  if(ratio==='9:16')return {width:432,height:768};
+  if(ratio==='16:9')return {width:768,height:432};
+  if(ratio==='3:4')return {width:576,height:768};
+  return {width:768,height:768};
 }
+const aiSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function pollinationsImage(prompt){
   const {width,height}=aiImageDimensions(prompt);
   let lastError='unavailable';
-  for(const model of ['flux','turbo']){
+  for(let attempt=0;attempt<3;attempt++){
     try{
-      const params=new URLSearchParams({width:String(width),height:String(height),model,
-        seed:String(Math.floor(Math.random()*1000000000)),nologo:'true',private:'true',enhance:'true'});
+      const params=new URLSearchParams({width:String(width),height:String(height),model:'sana',
+        seed:String(Math.floor(Math.random()*1000000000))});
       const r=await fetch('https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?'+params,{
         signal:AbortSignal.timeout(90000),
         headers:{accept:'image/*','user-agent':'RuckusBot/1.0'}});
       if(!r.ok){
-        console.error('pollinations image error',model,r.status);
-        lastError=r.status===429?'quota':'unavailable';
-        if(r.status===429)break; // do not hammer the free tier with a second model
-        continue;
+        const retryAfter=Number(r.headers.get('retry-after')||0);
+        console.error('pollinations image error',r.status,'retry-after',retryAfter||'-');
+        lastError=(r.status===402||r.status===429)?'quota':'unavailable';
+        if(attempt<2&&(r.status===402||r.status===429||r.status>=500)){
+          await aiSleep(Math.min(70000,Math.max(5000,(retryAfter+2)*1000)));
+          continue;
+        }
+        break;
       }
       const declared=Number(r.headers.get('content-length')||0);
-      if(declared>6*1024*1024){console.error('pollinations image too large',model,declared);continue;}
+      if(declared>6*1024*1024){console.error('pollinations image too large',declared);break;}
       const buf=Buffer.from(await r.arrayBuffer());
       const mime=aiImageMime(buf);
       if(mime)return {image:'data:'+mime+';base64,'+buf.toString('base64'),caption:'تمام، سويتها لك'};
-      console.error('pollinations image invalid',model,r.headers.get('content-type'),buf.length);
+      console.error('pollinations image invalid',r.headers.get('content-type'),buf.length);
+      break;
     }catch(e){
-      console.error('pollinations image fetch failed',model,e.message);
+      console.error('pollinations image fetch failed',e.message);
+      if(attempt<2)await aiSleep(5000);
     }
   }
   return {error:lastError};
 }
-/* Pollinations' anonymous tier is shared by server IP, so serialize image
-   jobs (one at a time, starts at least 5s apart) and cap the waiting queue.
-   It is the only image provider. */
+/* Serialize image jobs and space their starts ~46s apart to respect
+   the anonymous per-IP pacing; retries above honour Retry-After.
+   Pollinations is the only image provider. */
 let aiImageQueue=Promise.resolve(),aiImagePending=0,aiImageLastStart=0;
 function aiGenerateImage(prompt){
   if(aiImagePending>=20)return Promise.resolve({error:'busy'});
   aiImagePending++;
   const job=async()=>{
-    const wait=Math.max(0,5000-(now()-aiImageLastStart));
-    if(wait)await new Promise(r=>setTimeout(r,wait));
+    const wait=Math.max(0,46000-(now()-aiImageLastStart));
+    if(wait)await aiSleep(wait);
     aiImageLastStart=now();
     const free=await pollinationsImage(prompt);
+    aiImageLastStart=now();
     if(free.image)return free;
     return {error:free.error==='quota'?'quota':'unavailable'};
   };
