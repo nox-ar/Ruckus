@@ -21020,14 +21020,16 @@ function sendBotChat(payload){
 }
 
 /* ===== Real-player games lobby ===== */
-let gameLobby=null,currentGame=null,gameInviteSelection=new Set(),gameInviteSearch='',gameMatch=null,gameCheckersSelected=null,gameCrazyPending=null,gameLobbySignature='';
+let gameLobby=null,currentGame=null,gameInviteSelection=new Set(),gameInviteSearch='',gameMatch=null,gameCheckersSelected=null,gameCrazyPending=null,gameLobbySignature='',gameChessSelected=null;
 const GAME_META={
   xo:{name:'إكس أو',icon:'xo',bot:'playXO()'},
   memory:{name:'الذاكرة',icon:'cards',bot:'playMemory()'},
   dice:{name:'النرد',icon:'dice',bot:'playDice()'},
   connect:{name:'أربع في صف',icon:'connect',bot:'playConnect()'},
   checkers:{name:'الداما',icon:'checkers',bot:'playCheckers()'},
-  crazy:{name:'ثمانية مجنونة',icon:'cards',bot:'playCrazyEights()'}
+  crazy:{name:'ثمانية مجنونة',icon:'cards',bot:'playCrazyEights()'},
+  rps:{name:'حجر ورقة مقص',icon:'xo',bot:'playRps()'},
+  chess:{name:'شطرنج',icon:'crown',bot:'playChess()'}
 };
 const gameScopeId=()=>isCommunityLocked()?lockedCommunityId:(gameComm?gameComm.id:null);
 async function fetchGameLobby(force=false,summary=false){
@@ -21077,7 +21079,9 @@ async function renderGames(){
     {id:'dice',cat:'Dice',icon:'dice',name:'النرد',bg:'linear-gradient(150deg,#e8762d,#7c2d12)'},
     {id:'connect',cat:'Board',icon:'connect',name:'أربع في صف',bg:'linear-gradient(150deg,#2563eb,#172554)'},
     {id:'checkers',cat:'Board',icon:'checkers',name:'الداما',bg:'linear-gradient(150deg,#9a5a2e,#3b2110)'},
-    {id:'crazy',cat:'Cards',icon:'cards',name:'ثمانية مجنونة',bg:'linear-gradient(150deg,#db2777,#500724)'}];
+    {id:'crazy',cat:'Cards',icon:'cards',name:'ثمانية مجنونة',bg:'linear-gradient(150deg,#db2777,#500724)'},
+    {id:'rps',cat:'Board',icon:'xo',name:'حجر ورقة مقص',bg:'linear-gradient(150deg,#db2777,#500724)'},
+    {id:'chess',cat:'Board',icon:'crown',name:'شطرنج',bg:'linear-gradient(150deg,#374151,#111827)'}];
   const shown=games.filter(g=>gameFilter==='All'||g.cat===gameFilter);
   view.innerHTML=(gameComm&&isCommunityLocked()?gameHeader('ألعاب '+gameComm.name,'navBack()'):topbar())
   +`<h2 class="sec">الألعاب ${icon('gamepad',18)}${gameComm?` — ألعاب مجتمع ${esc(gameComm.name)}`:''}</h2>
@@ -21264,7 +21268,7 @@ async function cancelGameInvite(id){
 function startBotGame(game){
   clearTimers();gameLobbyPollKey='';gameMatch=null;botChatOpen=false;gameChatOpen=false;gameChatDraft='';
   botChatMessages=[{id:1,authorId:0,type:'text',body:'أهلًا! أنا البوت، العب وكلمني من شات اللعبة إذا حبيت.',author:{name:'البوت'}}];
-  ({xo:playXO,memory:playMemory,dice:playDice,connect:playConnect,checkers:playCheckers,crazy:playCrazyEights}[game]||playXO)();
+  ({xo:playXO,memory:playMemory,dice:playDice,connect:playConnect,checkers:playCheckers,crazy:playCrazyEights,rps:playRps,chess:playChess}[game]||playXO)();
 }
 async function openGameMatch(id){
   recordScreen({type:'gameMatch',id,cid:isCommunityLocked()?lockedCommunityId:null});
@@ -21359,6 +21363,23 @@ function renderGameMatch(){
     <div class="row" style="justify-content:center;gap:12px"><span class="chip">نقاطك ${s.scores[me.id]||0}</span><span class="chip">الهدف ${s.target}</span><span class="chip">الخصم ${s.scores[other.id]||0}</span></div>
     <p class="muted" style="margin:12px 0">ارمِ واجمع النقاط، والـ6 يعطيك رمية إضافية</p>
     <button class="btn green" style="padding:12px 28px" ${!mine?'disabled':''} onclick="gameMove({action:'roll'})">${icon('dice',18)} ارمِ النرد</button></div>`;
+  }else if(m.game==='rps'){
+    const names={rock:'🪨 حجر',paper:'📄 ورقة',scissors:'✂️ مقص'};
+    const lr=s.lastRound;
+    board=`<div style="text-align:center;padding:14px 0">
+    <div class="row" style="justify-content:center;gap:12px"><span class="chip">نقاطك ${s.scores[me.id]||0}</span><span class="chip">الأول لـ${s.target}</span><span class="chip">الخصم ${s.scores[other.id]||0}</span></div>
+    ${lr?`<p style="margin:16px 0;font-size:calc(18px*var(--fs,1))">الجولة ${lr.round}: أنت ${names[lr.picks[me.id]]} — الخصم ${names[lr.picks[other.id]]}<br><b>${lr.winnerId===null?'تعادل':lr.winnerId===me.id?'فزت بالجولة 🎉':'خسرت الجولة'}</b></p>`:'<p class="muted" style="margin:16px 0">اختر، واختيارك مخفي عن خصمك لين يختار هو بعد</p>'}
+    ${s.myPick?`<p class="muted">اخترت ${names[s.myPick]} — بانتظار خصمك…</p>`:s.opponentPicked?'<p class="muted">خصمك اختار، دورك تختار</p>':''}
+    <div class="row" style="justify-content:center;gap:10px;margin-top:14px">${Object.keys(names).map(k=>`<button class="btn primary" style="padding:14px 18px;font-size:calc(17px*var(--fs,1))" ${!mine||s.myPick?'disabled':''} onclick="gameMove({pick:'${k}'})">${names[k]}</button>`).join('')}</div></div>`;
+  }else if(m.game==='chess'){
+    const pIndex=m.players[0].id===me.id?0:1;
+    const glyphs={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+    const legal=mine?clientChessMoves(s.board,pIndex):[];
+    const hints=gameChessSelected!==null?legal.filter(x=>x.from===gameChessSelected):[];
+    board=`<div style="display:grid;grid-template-columns:repeat(8,42px);gap:0;justify-content:center;margin:14px auto;width:fit-content;border-radius:8px;overflow:hidden">
+      ${s.board.map((v,i)=>{const r=Math.floor(i/8),c=i%8,white=v&&v===v.toUpperCase();
+        return `<button onclick="gameChessTap(${i})" style="width:42px;height:42px;font-size:30px;line-height:1;border:0;cursor:pointer;background:${gameChessSelected===i?'#22c55e':hints.some(h=>h.to===i)?'#f59e0b':(r+c)%2?'#769656':'#eeeed2'};color:${white?'#fff':'#111'};text-shadow:0 1px 2px #0008">${v?glyphs[v.toLowerCase()]:''}</button>`;}).join('')}
+    </div><p class="muted" style="text-align:center">قطعك ${pIndex===0?'البيضاء':'السوداء'} • اضغط قطعتك ثم خانة الهدف • أسر الملك يفوز، والجندي يترقى وزيرًا تلقائيًا</p>`;
   }
   view.innerHTML=gameHeader(meta.name,'navBack()',meta.icon)+`
   <div style="padding:4px 12px 26px">
@@ -21383,7 +21404,7 @@ async function gameMove(move){
   try{
     const clientMoveId='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
     const d=await post(`/api/games/matches/${matchId}/move`,{move,clientMoveId,expectedVersion:version});
-    gameMatch=d.match;gameCheckersSelected=null;gameCrazyPending=null;renderGameMatch();
+    gameMatch=d.match;gameCheckersSelected=null;gameCrazyPending=null;gameChessSelected=null;renderGameMatch();
     if(gameMatch.game==='memory'&&gameMatch.state.lastPair&&!gameMatch.state.lastPair.matched){
       const v=gameMatch.version;
       setTimeout(()=>{if(gameMatch&&gameMatch.id===matchId&&gameMatch.version===v)renderGameMatch();},1650);
@@ -21413,6 +21434,32 @@ function clientCheckersMoves(board,pIndex,onlyFrom){
     }
   }
   return caps.length?caps:steps;
+}
+function clientChessMoves(board,pIndex,onlyFrom){
+  const mine=v=>pIndex===0?v===v.toUpperCase():v===v.toLowerCase();const moves=[];
+  for(let idx=0;idx<64;idx++){if(onlyFrom!==null&&onlyFrom!==undefined&&idx!==onlyFrom)continue;
+    const v=board[idx];if(!v||!mine(v))continue;const r=Math.floor(idx/8),c=idx%8,t=v.toLowerCase();
+    const push=(rr,cc)=>{if(rr<0||rr>7||cc<0||cc>7)return false;const to=rr*8+cc,target=board[to];
+      if(target&&mine(target))return false;moves.push({from:idx,to,capture:target||''});return !target;};
+    if(t==='p'){const dir=pIndex===0?-1:1,start=pIndex===0?6:1;
+      if(r+dir>=0&&r+dir<8&&!board[(r+dir)*8+c]){moves.push({from:idx,to:(r+dir)*8+c,capture:''});
+        if(r===start&&!board[(r+2*dir)*8+c])moves.push({from:idx,to:(r+2*dir)*8+c,capture:''});}
+      for(const dc of[-1,1]){const rr=r+dir,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&board[rr*8+cc]&&!mine(board[rr*8+cc]))moves.push({from:idx,to:rr*8+cc,capture:board[rr*8+cc]});}
+    }else if(t==='n'){for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])push(r+dr,c+dc);}
+    else if(t==='k'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)push(r+dr,c+dc);}
+    else{const dirs=t==='b'?[[-1,-1],[-1,1],[1,-1],[1,1]]:t==='r'?[[-1,0],[1,0],[0,-1],[0,1]]:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for(const[dr,dc]of dirs){let rr=r+dr,cc=c+dc;while(push(rr,cc)){rr+=dr;cc+=dc;}}}}
+  return moves;
+}
+function gameChessTap(i){
+  const m=gameMatch;if(!m||m.status!=='active'||m.turn!==me.id)return;
+  const pIndex=m.players[0].id===me.id?0:1;
+  const legal=clientChessMoves(m.state.board,pIndex);
+  if(gameChessSelected!==null&&legal.some(x=>x.from===gameChessSelected&&x.to===i)){
+    const from=gameChessSelected;gameChessSelected=null;return gameMove({from,to:i});
+  }
+  if(legal.some(x=>x.from===i)){gameChessSelected=i;renderGameMatch();}
+  else toast('اختر قطعة تقدر تتحرك');
 }
 function gameCheckersTap(i){
   const m=gameMatch;if(!m||m.status!=='active'||m.turn!==me.id)return;
@@ -21445,6 +21492,60 @@ async function rematchGame(){
   gameMatch=d.match;renderGameMatch();toast('طلبت ريماتش — بانتظار موافقة الخصم');
  }catch(e){toast(e.message+' — جرّب مرة ثانية');}
  finally{gameActionBusy=false;}
+}
+function playRps(){
+  let my=0,bot=0,over=false;
+  const names={rock:'🪨 حجر',paper:'📄 ورقة',scissors:'✂️ مقص'},beats={rock:'scissors',paper:'rock',scissors:'paper'};
+  function draw(msg){
+    view.innerHTML=`<div style="padding:14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'rps',true)" style="float:right">‹ لوبي اللعبة</button>
+     <h2 style="margin:34px 0 6px">حجر ورقة مقص</h2><p class="muted">الأول لـ3 يفوز — أنت ${my} • البوت ${bot}</p>
+     <p style="margin:18px 0;font-size:calc(18px*var(--fs,1))">${msg}</p>
+     <div class="row" style="justify-content:center;gap:10px">${Object.keys(names).map(k=>`<button class="btn primary rpsPick" data-k="${k}" style="padding:14px 18px" ${over?'disabled':''}>${names[k]}</button>`).join('')}</div>
+     ${over?'<button class="btn green" style="margin-top:16px" onclick="playRps()">العب مرة ثانية</button>':''}
+     <div id="botGameChat" style="text-align:right;margin-top:18px">${botChatHtml()}</div></div>`;
+    document.querySelectorAll('.rpsPick').forEach(b=>b.onclick=()=>{
+      const mine=b.dataset.k,botPick=Object.keys(names)[Math.floor(Math.random()*3)];
+      let r='تعادل';
+      if(mine!==botPick){if(beats[mine]===botPick){my++;r='فزت بالجولة 🎉';}else{bot++;r='خسرت الجولة';}}
+      if(my>=3){over=true;r+=' — فزت بالمباراة 🏆';gameReward();}
+      else if(bot>=3){over=true;r+=' — فاز البوت';}
+      draw('أنت '+names[mine]+' — البوت '+names[botPick]+'<br><b>'+r+'</b>');
+    });
+  }
+  draw('اختر واحدًا');
+}
+function playChess(){
+  const back=['r','n','b','q','k','b','n','r'];let board=Array(64).fill(''),selected=null,over=false,msg='دورك — أنت الأبيض، أسر ملك البوت يفوز';
+  for(let c=0;c<8;c++){board[c]=back[c];board[8+c]='p';board[48+c]='P';board[56+c]=back[c].toUpperCase();}
+  const glyphs={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+  function apply(m){let v=board[m.from];board[m.from]='';if(v==='P'&&m.to<8)v='Q';if(v==='p'&&m.to>=56)v='q';board[m.to]=v;return m.capture;}
+  function draw(){
+    const legal=over?[]:clientChessMoves(board,0);
+    const hints=selected!==null?legal.filter(x=>x.from===selected):[];
+    view.innerHTML=`<div style="padding:14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'chess',true)" style="float:right">‹ لوبي اللعبة</button>
+     <h2 style="margin:34px 0 6px">شطرنج</h2><p class="muted">${msg}</p>
+     <div style="display:grid;grid-template-columns:repeat(8,42px);justify-content:center;margin:14px auto;width:fit-content;border-radius:8px;overflow:hidden">
+     ${board.map((v,i)=>{const r=Math.floor(i/8),c=i%8,white=v&&v===v.toUpperCase();
+       return `<button class="chessSq" data-i="${i}" style="width:42px;height:42px;font-size:30px;line-height:1;border:0;cursor:pointer;background:${selected===i?'#22c55e':hints.some(h=>h.to===i)?'#f59e0b':(r+c)%2?'#769656':'#eeeed2'};color:${white?'#fff':'#111'};text-shadow:0 1px 2px #0008">${v?glyphs[v.toLowerCase()]:''}</button>`;}).join('')}
+     </div>${over?'<button class="btn green" onclick="playChess()">العب مرة ثانية</button>':''}
+     <div id="botGameChat" style="text-align:right;margin-top:18px">${botChatHtml()}</div></div>`;
+    document.querySelectorAll('.chessSq').forEach(b=>b.onclick=()=>{
+      if(over)return;const i=+b.dataset.i;
+      if(selected!==null&&legal.some(x=>x.from===selected&&x.to===i)){
+        const m=legal.find(x=>x.from===selected&&x.to===i);selected=null;
+        if(apply(m)==='k'){over=true;msg='فزت — أسرت ملك البوت 🏆';gameReward();return draw();}
+        const botMoves=clientChessMoves(board,1);
+        if(!botMoves.length){over=true;msg='تعادل — البوت ما عنده حركة';return draw();}
+        const caps=botMoves.filter(x=>x.capture),pool=caps.length&&Math.random()<0.8?caps:botMoves;
+        const bm=pool[Math.floor(Math.random()*pool.length)];
+        if(apply(bm)==='K'){over=true;msg='خسرت — البوت أسر ملكك';return draw();}
+        if(!clientChessMoves(board,0).length){over=true;msg='تعادل — ما عندك حركة';return draw();}
+        msg='دورك';return draw();
+      }
+      if(legal.some(x=>x.from===i)){selected=i;draw();}
+    });
+  }
+  draw();
 }
 function playCheckers(){
   // player: p/P at bottom, cpu: c/C at top. Captures mandatory, multi-jumps, kings move one diagonal any direction.
