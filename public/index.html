@@ -9985,7 +9985,7 @@ function bindHomeBannerSwipe(){
     }
     if(e.cancelable)e.preventDefault();
     if(!reduced()){
-      const drag=Math.max(-180,Math.min(180,dx));
+      const drag=Math.max(-56,Math.min(56,dx*0.45));
       el.style.transition='none';
       el.style.transform=`translateX(${drag}px)`;
       el.style.opacity=String(1-Math.min(.3,Math.abs(drag)/600));
