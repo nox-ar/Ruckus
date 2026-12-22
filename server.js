@@ -4282,7 +4282,7 @@ function readBody(req){
   return new Promise(resolve=>{
     const chunks=[];let size=0;
     req.on('data',c=>{size+=c.length;if(size>3e6){req.destroy();return;}chunks.push(c);});
-    req.on('end',()=>{try{const d=Buffer.concat(chunks).toString('utf8');resolve(d?resolveImages(JSON.parse(d)):{});}catch(e){resolve({});}});
+    req.on('end',()=>{try{const d=Buffer.concat(chunks).toString('utf8');resolve(d?resolveImages((req.headers['content-type']||'').includes('urlencoded')?Object.fromEntries(new URLSearchParams(d)):JSON.parse(d)):{});}catch(e){resolve({});}});
   });
 }
 /* ---- Account switching: up to 5 saved accounts per device ----
@@ -5954,6 +5954,25 @@ async function api(req,res,url){
   if(route==='wallet'&&method==='GET'){
     if(needAuth())return;
     return send(res,200,{wallet:walletData(me)});
+  }
+  if(route==='gumroad/ping'&&method==='POST'){
+    const map={ypgxng:475,ecmcy:1000,rtitvx:2050,twosky:3650,ocavz:5350,qbtgl:11000,gsmkwo:1};
+    const per=String(body.product_permalink||body.permalink||'').split('/').pop();
+    const saleId=String(body.sale_id||'');
+    state.gumroadSales=state.gumroadSales||[];
+    if(!saleId||state.gumroadSales.includes(saleId))return send(res,200,{ok:true,duplicate:true});
+    const fields=body.custom_fields||{};
+    let username='';
+    try{const f=typeof fields==='string'?JSON.parse(fields):fields;username=f['Ruckus username']||Object.values(f)[0]||'';}catch(e){}
+    username=String(username||body['custom_fields[Ruckus username]']||'').trim().replace(/^@/,'');
+    const user=state.users.find(u=>u.username&&u.username.toLowerCase()===username.toLowerCase());
+    if(per==='ebatlc'){
+      if(user){user.globalPlusUntil=Math.max(now(),user.globalPlusUntil||0)+30*864e5;state.gumroadSales.push(saleId);save();}
+      return send(res,200,{ok:true,plus:!!user});
+    }
+    const coins=map[per];
+    if(coins&&user){changeCoins(user,coins,{type:'gumroad',title:'شراء عملات',description:'شراء عبر Gumroad'});state.gumroadSales.push(saleId);save();return send(res,200,{ok:true,coins});}
+    return send(res,200,{ok:true,unmatched:true,per,username});
   }
   if(route==='wallet/buy-pack'&&method==='POST'){
     if(needAuth())return;
