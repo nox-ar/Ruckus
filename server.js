@@ -4015,7 +4015,7 @@ async function groqReply(contents,system){
   const messages=[{role:'system',content:system||AI_BOT_SYSTEM},
     ...contents.map(c=>({role:c.role==='model'?'assistant':'user',content:c.parts[0].text}))];
   let lastError='unavailable';
-  for(const model of ['openai/gpt-oss-120b','openai/gpt-oss-20b']){
+  for(const model of ['llama-3.3-70b-versatile','openai/gpt-oss-120b','llama-3.1-8b-instant','openai/gpt-oss-20b']){
     try{
       const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',signal:AbortSignal.timeout(30000),
