@@ -3914,10 +3914,14 @@ function notifyRoomMessage(room,msg,author){
     if(!isRoomJoined(m.userId,room)&&(!mentioned&&!replied||roomLeftExplicitly(m.userId,room)))return;
     if(pref.notify==='mute')return;
     if(pref.notify==='mentions'&&!mentioned&&!replied)return;
-    const kind=mentioned?'mention':replied?'reply':'room-message';
-    const label=mentioned?'ذكرك':replied?'رد عليك':'كتب';
+    /* A quote reply is Push-only for the quoted member, even when the
+       same message also mentions them; a standalone mention is the
+       only chat alert that stays in the notifications list. */
+    const kind=replied?'reply':mentioned?'mention':'room-message';
+    const label=replied?'رد عليك':mentioned?'ذكرك':'كتب';
     notify(m.userId,kind,`${authorNick} ${label} في غرفة ${room.name}: ${(msg.body||'').slice(0,60)}`,'room:'+room.id+':'+msg.id,room.communityId,
-      {fromId:author.id,pushTitle:room.name,pushBody:`${authorNick}: ${(msg.body||'').slice(0,140)}`});
+      {fromId:author.id,pushTitle:room.name,pushBody:`${authorNick}: ${(msg.body||'').slice(0,140)}`,
+       pushCategory:replied&&mentioned?'mentions':undefined});
   });
 }
 
@@ -4072,7 +4076,9 @@ function sanitizeNotifyPrefs(m){
    - anything chat-related (room/DM/group messages, chat replies,
      room/DM/group/live invites and their accept/decline): Push only —
      never a row in the notifications list; they live in My Chats.
-     Only a mention stays in the list, linked to its message. */
+     Only a standalone mention stays in the list, linked to its
+     message; a quote reply stays Push-only even if it also mentions
+     the quoted member. */
 const NEVER_NOTIFY_TYPES=new Set(['join','leave']);
 const CHAT_ONLY_NOTIFY_TYPES=new Set(['room-host-transfer','room-host','room-cohost','room-kick']);
 const PUSH_ONLY_NOTIFY_TYPES=new Set(['community-notify','announcement','room-message','dm','group-message',
@@ -4213,7 +4219,7 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
   try{
     const user=userById(toId);
     if(!user||user.isTestBot){result.skipped='no-user';return result;}
-    const cat=pushCategoryOf(type);
+    const cat=PUSH_CATEGORIES.includes(opts.pushCategory)?opts.pushCategory:pushCategoryOf(type);
     if(!opts.forcePush&&sanitizePushPrefs(user.pushPrefs)[cat]===false){result.skipped='category-off';return result;}
     if(communityId&&!opts.forcePush){const m=state.memberships.find(x=>x.userId===toId&&x.communityId===communityId&&isActiveMembership(x));
       if(m){const np=sanitizeNotifyPrefs(m),grp=notifyGroupOf(type);
@@ -9233,12 +9239,15 @@ async function api(req,res,url){
       g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==me.id).forEach(m=>{
         if(eitherBlocked(me.id,m.userId))return;
         const mentioned=mentions.some(x=>x.userId===m.userId);
+        const replied=!!quote&&!quote.hidden&&quote.authorId===m.userId;
         if(m.notify==='mute'&&!mentioned)return;
-        if(m.notify==='mentions'&&!mentioned)return;
-        notify(m.userId,mentioned?'mention':'group-message',
-          mentioned?me.name+' ذكرك'+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview
+        if(m.notify==='mentions'&&!mentioned&&!replied)return;
+        notify(m.userId,replied?'reply':mentioned?'mention':'group-message',
+          replied?me.name+' رد عليك'+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview
+            :mentioned?me.name+' ذكرك'+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview
             :me.name+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview,
-          'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview});
+          'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview,
+            pushCategory:replied&&mentioned?'mentions':undefined});
       });
       save();
       if(aiBotG&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBotG.id)||(quote&&!quote.hidden&&quote.authorId===aiBotG.id))){
@@ -9251,11 +9260,13 @@ async function api(req,res,url){
           g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==aiBotG.id).forEach(m=>{
             if(eitherBlocked(aiBotG.id,m.userId))return;
             const mentioned=m.userId===me.id;
+            const replied=m.userId===msg.authorId;
             if(m.notify==='mute'&&!mentioned)return;
-            if(m.notify==='mentions'&&!mentioned)return;
-            notify(m.userId,mentioned?'mention':'group-message',
-              aiBotG.name+' رد'+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+text.slice(0,120),
-              'group:'+g.id+':'+botMsg.id,null,{fromId:aiBotG.id,pushTitle:g.name||'قروب خاص',pushBody:aiBotG.name+': '+text.slice(0,160)});
+            if(m.notify==='mentions'&&!mentioned&&!replied)return;
+            notify(m.userId,replied?'reply':mentioned?'mention':'group-message',
+              aiBotG.name+(replied?' رد عليك':' رد')+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+text.slice(0,120),
+              'group:'+g.id+':'+botMsg.id,null,{fromId:aiBotG.id,pushTitle:g.name||'قروب خاص',pushBody:aiBotG.name+': '+text.slice(0,160),
+                pushCategory:replied&&mentioned?'mentions':undefined});
           });
           save();
         },'group:'+g.id,'group'+g.id).catch(e=>console.error('ai group reply failed',e.message));
@@ -9574,14 +9585,17 @@ async function api(req,res,url){
       const ownPref=dmPref(me.id,other.id,false,scopeCid);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true,scopeCid);pf2.leftAt=0;}
       conv.messages.push(msg);
       const mentioned=mentions.some(x=>x.userId===other.id);
+      const replied=!!quote&&quote.authorId===other.id;
       const senderAvatar=pushAvatarFor(me,validCtx,other.id);
       const recipPref=dmPref(other.id,me.id,false,scopeCid);
-      if(recipPref.notify!=='mute'&&(recipPref.notify!=='mentions'||mentioned))notify(other.id,mentioned?'mention':'dm',
-        mentioned?nicknameOf(me.id,validCtx)+' ذكرك في محادثة خاصة: '+(msg.body||'').slice(0,60)
+      if(recipPref.notify!=='mute'&&(recipPref.notify!=='mentions'||mentioned||replied))notify(other.id,replied?'reply':mentioned?'mention':'dm',
+        replied?nicknameOf(me.id,validCtx)+' رد عليك في محادثة خاصة: '+(msg.body||'').slice(0,60)
+          :mentioned?nicknameOf(me.id,validCtx)+' ذكرك في محادثة خاصة: '+(msg.body||'').slice(0,60)
           :me.name+' أرسل لك رسالة خاصة',
         'dm:'+me.id+':'+msg.id,validCtx,
         {fromId:me.id,pushTitle:nicknameOf(me.id,validCtx),
          pushBody:(msg.body||'').slice(0,160),
+         pushCategory:replied&&mentioned?'mentions':undefined,
          // Android Chrome shows `icon` as the large picture and `badge`
          // as the small circle; use the sender avatar for both so the
          // app logo does not remain beside the private message.
