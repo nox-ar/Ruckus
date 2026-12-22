@@ -21183,11 +21183,11 @@ async function openGameLobby(game,keepSelection=false){
   clearTimers();gameLobbyPollKey='';currentGame=game;gameMatch=null;gameChatOpen=false;gameChatDraft='';if(!keepSelection){gameLobbyTab='play';gamePrivateOpen=false;}
   if(!keepSelection){gameInviteSelection=new Set();gameInviteSearch='';}
   view.innerHTML=gameLobbyHeader(GAME_META[game])+'<div class="card muted">جاري فتح اللوبي…</div>';
-  try{await fetchGameLobby();renderGameLobby();}
+  try{await fetchGameLobby();renderGameLobby(true);}
   catch(e){view.innerHTML=gameLobbyHeader(GAME_META[game])+`<div class="card muted">${esc(e.message)}</div>`;}
 }
-function renderGameLobby(){
-  const appEl=document.querySelector('#app');if(appEl)appEl.scrollTop=0;
+function renderGameLobby(fromTop){
+  const appEl=document.querySelector('#app');const prevScroll=appEl?appEl.scrollTop:0;if(appEl&&fromTop)appEl.scrollTop=0;
   const d=gameLobby,meta=GAME_META[currentGame],cid=gameScopeId();
   const queue=d.queue&&d.queue.game===currentGame?d.queue:null;
   const active=d.activeMatches.find(m=>m.game===currentGame);
@@ -21284,6 +21284,7 @@ function renderGameLobby(){
     <div class="gl-tabs">${tabBtn('play','العب')}${tabBtn('board','المتصدرون')}${tabBtn('how','كيف تلعب')}</div>
     ${body}
   </div>`;
+  if(appEl&&!fromTop)appEl.scrollTop=prevScroll;
   gameLobbySignature=gameLobbySig(d);
   const pollKey=currentGame+':'+(cid||'global');
   if(gameLobbyPollKey!==pollKey){
