@@ -24908,14 +24908,14 @@ function renderDeveloperSettings(){
       listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],stats:['chart',L('إحصائيات الموقع','Site statistics')],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
-      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],
+      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')]};
      const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
-       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','officialemail','teamar','emailtest','emailverify']],
+       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','officialemail','teamar','gumroadtest','emailtest','emailverify']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
        [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
@@ -25180,6 +25180,13 @@ function renderDeveloperSettings(){
        <p style="white-space:pre-wrap;margin:8px 0 0">${esc(a.message||'')}</p></div>`).join('')
       :`<p>${L('ما وصلت تقديمات بعد.','No applications yet.')}</p>`}
      </div>
+   </div>
+
+
+   <div class="dev-card" data-dev-section="gumroadtest">
+     <h2>تجربة دفع Gumroad</h2>
+     <p>منتج تجربة بـ0 ريال يعطي عملة وحدة للحساب اللي ينكتب يوزره عند الدفع، عشان نتأكد إن التوصيل شغال.</p>
+     <button class="btn gold" style="width:100%;border-radius:999px;padding:14px" onclick="window.open('https://ruckusar.gumroad.com/l/gsmkwo?wanted=true&price=0'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">ابدأ التجربة — 0 ريال</button>
    </div>
 
    <div class="dev-card danger" data-dev-section="maintenance">
