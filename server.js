@@ -25848,11 +25848,11 @@ async function serveStatic(req,res,url){
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
   const gm=publicRoute.match(/^\/game-(xo|memory|dice|connect|checkers|crazy|chess|rps)\.jpg$/);
-  if(gm){const gi=['xo','memory','dice','connect','checkers','crazy','chess','rps'].indexOf(gm[1]);if(GAME_IMGS[gi]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=86400'});return res.end(Buffer.from(GAME_IMGS[gi],'base64'));}}
-  if(publicRoute==='/ai-robot.png'&&AI_ROBOT_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=86400'});return res.end(Buffer.from(AI_ROBOT_IMG,'base64'));}
-  if(publicRoute==='/ai-wordmark.png'&&AI_WORDMARK_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=86400'});return res.end(Buffer.from(AI_WORDMARK_IMG,'base64'));}
+  if(gm){const gi=['xo','memory','dice','connect','checkers','crazy','chess','rps'].indexOf(gm[1]);if(GAME_IMGS[gi]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(GAME_IMGS[gi],'base64'));}}
+  if(publicRoute==='/ai-robot.png'&&AI_ROBOT_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(AI_ROBOT_IMG,'base64'));}
+  if(publicRoute==='/ai-wordmark.png'&&AI_WORDMARK_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(AI_WORDMARK_IMG,'base64'));}
   const pm=publicRoute.match(/^\/preview-(\d)\.jpg$/);
-  if(pm&&PREVIEWS[+pm[1]-1]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=86400'});return res.end(Buffer.from(PREVIEWS[+pm[1]-1],'base64'));}
+  if(pm&&PREVIEWS[+pm[1]-1]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(PREVIEWS[+pm[1]-1],'base64'));}
   if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'||publicRoute==='/app'||publicRoute==='/app/ios'||publicRoute==='/app/android'){
     const page=publicRoute==='/about'?aboutPage():publicRoute==='/terms'?termsPage()
       :publicRoute==='/rules'?rulesPage():publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage():publicRoute==='/app'?appPage():publicRoute==='/app/ios'?appGuidePage('ios'):publicRoute==='/app/android'?appGuidePage('android'):contactPage();
