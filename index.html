@@ -19196,9 +19196,24 @@ function blockFromGlobalProfile(uid,blocked){
 }
 
 async function deleteMyAccount(){
-  const v=prompt(L('حذف الحساب نهائي وما يرجع. اكتب DELETE للتأكيد','Deleting your account is permanent. Type DELETE to confirm'));
-  if(v!=='DELETE')return;
-  try{await post('/api/account/delete',{confirm:'DELETE'});location.reload();}catch(e){toast(e.message||'صار خطأ');}
+  openSheet(`<div style="text-align:center;padding:8px 4px">
+    <h3 style="color:#e5484d">${L('حذف حسابي','Delete my account')}</h3>
+    <p>${L('بينحذف حسابك، وعندك مهلة أسبوع كامل تسترجعه بتسجيل الدخول. بعد الأسبوع ينحذف نهائيًا.','Your account will be deleted. You have one week to restore it by signing in. After that it is permanent.')}</p>
+    <p>${L('بنرسل رمز تأكيد لإيميلك عشان نتأكد إنك راعي الحساب.','We will send a confirmation code to your email.')}</p>
+    <button class="btn red" style="width:100%" onclick="sendDeleteCode()">${L('أرسل الرمز','Send code')}</button>
+    <div id="deleteCodeBox" style="display:none;margin-top:14px">
+      <input id="deleteCode" inputmode="numeric" maxlength="6" placeholder="${L('رمز التأكيد','Confirmation code')}" style="width:100%;text-align:center;padding:14px;border-radius:14px">
+      <button class="btn red" style="width:100%;margin-top:10px" onclick="confirmDeleteAccount()">${L('تأكيد حذف الحساب','Confirm deletion')}</button>
+    </div></div>`);
+}
+async function sendDeleteCode(){
+  try{await post('/api/account/delete/code',{});document.getElementById('deleteCodeBox').style.display='block';toast(L('وصل الرمز لإيميلك','Code sent to your email'));}
+  catch(e){toast(e.message||'صار خطأ');}
+}
+async function confirmDeleteAccount(){
+  const code=document.getElementById('deleteCode').value.trim();
+  try{await post('/api/account/delete',{code});toast(L('انحذف حسابك، تقدر تسترجعه خلال أسبوع','Account deleted; restore within a week'));setTimeout(()=>location.reload(),1200);}
+  catch(e){toast(e.message||'صار خطأ');}
 }
 function globalProfileMenu(uid){
   const isMe=uid===me.id;
@@ -19219,7 +19234,7 @@ function globalProfileMenu(uid){
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()"><span class="gp-menu-ic support" aria-hidden="true">!</span><span class="gp-menu-label">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</span>${chev}</button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()"><span class="gp-menu-ic">${icon('refresh',40,'#ec4899')}</span><span class="gp-menu-label">${L('بدّل حساب','Switch account','Cambiar de cuenta')}</span>${chev}</button>
     <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="gp-menu-ic">${icon('exit',40,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="delete-account" onclick="deleteMyAccount()"><span class="gp-menu-ic">${icon('trash',40,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>`:''}`);
+    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="delete-account" style="color:#e5484d" onclick="deleteMyAccount()"><span class="gp-menu-ic">${icon('trash',40,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>`:''}`);
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function profileCardHexRgb(hex){
