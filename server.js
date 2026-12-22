@@ -3943,7 +3943,7 @@ async function geminiReply(contents){
   const payload={
     system_instruction:{parts:[{text:AI_BOT_SYSTEM}]},
     contents,
-    generationConfig:{temperature:0.8,maxOutputTokens:800}
+    generationConfig:{temperature:0.8,maxOutputTokens:200}
   };
   let lastError='unavailable';
   for(const model of ['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash']){
