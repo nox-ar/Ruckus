@@ -2494,6 +2494,9 @@ function developerData(me){
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
   return {gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,testBots:testBotsView(),stats:developerStats(),wheel:wheelSettingsView(),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
+    betaFeedback:(state.betaFeedback||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,500)
+      .map(f=>{const u=f.userId?userById(f.userId):null;return {id:f.id,name:f.name||'زائر',rating:+f.rating||0,message:f.message||'',createdAt:f.createdAt,
+        user:u?{id:u.id,name:u.name,username:u.username}:null};}),
     teamApplications:(state.teamApplications||[]).slice().sort((a,b)=>(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt)).slice(0,200)
       .map(a=>{const u=a.userId?userById(a.userId):null;return {id:a.id,email:a.email,message:a.message,
         createdAt:a.createdAt,updatedAt:a.updatedAt||a.createdAt,
