@@ -7521,7 +7521,7 @@ async function restoreNavEntry(entry){
   navRestoring=true;
   try{
     if(desc.type==='tab'){
-      if(isCommunityLocked()){exitCommunityFullscreen();navMode='global';lockedCommunityId=null;dmContext=null;gameComm=null;curComm=null;}
+      if(isCommunityLocked()){exitCommunityFullscreen();navMode='global';lockedCommunityId=null;dmContext=null;gameComm=null;curComm=null;if(me)heartbeatBeat({presence:true});}
       tab=desc.tab;syncGlobalNav();
       await ({discover:renderDiscover,communities:renderCommunities,chats:renderChats,games:renderGames,store:renderStore}[desc.tab]||renderDiscover)();
     }
@@ -7619,16 +7619,18 @@ function enterCommunityMode(c){
     navStack=prefix;dmContext=null;gameComm=null;
     try{history.pushState({saudiminoCommunityLock:c.id},'',location.href);}catch(e){}}
   syncGlobalNav();requestCommunityFullscreen();
-  if(switching&&me){setTimeout(()=>heartbeatBeat(),0);setTimeout(()=>{if(isCommunityLocked()&&lockedCommunityId===c.id&&typeof prepareDrawer==='function')prepareDrawer(c.id);},700);}
+  if(switching&&me){heartbeatBeat({presence:true});setTimeout(()=>{if(isCommunityLocked()&&lockedCommunityId===c.id&&typeof prepareDrawer==='function')prepareDrawer(c.id);},700);}
   return true;
 }
 function exitCommunityMode(nextTab='discover',reason=''){
   exitCommunityFullscreen();
-  if(me)setTimeout(()=>heartbeatBeat(),0);
   navMode='global';lockedCommunityId=null;dmContext=null;gameComm=null;curComm=null;gameMatch=null;currentGame=null;resetNavToTab(nextTab);
   closeDrawer();closeSheet();closeChatProfile();syncGlobalNav();
  if(reason)toast(reason);
   setTab(nextTab,true);
+  // Presence leaves the community with the member: report global mode
+  // at once instead of waiting for the next 15s beat.
+  if(me)heartbeatBeat({presence:true});
 }
 function guardGlobalNavigation(){
   if(!isCommunityLocked())return false;
@@ -7974,9 +7976,12 @@ const heartbeatSession=(function(){
   }catch(e){return Math.random().toString(36).slice(2)+Date.now().toString(36);}
 })();
 ['pointerdown','keydown','touchstart','scroll','input'].forEach(ev=>window.addEventListener(ev,()=>{lastInteractAt=Date.now();},{passive:true}));
-let hbTimer=null,hbInFlight=false;
+let hbTimer=null,hbInFlight=false,hbQueuedPresence=false;
 async function heartbeatBeat(opts={}){
-  if(!me||hbInFlight)return null;
+  if(!me)return null;
+  // A community enter/exit during an in-flight beat must not be lost
+  // until the next interval: queue one follow-up with the new place.
+  if(hbInFlight){if(opts.presence)hbQueuedPresence=true;return null;}
   hbInFlight=true;
   try{
     const payload={communityId:isCommunityLocked()?lockedCommunityId:null,
@@ -7991,7 +7996,7 @@ async function heartbeatBeat(opts={}){
     }else d=await post('/api/heartbeat',payload);
     if(d&&d.credited>0)onMinutesCredited(d);if(d&&Array.isArray(d.peakParties)&&d.peakParties.length&&me){me.pendingPeakParties=d.peakParties;checkPendingPeakParties();}
     return d;
-  }catch(e){return null;}finally{hbInFlight=false;}
+  }catch(e){return null;}finally{hbInFlight=false;if(hbQueuedPresence){hbQueuedPresence=false;if(me)heartbeatBeat({presence:true});}}
 }
 function startHeartbeat(){
   if(!me||hbTimer)return;
