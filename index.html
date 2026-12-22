@@ -283,10 +283,10 @@ html.ruckus-test .official-chip{background:linear-gradient(135deg,#f5c542,#eab30
 .comm-id-logo .comm-card-logo{position:relative;top:auto;inset-inline-start:auto;display:block;box-shadow:0 3px 8px #0005}
 .comm-id-logo img{width:100%;height:100%;object-fit:cover;display:block}
 .comm-ai-btn{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:0 0 6px;cursor:pointer;color:#fff;font:inherit;position:relative;z-index:1}
-.comm-ai-btn img{width:60px;height:auto;object-fit:contain;filter:drop-shadow(0 3px 6px #0008);animation:aiRobotBob 2.6s ease-in-out infinite;transform-origin:50% 85%}
+.comm-ai-btn img.ai-robot{width:60px;height:auto;object-fit:contain;filter:drop-shadow(0 3px 6px #0008);animation:aiRobotBob 2.6s ease-in-out infinite;transform-origin:50% 85%}
 @keyframes aiRobotBob{0%,100%{transform:translateY(0) rotate(-3deg)}30%{transform:translateY(-5px) rotate(3deg)}55%{transform:translateY(0) rotate(0) scale(1.04)}75%{transform:translateY(-3px) rotate(-2deg)}}
-@media (prefers-reduced-motion:reduce){.comm-ai-btn img{animation:none}}
-.comm-ai-btn span{font-size:12px;font-weight:800;text-shadow:0 1px 4px #000a}
+@media (prefers-reduced-motion:reduce){.comm-ai-btn img.ai-robot{animation:none}}
+.comm-ai-btn img.ai-wordmark{width:72px;height:auto;object-fit:contain;filter:drop-shadow(0 2px 4px #000a)}
 .comm-id-name-wrap{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:7px;flex:1;min-width:0;padding-bottom:10px}
 .comm-id-name{font-size:calc(21px*var(--fs,1));font-weight:900;line-height:1.2;text-shadow:0 3px 14px #000c;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .comm-id-name-line{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
@@ -12483,7 +12483,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
       <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15)}</span>`:''}</div></div>
-      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)} 🤖" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img src="/ai-robot.png?v=1" alt=""><span>${esc(boot.aiBot.name)} 🤖</span></button>`:''}
+      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)} 🤖" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img class="ai-robot" src="/ai-robot.png?v=1" alt=""><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
       <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
