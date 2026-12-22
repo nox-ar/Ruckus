@@ -5468,7 +5468,9 @@ async function api(req,res,url){
     if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
     me.deletedAt=now();
     state.sessions=state.sessions.filter(x=>x.userId!==me.id);
+    const rest=savedSessions(req).filter(x=>x.user.id!==me.id);
     save();
+    if(rest.length)return send(res,200,{ok:true,user:publicUser(rest[0].user,rest[0].user.id)},sessionCookies(rest.map(x=>x.token),rest[0].token));
     return send(res,200,{ok:true,user:null},{'Set-Cookie':['sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax','sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']});
   }
   if(route==='logout'&&method==='POST'){
