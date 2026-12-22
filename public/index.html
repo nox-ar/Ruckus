@@ -19199,8 +19199,8 @@ async function deleteMyAccount(){
   openSheet(`<div style="text-align:center;padding:8px 4px">
     <h3 style="color:#e5484d">${L('هل أنت متأكد؟','Are you sure?')}</h3>
     <p>${L('تبغى تكمل عملية حذف حسابك؟','Do you want to continue deleting your account?')}</p>
-    <button class="btn red" style="width:100%" onclick="deleteAccountPage()">${L('إكمال العملية','Continue')}</button>
-    <button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
+    <button class="btn red" style="border-radius:8px" style="width:100%" onclick="deleteAccountPage()">${L('إكمال العملية','Continue')}</button>
+    <button class="btn" style="width:100%;margin-top:10px;border-radius:8px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
 }
 function deleteAccountPage(){
   closeSheet();
@@ -19209,11 +19209,11 @@ function deleteAccountPage(){
   ov.innerHTML=`<button onclick="document.getElementById('deletePage').remove()" style="background:none;border:0;color:inherit;font-size:22px">‹</button>
     <h2 style="color:#e5484d;text-align:center">${L('حذف الحساب','Delete account')}</h2>
     <p style="text-align:center">${L('اكتب الإيميل المرتبط بحسابك وبنرسل لك كود توثيق','Enter the email linked to your account and we will send a code')}</p>
-    <input id="deleteEmail" type="email" placeholder="${L('الإيميل','Email')}" style="width:100%;padding:15px;border-radius:14px;margin:14px 0">
-    <button class="btn red" style="width:100%" onclick="sendDeleteCode()">${L('أرسل الكود','Send code')}</button>
+    <input id="deleteEmail" type="email" placeholder="${L('الإيميل','Email')}" style="width:100%;padding:15px;border-radius:8px;margin:14px 0">
+    <button class="btn red" style="border-radius:8px" style="width:100%" onclick="sendDeleteCode()">${L('أرسل الكود','Send code')}</button>
     <div id="deleteCodeBox" style="display:none;margin-top:18px">
-      <input id="deleteCode" inputmode="numeric" maxlength="6" placeholder="${L('كود التوثيق','Verification code')}" style="width:100%;text-align:center;padding:15px;border-radius:14px">
-      <button class="btn red" style="width:100%;margin-top:12px" onclick="confirmDeleteAccount()">${L('حذف الحساب','Delete account')}</button>
+      <input id="deleteCode" inputmode="numeric" maxlength="6" placeholder="${L('كود التوثيق','Verification code')}" style="width:100%;text-align:center;padding:15px;border-radius:8px">
+      <button class="btn red" style="border-radius:8px" style="width:100%;margin-top:12px" onclick="confirmDeleteAccount()">${L('حذف الحساب','Delete account')}</button>
     </div>`;
   document.body.appendChild(ov);
 }
@@ -20029,8 +20029,8 @@ async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;aw
 function doLogout(){
   openSheet(`<div style="text-align:center;padding:8px 4px">
     <h3>${L('تأكيد تسجيل الخروج؟','Log out?')}</h3>
-    <button class="btn red" style="width:100%" onclick="closeSheet();doLogoutNow()">${L('تسجيل الخروج','Log out')}</button>
-    <button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
+    <button class="btn red" style="border-radius:8px" style="width:100%" onclick="closeSheet();doLogoutNow()">${L('تسجيل الخروج','Log out')}</button>
+    <button class="btn" style="width:100%;margin-top:10px;border-radius:8px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
 }
 async function doLogoutNow(){
   stopHeartbeat();await heartbeatBeat({visible:true});
