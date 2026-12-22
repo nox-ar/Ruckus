@@ -21643,13 +21643,6 @@ function renderWallet(){
      <button onclick="walletPage='subscriptions';renderWallet()"><span class="wallet-tab-ic green">${icon('refresh',24)}</span>Subscriptions</button>
      <button onclick="walletPage='history';renderWallet()"><span class="wallet-tab-ic blue">${icon('history',24)}</span>History</button>
    </div>
-   ${w.canMintCoins?`<div class="wallet-owner">
-     <b>${icon('coins',20)} ${L('زيادة عملاتي','Add to my coins')}</b>
-     <p>${L('أداة خاصة بحسابك: أضف أي مبلغ موجب تختاره إلى رصيدك، وتنحفظ الحركة في History.','A private tool for your account: add any positive amount you choose to your balance. The entry is saved in History.')}</p>
-     <div class="wallet-owner-row">
-       <input id="ownerMintAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="${L('المبلغ','Amount')}" aria-label="${L('مبلغ العملات','Coin amount')}">
-       <button class="wallet-owner-btn" onclick="walletOwnerMint()">${L('إضافة','Add')}</button>
-     </div></div>`:''}
    <div class="wallet-section-title">Earn Coins</div>
    ${earnRow(L('عجلة الحظ اليومية','Daily lucky wheel'),L('لفة واحدة كل يوم وجوائز ريالات وشعبية','One spin a day for coin and popularity prizes'),e.wheel&&e.wheel.unlimited?L('لانهائية ∞','Unlimited ∞'):e.wheel&&e.wheel.spinsAvailable?e.wheel.spinsAvailable+' '+L('لفة متاحة','spin available'):L('رجع بكرة','Come back tomorrow'),'openWheel(isCommunityLocked()?lockedCommunityId:null)',L('العب','Spin'),!(e.wheel&&e.wheel.spinsAvailable))}
    ${earnRow('Check in to communities','Earn 10 coins per community',e.checkinDone+'/'+e.checkinTotal+' today','walletCheckinAll()',e.checkinTotal&&e.checkinDone>=e.checkinTotal?'Done':'Check in',!e.checkinTotal||e.checkinDone>=e.checkinTotal)}
