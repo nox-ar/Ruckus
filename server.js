@@ -5199,7 +5199,8 @@ function appVersion(){
 function indexHtml(version){
   let raw=fs.readFileSync(path.join(PUBLIC_DIR,'index.html'),'utf8');
   if(appIdentity()==='legacy'){
-    raw=raw.replace('<title>Ruckus</title>','<title>Saudimino</title>')
+    raw=raw.replace(/<title>Ruckus[^<]*<\/title>/,'<title>Saudimino | تطبيق منتديات ومجتمعات عربية ودردشة</title>')
+      .replace(/Ruckus \(راكوس\)/g,'Saudimino').replace(/Ruckus راكوس/g,'Saudimino')
       .replace('name="apple-mobile-web-app-title" content="Ruckus"','name="apple-mobile-web-app-title" content="Saudimino"')
       .replace(/content="Ruckus"/g,'content="Saudimino"')
       .replace(/Ruckus — /g,'Saudimino — ')
@@ -10712,7 +10713,7 @@ function privacyPage(lang){
     home:'العودة إلى Saudimino',other:'English',otherHref:'/privacy?lang=en'
   };
   return `<!DOCTYPE html><html lang="${en?'en':'ar'}" dir="${en?'ltr':'rtl'}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title><meta name="description" content="${t.intro}"><link rel="canonical" href="/privacy"><meta property="og:type" content="website"><meta property="og:title" content="${t.title}"><meta property="og:description" content="${t.intro}"><meta property="og:url" content="/privacy">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title><meta name="description" content="${t.intro}"><link rel="canonical" href="https://ruckusar.site/privacy"><meta property="og:type" content="website"><meta property="og:title" content="${t.title}"><meta property="og:description" content="${t.intro}"><meta property="og:url" content="https://ruckusar.site/privacy"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">
 <style>body{margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:26px 18px 44px}.logo{width:72px;height:72px;margin:8px auto 10px;border-radius:50%;
 border:5px solid #2ea6ff;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:#fff;
@@ -10734,7 +10735,7 @@ a{color:#2ea6ff;font-weight:700;text-decoration:none}</style></head><body><div c
 // name stays "Saudimino" in the source strings and brandText() maps
 // it to Ruckus (or keeps the legacy identity) at serve time, exactly
 // like /privacy. No member content is exposed here.
-const PUBLIC_PATHS=['/about','/terms','/rules','/privacy','/contact','/team-ar','/beta','/app'];
+const PUBLIC_PATHS=['/','/about','/app','/app/ios','/app/android','/terms','/rules','/privacy','/contact','/team-ar','/beta'];
 function publicNav(current){
   const items=[['/about','عن التطبيق'],['/terms','الشروط'],['/rules','قواعد المحتوى'],['/privacy','الخصوصية'],['/contact','تواصل معنا']];
   return '<nav class="nav">'+items.map(([h,l])=>'<a href="'+h+'"'+(h===current?' aria-current="page" class="on"':'')+'>'+l+'</a>').join('')+'</nav>';
@@ -10744,9 +10745,14 @@ function publicPage(path,title,desc,body){
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
   +'<meta name="viewport" content="width=device-width, initial-scale=1">'
   +'<title>'+title+'</title><meta name="description" content="'+desc+'">'
-  +'<link rel="canonical" href="'+path+'">'
-  +'<meta property="og:type" content="website"><meta property="og:title" content="'+title+'">'
-  +'<meta property="og:description" content="'+desc+'"><meta property="og:url" content="'+path+'">'
+  +'<meta name="keywords" content="Saudimino, منتديات ومجتمعات عربية, مجتمعات عربية, منتديات عربية, Community, Arabic Community, دردشة عربية, أمينو, Amino, Anarchy, Ducks, كيودو">'
+  +'<meta name="robots" content="index,follow,max-image-preview:large">'
+  +'<link rel="canonical" href="https://ruckusar.site'+path+'">'
+  +'<meta property="og:type" content="website"><meta property="og:site_name" content="Saudimino"><meta property="og:title" content="'+title+'">'
+  +'<meta property="og:description" content="'+desc+'"><meta property="og:url" content="https://ruckusar.site'+path+'">'
+  +'<meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">'
+  +'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+title+'">'
+  +'<meta name="twitter:description" content="'+desc+'"><meta name="twitter:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">'
   +'<meta name="theme-color" content="#2563eb">'
   +'<style>*{box-sizing:border-box}body{margin:0;background:#eef3ff;color:#14213d;'
   +'font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.95}'
@@ -10779,8 +10785,8 @@ function publicPage(path,title,desc,body){
   +'<footer>Saudimino — مجتمعات عربية وإنجليزية وإسبانية</footer></div></body></html>';
 }
 function aboutPage(){
-  return publicPage('/about','عن Saudimino — تطبيق مجتمعات',
-  'Saudimino تطبيق مجتمعات عربي يصنع فيه الأعضاء مجتمعاتهم بأنفسهم: منشورات وويكي ودردشات وغرف مشاهدة وصوتية وشعبية ولفلات.',
+  return publicPage('/about','عن Saudimino — منتديات ومجتمعات عربية ودردشة',
+  'Saudimino تطبيق منتديات ومجتمعات عربية ودردشة مستقل (Arabic Community) لمن يبحث عن تجربة شبيهة بأمينو (Amino) وAnarchy وDucks وكيودو: منشورات وويكي وغرف شات وصوت ومشاهدة وألعاب وشعبية ولفلات.',
   '<h1>عن Saudimino</h1>'
   +'<p>Saudimino تطبيق مجتمعات على الويب بروح تطبيقات المجتمعات المعروفة، لكن بهوية عربية أولًا: '
   +'المجتمعات يصنعها المستخدمون بأنفسهم حول اهتماماتهم، ولكل مجتمع صفحاته ودردشاته وقواعده وقادته. '
@@ -10793,6 +10799,8 @@ function aboutPage(){
   +'<li><b>أدوار وإشراف:</b> لكل مجتمع وكيل وقادة ومنسقون يديرونه من لوحة RCM: صفحات المجتمع وقواعده وبثوثه وفعالياته وإحصائياته، مع تحذير وكتم وحظر وبلاغات وطعون.</li>'
   +'<li><b>بروفايل ومتجر:</b> بروفايل عالمي وبروفايل لكل مجتمع، إطارات وفقاعات شات وملصقات مخصصة وعجلة حظ يومية وعملة الريال داخل التطبيق.</li>'
   +'<li><b>ثيمات:</b> خمسة ثيمات ملونة للتطبيق يختار منها العضو ما يناسبه، ولغة تطبيق مستقلة عن قسم اللغة.</li></ul>'
+  +'<h2>تبحث عن تطبيق مثل أمينو أو Anarchy أو Ducks أو كيودو؟</h2>'
+  +'<p>إذا كنت تحب فكرة المنتديات والمجتمعات (Community) في أمينو وAnarchy وDucks وكيودو، فـSaudimino يقدم تجربة عربية مستقلة بروح مشابهة: مجتمع لكل اهتمام، منشورات وويكي ودردشات وشعبية ولفلات وأدوار إشراف. Saudimino تطبيق مستقل وليس تابعًا لأي من تلك التطبيقات ولا يمثلها.</p>'
   +'<h2>لمن التطبيق؟</h2>'
   +'<p>لأي شخص يبغى مجتمعًا صغيرًا حول اهتمامه — ألعاب، أنمي، كورة، دراسة، أو مدينته — يديره بنفسه '
   +'بدل ما يضيع في منصات ضخمة. الدخول بالإيميل (Gmail) أو بحساب Google، والتطبيق يعمل من المتصفح '
@@ -10937,7 +10945,7 @@ function betaPage(){
 }
 function appPage(){
   const caps=['اكتشف مجتمعك','أنشئ مجتمعك','العب مع أصدقائك','ميّز حسابك'];
-  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>تثبيت Ruckus</title><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png?v=2"><meta name="apple-mobile-web-app-capable" content="yes">'
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>تثبيت Ruckus — تطبيق منتديات ومجتمعات عربية</title><meta name="description" content="ثبّت Ruckus على جوالك: تطبيق منتديات ومجتمعات عربية ودردشة مستقل (Arabic Community) بتجربة شبيهة بأمينو وAnarchy وDucks وكيودو."><meta name="keywords" content="Ruckus, منتديات ومجتمعات عربية, Community, أمينو, Amino, Anarchy, Ducks, كيودو"><link rel="canonical" href="https://ruckusar.site/app"><meta property="og:type" content="website"><meta property="og:title" content="تثبيت Ruckus — منتديات ومجتمعات عربية"><meta property="og:description" content="ثبّت تطبيق Ruckus للمجتمعات والدردشة على الآيفون أو الأندرويد."><meta property="og:url" content="https://ruckusar.site/app"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png?v=2"><meta name="apple-mobile-web-app-capable" content="yes">'
   +'<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">'
   +'<style>*{box-sizing:border-box;margin:0}body{background:#1d4ed8;color:#fff;font-family:Tajawal,sans-serif;line-height:1.6}main{max-width:440px;margin:auto;padding:32px 16px 0;text-align:center}.logo{width:110px;height:110px;object-fit:cover;clip-path:inset(8% round 8px);transform:rotate(-4deg)}h1{font-size:36px;font-weight:900;margin-top:6px}p{font-size:18px;font-weight:700}.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:16px;border-radius:8px;font:900 20px Tajawal,sans-serif;text-decoration:none;cursor:pointer;border:2px solid #fff}.ios{background:#fff;color:#1d4ed8}.android{background:transparent;color:#fff}.sheet{background:#fff;border-radius:8px 8px 0 0;margin:28px -16px 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{background:#eef2ff;border-radius:8px;overflow:hidden}figcaption{font-weight:900;font-size:16px;color:#1d4ed8;padding:10px 6px}figure img{width:100%;display:block}</style></head><body><main>'
   +'<img class="logo" src="/icon-192.png?v=2" alt="Ruckus"><h1>Ruckus</h1><p>ثبّت التطبيق على جوالك</p>'
@@ -10949,7 +10957,7 @@ function appPage(){
 function appGuidePage(kind){
   const ios=kind==='ios';
   const steps=ios?[['افتح الموقع من Safari','🧭','ruckusar.site'],['اضغط زر المشاركة','⬆','مشاركة'],['اختر «إضافة إلى الشاشة الرئيسية»','＋','إضافة إلى الشاشة الرئيسية'],['اضغط «إضافة»','','إضافة']]:[['اضغط زر «تثبيت التطبيق»','⬇','تثبيت التطبيق'],['أو افتح قائمة المتصفح','⋮','قائمة المتصفح'],['اختر «تثبيت التطبيق»','⬇','تثبيت التطبيق']];
-  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'</title><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png?v=2">'
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'</title><meta name="description" content="طريقة تثبيت Ruckus، تطبيق المنتديات والمجتمعات العربية والدردشة، على جوالك خطوة بخطوة."><link rel="canonical" href="https://ruckusar.site/app/'+(ios?'ios':'android')+'"><meta property="og:type" content="website"><meta property="og:title" content="تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'"><meta property="og:url" content="https://ruckusar.site/app/'+(ios?'ios':'android')+'"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png?v=2">'
   +'<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet"><style>*{box-sizing:border-box;margin:0}body{background:#1d4ed8;color:#fff;font-family:Tajawal,sans-serif;line-height:1.6;min-height:100vh;overflow-x:hidden}main{max-width:440px;margin:auto;padding:32px 16px 0;text-align:center;display:flex;flex-direction:column;min-height:100vh;overflow-x:hidden}.logo{width:100px;height:100px;object-fit:cover;clip-path:inset(8% round 8px);transform:rotate(-4deg);margin:auto}h1{font-size:30px;font-weight:900;margin:10px 0 24px}.sheet{background:#fff;color:#172554;border-radius:8px 8px 0 0;margin:0 -16px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));flex:1;display:block;text-align:right}.step{display:flex;gap:14px;width:100%}.num{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#1d4ed8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}.line{width:2px;background:#dbeafe;margin:4px auto;flex:1;min-height:22px}.rail{display:flex;flex-direction:column;align-items:center}.body{flex:1;min-width:0;padding-bottom:18px}.body b{font-size:20px}.pill{margin-top:10px;background:#eef2ff;border-radius:8px;padding:13px 16px;font-weight:800;display:flex;justify-content:space-between}.pill.blue{background:#1d4ed8;color:#fff;justify-content:center;gap:10px}.back{margin-top:auto;display:block;padding:15px;border:2px solid #dbeafe;border-radius:8px;color:#1d4ed8;text-decoration:none;font-weight:900;font-size:18px;text-align:center}</style></head><body><main>'
   +'<img class="logo" src="/icon-192.png?v=2" alt="Ruckus"><h1>تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'</h1><div class="sheet">'
   +steps.map((st,i)=>'<div class="step"><div class="rail"><div class="num">'+(i+1)+'</div>'+(i<steps.length-1?'<div class="line"></div>':'')+'</div><div class="body"><b>'+st[0]+'</b>'+(st[1]?'<div class="pill'+((i===0&&!ios)||(i===3&&ios)?' blue':'')+'"><span>'+st[2]||st[0]+'</span><span>'+st[1]+'</span></div>':'')+'</div></div>').join('')
@@ -10963,13 +10971,13 @@ function publicOrigin(req){
 function robotsTxt(req){
   const o=publicOrigin(req);
   return 'User-agent: *\n'
-    +'Allow: /about\nAllow: /terms\nAllow: /rules\nAllow: /privacy\nAllow: /contact\nAllow: /team-ar\n'
+    +'Allow: /$\nAllow: /about\nAllow: /app\nAllow: /app/ios\nAllow: /app/android\nAllow: /terms\nAllow: /rules\nAllow: /privacy\nAllow: /contact\nAllow: /team-ar\nAllow: /beta\n'
     +'Disallow: /api/\nDisallow: /c/\n'
     +(o?'\nSitemap: '+o+'/sitemap.xml\n':'');
 }
 function sitemapXml(req){
   const o=publicOrigin(req);
-  const urls=PUBLIC_PATHS.map(p=>'  <url><loc>'+o+p+'</loc><changefreq>monthly</changefreq></url>').join('\n');
+  const urls=PUBLIC_PATHS.map(p=>'  <url><loc>'+o+p+'</loc><changefreq>'+(p==='/'||p==='/about'||p==='/app'?'weekly':'monthly')+'</changefreq><priority>'+(p==='/'?'1.0':p==='/about'||p==='/app'?'0.9':'0.6')+'</priority></url>').join('\n');
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     +'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls+'\n</urlset>\n';
 }
