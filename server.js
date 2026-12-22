@@ -9877,7 +9877,7 @@ function appPage(){
   +'<button id="install">تثبيت التطبيق</button><div class="grid">'+caps.map((c,i)=>'<figure><figcaption>'+c+'</figcaption><div><img src="/preview-'+(i+1)+'.jpg?v=2" alt="'+c+'"></div></figure>').join('')+'</div>'
   +'<section id="ios"><h2>للآيفون (من Safari)</h2><ol><li>اضغط زر المشاركة</li><li>اختر «إضافة إلى الشاشة الرئيسية»</li><li>اضغط «إضافة»</li></ol></section>'
   +'<section id="android"><h2>للأندرويد</h2><ol><li>اضغط «تثبيت التطبيق» فوق</li><li>أو افتح قائمة المتصفح ⋮ واختر «تثبيت التطبيق»</li></ol></section></main>'
-  +'<script>let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e});document.getElementById("install").onclick=()=>{if(ev){ev.prompt();ev=null;return}const id=/iphone|ipad|ipod/i.test(navigator.userAgent)?"ios":"android";location.hash=id;document.getElementById(id).scrollIntoView({behavior:"smooth"})};if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script></body></html>';
+  +'<script>let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e});document.getElementById("install").onclick=()=>{if(ev){ev.prompt();ev=null;return}if(/iphone|ipad|ipod/i.test(navigator.userAgent)){location.hash="ios";document.getElementById("ios").scrollIntoView({behavior:"smooth"})}else location.href="/"};if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script></body></html>';
 }
 function publicOrigin(req){
   const proto=String(req.headers['x-forwarded-proto']||'https').split(',')[0].trim()||'https';
