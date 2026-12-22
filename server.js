@@ -1795,7 +1795,7 @@ function supportEmailHtml({heading,subheading,code,rows,detailsLabel,details,but
 // blue Ruckus header with the real logo, type label, greeting, body,
 // contact-type box, visit button and staff signature. Same Gmail
 // dark-mode hardening as the support emails.
-const OFFICIAL_EMAIL_TYPES={collab:'عرض تعاون',job:'عرض وظيفة',free:'إيميل رسمي'};
+const OFFICIAL_EMAIL_TYPES={collab:'عرض تعاون',job:'رسالة من فريق Ruckus',free:'إيميل رسمي'};
 const officialEmailRate=new Map(); // developer id -> [timestamps]
 function officialEmailRateOk(id){
   const t=now(),arr=(officialEmailRate.get(id)||[]).filter(x=>t-x<3600e3);
