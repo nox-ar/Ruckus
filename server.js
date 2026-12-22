@@ -482,8 +482,8 @@ const STORE = [
   {id:'effect-fire',kind:'effect',name:'تأثير ناري',price:110,css:'text-shadow:0 0 6px #ffb300,0 0 14px #ff7a18,0 0 22px #ff3d0088'},
   {id:'set-sky',kind:'set',name:'مجموعة السماء',price:150,featured:true,parts:{frame:'frame-neon',bubble:'bubble-sky',style:'style-neon',effect:'effect-neon'}},
   {id:'set-royal',kind:'set',name:'المجموعة الملكية',price:220,parts:{frame:'frame-gold',bubble:'bubble-night',style:'style-gold',effect:'effect-sparkle'}},
-  {id:'frame-plus',kind:'frame',name:'إطار Saudimino+ الحصري',price:0,plus:true,css:'0 0 0 3px #f5d90a,0 0 0 6px #7c3aed,0 0 18px #f5d90aaa'},
-  {id:'bubble-plus',kind:'bubble',name:'فقاعة Saudimino+ الحصرية',price:0,plus:true,css:'background:linear-gradient(135deg,#7c3aed,#2a1e63);color:#fff;border:1.5px solid #f5d90a;box-shadow:0 0 14px #f5d90a66'},
+  {id:'frame-plus',kind:'frame',name:'إطار Ruckus+ الحصري',price:0,plus:true,css:'0 0 0 3px #f5d90a,0 0 0 6px #7c3aed,0 0 18px #f5d90aaa'},
+  {id:'bubble-plus',kind:'bubble',name:'فقاعة Ruckus+ الحصرية',price:0,plus:true,css:'background:linear-gradient(135deg,#7c3aed,#2a1e63);color:#fff;border:1.5px solid #f5d90a;box-shadow:0 0 14px #f5d90a66'},
 ];
 const PLUS_PLAN={price:500,days:30};
 // Boost milestone frames: unlocked per community by its total boosts.
@@ -657,12 +657,12 @@ function findStickerForUser(me,id){
   return STICKERS.find(x=>x.id===id)||null;
 }
 const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
-// Saudimino+ includes ONE free streak repair per subscription period:
+// Ruckus+ includes ONE free streak repair per subscription period:
 // the free repair is keyed to the current plusUntil, so renewing (which
 // extends plusUntil) grants a fresh free repair, and using it in any
 // community consumes it for the whole account until the next renewal.
 const plusStreakRepairFreeAvailable=u=>isPlus(u)&&(+u.plusStreakRepairFreeUsedFor||0)!==(+u.plusUntil||0);
-// The Saudimino+ frame is only visible while the subscription is active.
+// The Ruckus+ frame is only visible while the subscription is active.
 // A community frame of 'none' is an explicit "no frame here" choice and
 // must not fall back to the global frame (that fallback made the frame
 // stick on the profile after choosing "none" in Edit Profile).
@@ -1144,11 +1144,11 @@ function ensureRooms(c){
   // Only the seeded Saudi community keeps its admin/support rooms; rooms
   // that already exist elsewhere are never deleted here.
   const want=c.official==='es'
-    ? [['Chat oficial','El chat principal de la comunidad','chat'],['Anuncios oficiales','Anuncios del equipo de Saudimino','admin'],['Soporte','Contacta con el equipo de Saudimino','support']]
+    ? [['Chat oficial','El chat principal de la comunidad','chat'],['Anuncios oficiales','Anuncios del equipo de Ruckus','admin'],['Soporte','Contacta con el equipo de Ruckus','support']]
     : c.official==='en'
-    ? [['Official Chat','The main community chat','chat'],['Official Announcements','Announcements from the Saudimino team','admin'],['Support','Contact the Saudimino team','support']]
+    ? [['Official Chat','The main community chat','chat'],['Official Announcements','Announcements from the Ruckus team','admin'],['Support','Contact the Ruckus team','support']]
     : c.official==='ar'
-    ? [['الدردشة الرسمية','الدردشة الرئيسية للمنتدى الرسمي','chat'],['الإعلانات الرسمية','إعلانات فريق Saudimino','admin'],['الدعم الفني','تواصل مع فريق Saudimino','support']]
+    ? [['الدردشة الرسمية','الدردشة الرئيسية للمنتدى الرسمي','chat'],['الإعلانات الرسمية','إعلانات فريق Ruckus','admin'],['الدعم الفني','تواصل مع فريق Ruckus','support']]
     : c.saudi
     ? [['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat'],['الإعلانات الإدارية','إعلانات إدارة المجتمع','admin'],['الدعم الفني','تواصل مع إدارة المجتمع','support']]
     : [['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat']];
@@ -1159,7 +1159,7 @@ function ensureRooms(c){
 function seed(){
   let c = state.communities.find(x=>x.name==='السعودية');
   if(!c){
-    c={id:++state.seq.community,name:'السعودية',slug:'saudi-arabia',tagline:'مجتمع السعوديين في Saudimino',
+    c={id:++state.seq.community,name:'السعودية',slug:'saudi-arabia',tagline:'مجتمع السعوديين في Ruckus',
       description:'أهلًا وسهلًا بالجميع في مجتمع السعودية الأكبر',color:'#5b1220',icon:'🌴',ownerId:null,
       language:'Arabic',category:'ثقافة',topics:['ثقافة'],searchable:true,listing:'listed',listingSubmittedAt:0,listingRejectReason:'',invitePermission:'anyone',descriptionImage:'',rules:'احترام جميع الأعضاء، ممنوع الإساءة أو السبام.',boosts:0,boostEvents:[],logo:'',cover:'',banner:'',privacy:'public',archived:false,saudi:true,official:'',createdAt:now()};
     state.communities.push(c); console.log('Seeded community: السعودية');
@@ -2774,7 +2774,7 @@ function googleSignIn(claims,opts={}){
       lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',
       activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
     state.users.push(user);created=true;
-    changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'});
+    changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'});
   }
   if(!created&&opts.languageChosen&&['ar','en','es'].includes(opts.language)){user.language=opts.language;}
   touch(user,null);save();
@@ -2884,7 +2884,7 @@ function applyExistingMembersCoinGrant(){
   let count=0;
   for(const user of state.users){
     changeCoins(user,1000,{type:'grant-1000-existing',title:'منحة 1000 عملة',
-      description:'منحة لمرة واحدة للأعضاء الموجودين في Saudimino'});
+      description:'منحة لمرة واحدة للأعضاء الموجودين في Ruckus'});
     notify(user.id,'coins','وصلك منحة 1000 عملة — تلقاها في محفظتك وسجل History','wallet',null);
     count++;
   }
@@ -3006,7 +3006,7 @@ function applyMaintenanceOff20261220(){
 function applyPlusStreakRepairFreeOnceMigration(){
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
   if(state.grants.plusStreakRepairFreeOnceMigratedAt)return 0;
-  // One-time migration for the new rule (Saudimino+ free streak repair is
+  // One-time migration for the new rule (Ruckus+ free streak repair is
   // once per subscription): anyone currently subscribed who already used
   // a free repair under the old unlimited rule has consumed this
   // subscription's free repair. Renewing extends plusUntil and grants a
@@ -3019,7 +3019,7 @@ function applyPlusStreakRepairFreeOnceMigration(){
       u.plusStreakRepairFreeUsedFor=+u.plusUntil||0;marked++;
     }
   }
-  if(marked)console.log('Marked consumed Saudimino+ free streak repair for '+marked+' account(s)');
+  if(marked)console.log('Marked consumed Ruckus+ free streak repair for '+marked+' account(s)');
   return marked;
 }
 function applyExistingUnverifiedAutoVerify(){
@@ -3104,7 +3104,7 @@ function storeItemPrice(item){
   return Number.isInteger(v)?v:item.price;
 }
 function exclusiveStoreItemIds(){return new Set((state.site&&state.site.exclusiveStoreItems)||[]);}
-// Saudimino+ members pay 30% less in the store (the S+ price on cards).
+// Ruckus+ members pay 30% less in the store (the S+ price on cards).
 function storeItemPlusPrice(item){return Math.round(storeItemPrice(item)*0.7);}
 function isStoreItemHidden(item){const h=hiddenStoreItemIds(),d=deletedStoreItemIds();
   return !!item&&(h.has(item.id)||d.has(item.id)
@@ -3280,7 +3280,7 @@ function streakOf(m){
    missed day only (the day the member tapped, or the oldest missed day
    when none was chosen) and costs 20, doubling with every repair the
    member has ever made in this community (20, 40, 80, ...), so repairing
-   a 4-day gap takes four repairs. Saudimino+ covers one repair free per
+   a 4-day gap takes four repairs. Ruckus+ covers one repair free per
    subscription; after that the doubling price applies. A longer absence
    cannot be repaired:
    the streak is gone and restarts from zero (the next check-in is day 1). */
@@ -3329,7 +3329,7 @@ function streakRepairInfo(m,u=null){
 function streakRepairView(m,u=null){
   // Self-only view (callers gate on the member themselves): missed day
   // dates are included so the drawer can mark the lost days in red, and
-  // whether this subscription's one free Saudimino+ repair is available.
+  // whether this subscription's one free Ruckus+ repair is available.
   return streakRepairInfo(m,u);
 }
 function minutesIn(u,ms,communityId){
@@ -6162,7 +6162,7 @@ async function api(req,res,url){
       try{
         await sendBrevoEmail(SUPPORT_INBOX_EMAIL,brandName(),
           '['+code+'] '+SUPPORT_TYPE_LABELS[type]+': '+title,
-          'وصل بلاغ جديد من صفحة التواصل في Saudimino\n\n'
+          'وصل بلاغ جديد من صفحة التواصل في Ruckus\n\n'
           +'رقم البلاغ: '+code+'\n'
           +'الحالة: قيد المراجعة\n'
           +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
@@ -6186,20 +6186,20 @@ async function api(req,res,url){
       // Automatic acknowledgement to the reporter, same design.
       try{
         await sendBrevoEmail(replyEmail,me?me.name:replyEmail,
-          'استلمنا بلاغك '+code+' — Saudimino',
+          'استلمنا بلاغك '+code+' — Ruckus',
           'أهلًا'+(me?' '+me.name:'')+'،\n\n'
           +'استلمنا بلاغك رقم '+code+'، وهو الآن قيد المراجعة.\n'
           +'سنراجعه ونرد عليك على هذا الإيميل، ويصلك الرد أيضًا داخل التطبيق إن كنت مسجلًا.\n\n'
           +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
           +'العنوان: '+title+'\n\n'
-          +'شكرًا لتواصلك معنا.\nفريق Saudimino',
+          +'شكرًا لتواصلك معنا.\nفريق Ruckus',
           {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
            htmlContent:supportEmailHtml({heading:'استلمنا بلاغك، شكرًا لك',
              subheading:'بلاغك قيد المراجعة، وسنرد عليك على هذا الإيميل',code,
              rows:[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
                ['الحالة','قيد المراجعة']],
              detailsLabel:'رسالتك',details,
-             buttonText:'فتح Saudimino',buttonUrl:'https://ruckusar.site/',
+             buttonText:'فتح Ruckus',buttonUrl:'https://ruckusar.site/',
              footerNote:'احتفظ برقم البلاغ للمتابعة، وسيصلك ردنا على هذا الإيميل'})});
       }catch(e){recordBrevoError(e);}
     }
@@ -6280,7 +6280,7 @@ async function api(req,res,url){
         return send(res,400,{error:'أدخل مبلغًا موجبًا صحيحًا من العملات'});
       // Developer gift: credited from nowhere, never deducted from the owner.
       changeCoins(target,amount,{type:'developer-gift',title:'هدية من المطور',
-        description:message||'هدية من مطور Saudimino',counterpartyId:me.id,gift:true});
+        description:message||'هدية من مطور Ruckus',counterpartyId:me.id,gift:true});
       notify(target.id,'gift','وصلك هدية من المطور: '+amount+' عملة'+(message?' — '+message:''),'wallet',null);
       save();return send(res,201,{ok:true,userId:target.id,added:amount,developer:developerData(me)});
     }
@@ -6731,7 +6731,7 @@ async function api(req,res,url){
     const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,language:['ar','en','es'].includes(body.language)?body.language:'ar',section:['ar','en','es'].includes(body.language)?body.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
-    state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Saudimino'}); touch(user,null);
+    state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'}); touch(user,null);
     const sent=emailVerificationRequired()?await issueEmailCode(user,'verify'):{sent:false}; save();
     return send(res,201,{user:publicUser(user,user.id),
       emailVerification:{required:emailVerificationRequired(),sent:sent.sent,sendingEnabled:brevoConfigured()}},
@@ -7114,7 +7114,7 @@ async function api(req,res,url){
       else{
         const item=STORE.find(i=>i.id===f&&i.kind==='frame');
         if(!item||!me.owned.includes(f))return send(res,400,{error:'هذا الإطار غير مملوك لك',field:'frame'});
-        if(item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Saudimino+',field:'frame'});
+        if(item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Ruckus+',field:'frame'});
         nextFrame=f;
       }
     }
@@ -7351,7 +7351,7 @@ async function api(req,res,url){
     // persist immediately: a restart/deploy right after the tap can
     // neither lose the 67 nor allow a second claim.
     me.welcomeGiftPending=false;me.welcomeGiftClaimedAt=now();
-    changeCoins(me,67,{type:'welcome-gift-67',title:'هدية ترحيبية',description:'هدية 67 ريالًا لحسابك الجديد في Saudimino'});
+    changeCoins(me,67,{type:'welcome-gift-67',title:'هدية ترحيبية',description:'هدية 67 ريالًا لحسابك الجديد في Ruckus'});
     try{await persistNow();}
     catch(e){console.error('welcome gift persist failed:',e.message);save();}
     return send(res,200,{ok:true,amount:67,coins:me.coins,welcomeGiftPending:false,user:publicUser(me,me.id)});
@@ -7723,7 +7723,7 @@ async function api(req,res,url){
     }
     const item=STORE.find(i=>i.id===body.itemId); if(!item) return send(res,404,{error:'العنصر غير موجود'});
     if(isStoreItemHidden(item)&&!me.owned.includes(item.id)) return send(res,403,{error:'هذا العنصر مو متاح بالمتجر حاليًا'});
-    if(item.plus&&!isPlus(me)) return send(res,403,{error:'هذا العنصر حصري لعضوية Saudimino+'});
+    if(item.plus&&!isPlus(me)) return send(res,403,{error:'هذا العنصر حصري لعضوية Ruckus+'});
     if(!me.owned.includes(item.id)){
       const price=isPlus(me)?storeItemPlusPrice(item):storeItemPrice(item);
       if(me.coins<price) return send(res,400,{error:'عملاتك ما تكفي'});
@@ -7741,7 +7741,7 @@ async function api(req,res,url){
       else if(body.kind==='effect')me.effect=''; else me.nameStyle='';
     }
     else if(item&&me.owned.includes(item.id)){
-      if(item.plus&&!isPlus(me)) return send(res,403,{error:'انتهت عضوية Saudimino+، جدّدها لتجهيز العنصر الحصري'});
+      if(item.plus&&!isPlus(me)) return send(res,403,{error:'انتهت عضوية Ruckus+، جدّدها لتجهيز العنصر الحصري'});
       equipItem(me,item);
     }
     else return send(res,400,{error:'ما تملك هذا العنصر'});
@@ -7749,8 +7749,8 @@ async function api(req,res,url){
   }
   if(route==='store/plus'&&method==='POST'){
     if(needAuth())return;
-    if(me.coins<PLUS_PLAN.price) return send(res,400,{error:`تحتاج ${PLUS_PLAN.price} عملة لعضوية Saudimino+ لمدة ${PLUS_PLAN.days} يومًا`});
-    changeCoins(me,-PLUS_PLAN.price,{type:'plus',title:'Saudimino+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
+    if(me.coins<PLUS_PLAN.price) return send(res,400,{error:`تحتاج ${PLUS_PLAN.price} عملة لعضوية Ruckus+ لمدة ${PLUS_PLAN.days} يومًا`});
+    changeCoins(me,-PLUS_PLAN.price,{type:'plus',title:'Ruckus+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
     if(!isPlus(me))me.plusSince=now();me.plusUntil=Math.max(now(),+me.plusUntil||0)+PLUS_PLAN.days*864e5;
     ['frame-plus','bubble-plus'].forEach(id=>{if(!me.owned.includes(id))me.owned.push(id);});
     /* Plus grants the exclusive frame/bubble as OWNED only — never
@@ -8283,7 +8283,7 @@ async function api(req,res,url){
       // when it is part of the current gap, otherwise the oldest missed
       // day. The remaining missed days need further repairs.
       const repairDay=info.missed.includes(body.day)?body.day:info.missed[0];
-      // Saudimino+ includes ONE free repair per subscription (no charge,
+      // Ruckus+ includes ONE free repair per subscription (no charge,
       // and the doubling counter is not consumed); after it is used — or
       // for non-subscribers — the current doubling price applies.
       const plusFree=plusStreakRepairFreeAvailable(me),cost=plusFree?0:info.cost;
@@ -9099,7 +9099,7 @@ async function api(req,res,url){
       if(body.frame!==undefined){const f=clean(body.frame,40);const item=STORE.find(i=>i.id===f&&i.kind==='frame');const bf=boostFrameById(f);
         if(bf){if(!boostFrameUnlocked(bf,c,myM))return send(res,400,{error:bf.needsContribution&&(+c.boosts||0)>=bf.threshold?'هذا الإطار لمن شارك بالبوستات في هذا المجتمع — بوست واحد على الأقل يفتحه لك':'هذا الإطار ينفتح عند '+bf.threshold.toLocaleString('en-US')+' بوست في المجتمع',field:'frame'});}
         else if(f&&f!=='none'&&(!item||!me.owned.includes(f)))return send(res,400,{error:'هذا الإطار غير مملوك لك',field:'frame'});
-        if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Saudimino+',field:'frame'});local.frame=f;if(!bf){syncFrameEverywhere(me,f==='none'?'':f);}}
+        if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Ruckus+',field:'frame'});local.frame=f;if(!bf){syncFrameEverywhere(me,f==='none'?'':f);}}
       if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
       if(body.tint!==undefined)local.tint=!!body.tint;
       if(body.donationCoinVisible!==undefined)local.donationCoinVisible=!!body.donationCoinVisible;
@@ -9821,7 +9821,7 @@ async function api(req,res,url){
         if(bubbleId&&bubbleId!=='basic'){
           const item=STORE.find(i=>i.id===bubbleId&&i.kind==='bubble');
           if(!item||!me.owned.includes(bubbleId))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});
-          if(item.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Saudimino+ النشطة'});
+          if(item.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Ruckus+ النشطة'});
         }
       }
       const pref=roomPref(me.id,room.id,true);
@@ -10494,7 +10494,7 @@ async function api(req,res,url){
         if(dm[3]==='favorites'&&method==='GET')return send(res,200,{messages:[]});
         if(dm[3]==='settings'&&method==='POST'){
           if(body.notify!==undefined&&!['all','mentions','mute'].includes(body.notify))return send(res,400,{error:'خيار إشعارات غير صحيح'});
-          let bId;if(body.bubble!==undefined){bId=clean(body.bubble,60);if(bId&&bId!=='basic'){const it=STORE.find(i=>i.id===bId&&i.kind==='bubble');if(!it||!me.owned.includes(bId))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});if(it.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Saudimino+ النشطة'});}}
+          let bId;if(body.bubble!==undefined){bId=clean(body.bubble,60);if(bId&&bId!=='basic'){const it=STORE.find(i=>i.id===bId&&i.kind==='bubble');if(!it||!me.owned.includes(bId))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});if(it.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Ruckus+ النشطة'});}}
           const pf=dmPref(me.id,other.id,true,scopeCid);
           if(body.notify!==undefined)pf.notify=body.notify;
           if(body.pinned!==undefined)pf.pinned=!!body.pinned;
@@ -10541,7 +10541,7 @@ async function api(req,res,url){
     }
     if(dm[3]==='settings'&&method==='POST'){
       if(body.notify!==undefined&&!['all','mentions','mute'].includes(body.notify))return send(res,400,{error:'خيار إشعارات غير صحيح'});
-      let bId;if(body.bubble!==undefined){bId=clean(body.bubble,60);if(bId&&bId!=='basic'){const it=STORE.find(i=>i.id===bId&&i.kind==='bubble');if(!it||!me.owned.includes(bId))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});if(it.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Saudimino+ النشطة'});}}
+      let bId;if(body.bubble!==undefined){bId=clean(body.bubble,60);if(bId&&bId!=='basic'){const it=STORE.find(i=>i.id===bId&&i.kind==='bubble');if(!it||!me.owned.includes(bId))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});if(it.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Ruckus+ النشطة'});}}
       const pf=dmPref(me.id,other.id,true,scopeCid);
       if(body.notify!==undefined)pf.notify=body.notify;
       if(body.pinned!==undefined)pf.pinned=!!body.pinned;
@@ -11059,7 +11059,7 @@ function liveView(s,meId){
 function privacyPage(lang){
   const en=lang==='en';
   const t=en?{
-    title:'Privacy Policy — Saudimino',h:'Privacy Policy',updated:'Last updated: 21 December 2026',
+    title:'Privacy Policy — Ruckus',h:'Privacy Policy',updated:'Last updated: 21 December 2026',
     intro:'Saudimino is a communities app. This page explains, simply and honestly, what data we store and why.',
     sections:[
       ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
@@ -11078,7 +11078,7 @@ function privacyPage(lang){
       ['Changes','If this policy changes, the updated version will be published on this page with a new date.']],
     home:'Back to Saudimino',other:'العربية',otherHref:'/privacy?lang=ar'
   }:{
-    title:'سياسة الخصوصية — Saudimino',h:'سياسة الخصوصية',updated:'آخر تحديث: 21 ديسمبر 2026',
+    title:'سياسة الخصوصية — Ruckus',h:'سياسة الخصوصية',updated:'آخر تحديث: 21 ديسمبر 2026',
     intro:'Saudimino تطبيق مجتمعات. هذه الصفحة تشرح ببساطة وصدق وش البيانات اللي نخزنها وليش.',
     sections:[
       ['وش نخزن','اسم حسابك واسم المستخدم وإيميلك؛ بروفايلك (الصورة والنبذة والنوت والخلفية وخيارات مشابهة)؛ المجتمعات اللي تنضم لها ودورك فيها؛ المحتوى اللي تنشئه (المنشورات والتعليقات ورسائل الشات والملصقات والرسائل الصوتية)؛ دقائق النشاط والسمعة REP وتسجيل الحضور والعملات وسجل المحفظة؛ التنبيهات؛ وخيارات اللغة والظهور. إذا سجلت بالإيميل، كلمة مرورك تنحفظ مشفرة بـscrypt فقط ولا تنحفظ كنص واضح أبدًا.'],
@@ -11200,7 +11200,7 @@ function aboutPage(){
   +'moderation and stats. Sign-in is by Gmail or Google, and the app installs to your home screen as a PWA.</p></div>');
 }
 function termsPage(){
-  return publicPage('/terms','شروط الاستخدام — Saudimino',
+  return publicPage('/terms','شروط الاستخدام — Ruckus',
   'شروط استخدام تطبيق Saudimino: الحساب، المحتوى، العملات داخل التطبيق، الإشراف، وإنهاء الخدمة.',
   '<h1>شروط الاستخدام</h1><p>آخر تحديث: 21 ديسمبر 2026. باستخدامك Saudimino فأنت توافق على هذه الشروط '
   +'وعلى <a href="/rules">قواعد المحتوى</a> و<a href="/privacy">سياسة الخصوصية</a>.</p>'
@@ -11237,7 +11237,7 @@ function termsPage(){
   +'<h2>التواصل</h2><p>لأي استفسار عن الشروط راسلنا من <a href="/contact">صفحة التواصل</a>.</p>');
 }
 function rulesPage(){
-  return publicPage('/rules','قواعد المحتوى والإشراف — Saudimino',
+  return publicPage('/rules','قواعد المحتوى والإشراف — Ruckus',
   'قواعد محتوى Saudimino: الممنوعات، الإشراف في المجتمعات، البلاغات والطعون وحقوق النشر.',
   '<h1>قواعد المحتوى والإشراف</h1><p>آخر تحديث: 21 ديسمبر 2026. هذه القواعد تسري على كل مجتمعات '
   +'Saudimino ودردشاته ومنشوراته، وتضيف المجتمعات قواعدها الخاصة فوقها لا بدلًا عنها.</p>'
@@ -11267,8 +11267,8 @@ function rulesPage(){
   +'المحتوى وإثبات الملكية، وسنراجع ونزيل المخالف. تكرار انتهاك حقوق النشر يعرض الحساب للحظر.</p>');
 }
 function contactPage(){
-  return publicPage('/contact','تواصل معنا — Saudimino',
-  'تواصل مع فريق Saudimino: بلاغات المحتوى، مشاكل الحساب، حقوق النشر والاستفسارات عبر الإيميل الرسمي.',
+  return publicPage('/contact','تواصل معنا — Ruckus',
+  'تواصل مع فريق Ruckus: بلاغات المحتوى، مشاكل الحساب، حقوق النشر والاستفسارات عبر الإيميل الرسمي.',
   '<h1>تواصل معنا</h1>'
   +'<p>أسرع طريقة داخل التطبيق: صفحة «تواصل معنا وبلاغ» من قائمة بروفايلك العالمي، أو أسفل صفحة '
   +'الدخول إذا ما تقدر تدخل حسابك. كل رسالة تأخذ رقم متابعة وتقدر تشوف حالتها ورد الفريق عليها.</p>'
@@ -11284,7 +11284,7 @@ function contactPage(){
   +'خارجية إلا لتشغيل الخدمة كما في <a href="/privacy">سياسة الخصوصية</a>.</p>');
 }
 function teamArPage(){
-  return publicPage('/team-ar','التقديم للفريق العربي — Saudimino',
+  return publicPage('/team-ar','التقديم للفريق العربي — Ruckus',
   'قدّم للانضمام إلى الفريق العربي في Saudimino: اكتب إيميل التواصل ورسالتك.',
   '<h1>التقديم للفريق العربي</h1>'
   +'<p>مهتم تنضم للفريق العربي؟ حط إيميل التواصل حقك، واكتب في المربع إذا أنت مهتم أو لا، وأي شي تبي تقوله لنا.</p>'
