@@ -29,18 +29,15 @@ async function renderStore(cid=null){
     const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus,eq=equipped(i);
     const plusPrice=i.plusPrice!==undefined?i.plusPrice:Math.round(i.price*0.7);
     const priceRow=locked
-      ?`<span class="store-owned" style="background:#f5c54226;color:#f5d90a">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</span>
-        <button class="store-buy" aria-label="Ruckus+" onclick="openPlusSheet()">+</button>`
+      ?`<button class="store-buy-full" style="background:#f5c542" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
       :owned
-      ?`<span class="store-owned">${eq?'✓ ':''}${L('مملوك','Owned','Tuyo')}</span>${eq?'':`<button class="store-buy" aria-label="${L('تجهيز','Equip','Equipar')}" onclick="buyEquip('${i.id}')">+</button>`}`
+      ?(eq?`<span class="store-owned-full">✓ ${L('مملوك','Owned','Tuyo')}</span>`
+          :`<button class="store-buy-full" onclick="buyEquip('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar')}</button>`)
       :i.price===0
-      ?`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('تجهيز','Equip','Equipar')}" onclick="buyEquip('${i.id}')">+</button>`
-      :`<span class="store-old-price">${i.price}</span>
-        <span class="store-price"><img src="${RIYAL_COIN}" alt="">${plusPrice}</span>
-        <span class="store-splus">S+</span>
-        <button class="store-buy" aria-label="${L('شراء وتجهيز','Buy & equip','Comprar y equipar')}" onclick="buyEquip('${i.id}')">+</button>`;
+      ?`<button class="store-buy-full" onclick="buyEquip('${i.id}')">${L('مجاني','Free','Gratis')}</button>`
+      :`<button class="store-buy-full" onclick="buyEquip('${i.id}')">${plusPrice} ${L('ريال','coins','monedas')} <s>R+ ${i.price}</s></button>`;
     return `<div class="store-card${eq?' sel':''}">
-      <div class="store-preview">${i.exclusive||i.featured?'<span class="store-new">NEW</span>':''}
+      <div class="store-preview">${i.exclusive||i.featured?'<span class="store-new">'+L('جديد','New','Nuevo')+'</span>':''}
         <button type="button" class="store-fav${favs.has(i.id)?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleStoreFav('${i.id}')">${icon(favs.has(i.id)?'heart':'heart-o',16)}</button>
         ${preview(i)}</div>
       <div class="store-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
