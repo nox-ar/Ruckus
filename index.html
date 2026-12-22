@@ -5611,11 +5611,11 @@ function openRewardedAdTest(){
   const ad=ads[Math.floor(Math.random()*ads.length)];let left=ad.s;
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center';
-  ov.innerHTML=`<div style="font-size:64px">🎬</div><h2>${ad.t}</h2><p>ذا تست وهمي، ما فيه إعلان حقيقي ولا ريالات تنضاف</p><b id="adCount">${left}</b><button id="adClose" disabled style="padding:12px 28px;border-radius:14px;border:0;font-weight:800;opacity:.4">إغلاق</button>`;
+  ov.innerHTML=`<div style="font-size:64px">🎬</div><h2>${ad.t}</h2><p>إعلان تجريبي — الريالات بتنضاف صدق عشان تشوف السلاسة</p><b id="adCount">${left}</b><button id="adClose" disabled style="padding:12px 28px;border-radius:14px;border:0;font-weight:800;opacity:.4">إغلاق</button>`;
   document.body.appendChild(ov);
   const iv=setInterval(()=>{left--;const el=ov.querySelector('#adCount');if(el)el.textContent=Math.max(left,0);
     if(left<=0){clearInterval(iv);const b=ov.querySelector('#adClose');b.disabled=false;b.style.opacity=1;b.textContent='إغلاق واستلام '+ad.c+' ريالات (تست)';}},1000);
-  ov.querySelector('#adClose').onclick=()=>{clearInterval(iv);ov.remove();};
+  ov.querySelector('#adClose').onclick=async()=>{clearInterval(iv);ov.remove();try{const d=await post('/api/games/reward',{amount:ad.c});me.coins=d.coins;toast('انضافت '+ad.c+' ريالات لمحفظتك 🎉');await walletReload('main');}catch(e){toast(e.message||'صار خطأ');}};
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pinHiddenAt=Date.now();
