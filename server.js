@@ -6,6 +6,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+let PREVIEWS=[];try{PREVIEWS=require('./previews.js');}catch(e){}
 const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
@@ -24273,6 +24274,8 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
+  const pm=publicRoute.match(/^\/preview-(\d)\.jpg$/);
+  if(pm&&PREVIEWS[+pm[1]-1]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=86400'});return res.end(Buffer.from(PREVIEWS[+pm[1]-1],'base64'));}
   if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'||publicRoute==='/app'){
     const page=publicRoute==='/about'?aboutPage():publicRoute==='/terms'?termsPage()
       :publicRoute==='/rules'?rulesPage():publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage():publicRoute==='/app'?appPage():contactPage();
