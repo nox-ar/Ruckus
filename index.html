@@ -5615,7 +5615,9 @@ function openRewardedAdTest(){
   document.body.appendChild(ov);
   const iv=setInterval(()=>{left--;const el=ov.querySelector('#adCount');if(el)el.textContent=Math.max(left,0);
     if(left<=0){clearInterval(iv);const b=ov.querySelector('#adClose');b.disabled=false;b.style.opacity=1;b.textContent='إغلاق واستلام '+ad.c+' ريالات (تست)';}},1000);
-  ov.querySelector('#adClose').onclick=async()=>{clearInterval(iv);ov.remove();try{const d=await post('/api/games/reward',{amount:ad.c});me.coins=d.coins;toast('انضافت '+ad.c+' ريالات لمحفظتك 🎉');await walletReload('main');}catch(e){toast(e.message||'صار خطأ');}};
+  ov.querySelector('#adClose').onclick=async()=>{clearInterval(iv);ov.remove();try{const d=await post('/api/games/reward',{amount:ad.c});me.coins=d.coins;const fx=document.createElement('div');fx.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;color:#fff;text-shadow:0 2px 14px #0009';
+      fx.innerHTML='<img src="'+RIYAL_COIN+'" style="width:96px;height:96px;animation:adCoinPop .7s cubic-bezier(.2,1.6,.4,1)"><h2 style="animation:adCoinPop .7s .1s cubic-bezier(.2,1.6,.4,1) both">+'+ad.c+' ريالات 🎉</h2><style>@keyframes adCoinPop{0%{transform:scale(.3) rotate(-14deg);opacity:0}60%{transform:scale(1.18) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}</style>';
+      document.body.appendChild(fx);setTimeout(()=>{fx.style.transition='opacity .4s';fx.style.opacity=0;setTimeout(()=>fx.remove(),450);},1800);await walletReload('main');}catch(e){toast(e.message||'صار خطأ');}};
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pinHiddenAt=Date.now();
