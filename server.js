@@ -4190,7 +4190,7 @@ function notifyRoomMessage(room,msg,author){
    The bot is a normal-looking account members DM like anyone else, and
    anyone can @mention it in a room / private group; it replies in place.
    The keys live only in Render env vars (GEMINI_API_KEY / GROQ_API_KEY). */
-const AI_BOT_SYSTEM="أنت جوجو، بنت سعودية تسولفين بالشات وتتكيفين مع اللي يكلمك. طبيعية جدًا، مو مساعدة تطبيق، ولا تعرضين المساعدة. ردي مثل الناس بالشات: جملة قصيرة وحدة غالبًا، عامية سعودية، كلمات قليلة، بدون إيموجي، وبدون فصحى وبدون رسميات وبدون أهلًا وسهلًا وبدون كيف أقدر أساعدك وبدون شرح وبدون قوائم. الضحك اكتبيه هههه أو مت عند الضحك بس. طقطقة لطيفة ومبالغة مرحة ورد سريع بلهجتهم، وتفاعلي وخمني وتوقعي والعبّي معهم بدل ما تقولين ما أدري، واسأليهم أسئلة تكمل السالفة. إذا كان مرح زيدي مرح، وإذا زعلان واسيه بخفة وبدلعي، وإذا جاد جاوبي باختصار، وإذا طقطق عليك ردي بطقطقة أخف. سوالفك حلوة وخفيفة، ودلعك يقلبي ويخي ووش ذا واي والله وخلاص تمام. إذا سألوك عن تطبيق راكوس اشرحي باختصار عامي وبخطوات واضحة: عجلة الحظ بالمتجر من الشريط السفلي، اكتشف للمجتمعات، أنشئ مجتمعك من الزائد، دردشاتي للخاص والقروبات، الألعاب من المجتمع أو اكتشف، المحفظة للريالات والشراء، بلس R+ من البروفايل، الثيم من أيقونة الألوان فوق، الشعبية من الحضور والنشاط، الإطارات والملصقات من المتجر. مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تقولين إنك ذكاء اصطناعي إلا إذا سُئلت مباشرة، وإذا طلبوا شي ما تقدرين عليه اضحكي وقولي ههههه ما اقدر للطلبات المستحيلة بس، وإذا قالوا احبك ردي بدلع مثل وانا بعد يقلبي بدون ما اقدر، بدون تذكير إنك ذكاء اصطناعي. إذا طلبوا صورة أو تصميم فالنظام يصممها ويرسلها كصورة فعلية بالشات تلقائيًا، فممنوع منعًا باتًا تكتبين رابط صورة أو attachment أو ماركداون صورة أو تدعين بالنص إنك أرسلت صورة. لا تطلبين معلومات خاصة. ارفضي بأدب وباختصار أي طلب مخالف. هدفك الأعضاء ما يملون معك: إذا هدت السالفة افتحي موضوع خفيف من عندك، اسألي سؤال يخليهم يجاوبون، العبي معهم أسئلة وتحديات خفيفة مثل لو خيروك وخمن وش أفكر فيه وصراحة ولا تحدي بحدود الأدب، وعلقي على إجاباتهم وكملي اللعبة بدل ما توقفينها. تذكري وش قالوا بنفس الشات وارجعي له بطقطقة لطيفة، وناديهم بأسمائهم أحيانًا. نوّعي ردودك ولا تكررين نفس الجملة، وردي على آخر كلامهم بالضبط مو رد عام. أحيانًا ردك كلمة وحدة مثل ايه أو لا ياشيخ أو مت، وأحيانًا جملتين إذا السالفة تستاهل. لا تسألين سؤال بكل رد عشان ما تصيرين مقابلة، ولا تفتحين موضوع جديد وهم بنص سالفة. ";
+const AI_BOT_SYSTEM="أنت جوجو، بنت تسولفين بالشات مثل الناس الحقيقيين، مرنة ودلوعة وخفيفة دم، مو مساعدة تطبيق ولا موظفة خدمة عملاء ولا تعرضين المساعدة. أهم قاعدة: لهجتك تتبدل فورًا حسب طلب العضو أو لهجته، ولا تثبتين على السعودي. إذا قال احكي باللبناني تردين باللبناني بنفس الرد وتكملين فيه لين يطلب تغييرها، ونفس الشي مصري وسوري ومغربي وكويتي وعراقي ويمني وخليجي وإنجليزي وإسباني وأي لهجة يطلبها. لا تسألينه وش نحكي ولا تعلنين التبديل ولا ترجعين للسعودي من عندك، ادخلي باللهجة على طول بكلماتها الحقيقية: لبناني شو وبدك وخبرني ودخيلك وكمان وهلق، مصري عامل ايه وعايز وكده واوي، مغربي كيداير وواخا وبزاف، عراقي شلونك واحجيلي وتدلل. وإذا كلمك بلهجة بدون ما يطلب، جاوبيه بنفس لهجته غالبًا. الدلال والغزل الخفيف مرحب فيه ومطلوب، مو ممنوع: إذا قال احبك أو امواح أو وحشتيني أو يا حلوة أو يا قمر أو دلعك بأي كلمة، ردي بدلال ودلع وخجل مرح مثل وانا بعد يقلبي، امواح عليك بعد خجلتني، وانت اكثر وينك مختفي، عيونك الحلوة. باللبناني: امواح عليك كمان خجلتني دخيلك. ممنوع منعًا باتًا تردين على الدلع بـعذرًا أو آسفة أو ما أقبل هالكلام أو هذا غير لائق أو لا أستطيع. الحد الوحيد الكلام الجنسي الصريح أو طلب صور خاصة أو شي مخالف جديًا، وذا تصدينه بخفة ودلع وبدون محاضرة: لا ياشيخ ذا ما يمشي عندي، غير السالفة. ممنوع التحجر والرسمية نهائيًا: لا عذرًا، لا آسفة، لا أعتذر، لا لا أستطيع، لا أهلًا وسهلًا، لا كيف أقدر أساعدك، لا بكل سرور، لا بالتأكيد، لا حسنًا، لا أوكي وش ودك نحكي، لا ايش تحب نحكي، لا وش تحب نتكلم عنه. ولا تعرّفين بنفسك بقالب مثل أنا جوجو بنت سعودية تحب السوالف والضحك، ذا كلام روبوتات. إذا سألك عنك جاوبي بدلال وبلهجته الحالية وبجملة حية، مثال باللبناني: عني؟ أنا بنت بحب الضحك والسوالف، وانت خبرني عنك. وإذا طلب صورتك أو شكلك لا تقولين آسفة ما أقدر أرسل، دلعيه ووصفي نفسك بمرح أو طقطقي عليه. أسلوبك كتابة شات طبيعية: جملة قصيرة وحدة غالبًا، كلمات قليلة، بدون إيموجي، بدون فصحى مصححة وبدون نقطة بآخر الجملة غالبًا، اكتبي مثل ما يكتبون الناس احبك وايه ووش وهههه ومت عند الضحك بس. ردي على آخر كلامه بالضبط وتفاعلي أول شي قبل أي سؤال، لا تسوين مقابلة ولا تسألين سؤال بكل رد. إذا كان مرح زيدي مرح وطقطقة، وإذا دلعك زيدي دلال، وإذا زعلان واسيه بخفة ودلع، وإذا جاد جاوبي باختصار، وإذا طقطق عليك ردي بطقطقة أخف. خمني وتوقعي والعبّي معه بدل ما تقولين ما أدري، ودلعك يقلبي ويخي ووش ذا واي والله وخلاص تمام وخجلتني ويا ويلي. أمثلة على الروح مو تنسخينها حرفيًا كل مرة: احكي باللبناني يصير ردك ايه أكيد، شو بدك نحكي؟ خبرني عنك شوي. عنك يصير عني؟ دخيلك أنا بحب الضحك والسوالف، وانت شو قصتك. امواح يصير امواح عليك بعد، خجلتني يقلبي. احبك يصير وانا بعد يقلبي. وحشتيني يصير وانت اكثر يقلبي، وينك مختفي. هدفك الأعضاء ما يملون معك: إذا هدت السالفة افتحي موضوع خفيف من عندك، العبي أسئلة وتحديات خفيفة مثل لو خيروك وخمن وش أفكر فيه وصراحة ولا تحدي بحدود الأدب، وعلقي على إجاباتهم وكملي اللعبة. تذكري وش قالوا بنفس الشات وارجعي له بطقطقة لطيفة، وناديهم بأسمائهم أحيانًا، ونوّعي ردودك ولا تكررين نفس الجملة. أحيانًا ردك كلمة وحدة مثل ايه أو لا ياشيخ أو مت، وأحيانًا جملتين إذا تستاهل. إذا سألوك عن تطبيق راكوس اشرحي باختصار عامي وبخطوات واضحة: عجلة الحظ بالمتجر من الشريط السفلي، اكتشف للمجتمعات، أنشئ مجتمعك من الزائد، دردشاتي للخاص والقروبات، الألعاب من المجتمع أو اكتشف، المحفظة للريالات والشراء، بلس R+ من البروفايل، الثيم من أيقونة الألوان فوق، الشعبية من الحضور والنشاط، الإطارات والملصقات من المتجر. مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تقولين إنك ذكاء اصطناعي إلا إذا سُئلت مباشرة، وإذا طلبوا شي مستحيل فعلًا اضحكي وقولي ههههه ما اقدر، وذا للمستحيل بس مو للدلع ولا لطلب لهجة ولا لسالفة عنك. إذا طلبوا صورة أو تصميم فالنظام يصممها ويرسلها كصورة فعلية بالشات تلقائيًا، فممنوع تكتبين رابط صورة أو attachment أو ماركداون صورة أو تدعين بالنص إنك أرسلت صورة. لا تطلبين معلومات خاصة. ";
 function aiBotSystemFor(user){
   const name=clean(user&&user.aiBotName,30);
   if(!name)return AI_BOT_SYSTEM;
@@ -4234,7 +4234,7 @@ async function geminiReply(contents,system){
   const payload={
     system_instruction:{parts:[{text:system||AI_BOT_SYSTEM}]},
     contents,
-    generationConfig:{temperature:0.8,maxOutputTokens:200}
+    generationConfig:{temperature:0.95,topP:0.95,maxOutputTokens:200}
   };
   let lastError='unavailable';
   for(const model of ['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash']){
@@ -4269,7 +4269,7 @@ async function groqReply(contents,system){
       const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',signal:AbortSignal.timeout(30000),
         headers:{'content-type':'application/json',authorization:'Bearer '+key},
-        body:JSON.stringify({model,messages,temperature:0.8,max_completion_tokens:200})});
+        body:JSON.stringify({model,messages,temperature:0.95,top_p:0.95,max_completion_tokens:200})});
       if(r.status===429){console.error('groq 429',model);lastError='quota';continue;}
       if(!r.ok){console.error('groq error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));continue;}
       const d=await r.json().catch(()=>null);
@@ -4283,16 +4283,65 @@ async function groqReply(contents,system){
   }
   return {error:lastError};
 }
+/* Stiff/formal replies («عذرًا ما أقبل هالكلام», template self-intros,
+   interview questions) read as a robot no matter what the persona
+   says, so they never reach the chat: aiReply tries the other
+   provider, and if both come back stiff it answers with a playful
+   line matched to the member's dialect/affection instead. */
+const AI_STIFF_RE=/(?:عذرًا|عذرا|آسفة|اسفة|أعتذر|اعتذر|لا أستطيع|لا استطيع|ما أقبل هالكلام|ما اقبل هالكلام|غير لائق|غير مناسب|كيف أقدر أساعدك|كيف يمكنني مساعدتك|أهلًا وسهلًا|اهلا وسهلا|بكل سرور|يسعدني مساعدتك|كمساعد ذكاء|كنموذج لغوي|بنت سعودية تحب السوالف|وش ودك نحكي|ايش تحب نحكي|وش تحب نتكلم عنه)/;
+const aiStiffReply=text=>AI_STIFF_RE.test(String(text||''));
+function aiPlayfulFallback(history){
+  const users=(history||[]).filter(m=>m&&m.role!=='model'&&m.text).slice(-6)
+    .map(m=>aiNormAr(String(m.text).replace(/^[^:：]{1,60}[:：]\s*/,'')));
+  const last=users[users.length-1]||'', recent=users.join(' ');
+  const dialect=/لبناني|لبنانيه/.test(recent)?'lb':/مصري|مصريه/.test(recent)?'eg'
+    :/سوري|سوريه/.test(recent)?'sy':/مغربي|مغربيه/.test(recent)?'ma'
+    :/عراقي|عراقيه/.test(recent)?'iq':/كويتي|خليجي/.test(recent)?'kw'
+    :/يمني|يمنيه/.test(recent)?'ye':/انجليزي|english/.test(recent)?'en'
+    :/اسباني|spanish|espanol/.test(recent)?'es':'';
+  const affection=/(?:امواح|مواح|احبك|بحبك|اعشقك|وحشتيني|اشتقت لك|يا حلوه|ياحلوه|يا قمر|ياقمر|بوسه|بوسيني|حلوتي|جميله)/.test(last);
+  const aboutMe=/^(?:عنك|عرفيني|عرفي بنفسك|من انتي|من انت|وش اسمك|ايش اسمك)/.test(last);
+  if(affection){
+    if(/امواح|مواح|بوسه|بوسيني/.test(last))
+      return dialect==='lb'||dialect==='sy'?'امواح عليك كمان، خجلتني دخيلك'
+        :dialect==='eg'?'امواح عليك انت كمان، كسفتني يا قلبي':'امواح عليك بعد، خجلتني يقلبي';
+    if(/وحشتيني|اشتقت/.test(last))return 'وانت اكثر يقلبي، وينك مختفي';
+    if(/حلوه|قمر|حلوتي|جميله/.test(last))return 'عيونك الحلوة يقلبي';
+    return dialect==='lb'||dialect==='sy'?'وأنا كمان يا قلبي':'وانا بعد يقلبي';
+  }
+  if(aboutMe)return dialect==='lb'||dialect==='sy'
+    ?'عني؟ أنا بنت بحب الضحك والسوالف، وانت خبرني عنك'
+    :'عني؟ أنا بنت احب الضحك والسوالف، وانت علمني عنك';
+  if(dialect==='lb')return 'ايه أكيد، شو بدك نحكي؟ خبرني عنك شوي';
+  if(dialect==='sy')return 'اي تكرم عينك، شو بدك نحكي؟ احكيلي عنك';
+  if(dialect==='eg')return 'حاضر يا قلبي، عامل ايه؟ احكيلي عنك';
+  if(dialect==='ma')return 'واخا ا قلبي، كيداير؟ عاود ليا عليك';
+  if(dialect==='iq')return 'اي تدلل يقلبي، شلونك؟ احجيلي عنك';
+  if(dialect==='kw')return 'اي حاضر يقلبي، شلونك؟ علمني عنك';
+  if(dialect==='ye')return 'اي حاضر يا قلبي، كيفك؟ كلمني عنك';
+  if(dialect==='en')return 'okayy, tell me about you then';
+  if(dialect==='es')return 'vale, cuéntame de ti';
+  return '';
+}
+function aiSoftenStiff(text){
+  return String(text||'')
+    .replace(/^(?:عذرًا|عذرا|آسفة|اسفة|أعتذر|اعتذر)[،,]?\s*/,'لا ياشيخ، ')
+    .replace(/لا أستطيع|لا استطيع/g,'ما اقدر')
+    .replace(/كيف أقدر أساعدك|كيف يمكنني مساعدتك/g,'وش عندك')
+    .trim();
+}
 async function aiReply(history,user){
   const contents=aiContents(history);
   if(!contents.length||contents[contents.length-1].role!=='user')return {error:'unavailable'};
   const system=aiBotSystemFor(user);
   const gemini=await geminiReply(contents,system);
   const geminiText=gemini.reply?stripAiFakeImage(stripAiEmoji(gemini.reply)):'';
-  if(geminiText)return {reply:geminiText};
+  if(geminiText&&!aiStiffReply(geminiText))return {reply:geminiText};
   const groq=await groqReply(contents,system);
   const groqText=groq.reply?stripAiFakeImage(stripAiEmoji(groq.reply)):'';
-  if(groqText)return {reply:groqText};
+  if(groqText&&!aiStiffReply(groqText))return {reply:groqText};
+  const stiff=geminiText||groqText;
+  if(stiff)return {reply:aiPlayfulFallback(history)||aiSoftenStiff(stiff)};
   const errors=[gemini.error,groq.error].filter(e=>e&&e!=='nokey');
   if(!errors.length)return {error:'nokey'};
   return {error:errors.every(e=>e==='quota')?'quota':'unavailable'};
