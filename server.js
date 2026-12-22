@@ -52,6 +52,189 @@ const EMAIL_CODE_RESEND_MS=process.env.EMAIL_CODE_RESEND_MS===undefined?60e3:Mat
 const EMAIL_CODE_DAILY_MAX=Math.max(1,Math.trunc(+process.env.EMAIL_CODE_DAILY_MAX||5));
 const EMAIL_CODE_MAX_ATTEMPTS=5;
 
+/* Sentry error reporting (optional): enabled only when SENTRY_DSN is
+   set in the deployment environment. No SDK dependency and no member
+   data: events carry only a scrubbed error type/message, file names
+   with line numbers, a normalized route (ids/usernames replaced) and
+   coarse browser/OS families. Never sent: user id/name/email, IP,
+   cookies, headers, query strings, request bodies or breadcrumbs.
+   Browser errors are proxied through /api/client-error so the DSN
+   itself never reaches the page. */
+function parseSentryDsn(raw){
+  try{
+    const u=new URL(String(raw||'').trim());
+    const local=['localhost','127.0.0.1','::1'].includes(u.hostname);
+    if(u.protocol!=='https:'&&!(local&&u.protocol==='http:'))return null;
+    const parts=u.pathname.split('/').filter(Boolean);
+    const projectId=parts.pop();
+    if(!u.username||!/^\d+$/.test(projectId||''))return null;
+    const prefix=parts.length?'/'+parts.join('/'):'';
+    return {publicKey:decodeURIComponent(u.username),protocol:u.protocol,
+      hostname:u.hostname,port:u.port?+u.port:undefined,projectId,envelopePath:prefix+'/api/'+projectId+'/envelope/'};
+  }catch(e){return null;}
+}
+const SENTRY=parseSentryDsn(process.env.SENTRY_DSN);
+const SENTRY_ENV=(process.env.SENTRY_ENVIRONMENT||process.env.NODE_ENV||
+  (process.env.RENDER?'production':'development')).trim()||'development';
+function sentryScrub(value,max){
+  let t=String(value==null?'':value);
+  t=t.replace(/data:[^\s'")]+/gi,'[data]')
+     .replace(/https?:\/\/[^\s'")]+/gi,'[url]')
+     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,'[email]')
+     .replace(/\bBearer\s+\S+/gi,'Bearer [redacted]')
+     .replace(/\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|authorization|cookie|session|sid)\s*[:=]\s*[^\s,;]+/gi,'$1=[redacted]')
+     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'[id]')
+     .replace(/\b[0-9a-f]{24,}\b/gi,'[redacted]')
+     .replace(/\b[A-Za-z0-9+/=_-]{32,}\b/g,'[redacted]')
+     .replace(/@[\p{L}\p{N}_.-]{2,}/gu,'@[redacted]')
+     .replace(/\+?\d[\d\s-]{7,}\d/g,'[redacted]')
+     .replace(/\?[^\s'")]*/g,'')
+     .replace(/\s+/g,' ').trim();
+  return t.slice(0,max||500);
+}
+const SENTRY_ROUTE_WORDS=new Set(('api health app-version client-error auth config site-status heartbeat '+
+  'communities community chats chat dms private-groups rooms room messages message posts post blogs blog wiki '+
+  'profile profiles users user members member games game matches match store wallet notifications notification '+
+  'search discover settings developer support tickets ticket beta app ios android about terms rules contact '+
+  'team-ar privacy live screening voice join leave invite invites follow followers following blocks block reports '+
+  'report translate upload media image images img lv preview previews official admin moderation members-list '+
+  'login logout register signup verify verification password reset account delete restore google gumroad ping '+
+  'webhook webhooks push subscribe unsubscribe vapid keys key public private group groups dm thread threads '+
+  'comments comment likes like reactions reaction poll polls quiz quizzes stories story highlights pinned '+
+  'catalog modules pages page layout stats statistics broadcasts broadcast events event appeals appeal titles '+
+  'title frames frame bubbles bubble stickers sticker coins coin packs pack plus subscriptions subscription '+
+  'donations donation gifts gift wheel rewards reward ads ad feedback apply applications email emails official-email').split(' '));
+function sentryRoute(pathname){
+  const segs=String(pathname||'/').split('/').filter(Boolean).slice(0,8);
+  if(!segs.length)return '/';
+  return '/'+segs.map(seg=>{
+    const clean=decodeURIComponent(seg).toLowerCase();
+    return SENTRY_ROUTE_WORDS.has(clean)?clean:':segment';
+  }).join('/');
+}
+function sentryFrames(stack,source){
+  const frames=[];
+  for(const line of String(stack||'').split('\n').slice(0,40)){
+    let m=/^\s*at\s+(?:(.+?)\s+\()?(.+?):(\d+):(\d+)\)?\s*$/.exec(line);
+    if(!m)m=/^\s*(.*?)@(.+?):(\d+):(\d+)\s*$/.exec(line);
+    if(!m)continue;
+    let fn=sentryScrub(m[1]||'<anonymous>',120).replace(/\(.*$/,'').trim()||'<anonymous>';
+    let file=String(m[2]||'').replace(/[?#].*$/,'');
+    file=file.split('/').pop()||'';
+    if(!/^[\w.-]+\.(?:js|mjs|cjs|html)$/i.test(file))
+      file=source==='browser'?'index.html':'[redacted]';
+    frames.push({filename:file,function:fn,lineno:+m[3]||0,colno:+m[4]||0,
+      in_app:file==='server.js'||file==='index.html'});
+    if(frames.length>=20)break;
+  }
+  return frames.reverse(); /* Sentry wants oldest frame first */
+}
+function sentryBrowserOs(ua){
+  const s=String(ua||'');
+  const pick=(re,name)=>{const m=re.exec(s);return m?{name,version:String(m[1]||'').split(/[._]/)[0]}:null;};
+  const browser=pick(/EdgiOS\/([\d.]+)|Edg\/([\d.]+)/,'Edge')||pick(/OPR\/([\d.]+)/,'Opera')||
+    pick(/CriOS\/([\d.]+)|Chrome\/([\d.]+)/,'Chrome')||pick(/FxiOS\/([\d.]+)|Firefox\/([\d.]+)/,'Firefox')||
+    pick(/Version\/([\d.]+).*Safari\//,'Safari');
+  const os=/iPhone|iPad|iPod/.test(s)?{name:'iOS'}:/Android/.test(s)?{name:'Android'}:
+    /Windows/.test(s)?{name:'Windows'}:/Mac OS X/.test(s)?{name:'macOS'}:/Linux/.test(s)?{name:'Linux'}:null;
+  const out={};
+  if(browser)out.browser={name:browser.name,version:browser.version||''};
+  if(os)out.os=os;
+  return out;
+}
+const sentrySeen=new Map(); let sentrySendLog=[], sentryLastFailLog=0;
+function captureSentry(error,opts){
+  if(!SENTRY)return Promise.resolve(false);
+  opts=opts||{};
+  try{
+    const err=error&&typeof error==='object'?error:new Error(String(error||'Unknown error'));
+    const type=/^[\w .$-]{1,80}$/.test(String(err.name||''))?String(err.name):'Error';
+    const message=sentryScrub(err.message||err,500)||'Unknown error';
+    const frames=sentryFrames(err.stack,opts.source);
+    const top=frames[frames.length-1]||{};
+    const source=opts.source==='browser'?'browser':'server';
+    const route=sentryRoute(opts.route||opts.pagePath||'/');
+    const fingerprint=[source,type,message,top.filename||'',top.function||''];
+    const dedupeKey=fingerprint.join('|'), t=Date.now();
+    if(t-(sentrySeen.get(dedupeKey)||0)<60000)return Promise.resolve(false);
+    sentrySeen.set(dedupeKey,t);
+    if(sentrySeen.size>500)for(const [k,v] of sentrySeen)if(t-v>60000)sentrySeen.delete(k);
+    sentrySendLog=sentrySendLog.filter(x=>t-x<60000);
+    if(sentrySendLog.length>=120)return Promise.resolve(false);
+    sentrySendLog.push(t);
+    const eventId=crypto.randomBytes(16).toString('hex');
+    const contexts=source==='browser'?sentryBrowserOs(opts.userAgent)
+      :{runtime:{name:'node',version:process.version}};
+    if(source==='browser'&&Array.isArray(opts.viewport)){
+      const w=Math.min(10000,Math.max(0,Math.trunc(+opts.viewport[0]||0)));
+      const h=Math.min(10000,Math.max(0,Math.trunc(+opts.viewport[1]||0)));
+      if(w&&h)contexts.device={screen_width_pixels:w,screen_height_pixels:h};
+    }
+    const event={event_id:eventId,timestamp:new Date(t).toISOString(),platform:source==='browser'?'javascript':'node',
+      level:'error',logger:'ruckus',environment:SENTRY_ENV,release:appVersion(),
+      fingerprint,tags:{source,route,method:String(opts.method||'').slice(0,10),
+        handled:opts.handled===false?'no':'yes',
+        ...(source==='browser'?{standalone:opts.standalone?'yes':'no'}:{})},
+      request:{method:String(opts.method||'GET').slice(0,10),url:'https://ruckusar.site'+route},
+      contexts,
+      exception:{values:[{type,value:message,
+        ...(frames.length?{stacktrace:{frames}}:{})}]}};
+    const payload=JSON.stringify(event);
+    const envelope=JSON.stringify({event_id:eventId,sent_at:event.timestamp})+'\n'+
+      JSON.stringify({type:'event',length:Buffer.byteLength(payload)})+'\n'+payload+'\n';
+    return new Promise(resolve=>{
+      let done=false; const finish=v=>{if(!done){done=true;resolve(v);}};
+      try{
+        const lib=SENTRY.protocol==='http:'?http:https;
+        const req=lib.request({protocol:SENTRY.protocol,hostname:SENTRY.hostname,port:SENTRY.port,path:SENTRY.envelopePath,
+          method:'POST',timeout:3000,headers:{'Content-Type':'application/x-sentry-envelope',
+            'Content-Length':Buffer.byteLength(envelope),
+            'X-Sentry-Auth':'Sentry sentry_version=7, sentry_client=ruckus/1.0, sentry_key='+SENTRY.publicKey}},
+          res=>{res.resume();res.on('end',()=>{
+            if(res.statusCode>=300&&Date.now()-sentryLastFailLog>60000){
+              sentryLastFailLog=Date.now();console.error('sentry send failed:',res.statusCode);}
+            finish(res.statusCode<300);});});
+        req.on('timeout',()=>{req.destroy();finish(false);});
+        req.on('error',()=>finish(false));
+        req.end(envelope);
+      }catch(e){finish(false);}
+    });
+  }catch(e){return Promise.resolve(false);}
+}
+const sentryClientLog=new Map();
+function sentryClientAllowed(req){
+  const t=Date.now();
+  const forwarded=String(req.headers['x-forwarded-for']||'').split(',')[0].trim();
+  const ip=forwarded||(req.socket&&req.socket.remoteAddress)||'unknown';
+  /* Only a hash is kept, in memory, for rate limiting; never sent. */
+  const key=crypto.createHash('sha256').update(ip).digest('hex');
+  const hits=(sentryClientLog.get(key)||[]).filter(x=>t-x<60000);
+  if(hits.length>=20)return false;
+  hits.push(t);sentryClientLog.set(key,hits);
+  if(sentryClientLog.size>1000)for(const [k,v] of sentryClientLog)
+    if(!v.some(x=>t-x<60000))sentryClientLog.delete(k);
+  return true;
+}
+async function handleClientError(req,res){
+  const drop=()=>{res.writeHead(204,{'Cache-Control':'no-store'});return res.end();};
+  if(req.method!=='POST')return drop();
+  const origin=String(req.headers.origin||'');
+  if(origin){try{if(new URL(origin).host!==String(req.headers.host||''))return drop();}catch(e){return drop();}}
+  if(!SENTRY||!sentryClientAllowed(req)){req.resume();return drop();}
+  const chunks=[];let size=0,tooBig=false;
+  for await(const c of req){size+=c.length;if(size>16384){tooBig=true;break;}chunks.push(c);}
+  if(tooBig)return drop();
+  let body=null;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch(e){}
+  if(!body||typeof body!=='object')return drop();
+  const err=new Error(sentryScrub(body.message,500)||'Browser error');
+  err.name=/^[\w .$-]{1,80}$/.test(String(body.type||''))?String(body.type):'Error';
+  err.stack=String(body.stack||'').slice(0,8000);
+  captureSentry(err,{source:'browser',method:'GET',pagePath:String(body.path||'/').slice(0,300),
+    userAgent:req.headers['user-agent'],viewport:body.viewport,
+    standalone:body.standalone===true,handled:false}).catch(()=>{});
+  return drop();
+}
+
 // Popularity (REP) level thresholds, exactly as the reference screenshots:
 // LV1 <5, LV2 5, LV3 10, LV4 25, LV5 50, LV6 100, LV7 200, LV8 500,
 // LV9 1,000, LV10 2,000, LV11 3,000, LV12 5,000, LV13 7,000, LV14 10,000,
@@ -5526,8 +5709,9 @@ function applyGameMove(match,me,move){
 async function api(req,res,url){
   const parts=url.pathname.split('/').filter(Boolean);
   const route=parts.slice(1).join('/'), method=req.method, me=currentUser(req);
-  const body=method==='POST'&&route!=='screen-media'?await readBody(req):{};
+  const body=method==='POST'&&route!=='screen-media'&&route!=='client-error'?await readBody(req):{};
   const needAuth=()=>{ if(!me){send(res,401,{error:'سجّل دخولك أولًا'});return true;} return false; };
+  if(route==='client-error')return handleClientError(req,res);
   publishDuePosts(); maybeTestBotMessage();
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
@@ -5564,7 +5748,7 @@ async function api(req,res,url){
   }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion()},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY},{'Cache-Control':'no-store'});
   }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
@@ -25258,7 +25442,14 @@ async function flushSave(){
 }
 process.on('SIGTERM',async()=>{await flushSave();process.exit(0);});
 process.on('SIGINT',async()=>{await flushSave();process.exit(0);});
-process.on('unhandledRejection',e=>{console.error('unhandled rejection:',e&&e.message||e);});
+process.on('unhandledRejection',e=>{console.error('unhandled rejection:',e&&e.message||e);
+  captureSentry(e,{source:'server',route:'/',handled:false}).catch(()=>{});});
+let sentryCrashing=false;
+process.on('uncaughtException',e=>{console.error('uncaught exception:',e&&e.message||e);
+  if(sentryCrashing)return;sentryCrashing=true;
+  Promise.race([captureSentry(e,{source:'server',route:'/',handled:false}),
+      new Promise(r=>setTimeout(r,2500))])
+    .catch(()=>{}).then(()=>flushSave()).catch(()=>{}).then(()=>process.exit(1));});
 async function initStoreWithRetry(){
   for(let attempt=1;;attempt++){
     try{
@@ -25267,7 +25458,7 @@ async function initStoreWithRetry(){
       console.log('Store ready');
       return;
     }catch(e){
-      console.error(`Store init failed (attempt ${attempt}), retrying:`,e.message);
+      console.error(`Store init failed (attempt ${attempt}), retrying:`,e.message);captureSentry(e,{source:'server',route:'/api/health',handled:true}).catch(()=>{});
       if(pool){ const p=pool; pool=null; p.end().catch(()=>{}); }
       await new Promise(r=>setTimeout(r,Math.min(30000,2000*attempt)));
     }
@@ -25279,10 +25470,12 @@ http.createServer(async(req,res)=>{
     if(url.pathname.startsWith('/api/')){
       // Health and version answer during boot; everything else waits
       // for the stored state so no request sees the empty boot state.
-      if(url.pathname!=='/api/health'&&url.pathname!=='/api/app-version') await storeReadyPromise;
+      if(url.pathname!=='/api/health'&&url.pathname!=='/api/app-version'&&url.pathname!=='/api/client-error') await storeReadyPromise;
       await api(req,res,url);
     } else await serveStatic(req,res,url);
   }
-  catch(e){ console.error(e); send(res,500,{error:'خطأ في الخادم'}); }
+  catch(e){ console.error(e);
+      captureSentry(e,{source:'server',route:url.pathname,method:req.method,handled:true}).catch(()=>{});
+      if(!res.headersSent)send(res,500,{error:'خطأ في الخادم'}); else res.end(); }
 }).listen(PORT,()=>{console.log(`Saudimino running on http://localhost:${PORT}`);try{ensureIndexCache();}catch(e){}});
 initStoreWithRetry();
