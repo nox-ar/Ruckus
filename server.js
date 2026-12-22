@@ -4120,16 +4120,25 @@ async function geminiImage(prompt){
     generationConfig:{responseModalities:['TEXT','IMAGE'],
       imageConfig:{aspectRatio:aiImageAspectRatio(prompt),imageSize:'1K'}}
   };
-  let lastError='unavailable';
+  const errors=[];
   for(const model of ['gemini-3.1-flash-lite-image','gemini-3.1-flash-image','gemini-2.5-flash-image']){
     try{
       const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
         method:'POST',signal:AbortSignal.timeout(90000),
         headers:{'content-type':'application/json','x-goog-api-key':key},
         body:JSON.stringify(payload)});
-      if(r.status===429){console.error('gemini image 429',model);lastError='quota';continue;}
-      if(!r.ok){console.error('gemini image error',model,r.status);await r.text().catch(()=> '');continue;}
-      const d=await r.json().catch(()=>null);
+      const raw=await r.text().catch(()=> '');
+      if(!r.ok){
+        /* Gemini image models have no free tier: a project without
+           billing gets 429 RESOURCE_EXHAUSTED with limit 0 from the very
+           first request. That is not a used-up daily quota, so keep it
+           apart from a real quota/rate limit. */
+        const billing=/limit:\s*0\b|free[_ ]?tier|billing/i.test(raw);
+        console.error('gemini image error',model,r.status,raw.slice(0,300));
+        errors.push(r.status===429?(billing?'billing':'quota'):billing?'billing':'unavailable');
+        continue;
+      }
+      let d=null;try{d=JSON.parse(raw);}catch(e){}
       const parts=(d&&d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[];
       const caption=stripAiEmoji(parts.map(part=>part&&part.text||'').join(' ')).slice(0,300);
       for(const part of parts){
@@ -4144,11 +4153,15 @@ async function geminiImage(prompt){
         if(mime)return {image:'data:'+mime+';base64,'+data,caption:caption||'تمام، سويتها لك'};
       }
       console.error('gemini image empty',model);
+      errors.push('unavailable');
     }catch(e){
       console.error('gemini image fetch failed',model,e.message);
+      errors.push('unavailable');
     }
   }
-  return {error:lastError};
+  if(errors.includes('billing'))return {error:'billing'};
+  if(errors.length&&errors.every(e=>e==='quota'))return {error:'quota'};
+  return {error:'unavailable'};
 }
 function aiNotice(userId,kind,text,post){
   const k=userId+':'+kind,t=now();
@@ -4172,7 +4185,7 @@ async function maybeAiReply(user,history,post,typingKey,scope='',requestText='')
     const imageLog=(aiImageLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
     if(imageLog.length>=10)
       return aiNotice(user.id,'imagerate'+scope,'خلص حد الصور هالساعة، جرّب بعد شوي',post);
-    imageLog.push(t);aiImageLog.set(user.id,imageLog);
+    aiImageLog.set(user.id,imageLog);
   }
   log.push(t);aiChatLog.set(user.id,log);
   let typingTimer=null;
@@ -4181,7 +4194,13 @@ async function maybeAiReply(user,history,post,typingKey,scope='',requestText='')
   try{
     if(imagePrompt){
       const out=await geminiImage(imagePrompt);
-      if(out.image)post({text:out.caption,image:out.image});
+      if(out.image){
+        const done=(aiImageLog.get(user.id)||[]).filter(ts=>now()-ts<3600e3);
+        done.push(now());aiImageLog.set(user.id,done);
+        post({text:out.caption,image:out.image});
+      }
+      else if(out.error==='billing')
+        aiNotice(user.id,'imagebilling'+scope,'هههه ما اقدر أصمم الحين، تصميم الصور يحتاج تفعيل فوترة مشروع Gemini، مو خلص حد اليوم',post);
       else if(out.error==='quota')
         aiNotice(user.id,'imagequota'+scope,'خلص حد الصور عندي اليوم، أرجع بكرة',post);
       else aiNotice(user.id,'imagedown'+scope,'ما قدرت أصممها الحين، جرّب بعد شوي',post);
