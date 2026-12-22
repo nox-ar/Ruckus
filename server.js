@@ -3852,7 +3852,7 @@ async function geminiReply(history){
         body:JSON.stringify(payload)});
       if(r.status===404)continue;
       if(r.status===429)return {error:'quota'};
-      if(!r.ok){console.error('gemini error',model,r.status);return {error:'unavailable'};}
+      if(!r.ok){console.error('gemini error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));return {error:'unavailable'};}
       const d=await r.json().catch(()=>null);
       const reply=d&&d.candidates&&d.candidates[0]&&d.candidates[0].content
         ?(d.candidates[0].content.parts||[]).map(part=>part.text||'').join('').trim():'';
