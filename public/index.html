@@ -25,6 +25,46 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=ruckus2">
 <link rel="apple-touch-icon" href="/icon-192.png?v=ruckus2">
 <title>Ruckus</title>
+<script>/* Sentry browser errors, proxied via our server: no DSN in the page
+   and no member data — only a scrubbed message/stack, the path (no
+   query), viewport size and standalone flag. No user, no breadcrumbs. */
+(function(){
+  if(window.__ruckusSentry)return;window.__ruckusSentry=true;
+  var sent={},count=0;
+  function scrub(t){return String(t==null?'':t)
+    .replace(/data:[^\s'")]+/gi,'[data]')
+    .replace(/https?:\/\/[^\s'")]+/gi,'[url]')
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,'[email]')
+    .replace(/\b[0-9a-f]{24,}\b/gi,'[redacted]')
+    .replace(/\b[A-Za-z0-9+/=_-]{32,}\b/g,'[redacted]')
+    .replace(/\?[^\s'")]*/g,'').slice(0,500);}
+  function report(type,message,stack){
+    try{
+      message=scrub(message);if(!message||count>=10)return;
+      if(/ResizeObserver loop|Script error\.?$/i.test(message))return;
+      var key=type+'|'+message,now=Date.now();
+      if(now-(sent[key]||0)<60000)return;sent[key]=now;count++;
+      var payload=JSON.stringify({type:String(type||'Error').slice(0,80),message:message,
+        stack:scrub(String(stack||'').slice(0,8000)),path:location.pathname,
+        viewport:[innerWidth,innerHeight],
+        standalone:!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))});
+      if(navigator.sendBeacon&&navigator.sendBeacon('/api/client-error',
+          new Blob([payload],{type:'application/json'})))return;
+      fetch('/api/client-error',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:payload,keepalive:true}).catch(function(){});
+    }catch(e){}
+  }
+  window.addEventListener('error',function(e){
+    if(!e||!e.message)return; /* resource-load errors carry media URLs: skip */
+    if(e.filename&&e.filename.indexOf(location.origin)!==0)return; /* third-party */
+    var err=e.error||{};
+    report(err.name||'Error',err.message||e.message,err.stack||'');
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    var r=e&&e.reason;if(!r||r.name==='AbortError')return;
+    report(r.name||'UnhandledRejection',r.message||String(r),r.stack||'');
+  });
+})();</script>
 <script>/* Identity + app theme before first paint, no flash.
    Identity is server-side (developer toggle in developer settings):
    'ruckus' (default) or 'legacy' (Saudimino). The device caches the
