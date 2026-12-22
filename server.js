@@ -9993,7 +9993,7 @@ async function api(req,res,url){
       if((!lastPoint||now()-lastPoint.createdAt>=20000)&&!duplicate&&(msg.type!=='text'||msg.body.length>=8))
         awardRep(me.id,room.communityId,1,'chat','chat:'+msg.id);
       notifyRoomMessage(room,msg,me);
-      save(0,150);
+      try{await persistNow();}catch(e){save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       const aiBot=aiBotUser();
       if(aiBot&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
         const history=aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
@@ -10005,7 +10005,7 @@ async function api(req,res,url){
             sticker:'',audio:'',image:image||'',...(image?{aiGenerated:true}:{}),duration:0,hidden:false,clearedAll:false,createdAt:now()};
           state.messages.push(botMsg);
           notifyRoomMessage(room,botMsg,aiBot);
-          save(0,150);
+          persistNow().catch(()=>save(0,150));
         },'room:'+room.id,'room'+room.id,parsed.body).catch(e=>console.error('ai room reply failed',e.message));
       }
       return send(res,201,{message:msgView(msg,me.id)});
@@ -10254,7 +10254,7 @@ async function api(req,res,url){
           'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview,
             chatKey:'group:'+g.id,pushCategory:replied&&mentioned?'mentions':undefined});
       });
-      save(0,150);
+      try{await persistNow();}catch(e){save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       if(aiBotG&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBotG.id)||(quote&&!quote.hidden&&quote.authorId===aiBotG.id))){
         const history=aiHistory(g.messages,aiBotG,null);
         maybeAiReply(me,history,reply=>{
@@ -10275,7 +10275,7 @@ async function api(req,res,url){
               'group:'+g.id+':'+botMsg.id,null,{fromId:aiBotG.id,pushTitle:g.name||'قروب خاص',pushBody:aiBotG.name+': '+text.slice(0,160),
                 chatKey:'group:'+g.id,pushCategory:replied&&mentioned?'mentions':undefined});
           });
-          save(0,150);
+          persistNow().catch(()=>save(0,150));
         },'group:'+g.id,'group'+g.id,parsed.body).catch(e=>console.error('ai group reply failed',e.message));
       }
       return send(res,200,{ok:true,message:pgMsgView(msg,me.id,g)});
@@ -10616,7 +10616,7 @@ async function api(req,res,url){
          // as the small circle; use the sender avatar for both so the
          // app logo does not remain beside the private message.
          pushIcon:senderAvatar,pushBadge:senderAvatar});
-      save(0,150);
+      try{await persistNow();}catch(e){save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       if(other.isAiBot&&parsed.type==='text'){
         if(conv.inviteStatus!=='accepted'){conv.inviteStatus='accepted';conv.inviteRespondedAt=now();clearDmLeft();}
         const history=aiHistory(conv.messages,other);
@@ -10633,7 +10633,7 @@ async function api(req,res,url){
             {fromId:other.id,pushTitle:other.name,pushBody:text.slice(0,160),
              chatKey:'dm:'+other.id+':'+(scopeCid||0),
              pushIcon:other.avatar,pushBadge:other.avatar});
-          save(0,150);
+          persistNow().catch(()=>save(0,150));
         },dmKey,'dm',parsed.body).catch(e=>console.error('ai dm reply failed',e.message));
       }
       return send(res,201,{message:dmMsgView(msg,validCtx)});
