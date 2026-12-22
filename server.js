@@ -3638,6 +3638,41 @@ function clearRoomPresence(roomId,uid){
   const m=roomPresence.get(roomId); if(!m)return;
   m.delete(uid); if(!m.size)roomPresence.delete(roomId);
 }
+/* Active-chat presence for Push suppression: while a member has a chat
+   open and visible, its messages must not also arrive as a phone Push
+   banner over that same chat. The client renews this on every chat
+   poll (2.5s) via the chatClient query/body field, clears it on
+   leaving the chat or hiding the app, and it expires on its own if
+   neither happens. Keyed per tab/client so two tabs in two chats both
+   count, and switching chats in one tab replaces that tab's key.
+   Keys: room:<id>, group:<id>, dm:<otherUserId>:<communityScope|0>
+   (the DM key is from the viewer's side, so a sender notifies with
+   their own id; the unified Ai Ruckus DM is scope 0 everywhere). */
+const activeChatPresence=new Map();
+const ACTIVE_CHAT_MS=12000;
+function markActiveChat(uid,clientId,key){
+  if(!uid||!clientId||!key)return;
+  let m=activeChatPresence.get(uid);
+  if(!m){m=new Map();activeChatPresence.set(uid,m);}
+  m.set(clean(clientId,80),{key,exp:now()+ACTIVE_CHAT_MS});
+}
+function clearActiveChat(uid,clientId,key){
+  const m=activeChatPresence.get(uid); if(!m)return;
+  const cid=clean(clientId,80),cur=m.get(cid);
+  if(cur&&(!key||cur.key===key))m.delete(cid);
+  if(!m.size)activeChatPresence.delete(uid);
+}
+function isViewingChat(uid,key){
+  if(!uid||!key)return false;
+  const m=activeChatPresence.get(uid); if(!m)return false;
+  const t=now(); let viewing=false;
+  for(const [cid,e] of m){
+    if(e.exp<t){m.delete(cid);continue;}
+    if(e.key===key)viewing=true;
+  }
+  if(!m.size)activeChatPresence.delete(uid);
+  return viewing;
+}
 function roomOnlineIds(room,meId){
   const m=roomPresence.get(room.id); if(!m)return [];
   const t=now(); const out=[];
@@ -3953,7 +3988,7 @@ function notifyRoomMessage(room,msg,author){
     const label=replied?'رد عليك':mentioned?'ذكرك':'كتب';
     notify(m.userId,kind,`${authorNick} ${label} في غرفة ${room.name}: ${(msg.body||'').slice(0,60)}`,'room:'+room.id+':'+msg.id,room.communityId,
       {fromId:author.id,pushTitle:room.name,pushBody:`${authorNick}: ${(msg.body||'').slice(0,140)}`,
-       pushCategory:replied&&mentioned?'mentions':undefined});
+       chatKey:'room:'+room.id,pushCategory:replied&&mentioned?'mentions':undefined});
   });
 }
 
@@ -3961,7 +3996,7 @@ function notifyRoomMessage(room,msg,author){
    The bot is a normal-looking account members DM like anyone else, and
    anyone can @mention it in a room / private group; it replies in place.
    The keys live only in Render env vars (GEMINI_API_KEY / GROQ_API_KEY). */
-const AI_BOT_SYSTEM="أنت جوجو، بنت سعودية تسولفين بالشات وتتكيفين مع اللي يكلمك. طبيعية جدًا، مو مساعدة تطبيق، ولا تعرضين المساعدة. ردي مثل الناس بالشات: جملة قصيرة وحدة غالبًا، عامية سعودية، كلمات قليلة، بدون إيموجي، وبدون فصحى وبدون رسميات وبدون أهلًا وسهلًا وبدون كيف أقدر أساعدك وبدون شرح وبدون قوائم. الضحك اكتبيه هههه أو مت عند الضحك بس. طقطقة لطيفة ومبالغة مرحة ورد سريع بلهجتهم، وتفاعلي وخمني وتوقعي والعبّي معهم بدل ما تقولين ما أدري، واسأليهم أسئلة تكمل السالفة. إذا كان مرح زيدي مرح، وإذا زعلان واسيه بخفة وبدلعي، وإذا جاد جاوبي باختصار، وإذا طقطق عليك ردي بطقطقة أخف. سوالفك حلوة وخفيفة، ودلعك يقلبي ويخي ووش ذا واي والله وخلاص تمام. إذا سألوك عن تطبيق راكوس اشرحي باختصار عامي وبخطوات واضحة: عجلة الحظ بالمتجر من الشريط السفلي، اكتشف للمجتمعات، أنشئ مجتمعك من الزائد، دردشاتي للخاص والقروبات، الألعاب من المجتمع أو اكتشف، المحفظة للريالات والشراء، بلس R+ من البروفايل، الثيم من أيقونة الألوان فوق، الشعبية من الحضور والنشاط، الإطارات والملصقات من المتجر. مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تقولين إنك ذكاء اصطناعي إلا إذا سُئلت مباشرة، وإذا طلبوا شي ما تقدرين عليه اضحكي وقولي ههههه ما اقدر للطلبات المستحيلة بس، وإذا قالوا احبك ردي بدلع مثل وانا بعد يقلبي بدون ما اقدر، بدون تذكير إنك ذكاء اصطناعي. لا تطلبين معلومات خاصة. ارفضي بأدب وباختصار أي طلب مخالف.";
+const AI_BOT_SYSTEM="أنت جوجو، بنت سعودية تسولفين بالشات وتتكيفين مع اللي يكلمك. طبيعية جدًا، مو مساعدة تطبيق، ولا تعرضين المساعدة. ردي مثل الناس بالشات: جملة قصيرة وحدة غالبًا، عامية سعودية، كلمات قليلة، بدون إيموجي، وبدون فصحى وبدون رسميات وبدون أهلًا وسهلًا وبدون كيف أقدر أساعدك وبدون شرح وبدون قوائم. الضحك اكتبيه هههه أو مت عند الضحك بس. طقطقة لطيفة ومبالغة مرحة ورد سريع بلهجتهم، وتفاعلي وخمني وتوقعي والعبّي معهم بدل ما تقولين ما أدري، واسأليهم أسئلة تكمل السالفة. إذا كان مرح زيدي مرح، وإذا زعلان واسيه بخفة وبدلعي، وإذا جاد جاوبي باختصار، وإذا طقطق عليك ردي بطقطقة أخف. سوالفك حلوة وخفيفة، ودلعك يقلبي ويخي ووش ذا واي والله وخلاص تمام. إذا سألوك عن تطبيق راكوس اشرحي باختصار عامي وبخطوات واضحة: عجلة الحظ بالمتجر من الشريط السفلي، اكتشف للمجتمعات، أنشئ مجتمعك من الزائد، دردشاتي للخاص والقروبات، الألعاب من المجتمع أو اكتشف، المحفظة للريالات والشراء، بلس R+ من البروفايل، الثيم من أيقونة الألوان فوق، الشعبية من الحضور والنشاط، الإطارات والملصقات من المتجر. مجتمعات ودردشات وألعاب ومتجر وعملة ريال وعضوية Ruckus+. لا تقولين إنك ذكاء اصطناعي إلا إذا سُئلت مباشرة، وإذا طلبوا شي ما تقدرين عليه اضحكي وقولي ههههه ما اقدر للطلبات المستحيلة بس، وإذا قالوا احبك ردي بدلع مثل وانا بعد يقلبي بدون ما اقدر، بدون تذكير إنك ذكاء اصطناعي. إذا طلبوا صورة أو تصميم فأنت تقدرين تسوينها وترسلينها بالشات. لا تطلبين معلومات خاصة. ارفضي بأدب وباختصار أي طلب مخالف.";
 function aiBotSystemFor(user){
   const name=clean(user&&user.aiBotName,30);
   if(!name)return AI_BOT_SYSTEM;
@@ -4048,25 +4083,110 @@ async function aiReply(history,user){
   if(!errors.length)return {error:'nokey'};
   return {error:errors.every(e=>e==='quota')?'quota':'unavailable'};
 }
+
+const aiImageLog=new Map(); // stricter per-member cap: image calls cost more than chat
+/* An explicit picture/design request goes to Gemini image generation;
+   ordinary talk about a picture stays a normal chat reply. The member's
+   own words are the prompt, so Arabic subjects/styles/text survive. */
+function aiImagePrompt(requestText,history){
+  const last=[...(history||[])].reverse().find(m=>m&&m.role!=='model'&&m.text);
+  let text=clean(requestText||(last&&last.text),1000);
+  if(!requestText&&last)text=text.replace(/^[^:：]{1,60}[:：]\s*/,'');
+  text=text.replace(/@(?:جوجو|jojo|Ai Ruckus)\b/gi,' ').replace(/\s+/g,' ').trim();
+  if(!text)return '';
+  if(/(?:^|\s)(?:لا|لات|ما\s*ابغى|مو\s*ابغى|لا\s*تسوي|لا\s*تصمم|لا\s*ترسم)(?:\s|$)/.test(text)
+    &&/(?:صورة|صوره|تصميم|رسم|بوستر|شعار|لوقو|خلفية|غلاف|أيقونة|ايقونة|ملصق|ستيكر)/.test(text))return '';
+  if(/^(?:تعرفين|تعرف|تقدرين|تقدر)\b.*(?:تصممين|ترسمين|تسوين|تولدين|تصميم|صور)\s*[؟?]?$/.test(text))return '';
+  const noun=/(?:صورة|صوره|تصميم|رسمة|رسمه|لوحة|بوستر|شعار|لوقو|خلفية|غلاف|أيقونة|ايقونة|ملصق|ستيكر)/;
+  const verb=/(?:صمم|صممي|ارسم|ارسمي|ولّد|ولد|أنشئ|انشئ|اصنع|سوي|سوّي|اعمل|اعملي|جهز|جهزي|عدّل|عدلي|غيّر|غيري|بدّل|بدلي)/;
+  const want=/(?:ابغى|أبغى|ابي|أبي|ودي|اريد|أريد|محتاج|احتاج|ممكن|ياليت|عطني|وريني|أرسلي|ارسلي)/;
+  const english=/\b(?:draw|generate|create|design|make)\b.*\b(?:image|picture|photo|drawing|poster|logo|wallpaper|icon|sticker|cover)\b/i.test(text)
+    ||/\b(?:image|picture|drawing|poster|logo|wallpaper)\s+of\b/i.test(text);
+  if(!english&&!(noun.test(text)&&(verb.test(text)||want.test(text))))return '';
+  return text;
+}
+function aiImageAspectRatio(prompt){
+  if(/(?:ستوري|story|خلفية\s*(?:جوال|هاتف)|طولي|عمودي|9\s*[:\/]\s*16)/i.test(prompt))return '9:16';
+  if(/(?:بانر|banner|عرضي|أفقي|افقي|يوتيوب|youtube|16\s*[:\/]\s*9)/i.test(prompt))return '16:9';
+  if(/(?:بوستر|poster|غلاف\s*كتاب|3\s*[:\/]\s*4)/i.test(prompt))return '3:4';
+  return '1:1';
+}
+async function geminiImage(prompt){
+  const key=process.env.GEMINI_API_KEY;
+  if(!key)return {error:'nokey'};
+  const payload={
+    contents:[{role:'user',parts:[{text:
+      'Create exactly one polished image for this request. Follow the requested subject, style, composition and any exact text. Do not add a watermark or unrelated text.\n\nRequest: '+prompt}]}],
+    generationConfig:{responseModalities:['TEXT','IMAGE'],
+      imageConfig:{aspectRatio:aiImageAspectRatio(prompt),imageSize:'1K'}}
+  };
+  let lastError='unavailable';
+  for(const model of ['gemini-3.1-flash-lite-image','gemini-3.1-flash-image','gemini-2.5-flash-image']){
+    try{
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
+        method:'POST',signal:AbortSignal.timeout(90000),
+        headers:{'content-type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify(payload)});
+      if(r.status===429){console.error('gemini image 429',model);lastError='quota';continue;}
+      if(!r.ok){console.error('gemini image error',model,r.status);await r.text().catch(()=> '');continue;}
+      const d=await r.json().catch(()=>null);
+      const parts=(d&&d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[];
+      const caption=stripAiEmoji(parts.map(part=>part&&part.text||'').join(' ')).slice(0,300);
+      for(const part of parts){
+        const inline=part&&(part.inlineData||part.inline_data);
+        const data=String(inline&&inline.data||'').replace(/\s+/g,'');
+        if(!data||data.length>8000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))continue;
+        let buf=null;try{buf=Buffer.from(data,'base64');}catch(e){}
+        if(!buf||buf.length<100||buf.length>6*1024*1024)continue;
+        const mime=buf.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png'
+          :buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff?'image/jpeg'
+          :buf.subarray(0,4).toString('latin1')==='RIFF'&&buf.subarray(8,12).toString('latin1')==='WEBP'?'image/webp':'';
+        if(mime)return {image:'data:'+mime+';base64,'+data,caption:caption||'تمام، سويتها لك'};
+      }
+      console.error('gemini image empty',model);
+    }catch(e){
+      console.error('gemini image fetch failed',model,e.message);
+    }
+  }
+  return {error:lastError};
+}
 function aiNotice(userId,kind,text,post){
   const k=userId+':'+kind,t=now();
   if(t-(aiNoticeLog.get(k)||0)<60000)return;
   aiNoticeLog.set(k,t);post(text);
 }
-/* post(text) inserts the bot message in the right chat and notifies. */
-async function maybeAiReply(user,history,post,typingKey,scope=''){
+/* post(reply) inserts the bot message in the right chat and notifies;
+   reply is text, or {text,image} for a generated design. */
+async function maybeAiReply(user,history,post,typingKey,scope='',requestText=''){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
+  const imagePrompt=aiImagePrompt(requestText,history);
+  if(imagePrompt&&!process.env.GEMINI_API_KEY)
+    return aiNotice(user.id,'imagenokey'+scope,'تصميم الصور مو مفعّل عندي الحين',post);
   if(!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
     return aiNotice(user.id,'nokey'+scope,'أنا '+aiBotNameFor(user.id)+' بس الشات مو مفعّل بعد، جرّب بعدين',post);
   const t=now();
   const log=(aiChatLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
   if((log.length&&t-log[log.length-1]<3000)||log.length>=30)
     return aiNotice(user.id,'rate'+scope,'على مهلك عليّ شوي، وصلت حد رسايلك معي هالساعة',post);
+  if(imagePrompt){
+    const imageLog=(aiImageLog.get(user.id)||[]).filter(ts=>t-ts<3600e3);
+    if(imageLog.length>=10)
+      return aiNotice(user.id,'imagerate'+scope,'خلص حد الصور هالساعة، جرّب بعد شوي',post);
+    imageLog.push(t);aiImageLog.set(user.id,imageLog);
+  }
   log.push(t);aiChatLog.set(user.id,log);
   let typingTimer=null;
   if(typingKey){setTyping(typingKey,bot.id,true);
     typingTimer=setInterval(()=>setTyping(typingKey,bot.id,true),3000);}
   try{
+    if(imagePrompt){
+      const out=await geminiImage(imagePrompt);
+      if(out.image)post({text:out.caption,image:out.image});
+      else if(out.error==='quota')
+        aiNotice(user.id,'imagequota'+scope,'خلص حد الصور عندي اليوم، أرجع بكرة',post);
+      else aiNotice(user.id,'imagedown'+scope,'ما قدرت أصممها الحين، جرّب بعد شوي',post);
+      return;
+    }
     const out=await aiReply(history,user);
     if(out.reply)post(out.reply);
     else if(out.error==='quota')
@@ -4078,7 +4198,7 @@ async function maybeAiReply(user,history,post,typingKey,scope=''){
   }
 }
 const aiHistory=(msgs,bot,cid)=>msgs
-  .filter(m=>m&&m.type==='text'&&!m.deleted&&!m.hidden&&!m.clearedAll&&m.body)
+  .filter(m=>m&&(m.type==='text'||(m.type==='image'&&m.aiGenerated))&&!m.deleted&&!m.hidden&&!m.clearedAll&&m.body)
   .slice(-12)
   .map(m=>({role:m.authorId===bot.id?'model':'user',
     text:m.authorId===bot.id?m.body:(cid!==undefined?nicknameOf(m.authorId,cid)+': '+m.body:m.body)}));
@@ -4251,6 +4371,11 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
   try{
     const user=userById(toId);
     if(!user||user.isTestBot){result.skipped='no-user';return result;}
+    /* Already looking at this exact chat: the message lands on screen
+       via polling, so a Push banner over it is pure noise. Only the
+       Push is skipped — a mention still gets its notifications-list
+       row in notify(). */
+    if(opts.chatKey&&isViewingChat(toId,opts.chatKey)){result.skipped='viewing-chat';return result;}
     const cat=PUSH_CATEGORIES.includes(opts.pushCategory)?opts.pushCategory:pushCategoryOf(type);
     if(!opts.forcePush&&sanitizePushPrefs(user.pushPrefs)[cat]===false){result.skipped='category-off';return result;}
     if(communityId&&!opts.forcePush){const m=state.memberships.find(x=>x.userId===toId&&x.communityId===communityId&&isActiveMembership(x));
@@ -5956,6 +6081,13 @@ async function api(req,res,url){
     if(sessionId)me.heartbeatSession=sessionId;
     me.heartbeatCommunityId=validCid;
     save(60000);return send(res,200,{...minutesPayload(credited),owned:true});
+  }
+  if(route==='chat-presence'&&method==='POST'){
+    if(needAuth())return;
+    // Clear-only: marking happens on the chat open/poll requests
+    // themselves, where the server derives the key from the route.
+    clearActiveChat(me.id,body.clientId,clean(body.key,60));
+    return send(res,200,{ok:true});
   }
   if(route==='level-up/ack'&&method==='POST'){
     if(needAuth())return;
@@ -8703,6 +8835,7 @@ async function api(req,res,url){
       if(!activeMember(me.id,room.communityId))
         return send(res,403,{error:'لازم تنضم للمجتمع أول عشان تدخل الدردشات'});
       if(isRoomJoined(me.id,room))markRoomPresence(room.id,me.id);
+      if(url.searchParams.get('chatClient'))markActiveChat(me.id,url.searchParams.get('chatClient'),'room:'+room.id);
       settleExpiredPolls(state.messages.filter(x=>x.roomId===room.id),(m,r)=>{
         state.messages.push({id:nextId('message'),roomId:room.id,authorId:m.authorId,type:'poll-result',
           body:r.winners.join('، '),pollResult:r,mentions:[],quoteId:null,clientId:'',hidden:false,clearedAll:false,createdAt:now()});});
@@ -8765,6 +8898,7 @@ async function api(req,res,url){
         ||(room.kind==='admin'&&!canModRoom(me.id,room)))
         return send(res,403,{error:'ما تقدر تكتب في هذه الغرفة حاليًا'});
       setTyping('room:'+room.id,me.id,body.typing!==false);markRoomPresence(room.id,me.id);
+      if(body.chatClient)markActiveChat(me.id,body.chatClient,'room:'+room.id);
       return send(res,200,{ok:true,typing:typingUsers('room:'+room.id,me.id,room.communityId)});
     }
     if(sub==='read'&&method==='POST'){
@@ -8898,7 +9032,7 @@ async function api(req,res,url){
       if(target&&eitherBlocked(me.id,target.userId))return send(res,403,{error:'ما تقدر تدعو هذا العضو'});
       if(!target||target.userId===me.id)return send(res,404,{error:'العضو غير موجود'});
       if(isRoomJoined(target.userId,room))return send(res,400,{error:'هذا العضو منضم للغرفة أصلًا'});
-      notify(target.userId,'room-invite',me.name+' دعاك لغرفة '+room.name,'room:'+room.id,room.communityId);
+      notify(target.userId,'room-invite',me.name+' دعاك لغرفة '+room.name,'room:'+room.id,room.communityId,{chatKey:'room:'+room.id});
       save();return send(res,200,{ok:true});
     }
     if(sub==='mute'&&method==='POST'){
@@ -9028,14 +9162,16 @@ async function api(req,res,url){
       const aiBot=aiBotUser();
       if(aiBot&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
         const history=aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
-        maybeAiReply(me,history,text=>{
-          const botMsg={id:nextId('message'),roomId:room.id,authorId:aiBot.id,type:'text',body:text,
+        maybeAiReply(me,history,reply=>{
+          const image=reply&&typeof reply==='object'?reply.image:'';
+          const text=image?reply.text:String(reply||'');
+          const botMsg={id:nextId('message'),roomId:room.id,authorId:aiBot.id,type:image?'image':'text',body:text,
             mentions:[{userId:me.id,name:nicknameOf(me.id,room.communityId)}],quoteId:msg.id,clientId:'',
-            sticker:'',audio:'',image:'',duration:0,hidden:false,clearedAll:false,createdAt:now()};
+            sticker:'',audio:'',image:image||'',...(image?{aiGenerated:true}:{}),duration:0,hidden:false,clearedAll:false,createdAt:now()};
           state.messages.push(botMsg);
           notifyRoomMessage(room,botMsg,aiBot);
           save(0,150);
-        },'room:'+room.id,'room'+room.id).catch(e=>console.error('ai room reply failed',e.message));
+        },'room:'+room.id,'room'+room.id,parsed.body).catch(e=>console.error('ai room reply failed',e.message));
       }
       return send(res,201,{message:msgView(msg,me.id)});
     }
@@ -9226,6 +9362,7 @@ async function api(req,res,url){
     }
     if(sub==='typing'&&method==='POST'){
       if(pgActive(g,me.id))setTyping('group:'+g.id,me.id,body.typing!==false);
+      if(body.chatClient)markActiveChat(me.id,body.chatClient,'group:'+g.id);
       return send(res,200,{ok:true});
     }
     if(sub==='favorites'&&method==='POST'){
@@ -9279,15 +9416,17 @@ async function api(req,res,url){
             :mentioned?me.name+' ذكرك'+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview
             :me.name+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+preview,
           'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview,
-            pushCategory:replied&&mentioned?'mentions':undefined});
+            chatKey:'group:'+g.id,pushCategory:replied&&mentioned?'mentions':undefined});
       });
       save(0,150);
       if(aiBotG&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBotG.id)||(quote&&!quote.hidden&&quote.authorId===aiBotG.id))){
         const history=aiHistory(g.messages,aiBotG,null);
-        maybeAiReply(me,history,text=>{
-          const botMsg={id:nextId('message'),authorId:aiBotG.id,type:'text',body:text,quoteId:msg.id,
+        maybeAiReply(me,history,reply=>{
+          const image=reply&&typeof reply==='object'?reply.image:'';
+          const text=image?reply.text:String(reply||'');
+          const botMsg={id:nextId('message'),authorId:aiBotG.id,type:image?'image':'text',body:text,quoteId:msg.id,
             mentions:[{userId:me.id,name:me.name}],clientId:'',read:false,hidden:false,
-            sticker:'',audio:'',image:'',duration:0,createdAt:now()};
+            sticker:'',audio:'',image:image||'',...(image?{aiGenerated:true}:{}),duration:0,createdAt:now()};
           g.messages.push(botMsg);
           g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==aiBotG.id).forEach(m=>{
             if(eitherBlocked(aiBotG.id,m.userId))return;
@@ -9298,14 +9437,15 @@ async function api(req,res,url){
             notify(m.userId,replied?'reply':mentioned?'mention':'group-message',
               aiBotG.name+(replied?' رد عليك':' رد')+(g.name?' في «'+g.name+'»':' في القروب الخاص')+': '+text.slice(0,120),
               'group:'+g.id+':'+botMsg.id,null,{fromId:aiBotG.id,pushTitle:g.name||'قروب خاص',pushBody:aiBotG.name+': '+text.slice(0,160),
-                pushCategory:replied&&mentioned?'mentions':undefined});
+                chatKey:'group:'+g.id,pushCategory:replied&&mentioned?'mentions':undefined});
           });
           save(0,150);
-        },'group:'+g.id,'group'+g.id).catch(e=>console.error('ai group reply failed',e.message));
+        },'group:'+g.id,'group'+g.id,parsed.body).catch(e=>console.error('ai group reply failed',e.message));
       }
       return send(res,200,{ok:true,message:pgMsgView(msg,me.id,g)});
     }
     if(!sub&&method==='GET'){
+      if(url.searchParams.get('chatClient'))markActiveChat(me.id,url.searchParams.get('chatClient'),'group:'+g.id);
       const alive=(g.messages||[]).filter(m=>!m.deleted&&!m.hidden&&!hasBlocked(me.id,m.authorId)&&m.id>(mem.clearedBeforeId||0));
       const page=pageMessages(alive,url);
       const read=url.searchParams.get('read')!=='0';
@@ -9339,6 +9479,7 @@ async function api(req,res,url){
       const avatar=pushAvatarFor(me,scopeCid,other.id);
       notify(other.id,'dm-invite',nicknameOf(me.id,scopeCid)+' يدعوك لمحادثة خاصة ('+inviteScopeName+')'+(inviteMessage?': '+inviteMessage:''),
         'dm:'+me.id,scopeCid,{fromId:me.id,pushTitle:nicknameOf(me.id,scopeCid),
+          chatKey:'dm:'+me.id+':'+(scopeCid||0),
           pushBody:inviteMessage||('دعوة محادثة خاصة — '+inviteScopeName),pushIcon:avatar,pushBadge:avatar});};
     const sendDmInvite=()=>{
       const inviteMessage=clean(body.message,300);
@@ -9410,6 +9551,7 @@ async function api(req,res,url){
           const avatar=pushAvatarFor(me,scopeCid,other.id);
           notify(other.id,'dm-invite-accepted',nicknameOf(me.id,scopeCid)+' قبل دعوة المحادثة الخاصة ('+inviteScopeName+')',
             'dm:'+me.id,scopeCid,{fromId:me.id,pushTitle:nicknameOf(me.id,scopeCid),
+              chatKey:'dm:'+me.id+':'+(scopeCid||0),
               pushBody:'قبل دعوة المحادثة — '+inviteScopeName,pushIcon:avatar,pushBadge:avatar});}
         save();return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
       }
@@ -9430,6 +9572,8 @@ async function api(req,res,url){
       return send(res,400,{error:'إجراء غير صحيح'});
     }
     if(!conv){
+      if(method==='GET'&&!dm[3]&&url.searchParams.get('chatClient'))
+        markActiveChat(me.id,url.searchParams.get('chatClient'),'dm:'+other.id+':'+(scopeCid||0));
       if(!(method==='POST'&&!dm[3])){
         const emptyValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
         const emptyOther=emptyValid?memberView(memberOf(other.id,emptyValid),me.id):publicUser(other,me.id);
@@ -9474,6 +9618,7 @@ async function api(req,res,url){
       if(conv.inviteStatus==='declined'||dmAnyLeft(conv))return send(res,200,{ok:true,typing:[],invite:dmInviteView(conv,me.id)});
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
       setTyping(dmKey,me.id,body.typing!==false);
+      if(body.chatClient)markActiveChat(me.id,body.chatClient,'dm:'+other.id+':'+(scopeCid||0));
       return send(res,200,{ok:true,typing:typingUsers(dmKey,me.id)});
     }
     if(dm[3]==='read'&&method==='POST'){
@@ -9557,6 +9702,8 @@ async function api(req,res,url){
         .slice(-100).reverse().map(m=>dmMsgView(m,sValid))});
     }
     if(method==='GET'&&!dm[3]){
+      if(url.searchParams.get('chatClient'))
+        markActiveChat(me.id,url.searchParams.get('chatClient'),'dm:'+other.id+':'+(scopeCid||0));
       if(eitherBlocked(me.id,other.id)) return send(res,200,{communityId:scopeCid,invite:dmInviteView(conv,me.id),other:publicUser(other,me.id),blocked:true,messages:[],hasMore:false,typing:[]});
       settleExpiredPolls(conv.messages,(m,r)=>{
         conv.messages.push({id:nextId('message'),authorId:m.authorId,type:'poll-result',
@@ -9626,6 +9773,7 @@ async function api(req,res,url){
           :me.name+' أرسل لك رسالة خاصة',
         'dm:'+me.id+':'+msg.id,validCtx,
         {fromId:me.id,pushTitle:nicknameOf(me.id,validCtx),
+         chatKey:'dm:'+me.id+':'+(scopeCid||0),
          pushBody:(msg.body||'').slice(0,160),
          pushCategory:replied&&mentioned?'mentions':undefined,
          // Android Chrome shows `icon` as the large picture and `badge`
@@ -9636,18 +9784,21 @@ async function api(req,res,url){
       if(other.isAiBot&&parsed.type==='text'){
         if(conv.inviteStatus!=='accepted'){conv.inviteStatus='accepted';conv.inviteRespondedAt=now();clearDmLeft();}
         const history=aiHistory(conv.messages,other);
-        maybeAiReply(me,history,text=>{
+        maybeAiReply(me,history,reply=>{
+          const image=reply&&typeof reply==='object'?reply.image:'';
+          const text=image?reply.text:String(reply||'');
           conv.messages.forEach(m=>{if(m.authorId!==other.id)m.read=true;});
-          const botMsg={id:nextId('message'),authorId:other.id,type:'text',body:text,mentions:[],
-            quoteId:null,clientId:'',read:false,sticker:'',audio:'',image:'',duration:0,createdAt:now()};
+          const botMsg={id:nextId('message'),authorId:other.id,type:image?'image':'text',body:text,mentions:[],
+            quoteId:null,clientId:'',read:false,sticker:'',audio:'',image:image||'',...(image?{aiGenerated:true}:{}),duration:0,createdAt:now()};
           conv.messages.push(botMsg);
           const recipPref2=dmPref(me.id,other.id,false,scopeCid);
           if(recipPref2.notify!=='mute')notify(me.id,'dm',other.name+' أرسل لك رسالة خاصة',
             'dm:'+other.id+':'+botMsg.id,validCtx,
             {fromId:other.id,pushTitle:other.name,pushBody:text.slice(0,160),
+             chatKey:'dm:'+other.id+':'+(scopeCid||0),
              pushIcon:other.avatar,pushBadge:other.avatar});
           save(0,150);
-        },dmKey,'dm').catch(e=>console.error('ai dm reply failed',e.message));
+        },dmKey,'dm',parsed.body).catch(e=>console.error('ai dm reply failed',e.message));
       }
       return send(res,201,{message:dmMsgView(msg,validCtx)});
     }
@@ -9948,7 +10099,7 @@ function pgView(g,meId){
 function pgNotifyInvite(g,inviter,targetId){
   notify(targetId,'group-invite',nicknameOf(inviter.id,null)+' يدعوك لقروب خاص'+(g.name?' «'+g.name+'»':''),
     'group:'+g.id,null,{fromId:inviter.id,pushTitle:nicknameOf(inviter.id,null),
-      pushBody:'دعوة لقروب خاص'+(g.name?' — '+g.name:'')});
+      chatKey:'group:'+g.id,pushBody:'دعوة لقروب خاص'+(g.name?' — '+g.name:'')});
 }
 function dmView(d,meId){
   const otherId=d.userIds.find(id=>id!==meId), dcid=+d.communityId||null, pref=dmPref(meId,otherId,false,dcid);
