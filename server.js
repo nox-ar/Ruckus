@@ -625,13 +625,13 @@ const stickerPacksFor=u=>STICKER_PACKS.map(p=>({id:p.id,name:p.name,price:p.pric
    The list is fetched on demand (GET /api/stickers/custom) when the
    sticker panel opens, so bootstrap never carries the images. */
 const CUSTOM_STICKER_MAX=60;
-const CUSTOM_STICKER_MAX_BYTES=256*1024;
+const CUSTOM_STICKER_MAX_BYTES=1024*1024;
 function customStickerImageError(image){
   const m=/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/.exec(String(image||''));
   if(!m)return 'الصورة غير صالحة — اختر صورة PNG أو JPG أو WebP أو GIF من الاستديو';
   let buf; try{buf=Buffer.from(m[2],'base64');}catch(e){return 'الصورة تالفة، جرّب صورة ثانية';}
   if(!buf.length)return 'الصورة تالفة، جرّب صورة ثانية';
-  if(buf.length>(m[1]==='gif'?1024*1024:CUSTOM_STICKER_MAX_BYTES))return m[1]==='gif'?'ملصق GIF كبير — الحد 1MB، اختر واحدًا أصغر':'الملصق كبير — الحد 256KB بعد الضغط، اختر صورة أبسط أو أصغر';
+  if(buf.length>(m[1]==='gif'?3*1024*1024:CUSTOM_STICKER_MAX_BYTES))return m[1]==='gif'?'ملصق GIF كبير — الحد 3MB، اختر واحدًا أصغر':'الملصق كبير — الحد 1MB بعد الضغط، اختر صورة أبسط أو أصغر';
   const sig=m[1]==='png'?buf.length>8&&buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47
     :m[1]==='jpeg'?buf.length>3&&buf[0]===0xff&&buf[1]===0xd8
     :m[1]==='gif'?buf.length>6&&buf.toString('ascii',0,4)==='GIF8'
@@ -5518,7 +5518,7 @@ function serveIndex(req,res){
 function readBody(req){
   return new Promise(resolve=>{
     const chunks=[];let size=0;
-    req.on('data',c=>{size+=c.length;if(size>3e6){req.destroy();return;}chunks.push(c);});
+    req.on('data',c=>{size+=c.length;if(size>5e6){req.destroy();return;}chunks.push(c);});
     req.on('end',()=>{try{const d=Buffer.concat(chunks).toString('utf8');resolve(d?resolveImages((req.headers['content-type']||'').includes('urlencoded')?Object.fromEntries(new URLSearchParams(d)):JSON.parse(d)):{});}catch(e){resolve({});}});
   });
 }
