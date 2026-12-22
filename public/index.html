@@ -6496,6 +6496,10 @@ function roleButtonsHtml(cid,m,myRole,fn='studioRole'){
   return '';
 }
 const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null,officialAccount:false},null):'';
+/* Inside chats (rooms, private groups, DMs) the name line stays clean:
+   no R+ membership mark and no verification check beside the name.
+   Role chips stay, and both marks remain everywhere else. */
+const chatNameBadge=u=>u?nameBadge({...u,plus:false,officialAccount:false}):'';
 function resetNameLabel(name){return name==='عضو مخالف'?L('عضو مخالف','Violating Member'):name;}
 function memberDisplayName(u,fallback=''){
   if(!u)return fallback;
@@ -8525,7 +8529,7 @@ function guestMsgRow(m,cid,room){
   return `<div class="msg-row" data-msg-id="${m.id}">
    <span class="chat-avatar-btn">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</span>
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${room&&room.hostId===m.authorId?`<span class="host-pill">${L('الهوست','Host','Anfitrión')}</span>`:''}${goldCheck(author)}${author&&author.level?lvBadge(author.level,18):''}<span class="muted" style="font-size:11px">${time}</span></div>
+    <div class="msg-meta-top"><span class="who" dir="auto" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${room&&room.hostId===m.authorId?`<span class="host-pill">${L('الهوست','Host','Anfitrión')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}<span class="muted" style="font-size:11px">${time}</span></div>
     <div class="bubble basic-bubble">${m.quote?`<div class="quote" dir="auto"><b>${esc(m.quote.authorName)}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}</div>
     ${rx.length?`<div class="msg-reactions">${rx.map(r=>`<span class="msg-rx">${esc(r.emoji)}${r.count>1?' '+r.count:''}</span>`).join('')}</div>`:''}
    </div></div>`;
@@ -14847,7 +14851,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${nameBadge(author)}${leftCommunityHtml(author)}</div>
+    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(author?author.accentLocal||author.accent||author.color:'#cfc9f5')}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${m.type==='sticker'?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'?'':bubbleCss(bub)}${mine&&!bub&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
@@ -16369,7 +16373,7 @@ async function openDM(userId,context=null,highlightId=null){
   <div class="dm-head">
     <div class="chat-head"><button class="chat-head-btn" onclick="navBack()" aria-label="${L('عودة','Back')}">${icon('back',26)}</button>
     <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${navCid||'null'},${returnToArg(returnTo)})">${avatar(o,44)}</button>
-    <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${navCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${nameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
+    <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${navCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${chatNameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
     ${st.invite.status==='accepted'||(st.invite.status==='pending'&&st.invite.mine)?`<button class="chat-head-btn" onclick="openDmSearch(${userId},${navCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
     <button class="chat-head-btn" onclick="openDmSettings(${o.id},${navCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button>`:''}</div>
     </div>
@@ -17811,7 +17815,7 @@ async function openLive(id){
     scrLiveCache=l;
     const chatHtml=l.messages.map(m=>`<div class="comment row" style="align-items:flex-start">
        <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${avatar(m.author,28,'',{frame:true,noDot:true})}</button>
-       <span class="grow"><b class="chat-name-link" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${esc(m.author?memberDisplayName(m.author):L('عضو','Member'))}</b>${m.author&&m.author.level?' '+lvBadge(m.author.level):''}${nameBadge(m.author)}<br><span class="msg-text" dir="auto">${esc(m.body)}</span></span></div>`).join('');
+       <span class="grow"><b class="chat-name-link" onclick="openChatProfile(${m.authorId},${l.communityId||'null'})">${esc(m.author?memberDisplayName(m.author):L('عضو','Member'))}</b>${m.author&&m.author.level?' '+lvBadge(m.author.level):''}${chatNameBadge(m.author)}<br><span class="msg-text" dir="auto">${esc(m.body)}</span></span></div>`).join('');
     const partsHtml=`<h2 class="sec" style="margin-inline:0">${L('المتحدثون','Speakers')}</h2>
      <div class="scr-parts">${speakers.map(partHtml).join('')||'<p class="muted">—</p>'}</div>
      <h2 class="sec" style="margin-inline:0">${L('المستمعون','Listeners')} (${listeners.length})</h2>
