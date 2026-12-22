@@ -1750,6 +1750,8 @@ normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
   setInterval(()=>{runDuePostBroadcasts().catch(e=>console.error('post broadcasts failed:',e.message));},15000).unref();
   startBroadcastScheduler();
+  runDailyBackup().catch(()=>{});
+  setInterval(()=>{runDailyBackup().catch(()=>{});},3600e3).unref();
 }
 /* Coalesced persistence: stringifying + writing the whole JSONB state on
    every mutation (and every 15s heartbeat) blocked the event loop and
@@ -2130,6 +2132,48 @@ async function sendBroadcastNow(c,b){
   return received;
 }
 let broadcastTimer=null;
+
+/* Daily encrypted backup to Backblaze B2 (connected 2026-12-22).
+   Exports app_state + app_images + app_screen_media, gzips, encrypts
+   AES-256-GCM (key derived from B2_APP_KEY, which lives only in Render
+   env), uploads to a private bucket. Runs on boot + hourly check,
+   at most once per UTC day. Restore: tools/restore-backup.js. */
+const B2_KEY_ID=process.env.B2_KEY_ID||'',B2_APP_KEY=process.env.B2_APP_KEY||'',B2_BUCKET=process.env.B2_BUCKET||'';
+let backupRunning=false;
+async function runDailyBackup(){
+  if(!pool||!B2_KEY_ID||!B2_APP_KEY||!B2_BUCKET||backupRunning)return;
+  const day=new Date().toISOString().slice(0,10);
+  state.grants=state.grants||{};
+  if(state.grants.lastB2BackupDay===day)return;
+  backupRunning=true;
+  try{
+    const st=await pool.query('SELECT data FROM app_state WHERE id=1');
+    const imgs=await pool.query('SELECT hash,mime,data FROM app_images');
+    const scr=await pool.query('SELECT hash,mime,data,owner_id,created_at FROM app_screen_media');
+    const payload=JSON.stringify({exportedAt:new Date().toISOString(),app_state:st.rows[0]?st.rows[0].data:null,app_images:imgs.rows,app_screen_media:scr.rows});
+    const gz=zlib.gzipSync(Buffer.from(payload),{level:9});
+    const key=crypto.scryptSync(B2_APP_KEY,'ruckus-backup-v1',32);
+    const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv);
+    const enc=Buffer.concat([Buffer.from('RKB1'),iv,cipher.update(gz),cipher.final(),cipher.getAuthTag()]);
+    const auth=await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account',{headers:{Authorization:'Basic '+Buffer.from(B2_KEY_ID+':'+B2_APP_KEY).toString('base64')}});
+    if(!auth.ok)throw new Error('B2 authorize '+auth.status);
+    const a=await auth.json();
+    const apiUrl=a.apiInfo&&a.apiInfo.storageApi&&a.apiInfo.storageApi.apiUrl;
+    const bucketId=a.apiInfo&&a.apiInfo.storageApi&&a.apiInfo.storageApi.allowed&&a.apiInfo.storageApi.allowed.bucketId;
+    if(!apiUrl||!bucketId)throw new Error('B2 authorize: missing apiUrl/bucketId');
+    const up=await fetch(apiUrl+'/b2api/v3/b2_get_upload_url',{method:'POST',headers:{Authorization:a.authorizationToken,'Content-Type':'application/json'},body:JSON.stringify({bucketId})});
+    if(!up.ok)throw new Error('B2 get_upload_url '+up.status);
+    const u=await up.json();
+    const name='backups/ruckus-'+day+'.json.gz.enc';
+    const sha1=crypto.createHash('sha1').update(enc).digest('hex');
+    const put=await fetch(u.uploadUrl,{method:'POST',headers:{Authorization:u.authorizationToken,'X-Bz-File-Name':encodeURIComponent(name),'Content-Type':'application/octet-stream','Content-Length':String(enc.length),'X-Bz-Content-Sha1':sha1},body:enc});
+    if(!put.ok)throw new Error('B2 upload '+put.status);
+    state.grants.lastB2BackupDay=day;state.grants.lastB2BackupAt=now();save();
+    console.log('B2 backup uploaded',name,enc.length,'bytes');
+  }catch(e){console.error('B2 backup failed:',e.message);}
+  backupRunning=false;
+}
+
 function startBroadcastScheduler(){
   if(broadcastTimer)return;
   broadcastTimer=setInterval(async()=>{
@@ -6077,7 +6121,7 @@ async function api(req,res,url){
   }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled()},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET)},{'Cache-Control':'no-store'});
   }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
