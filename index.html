@@ -20026,7 +20026,13 @@ function openFollowProfile(uid,isMember){
 }
 async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('تم تحديث المفضلين');}
 async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid,{keepScroll:true});}
-async function doLogout(){
+function doLogout(){
+  openSheet(`<div style="text-align:center;padding:8px 4px">
+    <h3>${L('تأكيد تسجيل الخروج؟','Log out?')}</h3>
+    <button class="btn red" style="width:100%" onclick="closeSheet();doLogoutNow()">${L('تسجيل الخروج','Log out')}</button>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
+}
+async function doLogoutNow(){
   stopHeartbeat();await heartbeatBeat({visible:true});
   let pushEndpoint='';
   try{const sub=await currentPushSub();if(sub)pushEndpoint=sub.endpoint;}catch(e){}
