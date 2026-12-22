@@ -8988,7 +8988,7 @@ async function api(req,res,url){
       notifyRoomMessage(room,msg,me);
       save();
       const aiBot=aiBotUser();
-      if(aiBot&&parsed.type==='text'&&mentions.some(m=>m.userId===aiBot.id)){
+      if(aiBot&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
         const history=aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
         maybeAiReply(me,history,text=>{
           const botMsg={id:nextId('message'),roomId:room.id,authorId:aiBot.id,type:'text',body:text,
@@ -9219,7 +9219,7 @@ async function api(req,res,url){
       const clientId=clean(body.clientId,80);
       if(clientId){const dup=g.messages.find(m=>m.authorId===me.id&&m.clientId===clientId);
         if(dup)return send(res,200,{ok:true,message:pgMsgView(dup,me.id,g),duplicate:true});}
-      const quote=parsed.quoteId?g.messages.find(m=>m.id===parsed.quoteId&&!m.deleted):null;
+      const quote=body.quoteId?g.messages.find(m=>m.id===+body.quoteId&&!m.deleted):null;
       const candidates=g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==me.id&&!eitherBlocked(me.id,m.userId))
         .map(m=>{const u=userById(m.userId);return {userId:m.userId,name:u?u.name:'',username:u?u.username:''};});
       const aiBotG=aiBotUser();
@@ -9241,7 +9241,7 @@ async function api(req,res,url){
           'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview});
       });
       save();
-      if(aiBotG&&parsed.type==='text'&&mentions.some(m=>m.userId===aiBotG.id)){
+      if(aiBotG&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBotG.id)||(quote&&!quote.hidden&&quote.authorId===aiBotG.id))){
         const history=aiHistory(g.messages,aiBotG,null);
         maybeAiReply(me,history,text=>{
           const botMsg={id:nextId('message'),authorId:aiBotG.id,type:'text',body:text,quoteId:msg.id,
