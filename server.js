@@ -9787,7 +9787,7 @@ function betaPage(){
 function appPage(){
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تثبيت Ruckus</title><link rel="manifest" href="/manifest.webmanifest"></head>'
   +'<body style="margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#1d1547,#120d2e);color:#fff;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-x:hidden;box-sizing:border-box">'
-  +'<div style="width:min(430px,100%);text-align:center"><img src="/icon-192.png" width="84" height="84" style="border-radius:8px">'
+  +'<div style="width:min(430px,100%);text-align:center"><img src="/icon-192.png?v=2" width="84" height="84" style="border-radius:8px">'
   +'<div style="font-size:28px;font-weight:900;margin-top:10px">Ruckus</div><div style="opacity:.8;margin:6px 0 20px">ثبّت التطبيق على جوالك</div>'
   +'<button id="installBtn" style="width:100%;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:15px;font-size:17px;font-weight:900;cursor:pointer">تثبيت التطبيق</button>'
   +'<div style="display:flex;gap:12px;overflow-x:auto;margin:22px -20px 0;padding:0 20px 10px;scrollbar-width:none">'+[1,2,3,4].map(n=>'<img src="/preview-'+n+'.jpg" style="flex:0 0 62%;max-width:270px;height:auto;border-radius:8px">').join('')+'</div>'
