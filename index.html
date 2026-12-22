@@ -9913,15 +9913,9 @@ function bannerScene(c,opts){
    already-loaded images untouched, and needs no network round-trip. */
 function homeBannerInner(c){
   return `${bannerScene(c)}
-    <div style="position:relative;padding:14px">
-      <div class="row"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:54px;height:54px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,54)}</span>
-      <span class="chip" style="background:#00000066">${esc(c.category||'مجتمع')}</span></div>
-      <h2 style="font-size:calc(21px*var(--fs,1));margin-top:18px;text-shadow:0 2px 10px #000">${esc(c.name)}</h2>
-      <div style="font-size:calc(12px*var(--fs,1));color:#ffffffdd;text-shadow:0 1px 6px #000">${esc(c.tagline||'')}</div>
-      <div class="row" style="margin-top:10px">
-        <span class="muted" style="color:#fff">${icon('users',18)} ${c.members} عضو</span><span class="grow"></span>
-        <button class="btn primary" onclick="event.stopPropagation();openCommunity(${c.id})">${L('ادخل المجتمع','Enter community')}</button>
-      </div>
+    <div style="position:absolute;inset-inline:0;bottom:0;padding:14px;background:linear-gradient(180deg,transparent,#000000a6)">
+      <h2 style="font-size:calc(21px*var(--fs,1));text-shadow:0 2px 10px #000">${esc(c.name)}</h2>
+      <div style="font-size:calc(12px*var(--fs,1));color:#ffffffdd;text-shadow:0 1px 6px #000">${esc(c.tagline||'')} ${c.members?'• '+c.members+' '+L('عضو','members','miembros'):''}</div>
     </div>`;
 }
 function showHomeBanner(i,manual=false,dir=0){
