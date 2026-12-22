@@ -13275,7 +13275,7 @@ function amRowHtml(m,cid,sub){
   return `<div class="am-row" role="button" tabindex="0" data-am-search="${esc(search)}" aria-label="${esc(nm)}"
     onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">
     ${avatar(m,46)}
-    <span class="am-main"><span class="am-name-line"><b style="color:${esc(m.accentLocal||m.accent||m.color||'#fff')};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(nm)}</b>${goldCheck(m)}${lvBadge(m.level,20)}${plusBadge(m)}</span>
+    <span class="am-main"><span class="am-name-line"><b style="color:${esc(m.accentLocal||m.accent||m.color||'#fff')};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(nm)}</b>${goldCheck(m)}${lvBadge(m.level,20)}</span>
     ${sub?`<span class="am-sub">${esc(sub)}</span>`:''}</span>
     ${amFollowHtml(m)}</div>`;
 }
