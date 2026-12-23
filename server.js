@@ -6178,6 +6178,12 @@ async function api(req,res,url){
       return send(res,200,{total:d.totalHits||0,images:(d.hits||[]).map(h=>({id:h.id,thumb:h.webformatURL,full:h.largeImageURL||h.webformatURL,tags:h.tags,user:h.user,page:h.pageURL}))});
     }catch(e){return send(res,502,{error:'تعذر جلب الصور — جرّب مرة ثانية ('+String(e.message||'').slice(0,40)+')'});}
   }
+async function redisCmd(cmd){
+  const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
+  if(!url||!token)return null;
+  try{const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(cmd)});
+    if(!r.ok)return null;const d=await r.json();return d.result;}catch(e){return null;}
+}
   if(route==='transcribe'&&method==='POST'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
     const key=process.env.DEEPGRAM_API_KEY||'';if(!key)return send(res,503,{error:'خدمة التحويل غير مفعلة'});
@@ -6205,6 +6211,9 @@ async function api(req,res,url){
     if(!/^https?:$/.test(target.protocol))return send(res,400,{error:'رابط غير صالح'});
     const host=target.hostname.toLowerCase();
     if(host==='localhost'||host.endsWith('.local')||/^\d+\.\d+\.\d+\.\d+$/.test(host)||host.includes(':'))return send(res,400,{error:'رابط غير مسموح'});
+    const lpKey='lp:'+target.href;
+    const lpHit=await redisCmd(['GET',lpKey]);
+    if(lpHit){try{return send(res,200,JSON.parse(lpHit));}catch(e){}}
     global.__lpCache=global.__lpCache||new Map();
     const cached=global.__lpCache.get(target.href);
     if(cached&&Date.now()-cached.at<86400e3)return send(res,200,cached.data);
@@ -6221,6 +6230,7 @@ async function api(req,res,url){
       const data={url:target.href,host:host.replace(/^www\./,''),title:title.slice(0,140),image};
       if(global.__lpCache.size>500)global.__lpCache.clear();
       global.__lpCache.set(target.href,{at:Date.now(),data});
+      redisCmd(['SET',lpKey,JSON.stringify(data),'EX','86400']);
       return send(res,200,data);
     }catch(e){return send(res,502,{error:'تعذر جلب المعاينة'});}
   }
