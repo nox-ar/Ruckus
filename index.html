@@ -15136,7 +15136,8 @@ async function openRoom(roomId,cid,highlightId=null){
   <div class="msgs" id="msgs"></div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
-  ${!r.joined&&r.readOnly!=='archived'?(r.kickBanned?`<div class="join-chat-bar"><div style="font-weight:900">${L('انطردت من هذه الغرفة طردًا مؤبدًا','You were permanently kicked from this room')}</div>
+  ${r.blocked?`<div class="join-chat-bar"><div style="font-weight:900">${L('هذا القروب محجوب لمخالفته','This group is blocked for violations')}</div><div class="muted" style="margin-top:8px">${L('ما أحد يقدر يرسل فيه لين ينفك الحجب','No one can post here until it is unblocked')}</div></div>`
+    :!r.joined&&r.readOnly!=='archived'?(r.kickBanned?`<div class="join-chat-bar"><div style="font-weight:900">${L('انطردت من هذه الغرفة طردًا مؤبدًا','You were permanently kicked from this room')}</div>
     <div class="muted" style="margin-top:8px">${L('ما تقدر ترجع إلا بدعوة من الهوست أو مساعده','You can only return with an invite from the host or a co-host')}</div></div>`
     :`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
     <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`)
@@ -15146,7 +15147,7 @@ async function openRoom(roomId,cid,highlightId=null){
   if(d.typing)chatSetTyping(st,d.typing);
   bindChatComposer(st);
   const transferForMe=!!(r.hostTransferRequest&&r.hostTransferRequest.userId===me.id);
-  if(!transferForMe&&!r.joined&&!r.kickBanned&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
+  if(!transferForMe&&!r.blocked&&!r.joined&&!r.kickBanned&&r.readOnly!=='archived'&&!joinPromptDismissed.has(roomId))confirmJoinChat(roomId,cid);
   maybeHostTransferPrompt(st);
   if(r.live&&r.live.screen)scrRoomPanel(r,cid,true);
   if(r.live&&r.live.voice)voiceRoomPanel(r,cid,true);
@@ -16085,6 +16086,13 @@ async function backToRoomChat(roomId,cid){
   if(navStack.length)navStack.pop();
   await openRoom(roomId,cid);
 }
+async function toggleRoomBlock(roomId,cid,blocked){
+  if(blocked&&!confirm(L('حجب القروب عن الجميع؟ ما أحد بيقدر يرسل فيه.','Block this group for everyone? No one will be able to post.')))return;
+  try{await post('/api/rooms/'+roomId+'/update',{blocked});
+    toast(blocked?L('انحجب القروب','Group blocked'):L('انفك حجب القروب','Group unblocked'));
+    openRoomInfo(roomId,cid);
+  }catch(e){toast(e.message);}
+}
 async function openRoomInfo(roomId,cid){
   clearTimers();
   const d=await api('/api/rooms/'+roomId+'/info');
@@ -16141,9 +16149,11 @@ async function openRoomInfo(roomId,cid){
       ${switchRow('coins',L('تفعيل الهدايا والتبرع','Enable Props'),L('السماح بالتبرع والهدايا داخل الغرفة','Allow donations and gifts in this room'),'propsEnabled',r.propsEnabled!==false)}
       ${row('ban',L('طرد عضو من الغرفة','Kick a member'),L('للهوست ومساعديه فقط','Host and co-hosts only'),'openRoomKickList('+roomId+','+cid+')')}
     </div>`:''}
-    ${r.isHost?`<div class="room-set-group">
-      ${row('crown',L('نقل الهوست','Transfer Host'),r.hostTransferRequest?L('طلب نقل معلّق بانتظار القبول','A transfer request is pending'):L('اطلب من عضو أن يصير الهوست الجديد','Ask a member to become the new host'),'openTransferHost('+roomId+','+cid+')')}
-      ${row('shield',L('إضافة مساعد هوست','Add Co-host'),L('حتى 50 مساعد هوست لإشراف الغرفة','Up to 50 co-hosts to help moderate')+' • '+((r.coHosts||[]).length)+'/50','openCoHosts('+roomId+','+cid+')')}
+    ${(r.isHost||r.canBlockRoom)?`<div class="room-set-group">
+      <div class="set-row" style="font-weight:900">${icon('shield',21)}<span class="grow">${L('إشراف','Moderation')}</span></div>
+      ${r.isHost?row('crown',L('نقل الهوست','Transfer Host'),r.hostTransferRequest?L('طلب نقل معلّق بانتظار القبول','A transfer request is pending'):L('اطلب من عضو أن يصير الهوست الجديد','Ask a member to become the new host'),'openTransferHost('+roomId+','+cid+')'):''}
+      ${r.isHost?row('shield',L('إضافة مساعد هوست','Add Co-host'),L('حتى 50 مساعد هوست لإشراف الغرفة','Up to 50 co-hosts to help moderate')+' • '+((r.coHosts||[]).length)+'/50','openCoHosts('+roomId+','+cid+')'):''}
+      ${r.canBlockRoom?`<button class="set-row danger" onclick="toggleRoomBlock(${roomId},${cid},${r.blocked?'false':'true'})"><span class="set-ic">${icon('ban',21)}</span><span class="grow">${r.blocked?L('فك حجب القروب','Unblock group'):L('حجب القروب','Block group')}<small>${r.blocked?L('يرجع القروب يشتغل للجميع','The group works for everyone again'):L('قروب مخالف — ينحظر عن الجميع','Violating group — blocked for everyone')}</small></span>${chev}</button>`:''}
     </div>`:''}
     ${r.joined?`<button class="leave-conv" onclick="leaveChat(${roomId},${cid})">${L('مغادرة المحادثة','Leave Conversation')}</button>`:''}
   </div>`;
