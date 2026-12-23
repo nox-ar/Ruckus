@@ -6113,6 +6113,13 @@ async function devToggleEmailVerify(on){
     openDeveloperSettings();
   }catch(e){toast(e.message);}
 }
+async function devToggleTurnstile(on){
+  try{await post('/api/developer/turnstile',{enabled:on});
+    if(boot&&boot.site)boot.site.turnstileOff=!on;
+    toast(on?'تحقق كلاودفلير اشتغل':'تحقق كلاودفلير انطفى');
+    openDeveloperSettings();
+  }catch(e){toast(e.message);}
+}
 ruckusStartObserver();
 let navMode='global', lockedCommunityId=null, navStack=[], navRestoring=false, navReplaceNext=false, dmContext=null;
 /* Community preview before joining: previewCommunityId is the community a
@@ -21685,7 +21692,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=5';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=6';
     s.onload=()=>resolve(window.__devChunk);s.onerror=reject;document.head.appendChild(s);});
   return __devChunkPromise;
 }
