@@ -11131,7 +11131,7 @@ function liveView(s,meId){
 function privacyPage(lang){
   const en=lang==='en';
   const t=en?{
-    title:'Privacy Policy — Ruckus',h:'Privacy Policy',updated:'Last updated: 21 December 2026',
+    title:'Privacy Policy — Ruckus',h:'Privacy Policy',updated:'Last updated: 23 December 2026',
     intro:'Saudimino is a communities app. This page explains, simply and honestly, what data we store and why.',
     sections:[
       ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
@@ -11140,6 +11140,8 @@ function privacyPage(lang){
       ['Signup protection (Cloudflare Turnstile)','When enabled, creating an account with email uses Cloudflare Turnstile to tell people apart from automated signups. Cloudflare receives the verification token and technical signals needed for that check; we only receive a pass/fail result and do not use it for advertising.'],
       ['Visit analytics (Cloudflare Web Analytics)','We use Cloudflare Web Analytics to count visits and see which pages are used, in aggregate. It does not use cookies and we do not use it to identify you or for advertising.'],
       ['Product analytics (PostHog)','We use PostHog (EU region) to understand which pages and features are used, in aggregate. Autocapture and session recording are off, and we do not use it for advertising.'],
+      ['Free images (Pixabay)','When you search free images inside the app, your search words are sent to Pixabay to fetch matching pictures. Pixabay does not receive your account details.'],
+      ['Fake-account protection (StopForumSpam)','When a new account is created, we may check its email, username and IP address against StopForumSpam, a public spam database, to flag likely fake accounts for review. Nothing is blocked automatically.'],
       ['Image delivery (ImageKit)','Member images (avatars, covers and post/chat photos, not view-once media) are delivered through ImageKit CDN, which resizes and compresses them. ImageKit receives the image file and standard request data such as IP address.'],
       ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
       ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
@@ -11150,12 +11152,14 @@ function privacyPage(lang){
       ['Changes','If this policy changes, the updated version will be published on this page with a new date.']],
     home:'Back to Saudimino',other:'العربية',otherHref:'/privacy?lang=ar'
   }:{
-    title:'سياسة الخصوصية — Ruckus',h:'سياسة الخصوصية',updated:'آخر تحديث: 21 ديسمبر 2026',
+    title:'سياسة الخصوصية — Ruckus',h:'سياسة الخصوصية',updated:'آخر تحديث: 23 ديسمبر 2026',
     intro:'Saudimino تطبيق مجتمعات. هذه الصفحة تشرح ببساطة وصدق وش البيانات اللي نخزنها وليش.',
     sections:[
       ['وش نخزن','اسم حسابك واسم المستخدم وإيميلك؛ بروفايلك (الصورة والنبذة والنوت والخلفية وخيارات مشابهة)؛ المجتمعات اللي تنضم لها ودورك فيها؛ المحتوى اللي تنشئه (المنشورات والتعليقات ورسائل الشات والملصقات والرسائل الصوتية)؛ دقائق النشاط والسمعة REP وتسجيل الحضور والعملات وسجل المحفظة؛ التنبيهات؛ وخيارات اللغة والظهور. إذا سجلت بالإيميل، كلمة مرورك تنحفظ مشفرة بـscrypt فقط ولا تنحفظ كنص واضح أبدًا.'],
       ['تسجيل الدخول بقوقل','إذا تابعت باستخدام Google، قوقل يشاركنا اسمك وإيميلك وصورة بروفايلك ومعرّف حساب قوقل (sub). نستخدمها فقط لإنشاء حسابك في Saudimino أو ربط قوقل بحسابك الموجود بنفس الإيميل الموثق، ولعرض اسمك وصورتك. ما يوصلنا كلمة مرور قوقل، وما نوصل لبريدك في Gmail أو ملفاتك في Drive أو جهات اتصالك أو أي بيانات قوقل ثانية.'],
       ['التواصل والبلاغات','الرسائل اللي ترسلها من صفحة التواصل والبلاغات (النوع والعنوان والتفاصيل وصورة اختيارية وإيميل الرد) تنحفظ عشان فريق الموقع يراجعها ويرد، وتوصل لإيميل الموقع عبر Brevo. الرد يوصلك على إيميل الرد ويظهر داخل التطبيق.'],
+      ['صور مجانية (Pixabay)','إذا بحثت عن صور مجانية داخل التطبيق، كلمات بحثك تنرسل لـPixabay عشان يجيب صور مطابقة. Pixabay ما يستلم بيانات حسابك.'],
+      ['حماية الحسابات الوهمية (StopForumSpam)','عند إنشاء حساب جديد، ممكن نفحص إيميله واسم المستخدم وعنوان IP عند StopForumSpam، قاعدة سبام عامة، عشان نعلّم الحسابات المشبوهة للمراجعة. ما ينحظر شيء تلقائيًا.'],
       ['رموز الإيميل (Brevo)','لتوثيق إيميلك واستعادة كلمة المرور إذا نسيتها، نرسل رمزًا من 6 أرقام إلى إيميلك عبر Brevo، مزود إرسال البريد عندنا. التسجيل الجديد بالإيميل يتطلب إيميل Gmail. Brevo يستلم إيميلك ورسالة الرمز فقط عشان يوصلها لك؛ ما نستخدمه للتسويق، وعندنا ما ينحفظ إلا نسخة مهشّشة من الرمز.'],
       ['كيف نستخدمها','لتشغيل حسابك ومجتمعاتك، وعرض محتواك للأعضاء اللي تتفاعل معهم، وإرسال التنبيهات، وحساب النشاط والسمعة والعملات، ومنع الإساءة، وتمكين وكيل المجتمع والقادة والمنسقين من الإشراف على مجتمعاتهم. إيميلك ورصيد عملاتك خاصان فيك ولا يظهران لبقية الأعضاء.'],
       ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Neon، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
