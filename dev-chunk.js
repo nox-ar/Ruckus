@@ -354,7 +354,7 @@ function renderDeveloperSettings(){
       checkin:['calendar',L('رست تسجيل الحضور','Reset check-in')],gift:['gift',L('إهداء القروش','Gift coins')],
       boosts:['sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],coins:['coins',L('زيادة قروشي','Add to my coins')],
       popularity:['star',L('زيادة شعبية','Add popularity')],store:['store',L('إعدادات المتجر','Store settings')],
-      listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],stats:['chart',L('إحصائيات الموقع','Site statistics')],
+      listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],stats:['chart',L('إحصائيات الموقع','Site statistics')],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('فحص المحتوى','Content moderation')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
@@ -364,7 +364,7 @@ function renderDeveloperSettings(){
      const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:id==='contentmod'&&(d.contentModeration&&d.contentModeration.pending)?`<span class="dev-badge">${d.contentModeration.pending}</span>`:id==='betafeedback'&&(d.betaFeedback||[]).length?`<span class="dev-badge">${(d.betaFeedback||[]).length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
-       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','support','contentmod','pagespeed','signuprisk','officialemail','teamar','betafeedback','gumroadtest','emailtest','emailverify']],
+       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','hidecomm','support','contentmod','pagespeed','signuprisk','officialemail','teamar','betafeedback','gumroadtest','emailtest','emailverify']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
        [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
@@ -415,6 +415,14 @@ function renderDeveloperSettings(){
        <span class="dev-switch"><input type="checkbox" ${(boot.site&&boot.site.emailVerificationRequired!==false)?'checked':''} onchange="devToggleEmailVerify(this.checked)"><i></i></span>
        <b>${L('لازم توثيق إيميل عشان التسجيل','Email verification required for signup')}</b>
      </div>
+   </div>
+   <div class="dev-card" data-dev-section="hidecomm">
+     <h2>${icon('shield',18)} ${L('إخفاء المجتمعات','Hide communities')}</h2>
+     <p>${L('المجتمع المخفي ما يشوفه إلا المنضمون له، ويختفي عن استكشف والبحث وغير المنضمين.','A hidden community is visible only to its joined members, and disappears from Explore, search and non-members.')}</p>
+     ${(d.allCommunities||[]).map(c=>`<div class="dev-row" style="display:flex;align-items:center;gap:12px;padding:8px 0">
+       <span class="grow"><b>${esc(c.name)}</b> <span class="muted">${c.members} ${L('عضو','members')}</span></span>
+       <span class="dev-switch"><input type="checkbox" ${c.hidden?'checked':''} onchange="devToggleHideCommunity(${c.id},this.checked)"><i></i></span>
+     </div>`).join('')}
    </div>
    <div class="dev-card" data-dev-section="signuprisk">
      <h2>${icon('shield',18)} ${L('حماية الحسابات الوهمية','Fake-account protection')}
@@ -1164,3 +1172,12 @@ async function devToggleMaintenance(el){
   }catch(e){el.checked=!enabled;el.disabled=false;toast(e.message);}
 }
 window.__devChunk={openDeveloperSettings,devBack,devSupportOpen,renderDeveloperSettings,devApplySection,devOpenSection};
+
+async function devToggleHideCommunity(cid,on){
+  try{
+    await post('/api/communities/'+cid+'/update',{hiddenFromNonMembers:on});
+    const c=(devData.allCommunities||[]).find(x=>x.id===cid);if(c)c.hidden=on;
+    await refreshBoot().catch(()=>{});
+    toast(on?L('انخفى المجتمع عن غير المنضمين','Community hidden from non-members'):L('رجع المجتمع ظاهرًا','Community visible again'));
+  }catch(e){toast(e.message);renderDeveloperSettings();devOpenSection('hidecomm');}
+}
