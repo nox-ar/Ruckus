@@ -3559,7 +3559,7 @@ function memberView(m,meId){
     accent:reset?(m.accent||'#7c5cff'):u.accent,frame:reset?'none':visibleFrame(u,u.frame),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),badges:reset?(m.badges||[]):u.badges,
     gallery:(reset||hideAvatar||hideBg)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
-    online:presenceOnlineInCommunity(u,meId,m.communityId),
+    online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,
     role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,titles:reset?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset,featuredUntil:isFeaturedMember(m)&&!reset?+m.featuredUntil:0,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
