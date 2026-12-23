@@ -6720,6 +6720,7 @@ async function redisCmd(cmd){
           emailBody+'\n\n—\n'+staffName+'\nفريق Ruckus AR\nhttps://ruckusar.site/',
           {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
            htmlContent:officialEmailHtml({typeLabel,staffName,body:emailBody})});
+        if(!test){const app=(state.teamApplications||[]).find(a=>canonicalEmail(a.email)===to);if(app){app.repliedAt=Date.now();app.repliedBy=me.id;}}
         logAudit(null,me.id,'developer-official-email','site',0,
           (test?'تست ':'')+typeLabel+' إلى '+to);
         save();
