@@ -3559,7 +3559,7 @@ function memberView(m,meId){
     accent:reset?(m.accent||'#7c5cff'):u.accent,frame:reset?'none':visibleFrame(u,u.frame),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),badges:reset?(m.badges||[]):u.badges,
     gallery:(reset||hideAvatar||hideBg)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
-    online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,
+    online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:state.memberships.filter(x=>x.invitedBy===u.id).length,inviteCountVisible:u.inviteCountVisible!==false,
     role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,titles:reset?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset,featuredUntil:isFeaturedMember(m)&&!reset?+m.featuredUntil:0,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
@@ -9307,7 +9307,7 @@ async function redisCmd(cmd){
         if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Ruckus+',field:'frame'});local.frame=f;if(!bf){syncFrameEverywhere(me,f==='none'?'':f);}}
       if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
       if(body.tint!==undefined)local.tint=!!body.tint;
-      if(body.donationCoinVisible!==undefined)local.donationCoinVisible=!!body.donationCoinVisible;
+      if(body.donationCoinVisible!==undefined)local.donationCoinVisible=!!body.donationCoinVisible;if(body.inviteCountVisible!==undefined)me.inviteCountVisible=!!body.inviteCountVisible;
       if(body.roleBadgeVisible!==undefined){
         // Cosmetic only: hiding the chip never changes the role or its powers,
         // and only an admin (agent/leader/curator) has a chip to hide.
