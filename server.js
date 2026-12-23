@@ -8461,7 +8461,7 @@ async function redisCmd(cmd){
         }
         const role=(!c.ownerId)?'agent':'member';
         if(role==='agent') c.ownerId=me.id;
-        state.memberships.push({userId:me.id,communityId:c.id,role,rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,welcomePending:role==='member'&&!!c.welcomeMessage&&c.welcomeEnabled!==false,joinedAt:now()});
+        const inviter=body&&body.invitedBy?state.users.find(u=>u.username===String(body.invitedBy).replace(/^@/,'')||u.username==='@'+String(body.invitedBy).replace(/^@/,'')):null;state.memberships.push({userId:me.id,communityId:c.id,role,rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,invitedBy:inviter&&inviter.id!==me.id?inviter.id:null,welcomePending:role==='member'&&!!c.welcomeMessage&&c.welcomeEnabled!==false,joinedAt:now()});if(inviter&&inviter.id!==me.id)notify(inviter.id,'invite-joined',me.name+' انضم إلى '+c.name+' بدعوتك','',c.id);
       }
       save(); return send(res,200,{community:communityView(c,me.id)});
     }
