@@ -3849,6 +3849,27 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .cc-priv .tick{float:inline-end;font-size:calc(30px*var(--fs,1));font-weight:900}
 .cc-terms{line-height:1.75;font-size:calc(16.5px*var(--fs,1))}.cc-terms li{margin-bottom:20px}
 .cc-agree{width:100%;background:transparent;border:2px solid #fff;color:#fff;border-radius:8px;padding:17px;font-size:calc(20px*var(--fs,1));font-weight:800;cursor:pointer;margin-top:10px}
+.ccw{background:var(--at-bg)!important;color:var(--at-text)}
+.ccw-head .next{background:var(--at-primary);color:var(--at-on-primary);border-radius:999px;padding:9px 22px}
+.cc-progress{display:flex;gap:6px;margin:-8px 0 18px}.cc-progress i{flex:1;height:5px;border-radius:99px;background:var(--at-surface2)}.cc-progress i.on{background:var(--at-primary)}
+.cc-preview{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--at-primary),var(--at-accent2));color:var(--at-on-primary);border-radius:8px;padding:16px;margin-bottom:22px}
+.cc-preview .pv-logo{width:64px;height:64px;border-radius:8px;border:2px solid #ffffffcc;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;overflow:hidden;flex:none;background:#ffffff26}
+.cc-preview .pv-logo img{width:100%;height:100%;object-fit:cover}
+.cc-preview b{font-size:19px;display:block}.cc-preview small{opacity:.9;display:block;margin-top:2px}
+.ccw label{margin:20px 0 8px;font-size:16px;font-weight:700}
+.ccw input[type=text]{background:var(--at-surface);border:1px solid var(--at-border);border-radius:8px;color:var(--at-text);font-size:17px;padding:14px}
+.cc-lang{margin-top:24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cc-lang select{flex:1;background:var(--at-surface)!important;color:var(--at-text)!important;border:1px solid var(--at-border)!important;padding:13px!important}
+.cc-iconbox{width:min(52vw,220px);margin:26px auto 18px;border-color:var(--at-border);background:var(--at-surface)}
+.cc-actions{background:var(--at-surface);border:1px solid var(--at-border)}
+.cc-actions button{color:var(--at-text);border-bottom:1px solid var(--at-border);text-align:start;padding:15px 16px}
+.cc-actions .cancel{background:var(--at-surface);color:var(--at-primary)}
+.cc-priv{background:var(--at-surface);border:1px solid var(--at-border);border-radius:8px;padding:16px;margin-bottom:12px;opacity:1}
+.cc-priv.sel{border-color:var(--at-primary);box-shadow:0 0 0 1px var(--at-primary)}
+.cc-priv .tick{color:var(--at-primary)}
+.cc-agree{background:var(--at-primary);border:0;color:var(--at-on-primary);border-radius:999px}
+.cc-create{background:var(--at-primary);color:var(--at-on-primary);border-radius:999px}
+
 
 /* ===== phone frame on wide screens (laptop/desktop) =====
    Below 600px nothing changes: the phone layout is untouched.
@@ -10310,6 +10331,7 @@ function openCreateCommunity(){
   CC={step:'type',type:null,openType:null,name:'',tagline:'',language:(typeof section!=='undefined'&&section==='en')?'English':(typeof section!=='undefined'&&section==='es')?'Spanish':'Arabic',logo:'',color:'#1d7fd1',privacy:'public'};
   ccRender();
 }
+function ccPreview(){const lang=CC.language==='English'?'English':CC.language==='Spanish'?'Español':'عربي';const priv=CC.privacy==='approval'?L('يتطلب موافقة','Approval'):CC.privacy==='closed'?L('خاص','Private'):L('مفتوح','Open');return `<div class="cc-preview"><span class="pv-logo">${CC.logo?`<img src="${CC.logo}" alt="">`:esc((CC.name||'؟').trim().charAt(0)||'؟')}</span><span><b>${esc(CC.name||L('مجتمعي','My community'))}</b><small>${esc(CC.tagline||'')}</small><small>${lang} · ${priv}</small></span></div>`;}
 function ccHead(title,nextFn,nextOn){
   return `<div class="ccw-head"><button onclick="ccBack()" aria-label="back">‹</button><span>${title}</span>${nextFn?`<button class="next ${nextOn?'on':''}" onclick="${nextOn?nextFn:`toast(L('اكتب اسم المجتمع بحرفين على الأقل','Enter a community name of at least 2 characters'))`}">${L('التالي','Next')}</button>`:'<span style="width:30px"></span>'}</div>`;
 }
@@ -10332,7 +10354,7 @@ function ccRender(){
   }
   else if(CC.step==='name'){
     const ok=CC.name.trim().length>=2;
-    openSheet(`<div class="ccw">${ccHead(L('الإنشاء 1/3','Creation 1/3'),'ccNameNext()',ok)}
+    openSheet(`<div class="ccw">${ccHead(L('الإنشاء 1/3','Creation 1/3'),'ccNameNext()',ok)}${ccPreview()}
     <label>${L('سمِّ مجتمعك','Name Your Community')}</label>
     <input type="text" id="ccName" maxlength="30" value="${esc(CC.name)}" oninput="CC.name=this.value;document.getElementById('ccNameCount').textContent=30-this.value.length;ccNameGate()">
     <div class="cc-count" id="ccNameCount">${30-CC.name.length}</div>
@@ -10366,7 +10388,7 @@ function ccRender(){
     const opts=[['public',L('مفتوح','Open'),L('أي أحد يقدر ينضم!','Anyone can join!'),true],
       ['approval',L('يتطلب موافقة','Approval Required'),L('يحتاج المستخدمون موافقتك للانضمام.','Users need your approval in order to join.'),false],
       ['closed',L('خاص','Private'),L('الانضمام بالدعوات التي ترسلها فقط.','Users can only join via invitations you send out.'),false]];
-    openSheet(`<div class="ccw">${ccHead(L('الخصوصية','Privacy'),'CC.step=\'terms\';ccRender()',true)}
+    openSheet(`<div class="ccw">${ccHead(L('الخصوصية','Privacy'),'CC.step=\'terms\';ccRender()',true)}${ccPreview()}
     <h1 style="font-size:calc(29px*var(--fs,1))">${L('أكّد خصوصية مجتمعك','Confirm Your Community\'s Privacy')}</h1>
     ${opts.map(o=>`<div class="cc-priv ${CC.privacy===o[0]?'sel':''}" onclick="CC.privacy='${o[0]}';ccRender()">
       ${o[3]?`<span class="tag">${L('الافتراضي','Default')}</span><br>`:''}
