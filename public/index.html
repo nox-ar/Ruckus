@@ -14342,7 +14342,7 @@ function chatMessagesHtml(st){
     }
     const grouped=!!prev&&!newDay&&!unreadSep&&prev.authorId===m.authorId
       &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker'
-      &&prev.type!=='donation'&&m.type!=='donation';
+      &&prev.type!=='donation'&&m.type!=='donation'&&prev.type!=='system'&&m.type!=='system';
     html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});
     prev=m;
   }
@@ -14620,7 +14620,7 @@ function chatAppendMessages(st,incoming){
     else if(prev&&(m.createdAt-prev.createdAt)>=20*60e3)html+='<div class="day-sep"><span>'+new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})+'</span></div>';
     const grouped=!!prev&&!newDay&&prev.authorId===m.authorId
       &&(m.createdAt-prev.createdAt)<5*60e3&&prev.type!=='sticker'&&m.type!=='sticker'&&!prev.pending
-      &&prev.type!=='donation'&&m.type!=='donation';
+      &&prev.type!=='donation'&&m.type!=='donation'&&prev.type!=='system'&&m.type!=='system';
     html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null,fresh:true});
     box.insertAdjacentHTML('beforeend',html);
     st.messages.push(m);st.ids.add(m.id);added++;
