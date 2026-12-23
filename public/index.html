@@ -8391,7 +8391,7 @@ function showNewStart(replay=false){
         if(btn.disabled)return;
         btn.disabled=true;btn.textContent=L('جارٍ الانضمام…','Joining…','Uniéndote…');
         try{
-          const d=await post(`/api/communities/${btn.dataset.join}/join`);
+          const d=await post(`/api/communities/${btn.dataset.join}/join`,{invitedBy:new URLSearchParams(location.search).get('by')||localStorage.getItem('rk-invited-by')||''});
           if(d.pending){
             btn.textContent=L('بانتظار الموافقة','Pending approval','Pendiente');
             toast(L('انرسل طلب انضمامك، بانتظار موافقة القائد','Your join request was sent, waiting for leader approval','Tu solicitud fue enviada, esperando aprobación'));
@@ -10266,7 +10266,7 @@ async function doCheckin(id,btn){
   }
 }
 async function joinComm(id){
-  try{const d=await post(`/api/communities/${id}/join`);
+  try{const d=await post(`/api/communities/${id}/join`,{invitedBy:new URLSearchParams(location.search).get('by')||localStorage.getItem('rk-invited-by')||''});
   if(d.pending){
     toast(L('انرسل طلب انضمامك، بانتظار موافقة القائد','Your join request was sent, waiting for leader approval'));
     await refreshBoot().catch(()=>{});
@@ -13378,7 +13378,7 @@ function communityInfoMenu(cid){
   const c=(boot&&boot.communities||[]).find(x=>x.id===cid)||curComm||{id:cid};
   openSheet(`<h3>${L('خيارات المجتمع','Community options')}</h3>
    <button class="sheet-item" onclick="closeSheet();shareComm('${esc(c.slug||'')}')">${icon('share',20)} ${L('مشاركة رابط المجتمع','Share community link')}</button>
-   <button class="sheet-item" onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}')">${icon('link',20)} ${L('نسخ رابط المجتمع','Copy community link')}</button>
+   <button class="sheet-item" onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}' + (me&&me.username?'?by='+encodeURIComponent(String(me.username).replace(/^@/,'')):''))">${icon('link',20)} ${L('نسخ رابط المجتمع','Copy community link')}</button>
    ${c.joined?`<button class="sheet-item" onclick="closeSheet();openCommunity(${cid},null,false,'zoom')">${icon('chev',20)} ${L('دخول المجتمع','Enter community')}</button>
    <button class="sheet-item" onclick="closeSheet();openOnline(${cid})">${icon('users',20)} ${L('الأعضاء','Members')}</button>`:''}
    <button class="sheet-item" onclick="closeSheet()">${icon('x',20)} ${L('إلغاء','Cancel')}</button>`);
@@ -13388,7 +13388,7 @@ async function copyText(text){
   catch(e){toast(text);}
 }
 function shareComm(slug){
-  const url=location.origin+'/c/'+slug;
+  const url=location.origin+'/c/'+slug+(me&&me.username?'?by='+encodeURIComponent(String(me.username).replace(/^@/,'')):'');
   if(navigator.share)navigator.share({title:identityRuckus()?'Ruckus':'Saudimino',url}).catch(()=>{});
  else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('انسخ الرابط: '+url);}
 }
