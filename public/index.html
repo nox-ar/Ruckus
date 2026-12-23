@@ -18518,11 +18518,11 @@ function noteBubble(note,onclick){
   return `<span class="note-bubble" style="background:${esc(bg)};color:${noteTextColor(bg)}" ${onclick?`onclick="${onclick}"`:''}>${esc(n.text||L('النوت','Note'))}</span>`;
 }
 function lastSeenLabel(ts){if(!ts)return '';const d=Date.now()-ts;const m=Math.floor(d/60000);if(m<2)return L('آخر ظهور قبل قليل','Last seen just now');if(m<60)return L('آخر ظهور منذ '+m+' دقيقة','Last seen '+m+'m ago');const h=Math.floor(m/60);if(h<24)return L('آخر ظهور منذ '+h+' ساعة','Last seen '+h+'h ago');const dd=Math.floor(h/24);return L('آخر ظهور منذ '+dd+' يوم','Last seen '+dd+'d ago');}
-function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt}){
+function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt,inviteCount,inviteCountVisible}){
   const invisible=visibility==='invisible';
   return `<div class="profile2-top" style="${coverStyle}">
     <div class="profile2-bar">
-      <button class="profile2-back" aria-label="${L('رجوع','Back')}" onclick="${back}">‹</button>
+      <button class="profile2-back" aria-label="${L('رجوع','Back')}" onclick="${back}">‹</button>${inviteCountVisible!==false?`<span class="profile2-status" title="${L('عدد من دعوتهم','People you invited')}">${icon('users',14)} ${inviteCount||0} ${L('دعوة','invites')}</span>`:''}
       ${isMe?`<button type="button" class="profile2-status ${online&&!invisible?'on':''}" title="${L('حالة ظهورك — اضغط للتبديل','Your visibility — tap to toggle')}" aria-label="${L('تبديل حالة الظهور','Toggle visibility')}" onclick="${visibilityAction}"><i></i>${invisible?L('غير مرئي','Invisible'):L('مرئي','Visible')}</button>
       <button class="profile2-menu" aria-label="${L('خيارات','Options')}" onclick="${menu}">•••</button>`
       :`${!online&&lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(lastSeenAt)}</span>`:online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:''}`+(otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:'')}
@@ -20864,7 +20864,7 @@ async function openMemberProfile(cid,uid,opts={}){
     :wallTabHtml(cid,uid,isMe,extra);
   view.innerHTML=profileHideBar(cid,uid,m,c.role)+
     profile2Top({
-      back:`navBack()`,isMe,visibility:m.visibility,online:m.online,lastSeenAt:m.lastSeenAt,
+      back:`navBack()`,isMe,visibility:m.visibility,online:m.online,lastSeenAt:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:m.inviteCountVisible,
       menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
@@ -21149,6 +21149,7 @@ function renderProfileEditor(){
     <div class="pe-hint"><span>تظهر في بطاقة Music ببروفايلك في هذا المجتمع فقط</span></div>
     <div class="row" style="margin-top:16px;align-items:center"><span class="grow"><b style="font-size:calc(13.5px*var(--fs,1))">${L('عملة التبرع','Donation coin')}</b><br><span class="muted" style="font-size:calc(12px*var(--fs,1));line-height:1.7">${L('إظهار عملة الريال في بروفايلك داخل هذا المجتمع ليتمكن الأعضاء من التبرع لك. إخفاؤها يمنع التبرعات الجديدة هنا.','Show the riyal coin on your profile in this community so members can donate to you. Hiding it blocks new donations here.')}</span></span>
       <label class="pe-switch" title="${L('عملة التبرع','Donation coin')}"><input type="checkbox" id="pe-donationCoin" ${d.donationCoinVisible?'checked':''} aria-label="${L('عملة التبرع','Donation coin')}"><i></i></label></div>
+    <div class="row" style="margin-top:16px;align-items:center"><span class="grow"><b style="font-size:calc(13.5px*var(--fs,1))">${L('عدد الدعوات','Invite count')}</b><br><span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('إظهار عدد من انضموا بدعوتك في بروفايلك','Show how many joined via your invites')}</span></span><label class="pe-switch"><input type="checkbox" id="pe-inviteCount" ${d.inviteCountVisible!==false?'checked':''}><i></i></label></div>
     ${['agent','leader','curator'].includes(pe.member.role)?`<div class="row" style="margin-top:16px;align-items:center"><span class="grow"><b style="font-size:calc(13.5px*var(--fs,1))">${L('إظهار شارة الدور','Show role badge')}</b><br><span class="muted" style="font-size:calc(12px*var(--fs,1));line-height:1.7">${L('إظهار شريحة دورك بجانب اسمك في هذا المجتمع. إخفاؤها شكلي فقط، وصلاحياتك وأدوات الإدارة تبقى كما هي.','Show your role chip next to your name in this community. Hiding it is cosmetic only; your powers and admin tools stay the same.')}</span></span>
       <label class="pe-switch" title="${L('إظهار شارة الدور','Show role badge')}"><input type="checkbox" id="pe-roleBadge" ${d.roleBadgeVisible?'checked':''} aria-label="${L('إظهار شارة الدور','Show role badge')}"><i></i></label></div>`:''}`;
   }else if(pe.tab==='look'){
@@ -21207,7 +21208,7 @@ function peSyncFromInputs(){
   const nt=get('pe-noteText');if(nt!==undefined)d.note.text=nt;
   const nc=get('pe-noteColor');if(nc!==undefined)d.note.color=nc;
   const tint=$('#pe-tint');if(tint)d.tint=tint.checked;
-  const dc=$('#pe-donationCoin');if(dc)d.donationCoinVisible=dc.checked;
+  const dc=$('#pe-donationCoin');if(dc)d.donationCoinVisible=dc.checked;const ic=$('#pe-inviteCount');if(ic)d.inviteCountVisible=ic.checked;
   const rb=$('#pe-roleBadge');if(rb)d.roleBadgeVisible=rb.checked;
 }
 function peValidate(){
@@ -21288,7 +21289,7 @@ async function peSave(){
   try{
     const r=await post(`/api/communities/${cid}/member-profile`,{
       localName:d.localName.trim(),bio:d.bio,title:d.title,avatar:d.avatar,note:d.note,bg:d.bg,accent:d.accent,
-      frame:d.frame,badges:d.badges,tint:d.tint,donationCoinVisible:d.donationCoinVisible,
+      frame:d.frame,badges:d.badges,tint:d.tint,donationCoinVisible:d.donationCoinVisible,inviteCountVisible:d.inviteCountVisible,
       ...(['agent','leader','curator'].includes(pe.member.role)?{roleBadgeVisible:d.roleBadgeVisible}:{})});
     me=r.user;pe=null;navReplaceNext=true;toast('انحفظ بروفايلك في هذا المجتمع');openMemberProfile(cid,me.id);
   }catch(e){
