@@ -6176,6 +6176,31 @@ async function api(req,res,url){
       return send(res,200,{total:d.totalHits||0,images:(d.hits||[]).map(h=>({id:h.id,thumb:h.webformatURL,full:h.largeImageURL||h.webformatURL,tags:h.tags,user:h.user,page:h.pageURL}))});
     }catch(e){return send(res,502,{error:'تعذر جلب الصور — جرّب مرة ثانية ('+String(e.message||'').slice(0,40)+')'});}
   }
+  if(route==='link-preview'&&method==='GET'){
+    const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
+    let target;try{target=new URL(String(url.searchParams.get('url')||''));}catch(e){return send(res,400,{error:'رابط غير صالح'});}
+    if(!/^https?:$/.test(target.protocol))return send(res,400,{error:'رابط غير صالح'});
+    const host=target.hostname.toLowerCase();
+    if(host==='localhost'||host.endsWith('.local')||/^\d+\.\d+\.\d+\.\d+$/.test(host)||host.includes(':'))return send(res,400,{error:'رابط غير مسموح'});
+    global.__lpCache=global.__lpCache||new Map();
+    const cached=global.__lpCache.get(target.href);
+    if(cached&&Date.now()-cached.at<86400e3)return send(res,200,cached.data);
+    try{
+      const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),6000);
+      const r=await fetch(target.href,{signal:ctrl.signal,redirect:'follow',headers:{'User-Agent':'Mozilla/5.0 (compatible; RuckusBot/1.0; +https://ruckusar.site)','Accept-Language':'ar,en'}});
+      clearTimeout(to);
+      const html=(await r.text()).slice(0,300000);
+      const pick=(re)=>{const m=html.match(re);return m?m[1].replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim():'';};
+      const meta=(prop)=>pick(new RegExp('<meta[^>]+(?:property|name)=["\']'+prop+'["\'][^>]+content=["\']([^"\']+)["\']','i'))||pick(new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']'+prop+'["\']','i'));
+      let title=meta('og:title')||pick(/<title[^>]*>([^<]+)<\/title>/i);
+      let image=meta('og:image')||meta('twitter:image');
+      if(image){try{image=new URL(image,target.href).href;}catch(e){image='';}}
+      const data={url:target.href,host:host.replace(/^www\./,''),title:title.slice(0,140),image};
+      if(global.__lpCache.size>500)global.__lpCache.clear();
+      global.__lpCache.set(target.href,{at:Date.now(),data});
+      return send(res,200,data);
+    }catch(e){return send(res,502,{error:'تعذر جلب المعاينة'});}
+  }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='cron/tick'&&method==='GET'){
     const secret=(process.env.CRON_SECRET||'').trim();
