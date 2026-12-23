@@ -6163,10 +6163,10 @@ async function api(req,res,url){
     const page=Math.max(1,Math.min(20,parseInt(url.searchParams.get('page')||'1',10)||1));
     try{
       const api='https://pixabay.com/api/?key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&image_type=photo&safesearch=true&per_page=24&page='+page+'&lang='+(url.searchParams.get('lang')==='es'?'es':'en');
-      const r=await fetch(api);if(!r.ok)throw new Error('pixabay '+r.status);
+      const r=await fetch(api,{headers:{'User-Agent':'Ruckus/1.0 (+https://ruckusar.site)'}});if(!r.ok){const t=await r.text().catch(()=> '');console.error('pixabay',r.status,t.slice(0,200));throw new Error('pixabay '+r.status);}
       const d=await r.json();
       return send(res,200,{total:d.totalHits||0,images:(d.hits||[]).map(h=>({id:h.id,thumb:h.webformatURL,full:h.largeImageURL||h.webformatURL,tags:h.tags,user:h.user,page:h.pageURL}))});
-    }catch(e){return send(res,502,{error:'تعذر جلب الصور — جرّب مرة ثانية'});}
+    }catch(e){return send(res,502,{error:'تعذر جلب الصور — جرّب مرة ثانية ('+String(e.message||'').slice(0,40)+')'});}
   }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='cron/tick'&&method==='GET'){
