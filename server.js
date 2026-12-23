@@ -5473,6 +5473,31 @@ function loadLocalImages(){
     }
   }catch(e){}
 }
+/* Cloudflare R2 mirror (2026-12-23): new member images are copied to
+   bucket ruckus-media; app_images stays the source until serving is
+   switched after verification. */
+async function r2Put(hash,mime,buf){
+  const key=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,endpoint=process.env.R2_ENDPOINT,bucket=process.env.R2_BUCKET||'ruckus-media';
+  if(!key||!secret||!endpoint)return false;
+  try{
+    const host=new URL(endpoint).host;
+    const ext=mime.split('/')[1]||'bin';
+    const path='/'+bucket+'/img/'+hash+'.'+ext;
+    const now=new Date(),amz=now.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',day=amz.slice(0,8);
+    const payloadHash=crypto.createHash('sha256').update(buf).digest('hex');
+    const headers={'host':host,'x-amz-content-sha256':payloadHash,'x-amz-date':amz,'content-type':mime};
+    const signed=Object.keys(headers).sort().join(';');
+    const canon='PUT\n'+path+'\n\n'+Object.keys(headers).sort().map(k=>k+':'+headers[k]).join('\n')+'\n\n'+signed+'\n'+payloadHash;
+    const scope=day+'/auto/s3/aws4_request';
+    const toSign='AWS4-HMAC-SHA256\n'+amz+'\n'+scope+'\n'+crypto.createHash('sha256').update(canon).digest('hex');
+    const hmac=(k,d)=>crypto.createHmac('sha256',k).update(d).digest();
+    const kDate=hmac('AWS4'+secret,day),kRegion=hmac(kDate,'auto'),kService=hmac(kRegion,'s3'),kSigning=hmac(kService,'aws4_request');
+    const sig=crypto.createHmac('sha256',kSigning).update(toSign).digest('hex');
+    const r=await fetch('https://'+host+path,{method:'PUT',headers:{...headers,Authorization:'AWS4-HMAC-SHA256 Credential='+key+'/'+scope+', SignedHeaders='+signed+', Signature='+sig},body:buf});
+    if(!r.ok)console.error('r2 put',r.status,(await r.text().catch(()=> '')).slice(0,200));
+    return r.ok;
+  }catch(e){console.error('r2 put',e.message);return false;}
+}
 async function persistImages(){
   const pending=[...imgRegistry.entries()].filter(([,e])=>!e.persisted);
   if(!pending.length)return;
@@ -5485,7 +5510,7 @@ async function persistImages(){
     for(const [hash,e] of imgRegistry)all[hash]={mime:e.mime,data:e.buf.toString('base64')};
     await fs.promises.writeFile(IMAGES_FILE,JSON.stringify(all));
   }
-  pending.forEach(([hash,e])=>{e.persisted=true;knownImgHashes.add(hash);});
+  pending.forEach(([hash,e])=>{e.persisted=true;knownImgHashes.add(hash);r2Put(hash,e.mime,e.buf);});
   /* Bound memory by bytes (and count): evict oldest persisted images;
      they reload lazily from app_images on the next /img request. */
   evictPersistedImages();
