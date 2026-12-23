@@ -6192,7 +6192,7 @@ async function api(req,res,url){
     try{
       const buf=Buffer.from(m[2],'base64');
       const r=await fetch('https://api.deepgram.com/v1/listen?model=nova-2&language=ar&smart_format=true',{method:'POST',headers:{Authorization:'Token '+key,'Content-Type':m[1]},body:buf});
-      if(!r.ok)throw new Error('deepgram '+r.status);
+      if(!r.ok){const t=await r.text().catch(()=> '');console.error('deepgram',r.status,t.slice(0,300));throw new Error('deepgram '+r.status);}
       const d=await r.json();
       const text=((((d.results||{}).channels||[])[0]||{}).alternatives||[])[0]?.transcript||'';
       msg.transcript=text||'—';saveState();
