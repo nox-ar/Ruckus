@@ -424,6 +424,15 @@ function renderDeveloperSettings(){
        <b>${L('لازم توثيق إيميل عشان التسجيل','Email verification required for signup')}</b>
      </div>
    </div>
+   <div class="dev-card" data-dev-section="turnstile">
+     <h2>${icon('shield',18)} تحقق كلاودفلير للتسجيل
+       <span class="grow"></span><span class="dev-status ${!(boot.site&&boot.site.turnstileOff)?'live':''}">${!(boot.site&&boot.site.turnstileOff)?'شغال':'مطفي'}</span></h2>
+     <p>إذا مطفي: التسجيل بدون مربع «التحقق من أنك إنسان».</p>
+     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
+       <span class="dev-switch"><input type="checkbox" ${!(boot.site&&boot.site.turnstileOff)?'checked':''} onchange="devToggleTurnstile(this.checked)"><i></i></span>
+       <b>تحقق كلاودفلير</b>
+     </div>
+   </div>
    <div class="dev-card" data-dev-section="hidecomm">
      <h2>${icon('shield',18)} ${L('إخفاء المجتمعات','Hide communities')}</h2>
      <p>${L('المجتمع المخفي ما يشوفه إلا المنضمون له، ويختفي عن استكشف والبحث وغير المنضمين.','A hidden community is visible only to its joined members, and disappears from Explore, search and non-members.')}</p>
