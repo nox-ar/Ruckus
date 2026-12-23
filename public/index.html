@@ -18525,7 +18525,7 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
       <button class="profile2-back" aria-label="${L('رجوع','Back')}" onclick="${back}">‹</button>
       ${isMe?`<button type="button" class="profile2-status ${online&&!invisible?'on':''}" title="${L('حالة ظهورك — اضغط للتبديل','Your visibility — tap to toggle')}" aria-label="${L('تبديل حالة الظهور','Toggle visibility')}" onclick="${visibilityAction}"><i></i>${invisible?L('غير مرئي','Invisible'):L('مرئي','Visible')}</button>
       <button class="profile2-menu" aria-label="${L('خيارات','Options')}" onclick="${menu}">•••</button>`
-      :`${!online&&lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(lastSeenAt)}</span>`:online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:''}`+(otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:''}
+      :`${!online&&lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(lastSeenAt)}</span>`:online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:''}`+(otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:'')}
     </div>
     <div class="profile2-center">${center}</div>
     <div class="profile2-ribbons">${ribbons}</div>
