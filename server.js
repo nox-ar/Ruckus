@@ -305,7 +305,7 @@ const moderationUserLog=new Map(),moderationSeen=new Map();
 function moderationImageUrl(image){
   const v=String(image||'');
   if(/^data:image\/(png|jpeg|webp|gif);base64,/.test(v)&&v.length<1500000)return v;
-  if(/^\/img\/[a-f0-9]{32}$/.test(v))return 'https://ruckusar.site'+v;
+  if(/^\/img\/[a-f0-9]{32}$/.test(v)||/^https:\/\/[^\s]+$/.test(v))return 'https://ruckusar.site'+v;
   return '';
 }
 function postModerationInput(p){
