@@ -2740,7 +2740,7 @@ body.kb-open .composer{padding-bottom:8px}
 .sticker-store{display:flex;flex-direction:column;gap:10px}
 .sticker-pack-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:10px}
 .sticker-msg{padding:2px}
-.bubble.sticker-bubble{background:transparent!important;box-shadow:none;border:0;padding:2px 4px}
+.bubble.sticker-bubble{background:transparent!important;box-shadow:none;border:0;padding:0;width:fit-content;max-width:65vw}
 /* community Logo + Cover cards */
 .comm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:4px 12px}
 .comm-grid .comm-card{border-radius:8px;aspect-ratio:2/3;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -15288,7 +15288,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${(m.type==='sticker'||m.type==='image')?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='image'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
+    <div class="bubble ${(m.type==='sticker'||m.type==='image')?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='image'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='image'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkStripHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
