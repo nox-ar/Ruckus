@@ -60,7 +60,7 @@ const TURNSTILE_SITE_KEY=(process.env.TURNSTILE_SITE_KEY||'').trim();
 const TURNSTILE_SECRET_KEY=(process.env.TURNSTILE_SECRET_KEY||'').trim();
 const TURNSTILE_VERIFY_URL=(process.env.TURNSTILE_VERIFY_URL||
   'https://challenges.cloudflare.com/turnstile/v0/siteverify').trim();
-const turnstileEnabled=()=>false;/* TEMP disabled 2026-12-23: widget failing on signup, owner asked to close it until fixed */
+const turnstileEnabled=()=>!!(TURNSTILE_SITE_KEY&&TURNSTILE_SECRET_KEY);
 if(!!TURNSTILE_SITE_KEY!==!!TURNSTILE_SECRET_KEY)
   console.error('Turnstile disabled: set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY');
 let turnstileLastFailLog=0;
