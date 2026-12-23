@@ -16149,11 +16149,14 @@ async function openRoomInfo(roomId,cid){
       ${switchRow('coins',L('تفعيل الهدايا والتبرع','Enable Props'),L('السماح بالتبرع والهدايا داخل الغرفة','Allow donations and gifts in this room'),'propsEnabled',r.propsEnabled!==false)}
       ${row('ban',L('طرد عضو من الغرفة','Kick a member'),L('للهوست ومساعديه فقط','Host and co-hosts only'),'openRoomKickList('+roomId+','+cid+')')}
     </div>`:''}
-    ${(r.isHost||r.canBlockRoom)?`<div class="room-set-group">
+    ${r.isHost?`<div class="room-set-group">
+      ${row('crown',L('نقل الهوست','Transfer Host'),r.hostTransferRequest?L('طلب نقل معلّق بانتظار القبول','A transfer request is pending'):L('اطلب من عضو أن يصير الهوست الجديد','Ask a member to become the new host'),'openTransferHost('+roomId+','+cid+')')}
+      ${row('shield',L('إضافة مساعد هوست','Add Co-host'),L('حتى 50 مساعد هوست لإشراف الغرفة','Up to 50 co-hosts to help moderate')+' • '+((r.coHosts||[]).length)+'/50','openCoHosts('+roomId+','+cid+')')}
+    </div>`:''}
+    ${r.canBlockRoom?`<div class="room-set-group">
       <div class="set-row" style="font-weight:900">${icon('shield',21)}<span class="grow">${L('إشراف','Moderation')}</span></div>
-      ${r.isHost?row('crown',L('نقل الهوست','Transfer Host'),r.hostTransferRequest?L('طلب نقل معلّق بانتظار القبول','A transfer request is pending'):L('اطلب من عضو أن يصير الهوست الجديد','Ask a member to become the new host'),'openTransferHost('+roomId+','+cid+')'):''}
-      ${r.isHost?row('shield',L('إضافة مساعد هوست','Add Co-host'),L('حتى 50 مساعد هوست لإشراف الغرفة','Up to 50 co-hosts to help moderate')+' • '+((r.coHosts||[]).length)+'/50','openCoHosts('+roomId+','+cid+')'):''}
-      ${r.canBlockRoom?`<button class="set-row danger" onclick="toggleRoomBlock(${roomId},${cid},${r.blocked?'false':'true'})"><span class="set-ic">${icon('ban',21)}</span><span class="grow">${r.blocked?L('فك حجب القروب','Unblock group'):L('حجب القروب','Block group')}<small>${r.blocked?L('يرجع القروب يشتغل للجميع','The group works for everyone again'):L('قروب مخالف — ينحظر عن الجميع','Violating group — blocked for everyone')}</small></span>${chev}</button>`:''}
+      ${row('crown',L('نقل الهوست','Transfer Host'),r.hostTransferRequest?L('طلب نقل معلّق بانتظار القبول','A transfer request is pending'):L('انقل الهوست لعضو آخر','Transfer host to another member'),'openTransferHost('+roomId+','+cid+')')}
+      <button class="set-row danger" onclick="toggleRoomBlock(${roomId},${cid},${r.blocked?'false':'true'})"><span class="set-ic">${icon('ban',21)}</span><span class="grow">${r.blocked?L('فك حجب القروب','Unblock group'):L('حجب القروب','Block group')}<small>${r.blocked?L('يرجع القروب يشتغل للجميع','The group works for everyone again'):L('قروب مخالف — ينحظر عن الجميع','Violating group — blocked for everyone')}</small></span>${chev}</button>
     </div>`:''}
     ${r.joined?`<button class="leave-conv" onclick="leaveChat(${roomId},${cid})">${L('مغادرة المحادثة','Leave Conversation')}</button>`:''}
   </div>`;
