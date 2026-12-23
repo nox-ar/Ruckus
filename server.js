@@ -2158,9 +2158,17 @@ async function runDailyBackup(){
     const auth=await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account',{headers:{Authorization:'Basic '+Buffer.from(B2_KEY_ID+':'+B2_APP_KEY).toString('base64')}});
     if(!auth.ok)throw new Error('B2 authorize '+auth.status);
     const a=await auth.json();
-    const apiUrl=a.apiInfo&&a.apiInfo.storageApi&&a.apiInfo.storageApi.apiUrl;
-    const bucketId=a.apiInfo&&a.apiInfo.storageApi&&a.apiInfo.storageApi.allowed&&a.apiInfo.storageApi.allowed.bucketId;
-    if(!apiUrl||!bucketId)throw new Error('B2 authorize: missing apiUrl/bucketId');
+    const sapi=(a.apiInfo&&a.apiInfo.storageApi)||a;
+    const apiUrl=sapi.apiUrl||a.apiUrl;
+    let bucketId=sapi.allowed&&sapi.allowed.bucketId;
+    if(!apiUrl)throw new Error('B2 authorize: missing apiUrl');
+    if(!bucketId){
+      const lb=await fetch(apiUrl+'/b2api/v3/b2_list_buckets',{method:'POST',headers:{Authorization:a.authorizationToken,'Content-Type':'application/json'},body:JSON.stringify({accountId:a.accountId,bucketName:B2_BUCKET})});
+      if(!lb.ok)throw new Error('B2 list_buckets '+lb.status);
+      const ld=await lb.json();
+      bucketId=ld.buckets&&ld.buckets[0]&&ld.buckets[0].bucketId;
+    }
+    if(!bucketId)throw new Error('B2 authorize: missing bucketId');
     const up=await fetch(apiUrl+'/b2api/v3/b2_get_upload_url',{method:'POST',headers:{Authorization:a.authorizationToken,'Content-Type':'application/json'},body:JSON.stringify({bucketId})});
     if(!up.ok)throw new Error('B2 get_upload_url '+up.status);
     const u=await up.json();
