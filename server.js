@@ -2221,7 +2221,7 @@ function applyHomeLayout(c){
 }
 const sanitizeIdOrder=(v,max=300)=>Array.isArray(v)?[...new Set(v.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,max):[];
 const roleBadgeColorsOf=c=>sanitizeRoleBadgeColors(c&&c.roleBadgeColors);
-const isImg=v=>typeof v==='string' && (v===''||/^\/img\/[a-f0-9]{32}$/.test(v)||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<700000;
+const isImg=v=>typeof v==='string' && (v===''||/^\/img\/[a-f0-9]{32}$/.test(v)||/^https:\/\/[^\s]+$/.test(v)||/^data:image\/(png|jpeg|webp);base64,/.test(v)) && v.length<700000;
 const AUDIO_DATA_RE=/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm);base64,([A-Za-z0-9+/=]+)$/;
 const MAX_PROFILE_AUDIO_BYTES=1250000;
 function safeHttpsUrl(v,max=600){const x=clean(v,max);try{const u=new URL(x);return u.protocol==='https:'?u.toString():'';}catch(e){return '';}}
