@@ -60,7 +60,7 @@ const TURNSTILE_SITE_KEY=(process.env.TURNSTILE_SITE_KEY||'').trim();
 const TURNSTILE_SECRET_KEY=(process.env.TURNSTILE_SECRET_KEY||'').trim();
 const TURNSTILE_VERIFY_URL=(process.env.TURNSTILE_VERIFY_URL||
   'https://challenges.cloudflare.com/turnstile/v0/siteverify').trim();
-const turnstileEnabled=()=>!!(TURNSTILE_SITE_KEY&&TURNSTILE_SECRET_KEY);
+const turnstileEnabled=()=>!!(TURNSTILE_SITE_KEY&&TURNSTILE_SECRET_KEY)&&!(typeof state!=='undefined'&&state.site&&state.site.turnstileOff);
 if(!!TURNSTILE_SITE_KEY!==!!TURNSTILE_SECRET_KEY)
   console.error('Turnstile disabled: set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY');
 let turnstileLastFailLog=0;
@@ -3114,7 +3114,7 @@ function globalAppTheme(){
 }
 function siteStatusView(){
   const site=state.site||{};
-  return {announcement:(site.announcement&&site.announcement.text)||'',emailVerificationRequired:emailVerificationRequired(),signupRiskCheck:signupRiskEnabled(),
+  return {announcement:(site.announcement&&site.announcement.text)||'',emailVerificationRequired:emailVerificationRequired(),signupRiskCheck:signupRiskEnabled(),turnstileOff:!!(site.turnstileOff),
     appTheme:globalAppTheme(),identity:appIdentity(),
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||''}};
@@ -6849,6 +6849,11 @@ async function redisCmd(cmd){
     }
     if(route==='developer/email-verification'&&method==='POST'){
       state.site.emailVerificationRequired=!!body.enabled;
+      await persistNow();
+      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+    }
+    if(route==='developer/turnstile'&&method==='POST'){
+      state.site.turnstileOff=!body.enabled;
       await persistNow();
       return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
     }
