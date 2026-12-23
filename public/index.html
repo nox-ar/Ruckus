@@ -10390,7 +10390,7 @@ function ccNameNext(){if(CC.name.trim().length<2)return;CC.step='icon';ccRender(
 function ccIconMenu(){
   document.getElementById('ccIconActions').innerHTML=`<div class="cc-actions">
    <label><button onclick="document.getElementById('ccCam').click()">${L('الكاميرا','Camera')}</button></label>
-   <button onclick="openPixabayPicker(img=>{CC.logo=img;ccRender();})">${L('بحث صور مجانية','Search free images','Buscar imágenes gratis')}</button>
+   <button onclick="openPixabayPicker(img=>{CC.logo=img;ccRender();},()=>ccRender())">${L('بحث صور مجانية','Search free images','Buscar imágenes gratis')}</button>
    <button onclick="ccGif()">${L('بحث GIF عبر الإنترنت','Search GIFs Online')}</button>
    <button onclick="document.getElementById('ccGal').click()">${L('المعرض','Gallery')}</button></div>
    <div class="cc-actions"><button class="cancel" onclick="ccRender()">${L('إلغاء','Cancel')}</button></div>
@@ -11785,9 +11785,9 @@ function pickImage(cb,max=800,keepAlpha=false){if(appSettings.dataSaver)max=Math
   $('#pickFromPixabay').onclick=()=>openPixabayPicker(cb);
 }
 let pixabayCb=null,pixabayPage=1;
-function openPixabayPicker(cb){
-  pixabayCb=cb;pixabayPage=1;
-  openSheet(`<h3>${L('صور مجانية','Free images','Imágenes gratis')}</h3>
+function openPixabayPicker(cb,onBack){
+  pixabayCb=cb;pixabayPage=1;window.__pixabayBack=onBack||null;
+  openSheet(`${onBack?`<button onclick="window.__pixabayBack&&window.__pixabayBack()" style="background:none;border:0;color:inherit;font-size:26px;padding:0 0 6px">‹</button>`:''}<h3>${L('صور مجانية','Free images','Imágenes gratis')}</h3>
     <div class="row" style="gap:8px;margin-bottom:12px">
       <input id="pixabayQ" class="grow" placeholder="${L('ابحث… مثال: مدينة ليلية','Search… e.g. night city','Buscar…')}" style="background:#ffffff14;border:1px solid #ffffff2a;border-radius:8px;color:inherit;padding:11px">
       <button class="btn primary" id="pixabayGo">${L('ابحث','Search','Buscar')}</button>
