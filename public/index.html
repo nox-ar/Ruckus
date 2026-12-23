@@ -10091,7 +10091,7 @@ function bindHomeBannerSwipe(){
     if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();}
   },true);
   el.addEventListener('dragstart',e=>e.preventDefault());
-  el.addEventListener('touchmove',e=>{if(active&&claimed&&e.cancelable)e.preventDefault();},{passive:false});
+  el.addEventListener('touchmove',e=>{if(active&&e.cancelable){const t=e.touches&&e.touches[0];if(t&&Math.abs(t.clientX-x0)>=Math.abs(t.clientY-y0))e.preventDefault();}},{passive:false});
 }
 async function renderDiscover(){
   if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
