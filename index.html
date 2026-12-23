@@ -21329,8 +21329,8 @@ async function openAchievements(cid,uid=me.id){
    ${peakBadgesHtml(d.peakBadges)}
    <h3 style="text-align:center;font-size:calc(15px*var(--fs,1));margin-top:26px">${d.isMe?L('إحصاءاتي','My Stats','Mis estadísticas'):L('الإحصاءات','Stats','Estadísticas')}</h3>
    <p class="muted" style="text-align:center;color:#ffffffbb">${L('تتحدث الأرقام بتأخير بسيط','Numbers refresh with a short delay','Las cifras se actualizan con un breve retraso')}</p>
-   <div class="stat-circle" style="border-color:#12d67c"><b data-minutes24 data-cid="${cid}">${d.stats.minutes24}</b><span>${L('دقيقة','Minutes','Minutos')}</span><span class="muted" style="color:#ffffffbb">${L('آخر 24 ساعة','Last 24 Hours','Últimas 24 horas')}</span></div>
-   <div class="stat-circle" style="border-color:#19b6ff"><b data-minutes7 data-cid="${cid}">${d.stats.minutes7}</b><span>${L('دقيقة','Minutes','Minutos')}</span><span class="muted" style="color:#ffffffbb">${L('آخر 7 أيام','Last 7 Days','Últimos 7 días')}</span></div>
+   ${d.isMe?`   <div class="stat-circle" style="border-color:#12d67c"><b data-minutes24 data-cid="${cid}">${d.stats.minutes24}</b><span>${L('دقيقة','Minutes','Minutos')}</span><span class="muted" style="color:#ffffffbb">${L('آخر 24 ساعة','Last 24 Hours','Últimas 24 horas')}</span></div>
+   <div class="stat-circle" style="border-color:#19b6ff"><b data-minutes7 data-cid="${cid}">${d.stats.minutes7}</b><span>${L('دقيقة','Minutes','Minutos')}</span><span class="muted" style="color:#ffffffbb">${L('آخر 7 أيام','Last 7 Days','Últimos 7 días')}</span></div>`:``}
    <div class="stat-circle" style="border-color:#f5d90a"><b>${d.stats.posts}</b><span>${L('منشور','Posts Created','Publicaciones')}</span><span class="muted" style="color:#ffffffbb">${L('كل الوقت','All Time','Total')}</span></div>
    <p class="muted" style="text-align:center;color:#ffffffcc">${L('دقائق التفاعل كل الوقت في هذا المجتمع:','Total active minutes in this community:','Minutos activos totales en esta comunidad:')} <bdi><b data-minutes-all data-cid="${cid}">${d.stats.minutesAll||0}</b></bdi></p>
    ${repRulesHtml(d.repRules,d.repDailyCap)}
@@ -21677,7 +21677,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=3';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=4';
     s.onload=()=>resolve(window.__devChunk);s.onerror=reject;document.head.appendChild(s);});
   return __devChunkPromise;
 }
