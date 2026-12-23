@@ -6297,7 +6297,9 @@ async function redisCmd(cmd){
       let title=meta('og:title')||pick(/<title[^>]*>([^<]+)<\/title>/i);
       let image=meta('og:image')||meta('twitter:image');
       if(image){try{image=new URL(image,target.href).href;}catch(e){image='';}}
-      const data={url:target.href,host:host.replace(/^www\./,''),title:title.slice(0,140),image};
+      let danger=false;
+      if(process.env.WEB_RISK_API_KEY){try{const wr=await fetch('https://webrisk.googleapis.com/v1/uris:search?key='+encodeURIComponent(process.env.WEB_RISK_API_KEY)+'&uri='+encodeURIComponent(target.href)+'&threatTypes=MALWARE&threatTypes=SOCIAL_ENGINEERING&threatTypes=UNWANTED_SOFTWARE');const wd=await wr.json();danger=!!(wd.threat&&wd.threat.threatTypes&&wd.threat.threatTypes.length);}catch(e){}}
+      const data={url:target.href,host:host.replace(/^www\./,''),title:title.slice(0,140),image,danger};
       if(global.__lpCache.size>500)global.__lpCache.clear();
       global.__lpCache.set(target.href,{at:Date.now(),data});
       redisCmd(['SET',lpKey,JSON.stringify(data),'EX','86400']);
