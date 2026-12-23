@@ -8899,7 +8899,8 @@ async function bootApp(){
     try{
       const saved=JSON.parse(sessionStorage.getItem('saudimino-refresh-restore')||'null');
       sessionStorage.removeItem('saudimino-refresh-restore');
-      if(saved&&Date.now()-(saved.at||0)<120000&&(saved.cid||saved.globalTab)){
+      if(saved&&Date.now()-(saved.at||0)<120000&&(saved.cid||saved.globalTab||saved.hash)){
+        if(saved.hash&&/^#(post|chat|member|community|profile)\//.test(saved.hash)){try{location.hash=saved.hash;if(await openDeepLinkFromHash()){if(saved.y)window.scrollTo(0,saved.y);hideAppUpdateVeil();return;}}catch(e){}}
         if(saved.cid){
           await openCommunity(+saved.cid,saved.tab||'trend',true);
         }else{
@@ -12534,7 +12535,7 @@ async function reloadIntoLatestApp(cid,globalTab=null){
   showAppUpdateVeil();
   const veilMin=new Promise(r=>setTimeout(r,300));
   try{sessionStorage.setItem('saudimino-refresh-restore',JSON.stringify(
-    {cid,tab:commTab,globalTab,y:window.scrollY,at:Date.now()}));}catch(e){}
+    {cid,tab:commTab,globalTab,hash:location.hash||'',y:window.scrollY,at:Date.now()}));}catch(e){}
   try{
     if('caches' in window){
       const keys=await caches.keys();
