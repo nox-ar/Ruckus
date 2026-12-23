@@ -9989,11 +9989,13 @@ function bindHomeBannerSwipe(){
   el.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(e.clientX<28||e.clientX>window.innerWidth-28)return;
+    e.stopPropagation();
     active=true;claimed=false;pid=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;
     points=[{x:e.clientX,t:Date.now()}];
   },{passive:true});
   el.addEventListener('pointermove',e=>{
     if(!active||e.pointerId!==pid)return;
+    e.stopPropagation();
     dx=e.clientX-x0;const dy=e.clientY-y0;
     points.push({x:e.clientX,t:Date.now()});
     if(points.length>8)points.shift();
@@ -10034,6 +10036,7 @@ function bindHomeBannerSwipe(){
     if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();}
   },true);
   el.addEventListener('dragstart',e=>e.preventDefault());
+  el.addEventListener('touchmove',e=>{if(active&&claimed&&e.cancelable)e.preventDefault();},{passive:false});
 }
 async function renderDiscover(){
   if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
