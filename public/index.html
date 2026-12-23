@@ -14498,7 +14498,7 @@ function chatAppendMessages(st,incoming){
   for(const m of incoming){
     if(m.clientId){
       const ti=st.messages.findIndex(x=>x.clientId===m.clientId&&(x.pending||x.failed));
-      if(ti>=0){st.messages.splice(ti,1);const el=document.getElementById('msg-'+m.clientId);if(el)el.remove();}
+      if(ti>=0){st.messages.splice(ti,1);const el=document.getElementById('msg-'+m.clientId);if(el){const sep=el.previousElementSibling;if(sep&&sep.classList.contains('day-sep'))sep.remove();el.remove();}}
     }
     if(st.ids.has(m.id))continue;
     const prev=st.messages[st.messages.length-1];
