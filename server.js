@@ -2472,7 +2472,8 @@ function officialEmailRateOk(id){
   if(arr.length>=30){officialEmailRate.set(id,arr);return false;}
   arr.push(t);officialEmailRate.set(id,arr);return true;
 }
-function officialEmailHtml({typeLabel,staffName,body}){
+const EMAIL_THEMES={blue:{a:'#2563eb',d:'#1e40af',bg:'#eef2f8',soft:'#eff6ff',line:'#bfdbfe'},pink:{a:'#ec4899',d:'#be185d',bg:'#fdf2f8',soft:'#fdf2f8',line:'#fbcfe8'},magenta:{a:'#c026d3',d:'#86198f',bg:'#fdf4ff',soft:'#fdf4ff',line:'#f5d0fe'},coral:{a:'#f43f5e',d:'#be123c',bg:'#fff1f2',soft:'#fff1f2',line:'#fecdd3'},night:{a:'#7c3aed',d:'#2e1065',bg:'#ede9fe',soft:'#f5f3ff',line:'#ddd6fe'}};
+function officialEmailHtml({typeLabel,staffName,body,theme}){const T=EMAIL_THEMES[theme]||EMAIL_THEMES.blue;
   const W='#ffffff';
   const paras=String(body||'').split(/\n{2,}/).map(x=>x.trim()).filter(Boolean);
   const bodyHtml=paras.map((p,i)=>{
@@ -2486,26 +2487,26 @@ function officialEmailHtml({typeLabel,staffName,body}){
     +'<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">'
     +'<style>:root{color-scheme:light only}'
     +'@media (prefers-color-scheme:dark){'
-    +'.rk-head{background-color:#1e40af !important}.rk-head div,.rk-head span{color:#ffffff !important}'
+    +'.rk-head{background-color:'+T.d+' !important}.rk-head div,.rk-head span{color:#ffffff !important}'
     +'.rk-card,.rk-body{background-color:#ffffff !important}'
-    +'.rk-btn{background-color:#2563eb !important}.rk-btn a{color:#ffffff !important}'
+    +'.rk-btn{background-color:'+T.a+' !important}.rk-btn a{color:#ffffff !important}'
     +'}</style></head>'
-    +'<body style="margin:0;padding:0;background-color:#eef2f8;font-family:Tahoma,Arial,sans-serif">'
-    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef2f8" style="background-color:#eef2f8"><tr><td align="center" style="padding:28px 12px">'
+    +'<body style="margin:0;padding:0;background-color:'+T.bg+';font-family:Tahoma,Arial,sans-serif">'
+    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+T.bg+'" style="background-color:'+T.bg+'"><tr><td align="center" style="padding:28px 12px">'
     +'<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#ffffff" class="rk-card" style="width:100%;max-width:560px;background-color:#ffffff !important;border-radius:24px;overflow:hidden">'
-    +'<tr><td bgcolor="#1e40af" class="rk-head" style="background-color:#1e40af !important;background:linear-gradient(180deg,#2563eb,#1e40af);padding:26px 32px 22px;text-align:right">'
+    +'<tr><td bgcolor="'+T.d+'" class="rk-head" style="background-color:'+T.d+' !important;background:linear-gradient(180deg,'+T.a+','+T.d+');padding:26px 32px 22px;text-align:right">'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
     +'<td style="vertical-align:middle"><img src="https://ruckusar.site/icon-192.png?v=ruckus1" width="58" height="58" alt="Ruckus" style="display:block;width:58px;height:58px;border-radius:15px;border:0"></td>'
     +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="color:'+W+' !important;font-family:\'Arial Black\',Arial,Helvetica,sans-serif;font-size:30px;font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1.1;text-align:right">Ruckus</div></td></tr></table>'
     +'<div style="margin-top:14px;color:#dbeafe !important;font-size:15px;font-weight:700;line-height:1.8">إيميل رسمي من فريق التطبيق</div>'
     +'</td></tr>'
     +'<tr><td bgcolor="#ffffff" class="rk-body" style="background-color:#ffffff !important;padding:26px 32px 30px;text-align:right">'
-    +'<div style="color:#2563eb !important;font-size:15px;font-weight:900;text-align:right">'+escHtml(typeLabel)+'</div>'
+    +'<div style="color:'+T.a+' !important;font-size:15px;font-weight:900;text-align:right">'+escHtml(typeLabel)+'</div>'
     +'<div style="margin-top:14px">'+bodyHtml+'</div>'
-    +'<div style="margin-top:24px;background-color:#eff6ff !important;border:1px solid #bfdbfe;border-right:6px solid #2563eb;border-radius:16px;padding:16px 18px;text-align:right">'
+    +'<div style="margin-top:24px;background-color:'+T.soft+' !important;border:1px solid '+T.line+';border-right:6px solid '+T.a+';border-radius:16px;padding:16px 18px;text-align:right">'
     +'<div style="color:#101828 !important;font-size:16px;font-weight:900;line-height:1.9">نوع التواصل: '+escHtml(typeLabel==='إيميل رسمي'?'تواصل رسمي':typeLabel.replace(/^عرض /,'')+' رسمي')+'</div>'
     +'<div style="color:#334155 !important;font-size:15px;line-height:1.9">الرد: على هذا الإيميل مباشرة</div></div>'
-    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" bgcolor="#2563eb" class="rk-btn" style="background-color:#2563eb !important;border-radius:999px">'
+    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" bgcolor="'+T.a+'" class="rk-btn" style="background-color:'+T.a+' !important;border-radius:999px">'
     +'<a href="https://ruckusar.site/" style="display:block;padding:15px 24px;color:#ffffff !important;font-size:17px;font-weight:900;text-decoration:none">زيارة تطبيق Ruckus</a>'
     +'</td></tr></table>'
     +'<div style="margin-top:26px;border-top:1px solid #e8edf5;padding-top:18px;text-align:right">'
@@ -2513,7 +2514,7 @@ function officialEmailHtml({typeLabel,staffName,body}){
     +'<div style="color:#64748b !important;font-size:14px;line-height:1.8">فريق Ruckus AR</div></div>'
     +'</td></tr></table>'
     +'<div style="margin-top:20px;color:#64748b !important;font-size:13px;line-height:1.9">وصلك هذا الإيميل من <b dir="ltr">Ruckus</b> عبر بريدنا الرسمي<br>'
-    +'<a href="https://ruckusar.site/" dir="ltr" style="color:#2563eb !important;text-decoration:none;font-weight:700">ruckusar.site</a></div>'
+    +'<a href="https://ruckusar.site/" dir="ltr" style="color:'+T.a+' !important;text-decoration:none;font-weight:700">ruckusar.site</a></div>'
     +'</td></tr></table></body></html>';
 }
 const emailCodeHash=(salt,code)=>crypto.createHash('sha256').update(salt+':'+code).digest('hex');
@@ -6745,7 +6746,7 @@ async function redisCmd(cmd){
         const r=await sendBrevoEmail(to,recipientName||to,subject,
           emailBody+'\n\n—\n'+staffName+'\nفريق Ruckus AR\nhttps://ruckusar.site/',
           {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
-           htmlContent:officialEmailHtml({typeLabel,staffName,body:emailBody})});
+           htmlContent:officialEmailHtml({typeLabel,staffName,body:emailBody,theme:String(req.body.theme||'blue')})});
         if(!test){const app=(state.teamApplications||[]).find(a=>canonicalEmail(a.email)===to);if(app){app.repliedAt=Date.now();app.repliedBy=me.id;}}
         logAudit(null,me.id,'developer-official-email','site',0,
           (test?'تست ':'')+typeLabel+' إلى '+to);

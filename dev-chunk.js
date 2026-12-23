@@ -220,7 +220,7 @@ function devOfficialState(){
   if(!devOfficial){
     const t=DEV_OFFICIAL_TEMPLATES.collab;
     devOfficial={type:'collab',to:'',recipient:'',staff:(me&&me.name)||'',
-      subject:t.subject(''),body:t.body(''),autoSubject:true,autoBody:true};
+      subject:t.subject(''),body:t.body(''),autoSubject:true,autoBody:true,theme:'blue'};
   }
   return devOfficial;
 }
@@ -260,6 +260,8 @@ function devOfficialSetType(type){
   if(s.autoBody)s.body=DEV_OFFICIAL_TEMPLATES[type].body(s.recipient);
   renderDeveloperSettings();devOpenSection('officialemail');
 }
+const DEV_EMAIL_THEMES=[['blue','أزرق','#2563eb'],['pink','وردي','#ec4899'],['magenta','ماجنتا','#c026d3'],['coral','مرجاني','#f43f5e'],['night','ليلي','#7c3aed']];
+function devOfficialSetTheme(t){const s=devOfficialSync();s.theme=t;renderDeveloperSettings();devOpenSection('officialemail');}
 function devOfficialHtml(d){
   const s=devOfficialState();
   const sender=(d.emailDiag&&d.emailDiag.senderEmail)||'ruckusar2030@gmail.com';
@@ -269,6 +271,8 @@ function devOfficialHtml(d){
     <b style="color:#101828">${L('نوع الإيميل','Email type','Tipo de correo')}</b>
     <div class="rk-off-types">${Object.keys(DEV_OFFICIAL_TEMPLATES).map(id=>
       `<button type="button" class="rk-off-type ${s.type===id?'on':''}" onclick="devOfficialSetType('${id}')">${L(...DEV_OFFICIAL_TEMPLATES[id].label)}</button>`).join('')}</div>
+    <b style="color:#101828">${L('ثيم الإيميل','Email theme','Tema')}</b>
+    <div class="rk-off-types">${DEV_EMAIL_THEMES.map(([id,label,c])=>`<button type="button" class="rk-off-type ${s.theme===id?'on':''}" onclick="devOfficialSetTheme('${id}')"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${c};margin-inline-end:6px;vertical-align:-1px"></span>${label}</button>`).join('')}</div>
     <div class="rk-off-form">
       <label>${L('إلى','To','Para')}</label>
       <input id="devOffTo" type="email" dir="ltr" data-no-i18n placeholder="name@example.com" value="${esc(s.to)}">
@@ -298,7 +302,7 @@ function devOfficialPreview(){
       <b style="flex:1;min-width:0;overflow-wrap:anywhere" data-no-i18n>${esc(s.subject||tpl.typeLabel)}</b>
       <span style="background:#eff6ff;color:#2563eb;border-radius:8px;padding:4px 12px;font-weight:900;flex:none">${L('رسمي','Official','Oficial')}</span></div>
     <div class="rk-off-mail">
-      <div class="rk-off-mail-head"><div class="row"><img src="/icon-192.png?v=ruckus1" alt="">
+      <div class="rk-off-mail-head" style="background:${(DEV_EMAIL_THEMES.find(x=>x[0]===s.theme)||DEV_EMAIL_THEMES[0])[2]}"><div class="row"><img src="/icon-192.png?v=ruckus1" alt="">
         <span class="brand" dir="ltr">Ruckus</span></div>
         <div class="sub">${L('إيميل رسمي من فريق التطبيق','Official email from the app team','Correo oficial del equipo')}</div></div>
       <div class="rk-off-mail-body">
@@ -330,7 +334,7 @@ async function devOfficialSend(test,btn){
   try{
     const d=await post('/api/developer/official-email',{test,type:s.type,to:s.to.trim(),
       recipientName:s.recipient.trim(),staffName:s.staff.trim(),
-      subject:s.subject.trim(),body:s.body.trim()});
+      subject:s.subject.trim(),body:s.body.trim(),theme:s.theme});
     if(devData&&d.emailDiag)devData.emailDiag=d.emailDiag;
     toast(test?L('انرسل تست الإيميل الرسمي لإيميلك ✓ شيّك بريدك','Official-email test sent to your inbox ✓','Prueba enviada a tu correo ✓')
               :L('انرسل الإيميل الرسمي ✓','Official email sent ✓','Correo oficial enviado ✓'));
