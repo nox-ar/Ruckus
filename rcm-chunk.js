@@ -1,3 +1,4 @@
+let studioStack=[],studioRestoreY=0,studioCurrent=null,studioData=null,studioNavSeq=0,studioTab='dashboard',studioStatsTab='overall';
 function studioScrollTo(y){pageScrollTo(y);const seq=pageScrollSeq,t=Math.max(0,+y||0);
  [60,180].forEach(ms=>setTimeout(()=>{if(seq===pageScrollSeq&&document.querySelector('.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap')){
   try{window.scrollTo({left:0,top:t,behavior:'instant'});}catch(e){window.scrollTo(0,t);}}},ms));}
