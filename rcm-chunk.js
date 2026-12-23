@@ -1701,6 +1701,11 @@ function studioGenBodyHtml(c){
       <span class="studio-gen-switch"><input type="checkbox" id="genSearchable" ${c.searchable!==false?'checked':''} onchange="genMarkDirty()"><i></i></span>
     </div>
     <div class="studio-gen-row">
+      <span class="grow"><b>${L('إخفاء المجتمع','Hide community','Ocultar comunidad')}</b>
+      <span class="sub">${L('إذا أخفيته ما يشوفه إلا المنضمون له، ويختفي عن استكشف والبحث وغير المنضمين.','When hidden, only joined members can see it; it disappears from Explore, search and non-members.','Solo los miembros unidos pueden verla.')}</span></span>
+      <span class="studio-gen-switch"><input type="checkbox" id="genHidden" ${c.hiddenFromNonMembers?'checked':''} onchange="genMarkDirty()"><i></i></span>
+    </div>
+    <div class="studio-gen-row">
       <span class="grow"><b>${L('الإدراج في استكشف','Explore listing')}</b>
       <span class="sub">${studioListingLabel(c)}${st==='rejected'&&c.listingRejectReason?' — '+L('السبب: ','Reason: ')+esc(c.listingRejectReason):''}</span></span>
       ${st==='listed'?`<button class="btn" style="flex:none" onclick="studioUnlist(${c.id})">${L('إلغاء الإدراج','Unlist')}</button>`
@@ -1742,6 +1747,8 @@ async function genSave(cid){
       payload.invitePermission=st.invitePermission||'anyone';
       const sw=document.getElementById('genSearchable');
       if(sw)payload.searchable=!!sw.checked;
+      const hd=document.getElementById('genHidden');
+      if(hd)payload.hiddenFromNonMembers=!!hd.checked;
     }
     const d=await post(`/api/communities/${cid}/update`,payload);
     if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
