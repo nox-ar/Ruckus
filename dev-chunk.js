@@ -244,6 +244,14 @@ function devOfficialRecipientInput(el){
   if(wasAutoSubject){s.subject=DEV_OFFICIAL_TEMPLATES[s.type].subject(s.recipient);
     const b=document.getElementById('devOffSubject');if(b)b.value=s.subject;}
 }
+function devTeamReply(email,name){
+  const s=devOfficialState();
+  s.type='free';s.to=email;s.recipient=name||'';
+  s.subject='رد على تقديمك للفريق العربي — Ruckus';
+  s.body='السلام عليكم '+(name||'')+'،\n\nشكرًا لتقديمك على الانضمام للفريق العربي في Ruckus.\n\n';
+  s.autoSubject=false;s.autoBody=false;
+  renderDeveloperSettings();devOpenSection('officialemail');
+}
 function devOfficialSetType(type){
   const s=devOfficialSync();
   if(!DEV_OFFICIAL_TEMPLATES[type])return;
@@ -644,7 +652,8 @@ function renderDeveloperSettings(){
      ${(d.teamApplications||[]).length?(d.teamApplications||[]).map(a=>`<div style="border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827">
        <b dir="ltr">${esc(a.email)}</b>${a.user?` <span class="muted">${esc(a.user.name||'')} @${esc(a.user.username||'')}</span>`:''}
        <div class="muted" style="font-size:12px">${new Date(a.updatedAt||a.createdAt).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'})}</div>
-       <p style="white-space:pre-wrap;margin:8px 0 0">${esc(a.message||'')}</p></div>`).join('')
+       <p style="white-space:pre-wrap;margin:8px 0 0">${esc(a.message||'')}</p>
+       <button class="dev-btn green" style="margin-top:10px" onclick="devTeamReply('${esc(a.email)}','${esc((a.user&&a.user.name)||'')}')">${L('رد بالإيميل','Reply by email')}</button></div>`).join('')
       :`<p>${L('ما وصلت تقديمات بعد.','No applications yet.')}</p>`}
      </div>
    </div>
