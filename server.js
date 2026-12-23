@@ -6178,6 +6178,27 @@ async function api(req,res,url){
       return send(res,200,{total:d.totalHits||0,images:(d.hits||[]).map(h=>({id:h.id,thumb:h.webformatURL,full:h.largeImageURL||h.webformatURL,tags:h.tags,user:h.user,page:h.pageURL}))});
     }catch(e){return send(res,502,{error:'تعذر جلب الصور — جرّب مرة ثانية ('+String(e.message||'').slice(0,40)+')'});}
   }
+  if(route==='transcribe'&&method==='POST'){
+    const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
+    const key=process.env.DEEPGRAM_API_KEY||'';if(!key)return send(res,503,{error:'خدمة التحويل غير مفعلة'});
+    const mid=+body.messageId||0;
+    let msg=null;
+    for(const r of state.rooms){msg=(r.messages||[]).find(m=>m.id===mid);if(msg)break;}
+    if(!msg)for(const d of state.dms){msg=(d.messages||[]).find(m=>m.id===mid);if(msg)break;}
+    if(!msg||msg.type!=='audio'||!msg.audio)return send(res,404,{error:'الرسالة الصوتية غير موجودة'});
+    if(msg.transcript)return send(res,200,{transcript:msg.transcript});
+    const m=String(msg.audio).match(/^data:(audio\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
+    if(!m)return send(res,400,{error:'صيغة الصوت غير مدعومة'});
+    try{
+      const buf=Buffer.from(m[2],'base64');
+      const r=await fetch('https://api.deepgram.com/v1/listen?model=nova-2&language=ar&smart_format=true',{method:'POST',headers:{Authorization:'Token '+key,'Content-Type':m[1]},body:buf});
+      if(!r.ok)throw new Error('deepgram '+r.status);
+      const d=await r.json();
+      const text=((((d.results||{}).channels||[])[0]||{}).alternatives||[])[0]?.transcript||'';
+      msg.transcript=text||'—';saveState();
+      return send(res,200,{transcript:msg.transcript});
+    }catch(e){return send(res,502,{error:'تعذر تحويل الصوت — جرّب مرة ثانية'});}
+  }
   if(route==='link-preview'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
     let target;try{target=new URL(String(url.searchParams.get('url')||''));}catch(e){return send(res,400,{error:'رابط غير صالح'});}
