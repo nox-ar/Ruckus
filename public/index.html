@@ -2441,7 +2441,7 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
 .msg-row.mentioned-me .bubble{outline:2px solid #f5b301;box-shadow:0 0 0 3px #f5b30133,0 6px 18px #0006}
 .msg-row.mentioned-me{background:linear-gradient(90deg,#f5b30114,transparent 70%);border-radius:8px}
 .mention-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:8px;background:#f5b301;color:#3a2a00;font-size:calc(11px*var(--fs,1));font-weight:900;margin-inline-start:4px;vertical-align:2px}
-.chat-image{aspect-ratio:4/3;object-fit:cover;background:#00000033}
+.chat-image{object-fit:contain;background:transparent}
 .load-older-btn{display:block;margin:10px auto 0;background:#ffffff1c;color:#fff;font-weight:800;font-size:calc(12.5px*var(--fs,1));padding:8px 18px;border-radius:8px}
 html[data-appearance="light"] .load-older-btn{background:#17123314;color:#171233}
 html[data-appearance="light"] .msg-meta-bottom{color:#3f3a5c;text-shadow:none}
@@ -2721,7 +2721,7 @@ body.kb-open .composer{padding-bottom:8px}
 .sticker-create-cell small{font-weight:600;color:#999;font-size:calc(10px*var(--fs,1))}
 .sticker-del{position:absolute;top:2px;inset-inline-end:4px;color:#e5484d;padding:3px;background:none;border:0;box-shadow:none;display:none;z-index:2}
 .sticker-cell.show-del .sticker-del{display:block}
-.chat-image{display:block;max-width:min(240px,100%);width:100%;border-radius:8px;margin:2px 0;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.chat-image{display:block;max-width:min(200px,100%);width:100%;border-radius:8px;margin:2px 0;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .chat-image.ai-generated{aspect-ratio:auto;object-fit:contain;max-height:360px;background:transparent}
 .chat-image-caption{margin-top:6px;line-height:1.55;overflow-wrap:anywhere}
 .sticker-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
