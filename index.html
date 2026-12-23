@@ -18527,7 +18527,7 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
       <button class="profile2-menu" aria-label="${L('خيارات','Options')}" onclick="${menu}">•••</button>`
       :`${!online&&lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(lastSeenAt)}</span>`:online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:''}`+(otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:'')}
     </div>
-    ${inviteCountVisible!==false?`<div style="position:absolute;top:52px;inset-inline-start:12px;z-index:2"><span class="profile2-status" title="${L('عدد من دعوتهم','People you invited')}">${icon('users',14)} ${inviteCount||0} ${L('دعوة','invites')}</span></div>`:''}
+    ${inviteCountVisible!==false?`<div style="position:absolute;top:52px;left:12px;z-index:2"><span class="profile2-status" title="${L('عدد من دعوتهم','People you invited')}">${icon('users',14)} ${inviteCount||0} ${L('دعوة','invites')}</span></div>`:''}
     <div class="profile2-center">${center}</div>
     <div class="profile2-ribbons">${ribbons}</div>
     <div class="profile2-stats">${stats}</div>
