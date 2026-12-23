@@ -60,7 +60,7 @@ const TURNSTILE_SITE_KEY=(process.env.TURNSTILE_SITE_KEY||'').trim();
 const TURNSTILE_SECRET_KEY=(process.env.TURNSTILE_SECRET_KEY||'').trim();
 const TURNSTILE_VERIFY_URL=(process.env.TURNSTILE_VERIFY_URL||
   'https://challenges.cloudflare.com/turnstile/v0/siteverify').trim();
-const turnstileEnabled=()=>!!(TURNSTILE_SITE_KEY&&TURNSTILE_SECRET_KEY);
+const turnstileEnabled=()=>false;/* TEMP disabled 2026-12-23: widget failing on signup, owner asked to close it until fixed */
 if(!!TURNSTILE_SITE_KEY!==!!TURNSTILE_SECRET_KEY)
   console.error('Turnstile disabled: set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY');
 let turnstileLastFailLog=0;
@@ -9972,7 +9972,7 @@ async function api(req,res,url){
       save();return send(res,200,{ok:true,scope});
     }
     if(sub==='transfer-host'&&method==='POST'){
-      if(room.hostId!==me.id&&!((!room.hostId||!activeMember(room.hostId,room.communityId))&&isLeader(me.id,room.communityId)))return send(res,403,{error:'نقل هوست الغرفة للهوست الحالي فقط'});
+      if(room.hostId!==me.id&&!isLeader(me.id,room.communityId)&&!isDeveloperAccount(me))return send(res,403,{error:'نقل هوست الغرفة للهوست الحالي أو إدارة المجتمع فقط'});
       const target=activeMember(+body.userId,room.communityId);
       if(!target||target.userId===room.hostId)return send(res,404,{error:'العضو غير موجود أو هو الهوست أصلًا'});
       room.hostTransferRequest={userId:target.userId,fromId:me.id,createdAt:now()};
