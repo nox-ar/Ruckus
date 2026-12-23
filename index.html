@@ -18517,14 +18517,15 @@ function noteBubble(note,onclick){
   const bg=n.color||'#fff';
   return `<span class="note-bubble" style="background:${esc(bg)};color:${noteTextColor(bg)}" ${onclick?`onclick="${onclick}"`:''}>${esc(n.text||L('النوت','Note'))}</span>`;
 }
-function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats}){
+function lastSeenLabel(ts){if(!ts)return '';const d=Date.now()-ts;const m=Math.floor(d/60000);if(m<2)return L('آخر ظهور قبل قليل','Last seen just now');if(m<60)return L('آخر ظهور منذ '+m+' دقيقة','Last seen '+m+'m ago');const h=Math.floor(m/60);if(h<24)return L('آخر ظهور منذ '+h+' ساعة','Last seen '+h+'h ago');const dd=Math.floor(h/24);return L('آخر ظهور منذ '+dd+' يوم','Last seen '+dd+'d ago');}
+function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt}){
   const invisible=visibility==='invisible';
   return `<div class="profile2-top" style="${coverStyle}">
     <div class="profile2-bar">
       <button class="profile2-back" aria-label="${L('رجوع','Back')}" onclick="${back}">‹</button>
       ${isMe?`<button type="button" class="profile2-status ${online&&!invisible?'on':''}" title="${L('حالة ظهورك — اضغط للتبديل','Your visibility — tap to toggle')}" aria-label="${L('تبديل حالة الظهور','Toggle visibility')}" onclick="${visibilityAction}"><i></i>${invisible?L('غير مرئي','Invisible'):L('مرئي','Visible')}</button>
       <button class="profile2-menu" aria-label="${L('خيارات','Options')}" onclick="${menu}">•••</button>`
-      :otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:''}
+      :`${!online&&lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(lastSeenAt)}</span>`:online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:''}`+(otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:''}
     </div>
     <div class="profile2-center">${center}</div>
     <div class="profile2-ribbons">${ribbons}</div>
@@ -20863,7 +20864,7 @@ async function openMemberProfile(cid,uid,opts={}){
     :wallTabHtml(cid,uid,isMe,extra);
   view.innerHTML=profileHideBar(cid,uid,m,c.role)+
     profile2Top({
-      back:`navBack()`,isMe,visibility:m.visibility,online:m.online,
+      back:`navBack()`,isMe,visibility:m.visibility,online:m.online,lastSeenAt:m.lastSeenAt,
       menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
