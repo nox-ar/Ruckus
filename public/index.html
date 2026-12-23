@@ -9029,7 +9029,8 @@ function render(){
    override it without editing the page. No Client secret anywhere. */
 let googleClientId='',googleScriptPromise=null,googleInitializedFor='';
 let authConfigPromise=null;
-function loadAuthConfig(){
+function loadAuthConfig(force){
+  if(force)authConfigPromise=null;
   if(!authConfigPromise)authConfigPromise=api('/api/auth/config')
     .catch(e=>{authConfigPromise=null;throw e;});
   return authConfigPromise;
@@ -9060,10 +9061,8 @@ async function syncTurnstileWidget(show){
   const wrap=$('#turnstileWrap');if(!wrap)return;
   if(!show){wrap.classList.add('hidden');return;}
   try{
-    if(!turnstileSiteKey){
-      const cfg=await loadAuthConfig();
+    const cfg=await loadAuthConfig(true);
       turnstileSiteKey=cfg.turnstileSiteKey||'';
-    }
     if(!turnstileSiteKey){wrap.classList.add('hidden');return;}
     wrap.classList.remove('hidden');
     await loadTurnstileScript();
