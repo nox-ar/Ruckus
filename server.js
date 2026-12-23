@@ -3481,10 +3481,12 @@ function checkPeakParties(me){
 // Follow lists are viewer-aware: accounts in a block relationship with the
 // viewer never appear, and the profile counts match the visible list lengths.
 // A blocked/blocking target exposes empty lists (and zero counts) to the viewer.
-function visibleFollowEdges(uid,meId,kind){
+const followInScope=(f,cid)=>(+f.communityId||null)===(cid?+cid:null);
+function visibleFollowEdges(uid,meId,kind,cid=null){
   if(meId&&meId!==uid&&eitherBlocked(meId,uid))return [];
   const userIds=new Set(state.users.map(x=>x.id)),seen=new Set(),edges=[];
   for(const f of state.follows){
+    if(!followInScope(f,cid))continue;
     const otherId=kind==='followers'?(f.toId===uid?f.fromId:null):(f.fromId===uid?f.toId:null);
     if(!otherId||otherId===uid||seen.has(otherId)||!userIds.has(otherId))continue;
     if(meId&&eitherBlocked(meId,otherId))continue;
@@ -3492,9 +3494,9 @@ function visibleFollowEdges(uid,meId,kind){
   }
   return edges.sort((a,b)=>b.createdAt-a.createdAt||b.userId-a.userId);
 }
-function followCounts(u,meId){
-  return {followers:visibleFollowEdges(u.id,meId,'followers').length,
-    following:visibleFollowEdges(u.id,meId,'following').length};
+function followCounts(u,meId,cid=null){
+  return {followers:visibleFollowEdges(u.id,meId,'followers',cid).length,
+    following:visibleFollowEdges(u.id,meId,'following',cid).length};
 }
 // Slim account view for follow lists: identity + presence dot only.
 // Never carries coins, visibility, lastSeen, email, bio or gallery.
@@ -3516,16 +3518,16 @@ function followUserView(uid,meId,cid,followedAt){
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),isTestBot:!!u.isTestBot,
     isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     level:member?levelOf(member.rep||0):Math.max(1,...state.memberships.filter(x=>x.userId===u.id&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
-    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,
-    isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,
+    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,
+    isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,
     followedAt:+followedAt||0};
 }
-function publicUser(u,meId){
+function publicUser(u,meId,cid=null){
   if(!u) return null;
-  const fc=followCounts(u,meId);
+  const fc=followCounts(u,meId,cid);
   return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
-    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
+    isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
 function globalProfileView(u){
   const gp=u.globalProfile||{};
@@ -3548,7 +3550,7 @@ function memberView(m,meId){
   // member shows as «عضو مخالف» with no picture/background until they set
   // their own local name/avatar/background in the community profile editor.
   const reset=!!m.profileReset,resetName=reset&&!m.localName;
-  return {...publicUser(u,meId),
+  return {...publicUser(u,meId,m.communityId),
     name:hideName?'عضو':(u.isAiBot?aiBotNameFor(meId):(reset?(m.localName||'عضو مخالف'):u.name)),username:(hideName||resetName)?'':u.username,
     avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):((hideAvatar||reset)?(reset&&!hideAvatar?(m.avatar||''):''):(m.avatar!==undefined?m.avatar:u.avatar)),avatarLocal:hideAvatar?'':(m.avatar||''),
     cover:(hideBg||reset)?'':u.cover,bg:(hideBg||reset)?'':u.bg,
@@ -7354,20 +7356,22 @@ async function api(req,res,url){
     if(um[3]==='follows'&&method==='GET'){
       const cid=url.searchParams.get('communityId')?+url.searchParams.get('communityId'):null;
       if(cid&&!activeMember(me.id,cid))return send(res,403,{error:'قوائم المتابعة بسياق هذا المجتمع للأعضاء فقط'});
-      const followers=visibleFollowEdges(u.id,me.id,'followers').map(e=>followUserView(e.userId,me.id,cid,e.createdAt)).filter(Boolean);
-      const following=visibleFollowEdges(u.id,me.id,'following').map(e=>followUserView(e.userId,me.id,cid,e.createdAt)).filter(Boolean);
+      const followers=visibleFollowEdges(u.id,me.id,'followers',cid).map(e=>followUserView(e.userId,me.id,cid,e.createdAt)).filter(Boolean);
+      const following=visibleFollowEdges(u.id,me.id,'following',cid).map(e=>followUserView(e.userId,me.id,cid,e.createdAt)).filter(Boolean);
       return send(res,200,{user:followUserView(u.id,me.id,cid),communityId:cid,followers,following,
         counts:{followers:followers.length,following:following.length}});
     }
     if(um[3]==='follow'&&method==='POST'){
       if(u.id===me.id) return send(res,400,{error:'ما تقدر تتابع نفسك'});
-      const i=state.follows.findIndex(f=>f.fromId===me.id&&f.toId===u.id);
+      const fcid=body.communityId?+body.communityId:null;
+      if(fcid&&!activeMember(me.id,fcid))return send(res,403,{error:'المتابعة بسياق هذا المجتمع للأعضاء فقط'});
+      const i=state.follows.findIndex(f=>f.fromId===me.id&&f.toId===u.id&&followInScope(f,fcid));
       if(i>=0) state.follows.splice(i,1);
       else{
         if(eitherBlocked(me.id,u.id)) return send(res,403,{error:'الحظر يمنع المتابعة'});
-        state.follows.push({fromId:me.id,toId:u.id,createdAt:now()}); notify(u.id,'follow',me.name+' بدأ بمتابعتك','user:'+me.id,null,{fromId:me.id});
+        state.follows.push({fromId:me.id,toId:u.id,communityId:fcid,createdAt:now()}); notify(u.id,'follow',me.name+' بدأ بمتابعتك','user:'+me.id,fcid,{fromId:me.id});
       }
-      save(); return send(res,200,{user:publicUser(u,me.id),isFollowing:i<0});
+      save(); return send(res,200,{user:publicUser(u,me.id,fcid),isFollowing:i<0});
     }
     if(um[3]==='block'&&method==='POST'){
       if(u.id===me.id) return send(res,400,{error:'ما تقدر تحظر نفسك'});
