@@ -6156,7 +6156,7 @@ async function api(req,res,url){
     return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY},{'Cache-Control':'no-store'});
   }
   if(route==='pixabay'&&method==='GET'){
-    const me=authUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
+    const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
     const key=(process.env.PIXABAY_API_KEY||'').trim();
     if(!key)return send(res,503,{error:'بحث الصور غير مفعّل بعد'});
     const q=String(url.searchParams.get('q')||'').slice(0,80);
