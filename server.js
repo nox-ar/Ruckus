@@ -5540,6 +5540,30 @@ async function loadImage(hash){
       }
     }catch(e){}
   }
+  const fromR2=await r2Get(hash);
+  if(fromR2){knownImgHashes.add(hash);imgRegistry.set(hash,fromR2);evictPersistedImages();return fromR2;}
+  return null;
+}
+async function r2Get(hash){
+  const key=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,endpoint=process.env.R2_ENDPOINT,bucket=process.env.R2_BUCKET||'ruckus-media';
+  if(!key||!secret||!endpoint)return null;
+  for(const ext of ['jpeg','png','webp','gif']){
+    try{
+      const host=new URL(endpoint).host,path='/'+bucket+'/img/'+hash+'.'+ext;
+      const now=new Date(),amz=now.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',day=amz.slice(0,8);
+      const payloadHash=crypto.createHash('sha256').update('').digest('hex');
+      const headers={'host':host,'x-amz-content-sha256':payloadHash,'x-amz-date':amz};
+      const signed=Object.keys(headers).sort().join(';');
+      const canon='GET\n'+path+'\n\n'+Object.keys(headers).sort().map(k=>k+':'+headers[k]).join('\n')+'\n\n'+signed+'\n'+payloadHash;
+      const scope=day+'/auto/s3/aws4_request';
+      const toSign='AWS4-HMAC-SHA256\n'+amz+'\n'+scope+'\n'+crypto.createHash('sha256').update(canon).digest('hex');
+      const hmac=(k,d)=>crypto.createHmac('sha256',k).update(d).digest();
+      const kSigning=hmac(hmac(hmac(hmac('AWS4'+secret,day),'auto'),'s3'),'aws4_request');
+      const sig=crypto.createHmac('sha256',kSigning).update(toSign).digest('hex');
+      const r=await fetch('https://'+host+path,{headers:{...headers,Authorization:'AWS4-HMAC-SHA256 Credential='+key+'/'+scope+', SignedHeaders='+signed+', Signature='+sig}});
+      if(r.ok)return {mime:'image/'+ext,buf:Buffer.from(await r.arrayBuffer()),persisted:true};
+    }catch(e){}
+  }
   return null;
 }
 function send(res,code,obj,headers){
@@ -11255,6 +11279,8 @@ function privacyPage(lang){
       ['Visit analytics (Cloudflare Web Analytics)','We use Cloudflare Web Analytics to count visits and see which pages are used, in aggregate. It does not use cookies and we do not use it to identify you or for advertising.'],
       ['Product analytics (PostHog)','We use PostHog (EU region) to understand which pages and features are used, in aggregate. Autocapture and session recording are off, and we do not use it for advertising.'],
       ['Free images (Pixabay)','When you search free images inside the app, your search words are sent to Pixabay to fetch matching pictures. Pixabay does not receive your account details.'],
+      ['Voice transcription (Deepgram)','When you tap convert-to-text on a voice message, that audio is sent to Deepgram to transcribe it, and the text is saved on the message.'],
+      ['Image storage (Cloudflare R2)','Member images may be stored on Cloudflare R2 to serve them faster.'],
       ['Fake-account protection (StopForumSpam)','When a new account is created, we may check its email, username and IP address against StopForumSpam, a public spam database, to flag likely fake accounts for review. Nothing is blocked automatically.'],
       ['Image delivery (ImageKit)','Member images (avatars, covers and post/chat photos, not view-once media) are delivered through ImageKit CDN, which resizes and compresses them. ImageKit receives the image file and standard request data such as IP address.'],
       ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
@@ -11273,6 +11299,8 @@ function privacyPage(lang){
       ['تسجيل الدخول بقوقل','إذا تابعت باستخدام Google، قوقل يشاركنا اسمك وإيميلك وصورة بروفايلك ومعرّف حساب قوقل (sub). نستخدمها فقط لإنشاء حسابك في Saudimino أو ربط قوقل بحسابك الموجود بنفس الإيميل الموثق، ولعرض اسمك وصورتك. ما يوصلنا كلمة مرور قوقل، وما نوصل لبريدك في Gmail أو ملفاتك في Drive أو جهات اتصالك أو أي بيانات قوقل ثانية.'],
       ['التواصل والبلاغات','الرسائل اللي ترسلها من صفحة التواصل والبلاغات (النوع والعنوان والتفاصيل وصورة اختيارية وإيميل الرد) تنحفظ عشان فريق الموقع يراجعها ويرد، وتوصل لإيميل الموقع عبر Brevo. الرد يوصلك على إيميل الرد ويظهر داخل التطبيق.'],
       ['صور مجانية (Pixabay)','إذا بحثت عن صور مجانية داخل التطبيق، كلمات بحثك تنرسل لـPixabay عشان يجيب صور مطابقة. Pixabay ما يستلم بيانات حسابك.'],
+      ['تحويل الصوت لنص (Deepgram)','إذا ضغطت حوّل لنص على رسالة صوتية، الصوت ينرسل لـDeepgram لتحويله وينحفظ النص على الرسالة.'],
+      ['تخزين الصور (Cloudflare R2)','صور الأعضاء ممكن تنحفظ على Cloudflare R2 لتقديمها أسرع.'],
       ['حماية الحسابات الوهمية (StopForumSpam)','عند إنشاء حساب جديد، ممكن نفحص إيميله واسم المستخدم وعنوان IP عند StopForumSpam، قاعدة سبام عامة، عشان نعلّم الحسابات المشبوهة للمراجعة. ما ينحظر شيء تلقائيًا.'],
       ['رموز الإيميل (Brevo)','لتوثيق إيميلك واستعادة كلمة المرور إذا نسيتها، نرسل رمزًا من 6 أرقام إلى إيميلك عبر Brevo، مزود إرسال البريد عندنا. التسجيل الجديد بالإيميل يتطلب إيميل Gmail. Brevo يستلم إيميلك ورسالة الرمز فقط عشان يوصلها لك؛ ما نستخدمه للتسويق، وعندنا ما ينحفظ إلا نسخة مهشّشة من الرمز.'],
       ['كيف نستخدمها','لتشغيل حسابك ومجتمعاتك، وعرض محتواك للأعضاء اللي تتفاعل معهم، وإرسال التنبيهات، وحساب النشاط والسمعة والعملات، ومنع الإساءة، وتمكين وكيل المجتمع والقادة والمنسقين من الإشراف على مجتمعاتهم. إيميلك ورصيد عملاتك خاصان فيك ولا يظهران لبقية الأعضاء.'],
