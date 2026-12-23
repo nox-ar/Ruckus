@@ -4310,11 +4310,11 @@ function roomView(r,meId){
   const host=hostM?memberView(hostM,meId):(r.hostId?publicUser(userById(r.hostId),meId):null);
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
-    canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canModerate:canModRoom(meId,r),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
+    canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canModerate:canModRoom(meId,r),blocked:!!r.blocked,canBlockRoom:!!meId&&(isLeader(meId,r.communityId)||isDeveloperAccount(userById(meId))),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
     kickBanned:roomKickBan(r,meId),kickBannedUsers:canManageRoom(meId,r)&&Array.isArray(r.kickBannedUsers)?r.kickBannedUsers.slice():[],
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||''},
-    canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
-    readOnly:r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?(roomKickBan(r,meId)?'kick-banned':'join'):(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
+    canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&!r.blocked&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
+    readOnly:r.blocked?'blocked':r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?(roomKickBan(r,meId)?'kick-banned':'join'):(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
     live:roomLiveSummary(r.id),...roomOnlineView(r,meId),
     participantsCount:state.roomPrefs.filter(x=>x.roomId===r.id&&x.joined).length+(r.hostId&&!state.roomPrefs.some(x=>x.roomId===r.id&&x.userId===r.hostId)?1:0),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
@@ -9674,6 +9674,7 @@ async function api(req,res,url){
       if(!activeMember(me.id,room.communityId)||!isRoomJoined(me.id,room))
         return send(res,403,{error:'انضم للشات أولًا عشان تتفاعل'});
       if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
+      if(room.blocked)return send(res,403,{error:'هذا القروب محجوب لمخالفته'});
       if((room.viewOnly||room.kind==='admin')&&!canModRoom(me.id,room))
         return send(res,403,{error:'هذه الغرفة للعرض فقط'});
       if((room.mutedUsers||[]).includes(me.id))
@@ -9746,6 +9747,7 @@ async function api(req,res,url){
       if(!activeMember(me.id,room.communityId)||!isRoomJoined(me.id,room))
         return send(res,403,{error:'انضم للشات أولًا عشان تصوّت'});
       if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
+      if(room.blocked)return send(res,403,{error:'هذا القروب محجوب لمخالفته'});
       if((room.viewOnly||room.kind==='admin')&&!canModRoom(me.id,room))
         return send(res,403,{error:'هذه الغرفة للعرض فقط'});
       if((room.mutedUsers||[]).includes(me.id))
@@ -10113,6 +10115,11 @@ async function api(req,res,url){
       if(body.archived!==undefined){
         if(!isLeader(me.id,room.communityId))return send(res,403,{error:'أرشفة الغرفة لوكيل المجتمع/القادة فقط'});
         room.archived=!!body.archived;
+      }
+      if(body.blocked!==undefined){
+        if(!isLeader(me.id,room.communityId)&&!isDeveloperAccount(me))return send(res,403,{error:'حجب القروب لوكيل المجتمع/القادة فقط'});
+        room.blocked=!!body.blocked;
+        logAudit(room.communityId,me.id,room.blocked?'room-block':'room-unblock','room',room.id,room.name);
       }
       logAudit(room.communityId,me.id,'room-update','room',room.id,room.name);
       save();return send(res,200,{room:roomView(room,me.id)});
