@@ -6152,7 +6152,20 @@ async function api(req,res,url){
   }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET)},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY},{'Cache-Control':'no-store'});
+  }
+  if(route==='pixabay'&&method==='GET'){
+    const me=authUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
+    const key=(process.env.PIXABAY_API_KEY||'').trim();
+    if(!key)return send(res,503,{error:'بحث الصور غير مفعّل بعد'});
+    const q=String(url.searchParams.get('q')||'').slice(0,80);
+    const page=Math.max(1,Math.min(20,parseInt(url.searchParams.get('page')||'1',10)||1));
+    try{
+      const api='https://pixabay.com/api/?key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&image_type=photo&safesearch=true&per_page=24&page='+page+'&lang='+(url.searchParams.get('lang')==='es'?'es':'en');
+      const r=await fetch(api);if(!r.ok)throw new Error('pixabay '+r.status);
+      const d=await r.json();
+      return send(res,200,{total:d.totalHits||0,images:(d.hits||[]).map(h=>({id:h.id,thumb:h.webformatURL,full:h.largeImageURL||h.webformatURL,tags:h.tags,user:h.user,page:h.pageURL}))});
+    }catch(e){return send(res,502,{error:'تعذر جلب الصور — جرّب مرة ثانية'});}
   }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
   if(route==='cron/tick'&&method==='GET'){
