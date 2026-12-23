@@ -10331,7 +10331,8 @@ function openCreateCommunity(){
   CC={step:'type',type:null,openType:null,name:'',tagline:'',language:(typeof section!=='undefined'&&section==='en')?'English':(typeof section!=='undefined'&&section==='es')?'Spanish':'Arabic',logo:'',color:'#1d7fd1',privacy:'public'};
   ccRender();
 }
-function ccPreview(){const lang=CC.language==='English'?'English':CC.language==='Spanish'?'Español':'عربي';const priv=CC.privacy==='approval'?L('يتطلب موافقة','Approval'):CC.privacy==='closed'?L('خاص','Private'):L('مفتوح','Open');return `<div class="cc-preview"><span class="pv-logo">${CC.logo?`<img src="${CC.logo}" alt="">`:esc((CC.name||'؟').trim().charAt(0)||'؟')}</span><span><b>${esc(CC.name||L('مجتمعي','My community'))}</b><small>${esc(CC.tagline||'')}</small><small>${lang} · ${priv}</small></span></div>`;}
+function ccSyncPreview(){const n=document.getElementById('ccPvName'),t=document.getElementById('ccPvTag'),l=document.getElementById('ccPvLogo');if(n)n.textContent=CC.name||L('مجتمعي','My community');if(t)t.textContent=CC.tagline||'';if(l&&!CC.logo)l.textContent=(CC.name||'؟').trim().charAt(0)||'؟';}
+function ccPreview(){const lang=CC.language==='English'?'English':CC.language==='Spanish'?'Español':'عربي';const priv=CC.privacy==='approval'?L('يتطلب موافقة','Approval'):CC.privacy==='closed'?L('خاص','Private'):L('مفتوح','Open');return `<div class="cc-preview"><span class="pv-logo" id="ccPvLogo">${CC.logo?`<img src="${CC.logo}" alt="">`:esc((CC.name||'؟').trim().charAt(0)||'؟')}</span><span><b id="ccPvName">${esc(CC.name||L('مجتمعي','My community'))}</b><small id="ccPvTag">${esc(CC.tagline||'')}</small><small>${lang} · ${priv}</small></span></div>`;}
 function ccHead(title,nextFn,nextOn){
   return `<div class="ccw-head"><button onclick="ccBack()" aria-label="back">‹</button><span>${title}</span>${nextFn?`<button class="next ${nextOn?'on':''}" onclick="${nextOn?nextFn:`toast(L('اكتب اسم المجتمع بحرفين على الأقل','Enter a community name of at least 2 characters'))`}">${L('التالي','Next')}</button>`:'<span style="width:30px"></span>'}</div>`;
 }
@@ -10356,10 +10357,10 @@ function ccRender(){
     const ok=CC.name.trim().length>=2;
     openSheet(`<div class="ccw">${ccHead(L('الإنشاء 1/3','Creation 1/3'),'ccNameNext()',ok)}${ccPreview()}
     <label>${L('سمِّ مجتمعك','Name Your Community')}</label>
-    <input type="text" id="ccName" maxlength="30" value="${esc(CC.name)}" oninput="CC.name=this.value;document.getElementById('ccNameCount').textContent=30-this.value.length;ccNameGate()">
+    <input type="text" id="ccName" maxlength="30" value="${esc(CC.name)}" oninput="CC.name=this.value;ccSyncPreview();document.getElementById('ccNameCount').textContent=30-this.value.length;ccNameGate()">
     <div class="cc-count" id="ccNameCount">${30-CC.name.length}</div>
     <label>${L('وصف من سطر واحد لمجتمعك','One-liner to describe your Community')}</label>
-    <input type="text" id="ccTag" maxlength="80" value="${esc(CC.tagline)}" oninput="CC.tagline=this.value;document.getElementById('ccTagCount').textContent=80-this.value.length">
+    <input type="text" id="ccTag" maxlength="80" value="${esc(CC.tagline)}" oninput="CC.tagline=this.value;ccSyncPreview();document.getElementById('ccTagCount').textContent=80-this.value.length">
     <div class="cc-count" id="ccTagCount">${80-CC.tagline.length}</div>
     <div class="cc-lang">${L('لغة المجتمع:','Community language:','Idioma de la comunidad:')}
       <select class="sel" onchange="CC.language=this.value" style="background:#ffffff;color:#14213d;border:0;border-radius:8px;padding:8px 12px;font-weight:700">
