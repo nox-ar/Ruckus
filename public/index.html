@@ -9067,7 +9067,7 @@ async function syncTurnstileWidget(show){
         'error-callback':()=>{turnstileToken='';
           if(!window.__tsRetried){window.__tsRetried=true;
             try{turnstile.remove(turnstileWidgetId);}catch(e){}
-            turnstileWidgetId=null;setTimeout(()=>renderTurnstile(true),1200);return;}
+            turnstileWidgetId=null;setTimeout(()=>syncTurnstileWidget(true),1200);return;}
           const e=$('#err');
           if(e)e.textContent=L('تعذر تحميل التحقق الأمني — تأكد من اتصالك وجرّب مرة ثانية','Could not load the security check — check your connection and try again');}
       });
