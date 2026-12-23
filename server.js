@@ -4602,12 +4602,12 @@ async function groqReply(contents,system){
   const messages=[{role:'system',content:system||AI_BOT_SYSTEM},
     ...contents.map(c=>({role:c.role==='model'?'assistant':'user',content:c.parts[0].text}))];
   let lastError='unavailable';
-  for(const model of ['llama-3.3-70b-versatile','openai/gpt-oss-120b','llama-3.1-8b-instant','openai/gpt-oss-20b']){
+  for(const model of ['openai/gpt-oss-120b','openai/gpt-oss-20b']){
     try{
       const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',signal:AbortSignal.timeout(30000),
         headers:{'content-type':'application/json',authorization:'Bearer '+key},
-        body:JSON.stringify({model,messages,temperature:0.95,top_p:0.95,max_completion_tokens:200})});
+        body:JSON.stringify({model,messages,temperature:0.95,top_p:0.95,max_completion_tokens:1200,reasoning_effort:'low'})});
       if(r.status===429){console.error('groq 429',model);lastError='quota';continue;}
       if(!r.ok){console.error('groq error',model,r.status,(await r.text().catch(()=>'' )).slice(0,300));continue;}
       const d=await r.json().catch(()=>null);
