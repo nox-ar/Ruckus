@@ -10339,8 +10339,12 @@ function ccRender(){
     <label>${L('وصف من سطر واحد لمجتمعك','One-liner to describe your Community')}</label>
     <input type="text" id="ccTag" maxlength="80" value="${esc(CC.tagline)}" oninput="CC.tagline=this.value;document.getElementById('ccTagCount').textContent=80-this.value.length">
     <div class="cc-count" id="ccTagCount">${80-CC.tagline.length}</div>
-    <div class="cc-lang">${L('لغة المجتمع:','Community language:')}
-      <span class="sel" title="${L('لغة المجتمع تتبع قسمك الحالي','Community language follows your current section')}">${section==='en'?'English':section==='es'?'Español':'عربي'}</span></div>
+    <div class="cc-lang">${L('لغة المجتمع:','Community language:','Idioma de la comunidad:')}
+      <select class="sel" onchange="CC.language=this.value" style="background:#ffffff;color:#14213d;border:0;border-radius:8px;padding:8px 12px;font-weight:700">
+        <option value="Arabic" ${CC.language==='Arabic'?'selected':''}>عربي</option>
+        <option value="English" ${CC.language==='English'?'selected':''}>English</option>
+        <option value="Spanish" ${CC.language==='Spanish'?'selected':''}>Español</option>
+      </select></div>
     </div>`);
   }
   else if(CC.step==='icon'){
