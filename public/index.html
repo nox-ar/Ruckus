@@ -3873,7 +3873,7 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .cc-priv .tick{color:var(--at-primary)}
 .cc-agree{background:var(--at-primary);border:0;color:var(--at-on-primary);border-radius:999px}
 .cc-create{background:var(--at-primary);color:var(--at-on-primary);border-radius:999px}
-.cc-actions button{padding:12px 16px!important;font-size:16px!important}
+.cc-actions button{padding:12px 16px!important;font-size:16px!important;display:block;margin:0;line-height:1.35}
 .cc-actions{border-radius:8px}
 .cc-swatches{display:flex;gap:12px;justify-content:center;margin:18px 0 6px}
 .cc-swatches button{width:46px;height:46px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
@@ -10427,7 +10427,7 @@ function ccNameGate(){const b=document.querySelector('.ccw-head .next');if(b){co
 function ccNameNext(){if(CC.name.trim().length<2)return;CC.step='icon';ccRender();}
 function ccIconMenu(){
   document.getElementById('ccIconActions').innerHTML=`<div class="cc-actions">
-   <label><button onclick="document.getElementById('ccCam').click()">${L('الكاميرا','Camera')}</button></label>
+   <button onclick="document.getElementById('ccCam').click()">${L('الكاميرا','Camera')}</button>
    <button onclick="openPixabayPicker(img=>{CC.logo=img;ccRender();},()=>ccRender())">${L('بحث صور مجانية','Search free images','Buscar imágenes gratis')}</button>
    <button onclick="ccGif()">${L('بحث GIF عبر الإنترنت','Search GIFs Online')}</button>
    <button onclick="document.getElementById('ccGal').click()">${L('المعرض','Gallery')}</button></div>
