@@ -3837,7 +3837,7 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .cc-iconbox img{width:100%;height:100%;object-fit:cover}
 .cc-center{text-align:center;font-size:calc(20px*var(--fs,1))}
 .cc-actions{background:#f4f4f6;border-radius:8px;overflow:hidden;margin-top:26px}
-.cc-actions button{width:100%;background:none;border:0;border-bottom:1px solid #ddd;color:#1769e8;font-size:calc(19px*var(--fs,1));padding:17px;cursor:pointer}
+.cc-actions button{width:100%;background:none;border:0;border-bottom:1px solid #ddd;color:#1769e8;font-size:calc(17px*var(--fs,1));padding:13px;cursor:pointer;line-height:1.3}
 .cc-actions .cancel{margin-top:12px;background:#f4f4f6;border-radius:8px;font-weight:800}
 .cc-theme-icon{width:130px;height:130px;border-radius:8px;margin:36px auto 14px;background:#0b4f57;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;font-size:calc(54px*var(--fs,1))}
 .cc-theme-icon img{width:100%;height:100%;object-fit:cover}
@@ -10390,6 +10390,7 @@ function ccNameNext(){if(CC.name.trim().length<2)return;CC.step='icon';ccRender(
 function ccIconMenu(){
   document.getElementById('ccIconActions').innerHTML=`<div class="cc-actions">
    <label><button onclick="document.getElementById('ccCam').click()">${L('الكاميرا','Camera')}</button></label>
+   <button onclick="openPixabayPicker(img=>{CC.logo=img;ccRender();})">${L('بحث صور مجانية','Search free images','Buscar imágenes gratis')}</button>
    <button onclick="ccGif()">${L('بحث GIF عبر الإنترنت','Search GIFs Online')}</button>
    <button onclick="document.getElementById('ccGal').click()">${L('المعرض','Gallery')}</button></div>
    <div class="cc-actions"><button class="cancel" onclick="ccRender()">${L('إلغاء','Cancel')}</button></div>
