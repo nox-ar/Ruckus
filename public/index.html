@@ -2337,7 +2337,7 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
    progress ring, short waveform that fills as it plays, duration below.
    Mine: white disc, blue triangle, gold ring on the blue bubble.
    Theirs: dark disc, white triangle, green ring on the white bubble. */
-.voice-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;width:min(238px,64vw);direction:ltr;--vw-on:#1d1830;--vw-off:#c9c9d1;--vr-track:#d9d9e0;--vr-prog:#22c55e;--vd-core:#1d1830;--vd-icon:#fff;--vt:#222}
+.voice-transcribe-btn{margin-top:4px;background:none;border:none;color:inherit;opacity:.75;font-size:11px;font-weight:700;cursor:pointer;padding:2px 0}.voice-transcript{margin-top:4px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}.voice-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;width:min(238px,64vw);direction:ltr;--vw-on:#1d1830;--vw-off:#c9c9d1;--vr-track:#d9d9e0;--vr-prog:#22c55e;--vd-core:#1d1830;--vd-icon:#fff;--vt:#222}
 .msg-row.me .voice-msg{--vw-on:#fff;--vw-off:#ffffff73;--vr-track:#ffffff59;--vr-prog:#f5c542;--vd-core:#fff;--vd-icon:#2ea6ff;--vt:#fff}
 .voice-msg.on-custom{--vw-on:#fff;--vw-off:#ffffff80;--vr-track:#ffffff66;--vr-prog:#f5c542;--vd-core:#fffffff2;--vd-icon:#1d1830;--vt:#fff}
 .voice-disc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -15180,8 +15180,14 @@ function voiceMsgHtml(m,bub){
   return `<div class="voice-msg${bub?' on-custom':''}" data-voice-msg data-total="${+m.duration||0}">
    <div class="voice-disc-main"><div class="voice-wave" aria-hidden="true">${bars.map(h=>`<i style="--h:${h}px"></i>`).join('')}</div><div class="voice-time" data-voice-time>${fmtVoiceTime(m.duration)}</div></div>
    <button type="button" class="voice-disc-btn" aria-label="${L('تشغيل الرسالة الصوتية','Play voice message','Reproducir mensaje de voz')}" onclick="event.stopPropagation();toggleVoiceMsg(this)"><svg class="voice-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="vr-track" cx="24" cy="24" r="21"/><circle class="vr-prog" cx="24" cy="24" r="21"/></svg><span class="voice-disc-core" data-voice-icon>${voicePlayIcon()}</span></button>
-   <audio preload="none" src="${m.audio}" onloadedmetadata="voiceMsgMeta(this)" ontimeupdate="voiceMsgProgress(this)" onplay="voiceMsgState(this)" onpause="voiceMsgState(this)" onended="voiceMsgEnded(this)"></audio></div>`;
+   <audio preload="none" src="${m.audio}" onloadedmetadata="voiceMsgMeta(this)" ontimeupdate="voiceMsgProgress(this)" onplay="voiceMsgState(this)" onpause="voiceMsgState(this)" onended="voiceMsgEnded(this)"></audio></div>
+   ${m.transcript?`<div class="voice-transcript">${esc(m.transcript)}</div>`:`<button type="button" class="voice-transcribe-btn" onclick="event.stopPropagation();transcribeVoice(this,${m.id})">${L('حوّل لنص','Transcribe','Transcribir')}</button>`}`;
 }
+async function transcribeVoice(btn,mid){btn.disabled=true;btn.textContent=L('جارٍ التحويل…','Transcribing…','Transcribiendo…');
+  try{const d=await post('/api/transcribe',{messageId:mid});
+    const div=document.createElement('div');div.className='voice-transcript';div.textContent=d.transcript||'—';
+    btn.replaceWith(div);
+  }catch(e){btn.disabled=false;btn.textContent=L('حوّل لنص','Transcribe','Transcribir');toast(e.message);}}
 function toggleVoiceMsg(btn){
   const wrap=btn.closest('[data-voice-msg]');const a=wrap&&wrap.querySelector('audio');if(!a)return;
   if(a.paused){
