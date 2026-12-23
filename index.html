@@ -15270,7 +15270,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const bub=m.authorBubble&&m.authorBubble!=='basic'?m.authorBubble:'';
   const profileCtx=roomId?`{type:'room',roomId:${roomId},cid:${cid}}`:'null';
   const isRoomHost=!!roomId&&!!chatState&&chatState.target==='room'&&chatState.id===roomId&&!!chatState.room&&chatState.room.hostId===m.authorId;
-  const avatarBtn=`<button class="chat-avatar-btn" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</button>`;
+  const avatarBtn=`<button class="chat-avatar-btn" onpointerdown="avatarMentionStart(event,${m.authorId})" onpointerup="avatarMentionEnd()" onpointerleave="avatarMentionEnd()" oncontextmenu="return false" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
@@ -15296,6 +15296,9 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     ${m.failed?`<div><button class="msg-retry" onclick="retryPending('${m.clientId}')">${L('إعادة المحاولة','Retry')}</button><button class="msg-discard" onclick="discardPending('${m.clientId}')">${L('تجاهل','Discard')}</button></div>`:''}
    </div></div>`;
 }
+let avatarMentionTimer=null;
+function avatarMentionStart(e,userId){avatarMentionEnd();avatarMentionTimer=setTimeout(()=>{const st=chatState;if(!st||st.target!=='room')return;const u=(st.mentionMembers||[]).find(x=>x.id===userId)||authorById(userId);if(!u)return;const input=$('#mbody');if(!input)return;const nick=mentionNickname(u);input.value=(input.value?input.value+' ':'')+'@'+nick+' ';if(!st.selectedMentions)st.selectedMentions=[];if(!st.selectedMentions.some(x=>x.userId===userId))st.selectedMentions.push({userId,name:nick});chatComposerGrow(input);input.focus();},500);}
+function avatarMentionEnd(){if(avatarMentionTimer){clearTimeout(avatarMentionTimer);avatarMentionTimer=null;}}
 function setQuote(id,body,authorName=''){quoteMsg={id,body,authorName};renderQuoteBar();const i=$('#mbody');if(i)i.focus();}
 /* Tap a chat photo to see it full-screen, uncropped; tap anywhere,
    the X, or Escape closes it back to the conversation. */
