@@ -6209,6 +6209,27 @@ async function redisCmd(cmd){
   try{const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(cmd)});
     if(!r.ok)return null;const d=await r.json();return d.result;}catch(e){return null;}
 }
+  if(route==='developer/pagespeed'&&method==='GET'){
+    const me=currentUser(req);if(!me||!me.isDeveloper)return send(res,403,{error:'للمطور فقط'});
+    const hit=await redisCmd(['GET','psi:mobile']);
+    if(hit){try{return send(res,200,JSON.parse(hit));}catch(e){}}
+    const key=process.env.PAGESPEED_API_KEY||'';
+    const api='https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url='+encodeURIComponent('https://ruckusar.site/')+'&strategy=mobile&category=performance'+(key?'&key='+encodeURIComponent(key):'');
+    try{
+      const r=await fetch(api);const d=await r.json();
+      if(d.error)throw new Error(d.error.message||'psi');
+      const lh=d.lighthouseResult;
+      const out={score:Math.round((lh.categories.performance.score||0)*100),
+        lcp:lh.audits['largest-contentful-paint']?.displayValue||'—',
+        fcp:lh.audits['first-contentful-paint']?.displayValue||'—',
+        tbt:lh.audits['total-blocking-time']?.displayValue||'—',
+        cls:lh.audits['cumulative-layout-shift']?.displayValue||'—',
+        opps:Object.values(lh.audits).filter(a=>a.details&&a.details.type==='opportunity'&&(a.score??1)<0.9).slice(0,5).map(a=>({title:a.title,display:a.displayValue||''})),
+        at:Date.now()};
+      redisCmd(['SET','psi:mobile',JSON.stringify(out),'EX','21600']);
+      return send(res,200,out);
+    }catch(e){console.error('pagespeed',e.message);return send(res,502,{error:'تعذر الفحص الحين'});}
+  }
   if(route==='transcribe'&&method==='POST'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
     const key=process.env.DEEPGRAM_API_KEY||'';if(!key)return send(res,503,{error:'خدمة التحويل غير مفعلة'});
