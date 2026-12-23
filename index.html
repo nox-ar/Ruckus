@@ -5174,14 +5174,20 @@ function translatePhrase(s){
 const I18N_SKIP='script,style,textarea,[data-no-i18n],.bubble,.comment,.post h3,.post p,.profile2-name,.profile2-bio,.note-bubble,.comm-card-name,.room-banner .rb-name,.room-banner .rb-sub,.msg-row .who';
 let i18nApplying=false;
 function applyI18n(root){
-  if(i18nApplying||!root)return; i18nApplying=true;
+  if(i18nApplying||!root)return;
+  if(root.nodeType===1&&root.closest&&root.closest(I18N_SKIP))return;
+  i18nApplying=true;
   try{
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     const nodes=[]; let n;
     while((n=walker.nextNode()))nodes.push(n);
+    const skipCache=new Map();
     for(const node of nodes){
       const parent=node.parentElement;
-      if(!parent||parent.closest(I18N_SKIP))continue;
+      if(!parent)continue;
+      let skip=skipCache.get(parent);
+      if(skip===undefined){skip=!!parent.closest(I18N_SKIP);skipCache.set(parent,skip);}
+      if(skip)continue;
       const next=translatePhrase(node.nodeValue);
       if(next!==node.nodeValue)node.nodeValue=next;
     }
@@ -5205,7 +5211,7 @@ const i18nObserver=new MutationObserver(muts=>{
   }
   if(i18nQueued||!i18nRoots.size)return; i18nQueued=true;
   requestAnimationFrame(()=>{i18nQueued=false;const roots=[...i18nRoots];i18nRoots.clear();
-    for(const r of roots)if(r.isConnected)applyI18n(r);});
+    for(const r of roots)if(r.isConnected&&!roots.some(o=>o!==r&&o.contains&&o.contains(r)))applyI18n(r);});
 });
 /* Splash texts follow the chosen app language (ar/en/es) — except the
    dua, which always stays in Arabic and is never translated. */
@@ -6007,6 +6013,8 @@ function showRcmSplash(){
 function ruckusApplyDom(root){
   if(!ruckusTestOn||!root||root.nodeType!==1)return;
   if(root.closest&&root.closest('[data-ruckus-keep]'))return;
+  const _txt=root.textContent||'';
+  if(_txt.indexOf('Saudimino')<0&&_txt.indexOf('S+')<0&&!(root.querySelector&&root.querySelector('img[src="/icon-192.png"],img[src="/icon-512.png"]')))return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
     const par=n.parentElement;
     if(!par||par.closest('script,style,textarea,[contenteditable="true"],[data-ruckus-keep]'))return NodeFilter.FILTER_REJECT;
@@ -14393,6 +14401,8 @@ async function refreshChat(){
 }
 function chatUpdatePill(st){
   const pill=$('#newMsgPill');if(!pill||!st)return;
+  const key=st.detached?'detached':(st.newCount>0&&!st.atBottom?'n'+st.newCount:'');
+  if(pill._pillKey===key)return;pill._pillKey=key;
   if(st.detached){pill.classList.add('show');
     pill.innerHTML=icon('chev',16)+' '+L('رسائل أحدث — اضغط للانتقال لآخر المحادثة','Newer messages — tap to jump to the latest');return;}
   if(st.newCount>0&&!st.atBottom){pill.classList.add('show');
@@ -14402,8 +14412,10 @@ function chatUpdatePill(st){
 function chatSetTyping(st,users){
   st.typing=users||[];
   const bar=$('#typingBar');if(!bar)return;
-  if(!st.typing.length){bar.classList.remove('show');bar.innerHTML='';return;}
+  if(!st.typing.length){if(bar._typingKey){bar._typingKey='';bar.classList.remove('show');bar.innerHTML='';}return;}
   const names=st.typing.map(u=>u.name).join(L(' و',' and '));
+  if(bar._typingKey===names){bar.classList.add('show');return;}
+  bar._typingKey=names;
   bar.innerHTML='<span class="typing-dots"><i></i><i></i><i></i></span> '
     +esc(names)+' '+(st.typing.length>1?L('يكتبون الآن…','are typing…'):L('يكتب الآن…','is typing…'));
   bar.classList.add('show');
@@ -14415,7 +14427,12 @@ async function chatMarkRead(st){
   const path=chatBase(st)+'/read';
   try{await post(path,{lastId:st.latestId||0,communityId:st.target==='dm'?st.cid||undefined:undefined});}catch(e){st.unreadPending=true;}
 }
+let chatScrollRaf=0;
 function chatOnScroll(){
+  if(chatScrollRaf)return;
+  chatScrollRaf=requestAnimationFrame(()=>{chatScrollRaf=0;chatOnScrollNow();});
+}
+function chatOnScrollNow(){
   const st=chatState;if(!st)return;
   const wasBottom=st.atBottom;
   st.atBottom=chatIsNearBottom();
@@ -17651,7 +17668,8 @@ async function scrRoomPanel(r,cid,force){
   const bar=$('#roomScreenBar');if(!bar||!r)return;
   const screen=r.live&&r.live.screen;
   if(!screen){
-    bar.innerHTML='';
+    const hadBar=!!bar.innerHTML;
+    if(hadBar)bar.innerHTML='';
     if(scrDockLiveId&&scrLiveCache&&scrLiveCache.roomId===r.id){
       const prev=scrLiveCache;
       scrDockClear();scrSyncComposer(null);
@@ -17660,7 +17678,7 @@ async function scrRoomPanel(r,cid,force){
         api('/api/live/'+prev.id).then(d=>{if(d.live&&d.live.ended)scrShowSummary(d.live.summary);}).catch(()=>{});
       }
     }
-    syncChatHeadSpace();
+    if(hadBar)syncChatHeadSpace();
     return;
   }
   if(!$('#scrDockSlot'))bar.innerHTML='<div id="scrDockSlot" class="scr-dock-slot"></div>';
