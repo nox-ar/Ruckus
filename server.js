@@ -3163,6 +3163,7 @@ function developerData(me){
       .map(a=>{const u=a.userId?userById(a.userId):null;return {id:a.id,email:a.email,message:a.message,
         createdAt:a.createdAt,updatedAt:a.updatedAt||a.createdAt,
         user:u?{id:u.id,name:u.name,username:u.username}:null};}),
+    allCommunities:state.communities.filter(c=>!c.archived).map(c=>({id:c.id,name:c.name,logo:c.logo||'',hidden:!!c.hiddenFromNonMembers,official:!!c.official,members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length})),
     listingRequests:state.communities.filter(c=>c.listing==='pending'||c.listing==='rejected')
       .sort((a,b)=>(b.listingSubmittedAt||0)-(a.listingSubmittedAt||0)).map(c=>{
         const agentM=state.memberships.find(m=>m.communityId===c.id&&m.role==='agent'&&isActiveMembership(m));
@@ -8387,7 +8388,7 @@ async function api(req,res,url){
       return send(res,200,{community:communityView(c,me.id),coins:me.coins,unlockedBoostFrames:newlyUnlocked.map(f=>f.id)});
     }
     if(sub==='update'&&method==='POST'){
-      if(!isLeader(me.id,c.id)) return send(res,403,{error:'وكيل المجتمع والقادة فقط يقدرون يعدّلون المجتمع'});
+      if(!isLeader(me.id,c.id)&&!isDeveloperAccount(me)) return send(res,403,{error:'وكيل المجتمع والقادة فقط يقدرون يعدّلون المجتمع'});
       if(body.name!==undefined)c.name=clean(body.name,40)||c.name;
       if(body.tagline!==undefined)c.tagline=clean(body.tagline,80);
       if(body.description!==undefined)c.description=clean(body.description,2000);
