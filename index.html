@@ -591,7 +591,8 @@ body.swipe-back-active #app{box-shadow:0 0 42px #000c;will-change:transform}
 body.swipe-back-active{overflow-x:hidden}
 #app{touch-action:pan-y}
 .hscroll,.comm-tabs,.tabs,.props-amounts,.profile-wiki-row,.game-chat-quick,.game-chat-stickers,.room-members-row,.bg-row,.gallery-row,.wiki-gallery,.gp-tabs,.explore-row{touch-action:pan-x pan-y}
-#homeBanner{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;will-change:transform,opacity}
+html,body{overflow-x:clip;overscroll-behavior-x:none;max-width:100vw}
+#homeBanner{touch-action:pan-y;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;will-change:transform,opacity}
 #homeBanner img{-webkit-user-drag:none;pointer-events:none}
 /* sheet / modal */
 #sheetWrap{position:fixed;inset:0;z-index:95;display:none}
