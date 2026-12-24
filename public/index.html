@@ -21132,7 +21132,7 @@ async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
     localName:(member.profileReset&&member.localName==='عضو مخالف')?'':(member.localName||''),bio:member.bioLocal||'',title:member.titleLocal||'',music:(member.profileSong&&member.profileSong.title)||member.musicLocal||'',
     avatar:member.avatar||'',note:{...(member.noteLocal||{text:'',color:'#ffffff'})},bg:member.bgLocal||'',
     accent:member.accentLocal||me.accent||'#7c5cff',frame:member.frameLocal||'',
-    badges:[...(member.badgesLocal||[])],tint:!!member.tintLocal,donationCoinVisible:member.donationCoinVisible!==false,roleBadgeVisible:member.roleBadgeVisible!==false,notifyMuted:!!community.notifyMuted
+    badges:[...(member.badgesLocal||[])],tint:!!member.tintLocal,donationCoinVisible:member.donationCoinVisible!==false,inviteCountVisible:member.inviteCountVisible!==false,roleBadgeVisible:member.roleBadgeVisible!==false,notifyMuted:!!community.notifyMuted
   };
   pe={scope:'community',cid,community,member,badgeOptions,privacy,tab:tabName,draft,
     initial:JSON.parse(JSON.stringify(draft)),saving:false,errors:{}};
@@ -21275,7 +21275,7 @@ function peBindInputs(){
       const dirty=$('#pe-dirty');if(dirty)dirty.textContent=peDirty()?'● تغييرات غير محفوظة':'لا تغييرات';
       document.querySelectorAll('.pe-err').forEach(x=>x.textContent='');peShowErrors();};
   }
-  for(const id of['pe-accent','pe-noteColor','pe-tint','pe-donationCoin','pe-roleBadge']){
+  for(const id of['pe-accent','pe-noteColor','pe-tint','pe-donationCoin','pe-inviteCount','pe-roleBadge']){
     const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{peSyncFromInputs();const pv=$('#pe-preview');if(pv)pv.innerHTML=pePreview();
       const dirty=$('#pe-dirty');if(dirty)dirty.textContent=peDirty()?'● تغييرات غير محفوظة':'لا تغييرات';};
   }
