@@ -3744,8 +3744,8 @@ html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(2
 .dm-accept-btns .btn.red{background:#e5484d}
 /* pull-down-to-refresh pill for My Chats: drops in from under the header */
 .chat-ptr.mc-ptr{position:fixed;top:calc(72px + env(safe-area-inset-top));bottom:auto;height:max-content;z-index:70}
-.dm-invite-banner{position:relative;z-index:2;margin:10px 12px 0;background:#fff;color:#23233a;border-radius:8px;padding:14px 16px;box-shadow:0 10px 30px #0005;text-align:center}
-.dm-invite-banner p{color:#6b6884;line-height:1.75;margin:6px 0 0;font-size:calc(13.5px*var(--fs,1))}
+.dm-invite-banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:60;width:min(300px,calc(100% - 48px));margin:0;background:#fff;color:#23233a;border-radius:8px;padding:14px 14px 12px;box-shadow:0 18px 44px #0007;text-align:center}
+.dm-invite-banner p{color:#6b6884;line-height:1.6;margin:8px 0 0;font-size:calc(12.5px*var(--fs,1))}.dm-invite-banner .dm-invite-wait{margin-top:10px;padding:8px;font-size:calc(12.5px*var(--fs,1))}.dm-invite-banner .dm-invite-btns .btn{min-height:42px;font-size:calc(14px*var(--fs,1))}
 .dm-invite-banner .dm-invite-btns{margin-top:12px}
 .dm-invite-banner .dm-invite-msg{margin-top:10px}
 .dm-invite-wait{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;color:#8a6d00;background:#fff7dd;border-radius:8px;padding:11px;font-weight:800;font-size:calc(13px*var(--fs,1))}
