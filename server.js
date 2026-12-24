@@ -18,6 +18,12 @@ let OFFICIAL_AR_ROOM_COVERS={};try{OFFICIAL_AR_ROOM_COVERS=require('./official-a
 const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
+// Official forums moved from saudimino-* to ruckus-* public slugs
+// (owner 2026-12-25). Old links keep working: /c/saudimino-ar redirects
+// to /c/ruckus-ar and by-slug resolves the legacy slug too.
+const OFFICIAL_SLUG_ALIASES={'saudimino-ar':'ruckus-ar','saudimino-en':'ruckus-en','saudimino-es':'ruckus-es'};
+const RESERVED_COMMUNITY_SLUGS=new Set([...Object.keys(OFFICIAL_SLUG_ALIASES),...Object.values(OFFICIAL_SLUG_ALIASES)]);
+const resolveCommunitySlug=v=>{const k=String(v||'').toLowerCase();return OFFICIAL_SLUG_ALIASES[k]||k;};
 const DATABASE_URL = process.env.DATABASE_URL || '';
 const DATA_FILE = path.join(__dirname, 'data.json');
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
@@ -1088,7 +1094,7 @@ function normalize(){
   if(!state.appThemeCommunityClear20261220At){state.appThemeCommunityClear20261220At=now();
     (state.communities||[]).forEach(c=>{if(c.themePreset){if(c.themePrevColor)c.color=c.themePrevColor;
       c.themeGradient=c.themePrevGradient||'';c.themePreset='';c.themePrevColor='';c.themePrevGradient='';}});}
-  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:'',banner:typeof c.banner==='string'?c.banner:'',themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),hiddenFromNonMembers:isHiddenFromNonMembers(c),searchable:isHiddenFromNonMembers(c)?false:c.searchable!==false,listing:isHiddenFromNonMembers(c)?'unlisted':(['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed'),listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:c.slug==='saudimino-ar'?'ar':c.slug==='saudimino-en'?'en':c.slug==='saudimino-es'?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
+  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:'',banner:typeof c.banner==='string'?c.banner:'',themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),hiddenFromNonMembers:isHiddenFromNonMembers(c),searchable:isHiddenFromNonMembers(c)?false:c.searchable!==false,listing:isHiddenFromNonMembers(c)?'unlisted':(['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed'),listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:['saudimino-ar','ruckus-ar'].includes(c.slug)?'ar':['saudimino-en','ruckus-en'].includes(c.slug)?'en':['saudimino-es','ruckus-es'].includes(c.slug)?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id),peakMilestones:sanitizePeakMilestones(c.peakMilestones)}));
   state.users.forEach(u=>{u.profileVisitVisible=u.profileVisitVisible!==false;});
   state.profileVisits=(Array.isArray(state.profileVisits)?state.profileVisits:[])
@@ -1314,27 +1320,27 @@ function seed(){
   // Official forum for each language section, seeded once and kept
   // listed/searchable in its own section only (language filter).
   const officialForums=[
-    {official:'ar',name:'Saudimino AR',slug:'saudimino-ar',language:'Arabic',color:'#0b7a4b',legacyColor:'#7c3aed',
-     tagline:'المنتدى الرسمي لقسم العربية في Saudimino',
-     description:'أهلًا بك في المنتدى الرسمي لقسم العربية في Saudimino. هنا إعلانات التطبيق وأخباره ومسابقاته، ونقاشات الأعضاء واقتراحاتهم لتطوير Saudimino.',
+    {official:'ar',name:'Ruckus AR',slug:'ruckus-ar',legacySlug:'saudimino-ar',language:'Arabic',color:'#0b7a4b',legacyColor:'#7c3aed',
+     tagline:'المنتدى الرسمي لقسم العربية في Ruckus',
+     description:'أهلًا بك في المنتدى الرسمي لقسم العربية في Ruckus. هنا إعلانات التطبيق وأخباره ومسابقاته، ونقاشات الأعضاء واقتراحاتهم لتطوير Ruckus.',
      category:'رسمي',topics:['رسمي','إعلانات','نقاش'],
      rules:'احترام جميع الأعضاء، ممنوع الإساءة أو السبام أو نشر الروابط المزعجة.',
-     welcomeMessage:'أهلًا وسهلًا بك في المنتدى الرسمي لقسم العربية في Saudimino!'},
-    {official:'en',name:'Saudimino EN',slug:'saudimino-en',language:'English',color:'#17509e',legacyColor:'#0284c7',
-     tagline:'The official forum of the English section on Saudimino',
-     description:'Welcome to the official forum of the English section on Saudimino. App announcements, news, events, and member discussions and suggestions to improve Saudimino all live here.',
+     welcomeMessage:'أهلًا وسهلًا بك في المنتدى الرسمي لقسم العربية في Ruckus!'},
+    {official:'en',name:'Ruckus EN',slug:'ruckus-en',legacySlug:'saudimino-en',language:'English',color:'#17509e',legacyColor:'#0284c7',
+     tagline:'The official forum of the English section on Ruckus',
+     description:'Welcome to the official forum of the English section on Ruckus. App announcements, news, events, and member discussions and suggestions to improve Saudimino all live here.',
      category:'Official',topics:['Official','Announcements','Discussion'],
      rules:'Respect all members. No abuse, spam, or unsolicited links.',
-     welcomeMessage:'Welcome to the official forum of the English section on Saudimino!'},
-    {official:'es',name:'Saudimino ES',slug:'saudimino-es',language:'Spanish',color:'#a61220',legacyColor:'#dc2626',
-     tagline:'El foro oficial de la sección en español de Saudimino',
-     description:'Bienvenido al foro oficial de la sección en español de Saudimino. Aquí están los anuncios de la aplicación, las novedades, los eventos y las conversaciones y sugerencias de los miembros para mejorar Saudimino.',
+     welcomeMessage:'Welcome to the official forum of the English section on Ruckus!'},
+    {official:'es',name:'Ruckus ES',slug:'ruckus-es',legacySlug:'saudimino-es',language:'Spanish',color:'#a61220',legacyColor:'#dc2626',
+     tagline:'El foro oficial de la sección en español de Ruckus',
+     description:'Bienvenido al foro oficial de la sección en español de Ruckus. Aquí están los anuncios de la aplicación, las novedades, los eventos y las conversaciones y sugerencias de los miembros para mejorar Saudimino.',
      category:'Oficial',topics:['Oficial','Anuncios','Conversación'],
      rules:'Respeta a todos los miembros. Nada de insultos, spam ni enlaces no solicitados.',
-     welcomeMessage:'¡Bienvenido al foro oficial de la sección en español de Saudimino!'}];
+     welcomeMessage:'¡Bienvenido al foro oficial de la sección en español de Ruckus!'}];
   const siteOwner=state.users.find(u=>isCoinOwner(u));
   for(const f of officialForums){
-    let oc=state.communities.find(x=>x.slug===f.slug||x.official===f.official);
+    let oc=state.communities.find(x=>x.slug===f.slug||x.slug===f.legacySlug||x.official===f.official);
     if(!oc){
       oc={id:++state.seq.community,name:f.name,slug:f.slug,tagline:f.tagline,description:f.description,
         color:f.color,icon:'svg:chat',ownerId:siteOwner?siteOwner.id:null,language:f.language,
@@ -9535,6 +9541,7 @@ async function redisCmd(cmd){
   if(route==='communities'&&method==='POST'){
     if(needAuth())return;
     const name=clean(body.name,40); if(name.length<2) return send(res,400,{error:'اسم المجتمع قصير'});
+    if(RESERVED_COMMUNITY_SLUGS.has(clean(body.slug,40).toLowerCase()))return send(res,400,{error:'هذا المعرّف محجوز للمنتديات الرسمية — جرّب غيره',field:'slug'});
     const c={id:nextId('community'),name,slug:clean(body.slug,40).toLowerCase().replace(/[^a-z0-9-]/g,'-')||('community-'+Date.now()),
       tagline:clean(body.tagline,80),description:clean(body.description,2000),color:isColor(body.color)?body.color:'#5b1220',
       icon:clean(body.icon,24)||'svg:chat',ownerId:me.id,language:userSection(me)==='en'?'English':userSection(me)==='es'?'Spanish':'Arabic',category:clean(body.category,30)||'عام',
@@ -9569,7 +9576,8 @@ async function redisCmd(cmd){
   }
   const slugMatch=route.match(/^communities\/by-slug\/([A-Za-z0-9_-]{3,25})$/);
   if(slugMatch&&method==='GET'){
-    const c=state.communities.find(x=>String(x.slug||'').toLowerCase()===slugMatch[1].toLowerCase());
+    const wantedSlug=resolveCommunitySlug(slugMatch[1]);
+    const c=state.communities.find(x=>String(x.slug||'').toLowerCase()===wantedSlug);
     if(!c||!canSeeCommunity(c,me&&me.id))return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
@@ -9878,6 +9886,10 @@ async function redisCmd(cmd){
       if(body.slug!==undefined){
         const slug=String(body.slug||'').trim();
         if(!validCommunitySlug(slug))return send(res,400,{error:'معرّف المجتمع لازم 3–25 حرفًا: حروف وأرقام وشرطة وشرطة سفلية، يبدأ بحرف أو رقم، ودون شرطتين متتاليتين',field:'slug'});
+        if(RESERVED_COMMUNITY_SLUGS.has(slug.toLowerCase())&&slug.toLowerCase()!==String(c.slug||'').toLowerCase())
+          return send(res,400,{error:'هذا المعرّف محجوز للمنتديات الرسمية — جرّب غيره',field:'slug'});
+        if(c.official&&slug.toLowerCase()!==String(c.slug||'').toLowerCase())
+          return send(res,400,{error:'معرّف المنتدى الرسمي ثابت',field:'slug'});
         if(state.communities.some(x=>x.id!==c.id&&String(x.slug||'').toLowerCase()===slug.toLowerCase()))
           return send(res,400,{error:'هذا المعرّف مستخدم في مجتمع ثاني — جرّب غيره',field:'slug'});
         c.slug=slug;
@@ -27527,6 +27539,11 @@ function serveEmbeddedAsset(res,name,decode,clear,mime,extra){
 }
 
 async function serveStatic(req,res,url){
+  const legacySlugMatch=/^\/c\/(saudimino-(?:ar|en|es))\/?$/i.exec(url.pathname);
+  if(legacySlugMatch){
+    res.writeHead(302,{Location:'/c/'+OFFICIAL_SLUG_ALIASES[legacySlugMatch[1].toLowerCase()]+url.search,'Cache-Control':'no-cache'});
+    return res.end();
+  }
   const imgMatch=/^\/img\/([a-f0-9]{32})$/.exec(url.pathname);
   if(imgMatch){
     const entry=await loadImage(imgMatch[1]);
