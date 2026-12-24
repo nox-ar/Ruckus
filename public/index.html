@@ -106,7 +106,9 @@ if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updati
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;background:#0e0a24;color:#fff;font-size:calc(13px*var(--fs,1))}
+body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;}
+html[data-iphone-font="1"] body{font-family:"Ruckus iPhone",-apple-system,"Segoe UI",Tahoma,Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+body{background:#0e0a24;color:#fff;font-size:calc(13px*var(--fs,1))}
 #app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,#1d1547,#120d2e 45%);position:relative;padding-bottom:62px;overflow-x:hidden;overflow-x:clip}
 button{border:0;cursor:pointer;font-family:inherit;color:inherit;background:none}
 input,textarea,select{width:100%;background:#171233;border:1px solid #ffffff22;color:#fff;border-radius:8px;padding:9px 11px;font-size:calc(13px*var(--fs,1));margin-bottom:8px;font-family:inherit}
@@ -5596,9 +5598,15 @@ async function pickAppTheme(key,reopen){
   toast(L('انطبق ثيم «','Theme “')+appThemeName(key)+L('» عليك ✓','” applied for you ✓','” aplicado ✓'));
   if(reopen)reopen();
 }
+function iphoneFontRowHtml(reopen){
+  return `<div class="as-row"><div class="as-label"><b>${L('خط الآيفون','iPhone font','Fuente iPhone')}</b>
+    <small>${L('خط عربي مثل الآيفون — لك أنت وينحفظ بحسابك','Arabic font like iPhone — just for you, saved on your account','Fuente árabe como iPhone, guardada en tu cuenta')}</small></div>
+    <label class="as-switch"><input type="checkbox" ${appSettings.iphoneFont?'checked':''} onchange="setAppSetting('iphoneFont',this.checked).then(${reopen})"><i></i></label></div>`;
+}
 function openThemePicker(){
   openSheet(`<h3>${icon('palette',18)} ${L('المظهر','Appearance','Apariencia')}</h3>
   <div class="theme-pick-wrap">${themeCardsHtml(effectiveAppTheme(),'pickAppThemeFromPicker')}${themePickNoteHtml()}</div>
+  ${iphoneFontRowHtml('openThemePicker')}
   <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
 }
 function pickAppThemeFromPicker(key){pickAppTheme(key,openThemePicker);}
@@ -5614,13 +5622,13 @@ function themeRowHtml(){
 let appSettings=(function(){try{const v=JSON.parse(localStorage.getItem('saudimino-app-settings')||'{}');
   return {fontSize:['small','medium','large'].includes(v.fontSize)?v.fontSize:'medium',
     reduceMotion:!!v.reduceMotion,sounds:v.sounds!==false,dataSaver:!!v.dataSaver,
-    accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple',fakeAdsTest:!!v.fakeAdsTest,
+    accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple',fakeAdsTest:!!v.fakeAdsTest,iphoneFont:!!v.iphoneFont,
     appTheme:['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'].includes(v.appTheme)?v.appTheme:'',
     appThemeSet:v.appThemeSet===true&&['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'].includes(v.appTheme),
     legacyTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.legacyTheme)?v.legacyTheme
       :['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme)?v.appTheme:'',
     legacyThemeSet:v.legacyThemeSet===true||(v.appThemeSet===true&&['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme))};}
-  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',fakeAdsTest:false,appTheme:'',appThemeSet:false,legacyTheme:'',legacyThemeSet:false};}})();
+  catch(e){return {fontSize:'medium',reduceMotion:false,sounds:true,dataSaver:false,accentColor:'purple',fakeAdsTest:false,iphoneFont:false,appTheme:'',appThemeSet:false,legacyTheme:'',legacyThemeSet:false};}})();
 const OrigAudioContext=window.AudioContext||window.webkitAudioContext;
 function applyAppSettings(){
   const de=document.documentElement;
@@ -5631,6 +5639,15 @@ function applyAppSettings(){
   if(effTheme)de.dataset.appTheme=effTheme;else delete de.dataset.appTheme;
   const _mt=document.querySelector('meta[name="theme-color"]');
   if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f','rk-blue':'#0d1526','rk-hotpink':'#1e0714','rk-magenta':'#170826','rk-coral':'#1f0a08','rk-night':'#0b0618'}[effTheme]||'#120d2e');
+  if(appSettings.iphoneFont){
+    de.dataset.iphoneFont='1';
+    if(!document.getElementById('iphoneFontFace')){
+      const st=document.createElement('style');st.id='iphoneFontFace';
+      const src=location.hostname==='localhost'?'https://ruckusar.site/fonts/iphone-ar.woff2':'/fonts/iphone-ar.woff2';
+      st.textContent='@font-face{font-family:"Ruckus iPhone";src:url("'+src+'") format("woff2");font-weight:100 900;font-display:swap}';
+      document.head.appendChild(st);
+    }
+  }else delete de.dataset.iphoneFont;
   de.classList.toggle('reduce-motion',!!appSettings.reduceMotion);
   de.classList.toggle('data-saver',!!appSettings.dataSaver);
   if(OrigAudioContext){
@@ -5736,6 +5753,7 @@ function openAppSettings(){
   <div class="as-row" style="border-bottom:0;padding-bottom:0"><div class="as-label"><b>${L('المظهر','Appearance','Apariencia')}</b>
     <small>${L('اختر ثيم التطبيق لك — ينحفظ بحسابك','Pick your app theme — saved on your account','Elige tu tema, se guarda en tu cuenta')}</small></div></div>
   <div class="theme-pick-wrap">${themeCardsHtml(effectiveAppTheme(),'pickAppThemeFromSettings')}${themePickNoteHtml()}</div>
+  ${iphoneFontRowHtml('openAppSettings')}
   <div class="as-row"><div class="as-label"><b>${L('حجم الخط','Font size','Tamaño de letra')}</b></div>
     ${seg('fontSize',[['small',L('صغير','Small','Pequeño')],['medium',L('متوسط','Medium','Mediano')],['large',L('كبير','Large','Grande')]] )}</div>
   <div class="as-row"><div class="as-label"><b>${L('لون التطبيق','App color','Color de la app')}</b>
