@@ -2005,7 +2005,7 @@ async function openLeaderStudio(cid,tabName,nav){
       <div class="row">${avatar(m,42)}<span class="grow">${nameHtml(m,m.level)}<br>
       <span class="muted">${m.role==='agent'?icon('crown',16)+' '+roleLabel(m.role):m.role==='leader'?icon('crown',16)+' '+roleLabel(m.role):m.role==='curator'?icon('shield',16)+' '+roleLabel(m.role):roleLabel(m.role)}${m.id===me.id?' • '+L('أنت','You'):''}${m.status==='banned'?' • '+L('محظور','Banned'):''}</span>${m.pendingRoleOffer?`<br><span class="chip" style="background:#f5c54222;color:#b45309;border:1px solid #f5c54288">${icon('crown',13)} ${L('عرض ترقية إلى ','Promotion offer to ')}${esc(roleLabel(m.pendingRoleOffer.role))}${L(' — بانتظار قبوله',' — awaiting acceptance')}</span>`:''}</span></div>
       ${m.id!==me.id&&m.role!=='agent'?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
-        ${roleButtonsHtml(c.id,m,c.role,'studioRole')}
+        ${roleButtonsHtml(c.id,m,c.role,'studioRole',!!c.official)}
         ${m.pendingRoleOffer?`<button class="btn red" onclick="cancelRoleOffer(${c.id},${m.id})">${L('إلغاء عرض الترقية','Cancel promotion offer')}</button>`:''}
         ${c.role==='agent'?`<button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}','leader')">${L('نقل القيادة له','Make Leader')}</button>
         <button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}','agent')">${L('نقل الوكالة له','Transfer agency')}</button>`:''}

@@ -486,6 +486,13 @@ const STORE = [
   {id:'frame-princess',kind:'frame',name:'إطار الأميرة الوردي',price:250,featured:true,img:'/frame-princess.webp',imgScale:1.68,css:'0 0 0 3px #ff8fc0,0 0 16px #ff8fc088'},
   {id:'frame-mooncat',kind:'frame',name:'إطار قطة القمر',price:250,featured:true,img:'/frame-mooncat.webp',imgScale:1.45,css:'0 0 0 2px #d9a441,0 0 14px #d9a44188'},
   {id:'frame-roses',kind:'frame',name:'إطار الورد',price:250,featured:true,img:'/frame-roses.webp',imgScale:1.2,css:'none'},
+  // Trial Ruckus neon frames (owner request 2026-12-24): full avatar
+  // frames with the Ruckus banner built in, drawn as inline SVG in the
+  // client. trial:true keeps them out of everyone else's store; only
+  // accounts that already own one (granted to @nox to try) see/equip it.
+  {id:'frame-ruckus-royal',kind:'frame',name:'نيون الضجة الملكي',price:0,trial:true,featured:true,css:'0 0 0 3px #7c3aed,0 0 18px #ec4899aa'},
+  {id:'frame-ruckus-wings',kind:'frame',name:'نيون الضجة المجنّح',price:0,trial:true,featured:true,css:'0 0 0 3px #06b6d4,0 0 18px #ec4899aa'},
+  {id:'frame-ruckus-diamond',kind:'frame',name:'نيون الضجة الماسي',price:0,trial:true,featured:true,css:'0 0 0 3px #f59e0b,0 0 18px #7c3aedaa'},
   {id:'style-gold',kind:'style',name:'اسم ذهبي',price:100,css:'color:#f5c542;text-shadow:0 0 8px #f5c54266'},
   {id:'style-neon',kind:'style',name:'اسم نيون',price:120,css:'color:#19d3ff;text-shadow:0 0 10px #19d3ff88'},
   {id:'style-rose',kind:'style',name:'اسم وردي',price:80,css:'color:#ff6fae'},
@@ -1723,6 +1730,29 @@ function applyOwnerNox20261221(){
   console.log('Owner account renamed to Nox (@nox) with gold check');
 }
 
+function applyNoxNeonFramesCoordinator20261224(){
+  // Owner request 2026-12-24: put the three Ruckus neon trial frames in
+  // his account (@nox) to try them, with the Coordinator rank in the
+  // official forums. One-time, grant-flagged.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.noxNeonFramesCoordinator20261224At)return;
+  const u=state.users.find(x=>normalizeUsername(x.username)==='@nox');
+  if(!u)return;
+  u.owned=Array.isArray(u.owned)?u.owned:[];
+  ['frame-ruckus-royal','frame-ruckus-wings','frame-ruckus-diamond'].forEach(id=>{
+    if(!u.owned.includes(id))u.owned.push(id);});
+  for(const c of state.communities.filter(x=>x.official)){
+    let m=state.memberships.find(x=>x.userId===u.id&&x.communityId===c.id);
+    if(!m){m={userId:u.id,communityId:c.id,role:'leader',rep:0,checkins:[],status:'active',
+      mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()};state.memberships.push(m);}
+    if(m.status==='left'){m.status='active';m.leftAt=0;}
+    if(m.role!=='agent')m.role='leader';
+    m.coordinator=true;
+  }
+  state.grants.noxNeonFramesCoordinator20261224At=now();
+  console.log('Granted @nox the three Ruckus neon trial frames + Coordinator in official forums');
+}
+
 function applyMooninoniBlueCheck20261222(){
   // Owner request 2026-12-22: blue verification check for @mooninoni0.
   // One-time, grant-flagged; flag set only once the account is found, so
@@ -1763,7 +1793,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -3196,9 +3226,9 @@ function storeItemPlusPrice(item){return Math.round(storeItemPrice(item)*0.7);}
 function isStoreItemHidden(item){const h=hiddenStoreItemIds(),d=deletedStoreItemIds();
   return !!item&&(h.has(item.id)||d.has(item.id)
     ||(item.kind==='set'&&item.parts&&Object.values(item.parts).some(id=>h.has(id)||d.has(id))));}
-function storeView(){const ex=exclusiveStoreItemIds();return STORE.map(i=>({...i,price:storeItemPrice(i),
+function storeView(me){const ex=exclusiveStoreItemIds();return STORE.map(i=>({...i,price:storeItemPrice(i),
   plusPrice:storeItemPlusPrice(i),exclusive:ex.has(i.id),
-  ...(isStoreItemHidden(i)?{hidden:true}:{}),
+  ...((isStoreItemHidden(i)||(i.trial&&!(me&&me.owned&&me.owned.includes(i.id))))?{hidden:true}:{}),
   ...(deletedStoreItemIds().has(i.id)?{deleted:true}:{})}));}
 function storeItemEquippedCount(item){
   return state.users.filter(u=>{
@@ -3601,7 +3631,7 @@ function followUserView(uid,meId,cid,followedAt){
     avatar:(hideAvatar||bannedMask)?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
     frame:(reset||bannedMask)?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),isTestBot:!!u.isTestBot,
-    isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
+    isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,coordinator:member?coordinatorLabel(member):'',roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     level:member?levelOf(member.rep||0):Math.max(1,...state.memberships.filter(x=>x.userId===u.id&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,
     isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,
@@ -3628,6 +3658,14 @@ function bannedMaskedFor(uid,cid,meId){
   if(!cid||meId===uid)return false;
   const m=memberOf(uid,cid);
   return !!m&&m.status==='banned';
+}
+// Coordinator: official-forum rank (two per official community), shown
+// as a purple outlined badge beside Leader; powers are leader powers
+// because granting it also sets role:'leader' (agent stays agent).
+function coordinatorLabel(m){
+  if(!m||!m.coordinator)return '';
+  const c=state.communities.find(x=>x.id===m.communityId);
+  return c&&c.official?'Coordinator '+c.official.toUpperCase():'';
 }
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
@@ -3660,7 +3698,7 @@ function memberView(m,meId){
     nameStyle:(reset||bannedGuest)?'':u.nameStyle,effect:(reset||bannedGuest)?'':(u.effect||''),badges:bannedGuest?[]:(reset?(m.badges||[]):u.badges),
     gallery:(reset||hideAvatar||hideBg||bannedGuest)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
     online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:state.memberships.filter(x=>x.invitedBy===u.id).length,inviteCountVisible:u.inviteCountVisible!==false,
-    role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
+    role:m.role,coordinator:coordinatorLabel(m),roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:bannedGuest?'':m.bio,titleLocal:bannedGuest?'':m.title,titles:(reset||bannedGuest)?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset&&!bannedGuest,featuredUntil:isFeaturedMember(m)&&!reset&&!bannedGuest?+m.featuredUntil:0,musicLocal:bannedGuest?'':(m.music||''),profileSong:bannedGuest?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:bannedGuest?{text:'',color:'#ffffff'}:m.note,bgLocal:(hideBg||bannedGuest)?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:bannedGuest?[]:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',banCategory:(meId===u.id||isMod(meId,m.communityId))?(m.banCategory||''):undefined,banNote:(meId===u.id||isMod(meId,m.communityId))?(m.banNote||''):undefined,mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
@@ -3670,8 +3708,8 @@ function memberView(m,meId){
    join date and follow state only — never coins/email/gallery. */
 function slimMemberListView(m,meId,extra={}){
   const v=memberView(m,meId);if(!v)return null;
-  const {id,name,localName,username,officialAccount,blueCheck,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
-  return {id,name,localName,username,officialAccount:!!officialAccount,blueCheck:!!blueCheck,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
+  const {id,name,localName,username,officialAccount,blueCheck,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
+  return {id,name,localName,username,officialAccount:!!officialAccount,blueCheck:!!blueCheck,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator:coordinator||'',joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
 }
 /* «كل الأعضاء» page order (owner-approved preview): leaders first
    (agent merged in, always first), then curators, then forum members
@@ -6141,7 +6179,7 @@ function gamePlayerView(uid,meId,cid){
   // Slim view: polling must never carry gallery/cover/checkins/bio payloads.
   const reset=!!(m&&m.profileReset),resetName=reset&&!m.localName;
   return {id:u.id,name:reset?(m.localName||'عضو مخالف'):u.name,localName:m?(m.localName||(reset?'عضو مخالف':'')):'',username:resetName?'':u.username,avatar:reset?(m.avatar||''):u.avatar,accent:reset?(m.accent||'#7c5cff'):((m&&m.accent)||u.accent),
-    frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,
+    frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),coordinator:m?coordinatorLabel(m):'',nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,
     level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     rep:m?m.rep:state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).reduce((sum,x)=>sum+(x.rep||0),0),
     online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
@@ -6971,7 +7009,7 @@ async function redisCmd(cmd){
       save();return send(res,200,{ok:true,itemId:item.id,frameId:item.id,action,
         price:storeItemPrice(item),hidden:hiddenSet.has(item.id),deleted:deletedSet.has(item.id),
         exclusive:exclusiveStoreItemIds().has(item.id),
-        store:storeView(),developer:developerData(me)});
+        store:storeView(me),developer:developerData(me)});
     }
     if(route==='developer/test-bots'&&method==='POST'){
       const action=clean(body.action,20);
@@ -7589,7 +7627,7 @@ async function redisCmd(cmd){
     const highlights=state.users.filter(u=>!u.isTestBot&&!u.isAiBot&&userSection(u)===userSection(me)).slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     const aiBot=aiBotUser();
     return send(res,200,{user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
-      highlights,store:storeView(),boostFrames:BOOST_FRAMES,
+      highlights,store:storeView(me),boostFrames:BOOST_FRAMES,
       notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&(notificationSection(n,me)===userSection(me)||(n.communityId&&activeMember(me.id,n.communityId)))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(n=>{const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
         return {...n,category:pushCategoryOf(n.type),from:fu?{id:fu.id,name:fu.name,avatar:fu.avatar||'',color:fu.color||'#7c5cff'}:null,communityName:fc?fc.name:''};}):[],
       unread:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&notificationSection(n,me)===userSection(me)&&!n.read).length:0});
@@ -8337,6 +8375,7 @@ async function redisCmd(cmd){
     }
     const item=STORE.find(i=>i.id===body.itemId); if(!item) return send(res,404,{error:'العنصر غير موجود'});
     if(isStoreItemHidden(item)&&!me.owned.includes(item.id)) return send(res,403,{error:'هذا العنصر مو متاح بالمتجر حاليًا'});
+    if(item.trial&&!me.owned.includes(item.id)) return send(res,403,{error:'هذا الإطار تجريبي ومو متاح للشراء حاليًا'});
     if(item.plus&&!isPlus(me)) return send(res,403,{error:'هذا العنصر حصري لعضوية Ruckus+'});
     if(!me.owned.includes(item.id)){
       const price=isPlus(me)?storeItemPlusPrice(item):storeItemPrice(item);
@@ -9331,6 +9370,26 @@ async function redisCmd(cmd){
       if(!isLeader(me.id,c.id)) return send(res,403,{error:'تعيين الأدوار لوكيل المجتمع والقادة فقط'});
       const target=memberOf(+body.userId,c.id); if(!isActiveMembership(target)) return send(res,404,{error:'العضو غير موجود'});
       if(target.userId===me.id)return send(res,400,{error:'ما تقدر تغيّر دورك بنفسك هنا'});
+      if(body.role==='coordinator'||body.role==='coordinator-off'){
+        // Coordinator rank: official forums only, max two, agent grants.
+        // Powers = leader powers (role becomes leader, agent untouched).
+        if(!c.official)return send(res,400,{error:'رتبة Coordinator للمجتمعات الرسمية فقط'});
+        if(!isAgent(me.id,c.id))return send(res,403,{error:'تعيين Coordinator لوكيل المجتمع فقط'});
+        if(body.role==='coordinator'){
+          if(target.coordinator)return send(res,400,{error:'هو Coordinator أصلًا'});
+          const count=state.memberships.filter(x=>x.communityId===c.id&&x.coordinator&&isActiveMembership(x)).length;
+          if(count>=2)return send(res,400,{error:'الحد مسؤولان Coordinator لكل مجتمع رسمي'});
+          target.coordinator=true;if(target.role!=='agent')target.role='leader';target.pendingRoleOffer=null;
+          notify(target.userId,'role','صارت عندك رتبة Coordinator في '+c.name,'',c.id);
+          logAudit(c.id,me.id,'role-coordinator','user',target.userId,clean(body.reason,300)||'Coordinator');
+        }else{
+          if(!target.coordinator)return send(res,400,{error:'مو Coordinator أصلًا'});
+          target.coordinator=false;
+          notify(target.userId,'role','انشالت عنك رتبة Coordinator في '+c.name,'',c.id);
+          logAudit(c.id,me.id,'role-coordinator-off','user',target.userId,clean(body.reason,300)||'Coordinator off');
+        }
+        save();return send(res,200,{member:memberView(target,me.id)});
+      }
       if(!['leader','curator','member'].includes(body.role)) return send(res,400,{error:'دور غير صحيح'});
       if(target.role==='agent')return send(res,403,{error:'ما أحد يقدر يغيّر دور وكيل المجتمع'});
       const actorAgent=isAgent(me.id,c.id);
@@ -9348,7 +9407,7 @@ async function redisCmd(cmd){
         logAudit(c.id,me.id,'role-offer-'+body.role,'user',target.userId,(clean(body.reason,300)||(before+' ← '+body.role+' (عرض)')));
         save(); return send(res,200,{offer:true,member:memberView(target,me.id)});
       }
-      target.role=body.role;target.pendingRoleOffer=null;
+      target.role=body.role;target.pendingRoleOffer=null;if(body.role!=='leader')target.coordinator=false;
       notify(target.userId,'role','صار دورك '+labels[body.role]+' في '+c.name,'',c.id);
       logAudit(c.id,me.id,'role-'+body.role,'user',target.userId,(clean(body.reason,300)||(before+' ← '+body.role)));
       save(); return send(res,200,{member:memberView(target,me.id)});
