@@ -287,7 +287,7 @@ async function handleClientError(req,res){
   if(req.method!=='POST')return drop();
   const origin=String(req.headers.origin||'');
   if(origin){try{if(new URL(origin).host!==String(req.headers.host||''))return drop();}catch(e){return drop();}}
-  if(!SENTRY||!sentryClientAllowed(req)){req.resume();return drop();}
+  if((!SENTRY&&!AXIOM_TOKEN)||!sentryClientAllowed(req)){req.resume();return drop();}
   const chunks=[];let size=0,tooBig=false;
   for await(const c of req){size+=c.length;if(size>16384){tooBig=true;break;}chunks.push(c);}
   if(tooBig)return drop();
@@ -299,7 +299,94 @@ async function handleClientError(req,res){
   captureSentry(err,{source:'browser',method:'GET',pagePath:String(body.path||'/').slice(0,300),
     userAgent:req.headers['user-agent'],viewport:body.viewport,
     standalone:body.standalone===true,handled:false}).catch(()=>{});
+  axiomLog('error','browser_error',err.name+': '+err.message,
+    {route:sentryRoute(String(body.path||'/').slice(0,300))});
   return drop();
+}
+
+/* Axiom log shipping (optional): enabled only when AXIOM_TOKEN is set
+   in the deployment environment (ingest token scoped to the dataset,
+   never sent to clients or written to logs). Server errors/warnings
+   plus a boot event are batched to the Axiom edge ingest endpoint so
+   exactly what broke is searchable for 30 days. Messages pass through
+   sentryScrub first: no emails, tokens, urls, ids or @usernames leave
+   the server. AXIOM_DATASET / AXIOM_DOMAIN override the defaults;
+   AXIOM_INGEST_URL may point at a local mock in tests. Shipping is
+   fire-and-forget with a bounded queue: Axiom being down or slow can
+   never block or crash the app, and failures are reported through the
+   original console (never re-queued, so no feedback loop). */
+const AXIOM_TOKEN=(process.env.AXIOM_TOKEN||'').trim();
+const AXIOM_DATASET=/^[\w.-]{1,80}$/.test((process.env.AXIOM_DATASET||'').trim())
+  ?(process.env.AXIOM_DATASET||'').trim():'ruckus';
+const AXIOM_DOMAIN=/^[a-z0-9.-]+$/i.test((process.env.AXIOM_DOMAIN||'').trim())
+  ?(process.env.AXIOM_DOMAIN||'').trim():'us-east-1.aws.edge.axiom.co';
+const AXIOM_INGEST_URL=(process.env.AXIOM_INGEST_URL||'').trim()||
+  ('https://'+AXIOM_DOMAIN+'/v1/ingest/'+AXIOM_DATASET);
+const axiomQueue=[];let axiomTimer=null,axiomFlushing=false;
+let axiomLastStatus=0,axiomLastOkAt=0,axiomDropped=0,axiomFailLogAt=0;
+const axiomOrigError=console.error.bind(console);
+function axiomFormatArg(a){
+  if(a instanceof Error)
+    return (a.name||'Error')+': '+(a.message||'')+
+      (a.stack?'\n'+String(a.stack).split('\n').slice(1,6).join('\n'):'');
+  if(typeof a==='string')return a;
+  try{return JSON.stringify(a);}catch(e){return String(a);}
+}
+function axiomLog(level,event,message,fields){
+  if(!AXIOM_TOKEN)return;
+  try{
+    if(axiomQueue.length>=500){axiomDropped++;return;}
+    const ev={_time:new Date().toISOString(),level:String(level||'info').slice(0,16),
+      event:String(event||'log').slice(0,64),
+      message:sentryScrub(message,1500),
+      service:'ruckus',environment:SENTRY_ENV,release:appVersion()};
+    if(fields&&typeof fields==='object')
+      for(const k of Object.keys(fields).slice(0,12)){
+        const v=fields[k];
+        ev[String(k).slice(0,40)]=typeof v==='number'||typeof v==='boolean'
+          ?v:sentryScrub(v,300);}
+    axiomQueue.push(ev);
+    if(axiomQueue.length>=50)flushAxiom().catch(()=>{});
+    else if(!axiomTimer)axiomTimer=setTimeout(()=>{axiomTimer=null;
+      flushAxiom().catch(()=>{});},3000);
+    if(axiomTimer&&axiomTimer.unref)axiomTimer.unref();
+  }catch(e){}
+}
+async function flushAxiom(){
+  if(!AXIOM_TOKEN||axiomFlushing||!axiomQueue.length)return false;
+  axiomFlushing=true;
+  const batch=axiomQueue.splice(0,100);
+  try{
+    const res=await fetch(AXIOM_INGEST_URL,{method:'POST',
+      signal:AbortSignal.timeout(5000),
+      headers:{'Content-Type':'application/json',
+        Authorization:'Bearer '+AXIOM_TOKEN},
+      body:JSON.stringify(batch)});
+    axiomLastStatus=res.status;
+    const ok=res.status>=200&&res.status<300;
+    if(ok)axiomLastOkAt=Date.now();
+    else if(Date.now()-axiomFailLogAt>60000){axiomFailLogAt=Date.now();
+      axiomOrigError('axiom ingest failed:',res.status);}
+    try{await res.text();}catch(e){}
+    return ok;
+  }catch(e){
+    axiomLastStatus=-1;
+    if(Date.now()-axiomFailLogAt>60000){axiomFailLogAt=Date.now();
+      axiomOrigError('axiom ingest unavailable:',e&&e.name||'error');}
+    return false;
+  }finally{
+    axiomFlushing=false;
+    if(axiomQueue.length&&!axiomTimer)
+      axiomTimer=setTimeout(()=>{axiomTimer=null;flushAxiom().catch(()=>{});},1000);
+    if(axiomTimer&&axiomTimer.unref)axiomTimer.unref();
+  }
+}
+if(AXIOM_TOKEN){
+  for(const level of ['error','warn']){
+    const orig=console[level].bind(console);
+    console[level]=(...args)=>{orig(...args);
+      axiomLog(level,'console_'+level,args.map(axiomFormatArg).join(' '));};
+  }
 }
 
 /* OpenAI content moderation (optional): enabled only when
@@ -6796,8 +6883,8 @@ async function api(req,res,url){
     }finally{screenUploadsActive--;screenUploadingUsers.delete(me.id);}
   }
   if(route==='health'){
-    if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled()},{'Cache-Control':'no-store'});
+    if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled()},{'Cache-Control':'no-store'});
   }
   if(route==='pixabay'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
@@ -27075,8 +27162,8 @@ async function flushSave(){
     }
   }catch(e){}
 }
-process.on('SIGTERM',async()=>{await flushSave();process.exit(0);});
-process.on('SIGINT',async()=>{await flushSave();process.exit(0);});
+process.on('SIGTERM',async()=>{await Promise.race([flushAxiom(),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});await flushSave();process.exit(0);});
+process.on('SIGINT',async()=>{await Promise.race([flushAxiom(),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});await flushSave();process.exit(0);});
 process.on('unhandledRejection',e=>{console.error('unhandled rejection:',e&&e.message||e);
   captureSentry(e,{source:'server',route:'/',handled:false}).catch(()=>{});});
 let sentryCrashing=false;
@@ -27084,7 +27171,7 @@ process.on('uncaughtException',e=>{console.error('uncaught exception:',e&&e.mess
   if(sentryCrashing)return;sentryCrashing=true;
   Promise.race([captureSentry(e,{source:'server',route:'/',handled:false}),
       new Promise(r=>setTimeout(r,2500))])
-    .catch(()=>{}).then(()=>flushSave()).catch(()=>{}).then(()=>process.exit(1));});
+    .catch(()=>{}).then(()=>Promise.race([flushAxiom(),new Promise(r=>setTimeout(r,2000))])).catch(()=>{}).then(()=>flushSave()).catch(()=>{}).then(()=>process.exit(1));});
 async function initStoreWithRetry(){
   for(let attempt=1;;attempt++){
     try{
@@ -27126,5 +27213,5 @@ http.createServer(async(req,res)=>{
   catch(e){ console.error(e);
       captureSentry(e,{source:'server',route:url.pathname,method:req.method,handled:true}).catch(()=>{});
       if(!res.headersSent)send(res,500,{error:'خطأ في الخادم'}); else res.end(); }
-}).listen(PORT,()=>{console.log(`Saudimino running on http://localhost:${PORT}`);try{ensureIndexCache();}catch(e){}});
+}).listen(PORT,()=>{console.log(`Saudimino running on http://localhost:${PORT}`);try{ensureIndexCache();}catch(e){}axiomLog('info','server_start','Ruckus server started',{port:+PORT||0});flushAxiom().catch(()=>{});});
 initStoreWithRetry();
