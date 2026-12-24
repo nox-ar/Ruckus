@@ -938,6 +938,12 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 @keyframes agWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
 .ag-sparkle{animation:agSparkle 1.8s ease-in-out infinite}
 @keyframes agSparkle{0%,100%{opacity:.35}50%{opacity:1}}
+.ag-themes{display:none}
+.ag-themes.on{display:block;margin-top:2px;max-height:196px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:4px 2px 2px}
+.ag-themes .theme-phone-grid{gap:8px 6px}
+.ag-themes .theme-phone-screen{height:74px;max-width:46px;border-radius:8px}
+.ag-themes .theme-phone-logo{width:24px;height:24px}
+.ag-themes .theme-phone-check{width:18px;height:18px;top:4px;inset-inline-end:4px}
 .ag-next{position:relative;overflow:hidden;width:100%;margin-top:14px;border:0;border-radius:8px;padding:16px;font-size:calc(17px*var(--fs,1));font-weight:900;color:#fff;background:linear-gradient(135deg,#8b3dff,#6d28d9);box-shadow:0 12px 28px #7c3aed55;cursor:pointer;min-height:54px}
 .ag-next:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){.assistant-guide,.ag-sheet,.ag-ball,.ag-eye,.ag-arm,.ag-sparkle,.assistant-ring{animation:none}}
@@ -5610,6 +5616,10 @@ function openThemePicker(){
   <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
 }
 function pickAppThemeFromPicker(key){pickAppTheme(key,openThemePicker);}
+/* Mini theme picker inside the starter assistant: the cards are the
+   same themeCardsHtml, but picking must stay inside the tour sheet
+   instead of opening the full Appearance sheet over it. */
+function assistantThemePick(key){document.dispatchEvent(new CustomEvent('assistant-theme-pick',{detail:key}));}
 function pickAppThemeFromSettings(key){pickAppTheme(key,openAppSettings);}
 function themeRowHtml(){
   return `<div class="lang-row"><span style="font-weight:800;font-size:calc(13px*var(--fs,1))">${L('المظهر','Appearance','Apariencia')}</span>
@@ -8546,8 +8556,8 @@ function showAssistant(replay=false){
      sub:L('بإمكانك تلعب وتستمتع مع الأعضاء بألعاب خفيفة','Play and have fun with members in light games'),
      btn:L('التالي','Next'),go:'games',target:'.tabs'},
     {title:L('زر تغيير الثيم','Theme button'),
-     sub:L('من لوحة الألوان فوق تقدر تغيّر ثيم التطبيق كامل على ذوقك','From the palette up top you can change the whole app theme to your taste'),
-     btn:L('التالي','Next'),go:'discover',target:'button[onclick="openThemePicker()"]'},
+     sub:L('ذي الثيمات مصغّرة قدامك — اختر اللي يعجبك وبيتغيّر التطبيق كامل على ذوقك، وزر لوحة الألوان فوق يفتحها لك بأي وقت','Here are the themes, mini — pick one and the whole app changes to your taste; the palette button up top opens them anytime'),
+     btn:L('التالي','Next'),go:'discover',themes:true,target:'button[onclick="openThemePicker()"]'},
     {title:L('ولك هدية بعد','And a gift for you'),
      sub:L('لك 100 ريال + ال67 اللي استلمتها أصلًا، وهذا رصيدك فوق بالمتجر','You have 100 riyals + the 67 you already received, and this is your balance up here in the store'),
      btn:L('ابدأ التسوق','Start shopping'),coin:true,go:'store',target:'.store-balance'}
@@ -8585,6 +8595,7 @@ function showAssistant(replay=false){
         <text class="ag-sparkle" x="100" y="66" font-size="14" font-weight="900" fill="#facc15">+</text>
       </svg>
     </div>
+    <div class="ag-themes" aria-label="${L('الثيمات','Themes','Temas')}"></div>
     <button type="button" class="ag-next"></button>
   </div>`;
   document.body.appendChild(ov);
@@ -8593,7 +8604,16 @@ function showAssistant(replay=false){
   document.body.appendChild(ring);
   const titleEl=ov.querySelector('.ag-title'),subEl=ov.querySelector('.ag-sub'),
     coinEl=ov.querySelector('.ag-coin'),nextBtn=ov.querySelector('.ag-next'),
+    themesEl=ov.querySelector('.ag-themes'),
     dots=[...ov.querySelectorAll('.ag-dots i')];
+  function renderMiniThemes(){
+    themesEl.innerHTML=themeCardsHtml(effectiveAppTheme(),'assistantThemePick');
+  }
+  function onAssistantThemePick(e){
+    if(!ov.isConnected||!steps[step].themes)return;
+    pickAppTheme(e.detail,()=>{if(ov.isConnected&&steps[step].themes)renderMiniThemes();});
+  }
+  document.addEventListener('assistant-theme-pick',onAssistantThemePick);
   function placeRing(el){
     if(!el){ring.style.display='none';ov.classList.add('ag-dim');return;}
     const r=el.getBoundingClientRect(),pad=5;
@@ -8629,6 +8649,8 @@ function showAssistant(replay=false){
     titleEl.textContent=st.title;subEl.textContent=st.sub;nextBtn.textContent=st.btn;
     try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){const ac=new AC(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=520+step*90;o.type='sine';g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.25);}}catch(e){}
     coinEl.style.display=st.coin?'block':'none';
+    themesEl.classList.toggle('on',!!st.themes);
+    if(st.themes)renderMiniThemes();else themesEl.innerHTML='';
     dots.forEach((d,i)=>d.classList.toggle('on',i===step));
     ring.style.display='none';
     document.querySelectorAll('.assistant-target').forEach(x=>x.classList.remove('assistant-target'));
@@ -8662,6 +8684,8 @@ function showAssistant(replay=false){
   document.documentElement.classList.add('assistant-lock');
   const sheetEl=ov.querySelector('.ag-sheet');
   function blockScroll(e){
+    if(e.target&&e.target.closest&&e.target.closest('.ag-themes')
+      &&themesEl.scrollHeight>themesEl.clientHeight+2)return;
     if(e.target&&e.target.closest&&e.target.closest('.ag-sheet')
       &&sheetEl.scrollHeight>sheetEl.clientHeight+2)return;
     if(e.cancelable)e.preventDefault();
@@ -8697,6 +8721,7 @@ function showAssistant(replay=false){
     document.removeEventListener('gesturestart',blockScroll,{capture:true});
     window.removeEventListener('scroll',onScroll,{capture:true});
     document.removeEventListener('keydown',onKey);
+    document.removeEventListener('assistant-theme-pick',onAssistantThemePick);
     window.removeEventListener('resize',onResize);
     document.querySelectorAll('.assistant-target').forEach(x=>x.classList.remove('assistant-target'));
     ring.remove();ov.remove();assistantShowing=false;
