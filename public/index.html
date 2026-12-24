@@ -2365,6 +2365,15 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
 .voice-disc-core{position:absolute;inset:5px;border-radius:50%;background:var(--vd-core);display:flex;align-items:center;justify-content:center;color:var(--vd-icon);box-shadow:0 2px 7px #0003}
 .voice-disc-core svg{display:block;flex:none;width:17px;height:17px;fill:currentColor}
 .voice-msg audio{display:none}
+.voice-msg{display:flex;align-items:center;gap:10px;background:#2ea6ff;color:#fff;border-radius:18px;padding:10px 14px;min-width:230px}
+.voice-play{width:38px;height:38px;border-radius:50%;background:#fff;color:#2ea6ff;border:none;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
+.voice-speed{background:#ffffff33;color:#fff;border:none;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;cursor:pointer;flex:none}
+.voice-dot{width:9px;height:9px;border-radius:50%;background:#fff;flex:none}
+.hold-panel{background:#fff;color:#111;text-align:center;padding:26px 18px calc(22px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
+.hold-mic{width:104px;height:104px;border-radius:50%;background:#22c55e;color:#fff;border:none;font-size:44px;display:flex;align-items:center;justify-content:center;margin:20px auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 12px 30px #22c55e55}
+.hold-mic.rec{transform:scale(1.12);background:#16a34a}
+.voice-preview-bar{display:flex;align-items:center;gap:12px;background:#fff;color:#111;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #0003}
+.voice-send-blue{width:46px;height:46px;border-radius:50%;background:#2ea6ff;color:#fff;border:none;flex:none;font-size:19px;cursor:pointer}
 .playing-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:66px;border-radius:8px;background:#fff;color:#222;font-weight:900;font-size:calc(17px*var(--fs,1));box-shadow:0 3px 9px #0007;cursor:pointer;border:2px solid transparent}
 .playing-card.red{color:#d92d20}.playing-card.sel{border-color:#22c55e;transform:translateY(-7px)}
 .playing-card:disabled{opacity:.45;cursor:default}
@@ -15339,12 +15348,17 @@ function voiceMsgHtml(m,bub){
   const pat=[10,16,12,20,14,22,11,18,9,15,21,13,17,10,19,12,16,8,14,20,11,15,9,13,17,10];
   const rot=(Math.abs(+m.id||0))%pat.length;
   const bars=pat.slice(rot).concat(pat.slice(0,rot));
-  return `<div class="voice-msg${bub?' on-custom':''}" data-voice-msg data-total="${+m.duration||0}">
-   <div class="voice-disc-main"><div class="voice-wave" aria-hidden="true">${bars.map(h=>`<i style="--h:${h}px"></i>`).join('')}</div><div class="voice-time" data-voice-time>${fmtVoiceTime(m.duration)}</div></div>
-   <button type="button" class="voice-disc-btn" aria-label="${L('تشغيل الرسالة الصوتية','Play voice message','Reproducir mensaje de voz')}" onclick="event.stopPropagation();toggleVoiceMsg(this)"><svg class="voice-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="vr-track" cx="24" cy="24" r="21"/><circle class="vr-prog" cx="24" cy="24" r="21"/></svg><span class="voice-disc-core" data-voice-icon>${voicePlayIcon()}</span></button>
+  return `<div class="voice-msg" data-voice-msg data-total="${+m.duration||0}">
+   <button type="button" class="voice-play" data-voice-icon aria-label="${L('تشغيل','Play')}" onclick="event.stopPropagation();toggleVoiceMsg(this)">▶</button>
+   <span class="voice-dot"></span>
+   <div class="voice-disc-main"><div class="voice-wave" aria-hidden="true">${bars.map(h=>`<i style="--h:${h}px"></i>`).join('')}</div></div>
+   <span class="voice-time" data-voice-time>${Math.round(+m.duration||0)}s</span>
+   <button type="button" class="voice-speed" onclick="event.stopPropagation();cycleVoiceSpeed(this)">1×</button>
+   ${m.pending?`<span class="voice-time">Sending</span>`:''}
    <audio preload="none" src="${m.audio}" onloadedmetadata="voiceMsgMeta(this)" ontimeupdate="voiceMsgProgress(this)" onplay="voiceMsgState(this)" onpause="voiceMsgState(this)" onended="voiceMsgEnded(this)"></audio></div>
-   ${m.transcript?`<div class="voice-transcript">${esc(m.transcript)}</div>`:`<button type="button" class="voice-transcribe-btn" onclick="event.stopPropagation();transcribeVoice(this,${m.id})">${L('حوّل لنص','Transcribe','Transcribir')}</button>`}`;
+   ${m.transcript?`<div class="voice-transcript">${esc(m.transcript)}</div>`:`<button type="button" class="voice-transcribe-btn" onclick="event.stopPropagation();transcribeVoice(this,${m.id})">${L('حوّل لنص','Transcribe')}</button>`}`;
 }
+function cycleVoiceSpeed(btn){const a=btn.closest('[data-voice-msg]').querySelector('audio');const rates=[1,1.5,2];const i=(rates.indexOf(a.playbackRate)+1)%3;a.playbackRate=rates[i];btn.textContent=rates[i]+'×';}
 async function transcribeVoice(btn,mid){btn.disabled=true;btn.textContent=L('جارٍ التحويل…','Transcribing…','Transcribiendo…');
   try{const d=await post('/api/transcribe',{messageId:mid});
     const div=document.createElement('div');div.className='voice-transcript';div.textContent=d.transcript||'—';
@@ -15359,7 +15373,7 @@ function toggleVoiceMsg(btn){
 }
 function voiceMsgState(a){
   const wrap=a.closest('[data-voice-msg]');if(!wrap)return;
-  const ic=wrap.querySelector('[data-voice-icon]');if(ic)ic.innerHTML=a.paused?voicePlayIcon():voicePauseIcon();
+  const ic=wrap.querySelector('[data-voice-icon]');if(ic)ic.textContent=a.paused?'▶':'❚❚';
   const btn=wrap.querySelector('.voice-disc-btn');
   if(btn)btn.setAttribute('aria-label',a.paused?L('تشغيل الرسالة الصوتية','Play voice message','Reproducir mensaje de voz'):L('إيقاف الرسالة الصوتية','Pause voice message','Pausar mensaje de voz'));
 }
@@ -16187,78 +16201,68 @@ function openRoomKickList(roomId,cid){
 }
 async function recordVoice(target,id){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
-  toast('التسجيل الصوتي غير مدعوم في هذا المتصفح، جرّب متصفحًا حديثًا واسمح بالميكروفون');return;
-  }
-  let stream,recorder,chunks=[],started=0,timer=null,cancelled=false,starting=false;
-  openSheet(`<h3>رسالة صوتية ${icon('mic',18)}</h3>
-    <p class="muted" id="recStatus" style="line-height:1.8">اضغط بدء التسجيل واسمح بالميكروفون. الحد الأقصى 60 ثانية.</p>
-    <div style="text-align:center;font-size:calc(34px*var(--fs,1));margin:16px" id="recTime">0:00</div>
-    <div class="row"><button class="btn red grow" id="recStart">● بدء التسجيل</button>
-    <button class="btn primary grow" id="recStop" disabled>${L('إيقاف ومعاينة','Stop & preview','Detener y escuchar')}</button></div>
-    <button class="btn block" style="margin-top:10px" id="recCancel">إلغاء</button>`);
+    toast('التسجيل الصوتي غير مدعوم في هذا المتصفح');return;}
+  let stream,recorder,chunks=[],started=0,timer=null,cancelled=false,holding=false,startY=0;
+  openSheet(`<div class="hold-panel">
+    <div id="recTime" style="font-size:30px;font-weight:900;min-height:38px"></div>
+    <div id="recStatus" style="font-weight:800;color:#555">${L('اضغط مطوّلًا للتحدث','Hold to talk')}</div>
+    <button type="button" class="hold-mic" id="holdMic" aria-label="Hold to talk">${icon('mic',48)}</button>
+    <div id="recHint" class="muted">${L('اسحب لأسفل للحذف','Slide down to delete')}</div>
+    <button class="btn block" style="margin-top:14px" id="recCancel">${L('إلغاء','Cancel')}</button></div>`);
   const cleanup=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());};
-  $('#recCancel').onclick=()=>{cancelled=true;try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}cleanup();closeSheet();};
-  $('#recStart').onclick=async()=>{
-    if(starting||(recorder&&recorder.state!=='inactive'))return;
-    starting=true;$('#recStart').disabled=true;
+  const stopRec=()=>{try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}};
+  $('#recCancel').onclick=()=>{cancelled=true;stopRec();cleanup();closeSheet();};
+  const startRec=async()=>{
+    if(holding)return;holding=true;
     try{
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(!holding){cleanup();return;}
       const mime=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/x-m4a','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mpeg'].find(x=>{try{return MediaRecorder.isTypeSupported(x);}catch(e){return false;}});
       recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       recorder.onstop=async()=>{
-        cleanup();
-        if(cancelled)return;
+        cleanup();if(cancelled)return;
         const duration=Math.max(1,Math.round((Date.now()-started)/1000));
-        /* iPhone Safari's recorder.mimeType can carry parameters such as
-           "audio/mp4; codecs=mp4a.40.2"; keep only the canonical base type
-           (and never mislabel an MP4 recording as WebM) so the data URI is
-           accepted by the server and plays back on iPhone. */
-        const rawType=String(recorder.mimeType||mime||'').toLowerCase();
-        const baseType=rawType.split(';')[0].trim();
-        const blobType={'audio/x-m4a':'audio/mp4','audio/m4a':'audio/mp4','audio/mp3':'audio/mpeg','audio/x-wav':'audio/wav'}[baseType]||baseType||'audio/mp4';
+        const baseType=String(recorder.mimeType||mime||'').toLowerCase().split(';')[0].trim();
+        const blobType={'audio/x-m4a':'audio/mp4','audio/m4a':'audio/mp4','audio/mp3':'audio/mpeg'}[baseType]||baseType||'audio/mp4';
         const blob=new Blob(chunks,{type:blobType});
-    if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة، سجّل رسالة أقصر');closeSheet();return;}
-        const audio=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob);});
-        /* Preview before sending: play it back, delete it, re-record,
-           or send — nothing is sent until the send button is tapped. */
-        openSheet(`<h3>${L('معاينة الرسالة الصوتية','Voice preview','Escuchar grabación')} ${icon('mic',18)}</h3>
-          <p class="muted" style="line-height:1.8">${L('اسمعها قبل الإرسال، أو احذفها وسجّل من جديد.','Listen before sending, or delete and record again.','Escúchala antes de enviar, o bórrala y graba otra vez.')}</p>
-          <div style="display:flex;align-items:center;gap:10px;margin:16px 0">
-            <audio id="voicePreviewAudio" controls preload="auto" src="${audio}" style="flex:1;min-width:0"></audio>
-            <b>${duration} ${L('ثانية','sec','s')}</b>
-          </div>
-          <div class="row">
-            <button class="btn red grow" id="voicePreviewDelete">${icon('trash',16)} ${L('حذف','Delete','Borrar')}</button>
-            <button class="btn grow" id="voicePreviewRedo">${L('تسجيل من جديد','Re-record','Grabar de nuevo')}</button>
-            <button class="btn primary grow" id="voicePreviewSend">${icon('send',16)} ${L('إرسال','Send','Enviar')}</button>
-          </div>`);
-        const stopPreview=()=>{const a=$('#voicePreviewAudio');if(a){try{a.pause();}catch(e){}}};
-        $('#voicePreviewDelete').onclick=()=>{stopPreview();closeSheet();
-          toast(L('انحذفت الرسالة الصوتية','Voice message deleted','Grabación borrada'));};
-        $('#voicePreviewRedo').onclick=()=>{stopPreview();recordVoice(target,id);};
+        if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة');closeSheet();return;}
+        const audio=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob);});
+        openSheet(`<div class="voice-preview-bar">
+          <button type="button" class="btn red" id="voicePreviewDelete" aria-label="Delete">${icon('trash',20)}</button>
+          <button type="button" class="voice-play" id="voicePreviewPlay" style="background:#2ea6ff;color:#fff">▶</button>
+          <div class="voice-wave" style="flex:1">${[12,20,14,22,16,10,18,22,13,17,11,19].map(h=>`<i style="--h:${h}px;background:#2ea6ff88"></i>`).join('')}</div>
+          <b>${duration}s</b>
+          <button type="button" class="voice-send-blue" id="voicePreviewSend" aria-label="Send">➤</button>
+          <audio id="voicePreviewAudio" preload="auto" src="${audio}"></audio></div>`);
+        const pa=$('#voicePreviewAudio');
+        $('#voicePreviewPlay').onclick=e=>{if(pa.paused){pa.play();e.currentTarget.textContent='❚❚';}else{pa.pause();e.currentTarget.textContent='▶';}};
+        pa.onended=()=>{$('#voicePreviewPlay').textContent='▶';};
+        $('#voicePreviewDelete').onclick=()=>{pa.pause();closeSheet();toast(L('انحذفت','Deleted'));};
         $('#voicePreviewSend').onclick=async()=>{
-          stopPreview();
-          const q=quoteMsg;clearQuote();closeSheet();
+          pa.pause();const q=quoteMsg;clearQuote();closeSheet();
           if(chatState&&chatState.target===target&&chatState.id===id){
-            try{await sendChatPayload({type:'audio',audio,duration,quoteId:q?q.id:null},
-              {type:'audio',body:'رسالة صوتية',audio,duration});}catch(e){}
+            try{await sendChatPayload({type:'audio',audio,duration,quoteId:q?q.id:null},{type:'audio',body:'رسالة صوتية',audio,duration,pending:true});}catch(e){}
           }else{
             try{await post(chatEndpoint(target,id),{type:'audio',audio,duration,quoteId:q?q.id:null,communityId:target==='dm'?(dmContext?dmContext.cid:undefined):undefined});
-              toast(L('انرسلت الرسالة الصوتية','Voice message sent','Grabación enviada'));
+              toast(L('انرسلت','Sent'));
               if(target==='room')openRoom(id,isCommunityLocked()?lockedCommunityId:(curComm?curComm.id:null));else if(target==='group')openPrivateGroup(id);else openDM(id,dmContext);
             }catch(e){toast(e.message);}
-          }
-        };
+          }};
       };
       started=Date.now();recorder.start();
-   $('#recStart').disabled=true;$('#recStop').disabled=false;$('#recStatus').textContent=L('جارٍ التسجيل… اضغط إيقاف ومعاينة عند الانتهاء.','Recording… tap Stop & preview when done.','Grabando… toca Detener y escuchar al terminar.');
-      timer=setInterval(()=>{if(!document.getElementById('recTime')){cancelled=true;try{if(recorder.state!=='inactive')recorder.stop();}catch(e){}cleanup();return;}const sec=Math.floor((Date.now()-started)/1000);
-    const el=$('#recTime');if(el)el.textContent='0:'+String(sec).padStart(2,'0');
-        if(sec>=60&&recorder.state!=='inactive')recorder.stop();},250);
-  }catch(e){cleanup();toast('ما قدرنا نوصل للميكروفون. اسمح بالميكروفون من إعدادات المتصفح وحاول مرة ثانية.');}
+      const hm=$('#holdMic');if(hm)hm.classList.add('rec');
+      $('#recStatus').textContent=L('اترك للإرسال','Release to send');
+      timer=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);
+        const el=$('#recTime');if(el)el.textContent='0:'+String(sec).padStart(2,'0');
+        if(sec>=60)stopRec();},200);
+    }catch(e){holding=false;cleanup();toast('اسمح بالميكروفون وحاول مرة ثانية');}
   };
-  $('#recStop').onclick=()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();};
+  const hm=$('#holdMic');
+  hm.addEventListener('pointerdown',e=>{e.preventDefault();startY=e.clientY;hm.setPointerCapture(e.pointerId);startRec();});
+  hm.addEventListener('pointermove',e=>{if(holding&&e.clientY-startY>70){cancelled=true;holding=false;stopRec();cleanup();closeSheet();toast(L('انحذفت','Deleted'));}});
+  const release=()=>{if(!holding)return;holding=false;const b=$('#holdMic');if(b)b.classList.remove('rec');stopRec();};
+  hm.addEventListener('pointerup',release);hm.addEventListener('pointercancel',release);
 }
 /* ===== معلومات وإعدادات غرفة الدردشة ===== */
 let roomInfoData=null;
