@@ -3573,11 +3573,12 @@ function followUserView(uid,meId,cid,followedAt){
   const u=userById(uid); if(!u)return null;
   const m=cid?memberOf(uid,cid):null;
   const member=m&&m.status!=='banned'?m:null;
+  const bannedMask=bannedMaskedFor(uid,cid,meId);
   const reset=!!(member&&member.profileReset),resetName=reset&&!member.localName;
   const hide=profileHideOf(member),applyHide=!!hide&&meId!==u.id;
   const hideName=applyHide&&hide.name,hideAvatar=applyHide&&hide.avatar;
   return {id:u.id,name:hideName?'عضو':(reset?(member.localName||'عضو مخالف'):u.name),localName:hideName?'':(member?(member.localName||(reset?'عضو مخالف':'')):''),username:(hideName||resetName)?'':u.username,
-    avatar:hideAvatar?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
+    avatar:(hideAvatar||bannedMask)?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
     frame:(reset||bannedMask)?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),isTestBot:!!u.isTestBot,
     isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
@@ -3629,7 +3630,7 @@ function memberView(m,meId){
     cover:(hideBg||reset)?'':u.cover,bg:(hideBg||reset)?'':u.bg,
     bio:reset?(m.bio||''):u.bio,title:reset?(m.title||''):u.title,music:reset?(m.music||''):u.music,
     note:reset?(m.note||{text:'',color:'#ffffff'}):u.note,color:reset?'#7c5cff':u.color,
-    accent:reset?(m.accent||'#7c5cff'):u.accent,frame:reset?'none':visibleFrame(u,u.frame),
+    accent:reset?(m.accent||'#7c5cff'):u.accent,frame:(reset||bannedMask)?'none':visibleFrame(u,u.frame),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),badges:reset?(m.badges||[]):u.badges,
     gallery:(reset||hideAvatar||hideBg)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
     online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:state.memberships.filter(x=>x.invitedBy===u.id).length,inviteCountVisible:u.inviteCountVisible!==false,
