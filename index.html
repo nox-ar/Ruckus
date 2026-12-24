@@ -12674,7 +12674,7 @@ function renderRoomCreate(){
       <button class="ed-headbtn" onclick="createRoomSubmit()">${L('إنشاء','Create')}</button></div>
     <div class="rc-cover" style="${RC.cover?`background-image:linear-gradient(180deg,#00000022,#00000055),url(${RC.cover})`:''}"
       onclick="pickImage(img=>{RC.cover=img;renderRoomCreate();},900)">
-      <span class="rc-change">${icon('camera',17)} ${L('تغيير الغلاف','Change the cover')}</span></div>
+      <span class="rc-change">${icon('camera',17)} ${RC.cover?L('تغيير الغلاف','Change the cover'):L('أضف غلافًا (مطلوب)','Add a cover (required)')}</span></div>
     <div class="rc-field"><input placeholder="${L('العنوان','Title')}" value="${esc(RC.name)}" maxlength="40"
       oninput="RC.name=this.value"></div>
     <div class="rc-field"><textarea rows="5" style="margin:0" maxlength="4000"
@@ -12687,6 +12687,7 @@ function renderRoomCreate(){
    </div></div>`;
 }
 async function createRoomSubmit(){
+  if(!RC.cover){toast(L('غلاف الدردشة العامة مطلوب — أضف صورة غلاف أولًا','A cover is required — add a cover image first'));return;}
   if(!RC.name.trim()){toast(L('عنوان الغرفة مطلوب','Chat title is required'));return;}
   try{
     const d=await post(`/api/communities/${RC.cid}/rooms`,{name:RC.name.trim(),
