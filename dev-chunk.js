@@ -531,7 +531,7 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="rankgrants">
      <h2>${icon('crown',18)} ${L('العلامة وCoordinator','App badge & Coordinator','Insignia y Coordinator')}</h2>
-     <p>${L('أربعة أشياء تُمنح وتُشال باليوزر: علامة Ruckus تحت الصورة، وCoordinator لكل مجتمع رسمي (AR وEN وES). حد Coordinator مسؤولان لكل مجتمع رسمي، وصلاحياته صلاحيات قائد داخل مجتمعه.','Four marks granted and removed by username: the Ruckus badge under the avatar, and Coordinator for each official forum (AR, EN, ES). Max two Coordinators per official forum, with leader powers inside it.','Cuatro insignias por usuario: Ruckus bajo el avatar y Coordinator AR, EN y ES. Máximo dos por foro oficial.')}</p>
+     <p>${L('خمسة أشياء تُمنح وتُشال باليوزر: علامة Ruckus البنفسجية والوردية تحت الصورة، وCoordinator لكل مجتمع رسمي (AR وEN وES) تحت الاسم. حد Coordinator مسؤولان لكل مجتمع رسمي، وصلاحياته صلاحيات قائد داخل مجتمعه.','Five marks granted and removed by username: the purple and pink Ruckus badges under the avatar, and Coordinator for each official forum (AR, EN, ES) under the name. Max two Coordinators per official forum, with leader powers inside it.','Cuatro insignias por usuario: Ruckus bajo el avatar y Coordinator AR, EN y ES. Máximo dos por foro oficial.')}</p>
      ${(()=>{
        const rg=d.rankGrants||{appBadge:[],coordinators:{}};
        const block=(kind,title,holders)=>`
@@ -543,6 +543,7 @@ function renderDeveloperSettings(){
          <button class="dev-btn gold" onclick="devRankGrant('${kind}',true)">${L('منح','Grant','Dar')}</button>
        </div>`;
        return block('app-badge',L('علامة Ruckus تحت الصورة','Ruckus badge under avatar','Insignia Ruckus'),rg.appBadge)
+         +block('app-badge-pink',L('علامة Ruckus الوردية تحت الصورة','Pink Ruckus badge under avatar','Insignia Ruckus rosa'),rg.appBadgePink)
          +block('coordinator-ar','Coordinator AR',(rg.coordinators||{}).ar)
          +block('coordinator-en','Coordinator EN',(rg.coordinators||{}).en)
          +block('coordinator-es','Coordinator ES',(rg.coordinators||{}).es);
@@ -1066,7 +1067,7 @@ async function devRestoreRoleTrial(){
 async function devRankGrant(kind,enabled,username){
   const user=(username||(($('#devRankUser-'+kind)||{}).value)||'').trim();
   if(!user){toast(L('اكتب اليوزر أولًا','Enter the username first','Escribe el usuario'));return;}
-  const label={'app-badge':L('علامة Ruckus','Ruckus badge','insignia Ruckus'),'coordinator-ar':'Coordinator AR','coordinator-en':'Coordinator EN','coordinator-es':'Coordinator ES'}[kind]||kind;
+  const label={'app-badge':L('علامة Ruckus','Ruckus badge','insignia Ruckus'),'app-badge-pink':L('علامة Ruckus الوردية','Pink Ruckus badge','insignia Ruckus rosa'),'coordinator-ar':'Coordinator AR','coordinator-en':'Coordinator EN','coordinator-es':'Coordinator ES'}[kind]||kind;
   if(!confirm((enabled?L('تأكيد منح ','Confirm granting ','Confirmar dar '):L('تأكيد إزالة ','Confirm removing ','Confirmar quitar '))+label+(enabled?L(' إلى ',' to ',' a '):L(' من ',' from ',' de '))+user+'؟'))return;
   try{
     const d=await post('/api/developer/rank-grants',{kind,enabled,username:user});
