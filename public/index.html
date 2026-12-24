@@ -346,6 +346,7 @@ html.ruckus-test .official-chip{background:linear-gradient(135deg,#f5c542,#eab30
 @keyframes checkinPress{0%{transform:scale(1)}35%{transform:scale(.88) rotate(-2deg)}65%{transform:scale(1.1) rotate(1.5deg)}100%{transform:scale(1)}}
 @keyframes checkinShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
 .comm-checkin-done{position:relative;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;flex:none;box-shadow:0 5px 14px #16a34a66}
+.comm-checkin-done .ui-icon{color:#fff!important}
 .comm-checkin-done.pop{animation:checkinPop .65s cubic-bezier(.22,.9,.3,1.35)}
 .comm-checkin-done.pop::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid #4ade80;animation:checkinRing .8s ease-out forwards}
 @keyframes checkinPop{0%{transform:scale(.2);opacity:0}45%{transform:scale(1.45);opacity:1}70%{transform:scale(.9)}100%{transform:scale(1)}}
@@ -10411,7 +10412,7 @@ async function doCheckin(id,btn){
       doneEl=document.createElement('span');
       doneEl.className='comm-checkin-done pop';
       doneEl.title=L('حضرت','Checked in');doneEl.setAttribute('aria-label',L('حضرت','Checked in'));
-      doneEl.innerHTML=icon('check',17);
+      doneEl.innerHTML=icon('check',17,'#ffffff');
       btn.replaceWith(doneEl);
       /* The check pops where the button was (above the name), then glides
          down to sit beside the community name, as it used to. */
@@ -12284,7 +12285,7 @@ function renderQuizEditor(){
        <span class="num">${i+1}.</span>
        <button type="button" class="grow" style="text-align:start;color:inherit;font-size:calc(14px*var(--fs,1))" onclick="ED.qIndex=${i};renderRichEditor()">
          ${q.text.trim()?esc(q.text):`<span style="color:#a8a8b5">${L('سؤال','Question')}</span>`}
-         ${quizComplete(q)?`<span class="done"> ${icon('check',15)}</span>`:''}</button>
+         ${quizComplete(q)?`<span class="done"> ${icon('check',15,'#ffffff')}</span>`:''}</button>
        <button type="button" onclick="edQMove(${i},-1)" aria-label="up">↑</button>
        <button type="button" onclick="edQMove(${i},1)" aria-label="down">↓</button>
        ${d.quizQuestions.length>1?`<button type="button" style="color:#e5484d" onclick="edQDelete(${i})">${icon('trash',16)}</button>`:''}
@@ -13043,7 +13044,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
-      <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15)}</span>`:''}</div></div>
+      <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15,'#ffffff')}</span>`:''}</div></div>
       ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="width:auto;height:auto;max-width:72px;max-height:88px;object-fit:contain;background:transparent;border-radius:0"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
@@ -14267,7 +14268,7 @@ function pgPickerRows(q){
   if(!list.length)return `<p class="muted" style="text-align:center;padding:18px;line-height:1.9">${st.users.length?L('لا نتائج','No results','Sin resultados'):L('ما عندك أصدقاء أو متابعين بعد — القروب الخاص لهم بس','No friends or followers yet — private groups are for them only','Aún no tienes amigos ni seguidores')}</p>`;
   return list.map(u=>`<button class="mrow" onclick="togglePgPick(${u.id})">${avatar(u,42)}
     <span class="grow"><b>${esc(memberDisplayName(u))}</b>${nameBadge(u)}<br><span class="muted">${u.friend?L('صديق','Friend','Amigo'):L('متابع','Follower','Seguidor')} • ${esc(u.username||'')}</span></span>
-    <span style="width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;${st.selected.has(u.id)?'background:#22c55e;color:#fff':'border:2px solid #cbd5e1;color:transparent'}">${icon('check',15)}</span></button>`).join('');
+    <span style="width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;${st.selected.has(u.id)?'background:#22c55e;color:#fff':'border:2px solid #cbd5e1;color:transparent'}">${icon('check',15,'#ffffff')}</span></button>`).join('');
 }
 function filterPgPicker(q){const el=$('#pgList');if(el)el.innerHTML=pgPickerRows(q);}
 function togglePgPick(id){
