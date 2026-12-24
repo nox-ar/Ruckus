@@ -2390,11 +2390,11 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
 .voice-play{width:38px;height:38px;border-radius:50%;background:#fff;color:#2ea6ff;border:none;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
 .voice-speed{background:#ffffff33;color:#fff;border:none;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;cursor:pointer;flex:none}
 .voice-dot{width:9px;height:9px;border-radius:50%;background:#fff;flex:none}
-.hold-panel{background:#fff;color:#111;text-align:center;padding:26px 18px calc(22px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
-.hold-mic{width:104px;height:104px;border-radius:50%;background:#22c55e;color:#fff;border:none;font-size:44px;display:flex;align-items:center;justify-content:center;margin:20px auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 12px 30px #22c55e55}
+.hold-panel{background:#fff;color:#111;text-align:center;padding:13px 12px calc(11px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;margin:-8px -7px -20px}
+.hold-mic{width:56px;height:56px;border-radius:50%;background:#22c55e;color:#fff;border:none;display:flex;align-items:center;justify-content:center;margin:10px auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 12px 30px #22c55e55}
 .hold-mic.rec{transform:scale(1.12);background:#16a34a}
-.voice-preview-bar{display:flex;align-items:center;gap:12px;background:#fff;color:#111;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #0003}
-.voice-send-blue{width:46px;height:46px;border-radius:50%;background:#2ea6ff;color:#fff;border:none;flex:none;font-size:19px;cursor:pointer}
+.voice-preview-bar{display:flex;align-items:center;gap:7px;background:#fff;color:#111;border-radius:12px;padding:7px 9px;box-shadow:0 8px 30px #0003;margin:-8px -7px -18px}.voice-preview-bar .voice-wave{height:14px}.voice-preview-del{width:30px;height:30px;border-radius:50%;background:#e5484d;color:#fff;border:none;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}.voice-preview-play{width:30px;height:30px;border-radius:50%;background:#1e88e5;color:#fff;border:none;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+.voice-send-blue{width:30px;height:30px;border-radius:50%;background:#1e88e5;color:#fff;border:none;flex:none;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .playing-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:66px;border-radius:8px;background:#fff;color:#222;font-weight:900;font-size:calc(17px*var(--fs,1));box-shadow:0 3px 9px #0007;cursor:pointer;border:2px solid transparent}
 .playing-card.red{color:#d92d20}.playing-card.sel{border-color:#22c55e;transform:translateY(-7px)}
 .playing-card:disabled{opacity:.45;cursor:default}
@@ -16272,11 +16272,11 @@ async function recordVoice(target,id){
     toast('التسجيل الصوتي غير مدعوم في هذا المتصفح');return;}
   let stream,recorder,chunks=[],started=0,timer=null,cancelled=false,holding=false,startY=0;
   openSheet(`<div class="hold-panel">
-    <div id="recTime" style="font-size:30px;font-weight:900;min-height:38px"></div>
-    <div id="recStatus" style="font-weight:800;color:#555">${L('اضغط مطوّلًا للتحدث','Hold to talk')}</div>
-    <button type="button" class="hold-mic" id="holdMic" aria-label="Hold to talk">${icon('mic',48)}</button>
-    <div id="recHint" class="muted">${L('اسحب لأسفل للحذف','Slide down to delete')}</div>
-    <button class="btn block" style="margin-top:14px" id="recCancel">${L('إلغاء','Cancel')}</button></div>`);
+    <div id="recTime" style="font-size:17px;font-weight:900;min-height:21px"></div>
+    <div id="recStatus" style="font-weight:800;color:#555;font-size:13px">${L('اضغط مطوّلًا للتحدث','Hold to talk')}</div>
+    <button type="button" class="hold-mic" id="holdMic" aria-label="Hold to talk">${icon('mic',28,'#ffffff')}</button>
+    <div id="recHint" class="muted" style="font-size:12px">${L('اسحب لأسفل للحذف','Slide down to delete')}</div>
+    <button class="btn block" style="margin-top:8px;padding:7px;font-size:13px" id="recCancel">${L('إلغاء','Cancel')}</button></div>`);
   const cleanup=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());};
   const stopRec=()=>{try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}};
   $('#recCancel').onclick=()=>{cancelled=true;stopRec();cleanup();closeSheet();};
@@ -16297,10 +16297,10 @@ async function recordVoice(target,id){
         if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة');closeSheet();return;}
         const audio=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob);});
         openSheet(`<div class="voice-preview-bar">
-          <button type="button" class="btn red" id="voicePreviewDelete" aria-label="Delete">${icon('trash',20)}</button>
-          <button type="button" class="voice-play" id="voicePreviewPlay" style="background:#2ea6ff;color:#fff">▶</button>
-          <div class="voice-wave" style="flex:1">${[12,20,14,22,16,10,18,22,13,17,11,19].map(h=>`<i style="--h:${h}px;background:#2ea6ff88"></i>`).join('')}</div>
-          <b>${duration}s</b>
+          <button type="button" class="voice-preview-del" id="voicePreviewDelete" aria-label="Delete">${icon('trash',16,'#ffffff')}</button>
+          <button type="button" class="voice-preview-play" id="voicePreviewPlay" aria-label="Play">▶</button>
+          <div class="voice-wave" style="flex:1">${[6,10,7,11,8,5,9,11,7,9,6,10].map(h=>`<i style="--h:${h}px;background:#1e88e5"></i>`).join('')}</div>
+          <b style="font-size:12px">${duration}s</b>
           <button type="button" class="voice-send-blue" id="voicePreviewSend" aria-label="Send">➤</button>
           <audio id="voicePreviewAudio" preload="auto" src="${audio}"></audio></div>`);
         const pa=$('#voicePreviewAudio');
