@@ -1006,7 +1006,7 @@ function normalize(){
   // agent (one per community) > leaders > curators > members.
   // Legacy data had a single leader (the creator/owner): that leader
   // becomes the community agent, any other leaders stay leaders.
-  state.users.forEach(u=>{u.pushSubs=sanitizePushSubs(u.pushSubs);u.pushPrefs=sanitizePushPrefs(u.pushPrefs);});
+  state.users.forEach(u=>{u.pushSubs=sanitizePushSubs(u.pushSubs);u.fcmTokens=sanitizeFcmTokens(u.fcmTokens);u.pushPrefs=sanitizePushPrefs(u.pushPrefs);});
   state.memberships.forEach(m=>{m.notifyPrefs=sanitizeNotifyPrefs(m);m.notifyMuted=m.notifyPrefs.all===false;});
   state.users.forEach(u=>{u.devRoleTrials=(u.devRoleTrials&&typeof u.devRoleTrials==='object'&&!Array.isArray(u.devRoleTrials))?u.devRoleTrials:{};});
   for(const c of state.communities){
@@ -5165,6 +5165,81 @@ function sanitizePushSubs(raw){
   }
   return out;
 }
+function sanitizeFcmTokens(raw){
+  if(!Array.isArray(raw))return [];
+  const seen=new Set(),out=[];
+  for(const x of raw){
+    const token=typeof x==='string'?x:(x&&typeof x.token==='string'?x.token:'');
+    if(token.length<20||token.length>4096||/[\s]/.test(token)||seen.has(token))continue;
+    seen.add(token);
+    out.push({token,platform:['android','ios'].includes(x&&x.platform)?x.platform:'android',
+      createdAt:+(x&&x.createdAt)||0,ua:String((x&&x.ua)||'').slice(0,160)});
+    if(out.length>=10)break;
+  }
+  return out;
+}
+/* Firebase Cloud Messaging (native app Push). Credentials live only in
+   Render env: FIREBASE_SERVICE_ACCOUNT_JSON (the whole service-account
+   JSON), or FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL +
+   FIREBASE_PRIVATE_KEY. FCM_API_URL / FIREBASE_TOKEN_URL allow local
+   mocks in tests. Without credentials FCM is simply off and Web Push
+   keeps working exactly as before. */
+function firebaseServiceAccount(){
+  const raw=(process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim();
+  if(raw){try{const j=JSON.parse(raw);
+    if(j.project_id&&j.client_email&&j.private_key)
+      return {projectId:j.project_id,clientEmail:j.client_email,privateKey:j.private_key};
+  }catch(e){console.error('FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON');}}
+  const projectId=(process.env.FIREBASE_PROJECT_ID||'').trim();
+  const clientEmail=(process.env.FIREBASE_CLIENT_EMAIL||'').trim();
+  const privateKey=(process.env.FIREBASE_PRIVATE_KEY||'').replace(/\\n/g,'\n').trim();
+  if(projectId&&clientEmail&&privateKey)return {projectId,clientEmail,privateKey};
+  return null;
+}
+const fcmEnabled=()=>!!firebaseServiceAccount();
+let fcmAccessToken={value:'',exp:0};
+async function fcmToken(){
+  if(fcmAccessToken.value&&fcmAccessToken.exp>now()+60000)return fcmAccessToken.value;
+  const sa=firebaseServiceAccount();if(!sa)throw new Error('fcm not configured');
+  const iat=Math.floor(now()/1000);
+  const head=b64url(JSON.stringify({alg:'RS256',typ:'JWT'}));
+  const body=b64url(JSON.stringify({iss:sa.clientEmail,sub:sa.clientEmail,
+    aud:'https://oauth2.googleapis.com/token',iat,exp:iat+3600,
+    scope:'https://www.googleapis.com/auth/firebase.messaging'}));
+  const sig=crypto.sign('sha256',Buffer.from(head+'.'+body),sa.privateKey);
+  const assertion=head+'.'+body+'.'+b64url(sig);
+  const r=await fetch(process.env.FIREBASE_TOKEN_URL||'https://oauth2.googleapis.com/token',{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion}),
+    signal:AbortSignal.timeout(10000)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.access_token)throw new Error('fcm oauth '+r.status);
+  fcmAccessToken={value:d.access_token,exp:now()+(+d.expires_in||3600)*1000};
+  return fcmAccessToken.value;
+}
+async function sendPushToFcm(user,entry,payload,urgency){
+  const sa=firebaseServiceAccount();if(!sa)return false;
+  try{
+    const access=await fcmToken();
+    const base=(process.env.FCM_API_URL||'https://fcm.googleapis.com').replace(/\/$/,'');
+    const data={};for(const k of ['type','category','link','tag','url'])
+      data[k]=String(payload[k]||'');
+    data.communityId=payload.communityId?String(payload.communityId):'';
+    data.path=payload.url||'/';
+    const r=await fetch(base+'/v1/projects/'+encodeURIComponent(sa.projectId)+'/messages:send',{
+      method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},
+      body:JSON.stringify({message:{token:entry.token,
+        notification:{title:payload.title,body:payload.body},
+        data,android:{priority:urgency==='high'?'HIGH':'NORMAL',ttl:'86400s',
+          notification:{tag:payload.tag,channel_id:'ruckus_default'}}}}),
+      signal:AbortSignal.timeout(10000)});
+    if(r.status===404||r.status===410){
+      user.fcmTokens=(user.fcmTokens||[]).filter(x=>x.token!==entry.token);
+      try{save();}catch(e){}
+    }
+    return r.ok;
+  }catch(e){return false;}
+}
 function pushCategoryOf(type){
   if(type==='mention')return 'mentions';
   if(['dm','room-message','reply'].includes(type))return 'messages';
@@ -5288,7 +5363,8 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
     if(communityId&&!opts.forcePush){const m=state.memberships.find(x=>x.userId===toId&&x.communityId===communityId&&isActiveMembership(x));
       if(m){const np=sanitizeNotifyPrefs(m),grp=notifyGroupOf(type);
         if(np.all===false||(grp&&np[grp]===false)){result.skipped='community-off';return result;}}}
-    if(!(user.pushSubs||[]).length){result.skipped='no-subscription';return result;}
+    const fcmTokens=fcmEnabled()?sanitizeFcmTokens(user.fcmTokens):[];
+    if(!(user.pushSubs||[]).length&&!fcmTokens.length){result.skipped='no-subscription';return result;}
     result.eligible=true;
     const pushIcon=normalizePushIcon(opts.pushIcon);
     const pushBadge=normalizePushIcon(opts.pushBadge);
@@ -5297,9 +5373,11 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
       tag:String(opts.pushTag||(cat+':'+(link||communityId||''))).slice(0,120),
       url:'/?push=1'+(link?'&pushLink='+encodeURIComponent(link):'')+(communityId?'&pushCid='+communityId:'')};
     const urgency=opts.urgency||((cat==='messages'||cat==='mentions'||cat==='invites')?'high':'normal');
-    const subs=user.pushSubs.slice();
-    result.attempted=subs.length;
-    const outcomes=await Promise.all(subs.map(sub=>sendPushToSub(user,sub,payload,urgency).catch(()=>false)));
+    const subs=(user.pushSubs||[]).slice();
+    result.attempted=subs.length+fcmTokens.length;
+    const outcomes=await Promise.all([
+      ...subs.map(sub=>sendPushToSub(user,sub,payload,urgency).catch(()=>false)),
+      ...fcmTokens.map(entry=>sendPushToFcm(user,entry,payload,urgency).catch(()=>false))]);
     result.accepted=outcomes.filter(Boolean).length;
     result.failed=result.attempted-result.accepted;
     return result;
@@ -6334,7 +6412,7 @@ async function api(req,res,url){
   }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled()},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled()},{'Cache-Control':'no-store'});
   }
   if(route==='pixabay'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
@@ -7425,7 +7503,7 @@ async function redisCmd(cmd){
   if(route==='push/config'&&method==='GET'){
     if(needAuth())return;
     return send(res,200,{publicKey:vapidKeys().publicKey,prefs:sanitizePushPrefs(me.pushPrefs),
-      subscriptions:(me.pushSubs||[]).length,categories:PUSH_CATEGORIES});
+      subscriptions:(me.pushSubs||[]).length,fcm:fcmEnabled(),fcmTokens:(me.fcmTokens||[]).length,categories:PUSH_CATEGORIES});
   }
   if(route==='push/subscribe'&&method==='POST'){
     if(needAuth())return;
@@ -7442,6 +7520,21 @@ async function redisCmd(cmd){
     const endpoint=String(body.endpoint||'');
     me.pushSubs=(me.pushSubs||[]).filter(x=>x.endpoint!==endpoint);
     await persistNow();return send(res,200,{ok:true,subscriptions:me.pushSubs.length});
+  }
+  if(route==='push/fcm-token'&&method==='POST'){
+    if(needAuth())return;
+    const cleanTokens=sanitizeFcmTokens([{token:body.token,platform:body.platform,
+      createdAt:now(),ua:String(req.headers['user-agent']||'').slice(0,160)}]);
+    if(!cleanTokens.length)return send(res,400,{error:'توكن الإشعارات غير صالح'});
+    state.users.forEach(u=>{if(u.id!==me.id&&u.fcmTokens)u.fcmTokens=u.fcmTokens.filter(x=>x.token!==cleanTokens[0].token);});
+    me.fcmTokens=sanitizeFcmTokens([...(me.fcmTokens||[]).filter(x=>x.token!==cleanTokens[0].token),cleanTokens[0]]);
+    await persistNow();return send(res,200,{ok:true,tokens:me.fcmTokens.length,fcm:fcmEnabled()});
+  }
+  if(route==='push/fcm-token'&&method==='DELETE'){
+    if(needAuth())return;
+    const token=String(body.token||'');
+    me.fcmTokens=(me.fcmTokens||[]).filter(x=>x.token!==token);
+    await persistNow();return send(res,200,{ok:true,tokens:me.fcmTokens.length});
   }
   if(route==='push/prefs'&&method==='POST'){
     if(needAuth())return;
@@ -11578,6 +11671,7 @@ function privacyPage(lang){
       ['Visit analytics (Cloudflare Web Analytics)','We use Cloudflare Web Analytics to count visits and see which pages are used, in aggregate. It does not use cookies and we do not use it to identify you or for advertising.'],
       ['Product analytics (PostHog)','We use PostHog (EU region) to understand which pages and features are used, in aggregate. Autocapture and session recording are off, and we do not use it for advertising.'],
       ['Search (Algolia)','Community and member search is powered by Algolia. We index public community names, descriptions, topics and member names/usernames with their language section so search is fast; hidden communities are only searchable by their members. Your search words are sent to Algolia. We do not send your email, password or private messages.'],
+      ['Phone notifications (Firebase Cloud Messaging)','In the Android app, push notifications are delivered through Firebase Cloud Messaging. We store your device notification token on your account and send Firebase the notification title and text (for example a mention or a private-message alert) only to deliver it to your phone. Turning notifications off in the app removes the token.'],
       ['Free images (Pixabay)','When you search free images inside the app, your search words are sent to Pixabay to fetch matching pictures. Pixabay does not receive your account details.'],
       ['Voice transcription (Deepgram)','When you tap convert-to-text on a voice message, that audio is sent to Deepgram to transcribe it, and the text is saved on the message.'],
       ['Image storage (Cloudflare R2)','Member images may be stored on Cloudflare R2 to serve them faster.'],
@@ -11599,6 +11693,7 @@ function privacyPage(lang){
       ['تسجيل الدخول بقوقل','إذا تابعت باستخدام Google، قوقل يشاركنا اسمك وإيميلك وصورة بروفايلك ومعرّف حساب قوقل (sub). نستخدمها فقط لإنشاء حسابك في Saudimino أو ربط قوقل بحسابك الموجود بنفس الإيميل الموثق، ولعرض اسمك وصورتك. ما يوصلنا كلمة مرور قوقل، وما نوصل لبريدك في Gmail أو ملفاتك في Drive أو جهات اتصالك أو أي بيانات قوقل ثانية.'],
       ['التواصل والبلاغات','الرسائل اللي ترسلها من صفحة التواصل والبلاغات (النوع والعنوان والتفاصيل وصورة اختيارية وإيميل الرد) تنحفظ عشان فريق الموقع يراجعها ويرد، وتوصل لإيميل الموقع عبر Brevo. الرد يوصلك على إيميل الرد ويظهر داخل التطبيق.'],
       ['البحث (Algolia)','بحث المجتمعات والأعضاء يعمل عبر Algolia. نفهرس أسماء المجتمعات العامة ووصفها ومواضيعها وأسماء الأعضاء ومعرّفاتهم مع قسم اللغة عشان يكون البحث سريعًا؛ والمجتمعات المخفية ما يبحث عنها إلا أعضاؤها. كلمات بحثك تنرسل لـAlgolia، وما نرسل إيميلك أو كلمة مرورك أو رسائلك الخاصة.'],
+      ['إشعارات الجوال (Firebase)','في تطبيق الأندرويد توصل إشعارات Push عبر Firebase Cloud Messaging. نخزن توكن إشعارات جهازك على حسابك ونرسل لـFirebase عنوان الإشعار ونصه (مثل منشن أو تنبيه رسالة خاصة) فقط عشان يوصله لجوالك. إيقاف الإشعارات من التطبيق يحذف التوكن.'],
       ['صور مجانية (Pixabay)','إذا بحثت عن صور مجانية داخل التطبيق، كلمات بحثك تنرسل لـPixabay عشان يجيب صور مطابقة. Pixabay ما يستلم بيانات حسابك.'],
       ['تحويل الصوت لنص (Deepgram)','إذا ضغطت حوّل لنص على رسالة صوتية، الصوت ينرسل لـDeepgram لتحويله وينحفظ النص على الرسالة.'],
       ['تخزين الصور (Cloudflare R2)','صور الأعضاء ممكن تنحفظ على Cloudflare R2 لتقديمها أسرع.'],
