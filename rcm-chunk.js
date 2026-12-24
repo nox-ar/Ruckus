@@ -147,7 +147,7 @@ function studioDashboardHtml(c,d){
   const openReports=(d.reports||[]).filter(r=>r.status==='open').length;
   const link=location.origin+'/c/'+(c.slug||'');
   const steps=[
-   [!!(c.cover||c.banner),L('أضف صورة غلاف','Add a cover image'),'identity'],
+   [!!c.cover,L('أضف صورة غلاف','Add a cover image'),'identity'],
    [!!c.logo,L('أضف شعار المجتمع','Add the community logo'),'identity'],
    [!!(c.color),L('أكمل ثيم مجتمعك','Complete your theme'),'identity'],
    [!!((c.topics||[]).length||c.category),L('أضف مواضيع لمجتمعك','Add topics to your community'),'genTopics'],
@@ -210,7 +210,7 @@ function studioCustomizeHtml(c,d){
   <div class="studio-rows">
     ${studioRowHtml(c.id,'commIcon',L('أيقونة المجتمع','Community icon'),L('المقاس المعتمد','Adopted size'),0,'1024×1024')}
     ${studioRowHtml(c.id,'commCover',L('صورة الغلاف','Cover image'),L('صورة بداية المجتمع','Community start image'),0,'900×1600')}
-    ${studioRowHtml(c.id,'theme',L('بانر المجتمع','Community banner'),L('البانرات والتدرج','Banners & gradient'),0,'1600×900')}
+    ${studioRowHtml(c.id,'theme',L('بانر استكشاف','Explore banner'),L('البانرات والتدرج','Banners & gradient'),0,'1600×900')}
     ${studioRowHtml(c.id,'theme',L('الثيم','Theme'),L('لون الثيم والخلفيتان والشعار','Theme color, backgrounds & logo'))}
   </div>
   <button class="studio-row studio-row-gold" onclick="openLeaderStudio(${c.id},'designSizes')">
@@ -1779,7 +1779,7 @@ async function openLeaderStudio(cid,tabName,nav){
     <div class="dsizes-head">${L('المجتمع','Community')}</div>
     ${S(L('أيقونة المجتمع','Community icon'),L('أيقونة المجتمع في كل مكان','The community icon everywhere'),'1024×1024','1:1','#2ea6ff',34,34)}
     ${S(L('صورة الغلاف','Cover image'),L('صورة بداية المجتمع','Community start image'),'900×1600','9:16','#ec4899',20,36)}
-    ${S(L('بانر الرأس','Header banner'),L('أعلى صفحة المجتمع واستكشف','Top of the community page & Explore'),'1600×900','16:9','#f59e0b',40,23)}
+    ${S(L('بانر استكشاف','Explore banner'),L('يظهر في استكشاف فقط، لا داخل المجتمع','Shows on Explore only, never inside the community'),'1600×900','16:9','#f59e0b',40,23)}
     ${S(L('بانر البطاقة','Card banner'),L('بطاقة المجتمع في القوائم واستكشف','Community card in lists & Explore'),'1000×1500','2:3','#14b8a6',24,36)}
     ${S(L('بانر المعلومات','Info banner'),L('خلفية صفحة معلومات المجتمع','Background of the community info page'),'900×1600','9:16','#a855f7',20,36)}
     <div class="dsizes-head">${L('الثيم','Theme')}</div>
@@ -1829,7 +1829,7 @@ async function openLeaderStudio(cid,tabName,nav){
     </div>
     ${studioGroupHead(L('البانرات والتدرج','Banners & gradient'))}
     <div class="studio-rows">
-      ${imgRow('headerBanner','image','#f59e0b',L('بانر الرأس','Header banner'),L('أعلى صفحة المجتمع واستكشف','Top of the community page & Explore'),'1600×900')}
+      ${imgRow('headerBanner','image','#f59e0b',L('بانر استكشاف','Explore banner'),L('يظهر في استكشاف فقط، لا داخل المجتمع','Shows on Explore only, never inside the community'),'1600×900')}
       ${imgRow('sideBanner','image','#14b8a6',L('بانر القائمة الجانبية','Side menu banner'),L('خلفية القائمة الجانبية','The side menu background'),'900×1600')}
       ${imgRow('cardBanner','image','#ec4899',L('بانر البطاقة','Card banner'),L('بطاقة المجتمع في استكشف','The community card in Explore'),'1000×1500')}
       ${imgRow('infoBanner','image','#22c55e',L('بانر المعلومات','Info banner'),L('خلفية صفحة معلومات المجتمع','Background of the community info page'),'900×1600')}
@@ -1953,7 +1953,7 @@ async function openLeaderStudio(cid,tabName,nav){
       <button class="btn" id="stLogoDel">${icon('trash',16)} ${L('حذف الشعار','Delete logo')}</button>
     </div>
     </div>
-    <div class="studio-sec"><h3>${icon('image',17)} ${L('بانر المجتمع','Community banner')}</h3>
+    <div class="studio-sec"><h3>${icon('image',17)} ${L('بانر استكشاف','Explore banner')}</h3>
     <div class="studio-banner-preview" id="studioBannerPreview">${studioBannerPreviewHtml(c)}</div>
     <p class="muted" style="text-align:center;margin:10px 0 12px;font-size:calc(13px*var(--fs,1))">${L('المقاس المعتمد','Adopted size')} 1600 × 900</p>
     <label class="btn primary block" style="text-align:center">${L('رفع بانر من الجهاز','Upload banner')}<input type="file" accept="image/*" class="hidden" id="stBanner"></label>
