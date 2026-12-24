@@ -9380,6 +9380,17 @@ function renderAuth(initialMode){
  if(initialMode==='signup'){$('#sw').click();}
  renderGoogleButton();
 }
+
+let algoliaCfg=null,algoliaCfgAt=0;
+async function algoliaSearch(q){
+  if(!algoliaCfg||Date.now()-algoliaCfgAt>50*60*1000){algoliaCfg=await api('/api/search/config');algoliaCfgAt=Date.now();}
+  if(!algoliaCfg.enabled)throw new Error('algolia off');
+  const r=await fetch(algoliaCfg.host+'/1/indexes/*/queries',{method:'POST',headers:{'X-Algolia-API-Key':algoliaCfg.apiKey,'X-Algolia-Application-Id':algoliaCfg.appId,'Content-Type':'application/json'},body:JSON.stringify({requests:[{indexName:algoliaCfg.communitiesIndex,query:q,hitsPerPage:20},{indexName:algoliaCfg.usersIndex,query:q,hitsPerPage:20}]})});
+  if(!r.ok)throw new Error('algolia '+r.status);
+  const d=await r.json(),res=d.results||[];
+  const cids=(res[0]&&res[0].hits||[]).map(h=>h.id),uids=(res[1]&&res[1].hits||[]).map(h=>h.id);
+  return api('/api/search/hydrate?communityIds='+cids.join(',')+'&userIds='+uids.join(','));
+}
 async function openSearch(scopeCid=null){
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
   if(cid){
@@ -9448,7 +9459,7 @@ async function openSearch(scopeCid=null){
   let deb=null;
   $('#q').oninput=()=>{clearTimeout(deb);const q=$('#q').value.trim();
     if(q.length<2){gdata=null;render();return;}
-    deb=setTimeout(async()=>{try{gdata=await api('/api/search?q='+encodeURIComponent(q));}catch(e){gdata=null;}render();},220);};
+    deb=setTimeout(async()=>{try{gdata=await algoliaSearch(q);}catch(e){try{gdata=await api('/api/search?q='+encodeURIComponent(q));}catch(_){gdata=null;}}render();},180);};
   render();$('#q').focus();
   /* Registered members for the Users tab, fetched up front so the
      tab is instant; empty query = newest registered first. */
