@@ -362,7 +362,7 @@ function renderDeveloperSettings(){
    <input class="dev-search" id="devTileSearch" data-no-i18n placeholder="${L('ابحث في أدوات المطور…','Search developer tools…','Buscar herramientas…')}" oninput="devFilterTiles(this.value)">
    <div class="dev-grid" id="devGrid">${(()=>{
      const tiles={
-      accounts:['users',L('سجل الحسابات','Accounts log')],roles:['crown',L('تجربة الأدوار','Role trial')],
+      accounts:['users',L('سجل الحسابات','Accounts log')],roles:['crown',L('تجربة الأدوار','Role trial')],rankgrants:['crown',L('العلامة وCoordinator','App badge & Coordinator','Insignia y Coordinator'),'علامة التطبيق Ruckus Coordinator AR EN ES منح يوزر'],
       checkin:['calendar',L('رست تسجيل الحضور','Reset check-in')],gift:['gift',L('إهداء القروش','Gift coins')],
       boosts:['sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],coins:['coins',L('زيادة قروشي','Add to my coins')],
       popularity:['star',L('زيادة شعبية','Add popularity')],store:['store',L('إعدادات المتجر','Store settings')],
@@ -378,7 +378,7 @@ function renderDeveloperSettings(){
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','hidecomm','support','contentmod','pagespeed','signuprisk','officialemail','teamar','betafeedback','gumroadtest','emailtest','emailverify','turnstile']],
-       [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
+       [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','rankgrants','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
        [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix','updatescreens']]];
      return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
@@ -526,6 +526,27 @@ function renderDeveloperSettings(){
      <div class="dev-row"><button class="dev-btn gold" onclick="devApplyRoleTrial()">${L('تطبيق الدور','Apply role')}</button>
      <button class="dev-btn ghost" id="devTrialRestore" onclick="devRestoreRoleTrial()">${L('استعادة دوري الأصلي','Restore my original role')}</button></div>
      <p id="devTrialNote" style="margin-top:8px"></p>
+   </div>
+
+
+   <div class="dev-card" data-dev-section="rankgrants">
+     <h2>${icon('crown',18)} ${L('العلامة وCoordinator','App badge & Coordinator','Insignia y Coordinator')}</h2>
+     <p>${L('أربعة أشياء تُمنح وتُشال باليوزر: علامة Ruckus تحت الصورة، وCoordinator لكل مجتمع رسمي (AR وEN وES). حد Coordinator مسؤولان لكل مجتمع رسمي، وصلاحياته صلاحيات قائد داخل مجتمعه.','Four marks granted and removed by username: the Ruckus badge under the avatar, and Coordinator for each official forum (AR, EN, ES). Max two Coordinators per official forum, with leader powers inside it.','Cuatro insignias por usuario: Ruckus bajo el avatar y Coordinator AR, EN y ES. Máximo dos por foro oficial.')}</p>
+     ${(()=>{
+       const rg=d.rankGrants||{appBadge:[],coordinators:{}};
+       const block=(kind,title,holders)=>`
+       <div style="border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827">
+         <b>${title}</b>
+         <p style="margin:6px 0">${holders&&holders.length?holders.map(h=>`<span class="chip" style="margin:2px">${esc(h.name)} <span dir="ltr">${esc(h.username)}</span> <button type="button" style="color:#dc2626;font-weight:900" onclick="devRankGrant('${kind}',false,'${esc(h.username)}')">${L('إزالة','Remove','Quitar')}</button></span>`).join(''):L('ما أحد عنده إياها بعد.','Nobody has it yet.','Nadie la tiene aún.')}</p>
+         <label>${L('اليوزر','Username','Usuario')}</label>
+         <input id="devRankUser-${kind}" dir="ltr" placeholder="@username" autocomplete="off">
+         <button class="dev-btn gold" onclick="devRankGrant('${kind}',true)">${L('منح','Grant','Dar')}</button>
+       </div>`;
+       return block('app-badge',L('علامة Ruckus تحت الصورة','Ruckus badge under avatar','Insignia Ruckus'),rg.appBadge)
+         +block('coordinator-ar','Coordinator AR',(rg.coordinators||{}).ar)
+         +block('coordinator-en','Coordinator EN',(rg.coordinators||{}).en)
+         +block('coordinator-es','Coordinator ES',(rg.coordinators||{}).es);
+     })()}
    </div>
 
    <div class="dev-card" data-dev-section="checkin">
@@ -1039,6 +1060,18 @@ async function devRestoreRoleTrial(){
     const d=await post('/api/developer/role-trial/restore',{communityId});
     devData=d.developer;await refreshBoot();renderDeveloperSettings();
     toast(L('رجع دورك الأصلي: ','Original role restored: ')+roleLabel(d.role));
+  }catch(e){toast(e.message);}
+}
+
+async function devRankGrant(kind,enabled,username){
+  const user=(username||(($('#devRankUser-'+kind)||{}).value)||'').trim();
+  if(!user){toast(L('اكتب اليوزر أولًا','Enter the username first','Escribe el usuario'));return;}
+  const label={'app-badge':L('علامة Ruckus','Ruckus badge','insignia Ruckus'),'coordinator-ar':'Coordinator AR','coordinator-en':'Coordinator EN','coordinator-es':'Coordinator ES'}[kind]||kind;
+  if(!confirm((enabled?L('تأكيد منح ','Confirm granting ','Confirmar dar '):L('تأكيد إزالة ','Confirm removing ','Confirmar quitar '))+label+(enabled?L(' إلى ',' to ',' a '):L(' من ',' from ',' de '))+user+'؟'))return;
+  try{
+    const d=await post('/api/developer/rank-grants',{kind,enabled,username:user});
+    devData=d.developer;await refreshBoot();renderDeveloperSettings();devOpenSection('rankgrants');
+    toast(enabled?L('انمنحت ✓','Granted ✓','Dada ✓'):L('انشالت ✓','Removed ✓','Quitada ✓'));
   }catch(e){toast(e.message);}
 }
 async function devResetCheckin(){
