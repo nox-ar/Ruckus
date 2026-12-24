@@ -5179,22 +5179,40 @@ function sanitizeFcmTokens(raw){
   return out;
 }
 /* Firebase Cloud Messaging (native app Push). Credentials live only in
-   Render env: FIREBASE_SERVICE_ACCOUNT_JSON (the whole service-account
-   JSON), or FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL +
-   FIREBASE_PRIVATE_KEY. FCM_API_URL / FIREBASE_TOKEN_URL allow local
-   mocks in tests. Without credentials FCM is simply off and Web Push
-   keeps working exactly as before. */
-function firebaseServiceAccount(){
-  const raw=(process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim();
-  if(raw){try{const j=JSON.parse(raw);
+   Render: a Secret File at /etc/secrets/firebase-service-account.json,
+   FIREBASE_SERVICE_ACCOUNT_JSON (the whole service-account JSON), or
+   FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY.
+   FCM_API_URL / FIREBASE_TOKEN_URL allow local mocks in tests. Without
+   credentials FCM is simply off and Web Push keeps working exactly as
+   before. */
+let firebaseServiceAccountCache;
+function parseFirebaseServiceAccount(raw,label){
+  if(!raw||!raw.trim())return null;
+  try{const j=JSON.parse(raw);
     if(j.project_id&&j.client_email&&j.private_key)
       return {projectId:j.project_id,clientEmail:j.client_email,privateKey:j.private_key};
-  }catch(e){console.error('FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON');}}
-  const projectId=(process.env.FIREBASE_PROJECT_ID||'').trim();
-  const clientEmail=(process.env.FIREBASE_CLIENT_EMAIL||'').trim();
-  const privateKey=(process.env.FIREBASE_PRIVATE_KEY||'').replace(/\\n/g,'\n').trim();
-  if(projectId&&clientEmail&&privateKey)return {projectId,clientEmail,privateKey};
+    console.error(label+' is missing required fields');
+  }catch(e){console.error(label+' is not valid JSON');}
   return null;
+}
+function firebaseServiceAccount(){
+  if(firebaseServiceAccountCache!==undefined)return firebaseServiceAccountCache;
+  let account=null;
+  try{
+    account=parseFirebaseServiceAccount(
+      fs.readFileSync('/etc/secrets/firebase-service-account.json','utf8'),
+      'Firebase Secret File');
+  }catch(e){if(e.code!=='ENOENT')console.error('Firebase Secret File could not be read');}
+  if(!account)account=parseFirebaseServiceAccount(
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON,'FIREBASE_SERVICE_ACCOUNT_JSON');
+  if(!account){
+    const projectId=(process.env.FIREBASE_PROJECT_ID||'').trim();
+    const clientEmail=(process.env.FIREBASE_CLIENT_EMAIL||'').trim();
+    const privateKey=(process.env.FIREBASE_PRIVATE_KEY||'').replace(/\\n/g,'\n').trim();
+    if(projectId&&clientEmail&&privateKey)account={projectId,clientEmail,privateKey};
+  }
+  firebaseServiceAccountCache=account;
+  return account;
 }
 const fcmEnabled=()=>!!firebaseServiceAccount();
 let fcmAccessToken={value:'',exp:0};
