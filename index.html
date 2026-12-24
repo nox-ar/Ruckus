@@ -7844,9 +7844,20 @@ function navCanBack(){
   return navStack.length>1;
 }
 async function navBackInternal(fallback){
+  const top=navTop();
+  if(top&&['room','dm','group'].includes(top.desc.type)){
+    /* Chat back must never hang on restoring a heavy previous screen:
+       go straight to the chats list (community chats when locked). */
+    clearTimers();chatState=null;
+    const cid=top.desc.cid||lockedCommunityId;
+    navStack=navStack.filter(e=>!['room','dm','group','roomInfo'].includes(e.desc.type));
+    if(cid&&isCommunityLocked()){navStack.push({desc:{type:'community',cid,tab:'chats'},html:'',scrollY:0});await openCommunity(cid,'chats',true);}
+    else{resetNavToTab('chats');tab='chats';syncGlobalNav();await renderChats();}
+    return true;
+  }
   if(navStack.length>1){
     navStack.pop();
-    await restoreNavEntry(navTop());
+    await Promise.race([restoreNavEntry(navTop()),new Promise(r=>setTimeout(r,4000))]);
     return true;
   }
   if(fallback){await fallback();return true;}
