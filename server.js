@@ -5779,9 +5779,9 @@ async function r2Get(hash){
    returns a fresh SigV4 presigned GET (1h) so downloads go direct to
    R2 without a public bucket or exposed keys. First request migrates
    the current APK from the legacy temporary URL after size checks. */
-const APK_R2_KEY='apk/Ruckus-1.2.apk';
-const APK_LEGACY_URL='https://muse.ai/files/1587910851061736/1530866745596283/5iijp8z7m0154cbawns22c6r/Ruckus-debug.apk';
-const APK_SIZE=25332930;
+const APK_R2_KEY='apk/Ruckus-1.4.apk';
+const APK_LEGACY_URL='https://muse.ai/files/1587910851061736/1184711557256444/t1e3cbp3qan4kf56xduokiew/Ruckus-1.4.apk';
+const APK_SIZE=14503608;
 let apkR2Ready=false,apkR2Promise=null;
 function r2Config(){
   const key=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,endpoint=process.env.R2_ENDPOINT,bucket=process.env.R2_BUCKET||'ruckus-media';
@@ -6637,8 +6637,8 @@ async function redisCmd(cmd){
   if(route==='app-update'&&method==='GET'){
     const onR2=await ensureApkOnR2();
     return send(res,200,{android:{
-      versionCode:+process.env.APP_ANDROID_VERSION_CODE||3,
-      versionName:process.env.APP_ANDROID_VERSION_NAME||'1.2',
+      versionCode:+process.env.APP_ANDROID_VERSION_CODE||5,
+      versionName:process.env.APP_ANDROID_VERSION_NAME||'1.4',
       url:onR2?r2PresignedGet(APK_R2_KEY,3600):(process.env.APP_ANDROID_APK_URL||APK_LEGACY_URL),
       sizeBytes:+process.env.APP_ANDROID_APK_SIZE||APK_SIZE,
       storage:onR2?'r2':'legacy',
