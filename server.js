@@ -9443,6 +9443,7 @@ async function redisCmd(cmd){
       if(['ban','unban'].includes(action)&&!leader)return send(res,403,{error:'الحظر وفك الحظر لوكيل المجتمع والقادة فقط'});
       if(roleRank(target.role)>=roleRank(myM.role))
         return send(res,403,{error:'ما تقدر تطبّق إجراءً على من هو في مستواك أو أعلى منك'});
+      if(action==='ban'){const cats=['Off Topic','Bullying','Sexually Explicit','Inappropriate Requests','Extreme Violence','Spam','Other'];if(!cats.includes(body.banCategory))return send(res,400,{error:'اختر سبب الحظر'});const note=clean(body.note,500);if(note.split(/\s+/).filter(Boolean).length<3)return send(res,400,{error:'اكتب ملاحظة من 3 كلمات على الأقل'});target.banCategory=body.banCategory;target.banNote=note;}
       if(['kick','mute','hide-posts','hide-profile','reset-profile'].includes(action)&&reason.length<3)return send(res,400,{error:'اكتب سببًا واضحًا للإجراء'});
       const message=clean(body.message,1000);
       const hideParts=(body.hide&&typeof body.hide==='object')?{name:!!body.hide.name,avatar:!!body.hide.avatar,bg:!!body.hide.bg}:{name:true,avatar:true,bg:true};
@@ -9475,7 +9476,7 @@ async function redisCmd(cmd){
       }
       else if(action==='unmute'){target.mutedUntil=0;}
       else if(action==='ban'){target.status='banned';target.role='member';}
-      else if(action==='unban'){target.status='active';target.mutedUntil=0;}
+      else if(action==='unban'){target.status='active';target.mutedUntil=0;target.banCategory='';target.banNote='';}
       else if(action==='kick'){
         state.memberships=state.memberships.filter(m=>!(m.userId===target.userId&&m.communityId===c.id));
       }
