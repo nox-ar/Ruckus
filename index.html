@@ -9499,7 +9499,7 @@ const PUSH_CATS=[['messages','الرسائل','Messages'],['mentions','المن�
   ['likes','الإعجاب','Likes'],['comments','التعليقات','Comments'],
   ['follows','المتابِعون','Followers'],['invites','الدعوات','Invites'],['other','أخرى','Other']];
 let pushCfg=null;
-function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
+function pushSupported(){return window.__RUCKUS_NATIVE__?!!window.__RUCKUS_REGISTER_PUSH__:('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);}
 function urlB64ToBytes(str){
   const pad='='.repeat((4-str.length%4)%4);
   const raw=atob((str+pad).replace(/-/g,'+').replace(/_/g,'/'));
@@ -9519,6 +9519,12 @@ function pushState(){try{return localStorage.getItem(pushStateKey())||'';}catch(
 function setPushState(v){try{if(v)localStorage.setItem(pushStateKey(),v);
   else localStorage.removeItem(pushStateKey());}catch(e){}}
 async function ensurePushSubscription(opts={}){
+  if(window.__RUCKUS_NATIVE__&&window.__RUCKUS_REGISTER_PUSH__){
+    if(pushState()==='off'&&!opts.createIfMissing)return null;
+    const ok=await window.__RUCKUS_REGISTER_PUSH__().catch(()=>false);
+    if(ok)setPushState('on');
+    return ok?{native:true}:null;
+  }
   if(!pushSupported()||Notification.permission!=='granted')return currentPushSub();
   try{
     if(!pushCfg)pushCfg=await api('/api/push/config',{fresh:true});
@@ -9942,6 +9948,13 @@ async function toggleCommunityNotify(cid,key,on){
 }
 async function enablePush(){
   try{
+    if(window.__RUCKUS_NATIVE__&&window.__RUCKUS_REGISTER_PUSH__){
+      const ok=await window.__RUCKUS_REGISTER_PUSH__();
+      if(!ok)throw new Error(L('ما انسمح بالإشعارات','Notification permission was not granted'));
+      setPushState('on');
+      toast(L('تفعّلت إشعارات Push ✓','Push notifications enabled ✓'));
+      loadPushDevice();return;
+    }
     const perm=await Notification.requestPermission();
     if(perm!=='granted'){toast(L('ما انسمح بالإشعارات','Notification permission was not granted','No se concedió el permiso de notificaciones'));loadPushDevice();return;}
     const reg=await navigator.serviceWorker.ready;
@@ -9956,6 +9969,10 @@ async function enablePush(){
 }
 async function disablePush(){
   try{
+    if(window.__RUCKUS_NATIVE__){
+      const token=localStorage.getItem('ruckus_fcm_token')||'';
+      if(token)await api('/api/push/fcm-token',{method:'DELETE',body:JSON.stringify({token})}).catch(()=>{});
+    }
     const sub=await currentPushSub();
     if(sub){await post('/api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();}
     setPushState('off');
