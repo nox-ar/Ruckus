@@ -1562,9 +1562,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 
 /* chat structure (approved preview): header avatar+sub, red live pill,
    orange announcement, centered time pills, composer +/emoji/input/mic/coin */
-.chat-head-ava{position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:visible;background:#7c5cff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(18px*var(--fs,1))}
-.chat-head-ava img{width:44px;height:44px;border-radius:50%;object-fit:cover;display:block}
-.chat-head-main{flex:1;min-width:0}
+.chat-head-main{flex:1;min-width:0;margin-inline-start:6px}
 .chat-head-main .chat-head-title{font-size:calc(17px*var(--fs,1))}
 .chat-head-sub{font-size:calc(12px*var(--fs,1));color:#cfc9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room-live-actions{justify-content:space-between}
@@ -8931,7 +8929,6 @@ async function openGuestChatPreview(cid,roomId){
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml(r.background,c)}
   <div class="chat-head-wrap"><div class="chat-head">
     <button class="chat-head-btn" onclick="guestGoAuth('login')" aria-label="${L('رجوع','Back','Volver')}">${icon('back',26)}</button>
-    <span class="chat-head-ava">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}</span>
     <div class="chat-head-main"><div class="chat-head-title" dir="auto">${esc(r.name)}</div>
     <div class="chat-head-sub">${esc(c.name)} · ${r.participantsCount||0} ${L('عضو','members','miembros')} - ${r.onlineNow||0} ${L('متصلين','online','en línea')}</div></div>
     <span class="guest-preview-chip">${icon('eye',14)} ${L('معاينة ضيف','Guest preview','Vista de invitado')}</span>
@@ -15350,7 +15347,6 @@ async function openRoom(roomId,cid,highlightId=null){
   <div class="chat-head-wrap">
     <div class="chat-head">
       <button class="chat-head-btn" onclick="navBack()" title="${L('خروج','Exit')}" aria-label="${L('خروج','Exit')}">${icon('x',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
-      <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}</button>
       <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
       ${r.joined&&r.canPost!==false&&(r.hostId===me.id||(r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)))?`<button class="chat-head-coin" title="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" aria-label="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
