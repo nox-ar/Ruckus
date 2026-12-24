@@ -11942,7 +11942,7 @@ const POST_CATEGORIES=[['general','عام','General'],['discussion','نقاش','
  ['games','ألعاب','Games'],['tech','تقنية','Tech'],['culture','ثقافة','Culture'],
  ['sports','رياضة','Sports'],['other','أخرى','Other']];
 const categoryLabel=k=>{const c=POST_CATEGORIES.find(x=>x[0]===k);return c?L(c[1],c[2]):'';};
-const BG_PRESETS=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles'];
+const BG_PRESETS=['/chat-bg/ruckus-blue-icons.webp','/chat-bg/ruckus-blue-sadu.webp','/chat-bg/ruckus-pink-icons.webp','/chat-bg/ruckus-pink-sadu.webp','/chat-bg/ruckus-magenta-icons.webp','/chat-bg/ruckus-magenta-sadu.webp','/chat-bg/ruckus-coral-icons.webp','/chat-bg/ruckus-coral-sadu.webp','/chat-bg/ruckus-night-icons.webp','/chat-bg/ruckus-night-sadu.webp'];
 const BG_PRESET_CLASS={'preset:violet-stars':'bg-preset-violet','preset:pink-waves':'bg-preset-pink',
  'preset:sky':'bg-preset-sky','preset:navy-circles':'bg-preset-navy'};
 const BG_PRESET_CSS={
@@ -12056,7 +12056,7 @@ function bgPickerHtml(current,onPick){
   return `<div class="bg-row">
     <button type="button" class="bg-plus" title="${L('رفع خلفية من الجهاز','Upload a background')}" onclick="${onPick}('upload')">+</button>
     ${sw('','','background:#fff',L('بدون خلفية','No background'))}
-    ${BG_PRESETS.map(p=>sw(p,BG_PRESET_CLASS[p],'',p)).join('')}
+    ${BG_PRESETS.map(p=>sw(p,'',bgCss(p),p)).join('')}
     ${['#5b1220','#7c3aed','#0b84ff','#0a9d58','#111827'].map(c=>sw(c,'','background:'+c,c)).join('')}
   </div>`;
 }
