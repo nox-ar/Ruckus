@@ -3600,13 +3600,14 @@ function globalProfileView(u){
     cover:gp.cover||'',music:gp.music||'',profileSong:gp.profileSong||null,donationCoinVisible:gp.donationCoinVisible!==false};
 }
 const isFeaturedMember=m=>!!(m&&m.featuredMember&&(+m.featuredUntil||0)>now());
-/* Banned member masking: for everyone except moderation (and the member
-   themself) a banned member's picture is the default avatar and their
-   chat messages read «رسالة غير متاحة» instead of the real content. */
+/* Banned member masking: for everyone except the member themself —
+   including moderation/the agent — a banned member's picture is the
+   default avatar and their chat messages read «رسالة غير متاحة»
+   instead of the real content. */
 function bannedMaskedFor(uid,cid,meId){
   if(!cid||meId===uid)return false;
   const m=memberOf(uid,cid);
-  return !!m&&m.status==='banned'&&!isMod(meId,cid);
+  return !!m&&m.status==='banned';
 }
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
