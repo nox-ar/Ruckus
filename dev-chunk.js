@@ -372,14 +372,15 @@ function renderDeveloperSettings(){
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('فحص المحتوى','Content moderation')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
-      streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')]};
+      streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')],
+      updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات']};
      const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:id==='contentmod'&&(d.contentModeration&&d.contentModeration.pending)?`<span class="dev-badge">${d.contentModeration.pending}</span>`:id==='betafeedback'&&(d.betaFeedback||[]).length?`<span class="dev-badge">${(d.betaFeedback||[]).length}</span>`:'';
      const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
        [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','hidecomm','support','contentmod','pagespeed','signuprisk','officialemail','teamar','betafeedback','gumroadtest','emailtest','emailverify','turnstile']],
        [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','checkin','bots']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
-       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix']]];
+       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix','updatescreens']]];
      return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
        <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
          <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
@@ -498,6 +499,16 @@ function renderDeveloperSettings(){
      <h2>${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</h2>
      <p>${L('يفتح ورقة إصلاح الستريك كما تطلع للعضو عند غيابه 3 أيام، ببيانات تجريبية آمنة: ما ينخصم شيء من رصيدك ولا يتغيّر ستريكك الحقيقي.','Opens the streak-repair sheet exactly as a member who missed 3 days sees it, with safe trial data: nothing is deducted and your real streak is untouched.','Abre la hoja de reparación tal como la ve un miembro que faltó 3 días, con datos de prueba seguros: no se descuenta nada ni cambia tu racha real.')}</p>
      <div class="dev-row"><button class="dev-btn gold" onclick="devTryStreakRepair()">${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="updatescreens">
+     <h2>${icon('sparkles',18)} ${L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización')}</h2>
+     <p>${L('يشغّل شاشة التحديث بملء الشاشة كما تطلع للأعضاء، وهم تطلع لهم وحدة من الأربع عشوائيًا ومحد يختار. الامتلاء والتجميع والنيون بلون ثيمك، والبطاقات بكل الثيمات. اضغط الشاشة للإغلاق، أو تنقفل وحدها بعد 6 ثوانٍ.','Plays an update screen full-screen exactly as members see it — they get one of the four at random, nobody chooses. Fill, assemble and neon use your theme colour; cards use all themes. Tap the screen to close, or it closes itself after 6 seconds.','Muestra una pantalla de actualización a pantalla completa tal como la ven los miembros: les sale una de las cuatro al azar. Toca para cerrar.')}</p>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryUpdateScreen(0)">${L('الامتلاء','Fill','Relleno')}</button>
+     <button class="dev-btn green" onclick="devTryUpdateScreen(1)">${L('التجميع','Assemble','Montaje')}</button>
+     <button class="dev-btn green" onclick="devTryUpdateScreen(2)">${L('النيون','Neon','Neón')}</button>
+     <button class="dev-btn green" onclick="devTryUpdateScreen(3)">${L('البطاقات','Cards','Tarjetas')}</button>
+     <button class="dev-btn gold" onclick="devTryUpdateScreen(-1)">${L('عشوائي','Random','Aleatoria')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="roles">
