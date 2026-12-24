@@ -133,7 +133,7 @@ textarea{resize:vertical}
 .chip.on{background:#fff;color:#1d7fd6}
 .err{color:#ff8a8a;font-size:calc(12px*var(--fs,1));min-height:15px;margin-bottom:6px}
 h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
-.ruckus-app-badge{position:absolute;left:50%;bottom:-8%;transform:translateX(-50%);z-index:3;pointer-events:none;background:linear-gradient(145deg,#c084fc,#9333ea 55%,#7c3aed);color:#fff;font-weight:900;font-style:italic;line-height:1.15;padding:1px 5px;border-radius:8px;box-shadow:0 3px 10px #7c3aed88;white-space:nowrap;letter-spacing:.1px} .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
+.ruckus-app-badge{display:inline-block;background:linear-gradient(145deg,#c084fc,#9333ea 55%,#7c3aed);color:#fff;font-weight:900;font-style:italic;font-size:calc(12px*var(--fs,1));line-height:1.15;padding:1px 5px;border-radius:8px;box-shadow:0 3px 10px #7c3aed88;white-space:nowrap;letter-spacing:.1px}.ruckus-app-badge-row{margin-top:4px;text-align:center} .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
 .plus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #f5d90a55)} .plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 4px #000b) drop-shadow(0 0 7px #f5d90a66);animation:plusFrameLogoSway 7s ease-in-out infinite;will-change:transform} @keyframes plusFrameLogoSway{0%,50%,100%{transform:translate(-50%,0) rotate(0deg)}25%{transform:translate(calc(-50% - var(--sway,10px)),-24%) rotate(-7deg)}75%{transform:translate(calc(-50% + var(--sway,10px)),-24%) rotate(7deg)}} @media (prefers-reduced-motion:reduce){.plus-frame-art .splus-shine{display:none}.plus-frame-logo{animation:none}}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
 .lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge img{display:block;filter:drop-shadow(0 1px 2px #0006)}
@@ -6961,7 +6961,7 @@ const nameBadge=(u,role,profile=false)=>{
   if(u&&u.officialAccount)items.push({cls:'official-account',body:checkSvg,label:L('حساب رسمي','Official account','Cuenta oficial')});
   else if(u&&u.blueCheck)items.push({cls:'blue-check',body:checkSvg,label:L('حساب موثّق','Verified account','Cuenta verificada')});
   if(showRole&&r==='agent')items.push({cls:'agent',body:L('الوكيل','Agent'),label:L('الوكيل','Agent'),style:roleBadgeStyle(u,'agent')});
-  else if(showRole&&r==='leader')items.push({cls:'leader',body:L('قائد','Leader'),label:L('قائد المجتمع','Community leader'),style:roleBadgeStyle(u,'leader')});
+  else if(showRole&&r==='leader'&&!(u&&u.coordinatorHere))items.push({cls:'leader',body:L('قائد','Leader'),label:L('قائد المجتمع','Community leader'),style:roleBadgeStyle(u,'leader')});
   else if(showRole&&r==='curator')items.push({cls:'curator',body:L('منسق','Curator'),label:L('منسق المجتمع','Community curator'),style:roleBadgeStyle(u,'curator')});
   if(showRole&&u){const coords=[...new Set([...(Array.isArray(u.coordinators)?u.coordinators:[]),...(u.coordinator?[u.coordinator]:[])])];
     coords.forEach(label=>items.push({cls:'coordinator',body:`<span class="coord-check">✓</span>${esc(label)}`,label}));}
@@ -7013,7 +7013,7 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${u.appBadge&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -7543,7 +7543,7 @@ async function toggleCreateMenu(cid,trigger){
       <span class="cm-ic">${POST_ICONS[k==='chatroom'?'chat':k]?`<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}">${POST_ICONS[k==='chatroom'?'chat':k]}</svg>`:icon(ic,40,color)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${t('create_'+k)}</button>`;
   const typeRules=curComm&&curComm.id===cid&&typeof modulesOf==='function'
     ?modulesOf(curComm).posts.types:{};
-  const isLeaderHere=curComm&&['agent','leader'].includes(curComm.role);
+  const isLeaderHere=curComm&&(['agent','leader'].includes(curComm.role)||curComm.myCoordinator);
   const items=CREATE_ITEMS.filter(([k])=>{
     if(k==='drafts')return true;
     const rule=typeRules[k];
@@ -13086,7 +13086,7 @@ function homeTabBodyHtml(c,preview){
       <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
       ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
       <h3 style="margin:12px 0 7px">${L('القوانين','Rules','Reglas')}</h3><p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1))">${esc(c.rules||L('احترام جميع الأعضاء.','Respect all members.','Respeta a todos los miembros.'))}</p>
-      ${['agent','leader'].includes(c.role)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
+      ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
     case 'quizzes':return `<h2 class="sec">${L('الاختبارات','Quizzes','Cuestionarios')}</h2>`
       +homePostsHtml(byNew(posts.filter(p=>p.type==='quiz')),c,empty);
     case 'polls':return `<h2 class="sec">${L('الاستطلاعات','Polls','Encuestas')}</h2>`
@@ -13714,7 +13714,7 @@ async function openCommunityInfo(id,transition=null){
   const applyInfoView=()=>{view.innerHTML=`
   <div class="comm-info-page ${!c.infoBanner&&!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.infoBanner||c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.infoBanner||c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${commThemeColor(c)},${commThemeDark(c)} 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
-   ${(c.invitePermission!=='leaders'||['agent','leader'].includes(c.role))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
+   ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
    <div class="row" style="margin-top:22px;align-items:flex-start"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:96px;height:96px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,96)}</span>
     <div class="grow"><h2 style="font-size:calc(21px*var(--fs,1))">${esc(c.name)}</h2>
@@ -13858,7 +13858,7 @@ async function openDrawer(cid,prepareOnly=false){
        <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">${icon('gamepad',18)}</span>ألعاب المجتمع</button>
        <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic" style="background:#1597e8">${icon('coins',18)}</span><span class="grow">My Wallet</span><b>${me.coins||0}</b></button>
        ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',18)}</span><span class="grow">${L('إعدادات المطور','Developer settings')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></button>`:''}
-       ${['agent','leader'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
+       ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('shield',18)}</span>أدوات الإشراف</button>`:''}
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
        ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>مغادرة عضوية المجتمع</button>`:''}
@@ -14121,7 +14121,7 @@ async function openAllMembers(cid=null){
   recordScreen({type:'allMembers',cid:cid||null});
   syncGlobalNav();
   const c=d.community||null;
-  const canInvite=!!(cid&&c&&c.slug&&(c.invitePermission!=='leaders'||['agent','leader'].includes(c.myRole)));
+  const canInvite=!!(cid&&c&&c.slug&&(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.myRole)||c.myCoordinator)));
   const noteOf=m=>((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'');
   const memberSub=m=>[amJoinedLabel(m),(!cid&&m.communityName)?m.communityName:''].filter(Boolean).join(' • ');
   view.innerHTML=`<div class="am-page">
@@ -19474,10 +19474,11 @@ function profileTitlesHtml(titles,featured){
   if(!list.length)return '';
   return `<div class="profile2-titles">${list.map(t=>`<span class="profile2-title-chip2" style="background:${esc(t.color||'#00b578')};color:${noteTextColor(t.color||'#00b578')}">${esc(t.text)}</span>`).join('')}</div>`;
 }
+const appBadgeUnder=u=>u&&u.appBadge?`<div class="ruckus-app-badge-row"><span class="ruckus-app-badge">Ruckus</span></div>`:'';
 function profile2Center(u,{note,noteClick,level,pct,role,actions,titles,featured,avatarClick}){
   const badge=nameBadge(u,role,true);
   return `<div class="profile2-avatar">${(note&&note.text)||noteClick?noteBubble(note||{text:'',color:'#ffffff'},noteClick||''):''}${avatarClick?`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="${avatarClick}">${avatar(u,78,'margin:0 auto')}</button>`:avatar(u,78,'margin:0 auto')}</div>
-    <div class="profile2-name"><span style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(memberDisplayName(u))}</span>${badge}</div>${u.left?`<div class="left-community-label" style="text-align:center;font-size:calc(12px*var(--fs,1))">${L('غادر المجتمع','Left the community')}</div>`:''}
+    <div class="profile2-name"><span style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(memberDisplayName(u))}</span>${badge}</div>${appBadgeUnder(u)}${u.left?`<div class="left-community-label" style="text-align:center;font-size:calc(12px*var(--fs,1))">${L('غادر المجتمع','Left the community')}</div>`:''}
     <div class="profile2-username" dir="ltr">${esc(u.username||'')}</div>
     <div class="profile2-level" role="button" tabindex="0" title="${L('الإنجازات والسمعة','Achievements & Reputation')}" aria-label="${L('فتح الإنجازات والسمعة','Open achievements & reputation')}" ${level&&level.onclick?`onclick="${level.onclick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${level.onclick}}"`:''}>
       <div class="fill" style="width:${Math.max(8,Math.min(100,pct||8))}%"></div>
@@ -20024,7 +20025,7 @@ function profileOtherMenu(cid,uid){
 function profileModerationMenu(cid,uid){
   const c=commData&&commData.community&&commData.community.id===cid?commData.community:null;
   const m=commData?[...(commData.members||[]),...(commData.bannedMembers||[])].find(x=>x.id===uid):null;
-  const myRole=c?c.role:null,targetRole=m?m.role:'member';
+  const myRole=c?(c.myCoordinator&&c.role==='member'?'leader':c.role):null,targetRole=m?m.role:'member';
   const isSelf=uid===me.id;
   const isAdmin=['agent','leader','curator'].includes(myRole);
   const canTitles=isAdmin&&(isSelf||(targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole)));
@@ -21338,7 +21339,7 @@ async function openGlobalProfile(uid,opts={}){
       <div class="gp-cover" style="${coverStyle}">${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
         <div class="gp-avatar"${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</div>
-        <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${nameBadge({...u,role:null},null,true)}</div>
+        <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${nameBadge({...u,role:null},null,true)}</div>${u.appBadge?`<div style="margin-top:4px"><span class="ruckus-app-badge">Ruckus</span></div>`:''}
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
         <div class="gp-follows">
@@ -22699,7 +22700,7 @@ let __rcmChunkPromise=null;
 function loadRcmChunk(){
   if(window.__rcmChunk)return Promise.resolve(window.__rcmChunk);
   if(!__rcmChunkPromise)__rcmChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/rcm.js?v=7';
+    const s=document.createElement('script');s.src='/chunk/rcm.js?v=8';
     s.onload=()=>{if(window.__rcmChunk)resolve(window.__rcmChunk);else{__rcmChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__rcmChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __rcmChunkPromise;
