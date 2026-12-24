@@ -1758,7 +1758,7 @@ normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(
    stalled every other request. Writes now batch within ~900ms (max ~4s
    delay), and heartbeat-only saves pass a 60s minimum gap — presence and
    minutes live in memory meanwhile, and SIGTERM still flushes. */
-let saveDirtySince=0,lastSaveAt=0,lastPersistedHash='',persisting=false,persistAgain=false;
+let saveDirtySince=0,lastSaveAt=0,lastPersistedHash='',persisting=false,persistAgain=false,saveRetryCount=0;
 async function persistState(){
   if(persisting){persistAgain=true;return;}
   persisting=true;
@@ -1780,11 +1780,22 @@ function save(minGapMs=0,maxDelayMs=4000){
   const t=Date.now();
   if(!saveDirtySince)saveDirtySince=t;
   const wait=Math.max(900-(t-saveDirtySince),minGapMs-(t-lastSaveAt),0);
-  const delay=Math.min(wait,Math.max(0,maxDelayMs-(t-saveDirtySince)));
+  // A heartbeat save asking for a 60s gap must not be capped by the
+  // default 4s max delay (that rewrote the whole state every ~4s).
+  const cap=Math.max(maxDelayMs,minGapMs);
+  const delay=Math.min(wait,Math.max(0,cap-(t-saveDirtySince)));
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async()=>{
     saveDirtySince=0;lastSaveAt=Date.now();
-    try{ await persistState(); }catch(e){ console.error('save failed:',e.message); }
+    try{ await persistState(); }
+    catch(e){ console.error('save failed:',e.message);
+      // Transient DB failure: retry a few times instead of waiting for
+      // the next unrelated mutation (a restart would lose the change).
+      saveRetryCount=(saveRetryCount||0)+1;
+      if(saveRetryCount<=5){ if(!saveDirtySince)saveDirtySince=Date.now();
+        clearTimeout(saveTimer);saveTimer=setTimeout(()=>save(0),Math.min(30000,2000*saveRetryCount)); }
+    }
+    if(!saveDirtySince)saveRetryCount=0;
   },delay);
 }
 /* Immediate durable write for actions whose success must survive an
@@ -3603,7 +3614,7 @@ function communityView(c,meId){
   // (15-minute grace; Invisible excluded for everyone but
   // themselves) — no member avatars are sent for the card.
   const onlineMembers=members.filter(x=>isActiveMembership(x)&&presenceOnlineInCommunity(userById(x.userId),meId,c.id));
-  const {walletCoins:_wc,donationLedger:_dl,peakMilestones:_pm,...pub}=c;
+  const {walletCoins:_wc,donationLedger:_dl,peakMilestones:_pm,appeals:_ap,broadcasts:_bc,...pub}=c;
   return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),
     banned:!!m&&m.status==='banned',
     // Community preview before joining: a signed-in non-member may look
@@ -5569,9 +5580,9 @@ async function r2Get(hash){
 }
 function send(res,code,obj,headers){
   const body=Buffer.from(JSON.stringify(rewriteImages(obj)));
-  const h={'Content-Type':'application/json; charset=utf-8',...(headers||{})};
+  const h={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(headers||{})};
   if(body.length>1024&&acceptsGzip(res.req)){
-    const gz=zlib.gzipSync(body,{level:6});
+    const gz=zlib.gzipSync(body,{level:3});
     h['Content-Encoding']='gzip';h['Vary']='Accept-Encoding';h['Content-Length']=gz.length;
     res.writeHead(code,h);return res.end(gz);
   }
@@ -5653,9 +5664,14 @@ function serveIndex(req,res){
 }
 function readBody(req){
   return new Promise(resolve=>{
-    const chunks=[];let size=0;
-    req.on('data',c=>{size+=c.length;if(size>5e6){req.destroy();return;}chunks.push(c);});
-    req.on('end',()=>{try{const d=Buffer.concat(chunks).toString('utf8');resolve(d?resolveImages((req.headers['content-type']||'').includes('urlencoded')?Object.fromEntries(new URLSearchParams(d)):JSON.parse(d)):{});}catch(e){resolve({});}});
+    const chunks=[];let size=0,done=false;
+    const finish=v=>{if(!done){done=true;resolve(v&&typeof v==='object'&&!Array.isArray(v)?v:{});}};
+    req.on('data',c=>{if(done)return;size+=c.length;
+      if(size>5e6){finish({__bodyTooLarge:true});try{req.destroy();}catch(e){}return;}
+      chunks.push(c);});
+    req.on('error',()=>finish({}));
+    req.on('aborted',()=>finish({}));
+    req.on('end',()=>{try{const d=Buffer.concat(chunks).toString('utf8');finish(d?resolveImages((req.headers['content-type']||'').includes('urlencoded')?Object.fromEntries(new URLSearchParams(d)):JSON.parse(d)):{});}catch(e){finish({});}});
   });
 }
 /* ---- Account switching: up to 5 saved accounts per device ----
@@ -5692,12 +5708,14 @@ function accountLimitReached(req,userId){
   return saved.length>=MAX_SAVED_ACCOUNTS&&!saved.some(x=>x.user.id===userId);
 }
 const ACCOUNT_LIMIT_ERROR='وصلت حد الحسابات المحفوظة على هذا الجهاز (5) — سجّل خروج حساب أولًا';
-function sessionCookies(tokens,active){
+function sessionCookies(tokens,active,req){
   const maxAge=60*60*24*30;
+  const host=String((req&&req.headers&&req.headers.host)||'');
+  const secure=req&&(String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https'||(host&&!/^(localhost|127\.)/.test(host)))?'; Secure':'';
   return {'Set-Cookie':[
-    `sid=${active}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax`,
-    tokens.length?`sids=${tokens.join('.')}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax`
-      :'sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']};
+    `sid=${active}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`,
+    tokens.length?`sids=${tokens.join('.')}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`
+      :`sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secure}`]};
 }
 function savedAccountsView(req,activeOverride){
   const active=activeOverride||cookieValue(req,'sid');
@@ -5723,7 +5741,7 @@ function startSession(userId,req){
   const kept=req?savedSessions(req).filter(x=>x.user.id!==userId):[];
   const tokens=[...kept.map(x=>x.token),token].slice(-MAX_SAVED_ACCOUNTS);
   save();
-  return sessionCookies(tokens,token);
+  return sessionCookies(tokens,token,req);
 }
 function touch(me,communityId){
   if(!me) return;
@@ -6175,9 +6193,11 @@ async function api(req,res,url){
   const parts=url.pathname.split('/').filter(Boolean);
   const route=parts.slice(1).join('/'), method=req.method, me=currentUser(req);
   const body=method==='POST'&&route!=='screen-media'&&route!=='client-error'?await readBody(req):{};
+  if(body.__bodyTooLarge)return send(res,413,{error:'الطلب كبير جدًا'});
   const needAuth=()=>{ if(!me){send(res,401,{error:'سجّل دخولك أولًا'});return true;} return false; };
   if(route==='client-error')return handleClientError(req,res);
-  publishDuePosts(); maybeTestBotMessage();
+  if(Date.now()-(global.__lastPublishDue||0)>15000){global.__lastPublishDue=Date.now();publishDuePosts();}
+  maybeTestBotMessage();
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
 
@@ -6223,7 +6243,7 @@ async function api(req,res,url){
     const page=Math.max(1,Math.min(20,parseInt(url.searchParams.get('page')||'1',10)||1));
     try{
       const api='https://pixabay.com/api/?key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)+'&image_type=photo&safesearch=true&per_page=24&page='+page+'&lang='+(url.searchParams.get('lang')==='es'?'es':'en');
-      const r=await fetch(api,{headers:{'User-Agent':'Ruckus/1.0 (+https://ruckusar.site)'}});if(!r.ok){const t=await r.text().catch(()=> '');console.error('pixabay',r.status,t.slice(0,200));throw new Error('pixabay '+r.status);}
+      const r=await fetch(api,{headers:{'User-Agent':'Ruckus/1.0 (+https://ruckusar.site)'},signal:AbortSignal.timeout(12000)});if(!r.ok){const t=await r.text().catch(()=> '');console.error('pixabay',r.status,t.slice(0,200));throw new Error('pixabay '+r.status);}
       const d=await r.json();
       return send(res,200,{total:d.totalHits||0,images:(d.hits||[]).map(h=>({id:h.id,thumb:h.webformatURL,full:h.largeImageURL||h.webformatURL,tags:h.tags,user:h.user,page:h.pageURL}))});
     }catch(e){return send(res,502,{error:'تعذر جلب الصور — جرّب مرة ثانية ('+String(e.message||'').slice(0,40)+')'});}
@@ -6231,7 +6251,7 @@ async function api(req,res,url){
 async function redisCmd(cmd){
   const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
   if(!url||!token)return null;
-  try{const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(cmd)});
+  try{const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(cmd),signal:AbortSignal.timeout(4000)});
     if(!r.ok)return null;const d=await r.json();return d.result;}catch(e){return null;}
 }
   if(route==='developer/pagespeed'&&method==='GET'){
@@ -6241,7 +6261,7 @@ async function redisCmd(cmd){
     const key=process.env.PAGESPEED_API_KEY||'';
     const api='https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url='+encodeURIComponent('https://ruckusar.site/')+'&strategy=mobile&category=performance'+(key?'&key='+encodeURIComponent(key):'');
     try{
-      const r=await fetch(api);const d=await r.json();
+      const r=await fetch(api,{signal:AbortSignal.timeout(90000)});const d=await r.json();
       if(d.error)throw new Error(d.error.message||'psi');
       const lh=d.lighthouseResult;
       const out={score:Math.round((lh.categories.performance.score||0)*100),
@@ -6259,20 +6279,28 @@ async function redisCmd(cmd){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
     const key=process.env.DEEPGRAM_API_KEY||'';if(!key)return send(res,503,{error:'خدمة التحويل غير مفعلة'});
     const mid=+body.messageId||0;
-    let msg=null;
-    for(const r of state.rooms){msg=(r.messages||[]).find(m=>m.id===mid);if(msg)break;}
-    if(!msg)for(const d of state.dms){msg=(d.messages||[]).find(m=>m.id===mid);if(msg)break;}
-    if(!msg||msg.type!=='audio'||!msg.audio)return send(res,404,{error:'الرسالة الصوتية غير موجودة'});
+    // Room messages live in state.messages (roomId), DM messages inside
+    // each conversation, private-group messages inside the group.
+    // Only someone who can actually see the message may transcribe it.
+    let msg=null,allowed=false;
+    msg=state.messages.find(m=>m.id===mid)||null;
+    if(msg){const room=state.rooms.find(r=>r.id===msg.roomId);
+      allowed=!!room&&(activeMember(me.id,room.communityId)||me.isDeveloper);}
+    if(!msg)for(const d of state.dms){const f=(d.messages||[]).find(m=>m.id===mid);
+      if(f){msg=f;allowed=(d.userIds||[]).includes(me.id);break;}}
+    if(!msg)for(const g of (state.privateGroups||[])){const f=(g.messages||[]).find(m=>m.id===mid);
+      if(f){msg=f;allowed=(g.members||[]).some(x=>(x.userId||x)===me.id)||g.ownerId===me.id;break;}}
+    if(!msg||msg.type!=='audio'||!msg.audio||!allowed)return send(res,404,{error:'الرسالة الصوتية غير موجودة'});
     if(msg.transcript)return send(res,200,{transcript:msg.transcript});
     const m=String(msg.audio).match(/^data:(audio\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
     if(!m)return send(res,400,{error:'صيغة الصوت غير مدعومة'});
     try{
       const buf=Buffer.from(m[2],'base64');
-      const r=await fetch('https://api.deepgram.com/v1/listen?model=nova-3&language=ar&smart_format=true',{method:'POST',headers:{Authorization:'Token '+key,'Content-Type':m[1]},body:buf});
+      const r=await fetch('https://api.deepgram.com/v1/listen?model=nova-3&language=ar&smart_format=true',{method:'POST',headers:{Authorization:'Token '+key,'Content-Type':m[1]},body:buf,signal:AbortSignal.timeout(30000)});
       if(!r.ok){const t=await r.text().catch(()=> '');console.error('deepgram',r.status,t.slice(0,300));throw new Error('deepgram '+r.status);}
       const d=await r.json();
       const text=((((d.results||{}).channels||[])[0]||{}).alternatives||[])[0]?.transcript||'';
-      msg.transcript=text||'—';saveState();
+      msg.transcript=text||'—';save();
       return send(res,200,{transcript:msg.transcript});
     }catch(e){return send(res,502,{error:'تعذر تحويل الصوت — جرّب مرة ثانية'});}
   }
@@ -6289,10 +6317,24 @@ async function redisCmd(cmd){
     const cached=global.__lpCache.get(target.href);
     if(cached&&Date.now()-cached.at<86400e3)return send(res,200,cached.data);
     try{
-      const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),6000);
-      const r=await fetch(target.href,{signal:ctrl.signal,redirect:'follow',headers:{'User-Agent':'Mozilla/5.0 (compatible; RuckusBot/1.0; +https://ruckusar.site)','Accept-Language':'ar,en'}});
-      clearTimeout(to);
-      const html=(await r.text()).slice(0,300000);
+      const badHost=h=>h==='localhost'||h.endsWith('.local')||/^\d+\.\d+\.\d+\.\d+$/.test(h)||h.includes(':');
+      let cur=target.href,r=null;
+      for(let hop=0;hop<4;hop++){
+        r=await fetch(cur,{signal:AbortSignal.timeout(6000),redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (compatible; RuckusBot/1.0; +https://ruckusar.site)','Accept-Language':'ar,en'}});
+        if(r.status>=300&&r.status<400&&r.headers.get('location')){
+          const next=new URL(r.headers.get('location'),cur);
+          if(!/^https?:$/.test(next.protocol)||badHost(next.hostname.toLowerCase()))
+            return send(res,400,{error:'رابط غير مسموح'});
+          cur=next.href;continue;
+        }
+        break;
+      }
+      let html='';
+      if(r&&r.body){const reader=r.body.getReader();const dec=new TextDecoder();
+        while(html.length<300000){const{done,value}=await reader.read();if(done)break;
+          html+=dec.decode(value,{stream:true});}
+        try{await reader.cancel();}catch(e){}}
+      html=html.slice(0,300000);
       const pick=(re)=>{const m=html.match(re);return m?m[1].replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim():'';};
       const meta=(prop)=>pick(new RegExp('<meta[^>]+(?:property|name)=["\']'+prop+'["\'][^>]+content=["\']([^"\']+)["\']','i'))||pick(new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']'+prop+'["\']','i'));
       let title=meta('og:title')||pick(/<title[^>]*>([^<]+)<\/title>/i);
@@ -6962,8 +7004,18 @@ async function redisCmd(cmd){
   }
   if(route==='login'&&method==='POST'){
     const email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
+    // Brute-force brake: 10 failed tries per IP+email per 10 minutes.
+    // Checked before the (blocking) scrypt hash so floods stay cheap.
+    global.__loginFails=global.__loginFails||new Map();
+    const lfKey=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim()+'|'+email;
+    const lf=(global.__loginFails.get(lfKey)||[]).filter(t=>Date.now()-t<600000);
+    if(lf.length>=10)return send(res,429,{error:'محاولات كثيرة — انتظر عشر دقائق وحاول مرة ثانية'});
     const user=findUserByEmail(email);
-    if(!user||!user.salt||!user.passHash||hashPass(pass,user.salt)!==user.passHash) return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});
+    if(!user||!user.salt||!user.passHash||hashPass(pass,user.salt)!==user.passHash){
+      lf.push(Date.now());global.__loginFails.set(lfKey,lf);
+      if(global.__loginFails.size>5000)global.__loginFails.clear();
+      return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});}
+    global.__loginFails.delete(lfKey);
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
     if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
@@ -7053,7 +7105,7 @@ async function redisCmd(cmd){
     target.sess.lastUsedAt=now();target.user.lastLoginAt=now();touch(target.user,null);save();
     const tokens=savedSessions(req).map(x=>x.token);
     return send(res,200,{ok:true,user:publicUser(target.user,target.user.id),accounts:savedAccountsView(req,target.token)},
-      sessionCookies(tokens,target.token));
+      sessionCookies(tokens,target.token,req));
   }
   if(route==='account/delete/code'&&method==='POST'){
     if(needAuth())return;
@@ -7069,7 +7121,7 @@ async function redisCmd(cmd){
     state.sessions=state.sessions.filter(x=>x.userId!==me.id);
     const rest=savedSessions(req).filter(x=>x.user.id!==me.id);
     save();
-    if(rest.length)return send(res,200,{ok:true,user:publicUser(rest[0].user,rest[0].user.id)},sessionCookies(rest.map(x=>x.token),rest[0].token));
+    if(rest.length)return send(res,200,{ok:true,user:publicUser(rest[0].user,rest[0].user.id)},sessionCookies(rest.map(x=>x.token),rest[0].token,req));
     return send(res,200,{ok:true,user:null},{'Set-Cookie':['sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax','sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']});
   }
   if(route==='logout'&&method==='POST'){
@@ -7085,7 +7137,7 @@ async function redisCmd(cmd){
     if(rest.length){
       rest[0].sess.lastUsedAt=now();save();
       return send(res,200,{ok:true,user:publicUser(rest[0].user,rest[0].user.id)},
-        sessionCookies(rest.map(x=>x.token),rest[0].token));
+        sessionCookies(rest.map(x=>x.token),rest[0].token,req));
     }
     return send(res,200,{ok:true,user:null},
       {'Set-Cookie':['sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax',
@@ -7095,7 +7147,7 @@ async function redisCmd(cmd){
     // Migrate pre-switching devices: the current account becomes a
     // saved account automatically.
     const headers=me&&!cookieValue(req,'sids')
-      ?sessionCookies(deviceTokens(req),cookieValue(req,'sid')):undefined;
+      ?sessionCookies(deviceTokens(req),cookieValue(req,'sid'),req):undefined;
     return send(res,200,{user:publicUser(me,me&&me.id)},headers);
   }
   if(route==='heartbeat'&&method==='POST'){
@@ -7598,14 +7650,46 @@ async function redisCmd(cmd){
     return send(res,200,{wallet:walletData(me)});
   }
   if(route==='gumroad/ping'&&method==='POST'){
+    /* SECURITY: the ping body alone proves nothing — anyone who knows
+       this URL could invent a sale_id and grant themselves the biggest
+       pack or Ruckus+. A grant now requires REAL verification, either:
+       (a) GUMROAD_ACCESS_TOKEN in Render env: the sale is re-fetched
+           from Gumroad's API and product/refund state are matched, or
+       (b) GUMROAD_PING_SECRET in Render env + the same secret as ?key=
+           on the ping URL configured in Gumroad (or x-gumroad-secret).
+       With neither configured the ping is logged and grants NOTHING
+       (fail closed). Set one of them BEFORE deploying this build. */
     const map={ypgxng:475,ecmcy:1000,rtitvx:2050,twosky:3650,ocavz:5350,qbtgl:11000,gsmkwo:1};
-    const per=String(body.product_permalink||body.permalink||'').split('/').pop();
+    let per=String(body.product_permalink||body.permalink||'').split('/').pop();
     const saleId=String(body.sale_id||'');
-    state.gumroadSales=state.gumroadSales||[];state.gumroadLog=(state.gumroadLog||[]).slice(-9);state.gumroadLog.push({at:Date.now(),body});save();
+    const pingSecret=(process.env.GUMROAD_PING_SECRET||'').trim();
+    const accessToken=(process.env.GUMROAD_ACCESS_TOKEN||'').trim();
+    const givenSecret=String(url.searchParams.get('key')||req.headers['x-gumroad-secret']||'');
+    const secretOk=!!pingSecret&&givenSecret.length===pingSecret.length&&
+      crypto.timingSafeEqual(Buffer.from(givenSecret),Buffer.from(pingSecret));
+    let verified=secretOk,verifyNote=secretOk?'secret':'';
+    let saleFields=body.custom_fields||{};
+    if(!verified&&accessToken&&saleId){
+      try{
+        const r=await fetch('https://api.gumroad.com/v2/sales/'+encodeURIComponent(saleId),
+          {headers:{Authorization:'Bearer '+accessToken},signal:AbortSignal.timeout(15000)});
+        const d=await r.json().catch(()=>({}));
+        const sale=d&&d.sale;
+        if(r.ok&&sale&&!sale.refunded&&!sale.chargebacked&&!sale.disputed){
+          const salePer=String(sale.product_permalink||sale.permalink||'').split('/').pop();
+          if(salePer&&(salePer===per||!per)){per=salePer;verified=true;verifyNote='api';
+            if(sale.custom_fields)saleFields=sale.custom_fields;}
+        }
+      }catch(e){console.error('gumroad verify',e.message);}
+    }
+    state.gumroadSales=state.gumroadSales||[];
+    state.gumroadLog=(state.gumroadLog||[]).slice(-9);
+    state.gumroadLog.push({at:Date.now(),per,saleId,verified,verifyNote});save();
+    if(!verified)return send(res,200,{ok:true,unverified:true});
     if(!saleId||state.gumroadSales.includes(saleId))return send(res,200,{ok:true,duplicate:true});
-    const fields=body.custom_fields||{};
     let username='';
-    try{const f=typeof fields==='string'?JSON.parse(fields):fields;username=Object.entries(f).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||Object.values(f)[0]||'';}catch(e){}
+    try{const f=typeof saleFields==='string'?JSON.parse(saleFields):saleFields;
+      username=Object.entries(f).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||Object.values(f)[0]||'';}catch(e){}
     username=String(username||Object.entries(body).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||'').trim().replace(/^@/,'');
     const user=state.users.find(u=>u.username&&u.username.replace(/^@/,'').toLowerCase()===username.toLowerCase());
     if(per==='ebatlc'){
@@ -7968,7 +8052,7 @@ async function redisCmd(cmd){
     save(); return send(res,200,{user:publicUser(me,me.id),plusPlan:PLUS_PLAN});
   }
   // multiplayer games: real-player lobby, queue, follower invites, server matches
-  if(route.startsWith('games/')&&route!=='games/reward'){
+  if(route.startsWith('games/')&&route!=='games/reward'&&route!=='games/reward/start'){
     if(needAuth())return;
     cleanupGames();
     if(route==='games/lobby'&&method==='GET'){
@@ -8193,11 +8277,33 @@ async function redisCmd(cmd){
     }
     return send(res,404,{error:'مسار ألعاب غير موجود'});
   }
+  if(route==='games/reward/start'&&method==='POST'){
+    if(needAuth())return;
+    /* Test rewarded ad (owner-requested): the server picks the ad,
+       stamps the start, and only pays after the full watch time with
+       a single-use token — a script can no longer farm 5 coins / 8s.
+       Daily cap keeps the test economy sane until real ads land. */
+    const today=dayStr();
+    if(me.adRewardDay!==today){me.adRewardDay=today;me.adRewardCount=0;}
+    if((me.adRewardCount||0)>=40)return send(res,429,{error:'وصلت حد مكافآت الإعلانات اليوم — ارجع بكرة'});
+    const ad=Math.random()<0.5?{amount:2,seconds:10}:{amount:5,seconds:20};
+    const token=crypto.randomBytes(16).toString('hex');
+    me.adRewardSession={token,amount:ad.amount,seconds:ad.seconds,startedAt:now()};
+    save();return send(res,200,{token,amount:ad.amount,seconds:ad.seconds,left:40-(me.adRewardCount||0)});
+  }
   if(route==='games/reward'&&method==='POST'){
     if(needAuth())return;
-    if(now()-(me.gameRewardAt||0)<8000) return send(res,400,{error:'انتظر شوي قبل مكافأة ثانية'});
-    me.gameRewardAt=now(); const amt=[2,5].includes(+body.amount)?+body.amount:2; changeCoins(me,amt,{type:'ad-reward',title:'مكافأة مشاهدة إعلان',description:'إعلان تجريبي'});
-    save(); return send(res,200,{coins:me.coins});
+    const sess=me.adRewardSession;
+    if(!sess||!body.token||body.token!==sess.token)
+      return send(res,400,{error:'ابدأ الإعلان من الزر أولًا'});
+    if(now()-sess.startedAt<(sess.seconds-1)*1000)
+      return send(res,400,{error:'كمّل مشاهدة الإعلان أولًا'});
+    const today=dayStr();
+    if(me.adRewardDay!==today){me.adRewardDay=today;me.adRewardCount=0;}
+    if((me.adRewardCount||0)>=40)return send(res,429,{error:'وصلت حد مكافآت الإعلانات اليوم — ارجع بكرة'});
+    me.adRewardSession=null;me.adRewardCount=(me.adRewardCount||0)+1;me.gameRewardAt=now();
+    changeCoins(me,sess.amount,{type:'ad-reward',title:'مكافأة مشاهدة إعلان',description:'إعلان تجريبي'});
+    save(); return send(res,200,{coins:me.coins,amount:sess.amount,left:40-me.adRewardCount});
   }
 
   // communities
@@ -26061,9 +26167,21 @@ async function serveStatic(req,res,url){
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
   if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'){
-    try{const body=fs.readFileSync(path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':'store-chunk.js'));
-      res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public,max-age=86400'});
-      return res.end(body);}catch(e){res.writeHead(404);return res.end('');}
+    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':'store-chunk.js');
+      const st=fs.statSync(file);
+      const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
+      // no-cache + ETag: a changed chunk is never stuck for a day just
+      // because its ?v= was not bumped; unchanged chunks answer 304.
+      const h={'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache','ETag':etag,'Vary':'Accept-Encoding'};
+      if(req.headers['if-none-match']===etag){res.writeHead(304,h);return res.end();}
+      global.__chunkCache=global.__chunkCache||{};
+      let c=global.__chunkCache[file];
+      if(!c||c.etag!==etag){const body=fs.readFileSync(file);
+        c={etag,body,gz:zlib.gzipSync(body,{level:6})};global.__chunkCache[file]=c;}
+      if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=c.gz.length;
+        res.writeHead(200,h);return res.end(c.gz);}
+      h['Content-Length']=c.body.length;res.writeHead(200,h);
+      return res.end(c.body);}catch(e){res.writeHead(404);return res.end('');}
   }
   const gm=publicRoute.match(/^\/game-(xo|memory|dice|connect|checkers|crazy|chess|rps)\.jpg$/);
   if(gm){const gi=['xo','memory','dice','connect','checkers','crazy','chess','rps'].indexOf(gm[1]);if(GAME_IMGS[gi]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(GAME_IMGS[gi],'base64'));}}
@@ -26122,6 +26240,9 @@ async function serveStatic(req,res,url){
   const file=url.pathname;
   const full=path.join(PUBLIC_DIR,path.normalize(file));
   if(!full.startsWith(PUBLIC_DIR)||!fs.existsSync(full)||fs.statSync(full).isDirectory()){
+    if(/\.[a-z0-9]{2,5}$/i.test(url.pathname)){
+      res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
+      return res.end('not found');}
     return serveIndex(req,res);
   }
   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream','Cache-Control':'no-cache'});
