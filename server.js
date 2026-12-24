@@ -10191,8 +10191,8 @@ async function redisCmd(cmd){
       const cat=sanitizeWikiCatalog(p.wikiCatalog);
       const comm=state.communities.find(c=>c.id===p.communityId);
       const notifyAdmins=duplicate=>state.memberships
-        .filter(x=>x.communityId===p.communityId&&['agent','leader','curator'].includes(x.role)&&isActiveMembership(x)&&x.userId!==me.id)
-        .forEach(x=>notify(x.userId,'wiki-submission',(duplicate?'طلب ويكي مكرر للمراجعة في ':'طلب ويكي جديد للمراجعة في ')+(comm?comm.name:'المجتمع')+': '+(p.title||''),'post:'+p.id,p.communityId));
+        .filter(x=>x.communityId===p.communityId&&(['agent','leader','curator'].includes(x.role)||x.coordinator)&&isActiveMembership(x)&&x.userId!==me.id)
+        .forEach(x=>notify(x.userId,'wiki-submission',(duplicate?'طلب ويكي مكرر للمراجعة في ':'طلب ويكي جديد للمراجعة في ')+(comm?comm.name:'المجتمع')+': '+(p.title||''),'post:'+p.id,p.communityId,{fromId:me.id}));
       if(cat.status==='pending'||cat.status==='approved'){
         // Resubmitting an entry that is already in the catalog (or
         // already pending) is allowed: it becomes a fresh review
