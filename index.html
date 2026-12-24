@@ -103,7 +103,10 @@ var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_b
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
 if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
-else if(_uv)sessionStorage.removeItem('saudimino-update-veil');}catch(e){}</script>
+else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
+var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
+if(!(_uvs>=0&&_uvs<4))_uvs=Math.floor(Math.random()*4);
+document.documentElement.dataset.uv=_uvs;}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;}
@@ -172,19 +175,40 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
 #splash .splash-bar.done .splash-burst em{animation:splashBurst .7s ease-out forwards}
 @keyframes splashBurst{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}
 @media (prefers-reduced-motion:reduce){#splash::before,.splash-bg-logo,#splash .splash-rings i,#splash .logo-ring,#splash h1,#splash .splash-tag,#splash .splash-dua,#splash .splash-best,#splash .splash-fill b,#splash .splash-ball,#splash .splash-bar.done .splash-burst em{animation:none}}
-/* app-update veil: the current screen blurs in place under a loading S,
-   then the same screen (community/tab/scroll) comes back — no splash */
+/* app-update veil: one of the four approved animated screens, picked at
+   random per update — fill / assemble / neon in the member's theme colour,
+   cards in all five theme colours on yellow. Nobody chooses. The same
+   community/tab/scroll comes back after the reload — no splash. */
 html.app-updating #splash{display:none}
-#appUpdateVeil{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,8,32,.34);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);opacity:0;pointer-events:none;transition:opacity .3s ease}
+#appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;pointer-events:none;transition:opacity .3s ease;--uv-theme:#d83a85;--uv-dark:#b9296f;--uv-light:#ff7ab8;--uv-dim:#3a1a2f}
+html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#60a5fa;--uv-dim:#16233f}
+html[data-app-theme="rk-magenta"] #appUpdateVeil{--uv-theme:#a21caf;--uv-dark:#701a75;--uv-light:#e879f9;--uv-dim:#2e1a33}
+html[data-app-theme="rk-coral"] #appUpdateVeil{--uv-theme:#e63b2e;--uv-dark:#b91c1c;--uv-light:#fca5a5;--uv-dim:#331a1a}
+html[data-app-theme="rk-night"] #appUpdateVeil{--uv-theme:#7c3aed;--uv-dark:#5b21b6;--uv-light:#a78bfa;--uv-dim:#241a3f}
 #appUpdateVeil.on{opacity:1;pointer-events:auto}
 html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
-#appUpdateVeil .uv-ring{position:relative;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#1b2a6b,#0d1440);border:4px solid #2ea6ff;box-shadow:0 0 34px #2ea6ff99,inset 0 0 24px #19d3ff55;display:flex;align-items:center;justify-content:center}
-#appUpdateVeil .uv-ring span{font-size:calc(58px*var(--fs,1));font-weight:900;color:#fff;text-shadow:0 0 16px #bfe9ff;transform:rotate(-4deg);line-height:1}
-#appUpdateVeil .uv-spin{position:absolute;inset:-14px;border-radius:50%;border:4px solid #38bdf833;border-top-color:#38bdf8;animation:uvSpin .85s linear infinite}
-@keyframes uvSpin{to{transform:rotate(360deg)}}
-#appUpdateVeil b{font-size:calc(17px*var(--fs,1));text-shadow:0 2px 10px #000c}
-#appUpdateVeil small{color:#d7d2ff;font-size:calc(12.5px*var(--fs,1));font-weight:700;text-shadow:0 2px 8px #000c}
-@media (prefers-reduced-motion:reduce){#appUpdateVeil{transition:none}#appUpdateVeil .uv-spin{animation-duration:2.4s}}
+#appUpdateVeil .uv-screen{position:absolute;inset:0;display:none;overflow:hidden}
+html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,html[data-uv="2"] #appUpdateVeil .uv-s2,html[data-uv="3"] #appUpdateVeil .uv-s3{display:block}
+#appUpdateVeil .uv-screen>svg{width:100%;height:100%;display:block}
+#appUpdateVeil .uv-cards{background:#fece48}
+#appUpdateVeil .uv-cards-wrap{position:absolute;left:50%;top:19%;width:min(76%,360px);aspect-ratio:1/1.08;transform:translateX(-50%)}
+#appUpdateVeil .uv-card{position:absolute;inset:0;border-radius:9%/8%;border:3px solid #191430}
+#appUpdateVeil .uv-card.c1{background:#2563eb;transform:rotate(-7deg) translate(-6%,1%);animation:uvSh1 3.6s ease-in-out infinite}
+#appUpdateVeil .uv-card.c2{background:#a21caf;transform:rotate(6deg) translate(6%,0);animation:uvSh2 3.6s ease-in-out infinite}
+#appUpdateVeil .uv-card.c3{background:#e63b2e;transform:rotate(-3deg) translate(-3%,-1%);animation:uvSh3 3.6s ease-in-out infinite}
+#appUpdateVeil .uv-card.c4{background:#fdf5de;transform:rotate(4deg) translate(5%,-1%);animation:uvSh4 3.6s ease-in-out infinite}
+#appUpdateVeil .uv-card.c5{background:linear-gradient(160deg,#e7549b,#d83a85 55%,#c22a72);display:flex;align-items:center;justify-content:center;animation:uvSh5 3.6s ease-in-out infinite}
+#appUpdateVeil .uv-logo{width:56%;aspect-ratio:1;border-radius:24%;border:3px solid #ffffffd9;background:linear-gradient(155deg,#f78fc0,#ec2c8c 60%,#d81b74);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 6px 14px #ffffff66,inset 0 -8px 16px #00000033}
+#appUpdateVeil .uv-logo span{font-family:"Arial Black",Arial,sans-serif;font-weight:900;font-style:italic;font-size:calc(min(430px,100vw)*.30);line-height:1;color:#ffe3f0;text-shadow:0 3px 0 #ffffff88}
+@keyframes uvSh5{0%,18%{transform:rotate(0) translate(0,0);z-index:5}33%,51%{transform:rotate(9deg) translate(16%,2%);z-index:2}66%,84%{transform:rotate(-9deg) translate(-16%,2%);z-index:2}100%{transform:rotate(0) translate(0,0);z-index:5}}
+@keyframes uvSh4{0%,18%{transform:rotate(4deg) translate(5%,-1%);z-index:4}33%,51%{transform:rotate(0) translate(0,0);z-index:5}66%,84%{transform:rotate(7deg) translate(8%,1%);z-index:3}100%{transform:rotate(4deg) translate(5%,-1%);z-index:4}}
+@keyframes uvSh1{0%,18%{transform:rotate(-7deg) translate(-6%,1%);z-index:1}33%,51%{transform:rotate(-8deg) translate(-9%,2%);z-index:1}66%,84%{transform:rotate(0) translate(0,0);z-index:5}100%{transform:rotate(-7deg) translate(-6%,1%);z-index:1}}
+@keyframes uvSh2{0%,100%{transform:rotate(6deg) translate(6%,0);z-index:2}50%{transform:rotate(8deg) translate(9%,1%);z-index:2}}
+@keyframes uvSh3{0%,100%{transform:rotate(-3deg) translate(-3%,-1%);z-index:3}50%{transform:rotate(-5deg) translate(-6%,0);z-index:3}}
+#appUpdateVeil .uv-cards-txt{position:absolute;left:0;right:0;top:63%;text-align:center;color:#191430}
+#appUpdateVeil .uv-cards-txt b{display:block;font-size:calc(min(430px,100vw)*.082);font-weight:800}
+#appUpdateVeil .uv-cards-txt i{display:block;font-style:normal;font-size:calc(min(430px,100vw)*.042);margin-top:6px;color:#3a3358}
+@media (prefers-reduced-motion:reduce){#appUpdateVeil{transition:none}}
 /* top bar */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
 .mini-logo{width:28px;height:28px;border-radius:50%;border:2px solid #2ea6ff;background:#0d1440;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(14px*var(--fs,1));box-shadow:0 0 10px #2ea6ff66;flex:none}
@@ -4979,8 +5003,8 @@ html[data-app-theme] button:disabled{opacity:.55}
    the logo beside the (renamed) title. Only under html.ruckus-test,
    which only the developer trial flag sets on his own device. */
 .ruckus-brand-img{display:none}
-html.ruckus-test .logo-ring,html.ruckus-test #appUpdateVeil .uv-ring{background-image:var(--rk-logo,url(/ruckus-logo-blueviolet.webp))!important;background-size:cover!important;background-position:center!important;border:0!important;border-radius:26%!important;outline:none!important;box-shadow:0 18px 44px var(--rk-logo-glow,#6d28d966)!important}
-html.ruckus-test .logo-ring>span:not(.splash-rings),html.ruckus-test #appUpdateVeil .uv-ring span{visibility:hidden}
+html.ruckus-test .logo-ring{background-image:var(--rk-logo,url(/ruckus-logo-blueviolet.webp))!important;background-size:cover!important;background-position:center!important;border:0!important;border-radius:26%!important;outline:none!important;box-shadow:0 18px 44px var(--rk-logo-glow,#6d28d966)!important}
+html.ruckus-test .logo-ring>span:not(.splash-rings){visibility:hidden}
 html.ruckus-test #splash .logo-ring::before,html.ruckus-test #splash .logo-ring::after{display:none}
 html.ruckus-test .splash-bg-logo,html.ruckus-test .maint-bg-logo{background:var(--rk-logo,url(/ruckus-logo-blueviolet.webp)) center/cover no-repeat;border-radius:26%}
 html.ruckus-test .splash-bg-logo i,html.ruckus-test .splash-bg-logo b,html.ruckus-test .maint-bg-logo i,html.ruckus-test .maint-bg-logo b{display:none}
@@ -5128,7 +5152,70 @@ html[data-app-theme] #nav{background:#141b2e}
 <linearGradient id="splusShine" x1="-1.2" y1="0" x2="-0.2" y2="0.35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fffbe8" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animate attributeName="x1" values="-1.2;-1.2;1.1;1.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="-0.2;-0.2;2.1;2.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/></linearGradient>
 </defs></svg>
 <div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><p class="splash-best">التطبيق الأفضل</p><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><h1>Ruckus</h1><script>if(document.documentElement.classList.contains('ruckus-test')){document.querySelector('#splash h1').textContent='Ruckus';}</script><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar-wrap"><span class="splash-pct">0٪</span><div class="splash-bar"><i class="splash-fill"><b></b></i><span class="splash-ball"></span><span class="splash-burst" aria-hidden="true"><em style="--x:26px;--y:-20px;background:#22c55e"></em><em style="--x:34px;--y:-6px;background:#a7f3c9"></em><em style="--x:30px;--y:10px;background:#2ea6ff"></em><em style="--x:16px;--y:22px;background:#f5c542"></em><em style="--x:-4px;--y:28px;background:#22c55e"></em><em style="--x:-20px;--y:18px;background:#a855f7"></em><em style="--x:-26px;--y:-2px;background:#2ea6ff"></em><em style="--x:-14px;--y:-22px;background:#f5c542"></em><em style="--x:8px;--y:-28px;background:#a7f3c9"></em></span></div></div></div></div>
-<div id="appUpdateVeil" role="status" aria-live="polite"><div class="uv-ring"><i class="uv-spin"></i><span>S</span></div><b>جارٍ التحديث</b><small>ثوانٍ وترجع لنفس مكانك</small></div>
+<div id="appUpdateVeil" role="status" aria-live="polite">
+<div class="uv-screen uv-s0" aria-hidden="true"><svg viewBox="0 0 488 1055" preserveAspectRatio="xMidYMid slice">
+<defs>
+<clipPath id="uvWaveClip"><path d="M-244,470 Q-122,420 0,470 T244,470 T488,470 T732,470 L732,1055 L-244,1055 Z">
+<animateTransform attributeName="transform" type="translate" values="0,26;-244,26;-488,26" dur="2.2s" repeatCount="indefinite"/>
+</path></clipPath>
+<clipPath id="uvRClip1"><text x="244" y="612" text-anchor="middle" class="uvBigR">R</text></clipPath>
+</defs>
+<style>.uvBigR{font-family:"Arial Black",Arial,sans-serif;font-weight:900;font-style:italic;font-size:470px}</style>
+<rect width="488" height="1055" fill="var(--uv-theme)"/>
+<text x="244" y="612" text-anchor="middle" class="uvBigR" fill="var(--uv-dark)">R</text>
+<g clip-path="url(#uvRClip1)"><g clip-path="url(#uvWaveClip)"><rect width="488" height="1055" fill="#fff5fb"/></g></g>
+<text class="uv-t" x="244" y="742" text-anchor="middle" font-size="52" font-weight="800" fill="#fff">جارٍ التحديث</text>
+<text class="uv-s" x="244" y="792" text-anchor="middle" font-size="27" fill="#ffffffd9">ثوانٍ وترجع لنفس مكانك</text>
+</svg></div>
+<div class="uv-screen uv-s1" aria-hidden="true"><svg viewBox="0 0 488 1055" preserveAspectRatio="xMidYMid slice">
+<defs>
+<clipPath id="uvPc1"><polygon points="60,240 260,240 200,430 60,430"/></clipPath>
+<clipPath id="uvPc2"><polygon points="260,240 440,240 440,420 200,430"/></clipPath>
+<clipPath id="uvPc3"><polygon points="60,430 200,430 240,612 60,612"/></clipPath>
+<clipPath id="uvPc4"><polygon points="200,430 440,420 440,612 240,612"/></clipPath>
+</defs>
+<style>
+.uvBigR2{font-family:"Arial Black",Arial,sans-serif;font-weight:900;font-style:italic;font-size:470px}
+.uvPiece{transform-origin:244px 430px;animation:uvAssemble 2.8s cubic-bezier(.2,.9,.25,1.15) infinite}
+.uvP1{--dx:-90px;--dy:-70px;--r:-24deg}.uvP2{--dx:100px;--dy:-50px;--r:20deg}
+.uvP3{--dx:-80px;--dy:80px;--r:16deg}.uvP4{--dx:90px;--dy:70px;--r:-18deg}
+@keyframes uvAssemble{0%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}
+14%{opacity:1}38%,82%{transform:translate(0,0) rotate(0);opacity:1}
+96%,100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+</style>
+<rect width="488" height="1055" fill="var(--uv-theme)"/>
+<g class="uvPiece uvP1"><g clip-path="url(#uvPc1)"><text x="244" y="612" text-anchor="middle" class="uvBigR2" fill="#fff5fb">R</text></g></g>
+<g class="uvPiece uvP2"><g clip-path="url(#uvPc2)"><text x="244" y="612" text-anchor="middle" class="uvBigR2" fill="#fff5fb">R</text></g></g>
+<g class="uvPiece uvP3"><g clip-path="url(#uvPc3)"><text x="244" y="612" text-anchor="middle" class="uvBigR2" fill="#fff5fb">R</text></g></g>
+<g class="uvPiece uvP4"><g clip-path="url(#uvPc4)"><text x="244" y="612" text-anchor="middle" class="uvBigR2" fill="#fff5fb">R</text></g></g>
+<text class="uv-t" x="244" y="742" text-anchor="middle" font-size="52" font-weight="800" fill="#fff">جارٍ التحديث</text>
+<text class="uv-s" x="244" y="792" text-anchor="middle" font-size="27" fill="#ffffffd9">ثوانٍ وترجع لنفس مكانك</text>
+</svg></div>
+<div class="uv-screen uv-s2" aria-hidden="true"><svg viewBox="0 0 488 1055" preserveAspectRatio="xMidYMid slice">
+<defs><filter id="uvGlow" x="-40%" y="-40%" width="180%" height="180%">
+<feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<style>
+.uvBigR3{font-family:"Arial Black",Arial,sans-serif;font-weight:900;font-style:italic;font-size:470px}
+.uvNeon{fill:none;stroke:var(--uv-light);stroke-width:5;stroke-dasharray:300 1500;animation:uvTravel 2.6s linear infinite,uvFlick 2.6s steps(1) infinite}
+@keyframes uvTravel{from{stroke-dashoffset:1800}to{stroke-dashoffset:0}}
+@keyframes uvFlick{0%,100%{opacity:1}8%{opacity:.25}12%{opacity:1}46%{opacity:1}50%{opacity:.35}54%{opacity:1}78%{opacity:.5}82%{opacity:1}}
+.uvBase{fill:none;stroke:var(--uv-dim);stroke-width:5;animation:uvPulse 2.6s ease-in-out infinite}
+@keyframes uvPulse{0%,100%{opacity:.55}50%{opacity:1}}
+</style>
+<rect width="488" height="1055" fill="#09060f"/>
+<text x="244" y="612" text-anchor="middle" class="uvBigR3 uvBase">R</text>
+<text x="244" y="612" text-anchor="middle" class="uvBigR3 uvNeon" filter="url(#uvGlow)">R</text>
+<text class="uv-t" x="244" y="742" text-anchor="middle" font-size="52" font-weight="800" fill="#fff">جارٍ التحديث</text>
+<text class="uv-s" x="244" y="792" text-anchor="middle" font-size="27" fill="#7dd3fc">ثوانٍ وترجع لنفس مكانك</text>
+</svg></div>
+<div class="uv-screen uv-s3 uv-cards" aria-hidden="true">
+<div class="uv-cards-wrap">
+<div class="uv-card c1"></div><div class="uv-card c2"></div><div class="uv-card c3"></div><div class="uv-card c4"></div>
+<div class="uv-card c5"><div class="uv-logo"><span>R</span></div></div>
+</div>
+<div class="uv-cards-txt"><b class="uv-t">جارٍ التحديث</b><i class="uv-s">ثوانٍ وترجع لنفس مكانك</i></div>
+</div>
+</div>
 <div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
 </div>
@@ -6352,19 +6439,39 @@ let deferredInstall=null;
    visible; a mismatch clears caches and reloads into the new build in
    place (same community/tab/scroll), no reinstall needed. */
 let appUpdateChecking=false,appUpdateLastCheck=0,appUpdateReloading=false;
-let appUpdateVeilShown=false;
-function showAppUpdateVeil(){
+let appUpdateVeilShown=false,appUpdateTestTimer=0;
+/* One of the four update screens at random per update; the pick is kept in
+   sessionStorage so the same screen survives the reload into the new build. */
+function pickUpdateScreen(force){
+  const i=(typeof force==='number'&&force>=0&&force<4)?force:Math.floor(Math.random()*4);
+  document.documentElement.dataset.uv=i;
+  try{sessionStorage.setItem('saudimino-update-screen',String(i));}catch(e){}
+  return i;
+}
+function showAppUpdateVeil(screen){
   appUpdateVeilShown=true;
+  pickUpdateScreen(screen);
   try{sessionStorage.setItem('saudimino-update-veil',String(Date.now()));}catch(e){}
   const v=document.getElementById('appUpdateVeil');if(!v)return;
-  const b=v.querySelector('b'),sm=v.querySelector('small');
-  if(b)b.textContent=L('جارٍ التحديث','Updating');
-  if(sm)sm.textContent=L('ثوانٍ وترجع لنفس مكانك','Back to the same place in seconds');
+  v.querySelectorAll('.uv-t').forEach(e=>e.textContent=L('جارٍ التحديث','Updating'));
+  v.querySelectorAll('.uv-s').forEach(e=>e.textContent=L('ثوانٍ وترجع لنفس مكانك','Back to the same place in seconds'));
   void v.offsetWidth;v.classList.add('on');
+}
+/* Developer-settings trial: play one update screen full-screen (or a random
+   one) exactly as members see it; tap to close, auto-closes after 6s. */
+function devTryUpdateScreen(i){
+  showAppUpdateVeil(i>=0?i:undefined);
+  const v=document.getElementById('appUpdateVeil');if(!v)return;
+  clearTimeout(appUpdateTestTimer);
+  const close=()=>{clearTimeout(appUpdateTestTimer);appUpdateVeilShown=false;
+    try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
+    v.classList.remove('on');v.removeEventListener('click',close);};
+  v.addEventListener('click',close);
+  appUpdateTestTimer=setTimeout(close,6000);
 }
 function hideAppUpdateVeil(){
   if(!appUpdateVeilShown&&!document.documentElement.classList.contains('app-updating'))return;
-  appUpdateVeilShown=false;
+  appUpdateVeilShown=false;clearTimeout(appUpdateTestTimer);
   try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
   document.documentElement.classList.remove('app-updating');
   const v=document.getElementById('appUpdateVeil');
@@ -22063,7 +22170,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=9';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=10';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
