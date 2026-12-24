@@ -708,7 +708,7 @@ const REP_RULES=[
  {key:'quiz',label:'اختبار',points:5,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، مرة لكل اختبار'},
  {key:'chat',label:'رسائل دردشة',points:1,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، رسالة ذات معنى كل 20 ثانية على الأقل'},
  {key:'live',label:'غرفة المشاهدة / اللايف',points:1,dailyCap:100,note:'شعبية وحدة كل دقيقة، وكل شخص إضافي في الغرفة يزيد المعدل 1٪، بسقف يومي 100'},
- {key:'wiki',label:'ويكي مقبول في الكاتالوج',points:25,dailyCap:100,note:'25 للويكي الواحد عند قبوله في الكاتالوج، مرة واحدة لكل مدخل، حد 4 يوميًا'}];
+ {key:'wiki',label:'ويكي مقبول في الكاتالوج',points:100,dailyCap:100,note:'100 للويكي الواحد عند قبوله في الكاتالوج، مرة واحدة لكل مدخل، بسقف يومي 100'}];
 // Daily lucky wheel (replaces the old daily reward). The server alone
 // draws the prize with these weights out of 1000; big prizes are rare.
 const WHEEL_PRIZES=[
@@ -10051,13 +10051,13 @@ async function redisCmd(cmd){
           return send(res,400,{error:'هل تريد استبداله بالموجود ولا إضافة جديد؟',code:'duplicate-decision'});
         req.status='approved';req.reviewedAt=now();req.reviewedBy=me.id;req.folderId=folder.id;
         req.decision=inCatalog?decision:'';
-        let result=p;
+        let result=p,repAwarded=0;
         if(!inCatalog){
           // Submitted while pending and approved first: a normal approval.
           p.wikiCatalog={status:'approved',note:req.note,folderId:folder.id,
             submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
           req.resultPostId=p.id;
-          awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);
+          repAwarded=awardRep(p.authorId,p.communityId,100,'wiki','wiki-approved:'+p.id);
           logAudit(p.communityId,me.id,'wiki-approve','post',p.id,folder.label);
           notify(p.authorId,'wiki',me.name+' اعتمد مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});
         }else if(decision==='replace'){
@@ -10066,6 +10066,7 @@ async function redisCmd(cmd){
           p.wikiCatalog={...cat,status:'approved',note:req.note,folderId:folder.id,
             submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
           req.resultPostId=p.id;
+          repAwarded=awardRep(p.authorId,p.communityId,100,'wiki','wiki-approved:'+p.id);
           logAudit(p.communityId,me.id,'wiki-replace','post',p.id,folder.label);
           notify(p.authorId,'wiki',me.name+' استبدل مدخل الويكي «'+(p.title||'')+'» الموجود في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});
         }else{
@@ -10078,27 +10079,29 @@ async function redisCmd(cmd){
           clone.wikiCatalog={status:'approved',note:req.note,folderId:folder.id,
             submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
           state.posts.push(clone);
+          repAwarded=awardRep(clone.authorId,clone.communityId,100,'wiki','wiki-approved:'+clone.id);
           req.resultPostId=clone.id;result=clone;
           logAudit(p.communityId,me.id,'wiki-add-duplicate','post',clone.id,folder.label);
           notify(p.authorId,'wiki',me.name+' أضاف مدخل الويكي «'+(p.title||'')+'» كمدخل جديد في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});
         }
-        save();return send(res,200,{post:postView(result,me.id),wikiRequest:req,wikiPendingCount:wikiPendingCount(p.communityId)});
+        save();return send(res,200,{post:postView(result,me.id),wikiRequest:req,wikiPendingCount:wikiPendingCount(p.communityId),repAwarded});
       }
       if(action==='move'){
         if(cat.status!=='approved')return send(res,400,{error:'النقل للمداخل المقبولة فقط'});
       }else if(cat.status!=='pending')return send(res,400,{error:'هذا الطلب انحسم أصلًا'});
+      let repAwarded=0;
       if(action==='approve'||action==='move'){
         const {folders,folder}=pickFolder();
         if(!folder)return send(res,400,{error:folders.length?'اختر مجلدًا للمدخل أولًا':'ما فيه مجلدات ويكي بعد — أنشئ مجلدًا أولًا'});
         p.wikiCatalog={...cat,status:'approved',folderId:folder.id,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,action==='move'?'wiki-move':'wiki-approve','post',p.id,folder.label);
-        if(action==='approve'){awardRep(p.authorId,p.communityId,25,'wiki','wiki-approved:'+p.id);notify(p.authorId,'wiki',me.name+' اعتمد مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});}
+        if(action==='approve'){repAwarded=awardRep(p.authorId,p.communityId,100,'wiki','wiki-approved:'+p.id);notify(p.authorId,'wiki',me.name+' اعتمد مدخل الويكي «'+(p.title||'')+'» في كاتالوج '+(comm?comm.name:'المجتمع')+' بمجلد '+folder.label,'post:'+p.id,p.communityId,{fromId:me.id});}
       }else if(action==='reject'){
         p.wikiCatalog={...cat,status:'rejected',folderId:0,reviewedAt:now(),reviewedBy:me.id};
         logAudit(p.communityId,me.id,'wiki-reject','post',p.id,clean(body.reason,300));
         notify(p.authorId,'wiki','رُفض طلب مدخل الويكي «'+(p.title||'')+'» من كاتالوج '+(comm?comm.name:'المجتمع')+(body.reason?' — '+clean(body.reason,200):''),'post:'+p.id,p.communityId);
       }else return send(res,400,{error:'إجراء مراجعة غير صحيح'});
-      save();return send(res,200,{post:postView(p,me.id),wikiPendingCount:wikiPendingCount(p.communityId)});
+      save();return send(res,200,{post:postView(p,me.id),wikiPendingCount:wikiPendingCount(p.communityId),repAwarded});
     }
     if(pm[2]==='wiki-pin'){
       if(p.type!=='wiki'||!p.wikiCatalog||p.wikiCatalog.status!=='approved'||p.wikiCatalogCopyOf)
