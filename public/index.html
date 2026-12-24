@@ -440,11 +440,12 @@ html.ruckus-test .official-chip{background:linear-gradient(135deg,#f5c542,#eab30
 .comm-active-cards{display:flex;gap:8px;padding:10px 12px 4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}.comm-active-cards::-webkit-scrollbar{display:none}
 .comm-active-card{position:relative;flex:0 0 37%;height:100px;border-radius:8px;overflow:hidden;cursor:pointer;background-color:#2a1450;box-shadow:0 6px 16px #0007;border:none;padding:0;text-align:start;color:#fff;scroll-snap-align:start}
 .comm-active-shade{position:absolute;inset:0;background:linear-gradient(180deg,#00000026,#000000b8)}
-.comm-active-host{position:absolute;top:7px;inset-inline-start:7px;line-height:0}
+.comm-active-host{position:absolute;top:7px;left:7px;line-height:0}
 .comm-active-host .avatar{border:2px solid #fff;box-shadow:0 4px 10px #000a}
-.comm-active-live{position:absolute;top:9px;inset-inline-start:40px;display:flex;align-items:center;gap:4px;background:#000000a8;color:#fff;border-radius:8px;padding:2px 8px;font-size:calc(10.5px*var(--fs,1));font-weight:800}
+.comm-active-live{position:absolute;top:9px;left:40px;display:flex;align-items:center;gap:4px;background:#000000a8;color:#fff;border-radius:8px;padding:2px 8px;font-size:calc(10.5px*var(--fs,1));font-weight:800}
 .comm-active-live i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e}
 .comm-active-name{position:absolute;inset-inline:9px;bottom:27px;font-size:calc(13px*var(--fs,1));font-weight:900;text-shadow:0 2px 10px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comm-active-time{position:absolute;bottom:6px;inset-inline-start:6px;background:#000000a8;border-radius:8px;padding:2px 7px;font-size:calc(10.5px*var(--fs,1));font-weight:800}
 .comm-active-count{position:absolute;bottom:6px;inset-inline-end:6px;display:flex;align-items:center;gap:3px;background:#000000a8;border-radius:8px;padding:2px 7px;font-size:calc(10.5px*var(--fs,1));font-weight:800}
 .comm-tabs{display:flex;gap:22px;padding:10px 16px 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #ffffff14}
 .comm-tabs::-webkit-scrollbar{display:none}
@@ -480,6 +481,8 @@ html.ruckus-test .official-chip{background:linear-gradient(135deg,#f5c542,#eab30
 .room-card{border-radius:8px;overflow:hidden;background:#211850;cursor:pointer}
 .room-cover{height:92px;display:flex;flex-direction:column;justify-content:space-between;padding:7px;position:relative}
 .room-cover-top{display:flex;align-items:flex-start}
+.room-card-host{position:absolute;top:7px;left:7px;line-height:0}.room-card-host .avatar{border:2px solid #fff;box-shadow:0 4px 10px #000a}
+.room-card-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;color:#9b96c9;font-size:calc(11.5px*var(--fs,1));font-weight:800}.room-card-meta .rc-members{display:inline-flex;align-items:center;gap:4px}
 .room-cover-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;min-height:26px}
 .room-card.tall .room-cover{height:148px;padding:10px}
 .room-cover-name{color:#fff;font-size:calc(17px*var(--fs,1));font-weight:900;text-shadow:0 2px 10px #000c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78%}
@@ -12716,7 +12719,7 @@ function communityActiveCardsHtml(c,data){
   const rooms=(data.rooms||[]).filter(r=>!r.archived).slice()
     .sort((a,b)=>((b.active?1:0)-(a.active?1:0))||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0)))
     .map(r=>({live:!!(r.live&&(r.live.voice||r.live.screen)),id:r.id,name:r.name,host:r.host,
-      count:r.participantsCount||0,cover:r.banner||r.cover||c.cover||c.banner,action:`openRoom(${r.id},${c.id})`}));
+      count:r.participantsCount||0,time:(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0,cover:r.banner||r.cover||c.cover||c.banner,action:`openRoom(${r.id},${c.id})`}));
   const liveRoomIds=new Set((data.live||[]).map(l=>l.roomId).filter(Boolean));
   const cards=[...live,...rooms.filter(r=>!liveRoomIds.has(r.id))].slice(0,10);
   if(!cards.length)return '';
@@ -12726,6 +12729,7 @@ function communityActiveCardsHtml(c,data){
     <span class="comm-active-host">${x.host?avatar(x.host,27):''}</span>
     ${x.live?`<span class="comm-active-live"><i></i>Live</span>`:''}
     <span class="comm-active-name">${esc(x.name)}</span>
+    ${x.time?`<span class="comm-active-time">${new Date(x.time).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''}
     <span class="comm-active-count">${icon('users',11)} ${x.count}</span>
    </button>`).join('')}</div>`;
 }
@@ -13564,19 +13568,14 @@ const roomHasLive=r=>!!(r&&r.live&&(r.live.voice||r.live.screen||r.live.video));
 function roomCard(r,c,opts={}){
   const banner=r.banner||r.cover;
   const preview=isPreviewing(c.id);
-  const onlineN=+r.onlineNow||0,faces=r.onlineAvatars||[];
-  const capsule=onlineN?`<span class="room-online-capsule"><span class="comm-active-dot"></span>${L('متصلين الآن','online now')} ${onlineN}</span>`
-    :(opts.emptyLabel?`<span class="room-online-none">${L('ما فيه أحد الحين','No one here now')}</span>`:'<span></span>');
-  const facesHtml=onlineN?`<span class="room-online-avatars">${onlineN>3?`<span class="room-online-more">+${onlineN-3}</span>`:''}${faces.slice(0,3).map(a=>avatar(a,24)).join('')}</span>`:'';
+  const when=(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0;
   return `<div class="room-card${opts.tall?' tall':''}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`${opts.closeFirst?'closeSheet();':''}openRoom(${r.id},${c.id})`}">
    <div class="room-cover ${!banner&&c.saudi?'sadu':''}" style="${banner?`background-image:linear-gradient(180deg,#00000033,transparent 45%,#00000066),url(${banner});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(150deg,${commThemeColor(c)},${commThemeDark(c)})`}">
-   <div class="room-cover-top">${opts.tall?`<span class="room-cover-name">${esc(r.name)}</span>`:''}
-   ${roomHasLive(r)?'<span class="live-tag" style="margin-inline-start:6px">Live</span>':'<span class="chip" style="margin-inline-start:6px">Recommended</span>'}
-   ${r.pinned?'<span class="chip" style="margin-inline-start:5px">'+icon('pin',14)+' مثبتة</span>':''}
-   <span style="margin-inline-start:auto">${r.host?avatar(r.host,30,'border:2px solid #fff'):''}</span></div>
-   <div class="room-cover-bottom">${capsule}${facesHtml}</div></div>
-   <div style="padding:8px 10px"><b style="font-size:calc(12.5px*var(--fs,1))">${esc(r.name)}</b>
-   <div class="muted ell">${r.announcement?icon('announce',16)+' '+esc(String(r.announcement).split('\n')[0]):r.messagesCount+' رسالة'+(r.lastMessage?' • آخر نشاط '+new Date(r.lastMessage.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):'')}</div></div>${preview?`<button type="button" class="room-join-chat" onclick="event.stopPropagation();showPreviewJoinPrompt(${c.id})">${icon('chat',15)} ${L('انضم للدردشة','Join chat')}</button>`:''}</div>`;
+   ${r.host?`<span class="room-card-host">${avatar(r.host,30)}</span>`:''}
+   ${roomHasLive(r)?'<span class="live-tag" style="position:absolute;top:9px;left:44px">Live</span>':''}
+   </div>
+   <div style="padding:8px 10px"><b style="font-size:calc(12.5px*var(--fs,1));display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</b>
+   <div class="room-card-meta"><span class="rc-members">${icon('users',13)} ${r.participantsCount||0}</span>${when?`<span>${new Date(when).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div></div>${preview?`<button type="button" class="room-join-chat" onclick="event.stopPropagation();showPreviewJoinPrompt(${c.id})">${icon('chat',15)} ${L('انضم للدردشة','Join chat')}</button>`:''}</div>`;
 }
 const BOOST_COST=50;
 function showBoostInsufficient(balance){
