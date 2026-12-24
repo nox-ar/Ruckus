@@ -11,6 +11,7 @@ let GAME_IMGS=[];try{GAME_IMGS=require('./games-imgs.js');}catch(e){}
 let AI_ROBOT_IMG='';try{AI_ROBOT_IMG=require('./ai-robot-img.js');}catch(e){}
 let AI_WORDMARK_IMG='';try{AI_WORDMARK_IMG=require('./ai-wordmark-img.js');}catch(e){}
 let IPHONE_FONT_B64='';try{IPHONE_FONT_B64=require('./iphone-font.js');}catch(e){}
+let CHAT_BGS={};try{CHAT_BGS=require('./chat-bgs.js');}catch(e){}
 const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
@@ -3676,7 +3677,7 @@ function communityView(c,meId){
 
 // ---------- rich post editors (quiz/poll/blog/wiki) ----------
 const POST_CATEGORIES=['general','discussion','announcements','events','art','games','tech','culture','sports','other'];
-const BG_PRESETS=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles'];
+const BG_PRESETS=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles','/chat-bg/ruckus-blue-icons.webp','/chat-bg/ruckus-blue-sadu.webp','/chat-bg/ruckus-pink-icons.webp','/chat-bg/ruckus-pink-sadu.webp','/chat-bg/ruckus-magenta-icons.webp','/chat-bg/ruckus-magenta-sadu.webp','/chat-bg/ruckus-coral-icons.webp','/chat-bg/ruckus-coral-sadu.webp','/chat-bg/ruckus-night-icons.webp','/chat-bg/ruckus-night-sadu.webp'];
 const isSmallImg=v=>typeof v==='string'&&v.length<450000&&(/^(data:image\/(png|jpeg|webp);base64,|\/img\/[a-f0-9]{32}$)/.test(v));
 function sanitizeBackground(v){
   if(typeof v!=='string'||!v)return '';
@@ -26417,6 +26418,9 @@ async function serveStatic(req,res,url){
   if(url.pathname.startsWith('/lv/')){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
   if(url.pathname==='/fonts/iphone-ar.woff2'&&IPHONE_FONT_B64)
     return serveEmbeddedAsset(res,'iphone-ar.woff2',()=>Buffer.from(IPHONE_FONT_B64,'base64'),null,'font/woff2',{'Cache-Control':'public, max-age=31536000, immutable','Access-Control-Allow-Origin':'*'});
+  const chatBgMatch=url.pathname.match(/^\/chat-bg\/([a-z-]+)\.webp$/);
+  if(chatBgMatch&&CHAT_BGS[chatBgMatch[1]])
+    return serveEmbeddedAsset(res,chatBgMatch[1]+'.webp',()=>Buffer.from(CHAT_BGS[chatBgMatch[1]],'base64'),null,'image/webp',{'Cache-Control':'public, max-age=31536000, immutable'});
   if(url.pathname==='/coin.webp')
     return serveEmbeddedAsset(res,'coin.webp',()=>COIN_WEBP_DECODE(),()=>{COIN_WEBP_DECODE=null;},'image/webp');
   if(url.pathname==='/flag-ps.webp')
