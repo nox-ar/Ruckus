@@ -7911,7 +7911,7 @@ function navSnapshotTop(){
 }
 function recordScreen(desc,opts={}){
   if(!me||!desc)return;
-  if(navRestoring){const top=navTop();if(top)top.desc=desc;return;}
+  if(navRestoring){const top=navTop();if(top)top.desc=desc;else navStack=[{desc,html:'',scrollY:0}];return;}
   const entry={desc,html:'',scrollY:0};
   if(opts.reset){navStack=[entry];navReplaceNext=false;return;}
   const top=navTop();
@@ -7998,7 +7998,13 @@ function navCanBack(){
   return navStack.length>1;
 }
 async function navBackInternal(fallback){
-  const top=navTop();
+  let top=navTop();
+  /* After a refresh-restore the chat can be on screen with an empty nav
+     stack; rebuild its entry from chatState so Exit never hangs. */
+  if(!top&&typeof chatState!=='undefined'&&chatState&&['room','dm','group'].includes(chatState.target)){
+    top={desc:{type:chatState.target,cid:chatState.cid||lockedCommunityId,roomId:chatState.target==='room'?chatState.id:undefined,uid:chatState.target==='dm'?chatState.id:undefined,gid:chatState.target==='group'?chatState.id:undefined},html:'',scrollY:0};
+    navStack=[top];
+  }
   if(top&&['room','dm','group'].includes(top.desc.type)){
     /* Chat back must never hang on restoring a heavy previous screen:
        go straight to the chats list (community chats when locked). */
