@@ -5181,6 +5181,48 @@ html[data-app-theme] #nav{background:#141b2e}
 .sheet.msg-menu-sheet .sheet-item:active{background:#e9e9ee}
 .msg-menu-card .sheet-item:last-child{border-bottom:0}
 .sheet.msg-menu-sheet .msg-menu-cancel{margin-top:8px;background:#f7f7f9;border-radius:8px;border-bottom:0;min-height:48px;font-weight:800;box-shadow:0 6px 18px #0003}
+/* Image editor before sending (user video 2026-12-24): black full
+   screen, X + undo/redo on top, Crop/Rotate/Draw/Text/Emoji/Blur
+   toolbar and a blue round send button at the bottom. */
+#imgEditor{position:fixed;inset:0;z-index:400;background:#000;color:#fff;direction:ltr;display:flex;flex-direction:column;font-family:inherit}
+#imgEditor .ie-top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}
+#imgEditor .ie-round{width:40px;height:40px;border-radius:50%;border:0;background:#1c1c1e;color:#fff;font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#imgEditor .ie-round:disabled{opacity:.35}
+#imgEditor .ie-top-r{display:flex;gap:10px}
+#imgEditor .ie-count{font-size:13px;font-weight:700;color:#ffffffb3}
+#imgEditor .ie-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+#imgEditor .ie-wrap{position:relative;flex:none}
+#imgEditor .ie-wrap canvas{display:block;width:100%;height:100%}
+#imgEditor .ie-ov{position:absolute;transform:translate(-50%,-50%);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;line-height:1.15;font-weight:800;text-shadow:0 1px 6px #0008;white-space:pre-wrap;text-align:center;max-width:92%}
+#imgEditor .ie-ov.sel{outline:1.5px dashed #ffffffcc;outline-offset:4px;border-radius:4px}
+#imgEditor .ie-crop{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 9999px #000a;touch-action:none;cursor:move}
+#imgEditor .ie-crop:before,#imgEditor .ie-crop:after{content:'';position:absolute;background:#ffffff55}
+#imgEditor .ie-crop:before{left:33.33%;right:33.33%;top:0;bottom:0;border-left:1px solid #ffffff55;border-right:1px solid #ffffff55}
+#imgEditor .ie-crop:after{top:33.33%;bottom:33.33%;left:0;right:0;border-top:1px solid #ffffff55;border-bottom:1px solid #ffffff55}
+#imgEditor .ie-handle{position:absolute;width:22px;height:22px;touch-action:none;z-index:2}
+#imgEditor .ie-handle i{display:block;width:14px;height:14px;background:#fff;border-radius:3px;position:absolute}
+#imgEditor .ie-blur-rect{position:absolute;border:1.5px dashed #fff;background:#ffffff33;pointer-events:none}
+#imgEditor .ie-sub{min-height:52px;display:flex;align-items:center;gap:8px;padding:4px 12px;overflow-x:auto;scrollbar-width:none}
+#imgEditor .ie-sub::-webkit-scrollbar{display:none}
+#imgEditor .ie-pill{flex:none;border:0;background:#1c1c1e;color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer}
+#imgEditor .ie-pill.on{background:#fff;color:#000}
+#imgEditor .ie-pill.go{background:#fff;color:#000;font-size:16px;padding:8px 18px}
+#imgEditor .ie-hint{flex:1;text-align:center;background:#1c1c1e;border-radius:999px;padding:11px 14px;font-size:14px;color:#ffffffd9;white-space:nowrap}
+#imgEditor .ie-color{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+#imgEditor .ie-color.on{border-color:#fff;box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
+#imgEditor .ie-tools{display:flex;justify-content:space-around;padding:6px 8px calc(14px + env(safe-area-inset-bottom))}
+#imgEditor .ie-tool{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;cursor:pointer;padding:6px 8px;border-radius:12px;min-width:52px}
+#imgEditor .ie-tool svg{width:24px;height:24px}
+#imgEditor .ie-tool.on{background:#2c2c2e}
+#imgEditor .ie-send{position:absolute;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:#0a84ff;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px #0a84ff66;z-index:5}
+#imgEditor .ie-send svg{width:26px;height:26px;margin-left:3px}
+#imgEditor .ie-textbar{position:absolute;inset:0;background:#00000073;display:flex;flex-direction:column;z-index:6}
+#imgEditor .ie-textbar .ie-done{align-self:flex-end;margin:calc(12px + env(safe-area-inset-top)) 14px 0;border:0;background:#fff;color:#000;border-radius:999px;padding:9px 22px;font-size:15px;font-weight:800;cursor:pointer}
+#imgEditor .ie-textbar input{margin:auto 18px;background:none;border:0;outline:0;color:#fff;font-size:30px;font-weight:800;text-align:center;width:calc(100% - 36px);font-family:inherit}
+#imgEditor .ie-textbar input::placeholder{color:#ffffffb3}
+#imgEditor .ie-emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:2px 10px 8px;max-height:168px;overflow-y:auto}
+#imgEditor .ie-emojis button{background:none;border:0;font-size:27px;padding:6px 0;cursor:pointer;border-radius:8px}
+#imgEditor .ie-size{flex:1;accent-color:#0a84ff}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;800&family=Baloo+Bhaijaan+2:wght@500;800&family=Readex+Pro:wght@400;700&display=swap">
 </head>
@@ -15961,7 +16003,7 @@ function composerCamera(target,id,cid){
   const inp=document.createElement('input');
   inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
   inp.onchange=async()=>{if(!inp.files[0])return;
-    try{sendChatImage(await fileToDataUrl(inp.files[0],900),{target,id,cid:cid||null});}
+    try{const shot=await fileToDataUrl(inp.files[0],900);openImageEditor([shot],async edited=>{await sendChatImage(edited[0],{target,id,cid:cid||null});});}
     catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}};
   inp.click();
 }
@@ -16075,9 +16117,336 @@ async function publishChatPoll(){
     }
   }catch(e){/* failed bubble stays with retry when in-chat */}
 }
+/* ===== Image editor before sending (user video 2026-12-24) =====
+   Black full screen like the reference: X and undo/redo on top,
+   Crop / Rotate / Draw / Text / Emoji / Blur toolbar, blue round
+   send button. Draw and blur bake into the base canvas; text and
+   emoji stay draggable overlays until export. */
+let IE=null;
+const IE_COLORS=['#ffffff','#000000','#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#af52de','#ff2d95'];
+const IE_EMOJIS=['😀','😂','😍','😎','😭','😡','🥳','😱','❤️','🔥','👍','👏','🙏','💯','✨','🎉','😴','🤔','😏','🥺','😈','👀','💀','🫡','🌹','⭐','⚡','🍕','☕','🚗','⚽','🎮'];
+const ieIcon={
+ crop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
+ rotate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+ draw:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+ text:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V4h16v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>',
+ emoji:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+ blur:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5" opacity=".45"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5" opacity=".45"/></svg>',
+ undo:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+ redo:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+ send:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21.85 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>'};
+function openImageEditor(imgs,onDone){
+  const list=(imgs||[]).filter(Boolean);if(!list.length)return;
+  IE={queue:list,idx:0,results:[],onDone,tool:'',color:'#ff9500',overlays:[],sel:-1,hist:[],future:[],ratio:0,crop:null};
+  const el=document.createElement('div');el.id='imgEditor';
+  el.innerHTML=`<div class="ie-top">
+      <button class="ie-round" id="ieClose" aria-label="Close">✕</button>
+      <span class="ie-count" id="ieCount"></span>
+      <span class="ie-top-r">
+        <button class="ie-round" id="ieUndo" aria-label="Undo">${ieIcon.undo}</button>
+        <button class="ie-round" id="ieRedo" aria-label="Redo">${ieIcon.redo}</button>
+      </span></div>
+    <div class="ie-stage" id="ieStage"><div class="ie-wrap" id="ieWrap"></div></div>
+    <div class="ie-sub" id="ieSub"></div>
+    <div class="ie-tools" id="ieTools">${[['crop','Crop'],['rotate','Rotate'],['draw','Draw'],['text','Text'],['emoji','Emoji'],['blur','Blur']]
+      .map(t=>`<button class="ie-tool" data-tool="${t[0]}">${ieIcon[t[0]]}<span>${t[1]}</span></button>`).join('')}</div>
+    <button class="ie-send" id="ieSend" aria-label="Send">${ieIcon.send}</button>`;
+  document.body.appendChild(el);
+  el.querySelector('#ieClose').onclick=()=>ieClose(false);
+  el.querySelector('#ieSend').onclick=ieSend;
+  el.querySelector('#ieUndo').onclick=()=>ieStep(-1);
+  el.querySelector('#ieRedo').onclick=()=>ieStep(1);
+  el.querySelectorAll('.ie-tool').forEach(b=>b.onclick=()=>ieTool(b.dataset.tool));
+  ieLoad();
+}
+function ieClose(done){
+  const cb=IE&&IE.onDone,results=IE?IE.results:[];
+  const el=document.getElementById('imgEditor');if(el)el.remove();
+  IE=null;
+  if(done&&cb)cb(results);
+}
+function ieLoad(){
+  const img=new Image();
+  img.onload=()=>{
+    const cv=document.createElement('canvas');
+    cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+    cv.getContext('2d').drawImage(img,0,0);
+    IE.base=cv;IE.overlays=[];IE.sel=-1;IE.hist=[];IE.future=[];IE.tool='';IE.crop=null;IE.ratio=0;
+    ieRender();
+  };
+  img.src=IE.queue[IE.idx];
+}
+function ieWrapSize(){
+  const stage=document.getElementById('ieStage');
+  const aw=stage.clientWidth-8,ah=stage.clientHeight-8;
+  const s=Math.min(aw/IE.base.width,ah/IE.base.height);
+  return{w:Math.max(40,Math.floor(IE.base.width*s)),h:Math.max(40,Math.floor(IE.base.height*s)),s};
+}
+function ieRender(){
+  if(!IE||!IE.base)return;
+  const wrap=document.getElementById('ieWrap');
+  const{w,h}=ieWrapSize();
+  wrap.style.width=w+'px';wrap.style.height=h+'px';
+  wrap.innerHTML='';
+  const cv=document.createElement('canvas');
+  cv.width=IE.base.width;cv.height=IE.base.height;cv.id='ieCanvas';
+  cv.getContext('2d').drawImage(IE.base,0,0);
+  wrap.appendChild(cv);
+  IE.overlays.forEach((o,i)=>{
+    const d=document.createElement('div');
+    d.className='ie-ov'+(i===IE.sel?' sel':'');
+    d.textContent=o.text;
+    d.style.left=(o.x*100)+'%';d.style.top=(o.y*100)+'%';
+    d.style.fontSize=(o.size*h)+'px';d.style.color=o.color||'#fff';
+    d.onpointerdown=e=>ieOvDrag(e,i);
+    wrap.appendChild(d);
+  });
+  if(IE.tool==='crop'&&IE.crop)ieCropBox(wrap,w,h);
+  document.getElementById('ieCount').textContent=IE.queue.length>1?(IE.idx+1)+' / '+IE.queue.length:'';
+  document.getElementById('ieUndo').disabled=!IE.hist.length;
+  document.getElementById('ieRedo').disabled=!IE.future.length;
+  document.querySelectorAll('#ieTools .ie-tool').forEach(b=>b.classList.toggle('on',b.dataset.tool===IE.tool));
+  ieSub();
+  cv.onpointerdown=ieCanvasDown;
+}
+function ieSub(){
+  const sub=document.getElementById('ieSub');if(!sub)return;
+  const colors=IE_COLORS.map(c=>`<button class="ie-color ${IE.color===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+  if(IE.tool==='crop'){
+    sub.innerHTML=[['0','Free'],['1','1:1'],['1.3333','4:3'],['1.7778','16:9']]
+      .map(r=>`<button class="ie-pill ${String(IE.ratio)===r[0]?'on':''}" data-ratio="${r[0]}">${r[1]}</button>`).join('')
+      +`<button class="ie-pill" id="ieCropReset">↺ Reset</button><button class="ie-pill go" id="ieCropOk">✓</button>`;
+    sub.querySelectorAll('[data-ratio]').forEach(b=>b.onclick=()=>{IE.ratio=parseFloat(b.dataset.ratio);ieCropFit();ieRender();});
+    sub.querySelector('#ieCropReset').onclick=()=>{IE.crop={x:0,y:0,w:1,h:1};IE.ratio=0;ieRender();};
+    sub.querySelector('#ieCropOk').onclick=ieCropApply;
+  }else if(IE.tool==='draw'){
+    sub.innerHTML=colors;
+    sub.querySelectorAll('.ie-color').forEach(b=>b.onclick=()=>{IE.color=b.dataset.c;ieSub();});
+  }else if(IE.tool==='blur'){
+    sub.innerHTML='<span class="ie-hint">Drag over the area you want to hide</span>';
+  }else if(IE.tool==='emoji'){
+    sub.innerHTML=`<div class="ie-emojis" style="flex:1">${IE_EMOJIS.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</div>`;
+    sub.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{
+      iePush();IE.overlays.push({type:'emoji',text:b.dataset.e,x:.5,y:.45,size:.16,color:'#fff'});
+      IE.sel=IE.overlays.length-1;ieRender();});
+  }else if(IE.sel>=0&&IE.overlays[IE.sel]){
+    const o=IE.overlays[IE.sel];
+    sub.innerHTML=`<span style="font-size:13px;color:#ffffffb3">Size</span>
+      <input class="ie-size" type="range" min="4" max="40" value="${Math.round(o.size*100)}">
+      <button class="ie-pill" id="ieOvDel">🗑</button>`;
+    sub.querySelector('.ie-size').oninput=e=>{o.size=e.target.value/100;ieRender();};
+    sub.querySelector('#ieOvDel').onclick=()=>{iePush();IE.overlays.splice(IE.sel,1);IE.sel=-1;ieRender();};
+  }else sub.innerHTML='';
+}
+function ieTool(tool){
+  if(tool==='rotate'){ieRotate();return;}
+  if(tool==='text'){ieText();return;}
+  IE.tool=IE.tool===tool?'':tool;
+  if(IE.tool==='crop'&&!IE.crop)IE.crop={x:.06,y:.06,w:.88,h:.88};
+  ieRender();
+}
+function ieSnapshot(){return{base:IE.base.toDataURL('image/jpeg',.92),overlays:JSON.parse(JSON.stringify(IE.overlays))};}
+function iePush(){IE.hist.push(ieSnapshot());if(IE.hist.length>20)IE.hist.shift();IE.future=[];}
+function ieRestore(snap){
+  const img=new Image();
+  img.onload=()=>{const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+    cv.getContext('2d').drawImage(img,0,0);IE.base=cv;IE.overlays=snap.overlays;IE.sel=-1;IE.crop=null;if(IE.tool==='crop')IE.tool='';ieRender();};
+  img.src=snap.base;
+}
+function ieStep(dir){
+  const from=dir<0?IE.hist:IE.future,to=dir<0?IE.future:IE.hist;
+  if(!from.length)return;
+  to.push(ieSnapshot());
+  ieRestore(from.pop());
+}
+function ieRotate(){
+  iePush();
+  const src=IE.base,cv=document.createElement('canvas');
+  cv.width=src.height;cv.height=src.width;
+  const cx=cv.getContext('2d');
+  cx.translate(cv.width/2,cv.height/2);cx.rotate(Math.PI/2);
+  cx.drawImage(src,-src.width/2,-src.height/2);
+  IE.base=cv;
+  IE.overlays.forEach(o=>{const x=o.x;o.x=1-o.y;o.y=x;});
+  IE.crop=null;if(IE.tool==='crop')IE.tool='';
+  ieRender();
+}
+function ieCropFit(){
+  if(!IE.ratio||!IE.crop)return;
+  const ar=IE.base.width/IE.base.height;
+  let w=IE.crop.w,h=w*ar/IE.ratio;
+  if(h>1){h=1;w=h*IE.ratio/ar;}
+  IE.crop.w=Math.min(1,w);IE.crop.h=Math.min(1,h);
+  IE.crop.x=Math.min(IE.crop.x,1-IE.crop.w);IE.crop.y=Math.min(IE.crop.y,1-IE.crop.h);
+}
+function ieCropBox(wrap,w,h){
+  const c=IE.crop,box=document.createElement('div');
+  box.className='ie-crop';
+  box.style.left=(c.x*w)+'px';box.style.top=(c.y*h)+'px';
+  box.style.width=(c.w*w)+'px';box.style.height=(c.h*h)+'px';
+  [['nw',0,0],['ne',1,0],['sw',0,1],['se',1,1]].forEach(([k,fx,fy])=>{
+    const hd=document.createElement('div');hd.className='ie-handle';hd.dataset.k=k;
+    hd.style.left=`calc(${fx*100}% - 11px)`;hd.style.top=`calc(${fy*100}% - 11px)`;
+    hd.innerHTML=`<i style="${fx?'right:0':'left:0'};${fy?'bottom:0':'top:0'}"></i>`;
+    box.appendChild(hd);
+  });
+  box.onpointerdown=e=>{
+    e.preventDefault();e.stopPropagation();
+    const k=e.target.closest('.ie-handle')?.dataset.k||'move';
+    const sx=e.clientX,sy=e.clientY,orig={...IE.crop};
+    const move=ev=>{
+      const dx=(ev.clientX-sx)/w,dy=(ev.clientY-sy)/h;let n={...orig};
+      if(k==='move'){n.x=Math.min(Math.max(0,orig.x+dx),1-orig.w);n.y=Math.min(Math.max(0,orig.y+dy),1-orig.h);}
+      else{
+        if(k.includes('e'))n.w=orig.w+dx;
+        if(k.includes('s'))n.h=orig.h+dy;
+        if(k.includes('w')){n.x=orig.x+dx;n.w=orig.w-dx;}
+        if(k.includes('n')){n.y=orig.y+dy;n.h=orig.h-dy;}
+        if(IE.ratio){const ar=IE.base.width/IE.base.height;n.h=n.w*ar/IE.ratio;if(k.includes('n'))n.y=orig.y+orig.h-n.h;}
+        n.w=Math.min(Math.max(.08,n.w),1-n.x);n.h=Math.min(Math.max(.08,n.h),1-n.y);
+        n.x=Math.max(0,n.x);n.y=Math.max(0,n.y);
+      }
+      IE.crop=n;ieRender();
+    };
+    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);};
+    addEventListener('pointermove',move);addEventListener('pointerup',up);
+  };
+  wrap.appendChild(box);
+}
+function ieCropApply(){
+  const c=IE.crop;if(!c)return;
+  iePush();
+  const sx=Math.round(c.x*IE.base.width),sy=Math.round(c.y*IE.base.height);
+  const sw=Math.max(10,Math.round(c.w*IE.base.width)),sh=Math.max(10,Math.round(c.h*IE.base.height));
+  const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;
+  cv.getContext('2d').drawImage(IE.base,sx,sy,sw,sh,0,0,sw,sh);
+  IE.base=cv;
+  IE.overlays=IE.overlays.filter(o=>o.x>=c.x&&o.x<=c.x+c.w&&o.y>=c.y&&o.y<=c.y+c.h)
+    .map(o=>({...o,x:(o.x-c.x)/c.w,y:(o.y-c.y)/c.h,size:o.size/c.h}));
+  IE.sel=-1;IE.crop=null;IE.tool='';
+  ieRender();
+}
+function ieCanvasDown(e){
+  if(IE.tool==='draw')ieDraw(e);
+  else if(IE.tool==='blur')ieBlur(e);
+  else{IE.sel=-1;ieRender();}
+}
+function iePos(e){
+  const r=document.getElementById('ieWrap').getBoundingClientRect();
+  return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,r};
+}
+function ieDraw(e){
+  e.preventDefault();iePush();
+  const cx=IE.base.getContext('2d'),view=document.getElementById('ieCanvas').getContext('2d');
+  cx.strokeStyle=IE.color;view.strokeStyle=IE.color;
+  cx.lineWidth=view.lineWidth=Math.max(3,IE.base.width*.012);
+  cx.lineCap=view.lineCap='round';cx.lineJoin=view.lineJoin='round';
+  let p=iePos(e),last={x:p.x*IE.base.width,y:p.y*IE.base.height};
+  const move=ev=>{
+    const q=iePos(ev),pt={x:q.x*IE.base.width,y:q.y*IE.base.height};
+    [cx,view].forEach(c=>{c.beginPath();c.moveTo(last.x,last.y);c.lineTo(pt.x,pt.y);c.stroke();});
+    last=pt;
+  };
+  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);
+    document.getElementById('ieUndo').disabled=false;};
+  addEventListener('pointermove',move);addEventListener('pointerup',up);
+}
+function ieBlur(e){
+  e.preventDefault();
+  const wrap=document.getElementById('ieWrap'),start=iePos(e);
+  const rect=document.createElement('div');rect.className='ie-blur-rect';wrap.appendChild(rect);
+  let cur=start;
+  const paint=()=>{
+    const x=Math.min(start.x,cur.x),y=Math.min(start.y,cur.y);
+    rect.style.left=(x*100)+'%';rect.style.top=(y*100)+'%';
+    rect.style.width=(Math.abs(cur.x-start.x)*100)+'%';rect.style.height=(Math.abs(cur.y-start.y)*100)+'%';
+  };
+  paint();
+  const move=ev=>{cur=iePos(ev);paint();};
+  const up=()=>{
+    removeEventListener('pointermove',move);removeEventListener('pointerup',up);rect.remove();
+    const x=Math.min(start.x,cur.x)*IE.base.width,y=Math.min(start.y,cur.y)*IE.base.height;
+    const w=Math.abs(cur.x-start.x)*IE.base.width,h=Math.abs(cur.y-start.y)*IE.base.height;
+    if(w<12||h<12)return;
+    iePush();
+    /* pixelate: shrink the region hard, then blow it back up */
+    const small=document.createElement('canvas');
+    small.width=Math.max(2,Math.round(w/28));small.height=Math.max(2,Math.round(h/28));
+    small.getContext('2d').drawImage(IE.base,x,y,w,h,0,0,small.width,small.height);
+    const cx=IE.base.getContext('2d');cx.imageSmoothingEnabled=false;
+    cx.drawImage(small,0,0,small.width,small.height,x,y,w,h);
+    cx.imageSmoothingEnabled=true;
+    ieRender();
+  };
+  addEventListener('pointermove',move);addEventListener('pointerup',up);
+}
+function ieText(){
+  const el=document.getElementById('imgEditor');
+  const bar=document.createElement('div');bar.className='ie-textbar';
+  let color='#ffffff';
+  bar.innerHTML=`<button class="ie-done">Done</button>
+    <input placeholder="Type something" maxlength="120">
+    <div class="ie-sub" style="justify-content:center">${IE_COLORS.map(c=>`<button class="ie-color ${c===color?'on':''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>`;
+  el.appendChild(bar);
+  const inp=bar.querySelector('input');inp.focus();
+  bar.querySelectorAll('.ie-color').forEach(b=>b.onclick=()=>{
+    color=b.dataset.c;inp.style.color=color;
+    bar.querySelectorAll('.ie-color').forEach(x=>x.classList.toggle('on',x===b));inp.focus();});
+  bar.querySelector('.ie-done').onclick=()=>{
+    const text=inp.value.trim();bar.remove();
+    if(!text)return;
+    iePush();
+    IE.overlays.push({type:'text',text,x:.5,y:.5,size:.09,color});
+    IE.sel=IE.overlays.length-1;IE.tool='';ieRender();
+  };
+}
+function ieOvDrag(e,i){
+  e.preventDefault();e.stopPropagation();
+  IE.sel=i;
+  const start=iePos(e),orig={x:IE.overlays[i].x,y:IE.overlays[i].y};
+  let moved=false;
+  const move=ev=>{
+    const p=iePos(ev);
+    if(Math.abs(p.x-start.x)+Math.abs(p.y-start.y)>.004)moved=true;
+    IE.overlays[i].x=Math.min(1,Math.max(0,orig.x+p.x-start.x));
+    IE.overlays[i].y=Math.min(1,Math.max(0,orig.y+p.y-start.y));
+    ieRender();
+  };
+  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);ieRender();};
+  addEventListener('pointermove',move);addEventListener('pointerup',up);
+  ieRender();
+}
+function ieExport(){
+  const cv=document.createElement('canvas');
+  cv.width=IE.base.width;cv.height=IE.base.height;
+  const cx=cv.getContext('2d');
+  cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+  cx.drawImage(IE.base,0,0);
+  IE.overlays.forEach(o=>{
+    cx.fillStyle=o.color||'#fff';
+    cx.font=`800 ${Math.round(o.size*cv.height)}px Alexandria,system-ui,sans-serif`;
+    cx.textAlign='center';cx.textBaseline='middle';
+    cx.shadowColor='#0008';cx.shadowBlur=cv.width*.008;cx.shadowOffsetY=2;
+    String(o.text).split('\n').forEach((line,j,arr)=>{
+      cx.fillText(line,o.x*cv.width,o.y*cv.height+(j-(arr.length-1)/2)*o.size*cv.height*1.15,cv.width*.94);
+    });
+  });
+  let out='';
+  for(const q of [.85,.76,.68,.6,.52]){out=cv.toDataURL('image/jpeg',q);if(out.length<=260000)break;}
+  return out;
+}
+function ieSend(){
+  if(IE.tool==='crop')ieCropApply();
+  IE.results.push(ieExport());
+  if(IE.idx+1<IE.queue.length){IE.idx++;ieLoad();return;}
+  ieClose(true);
+}
+
 function attachComposerImage(target,id,cid){
-  pickImages(async imgs=>{
-    await sendChatImages(imgs,{target,id,cid:cid||null});
+  pickImages(imgs=>{
+    openImageEditor(imgs,async edited=>{
+      await sendChatImages(edited,{target,id,cid:cid||null});
+    });
   },900);
 }
 async function sendChatImages(imgs,ctx){
