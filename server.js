@@ -912,9 +912,9 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[] };
+    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 /* Optimistic-concurrency revision of the app_state row this process
@@ -1027,15 +1027,23 @@ function normalize(){
       image:isImg(t.image)?t.image:'',
       status:['reviewing','replied','closed'].includes(t.status)?t.status:'reviewing',
       reply:clean(t.reply,4000),repliedAt:+t.repliedAt||0,repliedBy:+t.repliedBy||0,staffName:clean(t.staffName,60),
-      emailSent:!!t.emailSent,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
+      emailSent:!!t.emailSent,source:clean(t.source,40),roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
     .slice(-2000);
+  state.supportSessions=(Array.isArray(state.supportSessions)?state.supportSessions:[])
+    .filter(x=>x&&+x.id>0&&+x.roomId>0&&+x.communityId>0&&+x.userId>0)
+    .map(x=>({id:+x.id,roomId:+x.roomId,communityId:+x.communityId,userId:+x.userId,
+      status:['bot','human','resolved'].includes(x.status)?x.status:'resolved',
+      ticketId:+x.ticketId||0,startedAt:+x.startedAt||0,updatedAt:+x.updatedAt||+x.startedAt||0,
+      humanRequestedAt:+x.humanRequestedAt||0,resolvedAt:+x.resolvedAt||0,resolvedBy:+x.resolvedBy||0,
+      lastMessageId:+x.lastMessageId||0}))
+    .slice(-3000);
   state.teamApplications=(Array.isArray(state.teamApplications)?state.teamApplications:[])
     .filter(a=>a&&+a.id>0)
     .map(a=>({id:+a.id,userId:+a.userId||0,email:canonicalEmail(a.email).slice(0,160),
       message:clean(a.message,2000),createdAt:+a.createdAt||0,updatedAt:+a.updatedAt||+a.createdAt||0}))
     .filter(a=>a.email&&a.message).slice(-2000);
   state.contentModerationAlerts=sanitizeContentModerationAlerts(state.contentModerationAlerts);
-  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets',teamApplication:'teamApplications',contentModerationAlert:'contentModerationAlerts'}[k]]||[]).map(x=>x.id||0)), 0);
+  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets',supportSession:'supportSessions',teamApplication:'teamApplications',contentModerationAlert:'contentModerationAlerts'}[k]]||[]).map(x=>x.id||0)), 0);
   /* Message ids are one global sequence across rooms, DMs, private
      groups and live chat. The seq recompute above only scans room
      messages, so a stored seq that fell behind DM/group ids would
@@ -2755,7 +2763,7 @@ function supportTicketView(t,forDeveloper=false){
   const u=t.userId?userById(t.userId):null;
   return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,details:t.details,
     replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',status:t.status,
-    reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,
+    reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,source:t.source||'',roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,
     repliedByName:t.staffName||(t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:''),
     createdAt:t.createdAt,updatedAt:t.updatedAt||t.createdAt,
     ...(forDeveloper?{user:u?{id:u.id,name:u.name,username:u.username,email:u.email||''}:null}:{})};
@@ -4801,6 +4809,106 @@ function hostTransferView(r,meId){
   const from=fromM?memberView(fromM,meId):(req.fromId?publicUser(userById(req.fromId),meId):null);
   return {...req,from,fromName:nicknameOf(req.fromId,r.communityId)};
 }
+
+/* ===== Support room sessions (existing «الدعم الفني» public chat) =====
+   The support room itself stays the one public chat. Pressing
+   «بدء الدعم» opens a per-member session inside it: Ai Ruckus then
+   answers that member's messages in the room until they press
+   «تم الحل — إنهاء الجلسة» or escalate with «أحتاج دعمًا حقيقيًا».
+   Escalation creates a real support ticket (developer inbox) with
+   the bot conversation summary and notifies the community staff;
+   the human reply continues in this same room. */
+const isSupportRoom=r=>!!r&&r.kind==='support';
+function isSupportStaff(uid,room){
+  if(!uid||!room)return false;
+  return isDeveloperAccount(userById(uid))||canModRoom(uid,room);
+}
+function supportSessionById(id){return (state.supportSessions||[]).find(x=>x.id===+id)||null;}
+function syncSupportSession(session){
+  if(!session||session.status!=='human'||!session.ticketId)return session;
+  const ticket=(state.supportTickets||[]).find(t=>t.id===session.ticketId);
+  if(ticket&&ticket.status==='closed'){
+    session.status='resolved';session.resolvedAt=session.resolvedAt||ticket.updatedAt||now();
+    session.resolvedBy=session.resolvedBy||ticket.repliedBy||0;session.updatedAt=now();
+  }
+  return session;
+}
+function activeSupportSession(roomId,userId){
+  const session=(state.supportSessions||[]).filter(x=>x.roomId===roomId&&x.userId===userId&&['bot','human'].includes(x.status))
+    .sort((a,b)=>b.id-a.id)[0]||null;
+  syncSupportSession(session);
+  return session&&['bot','human'].includes(session.status)?session:null;
+}
+function supportSessionView(session,room){
+  if(!session)return null;
+  syncSupportSession(session);
+  const ticket=session.ticketId?(state.supportTickets||[]).find(t=>t.id===session.ticketId):null;
+  return {id:session.id,status:session.status,ticketId:session.ticketId||0,
+    ticketCode:ticket?supportTicketCode(ticket):'',startedAt:session.startedAt,
+    updatedAt:session.updatedAt,humanRequestedAt:session.humanRequestedAt||0,
+    userId:session.userId,userName:nicknameOf(session.userId,room?room.communityId:session.communityId)};
+}
+function supportRoomView(room,meId){
+  if(!isSupportRoom(room))return null;
+  const staff=isSupportStaff(meId,room);
+  const mine=meId?activeSupportSession(room.id,meId):null;
+  const open=(state.supportSessions||[]).filter(x=>x.roomId===room.id&&['bot','human'].includes(x.status))
+    .map(x=>syncSupportSession(x)).filter(x=>['bot','human'].includes(x.status));
+  return {enabled:true,isStaff:staff,mySession:supportSessionView(mine,room),
+    activeCount:open.length,humanCount:open.filter(x=>x.status==='human').length,
+    openHuman:staff?open.filter(x=>x.status==='human').sort((a,b)=>a.humanRequestedAt-b.humanRequestedAt)
+      .slice(0,20).map(x=>supportSessionView(x,room)):[]};
+}
+function supportSessionMessages(session){
+  const bot=aiBotUser();
+  return state.messages.filter(m=>m.roomId===session.roomId&&!m.deleted&&!m.clearedAll&&!m.hidden
+    &&(m.supportSessionId===session.id
+      ||(m.createdAt>=session.startedAt&&(m.authorId===session.userId
+        ||(bot&&m.authorId===bot.id&&(m.mentions||[]).some(x=>x.userId===session.userId))))))
+    .sort((a,b)=>a.id-b.id);
+}
+function supportTranscript(session){
+  const bot=aiBotUser();
+  return supportSessionMessages(session)
+    .filter(m=>m.type==='text'&&m.body)
+    .slice(-30)
+    .map(m=>(bot&&m.authorId===bot.id?'Ai Ruckus':nicknameOf(m.authorId,session.communityId))+': '+String(m.body).slice(0,600))
+    .join('\n').slice(0,3900);
+}
+function supportStaffIds(room,exceptId){
+  const ids=new Set();
+  state.memberships.filter(m=>m.communityId===room.communityId&&isActiveMembership(m)
+    &&(['agent','leader','curator'].includes(m.role)||m.coordinator))
+    .forEach(m=>ids.add(m.userId));
+  if(room.hostId)ids.add(room.hostId);
+  (room.coHosts||[]).forEach(id=>ids.add(id));
+  state.users.filter(u=>isDeveloperAccount(u)).forEach(u=>ids.add(u.id));
+  ids.delete(exceptId);
+  const bot=aiBotUser(); if(bot)ids.delete(bot.id);
+  return [...ids].filter(id=>userById(id)&&!eitherBlocked(exceptId,id));
+}
+function postSupportBotMessage(room,session,text,quoteId=null){
+  const bot=aiBotUser(); if(!bot)return null;
+  const msg={id:nextId('message'),roomId:room.id,authorId:bot.id,type:'text',body:clean(text,2000),
+    mentions:[{userId:session.userId,name:nicknameOf(session.userId,room.communityId)}],
+    quoteId:quoteId||null,clientId:'',sticker:'',audio:'',image:'',duration:0,
+    supportSessionId:session.id,supportForUserId:session.userId,
+    hidden:false,clearedAll:false,createdAt:now()};
+  state.messages.push(msg);
+  session.lastMessageId=msg.id;session.updatedAt=now();
+  notifyRoomMessage(room,msg,bot);
+  return msg;
+}
+const SUPPORT_BOT_SYSTEM='أنت Ai Ruckus، بوت الدعم الفني داخل دردشة الدعم العامة في تطبيق Ruckus. '
+  +'رد على العضو بلغة رسالته وبلهجته غالبًا، باختصار ووضوح وبخطوات عملية مرقمة عند الحاجة. '
+  +'اسأل سؤالًا واحدًا محددًا إذا نقصتك معلومة، ولا تدّع أنك إنسان أو أنك نفذت إجراءً داخل حسابه. '
+  +'لا تطلب كلمة مرور أو رمز تحقق أو بيانات بنكية أبدًا. إذا كانت المشكلة تحتاج تدخل فريق حقيقي '
+  +'(حساب مقفل، دفع، حظر، عطل ما انحل بالخطوات) قل له يضغط زر «أحتاج دعمًا حقيقيًا» تحت الشات '
+  +'وسيوصل طلبه مع ملخص المحادثة. إذا انحلت مشكلته ذكّره بزر «تم الحل — إنهاء الجلسة». '
+  +'معلومات التطبيق: المجتمعات من اكتشف، الدردشات من دردشاتي، المتجر وعجلة الحظ من الشريط السفلي، '
+  +'المحفظة للريالات، Ruckus+ من البروفايل، الثيم من المظهر، الإشعارات تحتاج إذن الجهاز وتفعيلها من إعدادات التطبيق، '
+  +'الشعبية من الحضور والنشاط والويكي المقبول. لا تخترع أزرارًا أو روابط غير موجودة.';
+
 function roomView(r,meId){
   const msgs=visibleRoomMessages(r,meId);
   const last=msgs[msgs.length-1];
@@ -4812,9 +4920,9 @@ function roomView(r,meId){
     canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canModerate:canModRoom(meId,r),blocked:!!r.blocked,canBlockRoom:!!meId&&(isLeader(meId,r.communityId)||isDeveloperAccount(userById(meId))),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
     kickBanned:roomKickBan(r,meId),kickBannedUsers:canManageRoom(meId,r)&&Array.isArray(r.kickBannedUsers)?r.kickBannedUsers.slice():[],
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||'',muteUntil:+pref.muteUntil||0},
-    canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&!r.blocked&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
-    readOnly:r.blocked?'blocked':r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?(roomKickBan(r,meId)?'kick-banned':'join'):(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
-    live:roomLiveSummary(r.id),...roomOnlineView(r,meId),
+    canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&!r.blocked&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId)&&(!isSupportRoom(r)||isSupportStaff(meId,r)||!!activeSupportSession(r.id,meId)),
+    readOnly:r.blocked?'blocked':r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?(roomKickBan(r,meId)?'kick-banned':'join'):(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':(isSupportRoom(r)&&!isSupportStaff(meId,r)&&!activeSupportSession(r.id,meId)?'support-start':null))))),
+    support:supportRoomView(r,meId),live:roomLiveSummary(r.id),...roomOnlineView(r,meId),
     participantsCount:state.roomPrefs.filter(x=>x.roomId===r.id&&x.joined).length+(r.hostId&&!state.roomPrefs.some(x=>x.roomId===r.id&&x.userId===r.hostId)?1:0),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
     mentionUnread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)&&(m.mentions||[]).some(x=>x.userId===meId)).length:0,
@@ -5179,18 +5287,18 @@ function aiSoftenStiff(text){
     .replace(/كيف أقدر أساعدك|كيف يمكنني مساعدتك/g,'وش عندك')
     .trim();
 }
-async function aiReply(history,user){
+async function aiReply(history,user,systemOverride=''){
   const contents=aiContents(history);
   if(!contents.length||contents[contents.length-1].role!=='user')return {error:'unavailable'};
-  const system=aiBotSystemFor(user);
+  const system=systemOverride||aiBotSystemFor(user);
   const gemini=await geminiReply(contents,system);
   const geminiText=gemini.reply?stripAiFakeImage(stripAiEmoji(gemini.reply)):'';
-  if(geminiText&&!aiStiffReply(geminiText))return {reply:geminiText};
+  if(geminiText&&(systemOverride||!aiStiffReply(geminiText)))return {reply:geminiText};
   const groq=await groqReply(contents,system);
   const groqText=groq.reply?stripAiFakeImage(stripAiEmoji(groq.reply)):'';
-  if(groqText&&!aiStiffReply(groqText))return {reply:groqText};
+  if(groqText&&(systemOverride||!aiStiffReply(groqText)))return {reply:groqText};
   const stiff=geminiText||groqText;
-  if(stiff)return {reply:aiPlayfulFallback(history)||aiSoftenStiff(stiff)};
+  if(stiff)return {reply:systemOverride?stiff:(aiPlayfulFallback(history)||aiSoftenStiff(stiff))};
   const errors=[gemini.error,groq.error].filter(e=>e&&e!=='nokey');
   if(!errors.length)return {error:'nokey'};
   return {error:errors.every(e=>e==='quota')?'quota':'unavailable'};
@@ -5521,10 +5629,10 @@ function aiNotice(userId,kind,text,post){
 }
 /* post(reply) inserts the bot message in the right chat and notifies;
    reply is text, or {text,image} for a generated design. */
-async function maybeAiReply(user,history,post,typingKey,scope='',requestText=''){
+async function maybeAiReply(user,history,post,typingKey,scope='',requestText='',opts={}){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
-  const imagePrompt=aiImagePrompt(requestText,history)
-    ||aiPendingImagePrompt(history,requestText);
+  const imagePrompt=opts.noImage?null:(aiImagePrompt(requestText,history)
+    ||aiPendingImagePrompt(history,requestText));
   if(!imagePrompt&&!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
     return aiNotice(user.id,'nokey'+scope,'أنا '+aiBotNameFor(user.id)+' بس الشات مو مفعّل بعد، جرّب بعدين',post);
   const t=now();
@@ -5564,7 +5672,7 @@ async function maybeAiReply(user,history,post,typingKey,scope='',requestText='')
       }
       return;
     }
-    const out=await aiReply(history,user);
+    const out=await aiReply(history,user,opts.system||'');
     if(out.reply)post(out.reply);
     else if(out.error==='quota')
       aiNotice(user.id,'quota'+scope,'خلص حد اليوم عندي، أرجع بكرة',post);
@@ -7598,7 +7706,24 @@ async function redisCmd(cmd){
         }
         if(ticket.userId)
           notify(ticket.userId,'support-reply','ردّينا على بلاغك '+supportTicketCode(ticket)+': '+reply.slice(0,160),
-            'support-ticket:'+ticket.id,null,{fromId:me.id});
+            ticket.roomId?'room:'+ticket.roomId:'support-ticket:'+ticket.id,
+            ticket.communityId||null,{fromId:me.id});
+        /* A human-support request that started in the support chat is
+           answered in that same chat, not only in the ticket inbox. */
+        if(ticket.source==='support-chat'&&ticket.roomId){
+          const room=state.rooms.find(r=>r.id===ticket.roomId);
+          const session=ticket.supportSessionId?supportSessionById(ticket.supportSessionId):null;
+          if(room&&ticket.userId){
+            const msg={id:nextId('message'),roomId:room.id,authorId:me.id,type:'text',
+              body:reply,mentions:[{userId:ticket.userId,name:nicknameOf(ticket.userId,room.communityId)}],
+              quoteId:null,clientId:'',sticker:'',audio:'',image:'',duration:0,
+              ...(session?{supportSessionId:session.id,supportForUserId:ticket.userId}:{}),
+              hidden:false,clearedAll:false,createdAt:now()};
+            state.messages.push(msg);
+            if(session){session.lastMessageId=msg.id;session.updatedAt=now();}
+            notifyRoomMessage(room,msg,me);
+          }
+        }
       }
       /* Durable before we answer: a coalesced save lost to a restart
          would resurrect the ticket in its type tab after the owner
@@ -10856,7 +10981,7 @@ async function redisCmd(cmd){
     if(room&&!mine)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
     save();return send(res,200,{ok:true,deletedId:msg.id});
   }
-  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|kick|join|leave|typing|read))?$/);
+  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|kick|join|leave|typing|read|support-start|support-resolve|support-escalate))?$/);
   if(rm){
     const room=state.rooms.find(x=>x.id===+rm[1]); if(!room) return send(res,404,{error:'الغرفة غير موجودة'});
     const sub=rm[3];
@@ -10890,8 +11015,9 @@ async function redisCmd(cmd){
           joined:!!me&&isRoomJoined(me.id,room),kickBanned:!!me&&roomKickBan(room,me.id),propsEnabled:room.propsEnabled!==false,
           viewOnly:!!room.viewOnly,slowMode:+room.slowMode||0,archived:!!room.archived,name:room.name,
           muted:!!me&&(room.mutedUsers||[]).includes(me.id),
-          canPost:!!me&&isRoomJoined(me.id,room)&&!!activeMember(me.id,room.communityId,true)&&!room.archived&&(room.kind!=='admin'||canModRoom(me.id,room))&&(!room.viewOnly||canModRoom(me.id,room))&&!(room.mutedUsers||[]).includes(me.id),
-          readOnly:room.archived?'archived':(room.kind==='admin'&&!(me&&canModRoom(me.id,room))?'admin':(!isRoomJoined(me.id,room)?(me&&roomKickBan(room,me.id)?'kick-banned':'join'):(room.viewOnly&&!canModRoom(me.id,room)?'view-only':((room.mutedUsers||[]).includes(me.id)?'muted':null)))),
+          support:supportRoomView(room,me&&me.id),
+          canPost:!!me&&isRoomJoined(me.id,room)&&!!activeMember(me.id,room.communityId,true)&&!room.archived&&(room.kind!=='admin'||canModRoom(me.id,room))&&(!room.viewOnly||canModRoom(me.id,room))&&!(room.mutedUsers||[]).includes(me.id)&&(!isSupportRoom(room)||isSupportStaff(me.id,room)||!!activeSupportSession(room.id,me.id)),
+          readOnly:room.archived?'archived':(room.kind==='admin'&&!(me&&canModRoom(me.id,room))?'admin':(!isRoomJoined(me.id,room)?(me&&roomKickBan(room,me.id)?'kick-banned':'join'):(room.viewOnly&&!canModRoom(me.id,room)?'view-only':((room.mutedUsers||[]).includes(me.id)?'muted':(isSupportRoom(room)&&!isSupportStaff(me.id,room)&&!activeSupportSession(room.id,me.id)?'support-start':null))))),
           clearedBeforeId:state.messages.filter(m=>m.roomId===room.id&&m.clearedAll).reduce((mx,m)=>Math.max(mx,m.id),0),
           unread:me&&isRoomJoined(me.id,room)?msgs.filter(m=>m.authorId!==me.id&&m.id>(roomPref(me.id,room.id).lastReadId||0)).length:0,
           reactionUpdates:reactionUpdatesView(msgs,me&&me.id,room.communityId,+url.searchParams.get('rxAfter')||0),
@@ -11187,6 +11313,96 @@ async function redisCmd(cmd){
       state.rooms=state.rooms.filter(r=>r.id!==room.id);
       save();return send(res,200,{ok:true});
     }
+
+    if(['support-start','support-resolve','support-escalate'].includes(sub)&&method==='POST'){
+      if(!isSupportRoom(room))return send(res,400,{error:'هذه الغرفة ليست دردشة دعم فني'});
+      if(!activeMember(me.id,room.communityId,true))
+        return send(res,403,{error:isMuted(memberOf(me.id,room.communityId))?'أنت مكتوم مؤقتًا في هذا المجتمع':'انضم للمجتمع أولًا أو أنت محظور منه'});
+      if(room.archived)return send(res,403,{error:'هذه الغرفة مؤرشفة'});
+      if(!isRoomJoined(me.id,room))return send(res,403,{error:'انضم للشات أولًا',code:'join-required'});
+      if((room.mutedUsers||[]).includes(me.id))return send(res,403,{error:'أنت مكتوم داخل هذه الغرفة'});
+      const staff=isSupportStaff(me.id,room);
+      if(sub==='support-start'){
+        let session=activeSupportSession(room.id,me.id);
+        let created=false;
+        if(!session){
+          session={id:nextId('supportSession'),roomId:room.id,communityId:room.communityId,userId:me.id,
+            status:'bot',ticketId:0,startedAt:now(),updatedAt:now(),humanRequestedAt:0,
+            resolvedAt:0,resolvedBy:0,lastMessageId:0};
+          state.supportSessions.push(session);
+          state.supportSessions=state.supportSessions.slice(-3000);
+          created=true;
+          postSupportBotMessage(room,session,'هلا '+nicknameOf(me.id,room.communityId)
+            +'، أنا Ai Ruckus. اكتب مشكلتك هنا وبناقشها معك خطوة خطوة، وإذا ما انحلت اضغط «أحتاج دعمًا حقيقيًا».');
+          logAudit(room.communityId,me.id,'support-start','room',room.id,'session '+session.id);
+        }
+        try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — جرّب مرة ثانية'});save(0,150);}
+        return send(res,created?201:200,{ok:true,created,session:supportSessionView(session,room),
+          support:supportRoomView(room,me.id),room:roomView(room,me.id)});
+      }
+      if(sub==='support-resolve'){
+        const wantedId=+body.sessionId||0;
+        let session=wantedId?supportSessionById(wantedId):activeSupportSession(room.id,me.id);
+        if(!session||session.roomId!==room.id||!['bot','human'].includes(session.status))
+          return send(res,404,{error:'ما فيه جلسة دعم نشطة'});
+        if(session.userId!==me.id&&!staff)
+          return send(res,403,{error:'إنهاء جلسة عضو آخر لفريق الدعم فقط'});
+        syncSupportSession(session);
+        if(!['bot','human'].includes(session.status))
+          return send(res,404,{error:'ما فيه جلسة دعم نشطة'});
+        session.status='resolved';session.resolvedAt=now();session.resolvedBy=me.id;session.updatedAt=now();
+        if(session.ticketId){
+          const ticket=(state.supportTickets||[]).find(t=>t.id===session.ticketId);
+          if(ticket&&ticket.status!=='closed'){ticket.status='closed';ticket.updatedAt=now();}
+        }
+        addRoomSystemMessage(room,me.id,'تم حل طلب الدعم الخاص بـ'+nicknameOf(session.userId,room.communityId)+' وإنهاء الجلسة','support-resolved');
+        if(session.userId!==me.id)
+          notify(session.userId,'support-reply','تم حل طلب الدعم الخاص فيك وإنهاء الجلسة في '+room.name,
+            'room:'+room.id,room.communityId,{fromId:me.id,pushTitle:room.name,
+             pushBody:'تم حل طلب الدعم الخاص فيك وإنهاء الجلسة',chatKey:'room:'+room.id});
+        logAudit(room.communityId,me.id,'support-resolve','room',room.id,'session '+session.id);
+        try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — جرّب مرة ثانية'});save(0,150);}
+        return send(res,200,{ok:true,session:supportSessionView(session,room),
+          support:supportRoomView(room,me.id),room:roomView(room,me.id)});
+      }
+      /* support-escalate: bot session -> real human request + ticket */
+      let session=activeSupportSession(room.id,me.id);
+      if(!session)return send(res,400,{error:'فعّل الدعم أولًا بزر «بدء الدعم»',code:'support-start-required'});
+      if(session.status==='human'&&session.ticketId){
+        const existing=(state.supportTickets||[]).find(t=>t.id===session.ticketId);
+        return send(res,200,{ok:true,duplicate:true,session:supportSessionView(session,room),
+          ticket:existing?supportTicketView(existing):null,support:supportRoomView(room,me.id),
+          room:roomView(room,me.id)});
+      }
+      const transcript=supportTranscript(session);
+      const firstMine=supportSessionMessages(session)
+        .find(m=>m.authorId===me.id&&m.type==='text'&&m.body);
+      const title=clean(firstMine?firstMine.body:'طلب دعم حقيقي من '+room.name,120)
+        ||'طلب دعم حقيقي من '+room.name;
+      const ticket={id:nextId('supportTicket'),userId:me.id,type:'technical',title,
+        details:('طلب دعم حقيقي من دردشة «'+room.name+'» بعد محادثة مع Ai Ruckus.\n\n'
+          +(transcript?'ملخص المحادثة:\n'+transcript:'العضو طلب دعمًا حقيقيًا قبل كتابة تفاصيل.')).slice(0,4000),
+        replyEmail:canonicalEmail(me.email||''),image:'',status:'reviewing',reply:'',
+        repliedAt:0,repliedBy:0,staffName:'',emailSent:false,source:'support-chat',
+        roomId:room.id,communityId:room.communityId,supportSessionId:session.id,
+        createdAt:now(),updatedAt:now()};
+      state.supportTickets.push(ticket);
+      state.supportTickets=state.supportTickets.slice(-2000);
+      session.status='human';session.ticketId=ticket.id;
+      session.humanRequestedAt=now();session.updatedAt=now();
+      const code=supportTicketCode(ticket);
+      addRoomSystemMessage(room,me.id,'تم إنشاء طلب دعم حقيقي لـ'+nicknameOf(me.id,room.communityId)
+        +' — رقم الطلب '+code+'، وفريق الدعم بيرد هنا','support-human');
+      supportStaffIds(room,me.id).forEach(uid=>notify(uid,'support-request',
+        'طلب دعم حقيقي '+code+' من '+nicknameOf(me.id,room.communityId)+' في '+room.name+': '+title,
+        'room:'+room.id,room.communityId,{fromId:me.id,forcePush:true,pushTitle:'طلب دعم حقيقي '+code,
+         pushBody:nicknameOf(me.id,room.communityId)+': '+title,chatKey:'room:'+room.id}));
+      logAudit(room.communityId,me.id,'support-escalate','room',room.id,'session '+session.id+' ticket '+code);
+      try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — جرّب مرة ثانية'});save(0,150);}
+      return send(res,201,{ok:true,session:supportSessionView(session,room),
+        ticket:supportTicketView(ticket),support:supportRoomView(room,me.id),
+        room:roomView(room,me.id)});
+    }
     if(sub==='messages'&&method==='POST'){
       const comm=state.communities.find(c=>c.id===room.communityId);
       if(!activeMember(me.id,room.communityId,true)) return send(res,403,{error:isMuted(memberOf(me.id,room.communityId))?'أنت مكتوم مؤقتًا في هذا المجتمع':'انضم للمجتمع أولًا أو أنت محظور منه'});
@@ -11199,6 +11415,10 @@ async function redisCmd(cmd){
       if(clientId){const dup=state.messages.find(x=>x.roomId===room.id&&x.authorId===me.id&&x.clientId===clientId);
         if(dup)return send(res,200,{message:msgView(dup,me.id),duplicate:true});}
       if(room.viewOnly&&!canModRoom(me.id,room))return send(res,403,{error:'هذه الغرفة للعرض فقط — الإرسال للهوست ومساعديه ووكيل المجتمع والقادة والمنسقين'});
+      const supportSession=isSupportRoom(room)?activeSupportSession(room.id,me.id):null;
+      const supportStaff=isSupportRoom(room)&&isSupportStaff(me.id,room);
+      if(isSupportRoom(room)&&!supportStaff&&!supportSession)
+        return send(res,403,{error:'فعّل الدعم أولًا بزر «بدء الدعم» عشان يرد عليك البوت',code:'support-start-required'});
       if(room.slowMode>0&&!canModRoom(me.id,room)){
         const lastMine=state.messages.filter(m=>m.roomId===room.id&&m.authorId===me.id&&!m.deleted&&!m.clearedAll&&m.type!=='donation').sort((a,b)=>b.createdAt-a.createdAt)[0];
         if(lastMine&&now()-lastMine.createdAt<room.slowMode*1000)
@@ -11208,7 +11428,8 @@ async function redisCmd(cmd){
       const quoteRaw=body.quoteId?state.messages.find(x=>x.id===+body.quoteId&&x.roomId===room.id):null;
       const quote=quoteRaw&&!quoteRaw.deleted&&!quoteRaw.clearedAll&&!quoteRaw.hidden&&!hasBlocked(me.id,quoteRaw.authorId)?quoteRaw:null;
       const mentions=parsed.type==='text'?resolveMentions(parsed.body,body.mentionIds,roomMentionCandidates(room,me.id)):[];
-      const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',hidden:false,clearedAll:false,createdAt:now()};
+      const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',...(supportSession?{supportSessionId:supportSession.id,supportForUserId:me.id}:{}),hidden:false,clearedAll:false,createdAt:now()};
+      if(supportSession){supportSession.lastMessageId=msg.id;supportSession.updatedAt=now();}
       setTyping('room:'+room.id,me.id,false);
       const duplicate=state.messages.some(x=>x.authorId===me.id&&x.type===msg.type&&x.body===msg.body&&(msg.type!=='sticker'||x.sticker===msg.sticker)&&now()-x.createdAt<3600e3);
       const lastPoint=state.repLedger.filter(e=>e.userId===me.id&&e.communityId===room.communityId&&e.reason==='chat'&&e.points>0)
@@ -11233,18 +11454,31 @@ async function redisCmd(cmd){
       notifyRoomMessage(room,msg,me);
       try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       const aiBot=aiBotUser();
-      if(aiBot&&room.botsEnabled!==false&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
-        const history=aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
+      const supportBotTurn=!!(supportSession&&supportSession.status==='bot'&&parsed.type==='text');
+      if(aiBot&&room.botsEnabled!==false&&parsed.type==='text'&&(supportBotTurn||mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
+        const history=supportBotTurn
+          ?aiHistory(supportSessionMessages(supportSession),aiBot,room.communityId)
+          :aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
         maybeAiReply(me,history,reply=>{
+          /* Session may have been resolved/escalated while the model
+             was thinking: never let the bot talk over the human team. */
+          if(supportBotTurn&&(!activeSupportSession(room.id,me.id)
+            ||activeSupportSession(room.id,me.id).id!==supportSession.id
+            ||supportSession.status!=='bot'))return;
           const image=reply&&typeof reply==='object'?reply.image:'';
           const text=image?reply.text:String(reply||'');
           const botMsg={id:nextId('message'),roomId:room.id,authorId:aiBot.id,type:image?'image':'text',body:text,
             mentions:[{userId:me.id,name:nicknameOf(me.id,room.communityId)}],quoteId:msg.id,clientId:'',
-            sticker:'',audio:'',image:image||'',...(image?{aiGenerated:true}:{}),duration:0,hidden:false,clearedAll:false,createdAt:now()};
+            sticker:'',audio:'',image:image||'',...(image?{aiGenerated:true}:{}),
+            ...(supportSession?{supportSessionId:supportSession.id,supportForUserId:me.id}:{}),
+            duration:0,hidden:false,clearedAll:false,createdAt:now()};
           state.messages.push(botMsg);
+          if(supportSession){supportSession.lastMessageId=botMsg.id;supportSession.updatedAt=now();}
           notifyRoomMessage(room,botMsg,aiBot);
           persistNow().catch(()=>save(0,150));
-        },'room:'+room.id,'room'+room.id,parsed.body).catch(e=>console.error('ai room reply failed',e.message));
+        },'room:'+room.id,'room'+room.id,parsed.body,
+        supportBotTurn?{system:SUPPORT_BOT_SYSTEM,noImage:true}:{})
+          .catch(e=>console.error('ai room reply failed',e.message));
       }
       return send(res,201,{message:msgView(msg,me.id)});
     }
