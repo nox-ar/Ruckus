@@ -1329,7 +1329,7 @@ html[data-appearance="light"] .support-note{color:#6b6b85}.sheet.mod-ws-sheet{ba
 /* Profile visitors: eye button under the profile options (•••), owner only */
 .gp-page{position:relative}
 .profile-visitors-btn{position:absolute;inset-inline-end:12px;top:calc(54px + var(--sat,0px));z-index:3;width:34px;height:34px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;background:#ffffff14;border:1px solid #ffffff22;backdrop-filter:blur(8px);box-shadow:0 6px 18px #0004;--mi-base:#e2ecef}
-.profile-visitors-btn.gp{top:calc(56px + var(--sat,0px));inset-inline-end:16px;background:#171240cc}
+.profile-visitors-btn.gp{top:10px;inset-inline-end:10px;background:#171240cc}
 html[data-appearance="light"] .profile-visitors-btn{background:#ffffffcc;border-color:#dfe2f0;color:#2a2650;box-shadow:0 6px 18px #23233a1a;--mi-base:#5d7d8c}
 .profile-visitors-count{position:absolute;top:-6px;inset-inline-end:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font-size:calc(10px*var(--fs,1));font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #1d1547;line-height:1}
 .pv-summary{display:flex;gap:10px;margin:4px 0 10px}.pv-summary>div{flex:1;background:#ffffff12;border:1px solid #ffffff1f;border-radius:8px;padding:10px;text-align:center}.pv-summary b{display:block;font-size:calc(20px*var(--fs,1))}.pv-summary span{font-size:calc(12px*var(--fs,1));opacity:.75}
@@ -22019,9 +22019,8 @@ async function openGlobalProfile(uid,opts={}){
       ${isMe?`<button class="gp-icon-btn" data-app-settings aria-label="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" title="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" onclick="openAppSettings()">${icon('settings',25)}</button>`:''}
       <button class="gp-icon-btn gp-menu-btn" data-global-profile-menu aria-label="${L('خيارات البروفايل','Profile options')}" title="${L('خيارات البروفايل','Profile options')}" onclick="globalProfileMenu(${uid})">•••</button>
     </div>
-    ${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}
     <div class="gp-card">
-      <div class="gp-cover" style="${coverStyle}">${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
+      <div class="gp-cover" style="${coverStyle}">${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
         <div class="gp-avatar"${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</div>
         <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
