@@ -19307,7 +19307,7 @@ function blockFromProfile(cid,uid,blocked){
 }
 function profileOtherMenu(cid,uid){
   const c=commData&&commData.community&&commData.community.id===cid?commData.community:null;
-  const m=commData&&commData.members?commData.members.find(x=>x.id===uid):null;
+  const m=commData?[...(commData.members||[]),...(commData.bannedMembers||[])].find(x=>x.id===uid):null;
   const myRole=c?c.role:null;
   const isAdmin=['agent','leader','curator'].includes(myRole);
   openSheet(`
@@ -19322,7 +19322,7 @@ function profileOtherMenu(cid,uid){
 }
 function profileModerationMenu(cid,uid){
   const c=commData&&commData.community&&commData.community.id===cid?commData.community:null;
-  const m=commData&&commData.members?commData.members.find(x=>x.id===uid):null;
+  const m=commData?[...(commData.members||[]),...(commData.bannedMembers||[])].find(x=>x.id===uid):null;
   const myRole=c?c.role:null,targetRole=m?m.role:'member';
   const isSelf=uid===me.id;
   const isAdmin=['agent','leader','curator'].includes(myRole);
@@ -20913,7 +20913,7 @@ function profileWikiSection(cid,uid,m,isMe){
 function openProfileWikiEntry(pid,cid,uid){return openWikiEntry(pid,cid);}
 let profileWikiOrderState=null;
 function openProfileWikiReorder(cid,uid){
-  const m=commData&&commData.members?commData.members.find(x=>x.id===uid):null;
+  const m=commData?[...(commData.members||[]),...(commData.bannedMembers||[])].find(x=>x.id===uid):null;
   profileWikiOrderState={cid,uid,ids:profileWikiEntries(cid,uid,m).map(p=>p.id),saving:false};
   renderProfileWikiReorder();
 }
@@ -21081,7 +21081,7 @@ async function openMemberProfile(cid,uid,opts={}){
     else return openGlobalProfile(uid,opts);
   }
   curComm=c;recordCommunityScreen({type:'member',cid,uid});syncGlobalNav();
-  const m=d.members.find(x=>x.id===uid)||(d.leftMembers||[]).find(x=>x.id===uid);
+  const m=d.members.find(x=>x.id===uid)||(d.leftMembers||[]).find(x=>x.id===uid)||(d.bannedMembers||[]).find(x=>x.id===uid);
   if(!m){toast('هذا العضو مو في المجتمع');return openCommunity(cid);}
   const isMe=uid===me.id,note=m.noteLocal||{text:'',color:'#ffffff'},bg=m.bgLocal||m.bg;
   const nextRep=REP_LEVELS[m.level]||200000,prevRep=REP_LEVELS[m.level-1]||0;
