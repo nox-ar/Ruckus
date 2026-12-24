@@ -2876,7 +2876,7 @@ function activeMember(uid,cid,forContent=false){
 function isHiddenFromNonMembers(c){
   if(!c||c.official)return false;
   const name=String(c.name||'').trim();
-  return !!c.hiddenFromNonMembers||name.includes('فيديو قيمز')||name==='لا لعقيل'||/muse qa/i.test(name);
+  return !!c.hiddenFromNonMembers;
 }
 function canSeeCommunity(c,viewerId){
   if(!isHiddenFromNonMembers(c))return true;
@@ -8960,7 +8960,7 @@ async function redisCmd(cmd){
       else if(body.category!==undefined){c.category=clean(body.category,30)||c.category;c.topics=sanitizeTopics([c.category,...(c.topics||[])]);}
       if(body.language!==undefined)c.language=['English','Spanish'].includes(body.language)?body.language:'Arabic';
       if(body.privacy!==undefined&&['public','approval','closed'].includes(body.privacy))c.privacy=body.privacy;
-      if(body.hiddenFromNonMembers!==undefined)c.hiddenFromNonMembers=!!body.hiddenFromNonMembers;
+      if(body.hiddenFromNonMembers!==undefined){c.hiddenFromNonMembers=!!body.hiddenFromNonMembers;c.searchable=!c.hiddenFromNonMembers;c.listing=c.hiddenFromNonMembers?'unlisted':'listed';}
       if(body.searchable!==undefined&&!isHiddenFromNonMembers(c))c.searchable=!!body.searchable;
       if(body.listing!==undefined&&body.listing==='unlisted'&&c.listing==='listed')c.listing='unlisted';
       if(body.invitePermission!==undefined&&['anyone','leaders'].includes(body.invitePermission))c.invitePermission=body.invitePermission;
