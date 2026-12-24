@@ -133,7 +133,7 @@ textarea{resize:vertical}
 .chip.on{background:#fff;color:#1d7fd6}
 .err{color:#ff8a8a;font-size:calc(12px*var(--fs,1));min-height:15px;margin-bottom:6px}
 h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
-.avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
+.ruckus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 4px #000a) drop-shadow(0 0 8px #7c3aed66)} .ruckus-frame-art .rf-spin{transform-origin:100px 100px;animation:rfSpin 24s linear infinite} @keyframes rfSpin{to{transform:rotate(360deg)}} @media (prefers-reduced-motion:reduce){.ruckus-frame-art .rf-spin{animation:none}} .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
 .plus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #f5d90a55)} .plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 4px #000b) drop-shadow(0 0 7px #f5d90a66);animation:plusFrameLogoSway 7s ease-in-out infinite;will-change:transform} @keyframes plusFrameLogoSway{0%,50%,100%{transform:translate(-50%,0) rotate(0deg)}25%{transform:translate(calc(-50% - var(--sway,10px)),-24%) rotate(-7deg)}75%{transform:translate(calc(-50% + var(--sway,10px)),-24%) rotate(7deg)}} @media (prefers-reduced-motion:reduce){.plus-frame-art .splus-shine{display:none}.plus-frame-logo{animation:none}}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
 .lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge img{display:block;filter:drop-shadow(0 1px 2px #0006)}
@@ -1299,7 +1299,7 @@ html[data-appearance="light"] .support-note{color:#6b6b85}.sheet.mod-ws-sheet{ba
 .profile2-avatar{position:relative;display:inline-block;filter:drop-shadow(0 14px 28px #0008)}.profile2-avatar .avatar{box-shadow:0 0 0 3px #ffffff2b,0 0 34px #7c5cff66}
 .profile2-avatar .note-bubble{top:-18px;inset-inline-start:-34px;max-width:110px;font-size:calc(11px*var(--fs,1))}
 .profile2-avatar .online-dot{width:13px;height:13px;left:5px;right:auto;bottom:5px;border:2.5px solid #1d1547;z-index:3}.profile2-name{font-size:calc(19px*var(--fs,1));font-weight:900;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;padding:0 6px;text-shadow:0 0 18px #7c5cff88,0 2px 8px #0008}
-.name-badges{display:inline-flex;align-items:center;gap:3px;margin-inline-start:4px;vertical-align:middle;flex-wrap:wrap}.name-badge{min-height:18px;border-radius:8px;border:1px solid #ffffff55;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:calc(10.5px*var(--fs,1));font-weight:900;line-height:1.15;vertical-align:middle;flex:none;padding:2px 7px;white-space:nowrap;font-family:inherit}.name-badge.agent{background:linear-gradient(145deg,#f5d90a,#d97706);color:#3a2a00;border-color:#fff7cc;box-shadow:0 3px 12px #d9770688}.name-badge.leader{background:linear-gradient(145deg,#7c3aed,#4c1d95);color:#fde68a;box-shadow:0 3px 10px #4c1d9588}.name-badge.curator{background:linear-gradient(145deg,#0ea5e9,#0369a1);box-shadow:0 3px 10px #0369a188}.name-badge.plus{width:18px;height:15px;min-height:15px;border:0;border-radius:0;padding:0;background:none;box-shadow:none;overflow:visible}
+.name-badges{display:inline-flex;align-items:center;gap:3px;margin-inline-start:4px;vertical-align:middle;flex-wrap:wrap}.name-badge{min-height:18px;border-radius:8px;border:1px solid #ffffff55;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:calc(10.5px*var(--fs,1));font-weight:900;line-height:1.15;vertical-align:middle;flex:none;padding:2px 7px;white-space:nowrap;font-family:inherit}.name-badge.agent{background:linear-gradient(145deg,#f5d90a,#d97706);color:#3a2a00;border-color:#fff7cc;box-shadow:0 3px 12px #d9770688}.name-badge.leader{background:linear-gradient(145deg,#7c3aed,#4c1d95);color:#fde68a;box-shadow:0 3px 10px #4c1d9588}.name-badge.curator{background:linear-gradient(145deg,#0ea5e9,#0369a1);box-shadow:0 3px 10px #0369a188}.name-badge.coordinator{background:transparent;color:#c084fc;border:1.5px solid #a855f7;box-shadow:0 0 10px #a855f755;gap:4px}.name-badge.coordinator .coord-check{width:13px;height:13px;border-radius:50%;background:#a855f7;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;line-height:1}.name-badge.plus{width:18px;height:15px;min-height:15px;border:0;border-radius:0;padding:0;background:none;box-shadow:none;overflow:visible}
 .name-badge.official-account{width:17px;height:17px;min-height:17px;padding:0;border-radius:50%;background:linear-gradient(145deg,#ffe082,#f5b301 55%,#d97706);color:#3a2a00;border-color:#fff3c4;box-shadow:0 2px 8px #d9770688}
 .name-badge.official-account svg{width:11px;height:11px;display:block}
 .name-badge.official-account.profile{width:19px;height:19px;min-height:19px;padding:0}
@@ -6926,6 +6926,44 @@ function commIconInner(c,size=54){
 const frameCss=id=>{if(id==='frame-plus')return 'box-shadow:0 0 18px #f5d90a88;';const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
 const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*120/101);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusGold)" stroke-width="4.2"/><circle class="splus-shine" cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusShine)" stroke-width="4.2"/><circle cx="60" cy="60" r="53.1" fill="none" stroke="#b8860b" stroke-width=".8" opacity=".45"/></svg>`;};
 const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(16,Math.round(size*.4)),h=Math.round(w*40/48),sway=Math.max(5,Math.round(size*.22));return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.38)}px;--sway:${sway}px" aria-hidden="true">${plusMark()}</span>`;};
+/* Ruckus neon trial frames: full avatar frame with the Ruckus banner
+   built into its base (owner previews 2026-12-24), drawn as inline SVG
+   so they stay crisp at profile and chat sizes. Avatar circle r=62 in a
+   200 box; decorations live outside it, banner overlaps its base. */
+let _rfSeq=0;
+const ruckusFrameArt=(id,size)=>{
+  if(!['frame-ruckus-royal','frame-ruckus-wings','frame-ruckus-diamond'].includes(id))return '';
+  const fs=Math.round(size*200/124),u='rf'+(++_rfSeq);
+  const grad=(stops)=>`<linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1">${stops.map((c,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  const banner=(stops)=>`<g><rect x="46" y="156" width="108" height="27" rx="13.5" fill="url(#${u}b)" stroke="#fff" stroke-width="1.6"/><linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="0">${stops.map((c,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient><path d="M60 163l4 6.5-4 6.5-4-6.5zM140 163l4 6.5-4 6.5-4-6.5z" fill="#fff"/><text x="100" y="176" text-anchor="middle" font-size="16.5" font-weight="900" fill="#fff" font-family="inherit" letter-spacing=".3">Ruckus</text></g>`;
+  const ring=(w)=>`<circle cx="100" cy="100" r="65" fill="none" stroke="url(#${u}g)" stroke-width="${w}"/><circle cx="100" cy="100" r="59.5" fill="none" stroke="#ffffffcc" stroke-width="1.2"/>`;
+  let inner='';
+  if(id==='frame-ruckus-royal'){
+    let ticks='';for(let i=0;i<56;i++){const a=i/56*Math.PI*2,len=7+((i*37)%11),r1=74,r2=r1+len;
+      ticks+=`<line x1="${(100+Math.cos(a)*r1).toFixed(1)}" y1="${(100+Math.sin(a)*r1).toFixed(1)}" x2="${(100+Math.cos(a)*r2).toFixed(1)}" y2="${(100+Math.sin(a)*r2).toFixed(1)}" stroke="hsl(${Math.round(i/56*360)},95%,62%)" stroke-width="3.4" stroke-linecap="round"/>`;}
+    inner=grad(['#f59e0b','#ec4899','#7c3aed','#06b6d4','#22c55e'])+`<g class="rf-spin">${ticks}</g>`+ring(7)
+      +`<path d="M100 16l13 16-13 16-13-16z" fill="#a855f7" stroke="#fff" stroke-width="1.6"/><text x="100" y="38" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">R</text>`
+      +`<path d="M76 24l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4zM124 24l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4z" fill="#22d3ee"/>`
+      +banner(['#0284c7','#7c3aed','#db2777']);
+  }else if(id==='frame-ruckus-wings'){
+    let wings='';for(let i=0;i<5;i++){const y=88+i*13,l=44-i*4;
+      wings+=`<path d="M38 ${y} L${38-l} ${y-7} L${42-l} ${y+1} L38 ${y+7}z" fill="hsl(${195+i*22},95%,60%)" opacity=".92"/>`
+            +`<path d="M162 ${y} L${162+l} ${y-7} L${158+l} ${y+1} L162 ${y+7}z" fill="hsl(${320-i*22},90%,62%)" opacity=".92"/>`;}
+    inner=grad(['#06b6d4','#3b82f6','#a855f7','#ec4899'])+wings
+      +`<ellipse cx="100" cy="100" rx="82" ry="74" fill="none" stroke="url(#${u}g)" stroke-width="2.4" transform="rotate(-18 100 100)" opacity=".9"/>`
+      +ring(7.5)
+      +`<path d="M100 14l12 15-12 15-12-15z" fill="#db2777" stroke="#fff" stroke-width="1.6"/><path d="M103 21l-7 9h5l-3 8 8-10h-5z" fill="#fff"/>`
+      +banner(['#db2777','#7c3aed','#0284c7']);
+  }else{
+    let gems='';const cols=['#f59e0b','#f97316','#ec4899','#a855f7','#3b82f6','#06b6d4','#22c55e','#eab308'];
+    for(let i=0;i<8;i++){const a=(150-i*24)*Math.PI/180,x=100+Math.cos(a)*80,y=100-Math.sin(a)*80;
+      gems+=`<path d="M${x.toFixed(1)} ${(y-9).toFixed(1)} l7 9-7 9-7-9z" fill="${cols[i]}" stroke="#fff" stroke-width="1.1"/>`;}
+    inner=grad(['#3b82f6','#06b6d4','#22c55e','#eab308','#f97316','#ec4899','#a855f7'])+gems+ring(8)
+      +`<path d="M76 34 L84 14 L94 28 L100 10 L106 28 L116 14 L124 34 Z" fill="#7c3aed" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M88 24l3 4-3 4-3-4zM100 22l3 4-3 4-3-4zM112 24l3 4-3 4-3-4z" fill="#fbbf24"/>`
+      +banner(['#dc2626','#7c3aed','#2563eb']);
+  }
+  return `<svg class="ruckus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 200 200" aria-hidden="true" focusable="false">${inner}</svg>`;
+};
 const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*(it.imgScale||1.45*512/436));return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Ruckus+ frame only
@@ -6963,19 +7001,21 @@ const nameBadge=(u,role,profile=false)=>{
   if(showRole&&r==='agent')items.push({cls:'agent',body:L('الوكيل','Agent'),label:L('الوكيل','Agent'),style:roleBadgeStyle(u,'agent')});
   else if(showRole&&r==='leader')items.push({cls:'leader',body:L('قائد','Leader'),label:L('قائد المجتمع','Community leader'),style:roleBadgeStyle(u,'leader')});
   else if(showRole&&r==='curator')items.push({cls:'curator',body:L('منسق','Curator'),label:L('منسق المجتمع','Community curator'),style:roleBadgeStyle(u,'curator')});
+  if(showRole&&u&&u.coordinator)items.push({cls:'coordinator',body:`<span class="coord-check">✓</span>${esc(u.coordinator)}`,label:u.coordinator});
   if(u&&u.plus&&effectiveFrame(u)!=='frame-plus')items.push({cls:'plus',body:plusMark(),label:L('مشترك Ruckus+','Ruckus+ subscriber')});
   if(!items.length)return '';
   return `<span class="name-badges">${items.map(x=>profile
     ?`<button type="button" class="name-badge ${x.cls} profile" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${x.label}" aria-label="${x.label}" onclick="event.stopPropagation();toast('${x.label}')">${x.body}</button>`
     :`<span class="name-badge ${x.cls}" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${x.label}" aria-label="${x.label}">${x.body}</span>`).join('')}</span>`;
 };
-function roleButtonsHtml(cid,m,myRole,fn='studioRole'){
+function roleButtonsHtml(cid,m,myRole,fn='studioRole',official=false){
   if(!m||m.id===me.id||m.role==='agent')return '';
   const btn=(role,label)=>`<span class="btn" role="button" onclick="event.stopPropagation();${fn}(${cid},${m.id},'${role}')">${label}</span>`;
   if(myRole==='agent'){
-    if(m.role==='leader')return btn('curator',L('تنزيل لمنسق','Demote to Curator'))+btn('member',L('تنزيل لعضو','Demote to Member'));
-    if(m.role==='curator')return btn('leader',L('ترقية لقائد','Promote to Leader'))+btn('member',L('إزالة التنسيق','Remove Curator'));
-    return btn('leader',L('ترقية لقائد','Promote to Leader'))+btn('curator',L('تعيين منسق','Make Curator'));
+    const coord=official?btn(m.coordinator?'coordinator-off':'coordinator',m.coordinator?L('إزالة Coordinator','Remove Coordinator'):L('تعيين Coordinator','Make Coordinator')):'';
+    if(m.role==='leader')return coord+btn('curator',L('تنزيل لمنسق','Demote to Curator'))+btn('member',L('تنزيل لعضو','Demote to Member'));
+    if(m.role==='curator')return coord+btn('leader',L('ترقية لقائد','Promote to Leader'))+btn('member',L('إزالة التنسيق','Remove Curator'));
+    return coord+btn('leader',L('ترقية لقائد','Promote to Leader'))+btn('curator',L('تعيين منسق','Make Curator'));
   }
   if(myRole==='leader'){
     if(m.role==='curator')return btn('member',L('إزالة التنسيق','Remove Curator'));
@@ -7010,7 +7050,7 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${ruckusFrameArt(fid,size)}${plusFrameArt(fid,size)}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -21407,7 +21447,7 @@ function gpeFramePicker(){
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span></button>`;
   return `<label class="pe-label">${L('إطار البروفايل العالمي','Global profile frame')}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame','Sin marco'),avatar({...me,avatar:d.avatar,frame:'',frameLocal:'none'},44,'margin:0 auto'))}
-    ${owned.map(i=>cell(i.id,storeItemName(i),avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
+    ${owned.map(i=>cell(i.id,storeItemName(i),avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,(i.img||i.trial)?'margin:14px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
     <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="gpeSync();storeCid=null;storeTab='Frames';renderStore(null)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
   </div>`;
 }
@@ -22639,7 +22679,7 @@ let __storeChunkPromise=null;
 function loadStoreChunk(){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
   if(!__storeChunkPromise)__storeChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/store.js?v=2';
+    const s=document.createElement('script');s.src='/chunk/store.js?v=3';
     s.onload=()=>{if(window.__storeChunk)resolve(window.__storeChunk);else{__storeChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__storeChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __storeChunkPromise;
@@ -22696,7 +22736,7 @@ let __rcmChunkPromise=null;
 function loadRcmChunk(){
   if(window.__rcmChunk)return Promise.resolve(window.__rcmChunk);
   if(!__rcmChunkPromise)__rcmChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/rcm.js?v=6';
+    const s=document.createElement('script');s.src='/chunk/rcm.js?v=7';
     s.onload=()=>{if(window.__rcmChunk)resolve(window.__rcmChunk);else{__rcmChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__rcmChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __rcmChunkPromise;
