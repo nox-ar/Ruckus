@@ -3375,6 +3375,12 @@ html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
 .dev-tile:active{transform:scale(.96)}
 .dev-tile span{font-size:calc(12px*var(--fs,1));font-weight:900;text-align:center;line-height:1.45}
 .dev-group-title{grid-column:1/-1;margin:14px 2px 0;font-size:calc(15px*var(--fs,1));font-weight:900;display:flex;align-items:center;gap:8px}
+.dev-group-title{background:none;border:0;color:inherit;cursor:pointer;text-align:start;width:100%;padding:6px 2px;font-family:inherit}
+.dev-group-chev{margin-inline-start:auto;transition:transform .2s;opacity:.75}
+.dev-group-title.collapsed .dev-group-chev{transform:rotate(-90deg)}
+.dev-tile.dev-collapsed{display:none}
+.dev-tile.dev-search-hit{display:flex!important}
+.dev-merged-grid{margin-top:12px}
 .dev-group-title:first-child{margin-top:2px}
 .dev-search{width:100%;margin:4px 0 10px}
 .dev-section-back{display:flex;align-items:center;gap:8px;background:#ffffff16;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:calc(13px*var(--fs,1));font-weight:900;cursor:pointer;margin-bottom:12px}
@@ -23686,7 +23692,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=14';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=15';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
