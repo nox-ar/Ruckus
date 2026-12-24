@@ -2337,6 +2337,7 @@ function filterStudioRoles(q){
 async function moderateMember(cid,uid,action,inStudio=false){
   if(action==='warn')return openWarningStrike(cid,uid);
   if(action==='ban')return openBanConfirm(cid,uid);
+  if(action==='unban')return openUnban(cid,uid,'rcm');
   const needsReason=['warn','mute','kick','ban','hide-posts'].includes(action);
   const reason=needsReason?prompt('سبب الإجراء (إلزامي للكتم/الطرد/الحظر)','مخالفة قوانين المجتمع'):''; 
   if(reason===null)return;
