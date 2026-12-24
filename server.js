@@ -1022,7 +1022,7 @@ function normalize(){
   state.supportTickets=(Array.isArray(state.supportTickets)?state.supportTickets:[])
     .filter(t=>t&&+t.id>0)
     .map(t=>({id:+t.id,userId:+t.userId||0,type:['report','technical','suggestion','question'].includes(t.type)?t.type:'question',
-      title:clean(t.title,120),details:clean(t.details,4000),
+      title:clean(t.title,200),summary:clean(t.summary,200),details:clean(t.details,4000),
       replyEmail:canonicalEmail(t.replyEmail).slice(0,160),
       image:isImg(t.image)?t.image:'',
       status:['reviewing','replied','closed'].includes(t.status)?t.status:'reviewing',
@@ -2761,7 +2761,7 @@ const SUPPORT_TYPE_LABELS={report:'بلاغ',technical:'مشكلة تقنية',s
 const supportTicketCode=t=>'SD-'+(1000+t.id);
 function supportTicketView(t,forDeveloper=false){
   const u=t.userId?userById(t.userId):null;
-  return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,details:t.details,
+  return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,summary:t.summary||'',details:t.details,
     replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',status:t.status,
     reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,source:t.source||'',roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,
     repliedByName:t.staffName||(t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:''),
@@ -7346,8 +7346,20 @@ async function redisCmd(cmd){
   // Private support desk: only support-team rank holders (and developer
   // accounts) see support-chat tickets here and reply/close them. Replies
   // land in the support chat only — never by email (owner 2026-12-25).
-  if(route==='support-desk'||route==='support-desk/reply'||route==='support-desk/claim'){
+  if(route==='support-desk'||route==='support-desk/alerts'||route==='support-desk/reply'||route==='support-desk/claim'){
     if(!hasSupportRank(me))return send(res,403,{error:'خانة الدعم الفني لأصحاب رتبة الدعم فقط'});
+    /* Lightweight poll for the center-screen alert (owner 2026-12-25):
+       unclaimed real support requests only, minimal fields, so rank
+       holders get the popup the moment a request lands. */
+    if(route==='support-desk/alerts'&&method==='GET'){
+      const alerts=(state.supportTickets||[])
+        .filter(t=>t.source==='support-chat'&&t.status!=='closed'&&!t.claimedBy&&t.status!=='replied')
+        .sort((a,b)=>a.createdAt-b.createdAt).slice(-20)
+        .map(t=>{const u=t.userId?userById(t.userId):null;return {id:t.id,code:supportTicketCode(t),
+          title:t.title||'',summary:t.summary||t.title||'',createdAt:t.createdAt,roomId:+t.roomId||0,communityId:+t.communityId||0,
+          user:u?{id:u.id,name:u.name,username:u.username,avatar:u.avatar||''}:null};});
+      return send(res,200,{alerts});
+    }
     if(route==='support-desk'&&method==='GET'){
       const tickets=(state.supportTickets||[]).filter(t=>t.source==='support-chat')
         .sort((a,b)=>(a.status==='closed')-(b.status==='closed')||b.createdAt-a.createdAt)
@@ -11513,14 +11525,19 @@ async function redisCmd(cmd){
           ticket:existing?supportTicketView(existing):null,support:supportRoomView(room,me.id),
           room:roomView(room,me.id)});
       }
+      /* Owner 2026-12-25: pressing «أحتاج دعمًا حقيقيًا» first asks
+         the member to write their problem briefly; that summary is
+         required and becomes the ticket title shown to support staff
+         in the center-screen alert and the support desk. */
+      const summary=clean(body.summary,200);
+      if(summary.length<3)
+        return send(res,400,{error:'اكتب مشكلتك باختصار أولًا',code:'support-summary-required'});
       const transcript=supportTranscript(session);
-      const firstMine=supportSessionMessages(session)
-        .find(m=>m.authorId===me.id&&m.type==='text'&&m.body);
-      const title=clean(firstMine?firstMine.body:'طلب دعم حقيقي من '+room.name,120)
-        ||'طلب دعم حقيقي من '+room.name;
-      const ticket={id:nextId('supportTicket'),userId:me.id,type:'technical',title,
-        details:('طلب دعم حقيقي من دردشة «'+room.name+'» بعد محادثة مع Ai Ruckus.\n\n'
-          +(transcript?'ملخص المحادثة:\n'+transcript:'العضو طلب دعمًا حقيقيًا قبل كتابة تفاصيل.')).slice(0,4000),
+      const title=summary;
+      const ticket={id:nextId('supportTicket'),userId:me.id,type:'technical',title,summary,
+        details:('مشكلته باختصار: '+summary+'\n\n'
+          +'طلب دعم حقيقي من دردشة «'+room.name+'» بعد محادثة مع Ai Ruckus.\n\n'
+          +(transcript?'ملخص المحادثة:\n'+transcript:'ما فيه محادثة سابقة مع البوت.')).slice(0,4000),
         replyEmail:canonicalEmail(me.email||''),image:'',status:'reviewing',reply:'',
         repliedAt:0,repliedBy:0,staffName:'',emailSent:false,source:'support-chat',
         roomId:room.id,communityId:room.communityId,supportSessionId:session.id,
