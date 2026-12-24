@@ -1744,6 +1744,29 @@ function applyNoxNeonFramesCoordinator20261224(){
   console.log('Granted @nox Coordinator in official forums');
 }
 
+function applyOliCoordinatorAr20261224(){
+  // Owner 2026-12-24 checked oli's profile for her Coordinator rank and
+  // it did not show. Ensure @mooninoni0 holds Coordinator AR (respecting
+  // the two-per-official-forum cap). One-time, grant-flagged.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.oliCoordinatorAr20261224At)return;
+  const u=state.users.find(x=>normalizeUsername(x.username)==='@mooninoni0');
+  const c=state.communities.find(x=>x.official==='ar');
+  if(!u||!c)return;
+  let m=state.memberships.find(x=>x.userId===u.id&&x.communityId===c.id);
+  if(!(m&&m.coordinator&&isActiveMembership(m))){
+    const count=state.memberships.filter(x=>x.communityId===c.id&&x.coordinator&&isActiveMembership(x)).length;
+    if(count>=2)return; // cap full; retry next boot after owner frees a slot
+    if(!m){m={userId:u.id,communityId:c.id,role:'leader',rep:0,checkins:[],status:'active',
+      mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()};state.memberships.push(m);}
+    if(m.status==='left'){m.status='active';m.leftAt=0;}
+    if(m.role!=='agent')m.role='leader';
+    m.coordinator=true;
+  }
+  state.grants.oliCoordinatorAr20261224At=now();
+  console.log('Granted @mooninoni0 Coordinator AR');
+}
+
 function applyNoxAppBadge20261224(){
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
   if(state.grants.noxAppBadge20261224At)return;
@@ -1805,7 +1828,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -3653,7 +3676,7 @@ function followUserView(uid,meId,cid,followedAt){
     avatar:(hideAvatar||bannedMask)?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
     frame:(reset||bannedMask)?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
     nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),isTestBot:!!u.isTestBot,
-    isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,coordinator:member?coordinatorLabel(member):'',appBadge:!!u.appBadge,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
+    isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,coordinator:(member&&coordinatorLabel(member))||coordinatorLabelsFor(u.id)[0]||'',coordinators:coordinatorLabelsFor(u.id,cid),appBadge:!!u.appBadge,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     level:member?levelOf(member.rep||0):Math.max(1,...state.memberships.filter(x=>x.userId===u.id&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,
     isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,
@@ -3662,7 +3685,7 @@ function followUserView(uid,meId,cid,followedAt){
 function publicUser(u,meId,cid=null){
   if(!u) return null;
   const fc=followCounts(u,meId,cid);
-  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,coordinators:coordinatorLabelsFor(u.id,cid),coordinator:coordinatorLabelsFor(u.id,cid)[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -3688,6 +3711,15 @@ function coordinatorLabel(m){
   if(!m||!m.coordinator)return '';
   const c=state.communities.find(x=>x.id===m.communityId);
   return c&&c.official?'Coordinator '+c.official.toUpperCase():'';
+}
+// The rank is an app-level title (Coordinator AR/EN/ES): it shows on the
+// member's profile everywhere, not only inside that official forum —
+// oli's Saudi-community profile hid her Coordinator AR chip otherwise.
+function coordinatorLabelsFor(uid,preferCid=null){
+  const rows=state.memberships.filter(m=>m.userId===uid&&m.coordinator&&isActiveMembership(m))
+    .map(m=>({cid:m.communityId,label:coordinatorLabel(m)})).filter(x=>x.label);
+  rows.sort((a,b)=>((b.cid===preferCid)-(a.cid===preferCid))||a.label.localeCompare(b.label));
+  return [...new Set(rows.map(x=>x.label))];
 }
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
@@ -3720,7 +3752,7 @@ function memberView(m,meId){
     nameStyle:(reset||bannedGuest)?'':u.nameStyle,effect:(reset||bannedGuest)?'':(u.effect||''),badges:bannedGuest?[]:(reset?(m.badges||[]):u.badges),
     gallery:(reset||hideAvatar||hideBg||bannedGuest)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
     online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:state.memberships.filter(x=>x.invitedBy===u.id).length,inviteCountVisible:u.inviteCountVisible!==false,
-    role:m.role,coordinator:coordinatorLabel(m),appBadge:!!u.appBadge,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
+    role:m.role,coordinator:coordinatorLabel(m)||coordinatorLabelsFor(u.id)[0]||'',coordinators:coordinatorLabelsFor(u.id,m.communityId),appBadge:!!u.appBadge,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:bannedGuest?'':m.bio,titleLocal:bannedGuest?'':m.title,titles:(reset||bannedGuest)?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset&&!bannedGuest,featuredUntil:isFeaturedMember(m)&&!reset&&!bannedGuest?+m.featuredUntil:0,musicLocal:bannedGuest?'':(m.music||''),profileSong:bannedGuest?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:bannedGuest?{text:'',color:'#ffffff'}:m.note,bgLocal:(hideBg||bannedGuest)?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:bannedGuest?[]:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',banCategory:(meId===u.id||isMod(meId,m.communityId))?(m.banCategory||''):undefined,banNote:(meId===u.id||isMod(meId,m.communityId))?(m.banNote||''):undefined,mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
@@ -3730,8 +3762,8 @@ function memberView(m,meId){
    join date and follow state only — never coins/email/gallery. */
 function slimMemberListView(m,meId,extra={}){
   const v=memberView(m,meId);if(!v)return null;
-  const {id,name,localName,username,officialAccount,blueCheck,appBadge,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
-  return {id,name,localName,username,officialAccount:!!officialAccount,blueCheck:!!blueCheck,appBadge:!!appBadge,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator:coordinator||'',joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
+  const {id,name,localName,username,officialAccount,blueCheck,appBadge,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator,coordinators,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
+  return {id,name,localName,username,officialAccount:!!officialAccount,blueCheck:!!blueCheck,appBadge:!!appBadge,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator:coordinator||'',coordinators:coordinators||[],joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
 }
 /* «كل الأعضاء» page order (owner-approved preview): leaders first
    (agent merged in, always first), then curators, then forum members
@@ -6201,7 +6233,7 @@ function gamePlayerView(uid,meId,cid){
   // Slim view: polling must never carry gallery/cover/checkins/bio payloads.
   const reset=!!(m&&m.profileReset),resetName=reset&&!m.localName;
   return {id:u.id,name:reset?(m.localName||'عضو مخالف'):u.name,localName:m?(m.localName||(reset?'عضو مخالف':'')):'',username:resetName?'':u.username,avatar:reset?(m.avatar||''):u.avatar,accent:reset?(m.accent||'#7c5cff'):((m&&m.accent)||u.accent),
-    frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),coordinator:m?coordinatorLabel(m):'',appBadge:!!u.appBadge,nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,
+    frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),coordinator:(m&&coordinatorLabel(m))||coordinatorLabelsFor(uid)[0]||'',coordinators:coordinatorLabelsFor(uid,cid),appBadge:!!u.appBadge,nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,
     level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     rep:m?m.rep:state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).reduce((sum,x)=>sum+(x.rep||0),0),
     online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
