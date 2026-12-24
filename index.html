@@ -3393,6 +3393,20 @@ html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
 .dev-danger-note p{color:#cfc9f5;font-size:calc(12.5px*var(--fs,1));line-height:1.8;margin:6px 0 0}
 html[data-app-theme] .dev-row{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 10px 26px #00000014}
 html[data-app-theme] .dev-danger-note p{color:var(--at-muted)}
+
+/* Developer list rows: scoped so the older generic .dev-row rule inside
+   tool cards (children flex:1) cannot stretch icons/counts here. */
+.dev-page #devHome,.dev-page #devSearchResults{display:flex;flex-direction:column;gap:8px}
+.dev-page .dev-list .dev-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;box-sizing:border-box;background:#1b2138;border:1px solid #ffffff14;border-radius:8px;padding:11px 14px;cursor:pointer;color:#fff;text-align:start;font-family:inherit;box-shadow:none}
+.dev-page .dev-list .dev-row>*{flex:none;min-width:0}
+.dev-page .dev-list .dev-row .dev-row-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev-page .dev-list .dev-row-ic{width:36px;height:36px;flex:0 0 36px;border-radius:8px}
+.dev-page .dev-list .dev-count{border-radius:999px;min-width:34px;box-sizing:border-box;text-align:center;padding:3px 10px}
+.dev-page .dev-list .dev-danger{line-height:1}
+.dev-page .dev-group-page .dev-list-title{order:-2;margin-top:2px}
+.dev-page .dev-group-page .dev-section-back{order:-1;align-self:flex-start;margin:2px 0 4px}
+.dev-page .dev-search{box-sizing:border-box;min-height:48px;border-radius:8px;padding:12px 14px}
+html[data-app-theme] .dev-page .dev-list .dev-row{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
 .dev-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 16px}
 .dev-tile{display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:8px;padding:16px 6px 13px;cursor:pointer;color:#fff;box-shadow:0 10px 26px #0003}
 .dev-tile:active{transform:scale(.96)}
@@ -23725,7 +23739,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=16';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=17';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
