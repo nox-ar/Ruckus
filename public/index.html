@@ -7610,7 +7610,7 @@ function showJoinWelcome(c){
   ov.className='join-welcome'+(saudi?' saudi':'');ov.id='joinWelcome';
   ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
   ov.setAttribute('aria-label',L('مرحبًا بك!','Welcome!'));
-  const cover=c.cover||c.banner||'';
+  const cover=c.cover||'';
   const tag=esc(c.tagline||c.description||(saudi?L('مجتمع السعوديين في Ruckus','Saudis community on Ruckus'):L('مجتمع الألعاب والقيمنق','Gaming community')));
   ov.innerHTML=`
     ${cover?`<div class="join-welcome-bg" style="background-image:url(${cover})"></div>`:`<div class="join-welcome-bg" style="background:linear-gradient(160deg,${saudi?'#0a5c31,#04240f':c.official?commThemeColor(c)+','+commThemeDark(c):'#3b1450,#170d28'} 75%)"></div>`}
@@ -10430,7 +10430,7 @@ function commLogo(c,size=56){
   return commIcon(c,size);
 }
 function commCoverBg(c){
-  const img=c.cover||c.banner;
+  const img=c.cover;
   if(img)return `background-image:url(${img});background-size:cover;background-position:center`;
   if(c.official){const P=officialPalette(c);return identityRuckus()
     ?`background:linear-gradient(165deg,${P.primary} 0%,${P.primary} 38%,${P.dark} 100%)`
@@ -10440,7 +10440,7 @@ function commCoverBg(c){
 }
 function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
-  const cardImg=c.cardBanner||c.cover||c.banner;
+  const cardImg=c.cardBanner||c.cover;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(c.name)}">
     <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg?`background-image:url(${cardImg});background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c,{noChip:true}):''}</div>
     <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
@@ -10448,7 +10448,9 @@ function commCardHtml(c,extra=''){
   </div>`;
 }
 function bannerScene(c,opts){
-  if(c.banner||c.cover)return `<div style="position:absolute;inset:0;background-image:linear-gradient(180deg,#00000022,#00000088),url(${c.banner||c.cover});background-size:cover;background-position:center"></div>`;
+  /* Explore banner is fully separate from the community theme/cover:
+     it renders only on Explore (opts.explore), never inside. */
+  if(opts&&opts.explore&&c.banner)return `<div style="position:absolute;inset:0;background-image:linear-gradient(180deg,#00000022,#00000088),url(${c.banner});background-size:cover;background-position:center"></div>`;
   if(c.official){
     const P=officialPalette(c);
     if(identityRuckus()){
@@ -10494,7 +10496,7 @@ function bannerScene(c,opts){
    already-loaded images untouched, and needs no network round-trip. */
 function homeBannerInner(c){
   // Banner image only: no name/tagline/member-count overlay on explore.
-  return bannerScene(c);
+  return bannerScene(c,{explore:true});
 }
 function showHomeBanner(i,manual=false,dir=0){
   const comms=(boot&&boot.communities||[]).filter(c=>!c.archived);
@@ -10627,7 +10629,7 @@ async function renderDiscover(){
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
    ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
-     ${bannerScene(c)}</div>
+     ${bannerScene(c,{explore:true})}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
      ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
@@ -12914,12 +12916,12 @@ function communityActiveCardsHtml(c,data){
   const live=(data.live||[]).map(l=>{
     const room=(data.rooms||[]).find(r=>r.id===l.roomId);
     return {live:true,id:l.id,name:l.title,host:l.host,count:(l.participants||[]).length,
-      cover:(room&&(room.banner||room.cover))||c.cover||c.banner,action:isPreviewing(c.id)?`showPreviewJoinPrompt(${c.id})`:(l.type==='screen'&&l.roomId?`openRoom(${l.roomId},${c.id})`:`openLive(${l.id})`)};
+      cover:(room&&(room.banner||room.cover))||c.cover,action:isPreviewing(c.id)?`showPreviewJoinPrompt(${c.id})`:(l.type==='screen'&&l.roomId?`openRoom(${l.roomId},${c.id})`:`openLive(${l.id})`)};
   });
   const rooms=(data.rooms||[]).filter(r=>!r.archived).slice()
     .sort((a,b)=>((b.active?1:0)-(a.active?1:0))||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0)))
     .map(r=>({live:!!(r.live&&(r.live.voice||r.live.screen)),id:r.id,name:r.name,host:r.host,
-      count:r.participantsCount||0,time:(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0,cover:r.banner||r.cover||c.cover||c.banner,action:`openRoom(${r.id},${c.id})`}));
+      count:r.participantsCount||0,time:(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0,cover:r.banner||r.cover||c.cover,action:`openRoom(${r.id},${c.id})`}));
   const liveRoomIds=new Set((data.live||[]).map(l=>l.roomId).filter(Boolean));
   const cards=[...live,...rooms.filter(r=>!liveRoomIds.has(r.id))].slice(0,10);
   if(!cards.length)return '';
@@ -13459,8 +13461,8 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   const body=homeTabBodyHtml(c,preview);
   const activeCards=communityActiveCardsHtml(c,commData);
   const applyCommunityView=()=>{view.innerHTML=`
-  <div class="comm-top ${!c.cover&&!c.banner&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.banner&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center`:commCoverBg(c)}">
-   ${!c.cover&&!c.banner&&!c.themePrimaryBg&&c.official?bannerScene(c,{header:true}):''}
+  <div class="comm-top ${!c.cover&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center`:commCoverBg(c)}">
+   ${!c.cover&&!c.themePrimaryBg&&c.official?bannerScene(c,{header:true}):''}
    <div class="comm-top-shade">
     <div class="comm-top-row">
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>
@@ -13973,7 +13975,7 @@ async function openCommunityInfo(id,transition=null){
   curComm=c;syncGlobalNav();
   const bars=Array.from({length:7},(_,i)=>`<i style="display:inline-block;width:17px;height:15px;margin-inline-start:2px;border:1px solid #ffffff88;background:${i<c.activity?['#19d3a5','#3ecf8e','#8bd450','#d8c93a','#e8a33d','#e87a3d','#e5484d'][i]:'transparent'}"></i>`).join('');
   const applyInfoView=()=>{view.innerHTML=`
-  <div class="comm-info-page ${!c.infoBanner&&!c.cover&&!c.banner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.infoBanner||c.cover||c.banner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.infoBanner||c.cover||c.banner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${commThemeColor(c)},${commThemeDark(c)} 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
+  <div class="comm-info-page ${!c.infoBanner&&!c.cover&&c.saudi?'sadu':''}" style="min-height:100vh;${c.infoBanner||c.cover?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.infoBanner||c.cover});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${commThemeColor(c)},${commThemeDark(c)} 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
@@ -23023,7 +23025,7 @@ let __rcmChunkPromise=null;
 function loadRcmChunk(){
   if(window.__rcmChunk)return Promise.resolve(window.__rcmChunk);
   if(!__rcmChunkPromise)__rcmChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/rcm.js?v=8';
+    const s=document.createElement('script');s.src='/chunk/rcm.js?v=9';
     s.onload=()=>{if(window.__rcmChunk)resolve(window.__rcmChunk);else{__rcmChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__rcmChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __rcmChunkPromise;
