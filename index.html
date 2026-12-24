@@ -133,7 +133,7 @@ textarea{resize:vertical}
 .chip.on{background:#fff;color:#1d7fd6}
 .err{color:#ff8a8a;font-size:calc(12px*var(--fs,1));min-height:15px;margin-bottom:6px}
 h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
-.ruckus-app-badge{position:absolute;left:50%;bottom:-9%;transform:translateX(-50%);z-index:3;pointer-events:none;background:linear-gradient(145deg,#c084fc,#9333ea 55%,#7c3aed);color:#fff;font-weight:900;line-height:1.25;padding:1px 9px;border-radius:999px;border:1.5px solid #ffffffd9;box-shadow:0 3px 10px #7c3aed88;white-space:nowrap;letter-spacing:.2px} .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
+.ruckus-app-badge{position:absolute;left:50%;bottom:-8%;transform:translateX(-50%);z-index:3;pointer-events:none;background:linear-gradient(145deg,#c084fc,#9333ea 55%,#7c3aed);color:#fff;font-weight:900;font-style:italic;line-height:1.15;padding:1px 5px;border-radius:8px;box-shadow:0 3px 10px #7c3aed88;white-space:nowrap;letter-spacing:.1px} .avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;max-width:none}
 .plus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #f5d90a55)} .plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 4px #000b) drop-shadow(0 0 7px #f5d90a66);animation:plusFrameLogoSway 7s ease-in-out infinite;will-change:transform} @keyframes plusFrameLogoSway{0%,50%,100%{transform:translate(-50%,0) rotate(0deg)}25%{transform:translate(calc(-50% - var(--sway,10px)),-24%) rotate(-7deg)}75%{transform:translate(calc(-50% + var(--sway,10px)),-24%) rotate(7deg)}} @media (prefers-reduced-motion:reduce){.plus-frame-art .splus-shine{display:none}.plus-frame-logo{animation:none}}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;background-size:cover;background-position:center;position:relative}
 .lv-badge{display:inline-flex;align-items:center;justify-content:center;line-height:0;vertical-align:middle;flex:none}.lv-badge img{display:block;filter:drop-shadow(0 1px 2px #0006)}
@@ -7012,7 +7012,7 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${u.coordinator&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${u.appBadge&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -22711,7 +22711,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=10';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=11';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
