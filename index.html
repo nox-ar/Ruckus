@@ -1484,7 +1484,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .chat-head{display:flex;align-items:center;gap:4px;min-height:44px;flex:none;width:100%}
 .chat-head-title{flex:1;min-width:0;font-size:calc(19px*var(--fs,1));font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #0007}
 .chat-head-title .cnt{font-weight:800;opacity:.95}
-.chat-head-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;position:relative;background:transparent}
+.chat-head-btn{width:40px;height:40px;border-radius:0;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;position:relative;background:none!important;box-shadow:none!important}.chat-head-btn svg{stroke:#fff;stroke-width:3.2;filter:drop-shadow(0 1px 3px #0009)}.chat-head-btn .badge-n{background:#e5484d;color:#fff}
 .chat-head-btn:active{background:#ffffff22;transform:scale(.96)}
 .chat-head-btn .badge-n{top:-2px;inset-inline-end:-2px;font-size:calc(10px*var(--fs,1));padding:2px 6px}
 .go-live-pill{display:inline-flex;align-items:center;gap:8px;margin-top:0;background:#2a0a5e;color:#fff;border-radius:8px;padding:11px 22px;font-size:calc(15px*var(--fs,1));font-weight:900;box-shadow:0 8px 20px #0006}
@@ -15288,7 +15288,7 @@ async function openRoom(roomId,cid,highlightId=null){
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml(r.background,c)}
   <div class="chat-head-wrap">
     <div class="chat-head">
-      <button class="chat-head-btn" onclick="navBack()" title="${L('عودة للدردشات','Back to chats')}" aria-label="${L('عودة للدردشات','Back to chats')}">${icon('back',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
+      <button class="chat-head-btn" onclick="navBack()" title="${L('خروج','Exit')}" aria-label="${L('خروج','Exit')}">${icon('x',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
       <button class="chat-head-ava" onclick="openRoomInfo(${roomId},${cid})" aria-label="${esc(r.name)}">${r.cover?`<img src="${esc(r.cover)}" alt="">`:esc((r.name||'؟')[0])}</button>
       <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div><div class="chat-head-sub">${r.participantsCount||0} ${L('عضو','members')} - ${r.onlineNow||0} ${L('متصلين','online')}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
@@ -19588,24 +19588,34 @@ function renderBanConfirm(){
 }
 function renderBanReason(){
   const st=banMemberState;if(!st)return;
+  const cats=[['Off Topic','خارج الموضوع'],['Bullying','تنمر'],['Sexually Explicit','محتوى جنسي صريح'],['Inappropriate Requests','طلبات غير لائقة'],['Extreme Violence','عنف شديد'],['Spam','سبام'],['Other','أخرى']];
   openSheet(`<div class="mod-ban-reason">${modMemberHead(st.member,st.strikes)}
-   <div class="mod-ws-h">${L('سبب الحظر','Ban reason')}</div>
-   <textarea id="modBanReason" class="mod-ws-text" rows="4" maxlength="300"
-     placeholder="${L('اكتب سبب حظر هذا العضو… (اختياري)','Write why this member is being banned… (optional)')}"></textarea>
-   <button type="button" id="modBanSend" class="mod-ban-confirm" onclick="sendBanMember()">${L('تأكيد حظر هذا العضو','Confirm Ban This Member')}</button>
+   <div class="mod-ws-h">${L('سبب الحظر','Reason for Ban')}</div>
+   ${cats.map(c=>`<button type="button" class="mod-ban-row" data-ban-cat="${c[0]}" onclick="renderBanNote('${c[0]}')">${L(c[1],c[0])}</button>`).join('')}
    <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="renderBanConfirm()">${L('رجوع','Back')}</button></div></div>`);
   $('#sheet').classList.add('mod-ban-sheet');
-  const ta=$('#modBanReason');if(ta)ta.focus();
+}
+function renderBanNote(cat){
+  const st=banMemberState;if(!st)return;st.banCategory=cat;
+  openSheet(`<div class="mod-ban-reason">${modMemberHead(st.member,st.strikes)}
+   <div class="mod-ws-h">${L('اترك ملاحظة','Leave a Note')}</div>
+   <textarea id="modBanReason" class="mod-ws-text" rows="4" maxlength="500" placeholder="${L('ملاحظة إلزامية — 3 كلمات على الأقل','Required note — at least 3 words')}"></textarea>
+   <div class="muted" style="text-align:right"><span id="modBanCount">0</span>/500</div>
+   <button type="button" id="modBanSend" class="mod-ban-confirm" onclick="sendBanMember()">${L('تأكيد حظر هذا العضو','Confirm Ban This Member')}</button>
+   <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="renderBanReason()">${L('رجوع','Back')}</button></div></div>`);
+  $('#sheet').classList.add('mod-ban-sheet');
+  const ta=$('#modBanReason');if(ta){ta.oninput=()=>{$('#modBanCount').textContent=ta.value.length;};ta.focus();}
 }
 async function sendBanMember(){
   const st=banMemberState;if(!st)return;
   const reason=(($('#modBanReason')||{}).value||'').trim();
+  if(reason.split(/\s+/).filter(Boolean).length<3){toast(L('اكتب ملاحظة من 3 كلمات على الأقل','Write a note of at least 3 words'));return;}
   const btn=$('#modBanSend');if(btn)btn.disabled=true;
   try{
-    await post(`/api/communities/${st.cid}/moderate`,{action:'ban',userId:st.uid,reason});
-    const cid=st.cid;banMemberState=null;closeSheet();
+    await post(`/api/communities/${st.cid}/moderate`,{action:'ban',userId:st.uid,reason,banCategory:st.banCategory,note:reason});
+    const cid=st.cid,uid=st.uid;banMemberState=null;closeSheet();
     toast(L('تم حظر العضو','Member banned'));
-    openCommunity(cid);
+    openMemberProfile(cid,uid);
   }catch(e){if(btn)btn.disabled=false;toast(e.message);}
 }
 
@@ -19667,8 +19677,7 @@ async function moderateFromProfile(cid,uid,action){
   try{
     await post(`/api/communities/${cid}/moderate`,{action,userId:uid,reason,durationMinutes});
     closeSheet();toast(action==='reset-profile'?L('تمت إعادة تعيين البروفايل — صار «عضو مخالف»','Profile reset — now “Violating Member”'):L('تم تنفيذ الإجراء','Action completed'));
-    if(action==='kick'||action==='ban')openCommunity(cid);
-    else openMemberProfile(cid,uid);
+    if(action==='kick')openCommunity(cid);else openMemberProfile(cid,uid);
   }catch(e){toast(e.message);}
 }
 async function toggleVisibility(scope,cid,uid){
@@ -21079,7 +21088,7 @@ async function openMemberProfile(cid,uid,opts={}){
     ?((extra.reposts||[]).length?extra.reposts.map(p=>profilePostCard(p,cid,{reposted:true})).join('')+`<div class="pp-foot">${extra.reposts.length} ${L('إعادة نشر','reposts')}</div>`
       :`<div class="pp-empty">${L('لا إعادة نشر بعد','No reposts yet')}</div>`)
     :wallTabHtml(cid,uid,isMe,extra);
-  view.innerHTML=profileHideBar(cid,uid,m,c.role)+
+  view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+
     profile2Top({
       back:`navBack()`,isMe,visibility:m.visibility,online:m.online,lastSeenAt:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:m.inviteCountVisible,
       menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,
