@@ -826,6 +826,15 @@ function emptyState(){
     dms:[],live:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
+/* Optimistic-concurrency revision of the app_state row this process
+   loaded. During a deploy the old and new instances overlap: the old
+   one keeps its in-memory state and its save timers / SIGTERM flush
+   used to overwrite the whole row AFTER the new instance had already
+   accepted messages — those messages (public chat included) then
+   deleted themselves. Writes now only land if the row is still at the
+   revision this process last wrote; a superseded instance stops
+   persisting instead of clobbering the newer state. */
+let stateRev=0, stateSuperseded=false;
 // The HTTP port opens immediately at boot (Render's deploy port scan
 // must not wait on Neon waking up); API requests queue on storeReady
 // until the state is loaded, and a transient store failure retries
@@ -1525,12 +1534,13 @@ async function initStore(){
     pool=new Pool({connectionString:DATABASE_URL,ssl:{rejectUnauthorized:false},
       max:5,connectionTimeoutMillis:10000,idleTimeoutMillis:30000,query_timeout:30000});
     await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL)');
+    await pool.query('ALTER TABLE app_state ADD COLUMN IF NOT EXISTS rev BIGINT NOT NULL DEFAULT 0');
     await pool.query('CREATE TABLE IF NOT EXISTS app_images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL)');
     await pool.query('CREATE TABLE IF NOT EXISTS app_screen_media (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, owner_id INT NOT NULL DEFAULT 0, size INT NOT NULL DEFAULT 0, created_at BIGINT NOT NULL DEFAULT 0)');
     try{const sm=await pool.query('SELECT hash,mime,owner_id,size,created_at FROM app_screen_media');for(const r of sm.rows)screenMediaMeta.set(r.hash,{mime:r.mime,ownerId:+r.owner_id||0,size:+r.size||0,createdAt:+r.created_at||0,persisted:true});}catch(e){console.error('screen media meta load failed:',e.message);}
-    const r=await pool.query('SELECT data FROM app_state WHERE id=1');
-    if(r.rows.length) state=Object.assign(emptyState(),r.rows[0].data);
-    else await pool.query('INSERT INTO app_state (id,data) VALUES (1,$1)',[JSON.stringify(state)]);
+    const r=await pool.query('SELECT data,rev FROM app_state WHERE id=1');
+    if(r.rows.length){ state=Object.assign(emptyState(),r.rows[0].data); stateRev=+r.rows[0].rev||0; }
+    else { await pool.query('INSERT INTO app_state (id,data,rev) VALUES (1,$1,1)',[JSON.stringify(state)]); stateRev=1; }
     console.log('Store: PostgreSQL (Neon)');
   }else{
     loadLocalImages(); loadLocalScreenMedia();
@@ -1789,7 +1799,16 @@ async function persistState(){
       const json=JSON.stringify(state);
       const hash=crypto.createHash('sha256').update(json).digest('hex');
       if(hash===lastPersistedHash)continue; // heartbeat-only: nothing changed
-      if(pool) await pool.query('UPDATE app_state SET data=$1 WHERE id=1',[json]);
+      if(pool){
+        if(stateSuperseded){const e=new Error('state superseded by a newer instance');e.code='STATE_SUPERSEDED';throw e;}
+        const wr=await pool.query('UPDATE app_state SET data=$1, rev=rev+1 WHERE id=1 AND rev=$2 RETURNING rev',[json,stateRev]);
+        if(!wr.rows.length){
+          stateSuperseded=true;
+          console.error('persist skipped: a newer instance owns app_state (rev moved past '+stateRev+'); this instance will no longer write state');
+          const e=new Error('state superseded by a newer instance');e.code='STATE_SUPERSEDED';throw e;
+        }
+        stateRev=+wr.rows[0].rev||stateRev+1;
+      }
       else await fs.promises.writeFile(DATA_FILE,json);
       lastPersistedHash=hash; scheduleAlgoliaSync();
     }while(persistAgain);
@@ -10712,7 +10731,7 @@ async function redisCmd(cmd){
       markRoomPresence(room.id,me.id);
       const mergedRoom=tryMergeAlbum(state.messages.filter(x=>x.roomId===room.id),msg);
       if(mergedRoom){setTyping('room:'+room.id,me.id,false);
-        try{await persistNow();}catch(e){save(0,150);}
+        try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);}
         return send(res,201,{message:msgView(mergedRoom,me.id),merged:true});}
       state.messages.push(msg);
       if(['text','poll','image','album','sticker'].includes(msg.type))
@@ -10727,7 +10746,7 @@ async function redisCmd(cmd){
       if((!lastPoint||now()-lastPoint.createdAt>=20000)&&!duplicate&&(msg.type!=='text'||msg.body.length>=8))
         awardRep(me.id,room.communityId,1,'chat','chat:'+msg.id);
       notifyRoomMessage(room,msg,me);
-      try{await persistNow();}catch(e){save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
+      try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       const aiBot=aiBotUser();
       if(aiBot&&room.botsEnabled!==false&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
         const history=aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
@@ -10974,7 +10993,7 @@ async function redisCmd(cmd){
         mentions,clientId,read:false,hidden:false,createdAt:now()};
       const mergedGroup=tryMergeAlbum(g.messages,msg);
       if(mergedGroup){mem.lastReadId=mergedGroup.id;setTyping('group:'+g.id,me.id,false);
-        try{await persistNow();}catch(e){save(0,150);}
+        try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);}
         return send(res,200,{ok:true,message:pgMsgView(mergedGroup,me.id,g),merged:true});}
       g.messages.push(msg);mem.lastReadId=msg.id;
       setTyping('group:'+g.id,me.id,false);
@@ -10992,7 +11011,7 @@ async function redisCmd(cmd){
           'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview,
             chatKey:'group:'+g.id,pushCategory:replied&&mentioned?'mentions':undefined});
       });
-      try{await persistNow();}catch(e){save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
+      try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       if(aiBotG&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBotG.id)||(quote&&!quote.hidden&&quote.authorId===aiBotG.id))){
         const history=aiHistory(g.messages,aiBotG,null);
         maybeAiReply(me,history,reply=>{
@@ -11337,7 +11356,7 @@ async function redisCmd(cmd){
       setTyping(dmKey,me.id,false);
       const ownPref=dmPref(me.id,other.id,false,scopeCid);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true,scopeCid);pf2.leftAt=0;}
       const mergedDm=tryMergeAlbum(conv.messages,msg);
-      if(mergedDm){try{await persistNow();}catch(e){save(0,150);}
+      if(mergedDm){try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);}
         return send(res,201,{message:dmMsgView(mergedDm,validCtx),merged:true});}
       conv.messages.push(msg);
       const mentioned=mentions.some(x=>x.userId===other.id);
@@ -11357,7 +11376,7 @@ async function redisCmd(cmd){
          // as the small circle; use the sender avatar for both so the
          // app logo does not remain beside the private message.
          pushIcon:senderAvatar,pushBadge:senderAvatar});
-      try{await persistNow();}catch(e){save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
+      try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       if(other.isAiBot&&parsed.type==='text'){
         if(conv.inviteStatus!=='accepted'){conv.inviteStatus='accepted';conv.inviteRespondedAt=now();clearDmLeft();}
         const history=aiHistory(conv.messages,other);
