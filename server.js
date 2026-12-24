@@ -4378,7 +4378,7 @@ function roomView(r,meId){
     host,hostLevel:hostM?levelOf(hostM.rep):1,hostRep:hostM?hostM.rep:0,
     canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canModerate:canModRoom(meId,r),blocked:!!r.blocked,canBlockRoom:!!meId&&(isLeader(meId,r.communityId)||isDeveloperAccount(userById(meId))),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:(r.mutedUsers||[]).slice(),hostTransferRequest:hostTransferView(r,meId),
     kickBanned:roomKickBan(r,meId),kickBannedUsers:canManageRoom(meId,r)&&Array.isArray(r.kickBannedUsers)?r.kickBannedUsers.slice():[],
-    pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||''},
+    pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||'',muteUntil:+pref.muteUntil||0},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&!r.blocked&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId),
     readOnly:r.blocked?'blocked':r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?(roomKickBan(r,meId)?'kick-banned':'join'):(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':null)))),
     live:roomLiveSummary(r.id),...roomOnlineView(r,meId),
@@ -4585,7 +4585,7 @@ function notifyRoomMessage(room,msg,author){
        reaches the member even if they never joined this room (unless
        they explicitly left it), so its Push actually arrives. */
     if(!isRoomJoined(m.userId,room)&&(!mentioned&&!replied||roomLeftExplicitly(m.userId,room)))return;
-    if(pref.notify==='mute')return;
+    if(pref.notify==='mute'||+pref.muteUntil>Date.now())return;
     if(pref.notify==='mentions'&&!mentioned&&!replied)return;
     /* A quote reply is Push-only for the quoted member, even when the
        same message also mentions them; a standalone mention is the
@@ -10421,10 +10421,11 @@ async function redisCmd(cmd){
       }
       const pref=roomPref(me.id,room.id,true);
       if(body.notify!==undefined)pref.notify=body.notify;
+      if(body.muteForHours!==undefined){const h=[1,8,168].includes(+body.muteForHours)?+body.muteForHours:0;pref.muteUntil=h?Date.now()+h*3600e3:0;}
       if(body.pinned!==undefined)pref.pinned=!!body.pinned;
       if(body.bubble!==undefined)pref.bubble=bubbleId;
       if(body.bubbleColor!==undefined){if(!BUBBLE_COLORS.includes(body.bubbleColor))return send(res,400,{error:'لون فقاعة غير صحيح'});pref.bubbleColor=body.bubbleColor;}
-      save();return send(res,200,{room:roomView(room,me.id),myPrefs:{notify:pref.notify,pinned:pref.pinned,bubble:pref.bubble,bubbleColor:pref.bubbleColor||''}});
+      save();return send(res,200,{room:roomView(room,me.id),myPrefs:{notify:pref.notify,pinned:pref.pinned,bubble:pref.bubble,bubbleColor:pref.bubbleColor||'',muteUntil:+pref.muteUntil||0}});
     }
     if(sub==='search'&&method==='GET'){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
@@ -10576,16 +10577,16 @@ async function redisCmd(cmd){
         if(l.hostId===target.userId)l.ended=true;}});
       setTyping('room:'+room.id,target.userId,false);clearRoomPresence(room.id,target.userId);
       logAudit(room.communityId,me.id,'room-kick','room',room.id,target.userId+':'+kickMode);
-      addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+(kickMode==='permanent'?' طُرد من الغرفة طردًا مؤبدًا':' طُرد من الغرفة مؤقتًا'),'kick');
+      addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+' has left','kick');
       save();return send(res,200,{ok:true,kickedId:target.userId,mode:kickMode,room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
-      const settingFields=['name','description','longDescription','announcement','announcements','rules','banner','cover','background','viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
+      const settingFields=['name','description','longDescription','announcement','announcements','rules','banner','cover','background','viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled','publishGlobal','translateConversation','botsEnabled'];
       if(settingFields.some(k=>body[k]!==undefined)&&!canManageRoom(me.id,room))
         return send(res,403,{error:'إعدادات الغرفة الكاملة للهوست ومساعديه فقط'});
       const bannerCheck=body.banner!==undefined?body.banner:body.cover;
       if(bannerCheck!==undefined&&!isImg(bannerCheck))return send(res,400,{error:'صورة البانر غير صالحة أو كبيرة جدًا'});
-      if(body.slowMode!==undefined&&![0,5,10,30,60].includes(+body.slowMode))return send(res,400,{error:'قيمة الوضع البطيء غير صحيحة'});
+      if(body.slowMode!==undefined&&![0,5,10,30,60,300,900,3600].includes(+body.slowMode))return send(res,400,{error:'قيمة الوضع البطيء غير صحيحة'});
       if(body.fullScreenEffects!==undefined&&!['all','featured','off'].includes(body.fullScreenEffects))return send(res,400,{error:'قيمة التأثيرات غير صحيحة'});
       if(body.archived!==undefined&&!isLeader(me.id,room.communityId))return send(res,403,{error:'أرشفة الغرفة لوكيل المجتمع/القادة فقط'});
       if(body.name!==undefined)room.name=clean(body.name,40)||room.name;
@@ -10604,13 +10605,16 @@ async function redisCmd(cmd){
         if(body.background&&!bg)return send(res,400,{error:'الخلفية غير صالحة أو كبيرة جدًا'});
         room.background=bg;
       }
-      const hostFields=['viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
+      const hostFields=['viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled','publishGlobal','translateConversation','botsEnabled'];
       if(hostFields.some(k=>body[k]!==undefined)){
         if(body.viewOnly!==undefined)room.viewOnly=!!body.viewOnly;
         if(body.membersCanInvite!==undefined)room.membersCanInvite=!!body.membersCanInvite;
-        if(body.slowMode!==undefined){if(![0,5,10,30,60].includes(+body.slowMode))return send(res,400,{error:'قيمة الوضع البطيء غير صحيحة'});room.slowMode=+body.slowMode;}
+        if(body.slowMode!==undefined){if(![0,5,10,30,60,300,900,3600].includes(+body.slowMode))return send(res,400,{error:'قيمة الوضع البطيء غير صحيحة'});room.slowMode=+body.slowMode;}
         if(body.fullScreenEffects!==undefined){if(!['all','featured','off'].includes(body.fullScreenEffects))return send(res,400,{error:'قيمة التأثيرات غير صحيحة'});room.fullScreenEffects=body.fullScreenEffects;}
         if(body.propsEnabled!==undefined)room.propsEnabled=!!body.propsEnabled;
+        if(body.publishGlobal!==undefined)room.publishGlobal=!!body.publishGlobal;
+        if(body.translateConversation!==undefined)room.translateConversation=!!body.translateConversation;
+        if(body.botsEnabled!==undefined)room.botsEnabled=!!body.botsEnabled;
       }
       if(body.archived!==undefined){
         if(!isLeader(me.id,room.communityId))return send(res,403,{error:'أرشفة الغرفة لوكيل المجتمع/القادة فقط'});
@@ -10621,6 +10625,7 @@ async function redisCmd(cmd){
         room.blocked=!!body.blocked;
         logAudit(room.communityId,me.id,room.blocked?'room-block':'room-unblock','room',room.id,room.name);
       }
+      if(body.announceNotify&&room.announcement){state.memberships.filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==me.id&&isRoomJoined(m.userId,room)).forEach(m=>{const p=roomPref(m.userId,room.id);if(p.notify!=='mute'&&!(+p.muteUntil>Date.now()))notify(m.userId,'room-announcement','إعلان في '+room.name+': '+room.announcement.slice(0,120),'room:'+room.id,room.communityId,{fromId:me.id,pushTitle:room.name,pushBody:room.announcement.slice(0,140),chatKey:'room:'+room.id});});}
       logAudit(room.communityId,me.id,'room-update','room',room.id,room.name);
       save();return send(res,200,{room:roomView(room,me.id)});
     }
@@ -10680,7 +10685,7 @@ async function redisCmd(cmd){
       notifyRoomMessage(room,msg,me);
       try{await persistNow();}catch(e){save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       const aiBot=aiBotUser();
-      if(aiBot&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
+      if(aiBot&&room.botsEnabled!==false&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
         const history=aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
         maybeAiReply(me,history,reply=>{
           const image=reply&&typeof reply==='object'?reply.image:'';
