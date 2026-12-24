@@ -3612,6 +3612,11 @@ function bannedMaskedFor(uid,cid,meId){
 function memberView(m,meId){
   const u=userById(m.userId); if(!u) return null;
   const bannedMask=bannedMaskedFor(u.id,m.communityId,meId);
+  // Banned profile for ordinary members: identity extras (background,
+  // bio, titles, music, note, badges, gallery) are stripped server-side.
+  // Moderation (curator/leader/agent) and the member themself keep the
+  // full current profile; avatar/chat masking above applies to everyone.
+  const bannedGuest=m.status==='banned'&&meId!==u.id&&!isMod(meId,m.communityId);
   // Granular profile hide (حجب): chosen parts (name / avatar / background)
   // are blanked server-side for everyone except the profile owner —
   // including moderation, so the hidden state is what admins actually see
@@ -3628,18 +3633,18 @@ function memberView(m,meId){
   return {...publicUser(u,meId,m.communityId),
     name:hideName?'عضو':(u.isAiBot?aiBotNameFor(meId):(reset?(m.localName||'عضو مخالف'):u.name)),username:(hideName||resetName)?'':u.username,
     avatar:bannedMask?'':(u.isAiBot?aiBotAvatarFor(meId,u.avatar):((hideAvatar||reset)?(reset&&!hideAvatar?(m.avatar||''):''):(m.avatar!==undefined?m.avatar:u.avatar))),avatarLocal:(hideAvatar||bannedMask)?'':(m.avatar||''),
-    cover:(hideBg||reset)?'':u.cover,bg:(hideBg||reset)?'':u.bg,
-    bio:reset?(m.bio||''):u.bio,title:reset?(m.title||''):u.title,music:reset?(m.music||''):u.music,
-    note:reset?(m.note||{text:'',color:'#ffffff'}):u.note,color:reset?'#7c5cff':u.color,
+    cover:(hideBg||reset||bannedGuest)?'':u.cover,bg:(hideBg||reset||bannedGuest)?'':u.bg,
+    bio:bannedGuest?'':(reset?(m.bio||''):u.bio),title:bannedGuest?'':(reset?(m.title||''):u.title),music:bannedGuest?'':(reset?(m.music||''):u.music),
+    note:bannedGuest?{text:'',color:'#ffffff'}:(reset?(m.note||{text:'',color:'#ffffff'}):u.note),color:reset?'#7c5cff':u.color,
     accent:reset?(m.accent||'#7c5cff'):u.accent,frame:(reset||bannedMask)?'none':visibleFrame(u,u.frame),
-    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),badges:reset?(m.badges||[]):u.badges,
-    gallery:(reset||hideAvatar||hideBg)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
+    nameStyle:(reset||bannedGuest)?'':u.nameStyle,effect:(reset||bannedGuest)?'':(u.effect||''),badges:bannedGuest?[]:(reset?(m.badges||[]):u.badges),
+    gallery:(reset||hideAvatar||hideBg||bannedGuest)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
     online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:state.memberships.filter(x=>x.invitedBy===u.id).length,inviteCountVisible:u.inviteCountVisible!==false,
     role:m.role,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
-    localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:m.bio,titleLocal:m.title,titles:reset?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset,featuredUntil:isFeaturedMember(m)&&!reset?+m.featuredUntil:0,musicLocal:(m.music||''),profileSong:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:m.note,bgLocal:hideBg?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:m.badges,tintLocal:m.tint,
+    localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:bannedGuest?'':m.bio,titleLocal:bannedGuest?'':m.title,titles:(reset||bannedGuest)?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset&&!bannedGuest,featuredUntil:isFeaturedMember(m)&&!reset&&!bannedGuest?+m.featuredUntil:0,musicLocal:bannedGuest?'':(m.music||''),profileSong:bannedGuest?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:bannedGuest?{text:'',color:'#ffffff'}:m.note,bgLocal:(hideBg||bannedGuest)?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:bannedGuest?[]:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',banCategory:(meId===u.id||isMod(meId,m.communityId))?(m.banCategory||''):undefined,banNote:(meId===u.id||isMod(meId,m.communityId))?(m.banNote||''):undefined,mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
-    notifyMuted:!!m.notifyMuted,peakBadges:(m.peakBadges||[]).slice(),pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
+    notifyMuted:!!m.notifyMuted,peakBadges:bannedGuest?[]:(m.peakBadges||[]).slice(),pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
 }
 /* Slim row for the full «كل الأعضاء» page: identity, level, role,
    join date and follow state only — never coins/email/gallery. */
