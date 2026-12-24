@@ -2393,7 +2393,7 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
 .hold-panel{background:#fff;color:#111;text-align:center;padding:13px 12px calc(11px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;margin:-8px -7px -20px}
 .hold-mic{width:56px;height:56px;border-radius:50%;background:#22c55e;color:#fff;border:none;display:flex;align-items:center;justify-content:center;margin:10px auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 12px 30px #22c55e55}
 .hold-mic.rec{transform:scale(1.12);background:#16a34a}
-.voice-preview-bar{display:flex;align-items:center;gap:7px;background:#fff;color:#111;border-radius:12px;padding:7px 9px;box-shadow:0 8px 30px #0003;margin:-8px -7px -18px}.voice-preview-bar .voice-wave{height:14px}.voice-preview-del{width:30px;height:30px;border-radius:50%;background:#e5484d;color:#fff;border:none;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}.voice-preview-play{width:30px;height:30px;border-radius:50%;background:#1e88e5;color:#fff;border:none;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+.voice-preview-bar{display:flex;align-items:center;gap:9px;background:#fff;color:#111;border:1px solid #e5e7eb;border-radius:999px;padding:6px 8px;box-shadow:0 8px 24px rgba(0,0,0,.18);margin:-4px -2px -14px}.voice-preview-bar .voice-wave{flex:1;min-width:0;height:24px;gap:2.5px}.voice-preview-bar .voice-wave i{flex:none;width:3px;min-width:3px;border-radius:2px;background:#c7d2fe}.voice-preview-bar .voice-wave i.on{background:#4f46e5}.voice-preview-del{width:32px;height:32px;border-radius:50%;background:#fee2e2;border:none;flex:none;display:grid;place-items:center;cursor:pointer;padding:0}.voice-preview-play{width:34px;height:34px;border-radius:50%;background:#4f46e5;border:none;flex:none;display:grid;place-items:center;cursor:pointer;padding:0}.voice-preview-dur{font-size:12px;font-weight:700;color:#374151;direction:ltr;flex:none}.voice-preview-send{width:34px;height:34px;border-radius:50%;background:#22c55e;border:none;flex:none;display:grid;place-items:center;cursor:pointer;padding:0}
 .voice-send-blue{width:30px;height:30px;border-radius:50%;background:#1e88e5;color:#fff;border:none;flex:none;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .playing-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:66px;border-radius:8px;background:#fff;color:#222;font-weight:900;font-size:calc(17px*var(--fs,1));box-shadow:0 3px 9px #0007;cursor:pointer;border:2px solid transparent}
 .playing-card.red{color:#d92d20}.playing-card.sel{border-color:#22c55e;transform:translateY(-7px)}
@@ -16296,16 +16296,19 @@ async function recordVoice(target,id){
         const blob=new Blob(chunks,{type:blobType});
         if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة');closeSheet();return;}
         const audio=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob);});
+        const playSvg='<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg>';
+        const pauseSvg='<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
         openSheet(`<div class="voice-preview-bar">
-          <button type="button" class="voice-preview-del" id="voicePreviewDelete" aria-label="Delete">${icon('trash',16,'#ffffff')}</button>
-          <button type="button" class="voice-preview-play" id="voicePreviewPlay" aria-label="Play">▶</button>
-          <div class="voice-wave" style="flex:1">${[6,10,7,11,8,5,9,11,7,9,6,10].map(h=>`<i style="--h:${h}px;background:#1e88e5"></i>`).join('')}</div>
-          <b style="font-size:12px">${duration}s</b>
-          <button type="button" class="voice-send-blue" id="voicePreviewSend" aria-label="Send">➤</button>
+          <button type="button" class="voice-preview-del" id="voicePreviewDelete" aria-label="Delete"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></button>
+          <button type="button" class="voice-preview-play" id="voicePreviewPlay" aria-label="Play">${playSvg}</button>
+          <div class="voice-wave" id="voicePreviewWave">${[8,14,20,12,22,16,9,18,24,13,19,10,15,21,11,17].map((h,i)=>`<i class="${i<7?'on':''}" style="--h:${h}px"></i>`).join('')}</div>
+          <span class="voice-preview-dur">${Math.floor(duration/60)}:${String(duration%60).padStart(2,'0')}</span>
+          <button type="button" class="voice-preview-send" id="voicePreviewSend" aria-label="Send"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
           <audio id="voicePreviewAudio" preload="auto" src="${audio}"></audio></div>`);
         const pa=$('#voicePreviewAudio');
-        $('#voicePreviewPlay').onclick=e=>{if(pa.paused){pa.play();e.currentTarget.textContent='❚❚';}else{pa.pause();e.currentTarget.textContent='▶';}};
-        pa.onended=()=>{$('#voicePreviewPlay').textContent='▶';};
+        $('#voicePreviewPlay').onclick=e=>{if(pa.paused){pa.play();e.currentTarget.innerHTML=pauseSvg;}else{pa.pause();e.currentTarget.innerHTML=playSvg;}};
+        pa.ontimeupdate=()=>{const bars=document.querySelectorAll('#voicePreviewWave i');const on=pa.duration?Math.round(pa.currentTime/pa.duration*bars.length):0;bars.forEach((b,i)=>b.classList.toggle('on',i<on));};
+        pa.onended=()=>{$('#voicePreviewPlay').innerHTML=playSvg;document.querySelectorAll('#voicePreviewWave i').forEach((b,i)=>b.classList.toggle('on',i<7));};
         $('#voicePreviewDelete').onclick=()=>{pa.pause();closeSheet();toast(L('انحذفت','Deleted'));};
         $('#voicePreviewSend').onclick=async()=>{
           pa.pause();const q=quoteMsg;clearQuote();closeSheet();
