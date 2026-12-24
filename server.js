@@ -1840,6 +1840,28 @@ function applyOfficialArHome20261224(){
   state.grants.officialArHome20261224At=now();
   console.log('Official AR forum home (الأساسية) applied');
 }
+function applyOfficialArGuidelines20261224(){
+  // Owner-approved 2026-12-24: the official Arabic forum's
+  // الإرشادات page carries the guidelines and rules. One-time,
+  // grant-flagged: make sure the constitution tab sits right after
+  // الأساسية in the home layout; later RCM layout edits are left
+  // alone. The custom page itself renders client-side for
+  // official==='ar' only.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.officialArGuidelines20261224At)return;
+  const c=state.communities.find(x=>x&&x.official==='ar');
+  if(!c)return;
+  applyHomeLayout(c);
+  const rest=c.homeLayout.filter(e=>e.key!=='constitution');
+  const at=rest.findIndex(e=>e.key==='officialhome');
+  rest.splice(at>=0?at+1:0,0,{key:'constitution',alias:''});
+  c.homeLayout=rest.slice(0,10);
+  if(!c.homeLayout.some(e=>e.key===c.startTab))c.startTab=c.homeLayout[0].key;
+  c.defaultTab=c.startTab;
+  c.tabOrder=c.homeLayout.map(e=>e.key);
+  state.grants.officialArGuidelines20261224At=now();
+  console.log('Official AR forum guidelines (الإرشادات) applied');
+}
 function applySaudiVisibleJojoJoin20261222(){
   // Owner request 2026-12-22: «روحي خليه يظهر وانضمي له» — unhide the
   // السعودية community (saudi-arabia), relist it in Explore/search,
@@ -1868,7 +1890,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialArHome20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
