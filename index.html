@@ -16194,7 +16194,12 @@ async function doKickFromRoom(mode){
     await post('/api/rooms/'+roomId+'/kick',{userId,mode});
     closeSheet();closeChatProfile();
     toast(mode==='permanent'?L('انطرد طردًا مؤبدًا','Permanently kicked'):L('انطرد مؤقتًا','Temporarily kicked'));
-    if(roomInfoData&&roomInfoData.room&&roomInfoData.room.id===roomId)openRoomInfo(roomId,cid);
+    /* Stay in the chat when the kick came from inside it; only refresh
+       the room-info page when that is the screen actually showing
+       (roomInfoData lingers from an earlier visit and used to yank
+       the host out of the chat into settings after every kick). */
+    const inThisChat=typeof chatState!=='undefined'&&chatState&&chatState.target==='room'&&chatState.id===roomId&&document.querySelector('.chat-screen');
+    if(!inThisChat&&roomInfoData&&roomInfoData.room&&roomInfoData.room.id===roomId)openRoomInfo(roomId,cid);
   }catch(e){toast(e.message);}
 }
 function openRoomKickList(roomId,cid){
