@@ -1484,7 +1484,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .chat-head{display:flex;align-items:center;gap:4px;min-height:44px;flex:none;width:100%}
 .chat-head-title{flex:1;min-width:0;font-size:calc(19px*var(--fs,1));font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #0007}
 .chat-head-title .cnt{font-weight:800;opacity:.95}
-.chat-head-btn{width:40px;height:40px;border-radius:0;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;position:relative;background:none!important;box-shadow:none!important}.chat-head-btn svg{stroke:#fff;stroke-width:3.2;filter:drop-shadow(0 1px 3px #0009)}.chat-head-btn .badge-n{background:#e5484d;color:#fff}
+.chat-head-btn{width:40px;height:40px;border-radius:0;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;position:relative;background:none!important;box-shadow:none!important}.chat-head-btn .ui-icon{color:#fff!important;filter:drop-shadow(0 1px 3px #0009)}.chat-head-btn .badge-n{background:#e5484d;color:#fff}
 .chat-head-btn:active{background:#ffffff22;transform:scale(.96)}
 .chat-head-btn .badge-n{top:-2px;inset-inline-end:-2px;font-size:calc(10px*var(--fs,1));padding:2px 6px}
 .go-live-pill{display:inline-flex;align-items:center;gap:8px;margin-top:0;background:#2a0a5e;color:#fff;border-radius:8px;padding:11px 22px;font-size:calc(15px*var(--fs,1));font-weight:900;box-shadow:0 8px 20px #0006}
@@ -3821,7 +3821,7 @@ button,a,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .menu-ic .ui-icon{width:42px;height:42px}
 .menu-item{font-size:calc(15.5px*var(--fs,1));padding:9px 4px}
 #createMenu .cm-ic{background:transparent!important;box-shadow:none}
-#createMenu .cm-ic .ui-icon{width:66px;height:66px}
+#createMenu .cm-ic .ui-icon{width:40px;height:40px}
 .live-opt .lo-ic,.live-ask .lo-ic{background:transparent!important}
 .live-opt .lo-ic .ui-icon,.live-ask .lo-ic .ui-icon{width:50px;height:50px}
 .scr-add-ic{background:transparent!important}
@@ -5906,21 +5906,20 @@ document.addEventListener('click',e=>{
 },true);
 applyLanguageDirection();
 
-/* Unified SVG icon system (user-chosen style, 2026-12-18): every UI icon is a
-   vivid filled colored disc with a bold white glyph centered inside it, like
-   the side-menu icons in the user's screenshot (blue home, green chat, red
-   crown, orange wiki star, sky clock). One disc color per function.
-   Exception: the floating community bottom bar (Menu / Online / + / Chats / Me)
-   stays transparent line icons per the user's screenshot (plainIcon below).
-   Other exceptions: the chat sticker button stays a real system emoji, the riyal
-   coin stays its approved image, and user content/stickers/reactions are
-   untouched. UI icons must use icon(name,size). */
+/* Unified SVG icon system (user-chosen line style, 2026-12-24, from his
+   8-icon zip): every UI icon is a monochrome line glyph — 24x24 viewBox,
+   fill none, stroke currentColor, stroke-width 2.2, round caps/joins, no
+   disc/background. The stroke keeps each function's semantic color
+   (ICON_DISC) unless a surface overrides color in CSS (chat header = white).
+   Exceptions: the riyal coin stays its approved image, badges/level icons
+   and user content/stickers/reactions are untouched, and the chat sticker
+   button stays a real system emoji. UI icons must use icon(name,size). */
 const ICON_PATHS={
 layers:'<path d="m12 3.4 8.4 4.6L12 12.6 3.6 8Z" fill="currentColor" fill-opacity=".14"/><path d="m4.2 13.2 7.8 4.3 7.8-4.3M4.2 17.2l7.8 4.3 7.8-4.3"/>',
 lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/>',
 alert:'<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
 eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/>',
-palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2.1 0-1.2 1-1.9 2.2-1.9H18a3.5 3.5 0 0 0 3.5-3.5C21.5 7.6 17.2 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.1" fill="currentColor"/>',
+palette:'<path d="M12 3a9 9 0 1 0 0 18c3 0 1-3 2.5-4.5S21 17 21 12c0-5-4-9-9-9Z"/><circle cx="8" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="8" r="1" fill="currentColor"/><circle cx="16" cy="11" r="1" fill="currentColor"/>',
 grip:'<path d="M4 8h16M4 12h16M4 16h16"/>',
 ruler:'<rect x="2.8" y="9" width="18.4" height="6.4" rx="1.6" transform="rotate(-24 12 12)"/><path d="m7.2 13.8 1.4-2.4M10.6 12.2l1.4-2.4M14 10.6l1.4-2.4"/>',
 chev:'<path d="m9 5 7 7-7 7"/>',
@@ -5931,12 +5930,12 @@ users:'<circle cx="9.2" cy="8.2" r="3.4"/><path d="M3.4 19.6c.7-3.2 2.9-4.8 5.8-
 chat:'<path d="M20.5 11.8a8 8 0 0 1-8 8.2H4.2l2-3.1a8.2 8.2 0 1 1 14.3-5.1Z"/><circle cx="8.4" cy="11.8" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="11.8" r=".9" fill="currentColor" stroke="none"/><circle cx="15.6" cy="11.8" r=".9" fill="currentColor" stroke="none"/>',
 gamepad:'<path d="M7.2 7.6h9.6a5.4 5.4 0 0 1 5.2 6.6c-.4 1.8-2.2 2.7-3.8 1.8l-2-1.2H7.8l-2 1.2C4.2 16.9 2.4 16 2 14.2a5.4 5.4 0 0 1 5.2-6.6Z"/><path d="M7.2 10.8v3.6M5.4 12.6h3.6"/><circle cx="16.2" cy="11.2" r=".85" fill="currentColor" stroke="none"/><circle cx="18.3" cy="13.7" r=".85" fill="currentColor" stroke="none"/>',
 store:'<path d="M4.2 9.2 5.6 4h12.8l1.4 5.2a2.9 2.9 0 0 1-5.6 1.4 2.9 2.9 0 0 1-4.4 0 2.9 2.9 0 0 1-5.6-1.4Z"/><path d="M5.4 12.4V20h13.2v-7.6M9.6 20v-5.2h4.8V20"/>',
-search:'<circle cx="11" cy="11" r="6.6"/><path d="m19.8 19.8-4-4"/>',
-bell:'<path d="M17.8 15.8H6.2c1.1-1.5 1.8-2.9 1.8-5.6a4 4 0 0 1 8 0c0 2.7.7 4.1 1.8 5.6Z"/><path d="M10.1 18.8a2.1 2.1 0 0 0 3.8 0"/>',
+search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+bell:'<path d="M4 17h16c-2-2-2-4-2-8a6 6 0 0 0-12 0c0 4 0 6-2 8ZM10 21q2 1.6 4 0"/>',
 'bell-off':'<path d="M18 16H6c1.2-1.6 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.4 2 6Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0M4 4l16 16"/>',
 menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
 flag:'<path d="M5 21V4"/><path d="M5 5h12l-2.5 3.5L17 12H5"/>',
-x:'<path d="m6 6 12 12M18 6 6 18"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',
 check:'<path d="m4.5 12.5 5 5L19.5 7"/>',
 medal:'<circle cx="12" cy="14" r="5"/><path d="m8.5 9.5-2-6h4l1.5 4 1.5-4h4l-2 6"/>',
 pencil:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17Z"/><path d="m14.5 7.5 3 3"/>',
@@ -5993,9 +5992,9 @@ flame:'<path d="M12 3c.8 3-1.5 4.6-2.8 6.2C8 10.7 7 12 7 14a5 5 0 0 0 10 0c0-1.7
 gem:'<path d="m7 4h10l3 5-8 11L4 9Z"/><path d="M4 9h16M9.5 4 12 20l2.5-16"/>',
 flower:'<circle cx="12" cy="12" r="2.4"/><path d="M12 9.6c-2-2.2-2-5 0-6.6 2 1.6 2 4.4 0 6.6ZM12 14.4c2 2.2 2 5 0 6.6-2-1.6-2-4.4 0-6.6ZM9.6 12c-2.2 2-5 2-6.6 0 1.6-2 4.4-2 6.6 0ZM14.4 12c2.2-2 5-2 6.6 0-1.6 2-4.4 2-6.6 0Z"/>',
 bot:'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9.5" cy="13" r=".8" fill="currentColor"/><circle cx="14.5" cy="13" r=".8" fill="currentColor"/><path d="M9.5 16.5h5"/>',
-refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/>',
+refresh:'<path d="M20 12a8 8 0 1 1-2.6-5.9L20 8.5M20 3.5v5h-5"/>',
 announce:'<path d="m3 11 14-6v14L3 13Z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-3.2M20 9a4 4 0 0 1 0 6"/>',
-settings:'<path d="M18.7 10 21.5 10.3v3.4L18.7 14l-.5 1.3 1.7 2.2-2.4 2.4-2.2-1.7-1.3.5-.3 2.8h-3.4L10 18.7l-1.3-.5-2.2 1.7-2.4-2.4 1.7-2.2L5.3 14l-2.8-.3v-3.4L5.3 10l.5-1.3L4.1 6.5l2.4-2.4 2.2 1.7 1.3-.5.3-2.8h3.4l.3 2.8 1.3.5 2.2-1.7 2.4 2.4-1.7 2.2.5 1.3Z"/><circle cx="12" cy="12" r="3"/>',
+settings:'<path d="M10 3h4l.5 2.6 1.6.9 2.5-.9 2 3.5-2 1.7v2.4l2 1.7-2 3.5-2.5-.9-1.6.9L14 21h-4l-.5-2.6-1.6-.9-2.5.9-2-3.5 2-1.7v-2.4l-2-1.7 2-3.5 2.5.9 1.6-.9Z"/><circle cx="12" cy="12" r="3"/>',
 share:'<circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="5.5" r="2.5"/><circle cx="17" cy="18.5" r="2.5"/><path d="m8.2 10.8 6.5-4M8.2 13.2l6.5 4"/>',
 send:'<path d="m21 3-9.5 9.5M21 3l-6.8 18-2.7-8.5L3 9.8Z"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
@@ -6015,9 +6014,9 @@ ball:'<circle cx="12" cy="12" r="9"/><path d="m12 8 3 2.2-1.1 3.6h-3.8L9 10.2Z"/
 cake:'<path d="M4 21h16M5 21v-7h14v7M5 17c2 1.5 4-1.5 7 0s5-1.5 7 0M12 10V7M9 11V8M15 11V8"/>',
 party:'<path d="m5 19 3.5-11L19 4l-4 10.5Z"/><path d="M5 19l2.5.5L9 22M16 3l.5-1M20 7l1.5-.5M13 2l-.5-1"/>',
 handshake:'<path d="m8 12 3.5 3.5a2 2 0 0 0 3 0L18 12M3 9l5-4 4 3 4-3 5 4-3 3"/>',
-back:'<path d="m15 5-7 7 7 7"/>',
+back:'<path d="M20 12H4M10 6l-6 6 6 6"/>',
 history:'<path d="M4 12a8 8 0 1 1 2.3 5.6M4 20v-5h5M12 8v5l3.5 2"/>',
-exit:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
+exit:'<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M10 12h10M16 8l4 4-4 4"/>',
 bookmark:'<path d="M7 3.5h10V21l-5-3.6L7 21Z" fill="currentColor" fill-opacity=".14"/>',
 user:'<circle cx="12" cy="8" r="4"/><path d="M5 21c.8-3.8 3.4-5.5 7-5.5s6.2 1.7 7 5.5"/>'
 };
@@ -6040,39 +6039,33 @@ smile:'#f59e0b',sticker:'#f59e0b',ghost:'#6366f1',bot:'#64748b',dice:'#e5484d',c
 'card-back':'#a855f7',xo:'#0ea5a4',connect:'#0ea5a4',checkers:'#e5484d',palm:'#22c55e',moon:'#6366f1',
 coffee:'#b45309',ball:'#22c55e',cake:'#ec4899',party:'#a855f7',handshake:'#0ea5a4',flower:'#ec4899',
 coin:'#f59e0b',bookmark:'#f59e0b'};
-function icon(name,size=18,discOverride){
+function icon(name,size=18,colorOverride){
   const sizes=[14,16,18,20,24,32,40,48,64];
   const s=sizes.reduce((a,b)=>Math.abs(b-size)<Math.abs(a-size)?b:a,18);
   if(name==='coins')return `<img class="ui-icon riyal-coin" data-icon-name="coins" src="${RIYAL_COIN}" width="${s}" height="${s}" alt="" aria-hidden="true" style="border-radius:50%;object-fit:cover;vertical-align:-3px">`;
-  const disc=discOverride||ICON_DISC[name]||'#7c5cff';
-  const glyph=(ICON_PATHS[name]||ICON_PATHS.sparkles).split('currentColor').join('#fff').replace(/fill-opacity="\.\d+"/g,'fill-opacity=".32"');
-  const sw=s<=16?3.4:s<=24?3.1:2.8;
-  return `<svg class="ui-icon" data-icon-name="${name}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.6" fill="${disc}"/><g transform="translate(4.55 4.55) scale(.62)" fill="none" stroke="#fff" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`;
+  const color=colorOverride||ICON_DISC[name]||'#7c5cff';
+  const glyph=ICON_PATHS[name]||ICON_PATHS.sparkles;
+  /* glyph inset to 84% so line icons keep the optical size the old discs
+     had at the same call size; 2.2/.84 keeps the rendered stroke at 2.2 */
+  return `<svg class="ui-icon" data-icon-name="${name}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.62" stroke-linecap="round" stroke-linejoin="round" style="color:${color}" aria-hidden="true" focusable="false"><g transform="translate(1.92 1.92) scale(.84)">${glyph}</g></svg>`;
 }
-/* Transparent line icons for the floating bottom bars (global + community):
-   light-gray outline glyphs with no colored disc, as in the user's
-   screenshot. Everywhere else keeps the filled colored discs. */
+/* plainIcon: same 2.2 line style as icon(), but inherits the surface color
+   (bottom bars, headers) instead of the semantic color. */
 function plainIcon(name,size=30){
   const paths={
     menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
     chat:'<path d="M20.5 14.8a3 3 0 0 1-3 3H8l-4.5 3.7V6.5a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M8 8.2h8.5M8 12h5.5"/>',
-    users:'<circle cx="9.2" cy="8.2" r="3.4"/><path d="M3.4 19.6c.7-3.2 2.9-4.8 5.8-4.8s5.1 1.6 5.8 4.8"/><path d="M15.8 5.4a3.4 3.4 0 0 1 0 5.7M17.9 15.1c1.6.7 2.5 2.2 2.8 4.5"/>',
-    compass:ICON_PATHS.compass,tools:ICON_PATHS.tools,gamepad:ICON_PATHS.gamepad,store:ICON_PATHS.store,'chat-round':ICON_PATHS.chat,bell:ICON_PATHS.bell,refresh:ICON_PATHS.refresh,palette:ICON_PATHS.palette
+    users:ICON_PATHS.users,compass:ICON_PATHS.compass,tools:ICON_PATHS.tools,
+    gamepad:ICON_PATHS.gamepad,store:ICON_PATHS.store,'chat-round':ICON_PATHS.chat,
+    bell:ICON_PATHS.bell,refresh:ICON_PATHS.refresh,palette:ICON_PATHS.palette,
+    search:ICON_PATHS.search,settings:ICON_PATHS.settings,back:ICON_PATHS.back,
+    x:ICON_PATHS.x,exit:ICON_PATHS.exit
   };
-  /* Normalize the header glyphs optically: their source paths occupy
-     different portions of the 24x24 viewBox (especially the bell), so
-     equal SVG boxes alone made them look different sizes. */
-  const normalized={
-    bell:{transform:'translate(12 12) scale(1.26) translate(-12 -13.1)',strokeWidth:1.67},
-    palette:{transform:'translate(12 12) scale(.94) translate(-12.25 -12)',strokeWidth:2.23},
-    refresh:{transform:'translate(12 12) scale(1.02) translate(-12 -11.5)',strokeWidth:2.05}
-  }[name];
-  const glyph=normalized?`<g transform="${normalized.transform}" stroke-width="${normalized.strokeWidth}">${paths[name]}</g>`:(paths[name]||paths.menu);
-  return `<svg class="ui-icon fb-plain" data-icon-name="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${glyph}</svg>`;
+  return `<svg class="ui-icon fb-plain" data-icon-name="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.menu}</svg>`;
 }
 function diceFace(n,size=88){
   const pos={1:[[12,12]],2:[[8,8],[16,16]],3:[[7.5,7.5],[12,12],[16.5,16.5]],4:[[8,8],[16,8],[8,16],[16,16]],5:[[7.5,7.5],[16.5,7.5],[12,12],[7.5,16.5],[16.5,16.5]],6:[[8,7],[16,7],[8,12],[16,12],[8,17],[16,17]]}[n]||[];
-  return `<svg class="ui-icon" data-icon-name="dice-face" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/>${pos.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.5" fill="currentColor" stroke="none"/>`).join('')}</svg>`;
+  return `<svg class="ui-icon" data-icon-name="dice-face" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/>${pos.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.5" fill="currentColor" stroke="none"/>`).join('')}</svg>`;
 }
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon,Number(el.dataset.size||20));});
 applyI18n(document.body);i18nObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
@@ -7350,7 +7343,7 @@ async function toggleCreateMenu(cid,trigger){
   const wrap=document.createElement('div');wrap.id='createMenu';
   const cmItem=([k,label,ic,color])=>
     `<button class="cm-item" onclick="createMenuPick('${k}',${cid})">
-      <span class="cm-ic" style="background:${color}">${POST_ICONS[k==='chatroom'?'chat':k]?`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:#fff">${POST_ICONS[k==='chatroom'?'chat':k]}</svg>`:icon(ic,32)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${t('create_'+k)}</button>`;
+      <span class="cm-ic">${POST_ICONS[k==='chatroom'?'chat':k]?`<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}">${POST_ICONS[k==='chatroom'?'chat':k]}</svg>`:icon(ic,40,color)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${t('create_'+k)}</button>`;
   const typeRules=curComm&&curComm.id===cid&&typeof modulesOf==='function'
     ?modulesOf(curComm).posts.types:{};
   const isLeaderHere=curComm&&['agent','leader'].includes(curComm.role);
