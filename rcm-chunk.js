@@ -169,7 +169,7 @@ function studioDashboardHtml(c,d){
   <div class="studio-idbar"><span>${L('معرّف المجتمع:','Community ID:')}</span><b class="grow ell">${esc(c.slug||('community-'+c.id))}</b>
     <button aria-label="${L('نسخ المعرّف','Copy ID')}" onclick="studioCopyText('${esc(c.slug||('community-'+c.id))}')">${icon('pencil',17)}</button></div>
   <button class="studio-linkbar" onclick="studioCopyText('${esc(link)}')"><span class="u">${esc(link)}</span>${icon('link',18)}</button>
-  ${(c.invitePermission!=='leaders'||['agent','leader'].includes(c.role))?`<button class="studio-bigbtn solid" onclick="shareComm('${esc(c.slug||'')}')">${L('دعوة الأعضاء','Invite members')}</button>`:''}
+  ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="studio-bigbtn solid" onclick="shareComm('${esc(c.slug||'')}')">${L('دعوة الأعضاء','Invite members')}</button>`:''}
   <button class="studio-bigbtn outline" onclick="studioSwitchCommunity(${c.id})">${L('تبديل المجتمع','Switch community')}</button>
   ${(pending||openReports)?`${studioGroupHead(L('يحتاج انتباهك','Needs your attention'))}
   <div class="studio-rows">
@@ -349,7 +349,7 @@ function studioCopyText(text){
   else toast(text);
 }
 function studioSwitchCommunity(cid){
-  const mine=(((boot&&boot.myCommunities&&boot.myCommunities.length)?boot.myCommunities:(boot&&boot.communities)||[])).filter(x=>x.joined&&!x.archived&&['agent','leader'].includes(x.role));
+  const mine=(((boot&&boot.myCommunities&&boot.myCommunities.length)?boot.myCommunities:(boot&&boot.communities)||[])).filter(x=>x.joined&&!x.archived&&(['agent','leader'].includes(x.role)||x.myCoordinator));
   if(mine.length<=1){toast(L('ما عندك مجتمع ثاني تقوده حاليًا','You do not lead another community yet'));return;}
   openSheet(`<div class="sheet-head"><b>${L('تبديل المجتمع','Switch community')}</b>
     <button class="icon-btn" onclick="closeSheet()">${icon('x',18)}</button></div>
@@ -2005,7 +2005,7 @@ async function openLeaderStudio(cid,tabName,nav){
       <div class="row">${avatar(m,42)}<span class="grow">${nameHtml(m,m.level)}<br>
       <span class="muted">${m.role==='agent'?icon('crown',16)+' '+roleLabel(m.role):m.role==='leader'?icon('crown',16)+' '+roleLabel(m.role):m.role==='curator'?icon('shield',16)+' '+roleLabel(m.role):roleLabel(m.role)}${m.id===me.id?' • '+L('أنت','You'):''}${m.status==='banned'?' • '+L('محظور','Banned'):''}</span>${m.pendingRoleOffer?`<br><span class="chip" style="background:#f5c54222;color:#b45309;border:1px solid #f5c54288">${icon('crown',13)} ${L('عرض ترقية إلى ','Promotion offer to ')}${esc(roleLabel(m.pendingRoleOffer.role))}${L(' — بانتظار قبوله',' — awaiting acceptance')}</span>`:''}</span></div>
       ${m.id!==me.id&&m.role!=='agent'?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
-        ${roleButtonsHtml(c.id,m,c.role,'studioRole',!!c.official)}
+        ${roleButtonsHtml(c.id,m,(c.myCoordinator&&c.role==='member'?'leader':c.role),'studioRole',!!c.official)}
         ${m.pendingRoleOffer?`<button class="btn red" onclick="cancelRoleOffer(${c.id},${m.id})">${L('إلغاء عرض الترقية','Cancel promotion offer')}</button>`:''}
         ${c.role==='agent'?`<button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}','leader')">${L('نقل القيادة له','Make Leader')}</button>
         <button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}','agent')">${L('نقل الوكالة له','Transfer agency')}</button>`:''}
@@ -2109,7 +2109,7 @@ async function openLeaderStudio(cid,tabName,nav){
     else{
       const isRolePage=studioTab==='leaders'||studioTab==='curators';
       const menuBackTab=studioTab==='modHistory'?'stats':isRolePage?'membersHub':'customize';
-      const roleCount=isRolePage?(d.members||[]).filter(m=>studioTab==='leaders'?['agent','leader'].includes(m.role):m.role==='curator').length:0;
+      const roleCount=isRolePage?(d.members||[]).filter(m=>studioTab==='leaders'?(['agent','leader'].includes(m.role)||m.coordinatorHere):m.role==='curator').length:0;
       view.innerHTML=`<div class="studio-menu-wrap">
         <header class="studio-menu-head">
           <button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="studioBack(${c.id},'${menuBackTab}')"><span class="studio-chev" style="color:#fff;font-size:calc(24px*var(--fs,1))">‹</span></button>
@@ -2229,10 +2229,10 @@ async function resolveReport(cid,rid,status,inStudio){
 function studioRolePageHtml(c,d,kind){
   const members=d.members||[];
   const list=kind==='leader'
-    ?members.filter(m=>['agent','leader'].includes(m.role))
+    ?members.filter(m=>['agent','leader'].includes(m.role)||m.coordinatorHere)
       .sort((a,b)=>roleRank(b.role)-roleRank(a.role)||(b.rep||0)-(a.rep||0))
     :members.filter(m=>m.role==='curator').sort((a,b)=>(b.rep||0)-(a.rep||0));
-  const canAdd=kind==='leader'?c.role==='agent':['agent','leader'].includes(c.role);
+  const canAdd=kind==='leader'?c.role==='agent':(['agent','leader'].includes(c.role)||c.myCoordinator);
   const addBtn=canAdd?`<button class="studio-role-add" onclick="openStudioAddRole(${c.id},'${kind}')"><span class="plus">+</span>${kind==='leader'?L('إضافة قائد','Add Leader'):L('إضافة منسق','Add Curator')}</button>`:'';
   const row=m=>`<button class="studio-role-row" onclick="openStudioRoleSheet(${c.id},${m.id},'${kind}')">
     ${avatar(m,64,'',{noDot:true})}
@@ -2280,7 +2280,7 @@ function openStudioRoleSheet(cid,uid,kind){
     rows.push(`<button class="role-action-row" onclick="closeSheet();cancelRoleOffer(${cid},${uid},'${page}')">${L('إلغاء عرض الترقية','Cancel promotion offer')}</button>`);
   if(kind==='leader'&&isAgent&&m.role==='leader'&&m.id!==me.id)
     rows.push(`<button class="role-action-row" onclick="closeSheet();studioRole(${cid},${uid},'member','leaders')">${L('إزالة القائد','Remove Leader')}</button>`);
-  if(kind==='curator'&&['agent','leader'].includes(c.role)&&m.id!==me.id)
+  if(kind==='curator'&&(['agent','leader'].includes(c.role)||c.myCoordinator)&&m.id!==me.id)
     rows.push(`<button class="role-action-row" onclick="closeSheet();studioRole(${cid},${uid},'member','curators')">${L('إزالة المنسق','Remove Curator')}</button>`);
   openSheet(`<div class="role-action-card">${rows.join('')}</div>
    <div class="role-action-card"><button class="role-action-row cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
@@ -2429,7 +2429,7 @@ async function openModerationTools(cid){
   curComm=c;recordCommunityScreen({type:'moderation',cid});syncGlobalNav();
   view.innerHTML=`<div style="padding:calc(12px + var(--sat)) 12px 80px">
     <div class="row"><button class="btn" onclick="navBack()">‹ رجوع</button><span class="grow"></span>
-    ${['agent','leader'].includes(c.role)?`<button class="btn gold" onclick="openLeaderStudio(${c.id})">${rcmMark(22,true)} <span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}</div>
+    ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="btn gold" onclick="openLeaderStudio(${c.id})">${rcmMark(22,true)} <span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}</div>
     <h1 style="font-size:calc(19px*var(--fs,1));text-align:center;margin:16px 0 4px">${icon('shield',18)} أدوات الإشراف</h1>
     <p class="muted" style="text-align:center">${esc(c.name)} • بلاغات ومحتوى وأعضاء، بدون إعدادات هوية المجتمع</p>
     <h2 class="sec" style="margin-inline:0">البلاغات</h2>${reportsHtml(d.reports,c.id,false)}
