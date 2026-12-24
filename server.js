@@ -5596,6 +5596,69 @@ async function r2Get(hash){
   }
   return null;
 }
+
+/* APK updates on private R2: object stays private; /api/app-update
+   returns a fresh SigV4 presigned GET (1h) so downloads go direct to
+   R2 without a public bucket or exposed keys. First request migrates
+   the current APK from the legacy temporary URL after size checks. */
+const APK_R2_KEY='apk/Ruckus-1.1.apk';
+const APK_LEGACY_URL='https://muse.ai/files/1587910851061736/1650890033460312/dq4uyc4m4yfvguy8k9xfcpuu/Ruckus-debug.apk';
+const APK_SIZE=25328746;
+let apkR2Ready=false,apkR2Promise=null;
+function r2Config(){
+  const key=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,endpoint=process.env.R2_ENDPOINT,bucket=process.env.R2_BUCKET||'ruckus-media';
+  if(!key||!secret||!endpoint)return null;
+  return {key,secret,bucket,host:new URL(endpoint).host};
+}
+function r2Sign(c,method,path,query,headers,payloadHash,amz){
+  const day=amz.slice(0,8),scope=day+'/auto/s3/aws4_request';
+  const signed=Object.keys(headers).sort().join(';');
+  const canon=method+'\n'+path+'\n'+query+'\n'+Object.keys(headers).sort().map(k=>k+':'+headers[k]).join('\n')+'\n\n'+signed+'\n'+payloadHash;
+  const toSign='AWS4-HMAC-SHA256\n'+amz+'\n'+scope+'\n'+crypto.createHash('sha256').update(canon).digest('hex');
+  const hmac=(k,d)=>crypto.createHmac('sha256',k).update(d).digest();
+  const kSigning=hmac(hmac(hmac(hmac('AWS4'+c.secret,day),'auto'),'s3'),'aws4_request');
+  return {scope,signed,sig:crypto.createHmac('sha256',kSigning).update(toSign).digest('hex')};
+}
+async function r2Object(method,objectKey,buf,mime){
+  const c=r2Config();if(!c)return null;
+  const path='/'+c.bucket+'/'+objectKey.split('/').map(encodeURIComponent).join('/');
+  const amz=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const payloadHash=crypto.createHash('sha256').update(buf||'').digest('hex');
+  const headers={'host':c.host,'x-amz-content-sha256':payloadHash,'x-amz-date':amz};
+  if(mime)headers['content-type']=mime;
+  const {scope,signed,sig}=r2Sign(c,method,path,'',headers,payloadHash,amz);
+  return fetch('https://'+c.host+path,{method,headers:{...headers,Authorization:'AWS4-HMAC-SHA256 Credential='+c.key+'/'+scope+', SignedHeaders='+signed+', Signature='+sig},body:buf||undefined});
+}
+function r2PresignedGet(objectKey,expires){
+  const c=r2Config();if(!c)return '';
+  const path='/'+c.bucket+'/'+objectKey.split('/').map(encodeURIComponent).join('/');
+  const amz=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const day=amz.slice(0,8),scope=day+'/auto/s3/aws4_request';
+  const q=new URLSearchParams({'X-Amz-Algorithm':'AWS4-HMAC-SHA256','X-Amz-Credential':c.key+'/'+scope,'X-Amz-Date':amz,'X-Amz-Expires':String(expires||3600),'X-Amz-SignedHeaders':'host'});
+  const query=q.toString();
+  const {sig}=r2Sign(c,'GET',path,query,{host:c.host},'UNSIGNED-PAYLOAD',amz);
+  return 'https://'+c.host+path+'?'+query+'&X-Amz-Signature='+sig;
+}
+async function ensureApkOnR2(){
+  if(apkR2Ready)return true;
+  if(apkR2Promise)return apkR2Promise;
+  apkR2Promise=(async()=>{
+    try{
+      const head=await r2Object('HEAD',APK_R2_KEY);
+      if(head&&head.ok&&+(head.headers.get('content-length')||0)===APK_SIZE){apkR2Ready=true;return true;}
+      const src=await fetch(process.env.APP_ANDROID_APK_URL||APK_LEGACY_URL);
+      if(!src.ok)throw new Error('legacy apk '+src.status);
+      const buf=Buffer.from(await src.arrayBuffer());
+      if(buf.length!==APK_SIZE||buf[0]!==0x50||buf[1]!==0x4b)throw new Error('apk size/magic mismatch '+buf.length);
+      const put=await r2Object('PUT',APK_R2_KEY,buf,'application/vnd.android.package-archive');
+      if(!put||!put.ok)throw new Error('r2 apk put '+(put&&put.status));
+      const verify=await r2Object('HEAD',APK_R2_KEY);
+      if(!verify||!verify.ok||+(verify.headers.get('content-length')||0)!==APK_SIZE)throw new Error('r2 apk verify');
+      apkR2Ready=true;return true;
+    }catch(e){console.error('apk r2',e.message);apkR2Promise=null;return false;}
+  })();
+  return apkR2Promise;
+}
 function send(res,code,obj,headers){
   const body=Buffer.from(JSON.stringify(rewriteImages(obj)));
   const h={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(headers||{})};
@@ -6393,13 +6456,17 @@ async function redisCmd(cmd){
      وتُجدَّد دون تعديل كود عبر متغيرات البيئة عند كل إصدار جديد:
      APP_ANDROID_VERSION_CODE / APP_ANDROID_VERSION_NAME /
      APP_ANDROID_APK_URL / APP_ANDROID_APK_SIZE / APP_ANDROID_NOTES */
-  if(route==='app-update'&&method==='GET') return send(res,200,{android:{
-    versionCode:+process.env.APP_ANDROID_VERSION_CODE||2,
-    versionName:process.env.APP_ANDROID_VERSION_NAME||'1.1',
-    url:process.env.APP_ANDROID_APK_URL||'https://muse.ai/files/1587910851061736/1650890033460312/dq4uyc4m4yfvguy8k9xfcpuu/Ruckus-debug.apk',
-    sizeBytes:+process.env.APP_ANDROID_APK_SIZE||25328746,
-    notes:process.env.APP_ANDROID_NOTES||'إصلاح تسجيل الدخول داخل التطبيق، وتنبيه تلقائي عند نزول تحديث جديد.',
-  }},{'Cache-Control':'no-store'});
+  if(route==='app-update'&&method==='GET'){
+    const onR2=await ensureApkOnR2();
+    return send(res,200,{android:{
+      versionCode:+process.env.APP_ANDROID_VERSION_CODE||2,
+      versionName:process.env.APP_ANDROID_VERSION_NAME||'1.1',
+      url:onR2?r2PresignedGet(APK_R2_KEY,3600):(process.env.APP_ANDROID_APK_URL||APK_LEGACY_URL),
+      sizeBytes:+process.env.APP_ANDROID_APK_SIZE||APK_SIZE,
+      storage:onR2?'r2':'legacy',
+      notes:process.env.APP_ANDROID_NOTES||'إصلاح تسجيل الدخول داخل التطبيق، وتنبيه تلقائي عند نزول تحديث جديد.',
+    }},{'Cache-Control':'no-store'});
+  }
   if(route==='cron/tick'&&method==='GET'){
     const secret=(process.env.CRON_SECRET||'').trim();
     if(!secret||url.searchParams.get('key')!==secret) return send(res,403,{error:'forbidden'});
