@@ -8662,7 +8662,7 @@ async function redisCmd(cmd){
         leftMembers:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         // Banned members stay openable by moderation (profile + ban bar +
         // unban) instead of vanishing from the community payload.
-        bannedMembers:(me&&isMod(me.id,c.id))?state.memberships.filter(m=>m.communityId===c.id&&m.status==='banned').map(m=>memberView(m,me.id)).filter(Boolean):[],
+        bannedMembers:state.memberships.filter(m=>m.communityId===c.id&&m.status==='banned').map(m=>memberView(m,me.id)).filter(Boolean),
         // Bottom-nav red dots: real unread counts for this community only.
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&((+d.communityId||null)===c.id||d.userIds.some(id=>{const u=userById(id);return u&&u.isAiBot;}))
