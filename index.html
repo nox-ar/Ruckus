@@ -1606,6 +1606,36 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .song-time{font-size:calc(10.5px*var(--fs,1));color:#888;margin-top:4px}
 .spotify-embed{width:100%;height:152px;border:0;border-radius:8px;margin-top:12px}
 .join-chat-bar{position:sticky;bottom:0;background:#100b2af2;backdrop-filter:blur(8px);padding:14px;border-top:1px solid #ffffff1c;text-align:center}
+
+/* Support room («الدعم الفني»): start card + session actions docked
+   above the composer inside the same public chat. */
+.support-dock{flex:none;position:relative;z-index:5}
+.support-panel{margin:10px 12px 8px;background:#fff;color:#171233;border-radius:8px;
+  padding:14px;box-shadow:0 12px 30px rgba(8,4,20,.28);text-align:center}
+.support-panel h3{margin:0 0 6px;font-size:calc(18px*var(--fs,1));font-weight:900}
+.support-panel p{margin:0;color:#5b567a;font-size:calc(13.5px*var(--fs,1));line-height:1.8;font-weight:700}
+.support-start-btn{width:100%;margin-top:12px;border:0;border-radius:8px;cursor:pointer;
+  background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:900;
+  font-size:calc(16px*var(--fs,1));padding:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.support-start-btn:active,.support-action:active{transform:scale(.98)}
+.support-strip{margin:8px 12px 0;background:rgba(255,255,255,.96);color:#171233;border-radius:8px;
+  padding:10px;box-shadow:0 10px 26px rgba(8,4,20,.24)}
+.support-status{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:900;
+  font-size:calc(13px*var(--fs,1));color:#166534;background:#dcfce7;border-radius:8px;padding:8px 10px;text-align:center}
+.support-status.human{color:#5b21b6;background:#ede9fe}
+.support-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.support-actions.one{grid-template-columns:1fr}
+.support-action{border-radius:8px;cursor:pointer;font-weight:900;font-size:calc(14px*var(--fs,1));
+  padding:12px 8px;display:flex;align-items:center;justify-content:center;gap:7px}
+.support-action.resolve{border:0;background:#16a34a;color:#fff}
+.support-action.human{border:2px solid #7c3aed;background:#fff;color:#6d28d9}
+.support-staff-list{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.support-staff-row{display:flex;align-items:center;gap:8px;background:#f5f3ff;border-radius:8px;padding:8px 10px}
+.support-staff-row b{flex:1;min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(13px*var(--fs,1))}
+.support-staff-row small{color:#6d28d9;font-weight:900}
+.support-staff-row button{border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:900;padding:8px 12px;cursor:pointer}
+.support-start-mini{width:100%;margin-top:8px;border:2px solid #7c3aed;background:#fff;color:#6d28d9;
+  border-radius:8px;font-weight:900;padding:10px;cursor:pointer}
 .join-chat-btn{background:linear-gradient(135deg,#2ea6ff,#7c5cff);color:#fff;font-weight:900;font-size:calc(15px*var(--fs,1));border-radius:8px;padding:13px 34px;box-shadow:0 10px 24px #2ea6ff44}
 .chat-head-wrap{padding:12px 14px 12px;position:sticky;top:0;z-index:40;color:#fff;display:flex;flex-direction:column}
 .chat-head{display:flex;align-items:center;gap:4px;min-height:44px;flex:none;width:100%}
@@ -15310,7 +15340,8 @@ async function pollChat(){
       if(sc&&!wasBottom)sc.scrollTop=y;
     }
   }
-  if(st.target==='room'&&st.room&&('hostId' in d||'joined' in d||'canPost' in d||'clearedBeforeId' in d)){
+  const supportSigBefore=st.target==='room'&&st.room?supportSig(st.room.support):'';
+  if(st.target==='room'&&st.room&&('hostId' in d||'joined' in d||'canPost' in d||'clearedBeforeId' in d||'support' in d)){
     const oldHostId=st.room.hostId,oldCanPost=st.room.canPost;
     if('hostId' in d){st.room.hostId=d.hostId;st.room.host=d.host||null;st.room.isHost=!!d.isHost;}
     if('isCoHost' in d)st.room.isCoHost=!!d.isCoHost;
@@ -15324,6 +15355,7 @@ async function pollChat(){
     if('readOnly' in d)st.room.readOnly=d.readOnly;
     if('propsEnabled' in d){st.room.propsEnabled=d.propsEnabled!==false;
       if(curRoomFx&&curRoomFx.roomId===st.id)curRoomFx.propsEnabled=st.room.propsEnabled;}
+    if('support' in d)st.room.support=d.support;
     if('kickBanned' in d)st.room.kickBanned=!!d.kickBanned;
     if('joined' in d){
       const wasJoined=!!st.room.joined;
@@ -15348,6 +15380,7 @@ async function pollChat(){
       return 2500;
     }
     setRoomBars(st.room,st.cid);
+    if(supportSig(st.room.support)!==supportSigBefore)refreshSupportDock(st);
   }
   if(st.target==='room'&&d.live&&st.room){
     /* Host/joined/props can change while the chat stays open (host
@@ -15756,6 +15789,93 @@ if(window.visualViewport&&!window._kbBound){
   window.visualViewport.addEventListener('scroll',upd);
 }
 
+
+/* ===== Support room session UI (same public «الدعم الفني» chat) ===== */
+function supportSig(sup){
+  if(!sup)return '';
+  const mine=sup.mySession;
+  return [sup.isStaff?'staff':'member',mine?mine.id+':'+mine.status+':'+(mine.ticketCode||''):'none',
+    sup.isStaff?(sup.openHuman||[]).map(x=>x.id).join(','):''].join('|');
+}
+function supportDockHtml(r,cid){
+  const sup=r&&r.support;
+  if(!sup)return composerHtml('room',r.id,cid);
+  const mine=sup.mySession;
+  const canCompose=r.canPost!==false&&(!!mine||sup.isStaff);
+  let panel='';
+  if(!mine&&!sup.isStaff){
+    panel=`<div class="support-panel">
+      <h3>${L('تحتاج مساعدة؟','Need help?','¿Necesitas ayuda?')}</h3>
+      <p>${L('فعّل بوت الدعم واشرح مشكلتك، ويرد عليك هنا مباشرة. إذا ما انحلت، تقدر تطلب دعمًا حقيقيًا من نفس الجلسة.',
+        'Start the support bot, explain your issue, and it replies here. If it is not solved, request a human from the same session.',
+        'Activa el bot de soporte, explica tu problema y te responderá aquí. Si no se resuelve, pide ayuda humana desde la misma sesión.')}</p>
+      <button type="button" class="support-start-btn" onclick="supportAction('start',0,this)">${icon('support',21)}${L('بدء الدعم','Start support','Iniciar soporte')}</button>
+    </div>`;
+  }else{
+    const human=mine&&mine.status==='human';
+    const status=mine
+      ?(human?L('طلب دعم حقيقي مفتوح','Human support request open','Solicitud de ayuda humana abierta')
+          +(mine.ticketCode?' • '+esc(mine.ticketCode):'')
+        :L('جلسة دعم نشطة — البوت يرد عليك','Support session active — the bot is replying','Sesión activa: el bot te responde'))
+      :L('فريق الدعم','Support team','Equipo de soporte')
+        +(sup.humanCount?' • '+sup.humanCount+' '+L('طلب حقيقي مفتوح','open human requests','solicitudes abiertas')
+          :' • '+L('ما فيه طلبات حقيقية مفتوحة','no open human requests','sin solicitudes abiertas'));
+    let actions='';
+    if(mine){
+      actions=`<div class="support-actions${human?' one':''}">
+        <button type="button" class="support-action resolve" onclick="supportAction('resolve',0,this)">${icon('check',19)}${L('تم الحل — إنهاء الجلسة','Solved — end session','Resuelto: terminar')}</button>
+        ${human?'':`<button type="button" class="support-action human" onclick="supportAction('escalate',0,this)">${icon('users',19)}${L('أحتاج دعمًا حقيقيًا','I need a human','Necesito ayuda humana')}</button>`}
+      </div>`;
+    }
+    let staffList='';
+    if(sup.isStaff&&(sup.openHuman||[]).length){
+      staffList='<div class="support-staff-list">'+sup.openHuman.map(x=>
+        `<div class="support-staff-row"><b dir="auto">${esc(x.userName||L('عضو','Member','Miembro'))}</b>
+          <small>${esc(x.ticketCode||'')}</small>
+          <button type="button" onclick="supportAction('resolve',${x.id},this)">${L('إنهاء','Close','Cerrar')}</button></div>`).join('')+'</div>';
+    }
+    const staffStart=sup.isStaff&&!mine
+      ?`<button type="button" class="support-start-mini" onclick="supportAction('start',0,this)">${L('بدء جلسة دعم لي','Start my support session','Iniciar mi sesión')}</button>`:'';
+    panel=`<div class="support-strip"><div class="support-status${human?' human':''}">${icon(human?'users':'support',17)}<span>${status}</span></div>${actions}${staffList}${staffStart}</div>`;
+  }
+  return `<div class="support-dock" id="roomSupportDock">${panel}${canCompose?composerHtml('room',r.id,cid):''}</div>`;
+}
+function refreshSupportDock(st){
+  const dock=$('#roomSupportDock');
+  if(!dock||!st||st.target!=='room'||!st.room||!st.room.support)return;
+  const input=$('#mbody'),draft=input?input.value:'',hadFocus=!!input&&document.activeElement===input;
+  dock.outerHTML=supportDockHtml(st.room,st.cid);
+  const next=$('#mbody');
+  if(next){
+    bindChatComposer(st);
+    if(draft){next.value=draft;chatComposerGrow(next);}
+    if(hadFocus)next.focus();
+  }
+}
+async function supportAction(action,sessionId=0,btn=null){
+  const st=chatState;
+  if(!st||st.target!=='room')return;
+  if(btn)btn.disabled=true;
+  try{
+    const d=await post('/api/rooms/'+st.id+'/support-'+action,sessionId?{sessionId}:{});
+    if(chatState!==st)return;
+    if(d.room)st.room=d.room;
+    else if(d.support&&st.room)st.room.support=d.support;
+    refreshSupportDock(st);
+    if(action==='start'){
+      toast(L('تفعّل بوت الدعم — اكتب مشكلتك','Support bot is on — write your issue','Bot activado: escribe tu problema'));
+      const input=$('#mbody');if(input)input.focus();
+    }else if(action==='escalate'){
+      toast(L('تم إنشاء طلب دعم حقيقي','Human support request created','Solicitud creada')
+        +(d.ticket&&d.ticket.code?' • '+d.ticket.code:''));
+    }else toast(L('تم إنهاء جلسة الدعم','Support session ended','Sesión terminada'));
+    pollChat().catch(()=>{});
+  }catch(e){
+    if(btn)btn.disabled=false;
+    toast(e.message||L('تعذر تنفيذ طلب الدعم','Could not complete the support action','No se pudo completar'));
+  }
+}
+
 async function openRoom(roomId,cid,highlightId=null){
   if(cid&&previewGate(cid))return;
   if(typeof scrLiveCache!=='undefined'&&scrLiveCache&&scrLiveCache.roomId===roomId&&scrDockLiveId===scrLiveCache.id)scrDockWantRoom=true;
@@ -15790,6 +15910,7 @@ async function openRoom(roomId,cid,highlightId=null){
     <div class="muted" style="margin-top:8px">${L('ما تقدر ترجع إلا بدعوة من الهوست أو مساعده','You can only return with an invite from the host or a co-host')}</div></div>`
     :`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
     <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`)
+    :r.support&&r.joined?supportDockHtml(r,cid)
     :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?L('غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين','Admin announcements are read-only — only leaders and curators can post'):r.readOnly==='archived'?L('هذه الغرفة مؤرشفة','This room is archived'):r.readOnly==='view-only'?L('هذه الغرفة للعرض فقط — الإرسال للهوست والمساعدين والقائد والمنسقين','This room is view only — only the host, co-hosts, leader, and curators can send'):r.readOnly==='muted'?L('أنت مكتوم في هذه الغرفة','You are muted in this room'):L('ما تقدر ترسل هنا حاليًا','You cannot send here right now')}</div>`:composerHtml('room',roomId,cid)}</div>`;
   syncChatHeadSpace();measureRoomAnn();
   chatRenderAll(st);
