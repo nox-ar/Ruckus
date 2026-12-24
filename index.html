@@ -106,10 +106,14 @@ if(_uv&&Date.now()-_uv<120000){document.documentElement.classList.add('app-updat
 /* Hard max: the veil can never outlive 8s on this page, even if the main
    script dies or boot hangs. Armed here in <head> so nothing downstream
    can prevent it; no-op if boot already hid it or a newer veil replaced it. */
-setTimeout(function(){try{if(sessionStorage.getItem('saudimino-update-veil')!==String(_uv))return;
-sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
+var _uvKill=function(){try{var _t=+sessionStorage.getItem('saudimino-update-veil')||0;
+if(_t&&Date.now()-_t<8000)return;sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
 document.documentElement.classList.remove('app-updating');
-var _v=document.getElementById('appUpdateVeil');if(_v)_v.classList.remove('on');},8000);}
+var _v=document.getElementById('appUpdateVeil');if(_v){_v.classList.remove('on');_v.style.visibility='hidden';_v.style.pointerEvents='none';}};
+setTimeout(_uvKill,8000);setTimeout(_uvKill,12000);
+var _uvIv=setInterval(function(){_uvKill();if(!document.documentElement.classList.contains('app-updating'))clearInterval(_uvIv);},1000);
+window.addEventListener('pageshow',_uvKill);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)_uvKill();});}
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=Math.floor(Math.random()*3);
@@ -187,7 +191,7 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
    Nobody chooses. The same community/tab/scroll comes back after the
    reload — no splash. */
 html.app-updating #splash{display:none}
-#appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
+#appUpdateVeil{position:fixed;inset:0;z-index:300;min-height:-webkit-fill-available;min-height:100dvh;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
 html[data-app-theme="rk-magenta"] #appUpdateVeil{--uv-theme:#a21caf;--uv-dark:#701a75;--uv-light:#e879f9;--uv-glow:#d946ef;--uv-core:#fdf0ff;--uv-dim:#2e1a33}
 html[data-app-theme="rk-coral"] #appUpdateVeil{--uv-theme:#e63b2e;--uv-dark:#b91c1c;--uv-light:#ff7a5c;--uv-glow:#ff5a3d;--uv-core:#fff3f0;--uv-dim:#331a1a}
@@ -226,7 +230,7 @@ html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,
    is display:flex even when the veil is hidden, so without this its loop
    burned GPU/CPU for the whole session and arrived mid-cycle/throttled. */
 #appUpdateVeil .uv-wave,#appUpdateVeil .uv-piece,#appUpdateVeil .uv-neon-line{animation-play-state:paused}
-html.app-updating #appUpdateVeil .uv-wave,html.app-updating #appUpdateVeil .uv-piece,html.app-updating #appUpdateVeil .uv-neon-line{animation-play-state:running}
+html.app-updating #appUpdateVeil .uv-wave,html.app-updating #appUpdateVeil .uv-piece,html.app-updating #appUpdateVeil .uv-neon-line,#appUpdateVeil.on .uv-wave,#appUpdateVeil.on .uv-piece,#appUpdateVeil.on .uv-neon-line{animation-play-state:running;will-change:transform,opacity;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 @media (prefers-reduced-motion:reduce){#appUpdateVeil{transition:none}#appUpdateVeil *{animation:none!important}}
 /* top bar */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
@@ -6688,12 +6692,18 @@ function showAppUpdateVeil(screen){
   const picked=pickUpdateScreen(screen);
   try{sessionStorage.setItem('saudimino-update-veil',String(Date.now()));}catch(e){}
   const v=document.getElementById('appUpdateVeil');if(!v)return;
-  uvLocalize(v);
+  uvLocalize(v);v.style.visibility='';v.style.pointerEvents='';
+  /* iOS Safari often fails to resume paused SVG animations when only
+     animation-play-state flips; restart them explicitly on show. */
+  try{const els=v.querySelectorAll('.uv-wave,.uv-piece,.uv-neon-line');
+    els.forEach(e=>{e.style.animation='none';});void v.offsetWidth;
+    els.forEach(e=>{e.style.animation='';});}catch(e){}
   void v.offsetWidth;v.classList.add('on');
   /* Hard max 8s in place too: if the reload stalls, lift the veil and
      hand the app back instead of trapping the member on this screen. */
   clearTimeout(appUpdateVeilMaxTimer);
   appUpdateVeilMaxTimer=setTimeout(()=>{appUpdateReloading=false;hideAppUpdateVeil();},8000);
+  setTimeout(()=>{appUpdateReloading=false;hideAppUpdateVeil();},12000);
 }
 /* Developer-settings trial: play one update screen full-screen (or a random
    one) exactly as members see it; tap to close, auto-closes after 6s. */
@@ -6714,15 +6724,19 @@ function hideAppUpdateVeil(){
   try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
   document.documentElement.classList.remove('app-updating');
   const v=document.getElementById('appUpdateVeil');
-  if(v)v.classList.remove('on');
+  if(v){v.classList.remove('on');v.style.visibility='hidden';v.style.pointerEvents='none';}
   try{toast(L('تم التحديث ✓','Updated ✓'));}catch(e){}
 }
 /* Reloaded into a new build: veil is already up from first paint (head
    script) and the splash is skipped; drop the splash node and arm a
    safety hide so a failed boot never leaves the screen blurred. */
+const uvKillExpired=()=>{try{const t=+sessionStorage.getItem('saudimino-update-veil')||0;
+  if(t&&Date.now()-t>=8000){appUpdateReloading=false;hideAppUpdateVeil();}}catch(e){}};
+window.addEventListener('pageshow',uvKillExpired);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)uvKillExpired();});
 if(document.documentElement.classList.contains('app-updating')){
   appUpdateVeilShown=true;
-  setTimeout(hideAppUpdateVeil,8000);
+  setTimeout(hideAppUpdateVeil,8000);setTimeout(hideAppUpdateVeil,12000);
   try{
     const sp=document.getElementById('splash');if(sp)sp.remove();
     const v=document.getElementById('appUpdateVeil');
