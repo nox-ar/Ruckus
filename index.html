@@ -12120,7 +12120,7 @@ function bgCss(bg){
   if(!bg)return '';
   if(BG_PRESET_CSS[bg])return BG_PRESET_CSS[bg];
   if(/^#[0-9a-f]{6}$/i.test(bg))return 'background:'+bg;
-  if(/^(data:image\/|\/img\/|\/chat-bg\/[a-z-]+\.webp$|https:\/\/[^\s"'()<>]+$)/.test(String(bg)))return `background-image:url("${bg}");background-size:cover;background-position:center`;
+  if(/^(data:image\/|\/img\/|\/chat-bg\/[a-z-]+\.webp$|https:\/\/[^\s"'()<>]+$)/.test(String(bg)))return `background-image:url('${bg}');background-size:cover;background-position:center`;
   return '';
 }
 
