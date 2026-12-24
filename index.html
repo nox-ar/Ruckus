@@ -6444,38 +6444,35 @@ function uvProgressForElapsed(a,ms){
   return Math.min(a.finish*.92,fast+(ms-fastMs)/(a.dur*6));
 }
 function stopUpdateAnim(){
-  if(uvAnim){cancelAnimationFrame(uvAnim.raf);uvAnim=null;}
+  if(uvAnim){cancelAnimationFrame(uvAnim.raf);clearTimeout(uvAnim.timer);uvAnim=null;}
 }
 function startUpdateAnim(screen,elapsedMs){
   stopUpdateAnim();
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const anims=uvScreenAnims(screen);
   if(!anims.length)return;
+  /* Play naturally (never pause/scrub: scrubbing froze the fill wave
+     on the phone). Sync happens at the end instead: when the refresh
+     completes, speed the tail up to the finish point and hide the
+     veil the moment the animation completes. */
   const a={screen,dur:UV_DUR[screen],finish:UV_FINISH[screen],anims,
-    p:0,done:false,onDone:null,raf:0,last:performance.now()};
+    done:false,onDone:null,raf:0,timer:0,
+    startedAt:performance.now()-Math.max(0,elapsedMs||0)};
   anims.forEach(an=>{try{
-    an.effect.updateTiming({iterations:(screen===0||screen===3)?Infinity:1,fill:'forwards'});
-    an.pause();}catch(e){}});
-  a.p=uvProgressForElapsed(a,Math.max(0,elapsedMs||0));
-  const apply=()=>{const t=a.p*a.dur;
-    a.anims.forEach(an=>{try{an.currentTime=t;}catch(e){}});};
-  apply();
+    an.effect.updateTiming({iterations:Infinity,fill:'forwards'});
+    an.currentTime=Math.max(0,elapsedMs||0)%a.dur;
+    an.playbackRate=1;an.play();}catch(e){}});
   uvAnim=a;
-  const tick=t=>{
-    if(uvAnim!==a)return;
-    const dt=Math.min(100,t-a.last);a.last=t;
-    if(a.done)a.p=Math.min(a.finish,a.p+dt*1.7/a.dur);
-    else if(a.p<a.finish*.75)a.p=Math.min(a.finish*.75,a.p+dt/a.dur);
-    else a.p=Math.min(a.finish*.92,a.p+dt/(a.dur*6));
-    apply();
-    if(a.done&&a.p>=a.finish){
-      const cb=a.onDone;uvAnim=null;
-      if(cb)cb();
-      return;
-    }
-    a.raf=requestAnimationFrame(tick);
-  };
-  a.raf=requestAnimationFrame(tick);
+}
+function finishUpdateAnim(a){
+  const elapsed=performance.now()-a.startedAt;
+  const pos=(elapsed%a.dur)/a.dur;
+  let remain=((a.finish-pos)+1)%1*a.dur;
+  if(remain<60)remain=0;
+  const rate=remain?Math.min(4,Math.max(1,remain/400)):1;
+  a.anims.forEach(an=>{try{an.playbackRate=rate;}catch(e){}});
+  a.timer=setTimeout(()=>{if(uvAnim!==a)return;const cb=a.onDone;uvAnim=null;if(cb)cb();},
+    remain/rate);
 }
 function showAppUpdateVeil(screen){
   /* Already up (applyAppUpdate then reloadIntoLatestApp both show it):
@@ -6511,7 +6508,7 @@ function hideAppUpdateVeil(){
   if(!appUpdateVeilShown&&!document.documentElement.classList.contains('app-updating'))return;
   /* Refresh is done: let the animation play its tail to the finish
      point first, then lift the veil (see startUpdateAnim). */
-  if(uvAnim&&!uvAnim.done){uvAnim.done=true;uvAnim.onDone=hideAppUpdateVeil;return;}
+  if(uvAnim&&!uvAnim.done){uvAnim.done=true;uvAnim.onDone=hideAppUpdateVeil;finishUpdateAnim(uvAnim);return;}
   stopUpdateAnim();
   appUpdateVeilShown=false;clearTimeout(appUpdateTestTimer);
   try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
@@ -11292,8 +11289,8 @@ function pickWikiFolder(fid){
 async function confirmWikiApprove(){
   const st=wikiSubState,pk=wikiPickState;if(!st||!pk)return;
   if(!pk.folderId){toast(L('اختر مجلدًا أولًا','Pick a folder first'));return;}
-  try{await post(`/api/posts/${pk.pid}/wiki-review`,{action:pk.move?'move':'approve',folderId:pk.folderId,requestId:pk.requestId||0,decision:pk.decision||''});
-    closeSheet();toast(pk.move?L('اننقل المدخل','Entry moved'):pk.decision==='replace'?L('استُبدل المدخل الموجود في الكاتالوج','Existing catalog entry replaced'):pk.decision==='add'?L('أُضيف كمدخل جديد في الكاتالوج','Added as a new catalog entry'):L('قُبل المدخل وانحط في المجلد','Entry approved into the folder'));
+  try{const r=await post(`/api/posts/${pk.pid}/wiki-review`,{action:pk.move?'move':'approve',folderId:pk.folderId,requestId:pk.requestId||0,decision:pk.decision||''});
+    closeSheet();toast((pk.move?L('اننقل المدخل','Entry moved'):pk.decision==='replace'?L('استُبدل المدخل الموجود في الكاتالوج','Existing catalog entry replaced'):pk.decision==='add'?L('أُضيف كمدخل جديد في الكاتالوج','Added as a new catalog entry'):L('قُبل المدخل وانحط في المجلد','Entry approved into the folder'))+(r&&r.repAwarded?L(' — +'+r.repAwarded+' شعبية للكاتب',' — +'+r.repAwarded+' popularity for the author'):''));
     openWikiSubmissions(st.cid,st.tab);
   }catch(e){if(!wikiAlreadyDecided(e))toast(e.message);}
 }
