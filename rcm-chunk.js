@@ -679,7 +679,7 @@ function sideNavStudioHtml(c){
      ${key==='home'?`<span class="chip" style="flex:none">${L('ثابت','Fixed','Fijo')}</span>`:`<span class="order-btns">
        <button type="button" aria-label="${L('تقديم','Move up')}" ${i===0||(level==='top'&&i===1)?'disabled':''} onclick="sideMove(${c.id},'${level}',${i},-1)">↑</button>
        <button type="button" aria-label="${L('تأخير','Move down')}" ${i===total-1?'disabled':''} onclick="sideMove(${c.id},'${level}',${i},1)">↓</button>
-       <button type="button" aria-label="${level==='top'?L('انقل للمستوى الثاني','Move to Second Level'):L('انقل للمستوى الأول','Move to Top Level')}"
+       <button type="button" aria-label="${level==='top'?L('انقل لعرض المزيد','Move to See More'):L('انقل للقسم الأول','Move to Section 1')}"
          onclick="sideMoveLevel(${c.id},'${key}')">${level==='top'?'⇩':'⇧'}</button>
      </span>`}
     </div>`;};
@@ -687,11 +687,11 @@ function sideNavStudioHtml(c){
     <div class="row"><h3 class="grow" style="margin:0">${icon('menu',17)} ${L('تنقل القائمة الجانبية','Side Panel Navigation','Navegación lateral')}</h3>
     <button class="btn" onclick="window._sideDraft=null;studioDirty=false;openLeaderStudio(${c.id},'sidenav')">${L('إلغاء','Cancel','Cancelar')}</button>
     <button class="btn gold" id="sideSaveBtn" onclick="saveStudioForm(${c.id})">${L('حفظ','Save','Guardar')}</button></div>
-    <p class="hint">${L('رتّب الصفحات داخل المستويين أو انقلها بينهما بالأسهم، ثم احفظ. Home ثابت أولًا.','Order pages within each level or move them between levels with the arrows, then save. Home stays first.','Ordena las páginas y guarda. Inicio queda primero.')}</p>
-    <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:10px 2px">TOP LEVEL</div>
+    <p class="hint">${L('القائمة ثلاث أقسام: الأولى 8 خانات وHome ثابت أولًا، والثانية «عرض المزيد» شبكة مربعات 3×6، والثالثة الخيارات. رتّب وانقل بالأسهم ثم احفظ.','Three sections: 8 slots with Home fixed first, See More as a 3x6 square grid, then Options. Order, move with the arrows, then save.','Tres secciones: 8 espacios con Inicio fijo, Ver más en cuadrícula 3x6 y Opciones.')}</p>
+    <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:10px 2px">${L('القسم الأول — 8 خانات','SECTION 1 — 8 SLOTS','SECCIÓN 1 — 8 ESPACIOS')} (${d.top.length}/8)</div>
     ${d.top.map((k,i)=>row(k,'top',i,d.top.length)).join('')}
-    <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:14px 2px">SECOND LEVEL</div>
-    ${d.second.map((k,i)=>row(k,'second',i,d.second.length)).join('')||`<p class="muted">${L('لا صفحات بالمستوى الثاني','No second-level pages','Sin páginas de segundo nivel')}</p>`}
+    <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#888;margin:14px 2px">${L('عرض المزيد — شبكة 3×6','SEE MORE — 3x6 GRID','VER MÁS — CUADRÍCULA 3x6')} (${d.second.length}/18)</div>
+    ${d.second.map((k,i)=>row(k,'second',i,d.second.length)).join('')||`<p class="muted">${L('لا صفحات بعرض المزيد','No See More pages','Sin páginas en Ver más')}</p>`}
     <button class="btn primary block" style="margin-top:14px" onclick="sideAddRemove(${c.id})">${L('إضافة / إزالة صفحات','Add / Remove Pages','Añadir / quitar páginas')}</button>
     <div class="row" style="margin-top:16px;gap:10px">
       <span class="grow"><b>${L('لون أيقونات موحّد','Overwrite Icon Color','Color de iconos')}</b><br>
@@ -717,7 +717,10 @@ function sideMove(cid,level,i,dir){
 function sideMoveLevel(cid,key){
   const d=sideDraftOf(curComm);
   if(d.top.includes(key)){d.top=d.top.filter(k=>k!==key);d.second.unshift(key);}
-  else{d.second=d.second.filter(k=>k!==key);d.top.push(key);}
+  else{
+    if(d.top.length>=8){toast(L('القسم الأول مليان — 8 خانات بس، انقل صفحة لعرض المزيد أولًا','Section 1 is full — 8 slots only. Move a page to See More first.','La sección 1 está llena: 8 espacios.'));return;}
+    d.second=d.second.filter(k=>k!==key);d.top.push(key);
+  }
   sideDraftOf(curComm).dirty=true;markStudioDirty();sideRerender(cid);
 }
 function sideIconColor(cid,color){

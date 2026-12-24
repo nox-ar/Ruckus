@@ -2335,18 +2335,34 @@ function migrateHomeLayout(c){
 const sanitizeHiddenTabs=(v,pages)=>[...new Set((Array.isArray(v)?v:[]).filter(t=>COMMUNITY_TABS.includes(t)))];
 const sanitizeTabOrder=(v,pages,hidden)=>[...new Set((Array.isArray(v)?v:[]).map(t=>clean(t,60)).filter(Boolean))].slice(0,10);
 const validCommunityTab=(t,pages,hidden)=>t==='officialhome'||HOME_PAGE_KEYS.includes(t)||/^(page|room|url):\d+$/.test(t||'')||/^category:[a-z]+$/.test(t||'');
-const DEFAULT_SIDE_TOP=['home','mychats','chats','latest','leaderboards','wiki'];
-const DEFAULT_SIDE_SECOND=['constitution','trend','recommended','following','categories','images','blogs','links','polls','questions','quizzes','shared','external','stories'];
+/* Side drawer, three sections: (1) eight slots, Home fixed first
+   (support/admin rooms join this list in the client), (2) See More
+   grid 3x6, (3) Options. Defaults follow the reference order. */
+const DEFAULT_SIDE_TOP=['home','mychats','chats','leaderboards','wiki','latest'];
+const DEFAULT_SIDE_SECOND=['recommended','trend','constitution','images','categories','following','polls','links','blogs','shared','quizzes','questions','stories','external'];
+const OLD_SIDE_TOP=['home','mychats','chats','latest','leaderboards','wiki'];
+const OLD_SIDE_SECOND=['constitution','trend','recommended','following','categories','images','blogs','links','polls','questions','quizzes','shared','external','stories'];
 function sanitizeSideNav(v,c){
   const src=(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
   const cleanList=list=>[...new Set((Array.isArray(list)?list:[]).map(x=>clean(x,60))
     .filter(k=>k==='home'||validHomeKey(k,c)))];
   let top=cleanList(src.top),second=cleanList(src.second),hidden=cleanList(src.hidden).filter(k=>k!=='home');
   if(!top.length&&!second.length){top=DEFAULT_SIDE_TOP.slice();second=DEFAULT_SIDE_SECOND.slice();}
+  /* Untouched old defaults move to the reference order; leader
+     customization (order, hidden, icon color) is preserved. */
+  const eqList=(a,b)=>a.length===b.length&&a.every((k,i)=>k===b[i]);
+  if(eqList(top,OLD_SIDE_TOP)&&(eqList(second,OLD_SIDE_SECOND)||eqList(second,[...OLD_SIDE_SECOND,'officialhome']))
+    &&!hidden.length&&!isColor(src.iconColor)){
+    top=DEFAULT_SIDE_TOP.slice();
+    second=[...DEFAULT_SIDE_SECOND,...(second.includes('officialhome')?['officialhome']:[])];
+  }
   top=top.filter(k=>k!=='home');second=second.filter(k=>k!=='home');
   const seen=new Set(['home']);
   top=top.filter(k=>!seen.has(k)&&seen.add(k));
   second=second.filter(k=>!seen.has(k)&&seen.add(k));
+  /* Section 1 holds eight slots including fixed Home; extra pages
+     overflow into the See More grid instead of being lost. */
+  if(top.length>7){second=[...top.slice(7),...second];top=top.slice(0,7);}
   hidden=hidden.filter(k=>!seen.has(k));
   const hiddenSet=new Set(hidden);
   for(const k of HOME_PAGE_KEYS)if(!seen.has(k)&&!hiddenSet.has(k)){second.push(k);seen.add(k);}
