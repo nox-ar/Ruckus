@@ -15218,7 +15218,7 @@ function chatMentionQuery(input){
 function chatMentionMatches(st,q){
   const needle=String(q||'').trim().toLowerCase();
   return (st.mentionMembers||[])
-    .filter(u=>u.id!==me.id&&(!needle
+    .filter(u=>u.id!==me.id&&(st.target!=='room'||u.joined)&&(!needle
       ||mentionNickname(u).toLowerCase().includes(needle)
       ||String(u.username||'').toLowerCase().includes(needle)))
     .slice(0,8);
@@ -15247,7 +15247,7 @@ function updateMentionBox(st,input){
 }
 function pickMention(st,userId){
   const input=$('#mbody');if(!input||!st.mentionQuery)return;
-  const u=(st.mentionMembers||[]).find(x=>x.id===userId);if(!u)return;
+  const u=(st.mentionMembers||[]).find(x=>x.id===userId);if(!u||(st.target==='room'&&!u.joined))return;
   const nick=mentionNickname(u);
   const {start,end}=st.mentionQuery;
   input.value=input.value.slice(0,start)+'@'+nick+' '+input.value.slice(end);
@@ -15265,9 +15265,10 @@ function deriveMentions(st,text){
   const lower=text.toLowerCase();
   (st.selectedMentions||[]).forEach(x=>{if(lower.includes('@'+String(x.name).toLowerCase()))add(x.userId,x.name);});
   const aliasesOf=u=>[mentionNickname(u),String(u.username||'').replace(/^@/,'')].filter(Boolean);
-  const counts={};(st.mentionMembers||[]).forEach(u=>aliasesOf(u)
+  const pool=(st.mentionMembers||[]).filter(u=>st.target!=='room'||u.joined);
+  const counts={};pool.forEach(u=>aliasesOf(u)
     .forEach(a=>{const k=a.toLowerCase();counts[k]=(counts[k]||0)+1;}));
-  [...(st.mentionMembers||[])].sort((a,b)=>mentionNickname(b).length-mentionNickname(a).length)
+  [...pool].sort((a,b)=>mentionNickname(b).length-mentionNickname(a).length)
     .forEach(u=>{const a=aliasesOf(u).find(x=>counts[x.toLowerCase()]===1
       &&lower.includes('@'+x.toLowerCase()));if(a)add(u.id,a);});
   return out.slice(0,20);
@@ -15631,7 +15632,7 @@ function chatGroupable(prev,m){
   return !odd(prev.type)&&!odd(m.type);
 }
 let avatarMentionTimer=null;
-function avatarMentionStart(e,userId){avatarMentionEnd();avatarMentionTimer=setTimeout(()=>{const st=chatState;if(!st||(st.target!=='room'&&st.target!=='group'))return;const u=(st.mentionMembers||[]).find(x=>x.id===userId)||authorById(userId);if(!u)return;const input=$('#mbody');if(!input)return;const nick=mentionNickname(u);input.value=(input.value?input.value+' ':'')+'@'+nick+' ';if(!st.selectedMentions)st.selectedMentions=[];if(!st.selectedMentions.some(x=>x.userId===userId))st.selectedMentions.push({userId,name:nick});window.__avatarMentionSuppressUntil=Date.now()+700;chatComposerGrow(input);input.focus();},500);}
+function avatarMentionStart(e,userId){avatarMentionEnd();avatarMentionTimer=setTimeout(()=>{const st=chatState;if(!st||(st.target!=='room'&&st.target!=='group'))return;const u=(st.mentionMembers||[]).find(x=>x.id===userId)||(st.target==='room'?null:authorById(userId));if(!u||(st.target==='room'&&!u.joined))return;const input=$('#mbody');if(!input)return;const nick=mentionNickname(u);input.value=(input.value?input.value+' ':'')+'@'+nick+' ';if(!st.selectedMentions)st.selectedMentions=[];if(!st.selectedMentions.some(x=>x.userId===userId))st.selectedMentions.push({userId,name:nick});window.__avatarMentionSuppressUntil=Date.now()+700;chatComposerGrow(input);input.focus();},500);}
 function avatarMentionEnd(){if(avatarMentionTimer){clearTimeout(avatarMentionTimer);avatarMentionTimer=null;}}
 function setQuote(id,body,authorName=''){quoteMsg={id,body,authorName};renderQuoteBar();const i=$('#mbody');if(i)i.focus();}
 /* Tap a chat photo to see it full-screen, uncropped; tap anywhere,
