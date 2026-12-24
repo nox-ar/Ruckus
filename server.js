@@ -1027,7 +1027,7 @@ function normalize(){
       image:isImg(t.image)?t.image:'',
       status:['reviewing','replied','closed'].includes(t.status)?t.status:'reviewing',
       reply:clean(t.reply,4000),repliedAt:+t.repliedAt||0,repliedBy:+t.repliedBy||0,staffName:clean(t.staffName,60),
-      emailSent:!!t.emailSent,source:clean(t.source,40),roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
+      emailSent:!!t.emailSent,source:clean(t.source,40),roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,claimedBy:+t.claimedBy||0,claimedAt:+t.claimedAt||0,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
     .slice(-2000);
   state.supportSessions=(Array.isArray(state.supportSessions)?state.supportSessions:[])
     .filter(x=>x&&+x.id>0&&+x.roomId>0&&+x.communityId>0&&+x.userId>0)
@@ -1035,7 +1035,7 @@ function normalize(){
       status:['bot','human','resolved'].includes(x.status)?x.status:'resolved',
       ticketId:+x.ticketId||0,startedAt:+x.startedAt||0,updatedAt:+x.updatedAt||+x.startedAt||0,
       humanRequestedAt:+x.humanRequestedAt||0,resolvedAt:+x.resolvedAt||0,resolvedBy:+x.resolvedBy||0,
-      lastMessageId:+x.lastMessageId||0}))
+      contentClearedAt:+x.contentClearedAt||0,lastMessageId:+x.lastMessageId||0}))
     .slice(-3000);
   state.teamApplications=(Array.isArray(state.teamApplications)?state.teamApplications:[])
     .filter(a=>a&&+a.id>0)
@@ -2765,8 +2765,9 @@ function supportTicketView(t,forDeveloper=false){
     replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',status:t.status,
     reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,source:t.source||'',roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,
     repliedByName:t.staffName||(t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:''),
+    claimedBy:+t.claimedBy||0,claimedAt:+t.claimedAt||0,claimedByName:t.claimedBy&&userById(t.claimedBy)?userById(t.claimedBy).name:'',
     createdAt:t.createdAt,updatedAt:t.updatedAt||t.createdAt,
-    ...(forDeveloper?{user:u?{id:u.id,name:u.name,username:u.username,email:u.email||''}:null}:{})};
+    ...(forDeveloper?{user:u?{id:u.id,name:u.name,username:u.username,avatar:u.avatar||'',email:u.email||''}:null}:{})};
 }
 const supportRate=new Map(); // key -> [timestamps], spam guard
 function supportRateOk(key){
@@ -4835,6 +4836,7 @@ function syncSupportSession(session){
   if(ticket&&ticket.status==='closed'){
     session.status='resolved';session.resolvedAt=session.resolvedAt||ticket.updatedAt||now();
     session.resolvedBy=session.resolvedBy||ticket.repliedBy||0;session.updatedAt=now();
+    clearSupportSessionContent(session);
   }
   return session;
 }
@@ -4871,6 +4873,25 @@ function supportSessionMessages(session){
       ||(m.createdAt>=session.startedAt&&(m.authorId===session.userId
         ||(bot&&m.authorId===bot.id&&(m.mentions||[]).some(x=>x.userId===session.userId))))))
     .sort((a,b)=>a.id-b.id);
+}
+/* Owner 2026-12-25: when a support session ends, its chat content is
+   deleted from the room (member + bot + staff replies of that session).
+   The ticket keeps its summary in the private desk; only a system line
+   remains in the public chat. */
+function clearSupportSessionContent(session){
+  if(!session||session.contentClearedAt)return 0;
+  const ids=new Set(supportSessionMessages(session).map(m=>m.id));
+  state.messages.forEach(m=>{if(m.roomId===session.roomId&&m.supportSessionId===session.id)ids.add(m.id);});
+  let cleared=0;
+  state.messages.forEach(m=>{
+    if(!ids.has(m.id)||m.type==='system')return;
+    m.deleted=true;m.clearedAll=true;m.hidden=true;
+    m.body='';m.image='';m.audio='';m.sticker='';m.mentions=[];m.reactions={};
+    if(m.poll)m.poll=null; if(m.album)m.album=null; if(m.viewOnce)m.viewOnce=null;
+    cleared++;
+  });
+  session.contentClearedAt=now();session.updatedAt=now();
+  return cleared;
 }
 function supportTranscript(session){
   const bot=aiBotUser();
@@ -7325,13 +7346,25 @@ async function redisCmd(cmd){
   // Private support desk: only support-team rank holders (and developer
   // accounts) see support-chat tickets here and reply/close them. Replies
   // land in the support chat only — never by email (owner 2026-12-25).
-  if(route==='support-desk'||route==='support-desk/reply'){
+  if(route==='support-desk'||route==='support-desk/reply'||route==='support-desk/claim'){
     if(!hasSupportRank(me))return send(res,403,{error:'خانة الدعم الفني لأصحاب رتبة الدعم فقط'});
     if(route==='support-desk'&&method==='GET'){
       const tickets=(state.supportTickets||[]).filter(t=>t.source==='support-chat')
         .sort((a,b)=>(a.status==='closed')-(b.status==='closed')||b.createdAt-a.createdAt)
         .slice(0,100).map(t=>supportTicketView(t,true));
       return send(res,200,{tickets,open:tickets.filter(t=>t.status!=='closed').length});
+    }
+    if(route==='support-desk/claim'&&method==='POST'){
+      const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id&&t.source==='support-chat');
+      if(!ticket)return send(res,404,{error:'طلب الدعم غير موجود'});
+      if(ticket.status==='closed')return send(res,400,{error:'الطلب منتهي أصلًا'});
+      if(ticket.claimedBy&&ticket.claimedBy!==me.id)
+        return send(res,409,{error:'الطلب مع '+(userById(ticket.claimedBy)?userById(ticket.claimedBy).name:'عضو دعم آخر')+' — الدعم',ticket:supportTicketView(ticket,true)});
+      ticket.claimedBy=me.id;ticket.claimedAt=now();ticket.updatedAt=now();
+      if(ticket.status==='reviewing')ticket.status='replied';
+      logAudit(ticket.communityId||null,me.id,'support-desk-claim','user',ticket.userId||0,supportTicketCode(ticket));
+      try{await persistNow();}catch(e){save();}
+      return send(res,200,{ok:true,ticket:supportTicketView(ticket,true)});
     }
     if(route==='support-desk/reply'&&method==='POST'){
       const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id&&t.source==='support-chat');
@@ -7362,6 +7395,17 @@ async function redisCmd(cmd){
           }
         }
       }else ticket.status='closed';
+      if(close){
+        const session=ticket.supportSessionId?supportSessionById(ticket.supportSessionId):null;
+        if(session&&['bot','human'].includes(session.status)){
+          session.status='resolved';session.resolvedAt=now();session.resolvedBy=me.id;session.updatedAt=now();
+        }
+        if(session)clearSupportSessionContent(session);
+        const room=ticket.roomId?state.rooms.find(r=>r.id===ticket.roomId):null;
+        if(room)addRoomSystemMessage(room,me.id,'تم حل طلب الدعم '+supportTicketCode(ticket)+' وإنهاء الجلسة وانحذف محتواها','support-resolved');
+        if(ticket.userId)notify(ticket.userId,'support-reply','تم حل طلب الدعم '+supportTicketCode(ticket)+' وإنهاء الجلسة',
+          ticket.roomId?'room:'+ticket.roomId:'support-ticket:'+ticket.id,ticket.communityId||null,{fromId:me.id});
+      }
       logAudit(ticket.communityId||null,me.id,close?'support-desk-close':'support-desk-reply','user',ticket.userId||0,supportTicketCode(ticket));
       try{await persistNow();}catch(e){save();}
       return send(res,200,{ok:true,ticket:supportTicketView(ticket,true)});
@@ -7809,6 +7853,15 @@ async function redisCmd(cmd){
             notifyRoomMessage(room,msg,me);
           }
         }
+      }
+      if(status==='closed'&&ticket.source==='support-chat'){
+        const session=ticket.supportSessionId?supportSessionById(ticket.supportSessionId):null;
+        if(session&&['bot','human'].includes(session.status)){
+          session.status='resolved';session.resolvedAt=now();session.resolvedBy=me.id;session.updatedAt=now();
+        }
+        if(session)clearSupportSessionContent(session);
+        const room=ticket.roomId?state.rooms.find(r=>r.id===ticket.roomId):null;
+        if(room)addRoomSystemMessage(room,me.id,'تم حل طلب الدعم '+supportTicketCode(ticket)+' وإنهاء الجلسة وانحذف محتواها','support-resolved');
       }
       /* Durable before we answer: a coalesced save lost to a restart
          would resurrect the ticket in its type tab after the owner
@@ -11440,7 +11493,8 @@ async function redisCmd(cmd){
           const ticket=(state.supportTickets||[]).find(t=>t.id===session.ticketId);
           if(ticket&&ticket.status!=='closed'){ticket.status='closed';ticket.updatedAt=now();}
         }
-        addRoomSystemMessage(room,me.id,'تم حل طلب الدعم الخاص بـ'+nicknameOf(session.userId,room.communityId)+' وإنهاء الجلسة','support-resolved');
+        clearSupportSessionContent(session);
+        addRoomSystemMessage(room,me.id,'تم حل طلب الدعم الخاص بـ'+nicknameOf(session.userId,room.communityId)+' وإنهاء الجلسة وانحذف محتواها','support-resolved');
         if(session.userId!==me.id)
           notify(session.userId,'support-reply','تم حل طلب الدعم الخاص فيك وإنهاء الجلسة في '+room.name,
             'room:'+room.id,room.communityId,{fromId:me.id,pushTitle:room.name,
@@ -11513,7 +11567,13 @@ async function redisCmd(cmd){
       const quoteRaw=body.quoteId?state.messages.find(x=>x.id===+body.quoteId&&x.roomId===room.id):null;
       const quote=quoteRaw&&!quoteRaw.deleted&&!quoteRaw.clearedAll&&!quoteRaw.hidden&&!hasBlocked(me.id,quoteRaw.authorId)?quoteRaw:null;
       const mentions=parsed.type==='text'?resolveMentions(parsed.body,body.mentionIds,roomMentionCandidates(room,me.id)):[];
-      const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',...(supportSession?{supportSessionId:supportSession.id,supportForUserId:me.id}:{}),hidden:false,clearedAll:false,createdAt:now()};
+      /* Staff replying by hand in the support room: tag it to the
+         mentioned member's active session so it is deleted with the
+         session content when the session ends. */
+      const staffSession=(!supportSession&&supportStaff)
+        ?(state.supportSessions||[]).filter(x=>x.roomId===room.id&&['bot','human'].includes(x.status)
+            &&mentions.some(mn=>mn.userId===x.userId)).sort((a,b)=>b.id-a.id)[0]||null:null;
+      const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',...(supportSession?{supportSessionId:supportSession.id,supportForUserId:me.id}:staffSession?{supportSessionId:staffSession.id,supportForUserId:staffSession.userId}:{}),hidden:false,clearedAll:false,createdAt:now()};
       if(supportSession){supportSession.lastMessageId=msg.id;supportSession.updatedAt=now();}
       setTyping('room:'+room.id,me.id,false);
       const duplicate=state.messages.some(x=>x.authorId===me.id&&x.type===msg.type&&x.body===msg.body&&(msg.type!=='sticker'||x.sticker===msg.sticker)&&now()-x.createdAt<3600e3);
