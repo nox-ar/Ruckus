@@ -1161,8 +1161,9 @@ function normalize(){
   for(const f of (Array.isArray(state.follows)?state.follows:[])){
     const fromId=+f.fromId,toId=+f.toId;
     if(!fromId||!toId||fromId===toId||!userById(fromId)||!userById(toId))continue;
-    const key=fromId+':'+toId,prev=followMap.get(key),createdAt=+f.createdAt||0;
-    if(!prev||createdAt>prev.createdAt)followMap.set(key,{fromId,toId,createdAt:createdAt||now()});
+    const communityId=+f.communityId||null;
+    const key=fromId+':'+toId+':'+(communityId||0),prev=followMap.get(key),createdAt=+f.createdAt||0;
+    if(!prev||createdAt>prev.createdAt)followMap.set(key,{fromId,toId,communityId,createdAt:createdAt||now()});
   }
   state.follows=[...followMap.values()];
   cleanupGames();
