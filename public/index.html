@@ -10493,11 +10493,8 @@ function bannerScene(c,opts){
    re-rendering the whole page keeps scroll position, horizontal rows and
    already-loaded images untouched, and needs no network round-trip. */
 function homeBannerInner(c){
-  return `${bannerScene(c)}
-    <div style="position:absolute;inset-inline:0;bottom:0;padding:14px;background:linear-gradient(180deg,transparent,#000000a6)">
-      <h2 style="font-size:calc(21px*var(--fs,1));text-shadow:0 2px 10px #000">${esc(c.name)}</h2>
-      <div style="font-size:calc(12px*var(--fs,1));color:#ffffffdd;text-shadow:0 1px 6px #000">${esc(c.tagline||'')} ${c.members?'• '+c.members+' '+L('عضو','members','miembros'):''}</div>
-    </div>`;
+  // Banner image only: no name/tagline/member-count overlay on explore.
+  return bannerScene(c);
 }
 function showHomeBanner(i,manual=false,dir=0){
   const comms=(boot&&boot.communities||[]).filter(c=>!c.archived);
@@ -10510,7 +10507,7 @@ function showHomeBanner(i,manual=false,dir=0){
   const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const swap=()=>{
     if(token!==bannerSwapToken)return;
-    el.innerHTML=homeBannerInner(c);el.onclick=()=>openCommunity(c.id);
+    el.innerHTML=homeBannerInner(c);el.setAttribute('aria-label',c.name||'');el.onclick=()=>openCommunity(c.id);
     if(dir&&!reduced){
       // New banner enters from the side the swipe came from.
       el.style.transition='none';
@@ -10629,12 +10626,8 @@ async function renderDiscover(){
      <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot.unread)}</button>
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
-   ${c?`<div id="homeBanner" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
-     ${bannerScene(c)}
-     <div style="position:absolute;inset-inline:0;bottom:0;padding:14px;background:linear-gradient(180deg,transparent,#000000a6)">
-       <h2 style="font-size:calc(21px*var(--fs,1));text-shadow:0 2px 10px #000">${esc(c.name)}</h2>
-       <div style="font-size:calc(12px*var(--fs,1));color:#ffffffdd;text-shadow:0 1px 6px #000">${esc(c.tagline||'')} ${c.members?'• '+c.members+' '+L('عضو','members','miembros'):''}</div>
-     </div></div>
+   ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
+     ${bannerScene(c)}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
      ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
