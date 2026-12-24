@@ -10,6 +10,7 @@ let PREVIEWS=[];try{PREVIEWS=require('./previews.js');}catch(e){}
 let GAME_IMGS=[];try{GAME_IMGS=require('./games-imgs.js');}catch(e){}
 let AI_ROBOT_IMG='';try{AI_ROBOT_IMG=require('./ai-robot-img.js');}catch(e){}
 let AI_WORDMARK_IMG='';try{AI_WORDMARK_IMG=require('./ai-wordmark-img.js');}catch(e){}
+let IPHONE_FONT_B64='';try{IPHONE_FONT_B64=require('./iphone-font.js');}catch(e){}
 const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
@@ -2301,7 +2302,7 @@ function sanitizeAppSettings(raw){
     appTheme:RUCKUS_THEME_KEYS.includes(r.appTheme)?r.appTheme:'',
     appThemeSet:r.appThemeSet===true&&RUCKUS_THEME_KEYS.includes(r.appTheme),
     legacyTheme,
-    fakeAdsTest:!!r.fakeAdsTest,
+    fakeAdsTest:!!r.fakeAdsTest,iphoneFont:!!r.iphoneFont,
     legacyThemeSet:r.legacyThemeSet===true||(r.appThemeSet===true&&LEGACY_THEME_KEYS.includes(r.appTheme))};
 }
 function appIdentity(){return state.site&&state.site.identity==='legacy'?'legacy':'ruckus';}
@@ -7435,7 +7436,8 @@ async function redisCmd(cmd){
       ...(body.appTheme!==undefined?{appTheme:body.appTheme,appThemeSet:true}:{}),
       ...(body.legacyTheme!==undefined?{legacyTheme:body.legacyTheme,legacyThemeSet:true}:{}),
       /* Fake-ads trial is developer-only; anyone else's flag is forced off. */
-      ...(body.fakeAdsTest!==undefined?{fakeAdsTest:isDeveloperAccount(me)&&!!body.fakeAdsTest}:{})});
+      ...(body.fakeAdsTest!==undefined?{fakeAdsTest:isDeveloperAccount(me)&&!!body.fakeAdsTest}:{}),
+      ...(body.iphoneFont!==undefined?{iphoneFont:!!body.iphoneFont}:{})});
     save();
     return send(res,200,{appSettings:sanitizeAppSettings(me.appSettings),site:siteStatusView(),user:publicUser(me,me.id)});
   }
@@ -26052,9 +26054,9 @@ function embeddedAsset(name,decode,clear){
   if(clear)clear();
   return m;
 }
-function serveEmbeddedAsset(res,name,decode,clear,mime){
+function serveEmbeddedAsset(res,name,decode,clear,mime,extra){
   const a=embeddedAsset(name,decode,clear);
-  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=604800, immutable','Content-Length':a.length});
+  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=604800, immutable','Content-Length':a.length,...(extra||{})});
   if(a.buf)return res.end(a.buf);
   return fs.createReadStream(a.file).pipe(res);
 }
@@ -26073,6 +26075,8 @@ async function serveStatic(req,res,url){
   if(lvMatch&&+lvMatch[1]>=1&&+lvMatch[1]<=20){const n=+lvMatch[1];
     return serveEmbeddedAsset(res,'lv-'+n+'.webp',()=>Buffer.from(LEVEL_BADGE_WEBP[n-1],'base64'),()=>{LEVEL_BADGE_WEBP[n-1]=null;},'image/webp');}
   if(url.pathname.startsWith('/lv/')){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
+  if(url.pathname==='/fonts/iphone-ar.woff2'&&IPHONE_FONT_B64)
+    return serveEmbeddedAsset(res,'iphone-ar.woff2',()=>Buffer.from(IPHONE_FONT_B64,'base64'),null,'font/woff2',{'Cache-Control':'public, max-age=31536000, immutable','Access-Control-Allow-Origin':'*'});
   if(url.pathname==='/coin.webp')
     return serveEmbeddedAsset(res,'coin.webp',()=>COIN_WEBP_DECODE(),()=>{COIN_WEBP_DECODE=null;},'image/webp');
   if(url.pathname==='/flag-ps.webp')
