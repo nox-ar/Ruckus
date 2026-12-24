@@ -8147,6 +8147,9 @@ function navCanBack(){
   if(navOverlayOpen())return true;
   const top=navTop();
   if(top&&top.desc.type==='richEditor'&&ED&&(ED.qIndex!==null||ED.preview))return true;
+  /* After a refresh-restore the stack may hold only the current screen;
+     back must still work (navBackInternal lands on community/global home). */
+  if(top&&top.desc.type!=='tab')return true;
   return navStack.length>1;
 }
 async function navBackInternal(fallback){
@@ -8173,6 +8176,26 @@ async function navBackInternal(fallback){
     return true;
   }
   if(fallback){await fallback();return true;}
+  /* Refresh-restore leaves a one-entry stack, so every back button used
+     to do nothing. Land somewhere real instead: community home for a
+     community screen, exit for the community itself, Discover otherwise. */
+  const desc=top&&top.desc;
+  if(desc&&desc.type==='community'){
+    if(isCommunityLocked()&&lockedCommunityId===desc.cid)exitCommunityMode('discover');
+    else{previewCommunityId=null;setTab('communities',true);}
+    return true;
+  }
+  if(desc&&desc.cid){
+    navStack=[{desc:{type:'tab',tab:'communities'},html:'',scrollY:0},
+      {desc:{type:'community',cid:desc.cid,tab:commTab||'trend'},html:'',scrollY:0}];
+    await openCommunity(desc.cid,commTab||'trend',true);
+    return true;
+  }
+  if(desc&&desc.type!=='tab'){
+    resetNavToTab('discover');tab='discover';syncGlobalNav();await renderDiscover();
+    return true;
+  }
+  if(isCommunityLocked()){exitCommunityMode('discover');return true;}
   return false;
 }
 /* One back step, shared by every back button and the edge swipe.
@@ -9308,6 +9331,16 @@ async function bootApp(){
       const saved=JSON.parse(sessionStorage.getItem('saudimino-refresh-restore')||'null');
       sessionStorage.removeItem('saudimino-refresh-restore');
       if(saved&&Date.now()-(saved.at||0)<120000&&(saved.cid||saved.globalTab||saved.hash)){
+        /* Rebuild the back stack saved before the reload (descriptors
+           only); without it back buttons had nowhere to go. Older saves
+           carry just the top screen: seed a home entry beneath it. */
+        if(Array.isArray(saved.nav)&&saved.nav.length)
+          navStack=saved.nav.filter(d=>d&&d.type).map(desc=>({desc,html:'',scrollY:0}));
+        else if(saved.desc&&saved.desc.type&&saved.desc.type!=='tab')
+          navStack=[...(saved.desc.cid?[{desc:{type:'tab',tab:'communities'},html:'',scrollY:0},
+            {desc:{type:'community',cid:saved.desc.cid,tab:saved.tab||'trend'},html:'',scrollY:0}]
+            :[{desc:{type:'tab',tab:saved.globalTab||'discover'},html:'',scrollY:0}]),
+            {desc:saved.desc,html:'',scrollY:0}];
         if(saved.desc&&saved.desc.type&&saved.desc.type!=='tab'){try{await restoreNavEntry({desc:saved.desc,scrollY:saved.y||0});hideAppUpdateVeil();return;}catch(e){}}
         if(saved.hash&&/^#(post|chat|member|community|profile)\//.test(saved.hash)){try{location.hash=saved.hash;if(await openDeepLinkFromHash()){if(saved.y)window.scrollTo(0,saved.y);hideAppUpdateVeil();return;}}catch(e){}}
         if(saved.cid){
@@ -12996,7 +13029,8 @@ async function reloadIntoLatestApp(cid,globalTab=null){
   showAppUpdateVeil();
   const veilMin=new Promise(r=>setTimeout(r,300));
   try{sessionStorage.setItem('saudimino-refresh-restore',JSON.stringify(
-    {cid,tab:commTab,globalTab,hash:location.hash||'',desc:(typeof navStack!=='undefined'&&navStack.length?navStack[navStack.length-1].desc:null),y:window.scrollY,at:Date.now()}));}catch(e){}
+    {cid,tab:commTab,globalTab,hash:location.hash||'',desc:(typeof navStack!=='undefined'&&navStack.length?navStack[navStack.length-1].desc:null),
+     nav:(typeof navStack!=='undefined'?navStack.slice(-12).map(e=>e.desc):[]),y:window.scrollY,at:Date.now()}));}catch(e){}
   try{
     await Promise.race([Promise.all([
       (async()=>{try{
