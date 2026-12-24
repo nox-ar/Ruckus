@@ -2732,6 +2732,10 @@ body.kb-open .composer{padding-bottom:8px}
 .chat-image{display:block;max-width:65vw;max-height:350px;width:auto;height:auto;border-radius:16px;margin:0;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .chat-image.ai-generated{aspect-ratio:auto;object-fit:contain;max-height:360px;background:transparent}
 .chat-image-caption{margin-top:6px;background:#fff;color:#222;border-radius:8px;padding:9px 12px;width:fit-content;max-width:100%;line-height:1.55;overflow-wrap:anywhere}
+.chat-album{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:min(65vw,320px);border-radius:16px;overflow:hidden}
+.chat-album img{display:block;width:100%;height:100%;min-height:0;aspect-ratio:1;object-fit:cover;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.chat-album.n3 img:first-child{grid-row:span 2;aspect-ratio:auto}
+.chat-album.n2 img{aspect-ratio:3/4}
 .sticker-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .sticker-msg img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .sticker-msg img{-webkit-user-drag:none;pointer-events:none}
@@ -8960,7 +8964,13 @@ async function bootApp(){
   if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);setTimeout(checkPurchaseNotice,3500);
   if(me&&me.interestsPending)setTimeout(maybeShowNewStart,600);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
-  if(me){pushPromptTries=0;setTimeout(maybeShowPushPrompt,1000);}
+  if(me){pushPromptTries=0;setTimeout(maybeShowPushPrompt,1000);
+    /* Saved-session entry never re-registered the Push subscription:
+       an enabled device whose server-side subscription was lost,
+       pruned, or bound to another account stayed silent forever.
+       Repair/re-register on every entry (no-op when permission was
+       never granted or Push was explicitly turned off here). */
+    ensurePushSubscription({createIfMissing:true}).catch(()=>{});}
   bindDeepLinkHashChange();
   if(me){
     /* A tapped push notification wins over the update refresh-restore:
@@ -9506,6 +9516,7 @@ function urlB64ToBytes(str){
   return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
 async function currentPushSub(){
+  if(window.__RUCKUS_NATIVE__)return null; /* FCM token, no Web Push sub */
   if(!pushSupported())return null;
   try{const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription();}catch(e){return null;}
 }
@@ -9520,7 +9531,11 @@ function setPushState(v){try{if(v)localStorage.setItem(pushStateKey(),v);
   else localStorage.removeItem(pushStateKey());}catch(e){}}
 async function ensurePushSubscription(opts={}){
   if(window.__RUCKUS_NATIVE__&&window.__RUCKUS_REGISTER_PUSH__){
-    if(pushState()==='off'&&!opts.createIfMissing)return null;
+    /* Never pop the system permission prompt unprompted on entry:
+       only re-register when Push was enabled here before (state 'on'
+       or a stored FCM token from an earlier registration). */
+    let hasToken=false;try{hasToken=!!localStorage.getItem('ruckus_fcm_token');}catch(e){}
+    if(pushState()==='off'||(pushState()!=='on'&&!hasToken))return null;
     const ok=await window.__RUCKUS_REGISTER_PUSH__().catch(()=>false);
     if(ok)setPushState('on');
     return ok?{native:true}:null;
@@ -9640,7 +9655,8 @@ async function maybeShowPushPrompt(){
 async function enablePushFromPrompt(btn){
   if(btn){btn.disabled=true;btn.textContent=L('جارٍ التفعيل…','Enabling…','Activando…');}
   await enablePush();
-  const sub=await currentPushSub().catch(()=>null);
+  const sub=window.__RUCKUS_NATIVE__?(pushState()==='on'?{native:true}:null)
+    :await currentPushSub().catch(()=>null);
   if(sub){
     setPushState('on');
     try{localStorage.removeItem(pushPromptKey());}catch(e){}
@@ -9890,7 +9906,7 @@ async function loadPushDevice(){
   }
   try{pushCfg=await api('/api/push/config',{fresh:true});}catch(e){pushCfg=null;}
   const sub=await ensurePushSubscription();
-  const perm=Notification.permission;
+  const perm=window.__RUCKUS_NATIVE__?(sub?'granted':'default'):Notification.permission;
   box.innerHTML=`<div class="card" style="margin:0 0 12px">
     <div class="row"><b class="grow">${icon('bell',16)} ${L('إشعارات Push على هذا الجهاز','Push on this device')}</b>
     <span class="chip" style="background:${sub?'#22c55e26':'#ffffff14'};color:${sub?'#4ade80':'#b9b3e6'}">${sub?L('مفعّلة ✓','On ✓'):L('غير مفعّلة','Off')}</span></div>
@@ -11936,7 +11952,7 @@ function bgCss(bg){
   if(!bg)return '';
   if(BG_PRESET_CSS[bg])return BG_PRESET_CSS[bg];
   if(/^#[0-9a-f]{6}$/i.test(bg))return 'background:'+bg;
-  if(/^(data:image\/|\/img\/)/.test(String(bg)))return `background-image:url(${bg});background-size:cover;background-position:center`;
+  if(/^(data:image\/|\/img\/|https:\/\/[^\s"'()<>]+$)/.test(String(bg)))return `background-image:url("${bg}");background-size:cover;background-position:center`;
   return '';
 }
 
@@ -15381,6 +15397,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const avatarBtn=`<button class="chat-avatar-btn" onpointerdown="avatarMentionStart(event,${m.authorId})" onpointerup="avatarMentionEnd()" onpointerleave="avatarMentionEnd()" onpointercancel="avatarMentionEnd()" oncontextmenu="return false" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();if(Date.now()<(window.__avatarMentionSuppressUntil||0))return;openChatProfile(${m.authorId},${cid||'null'},${profileCtx})">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</button>`;
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
+    :m.type==='album'&&Array.isArray(m.images)&&m.images.length?`<div class="chat-album n${Math.min(m.images.length,4)}">${m.images.map(src=>`<img draggable="false" loading="lazy" decoding="async" src="${src}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`).join('')}</div>`
     :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
     :m.type==='view-once'?viewOnceHtml(m)
     :m.type==='poll'&&m.poll?chatPollHtml(m)
@@ -15396,7 +15413,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${(m.type==='sticker'||m.type==='image')?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='image'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='image'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
+    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='image'&&m.type!=='album'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='image'||m.type==='album'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkStripHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
@@ -15662,7 +15679,7 @@ async function buyStickerPack(packId){
 }
 function attachChatImage(){
   if(!stickerPanelState)return;
-  pickImages(async imgs=>{for(const img of imgs)await sendChatImage(img);},900);
+  pickImages(async imgs=>{await sendChatImages(imgs);},900);
 }
 
 /* Chat poll: create from the composer +, vote/change by tapping an
@@ -15853,8 +15870,24 @@ async function publishChatPoll(){
 }
 function attachComposerImage(target,id,cid){
   pickImages(async imgs=>{
-    for(const img of imgs)await sendChatImage(img,{target,id,cid:cid||null});
+    await sendChatImages(imgs,{target,id,cid:cid||null});
   },900);
+}
+async function sendChatImages(imgs,ctx){
+  const list=(imgs||[]).filter(Boolean).slice(0,10);
+  if(list.length<2){if(list[0])await sendChatImage(list[0],ctx);return;}
+  const st=ctx||stickerPanelState;if(!st)return;
+  const q=quoteMsg;clearQuote();closeStickerPanel();
+  const payload={type:'album',images:list,quoteId:q?q.id:null};
+  const optimistic={type:'album',body:list.length+' صور',image:list[0],images:list};
+  if(!chatState||chatState.target!==st.target||chatState.id!==st.id){
+    try{await post(chatEndpoint(st.target,st.id),{...payload,communityId:st.cid||undefined});
+      await reopenChat(st);
+    }catch(e){toast(e.message);}
+    return;
+  }
+  try{await sendChatPayload(payload,optimistic);}
+  catch(e){/* failed bubble stays with retry */}
 }
 async function sendChatImage(image,ctx){
   const st=ctx||stickerPanelState; if(!st||!image)return;
