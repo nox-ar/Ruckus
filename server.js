@@ -920,7 +920,7 @@ const PERMISSIONS={
 function emptyState(){
   return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,gameTable:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[] };
+    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],ipBans:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 /* Optimistic-concurrency revision of the app_state row this process
@@ -952,6 +952,16 @@ function normalize(){
   /* App identity: 'ruckus' (approved, default) or 'legacy' (Saudimino),
      toggled by the developer; stored server-side so it reaches all. */
   state.site.identity=state.site.identity==='legacy'?'legacy':'ruckus';
+  // Secret for HMAC IP-ban fingerprints: raw IPs are never stored, and
+  // the fingerprint cannot be reversed by brute-forcing the IPv4 space
+  // without this server-side secret (kept only in the stored state).
+  if(typeof state.site.ipBanSecret!=='string'||state.site.ipBanSecret.length<32)
+    state.site.ipBanSecret=crypto.randomBytes(32).toString('hex');
+  state.ipBans=(Array.isArray(state.ipBans)?state.ipBans:[])
+    .filter(b=>b&&typeof b.hash==='string'&&/^[a-f0-9]{64}$/.test(b.hash))
+    .map(b=>({hash:b.hash,userId:+b.userId||0,username:clean(b.username,60),
+      createdAt:+b.createdAt||0,source:clean(b.source,40)}))
+    .slice(-2000);
   // One-time: the app theme used to be per-developer-account; seed the
   // new site-wide theme from the developer's current choice so the
   // theme they already applied shows for everyone immediately.
@@ -1082,7 +1092,7 @@ function normalize(){
     (state.privateGroups||[]).forEach(g=>renumber(g.messages));
     (state.live||[]).forEach(l=>renumber(l.messages));
   }
-  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;u.appBadge=!!u.appBadge;u.appBadgePink=!!u.appBadgePink;u.supportTeam=!!u.supportTeam;delete u.appearance;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appSettings:sanitizeAppSettings(u.appSettings),pinSalt:typeof u.pinSalt==='string'?u.pinSalt:'',pinHash:typeof u.pinHash==='string'?u.pinHash:'',pinAttempts:Math.max(0,Math.trunc(+u.pinAttempts||0)),pinLockedUntil:+u.pinLockedUntil||0,lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],pendingPeakParties:Array.isArray(u.pendingPeakParties)?u.pendingPeakParties.filter(x=>x&&+x.communityId>0&&[10,25,50].includes(+x.threshold)).map(x=>({communityId:+x.communityId,threshold:+x.threshold,at:+x.at||0})).slice(-10):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,presenceCommunityId:u.presenceCommunityId||u.heartbeatCommunityId||null,presenceCommunityAt:+u.presenceCommunityAt||(u.heartbeatCommunityId?(u.lastSeen||0):0),activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
+  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;u.appBadge=!!u.appBadge;u.appBadgePink=!!u.appBadgePink;u.supportTeam=!!u.supportTeam;delete u.appearance;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appSettings:sanitizeAppSettings(u.appSettings),pinSalt:typeof u.pinSalt==='string'?u.pinSalt:'',pinHash:typeof u.pinHash==='string'?u.pinHash:'',pinAttempts:Math.max(0,Math.trunc(+u.pinAttempts||0)),pinLockedUntil:+u.pinLockedUntil||0,lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],pendingPeakParties:Array.isArray(u.pendingPeakParties)?u.pendingPeakParties.filter(x=>x&&+x.communityId>0&&[10,25,50].includes(+x.threshold)).map(x=>({communityId:+x.communityId,threshold:+x.threshold,at:+x.at||0})).slice(-10):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,presenceCommunityId:u.presenceCommunityId||u.heartbeatCommunityId||null,presenceCommunityAt:+u.presenceCommunityAt||(u.heartbeatCommunityId?(u.lastSeen||0):0),banned:!!u.banned,suspended:!!u.suspended,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipHashes:(Array.isArray(u.ipHashes)?u.ipHashes.filter(h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h)):[]).slice(0,5),activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -1943,6 +1953,21 @@ function applyMooninoniRemoveCheck20261224(){
   state.grants.mooninoniRemoveCheck20261224At=now();
   console.log('Verification check removed from @mooninoni0');
 }
+function applyDanaIpBan20261225(){
+  // Owner decision 2026-12-25: site + IP ban for @dana9876dodo.
+  // One-time, grant-flagged. No raw IP was ever stored for this account,
+  // so if no IP fingerprint is known yet the ban stays ipBanPending and
+  // the first authenticated contact / verified login attempt captures
+  // and bans that IP (see captureIpBan), then kills the sessions.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.danaIpBan20261225At)return;
+  const u=state.users.find(x=>normalizeUsername(x.username)==='@dana9876dodo');
+  if(!u)return;
+  applySiteBan(u);
+  logAudit(null,0,'developer-ip-ban','user',u.id,'Site + IP ban (owner decision 2026-12-25)');
+  state.grants.danaIpBan20261225At=now();
+  console.log('Site+IP ban applied to @dana9876dodo'+(u.ipBanPending?' (IP capture pending first contact)':''));
+}
 function applyOfficialArHome20261224(){
   // Owner-approved 2026-12-24: the official Arabic forum's الأساسية
   // page explains the app, the Arabic community, app news, and
@@ -2098,7 +2123,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -2745,6 +2770,67 @@ async function checkSignupRisk(user,req){
 const emailGateOpen=u=>!emailVerificationRequired()||!u||u.emailVerified!==false;
 const findUserByEmail=v=>{const e=canonicalEmail(v);return state.users.find(u=>canonicalEmail(u.email)===e)||null;};
 
+/* ---- Site + IP bans (owner tool) ----
+   A site-banned account cannot sign in or use the API. Its IP is banned
+   too: only an HMAC fingerprint of the IP is stored (never the raw IP,
+   never shown to anyone), checked on signup/login/Google/account-switch.
+   IPs are fingerprinted at successful login/signup/Google sign-in (last
+   5 per account) so a ban can apply instantly; for an account banned
+   before any fingerprint existed, ipBanPending stays on and the first
+   authenticated contact or verified login attempt captures and bans
+   that IP, then kills the sessions. Developer accounts are exempt from
+   IP-ban checks so a shared connection can never lock the owner out. */
+function clientIp(req){
+  const forwarded=String((req&&req.headers&&req.headers['x-forwarded-for'])||'').split(',')[0].trim();
+  let ip=forwarded||String((req&&req.socket&&req.socket.remoteAddress)||'').trim();
+  ip=ip.replace(/^::ffff:/i,'').replace(/^\[(.*)\]$/,'$1').toLowerCase();
+  return ip&&ip!=='unknown'?ip:'';
+}
+function ipHashOf(req){
+  const ip=clientIp(req),secret=state.site&&state.site.ipBanSecret;
+  if(!ip||!secret)return '';
+  return crypto.createHmac('sha256',secret).update(ip).digest('hex');
+}
+function ipBanned(req){
+  const h=ipHashOf(req);
+  return !!h&&(state.ipBans||[]).some(b=>b.hash===h);
+}
+function rememberUserIp(user,req){
+  const h=ipHashOf(req);if(!user||!h)return '';
+  user.ipHashes=[h,...(user.ipHashes||[]).filter(x=>x!==h)].slice(0,5);
+  return h;
+}
+function banIpHash(user,hash,source){
+  if(!user||!hash)return false;
+  state.ipBans=Array.isArray(state.ipBans)?state.ipBans:[];
+  if(state.ipBans.some(b=>b.hash===hash))return false;
+  state.ipBans.push({hash,userId:user.id,username:user.username||'',createdAt:now(),source:clean(source,40)});
+  state.ipBans=state.ipBans.slice(-2000);
+  return true;
+}
+function captureIpBan(user,req,source){
+  const added=banIpHash(user,rememberUserIp(user,req),source);
+  if(added){
+    user.ipBanPending=false;
+    logAudit(null,0,'ip-ban-captured','user',user.id,'IP ban captured ('+clean(source,40)+')');
+  }
+  return added;
+}
+function applySiteBan(user){
+  user.banned=true;
+  if(!user.bannedAt)user.bannedAt=now();
+  user.supportTeam=false;
+  let known=false;
+  for(const h of (user.ipHashes||[]))known=banIpHash(user,h,'known-ip')||known;
+  user.ipBanPending=!known&&!(state.ipBans||[]).some(b=>b.userId===user.id);
+  return user;
+}
+function liftSiteBan(user){
+  user.banned=false;user.suspended=false;user.bannedAt=0;user.ipBanPending=false;
+  state.ipBans=(state.ipBans||[]).filter(b=>b.userId!==user.id);
+  return user;
+}
+
 // ---------- Email verification / password reset (Brevo) ----------
 // Only a salted SHA-256 hash of each 6-digit code is stored, with its
 // expiry, attempt count and send counters. Google accounts are
@@ -3181,8 +3267,11 @@ function googleSignIn(claims,opts={}){
   if(emailVerificationRequired()&&!user&&byEmail&&byEmail.emailVerified===false)
     throw googleAuthError('فيه حساب بهذا الإيميل غير موثّق بعد — وثّقه برمز الإيميل أولًا، وبعدها اربط Google',409);
   const existing=user||byEmail;
-  if(existing&&(existing.banned||existing.suspended))
+  if(existing&&(existing.banned||existing.suspended)){
+    if(opts.req){captureIpBan(existing,opts.req,'banned-google');
+      state.sessions=state.sessions.filter(x=>x.userId!==existing.id);save();}
     throw googleAuthError('هذا الحساب محظور من الموقع',403);
+  }
   if(maintenanceOn&&!isDeveloperAccount(existing))
     throw Object.assign(googleAuthError('الموقع في صيانة مؤقتة',503),{maintenance:true});
   let created=false,linked=false;
@@ -3212,6 +3301,7 @@ function googleSignIn(claims,opts={}){
     changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'});
   }
   if(!created&&opts.languageChosen&&['ar','en','es'].includes(opts.language)){user.language=opts.language;}
+  if(opts.req)rememberUserIp(user,opts.req);
   touch(user,null);save();
   return {user,created,linked};
 }
@@ -3574,7 +3664,7 @@ function developerData(me){
       color:u.color,accent:u.accent,isMe:u.id===me.id,isTestBot:!!u.isTestBot,
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
-  return {contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,testBots:testBotsView(),stats:developerStats(),wheel:wheelSettingsView(),
+  return {contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),wheel:wheelSettingsView(),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
     betaFeedback:(state.betaFeedback||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,500)
       .map(f=>{const u=f.userId?userById(f.userId):null;return {id:f.id,name:f.name||'زائر',rating:+f.rating||0,message:f.message||'',createdAt:f.createdAt,
@@ -3889,8 +3979,8 @@ const ONLINE_GRACE_MS=10*60*1000;
 const isRecentlyOnline=u=>!!u&&((u.isTestBot&&testBotsEnabled())||now()-(u.lastSeen||0)<=ONLINE_GRACE_MS);
 const canSeePresence=(u,meId)=>!!u&&(meId===u.id||u.visibility!=='invisible')
   &&!(meId&&meId!==u.id&&eitherBlocked(meId,u.id));
-const presenceOnline=(u,meId)=>!!u&&(u.isAiBot||(isRecentlyOnline(u)&&canSeePresence(u,meId)));
-const presenceOnlineInCommunity=(u,meId,cid)=>!!u&&!!cid&&(u.isAiBot||
+const presenceOnline=(u,meId)=>!!u&&!u.banned&&!u.suspended&&(u.isAiBot||(isRecentlyOnline(u)&&canSeePresence(u,meId)));
+const presenceOnlineInCommunity=(u,meId,cid)=>!!u&&!u.banned&&!u.suspended&&!!cid&&(u.isAiBot||
   ((u.isTestBot
     ?testBotsEnabled()&&isActiveMembership(memberOf(u.id,+cid))
     :+u.presenceCommunityId===+cid&&now()-(+u.presenceCommunityAt||0)<=ONLINE_GRACE_MS)
@@ -4035,7 +4125,7 @@ function profileVisitorsView(me){
 function publicUser(u,meId,cid=null){
   if(!u) return null;
   const fc=followCounts(u,meId,cid);
-  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,coordinators:coordinatorLabelsFor(u.id,cid),coordinator:coordinatorLabelsFor(u.id,cid)[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,profileVisitVisible:meId===u.id?u.profileVisitVisible!==false:undefined,visitorsToday:meId===u.id&&u.profileVisitVisible!==false?profileVisitorsToday(u.id):undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,banned:!!u.banned,coordinators:coordinatorLabelsFor(u.id,cid),coordinator:coordinatorLabelsFor(u.id,cid)[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,profileVisitVisible:meId===u.id?u.profileVisitVisible!==false:undefined,visitorsToday:meId===u.id&&u.profileVisitVisible!==false?profileVisitorsToday(u.id):undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -7139,6 +7229,16 @@ async function api(req,res,url){
   if(route==='client-error')return handleClientError(req,res);
   if(Date.now()-(global.__lastPublishDue||0)>15000){global.__lastPublishDue=Date.now();publishDuePosts();}
   maybeTestBotMessage();
+  // Site-banned accounts: capture+bans the IP of this contact (first
+  // contact after the ban), kill every session, and refuse the API.
+  // Logout stays reachable so the device can clear itself; developer
+  // accounts are exempt so the owner can never be locked out.
+  if(me&&(me.banned||me.suspended)&&!isDeveloperAccount(me)&&route!=='logout'){
+    captureIpBan(me,req,'banned-contact');
+    state.sessions=state.sessions.filter(x=>x.userId!==me.id);
+    save();
+    return send(res,403,{error:'هذا الحساب محظور من الموقع',banned:true});
+  }
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
 
@@ -8031,6 +8131,22 @@ async function redisCmd(cmd){
       await persistNow();
       return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
     }
+    if(route==='developer/ip-ban'&&method==='POST'){
+      // Site + IP ban by username. Response carries counts only — never
+      // an IP address or fingerprint.
+      const target=state.users.find(u=>normalizeUsername(u.username)===normalizeUsername(body.username));
+      if(!target)return send(res,404,{error:'ما لقيت حساب بهذا اليوزر'});
+      if(isDeveloperAccount(target))return send(res,400,{error:'حسابات المطور ما تنحظر'});
+      const enabled=body.enabled!==false;
+      if(enabled)applySiteBan(target);else liftSiteBan(target);
+      logAudit(null,me.id,enabled?'developer-ip-ban':'developer-ip-ban-off','user',target.id,
+        enabled?'Site + IP ban':'Site + IP ban lifted');
+      await persistNow();
+      return send(res,200,{ok:true,username:target.username,banned:!!target.banned,
+        ipBanPending:!!target.ipBanPending,
+        ipBans:(state.ipBans||[]).filter(b=>b.userId===target.id).length,
+        developer:developerData(me)});
+    }
     if(route==='developer/maintenance'&&method==='POST'){
       state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),updatedAt:now()};
       // Persist immediately: a debounced save lost to a restart/deploy
@@ -8084,6 +8200,7 @@ async function redisCmd(cmd){
   }
 
   if(route==='signup'&&method==='POST'){
+    if(ipBanned(req))return send(res,403,{error:'التسجيل غير متاح من هذا الاتصال',banned:true});
     const name=clean(body.name,40),email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
     if(name.length<2) return send(res,400,{error:'الاسم قصير'});
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res,400,{error:'إيميل غير صحيح'});
@@ -8106,7 +8223,7 @@ async function redisCmd(cmd){
     const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,language:['ar','en','es'].includes(body.language)?body.language:'ar',section:['ar','en','es'].includes(body.language)?body.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now()};
-    state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'}); touch(user,null);
+    state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'}); rememberUserIp(user,req); touch(user,null);
     const sent=emailVerificationRequired()?await issueEmailCode(user,'verify'):{sent:false}; save();
     checkSignupRisk(user,req).catch(()=>{});
     return send(res,201,{user:publicUser(user,user.id),
@@ -8142,11 +8259,22 @@ async function redisCmd(cmd){
       if(global.__loginFails.size>5000)global.__loginFails.clear();
       return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});}
     global.__loginFails.delete(lfKey);
+    if(user.banned||user.suspended){
+      // Password verified, so this really is the banned account holder:
+      // capture+bans this IP, kill sessions, refuse.
+      captureIpBan(user,req,'banned-login');
+      state.sessions=state.sessions.filter(x=>x.userId!==user.id);
+      save();
+      return send(res,403,{error:'هذا الحساب محظور من الموقع',banned:true});
+    }
+    if(ipBanned(req)&&!isDeveloperAccount(user))
+      return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
     if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     if(user.deletedAt){if(now()-user.deletedAt>7*864e5){state.users=state.users.filter(u=>u.id!==user.id);save();return send(res,401,{error:'انحذف الحساب نهائيًا'});}return send(res,403,{error:'حسابك محذوف',deleted:true,email:user.email});}
     if(['ar','en','es'].includes(body.language)){user.language=body.language;}
+    rememberUserIp(user,req);
     touch(user,null); save();
     return send(res,200,{user:publicUser(user,user.id)},startSession(user.id,req));
   }
@@ -8155,9 +8283,11 @@ async function redisCmd(cmd){
     try{claims=await verifyGoogleIdToken(body.credential);}
     catch(e){return send(res,e.status||401,{error:e.message});}
     const gExisting=state.users.find(u=>u.googleSub&&u.googleSub===claims.sub)||findUserByEmail(claims.email);
+    if(ipBanned(req)&&!isDeveloperAccount(gExisting))
+      return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
     if(accountLimitReached(req,gExisting?gExisting.id:null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     try{
-      const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true});
+      const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true,req});
       return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},startSession(r.user.id,req));
     }catch(e){
       return send(res,e.status||401,{error:e.message,...(e.maintenance?{maintenance:true,site:siteStatusView()}:{})});
@@ -8210,6 +8340,8 @@ async function redisCmd(cmd){
     const r=user&&user.salt&&user.passHash
       ?checkEmailCode(user,'reset',body.code):{ok:false};
     if(!r.ok){save();return send(res,400,{error:'الرمز غير صحيح أو منتهي — اطلب رمزًا جديدًا وحاول مرة ثانية'});}
+    if(user.banned||user.suspended){captureIpBan(user,req,'banned-reset');save();
+      return send(res,403,{error:'هذا الحساب محظور من الموقع',banned:true});}
     user.salt=crypto.randomBytes(16).toString('hex');
     user.passHash=hashPass(pass,user.salt);
     // Receiving the code proves inbox ownership, so this also
@@ -8226,6 +8358,14 @@ async function redisCmd(cmd){
   if(route==='accounts/switch'&&method==='POST'){
     const target=savedSessions(req).find(x=>x.user.id===+body.userId);
     if(!target)return send(res,404,{error:'هذا الحساب غير محفوظ على هذا الجهاز — سجّل دخوله مرة واحدة'});
+    if((target.user.banned||target.user.suspended)&&!isDeveloperAccount(target.user)){
+      captureIpBan(target.user,req,'banned-switch');
+      state.sessions=state.sessions.filter(x=>x.userId!==target.user.id);
+      save();
+      return send(res,403,{error:'هذا الحساب محظور من الموقع',banned:true});
+    }
+    if(ipBanned(req)&&!isDeveloperAccount(target.user))
+      return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(target.user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
     target.sess.lastUsedAt=now();target.user.lastLoginAt=now();touch(target.user,null);save();
