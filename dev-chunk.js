@@ -503,11 +503,10 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="updatescreens">
      <h2>${icon('sparkles',18)} ${L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización')}</h2>
-     <p>${L('يشغّل شاشة التحديث بملء الشاشة كما تطلع للأعضاء، وهم تطلع لهم وحدة من الأربع عشوائيًا ومحد يختار. الامتلاء والتجميع والنيون بلون ثيمك، والبطاقات بكل الثيمات. اضغط الشاشة للإغلاق، أو تنقفل وحدها بعد 6 ثوانٍ.','Plays an update screen full-screen exactly as members see it — they get one of the four at random, nobody chooses. Fill, assemble and neon use your theme colour; cards use all themes. Tap the screen to close, or it closes itself after 6 seconds.','Muestra una pantalla de actualización a pantalla completa tal como la ven los miembros: les sale una de las cuatro al azar. Toca para cerrar.')}</p>
+     <p>${L('يشغّل شاشة التحديث بملء الشاشة كما تطلع للأعضاء، وهم تطلع لهم وحدة من الثلاث عشوائيًا ومحد يختار. الامتلاء والتجميع والنيون بلون ثيمك. اضغط الشاشة للإغلاق، أو تنقفل وحدها بعد 6 ثوانٍ.','Plays an update screen full-screen exactly as members see it — they get one of the three at random, nobody chooses. Fill, assemble and neon use your theme colour. Tap the screen to close, or it closes itself after 6 seconds.','Muestra una pantalla de actualización a pantalla completa tal como la ven los miembros: les sale una de las tres al azar. Toca para cerrar.')}</p>
      <div class="dev-row"><button class="dev-btn green" onclick="devTryUpdateScreen(0)">${L('الامتلاء','Fill','Relleno')}</button>
      <button class="dev-btn green" onclick="devTryUpdateScreen(1)">${L('التجميع','Assemble','Montaje')}</button>
      <button class="dev-btn green" onclick="devTryUpdateScreen(2)">${L('النيون','Neon','Neón')}</button>
-     <button class="dev-btn green" onclick="devTryUpdateScreen(3)">${L('البطاقات','Cards','Tarjetas')}</button>
      <button class="dev-btn gold" onclick="devTryUpdateScreen(-1)">${L('عشوائي','Random','Aleatoria')}</button></div>
    </div>
 
