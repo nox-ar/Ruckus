@@ -373,31 +373,19 @@ function renderDeveloperSettings(){
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')],
-      updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات']};
-     const badge=id=>(id==='fakeads'&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:id==='contentmod'&&(d.contentModeration&&d.contentModeration.pending)?`<span class="dev-badge">${d.contentModeration.pending}</span>`:id==='betafeedback'&&(d.betaFeedback||[]).length?`<span class="dev-badge">${(d.betaFeedback||[]).length}</span>`:'';
-     const tile=id=>`<button type="button" class="dev-tile" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="devOpenSection('${id}')">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
+      updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات'],
+      gifts:['gift',L('الإهداءات والزيادة','Gifts & top-ups','Regalos y recargas'),'إهداء القروش إهداء بوستات للمجتمع زيادة قروشي زيادة شعبية gift coins boosts popularity'],
+      security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification'],
+      trials:['sparkles',L('التجارب','Trials','Pruebas'),'تجربة الإعلانات الوهمية مساعد البداية بداية العضو الجديد شاشات التحديث أنميشن الترقية أنميشن اللفل حفلة الذروة التحذير والضربة تصليح الستريك fake ads assistant new member update screens promotion level peak warning streak']};
+     const badge=id=>((id==='fakeads'||id==='trials')&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:id==='contentmod'&&(d.contentModeration&&d.contentModeration.pending)?`<span class="dev-badge">${d.contentModeration.pending}</span>`:id==='betafeedback'&&(d.betaFeedback||[]).length?`<span class="dev-badge">${(d.betaFeedback||[]).length}</span>`:'';
+     const tile=(id,gi)=>`<button type="button" class="dev-tile" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${['gifts','security','trials'].includes(id)?`devOpenMerged('${id}')`:`devOpenSection('${id}')`}">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
      const groups=[
-       [L('الموقع والإدارة','Site & admin','Sitio y administración'),['stats','announce','maintenance','listing','hidecomm','support','contentmod','pagespeed','signuprisk','officialemail','teamar','betafeedback','gumroadtest','emailtest','emailverify','turnstile']],
-       [L('الأعضاء والمجتمعات','Members & communities','Miembros y comunidades'),['accounts','roles','rankgrants','checkin','bots']],
-       [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['gift','boosts','coins','popularity','store','wheel']],
-       [L('المظهر والتجربة','Appearance & trials','Apariencia y pruebas'),['identity','fakeads','promoanim','lvupanim','peakparty','modnotice','streakfix','updatescreens']]];
-     return groups.map(([title,ids],gi)=>`<h3 class="dev-group-title" data-dev-group="${gi}">${title}</h3>`+ids.map(tile).join('')+(gi===3?`     <button type="button" class="dev-tile dev-tile-assistant" data-dev-label="تجربة مساعد البداية starter assistant" onclick="devReplayAssistant()">
-       <svg width="46" height="46" viewBox="0 0 120 120" aria-hidden="true">
-         <defs><radialGradient id="devAgBall" cx="35%" cy="30%" r="80%">
-           <stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/>
-         </radialGradient></defs>
-         <circle cx="60" cy="62" r="46" fill="url(#devAgBall)" stroke="#93c5fd" stroke-width="2"/>
-         <ellipse cx="44" cy="38" rx="15" ry="9" fill="#fff" opacity=".35" transform="rotate(-20 44 38)"/>
-         <text x="60" y="42" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">${identityRuckus()?'R':'S'}</text>
-         <circle cx="46" cy="64" r="5" fill="#0b1026"/><circle cx="74" cy="64" r="5" fill="#0b1026"/>
-         <ellipse cx="36" cy="77" rx="7" ry="4.5" fill="#f9a8d4" opacity=".9"/>
-         <ellipse cx="84" cy="77" rx="7" ry="4.5" fill="#f9a8d4" opacity=".9"/>
-         <path d="M49 79 Q60 88 71 79" stroke="#0b1026" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-       </svg>
-       <span>${L('تجربة مساعد البداية','Try the starter assistant')}</span>
-       <span class="dev-badge dev-badge-new">${L('جديد','New')}</span>
-     </button>
-     <button type="button" class="dev-tile" data-dev-label="تجربة بداية العضو الجديد new member start" onclick="devReplayNewStart()">${icon('sparkles',42)}<span>${L('تجربة بداية العضو الجديد','Try new member start')}</span><span class="dev-badge dev-badge-new">${L('جديد','New')}</span></button>`:'')).join('');
+       [L('يحتاج متابعة','Needs follow-up','Necesita seguimiento'),['support','contentmod','listing','teamar','betafeedback']],
+       [L('الأعضاء والرتب','Members & ranks','Miembros y rangos'),['accounts','rankgrants','roles','checkin','bots','hidecomm']],
+       [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['store','wheel','gifts','gumroadtest']],
+       [L('الموقع والأمان','Site & security','Sitio y seguridad'),['stats','pagespeed','announce','maintenance','security','emailtest','officialemail']],
+       [L('الهوية والتجربة','Identity & trials','Identidad y pruebas'),['identity','trials']]];
+     return groups.map(([title,ids],gi)=>`<button type="button" class="dev-group-title" data-dev-group="${gi}" aria-expanded="true" onclick="devToggleGroup(this)"><span>${title}</span><span class="dev-group-chev" aria-hidden="true">▾</span></button>`+ids.map(id=>tile(id,gi)).join('')).join('');
    })()}</div>
    <button type="button" class="dev-section-back hidden" id="devSectionBack" onclick="devShowGrid()">${icon('back',18)} ${L('كل الخيارات','All options')}</button>
 
@@ -797,14 +785,32 @@ async function devOpenContentModTarget(link,cid){
   try{await openNotifLink(link,cid||null,'content-moderation-target',null);}
   catch(e){toast(e.message);}
 }
+function devToggleGroup(btn){
+  const gi=btn.dataset.devGroup,collapsed=btn.classList.toggle('collapsed');
+  btn.setAttribute('aria-expanded',collapsed?'false':'true');
+  document.querySelectorAll(`#devGrid .dev-tile[data-dev-group-item="${gi}"]`).forEach(t=>t.classList.toggle('dev-collapsed',collapsed));
+}
 function devFilterTiles(q){
   q=(q||'').trim().toLowerCase();
   document.querySelectorAll('#devGrid .dev-tile').forEach(t=>{
-    t.classList.toggle('hidden',!!q&&!(t.dataset.devLabel||'').toLowerCase().includes(q));});
+    const hit=!!q&&(t.dataset.devLabel||'').toLowerCase().includes(q);
+    t.classList.toggle('hidden',!!q&&!hit);
+    t.classList.toggle('dev-search-hit',hit);});
   document.querySelectorAll('#devGrid .dev-group-title').forEach(h=>{
     let el=h.nextElementSibling,any=false;
     while(el&&!el.classList.contains('dev-group-title')){if(el.classList.contains('dev-tile')&&!el.classList.contains('hidden'))any=true;el=el.nextElementSibling;}
     h.classList.toggle('hidden',!any);});
+}
+/* Merged tiles (gifts / security / trials): one tile on the grid opens a
+   chooser sheet; every item inside opens its original section or action. */
+function devOpenMerged(kind){
+  const items={
+    gifts:[['gift','gift',L('إهداء القروش','Gift coins')],['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],['coins','coins',L('زيادة قروشي','Add to my coins')],['popularity','star',L('زيادة شعبية','Add popularity')]],
+    security:[['signuprisk','shield',L('حماية الحسابات الوهمية','Fake-account protection')],['emailverify','shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],['turnstile','shield',L('تحقق كلاودفلير','Cloudflare check')]],
+    trials:[['fakeads','announce',L('تجربة الإعلانات الوهمية','Fake ads trial')],['assistant','robot',L('تجربة مساعد البداية','Try the starter assistant')],['newstart','sparkles',L('تجربة بداية العضو الجديد','Try new member start')],['updatescreens','sparkles',L('تجربة شاشات التحديث','Try update screens')],['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],['peakparty','sparkles',L('تجربة حفلة الذروة','Try peak party')],['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair')]]}[kind]||[];
+  const title={gifts:L('الإهداءات والزيادة','Gifts & top-ups'),security:L('الأمان والتحقق','Security & verification'),trials:L('التجارب','Trials')}[kind]||'';
+  const act=id=>id==='assistant'?'closeSheet();devReplayAssistant()':id==='newstart'?'closeSheet();devReplayNewStart()':`closeSheet();devOpenSection('${id}')`;
+  openSheet(`<h3 style="margin:2px 2px 4px">${title}</h3><div class="dev-grid dev-merged-grid">${items.map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="${act(id)}">${icon(ic,42)}<span>${label}</span></button>`).join('')}</div>`);
 }
 function devApplySection(){
   const grid=$('#devGrid'),back=$('#devSectionBack'),search=$('#devTileSearch');
