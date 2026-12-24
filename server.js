@@ -10278,6 +10278,19 @@ async function redisCmd(cmd){
     save();
     return send(res,200,{ok:true,poll:pollView(msg,me.id),pollUpdatedAt:msg.pollUpdatedAt});
   }
+  const msgEdit=route.match(/^messages\/(\d+)\/edit$/);
+  if(msgEdit&&method==='POST'){
+    if(needAuth())return;
+    let msg=state.messages.find(x=>x.id===+msgEdit[1]);
+    if(!msg){for(const d of state.dms){const f=(d.messages||[]).find(x=>x.id===+msgEdit[1]);if(f){msg=f;break;}}}
+    if(!msg){for(const g of (state.privateGroups||[])){const f=(g.messages||[]).find(x=>x.id===+msgEdit[1]);if(f){msg=f;break;}}}
+    if(!msg||msg.deleted)return send(res,404,{error:'الرسالة غير موجودة'});
+    if(msg.authorId!==me.id)return send(res,403,{error:'تعديل رسائلك فقط'});
+    if(msg.type!=='text')return send(res,400,{error:'التعديل للرسائل النصية فقط'});
+    const text=clean(body.body,4000);if(!text)return send(res,400,{error:'اكتب نص الرسالة'});
+    msg.body=text;msg.edited=true;msg.editedAt=now();save();
+    return send(res,200,{ok:true,message:{id:msg.id,body:msg.body,edited:true,editedAt:msg.editedAt}});
+  }
   const msgDelete=route.match(/^messages\/(\d+)\/delete$/);
   if(msgDelete&&method==='POST'){
     if(needAuth())return;
