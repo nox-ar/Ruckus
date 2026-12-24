@@ -109,7 +109,7 @@ if(_uv&&Date.now()-_uv<120000){document.documentElement.classList.add('app-updat
 var _uvKill=function(){try{var _t=+sessionStorage.getItem('saudimino-update-veil')||0;
 if(_t&&Date.now()-_t<8000)return;sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
 document.documentElement.classList.remove('app-updating');
-var _v=document.getElementById('appUpdateVeil');if(_v){_v.classList.remove('on');_v.style.visibility='hidden';_v.style.pointerEvents='none';}};
+var _v=document.getElementById('appUpdateVeil');if(_v){_v.classList.remove('on');_v.style.visibility='hidden';_v.style.pointerEvents='none';}if(document.body)document.body.classList.remove('uv-on');};
 setTimeout(_uvKill,8000);setTimeout(_uvKill,12000);
 var _uvIv=setInterval(function(){_uvKill();if(!document.documentElement.classList.contains('app-updating'))clearInterval(_uvIv);},1000);
 window.addEventListener('pageshow',_uvKill);
@@ -191,47 +191,58 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
    Nobody chooses. The same community/tab/scroll comes back after the
    reload — no splash. */
 html.app-updating #splash{display:none}
-#appUpdateVeil{position:fixed;inset:0;z-index:300;min-height:-webkit-fill-available;min-height:100dvh;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
+#appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
 html[data-app-theme="rk-magenta"] #appUpdateVeil{--uv-theme:#a21caf;--uv-dark:#701a75;--uv-light:#e879f9;--uv-glow:#d946ef;--uv-core:#fdf0ff;--uv-dim:#2e1a33}
 html[data-app-theme="rk-coral"] #appUpdateVeil{--uv-theme:#e63b2e;--uv-dark:#b91c1c;--uv-light:#ff7a5c;--uv-glow:#ff5a3d;--uv-core:#fff3f0;--uv-dim:#331a1a}
 html[data-app-theme="rk-night"] #appUpdateVeil{--uv-theme:#7c3aed;--uv-dark:#5b21b6;--uv-light:#a78bfa;--uv-glow:#8b5cf6;--uv-core:#f5f0ff;--uv-dim:#241a3f}
-#appUpdateVeil.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s ease}
+#appUpdateVeil.on{opacity:1;visibility:visible;pointer-events:auto}
 html.app-updating #appUpdateVeil{opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #appUpdateVeil .uv-screen{position:absolute;inset:0;display:none;overflow:hidden;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center}
-html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,html[data-uv="2"] #appUpdateVeil .uv-s2{display:flex}
+html[data-uv="0"] #appUpdateVeil.on .uv-s0,html[data-uv="1"] #appUpdateVeil.on .uv-s1,html[data-uv="2"] #appUpdateVeil.on .uv-s2,html.app-updating[data-uv="0"] #appUpdateVeil .uv-s0,html.app-updating[data-uv="1"] #appUpdateVeil .uv-s1,html.app-updating[data-uv="2"] #appUpdateVeil .uv-s2{display:flex}
+/* Opaque veil up: stop painting/animating the whole app behind it. */
+html.app-updating #app,html.app-updating #nav,body.uv-on #app,body.uv-on #nav{visibility:hidden}
 #appUpdateVeil .uv-fill,#appUpdateVeil .uv-pieces{background:var(--uv-theme);font-family:Alexandria,sans-serif;color:#fff;gap:36px}
 #appUpdateVeil .uv-neon{background:#0b0710;font-family:'Readex Pro',sans-serif;gap:52px}
 #appUpdateVeil .uv-svg{width:min(340px,87.2vw);height:auto;display:block}
-#appUpdateVeil .uv-neon .uv-svg{width:min(300px,76.9vw)}
+#appUpdateVeil .uv-stage{position:relative;width:min(340px,87.2vw);aspect-ratio:350/360;flex:none}
+#appUpdateVeil .uv-stage>.uv-svg{width:100%;height:100%}
+#appUpdateVeil .uv-neon .uv-stage{width:min(300px,76.9vw);aspect-ratio:310/360}
+#appUpdateVeil .uv-wave-mask{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 360'%3E%3Cpath fill-rule='evenodd' d='M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 360'%3E%3Cpath fill-rule='evenodd' d='M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+#appUpdateVeil .uv-wave-move{position:absolute;left:0;top:43.5%;width:calc(100% + 160px);height:56.5%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 200' preserveAspectRatio='none'%3E%3Cpath d='M0 40q40-40 80 0t80 0V200H0Z' fill='%23fff5fa'/%3E%3C/svg%3E");background-repeat:repeat-x;background-size:160px 100%}
 #appUpdateVeil .uv-txt{display:flex;flex-direction:column;align-items:center;gap:12px;position:relative;text-align:center}
 #appUpdateVeil .uv-t{margin:0;font-size:36px;font-weight:800;line-height:1.2}
 #appUpdateVeil .uv-neon .uv-t{color:#fff;font-weight:700}
 #appUpdateVeil .uv-s{margin:0;font-size:17px;line-height:1.4}
 #appUpdateVeil .uv-neon .uv-s{color:#8fd3ff}
 @keyframes uvWave{from{transform:translate3d(0,0,0)}to{transform:translate3d(-160px,0,0)}}
-#appUpdateVeil .uv-wave{animation:uvWave 1.8s linear infinite}
-@keyframes uvP0{0%,0%{transform:translate3d(-90px,-110px,0) rotate(-35deg);opacity:0}8%{opacity:1}30%,85%{transform:none;opacity:1}100%{transform:translate3d(-90px,-110px,0) rotate(-35deg);opacity:0}}
-@keyframes uvP1{0%,3%{transform:translate3d(100px,-130px,0) rotate(28deg);opacity:0}11%{opacity:1}35%,85%{transform:none;opacity:1}100%{transform:translate3d(100px,-130px,0) rotate(28deg);opacity:0}}
-@keyframes uvP2{0%,6%{transform:translate3d(150px,0px,0) rotate(45deg);opacity:0}14%{opacity:1}40%,85%{transform:none;opacity:1}100%{transform:translate3d(150px,0px,0) rotate(45deg);opacity:0}}
-@keyframes uvP3{0%,9%{transform:translate3d(-150px,10px,0) rotate(-25deg);opacity:0}17%{opacity:1}45%,85%{transform:none;opacity:1}100%{transform:translate3d(-150px,10px,0) rotate(-25deg);opacity:0}}
-@keyframes uvP4{0%,12%{transform:translate3d(-90px,120px,0) rotate(30deg);opacity:0}20%{opacity:1}50%,85%{transform:none;opacity:1}100%{transform:translate3d(-90px,120px,0) rotate(30deg);opacity:0}}
-@keyframes uvP5{0%,15%{transform:translate3d(110px,130px,0) rotate(-32deg);opacity:0}23%{opacity:1}55%,85%{transform:none;opacity:1}100%{transform:translate3d(110px,130px,0) rotate(-32deg);opacity:0}}
-#appUpdateVeil .uv-piece{transform-box:fill-box;transform-origin:center;animation-duration:3.2s;animation-timing-function:cubic-bezier(.3,.8,.3,1);animation-iteration-count:infinite}
-#appUpdateVeil .uv-piece.p0{animation-name:uvP0}#appUpdateVeil .uv-piece.p1{animation-name:uvP1}
-#appUpdateVeil .uv-piece.p2{animation-name:uvP2}#appUpdateVeil .uv-piece.p3{animation-name:uvP3}
-#appUpdateVeil .uv-piece.p4{animation-name:uvP4}#appUpdateVeil .uv-piece.p5{animation-name:uvP5}
+#appUpdateVeil.on .uv-wave-move,html.app-updating #appUpdateVeil .uv-wave-move{animation:uvWave 1.8s linear infinite;will-change:transform}
+@keyframes uvP0{0%,0%{transform:translate3d(-25.7%,-30.6%,0) rotate(-35deg);opacity:0}8%{opacity:1}30%,85%{transform:none;opacity:1}100%{transform:translate3d(-25.7%,-30.6%,0) rotate(-35deg);opacity:0}}
+@keyframes uvP1{0%,3%{transform:translate3d(28.6%,-36.1%,0) rotate(28deg);opacity:0}11%{opacity:1}35%,85%{transform:none;opacity:1}100%{transform:translate3d(28.6%,-36.1%,0) rotate(28deg);opacity:0}}
+@keyframes uvP2{0%,6%{transform:translate3d(42.9%,0,0) rotate(45deg);opacity:0}14%{opacity:1}40%,85%{transform:none;opacity:1}100%{transform:translate3d(42.9%,0,0) rotate(45deg);opacity:0}}
+@keyframes uvP3{0%,9%{transform:translate3d(-42.9%,2.8%,0) rotate(-25deg);opacity:0}17%{opacity:1}45%,85%{transform:none;opacity:1}100%{transform:translate3d(-42.9%,2.8%,0) rotate(-25deg);opacity:0}}
+@keyframes uvP4{0%,12%{transform:translate3d(-25.7%,33.3%,0) rotate(30deg);opacity:0}20%{opacity:1}50%,85%{transform:none;opacity:1}100%{transform:translate3d(-25.7%,33.3%,0) rotate(30deg);opacity:0}}
+@keyframes uvP5{0%,15%{transform:translate3d(31.4%,36.1%,0) rotate(-32deg);opacity:0}23%{opacity:1}55%,85%{transform:none;opacity:1}100%{transform:translate3d(31.4%,36.1%,0) rotate(-32deg);opacity:0}}
+#appUpdateVeil .uv-piece{position:absolute;inset:0;opacity:0}
+#appUpdateVeil .uv-piece svg{width:100%;height:100%;display:block;overflow:visible}
+#appUpdateVeil.on .uv-piece,html.app-updating #appUpdateVeil .uv-piece{animation-duration:3.2s;animation-timing-function:cubic-bezier(.3,.8,.3,1);animation-iteration-count:infinite;will-change:transform,opacity}
+#appUpdateVeil.on .uv-piece.p0,html.app-updating #appUpdateVeil .uv-piece.p0{animation-name:uvP0}#appUpdateVeil.on .uv-piece.p1,html.app-updating #appUpdateVeil .uv-piece.p1{animation-name:uvP1}
+#appUpdateVeil.on .uv-piece.p2,html.app-updating #appUpdateVeil .uv-piece.p2{animation-name:uvP2}#appUpdateVeil.on .uv-piece.p3,html.app-updating #appUpdateVeil .uv-piece.p3{animation-name:uvP3}
+#appUpdateVeil.on .uv-piece.p4,html.app-updating #appUpdateVeil .uv-piece.p4{animation-name:uvP4}#appUpdateVeil.on .uv-piece.p5,html.app-updating #appUpdateVeil .uv-piece.p5{animation-name:uvP5}
 @keyframes uvDraw{0%{stroke-dashoffset:100;opacity:1}45%,70%{stroke-dashoffset:0;opacity:1}74%{opacity:.3}78%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 /* No animated drop-shadow filter: it repainted the whole neon SVG every
    frame and froze on phones. The wide dim stroke underneath is the glow. */
 #appUpdateVeil .uv-neon svg>path{stroke:var(--uv-glow);opacity:.28}
-#appUpdateVeil .uv-neon-line{stroke-dasharray:100;animation:uvDraw 3s ease-in-out infinite}
-/* Animations run ONLY while the veil is actually up. The selected screen
-   is display:flex even when the veil is hidden, so without this its loop
-   burned GPU/CPU for the whole session and arrived mid-cycle/throttled. */
-#appUpdateVeil .uv-wave,#appUpdateVeil .uv-piece,#appUpdateVeil .uv-neon-line{animation-play-state:paused}
-html.app-updating #appUpdateVeil .uv-wave,html.app-updating #appUpdateVeil .uv-piece,html.app-updating #appUpdateVeil .uv-neon-line,#appUpdateVeil.on .uv-wave,#appUpdateVeil.on .uv-piece,#appUpdateVeil.on .uv-neon-line{animation-play-state:running;will-change:transform,opacity;-webkit-backface-visibility:hidden;backface-visibility:hidden}
-@media (prefers-reduced-motion:reduce){#appUpdateVeil{transition:none}#appUpdateVeil *{animation:none!important}}
+#appUpdateVeil .uv-neon-bright{position:absolute;inset:0}
+#appUpdateVeil .uv-neon-bright svg{width:100%;height:100%;display:block}
+#appUpdateVeil .uv-neon-line{stroke-dasharray:100}
+#appUpdateVeil.on .uv-neon-line,html.app-updating #appUpdateVeil .uv-neon-line{animation:uvDraw 3s ease-in-out infinite}
+@keyframes uvNeonPulse{0%{opacity:0}45%,70%{opacity:1}74%{opacity:.3}78%,90%{opacity:1}100%{opacity:0}}
+/* iOS WebKit repaints stroke-dashoffset on the main thread every frame
+   (and boot blocks that thread) -> frozen/stuttering neon. Same neon R,
+   composited opacity pulse instead. Android keeps the draw effect. */
+@supports (-webkit-touch-callout:none){#appUpdateVeil.on .uv-neon-line,html.app-updating #appUpdateVeil .uv-neon-line{animation:none;stroke-dashoffset:0}#appUpdateVeil.on .uv-neon-bright,html.app-updating #appUpdateVeil .uv-neon-bright{animation:uvNeonPulse 3s ease-in-out infinite;will-change:opacity}}
+@media (prefers-reduced-motion:reduce){#appUpdateVeil *{animation:none!important}#appUpdateVeil .uv-piece{opacity:1}}
 /* top bar */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
 .mini-logo{width:28px;height:28px;border-radius:50%;border:2px solid #2ea6ff;background:#0d1440;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(14px*var(--fs,1));box-shadow:0 0 10px #2ea6ff66;flex:none}
@@ -5411,9 +5422,9 @@ html[data-app-theme] #nav{background:#141b2e}
 </defs></svg>
 <div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><p class="splash-best">التطبيق الأفضل</p><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><h1>Ruckus</h1><script>if(document.documentElement.classList.contains('ruckus-test')){document.querySelector('#splash h1').textContent='Ruckus';}</script><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar-wrap"><span class="splash-pct">0٪</span><div class="splash-bar"><i class="splash-fill"><b></b></i><span class="splash-ball"></span><span class="splash-burst" aria-hidden="true"><em style="--x:26px;--y:-20px;background:#22c55e"></em><em style="--x:34px;--y:-6px;background:#a7f3c9"></em><em style="--x:30px;--y:10px;background:#2ea6ff"></em><em style="--x:16px;--y:22px;background:#f5c542"></em><em style="--x:-4px;--y:28px;background:#22c55e"></em><em style="--x:-20px;--y:18px;background:#a855f7"></em><em style="--x:-26px;--y:-2px;background:#2ea6ff"></em><em style="--x:-14px;--y:-22px;background:#f5c542"></em><em style="--x:8px;--y:-28px;background:#a7f3c9"></em></span></div></div></div></div>
 <div id="appUpdateVeil" role="status" aria-live="polite">
-<div class="uv-screen uv-s0 uv-fill" aria-hidden="true"><svg class="uv-svg" viewBox="0 0 350 360"><defs><clipPath id="uvRClip1"><path clip-rule="evenodd" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></clipPath></defs><path fill-rule="evenodd" fill="var(--uv-dark)" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/><g clip-path="url(#uvRClip1)"><path class="uv-wave" fill="#fff5fa" d="M0 190q40 -28 80 0t80 0t80 0t80 0t80 0t80 0V360H0Z"/></g></svg><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
-<div class="uv-screen uv-s1 uv-pieces" aria-hidden="true"><svg class="uv-svg" viewBox="0 0 350 360" style="overflow:visible"><defs><clipPath id="uvRClip2"><path clip-rule="evenodd" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></clipPath></defs><path fill-rule="evenodd" fill="var(--uv-dark)" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/><g class="uv-piece p0"><path d="M0 0H150L125 140L0 125Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p1"><path d="M150 0H350V100L205 135L125 140Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p2"><path d="M350 100V230L220 215L205 135Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p3"><path d="M0 125L125 140L205 135L220 215L150 250L0 230Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p4"><path d="M0 230L150 250L170 360H0Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p5"><path d="M150 250L220 215L350 230V360H170Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g></svg><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
-<div class="uv-screen uv-s2 uv-neon" aria-hidden="true"><svg class="uv-svg" viewBox="20 0 310 360"><path d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-dim)" stroke-width="10" stroke-linejoin="round" pathLength="100"/><g class="uv-neon-glow"><path class="uv-neon-line" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-light)" stroke-width="10" stroke-linejoin="round" pathLength="100"/><path class="uv-neon-line" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-core)" stroke-width="3" stroke-linejoin="round" pathLength="100"/></g></svg><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
+<div class="uv-screen uv-s0 uv-fill" aria-hidden="true"><div class="uv-stage"><svg class="uv-svg" viewBox="0 0 350 360"><path fill-rule="evenodd" fill="var(--uv-dark)" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></svg><div class="uv-wave-mask"><div class="uv-wave-move"></div></div></div><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
+<div class="uv-screen uv-s1 uv-pieces" aria-hidden="true"><div class="uv-stage"><svg class="uv-svg" viewBox="0 0 350 360"><defs><clipPath id="uvRClip2"><path clip-rule="evenodd" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></clipPath></defs><path fill-rule="evenodd" fill="var(--uv-dark)" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></svg><div class="uv-piece p0"><svg viewBox="0 0 350 360"><path d="M0 0H150L125 140L0 125Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p1"><svg viewBox="0 0 350 360"><path d="M150 0H350V100L205 135L125 140Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p2"><svg viewBox="0 0 350 360"><path d="M350 100V230L220 215L205 135Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p3"><svg viewBox="0 0 350 360"><path d="M0 125L125 140L205 135L220 215L150 250L0 230Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p4"><svg viewBox="0 0 350 360"><path d="M0 230L150 250L170 360H0Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p5"><svg viewBox="0 0 350 360"><path d="M150 250L220 215L350 230V360H170Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div></div><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
+<div class="uv-screen uv-s2 uv-neon" aria-hidden="true"><div class="uv-stage"><svg class="uv-svg" viewBox="20 0 310 360"><path d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-dim)" stroke-width="10" stroke-linejoin="round" pathLength="100"/></svg><div class="uv-neon-bright"><svg viewBox="20 0 310 360"><path class="uv-neon-line" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-light)" stroke-width="10" stroke-linejoin="round" pathLength="100"/><path class="uv-neon-line" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-core)" stroke-width="3" stroke-linejoin="round" pathLength="100"/></svg></div></div><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
 </div>
 <div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
@@ -6726,12 +6737,12 @@ function showAppUpdateVeil(screen){
   try{sessionStorage.setItem('saudimino-update-veil',String(Date.now()));}catch(e){}
   const v=document.getElementById('appUpdateVeil');if(!v)return;
   uvLocalize(v);v.style.visibility='';v.style.pointerEvents='';
-  /* iOS Safari often fails to resume paused SVG animations when only
-     animation-play-state flips; restart them explicitly on show. */
-  try{const els=v.querySelectorAll('.uv-wave,.uv-piece,.uv-neon-line');
-    els.forEach(e=>{e.style.animation='none';});void v.offsetWidth;
-    els.forEach(e=>{e.style.animation='';});}catch(e){}
-  void v.offsetWidth;v.classList.add('on');
+  /* Animations are defined only under .on/app-updating, so adding the
+     class starts them from frame one. No animation:none restart and no
+     forced reflow: void offsetWidth flushed layout of the whole 2MB app
+     on the main thread and froze the first frames on iPhone. */
+  document.body.classList.add('uv-on');
+  v.classList.add('on');
   /* Hard max 8s in place too: if the reload stalls, lift the veil and
      hand the app back instead of trapping the member on this screen. */
   clearTimeout(appUpdateVeilMaxTimer);
@@ -6744,8 +6755,9 @@ function devTryUpdateScreen(i){
   showAppUpdateVeil(i>=0?i:undefined);
   const v=document.getElementById('appUpdateVeil');if(!v)return;
   clearTimeout(appUpdateTestTimer);
-  const close=()=>{clearTimeout(appUpdateTestTimer);appUpdateVeilShown=false;
+  const close=()=>{clearTimeout(appUpdateTestTimer);clearTimeout(appUpdateVeilMaxTimer);appUpdateVeilShown=false;
     try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
+    document.body.classList.remove('uv-on');
     v.classList.remove('on');v.removeEventListener('click',close);};
   v.addEventListener('click',close);
   appUpdateTestTimer=setTimeout(close,6000);
@@ -6756,6 +6768,7 @@ function hideAppUpdateVeil(){
   appUpdateVeilShown=false;clearTimeout(appUpdateTestTimer);clearTimeout(appUpdateVeilMaxTimer);
   try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
   document.documentElement.classList.remove('app-updating');
+  document.body.classList.remove('uv-on');
   const v=document.getElementById('appUpdateVeil');
   if(v){v.classList.remove('on');v.style.visibility='hidden';v.style.pointerEvents='none';}
   try{toast(L('تم التحديث ✓','Updated ✓'));}catch(e){}
