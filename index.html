@@ -1335,6 +1335,19 @@ html[data-appearance="light"] .support-note{color:#6b6b85}.sheet.mod-ws-sheet{ba
 @media (prefers-reduced-motion:reduce){.other-photo-page{animation:none}}
 
 .profile2-menu{width:34px;height:34px;border-radius:50%;color:#fff;font-size:calc(18px*var(--fs,1));letter-spacing:2px;padding:0 0 5px;background:#ffffff14;border:1px solid #ffffff22;backdrop-filter:blur(8px);box-shadow:0 6px 18px #0004}
+/* Profile visitors: eye button under the profile options (•••), owner only */
+.gp-page{position:relative}
+.profile-visitors-btn{position:absolute;inset-inline-end:12px;top:calc(54px + var(--sat,0px));z-index:3;width:34px;height:34px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;background:#ffffff14;border:1px solid #ffffff22;backdrop-filter:blur(8px);box-shadow:0 6px 18px #0004;--mi-base:#e2ecef}
+.profile-visitors-btn.gp{top:calc(56px + var(--sat,0px));inset-inline-end:16px;background:#171240cc}
+html[data-appearance="light"] .profile-visitors-btn{background:#ffffffcc;border-color:#dfe2f0;color:#2a2650;box-shadow:0 6px 18px #23233a1a;--mi-base:#5d7d8c}
+.profile-visitors-count{position:absolute;top:-6px;inset-inline-end:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font-size:calc(10px*var(--fs,1));font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #1d1547;line-height:1}
+.pv-summary{display:flex;gap:10px;margin:4px 0 10px}.pv-summary>div{flex:1;background:#ffffff12;border:1px solid #ffffff1f;border-radius:8px;padding:10px;text-align:center}.pv-summary b{display:block;font-size:calc(20px*var(--fs,1))}.pv-summary span{font-size:calc(12px*var(--fs,1));opacity:.75}
+.pv-row{width:100%;display:flex;align-items:center;gap:11px;padding:9px 4px;background:none;border:0;border-bottom:1px solid #ffffff14;color:inherit;text-align:start;cursor:pointer}
+.pv-row .pv-main{flex:1;min-width:0}.pv-row b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pv-row small{opacity:.7}
+.pv-count{flex:none;background:#7c5cff33;border:1px solid #7c5cff66;color:#c9b8ff;border-radius:8px;padding:3px 8px;font-size:calc(11px*var(--fs,1));font-weight:800}
+.pv-privacy{display:flex;align-items:center;gap:11px;margin-top:14px;padding:12px;background:#ffffff10;border:1px solid #ffffff1c;border-radius:8px;text-align:start}
+.pv-privacy .pv-main{flex:1;min-width:0}.pv-privacy small{display:block;opacity:.7;margin-top:2px}
+.pv-empty{text-align:center;padding:22px 10px;opacity:.75}
 .profile2-center{text-align:center;padding:14px 10px 0}
 .profile2-avatar{position:relative;display:inline-block;filter:drop-shadow(0 14px 28px #0008)}.profile2-avatar .avatar{box-shadow:0 0 0 3px #ffffff2b,0 0 34px #7c5cff66}
 .profile2-avatar .note-bubble{top:-18px;inset-inline-start:-34px;max-width:110px;font-size:calc(11px*var(--fs,1))}
@@ -10480,11 +10493,8 @@ function bannerScene(c,opts){
    re-rendering the whole page keeps scroll position, horizontal rows and
    already-loaded images untouched, and needs no network round-trip. */
 function homeBannerInner(c){
-  return `${bannerScene(c)}
-    <div style="position:absolute;inset-inline:0;bottom:0;padding:14px;background:linear-gradient(180deg,transparent,#000000a6)">
-      <h2 style="font-size:calc(21px*var(--fs,1));text-shadow:0 2px 10px #000">${esc(c.name)}</h2>
-      <div style="font-size:calc(12px*var(--fs,1));color:#ffffffdd;text-shadow:0 1px 6px #000">${esc(c.tagline||'')} ${c.members?'• '+c.members+' '+L('عضو','members','miembros'):''}</div>
-    </div>`;
+  // Banner image only: no name/tagline/member-count overlay on explore.
+  return bannerScene(c);
 }
 function showHomeBanner(i,manual=false,dir=0){
   const comms=(boot&&boot.communities||[]).filter(c=>!c.archived);
@@ -10497,7 +10507,7 @@ function showHomeBanner(i,manual=false,dir=0){
   const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const swap=()=>{
     if(token!==bannerSwapToken)return;
-    el.innerHTML=homeBannerInner(c);el.onclick=()=>openCommunity(c.id);
+    el.innerHTML=homeBannerInner(c);el.setAttribute('aria-label',c.name||'');el.onclick=()=>openCommunity(c.id);
     if(dir&&!reduced){
       // New banner enters from the side the swipe came from.
       el.style.transition='none';
@@ -10616,12 +10626,8 @@ async function renderDiscover(){
      <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot.unread)}</button>
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
-   ${c?`<div id="homeBanner" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
-     ${bannerScene(c)}
-     <div style="position:absolute;inset-inline:0;bottom:0;padding:14px;background:linear-gradient(180deg,transparent,#000000a6)">
-       <h2 style="font-size:calc(21px*var(--fs,1));text-shadow:0 2px 10px #000">${esc(c.name)}</h2>
-       <div style="font-size:calc(12px*var(--fs,1));color:#ffffffdd;text-shadow:0 1px 6px #000">${esc(c.tagline||'')} ${c.members?'• '+c.members+' '+L('عضو','members','miembros'):''}</div>
-     </div></div>
+   ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
+     ${bannerScene(c)}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
      ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
@@ -19709,7 +19715,65 @@ function noteBubble(note,onclick){
   return `<span class="note-bubble" style="background:${esc(bg)};color:${noteTextColor(bg)}" ${onclick?`onclick="${onclick}"`:''}>${esc(n.text||L('النوت','Note'))}</span>`;
 }
 function lastSeenLabel(ts){if(!ts)return '';const d=Date.now()-ts;const m=Math.floor(d/60000);if(m<2)return L('آخر ظهور قبل قليل','Last seen just now');if(m<60)return L('آخر ظهور منذ '+m+' دقيقة','Last seen '+m+'m ago');const h=Math.floor(m/60);if(h<24)return L('آخر ظهور منذ '+h+' ساعة','Last seen '+h+'h ago');const dd=Math.floor(h/24);return L('آخر ظهور منذ '+dd+' يوم','Last seen '+dd+'d ago');}
-function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt,inviteCount,inviteCountVisible}){
+/* Profile visitors (owner-only eye under the profile •••) */
+let profileVisitSent={};
+function recordProfileVisit(uid){
+  if(!uid||!me||uid===me.id)return;
+  const t=Date.now();
+  if(t-(profileVisitSent[uid]||0)<60000)return;
+  profileVisitSent[uid]=t;
+  post('/api/profile/visit',{userId:uid}).catch(()=>{});
+}
+function profileVisitorsBtn(count,cls=''){
+  return `<button type="button" class="profile-visitors-btn ${cls}" data-profile-visitors aria-label="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" title="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" onclick="openProfileVisitors()">${icon('eye',20)}${count?`<span class="profile-visitors-count">${count>99?'99+':count}</span>`:''}</button>`;
+}
+function visitTimeLabel(ts){
+  if(!ts)return '';
+  const d=Date.now()-ts,m=Math.floor(d/60000);
+  if(m<2)return L('قبل قليل','Just now','Ahora mismo');
+  if(m<60)return L('منذ '+m+' دقيقة',m+'m ago','hace '+m+' min');
+  const h=Math.floor(m/60);
+  if(h<24)return L('منذ '+h+' ساعة',h+'h ago','hace '+h+' h');
+  const dd=Math.floor(h/24);
+  return L('منذ '+dd+' يوم',dd+'d ago','hace '+dd+' d');
+}
+async function openProfileVisitors(){
+  openSheet(`<h3>${icon('eye',18)} ${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}</h3><div class="pv-empty">${L('جارٍ التحميل…','Loading…','Cargando…')}</div>`);
+  try{renderProfileVisitors(await api('/api/profile/visitors'));}
+  catch(e){toast(L('تعذر جلب الزوار','Could not load visitors'));closeSheet();}
+}
+function renderProfileVisitors(d){
+  const list=(d.visitors||[]).map(v=>`<button type="button" class="pv-row" onclick="closeSheet();openGlobalProfile(${v.id})">
+      ${avatar(v,42)}
+      <span class="pv-main"><b>${esc(v.name)}</b><small dir="ltr">${esc(v.username||'')}</small><small> · ${visitTimeLabel(v.lastAt)}</small></span>
+      <span class="pv-count">${L(v.count+' زيارة',v.count+(v.count===1?' visit':' visits'),v.count+' visitas')}</span>
+    </button>`).join('');
+  openSheet(`<h3>${icon('eye',18)} ${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}</h3>
+    <div class="pv-summary">
+      <div><b>${d.today||0}</b><span>${L('زوار اليوم','Visitors today','Hoy')}</span></div>
+      <div><b>${d.week||0}</b><span>${L('زوار الأسبوع','Visitors this week','Esta semana')}</span></div>
+    </div>
+    ${!d.visible?`<div class="pv-empty">${L('إظهار زيارتك مقفل، فما تشوف زوارك. فعّله من تحت عشان يبانوا لك.','Your visits are hidden, so you cannot see your visitors. Turn it on below to see them.','Tus visitas están ocultas, así que no puedes ver a tus visitantes.')}</div>`
+      :list||`<div class="pv-empty">${L('لا زوار بعد — أول من يزور بروفايلك بيبان هنا','No visitors yet — whoever visits your profile will show here','Aún no hay visitantes')}</div>`}
+    <div class="pv-privacy">
+      <span class="pv-main"><b>${L('إظهار زيارتي للآخرين','Show my visits to others','Mostrar mis visitas')}</b>
+      <small>${L('إذا قفلته ما تبان زيارتك عند أحد، وبالمقابل ما تشوف زوارك','If off, your visits stay hidden and you cannot see your visitors','Si está apagado, tus visitas se ocultan y no ves a tus visitantes')}</small></span>
+      <button type="button" class="switch${d.visible?' on':''}" role="switch" aria-checked="${!!d.visible}" aria-label="${L('إظهار زيارتي للآخرين','Show my visits to others','Mostrar mis visitas')}" onclick="toggleProfileVisitVisible(this)"></button>
+    </div>`);
+}
+async function toggleProfileVisitVisible(btn){
+  const on=!btn.classList.contains('on');
+  btn.classList.toggle('on',on);btn.setAttribute('aria-checked',String(on));
+  try{
+    const d=await post('/api/profile/visitors-visibility',{visible:on});
+    renderProfileVisitors(d);
+    document.querySelectorAll('[data-profile-visitors]').forEach(b=>{
+      const old=b.querySelector('.profile-visitors-count');if(old)old.remove();
+      if(on&&d.today)b.insertAdjacentHTML('beforeend',`<span class="profile-visitors-count">${d.today>99?'99+':d.today}</span>`);
+    });
+  }catch(e){toast(L('تعذر الحفظ','Could not save'));openProfileVisitors();}
+}
+function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt,inviteCount,inviteCountVisible,visitorsToday}){
   const invisible=visibility==='invisible';
   return `<div class="profile2-top" style="${coverStyle}">
     <div class="profile2-bar">
@@ -19718,6 +19782,7 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
       <button class="profile2-menu" aria-label="${L('خيارات','Options')}" onclick="${menu}">•••</button>`
       :`${!online&&lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(lastSeenAt)}</span>`:online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:''}`+(otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:'')}
     </div>
+    ${isMe?profileVisitorsBtn(visitorsToday||0):''}
     ${inviteCountVisible!==false?`<div style="position:absolute;bottom:118px;left:12px;z-index:2"><span class="profile2-status" title="${L('عدد من دعوتهم','People you invited')}">${icon('users',14)} ${inviteCount||0} ${L('دعوة','invites')}</span></div>`:''}
     <div class="profile2-center">${center}</div>
     <div class="profile2-ribbons">${ribbons}</div>
@@ -21568,6 +21633,7 @@ async function openGlobalProfile(uid,opts={}){
   if(isCommunityLocked()){toast(L('أنت داخل المجتمع — اخرج بزر العودة أعلى المجتمع أو Exit من القائمة الجانبية للبروفايل العالمي','You are inside the community — exit to view the global profile'));return openMemberProfile(lockedCommunityId,uid,opts);}
   clearTimers();curComm=null;syncGlobalNav();stopProfileAudio();
   const d=await api('/api/users/'+uid);recordScreen({type:'globalProfile',uid});const u=d.user,gp=d.globalProfile||{},isMe=uid===me.id;
+  if(!isMe)recordProfileVisit(uid);
   globalProfileBlocked[uid]=!!u.blockedByMe;
   const gu={...u,name:gp.name||u.name,avatar:gp.avatar||u.avatar||'',accent:gp.accent||u.accent,online:u.online};
   if(isMe){me.coins=u.coins;me.visibility=u.visibility;me.plus=!!u.plus;me.plusUntil=+u.plusUntil||0;}
@@ -21590,6 +21656,7 @@ async function openGlobalProfile(uid,opts={}){
       ${isMe?`<button class="gp-icon-btn" data-app-settings aria-label="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" title="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" onclick="openAppSettings()">${icon('settings',25)}</button>`:''}
       <button class="gp-icon-btn gp-menu-btn" data-global-profile-menu aria-label="${L('خيارات البروفايل','Profile options')}" title="${L('خيارات البروفايل','Profile options')}" onclick="globalProfileMenu(${uid})">•••</button>
     </div>
+    ${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}
     <div class="gp-card">
       <div class="gp-cover" style="${coverStyle}">${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
@@ -22121,10 +22188,11 @@ async function openMemberProfile(cid,uid,opts={}){
     ?((extra.reposts||[]).length?extra.reposts.map(p=>profilePostCard(p,cid,{reposted:true})).join('')+`<div class="pp-foot">${extra.reposts.length} ${L('إعادة نشر','reposts')}</div>`
       :`<div class="pp-empty">${L('لا إعادة نشر بعد','No reposts yet')}</div>`)
     :wallTabHtml(cid,uid,isMe,extra);
+  if(!isMe)recordProfileVisit(uid);
   view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+
     profile2Top({
       back:`navBack()`,isMe,visibility:m.visibility,online:m.online,lastSeenAt:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:m.inviteCountVisible,
-      menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,
+      menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:m.visitorsToday||0,
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
         level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,titles:m.titles,featured:m.featuredMember,avatarClick:isMe?'':`openOtherProfilePhoto('member',${cid},${uid})`,actions:profileActions(m,isMe,cid)}),
