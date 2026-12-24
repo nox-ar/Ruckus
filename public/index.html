@@ -2411,7 +2411,7 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
    progress ring, short waveform that fills as it plays, duration below.
    Mine: white disc, blue triangle, gold ring on the blue bubble.
    Theirs: dark disc, white triangle, green ring on the white bubble. */
-.voice-transcribe-btn{margin-top:4px;background:none;border:none;color:inherit;opacity:.75;font-size:11px;font-weight:700;cursor:pointer;padding:2px 0}.voice-transcript{margin-top:4px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}.voice-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;width:min(238px,64vw);direction:ltr;--vw-on:#1d1830;--vw-off:#c9c9d1;--vr-track:#d9d9e0;--vr-prog:#22c55e;--vd-core:#1d1830;--vd-icon:#fff;--vt:#222}
+.voice-transcribe-btn{margin-top:4px;background:none;border:none;color:inherit;opacity:.75;font-size:11px;font-weight:700;cursor:pointer;padding:2px 0}.voice-transcript{margin-top:4px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}.voice-msg{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;width:min(196px,60vw);direction:ltr;--vw-on:#1d1830;--vw-off:#c9c9d1;--vr-track:#d9d9e0;--vr-prog:#22c55e;--vd-core:#1d1830;--vd-icon:#fff;--vt:#222}
 .msg-row.me .voice-msg{--vw-on:#fff;--vw-off:#ffffff73;--vr-track:#ffffff59;--vr-prog:#f5c542;--vd-core:#fff;--vd-icon:#2ea6ff;--vt:#fff}
 .voice-msg.on-custom{--vw-on:#fff;--vw-off:#ffffff80;--vr-track:#ffffff66;--vr-prog:#f5c542;--vd-core:#fffffff2;--vd-icon:#1d1830;--vt:#fff}
 .voice-disc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -2427,10 +2427,12 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
 .voice-disc-core{position:absolute;inset:5px;border-radius:50%;background:var(--vd-core);display:flex;align-items:center;justify-content:center;color:var(--vd-icon);box-shadow:0 2px 7px #0003}
 .voice-disc-core svg{display:block;flex:none;width:17px;height:17px;fill:currentColor}
 .voice-msg audio{display:none}
-.voice-msg{display:flex;align-items:center;gap:10px;background:#2ea6ff;color:#fff;border-radius:18px;padding:10px 14px;min-width:230px}
-.voice-play{width:38px;height:38px;border-radius:50%;background:#fff;color:#2ea6ff;border:none;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
-.voice-speed{background:#ffffff33;color:#fff;border:none;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;cursor:pointer;flex:none}
-.voice-dot{width:9px;height:9px;border-radius:50%;background:#fff;flex:none}
+.voice-msg{display:flex;align-items:center;gap:7px;background:#2ea6ff;color:#fff;border-radius:18px;padding:7px 10px;min-width:0;box-sizing:border-box}
+.voice-msg .voice-wave{height:18px;gap:2px;overflow:hidden}.voice-msg .voice-wave i{flex:1 1 0;min-width:0;max-height:18px}.voice-msg .voice-time{flex:none;color:#fff;white-space:nowrap}
+.bubble.voice-bubble{background:transparent!important;box-shadow:none;border:0;padding:0;width:fit-content;max-width:100%;color:#fff}.bubble.voice-bubble::before{display:none!important}.bubble.voice-bubble .voice-transcribe-btn{color:#fff;text-shadow:0 1px 3px #0009}.bubble.voice-bubble .voice-transcript{color:#fff;text-shadow:0 1px 3px #0009}
+.voice-play{width:30px;height:30px;border-radius:50%;background:#fff;color:#2ea6ff;border:none;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
+.voice-speed{background:#ffffff33;color:#fff;border:none;border-radius:999px;padding:2px 7px;font-weight:800;font-size:11px;cursor:pointer;flex:none}
+.voice-dot{width:6px;height:6px;border-radius:50%;background:#fff;flex:none}
 .hold-panel{background:#fff;color:#111;padding:12px 12px calc(12px + env(safe-area-inset-bottom));margin:-8px -7px -20px}
 .voice-record-bar{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #e5e7eb;border-radius:999px;padding:7px 9px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .hold-mic{width:46px;height:46px;border-radius:50%;background:#22c55e;color:#fff;border:none;display:grid;place-items:center;flex:none;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 6px 16px rgba(34,197,94,.4);cursor:pointer}
@@ -8978,7 +8980,7 @@ function guestMsgRow(m,cid,room){
    <span class="chat-avatar-btn">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</span>
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${room&&room.hostId===m.authorId?`<span class="host-pill">${L('الهوست','Host','Anfitrión')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}<span class="muted" style="font-size:11px">${time}</span></div>
-    <div class="bubble ${(m.type==='image'||m.type==='sticker')?'sticker-bubble':'basic-bubble'}">${m.quote?`<div class="quote" dir="auto"><b>${esc(m.quote.authorName)}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}</div>
+    <div class="bubble ${m.type==='audio'?'voice-bubble':(m.type==='image'||m.type==='sticker')?'sticker-bubble':'basic-bubble'}">${m.quote?`<div class="quote" dir="auto"><b>${esc(m.quote.authorName)}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}</div>
     ${rx.length?`<div class="msg-reactions">${rx.map(r=>`<span class="msg-rx">${esc(r.emoji)}${r.count>1?' '+r.count:''}</span>`).join('')}</div>`:''}
    </div></div>`;
 }
@@ -15579,7 +15581,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='image'&&m.type!=='album'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='image'||m.type==='album'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
+    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkStripHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
