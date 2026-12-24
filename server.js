@@ -12,6 +12,8 @@ let AI_ROBOT_IMG='';try{AI_ROBOT_IMG=require('./ai-robot-img.js');}catch(e){}
 let AI_WORDMARK_IMG='';try{AI_WORDMARK_IMG=require('./ai-wordmark-img.js');}catch(e){}
 let IPHONE_FONT_B64='';try{IPHONE_FONT_B64=require('./iphone-font.js');}catch(e){}
 let CHAT_BGS={};try{CHAT_BGS=require('./chat-bgs.js');}catch(e){}
+let OFFICIAL_EN_ANIMATED_BANNER_V2_WEBP='';try{OFFICIAL_EN_ANIMATED_BANNER_V2_WEBP=require('./official-en-banner-img.js');}catch(e){}
+let OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP='';try{OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP=require('./official-es-banner-img.js');}catch(e){}
 const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
@@ -1905,6 +1907,22 @@ function applyOfficialArAnimatedBannerV420261224(){
   state.grants.officialArAnimatedBannerV420261224At=now();
   console.log('Official AR animated Explore banner v4 applied');
 }
+/* Owner-approved animated Explore banners EN/ES v2 (2026-12-24):
+   orange EN / red ES, same sequence as AR v4, converted to animated
+   WebP (880x424, 44 frames). Assigned ONLY to the Explore banner
+   slot; community theme/cover untouched. One-time, grant-flagged. */
+function applyOfficialEnEsAnimatedBanners20261224(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.officialEnEsAnimatedBanners20261224At)return;
+  for(const lang of ['en','es']){
+    const c=state.communities.find(x=>x&&x.official===lang);
+    if(!c)return;
+    if(c.cover&&c.cover===c.banner)c.cover='';
+    c.banner='/official-'+lang+'-banner-v2.webp';
+  }
+  state.grants.officialEnEsAnimatedBanners20261224At=now();
+  console.log('Official EN/ES animated Explore banners v2 applied');
+}
 function applyOfficialArDescription20261224(){
   // Owner-approved 2026-12-24: full description for the official
   // Arabic forum (Ruckus AR). One-time, grant-flagged; later studio
@@ -1953,7 +1971,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -2462,7 +2480,7 @@ function applyHomeLayout(c){
 }
 const sanitizeIdOrder=(v,max=300)=>Array.isArray(v)?[...new Set(v.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,max):[];
 const roleBadgeColorsOf=c=>sanitizeRoleBadgeColors(c&&c.roleBadgeColors);
-const isImg=v=>typeof v==='string' && v.length<5000000 && (v===''||v==='/official-ar-banner-v4.webp'||/^\/img\/[a-f0-9]{32}$/.test(v)||/^https:\/\/[^\s]+$/.test(v)||/^data:image\/[a-z0-9.+-]+;base64,/.test(v));
+const isImg=v=>typeof v==='string' && v.length<5000000 && (v===''||v==='/official-ar-banner-v4.webp'||v==='/official-en-banner-v2.webp'||v==='/official-es-banner-v2.webp'||/^\/img\/[a-f0-9]{32}$/.test(v)||/^https:\/\/[^\s]+$/.test(v)||/^data:image\/[a-z0-9.+-]+;base64,/.test(v));
 const AUDIO_DATA_RE=/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm);base64,([A-Za-z0-9+/=]+)$/;
 const MAX_PROFILE_AUDIO_BYTES=1250000;
 function safeHttpsUrl(v,max=600){const x=clean(v,max);try{const u=new URL(x);return u.protocol==='https:'?u.toString():'';}catch(e){return '';}}
@@ -26900,8 +26918,9 @@ async function serveStatic(req,res,url){
     res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=604800, immutable','Content-Length':buf.length});
     return res.end(buf);
   }
-  if(url.pathname==='/official-ar-banner-v4.webp'){
-    const buf=Buffer.from(OFFICIAL_AR_ANIMATED_BANNER_V4_WEBP,'base64');
+  const officialBannerMatch=url.pathname.match(/^\/official-(ar-banner-v4|en-banner-v2|es-banner-v2)\.webp$/);
+  if(officialBannerMatch){
+    const buf=Buffer.from({'ar-banner-v4':OFFICIAL_AR_ANIMATED_BANNER_V4_WEBP,'en-banner-v2':OFFICIAL_EN_ANIMATED_BANNER_V2_WEBP,'es-banner-v2':OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP}[officialBannerMatch[1]],'base64');
     res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=604800, immutable','Content-Length':buf.length});
     return res.end(buf);
   }
