@@ -180,13 +180,13 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
    cards in all five theme colours on yellow. Nobody chooses. The same
    community/tab/scroll comes back after the reload — no splash. */
 html.app-updating #splash{display:none}
-#appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;pointer-events:none;transition:opacity .3s ease;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
+#appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
 html[data-app-theme="rk-magenta"] #appUpdateVeil{--uv-theme:#a21caf;--uv-dark:#701a75;--uv-light:#e879f9;--uv-glow:#d946ef;--uv-core:#fdf0ff;--uv-dim:#2e1a33}
 html[data-app-theme="rk-coral"] #appUpdateVeil{--uv-theme:#e63b2e;--uv-dark:#b91c1c;--uv-light:#ff7a5c;--uv-glow:#ff5a3d;--uv-core:#fff3f0;--uv-dim:#331a1a}
 html[data-app-theme="rk-night"] #appUpdateVeil{--uv-theme:#7c3aed;--uv-dark:#5b21b6;--uv-light:#a78bfa;--uv-glow:#8b5cf6;--uv-core:#f5f0ff;--uv-dim:#241a3f}
-#appUpdateVeil.on{opacity:1;pointer-events:auto}
-html.app-updating #appUpdateVeil{opacity:1;pointer-events:auto;transition:none}
+#appUpdateVeil.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s ease}
+html.app-updating #appUpdateVeil{opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #appUpdateVeil .uv-screen{position:absolute;inset:0;display:none;overflow:hidden;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center}
 html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,html[data-uv="2"] #appUpdateVeil .uv-s2,html[data-uv="3"] #appUpdateVeil .uv-s3{display:flex}
 #appUpdateVeil .uv-fill,#appUpdateVeil .uv-pieces{background:var(--uv-theme);font-family:Alexandria,sans-serif;color:#fff;gap:36px}
@@ -202,24 +202,24 @@ html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,
 #appUpdateVeil .uv-s{margin:0;font-size:17px;line-height:1.4}
 #appUpdateVeil .uv-neon .uv-s{color:#8fd3ff}
 #appUpdateVeil .uv-cards .uv-s{color:#1f1630}
-@keyframes uvWave{from{transform:translateX(0)}to{transform:translateX(-160px)}}
-#appUpdateVeil .uv-wave{animation:uvWave 1.8s linear infinite}
-@keyframes uvP0{0%,0%{transform:translate(-90px,-110px) rotate(-35deg);opacity:0}8%{opacity:1}30%,85%{transform:none;opacity:1}100%{transform:translate(-90px,-110px) rotate(-35deg);opacity:0}}
-@keyframes uvP1{0%,3%{transform:translate(100px,-130px) rotate(28deg);opacity:0}11%{opacity:1}35%,85%{transform:none;opacity:1}100%{transform:translate(100px,-130px) rotate(28deg);opacity:0}}
-@keyframes uvP2{0%,6%{transform:translate(150px,0px) rotate(45deg);opacity:0}14%{opacity:1}40%,85%{transform:none;opacity:1}100%{transform:translate(150px,0px) rotate(45deg);opacity:0}}
-@keyframes uvP3{0%,9%{transform:translate(-150px,10px) rotate(-25deg);opacity:0}17%{opacity:1}45%,85%{transform:none;opacity:1}100%{transform:translate(-150px,10px) rotate(-25deg);opacity:0}}
-@keyframes uvP4{0%,12%{transform:translate(-90px,120px) rotate(30deg);opacity:0}20%{opacity:1}50%,85%{transform:none;opacity:1}100%{transform:translate(-90px,120px) rotate(30deg);opacity:0}}
-@keyframes uvP5{0%,15%{transform:translate(110px,130px) rotate(-32deg);opacity:0}23%{opacity:1}55%,85%{transform:none;opacity:1}100%{transform:translate(110px,130px) rotate(-32deg);opacity:0}}
-#appUpdateVeil .uv-piece{transform-box:fill-box;transform-origin:center;animation-duration:3.2s;animation-timing-function:cubic-bezier(.3,.8,.3,1);animation-iteration-count:1;animation-fill-mode:forwards}
+@keyframes uvWave{from{transform:translate3d(0,0,0)}to{transform:translate3d(-160px,0,0)}}
+#appUpdateVeil .uv-wave{animation:uvWave 1.8s linear infinite;will-change:transform}
+@keyframes uvP0{0%,0%{transform:translate3d(-90px,-110px,0) rotate(-35deg);opacity:0}8%{opacity:1}30%,85%{transform:none;opacity:1}100%{transform:translate3d(-90px,-110px,0) rotate(-35deg);opacity:0}}
+@keyframes uvP1{0%,3%{transform:translate3d(100px,-130px,0) rotate(28deg);opacity:0}11%{opacity:1}35%,85%{transform:none;opacity:1}100%{transform:translate3d(100px,-130px,0) rotate(28deg);opacity:0}}
+@keyframes uvP2{0%,6%{transform:translate3d(150px,0px,0) rotate(45deg);opacity:0}14%{opacity:1}40%,85%{transform:none;opacity:1}100%{transform:translate3d(150px,0px,0) rotate(45deg);opacity:0}}
+@keyframes uvP3{0%,9%{transform:translate3d(-150px,10px,0) rotate(-25deg);opacity:0}17%{opacity:1}45%,85%{transform:none;opacity:1}100%{transform:translate3d(-150px,10px,0) rotate(-25deg);opacity:0}}
+@keyframes uvP4{0%,12%{transform:translate3d(-90px,120px,0) rotate(30deg);opacity:0}20%{opacity:1}50%,85%{transform:none;opacity:1}100%{transform:translate3d(-90px,120px,0) rotate(30deg);opacity:0}}
+@keyframes uvP5{0%,15%{transform:translate3d(110px,130px,0) rotate(-32deg);opacity:0}23%{opacity:1}55%,85%{transform:none;opacity:1}100%{transform:translate3d(110px,130px,0) rotate(-32deg);opacity:0}}
+#appUpdateVeil .uv-piece{transform-box:fill-box;transform-origin:center;animation-duration:3.2s;animation-timing-function:cubic-bezier(.3,.8,.3,1);animation-iteration-count:infinite;will-change:transform,opacity}
 #appUpdateVeil .uv-piece.p0{animation-name:uvP0}#appUpdateVeil .uv-piece.p1{animation-name:uvP1}
 #appUpdateVeil .uv-piece.p2{animation-name:uvP2}#appUpdateVeil .uv-piece.p3{animation-name:uvP3}
 #appUpdateVeil .uv-piece.p4{animation-name:uvP4}#appUpdateVeil .uv-piece.p5{animation-name:uvP5}
 @keyframes uvDraw{0%{stroke-dashoffset:100;opacity:1}45%,70%{stroke-dashoffset:0;opacity:1}74%{opacity:.3}78%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 #appUpdateVeil .uv-neon-glow{filter:drop-shadow(0 0 8px var(--uv-glow)) drop-shadow(0 0 24px var(--uv-glow))}
-#appUpdateVeil .uv-neon-line{stroke-dasharray:100;animation:uvDraw 3s ease-in-out 1 forwards}
+#appUpdateVeil .uv-neon-line{stroke-dasharray:100;animation:uvDraw 3s ease-in-out infinite}
 @keyframes uvDeck{0%,18%{transform:none;z-index:3}26%{transform:translate(250px,-20px) rotate(18deg);z-index:3}33%,51%{transform:translate(-26px,-22px) rotate(-7deg);z-index:1}66%,84%{transform:translate(26px,-12px) rotate(7deg);z-index:2}100%{transform:none;z-index:3}}
 #appUpdateVeil .uv-deck{position:relative;width:min(220px,56.4vw);aspect-ratio:220/290}
-#appUpdateVeil .uv-card{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;border:4px solid #1f1630;border-radius:28px;display:flex;align-items:center;justify-content:center;animation:uvDeck 2.4s cubic-bezier(.4,0,.2,1) infinite}
+#appUpdateVeil .uv-card{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;border:4px solid #1f1630;border-radius:28px;display:flex;align-items:center;justify-content:center;animation:uvDeck 2.4s cubic-bezier(.4,0,.2,1) infinite;will-change:transform;backface-visibility:hidden}
 #appUpdateVeil .uv-card img{width:68.2%;aspect-ratio:1;border-radius:34px;display:block}
 #appUpdateVeil .uv-card.c1{background:#2563eb;animation-delay:0s;transform:none;z-index:3}
 #appUpdateVeil .uv-card.c2{background:#d93b87;animation-delay:-.48s;transform:translate(-26px,-22px) rotate(-7deg);z-index:1}
@@ -6419,61 +6419,10 @@ function pickUpdateScreen(force){
   try{sessionStorage.setItem('saudimino-update-screen',String(i));}catch(e){}
   return i;
 }
-/* The animation and the refresh finish together: the controller below
-   drives the chosen screen's clock by hand. It plays at natural speed,
-   then crawls through its hold (assembled / lit / shuffling) instead of
-   ending or repeating while the refresh is still running; when the
-   refresh completes (hideAppUpdateVeil) it plays the remaining tail and
-   only then lifts the veil — so neither finishes before the other.
-   Finish points: wave/cards are seamless loops (1 = cycle boundary),
-   pieces end assembled (85%), neon ends fully lit (90%). */
-const UV_DUR=[1800,3200,3000,2400],UV_FINISH=[1,.85,.9,1];
-let uvAnim=null;
-function uvLocalize(v){
-  v.querySelectorAll('.uv-t').forEach(e=>e.textContent=L('جارٍ التحديث','Updating'));
-  v.querySelectorAll('.uv-s').forEach(e=>e.textContent=L('ثوانٍ وترجع لنفس مكانك','Back to the same place in seconds'));
-}
-function uvScreenAnims(screen){
-  const v=document.getElementById('appUpdateVeil');
-  const el=v?v.querySelector('.uv-s'+screen):null;
-  return el?el.getAnimations({subtree:true}):[];
-}
-function uvProgressForElapsed(a,ms){
-  const fast=a.finish*.75,fastMs=fast*a.dur;
-  if(ms<=fastMs)return ms/a.dur;
-  return Math.min(a.finish*.92,fast+(ms-fastMs)/(a.dur*6));
-}
-function stopUpdateAnim(){
-  if(uvAnim){cancelAnimationFrame(uvAnim.raf);clearTimeout(uvAnim.timer);uvAnim=null;}
-}
-function startUpdateAnim(screen,elapsedMs){
-  stopUpdateAnim();
-  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const anims=uvScreenAnims(screen);
-  if(!anims.length)return;
-  /* Play naturally (never pause/scrub: scrubbing froze the fill wave
-     on the phone). Sync happens at the end instead: when the refresh
-     completes, speed the tail up to the finish point and hide the
-     veil the moment the animation completes. */
-  const a={screen,dur:UV_DUR[screen],finish:UV_FINISH[screen],anims,
-    done:false,onDone:null,raf:0,timer:0,
-    startedAt:performance.now()-Math.max(0,elapsedMs||0)};
-  anims.forEach(an=>{try{
-    an.effect.updateTiming({iterations:Infinity,fill:'forwards'});
-    an.currentTime=Math.max(0,elapsedMs||0)%a.dur;
-    an.playbackRate=1;an.play();}catch(e){}});
-  uvAnim=a;
-}
-function finishUpdateAnim(a){
-  const elapsed=performance.now()-a.startedAt;
-  const pos=(elapsed%a.dur)/a.dur;
-  let remain=((a.finish-pos)+1)%1*a.dur;
-  if(remain<60)remain=0;
-  const rate=remain?Math.min(4,Math.max(1,remain/400)):1;
-  a.anims.forEach(an=>{try{an.playbackRate=rate;}catch(e){}});
-  a.timer=setTimeout(()=>{if(uvAnim!==a)return;const cb=a.onDone;uvAnim=null;if(cb)cb();},
-    remain/rate);
-}
+/* Pure CSS loops only. The old WAAPI controller paused/scrubbed the
+   animations (updateTiming/currentTime/playbackRate) and froze them on
+   the phone; nothing here touches the animation clock anymore. The
+   veil hides the moment the refresh completes. */
 function showAppUpdateVeil(screen){
   /* Already up (applyAppUpdate then reloadIntoLatestApp both show it):
      keep the same screen and clock instead of re-picking/restarting. */
@@ -6484,38 +6433,27 @@ function showAppUpdateVeil(screen){
   const v=document.getElementById('appUpdateVeil');if(!v)return;
   uvLocalize(v);
   void v.offsetWidth;v.classList.add('on');
-  startUpdateAnim(picked,0);
 }
 /* Developer-settings trial: play one update screen full-screen (or a random
    one) exactly as members see it; tap to close, auto-closes after 6s. */
 function devTryUpdateScreen(i){
   showAppUpdateVeil(i>=0?i:undefined);
   const v=document.getElementById('appUpdateVeil');if(!v)return;
-  /* Trial only: loop the screen freely instead of syncing to a refresh. */
-  stopUpdateAnim();
-  uvScreenAnims(+document.documentElement.dataset.uv||0).forEach(an=>{
-    try{an.effect.updateTiming({iterations:Infinity,fill:'forwards'});
-      an.currentTime=0;an.play();}catch(e){}});
   clearTimeout(appUpdateTestTimer);
   const close=()=>{clearTimeout(appUpdateTestTimer);appUpdateVeilShown=false;
     try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
-    v.getAnimations({subtree:true}).forEach(an=>{try{an.pause();}catch(e){}});
     v.classList.remove('on');v.removeEventListener('click',close);};
   v.addEventListener('click',close);
   appUpdateTestTimer=setTimeout(close,6000);
 }
 function hideAppUpdateVeil(){
   if(!appUpdateVeilShown&&!document.documentElement.classList.contains('app-updating'))return;
-  /* Refresh is done: let the animation play its tail to the finish
-     point first, then lift the veil (see startUpdateAnim). */
-  if(uvAnim&&!uvAnim.done){uvAnim.done=true;uvAnim.onDone=hideAppUpdateVeil;finishUpdateAnim(uvAnim);return;}
-  stopUpdateAnim();
+  /* Refresh is done: hide at once. */
   appUpdateVeilShown=false;clearTimeout(appUpdateTestTimer);
   try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
   document.documentElement.classList.remove('app-updating');
   const v=document.getElementById('appUpdateVeil');
-  if(v){v.classList.remove('on');
-    v.getAnimations({subtree:true}).forEach(an=>{try{an.pause();}catch(e){}});}
+  if(v)v.classList.remove('on');
   try{toast(L('تم التحديث ✓','Updated ✓'));}catch(e){}
 }
 /* Reloaded into a new build: veil is already up from first paint (head
@@ -6526,13 +6464,7 @@ if(document.documentElement.classList.contains('app-updating')){
   const sp=document.getElementById('splash');if(sp)sp.remove();
   const v=document.getElementById('appUpdateVeil');
   if(v)uvLocalize(v);
-  /* Resume the same screen's clock where the pre-reload page left it,
-     counting the reload itself as elapsed refresh time. */
-  let veilAt=0;
-  try{veilAt=+sessionStorage.getItem('saudimino-update-veil')||0;}catch(e){}
-  startUpdateAnim(+document.documentElement.dataset.uv||0,
-    veilAt?Date.now()-veilAt:0);
-  setTimeout(hideAppUpdateVeil,10000);
+  setTimeout(hideAppUpdateVeil,6000);
 }
 let appUpdateBannerFor='';
 function showAppUpdateBanner(version){
@@ -12879,18 +12811,21 @@ async function reloadIntoLatestApp(cid,globalTab=null){
   try{sessionStorage.setItem('saudimino-refresh-restore',JSON.stringify(
     {cid,tab:commTab,globalTab,hash:location.hash||'',desc:(typeof navStack!=='undefined'&&navStack.length?navStack[navStack.length-1].desc:null),y:window.scrollY,at:Date.now()}));}catch(e){}
   try{
-    if('caches' in window){
-      const keys=await caches.keys();
-      await Promise.all(keys.map(k=>caches.delete(k)));
-    }
+    await Promise.race([Promise.all([
+      (async()=>{try{
+        if('caches' in window){
+          const keys=await caches.keys();
+          await Promise.all(keys.map(k=>caches.delete(k)));
+        }
+      }catch(e){}})(),
+      (async()=>{try{
+        if('serviceWorker' in navigator){
+          const reg=await navigator.serviceWorker.getRegistration();
+          if(reg)await reg.unregister().catch(()=>{});
+        }
+      }catch(e){}})(),
+    ]),new Promise(r=>setTimeout(r,900))]);
   }catch(e){}
-  try{
-    if('serviceWorker' in navigator){
-      const reg=await navigator.serviceWorker.getRegistration();
-      if(reg){await reg.update().catch(()=>{});await reg.unregister().catch(()=>{});}
-    }
-  }catch(e){}
-  try{await fetch('/?refresh='+Date.now(),{cache:'reload',credentials:'same-origin'});}catch(e){}
   await veilMin;
   location.reload();
 }
