@@ -21130,7 +21130,14 @@ async function gpeSave(){
     gpe=null;navReplaceNext=true;toast(L('انحفظ بروفايلك العالمي','Global profile saved'));openGlobalProfile(me.id);
   }catch(e){gpe.saving=false;renderGlobalProfileEditor();toast(e.message);}
 }
-async function toggleFollow(uid,cid=null){await post(`/api/users/${uid}/follow`,cid?{communityId:cid}:{});}
+const followInFlight=new Map();
+function toggleFollow(uid,cid=null){
+  const key=uid+':'+(cid||0);
+  if(followInFlight.has(key))return followInFlight.get(key);
+  const p=post(`/api/users/${uid}/follow`,cid?{communityId:cid}:{})
+    .finally(()=>followInFlight.delete(key));
+  followInFlight.set(key,p);return p;
+}
 
 /* ---------- Followers / Following lists ---------- */
 let followListState=null;
