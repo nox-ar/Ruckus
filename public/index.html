@@ -298,6 +298,34 @@ html.ruckus-test .official-cover-ar{background:radial-gradient(circle at 85% 12%
 html.ruckus-test .official-cover-en{background:radial-gradient(circle at 85% 12%,#fb923c59 0 64px,transparent 65px),linear-gradient(165deg,#ea580c 0%,#c2410c 42%,#431407 78%,#170c04 100%)}
 html.ruckus-test .official-cover-es{background:radial-gradient(circle at 85% 12%,#f8717159 0 64px,transparent 65px),linear-gradient(165deg,#dc2626 0%,#b91c1c 42%,#450a0a 78%,#1a0505 100%)}
 html.ruckus-test .official-chip{background:linear-gradient(135deg,#f5c542,#eab308);color:#241a02}
+
+/* Official Arabic forum home (الأساسية) — approved preview 2026-12-24 */
+.oh-wrap{padding:12px 12px 4px}
+.oh-card{background:#fff;border-radius:8px;padding:18px 16px;margin-bottom:12px;text-align:start;box-shadow:0 2px 10px #0f172a14}
+.oh-kicker{color:#2563eb;font-weight:900;font-size:calc(13px*var(--fs,1));margin-bottom:6px}
+.oh-title{color:#0f1e3d;font-weight:900;font-size:calc(21px*var(--fs,1));line-height:1.35;margin-bottom:8px}
+.oh-text{color:#334155;font-size:calc(14px*var(--fs,1));line-height:1.9}
+.oh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.oh-mini{background:#eef4ff;border-radius:8px;padding:13px 12px}
+.oh-mini b{display:flex;align-items:center;gap:6px;color:#123a7a;font-size:calc(14px*var(--fs,1));margin-bottom:5px}
+.oh-mini span{color:#475569;font-size:calc(12.5px*var(--fs,1));line-height:1.75;display:block}
+.oh-row{display:flex;gap:11px;align-items:flex-start;margin-top:14px}
+.oh-row-ic{flex:none;width:38px;height:38px;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(16px*var(--fs,1))}
+.oh-row b{color:#0f1e3d;font-size:calc(15px*var(--fs,1));display:block;margin-bottom:3px}
+.oh-row span{color:#475569;font-size:calc(13px*var(--fs,1));line-height:1.8;display:block}
+.oh-exclusive{background:linear-gradient(160deg,#3b1470,#24104d);color:#fff}
+.oh-exclusive .oh-kicker{color:#f5c542}
+.oh-exclusive .oh-title{color:#fff}
+.oh-exclusive .oh-text{color:#e9e2ff}
+.oh-exclusive .oh-mini{background:#ffffff1f}
+.oh-exclusive .oh-mini b{color:#fff;justify-content:center;text-align:center}
+.oh-exclusive .oh-mini span{color:#e9e2ff;text-align:center}
+.oh-wide{grid-column:1/-1}
+.oh-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.oh-step{background:#fdf6e0;border-radius:8px;padding:13px 8px;text-align:center}
+.oh-step i{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0 auto 8px;border-radius:50%;background:#f5c542;color:#241a02;font-style:normal;font-weight:900;font-size:calc(15px*var(--fs,1))}
+.oh-step b{color:#0f1e3d;font-size:calc(13px*var(--fs,1));line-height:1.7;display:block}
+.oh-cta{display:block;width:100%;border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:900;font-size:calc(16px*var(--fs,1));padding:15px;margin-bottom:12px;cursor:pointer}
 .official-chip{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#f5c542,#d97706);color:#241a02;font-size:calc(11px*var(--fs,1));font-weight:900;border-radius:8px;padding:3px 10px;box-shadow:0 4px 14px #f5c54255;white-space:nowrap}
 .comm-id-logo-wrap{display:flex;flex-direction:column;align-items:center;gap:7px;flex:none}
 .comm-id-logo-wrap .official-chip{position:relative;z-index:2}
@@ -12809,6 +12837,7 @@ function commDataSig(d){
    with real content. page:/room:/category:/url: entries are added by
    leaders from Select a Page. */
 const HOME_PAGES=()=>({
+ officialhome:{label:L('الأساسية','Home','Inicio'),icon:'home',color:'#2563eb'},
  constitution:{label:L('الإرشادات','Guidelines','Directrices'),icon:'scroll',color:'#f59e0b'},
  trend:{label:L('المميز','Featured','Destacado'),icon:'star',color:'#f59e0b'},
  latest:{label:L('أحدث المنشورات','Latest Feed','Últimas publicaciones'),icon:'clock',color:'#0ea5e9'},
@@ -13029,6 +13058,60 @@ async function sharedDelete(cid,itemId){
     openCommunity(cid,'shared',true);
   }catch(e){toast(e.message);}
 }
+/* الأساسية of the official Arabic forum: what Ruckus is, what the
+   Arabic community is, app news, and Arab-only events. Approved
+   preview 2026-12-24 (no «لقاءات مباشرة», name stays Ruckus). */
+function officialArHomeHtml(c,preview){
+  const room=(commData.rooms||[]).find(r=>r.kind==='chat'&&!r.archived)
+    ||(commData.rooms||[]).find(r=>!r.archived);
+  const enter=preview?`showPreviewJoinPrompt(${c.id})`
+    :room?`openRoom(${room.id},${c.id})`:`openCommunity(${c.id},'chats')`;
+  return `<div class="oh-wrap" dir="rtl">
+  <section class="oh-card">
+    <div class="oh-kicker">وش هو التطبيق؟</div>
+    <div class="oh-title">Ruckus مجتمعات: أنت تصنعها</div>
+    <p class="oh-text">تطبيق مجتمعات: كل اهتمام له مجتمع، وكل مجتمع له دردشاته ومنشوراته وأعضاؤه. انضم لمجتمع يعجبك، أو اصنع مجتمعك بنفسك واجمع ناسك حوله.</p>
+    <div class="oh-grid">
+      <div class="oh-mini"><b>${icon('chat',16)} مجتمعات ودردشات</b><span>غرف عامة وخاصة وصوتية وغرف مشاهدة ولايف.</span></div>
+      <div class="oh-mini"><b>${icon('book',16)} منشورات وويكي</b><span>اكتب وصوّت وشارك بمداخل ويكي تبني كتالوج مجتمعك.</span></div>
+      <div class="oh-mini"><b>${icon('crown',16)} شعبية ولفلات</b><span>نشاطك اليومي يرفع شعبيتك ولفلك داخل كل مجتمع.</span></div>
+      <div class="oh-mini"><b>${icon('gamepad',16)} ألعاب ومتجر</b><span>العب مع الأعضاء وزيّن بروفايلك بإطارات وفقاعات.</span></div>
+    </div>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">وش هو المجتمع العربي؟</div>
+    <div class="oh-title">بيت العرب الرسمي</div>
+    <p class="oh-text">هذا المجتمع هو الواجهة العربية الرسمية للتطبيق: هنا تنزل أخبار التطبيق وتحديثاته أول بأول، وهنا نسمع اقتراحاتكم وملاحظاتكم ونبني عليها. إذا تبغى تعرف وش الجديد، أو وش جاي بالطريق، مكانك هنا.</p>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">أخبار التطبيق</div>
+    <div class="oh-title">آخر الأخبار والتحديثات</div>
+    <div class="oh-row"><span class="oh-row-ic">!</span><div><b>إعلانات رسمية</b><span>كل تحديث جديد وميزة تنزل، تُعلن هنا أولًا قبل أي مكان.</span></div></div>
+    <div class="oh-row"><span class="oh-row-ic">ج</span><div><b>وش جاي بالطريق</b><span>لمحات عن الميزات القادمة ومواعيدها التقريبية.</span></div></div>
+    <div class="oh-row"><span class="oh-row-ic">؟</span><div><b>اقتراحاتكم</b><span>شارك فكرتك، وأفضل الاقتراحات توصل لفريق التطبيق مباشرة.</span></div></div>
+  </section>
+  <section class="oh-card oh-exclusive">
+    <div class="oh-kicker">حصري للعرب</div>
+    <div class="oh-title">فعاليات وأحداث عربية خاصة</div>
+    <p class="oh-text">المجتمع العربي له فعالياته الخاصة اللي ما تلقاها بأي قسم ثاني:</p>
+    <div class="oh-grid">
+      <div class="oh-mini"><b>مسابقات وتحديات</b><span>تحديات أسبوعية بجوائز ريالات وشعبية.</span></div>
+      <div class="oh-mini"><b>فعاليات موسمية</b><span>أحداث خاصة بالمناسبات العربية والإسلامية.</span></div>
+      <div class="oh-mini oh-wide"><b>تكريم المميزين</b><span>إبراز أنشط الأعضاء وأفضل المحتوى العربي.</span></div>
+    </div>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">كيف تبدأ؟</div>
+    <div class="oh-title">ثلاث خطوات وتصير منّا</div>
+    <div class="oh-steps">
+      <div class="oh-step"><i>١</i><b>ادخل الدردشة الرسمية</b></div>
+      <div class="oh-step"><i>٢</i><b>عرّف بنفسك وسلّم</b></div>
+      <div class="oh-step"><i>٣</i><b>تابع الأخبار وشارك بالفعاليات</b></div>
+    </div>
+  </section>
+  <button class="oh-cta" onclick="${enter}">ادخل الدردشة الرسمية</button>
+  </div>`;
+}
 function homeTabBodyHtml(c,preview){
   const posts=(commData.posts||[]).filter(p=>!p.wikiCatalogCopyOf);
   const byNew=arr=>arr.slice().sort((a,b)=>b.createdAt-a.createdAt);
@@ -13065,6 +13148,9 @@ function homeTabBodyHtml(c,preview){
       <p style="line-height:1.9;font-size:calc(13px*var(--fs,1));white-space:pre-wrap">${esc(m.pages[id]||'')}</p></div>`;
   }
   switch(commTab){
+    case 'officialhome':
+      return c.official==='ar'?officialArHomeHtml(c,preview)
+        :`<div class="card muted" style="margin-top:12px">${empty}</div>`;
     case 'trend':{
       const fm=modulesOf(c).featured;
       const trendPosts=posts.filter(p=>(p.type!=='wiki'||(fm.featurePosts&&p.featured))&&!p.pinned);
