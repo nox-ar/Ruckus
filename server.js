@@ -5583,7 +5583,7 @@ function send(res,code,obj,headers){
   const h={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(headers||{})};
   if(body.length>1024&&acceptsGzip(res.req)){
     const gz=zlib.gzipSync(body,{level:3});
-    h['Content-Encoding']='gzip';h['Vary']='Accept-Encoding';h['Content-Length']=gz.length;
+    h['Content-Encoding']='gzip';h['Vary']='Accept-Encoding, Origin';h['Content-Length']=gz.length;
     res.writeHead(code,h);return res.end(gz);
   }
   h['Content-Length']=body.length;
@@ -5708,14 +5708,23 @@ function accountLimitReached(req,userId){
   return saved.length>=MAX_SAVED_ACCOUNTS&&!saved.some(x=>x.user.id===userId);
 }
 const ACCOUNT_LIMIT_ERROR='وصلت حد الحسابات المحفوظة على هذا الجهاز (5) — سجّل خروج حساب أولًا';
+const APP_ORIGINS=new Set(['https://localhost','capacitor://localhost','http://localhost']);
+function appOrigin(req){const o=String((req&&req.headers&&req.headers.origin)||'');return APP_ORIGINS.has(o)?o:'';}
+function clearSessionCookies(req){
+  const app=appOrigin(req);
+  const attrs=app?'; SameSite=None; Secure':'; SameSite=Lax';
+  return {'Set-Cookie':[`sid=; HttpOnly; Path=/; Max-Age=0${attrs}`,`sids=; HttpOnly; Path=/; Max-Age=0${attrs}`]};
+}
 function sessionCookies(tokens,active,req){
   const maxAge=60*60*24*30;
   const host=String((req&&req.headers&&req.headers.host)||'');
   const secure=req&&(String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https'||(host&&!/^(localhost|127\.)/.test(host)))?'; Secure':'';
+  // تطبيق Capacitor يطلب من origin مختلف؛ كوكي جلسته يحتاج SameSite=None
+  const attrs=appOrigin(req)?'; SameSite=None; Secure':`; SameSite=Lax${secure}`;
   return {'Set-Cookie':[
-    `sid=${active}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`,
-    tokens.length?`sids=${tokens.join('.')}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`
-      :`sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secure}`]};
+    `sid=${active}; HttpOnly; Path=/; Max-Age=${maxAge}${attrs}`,
+    tokens.length?`sids=${tokens.join('.')}; HttpOnly; Path=/; Max-Age=${maxAge}${attrs}`
+      :`sids=; HttpOnly; Path=/; Max-Age=0${attrs}`]};
 }
 function savedAccountsView(req,activeOverride){
   const active=activeOverride||cookieValue(req,'sid');
@@ -7122,7 +7131,7 @@ async function redisCmd(cmd){
     const rest=savedSessions(req).filter(x=>x.user.id!==me.id);
     save();
     if(rest.length)return send(res,200,{ok:true,user:publicUser(rest[0].user,rest[0].user.id)},sessionCookies(rest.map(x=>x.token),rest[0].token,req));
-    return send(res,200,{ok:true,user:null},{'Set-Cookie':['sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax','sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']});
+    return send(res,200,{ok:true,user:null},clearSessionCookies(req));
   }
   if(route==='logout'&&method==='POST'){
     // Logs out ONLY the active account; other saved accounts stay on
@@ -7140,8 +7149,7 @@ async function redisCmd(cmd){
         sessionCookies(rest.map(x=>x.token),rest[0].token,req));
     }
     return send(res,200,{ok:true,user:null},
-      {'Set-Cookie':['sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax',
-                     'sids=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax']});
+      clearSessionCookies(req));
   }
   if(route==='me'){
     // Migrate pre-switching devices: the current account becomes a
@@ -26291,6 +26299,20 @@ async function initStoreWithRetry(){
 }
 http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  const origin=appOrigin(req);
+  if(origin){
+    res.setHeader('Access-Control-Allow-Origin',origin);
+    res.setHeader('Access-Control-Allow-Credentials','true');
+    res.setHeader('Vary','Origin');
+    if(req.method==='OPTIONS'){
+      res.writeHead(204,{'Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+        'Access-Control-Allow-Headers':String(req.headers['access-control-request-headers']||'Content-Type'),
+        'Access-Control-Max-Age':'86400','Content-Length':'0'});
+      return res.end();
+    }
+  }else if(req.method==='OPTIONS'&&req.headers.origin&&req.headers['access-control-request-method']){
+    res.writeHead(403,{'Content-Length':'0'});return res.end();
+  }
   try{
     if(url.pathname.startsWith('/api/')){
       // Health and version answer during boot; everything else waits
