@@ -112,7 +112,7 @@ document.documentElement.classList.remove('app-updating');
 var _v=document.getElementById('appUpdateVeil');if(_v)_v.classList.remove('on');},8000);}
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
-if(!(_uvs>=0&&_uvs<4))_uvs=Math.floor(Math.random()*4);
+if(!(_uvs>=0&&_uvs<3))_uvs=Math.floor(Math.random()*3);
 document.documentElement.dataset.uv=_uvs;}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -182,10 +182,10 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
 #splash .splash-bar.done .splash-burst em{animation:splashBurst .7s ease-out forwards}
 @keyframes splashBurst{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}
 @media (prefers-reduced-motion:reduce){#splash::before,.splash-bg-logo,#splash .splash-rings i,#splash .logo-ring,#splash h1,#splash .splash-tag,#splash .splash-dua,#splash .splash-best,#splash .splash-fill b,#splash .splash-ball,#splash .splash-bar.done .splash-burst em{animation:none}}
-/* app-update veil: one of the four approved animated screens, picked at
-   random per update — fill / assemble / neon in the member's theme colour,
-   cards in all five theme colours on yellow. Nobody chooses. The same
-   community/tab/scroll comes back after the reload — no splash. */
+/* app-update veil: one of the three approved animated screens, picked at
+   random per update — fill / assemble / neon in the member's theme colour.
+   Nobody chooses. The same community/tab/scroll comes back after the
+   reload — no splash. */
 html.app-updating #splash{display:none}
 #appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
@@ -195,20 +195,16 @@ html[data-app-theme="rk-night"] #appUpdateVeil{--uv-theme:#7c3aed;--uv-dark:#5b2
 #appUpdateVeil.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s ease}
 html.app-updating #appUpdateVeil{opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #appUpdateVeil .uv-screen{position:absolute;inset:0;display:none;overflow:hidden;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center}
-html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,html[data-uv="2"] #appUpdateVeil .uv-s2,html[data-uv="3"] #appUpdateVeil .uv-s3{display:flex}
+html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,html[data-uv="2"] #appUpdateVeil .uv-s2{display:flex}
 #appUpdateVeil .uv-fill,#appUpdateVeil .uv-pieces{background:var(--uv-theme);font-family:Alexandria,sans-serif;color:#fff;gap:36px}
 #appUpdateVeil .uv-neon{background:#0b0710;font-family:'Readex Pro',sans-serif;gap:52px}
-#appUpdateVeil .uv-cards{background:#ffcf4a;font-family:'Baloo Bhaijaan 2',sans-serif;gap:56px}
 #appUpdateVeil .uv-svg{width:min(340px,87.2vw);height:auto;display:block}
 #appUpdateVeil .uv-neon .uv-svg{width:min(300px,76.9vw)}
 #appUpdateVeil .uv-txt{display:flex;flex-direction:column;align-items:center;gap:12px;position:relative;text-align:center}
 #appUpdateVeil .uv-t{margin:0;font-size:36px;font-weight:800;line-height:1.2}
-#appUpdateVeil .uv-neon .uv-t,#appUpdateVeil .uv-cards .uv-t{font-size:34px}
 #appUpdateVeil .uv-neon .uv-t{color:#fff;font-weight:700}
-#appUpdateVeil .uv-cards .uv-t{color:#1f1630}
 #appUpdateVeil .uv-s{margin:0;font-size:17px;line-height:1.4}
 #appUpdateVeil .uv-neon .uv-s{color:#8fd3ff}
-#appUpdateVeil .uv-cards .uv-s{color:#1f1630}
 @keyframes uvWave{from{transform:translate3d(0,0,0)}to{transform:translate3d(-160px,0,0)}}
 #appUpdateVeil .uv-wave{animation:uvWave 1.8s linear infinite}
 @keyframes uvP0{0%,0%{transform:translate3d(-90px,-110px,0) rotate(-35deg);opacity:0}8%{opacity:1}30%,85%{transform:none;opacity:1}100%{transform:translate3d(-90px,-110px,0) rotate(-35deg);opacity:0}}
@@ -226,21 +222,11 @@ html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,
    frame and froze on phones. The wide dim stroke underneath is the glow. */
 #appUpdateVeil .uv-neon svg>path{stroke:var(--uv-glow);opacity:.28}
 #appUpdateVeil .uv-neon-line{stroke-dasharray:100;animation:uvDraw 3s ease-in-out infinite}
-@keyframes uvDeck{0%,18%{transform:translate3d(0,0,0)}26%{transform:translate3d(250px,-20px,0) rotate(18deg)}33%,51%{transform:translate3d(-26px,-22px,0) rotate(-7deg)}66%,84%{transform:translate3d(26px,-12px,0) rotate(7deg)}100%{transform:translate3d(0,0,0)}}
-#appUpdateVeil .uv-deck{position:relative;width:min(220px,56.4vw);aspect-ratio:220/290}
-#appUpdateVeil .uv-card{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;border:4px solid #1f1630;border-radius:28px;display:flex;align-items:center;justify-content:center;animation:uvDeck 2.4s cubic-bezier(.4,0,.2,1) infinite;backface-visibility:hidden}
-#appUpdateVeil .uv-card img{width:68.2%;aspect-ratio:1;border-radius:34px;display:block}
-#appUpdateVeil .uv-card.c1{background:#2563eb;animation-delay:0s;transform:none;z-index:3}
-#appUpdateVeil .uv-card.c2{background:#d93b87;animation-delay:-.48s;transform:translate(-26px,-22px) rotate(-7deg);z-index:1}
-#appUpdateVeil .uv-card.c3{background:#a21caf;animation-delay:-.96s;transform:translate(26px,-12px) rotate(7deg);z-index:2}
-#appUpdateVeil .uv-card.c4{background:#e63b2e;animation-delay:-1.44s;transform:translate(-26px,-22px) rotate(-7deg);z-index:1}
-#appUpdateVeil .uv-card.c5{background:#7c3aed;animation-delay:-1.92s;transform:translate(26px,-12px) rotate(7deg);z-index:2}
 /* Animations run ONLY while the veil is actually up. The selected screen
    is display:flex even when the veil is hidden, so without this its loop
    burned GPU/CPU for the whole session and arrived mid-cycle/throttled. */
-#appUpdateVeil .uv-wave,#appUpdateVeil .uv-piece,#appUpdateVeil .uv-neon-line,#appUpdateVeil .uv-card{animation-play-state:paused}
-#appUpdateVeil.on .uv-wave,#appUpdateVeil.on .uv-piece,#appUpdateVeil.on .uv-neon-line,#appUpdateVeil.on .uv-card,
-html.app-updating #appUpdateVeil .uv-wave,html.app-updating #appUpdateVeil .uv-piece,html.app-updating #appUpdateVeil .uv-neon-line,html.app-updating #appUpdateVeil .uv-card{animation-play-state:running}
+#appUpdateVeil .uv-wave,#appUpdateVeil .uv-piece,#appUpdateVeil .uv-neon-line{animation-play-state:paused}
+html.app-updating #appUpdateVeil .uv-wave,html.app-updating #appUpdateVeil .uv-piece,html.app-updating #appUpdateVeil .uv-neon-line{animation-play-state:running}
 @media (prefers-reduced-motion:reduce){#appUpdateVeil{transition:none}#appUpdateVeil *{animation:none!important}}
 /* top bar */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
@@ -5329,7 +5315,6 @@ html[data-app-theme] #nav{background:#141b2e}
 <div class="uv-screen uv-s0 uv-fill" aria-hidden="true"><svg class="uv-svg" viewBox="0 0 350 360"><defs><clipPath id="uvRClip1"><path clip-rule="evenodd" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></clipPath></defs><path fill-rule="evenodd" fill="var(--uv-dark)" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/><g clip-path="url(#uvRClip1)"><path class="uv-wave" fill="#fff5fa" d="M0 190q40 -28 80 0t80 0t80 0t80 0t80 0t80 0V360H0Z"/></g></svg><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
 <div class="uv-screen uv-s1 uv-pieces" aria-hidden="true"><svg class="uv-svg" viewBox="0 0 350 360" style="overflow:visible"><defs><clipPath id="uvRClip2"><path clip-rule="evenodd" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></clipPath></defs><path fill-rule="evenodd" fill="var(--uv-dark)" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/><g class="uv-piece p0"><path d="M0 0H150L125 140L0 125Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p1"><path d="M150 0H350V100L205 135L125 140Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p2"><path d="M350 100V230L220 215L205 135Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p3"><path d="M0 125L125 140L205 135L220 215L150 250L0 230Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p4"><path d="M0 230L150 250L170 360H0Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g><g class="uv-piece p5"><path d="M150 250L220 215L350 230V360H170Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></g></svg><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
 <div class="uv-screen uv-s2 uv-neon" aria-hidden="true"><svg class="uv-svg" viewBox="20 0 310 360"><path d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-dim)" stroke-width="10" stroke-linejoin="round" pathLength="100"/><g class="uv-neon-glow"><path class="uv-neon-line" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-light)" stroke-width="10" stroke-linejoin="round" pathLength="100"/><path class="uv-neon-line" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z" fill="none" stroke="var(--uv-core)" stroke-width="3" stroke-linejoin="round" pathLength="100"/></g></svg><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
-<div class="uv-screen uv-s3 uv-cards" aria-hidden="true"><div class="uv-deck"><div class="uv-card c1"><img src="/ruckus-logo-blueviolet.webp" alt=""></div><div class="uv-card c2"><img src="/ruckus-logo-hotpink.webp" alt=""></div><div class="uv-card c3"><img src="/ruckus-logo-pink.webp" alt=""></div><div class="uv-card c4"><img src="/ruckus-logo-coral.webp" alt=""></div><div class="uv-card c5"><img src="/ruckus-logo-electric.webp" alt=""></div></div><div class="uv-txt"><h1 class="uv-t">جارٍ التحديث</h1><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
 </div>
 <div id="loadBar"></div>
 <div id="app"><div id="siteBanner" class="hidden" data-no-i18n></div><main id="view"></main>
@@ -6613,10 +6598,10 @@ let deferredInstall=null;
    place (same community/tab/scroll), no reinstall needed. */
 let appUpdateChecking=false,appUpdateLastCheck=0,appUpdateReloading=false;
 let appUpdateVeilShown=false,appUpdateTestTimer=0;
-/* One of the four update screens at random per update; the pick is kept in
+/* One of the three update screens at random per update; the pick is kept in
    sessionStorage so the same screen survives the reload into the new build. */
 function pickUpdateScreen(force){
-  const i=(typeof force==='number'&&force>=0&&force<4)?force:Math.floor(Math.random()*4);
+  const i=(typeof force==='number'&&force>=0&&force<3)?force:Math.floor(Math.random()*3);
   document.documentElement.dataset.uv=i;
   try{sessionStorage.setItem('saudimino-update-screen',String(i));}catch(e){}
   return i;
@@ -21240,33 +21225,112 @@ async function confirmDeleteAccount(){
 /* Private support desk: visible only to support-team rank holders (and
    developer accounts). Lists support-chat tickets; replies go to the
    support chat only, never by email. */
-let supportDeskTickets=[];
+let supportDeskTickets=[],supportDeskTab='all',supportDeskQuery='',supportDeskOpenId=0;
 async function openSupportDesk(){
-  openSheet(`<div style="padding:6px 2px"><h3 style="margin:4px 0 10px">${L('خانة الدعم الفني','Support desk','Panel de soporte')}</h3><p class="muted">${L('جارٍ التحميل…','Loading…','Cargando…')}</p></div>`);
+  supportDeskOpenId=0;
+  openSheet(`<div style="padding:6px 2px"><h3 style="margin:4px 0 10px">${L('طلبات الدعم الفني','Support requests','Solicitudes de soporte')}</h3><p class="muted">${L('جارٍ التحميل…','Loading…','Cargando…')}</p></div>`);
   try{const d=await api('/api/support-desk');supportDeskTickets=d.tickets||[];renderSupportDesk();}
   catch(e){toast(e.message||'صار خطأ');}
 }
+function sdIsNew(t){return t.status!=='closed'&&!t.claimedBy&&t.status!=='replied';}
+function sdIsOpen(t){return t.status!=='closed'&&!sdIsNew(t);}
+function sdStatusChip(t){
+  if(t.status==='closed')return `<span class="chip" style="background:#dcfce7;color:#166534">${L('منتهية','Closed','Cerrada')}</span>`;
+  if(sdIsNew(t))return `<span class="chip" style="background:#ede9fe;color:#6d28d9">${L('جديد','New','Nueva')}</span>`;
+  return `<span class="chip" style="background:#fef3c7;color:#92400e">${L('قيد المعالجة','In progress','En curso')}</span>`;
+}
+function sdAvatar(t){
+  const u=t.user||{};const initial=esc((u.name||'؟').trim().charAt(0)||'؟');
+  return u.avatar?`<img src="${esc(u.avatar)}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none">`
+    :`<span style="width:44px;height:44px;border-radius:50%;background:#ec4899;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:none">${initial}</span>`;
+}
+function sdWhen(ts){
+  const mins=Math.max(0,Math.round((Date.now()-ts)/60000));
+  if(mins<1)return L('الآن','now','ahora');
+  if(mins<60)return L('قبل '+mins+' دقيقة',mins+'m ago','hace '+mins+' min');
+  const h=Math.round(mins/60); if(h<24)return L('قبل '+h+' ساعة',h+'h ago','hace '+h+' h');
+  return new Date(ts).toLocaleDateString();
+}
 function renderSupportDesk(){
-  const rows=supportDeskTickets.map(t=>{
-    const closed=t.status==='closed';
-    return `<div style="border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827;text-align:start">
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b dir="ltr">${esc(t.code)}</b>
-      <span class="chip" style="${closed?'background:#dcfce7;color:#166534':'background:#fef3c7;color:#92400e'}">${closed?L('تم الحل','Resolved','Resuelto'):t.status==='replied'?L('تم الرد','Replied','Respondido'):L('قيد الانتظار','Waiting','En espera')}</span></div>
-      <div style="font-weight:800;margin-top:6px">${esc(t.title||'')}</div>
-      <div class="muted" style="font-size:12px">${t.user?esc(t.user.name)+' <span dir="ltr">'+esc(t.user.username)+'</span>':''} · ${new Date(t.createdAt).toLocaleString()}</div>
-      <div style="white-space:pre-wrap;margin-top:8px;font-size:13px;max-height:180px;overflow:auto">${esc(t.details||'')}</div>
-      ${t.reply?`<div style="white-space:pre-wrap;margin-top:8px;font-size:13px;background:#f0fdf4;border-radius:8px;padding:8px"><b>${L('آخر رد','Last reply','Última respuesta')}${t.repliedByName?' — '+esc(t.repliedByName):''}:</b> ${esc(t.reply)}</div>`:''}
-      ${closed?'':`<textarea id="sdReply-${t.id}" rows="2" placeholder="${L('اكتب الرد… يوصل لشات الدعم بس','Write the reply… goes to the support chat only','Escribe la respuesta… va solo al chat de soporte')}" style="width:100%;margin-top:10px;border:1px solid #d1d5db;border-radius:8px;padding:8px;font-family:inherit"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button type="button" class="btn" style="flex:1;background:#16a34a;color:#fff;border-radius:8px;padding:10px;font-weight:900" onclick="supportDeskReply(${t.id},false)">${L('رد بالشات','Reply in chat','Responder en el chat')}</button>
-        <button type="button" class="btn" style="flex:1;background:#e5e7eb;color:#111827;border-radius:8px;padding:10px;font-weight:900" onclick="supportDeskReply(${t.id},true)">${L('تم الحل — إغلاق','Resolved — close','Resuelto — cerrar')}</button>
-      </div>`}
-    </div>`;}).join('');
-  openSheet(`<div style="padding:6px 2px;max-height:78vh;overflow:auto">
-    <h3 style="margin:4px 0 4px">${L('خانة الدعم الفني','Support desk','Panel de soporte')}</h3>
-    <p class="muted" style="margin:0 0 6px">${L('طلبات الدعم الحقيقي من شات الدعم الفني. الرد يوصل للشات بس، بدون إيميل.','Real-support requests from the support chat. Replies go to the chat only, no email.','Solicitudes reales del chat de soporte. Las respuestas van solo al chat, sin correo.')}</p>
-    ${rows||`<p class="muted" style="text-align:center;padding:24px 0">${L('ما فيه طلبات دعم بعد.','No support requests yet.','Aún no hay solicitudes.')}</p>`}
+  if(supportDeskOpenId)return renderSupportDeskDetail();
+  const today=new Date();today.setHours(0,0,0,0);
+  const nNew=supportDeskTickets.filter(sdIsNew).length;
+  const nOpen=supportDeskTickets.filter(sdIsOpen).length;
+  const nDone=supportDeskTickets.filter(t=>t.status==='closed'&&(t.updatedAt||0)>=today.getTime()).length;
+  const q=supportDeskQuery.trim().toLowerCase();
+  const list=supportDeskTickets.filter(t=>{
+    if(supportDeskTab==='new'&&!sdIsNew(t))return false;
+    if(supportDeskTab==='open'&&!sdIsOpen(t))return false;
+    if(supportDeskTab==='closed'&&t.status!=='closed')return false;
+    if(q&&!((t.code||'')+' '+((t.user&&t.user.username)||'')+' '+((t.user&&t.user.name)||'')+' '+(t.title||'')).toLowerCase().includes(q))return false;
+    return true;
+  });
+  const tab=(id,label)=>`<button type="button" onclick="supportDeskTab='${id}';renderSupportDesk()" style="border:1px solid ${supportDeskTab===id?'#7c3aed':'#e5e7eb'};background:${supportDeskTab===id?'#7c3aed':'#fff'};color:${supportDeskTab===id?'#fff':'#111827'};border-radius:8px;padding:7px 14px;font-weight:900;font-family:inherit">${label}</button>`;
+  const counter=(n,label,color)=>`<div style="flex:1;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;text-align:center"><div style="font-size:24px;font-weight:900;color:${color}">${n}</div><div class="muted" style="font-size:12px">${label}</div></div>`;
+  const rows=list.map(t=>`<div style="border:1px solid ${sdIsNew(t)?'#7c3aed':'#e5e7eb'};border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827;text-align:start">
+      <div style="display:flex;gap:10px;align-items:flex-start">${sdAvatar(t)}
+        <div style="flex:1;min-width:0"><div style="font-weight:900">${t.user?esc(t.user.name):''}</div>
+        <div class="muted" style="font-size:12px" dir="ltr">${t.user?esc(t.user.username):''}</div></div>
+        ${sdStatusChip(t)}</div>
+      <div style="margin-top:8px;font-size:14px">${esc(t.title||'')}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px"><span dir="ltr" style="color:#6d28d9;font-weight:800">${esc(t.code)}</span> · ${sdWhen(t.createdAt)}</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        ${t.status==='closed'
+          ?`<button type="button" onclick="supportDeskOpenId=${t.id};renderSupportDesk()" style="flex:1;border:1px solid #7c3aed;background:#fff;color:#6d28d9;border-radius:8px;padding:9px;font-weight:900;font-family:inherit">${L('فتح الطلب','Open request','Abrir')}</button>`
+          :t.claimedBy
+            ?`<button type="button" onclick="supportDeskOpenId=${t.id};renderSupportDesk()" style="flex:1;border:1px solid #7c3aed;background:#fff;color:#6d28d9;border-radius:8px;padding:9px;font-weight:900;font-family:inherit">${L('مع: '+esc(t.claimedByName||'')+' — الدعم','With: '+esc(t.claimedByName||''),'Con: '+esc(t.claimedByName||''))}</button>`
+            :`<button type="button" onclick="supportDeskClaim(${t.id})" style="flex:1;border:0;background:#7c3aed;color:#fff;border-radius:8px;padding:9px;font-weight:900;font-family:inherit">${L('استلام الطلب','Claim request','Tomar')}</button>
+              <button type="button" onclick="supportDeskOpenId=${t.id};renderSupportDesk()" style="border:1px solid #e5e7eb;background:#fff;color:#111827;border-radius:8px;padding:9px 14px;font-weight:900;font-family:inherit">${L('فتح','Open','Abrir')}</button>`}
+      </div></div>`).join('');
+  openSheet(`<div style="padding:6px 2px;max-height:80vh;overflow:auto">
+    <h3 style="margin:4px 0 2px">${L('طلبات الدعم الفني','Support requests','Solicitudes de soporte')}</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12px">${L('تظهر لأصحاب رتبة الدعم فقط','Support-team rank only','Solo equipo de soporte')}</p>
+    <div style="display:flex;gap:8px">${counter(nNew,L('جديد','New','Nuevas'),'#7c3aed')}${counter(nOpen,L('قيد المعالجة','In progress','En curso'),'#d97706')}${counter(nDone,L('تم حلها اليوم','Resolved today','Resueltas hoy'),'#16a34a')}</div>
+    <div style="display:flex;gap:6px;margin:12px 0;flex-wrap:wrap">${tab('all',L('الكل','All','Todas'))}${tab('new',L('جديدة','New','Nuevas'))}${tab('open',L('قيد المعالجة','In progress','En curso'))}${tab('closed',L('منتهية','Closed','Cerradas'))}</div>
+    <input value="${esc(supportDeskQuery)}" oninput="supportDeskQuery=this.value;renderSupportDesk();const el=document.getElementById('sdSearch');el.focus();el.setSelectionRange(el.value.length,el.value.length)" id="sdSearch" placeholder="${L('ابحث برقم الطلب أو اليوزر','Search by code or username','Buscar por código o usuario')}" style="width:100%;border:1px solid #d1d5db;border-radius:8px;padding:10px;font-family:inherit;box-sizing:border-box">
+    ${rows||`<p class="muted" style="text-align:center;padding:24px 0">${L('ما فيه طلبات هنا.','No requests here.','Sin solicitudes.')}</p>`}
+    <div style="background:#dcfce7;color:#166534;border-radius:8px;padding:10px;text-align:center;font-weight:800;font-size:13px;margin-top:6px">${L('الرد يوصل داخل شات الدعم فقط — بدون إيميل','Replies go to the support chat only — no email','Respuesta solo en el chat — sin correo')}</div>
   </div>`);
+}
+function renderSupportDeskDetail(){
+  const t=supportDeskTickets.find(x=>x.id===supportDeskOpenId);
+  if(!t){supportDeskOpenId=0;return renderSupportDesk();}
+  const closed=t.status==='closed';
+  openSheet(`<div style="padding:6px 2px;max-height:80vh;overflow:auto;color:#111827">
+    <div style="display:flex;align-items:center;gap:8px">
+      <button type="button" onclick="supportDeskOpenId=0;renderSupportDesk()" style="border:0;background:none;font-size:22px;font-weight:900;color:#111827">${lang==='ar'?'›':'‹'}</button>
+      <div style="flex:1"><h3 style="margin:0">${L('طلب','Request','Solicitud')} <span dir="ltr">${esc(t.code)}</span></h3>
+      <div class="muted" style="font-size:12px">${t.user?esc(t.user.name):''} · ${sdWhen(t.createdAt)}</div></div>${sdStatusChip(t)}</div>
+    ${closed?'':t.claimedBy
+      ?`<div style="background:#ede9fe;border:1px solid #ddd6fe;border-radius:8px;padding:12px;margin:12px 0"><b>${L('مع: '+esc(t.claimedByName||'')+' — الدعم','With: '+esc(t.claimedByName||''),'Con: '+esc(t.claimedByName||''))}</b></div>`
+      :`<div style="background:#ede9fe;border:1px solid #ddd6fe;border-radius:8px;padding:12px;margin:12px 0;display:flex;gap:10px;align-items:center">
+          <div style="flex:1"><b>${L('طلب جديد — لم يستلمه أحد بعد','New request — unclaimed','Nueva — sin asignar')}</b>
+          <div class="muted" style="font-size:12px">${L('أول من يستلمه يصير مسؤولًا عنه','First to claim owns it','Quien lo tome es responsable')}</div></div>
+          <button type="button" onclick="supportDeskClaim(${t.id})" style="border:0;background:#7c3aed;color:#fff;border-radius:8px;padding:10px 14px;font-weight:900;font-family:inherit">${L('استلام الطلب','Claim','Tomar')}</button></div>`}
+    <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:12px 0">
+      <b>${L('ملخص محادثة البوت','Bot conversation summary','Resumen del bot')}</b>
+      <div class="muted" style="font-size:12px">${L('وصل مع الطلب تلقائيًا','Attached automatically','Adjunto automático')}</div>
+      <div style="white-space:pre-wrap;margin-top:8px;font-size:13px;max-height:240px;overflow:auto">${esc(t.details||t.title||'')}</div>
+    </div>
+    ${t.reply?`<div style="white-space:pre-wrap;background:#f0fdf4;border-radius:8px;padding:12px;font-size:13px;margin:12px 0"><b>${L('آخر رد','Last reply','Última respuesta')}${t.repliedByName?' — '+esc(t.repliedByName):''}:</b> ${esc(t.reply)}</div>`:''}
+    ${closed?`<p class="muted" style="text-align:center">${L('الطلب منتهي وانحذف محتوى جلسته من الشات.','Closed; session content was deleted from the chat.','Cerrada; contenido eliminado.')}</p>`
+    :`<textarea id="sdReply-${t.id}" rows="3" placeholder="${L('اكتب ردك هنا…','Write your reply…','Escribe tu respuesta…')}" style="width:100%;border:1px solid #d1d5db;border-radius:8px;padding:10px;font-family:inherit;box-sizing:border-box"></textarea>
+      <div class="muted" style="font-size:12px;margin:4px 0 10px">${L('سيصل للعضو داخل شات الدعم نفسه','Goes to the member in the support chat','Llega en el chat de soporte')}</div>
+      <div style="display:flex;gap:8px">
+        <button type="button" onclick="supportDeskReply(${t.id},false)" style="flex:1;border:0;background:#7c3aed;color:#fff;border-radius:8px;padding:12px;font-weight:900;font-family:inherit">${L('إرسال الرد','Send reply','Enviar')}</button>
+        <button type="button" onclick="supportDeskReply(${t.id},true)" style="flex:1;border:1px solid #16a34a;background:#fff;color:#16a34a;border-radius:8px;padding:12px;font-weight:900;font-family:inherit">${L('تم الحل — إنهاء','Resolved — end','Resuelto')}</button>
+      </div>
+      <div style="background:#dcfce7;color:#166534;border-radius:8px;padding:10px;text-align:center;font-weight:800;font-size:13px;margin-top:10px">${L('لا يُرسل أي إيميل للعضو، وبعد الإنهاء ينحذف محتوى الجلسة من الشات','No email is sent; ending deletes the session content from the chat','Sin correo; al cerrar se borra el contenido')}</div>`}
+  </div>`);
+}
+async function supportDeskClaim(id){
+  try{
+    const d=await post('/api/support-desk/claim',{id});
+    const i=supportDeskTickets.findIndex(t=>t.id===id);
+    if(i>=0)supportDeskTickets[i]=d.ticket;
+    supportDeskOpenId=id;renderSupportDesk();
+    toast(L('استلمت الطلب ✓','Request claimed ✓','Solicitud tomada ✓'));
+  }catch(e){toast(e.message||'صار خطأ');}
 }
 async function supportDeskReply(id,close){
   const el=document.getElementById('sdReply-'+id);
@@ -21276,8 +21340,9 @@ async function supportDeskReply(id,close){
     const d=await post('/api/support-desk/reply',{id,reply,status:close?'closed':undefined});
     const i=supportDeskTickets.findIndex(t=>t.id===id);
     if(i>=0)supportDeskTickets[i]=d.ticket;
+    if(close)supportDeskOpenId=0;
     renderSupportDesk();
-    toast(close?L('انقفل الطلب ✓','Request closed ✓','Solicitud cerrada ✓'):L('وصل الرد للشات ✓','Reply sent to the chat ✓','Respuesta enviada al chat ✓'));
+    toast(close?L('انقفل الطلب وانحذف محتوى الجلسة ✓','Closed and session content deleted ✓','Cerrada y contenido eliminado ✓'):L('وصل الرد للشات ✓','Reply sent to the chat ✓','Respuesta enviada al chat ✓'));
   }catch(e){toast(e.message||'صار خطأ');}
 }
 function globalProfileMenu(uid){
