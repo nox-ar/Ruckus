@@ -1734,10 +1734,9 @@ function applyNoxNeonFramesCoordinator20261224(){
   if(!u)return;
   for(const c of state.communities.filter(x=>x.official)){
     let m=state.memberships.find(x=>x.userId===u.id&&x.communityId===c.id);
-    if(!m){m={userId:u.id,communityId:c.id,role:'leader',rep:0,checkins:[],status:'active',
+    if(!m){m={userId:u.id,communityId:c.id,role:'member',rep:0,checkins:[],status:'active',
       mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()};state.memberships.push(m);}
     if(m.status==='left'){m.status='active';m.leftAt=0;}
-    if(m.role!=='agent')m.role='leader';
     m.coordinator=true;
   }
   state.grants.noxNeonFramesCoordinator20261224At=now();
@@ -1757,14 +1756,23 @@ function applyOliCoordinatorAr20261224(){
   if(!(m&&m.coordinator&&isActiveMembership(m))){
     const count=state.memberships.filter(x=>x.communityId===c.id&&x.coordinator&&isActiveMembership(x)).length;
     if(count>=2)return; // cap full; retry next boot after owner frees a slot
-    if(!m){m={userId:u.id,communityId:c.id,role:'leader',rep:0,checkins:[],status:'active',
+    if(!m){m={userId:u.id,communityId:c.id,role:'member',rep:0,checkins:[],status:'active',
       mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()};state.memberships.push(m);}
     if(m.status==='left'){m.status='active';m.leftAt=0;}
-    if(m.role!=='agent')m.role='leader';
     m.coordinator=true;
   }
   state.grants.oliCoordinatorAr20261224At=now();
   console.log('Granted @mooninoni0 Coordinator AR');
+}
+
+function applyCoordinatorNoLeader20261224(){
+  // Owner 2026-12-24: Coordinator does not come with the Leader title.
+  // Existing holders who were auto-made leader lose that role (powers
+  // stay via isLeader/isMod). One-time, grant-flagged.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.coordinatorNoLeader20261224At)return;
+  for(const m of state.memberships)if(m.coordinator&&m.role==='leader')m.role='member';
+  state.grants.coordinatorNoLeader20261224At=now();
 }
 
 function applyNoxAppBadge20261224(){
@@ -1828,7 +1836,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -2936,8 +2944,11 @@ const roleRank=r=>ROLE_RANK[r]??0;
 const isAgent=(uid,cid)=>roleOf(uid,cid)==='agent';
 // isLeader means leader-or-agent: every leader power also belongs to the
 // community agent. Exact-role checks use roleOf()/isAgent() directly.
-const isLeader=(uid,cid)=>['agent','leader'].includes(roleOf(uid,cid));
-const isMod=(uid,cid)=>['agent','leader','curator'].includes(roleOf(uid,cid));
+const isCoordinator=(uid,cid)=>{const m=memberOf(uid,cid);return !!(isActiveMembership(m)&&m.coordinator);};
+// Coordinator is its own rank: leader POWERS, but never the Leader title
+// (owner 2026-12-24: «القيادة ما تجي مع لقب المشرف Coordinator»).
+const isLeader=(uid,cid)=>['agent','leader'].includes(roleOf(uid,cid))||isCoordinator(uid,cid);
+const isMod=(uid,cid)=>['agent','leader','curator'].includes(roleOf(uid,cid))||isCoordinator(uid,cid);
 const isMuted=m=>!!m&&(+m.mutedUntil||0)>now();
 // Donation coin visibility is per community membership (default shown).
 // The global profile shows the coin only if it is enabled in at least
@@ -3752,7 +3763,7 @@ function memberView(m,meId){
     nameStyle:(reset||bannedGuest)?'':u.nameStyle,effect:(reset||bannedGuest)?'':(u.effect||''),badges:bannedGuest?[]:(reset?(m.badges||[]):u.badges),
     gallery:(reset||hideAvatar||hideBg||bannedGuest)?[]:u.gallery,tint:reset?!!m.tint:u.tint,
     online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:state.memberships.filter(x=>x.invitedBy===u.id).length,inviteCountVisible:u.inviteCountVisible!==false,
-    role:m.role,coordinator:coordinatorLabel(m)||coordinatorLabelsFor(u.id)[0]||'',coordinators:coordinatorLabelsFor(u.id,m.communityId),appBadge:!!u.appBadge,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
+    role:m.role,coordinator:coordinatorLabel(m)||coordinatorLabelsFor(u.id)[0]||'',coordinators:coordinatorLabelsFor(u.id,m.communityId),coordinatorHere:!!coordinatorLabel(m),appBadge:!!u.appBadge,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:bannedGuest?'':m.bio,titleLocal:bannedGuest?'':m.title,titles:(reset||bannedGuest)?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset&&!bannedGuest,featuredUntil:isFeaturedMember(m)&&!reset&&!bannedGuest?+m.featuredUntil:0,musicLocal:bannedGuest?'':(m.music||''),profileSong:bannedGuest?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:bannedGuest?{text:'',color:'#ffffff'}:m.note,bgLocal:(hideBg||bannedGuest)?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:bannedGuest?[]:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',banCategory:(meId===u.id||isMod(meId,m.communityId))?(m.banCategory||''):undefined,banNote:(meId===u.id||isMod(meId,m.communityId))?(m.banNote||''):undefined,mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
@@ -3762,8 +3773,8 @@ function memberView(m,meId){
    join date and follow state only — never coins/email/gallery. */
 function slimMemberListView(m,meId,extra={}){
   const v=memberView(m,meId);if(!v)return null;
-  const {id,name,localName,username,officialAccount,blueCheck,appBadge,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator,coordinators,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
-  return {id,name,localName,username,officialAccount:!!officialAccount,blueCheck:!!blueCheck,appBadge:!!appBadge,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator:coordinator||'',coordinators:coordinators||[],joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
+  const {id,name,localName,username,officialAccount,blueCheck,appBadge,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator,coordinators,coordinatorHere,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset}=v;
+  return {id,name,localName,username,officialAccount:!!officialAccount,blueCheck:!!blueCheck,appBadge:!!appBadge,avatar,color,accent,accentLocal,frame,frameLocal,nameStyle,effect,plus,online,level,role,coordinator:coordinator||'',coordinators:coordinators||[],coordinatorHere:!!coordinatorHere,joinedAt,note,noteLocal,isFollowing,isFollower,left,status,roleBadgeVisible,roleBadgeColors,isTestBot,profileReset,...extra};
 }
 /* «كل الأعضاء» page order (owner-approved preview): leaders first
    (agent merged in, always first), then curators, then forum members
@@ -3772,7 +3783,7 @@ function groupedMembers(memberships,meId,extraOf){
   const rows=memberships.map(m=>slimMemberListView(m,meId,extraOf?extraOf(m):{})).filter(Boolean);
   const asc=(a,b)=>(a.joinedAt||0)-(b.joinedAt||0)||a.id-b.id;
   const desc=(a,b)=>(b.joinedAt||0)-(a.joinedAt||0)||b.id-a.id;
-  return {leaders:rows.filter(r=>r.role==='agent'||r.role==='leader').sort((a,b)=>((a.role==='agent'?0:1)-(b.role==='agent'?0:1))||asc(a,b)),
+  return {leaders:rows.filter(r=>r.role==='agent'||r.role==='leader'||r.coordinatorHere).sort((a,b)=>((a.role==='agent'?0:1)-(b.role==='agent'?0:1))||asc(a,b)),
     curators:rows.filter(r=>r.role==='curator').sort(asc),
     members:rows.filter(r=>!['agent','leader','curator'].includes(r.role)).sort(desc),
     total:rows.length,recent:rows.slice().sort(desc).slice(0,50)};
@@ -3795,7 +3806,7 @@ function communityView(c,meId){
   // themselves) — no member avatars are sent for the card.
   const onlineMembers=members.filter(x=>isActiveMembership(x)&&presenceOnlineInCommunity(userById(x.userId),meId,c.id));
   const {walletCoins:_wc,donationLedger:_dl,peakMilestones:_pm,appeals:_ap,broadcasts:_bc,...pub}=c;
-  return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),
+  return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),myCoordinator:!!(isActiveMembership(m)&&m.coordinator&&c.official),
     banned:!!m&&m.status==='banned',
     // Community preview before joining: a signed-in non-member may look
     // inside (posts, chat list, wiki) without joining, unless the
@@ -6920,7 +6931,7 @@ async function redisCmd(cmd){
           if(count>=2)return send(res,400,{error:'الحد مسؤولان Coordinator لكل مجتمع رسمي — شيل واحد أولًا'});
           if(!m){m={userId:target.id,communityId:c.id,role:'leader',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()};state.memberships.push(m);}
           if(m.status==='left'){m.status='active';m.leftAt=0;}
-          m.coordinator=true;if(m.role!=='agent')m.role='leader';m.pendingRoleOffer=null;
+          m.coordinator=true;m.pendingRoleOffer=null;
         }else{
           if(!m||!m.coordinator)return send(res,400,{error:'مو Coordinator '+code.toUpperCase()+' أصلًا'});
           m.coordinator=false;
@@ -8851,7 +8862,7 @@ async function redisCmd(cmd){
       const grouped=groupedMembers(
         state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)&&!eitherBlocked(me.id,m.userId)),
         me.id,()=>({communityId:c.id,communityName:c.name}));
-      return send(res,200,{...grouped,community:{id:c.id,name:c.name,slug:c.slug||'',invitePermission:c.invitePermission||'anyone',myRole:isActiveMembership(mine)?mine.role:null}});
+      return send(res,200,{...grouped,community:{id:c.id,name:c.name,slug:c.slug||'',invitePermission:c.invitePermission||'anyone',myRole:isActiveMembership(mine)?mine.role:null,myCoordinator:!!(isActiveMembership(mine)&&mine.coordinator&&c.official)}});
     }
     if(sub==='leaderboard'&&method==='GET'){
       if(needAuth())return;
@@ -9459,14 +9470,14 @@ async function redisCmd(cmd){
       if(target.userId===me.id)return send(res,400,{error:'ما تقدر تغيّر دورك بنفسك هنا'});
       if(body.role==='coordinator'||body.role==='coordinator-off'){
         // Coordinator rank: official forums only, max two, agent grants.
-        // Powers = leader powers (role becomes leader, agent untouched).
+        // Powers = leader powers via isLeader/isMod; the Leader title itself is NOT granted.
         if(!c.official)return send(res,400,{error:'رتبة Coordinator للمجتمعات الرسمية فقط'});
         if(!isAgent(me.id,c.id))return send(res,403,{error:'تعيين Coordinator لوكيل المجتمع فقط'});
         if(body.role==='coordinator'){
           if(target.coordinator)return send(res,400,{error:'هو Coordinator أصلًا'});
           const count=state.memberships.filter(x=>x.communityId===c.id&&x.coordinator&&isActiveMembership(x)).length;
           if(count>=2)return send(res,400,{error:'الحد مسؤولان Coordinator لكل مجتمع رسمي'});
-          target.coordinator=true;if(target.role!=='agent')target.role='leader';target.pendingRoleOffer=null;
+          target.coordinator=true;target.pendingRoleOffer=null;
           notify(target.userId,'role','صارت عندك رتبة Coordinator في '+c.name,'',c.id);
           logAudit(c.id,me.id,'role-coordinator','user',target.userId,clean(body.reason,300)||'Coordinator');
         }else{
@@ -9494,7 +9505,7 @@ async function redisCmd(cmd){
         logAudit(c.id,me.id,'role-offer-'+body.role,'user',target.userId,(clean(body.reason,300)||(before+' ← '+body.role+' (عرض)')));
         save(); return send(res,200,{offer:true,member:memberView(target,me.id)});
       }
-      target.role=body.role;target.pendingRoleOffer=null;if(body.role!=='leader')target.coordinator=false;
+      target.role=body.role;target.pendingRoleOffer=null;
       notify(target.userId,'role','صار دورك '+labels[body.role]+' في '+c.name,'',c.id);
       logAudit(c.id,me.id,'role-'+body.role,'user',target.userId,(clean(body.reason,300)||(before+' ← '+body.role)));
       save(); return send(res,200,{member:memberView(target,me.id)});
