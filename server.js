@@ -1790,7 +1790,7 @@ async function persistState(){
       if(hash===lastPersistedHash)continue; // heartbeat-only: nothing changed
       if(pool) await pool.query('UPDATE app_state SET data=$1 WHERE id=1',[json]);
       else await fs.promises.writeFile(DATA_FILE,json);
-      lastPersistedHash=hash;
+      lastPersistedHash=hash; scheduleAlgoliaSync();
     }while(persistAgain);
   }finally{ persisting=false; }
 }
@@ -6260,7 +6260,7 @@ async function api(req,res,url){
   }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled()},{'Cache-Control':'no-store'});
   }
   if(route==='pixabay'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
@@ -7369,6 +7369,18 @@ async function redisCmd(cmd){
     if(needAuth())return;
     me.pushPrefs=sanitizePushPrefs({...sanitizePushPrefs(me.pushPrefs),...(body.prefs||{})});
     await persistNow();return send(res,200,{ok:true,prefs:me.pushPrefs});
+  }
+
+  if(route==='search/config'&&method==='GET'){
+    if(!algoliaEnabled())return send(res,200,{enabled:false});
+    return send(res,200,{enabled:true,appId:ALGOLIA_APP_ID,apiKey:algoliaSecuredKey(me),communitiesIndex:ALGOLIA_COMMUNITIES,usersIndex:ALGOLIA_USERS,host:algoliaHost()});
+  }
+  if(route==='search/hydrate'&&method==='GET'){
+    const ids=k=>String(url.searchParams.get(k)||'').split(',').map(Number).filter(Boolean).slice(0,30);
+    const cids=ids('communityIds'),uids=ids('userIds');
+    return send(res,200,{
+      communities:cids.map(id=>state.communities.find(c=>c.id===id)).filter(c=>c&&canSeeCommunity(c,me&&me.id)&&inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&activeMember(me.id,c.id)))).map(c=>communityView(c,me&&me.id)),
+      users:uids.map(id=>userById(id)).filter(u=>u&&!u.isTestBot&&userSection(u)===userSection(me)).map(u=>publicUser(u,me&&me.id)),posts:[]});
   }
   if(route==='search'&&method==='GET'){
     const q=clean(url.searchParams.get('q'),60).toLowerCase();
@@ -11415,6 +11427,62 @@ function liveView(s,meId){
       return {...m,author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId)};})};
 }
 
+
+/* Algolia search (communities + members). Admin key stays in Render
+   (ALGOLIA_ADMIN_KEY); browsers only get a short-lived secured key
+   derived from ALGOLIA_SEARCH_KEY with section + visibility filters.
+   Without keys everything falls back to the local search below. */
+const ALGOLIA_APP_ID=process.env.ALGOLIA_APP_ID||'QYZV65C6EJ';
+const ALGOLIA_ADMIN_KEY=process.env.ALGOLIA_ADMIN_KEY||'';
+const ALGOLIA_SEARCH_KEY=process.env.ALGOLIA_SEARCH_KEY||'';
+const ALGOLIA_COMMUNITIES=process.env.ALGOLIA_COMMUNITIES_INDEX||'ruckus_communities';
+const ALGOLIA_USERS=process.env.ALGOLIA_USERS_INDEX||'ruckus_users';
+const algoliaEnabled=()=>!!(ALGOLIA_APP_ID&&ALGOLIA_ADMIN_KEY&&ALGOLIA_SEARCH_KEY);
+function algoliaHost(){return process.env.ALGOLIA_HOST||('https://'+ALGOLIA_APP_ID.toLowerCase()+'-dsn.algolia.net');}
+async function algoliaReq(path,method='GET',body=null,key=ALGOLIA_ADMIN_KEY){
+  const r=await fetch(algoliaHost()+path,{method,headers:{'X-Algolia-API-Key':key,'X-Algolia-Application-Id':ALGOLIA_APP_ID,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(5000)});
+  if(!r.ok)throw new Error('algolia '+r.status);
+  return r.json().catch(()=>({}));
+}
+function algoliaCommunityRecord(c){
+  const memberIds=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>m.userId);
+  const visible=!c.archived&&c.searchable!==false&&!isHiddenFromNonMembers(c);
+  return {objectID:String(c.id),id:c.id,name:c.name||'',tagline:c.tagline||'',slug:c.slug||'',topics:c.topics||[],category:c.category||'',section:communitySection(c),visibility:visible?'public':'members',memberIds,archived:!!c.archived};
+}
+function algoliaUserRecord(u){return {objectID:String(u.id),id:u.id,name:u.name||'',username:u.username||'',section:userSection(u),visibility:'public',memberIds:[],createdAt:+u.createdAt||0};}
+let algoliaSyncTimer=null,algoliaSyncing=false,algoliaAgain=false,algoliaLastHash='';
+function scheduleAlgoliaSync(delay=1500){
+  if(!algoliaEnabled()||!storeReady)return;
+  clearTimeout(algoliaSyncTimer);algoliaSyncTimer=setTimeout(()=>syncAlgolia().catch(e=>console.error('algolia sync:',e.message)),delay);
+}
+async function syncAlgolia(force=false){
+  if(!algoliaEnabled()||!storeReady)return false;
+  if(algoliaSyncing){algoliaAgain=true;return false;}
+  const communities=state.communities.map(algoliaCommunityRecord);
+  const users=state.users.filter(u=>!u.isTestBot&&!u.deletedAt).map(algoliaUserRecord);
+  const hash=crypto.createHash('sha256').update(JSON.stringify([communities,users])).digest('hex');
+  if(!force&&hash===algoliaLastHash)return true;
+  algoliaSyncing=true;
+  try{
+    for(const [index,records,attrs] of [[ALGOLIA_COMMUNITIES,communities,['name','slug','tagline','topics','category']],[ALGOLIA_USERS,users,['name','username']]]){
+      await algoliaReq('/1/indexes/'+encodeURIComponent(index)+'/settings','PUT',{searchableAttributes:attrs,attributesForFaceting:['filterOnly(section)','filterOnly(visibility)','filterOnly(memberIds)'],customRanking:['desc(createdAt)']});
+      // replaceAllObjects via batch clear+add in chunks (small data set)
+      const reqs=[{action:'clear'},...records.map(body=>({action:'addObject',body}))];
+      for(let i=0;i<reqs.length;i+=500)
+        await algoliaReq('/1/indexes/'+encodeURIComponent(index)+'/batch','POST',{requests:reqs.slice(i,i+500)});
+    }
+    algoliaLastHash=hash;return true;
+  }finally{algoliaSyncing=false;if(algoliaAgain){algoliaAgain=false;scheduleAlgoliaSync(500);}}
+}
+function algoliaSecuredKey(me){
+  const section=userSection(me);
+  const filters='section:'+section+' AND (visibility:public'+(me?' OR memberIds:'+me.id:'')+')';
+  const params=new URLSearchParams({filters,restrictIndices:ALGOLIA_COMMUNITIES+','+ALGOLIA_USERS,validUntil:String(Math.floor(Date.now()/1000)+3600)});
+  params.sort();const qs=params.toString();
+  const hmac=crypto.createHmac('sha256',ALGOLIA_SEARCH_KEY).update(qs).digest('hex');
+  return Buffer.from(hmac+qs).toString('base64');
+}
+
 // ---------- privacy page (/privacy) ----------
 // Standalone Arabic/English page for the Google OAuth consent screen
 // (Homepage: https://saudimino.onrender.com — Privacy policy:
@@ -11422,7 +11490,7 @@ function liveView(s,meId){
 function privacyPage(lang){
   const en=lang==='en';
   const t=en?{
-    title:'Privacy Policy — Ruckus',h:'Privacy Policy',updated:'Last updated: 23 December 2026',
+    title:'Privacy Policy — Ruckus',h:'Privacy Policy',updated:'Last updated: 24 December 2026',
     intro:'Saudimino is a communities app. This page explains, simply and honestly, what data we store and why.',
     sections:[
       ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
@@ -11431,6 +11499,7 @@ function privacyPage(lang){
       ['Signup protection (Cloudflare Turnstile)','When enabled, creating an account with email uses Cloudflare Turnstile to tell people apart from automated signups. Cloudflare receives the verification token and technical signals needed for that check; we only receive a pass/fail result and do not use it for advertising.'],
       ['Visit analytics (Cloudflare Web Analytics)','We use Cloudflare Web Analytics to count visits and see which pages are used, in aggregate. It does not use cookies and we do not use it to identify you or for advertising.'],
       ['Product analytics (PostHog)','We use PostHog (EU region) to understand which pages and features are used, in aggregate. Autocapture and session recording are off, and we do not use it for advertising.'],
+      ['Search (Algolia)','Community and member search is powered by Algolia. We index public community names, descriptions, topics and member names/usernames with their language section so search is fast; hidden communities are only searchable by their members. Your search words are sent to Algolia. We do not send your email, password or private messages.'],
       ['Free images (Pixabay)','When you search free images inside the app, your search words are sent to Pixabay to fetch matching pictures. Pixabay does not receive your account details.'],
       ['Voice transcription (Deepgram)','When you tap convert-to-text on a voice message, that audio is sent to Deepgram to transcribe it, and the text is saved on the message.'],
       ['Image storage (Cloudflare R2)','Member images may be stored on Cloudflare R2 to serve them faster.'],
@@ -11445,12 +11514,13 @@ function privacyPage(lang){
       ['Changes','If this policy changes, the updated version will be published on this page with a new date.']],
     home:'Back to Saudimino',other:'العربية',otherHref:'/privacy?lang=ar'
   }:{
-    title:'سياسة الخصوصية — Ruckus',h:'سياسة الخصوصية',updated:'آخر تحديث: 23 ديسمبر 2026',
+    title:'سياسة الخصوصية — Ruckus',h:'سياسة الخصوصية',updated:'آخر تحديث: 24 ديسمبر 2026',
     intro:'Saudimino تطبيق مجتمعات. هذه الصفحة تشرح ببساطة وصدق وش البيانات اللي نخزنها وليش.',
     sections:[
       ['وش نخزن','اسم حسابك واسم المستخدم وإيميلك؛ بروفايلك (الصورة والنبذة والنوت والخلفية وخيارات مشابهة)؛ المجتمعات اللي تنضم لها ودورك فيها؛ المحتوى اللي تنشئه (المنشورات والتعليقات ورسائل الشات والملصقات والرسائل الصوتية)؛ دقائق النشاط والسمعة REP وتسجيل الحضور والعملات وسجل المحفظة؛ التنبيهات؛ وخيارات اللغة والظهور. إذا سجلت بالإيميل، كلمة مرورك تنحفظ مشفرة بـscrypt فقط ولا تنحفظ كنص واضح أبدًا.'],
       ['تسجيل الدخول بقوقل','إذا تابعت باستخدام Google، قوقل يشاركنا اسمك وإيميلك وصورة بروفايلك ومعرّف حساب قوقل (sub). نستخدمها فقط لإنشاء حسابك في Saudimino أو ربط قوقل بحسابك الموجود بنفس الإيميل الموثق، ولعرض اسمك وصورتك. ما يوصلنا كلمة مرور قوقل، وما نوصل لبريدك في Gmail أو ملفاتك في Drive أو جهات اتصالك أو أي بيانات قوقل ثانية.'],
       ['التواصل والبلاغات','الرسائل اللي ترسلها من صفحة التواصل والبلاغات (النوع والعنوان والتفاصيل وصورة اختيارية وإيميل الرد) تنحفظ عشان فريق الموقع يراجعها ويرد، وتوصل لإيميل الموقع عبر Brevo. الرد يوصلك على إيميل الرد ويظهر داخل التطبيق.'],
+      ['البحث (Algolia)','بحث المجتمعات والأعضاء يعمل عبر Algolia. نفهرس أسماء المجتمعات العامة ووصفها ومواضيعها وأسماء الأعضاء ومعرّفاتهم مع قسم اللغة عشان يكون البحث سريعًا؛ والمجتمعات المخفية ما يبحث عنها إلا أعضاؤها. كلمات بحثك تنرسل لـAlgolia، وما نرسل إيميلك أو كلمة مرورك أو رسائلك الخاصة.'],
       ['صور مجانية (Pixabay)','إذا بحثت عن صور مجانية داخل التطبيق، كلمات بحثك تنرسل لـPixabay عشان يجيب صور مطابقة. Pixabay ما يستلم بيانات حسابك.'],
       ['تحويل الصوت لنص (Deepgram)','إذا ضغطت حوّل لنص على رسالة صوتية، الصوت ينرسل لـDeepgram لتحويله وينحفظ النص على الرسالة.'],
       ['تخزين الصور (Cloudflare R2)','صور الأعضاء ممكن تنحفظ على Cloudflare R2 لتقديمها أسرع.'],
@@ -26320,7 +26390,7 @@ async function initStoreWithRetry(){
   for(let attempt=1;;attempt++){
     try{
       await initStore();
-      storeReady=true; resolveStoreReady();
+      storeReady=true; resolveStoreReady(); scheduleAlgoliaSync(500);
       console.log('Store ready');
       return;
     }catch(e){
