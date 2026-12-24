@@ -1,4 +1,4 @@
-let studioStack=[],studioRestoreY=0,studioCurrent=null,studioData=null,studioNavSeq=0,studioTab='dashboard',studioStatsTab='overall';
+let studioStack=[],studioRestoreY=0,studioCurrent=null,studioData=null,studioNavSeq=0,studioTab='dashboard',studioStatsTab='overall',modData=null;
 function studioScrollTo(y){pageScrollTo(y);const seq=pageScrollSeq,t=Math.max(0,+y||0);
  [60,180].forEach(ms=>setTimeout(()=>{if(seq===pageScrollSeq&&document.querySelector('.studio-wrap,.studio-menu-wrap,.studio-black,.studio-gen-wrap')){
   try{window.scrollTo({left:0,top:t,behavior:'instant'});}catch(e){window.scrollTo(0,t);}}},ms));}
@@ -844,44 +844,6 @@ function sideTogglePage(cid,key){
   sideDraftOf(curComm).dirty=true;markStudioDirty();sideAddRemove(cid);
 }
 /* ===== Manage Modules (studio) ===== */
-const MODULE_DEFS=()=>({
- chat:{label:L('الدردشة','Chat','Chat'),icon:'chat',color:'#22c55e'},
- posts:{label:L('المنشورات','Posts','Publicaciones'),icon:'note',color:'#0ea5e9'},
- wiki:{label:'Wiki',icon:'book',color:'#f59e0b'},
- categories:{label:L('تصنيفات المنشورات','Post Categories','Categorías'),icon:'layers',color:'#f97316'},
- ranking:{label:L('ترتيب الأعضاء','Member Ranking','Ranking de miembros'),icon:'crown',color:'#a855f7'},
- featured:{label:L('المميز','Featured','Destacado'),icon:'star',color:'#f59e0b'},
- shared:{label:L('المجلد المشترك','Shared Folder','Carpeta compartida'),icon:'folder',color:'#eab308'},
- external:{label:L('المحتوى الخارجي','External Content','Contenido externo'),icon:'globe',color:'#06b6d4'},
- vip:{label:'VIP',icon:'gem',color:'#ec4899'},
- rp:{label:L('مواقع RP','RP locations','Ubicaciones RP'),icon:'compass',color:'#64748b'},
- characters:{label:L('الشخصيات والأوراق','Characters and sheets','Personajes y fichas'),icon:'users',color:'#64748b'},
- narration:{label:L('السرد','Narration','Narración'),icon:'book',color:'#64748b'},
- turns:{label:L('الأدوار والمشاهد','Turns & scenes','Turnos y escenas'),icon:'film',color:'#64748b'},
- dice:{label:L('النرد والفحوص','Dice and checks','Dados y pruebas'),icon:'dice',color:'#64748b'},
- progression:{label:L('التقدم','Progression','Progreso'),icon:'chart-up',color:'#64748b'},
- writing:{label:L('قواعد الكتابة','Writing rules','Reglas de escritura'),icon:'pencil',color:'#64748b'},
- world:{label:L('العالم','World','Mundo'),icon:'globe',color:'#64748b'}
-});
-function modulesOf(c){
-  const m=(c&&c.modules)||{};
-  const enabled={};
-  for(const id of MODULE_ORDER)
-    enabled[id]=m.enabled&&m.enabled[id]!==undefined?!!m.enabled[id]
-      :!MODULE_AVAILABLE_CLIENT.includes(id);
-  return {...m,enabled,
-    descriptions:m.descriptions||{},pages:m.pages||{},
-    chat:{screening:true,live:true,roomPermission:'anyone',...(m.chat||{})},
-    posts:{types:{...(m.posts&&m.posts.types||{})}},
-    wiki:{curation:true,...(m.wiki||{})},
-    categoriesList:Array.isArray(m.categoriesList)&&m.categoriesList.length?m.categoriesList
-      :Object.keys(POST_CATEGORY_LABELS()).map(id=>({id,label:''})),
-    ranking:{titles:[],leaderboards:true,tabs:{},...(m.ranking||{})},
-    featured:{featurePosts:true,layout:1,featureMembers:true,featureRooms:true,...(m.featured||{})},
-    shared:{uploadPerm:'anyone',managePerm:'leaders',minLevel:1,items:[],...(m.shared||{})},
-    external:{sources:[],...(m.external||{})},
-    vip:{members:[],...(m.vip||{})}};
-}
 function moduleDraftOf(c){
   if(!window._moduleDraft||window._moduleDraft.cid!==c.id)
     window._moduleDraft={cid:c.id,data:JSON.parse(JSON.stringify(modulesOf(c)))};
@@ -1438,29 +1400,6 @@ function studioThemeDraft(c){
       cardBanner:c.cardBanner||'',infoBanner:c.infoBanner||'',leaderboardBg:c.leaderboardBg||''};
   return window._thDraft;
 }
-/* Ready-made identity themes from the identity file — now public:
-   every member picks their own in Appearance. Colors are the file palettes. */
-const DEV_THEME_PRESETS={
- sadu:{name:['سدو حديث','Modern Sadu','Sadu moderno'],desc:['تراثي جريء ودافئ','Bold, warm heritage','Herencia cálida'],
-  bg:'#171310',surface:'#241c16',primary:'#d64c38',accent:'#e8b34b',text:'#f7efe3',muted:'#c9b8a3',gradient:'#e8b34b'},
- oasis:{name:['واحة','Oasis','Oasis'],desc:['هادئ وطبيعي ومرحّب','Calm, natural, welcoming','Calmo y natural'],
-  bg:'#f4f1e4',surface:'#ffffff',primary:'#177e5a',accent:'#0d7d8c',text:'#17352a',muted:'#52665c',gradient:'#0d7d8c'},
- riyadh:{name:['ليل الرياض','Riyadh Night','Noche de Riad'],desc:['أفق مضيء وسهر','City lights and late nights','Luces de la ciudad'],
-  bg:'#0b0d12',surface:'#161a22',primary:'#f5b301',accent:'#3ec6e0',text:'#f4f6f8',muted:'#9aa5b1',gradient:'#3ec6e0'},
- paper:{name:['ورق وحبر','Paper & Ink','Papel y tinta'],desc:['كتابة وثقافة بهدوء','Calm writing and culture','Escritura y cultura'],
-  bg:'#faf6ec',surface:'#ffffff',primary:'#1a1a1a',accent:'#b5341f',text:'#1a1a1a',muted:'#6b6257',gradient:'#b5341f'},
- lemon:{name:['ليمون كهربائي','Electric Lemon','Limón eléctrico'],desc:['طاقة شبابية صريحة','Bold youthful energy','Energía juvenil'],
-  bg:'#101408',surface:'#1b210e',primary:'#b6f09c',accent:'#d8ff3e',text:'#f2f7e8',muted:'#a9b894',gradient:'#d8ff3e'},
- trustblue:{name:['أزرق موثوق','Trust Blue','Azul de confianza'],desc:['وضوح وأمان ومهنية','Clear, safe, professional','Claro y profesional'],
-  bg:'#f2f6fc',surface:'#ffffff',primary:'#1450b4',accent:'#007a5c',text:'#12263a',muted:'#4f6070',gradient:'#007a5c'},
- desert:{name:['صحراء ذهبية','Golden Desert','Desierto dorado'],desc:['فخامة رملية هادئة','Calm sandy luxury','Lujo arenoso'],
-  bg:'#221708',surface:'#33230f',primary:'#d9a441',accent:'#e4572e',text:'#fbf3e2',muted:'#cbb28a',gradient:'#e4572e'},
- natgreen:{name:['أخضر وطني حديث','Modern National Green','Verde nacional moderno'],desc:['وطنية راسخة بهدوء','Calm, rooted national pride','Orgullo nacional'],
-  bg:'#04301f',surface:'#0a4530',primary:'#1a9e5f',accent:'#e8c766',text:'#f2faf4',muted:'#a9cbb6',gradient:'#e8c766'},
- pastel:{name:['باستيل ناعم','Soft Pastel','Pastel suave'],desc:['لطيف وودود وخفيف','Gentle, friendly, light','Suave y ligero'],
-  bg:'#fff6f1',surface:'#ffffff',primary:'#b83a5f',accent:'#6d5bd0',text:'#3a2e3f',muted:'#6e5a72',gradient:'#6d5bd0'},
- jeddah:{name:['بحر جدة','Jeddah Sea','Mar de Yeda'],desc:['منعش وشبابي وساحلي','Fresh, youthful, coastal','Fresco y costero'],
-  bg:'#062a3a',surface:'#0b3d52',primary:'#0e93a8',accent:'#e85d3d',text:'#effafc',muted:'#a8cbd3',gradient:'#062a3a'}};
 async function studioThemePick(cid,which,input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
   try{
@@ -2522,9 +2461,4 @@ async function modPostAction(cid,pid,action){
 }
 
 
-/* ===== Developer settings (owner account only) =====
-   Entry is the gold drawer item inside a community, shown only when the
-   server flags this account as the developer. Every tool re-checks on
-   the server; other members never see the item or the page. */
-let devData=null,devCid=null,devAcctFilter='all',devAcctQuery='',devSection=null,devStoreTab='frame';
 window.__rcmChunk={openLeaderStudio,studioRole,openModerationTools};

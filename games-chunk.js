@@ -1,4 +1,4 @@
-let gameFilter='All', gameComm=null;
+let gameFilter='All';
 async function openCommunityGames(cid){
   clearTimers();
   const d=await api('/api/communities/'+cid);
@@ -142,7 +142,7 @@ function sendBotChat(payload){
 }
 
 /* ===== Real-player games lobby ===== */
-let gameLobby=null,currentGame=null,gameInviteSelection=new Set(),gameInviteSearch='',gameMatch=null,gameCheckersSelected=null,gameCrazyPending=null,gameLobbySignature='',gameChessSelected=null;
+let gameInviteSelection=new Set(),gameInviteSearch='',gameCheckersSelected=null,gameCrazyPending=null,gameLobbySignature='',gameChessSelected=null;
 let gameLobbyTab='play',gamePrivateOpen=false,botLevel='normal';
 const gameFavs=()=>{try{return new Set(JSON.parse(localStorage.getItem('ruckus-fav-games')||'[]'));}catch(e){return new Set();}};
 function toggleGameFav(){const s=gameFavs();s.has(currentGame)?s.delete(currentGame):s.add(currentGame);try{localStorage.setItem('ruckus-fav-games',JSON.stringify([...s]));}catch(e){}const b=$('#glFavBtn');if(b){b.classList.toggle('fav',s.has(currentGame));b.textContent=s.has(currentGame)?'♥':'♡';}toast(s.has(currentGame)?'انضافت للمفضلة ♥':'انشالت من المفضلة');}

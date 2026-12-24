@@ -259,10 +259,4 @@ async function spinWheel(){
     renderWheel(d.message);toast(d.message);if(d.pendingPrize)openWheelClaim();
   },reduced?700:4750);
 }
-let studioTab='dashboard',studioData=null,modData=null,studioStatsTab='overall';
-/* Studio back stack: the back arrow goes one step back and restores the
-   previous page's scroll position instead of jumping to its top. */
-let studioStack=[],studioCurrent=null,studioRestoreY=null,studioNavSeq=0;
-/* Land exactly at the target (top for a new section, saved spot on
-   back) and re-assert it after late layout/images settle. */
 window.__storeChunk={renderStore,openCommunityStore,openPlusSheet,openWheel,showPlusCelebration};
