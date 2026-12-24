@@ -326,6 +326,10 @@ html.ruckus-test .official-chip{background:linear-gradient(135deg,#f5c542,#eab30
 .oh-step i{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0 auto 8px;border-radius:50%;background:#f5c542;color:#241a02;font-style:normal;font-weight:900;font-size:calc(15px*var(--fs,1))}
 .oh-step b{color:#0f1e3d;font-size:calc(13px*var(--fs,1));line-height:1.7;display:block}
 .oh-cta{display:block;width:100%;border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:900;font-size:calc(16px*var(--fs,1));padding:15px;margin-bottom:12px;cursor:pointer}
+.oh-row-ic.red{background:#dc2626}
+.oh-penalties{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.oh-penalties .oh-mini b{justify-content:center;text-align:center}
+.oh-penalties .oh-mini span{text-align:center}
 .official-chip{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#f5c542,#d97706);color:#241a02;font-size:calc(11px*var(--fs,1));font-weight:900;border-radius:8px;padding:3px 10px;box-shadow:0 4px 14px #f5c54255;white-space:nowrap}
 .comm-id-logo-wrap{display:flex;flex-direction:column;align-items:center;gap:7px;flex:none}
 .comm-id-logo-wrap .official-chip{position:relative;z-index:2}
@@ -2907,7 +2911,7 @@ body.kb-open .composer{padding-bottom:8px}
 .comm-reorder-btn:disabled{opacity:.3}
 .comm-card{position:relative;border-radius:8px;overflow:hidden;cursor:pointer;aspect-ratio:2/3;background:#211850;border:1px solid #ffffff14}
 .comm-card-cover{position:absolute;inset:0;background-size:cover;background-position:center}
-.comm-card-logo{position:absolute;top:10px;inset-inline-start:10px;border-radius:8px;overflow:hidden;border:2px solid #ffffff55;box-shadow:0 8px 22px #0009;background:#171233}
+.comm-card-logo{position:absolute;top:10px;inset-inline-start:10px;border-radius:8px;overflow:hidden;border:0;box-shadow:0 8px 22px #0009;background:transparent}
 .comm-card-logo img{width:100%;height:100%;object-fit:cover;display:block}
 .comm-card-bottom{position:absolute;inset-inline:0;bottom:0;padding:34px 12px 12px;background:linear-gradient(180deg,transparent,#000000c9 55%);text-align:center}
 .comm-card-name{font-size:calc(17px*var(--fs,1));font-weight:900;text-shadow:0 2px 10px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
@@ -7804,7 +7808,7 @@ function officialIcon(c,size=54){
   if(identityRuckus()){
     /* The exact app logo artwork, recolored per section only:
        AR blue, EN orange, ES red. No redrawn R, no badge overlay. */
-    return `<span style="width:${size}px;height:${size}px;border-radius:26%;overflow:hidden;display:block;flex:none;box-shadow:0 6px 18px #00000055"><img src="/official-logo-${c.official}.webp?v=2" alt="" width="${size}" height="${size}" style="width:100%;height:100%;object-fit:cover;display:block" loading="lazy" decoding="async" draggable="false"></span>`;
+    return `<span style="width:${size}px;height:${size}px;border-radius:8px;overflow:hidden;display:block;flex:none;box-shadow:0 6px 18px #00000055"><img src="/official-logo-${c.official}.webp?v=2" alt="" width="${size}" height="${size}" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.05)" loading="lazy" decoding="async" draggable="false"></span>`;
   }
   const ring=Math.max(1.5,size*.035);
   return `<div style="position:relative;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#ffffff38,transparent 46%),linear-gradient(150deg,${P.primary},${P.dark});display:flex;align-items:center;justify-content:center;flex:none;border:${ring}px solid #f5c542;box-shadow:0 6px 18px #00000055,inset 0 0 0 ${Math.max(1,size*.02)}px #ffffff2e,inset 0 -${size*.12}px ${size*.22}px #00000038">
@@ -7812,7 +7816,7 @@ function officialIcon(c,size=54){
   <span style="position:absolute;bottom:${Math.max(2,size*.055)}px;left:50%;transform:translateX(-50%);background:${P.accent};color:${P.badgeTx};font-size:${Math.max(6,size*.13)}px;font-weight:900;letter-spacing:1px;line-height:1;padding:${Math.max(1.5,size*.03)}px ${Math.max(4,size*.09)}px;border-radius:8px;box-shadow:0 2px 6px #0007">${P.label}</span></div>`;
 }
 function commIcon(c,size=54){
-  if(c.logo)return `<div style="width:${size}px;height:${size}px;border-radius:${Math.round(size*.26)}px;overflow:hidden;flex:none"><img src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+  if(c.logo)return `<div style="width:${size}px;height:${size}px;border-radius:8px;overflow:hidden;flex:none"><img src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
   if(c.official)return officialIcon(c,size);
   if(c.saudi)return saudiIcon(size);
   return `<div style="width:${size}px;height:${size}px;border-radius:${size*.22}px;background:${esc(c.color)};display:flex;align-items:center;justify-content:center;font-size:${size*.48}px;flex:none">${commIconInner(c,size)}</div>`;
@@ -13179,6 +13183,58 @@ function officialArHomeHtml(c,preview){
   <button class="oh-cta" onclick="${enter}">ادخل الدردشة الرسمية</button>
   </div>`;
 }
+/* الإرشادات والقوانين of the official Arabic forum. Approved
+   preview 2026-12-24; Arabic forum only, other communities keep the
+   plain description/rules constitution page. */
+function officialArGuidelinesHtml(c,preview){
+  const row=(ic,cls,title,text)=>`<div class="oh-row"><span class="oh-row-ic ${cls}">${ic}</span><div><b>${title}</b><span>${text}</span></div></div>`;
+  return `<div class="oh-wrap" dir="rtl">
+  <section class="oh-card">
+    <div class="oh-kicker">إرشادات المجتمع</div>
+    <div class="oh-title">أهلًا بك في بيت العرب</div>
+    <p class="oh-text">عشان يبقى مكاننا مريح وآمن للكل، التزم بالإرشادات ذي في الدردشة والمنشورات والخاص. وجودك هنا يعني موافقتك عليها.</p>
+    <div class="oh-grid">
+      <div class="oh-mini"><b>احترام الجميع</b><span>اختلف برأيك بدون إساءة أو سخرية من أي عضو.</span></div>
+      <div class="oh-mini"><b>كلام نظيف</b><span>بدون ألفاظ بذيئة أو إيحاءات مسيئة.</span></div>
+      <div class="oh-mini"><b>محتوى مناسب</b><span>شارك ما يناسب كل الأعمار والثقافات العربية.</span></div>
+      <div class="oh-mini"><b>خصوصية الأعضاء</b><span>لا تنشر صور أو معلومات أحد بدون إذنه.</span></div>
+    </div>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">القوانين</div>
+    <div class="oh-title">ممنوعات واضحة</div>
+    ${row('١','red','السب والتنمر والتحرش','أي إساءة موجهة لعضو أو مجموعة ممنوعة تمامًا.')}
+    ${row('٢','red','المحتوى الجنسي أو العنيف','صور أو كلام أو روابط مخلة أو صادمة ممنوعة.')}
+    ${row('٣','red','السبام والإعلانات','تكرار الرسائل والترويج والروابط المشبوهة ممنوعة.')}
+    ${row('٤','red','انتحال الشخصية','لا تنتحل عضوًا أو إدارة، ولا تنشر بيانات خاصة.')}
+    ${row('٥','red','الحسابات الوهمية والتلاعب','تعدد الحسابات للتلاعب بالشعبية أو الفعاليات ممنوع.')}
+    ${row('٦','red','الفتن والكراهية','إثارة النعرات بين الدول أو الأديان أو المذاهب ممنوعة.')}
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">آداب المشاركة</div>
+    <div class="oh-title">خلّ مشاركتك تضيف</div>
+    ${row('د','','في الدردشة','لا تغرق الغرفة بالتكرار أو الملصقات، وخلك في موضوع الغرفة.')}
+    ${row('م','','في المنشورات والويكي','عنوان واضح ومحتوى منك، واذكر المصدر إذا نقلت عن غيرك.')}
+    ${row('خ','','في الخاص','احترم رفض الطرف الثاني، ولا ترسل محتوى ما طلبه منك.')}
+  </section>
+  <section class="oh-card oh-exclusive">
+    <div class="oh-kicker">العقوبات</div>
+    <div class="oh-title">وش يصير عند المخالفة</div>
+    <p class="oh-text">العقوبة على حسب خطورة المخالفة وتكرارها، والمخالفات الجسيمة ممكن توصل للحظر مباشرة بدون تنبيه.</p>
+    <div class="oh-penalties">
+      <div class="oh-mini"><b>تنبيه</b><span>تذكير بالإرشادات</span></div>
+      <div class="oh-mini"><b>تحذير أو ضربة</b><span>تسجل على حسابك</span></div>
+      <div class="oh-mini"><b>كتم أو حظر</b><span>إبعاد مؤقت أو دائم</span></div>
+    </div>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">البلاغات والطعن</div>
+    <div class="oh-title">شفت مخالفة؟ بلّغ</div>
+    <p class="oh-text">لا ترد بالمثل ولا تفتح مشكلة بالدردشة. بلّغ عن الرسالة أو العضو، والإدارة تراجع البلاغ بسرية. وإذا انحظرت وتحس الحظر ظالم، قدّم طعنًا من البلاغات.</p>
+  </section>
+  <button class="oh-cta" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:'openSupportPage()'}">فتح البلاغات</button>
+  </div>`;
+}
 function homeTabBodyHtml(c,preview){
   const posts=(commData.posts||[]).filter(p=>!p.wikiCatalogCopyOf);
   const byNew=arr=>arr.slice().sort((a,b)=>b.createdAt-a.createdAt);
@@ -13246,6 +13302,7 @@ function homeTabBodyHtml(c,preview){
       ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCommunityDMs(${c.id})">${icon('chat',16)} ${L('كل دردشاتي','All my chats','Todos mis chats')}</button>`:''}`;}
     case 'wiki':return wikiCatalogHtml(c);
     case 'constitution':
+      if(c.official==='ar')return officialArGuidelinesHtml(c,preview);
       return `<div class="card"><h3 style="margin-bottom:7px">${icon('scroll',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3>
       <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
       ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
@@ -13890,9 +13947,6 @@ async function openCommunityInfo(id,transition=null){
      <div style="font-size:calc(16px*var(--fs,1));margin-top:12px">${c.saudi?'Saudi Arabia':esc(c.tagline||'')}</div>
      ${c.saudi?'<span class="chip" style="margin-top:10px;border:1.5px solid #c084fc;color:#e9d5ff;background:#7c3aed55">KSA</span>':''}
    </div>
-   <h2 class="sec" style="margin-inline:0">${L('الوصف','Description')}</h2>
-   <p style="line-height:1.9;font-size:calc(13px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'..')}</p>
-   ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
    ${c.archived?'<div class="lock-note" style="margin-top:16px">هذا المجتمع مؤرشف حاليًا.</div>':''}
    ${c.banned?'<div class="lock-note" style="margin-top:16px;background:#e5484d22;border-color:#e5484d66">أنت محظور من هذا المجتمع.</div>':''}
    <div style="margin-top:20px">${c.joined&&!c.archived?`<button class="btn primary block" onclick="openCommunity(${c.id},null,false,'zoom')">دخول المجتمع</button>`
@@ -13901,6 +13955,9 @@ async function openCommunityInfo(id,transition=null){
      :c.joinPending?`<button class="btn block" disabled>${icon('clock',16)} ${L('طلب انضمامك بانتظار موافقة القائد','Your join request is waiting for leader approval')}</button>`
      :`<button class="btn green block" onclick="joinComm(${c.id})">${c.left?L('العودة للمجتمع — كل شي محفوظ كما هو','Return to the community — everything is preserved'):L('انضم للمجتمع','Join community')}</button>`}
    ${c.previewable?`<button class="btn block" style="margin-top:10px;background:#0e7490" onclick="openCommunity(${c.id},null,false,'zoom')">${icon('eye',17)} ${L('معاينة المجتمع قبل الانضمام','Preview the community before joining')}</button>`:''}</div>
+   <h2 class="sec" style="margin-inline:0">${L('الوصف','Description')}</h2>
+   <p style="line-height:1.9;font-size:calc(13px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'..')}</p>
+   ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
    ${c.joined&&c.role!=='agent'?`<button class="btn block" style="margin-top:10px;background:#e5484d" onclick="leaveCommunityMembership(${c.id})">${L('مغادرة عضوية المجتمع','Leave community')}</button>`:''}
   </div>`;};
   applyCommunityTransition(transition,applyInfoView);
