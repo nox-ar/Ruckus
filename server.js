@@ -7705,7 +7705,11 @@ async function redisCmd(cmd){
       let emailed=false;
       if(reply){
         ticket.reply=reply;ticket.repliedAt=now();ticket.repliedBy=me.id;ticket.staffName=staffName;
-        if(brevoConfigured()&&ticket.replyEmail){
+        /* Support-chat replies already land in the chat + in-app
+           notification; emailing every conversational reply too is
+           spammy and risks the sender domain. Email reply stays only
+           for contact-form tickets (guests may have no account). */
+        if(brevoConfigured()&&ticket.replyEmail&&ticket.source!=='support-chat'){
           try{
             const statusLabel=status==='closed'?'تم الحل':status==='replied'?'قيد الانتظار':'قيد المراجعة';
             const statusGreen=status==='closed';
