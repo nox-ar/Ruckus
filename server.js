@@ -6360,6 +6360,18 @@ async function redisCmd(cmd){
     }catch(e){return send(res,502,{error:'تعذر جلب المعاينة'});}
   }
   if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
+  /* أحدث إصدار APK لنسخة Capacitor: التطبيق يفحص عند الفتح ويعرض
+     تنبيه تنزيل إن كان أحدث من المثبت. القيم الافتراضية لآخر بناء،
+     وتُجدَّد دون تعديل كود عبر متغيرات البيئة عند كل إصدار جديد:
+     APP_ANDROID_VERSION_CODE / APP_ANDROID_VERSION_NAME /
+     APP_ANDROID_APK_URL / APP_ANDROID_APK_SIZE / APP_ANDROID_NOTES */
+  if(route==='app-update'&&method==='GET') return send(res,200,{android:{
+    versionCode:+process.env.APP_ANDROID_VERSION_CODE||2,
+    versionName:process.env.APP_ANDROID_VERSION_NAME||'1.1',
+    url:process.env.APP_ANDROID_APK_URL||'https://muse.ai/files/1587910851061736/1650890033460312/dq4uyc4m4yfvguy8k9xfcpuu/Ruckus-debug.apk',
+    sizeBytes:+process.env.APP_ANDROID_APK_SIZE||25328746,
+    notes:process.env.APP_ANDROID_NOTES||'إصلاح تسجيل الدخول داخل التطبيق، وتنبيه تلقائي عند نزول تحديث جديد.',
+  }},{'Cache-Control':'no-store'});
   if(route==='cron/tick'&&method==='GET'){
     const secret=(process.env.CRON_SECRET||'').trim();
     if(!secret||url.searchParams.get('key')!==secret) return send(res,403,{error:'forbidden'});
@@ -26321,7 +26333,7 @@ http.createServer(async(req,res)=>{
     if(url.pathname.startsWith('/api/')){
       // Health and version answer during boot; everything else waits
       // for the stored state so no request sees the empty boot state.
-      if(url.pathname!=='/api/health'&&url.pathname!=='/api/app-version'&&url.pathname!=='/api/client-error') await storeReadyPromise;
+      if(url.pathname!=='/api/health'&&url.pathname!=='/api/app-version'&&url.pathname!=='/api/app-update'&&url.pathname!=='/api/client-error') await storeReadyPromise;
       await api(req,res,url);
     } else await serveStatic(req,res,url);
   }
