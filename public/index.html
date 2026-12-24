@@ -2390,9 +2390,15 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
 .voice-play{width:38px;height:38px;border-radius:50%;background:#fff;color:#2ea6ff;border:none;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
 .voice-speed{background:#ffffff33;color:#fff;border:none;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;cursor:pointer;flex:none}
 .voice-dot{width:9px;height:9px;border-radius:50%;background:#fff;flex:none}
-.hold-panel{background:#fff;color:#111;text-align:center;padding:13px 12px calc(11px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;margin:-8px -7px -20px}
-.hold-mic{width:56px;height:56px;border-radius:50%;background:#22c55e;color:#fff;border:none;display:flex;align-items:center;justify-content:center;margin:10px auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 12px 30px #22c55e55}
-.hold-mic.rec{transform:scale(1.12);background:#16a34a}
+.hold-panel{background:#fff;color:#111;padding:12px 12px calc(12px + env(safe-area-inset-bottom));margin:-8px -7px -20px}
+.voice-record-bar{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #e5e7eb;border-radius:999px;padding:7px 9px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.hold-mic{width:46px;height:46px;border-radius:50%;background:#22c55e;color:#fff;border:none;display:grid;place-items:center;flex:none;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 6px 16px rgba(34,197,94,.4);cursor:pointer}
+.hold-mic.rec{transform:scale(1.08);background:#16a34a}
+.voice-record-txt{flex:1;min-width:0;text-align:start}
+.voice-record-title{font-size:13px;font-weight:800;color:#111;line-height:1.35}
+.voice-record-hint{font-size:11px;color:#6b7280;margin-top:2px;line-height:1.35}
+.voice-record-time{font-weight:900;direction:ltr;font-size:13px;color:#16a34a;flex:none;font-variant-numeric:tabular-nums}
+.voice-record-cancel{background:#f3f4f6;color:#374151;border:none;border-radius:999px;font-weight:700;padding:8px 14px;font-size:12px;flex:none;cursor:pointer;font-family:inherit}
 .voice-preview-bar{display:flex;align-items:center;gap:9px;background:#fff;color:#111;border:1px solid #e5e7eb;border-radius:999px;padding:6px 8px;box-shadow:0 8px 24px rgba(0,0,0,.18);margin:-4px -2px -14px}.voice-preview-bar .voice-wave{flex:1;min-width:0;height:24px;gap:2.5px}.voice-preview-bar .voice-wave i{flex:none;width:3px;min-width:3px;border-radius:2px;background:#c7d2fe}.voice-preview-bar .voice-wave i.on{background:#4f46e5}.voice-preview-del{width:32px;height:32px;border-radius:50%;background:#fee2e2;border:none;flex:none;display:grid;place-items:center;cursor:pointer;padding:0}.voice-preview-play{width:34px;height:34px;border-radius:50%;background:#4f46e5;border:none;flex:none;display:grid;place-items:center;cursor:pointer;padding:0}.voice-preview-dur{font-size:12px;font-weight:700;color:#374151;direction:ltr;flex:none}.voice-preview-send{width:34px;height:34px;border-radius:50%;background:#22c55e;border:none;flex:none;display:grid;place-items:center;cursor:pointer;padding:0}
 .voice-send-blue{width:30px;height:30px;border-radius:50%;background:#1e88e5;color:#fff;border:none;flex:none;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .playing-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:66px;border-radius:8px;background:#fff;color:#222;font-weight:900;font-size:calc(17px*var(--fs,1));box-shadow:0 3px 9px #0007;cursor:pointer;border:2px solid transparent}
@@ -16271,12 +16277,12 @@ async function recordVoice(target,id){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
     toast('التسجيل الصوتي غير مدعوم في هذا المتصفح');return;}
   let stream,recorder,chunks=[],started=0,timer=null,cancelled=false,holding=false,startY=0;
-  openSheet(`<div class="hold-panel">
-    <div id="recTime" style="font-size:17px;font-weight:900;min-height:21px"></div>
-    <div id="recStatus" style="font-weight:800;color:#555;font-size:13px">${L('اضغط مطوّلًا للتحدث','Hold to talk')}</div>
-    <button type="button" class="hold-mic" id="holdMic" aria-label="Hold to talk">${icon('mic',28,'#ffffff')}</button>
-    <div id="recHint" class="muted" style="font-size:12px">${L('اسحب لأسفل للحذف','Slide down to delete')}</div>
-    <button class="btn block" style="margin-top:8px;padding:7px;font-size:13px" id="recCancel">${L('إلغاء','Cancel')}</button></div>`);
+  openSheet(`<div class="hold-panel"><div class="voice-record-bar">
+    <button type="button" class="hold-mic" id="holdMic" aria-label="Hold to talk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <div class="voice-record-txt"><div class="voice-record-title" id="recStatus">${L('اضغط مطوّلًا للتحدث','Hold to talk')}</div>
+    <div class="voice-record-hint" id="recHint">${L('اسحب لأسفل للحذف','Slide down to delete')}</div></div>
+    <span class="voice-record-time" id="recTime">0:00</span>
+    <button type="button" class="voice-record-cancel" id="recCancel">${L('إلغاء','Cancel')}</button></div></div>`);
   const cleanup=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());};
   const stopRec=()=>{try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}};
   $('#recCancel').onclick=()=>{cancelled=true;stopRec();cleanup();closeSheet();};
@@ -16325,7 +16331,7 @@ async function recordVoice(target,id){
       const hm=$('#holdMic');if(hm)hm.classList.add('rec');
       $('#recStatus').textContent=L('اترك للإرسال','Release to send');
       timer=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);
-        const el=$('#recTime');if(el)el.textContent='0:'+String(sec).padStart(2,'0');
+        const el=$('#recTime');if(el)el.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
         if(sec>=60)stopRec();},200);
     }catch(e){holding=false;cleanup();toast('اسمح بالميكروفون وحاول مرة ثانية');}
   };
