@@ -721,6 +721,11 @@ html[data-appearance="light"] .notif-settings-row,html[data-appearance="light"] 
 html[data-appearance="light"] .notif-mark{border-color:#c9cbe0}
 html[data-appearance="light"] .notif-badge{border-color:#fff}
 #toast{position:fixed;bottom:128px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:8px;font-size:calc(12px*var(--fs,1));z-index:300;display:none;max-width:90vw;text-align:center}
+.sd-alert-wrap{position:fixed;inset:0;z-index:290;display:flex;align-items:center;justify-content:center;background:rgba(10,6,30,.62);padding:20px;box-sizing:border-box}
+.sd-alert-card{background:#fff;color:#111827;border-radius:8px;padding:24px 20px 18px;width:100%;max-width:360px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:sdAlertIn .32s cubic-bezier(.2,1.4,.4,1)}
+.sd-alert-icon{width:92px;height:92px;margin:0 auto;border-radius:50%;background:linear-gradient(145deg,#22c55e,#15803d);display:flex;align-items:center;justify-content:center;animation:sdAlertPulse 1.15s ease-in-out infinite}
+@keyframes sdAlertIn{from{transform:scale(.72);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes sdAlertPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}50%{box-shadow:0 0 0 20px rgba(34,197,94,0)}}
 /* members */
 .mrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff0d;cursor:pointer;width:100%;text-align:right}
 .mrow-lg{gap:8px;padding:6px 2px;font-size:calc(13px*var(--fs,1))}.mrow-lg .muted{font-size:calc(11.5px*var(--fs,1))}
@@ -15810,7 +15815,7 @@ function supportDockHtml(r,cid){
     if(mine){
       actions=`<div class="support-actions${human?' one':''}">
         <button type="button" class="support-action resolve" onclick="supportAction('resolve',0,this)">${icon('check',19)}${L('تم الحل — إنهاء الجلسة','Solved — end session','Resuelto: terminar')}</button>
-        ${human?'':`<button type="button" class="support-action human" onclick="supportAction('escalate',0,this)">${icon('users',19)}${L('أحتاج دعمًا حقيقيًا','I need a human','Necesito ayuda humana')}</button>`}
+        ${human?'':`<button type="button" class="support-action human" onclick="openSupportEscalateSheet()">${icon('users',19)}${L('أحتاج دعمًا حقيقيًا','I need a human','Necesito ayuda humana')}</button>`}
       </div>`;
     }
     let staffList='';
@@ -15838,12 +15843,12 @@ function refreshSupportDock(st){
     if(hadFocus)next.focus();
   }
 }
-async function supportAction(action,sessionId=0,btn=null){
+async function supportAction(action,sessionId=0,btn=null,extra=null){
   const st=chatState;
   if(!st||st.target!=='room')return;
   if(btn)btn.disabled=true;
   try{
-    const d=await post('/api/rooms/'+st.id+'/support-'+action,sessionId?{sessionId}:{});
+    const d=await post('/api/rooms/'+st.id+'/support-'+action,{...(sessionId?{sessionId}:{}),...(extra||{})});
     if(chatState!==st)return;
     if(d.room)st.room=d.room;
     else if(d.support&&st.room)st.room.support=d.support;
@@ -15856,10 +15861,45 @@ async function supportAction(action,sessionId=0,btn=null){
         +(d.ticket&&d.ticket.code?' • '+d.ticket.code:''));
     }else toast(L('تم إنهاء جلسة الدعم','Support session ended','Sesión terminada'));
     pollChat().catch(()=>{});
+    return true;
   }catch(e){
     if(btn)btn.disabled=false;
     toast(e.message||L('تعذر تنفيذ طلب الدعم','Could not complete the support action','No se pudo completar'));
+    return false;
   }
+}
+/* Owner 2026-12-25: before a real human request is created, the member
+   writes their problem briefly; support staff see that summary first
+   in the center-screen alert and the support desk. */
+function openSupportEscalateSheet(){
+  openSheet(`<div style="padding:6px 2px;color:#111827">
+    <div style="width:64px;height:64px;margin:4px auto 10px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);display:flex;align-items:center;justify-content:center">${icon('headphones',34,'#ffffff')}</div>
+    <h3 style="margin:0 0 6px;text-align:center">${L('طلب دعم فني حقيقي','Real human support','Soporte humano real')}</h3>
+    <p class="muted" style="margin:0 0 14px;text-align:center;font-size:13px;line-height:1.8">${L('اكتب مشكلتك باختصار، وبتوصل لفريق الدعم مع ملخص محادثتك مع البوت.','Write your problem briefly; it goes to the support team with your bot conversation summary.','Escribe tu problema brevemente; llegará al equipo con el resumen del bot.')}</p>
+    <label for="supportSummary" style="display:block;font-weight:900;margin-bottom:8px">${L('مشكلتك باختصار','Your problem in brief','Tu problema en breve')}</label>
+    <textarea id="supportSummary" rows="3" maxlength="200" dir="auto"
+      oninput="document.getElementById('supportSummaryCount').textContent=this.value.length+'/200'"
+      placeholder="${L('مثال: ما أقدر أغيّر صورة بروفايلي','Example: I cannot change my profile photo','Ejemplo: no puedo cambiar mi foto')}"
+      style="width:100%;border:2px solid #ddd6fe;border-radius:8px;padding:12px;font-family:inherit;font-size:15px;box-sizing:border-box;resize:none"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 14px">
+      <span class="muted" style="font-size:12px">${L('جملة أو جملتين تكفي','One or two sentences is enough','Una o dos frases bastan')}</span>
+      <span class="muted" id="supportSummaryCount" style="font-size:12px" dir="ltr">0/200</span>
+    </div>
+    <button type="button" onclick="submitSupportEscalate(this)" style="width:100%;border:0;background:#16a34a;color:#fff;border-radius:8px;padding:14px;font-size:16px;font-weight:900;font-family:inherit">${L('إرسال طلب الدعم','Send support request','Enviar solicitud')}</button>
+    <button type="button" onclick="closeSheet()" style="width:100%;border:1px solid #e5e7eb;background:#fff;color:#374151;border-radius:8px;padding:11px;font-weight:800;font-family:inherit;margin-top:8px">${L('إلغاء','Cancel','Cancelar')}</button>
+  </div>`);
+  setTimeout(()=>{const el=document.getElementById('supportSummary');if(el)el.focus();},80);
+}
+async function submitSupportEscalate(btn){
+  const el=document.getElementById('supportSummary');
+  const summary=el?el.value.trim():'';
+  if(summary.length<3){
+    toast(L('اكتب مشكلتك باختصار أولًا','Write your problem briefly first','Escribe tu problema primero'));
+    if(el)el.focus();
+    return;
+  }
+  const ok=await supportAction('escalate',0,btn,{summary});
+  if(ok)closeSheet();
 }
 
 async function openRoom(roomId,cid,highlightId=null){
@@ -21308,6 +21348,10 @@ function renderSupportDeskDetail(){
           <div style="flex:1"><b>${L('طلب جديد — لم يستلمه أحد بعد','New request — unclaimed','Nueva — sin asignar')}</b>
           <div class="muted" style="font-size:12px">${L('أول من يستلمه يصير مسؤولًا عنه','First to claim owns it','Quien lo tome es responsable')}</div></div>
           <button type="button" onclick="supportDeskClaim(${t.id})" style="border:0;background:#7c3aed;color:#fff;border-radius:8px;padding:10px 14px;font-weight:900;font-family:inherit">${L('استلام الطلب','Claim','Tomar')}</button></div>`}
+    ${t.summary?`<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;margin:12px 0">
+      <b>${L('مشكلته باختصار','Problem in brief','Problema en breve')}</b>
+      <div style="white-space:pre-wrap;margin-top:6px;font-size:15px;line-height:1.8" dir="auto">${esc(t.summary)}</div>
+    </div>`:''}
     <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:12px 0">
       <b>${L('ملخص محادثة البوت','Bot conversation summary','Resumen del bot')}</b>
       <div class="muted" style="font-size:12px">${L('وصل مع الطلب تلقائيًا','Attached automatically','Adjunto automático')}</div>
@@ -21346,6 +21390,91 @@ async function supportDeskReply(id,close){
     toast(close?L('انقفل الطلب وانحذف محتوى الجلسة ✓','Closed and session content deleted ✓','Cerrada y contenido eliminado ✓'):L('وصل الرد للشات ✓','Reply sent to the chat ✓','Respuesta enviada al chat ✓'));
   }catch(e){toast(e.message||'صار خطأ');}
 }
+/* Center-screen support alert (owner 2026-12-25): the moment a real
+   support request lands, rank holders (and developer accounts) get a
+   big headphones icon in the middle of the screen to claim it.
+   Polls the lightweight alerts endpoint; dismissed requests stay in
+   the support desk but do not pop again on this device. */
+let sdAlertQueue=[],sdAlertCurrent=null,sdAlertSeen=new Set(),sdAlertSeenFor=0,sdAlertPolling=false;
+function sdAlertLoadSeen(){
+  sdAlertSeenFor=me?me.id:0;
+  try{sdAlertSeen=new Set(JSON.parse(localStorage.getItem('ruckus-sd-alert-seen-'+sdAlertSeenFor)||'[]'));}
+  catch(e){sdAlertSeen=new Set();}
+}
+function sdAlertMarkSeen(id){
+  sdAlertSeen.add(id);
+  try{localStorage.setItem('ruckus-sd-alert-seen-'+sdAlertSeenFor,JSON.stringify([...sdAlertSeen].slice(-200)));}catch(e){}
+}
+async function pollSupportAlerts(){
+  if(sdAlertPolling||!me||!(me.supportTeam||me.isDeveloper)||document.hidden)return;
+  if(sdAlertSeenFor!==me.id)sdAlertLoadSeen();
+  sdAlertPolling=true;
+  try{
+    const d=await api('/api/support-desk/alerts');
+    const alerts=d.alerts||[];
+    const ids=new Set(alerts.map(a=>a.id));
+    if(sdAlertCurrent&&!ids.has(sdAlertCurrent.id)){
+      /* Claimed or closed by someone else while the popup was up. */
+      sdAlertMarkSeen(sdAlertCurrent.id);sdAlertCurrent=null;
+      document.getElementById('sdAlert')?.remove();
+      toast(L('استلم الطلب عضو دعم آخر','Another support member claimed it','Otro miembro lo tomó'));
+    }
+    sdAlertQueue=alerts.filter(a=>!sdAlertSeen.has(a.id)&&(!sdAlertCurrent||a.id!==sdAlertCurrent.id));
+    if(!sdAlertCurrent&&sdAlertQueue.length)showSupportAlert(sdAlertQueue[0]);
+  }catch(e){}
+  sdAlertPolling=false;
+}
+function showSupportAlert(a){
+  sdAlertCurrent=a;
+  document.getElementById('sdAlert')?.remove();
+  const u=a.user||{};
+  const wrap=document.createElement('div');
+  wrap.id='sdAlert';wrap.className='sd-alert-wrap';
+  wrap.innerHTML=`<div class="sd-alert-card" role="alertdialog" aria-label="${L('طلب دعم فني حقيقي','Real support request','Solicitud de soporte')}">
+    <div class="sd-alert-icon">${icon('headphones',48,'#ffffff')}</div>
+    <h3 style="margin:12px 0 4px;font-size:20px">${L('طلب دعم فني حقيقي','Real support request','Solicitud de soporte real')}</h3>
+    <div style="display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0">
+      ${u.avatar?`<img src="${esc(u.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">`
+        :`<span style="width:40px;height:40px;border-radius:50%;background:#ec4899;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px">${esc((u.name||'؟').trim().charAt(0)||'؟')}</span>`}
+      <span style="text-align:start"><b>${esc(u.name||'')}</b><br>
+      <span class="muted" style="font-size:12px" dir="ltr">${esc(u.username||'')}</span></span>
+    </div>
+    ${(a.summary||a.title)?`<p style="margin:6px 0;font-size:15px;line-height:1.7">${esc(a.summary||a.title)}</p>`:''}
+    <div class="muted" style="font-size:12px"><span dir="ltr" style="color:#6d28d9;font-weight:800">${esc(a.code||'')}</span> · ${sdWhen(a.createdAt)}</div>
+    <button type="button" onclick="claimSupportAlert()" style="width:100%;border:0;background:#16a34a;color:#fff;border-radius:8px;padding:14px;font-size:16px;font-weight:900;font-family:inherit;margin-top:14px">${L('استلام الطلب','Claim request','Tomar solicitud')}</button>
+    <button type="button" onclick="dismissSupportAlert()" style="width:100%;border:1px solid #e5e7eb;background:#fff;color:#374151;border-radius:8px;padding:11px;font-weight:800;font-family:inherit;margin-top:8px">${L('لاحقًا — يبقى بخانة الدعم','Later — stays in the support desk','Luego — queda en el panel')}</button>
+  </div>`;
+  document.body.appendChild(wrap);
+  try{if(navigator.vibrate)navigator.vibrate([140,70,140]);}catch(e){}
+}
+function sdAlertNext(){
+  sdAlertQueue=sdAlertQueue.filter(a=>!sdAlertSeen.has(a.id));
+  if(sdAlertQueue.length)showSupportAlert(sdAlertQueue[0]);
+  else setTimeout(pollSupportAlerts,600);
+}
+function dismissSupportAlert(){
+  if(sdAlertCurrent)sdAlertMarkSeen(sdAlertCurrent.id);
+  sdAlertCurrent=null;document.getElementById('sdAlert')?.remove();
+  sdAlertNext();
+}
+async function claimSupportAlert(){
+  const a=sdAlertCurrent;if(!a)return;
+  sdAlertMarkSeen(a.id);
+  try{
+    const d=await post('/api/support-desk/claim',{id:a.id});
+    sdAlertCurrent=null;document.getElementById('sdAlert')?.remove();
+    try{const list=await api('/api/support-desk');supportDeskTickets=list.tickets||[d.ticket];}
+    catch(e){supportDeskTickets=[d.ticket,...supportDeskTickets.filter(t=>t.id!==a.id)];}
+    supportDeskOpenId=a.id;renderSupportDesk();
+    toast(L('استلمت الطلب ✓','Request claimed ✓','Solicitud tomada ✓'));
+  }catch(e){
+    sdAlertCurrent=null;document.getElementById('sdAlert')?.remove();
+    toast(e.message||'صار خطأ');setTimeout(pollSupportAlerts,600);
+  }
+}
+setInterval(pollSupportAlerts,8000);
+setTimeout(pollSupportAlerts,2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollSupportAlerts();});
 function globalProfileMenu(uid){
   const isMe=uid===me.id;
   if(!isMe&&!(uid in globalProfileBlocked)){
