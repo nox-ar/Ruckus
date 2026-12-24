@@ -1821,6 +1821,25 @@ function applyMooninoniRemoveCheck20261224(){
   state.grants.mooninoniRemoveCheck20261224At=now();
   console.log('Verification check removed from @mooninoni0');
 }
+function applyOfficialArHome20261224(){
+  // Owner-approved 2026-12-24: the official Arabic forum's الأساسية
+  // page explains the app, the Arabic community, app news, and
+  // Arab-only events. One-time, grant-flagged: prepend the page to
+  // the home layout and make it the start page; later RCM layout
+  // edits by leaders are left alone.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.officialArHome20261224At)return;
+  const c=state.communities.find(x=>x&&x.official==='ar');
+  if(!c)return;
+  applyHomeLayout(c);
+  const rest=c.homeLayout.filter(e=>e.key!=='officialhome');
+  c.homeLayout=[{key:'officialhome',alias:''},...rest].slice(0,10);
+  c.startTab='officialhome';
+  c.defaultTab='officialhome';
+  c.tabOrder=c.homeLayout.map(e=>e.key);
+  state.grants.officialArHome20261224At=now();
+  console.log('Official AR forum home (الأساسية) applied');
+}
 function applySaudiVisibleJojoJoin20261222(){
   // Owner request 2026-12-22: «روحي خليه يظهر وانضمي له» — unhide the
   // السعودية community (saudi-arabia), relist it in Explore/search,
@@ -1849,7 +1868,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialArHome20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -2059,6 +2078,7 @@ const sanitizeUrlPages=v=>{const seen=new Set(),out=[];
     if(out.length>=10)break;
   }return out;};
 function validHomeKey(key,c){
+  if(key==='officialhome')return !!(c&&c.official==='ar');
   if(HOME_PAGE_KEYS.includes(key))return true;
   let m=String(key||'').match(/^page:(\d+)$/);
   if(m)return sanitizeCustomPages(c.customPages).some(pg=>pg.id===+m[1]);
@@ -2097,7 +2117,7 @@ function migrateHomeLayout(c){
 }
 const sanitizeHiddenTabs=(v,pages)=>[...new Set((Array.isArray(v)?v:[]).filter(t=>COMMUNITY_TABS.includes(t)))];
 const sanitizeTabOrder=(v,pages,hidden)=>[...new Set((Array.isArray(v)?v:[]).map(t=>clean(t,60)).filter(Boolean))].slice(0,10);
-const validCommunityTab=(t,pages,hidden)=>HOME_PAGE_KEYS.includes(t)||/^(page|room|url):\d+$/.test(t||'')||/^category:[a-z]+$/.test(t||'');
+const validCommunityTab=(t,pages,hidden)=>t==='officialhome'||HOME_PAGE_KEYS.includes(t)||/^(page|room|url):\d+$/.test(t||'')||/^category:[a-z]+$/.test(t||'');
 const DEFAULT_SIDE_TOP=['home','mychats','chats','latest','leaderboards','wiki'];
 const DEFAULT_SIDE_SECOND=['constitution','trend','recommended','following','categories','images','blogs','links','polls','questions','quizzes','shared','external','stories'];
 function sanitizeSideNav(v,c){
