@@ -594,6 +594,31 @@ html[dir="ltr"] .drawer{transform:translateX(-105%)}
 .drawer-main::-webkit-scrollbar{display:none}
 .menu-item{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid #ffffff14;font-size:calc(14px*var(--fs,1));font-weight:700;cursor:pointer;width:100%;text-align:right}
 .menu-ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(16px*var(--fs,1));flex:none;color:#fff}
+/* Side drawer: three sections exactly like the reference —
+   1) eight list slots (Home fixed first), 2) See More expanding
+   into a 3-column square grid (3x6), 3) Options. */
+.drawer-sec{background:#00000044;border-radius:8px;padding:4px 12px;margin-top:10px}
+.drawer-sec .menu-item:last-child{border-bottom:0}
+.drawer-top-item{padding:9px 2px;font-size:calc(16.5px*var(--fs,1));gap:13px}
+.drawer-top-item .menu-ic{width:44px;height:44px}
+.drawer-more-btn{display:flex;align-items:center;width:100%;padding:13px 2px;background:none;border:0;color:inherit;font:inherit;font-size:calc(15.5px*var(--fs,1));font-weight:700;cursor:pointer;text-align:start}
+.drawer-more-btn .dm-chev{margin-inline-start:auto;display:inline-flex;transition:transform .2s ease}
+.drawer-more-btn[aria-expanded="true"] .dm-chev{transform:rotate(90deg)}
+html[dir="rtl"] .drawer-more-btn .dm-chev{transform:scaleX(-1)}
+html[dir="rtl"] .drawer-more-btn[aria-expanded="true"] .dm-chev{transform:scaleX(-1) rotate(90deg)}
+.drawer-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #ffffff22}
+.drawer-grid[hidden]{display:none}
+.drawer-grid-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;padding:12px 4px;background:none;border:0;border-inline-end:1px solid #ffffff1f;border-bottom:1px solid #ffffff1f;color:inherit;font:inherit;font-size:calc(12px*var(--fs,1));font-weight:700;line-height:1.35;text-align:center;cursor:pointer;min-width:0}
+.drawer-grid-item:nth-child(3n){border-inline-end:0}
+.drawer-grid-item .menu-ic{width:46px;height:46px}
+.drawer-grid-item .dg-label{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.drawer-options{border-radius:8px;padding:10px 12px 6px;margin-top:10px}
+.drawer-options-head{font-size:calc(13px*var(--fs,1));font-weight:900;letter-spacing:.4px;color:#ffffffcc;padding:2px 2px 6px}
+.drawer-options .menu-item{padding:9px 2px;font-size:calc(15.5px*var(--fs,1));gap:13px}
+.drawer-options .menu-ic{width:44px;height:44px;background:#ffffff2b}
+.drawer-options .menu-item:last-child{border-bottom:0}
+.drawer-opt-sub{display:block;font-size:calc(11.5px*var(--fs,1));font-weight:600;color:#ffffffa8;margin-top:2px}
+.drawer-opt-sub u{text-underline-offset:2px}
 .levelbar{height:34px;border:1.5px solid #ffffff55;border-radius:8px;position:relative;overflow:visible;margin:8px 6px}
 .levelbar .fillb{height:100%;max-width:100%;background:linear-gradient(90deg,#19d3ff,#2ea6ff);border-radius:8px}
 .levelbar .lt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(11px*var(--fs,1));font-weight:800}
@@ -14043,37 +14068,94 @@ function shareComm(slug){
   if(navigator.share)navigator.share({title:identityRuckus()?'Ruckus':'Saudimino',url}).catch(()=>{});
  else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('انسخ الرابط: '+url);}
 }
+const SIDE_TOP_DEFAULT=['home','mychats','chats','leaderboards','wiki','latest'];
+const SIDE_SECOND_DEFAULT=['recommended','trend','constitution','images','categories','following','polls','links','blogs','shared','quizzes','questions','stories','external'];
 function sideNavOf(c){
   const nav=(c&&c.sideNav&&typeof c.sideNav==='object')?c.sideNav:{};
-  const top=Array.isArray(nav.top)&&nav.top.length?nav.top.slice()
-    :['home','mychats','chats','latest','leaderboards','wiki'];
-  const second=Array.isArray(nav.second)?nav.second.slice()
-    :['constitution','trend','recommended','following','categories','images','blogs','links','polls','questions','quizzes','shared','external','stories'];
+  let top=Array.isArray(nav.top)&&nav.top.length?nav.top.slice():SIDE_TOP_DEFAULT.slice();
+  let second=Array.isArray(nav.second)?nav.second.slice():SIDE_SECOND_DEFAULT.slice();
+  /* Untouched old defaults move to the reference order; any leader
+     customization (order, hidden, icon color) is preserved. */
+  const eq=(a,b)=>a.length===b.length&&a.every((k,i)=>k===b[i]);
+  const oldTop=['home','mychats','chats','latest','leaderboards','wiki'];
+  const oldSecond=['constitution','trend','recommended','following','categories','images','blogs','links','polls','questions','quizzes','shared','external','stories'];
+  if(eq(top,oldTop)&&(eq(second,oldSecond)||eq(second,[...oldSecond,'officialhome']))
+    &&!(Array.isArray(nav.hidden)&&nav.hidden.length)&&!nav.iconColor){
+    top=SIDE_TOP_DEFAULT.slice();
+    second=[...SIDE_SECOND_DEFAULT,...(second.includes('officialhome')?['officialhome']:[])];
+  }
   const hidden=new Set(Array.isArray(nav.hidden)?nav.hidden:[]);
   const seen=new Set(['home']);
   const cleanList=list=>list.filter(k=>k&&k!=='home'&&!hidden.has(k)&&!seen.has(k)&&seen.add(k));
   return {top:['home',...cleanList(top)],second:cleanList(second),
     hidden:[...hidden],iconColor:nav.iconColor||''};
 }
-function sideNavItemHtml(c,key,unread){
+function sideNavItemHtml(c,key,unread,grid=false){
   const nav=sideNavOf(c);
   const meta=homePageIcon(key);
   const color=nav.iconColor||meta.color;
-  const label=key==='home'?L('الرئيسية','Home','Inicio'):homePageLabel(c,key);
+  let label=key==='home'?L('الرئيسية','Home','Inicio'):homePageLabel(c,key);
+  if(key==='chats'&&label===HOME_PAGES().chats.label)label=L('دردشات المجتمع','Community Chats','Chats de la comunidad');
   const urlPage=key.startsWith('url:')?(c.urlPages||[]).find(x=>'url:'+x.id===key):null;
   const act=key==='home'?`closeDrawer();openCommunity(${c.id})`
     :key==='mychats'?`closeDrawer();openCommunityDMs(${c.id})`
     :key.startsWith('room:')?`closeDrawer();openRoom(${key.slice(5)},${c.id})`
     :urlPage?`closeDrawer();window.open('${esc(urlPage.url)}','_blank','noopener')`
     :`closeDrawer();openCommunity(${c.id},'${key}')`;
-  return `<button class="menu-item" onclick="${act}"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,18)}</span><span class="grow" dir="auto">${esc(label)}</span>${key==='mychats'&&unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>`;
+  if(grid)return `<button type="button" class="drawer-grid-item" onclick="${act}"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,21)}</span><span class="dg-label" dir="auto">${esc(label)}</span></button>`;
+  return `<button class="menu-item drawer-top-item" onclick="${act}"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,20)}</span><span class="grow" dir="auto">${esc(label)}</span>${key==='mychats'&&unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>`;
 }
-function sideNavHtml(c,unread){
+function drawerRoomItemHtml(c,room,label,grid=false){
+  const act=`closeDrawer();openRoom(${room.id},${c.id})`;
+  if(grid)return `<button type="button" class="drawer-grid-item" onclick="${act}"><span class="menu-ic" style="background:#22c55e">${icon('chat',21)}</span><span class="dg-label" dir="auto">${esc(label)}</span></button>`;
+  return `<button class="menu-item drawer-top-item" onclick="${act}"><span class="menu-ic" style="background:#22c55e">${icon('chat',20)}</span><span class="grow" dir="auto">${esc(label)}</span></button>`;
+}
+function toggleDrawerMore(btn){
+  const grid=btn.parentElement.querySelector('.drawer-grid');
+  if(!grid)return;
+  const open=grid.hidden;
+  grid.hidden=!open;
+  btn.setAttribute('aria-expanded',open?'true':'false');
+  const lbl=btn.querySelector('.dm-label');
+  if(lbl)lbl.textContent=open?L('عرض أقل','See Less','Ver menos'):L('عرض المزيد...','See More...','Ver más...');
+}
+/* Three sections exactly: (1) eight slots, Home fixed first — the
+   support/admin rooms sit in this list like the reference, overflow
+   pages drop into section 2 and section-2 pages fill empty slots;
+   (2) See More expanding into a 3-column square grid (3x6);
+   (3) Options, rendered by openDrawer after this. */
+function sideNavHtml(c,unread,rooms={}){
   const nav=sideNavOf(c);
-  return nav.top.map(k=>sideNavItemHtml(c,k,unread)).join('')
-    +(nav.second.length?`<div style="border-top:1px solid #ffffff22;margin:6px 2px;padding-top:6px">
-      <div style="font-size:calc(11px*var(--fs,1));font-weight:900;letter-spacing:1px;color:#ffffff88;padding:2px 6px">${L('المستوى الثاني','Second Level','Segundo nivel')}</div>
-      ${nav.second.map(k=>sideNavItemHtml(c,k,unread)).join('')}</div>`:'');
+  const items=nav.top.map(k=>({key:k,html:sideNavItemHtml(c,k,unread)}));
+  const roomItems=[];
+  if(rooms.support&&!nav.top.includes('room:'+rooms.support.id)&&!nav.second.includes('room:'+rooms.support.id))
+    roomItems.push({key:'room:'+rooms.support.id,room:rooms.support,label:L('الدعم الفني','Technical Support','Soporte técnico')});
+  if(rooms.admin&&!nav.top.includes('room:'+rooms.admin.id)&&!nav.second.includes('room:'+rooms.admin.id))
+    roomItems.push({key:'room:'+rooms.admin.id,room:rooms.admin,label:L('الاعلانات الادارية','Admin Announcements','Anuncios administrativos')});
+  if(roomItems.length){
+    let at=items.findIndex(x=>x.key==='chats');
+    if(at<0)at=items.findIndex(x=>x.key==='mychats');
+    items.splice(at<0?1:at+1,0,...roomItems.map(r=>({key:r.key,html:drawerRoomItemHtml(c,r.room,r.label)})));
+  }
+  const secondKeys=nav.second.slice();
+  while(items.length>8){
+    const over=items.pop();
+    if(!over.key.startsWith('room:'))secondKeys.unshift(over.key);
+    else secondKeys.unshift(over.key);
+  }
+  while(items.length<8&&secondKeys.length){
+    const k=secondKeys.shift();
+    items.push({key:k,html:sideNavItemHtml(c,k,unread)});
+  }
+  const gridHtml=secondKeys.map(k=>{
+    if(rooms.support&&k==='room:'+rooms.support.id)return drawerRoomItemHtml(c,rooms.support,L('الدعم الفني','Technical Support','Soporte técnico'),true);
+    if(rooms.admin&&k==='room:'+rooms.admin.id)return drawerRoomItemHtml(c,rooms.admin,L('الاعلانات الادارية','Admin Announcements','Anuncios administrativos'),true);
+    return sideNavItemHtml(c,k,unread,true);
+  }).join('');
+  return `<div class="drawer-sec drawer-sec-top" data-drawer-section="top">${items.map(x=>x.html).join('')}</div>`
+    +(secondKeys.length?`<div class="drawer-sec drawer-sec-more" data-drawer-section="more">
+      <button type="button" class="drawer-more-btn" aria-expanded="false" onclick="toggleDrawerMore(this)"><span class="dm-label">${L('عرض المزيد...','See More...','Ver más...')}</span><span class="dm-chev">${icon('chev',18)}</span></button>
+      <div class="drawer-grid" hidden>${gridHtml}</div></div>`:'');
 }
 async function openDrawer(cid,prepareOnly=false){
   const seq=++drawerSeq;
@@ -14133,19 +14215,24 @@ async function openDrawer(cid,prepareOnly=false){
        <span class="lt">${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}</span></div>
      ${streakWeekHtml(c.id,myM?myM.checkins:[],streakInfo)}
      ${streakInfo&&streakInfo.available?`<button type="button" class="streak-lost-banner" onclick="openStreakRepair(${c.id})">${L('ضاع ستريك الحضور، اضغط هنا للإصلاح!','Check-in streak lost. Tap here to fix it!')}</button>`:''}
-     <div style="background:#00000044;border-radius:8px;padding:4px 12px;margin-top:10px">
-       ${sideNavHtml(c,unread)}
-       ${support?`<button class="menu-item" onclick="closeDrawer();openRoom(${support.id},${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span>الدعم الفني</button>`:''}
-       ${admin?`<button class="menu-item" onclick="closeDrawer();openRoom(${admin.id},${c.id})"><span class="menu-ic" style="background:#22c55e">${icon('chat',18)}</span>الاعلانات الادارية</button>`:''}
-       ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic" style="background:#f59e0b">${icon('check',18)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
-       <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic" style="background:#64748b">${icon('help',18)}</span>${L('معلومات المجتمع','Community info')}</button>
-       <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic" style="background:#0ea5a4">${icon('gamepad',18)}</span>ألعاب المجتمع</button>
-       <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic" style="background:#1597e8">${icon('coins',18)}</span><span class="grow">My Wallet</span><b>${me.coins||0}</b></button>
-       ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',18)}</span><span class="grow">${L('إعدادات المطور','Developer settings')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></button>`:''}
+     ${sideNavHtml(c,unread,{support,admin})}
+     <div class="drawer-options" data-drawer-section="options" style="background:linear-gradient(180deg,${c.official?commThemeDark(c):esc(c.themeGradient||'#120d2e')},#00000066)">
+       <div class="drawer-options-head">${L('الخيارات','Options','Opciones')}</div>
+       <button class="menu-item" onclick="closeDrawer();openAllMembers(${c.id})"><span class="menu-ic">${icon('users',20)}</span><span class="grow">${L('كل الأعضاء','All Members','Todos los miembros')}</span></button>
+       <button class="menu-item" onclick="closeDrawer();memberProfileTab='saved';openMemberProfile(${c.id},${me.id})"><span class="menu-ic">${icon('download',20)}</span><span class="grow">${L('منشوراتي المحفوظة','My Saved Posts','Mis publicaciones guardadas')}</span></button>
+       <button class="menu-item" onclick="closeDrawer();openProfileEditor('community',${c.id})"><span class="menu-ic">${icon('plus',20)}</span><span class="grow">${L('مشاهدي','My scenes','Mis escenas')}</span></button>
+       ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="menu-item" onclick="closeDrawer();shareComm('${esc(c.slug)}')"><span class="menu-ic">${icon('share',20)}</span><span class="grow">${L('دعوة الأعضاء','Invite Members','Invitar miembros')}<span class="drawer-opt-sub">Ruckus ID: <u>${esc(c.slug)}</u></span></span></button>`:''}
+       <button class="menu-item" onclick="closeDrawer();openAppSettings()"><span class="menu-ic">${icon('settings',20)}</span><span class="grow">${L('الإعدادات','Settings','Ajustes')}</span></button>
+       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'constitution')"><span class="menu-ic">${icon('scroll',20)}</span><span class="grow">${L('الإرشادات','Guidelines','Directrices')}</span></button>
+       <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic">${icon('coins',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span><b>${me.coins||0}</b></button>
+       <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic">${icon('help',20)}</span><span class="grow">${L('عن هذا المجتمع','About This Community','Acerca de esta comunidad')}</span></button>
+       <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic">${icon('gamepad',20)}</span><span class="grow">${L('ألعاب المجتمع','Community games','Juegos de la comunidad')}</span></button>
+       ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic">${icon('check',20)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions','Envíos wiki')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
        ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
-       ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('shield',18)}</span>أدوات الإشراف</button>`:''}
-       ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic" style="background:#64748b">${c.notifyMuted?icon('bell',18):icon('bell-off',18)}</span>${c.notifyMuted?'تفعيل إشعارات المجتمع':'كتم إشعارات المجتمع'}</button>`:''}
-       ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic" style="background:#e5484d">${icon('door',18)}</span>مغادرة عضوية المجتمع</button>`:''}
+       ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic">${icon('shield',20)}</span><span class="grow">${L('أدوات الإشراف','Moderation tools','Herramientas de moderación')}</span></button>`:''}
+       ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',20)}</span><span class="grow">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you','Solo tú')}</span></button>`:''}
+       ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic">${c.notifyMuted?icon('bell',20):icon('bell-off',20)}</span><span class="grow">${c.notifyMuted?L('تفعيل إشعارات المجتمع','Unmute community notifications','Activar notificaciones'):L('كتم إشعارات المجتمع','Mute community notifications','Silenciar notificaciones')}</span></button>`:''}
+       ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic">${icon('door',20)}</span><span class="grow">${L('مغادرة عضوية المجتمع','Leave community','Salir de la comunidad')}</span></button>`:''}
        ${themeRowHtml()}
      </div>
      <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
@@ -23399,7 +23486,7 @@ let __rcmChunkPromise=null;
 function loadRcmChunk(){
   if(window.__rcmChunk)return Promise.resolve(window.__rcmChunk);
   if(!__rcmChunkPromise)__rcmChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/rcm.js?v=9';
+    const s=document.createElement('script');s.src='/chunk/rcm.js?v=10';
     s.onload=()=>{if(window.__rcmChunk)resolve(window.__rcmChunk);else{__rcmChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__rcmChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __rcmChunkPromise;
