@@ -3263,7 +3263,7 @@ function walletData(me){
 }
 function parseMessage(body,me,opts={}){
   if(opts.dm&&body.type==='poll')return {error:'التصويت للدردشات العامة فقط'};
-  const type=['text','sticker','audio','image','poll','view-once'].includes(body.type)?body.type:'text';
+  const type=['text','sticker','audio','image','album','poll','view-once'].includes(body.type)?body.type:'text';
   if(type==='sticker'){
     const st=findStickerForUser(me,body.sticker);
     if(!st) return {error:'ملصق غير معروف'};
@@ -3302,6 +3302,13 @@ function parseMessage(body,me,opts={}){
     const image=String(body.image||'');
     if(!image||!isImg(image)) return {error:'الصورة غير صالحة أو كبيرة جدًا'};
     return {type,body:'صورة',sticker:'',audio:'',image,duration:0};
+  }
+  if(type==='album'){
+    const images=Array.isArray(body.images)?body.images.map(x=>String(x||'')):[];
+    if(images.length<2||images.length>10||images.some(x=>!isImg(x))
+      ||images.reduce((n,x)=>n+x.length,0)>2500000)
+      return {error:'حزمة الصور غير صالحة أو كبيرة جدًا'};
+    return {type,body:images.length+' صور',sticker:'',audio:'',image:images[0],images,duration:0};
   }
   if(type==='view-once'){
     /* View-once photo/video: media is stored prefixed so the image
@@ -3653,7 +3660,12 @@ const isSmallImg=v=>typeof v==='string'&&v.length<450000&&(/^(data:image\/(png|j
 function sanitizeBackground(v){
   if(typeof v!=='string'||!v)return '';
   if(BG_PRESETS.includes(v)||isColor(v))return v;
-  return isSmallImg(v)?v:'';
+  if(isSmallImg(v))return v;
+  /* Pixabay picks arrive as https URLs (pickImage hands back the full
+     image URL); rejecting them here silently cleared the background
+     while the client still toasted success. */
+  if(v.length<600&&/^https:\/\/[^\s"'()<>]+$/.test(v))return v;
+  return '';
 }
 function sanitizeMedia(v){
   if(typeof v!=='string'||!v)return '';
@@ -5249,7 +5261,7 @@ async function sendPushToFcm(user,entry,payload,urgency){
       body:JSON.stringify({message:{token:entry.token,
         notification:{title:payload.title,body:payload.body},
         data,android:{priority:urgency==='high'?'HIGH':'NORMAL',ttl:'86400s',
-          notification:{tag:payload.tag,channel_id:'ruckus_default'}}}}),
+          notification:{tag:payload.tag} /* no channel_id: the app never created 'ruckus_default', and Android drops FCM notifications addressed to a missing channel; omitting it uses FCM's fallback channel */}}}),
       signal:AbortSignal.timeout(10000)});
     if(r.status===404||r.status===410){
       user.fcmTokens=(user.fcmTokens||[]).filter(x=>x.token!==entry.token);
@@ -5398,6 +5410,8 @@ async function sendPushNotification(toId,type,text,link,communityId,opts={}){
       ...fcmTokens.map(entry=>sendPushToFcm(user,entry,payload,urgency).catch(()=>false))]);
     result.accepted=outcomes.filter(Boolean).length;
     result.failed=result.attempted-result.accepted;
+    if(result.attempted&&!result.accepted)
+      console.error('push delivery failed for all',result.attempted,'subscription(s), type',type);
     return result;
   }catch(e){result.skipped='error';result.failed=result.attempted;return result;}
 }
@@ -10563,7 +10577,11 @@ async function redisCmd(cmd){
         if(!isImg(banner))return send(res,400,{error:'صورة البانر غير صالحة أو كبيرة جدًا'});
         room.banner=banner;room.cover=banner;
       }
-      if(body.background!==undefined)room.background=sanitizeBackground(body.background);
+      if(body.background!==undefined){
+        const bg=sanitizeBackground(body.background);
+        if(body.background&&!bg)return send(res,400,{error:'الخلفية غير صالحة أو كبيرة جدًا'});
+        room.background=bg;
+      }
       const hostFields=['viewOnly','membersCanInvite','slowMode','fullScreenEffects','propsEnabled'];
       if(hostFields.some(k=>body[k]!==undefined)){
         if(body.viewOnly!==undefined)room.viewOnly=!!body.viewOnly;
@@ -10622,12 +10640,12 @@ async function redisCmd(cmd){
         .sort((a,b)=>b.createdAt-a.createdAt)[0];
       markRoomPresence(room.id,me.id);
       state.messages.push(msg);
-      if(['text','poll','image','sticker'].includes(msg.type))
+      if(['text','poll','image','album','sticker'].includes(msg.type))
         queueContentModeration({kind:'room-message',targetId:msg.id,authorId:me.id,communityId:room.communityId,
           link:'room:'+room.id+':'+msg.id,context:'غرفة '+room.name+' في '+(comm?comm.name:'المجتمع'),
           text:msg.type==='poll'?[msg.body,...((msg.poll&&msg.poll.options)||[])].join('\n')
             :(msg.type==='text'?msg.body:''),
-          image:msg.type==='image'||msg.type==='sticker'?msg.image:''});
+          image:['image','album','sticker'].includes(msg.type)?msg.image:''});
       // The 20s meaningful-message throttle applies to every chat type:
       // stickers/voice/images used to bypass it and farm the chat cap
       // instantly. Text additionally needs 8+ chars and no duplicate.
