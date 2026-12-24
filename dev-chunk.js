@@ -1,14 +1,15 @@
-let devData=null,devCid=null,devSection=null,devAcctQuery='',devAcctFilter='all',devStoreTab='frames';
+let devData=null,devCid=null,devSection=null,devGroupPage=null,devSectionReturn=null,devAcctQuery='',devAcctFilter='all',devStoreTab='frames';
 async function openDeveloperSettings(cid){
   if(!me||!me.isDeveloper){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
   clearTimers();closeDrawer();closeSheet();closeChatProfile();
-  devCid=cid||lockedCommunityId||null;devSection=null;
+  devCid=cid||lockedCommunityId||null;devSection=null;devGroupPage=null;devSectionReturn=null;
   try{devData=(await api('/api/developer')).developer;}
   catch(e){toast(e.message);return;}
   renderDeveloperSettings();
 }
 async function devBack(){
-  if(devSection){devShowGrid();return;}
+  if(devSection){devSection=null;devGroupPage=devSectionReturn;devApplySection();window.scrollTo(0,0);return;}
+  if(devGroupPage!=null){devShowGrid();return;}
   return navBackInternal(async()=>{
     if(devCid){await openCommunity(devCid,commTab||'trend',true);openDrawer(devCid);}
     else setTab('discover',true,{reset:true});
@@ -360,7 +361,7 @@ function renderDeveloperSettings(){
 
 
    <input class="dev-search" id="devTileSearch" data-no-i18n placeholder="${L('ابحث في أدوات المطور…','Search developer tools…','Buscar herramientas…')}" oninput="devFilterTiles(this.value)">
-   <div class="dev-grid" id="devGrid">${(()=>{
+   <div class="dev-list" id="devGrid">${(()=>{
      const tiles={
       accounts:['users',L('سجل الحسابات','Accounts log')],roles:['crown',L('تجربة الأدوار','Role trial')],rankgrants:['crown',L('التوثيق والعلامة وCoordinator والدعم','Verification, badge, Coordinator & support','Verificación, insignia, Coordinator y soporte'),'توثيق صح ازرق علامة التطبيق Ruckus Coordinator AR EN ES دعم فني رتبة منح يوزر'],
       checkin:['calendar',L('رست تسجيل الحضور','Reset check-in')],gift:['gift',L('إهداء القروش','Gift coins')],
@@ -377,17 +378,39 @@ function renderDeveloperSettings(){
       gifts:['gift',L('الإهداءات والزيادة','Gifts & top-ups','Regalos y recargas'),'إهداء القروش إهداء بوستات للمجتمع زيادة قروشي زيادة شعبية gift coins boosts popularity'],
       security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification'],
       trials:['sparkles',L('التجارب','Trials','Pruebas'),'تجربة الإعلانات الوهمية مساعد البداية بداية العضو الجديد شاشات التحديث أنميشن الترقية أنميشن اللفل حفلة الذروة التحذير والضربة تصليح الستريك fake ads assistant new member update screens promotion level peak warning streak']};
-     const badge=id=>((id==='fakeads'||id==='trials')&&appSettings.fakeAdsTest)?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:(id==='identity'&&identityRuckus())?`<span class="dev-badge dev-badge-new">${L('شغالة','On','Activa')}</span>`:id==='listing'&&(d.listingRequests||[]).some(r=>r.listing==='pending')?`<span class="dev-badge">${(d.listingRequests||[]).filter(r=>r.listing==='pending').length}</span>`:id==='support'&&(d.supportTickets||[]).some(t=>t.status!=='closed')?`<span class="dev-badge">${(d.supportTickets||[]).filter(t=>t.status!=='closed').length}</span>`:id==='contentmod'&&(d.contentModeration&&d.contentModeration.pending)?`<span class="dev-badge">${d.contentModeration.pending}</span>`:id==='betafeedback'&&(d.betaFeedback||[]).length?`<span class="dev-badge">${(d.betaFeedback||[]).length}</span>`:'';
-     const tile=(id,gi)=>`<button type="button" class="dev-tile" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${['gifts','security','trials'].includes(id)?`devOpenMerged('${id}')`:`devOpenSection('${id}')`}">${icon(tiles[id][0],42)}<span>${tiles[id][1]}</span>${badge(id)}</button>`;
+     const count=id=>id==='support'?(d.supportTickets||[]).filter(t=>t.status!=='closed').length
+       :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
+       :id==='listing'?(d.listingRequests||[]).filter(r=>r.listing==='pending').length
+       :id==='teamar'?(d.teamApplications||[]).filter(a=>!a.repliedAt).length
+       :id==='betafeedback'?(d.betaFeedback||[]).length:0;
+     const badge=id=>{const n=count(id);
+       if(n)return `<span class="dev-count">${n}</span>`;
+       if((id==='fakeads'||id==='trials')&&appSettings.fakeAdsTest)return `<span class="dev-count dev-count-on">${L('شغالة','On','Activa')}</span>`;
+       if(id==='identity'&&identityRuckus())return `<span class="dev-count dev-count-on">${L('شغالة','On','Activa')}</span>`;
+       return '';};
+     const danger=new Set(['gifts','gumroadtest','maintenance','announce','officialemail']);
+     const row=(id,gi)=>`<button type="button" class="dev-row" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${['gifts','security','trials'].includes(id)?`devOpenMerged('${id}')`:`devOpenSection('${id}')`}"><span class="dev-row-ic dev-row-ic-${gi}">${icon(tiles[id][0],20)}</span><span class="dev-row-label">${tiles[id][1]}</span>${danger.has(id)?'<span class="dev-danger" aria-label="⚠️">⚠️</span>':''}${badge(id)}</button>`;
      const groups=[
        [L('يحتاج متابعة','Needs follow-up','Necesita seguimiento'),['support','contentmod','listing','teamar','betafeedback']],
        [L('الأعضاء والرتب','Members & ranks','Miembros y rangos'),['accounts','rankgrants','roles','checkin','bots','hidecomm']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['store','wheel','gifts','gumroadtest']],
        [L('الموقع والأمان','Site & security','Sitio y seguridad'),['stats','pagespeed','announce','maintenance','security','emailtest','officialemail']],
        [L('الهوية والتجربة','Identity & trials','Identidad y pruebas'),['identity','trials']]];
-     return groups.map(([title,ids],gi)=>`<button type="button" class="dev-group-title" data-dev-group="${gi}" aria-expanded="true" onclick="devToggleGroup(this)"><span>${title}</span><span class="dev-group-chev" aria-hidden="true">▾</span></button>`+ids.map(id=>tile(id,gi)).join('')).join('');
+     const home=`<div id="devHome"><h2 class="dev-list-title dev-list-title-follow">${groups[0][0]}</h2>`
+       +groups[0][1].map(id=>row(id,0)).join('')
+       +`<h2 class="dev-list-title dev-list-title-groups">${L('الأقسام','Sections','Secciones')}</h2>`
+       +groups.slice(1).map(([title,ids],i)=>`<button type="button" class="dev-row dev-group-link" onclick="devOpenGroup(${i+1})"><span class="dev-row-ic dev-row-ic-${i+1}"></span><span class="dev-row-label">${title}</span><span class="dev-count">${ids.length}</span><span class="dev-row-chev" aria-hidden="true">‹</span></button>`).join('')
+       +`</div>`;
+     const pages=groups.slice(1).map(([title,ids],i)=>{
+       const gi=i+1,hasDanger=ids.some(id=>danger.has(id));
+       return `<div class="dev-group-page hidden" data-dev-group-page="${gi}"><button type="button" class="dev-section-back" onclick="devShowGrid()">${icon('back',18)} ${L('رجوع','Back','Volver')}</button><h2 class="dev-list-title">${title}</h2>`
+         +ids.map(id=>row(id,gi)).join('')
+         +(hasDanger?`<div class="dev-danger-note"><b>${L('الأدوات الخطرة معلّمة','Dangerous tools are marked','Herramientas peligrosas marcadas')}</b><p>${L('إخفاء الزر ما يكفي؛ الخادم يتحقق من صلاحية المطور في كل طلب.','Hiding the button is not enough; the server checks developer permission on every request.','Ocultar el botón no basta; el servidor verifica el permiso en cada solicitud.')}</p></div>`:'')
+         +`</div>`;}).join('');
+     const searchRows=`<div id="devSearchResults" class="hidden">`+groups.map(([,ids],gi)=>ids.map(id=>row(id,gi)).join('')).join('')+`</div>`;
+     return home+pages+searchRows;
    })()}</div>
-   <button type="button" class="dev-section-back hidden" id="devSectionBack" onclick="devShowGrid()">${icon('back',18)} ${L('كل الخيارات','All options')}</button>
+   <button type="button" class="dev-section-back hidden" id="devSectionBack" onclick="devBack()">${icon('back',18)} ${L('رجوع','Back','Volver')}</button>
 
    <div class="dev-card" data-dev-section="accounts">
      <h2>${icon('users',18)} ${L('سجل الحسابات','Accounts log')}</h2>
@@ -785,21 +808,17 @@ async function devOpenContentModTarget(link,cid){
   try{await openNotifLink(link,cid||null,'content-moderation-target',null);}
   catch(e){toast(e.message);}
 }
-function devToggleGroup(btn){
-  const gi=btn.dataset.devGroup,collapsed=btn.classList.toggle('collapsed');
-  btn.setAttribute('aria-expanded',collapsed?'false':'true');
-  document.querySelectorAll(`#devGrid .dev-tile[data-dev-group-item="${gi}"]`).forEach(t=>t.classList.toggle('dev-collapsed',collapsed));
-}
+function devOpenGroup(gi){devGroupPage=gi;devSection=null;devApplySection();window.scrollTo(0,0);}
 function devFilterTiles(q){
   q=(q||'').trim().toLowerCase();
-  document.querySelectorAll('#devGrid .dev-tile').forEach(t=>{
-    const hit=!!q&&(t.dataset.devLabel||'').toLowerCase().includes(q);
-    t.classList.toggle('hidden',!!q&&!hit);
-    t.classList.toggle('dev-search-hit',hit);});
-  document.querySelectorAll('#devGrid .dev-group-title').forEach(h=>{
-    let el=h.nextElementSibling,any=false;
-    while(el&&!el.classList.contains('dev-group-title')){if(el.classList.contains('dev-tile')&&!el.classList.contains('hidden'))any=true;el=el.nextElementSibling;}
-    h.classList.toggle('hidden',!any);});
+  const home=$('#devHome'),results=$('#devSearchResults');
+  if(!home||!results)return;
+  document.querySelectorAll('[data-dev-group-page]').forEach(el=>el.classList.add('hidden'));
+  home.classList.toggle('hidden',!!q);
+  results.classList.toggle('hidden',!q);
+  if(!q){devApplySection();return;}
+  results.querySelectorAll('.dev-row').forEach(t=>{
+    t.classList.toggle('hidden',!(t.dataset.devLabel||'').toLowerCase().includes(q));});
 }
 /* Merged tiles (gifts / security / trials): one tile on the grid opens a
    chooser sheet; every item inside opens its original section or action. */
@@ -817,10 +836,16 @@ function devApplySection(){
   if(search)search.classList.toggle('hidden',!!devSection);
   if(grid)grid.classList.toggle('hidden',!!devSection);
   if(back)back.classList.toggle('hidden',!devSection);
+  const home=$('#devHome'),results=$('#devSearchResults');
+  const q=search?(search.value||'').trim():'';
+  if(home)home.classList.toggle('hidden',!!q||devGroupPage!=null);
+  if(results)results.classList.toggle('hidden',!q);
+  document.querySelectorAll('[data-dev-group-page]').forEach(el=>
+    el.classList.toggle('hidden',!!q||+el.dataset.devGroupPage!==devGroupPage));
   document.querySelectorAll('[data-dev-section]').forEach(el=>el.classList.toggle('hidden',el.dataset.devSection!==devSection));
 }
-function devOpenSection(id){devSection=id;devApplySection();window.scrollTo(0,0);}
-function devShowGrid(){devSection=null;devApplySection();window.scrollTo(0,0);}
+function devOpenSection(id){devSectionReturn=devGroupPage;devSection=id;devApplySection();window.scrollTo(0,0);}
+function devShowGrid(){devSection=null;devGroupPage=null;devSectionReturn=null;const s=$('#devTileSearch');if(s)s.value='';devApplySection();window.scrollTo(0,0);}
 function devAccountMethod(a){
   if(a.signupMethod==='google')return{cls:'google',label:'Google'};
   if(a.signupMethod==='email'&&a.googleLinked)return{cls:'linked',label:L('إيميل + قوقل مرتبط','Email + Google linked')};
