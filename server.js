@@ -1082,7 +1082,7 @@ function normalize(){
     (state.privateGroups||[]).forEach(g=>renumber(g.messages));
     (state.live||[]).forEach(l=>renumber(l.messages));
   }
-  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;u.appBadge=!!u.appBadge;u.appBadgePink=!!u.appBadgePink;u.supportTeam=!!u.supportTeam;delete u.appearance;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appSettings:sanitizeAppSettings(u.appSettings),pinSalt:typeof u.pinSalt==='string'?u.pinSalt:'',pinHash:typeof u.pinHash==='string'?u.pinHash:'',pinAttempts:Math.max(0,Math.trunc(+u.pinAttempts||0)),pinLockedUntil:+u.pinLockedUntil||0,lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],pendingPeakParties:Array.isArray(u.pendingPeakParties)?u.pendingPeakParties.filter(x=>x&&+x.communityId>0&&[10,25,50].includes(+x.threshold)).map(x=>({communityId:+x.communityId,threshold:+x.threshold,at:+x.at||0})).slice(-10):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
+  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;u.appBadge=!!u.appBadge;u.appBadgePink=!!u.appBadgePink;u.supportTeam=!!u.supportTeam;delete u.appearance;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es'].includes(u.language)?u.language:'ar',section:['ar','en','es'].includes(u.section)?u.section:(['ar','en','es'].includes(u.language)?u.language:'ar'),appSettings:sanitizeAppSettings(u.appSettings),pinSalt:typeof u.pinSalt==='string'?u.pinSalt:'',pinHash:typeof u.pinHash==='string'?u.pinHash:'',pinAttempts:Math.max(0,Math.trunc(+u.pinAttempts||0)),pinLockedUntil:+u.pinLockedUntil||0,lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],pendingPeakParties:Array.isArray(u.pendingPeakParties)?u.pendingPeakParties.filter(x=>x&&+x.communityId>0&&[10,25,50].includes(+x.threshold)).map(x=>({communityId:+x.communityId,threshold:+x.threshold,at:+x.at||0})).slice(-10):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,presenceCommunityId:u.presenceCommunityId||u.heartbeatCommunityId||null,presenceCommunityAt:+u.presenceCommunityAt||(u.heartbeatCommunityId?(u.lastSeen||0):0),activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -1436,7 +1436,7 @@ function ensureTestBots(force=false){
         dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,
         wheelPendingPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},
         lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',
-        activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now(),
+        activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now(),
         globalProfile:{name:'بوت تجريبي '+num,avatar:'',accent:color,
           bio:'حساب بوت تجريبي للاختبار في Saudimino — ليس شخصًا حقيقيًا.',
           title:'بوت تجريبي',cover:'',music:'',profileSong:null,donationCoinVisible:false}};
@@ -1685,7 +1685,7 @@ function applyOfficialAccount(){
       activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,
       repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:true,emailVerifiedAt:now(),
       emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,
-      heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now(),
+      heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now(),
       language:'ar',section:'ar',welcomeGiftPending:false,welcomeGiftClaimedAt:now(),
       assistantPending:false,assistantSeenAt:now(),interests:[],interestsPending:false,interestsSeenAt:now(),
       globalProfile:{name:'Ruckus',avatar:'/official-avatar.webp?v=1',accent:'#2563eb',
@@ -1725,7 +1725,7 @@ function applyAiBotAccount(){
       activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,
       repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:true,emailVerifiedAt:now(),
       emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,
-      heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now(),
+      heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now(),
       language:'ar',section:'ar',welcomeGiftPending:false,welcomeGiftClaimedAt:now(),
       assistantPending:false,assistantSeenAt:now(),interests:[],interestsPending:false,interestsSeenAt:now(),
       globalProfile:{name:'Ai Ruckus',avatar:'/ai-robot.png?v=1',accent:'#7c3aed',
@@ -3207,7 +3207,7 @@ function googleSignIn(claims,opts={}){
       language:['ar','en','es'].includes(opts.language)?opts.language:'ar',section:['ar','en','es'].includes(opts.language)?opts.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',
       lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',
-      activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
+      activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now()};
     state.users.push(user);created=true;
     changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'});
   }
@@ -3873,22 +3873,28 @@ function postEngagement(p){
 // Presence privacy: only the account owner may see their visibility setting,
 // raw last-seen time, or that they are online while Invisible. Everyone else
 // receives online=true only for a Visible user who is currently online.
-// A member who goes offline stays shown online for 15 minutes after their
-// last activity (lastSeen), then disappears from the online lists.
-// Community presence is narrower than app presence: entering the app does
-// not make a member online in every community they joined. They count as
-// online only in the one community their heartbeat says they are currently
-// inside (heartbeatCommunityId); in global mode that is null, so they are
-// online in no community. Ai Ruckus is the deliberate exception (it serves
-// every community), and labeled test bots count only where they are members.
-const ONLINE_GRACE_MS=15*60*1000;
-const isRecentlyOnline=u=>!!u&&((u.isTestBot&&testBotsEnabled())||now()-(u.lastSeen||0)<ONLINE_GRACE_MS);
-const canSeePresence=(u,meId)=>!!u&&(meId===u.id||u.visibility!=='invisible');
+// A member stays shown online for exactly 10 minutes after their last
+// activity/heartbeat (lastSeen), even if they close the app, then
+// disappears from the online lists. Community presence is narrower than
+// app presence: entering the app does not make a member online in every
+// community they joined. They count as online only in the last community
+// they were actually inside (presenceCommunityId, stamped by heartbeat or
+// community activity), and that community presence also lasts 10 minutes
+// after they last were inside it (presenceCommunityAt) — moving to global
+// mode or closing the app no longer clears it instantly, but global
+// activity does not extend it either. Ai Ruckus is the deliberate
+// exception (it serves every community), and labeled test bots count
+// only where they are members.
+const ONLINE_GRACE_MS=10*60*1000;
+const isRecentlyOnline=u=>!!u&&((u.isTestBot&&testBotsEnabled())||now()-(u.lastSeen||0)<=ONLINE_GRACE_MS);
+const canSeePresence=(u,meId)=>!!u&&(meId===u.id||u.visibility!=='invisible')
+  &&!(meId&&meId!==u.id&&eitherBlocked(meId,u.id));
 const presenceOnline=(u,meId)=>!!u&&(u.isAiBot||(isRecentlyOnline(u)&&canSeePresence(u,meId)));
 const presenceOnlineInCommunity=(u,meId,cid)=>!!u&&!!cid&&(u.isAiBot||
   ((u.isTestBot
     ?testBotsEnabled()&&isActiveMembership(memberOf(u.id,+cid))
-    :+u.heartbeatCommunityId===+cid&&isRecentlyOnline(u))&&canSeePresence(u,meId)));
+    :+u.presenceCommunityId===+cid&&now()-(+u.presenceCommunityAt||0)<=ONLINE_GRACE_MS)
+    &&canSeePresence(u,meId)));
 /* «حفلة الذروة» (idea 3, owner-approved with his edit): the first time a
    community ever has 10 / 25 / 50 members online at once, that number is
    celebrated ONCE — it never repeats on later days. The milestone is
@@ -4135,7 +4141,7 @@ function communityView(c,meId){
     +state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<7*864e5;}).length;
   const act=communityActivity(c);
   // «نشط الآن» card strip: count of members shown online only
-  // (15-minute grace; Invisible excluded for everyone but
+  // (10-minute grace; Invisible excluded for everyone but
   // themselves) — no member avatars are sent for the card.
   const onlineMembers=members.filter(x=>isActiveMembership(x)&&presenceOnlineInCommunity(userById(x.userId),meId,c.id));
   const {walletCoins:_wc,donationLedger:_dl,peakMilestones:_pm,appeals:_ap,broadcasts:_bc,...pub}=c;
@@ -6613,6 +6619,10 @@ function startSession(userId,req){
 function touch(me,communityId){
   if(!me) return;
   me.lastSeen=now();
+  // Activity inside a community also stamps that community's presence,
+  // so the 10-minute online grace there runs from the last real visit.
+  const cid=+communityId||null;
+  if(cid&&activeMember(me.id,cid)){me.presenceCommunityId=cid;me.presenceCommunityAt=me.lastSeen;}
 }
 /* One equipped frame everywhere: choosing a frame (store, global or
    community profile) syncs the global frame and clears per-community
@@ -8095,7 +8105,7 @@ async function redisCmd(cmd){
     if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'});
     const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,language:['ar','en','es'].includes(body.language)?body.language:'ar',section:['ar','en','es'].includes(body.language)?body.language:'ar',
-      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,createdAt:now()};
+      badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now()};
     state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'}); touch(user,null);
     const sent=emailVerificationRequired()?await issueEmailCode(user,'verify'):{sent:false}; save();
     checkSignupRisk(user,req).catch(()=>{});
@@ -8279,6 +8289,11 @@ async function redisCmd(cmd){
     const cid=body.communityId?+body.communityId:null;
     const validCid=cid&&activeMember(me.id,cid)?cid:null;
     const sessionId=clean(body.sessionId,80);
+    // Stamp last-community presence on every beat from inside a community,
+    // even from a non-owning tab. A global beat (validCid null) deliberately
+    // leaves presenceCommunityId/At untouched: the member stays shown
+    // online in that last community for the 10-minute grace, then fades.
+    if(visible&&validCid){me.presenceCommunityId=validCid;me.presenceCommunityAt=t;}
     const minutesPayload=credited=>({ok:true,coins:me.coins,credited,
       communityId:validCid,minutes24:minutesIn(me,864e5,validCid),
       minutes7:minutesIn(me,7*864e5,validCid),
@@ -11908,8 +11923,8 @@ async function redisCmd(cmd){
       members:state.users.filter(u=>u.id!==me.id&&!u.isTestBot&&userSection(u)===userSection(me))
         .map(u=>publicUser(u,me.id)).filter(u=>u&&!eitherBlocked(me.id,u.id))
         .sort((a,b)=>(b.online-a.online)).slice(0,12),
-      online:state.users.filter(u=>u.id!==me.id&&mine.includes(+u.heartbeatCommunityId)
-          &&presenceOnlineInCommunity(u,me.id,u.heartbeatCommunityId)&&!eitherBlocked(me.id,u.id))
+      online:state.users.filter(u=>u.id!==me.id&&mine.includes(+u.presenceCommunityId)
+          &&presenceOnlineInCommunity(u,me.id,u.presenceCommunityId)&&!eitherBlocked(me.id,u.id))
         .map(u=>publicUser(u,me.id)).filter(Boolean).slice(0,30)});
   }
   if(route==='favorite'&&method==='POST'){
