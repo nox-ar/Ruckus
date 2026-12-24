@@ -6963,7 +6963,8 @@ const nameBadge=(u,role,profile=false)=>{
   if(showRole&&r==='agent')items.push({cls:'agent',body:L('الوكيل','Agent'),label:L('الوكيل','Agent'),style:roleBadgeStyle(u,'agent')});
   else if(showRole&&r==='leader')items.push({cls:'leader',body:L('قائد','Leader'),label:L('قائد المجتمع','Community leader'),style:roleBadgeStyle(u,'leader')});
   else if(showRole&&r==='curator')items.push({cls:'curator',body:L('منسق','Curator'),label:L('منسق المجتمع','Community curator'),style:roleBadgeStyle(u,'curator')});
-  if(showRole&&u&&u.coordinator)items.push({cls:'coordinator',body:`<span class="coord-check">✓</span>${esc(u.coordinator)}`,label:u.coordinator});
+  if(showRole&&u){const coords=[...new Set([...(Array.isArray(u.coordinators)?u.coordinators:[]),...(u.coordinator?[u.coordinator]:[])])];
+    coords.forEach(label=>items.push({cls:'coordinator',body:`<span class="coord-check">✓</span>${esc(label)}`,label}));}
   if(u&&u.plus&&effectiveFrame(u)!=='frame-plus')items.push({cls:'plus',body:plusMark(),label:L('مشترك Ruckus+','Ruckus+ subscriber')});
   if(!items.length)return '';
   return `<span class="name-badges">${items.map(x=>profile
