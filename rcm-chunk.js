@@ -80,7 +80,7 @@ const STUDIO_SECTIONS=()=>[
  ['designSizes',L('مقاسات التصاميم','Design sizes'),'ruler',L('مقاسات تصاميم أيقونة غلاف بانر بطاقة معلومات فقاعة إطار','design sizes icon cover banner card info bubble frame')],
  ['titleColors',L('ألوان الألقاب','Title colors'),'palette',L('ألوان ألقاب شارات وكيل قائد منسق','title badge colors agent leader curator')],
  ['modHistory',L('سجل الإشراف','Moderation history'),'scroll',L('سجل إشراف إجراءات تاريخ أيام','moderation history actions log days')],
- ['rules',L('القوانين والدستور','Rules & constitution'),'scroll',L('وصف قوانين دستور','description rules constitution')],
+ ['rules',L('القوانين والدستور','Rules & constitution'),'scales',L('وصف قوانين دستور','description rules constitution')],
  ['genName',L('اسم المجتمع','Community name'),'pencil',L('اسم المجتمع تغيير','community name change')],
  ['genId',L('معرّف المجتمع','Community ID'),'link',L('معرّف رابط المجتمع slug','community id slug link')],
  ['genTagline',L('الشعار القصير','Tagline'),'note',L('شعار قصير سطر تعريف','tagline short line')],
@@ -1965,7 +1965,7 @@ async function openLeaderStudio(cid,tabName,nav){
       <button class="btn danger grow" id="stBannerDel">${L('حذف البانر','Delete banner')}</button>
     </div></div>`;
   }else if(studioTab==='rules'){
-    body=`<div class="studio-sec"><h3>${icon('scroll',17)} ${L('القوانين والدستور','Rules & constitution')}</h3>
+    body=`<div class="studio-sec"><h3>${icon('scales',17)} ${L('القوانين والدستور','Rules & constitution')}</h3>
     <p class="hint">${L('القوانين تظهر في صفحة الدستور ومعلومات المجتمع لكل الأعضاء والزوار. وصف المجتمع من قسم «الوصف» في التخصيص.','Rules show on the Constitution page and community info for members and visitors. The description lives in Customize → Description.')}</p>
     <label class="lbl" for="stRules">${L('القوانين والدستور','Rules & constitution')}</label>
     <textarea id="stRules" rows="7">${esc(c.rules||'')}</textarea>
