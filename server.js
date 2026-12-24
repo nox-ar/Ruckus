@@ -486,13 +486,6 @@ const STORE = [
   {id:'frame-princess',kind:'frame',name:'إطار الأميرة الوردي',price:250,featured:true,img:'/frame-princess.webp',imgScale:1.68,css:'0 0 0 3px #ff8fc0,0 0 16px #ff8fc088'},
   {id:'frame-mooncat',kind:'frame',name:'إطار قطة القمر',price:250,featured:true,img:'/frame-mooncat.webp',imgScale:1.45,css:'0 0 0 2px #d9a441,0 0 14px #d9a44188'},
   {id:'frame-roses',kind:'frame',name:'إطار الورد',price:250,featured:true,img:'/frame-roses.webp',imgScale:1.2,css:'none'},
-  // Trial Ruckus neon frames (owner request 2026-12-24): full avatar
-  // frames with the Ruckus banner built in, drawn as inline SVG in the
-  // client. trial:true keeps them out of everyone else's store; only
-  // accounts that already own one (granted to @nox to try) see/equip it.
-  {id:'frame-ruckus-royal',kind:'frame',name:'نيون الضجة الملكي',price:0,trial:true,featured:true,css:'0 0 0 3px #7c3aed,0 0 18px #ec4899aa'},
-  {id:'frame-ruckus-wings',kind:'frame',name:'نيون الضجة المجنّح',price:0,trial:true,featured:true,css:'0 0 0 3px #06b6d4,0 0 18px #ec4899aa'},
-  {id:'frame-ruckus-diamond',kind:'frame',name:'نيون الضجة الماسي',price:0,trial:true,featured:true,css:'0 0 0 3px #f59e0b,0 0 18px #7c3aedaa'},
   {id:'style-gold',kind:'style',name:'اسم ذهبي',price:100,css:'color:#f5c542;text-shadow:0 0 8px #f5c54266'},
   {id:'style-neon',kind:'style',name:'اسم نيون',price:120,css:'color:#19d3ff;text-shadow:0 0 10px #19d3ff88'},
   {id:'style-rose',kind:'style',name:'اسم وردي',price:80,css:'color:#ff6fae'},
@@ -692,7 +685,8 @@ const plusStreakRepairFreeAvailable=u=>isPlus(u)&&(+u.plusStreakRepairFreeUsedFo
 // A community frame of 'none' is an explicit "no frame here" choice and
 // must not fall back to the global frame (that fallback made the frame
 // stick on the profile after choosing "none" in Edit Profile).
-const visibleFrame=(u,frameId)=>frameId==='none'?'':((frameId==='frame-plus'&&!isPlus(u))?'':(frameId||''));
+const CANCELLED_FRAMES=['frame-ruckus-royal','frame-ruckus-wings','frame-ruckus-diamond'];
+const visibleFrame=(u,frameId)=>(frameId==='none'||CANCELLED_FRAMES.includes(frameId))?'':((frameId==='frame-plus'&&!isPlus(u))?'':(frameId||''));
 const visibleFrameLocal=(u,member)=>!member?'':(member.frame==='none'?'none':visibleFrame(u,member.frame));
 // Popularity (REP) lives on each community membership, so the daily cap
 // is per member per community. The overall cap is 400 and the per-action
@@ -1731,16 +1725,13 @@ function applyOwnerNox20261221(){
 }
 
 function applyNoxNeonFramesCoordinator20261224(){
-  // Owner request 2026-12-24: put the three Ruckus neon trial frames in
-  // his account (@nox) to try them, with the Coordinator rank in the
-  // official forums. One-time, grant-flagged.
+  // Owner request 2026-12-24: Coordinator rank for @nox in the official
+  // forums. (The neon trial frames were cancelled the same day; only the
+  // purple Ruckus pill under the avatar remains.) One-time, grant-flagged.
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
   if(state.grants.noxNeonFramesCoordinator20261224At)return;
   const u=state.users.find(x=>normalizeUsername(x.username)==='@nox');
   if(!u)return;
-  u.owned=Array.isArray(u.owned)?u.owned:[];
-  ['frame-ruckus-royal','frame-ruckus-wings','frame-ruckus-diamond'].forEach(id=>{
-    if(!u.owned.includes(id))u.owned.push(id);});
   for(const c of state.communities.filter(x=>x.official)){
     let m=state.memberships.find(x=>x.userId===u.id&&x.communityId===c.id);
     if(!m){m={userId:u.id,communityId:c.id,role:'leader',rep:0,checkins:[],status:'active',
@@ -1750,7 +1741,20 @@ function applyNoxNeonFramesCoordinator20261224(){
     m.coordinator=true;
   }
   state.grants.noxNeonFramesCoordinator20261224At=now();
-  console.log('Granted @nox the three Ruckus neon trial frames + Coordinator in official forums');
+  console.log('Granted @nox Coordinator in official forums');
+}
+
+function applyCancelRuckusFrames20261224(){
+  // Owner cancelled the Ruckus frame 2026-12-24 («كنسلي الاطار نبغى
+  // علامة التطبيق بس»): strip the trial frames from ownership and from
+  // every equipped slot. Idempotent, runs each boot.
+  for(const u of state.users){
+    if(Array.isArray(u.owned))u.owned=u.owned.filter(id=>!CANCELLED_FRAMES.includes(id));
+    if(CANCELLED_FRAMES.includes(u.frame))u.frame='';
+  }
+  for(const m of state.memberships){
+    if(CANCELLED_FRAMES.includes(m.frame))m.frame='';
+  }
 }
 
 function applyMooninoniBlueCheck20261222(){
@@ -1793,7 +1797,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
