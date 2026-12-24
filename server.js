@@ -4585,8 +4585,8 @@ function resolveMentions(text,mentionIds,candidates){
       .some(a=>counts[String(a).toLowerCase()]===1))add(c);});
   return out.slice(0,20);
 }
-/* A member who never joined this room can still be mentioned (that is
-   the point of mentioning them); only an explicit leave excludes them. */
+/* Mentions are for members of this chat/group only: a community member
+   who has not joined the room cannot be mentioned in it. */
 function roomLeftExplicitly(uid,room){
   const pref=state.roomPrefs.find(p=>p.userId===uid&&p.roomId===room.id);
   return !!pref&&!pref.joined&&(+pref.joinedAt>0);
@@ -4596,7 +4596,7 @@ function roomMentionCandidates(room,authorId){
   const botCand=bot&&bot.id!==authorId?[{userId:bot.id,name:bot.name,username:String(bot.username||'').replace(/^@/,''),aliases:['جوجو','Ai Ruckus']}]:[];
   return botCand.concat(state.memberships
     .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==authorId
-      &&!roomLeftExplicitly(m.userId,room)&&!roomKickBan(room,m.userId)&&!eitherBlocked(authorId,m.userId))
+      &&isRoomJoined(m.userId,room)&&!roomKickBan(room,m.userId)&&!eitherBlocked(authorId,m.userId))
     .map(m=>{const u=userById(m.userId);
       return {userId:m.userId,name:nicknameOf(m.userId,room.communityId),
         username:u?String(u.username||'').replace(/^@/,''):''};}));
@@ -4609,7 +4609,7 @@ function mentionMembersView(room,meId){
     accentLocal:'',frame:'',frameLocal:'',plus:false,roleBadgeVisible:false,roleBadgeColors:null,profileReset:false,joined:true}]:[];
   return botEntry.concat(state.memberships
     .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==meId
-      &&!roomLeftExplicitly(m.userId,room)&&!roomKickBan(room,m.userId)&&!eitherBlocked(meId,m.userId))
+      &&isRoomJoined(m.userId,room)&&!roomKickBan(room,m.userId)&&!eitherBlocked(meId,m.userId))
     .map(m=>{const v=memberView(m,meId);if(!v)return null;
       return {id:v.id,name:v.localName||v.name,localName:v.localName||'',username:v.username,
         avatar:v.avatar,online:v.online,role:v.role,level:v.level,color:v.color,accent:v.accent,
@@ -4627,10 +4627,8 @@ function notifyRoomMessage(room,msg,author){
     const pref=roomPref(m.userId,room.id);
     const mentioned=(msg.mentions||[]).some(x=>x.userId===m.userId);
     const replied=quote&&quote.authorId===m.userId;
-    /* Ordinary room messages only reach room members; a mention/reply
-       reaches the member even if they never joined this room (unless
-       they explicitly left it), so its Push actually arrives. */
-    if(!isRoomJoined(m.userId,room)&&(!mentioned&&!replied||roomLeftExplicitly(m.userId,room)))return;
+    /* Room alerts, mentions included, reach joined room members only. */
+    if(!isRoomJoined(m.userId,room))return;
     if(pref.notify==='mute'||+pref.muteUntil>Date.now())return;
     if(pref.notify==='mentions'&&!mentioned&&!replied)return;
     /* A quote reply is Push-only for the quoted member, even when the
