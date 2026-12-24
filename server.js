@@ -3338,6 +3338,27 @@ function parseMessage(body,me,opts={}){
   if(!text) return {error:'اكتب رسالة'};
   return {type,body:text,sticker:'',audio:'',image:'',duration:0};
 }
+/* Old clients send a multi-photo pick as separate image messages.
+   Merge a follow-up image into the author's previous image/album
+   message (same conversation, within 2 minutes) so it is stored and
+   shown as one album bundle everywhere. Returns merged msg or null. */
+function tryMergeAlbum(list,msg){
+  if(!msg||msg.type!=='image'||msg.quoteId)return null;
+  for(let i=list.length-1;i>=0;i--){
+    const last=list[i];
+    if(last.deleted||last.clearedAll||last.hidden)continue;
+    if(last.authorId!==msg.authorId||last.quoteId)return null;
+    if(last.type!=='image'&&last.type!=='album')return null;
+    if(now()-(last.updatedAt||last.createdAt)>120e3)return null;
+    const images=last.type==='album'?(last.images||[]).slice():[last.image];
+    if(images.length>=10)return null;
+    images.push(msg.image);
+    last.type='album';last.images=images;last.image=images[0];
+    last.body=images.length+' صور';last.updatedAt=now();
+    return last;
+  }
+  return null;
+}
 function streakOf(m){
   const days=new Set(m.checkins||[]); let s=0; let d=new Date(dayStr()+'T00:00:00Z');
   if(!days.has(dayStr())) d=new Date(d-864e5);
@@ -10639,6 +10660,10 @@ async function redisCmd(cmd){
       const lastPoint=state.repLedger.filter(e=>e.userId===me.id&&e.communityId===room.communityId&&e.reason==='chat'&&e.points>0)
         .sort((a,b)=>b.createdAt-a.createdAt)[0];
       markRoomPresence(room.id,me.id);
+      const mergedRoom=tryMergeAlbum(state.messages.filter(x=>x.roomId===room.id),msg);
+      if(mergedRoom){setTyping('room:'+room.id,me.id,false);
+        try{await persistNow();}catch(e){save(0,150);}
+        return send(res,201,{message:msgView(mergedRoom,me.id),merged:true});}
       state.messages.push(msg);
       if(['text','poll','image','album','sticker'].includes(msg.type))
         queueContentModeration({kind:'room-message',targetId:msg.id,authorId:me.id,communityId:room.communityId,
@@ -10897,6 +10922,10 @@ async function redisCmd(cmd){
       const mentions=resolveMentions(parsed.body,body.mentionIds,candidates);
       const msg={id:nextId('message'),authorId:me.id,...parsed,quoteId:quote?quote.id:null,
         mentions,clientId,read:false,hidden:false,createdAt:now()};
+      const mergedGroup=tryMergeAlbum(g.messages,msg);
+      if(mergedGroup){mem.lastReadId=mergedGroup.id;setTyping('group:'+g.id,me.id,false);
+        try{await persistNow();}catch(e){save(0,150);}
+        return send(res,200,{ok:true,message:pgMsgView(mergedGroup,me.id,g),merged:true});}
       g.messages.push(msg);mem.lastReadId=msg.id;
       setTyping('group:'+g.id,me.id,false);
       const preview=msg.type==='image'?'صورة':msg.type==='audio'?'رسالة صوتية':msg.type==='sticker'?'ملصق':msg.type==='view-once'?'عرض مرة واحدة':String(msg.body||'').slice(0,120);
@@ -11257,6 +11286,9 @@ async function redisCmd(cmd){
       const msg={id:nextId('message'),authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',read:false,createdAt:now()};
       setTyping(dmKey,me.id,false);
       const ownPref=dmPref(me.id,other.id,false,scopeCid);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true,scopeCid);pf2.leftAt=0;}
+      const mergedDm=tryMergeAlbum(conv.messages,msg);
+      if(mergedDm){try{await persistNow();}catch(e){save(0,150);}
+        return send(res,201,{message:dmMsgView(mergedDm,validCtx),merged:true});}
       conv.messages.push(msg);
       const mentioned=mentions.some(x=>x.userId===other.id);
       const replied=!!quote&&quote.authorId===other.id;
