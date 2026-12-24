@@ -1880,6 +1880,26 @@ function applyOfficialArBanner20261224(){
   state.grants.officialArBanner20261224At=now();
   console.log('Official AR forum banner applied');
 }
+function applyOfficialArDescription20261224(){
+  // Owner-approved 2026-12-24: full description for the official
+  // Arabic forum (Ruckus AR). One-time, grant-flagged; later studio
+  // edits to the description are never overwritten.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.officialArDescription20261224At)return;
+  const c=state.communities.find(x=>x&&x.official==='ar');
+  if(!c)return;
+  c.description=[
+    'مرحبًا بكم في تطبيقكم!',
+    'أهلًا وسهلًا بكم في المجتمع العربي الرسمي لتطبيق Ruckus، المكان الذي يجمع الأعضاء العرب من مختلف الدول في مجتمع واحد نابض بالحياة، نتشارك فيه الحديث والاهتمامات والأفكار، ونبني معًا تجربة عربية مميزة داخل التطبيق.',
+    'هنا تجدون أحدث أخبار Ruckus وإعلاناته الرسمية، وكل ما يتعلق بالتحديثات والمزايا الجديدة فور صدورها، إضافة إلى متابعة ما يجري تطويره وما هو قادم في الطريق. كما يمكنكم مشاركة آرائكم واقتراحاتكم وملاحظاتكم، فصوتكم جزء أساسي من تطوير التطبيق وتحسين تجربته.',
+    'ويضم المجتمع فعاليات وأحداثًا عربية خاصة، من مسابقات وتحديات وفعاليات موسمية وتكريم للأعضاء المميزين، إلى جانب الدردشة الرسمية والمنشورات ومداخل الويكي التي يصنعها الأعضاء ويشاركون من خلالها اهتماماتهم وإبداعاتهم.',
+    'سواء كنت عضوًا جديدًا يتعرف على التطبيق لأول مرة، أو عضوًا قديمًا يرغب في متابعة الأخبار والمشاركة في الفعاليات، فهذا مجتمعك ومكانك بيننا.',
+    'نرجو من الجميع الالتزام بإرشادات المجتمع وقوانينه، واحترام الأعضاء، والحفاظ على أجواء نظيفة وودودة تليق بالجميع.',
+    'أهلًا بكم في Ruckus… مجتمعكم العربي الرسمي، حيث تبدأ الحكاية وتستمر الضجة!',
+  ].join('\n\n');
+  state.grants.officialArDescription20261224At=now();
+  console.log('Official AR forum description applied');
+}
 function applySaudiVisibleJojoJoin20261222(){
   // Owner request 2026-12-22: «روحي خليه يظهر وانضمي له» — unhide the
   // السعودية community (saudi-arabia), relist it in Explore/search,
@@ -1908,7 +1928,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
