@@ -6232,6 +6232,7 @@ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12v1.5"/
 book:'<path d="M5 4a2 2 0 0 1 2-2h13v18H7a2 2 0 0 0-2 2Z"/><path d="M5 18a2 2 0 0 1 2-2h13"/>',
 image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 18 5-5 3 3 3-3 3 3"/>',
 scroll:'<path d="M7 4h11a3 3 0 0 1 0 6H8M7 4a3 3 0 0 0 0 6h1v8a3 3 0 0 0 6 0h4"/><path d="M8 10v8"/>',
+scales:'<circle cx="12" cy="3.6" r="1.1"/><path d="M3.8 6.2h16.4M12 4.7V18M5.5 6.2 3 11.4M5.5 6.2 8 11.4M18.5 6.2 16 11.4M18.5 6.2l2.5 5.2M10.2 18h3.6"/>',
 shield:'<path d="M12 3.2 5.4 5.6V11c0 4.6 2.7 7.9 6.6 9.7 3.9-1.8 6.6-5.1 6.6-9.7V5.6Z" fill="currentColor" fill-opacity=".12"/><path d="m9.2 11.6 2 2 3.8-4"/>',
 tools:'<path d="M14.5 6.5a4 4 0 0 1 5-4l-2.8 2.8.7 2.5 2.5.7a4 4 0 0 1-5.2 4.3L7 20.6a2 2 0 0 1-2.8-2.8l7.8-7.7a4 4 0 0 1 2.5-3.6Z"/>',
 home:'<path d="m3.6 10.8 8.4-7.4 8.4 7.4M5.8 9.2V20h12.4V9.2M10.2 20v-5.4h3.6V20"/>',
@@ -6300,7 +6301,7 @@ exit:'#e5484d',door:'#e5484d',menu:'#7c5cff',grip:'#64748b',send:'#1597e8',mic:'
 video:'#e5484d',broadcast:'#e5484d',tv:'#a855f7',film:'#6366f1',screen:'#6366f1',camera:'#1597e8',
 image:'#0ea5e9',music:'#ec4899',headphones:'#a855f7',play:'#22c55e',pause:'#f59e0b',hand:'#f59e0b',
 gift:'#ec4899',wheel:'#ec4899',trophy:'#f59e0b',medal:'#f59e0b',flame:'#f97316',gem:'#06b6d4',sparkles:'#a855f7',
-rocket:'#f97316',announce:'#f97316',calendar:'#e5484d',book:'#f59e0b',scroll:'#f59e0b',note:'#0ea5e9',
+rocket:'#f97316',announce:'#f97316',calendar:'#e5484d',book:'#f59e0b',scroll:'#f59e0b',scales:'#34d399',note:'#0ea5e9',
 file:'#64748b',folder:'#f59e0b',layers:'#6366f1',globe:'#0ea5e9',link:'#1597e8',
 share:'#0ea5a4',upload:'#1597e8',download:'#22c55e',refresh:'#0ea5a4',eye:'#1597e8','eye-off':'#64748b',
 lock:'#64748b',palette:'#ec4899',chart:'#22c55e','chart-up':'#22c55e',help:'#64748b',phone:'#22c55e',
@@ -6310,7 +6311,7 @@ coffee:'#b45309',ball:'#22c55e',cake:'#ec4899',party:'#a855f7',handshake:'#0ea5a
 coin:'#f59e0b',bookmark:'#f59e0b'};
 /* Modern two-tone accents (sky = --mi-accent, mint = --mi-accent2),
    drawn over the base glyph like the user's modern icon set. */
-const ICON_ALIAS={chats:'chat',edit:'pencil',gear:'settings',cancel:'x',wallet:'folder',leaderboard:'crown',guidelines:'note',featured:'star-o',suggested:'sparkles',following:'users',categories:'layers',blogs:'note',links:'link',polls:'chart',questions:'help',quizzes:'help',stories:'circle',support:'help',announcements:'announce',info:'help',mute:'bell-off',theme:'palette'};
+const ICON_ALIAS={chats:'chat',edit:'pencil',gear:'settings',cancel:'x',wallet:'folder',leaderboard:'crown',guidelines:'scales',featured:'star-o',suggested:'sparkles',following:'users',categories:'layers',blogs:'note',links:'link',polls:'chart',questions:'help',quizzes:'help',stories:'circle',support:'help',announcements:'announce',info:'help',mute:'bell-off',theme:'palette'};
 const ICON_KEEP={heart:1,'heart-o':1,flag:1,ban:1,exit:1,door:1,alert:1,flame:1,coin:1,star:1,play:1,pause:1};
 const ICON_ACCENT={
 home:['M10.2 20v-5.4h3.6V20',0],search:['M15.5 15.5L21 21',0],bell:['M4 17h16',0],
@@ -6347,7 +6348,7 @@ cake:['M12 10V7M9 11V8M15 11V8',1],party:['M16 3l.5-1M20 7l1.5-.5M13 2l-.5-1',1]
 handshake:['m8 12 3.5 3.5a2 2 0 0 0 3 0L18 12',0],palm:['M14 8c-2-3-6-4-9-2M14 8c0-3.5 2.5-6 6-6',1],
 bookmark:['M7 3.5h10',0],medal:['m8.5 9.5-2-6h4l1.5 4 1.5-4h4l-2 6',0],
 sparkles:['M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z',1],
-scroll:['M8 10v8',0],file:['M14 3v5h5',0],ruler:['m7.2 13.8 1.4-2.4M10.6 12.2l1.4-2.4M14 10.6l1.4-2.4',0],
+scroll:['M8 10v8',0],scales:['M2.6 11.4h5.8a2.9 2.9 0 0 1-5.8 0ZM15.6 11.4h5.8a2.9 2.9 0 0 1-5.8 0ZM8.6 20.6h6.8',1],file:['M14 3v5h5',0],ruler:['m7.2 13.8 1.4-2.4M10.6 12.2l1.4-2.4M14 10.6l1.4-2.4',0],
 'bell-off':['M4 4l16 16',0],'star-o':['m12 3 2.7 5.6 6.1.8',0],cards:['<rect x="4" y="5" width="12" height="16" rx="2" transform="rotate(-6 10 13)"/>',0],
 'card-back':['m9 8 3-2 3 2-3 8Z',0],xo:['<circle cx="16.5" cy="16.5" r="4"/>',1],
 connect:['<circle cx="16" cy="15" r="4"/>',1],checkers:['<circle cx="16" cy="16" r="4"/>',0],dice:['<circle cx="12" cy="12" r="1"/>',1]
@@ -13022,7 +13023,7 @@ function commDataSig(d){
    leaders from Select a Page. */
 const HOME_PAGES=()=>({
  officialhome:{label:L('الأساسية','Home','Inicio'),icon:'home',color:'#2563eb'},
- constitution:{label:L('الإرشادات','Guidelines','Directrices'),icon:'scroll',color:'#f59e0b'},
+ constitution:{label:L('الإرشادات','Guidelines','Directrices'),icon:'scales',color:'#f59e0b'},
  trend:{label:L('المميز','Featured','Destacado'),icon:'star',color:'#f59e0b'},
  latest:{label:L('أحدث المنشورات','Latest Feed','Últimas publicaciones'),icon:'clock',color:'#0ea5e9'},
  chats:{label:L('غرف الدردشة العامة','Public Chatrooms','Salas públicas'),icon:'chat',color:'#22c55e'},
@@ -13417,7 +13418,7 @@ function homeTabBodyHtml(c,preview){
     case 'wiki':return wikiCatalogHtml(c);
     case 'constitution':
       if(c.official==='ar')return officialArGuidelinesHtml(c,preview);
-      return `<div class="card"><h3 style="margin-bottom:7px">${icon('scroll',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3>
+      return `<div class="card"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3>
       <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
       ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
       <h3 style="margin:12px 0 7px">${L('القوانين','Rules','Reglas')}</h3><p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1))">${esc(c.rules||L('احترام جميع الأعضاء.','Respect all members.','Respeta a todos los miembros.'))}</p>
@@ -14246,7 +14247,7 @@ async function openDrawer(cid,prepareOnly=false){
        <button class="menu-item" onclick="closeDrawer();openProfileEditor('community',${c.id})"><span class="menu-ic">${icon('plus',20)}</span><span class="grow">${L('مشاهدي','My scenes','Mis escenas')}</span></button>
        ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="menu-item" onclick="closeDrawer();shareComm('${esc(c.slug)}')"><span class="menu-ic">${icon('share',20)}</span><span class="grow">${L('دعوة الأعضاء','Invite Members','Invitar miembros')}<span class="drawer-opt-sub">Ruckus ID: <u>${esc(c.slug)}</u></span></span></button>`:''}
        <button class="menu-item" onclick="closeDrawer();openAppSettings()"><span class="menu-ic">${icon('settings',20)}</span><span class="grow">${L('الإعدادات','Settings','Ajustes')}</span></button>
-       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'constitution')"><span class="menu-ic">${icon('scroll',20)}</span><span class="grow">${L('الإرشادات','Guidelines','Directrices')}</span></button>
+       <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'constitution')"><span class="menu-ic">${icon('scales',20)}</span><span class="grow">${L('الإرشادات','Guidelines','Directrices')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic">${icon('coins',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span><b>${me.coins||0}</b></button>
        <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic">${icon('help',20)}</span><span class="grow">${L('عن هذا المجتمع','About This Community','Acerca de esta comunidad')}</span></button>
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic">${icon('check',20)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions','Envíos wiki')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
@@ -17852,7 +17853,7 @@ function roomInfoMenu(roomId,cid){
     ${r&&(r.canManageRoom||r.isHost||r.isCoHost)?`<button class="sheet-item" onclick="closeSheet();openEditRoom(${roomId},${cid})">${icon('pencil',18)} ${L('تحرير الغرفة','Edit room')}</button>`:''}
     <button class="sheet-item" onclick="closeSheet();copyChatLink(${roomId},${cid})">${icon('link',18)} ${L('نسخ رابط الشات','Copy chat link')}</button>
     <button class="sheet-item" onclick="closeSheet();inviteToRoom(${roomId},${cid})">${icon('share',18)} ${L('مشاركة ودعوة','Share & invite')}</button>
-    <button class="sheet-item" onclick="closeSheet();openRoomRules(${roomId},${cid})">${icon('scroll',18)} ${L('الوصف والقوانين','Description & rules')}</button>
+    <button class="sheet-item" onclick="closeSheet();openRoomRules(${roomId},${cid})">${icon('scales',18)} ${L('الوصف والقوانين','Description & rules')}</button>
     ${r&&r.hostId!==me.id?`<button class="sheet-item" onclick="reportTarget('room',${roomId},${cid})">${icon('flag',18)} ${L('إبلاغ عن الغرفة','Report room')}</button>`:''}
     <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
@@ -18108,7 +18109,7 @@ async function deleteRoomAnnouncement(roomId,cid,idx){
 }
 function openRoomRules(roomId,cid){
   const r=roomInfoData?roomInfoData.room:null;if(!r)return;
-  openSheet(`<h3>${icon('scroll',18)} Chat rules • قوانين الشات</h3>
+  openSheet(`<h3>${icon('scales',18)} Chat rules • قوانين الشات</h3>
     <div class="card" style="margin:0 0 12px;white-space:pre-wrap;line-height:1.9">${esc(r.rules||'احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.')}</div>
     ${(r.canManageRoom||r.isHost||r.isCoHost)?`<textarea id="roomRules" rows="6" placeholder="اكتب قوانين الشات">${esc(r.rules||'')}</textarea>
     <button class="btn primary block" onclick="saveRoomField(${roomId},${cid},'rules','roomRules')">حفظ القوانين</button>`:''}
@@ -23672,7 +23673,7 @@ let __rcmChunkPromise=null;
 function loadRcmChunk(){
   if(window.__rcmChunk)return Promise.resolve(window.__rcmChunk);
   if(!__rcmChunkPromise)__rcmChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/rcm.js?v=10';
+    const s=document.createElement('script');s.src='/chunk/rcm.js?v=11';
     s.onload=()=>{if(window.__rcmChunk)resolve(window.__rcmChunk);else{__rcmChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__rcmChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __rcmChunkPromise;
