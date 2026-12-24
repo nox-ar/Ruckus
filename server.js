@@ -912,9 +912,9 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,gameTable:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[] };
+    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[] };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 /* Optimistic-concurrency revision of the app_state row this process
@@ -1043,7 +1043,7 @@ function normalize(){
       message:clean(a.message,2000),createdAt:+a.createdAt||0,updatedAt:+a.updatedAt||+a.createdAt||0}))
     .filter(a=>a.email&&a.message).slice(-2000);
   state.contentModerationAlerts=sanitizeContentModerationAlerts(state.contentModerationAlerts);
-  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets',supportSession:'supportSessions',teamApplication:'teamApplications',contentModerationAlert:'contentModerationAlerts'}[k]]||[]).map(x=>x.id||0)), 0);
+  for(const k of Object.keys(e.seq)) state.seq[k]=Math.max(state.seq[k]||0, ...((state[{user:'users',community:'communities',post:'posts',comment:'comments',room:'rooms',message:'messages',dm:'dms',live:'live',notif:'notifications',wall:'wall',report:'reports',ledger:'repLedger',audit:'auditLog',joinRequest:'joinRequests',gameQueue:'gameQueues',gameInvite:'gameInvites',gameMatch:'gameMatches',gameTable:'gameTables',coinLedger:'coinLedger',draft:'drafts',wikiFolder:'__none__',broadcast:'postBroadcasts',wikiRequest:'wikiCatalogRequests',supportTicket:'supportTickets',supportSession:'supportSessions',teamApplication:'teamApplications',contentModerationAlert:'contentModerationAlerts'}[k]]||[]).map(x=>x.id||0)), 0);
   /* Message ids are one global sequence across rooms, DMs, private
      groups and live chat. The seq recompute above only scans room
      messages, so a stored seq that fell behind DM/group ids would
@@ -1260,6 +1260,13 @@ function normalize(){
   state.reports.forEach(r=>{r.communityId=r.communityId||null;r.status=r.status||'open';});
   state.gameQueues.forEach(q=>{q.communityId=q.communityId||null;q.status=q.status||'waiting';q.expiresAt=+q.expiresAt||now();});
   state.gameInvites.forEach(i=>{i.communityId=i.communityId||null;i.status=i.status||'pending';i.requiresJoin=!!i.requiresJoin;i.expiresAt=+i.expiresAt||now();i.chat=Array.isArray(i.chat)?i.chat:[];i.chatRead=i.chatRead||{};});
+  state.gameTables=(Array.isArray(state.gameTables)?state.gameTables:[])
+    .filter(t=>t&&+t.id>0&&GAME_DEFS[t.game]&&+t.hostId>0)
+    .map(t=>({id:+t.id,game:t.game,hostId:+t.hostId,guestId:+t.guestId||0,communityId:+t.communityId||null,
+      chatKind:['room','dm','group'].includes(t.chatKind)?t.chatKind:'room',chatId:+t.chatId||0,dmOtherId:+t.dmOtherId||0,
+      status:['waiting','playing','cancelled','expired','bot'].includes(t.status)?t.status:'expired',
+      matchId:+t.matchId||0,createdAt:+t.createdAt||now(),expiresAt:+t.expiresAt||now(),updatedAt:+t.updatedAt||+t.createdAt||now()}))
+    .slice(-1000);
   state.gameMatches.forEach(m=>{m.communityId=m.communityId||null;m.status=m.status||'active';m.state=m.state||{};m.moves=+m.moves||0;m.lastSeen=m.lastSeen||{};m.rematch=m.rematch||{};m.chat=Array.isArray(m.chat)?m.chat:[];m.chatRead=m.chatRead||{};m.version=+m.version||1;m.moveIds=m.moveIds||{};});
   state.coinLedger=(Array.isArray(state.coinLedger)?state.coinLedger:[])
     .filter(x=>x&&userById(x.userId)&&Number.isFinite(+x.amount)&&+x.amount!==0)
@@ -3642,7 +3649,7 @@ function walletData(me){
 }
 function parseMessage(body,me,opts={}){
   if(opts.dm&&body.type==='poll')return {error:'التصويت للدردشات العامة فقط'};
-  const type=['text','sticker','audio','image','album','poll','view-once'].includes(body.type)?body.type:'text';
+  const type=['text','sticker','audio','image','album','poll','view-once','game'].includes(body.type)?body.type:'text';
   if(type==='sticker'){
     const st=findStickerForUser(me,body.sticker);
     if(!st) return {error:'ملصق غير معروف'};
@@ -3712,6 +3719,12 @@ function parseMessage(body,me,opts={}){
     const hours=[1,6,24].includes(+body.durationHours)?+body.durationHours:1;
     return {type,body:question,sticker:'',audio:'',image:'',duration:0,
       poll:{question,options,votes:[],endsAt:now()+hours*3600e3,closedAt:0,resultAnnounced:false}};
+  }
+  if(type==='game'){
+    const game=String(body.game||'');
+    if(!GAME_DEFS[game])return {error:'لعبة غير معروفة'};
+    return {type,body:'لعبة '+GAME_DEFS[game].name,sticker:'',audio:'',image:'',duration:0,
+      gameCard:{game}};
   }
   const text=clean(body.body,1000);
   if(!text) return {error:'اكتب رسالة'};
@@ -5045,9 +5058,12 @@ function pollView(m,meId){
     winners:closed&&total>0?counts.map((c,i)=>c===max?i:-1).filter(i=>i>=0):[]};
 }
 function pollUpdatesView(list,meId,plAfter){
-  return list.filter(m=>m.type==='poll'&&(m.pollUpdatedAt||0)>plAfter)
-    .sort((a,b)=>(a.pollUpdatedAt||0)-(b.pollUpdatedAt||0)).slice(0,100)
-    .map(m=>({id:m.id,poll:pollView(m,meId),pollUpdatedAt:m.pollUpdatedAt}));
+  return list.filter(m=>(m.type==='poll'&&(m.pollUpdatedAt||0)>plAfter)
+      ||(m.type==='game'&&(m.gameUpdatedAt||0)>plAfter))
+    .sort((a,b)=>((a.pollUpdatedAt||a.gameUpdatedAt||0)-(b.pollUpdatedAt||b.gameUpdatedAt||0))).slice(0,100)
+    .map(m=>m.type==='game'
+      ?{id:m.id,gameCard:gameCardView(m,meId),pollUpdatedAt:m.gameUpdatedAt}
+      :{id:m.id,poll:pollView(m,meId),pollUpdatedAt:m.pollUpdatedAt});
 }
 function settleExpiredPolls(list,addResult){
   let changed=false;
@@ -5075,7 +5091,7 @@ function msgView(m,meId){
     views:(m.viewOnce.viewedBy||[]).length}:undefined;
   const bannedMask=!!room&&m.type!=='system'&&bannedMaskedFor(m.authorId,room.communityId,meId);
   const quoteMasked=!!q&&!!room&&bannedMaskedFor(q.authorId,room.communityId,meId);
-  const view={...m,viewOnce:vo,poll:pollView(m,meId),reactions:reactionsView(m,meId,room?room.communityId:null),
+  const view={...m,viewOnce:vo,poll:pollView(m,meId),gameCard:gameCardView(m,meId),reactions:reactionsView(m,meId,room?room.communityId:null),
     author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId),
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
     myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,myBubbleColor:meId&&m.authorId===meId&&pref?(pref.bubbleColor||''):undefined,
@@ -5083,7 +5099,7 @@ function msgView(m,meId){
     authorBubbleColor:(()=>{const ap=m.roomId?roomPref(m.authorId,m.roomId):null;return ap?(ap.bubbleColor||''):'';})(),
     quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden&&!(meId&&hasBlocked(meId,q.authorId))?{id:q.id,body:quoteMasked?'رسالة غير متاحة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
   if(bannedMask)Object.assign(view,{type:'text',body:'رسالة غير متاحة',unavailable:true,
-    sticker:'',audio:'',image:'',images:undefined,duration:0,viewOnce:undefined,poll:null,
+    sticker:'',audio:'',image:'',images:undefined,duration:0,viewOnce:undefined,poll:null,gameCard:null,
     mentions:[],quote:null,editedAt:0,authorBubble:'',authorBubbleColor:''});
   return view;
 }
@@ -6694,6 +6710,8 @@ function cleanupGames(){
   state.gameQueues=state.gameQueues.filter(q=>t-q.createdAt<864e5).slice(-500);
   state.gameInvites=state.gameInvites.filter(i=>t-i.createdAt<7*864e5).slice(-1000);
   state.gameMatches=state.gameMatches.filter(m=>m.status==='active'||t-(m.finishedAt||m.createdAt)<30*864e5).slice(-500);
+  (state.gameTables||[]).forEach(tb=>{if(tb.status==='waiting'&&tb.expiresAt<=t){tb.status='expired';tb.updatedAt=t;}});
+  state.gameTables=(state.gameTables||[]).filter(tb=>t-tb.createdAt<7*864e5).slice(-1000);
 }
 function gameScope(cid,me){
   if(!cid)return {community:null,communityId:null};
@@ -6858,6 +6876,68 @@ function gameInviteView(inv,meId,slimChat=false){
   const comm=inv.communityId?state.communities.find(c=>c.id===inv.communityId):null;
   return {...inv,gameName:GAME_DEFS[inv.game].name,communityName:comm?comm.name:'',
     from:gamePlayerView(inv.fromId,meId,inv.communityId),to:gamePlayerView(inv.toId,meId,inv.communityId),chat:slimChat?{messages:[],unread:(inv.chat||[]).filter(m=>m.authorId!==meId&&m.id>(((inv.chatRead||{})[meId])||0)).length,lastId:(inv.chat||[]).length?inv.chat[inv.chat.length-1].id:0}:gameChatView(inv.chat,meId,inv.chatRead)};
+}
+
+/* Chat mini-game tables (owner 2026-12-25, Anarchy flow): sending a
+   game from the composer + creates a waiting table and a card in the
+   chat; anyone in that chat (the DM partner in private) taps Play to
+   join, which starts a real match. */
+function gameTableStatus(tb){
+  if(!tb)return 'expired';
+  if(tb.status==='waiting'&&tb.expiresAt<=now())return 'expired';
+  if(tb.status==='playing'){
+    const m=state.gameMatches.find(x=>x.id===tb.matchId);
+    if(m&&m.status==='finished')return 'finished';
+  }
+  return tb.status;
+}
+function gameCardView(m,meId){
+  if(!m||m.type!=='game'||!m.gameCard)return null;
+  const tb=(state.gameTables||[]).find(t=>t.id===+m.gameCard.tableId)||null;
+  const game=m.gameCard.game;
+  if(!GAME_DEFS[game])return null;
+  const hostId=tb?tb.hostId:m.authorId;
+  return {tableId:tb?tb.id:0,game,gameName:GAME_DEFS[game].name,hostId,
+    hostName:nicknameOf(hostId,tb?tb.communityId:null),
+    guestId:tb?tb.guestId||0:0,guestName:tb&&tb.guestId?nicknameOf(tb.guestId,tb.communityId):'',
+    status:gameTableStatus(tb),matchId:tb?tb.matchId||0:0,
+    expiresAt:tb?tb.expiresAt:0,mine:hostId===meId,joined:!!tb&&tb.guestId===meId};
+}
+function gameTableView(tb,meId){
+  return {id:tb.id,game:tb.game,gameName:GAME_DEFS[tb.game].name,hostId:tb.hostId,
+    hostName:nicknameOf(tb.hostId,tb.communityId),hostAvatar:(userById(tb.hostId)||{}).avatar||'',
+    guestId:tb.guestId||0,guestName:tb.guestId?nicknameOf(tb.guestId,tb.communityId):'',
+    guestAvatar:tb.guestId?((userById(tb.guestId)||{}).avatar||''):'',
+    communityId:tb.communityId,chatKind:tb.chatKind,chatId:tb.chatId,
+    status:gameTableStatus(tb),matchId:tb.matchId||0,expiresAt:tb.expiresAt,mine:tb.hostId===meId};
+}
+function createChatGameTable(me,game,ctx){
+  cleanupGames();
+  const cid=ctx.communityId||null;
+  const scope=gameScope(cid,me);if(scope.error)return {error:scope.error,status:403};
+  const pending=(state.gameTables||[]).filter(t=>t.hostId===me.id&&t.status==='waiting'&&t.expiresAt>now()).length;
+  if(pending>=5)return {error:'عندك طاولات لعب معلقة كثيرة، ألغِ بعضها أولًا',status:429};
+  const active=state.gameMatches.find(m=>m.status==='active'&&m.game===game&&(m.communityId||null)===cid&&m.players.includes(me.id));
+  if(active)return {error:'عندك مباراة جارية في نفس اللعبة — أكملها أولًا',status:409};
+  const tb={id:nextId('gameTable'),game,hostId:me.id,guestId:0,communityId:cid,
+    chatKind:ctx.chatKind,chatId:ctx.chatId||0,dmOtherId:ctx.dmOtherId||0,
+    status:'waiting',matchId:0,createdAt:now(),expiresAt:now()+60*60000,updatedAt:now()};
+  state.gameTables.push(tb);
+  return {table:tb};
+}
+function attachChatGameTable(parsed,me,ctx){
+  if(!parsed||parsed.type!=='game')return null;
+  const made=createChatGameTable(me,parsed.gameCard.game,ctx);
+  if(made.error)return made;
+  parsed.gameCard={game:parsed.gameCard.game,tableId:made.table.id};
+  return made;
+}
+function touchGameCardMessage(tb){
+  const lists=[state.messages||[],
+    ...(state.dms||[]).map(d=>d.messages||[]),
+    ...(state.privateGroups||[]).map(g=>g.messages||[])];
+  for(const list of lists)for(const m of list)
+    if(m&&m.type==='game'&&m.gameCard&&+m.gameCard.tableId===tb.id)m.gameUpdatedAt=now();
 }
 function gameQueueView(q,meId){
   return q?{...q,gameName:GAME_DEFS[q.game].name,waitingMs:Math.max(0,now()-q.createdAt)}:null;
@@ -9196,6 +9276,76 @@ async function redisCmd(cmd){
       const cid=body.communityId?+body.communityId:null;
       state.gameQueues.forEach(q=>{if(q.userId===me.id&&q.status==='waiting'&&(q.communityId||null)===cid&&(!body.game||q.game===body.game))q.status='cancelled';});
       save();return send(res,200,{ok:true});
+    }
+    const tableRoute=route.match(/^games\/tables\/(\d+)(?:\/(join|cancel|fill-bot|invite))?$/);
+    if(tableRoute&&(method==='POST'||(method==='GET'&&!tableRoute[2]))){
+      const tb=(state.gameTables||[]).find(t=>t.id===+tableRoute[1]);
+      if(!tb)return send(res,404,{error:'طاولة اللعب غير موجودة'});
+      if(method==='GET'){
+        const eligible=tb.hostId===me.id||tb.guestId===me.id
+          ||(tb.chatKind==='dm'&&tb.dmOtherId===me.id)
+          ||(tb.chatKind==='group'&&(()=>{const g=(state.privateGroups||[]).find(x=>x.id===tb.chatId);return g&&pgActive(g,me.id);})())
+          ||(tb.chatKind==='room'&&activeMember(me.id,tb.communityId));
+        if(!eligible)return send(res,403,{error:'هذه الطاولة لأهل الشات فقط'});
+        return send(res,200,{table:gameTableView(tb,me.id)});
+      }
+      if(tableRoute[2]==='fill-bot'){
+        if(tb.hostId!==me.id)return send(res,403,{error:'صاحب الطاولة فقط يقدر يعبّيها بالبوت'});
+        if(gameTableStatus(tb)!=='waiting')return send(res,400,{error:'الطاولة ما عادت بانتظار لاعبين'});
+        tb.status='bot';tb.updatedAt=now();touchGameCardMessage(tb);save();
+        return send(res,200,{ok:true,status:'bot',game:tb.game});
+      }
+      if(tableRoute[2]==='invite'){
+        if(tb.hostId!==me.id)return send(res,403,{error:'صاحب الطاولة فقط يقدر يدعو'});
+        if(gameTableStatus(tb)!=='waiting')return send(res,400,{error:'الطاولة ما عادت بانتظار لاعبين'});
+        const target=userById(+body.userId);
+        if(!target||target.id===me.id||target.isAiBot||target.isTestBot)return send(res,400,{error:'اختر لاعبًا من الشات'});
+        if(eitherBlocked(me.id,target.id))return send(res,403,{error:'الحظر يمنع الدعوة'});
+        let eligible=false;
+        if(tb.chatKind==='dm')eligible=tb.dmOtherId===target.id;
+        else if(tb.chatKind==='group'){const g=(state.privateGroups||[]).find(x=>x.id===tb.chatId);eligible=!!g&&pgActive(g,target.id);}
+        else{const room=state.rooms.find(r=>r.id===tb.chatId);eligible=!!room&&activeMember(target.id,tb.communityId)&&isRoomJoined(target.id,room);}
+        if(!eligible)return send(res,403,{error:'المدعو لازم يكون من أهل الشات'});
+        const link=tb.chatKind==='room'?'room:'+tb.chatId:tb.chatKind==='group'?'group:'+tb.chatId:'dm:'+me.id;
+        notify(target.id,'game-table',nicknameOf(me.id,tb.communityId)+' دعاك للعب '+GAME_DEFS[tb.game].name+' — افتح الشات واضغط Play على بطاقة اللعبة',link,tb.communityId||null,{fromId:me.id});
+        save();return send(res,200,{ok:true});
+      }
+      if(tableRoute[2]==='cancel'){
+        if(tb.hostId!==me.id)return send(res,403,{error:'صاحب الطاولة فقط يقدر يلغيها'});
+        if(tb.status==='waiting'){tb.status='cancelled';tb.updatedAt=now();touchGameCardMessage(tb);save();}
+        return send(res,200,{ok:true,status:gameTableStatus(tb)});
+      }
+      const status=gameTableStatus(tb);
+      if(status==='playing'||status==='finished'){
+        if([tb.hostId,tb.guestId].includes(me.id)){
+          const m=state.gameMatches.find(x=>x.id===tb.matchId);
+          if(m)return send(res,200,{match:gameMatchView(m,me.id),status});
+        }
+        return send(res,409,{error:'امتلأت الطاولة — لاعب آخر انضم قبلك',status});
+      }
+      if(status!=='waiting')return send(res,400,{error:'انتهت طاولة اللعب هذه',status});
+      if(tb.hostId===me.id)return send(res,200,{ok:true,waiting:true,status:'waiting'});
+      if(eitherBlocked(me.id,tb.hostId))return send(res,403,{error:'الحظر يمنع بدء المباراة'});
+      if(tb.chatKind==='dm'&&tb.dmOtherId!==me.id)return send(res,403,{error:'هذه الطاولة للطرف الثاني بالمحادثة الخاصة فقط'});
+      if(tb.chatKind==='group'){
+        const g=(state.privateGroups||[]).find(x=>x.id===tb.chatId);
+        if(!g||!pgActive(g,me.id))return send(res,403,{error:'هذه الطاولة لأعضاء القروب فقط'});
+      }
+      if(tb.chatKind==='room'){
+        const room=state.rooms.find(r=>r.id===tb.chatId);
+        if(!room||room.archived)return send(res,404,{error:'الغرفة غير موجودة أو مؤرشفة'});
+        if(!activeMember(me.id,tb.communityId)||!isRoomJoined(me.id,room))
+          return send(res,403,{error:'انضم للشات أولًا عشان تلعب'});
+      }
+      if(tb.communityId&&!activeMember(tb.hostId,tb.communityId))
+        return send(res,403,{error:'صاحب الطاولة ما عاد عضوًا في المجتمع'});
+      const conflict=state.gameMatches.find(m=>m.status==='active'&&m.game===tb.game
+        &&(m.communityId||null)===(tb.communityId||null)&&(m.players.includes(me.id)||m.players.includes(tb.hostId)));
+      if(conflict)return send(res,409,{error:'أحدكما عنده مباراة جارية في نفس اللعبة — أكملوها أولًا',match:gameMatchSummary(conflict,me.id)});
+      const match=createGameMatch(tb.game,tb.communityId,tb.hostId,me.id,'chat-table');
+      tb.status='playing';tb.guestId=me.id;tb.matchId=match.id;tb.updatedAt=now();
+      touchGameCardMessage(tb);
+      save();return send(res,201,{match:gameMatchView(match,me.id),status:'playing'});
     }
     if(route==='games/invites'&&method==='POST'){
       const game=String(body.game||''),cid=body.communityId?+body.communityId:null,kind=body.kind==='followers'?'followers':'challenge';
@@ -11597,6 +11747,8 @@ async function redisCmd(cmd){
           return send(res,429,{error:'الوضع البطيء مفعّل — انتظر '+Math.ceil((room.slowMode*1000-(now()-lastMine.createdAt))/1000)+' ثانية قبل رسالتك التالية'});
       }
       const parsed=parseMessage(body,me); if(parsed.error) return send(res,400,{error:parsed.error});
+      const gameMade=attachChatGameTable(parsed,me,{communityId:room.communityId,chatKind:'room',chatId:room.id});
+      if(gameMade&&gameMade.error)return send(res,gameMade.status||400,{error:gameMade.error});
       const quoteRaw=body.quoteId?state.messages.find(x=>x.id===+body.quoteId&&x.roomId===room.id):null;
       const quote=quoteRaw&&!quoteRaw.deleted&&!quoteRaw.clearedAll&&!quoteRaw.hidden&&!hasBlocked(me.id,quoteRaw.authorId)?quoteRaw:null;
       const mentions=parsed.type==='text'?resolveMentions(parsed.body,body.mentionIds,roomMentionCandidates(room,me.id)):[];
@@ -11880,6 +12032,8 @@ async function redisCmd(cmd){
       const clientId=clean(body.clientId,80);
       if(clientId){const dup=g.messages.find(m=>m.authorId===me.id&&m.clientId===clientId);
         if(dup)return send(res,200,{ok:true,message:pgMsgView(dup,me.id,g),duplicate:true});}
+      const gameMade=attachChatGameTable(parsed,me,{communityId:null,chatKind:'group',chatId:g.id});
+      if(gameMade&&gameMade.error)return send(res,gameMade.status||400,{error:gameMade.error});
       const quote=body.quoteId?g.messages.find(m=>m.id===+body.quoteId&&!m.deleted):null;
       const candidates=g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==me.id&&!eitherBlocked(me.id,m.userId))
         .map(m=>{const u=userById(m.userId);return {userId:m.userId,name:u?u.name:'',username:u?u.username:''};});
@@ -11946,6 +12100,7 @@ async function redisCmd(cmd){
         messages:page.messages.map(m=>pgMsgView(m,me.id,g)),
         hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,latestId:page.latestId,totalLatestId:page.totalLatestId,
         reactionUpdates:reactionUpdatesView(alive,me.id,null,+url.searchParams.get('rxAfter')||0),
+        pollUpdates:pollUpdatesView(alive,me.id,+url.searchParams.get('plAfter')||0),
         rxNow:alive.reduce((mx,m)=>Math.max(mx,m.reactionsUpdatedAt||0),0),
         deletedIds:(g.messages||[]).filter(m=>m.deleted).map(m=>m.id).slice(-100),
         typing:typingUsers('group:'+g.id,me.id,null)});
@@ -12097,7 +12252,7 @@ async function redisCmd(cmd){
       const vo=m.type==='view-once'&&m.viewOnce?{kind:m.viewOnce.kind||'photo',
         viewed:m.authorId!==me.id&&(m.viewOnce.viewedBy||[]).includes(me.id),
         views:(m.viewOnce.viewedBy||[]).length}:undefined;
-      return {...m,viewOnce:vo,poll:pollView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
+      return {...m,viewOnce:vo,poll:pollView(m,me.id),gameCard:gameCardView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
         myBubble:m.authorId===me.id?(pf.bubble||''):undefined,myBubbleColor:m.authorId===me.id?(pf.bubbleColor||''):undefined,
         authorBubble:(()=>{const ap=dmPref(m.authorId,m.authorId===me.id?other.id:me.id,false,scopeCid);return ap?(ap.bubble||''):'';})(),
         authorBubbleColor:(()=>{const ap=dmPref(m.authorId,m.authorId===me.id?other.id:me.id,false,scopeCid);return ap?(ap.bubbleColor||''):'';})(),
@@ -12245,6 +12400,9 @@ async function redisCmd(cmd){
       if(clientId){const dup=conv.messages.find(x=>x.authorId===me.id&&x.clientId===clientId);
         if(dup)return send(res,200,{message:dmMsgView(dup,validCtx),duplicate:true});}
       const parsed=parseMessage(body,me,{dm:true}); if(parsed.error) return send(res,400,{error:parsed.error});
+      if(other.isAiBot&&parsed.type==='game')return send(res,400,{error:'الألعاب المصغرة مع لاعبين حقيقيين — البوت من قسم الألعاب'});
+      const gameMade=attachChatGameTable(parsed,me,{communityId:scopeCid,chatKind:'dm',chatId:conv.id,dmOtherId:other.id});
+      if(gameMade&&gameMade.error)return send(res,gameMade.status||400,{error:gameMade.error});
       const quoteRaw=body.quoteId?conv.messages.find(x=>x.id===+body.quoteId):null;
       const quote=quoteRaw&&!quoteRaw.deleted?quoteRaw:null;
       const mentions=parsed.type==='text'
@@ -12566,7 +12724,7 @@ function pgMsgView(m,meId,g){
   const vo=m.type==='view-once'&&m.viewOnce?{kind:m.viewOnce.kind||'photo',
     viewed:!!meId&&m.authorId!==meId&&(m.viewOnce.viewedBy||[]).includes(meId),
     views:(m.viewOnce.viewedBy||[]).length}:undefined;
-  return {...m,viewOnce:vo,poll:null,reactions:reactionsView(m,meId,null),
+  return {...m,viewOnce:vo,poll:null,gameCard:gameCardView(m,meId),reactions:reactionsView(m,meId,null),
     author:publicUser(userById(m.authorId),meId),
     favorite:!!meId&&state.favMessages.some(f=>f.userId===meId&&f.messageId===m.id),
     myBubble:meId&&m.authorId===meId&&mem?(mem.bubble||''):undefined,

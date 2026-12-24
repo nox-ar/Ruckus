@@ -971,4 +971,4 @@ function playConnect(){
   draw();
 }
 /* ---------- My Wallet ---------- */
-window.__gamesChunk={openCommunityGames,renderGames,openGameLobby,renderGameLobby,acceptGameInvite,rejectGameInvite,openGameMatch};
+window.__gamesChunk={openCommunityGames,renderGames,openGameLobby,renderGameLobby,acceptGameInvite,rejectGameInvite,openGameMatch,startBotGame};
