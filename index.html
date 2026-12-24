@@ -2158,6 +2158,32 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .chat-poll .cp-pct{position:relative;flex:none;color:#4b5563;font-size:calc(13px*var(--fs,1));font-weight:700}
 .chat-poll .cp-meta{color:#6b7280;font-size:calc(12.5px*var(--fs,1));margin-top:2px}
 .chat-poll .cp-hint{color:#16a34a;font-size:calc(12.5px*var(--fs,1));font-weight:700;margin-top:2px}
+.msg-row .bubble.game-bubble{background:#fff;color:#1d1830;width:min(300px,78vw);padding:0;overflow:hidden;border-radius:8px}
+.msg-row.me .bubble.game-bubble{background:#fff;color:#1d1830}
+.msg-row .bubble.game-bubble::before{display:none}
+.chat-game{width:100%}
+.chat-game .cg-img{width:100%;height:104px;object-fit:cover;display:block}
+.chat-game .cg-body{padding:10px 12px 12px}
+.chat-game .cg-name{font-size:calc(17px*var(--fs,1));font-weight:900}
+.chat-game .cg-host{color:#6b7280;font-size:calc(13px*var(--fs,1));font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.chat-game .cg-status{color:#7c3aed;font-size:calc(13px*var(--fs,1));font-weight:800;margin:7px 0 9px}
+.chat-game .cg-play{width:100%;border:0;border-radius:8px;background:#22c55e;color:#fff;font:inherit;font-weight:900;padding:10px;cursor:pointer}
+.chat-game .cg-play:disabled{background:#d8dbe6;color:#6b7280;cursor:default}
+.chat-game .cg-cancel{width:100%;border:0;background:none;color:#dc2626;font:inherit;font-weight:700;padding:7px 0 0;cursor:pointer}
+.mg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 2px 8px}
+.mg-item{border:0;padding:0;border-radius:8px;overflow:hidden;background:#f3f4f8;color:#1d1830;font:inherit;text-align:start;cursor:pointer}
+.mg-item img{width:100%;height:78px;object-fit:cover;display:block}
+.mg-item b{display:block;padding:8px 10px;font-size:calc(14.5px*var(--fs,1))}
+.gt-seats{display:flex;align-items:flex-start;justify-content:center;gap:14px;margin:14px 0 6px}
+.gt-seat{width:104px;text-align:center}
+.gt-seat .gt-disc{width:72px;height:72px;margin:0 auto;border-radius:50%;background:#f3f4f8;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#9ca3af;font-size:30px;font-weight:900}
+.gt-seat .gt-disc img{width:100%;height:100%;object-fit:cover}
+.gt-seat b{display:block;margin-top:7px;overflow-wrap:anywhere}
+.gt-seat small{color:#6b7280;font-weight:700}
+.gt-vs{align-self:center;font-weight:900;color:#9ca3af}
+.gt-actions{display:grid;gap:8px;margin-top:14px}
+.gt-invite-list{display:grid;gap:6px;margin-top:10px;max-height:240px;overflow:auto}
+.gt-invite-row{display:flex;align-items:center;gap:9px;width:100%;border:1.5px solid #d8dbe6;background:#fff;border-radius:8px;padding:8px 10px;font:inherit;color:#1d1830;text-align:start;cursor:pointer}
 .poll-result-bubble{background:#7c3aed;color:#fff;border-radius:8px;padding:12px 16px;max-width:min(320px,78vw);line-height:1.55}
 .poll-result-bubble b{font-size:calc(16px*var(--fs,1))}
 .cp-create label{display:block;font-weight:800;margin:12px 0 6px;color:#1d1830}
@@ -15508,7 +15534,7 @@ async function pollChat(){
   if(d.pollUpdates&&d.pollUpdates.length){
     for(const u of d.pollUpdates){
       const m=st.messages.find(x=>x.id===u.id);
-      if(m){m.poll=u.poll;m.pollUpdatedAt=u.pollUpdatedAt;patchMsgPoll(m);}
+      if(m){if(u.gameCard){m.gameCard=u.gameCard;m.gameUpdatedAt=u.pollUpdatedAt;patchMsgGame(m);}else{m.poll=u.poll;m.pollUpdatedAt=u.pollUpdatedAt;patchMsgPoll(m);}}
     }
     st.plWatermark=d.pollUpdates.length>=100
       ?Math.max(st.plWatermark||0,...d.pollUpdates.map(u=>u.pollUpdatedAt||0))
@@ -16146,6 +16172,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
     :m.type==='view-once'?viewOnceHtml(m)
     :m.type==='poll'&&m.poll?chatPollHtml(m)
+    :m.type==='game'&&m.gameCard?chatGameHtml(m)
     :m.type==='audio'&&m.audio?voiceMsgHtml(m,bub)
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
@@ -16158,7 +16185,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
+    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkStripHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
@@ -16473,6 +16500,167 @@ async function voteChatPoll(mId,option){
     toast(e.message||L('تعذر التصويت','Could not vote','No se pudo votar'));
   }
 }
+
+/* Chat mini-games (owner 2026-12-25, Anarchy flow): + -> Mini-games ->
+   pick one of our existing games -> a waiting table screen for the
+   host and a Play card in the chat anyone there can join. No separate
+   Dice entry in the + menu. */
+const CHAT_MINI_GAMES=[
+  {id:'xo',name:'إكس أو'},{id:'memory',name:'الذاكرة'},{id:'dice',name:'النرد'},
+  {id:'connect',name:'أربع في صف'},{id:'checkers',name:'الداما'},
+  {id:'crazy',name:'ثمانية مجنونة'},{id:'rps',name:'حجر ورقة مقص'},{id:'chess',name:'شطرنج'}];
+function chatGameHtml(m){
+  const g=m.gameCard||{};
+  const status=g.status||'waiting';
+  const participant=g.mine||g.joined;
+  let statusText,btn;
+  if(status==='waiting'){
+    statusText=L('بانتظار اللاعبين','Waiting for players','Esperando jugadores');
+    btn=g.mine
+      ?`<button type="button" class="cg-play" onclick="event.stopPropagation();openChatGameTableById(${g.tableId})">${L('افتح الطاولة','Open table','Abrir mesa')}</button>`
+        +(g.tableId?`<button type="button" class="cg-cancel" onclick="event.stopPropagation();cancelChatGame(${g.tableId},${typeof m.id==='number'?m.id:0})">${L('إلغاء الطاولة','Cancel table','Cancelar mesa')}</button>`:'')
+      :`<button type="button" class="cg-play" onclick="event.stopPropagation();joinChatGame(${g.tableId},${typeof m.id==='number'?m.id:0})">Play</button>`;
+  }else if(status==='playing'){
+    statusText=L('المباراة جارية','Match in progress','Partida en curso')
+      +(g.guestName?' · '+esc(g.hostName||'')+' × '+esc(g.guestName):'');
+    btn=participant&&g.matchId
+      ?`<button type="button" class="cg-play" onclick="event.stopPropagation();openGameMatch(${g.matchId})">Play</button>`
+      :`<button type="button" class="cg-play" disabled>${L('امتلأت الطاولة','Table full','Mesa llena')}</button>`;
+  }else if(status==='finished'){
+    statusText=L('انتهت المباراة','Match finished','Partida terminada');
+    btn=participant&&g.matchId
+      ?`<button type="button" class="cg-play" onclick="event.stopPropagation();openGameMatch(${g.matchId})">${L('عرض النتيجة','View result','Ver resultado')}</button>`
+      :`<button type="button" class="cg-play" disabled>${L('انتهت','Finished','Terminada')}</button>`;
+  }else if(status==='bot'){
+    statusText=L('يلعب ضد البوت','Playing against the bot','Jugando contra el bot');
+    btn=`<button type="button" class="cg-play" disabled>Play</button>`;
+  }else{
+    statusText=status==='cancelled'?L('أُلغيت الطاولة','Table cancelled','Mesa cancelada')
+      :L('انتهت الطاولة','Table expired','Mesa caducada');
+    btn=`<button type="button" class="cg-play" disabled>Play</button>`;
+  }
+  return `<div class="chat-game"><img class="cg-img" loading="lazy" decoding="async" src="/game-${esc(g.game||'xo')}.jpg?v=3" alt="">
+    <div class="cg-body"><div class="cg-name" dir="auto">${esc(g.gameName||'')}</div>
+    <div class="cg-host" dir="auto">${L('المضيف','Host','Anfitrión')}: ${esc(g.hostName||'')}</div>
+    <div class="cg-status" dir="auto">${statusText}</div>${btn}</div></div>`;
+}
+function patchMsgGame(m){
+  const row=document.getElementById('msg-'+m.id);if(!row)return;
+  const old=row.querySelector('.chat-game');
+  if(old)old.outerHTML=chatGameHtml(m);
+}
+function openChatMiniGames(target,id,cid){
+  openSheet(`<h3 style="margin:2px 2px 10px">${L('ألعاب مصغرة','Mini-games','Minijuegos')}</h3>
+    <div class="mg-grid">${CHAT_MINI_GAMES.map(g=>`<button type="button" class="mg-item" onclick="sendChatGame('${g.id}','${target}',${id},${cid||'null'})"><img loading="lazy" decoding="async" src="/game-${g.id}.jpg?v=3" alt=""><b dir="auto">${esc(g.name)}</b></button>`).join('')}</div>
+    <button type="button" class="cp-cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`,'composer-plus-sheet');
+}
+async function sendChatGame(game,target,id,cid){
+  const meta=CHAT_MINI_GAMES.find(g=>g.id===game);if(!meta)return;
+  closeSheet();
+  const payload={type:'game',game,quoteId:quoteMsg?quoteMsg.id:null};
+  clearQuote();closeStickerPanel();
+  const optimistic={type:'game',body:'لعبة '+meta.name,
+    gameCard:{tableId:0,game,gameName:meta.name,hostId:me.id,hostName:me.name,status:'waiting',mine:true}};
+  try{
+    let d;
+    if(chatState&&chatState.target===target&&chatState.id===id)
+      d=await sendChatPayload(payload,optimistic);
+    else{
+      d=await post(chatEndpoint(target,id),{...payload,communityId:target==='dm'?(cid||undefined):undefined});
+      await reopenChat({target,id,cid:cid||null});
+    }
+    const card=d&&d.message&&d.message.gameCard;
+    if(card&&card.tableId)openChatGameTable(card);
+  }catch(e){/* failed bubble stays with retry; validation toast already shown */}
+}
+async function joinChatGame(tableId,mId){
+  if(!tableId)return;
+  try{
+    const d=await post('/api/games/tables/'+tableId+'/join',{});
+    if(d.match){closeSheet();openGameMatch(d.match.id);return;}
+    toast(L('بانتظار اللاعبين','Waiting for players','Esperando jugadores'));
+  }catch(e){
+    toast(e.message||L('تعذر الانضمام','Could not join','No se pudo unir'));
+    const m=chatState?chatState.messages.find(x=>x.id===mId):null;
+    if(m&&m.gameCard&&e.data&&e.data.status){m.gameCard.status=e.data.status;patchMsgGame(m);}
+  }
+}
+async function cancelChatGame(tableId,mId){
+  try{
+    await post('/api/games/tables/'+tableId+'/cancel',{});
+    const m=chatState?chatState.messages.find(x=>x.id===mId):null;
+    if(m&&m.gameCard){m.gameCard.status='cancelled';patchMsgGame(m);}
+    closeSheet();
+  }catch(e){toast(e.message);}
+}
+let chatGameTablePoll=null;
+async function openChatGameTableById(tableId){
+  if(!tableId)return;
+  try{const d=await api('/api/games/tables/'+tableId);openChatGameTable(d.table);}
+  catch(e){toast(e.message);}
+}
+function openChatGameTable(t){
+  if(chatGameTablePoll){clearInterval(chatGameTablePoll);chatGameTablePoll=null;}
+  const seat=(name,avatar,sub,empty)=>`<div class="gt-seat"><div class="gt-disc">${avatar?`<img src="${esc(avatar)}" alt="">`:empty?'+':esc((name||'؟').slice(0,1))}</div><b dir="auto">${esc(name||'')}</b><small>${sub}</small></div>`;
+  const render=tb=>{
+    const waiting=tb.status==='waiting';
+    openSheet(`<h3 style="margin:2px 2px 4px" dir="auto">${esc(tb.gameName||'')}</h3>
+      <div class="muted" style="font-weight:800;color:#7c3aed">${waiting?L('بانتظار اللاعبين','Waiting for players','Esperando jugadores'):tb.status==='playing'?L('المباراة جارية','Match in progress','Partida en curso'):L('انتهت الطاولة','Table closed','Mesa cerrada')}</div>
+      <div class="gt-seats">
+        ${seat(tb.hostName||me.name,tb.hostAvatar||me.avatar,L('المضيف','Host','Anfitrión'),false)}
+        <div class="gt-vs">VS</div>
+        ${tb.guestId?seat(tb.guestName,tb.guestAvatar,L('اللاعب الثاني','Player 2','Jugador 2'),false)
+          :seat(L('مكان فارغ','Empty seat','Asiento vacío'),'',L('بانتظار لاعب','Waiting','Esperando'),true)}
+      </div>
+      ${waiting&&tb.mine?`<div class="gt-actions">
+        <button type="button" class="cg-play" style="border:0;border-radius:8px;background:#22c55e;color:#fff;font:inherit;font-weight:900;padding:11px;cursor:pointer" onclick="chatGameTableInvite(${tb.id})">${L('دعوة لاعب من الشات','Invite from chat','Invitar del chat')}</button>
+        <button type="button" class="cp-action" onclick="chatGameTableFillBot(${tb.id},'${tb.game}')">${L('تعبئة بالبوتات','Fill with bots','Rellenar con bots')}</button>
+        <button type="button" class="cp-action" onclick="cancelChatGame(${tb.id},0)">${L('إلغاء الطاولة','Cancel table','Cancelar mesa')}</button>
+      </div><div id="gtInviteBox"></div>`:''}
+      <button type="button" class="cp-cancel" onclick="closeChatGameTable()">${waiting?L('إغلاق — البطاقة تبقى بالشات','Close — card stays in chat','Cerrar'):L('إغلاق','Close','Cerrar')}</button>`,'composer-plus-sheet');
+  };
+  render(t);
+  if(t.status==='waiting'){
+    chatGameTablePoll=setInterval(async()=>{
+      if(!$('#sheetWrap').classList.contains('open')){clearInterval(chatGameTablePoll);chatGameTablePoll=null;return;}
+      try{
+        const d=await api('/api/games/tables/'+t.id);
+        if(d.table.status==='playing'&&d.table.matchId){
+          clearInterval(chatGameTablePoll);chatGameTablePoll=null;closeSheet();
+          toast(L('انضم لاعب — بدأت المباراة','A player joined — match started','Partida iniciada'));
+          openGameMatch(d.table.matchId);return;
+        }
+        if(d.table.status!=='waiting'){clearInterval(chatGameTablePoll);chatGameTablePoll=null;render(d.table);}
+      }catch(e){/* keep waiting */}
+    },2500);
+  }
+}
+function closeChatGameTable(){
+  if(chatGameTablePoll){clearInterval(chatGameTablePoll);chatGameTablePoll=null;}
+  closeSheet();
+}
+async function chatGameTableFillBot(tableId,game){
+  try{
+    await post('/api/games/tables/'+tableId+'/fill-bot',{});
+    closeChatGameTable();
+    startBotGame(game,'normal');
+  }catch(e){toast(e.message);}
+}
+function chatGameTableInvite(tableId){
+  const box=$('#gtInviteBox');if(!box)return;
+  const st=chatState;let cands=[];
+  if(st&&st.target==='dm'&&st.other)cands=[st.other];
+  else if(st)cands=(st.mentionMembers||[]).filter(u=>u.id!==me.id&&(st.target!=='room'||u.joined));
+  if(!cands.length){box.innerHTML=`<p class="muted" style="margin-top:10px">${L('ما في لاعبين بالشات للدعوة — البطاقة بالشات وينضم اللي يضغط Play','No one to invite here — anyone in chat can tap Play','Nadie para invitar')}</p>`;return;}
+  box.innerHTML=`<div class="gt-invite-list">${cands.slice(0,30).map(u=>`<button type="button" class="gt-invite-row" onclick="chatGameTableSendInvite(${tableId},${u.id},this)">${avatar(u,34)}<span class="grow" dir="auto"><b>${esc(memberDisplayName(u))}</b></span><span>${L('دعوة','Invite','Invitar')}</span></button>`).join('')}</div>`;
+}
+async function chatGameTableSendInvite(tableId,userId,btn){
+  try{
+    await post('/api/games/tables/'+tableId+'/invite',{userId});
+    if(btn){btn.disabled=true;btn.lastElementChild.textContent=L('وصلته الدعوة ✓','Invited ✓','Invitado ✓');}
+  }catch(e){toast(e.message);}
+}
+
 function openComposerPlus(target,id,cid){
   const item=(label,fn)=>`<button type="button" class="cp-action" onclick="${fn}">${label}</button>`;
   openSheet(`<div class="cp-actions">
@@ -16481,6 +16669,7 @@ function openComposerPlus(target,id,cid){
   ${item(L('المعرض','Gallery','Galería'),`attachComposerImage('${target}',${id},${cid||'null'});closeSheet()`)}
   ${item('① '+L('صورة أو فيديو عرض مرة واحدة','View once photo or video','Foto o video de una vista'),`closeSheet();composerViewOnce('${target}',${id},${cid||'null'})`)}
   ${target==='room'?item(L('إنشاء تصويت','Create poll','Crear encuesta'),`openChatPollCreate('${target}',${id},${cid||'null'})`):''}
+  ${item(L('ألعاب مصغرة','Mini-games','Minijuegos'),`openChatMiniGames('${target}',${id},${cid||'null'})`)}
   </div>
   <button type="button" class="cp-cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`,'composer-plus-sheet');
 }
@@ -23225,7 +23414,7 @@ let __gamesChunkPromise=null;
 function loadGamesChunk(){
   if(window.__gamesChunk)return Promise.resolve(window.__gamesChunk);
   if(!__gamesChunkPromise)__gamesChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/games.js?v=2';
+    const s=document.createElement('script');s.src='/chunk/games.js?v=3';
     s.onload=()=>{if(window.__gamesChunk)resolve(window.__gamesChunk);else{__gamesChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__gamesChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __gamesChunkPromise;
@@ -23237,6 +23426,7 @@ async function renderGameLobby(fromTop){const c=await loadGamesChunk();return c.
 async function acceptGameInvite(id){const c=await loadGamesChunk();return c.acceptGameInvite(id);}
 async function rejectGameInvite(id){const c=await loadGamesChunk();return c.rejectGameInvite(id);}
 async function openGameMatch(id){const c=await loadGamesChunk();return c.openGameMatch(id);}
+async function startBotGame(game,level){const c=await loadGamesChunk();return c.startBotGame(game,level);}
 let walletData=null,walletPage='main',walletReturn='discover';
 async function openWallet(returnAction){
   if(returnAction)walletReturn=returnAction;
