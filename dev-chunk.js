@@ -362,7 +362,7 @@ function renderDeveloperSettings(){
    <input class="dev-search" id="devTileSearch" data-no-i18n placeholder="${L('ابحث في أدوات المطور…','Search developer tools…','Buscar herramientas…')}" oninput="devFilterTiles(this.value)">
    <div class="dev-grid" id="devGrid">${(()=>{
      const tiles={
-      accounts:['users',L('سجل الحسابات','Accounts log')],roles:['crown',L('تجربة الأدوار','Role trial')],rankgrants:['crown',L('التوثيق والعلامة وCoordinator','Verification, badge & Coordinator','Verificación, insignia y Coordinator'),'توثيق صح ازرق علامة التطبيق Ruckus Coordinator AR EN ES منح يوزر'],
+      accounts:['users',L('سجل الحسابات','Accounts log')],roles:['crown',L('تجربة الأدوار','Role trial')],rankgrants:['crown',L('التوثيق والعلامة وCoordinator والدعم','Verification, badge, Coordinator & support','Verificación, insignia, Coordinator y soporte'),'توثيق صح ازرق علامة التطبيق Ruckus Coordinator AR EN ES دعم فني رتبة منح يوزر'],
       checkin:['calendar',L('رست تسجيل الحضور','Reset check-in')],gift:['gift',L('إهداء القروش','Gift coins')],
       boosts:['sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],coins:['coins',L('زيادة قروشي','Add to my coins')],
       popularity:['star',L('زيادة شعبية','Add popularity')],store:['store',L('إعدادات المتجر','Store settings')],
@@ -530,8 +530,8 @@ function renderDeveloperSettings(){
 
 
    <div class="dev-card" data-dev-section="rankgrants">
-     <h2>${icon('crown',18)} ${L('التوثيق والعلامة وCoordinator','Verification, badge & Coordinator','Verificación, insignia y Coordinator')}</h2>
-     <p>${L('ستة أشياء تُمنح وتُشال باليوزر: علامة التوثيق الزرقاء بجانب الاسم، وعلامة Ruckus البنفسجية والوردية تحت الصورة، وCoordinator لكل مجتمع رسمي (AR وEN وES) تحت الاسم. حد Coordinator مسؤولان لكل مجتمع رسمي، وصلاحياته صلاحيات قائد داخل مجتمعه.','Six marks granted and removed by username: the blue verification check by the name, the purple and pink Ruckus badges under the avatar, and Coordinator for each official forum (AR, EN, ES) under the name. Max two Coordinators per official forum, with leader powers inside it.','Cuatro insignias por usuario: Ruckus bajo el avatar y Coordinator AR, EN y ES. Máximo dos por foro oficial.')}</p>
+     <h2>${icon('crown',18)} ${L('التوثيق والعلامة وCoordinator والدعم','Verification, badge, Coordinator & support','Verificación, insignia, Coordinator y soporte')}</h2>
+     <p>${L('سبعة أشياء تُمنح وتُشال باليوزر: علامة التوثيق الزرقاء بجانب الاسم، وعلامة Ruckus البنفسجية والوردية تحت الصورة، وCoordinator لكل مجتمع رسمي (AR وEN وES) تحت الاسم، ورتبة الدعم الفني (شارة تحت الاسم وخانة طلبات الدعم الخاصة). حد Coordinator مسؤولان لكل مجتمع رسمي، وصلاحياته صلاحيات قائد داخل مجتمعه.','Six marks granted and removed by username: the blue verification check by the name, the purple and pink Ruckus badges under the avatar, and Coordinator for each official forum (AR, EN, ES) under the name. Max two Coordinators per official forum, with leader powers inside it.','Cuatro insignias por usuario: Ruckus bajo el avatar y Coordinator AR, EN y ES. Máximo dos por foro oficial.')}</p>
      ${(()=>{
        const rg=d.rankGrants||{appBadge:[],coordinators:{}};
        const block=(kind,title,holders)=>`
@@ -547,7 +547,8 @@ function renderDeveloperSettings(){
          +block('app-badge-pink',L('علامة Ruckus الوردية تحت الصورة','Pink Ruckus badge under avatar','Insignia Ruckus rosa'),rg.appBadgePink)
          +block('coordinator-ar','Coordinator AR',(rg.coordinators||{}).ar)
          +block('coordinator-en','Coordinator EN',(rg.coordinators||{}).en)
-         +block('coordinator-es','Coordinator ES',(rg.coordinators||{}).es);
+         +block('coordinator-es','Coordinator ES',(rg.coordinators||{}).es)
+         +block('support-team',L('رتبة الدعم الفني','Support team rank','Rango de soporte'),rg.supportTeam);
      })()}
    </div>
 
@@ -1068,7 +1069,7 @@ async function devRestoreRoleTrial(){
 async function devRankGrant(kind,enabled,username){
   const user=(username||(($('#devRankUser-'+kind)||{}).value)||'').trim();
   if(!user){toast(L('اكتب اليوزر أولًا','Enter the username first','Escribe el usuario'));return;}
-  const label={'blue-check':L('علامة التوثيق','the verification check','la verificación'),'app-badge':L('علامة Ruckus','Ruckus badge','insignia Ruckus'),'app-badge-pink':L('علامة Ruckus الوردية','Pink Ruckus badge','insignia Ruckus rosa'),'coordinator-ar':'Coordinator AR','coordinator-en':'Coordinator EN','coordinator-es':'Coordinator ES'}[kind]||kind;
+  const label={'blue-check':L('علامة التوثيق','the verification check','la verificación'),'app-badge':L('علامة Ruckus','Ruckus badge','insignia Ruckus'),'app-badge-pink':L('علامة Ruckus الوردية','Pink Ruckus badge','insignia Ruckus rosa'),'coordinator-ar':'Coordinator AR','coordinator-en':'Coordinator EN','coordinator-es':'Coordinator ES','support-team':L('رتبة الدعم الفني','the support team rank','el rango de soporte')}[kind]||kind;
   if(!confirm((enabled?L('تأكيد منح ','Confirm granting ','Confirmar dar '):L('تأكيد إزالة ','Confirm removing ','Confirmar quitar '))+label+(enabled?L(' إلى ',' to ',' a '):L(' من ',' from ',' de '))+user+'؟'))return;
   try{
     const d=await post('/api/developer/rank-grants',{kind,enabled,username:user});
