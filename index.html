@@ -13527,9 +13527,6 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       <button class="comm-purple-btn" onclick="openLeaderboards(${c.id})">${icon('crown',13)} Leaderboards</button>
       <button class="comm-purple-btn" title="${L('صفحة البوستات وإطاراتها','Boosts & boost frames')}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`openBoostsPage(${c.id})`}">${icon('sparkles',13)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
     </div>
-    <div class="comm-games-row">
-      <button class="comm-games-btn" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`openCommunityGames(${c.id})`}">${icon('gamepad',14)} ${L('ألعاب المجتمع','Community games')}</button>
-    </div>
    </div>
   </div>
   ${!preview&&c.joined&&c.myRoleOffer?roleOfferBannerHtml(c):''}
@@ -14226,7 +14223,6 @@ async function openDrawer(cid,prepareOnly=false){
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'constitution')"><span class="menu-ic">${icon('scroll',20)}</span><span class="grow">${L('الإرشادات','Guidelines','Directrices')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic">${icon('coins',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span><b>${me.coins||0}</b></button>
        <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic">${icon('help',20)}</span><span class="grow">${L('عن هذا المجتمع','About This Community','Acerca de esta comunidad')}</span></button>
-       <button class="menu-item" onclick="closeDrawer();openCommunityGames(${c.id})"><span class="menu-ic">${icon('gamepad',20)}</span><span class="grow">${L('ألعاب المجتمع','Community games','Juegos de la comunidad')}</span></button>
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic">${icon('check',20)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions','Envíos wiki')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
        ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic">${icon('shield',20)}</span><span class="grow">${L('أدوات الإشراف','Moderation tools','Herramientas de moderación')}</span></button>`:''}
