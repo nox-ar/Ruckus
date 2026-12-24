@@ -1352,7 +1352,7 @@ html[data-appearance="light"] .profile-visitors-btn{background:#ffffffcc;border-
 .profile2-avatar{position:relative;display:inline-block;filter:drop-shadow(0 14px 28px #0008)}.profile2-avatar .avatar{box-shadow:0 0 0 3px #ffffff2b,0 0 34px #7c5cff66}
 .profile2-avatar .note-bubble{top:-18px;inset-inline-start:-34px;max-width:110px;font-size:calc(11px*var(--fs,1))}
 .profile2-avatar .online-dot{width:13px;height:13px;left:2px;right:auto;bottom:11px;border:2.5px solid #1d1547;z-index:3}.profile2-name{font-size:calc(19px*var(--fs,1));font-weight:900;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;padding:0 6px;text-shadow:0 0 18px #7c5cff88,0 2px 8px #0008}
-.name-badges{display:inline-flex;align-items:center;gap:3px;margin-inline-start:4px;vertical-align:middle;flex-wrap:wrap}.name-badge{min-height:18px;border-radius:8px;border:1px solid #ffffff55;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:calc(10.5px*var(--fs,1));font-weight:900;line-height:1.15;vertical-align:middle;flex:none;padding:2px 7px;white-space:nowrap;font-family:inherit}.name-badge.agent{background:linear-gradient(145deg,#f5d90a,#d97706);color:#3a2a00;border-color:#fff7cc;box-shadow:0 3px 12px #d9770688}.name-badge.leader{background:linear-gradient(145deg,#7c3aed,#4c1d95);color:#fde68a;box-shadow:0 3px 10px #4c1d9588}.name-badge.curator{background:linear-gradient(145deg,#0ea5e9,#0369a1);box-shadow:0 3px 10px #0369a188}.name-badge.coordinator{background:transparent;color:#c084fc;border:1.5px solid #a855f7;box-shadow:0 0 10px #a855f755;gap:4px}.name-badge.coordinator .coord-check{width:13px;height:13px;box-sizing:border-box;border-radius:50%;background:transparent;border:1.5px solid #a855f7;color:#c084fc;display:inline-flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:900;line-height:1}.name-badge.plus{width:18px;height:15px;min-height:15px;border:0;border-radius:0;padding:0;background:none;box-shadow:none;overflow:visible}
+.name-badges{display:inline-flex;align-items:center;gap:3px;margin-inline-start:4px;vertical-align:middle;flex-wrap:wrap}.name-badge{min-height:18px;border-radius:8px;border:1px solid #ffffff55;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:calc(10.5px*var(--fs,1));font-weight:900;line-height:1.15;vertical-align:middle;flex:none;padding:2px 7px;white-space:nowrap;font-family:inherit}.name-badge.agent{background:linear-gradient(145deg,#f5d90a,#d97706);color:#3a2a00;border-color:#fff7cc;box-shadow:0 3px 12px #d9770688}.name-badge.leader{background:linear-gradient(145deg,#7c3aed,#4c1d95);color:#fde68a;box-shadow:0 3px 10px #4c1d9588}.name-badge.curator{background:linear-gradient(145deg,#0ea5e9,#0369a1);box-shadow:0 3px 10px #0369a188}.name-badge.support-team{background:linear-gradient(145deg,#16a34a,#166534);color:#dcfce7;box-shadow:0 3px 10px #16653488}.name-badge.coordinator{background:transparent;color:#c084fc;border:1.5px solid #a855f7;box-shadow:0 0 10px #a855f755;gap:4px}.name-badge.coordinator .coord-check{width:13px;height:13px;box-sizing:border-box;border-radius:50%;background:transparent;border:1.5px solid #a855f7;color:#c084fc;display:inline-flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:900;line-height:1}.name-badge.plus{width:18px;height:15px;min-height:15px;border:0;border-radius:0;padding:0;background:none;box-shadow:none;overflow:visible}
 .name-badge.official-account{width:17px;height:17px;min-height:17px;padding:0;border-radius:50%;background:linear-gradient(145deg,#ffe082,#f5b301 55%,#d97706);color:#3a2a00;border-color:#fff3c4;box-shadow:0 2px 8px #d9770688}
 .name-badge.official-account svg{width:11px;height:11px;display:block}
 .name-badge.official-account.profile{width:19px;height:19px;min-height:19px;padding:0}
@@ -7115,6 +7115,7 @@ const nameBadge=(u,role,profile=false)=>{
   else if(showRole&&r==='curator')items.push({cls:'curator',body:L('منسق','Curator'),label:L('منسق المجتمع','Community curator'),style:roleBadgeStyle(u,'curator')});
   if(showRole&&u){const coords=[...new Set([...(Array.isArray(u.coordinators)?u.coordinators:[]),...(u.coordinator?[u.coordinator]:[])])];
     coords.forEach(label=>items.push({cls:'coordinator',body:`<span class="coord-check">✓</span>${esc(label)}`,label}));}
+  if(showRole&&u&&u.supportTeam)items.push({cls:'support-team',body:L('الدعم الفني','Support','Soporte'),label:L('فريق الدعم الفني','Support team','Equipo de soporte')});
   if(u&&u.plus&&effectiveFrame(u)!=='frame-plus')items.push({cls:'plus',body:plusMark(),label:L('مشترك Ruckus+','Ruckus+ subscriber')});
   if(!items.length)return '';
   return `<span class="name-badges">${items.map(x=>profile
@@ -19917,9 +19918,9 @@ function profileTitlesHtml(titles,featured){
   if(!list.length)return '';
   return `<div class="profile2-titles">${list.map(t=>`<span class="profile2-title-chip2" style="background:${esc(t.color||'#00b578')};color:${noteTextColor(t.color||'#00b578')}">${esc(t.text)}</span>`).join('')}</div>`;
 }
-const coordinatorUnder=(u,center=true)=>{if(!u||u.roleBadgeVisible===false)return '';const coords=[...new Set([...(Array.isArray(u.coordinators)?u.coordinators:[]),...(u.coordinator?[u.coordinator]:[])])];return coords.length?`<div class="coord-under-row${center?' center':''}">${coords.map(label=>`<span class="name-badge coordinator"><span class="coord-check">✓</span>${esc(label)}</span>`).join('')}</div>`:''};
+const coordinatorUnder=(u,center=true)=>{if(!u||u.roleBadgeVisible===false)return '';const coords=[...new Set([...(Array.isArray(u.coordinators)?u.coordinators:[]),...(u.coordinator?[u.coordinator]:[])])];const chips=coords.map(label=>`<span class="name-badge coordinator"><span class="coord-check">✓</span>${esc(label)}</span>`).join('')+(u.supportTeam?`<span class="name-badge support-team">${L('الدعم الفني','Support','Soporte')}</span>`:'');return chips?`<div class="coord-under-row${center?' center':''}">${chips}</div>`:''};
 function profile2Center(u,{note,noteClick,level,pct,role,actions,titles,featured,avatarClick}){
-  const badge=nameBadge({...u,coordinators:[],coordinator:''},role,true);
+  const badge=nameBadge({...u,coordinators:[],coordinator:'',supportTeam:false},role,true);
   return `<div class="profile2-avatar">${(note&&note.text)||noteClick?noteBubble(note||{text:'',color:'#ffffff'},noteClick||''):''}${avatarClick?`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="${avatarClick}">${avatar(u,78,'margin:0 auto')}</button>`:avatar(u,78,'margin:0 auto')}</div>
     <div class="profile2-name"><span style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(memberDisplayName(u))}</span>${badge}</div>${coordinatorUnder(u)}${u.left?`<div class="left-community-label" style="text-align:center;font-size:calc(12px*var(--fs,1))">${L('غادر المجتمع','Left the community')}</div>`:''}
     <div class="profile2-username" dir="ltr">${esc(u.username||'')}</div>
@@ -21236,6 +21237,49 @@ async function confirmDeleteAccount(){
   try{await post('/api/account/delete',{code});const ov=document.getElementById('deletePage');ov.innerHTML=`<div style="text-align:center;padding-top:30vh"><h2>${L('تم حذف الحساب','Account deleted')}</h2><p style="opacity:.75">${L('لديك مهلة 7 أيام قبل أن يحذف تمامًا من قاعدة البيانات','You have 7 days before it is permanently deleted from the database')}</p></div>`;setTimeout(()=>location.reload(),3500);}
   catch(e){toast(e.message||'صار خطأ');}
 }
+/* Private support desk: visible only to support-team rank holders (and
+   developer accounts). Lists support-chat tickets; replies go to the
+   support chat only, never by email. */
+let supportDeskTickets=[];
+async function openSupportDesk(){
+  openSheet(`<div style="padding:6px 2px"><h3 style="margin:4px 0 10px">${L('خانة الدعم الفني','Support desk','Panel de soporte')}</h3><p class="muted">${L('جارٍ التحميل…','Loading…','Cargando…')}</p></div>`);
+  try{const d=await api('/api/support-desk');supportDeskTickets=d.tickets||[];renderSupportDesk();}
+  catch(e){toast(e.message||'صار خطأ');}
+}
+function renderSupportDesk(){
+  const rows=supportDeskTickets.map(t=>{
+    const closed=t.status==='closed';
+    return `<div style="border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827;text-align:start">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b dir="ltr">${esc(t.code)}</b>
+      <span class="chip" style="${closed?'background:#dcfce7;color:#166534':'background:#fef3c7;color:#92400e'}">${closed?L('تم الحل','Resolved','Resuelto'):t.status==='replied'?L('تم الرد','Replied','Respondido'):L('قيد الانتظار','Waiting','En espera')}</span></div>
+      <div style="font-weight:800;margin-top:6px">${esc(t.title||'')}</div>
+      <div class="muted" style="font-size:12px">${t.user?esc(t.user.name)+' <span dir="ltr">'+esc(t.user.username)+'</span>':''} · ${new Date(t.createdAt).toLocaleString()}</div>
+      <div style="white-space:pre-wrap;margin-top:8px;font-size:13px;max-height:180px;overflow:auto">${esc(t.details||'')}</div>
+      ${t.reply?`<div style="white-space:pre-wrap;margin-top:8px;font-size:13px;background:#f0fdf4;border-radius:8px;padding:8px"><b>${L('آخر رد','Last reply','Última respuesta')}${t.repliedByName?' — '+esc(t.repliedByName):''}:</b> ${esc(t.reply)}</div>`:''}
+      ${closed?'':`<textarea id="sdReply-${t.id}" rows="2" placeholder="${L('اكتب الرد… يوصل لشات الدعم بس','Write the reply… goes to the support chat only','Escribe la respuesta… va solo al chat de soporte')}" style="width:100%;margin-top:10px;border:1px solid #d1d5db;border-radius:8px;padding:8px;font-family:inherit"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" class="btn" style="flex:1;background:#16a34a;color:#fff;border-radius:8px;padding:10px;font-weight:900" onclick="supportDeskReply(${t.id},false)">${L('رد بالشات','Reply in chat','Responder en el chat')}</button>
+        <button type="button" class="btn" style="flex:1;background:#e5e7eb;color:#111827;border-radius:8px;padding:10px;font-weight:900" onclick="supportDeskReply(${t.id},true)">${L('تم الحل — إغلاق','Resolved — close','Resuelto — cerrar')}</button>
+      </div>`}
+    </div>`;}).join('');
+  openSheet(`<div style="padding:6px 2px;max-height:78vh;overflow:auto">
+    <h3 style="margin:4px 0 4px">${L('خانة الدعم الفني','Support desk','Panel de soporte')}</h3>
+    <p class="muted" style="margin:0 0 6px">${L('طلبات الدعم الحقيقي من شات الدعم الفني. الرد يوصل للشات بس، بدون إيميل.','Real-support requests from the support chat. Replies go to the chat only, no email.','Solicitudes reales del chat de soporte. Las respuestas van solo al chat, sin correo.')}</p>
+    ${rows||`<p class="muted" style="text-align:center;padding:24px 0">${L('ما فيه طلبات دعم بعد.','No support requests yet.','Aún no hay solicitudes.')}</p>`}
+  </div>`);
+}
+async function supportDeskReply(id,close){
+  const el=document.getElementById('sdReply-'+id);
+  const reply=el?el.value.trim():'';
+  if(!reply&&!close){toast(L('اكتب الرد أولًا','Write the reply first','Escribe la respuesta'));return;}
+  try{
+    const d=await post('/api/support-desk/reply',{id,reply,status:close?'closed':undefined});
+    const i=supportDeskTickets.findIndex(t=>t.id===id);
+    if(i>=0)supportDeskTickets[i]=d.ticket;
+    renderSupportDesk();
+    toast(close?L('انقفل الطلب ✓','Request closed ✓','Solicitud cerrada ✓'):L('وصل الرد للشات ✓','Reply sent to the chat ✓','Respuesta enviada al chat ✓'));
+  }catch(e){toast(e.message||'صار خطأ');}
+}
 function globalProfileMenu(uid){
   const isMe=uid===me.id;
   if(!isMe&&!(uid in globalProfileBlocked)){
@@ -21253,6 +21297,7 @@ function globalProfileMenu(uid){
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},null)"><span class="gp-menu-ic">${icon('flag',40,'#f59e0b')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>`:''}
     ${isMe?`${appLanguageRowHtml('global-menu')}
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()"><span class="gp-menu-ic support" aria-hidden="true">!</span><span class="gp-menu-label">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</span>${chev}</button>
+    ${(me.supportTeam||me.isDeveloper)?`<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support-desk" onclick="closeSheet();openSupportDesk()"><span class="gp-menu-ic">${icon('headphones',40,'#16a34a')}</span><span class="gp-menu-label">${L('خانة الدعم الفني','Support desk','Panel de soporte')}</span>${chev}</button>`:''}
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()"><span class="gp-menu-ic">${icon('refresh',40,'#ec4899')}</span><span class="gp-menu-label">${L('بدّل حساب','Switch account','Cambiar de cuenta')}</span>${chev}</button>
     <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="gp-menu-ic">${icon('exit',40,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="delete-account" style="color:#e5484d" onclick="deleteMyAccount()"><span class="gp-menu-ic">${icon('trash',40,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>`:''}`);
@@ -21784,7 +21829,7 @@ async function openGlobalProfile(uid,opts={}){
       <div class="gp-cover" style="${coverStyle}">${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
         <div class="gp-avatar"${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</div>
-        <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:''},null,true)}</div>${coordinatorUnder(u,false)}
+        <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
         <div class="gp-follows">
@@ -23159,7 +23204,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=13';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=14';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
