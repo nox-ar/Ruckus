@@ -3374,6 +3374,25 @@ html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
 .dev-head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
 .dev-head h1{font-size:calc(19px*var(--fs,1))}
 .dev-sub{color:#b9b3e6;font-size:calc(12px*var(--fs,1));line-height:1.8;margin-bottom:12px}
+.dev-list{display:flex;flex-direction:column;gap:8px;margin:6px 0 16px}
+.dev-list-title{font-size:calc(16px*var(--fs,1));font-weight:900;margin:14px 2px 2px}
+.dev-list-title-follow{color:#34d399}.dev-list-title-groups{color:#38bdf8}
+.dev-row{display:flex;align-items:center;gap:12px;width:100%;background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:8px;padding:14px;cursor:pointer;color:#fff;text-align:start;font-family:inherit;box-shadow:0 10px 26px #0003}
+.dev-row:active{transform:scale(.99)}
+.dev-row-ic{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#34d399;color:#06281c}
+.dev-row-ic-1,.dev-row-ic-2,.dev-row-ic-3,.dev-row-ic-4{background:#7c5cff;color:#fff}
+.dev-row-ic-2{background:#38bdf8;color:#06283d}.dev-row-ic-3{background:#f5d90a;color:#3a2a00}
+.dev-row-label{flex:1;font-size:calc(14px*var(--fs,1));font-weight:900;line-height:1.45}
+.dev-count{flex:none;background:#7c5cff;color:#fff;border-radius:8px;font-size:calc(12px*var(--fs,1));font-weight:900;padding:3px 11px}
+.dev-count-on{background:#38bdf8;color:#06283d}
+.dev-danger{flex:none;font-size:calc(16px*var(--fs,1))}
+.dev-row-chev{flex:none;font-size:22px;opacity:.75;line-height:1}
+.dev-group-page{display:flex;flex-direction:column;gap:8px}
+.dev-danger-note{background:#f5d90a14;border:1px solid #f5d90a55;border-radius:8px;padding:14px;margin-top:8px}
+.dev-danger-note b{color:#f5d90a;font-size:calc(14px*var(--fs,1))}
+.dev-danger-note p{color:#cfc9f5;font-size:calc(12.5px*var(--fs,1));line-height:1.8;margin:6px 0 0}
+html[data-app-theme] .dev-row{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 10px 26px #00000014}
+html[data-app-theme] .dev-danger-note p{color:var(--at-muted)}
 .dev-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 16px}
 .dev-tile{display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(160deg,#241a52,#17113a);border:1px solid #ffffff1c;border-radius:8px;padding:16px 6px 13px;cursor:pointer;color:#fff;box-shadow:0 10px 26px #0003}
 .dev-tile:active{transform:scale(.96)}
@@ -23706,7 +23725,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=15';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=16';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
