@@ -15458,7 +15458,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkStripHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
-    ${status?`<div class="msg-meta-bottom">${status.replace(/ · $/,'')}</div>`:''}
+    ${(status||m.edited)?`<div class="msg-meta-bottom">${status.replace(/ · $/,'')}${m.edited?(status?' · ':'')+L('معدّلة','edited'):''}</div>`:''}
     ${m.failed?`<div><button class="msg-retry" onclick="retryPending('${m.clientId}')">${L('إعادة المحاولة','Retry')}</button><button class="msg-discard" onclick="discardPending('${m.clientId}')">${L('تجاهل','Discard')}</button></div>`:''}
    </div></div>`;
 }
@@ -16032,6 +16032,22 @@ function openPendingMessageMenu(clientId){
   </div>
   <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
 }
+function editChatMessage(mId){
+  const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;if(!m)return;
+  openSheet(`<h3>${L('تعديل الرسالة','Edit message')}</h3>
+   <textarea id="editMsgText" rows="4" maxlength="4000" style="width:100%;box-sizing:border-box">${esc(m.body||'')}</textarea>
+   <button class="btn primary block" style="margin-top:12px" onclick="saveEditMessage(${mId})">${L('حفظ','Save')}</button>
+   <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+  setTimeout(()=>{const t=$('#editMsgText');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}},60);
+}
+async function saveEditMessage(mId){
+  const text=(($('#editMsgText')||{}).value||'').trim();if(!text){toast(L('اكتب نص الرسالة','Write the message'));return;}
+  try{const d=await post('/api/messages/'+mId+'/edit',{body:text});
+    const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;
+    if(m){m.body=d.message.body;m.edited=true;m.editedAt=d.message.editedAt;chatRenderAll(st);}
+    closeSheet();toast(L('انحفظ التعديل','Edit saved'));
+  }catch(e){toast(e.message);}
+}
 function openMessageMenu(mId){
   const st=chatState;if(!st)return;
   const m=st.messages.find(x=>x.id===mId);if(!m)return;
@@ -16054,6 +16070,7 @@ function messageActions(mId,mine,roomId,cid){
   ${m?`<button class="sheet-item" onclick="closeSheet();setQuote(${mId},${esc(JSON.stringify(String(m.body||'').slice(0,200)))},${esc(JSON.stringify(authorName))})">${L('رد','Reply')}</button>`:''}
   ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${L('نسخ','Copy')}</button>`:''}
   ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="translateMessage(${mId})">${L('ترجمة الرسالة','Translate message','Traducir mensaje')}</button>`:''}
+  ${mine&&m&&m.type==='text'?`<button class="sheet-item" onclick="editChatMessage(${mId})">${L('تعديل الرسالة','Edit message')}</button>`:''}
   ${m?`<button class="sheet-item" onclick="closeSheet();${roomId?`toggleFavMessage(${roomId},${mId})`:st&&st.target==='group'?`toggleGroupFavMessage(${st.id},${mId})`:`toggleDmFavMessage(${st?st.id:'null'},${mId})`}">${m.favorite?L('إزالة من المفضلة','Remove from favorites'):L('تفضيل الرسالة','Favorite message')}</button>`:''}
   ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
   ${canDelete?`<button class="sheet-item" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
