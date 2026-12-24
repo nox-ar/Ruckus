@@ -9814,8 +9814,8 @@ async function redisCmd(cmd){
         return send(res,403,{error:'إنشاء الغرف العامة للقادة فقط'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       const name=clean(body.name,40); if(!name) return send(res,400,{error:'اسم الغرفة مطلوب'});
-      if(body.cover&&!isImg(body.cover))return send(res,400,{error:'غلاف الغرفة غير صالح أو كبير جدًا'});
-      const roomCover=isImg(body.cover)?body.cover:'';
+      if(!isImg(body.cover))return send(res,400,{error:'غلاف الدردشة العامة مطلوب — أضف صورة غلاف أولًا',field:'cover'});
+      const roomCover=body.cover;
       const room={id:nextId('room'),communityId:c.id,name,description:clean(body.description,160),longDescription:clean(body.longDescription||body.description,4000),announcement:'',rules:clean(body.rules,4000),kind:'chat',cover:roomCover,banner:roomCover,background:sanitizeBackground(body.background),hostId:me.id,creatorId:me.id,archived:false,createdAt:now()};
       logAudit(c.id,me.id,'room-create','room',room.id,name);
       state.rooms.push(room);const rp=roomPref(me.id,room.id,true);rp.joined=true;rp.joinedAt=now(); save(); return send(res,201,{room:roomView(room,me.id)});
