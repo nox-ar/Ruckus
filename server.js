@@ -5700,6 +5700,11 @@ function readBody(req){
    already holds, so no password is needed and nothing is shared
    between accounts. Sessions die after 30 days idle. */
 const MAX_SAVED_ACCOUNTS=5;
+/* Owner/developer devices are exempt from the saved-account cap so the
+   owner can test signup/login flows. The exemption is keyed to a valid
+   developer-account session already saved on the device (never to IP,
+   which changes and is shared). A generous ceiling still applies. */
+const MAX_SAVED_ACCOUNTS_DEVELOPER=20;
 function cookieValue(req,name){
   const m=(req.headers.cookie||'').match(new RegExp('(?:^|;\\s*)'+name+'=([^;]*)'));
   return m?m[1]:'';
@@ -5719,10 +5724,15 @@ function savedSessions(req){
     if(!userById(sess.userId))continue;
     seen.add(sess.userId);out.push({token,sess,user:userById(sess.userId)});
   }
-  return out.slice(0,MAX_SAVED_ACCOUNTS);
+  const cap=out.some(x=>isDeveloperAccount(x.user))?MAX_SAVED_ACCOUNTS_DEVELOPER:MAX_SAVED_ACCOUNTS;
+  return out.slice(0,cap);
+}
+function deviceSavedAccountCap(req){
+  return savedSessions(req).some(x=>isDeveloperAccount(x.user))?MAX_SAVED_ACCOUNTS_DEVELOPER:MAX_SAVED_ACCOUNTS;
 }
 function accountLimitReached(req,userId){
   const saved=savedSessions(req);
+  if(saved.some(x=>isDeveloperAccount(x.user)))return false;
   return saved.length>=MAX_SAVED_ACCOUNTS&&!saved.some(x=>x.user.id===userId);
 }
 const ACCOUNT_LIMIT_ERROR='وصلت حد الحسابات المحفوظة على هذا الجهاز (5) — سجّل خروج حساب أولًا';
@@ -5766,7 +5776,8 @@ function startSession(userId,req){
   const token=crypto.randomBytes(32).toString('hex');
   state.sessions.push({tokenHash:tokenHash(token),userId,createdAt:now(),lastUsedAt:now()});
   const kept=req?savedSessions(req).filter(x=>x.user.id!==userId):[];
-  const tokens=[...kept.map(x=>x.token),token].slice(-MAX_SAVED_ACCOUNTS);
+  const cap=kept.some(x=>isDeveloperAccount(x.user))||isDeveloperAccount(u)?MAX_SAVED_ACCOUNTS_DEVELOPER:MAX_SAVED_ACCOUNTS;
+  const tokens=[...kept.map(x=>x.token),token].slice(-cap);
   save();
   return sessionCookies(tokens,token,req);
 }
