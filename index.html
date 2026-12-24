@@ -2615,26 +2615,26 @@ html[data-appearance="light"] .am-sub,html[data-appearance="light"] .am-self,htm
 #profileCardWrap{position:fixed;inset:0;z-index:130;display:none}
 #profileCardWrap.open{display:block}
 .pcard-bg{position:absolute;inset:0;background:#000a}
-.pcard{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:#fff;color:#222;border-radius:8px 8px 0 0;padding:58px 18px calc(22px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 36px #0008;max-height:calc(100dvh - 64px);overflow:visible}
+.pcard{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:#fff;color:#222;border-radius:8px 8px 0 0;padding:40px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 36px #0008;max-height:calc(100dvh - 64px);overflow:visible}
 .pcard::-webkit-scrollbar{display:none}
-.pcard-avatar{position:absolute;top:-46px;left:50%;transform:translateX(-50%);z-index:5;line-height:0}
-.pcard-avatar .avatar{border:4px solid #fff;box-shadow:0 8px 24px #0005}
+.pcard-avatar{position:absolute;top:-34px;left:50%;transform:translateX(-50%);z-index:5;line-height:0}
+.pcard-avatar .avatar{border:3px solid #fff;box-shadow:0 8px 24px #0005}
 .pcard-avatar .avatar:has(.plus-frame-art,.avatar-frame-img){border-color:transparent}
-.pcard-avatar .online-dot{width:16px;height:16px;left:7px;right:auto;bottom:7px;border:3px solid #fff;z-index:2}
-.pcard-flag{position:absolute;top:14px;left:16px;font-size:calc(19px*var(--fs,1));color:#9aa0b4;padding:5px}
+.pcard-avatar .online-dot{width:12px;height:12px;left:5px;right:auto;bottom:5px;border:2px solid #fff;z-index:2}
+.pcard-flag{position:absolute;top:10px;left:12px;font-size:calc(16px*var(--fs,1));color:#9aa0b4;padding:4px}
 .pcard-close{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:50%;background:#eef1f8;color:#555;font-size:calc(16px*var(--fs,1))}
-.pcard-name{font-size:calc(19px*var(--fs,1));line-height:1.45;word-break:break-word}
-.pcard-username{color:#8a8fa3;font-size:calc(12px*var(--fs,1));margin-top:2px}
+.pcard-name{font-size:calc(16px*var(--fs,1));line-height:1.45;word-break:break-word}
+.pcard-username{color:#8a8fa3;font-size:calc(11px*var(--fs,1));margin-top:1px}
 .pcard-rep{display:inline-block;background:#111;color:#fff;border-radius:8px;padding:6px 15px;font-weight:900;font-size:calc(15px*var(--fs,1));margin-top:16px;letter-spacing:.3px}
 .pcard-status{color:#8a8fa3;font-size:calc(12px*var(--fs,1));margin-top:13px}
 .pcard-bio{color:#555;font-size:calc(12.5px*var(--fs,1));line-height:1.85;margin:11px auto 0;max-width:360px;white-space:pre-wrap;word-break:break-word}
-.pcard-actions{display:flex;gap:14px;justify-content:center;margin-top:36px}
-.pcard-actions button{flex:none;border-radius:999px;padding:7px 28px;font-size:calc(12.5px*var(--fs,1));font-weight:700;background:#fff}
+.pcard-actions{display:flex;gap:10px;justify-content:center;margin-top:18px}
+.pcard-actions button{flex:none;border-radius:999px;padding:5px 20px;font-size:calc(11.5px*var(--fs,1));font-weight:700;background:#fff}
 .pcard-start{border:1.5px solid #22c55e;color:#16a34a}
 .pcard-profile{border:1.5px solid #222;color:#222}
 .pcard-extra{display:flex;gap:8px;justify-content:center;margin-top:13px;flex-wrap:wrap}
 .pcard-extra button{background:#f1f3f8;color:#444;border-radius:8px;padding:7px 13px;font-size:calc(11.5px*var(--fs,1));font-weight:700}
-.pcard-remove{display:block;width:calc(100% + 36px);margin:24px -18px calc(-22px - env(safe-area-inset-bottom));background:#f4f4f6;color:#e5484d;font-size:calc(13px*var(--fs,1));font-weight:700;text-align:center;padding:16px 18px calc(16px + env(safe-area-inset-bottom))}
+.pcard-remove{display:block;width:calc(100% + 28px);margin:16px -14px calc(-14px - env(safe-area-inset-bottom));background:#f4f4f6;color:#e5484d;font-size:calc(17px*var(--fs,1));font-weight:700;text-align:center;padding:13px 14px calc(13px + env(safe-area-inset-bottom))}
 .chat-avatar-btn{flex:none;border-radius:50%;padding:0;line-height:0}
 .chat-name-link{cursor:pointer}
 /* community navigation lock */
@@ -8148,7 +8148,7 @@ function renderChatProfileCard(){
     :'آخر ظهور '+(u.lastSeen?new Date(u.lastSeen).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'}):'غير معروف');
   $('#profileCard').innerHTML=`
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
-    <div class="pcard-avatar">${isMe?avatar(u,92):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('${d.cid?'member':'global'}',${d.cid||'null'},${u.id})">${avatar(u,92)}</button>`}</div>
+    <div class="pcard-avatar">${isMe?avatar(u,68):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('${d.cid?'member':'global'}',${d.cid||'null'},${u.id})">${avatar(u,68)}</button>`}</div>
     <div class="pcard-name">${chatCardName(u)}${leftCommunityHtml(u)}</div>
     <div class="pcard-username">${esc(u.username||'')} ${u.plus?'<span class="name-badge plus">R+</span>':''}${u.verified?icon('check',14):''}</div>
     ${isMe?`<div class="pcard-status">${esc(status)}</div>`:''}
@@ -8159,10 +8159,7 @@ function renderChatProfileCard(){
       <button class="pcard-profile" onclick="closeChatProfile();${d.cid?`openMemberProfile(${d.cid},${u.id})`:`openGlobalProfile(${u.id})`}">Profile</button>
     </div>
     ${!isMe&&d.returnTo&&d.returnTo.type==='room'&&chatState&&chatState.target==='room'&&chatState.id===d.returnTo.roomId&&chatState.room&&(chatState.room.isHost||chatState.room.isCoHost||chatState.room.canManageRoom)&&chatState.room.hostId!==u.id&&!(!chatState.room.isHost&&(chatState.room.coHosts||[]).includes(u.id))?`<button class="pcard-remove" onclick="kickFromRoom(${d.returnTo.roomId},${d.cid||'null'},${u.id},'${esc(memberDisplayName(u)).replace(/'/g,"\\'")}')">${'Remove from chat'}</button>`:''}
-    ${!isMe?`<div class="pcard-extra">
-      <button onclick="toggleFavFromCard()">${d.favorite?icon('star',18)+' في المفضلين':icon('star-o',18)+' إضافة للمفضلين'}</button>
-      <button onclick="blockFromCard()">${u.blockedByMe?'إلغاء الحظر':icon('ban',18)+' حظر'}</button>
-    </div>`:''}`;
+`;
   const card=$('#profileCard');
   card.ontouchstart=e=>{chatCardTouchY=e.touches[0].clientY;};
   card.ontouchend=e=>{
@@ -20763,7 +20760,7 @@ function renderGlobalProfileEditor(){
       <h2 class="grow" style="font-size:calc(16px*var(--fs,1));text-align:center">${L('تعديل البروفايل العالمي','Edit global profile')}</h2>
       <button class="btn primary" onclick="gpeSave()" ${gpe.saving?'disabled':''}>${gpe.saving?L('جارٍ الحفظ…','Saving…'):L('حفظ','Save')}</button></div>
     <div class="gp-card"><div class="gp-cover" style="${coverStyle}"></div>
-      <div class="gp-body"><div class="gp-avatar"><button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture')}" onclick="gpeChooseAvatar()">${avatar(u,92)}</button></div>
+      <div class="gp-body"><div class="gp-avatar"><button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture')}" onclick="gpeChooseAvatar()">${avatar(u,68)}</button></div>
       <div class="gp-name"><span style="color:${esc(displayNameColorValue(d.accent))}">${esc(d.name)}</span>${goldCheck(me)}</div>
       <div class="gp-username" dir="ltr" id="gpe-username-preview">@${esc(String(d.username||'').replace(/^@/,''))}</div>
       ${d.title?`<div><span class="gp-title-chip">${esc(d.title)}</span></div>`:''}
