@@ -3356,7 +3356,7 @@ function developerData(me){
         coordinators[code]=c?state.memberships.filter(m=>m.communityId===c.id&&m.coordinator&&isActiveMembership(m))
           .map(m=>userById(m.userId)).filter(Boolean).map(holder):[];
       }
-      return {appBadge:state.users.filter(u=>u.appBadge).map(holder),appBadgePink:state.users.filter(u=>u.appBadgePink).map(holder),coordinators};
+      return {blueCheck:state.users.filter(u=>(u.blueCheck||u.verifiedCheck)&&!isOfficialAccount(u)).map(holder),appBadge:state.users.filter(u=>u.appBadge).map(holder),appBadgePink:state.users.filter(u=>u.appBadgePink).map(holder),coordinators};
     })(),
     roleTrial:{memberships:state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>({
         communityId:m.communityId,communityName:(state.communities.find(c=>c.id===m.communityId)||{}).name||'',
@@ -6922,12 +6922,26 @@ async function redisCmd(cmd){
       save();return send(res,200,{ok:true,userId:target.id,communityId:cid,developer:developerData(me)});
     }
     if(route==='developer/rank-grants'&&method==='POST'){
-      // Five grantable marks, by username: the Ruckus app badge (purple and pink) under the
+      // Six grantable marks, by username: the blue verification check by
+      // the name, the Ruckus app badge (purple and pink) under the
       // avatar, and Coordinator AR / EN / ES in the official forums.
       const kind=String(body.kind||''),enabled=body.enabled!==false;
       const target=state.users.find(u=>normalizeUsername(u.username)===normalizeUsername(body.username));
       if(!target)return send(res,404,{error:'ما لقيت حساب بهذا اليوزر'});
-      if(kind==='app-badge-pink'){
+      if(kind==='blue-check'){
+        // Verification check: granting gives the blue check (gold stays
+        // for the owner/official account); removing clears blue and any
+        // gold flag too, except the official account whose gold check
+        // is derived from its email and cannot be removed.
+        if(enabled&&hasGoldCheck(target))return send(res,400,{error:'عنده توثيق ذهبي أصلًا'});
+        if(enabled&&target.blueCheck)return send(res,400,{error:'عنده علامة التوثيق أصلًا'});
+        if(!enabled&&isOfficialAccount(target))return send(res,400,{error:'الحساب الرسمي توثيقه ثابت ما ينشال'});
+        if(!enabled&&!target.blueCheck&&!target.verifiedCheck)return send(res,400,{error:'ما عنده علامة توثيق أصلًا'});
+        target.blueCheck=enabled;
+        if(!enabled)target.verifiedCheck=false;
+        notify(target.id,'role',enabled?'صارت عندك علامة التوثيق بجانب اسمك':'انشالت عنك علامة التوثيق','',null);
+        logAudit(null,me.id,enabled?'developer-blue-check':'developer-blue-check-off','user',target.id,'Verification check');
+      }else if(kind==='app-badge-pink'){
         if(enabled&&target.appBadgePink)return send(res,400,{error:'عنده علامة Ruckus الوردية أصلًا'});
         if(!enabled&&!target.appBadgePink)return send(res,400,{error:'ما عنده علامة Ruckus الوردية أصلًا'});
         target.appBadgePink=enabled;
@@ -6957,7 +6971,7 @@ async function redisCmd(cmd){
         }
         notify(target.id,'role',(enabled?'صارت عندك رتبة Coordinator ':'انشالت عنك رتبة Coordinator ')+code.toUpperCase(),'',c.id);
         logAudit(c.id,me.id,enabled?'developer-coordinator':'developer-coordinator-off','user',target.id,'Coordinator '+code.toUpperCase());
-      }else return send(res,400,{error:'اختر واحدة من الخمس'});
+      }else return send(res,400,{error:'اختر واحدة من الست'});
       save();return send(res,200,{ok:true,kind,enabled,username:target.username,developer:developerData(me)});
     }
     if(route==='developer/gift-coins'&&method==='POST'){
