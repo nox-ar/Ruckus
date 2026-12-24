@@ -67,6 +67,13 @@ if(!!TURNSTILE_SITE_KEY!==!!TURNSTILE_SECRET_KEY)
 let turnstileLastFailLog=0;
 async function verifyTurnstile(token,req){
   if(!turnstileEnabled())return {ok:true,skipped:true};
+  /* The native app runs on a localhost origin that the Turnstile
+     widget does not allow yet, so the widget cannot render there.
+     Email verification and signup-risk checks still apply. Remove
+     this skip once localhost is added to the widget hostnames. */
+  const origin=String((req.headers&&req.headers.origin)||'');
+  if(['https://localhost','capacitor://localhost','http://localhost'].includes(origin))
+    return {ok:true,skipped:'app-origin'};
   const response=typeof token==='string'?token.trim():'';
   if(!response||response.length>4096)return {ok:false,reason:'missing'};
   try{
@@ -81,21 +88,31 @@ async function verifyTurnstile(token,req){
     const res=await fetch(u,{method:'POST',signal:AbortSignal.timeout(10000),
       headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form});
     const data=await res.json().catch(()=>null);
-    if(!res.ok||!data||typeof data.success!=='boolean')
-      return {ok:false,reason:'unavailable'};
+    if(!res.ok||!data||typeof data.success!=='boolean'){
+      /* Cloudflare unreachable/misbehaving must not lock members out
+         of signup; email verification still gates the account. */
+      console.error('turnstile siteverify unavailable, allowing signup');
+      return {ok:true,skipped:'unavailable'};}
     if(!data.success){
       const codes=(Array.isArray(data['error-codes'])?data['error-codes']:[])
         .map(c=>String(c).replace(/[^a-z0-9-]/gi,'').slice(0,60)).filter(Boolean);
       if(Date.now()-turnstileLastFailLog>60000){turnstileLastFailLog=Date.now();
         console.error('turnstile verification rejected:',codes.join(',')||'no-code');}
+      /* A broken secret/config is our fault, not the member's:
+         fail open (loudly) instead of blocking every signup. */
+      if(codes.some(c=>['invalid-input-secret','missing-input-secret','bad-request'].includes(c))){
+        console.error('turnstile config error, allowing signup:',codes.join(','));
+        return {ok:true,skipped:'config'};}
       return {ok:false,reason:'rejected'};
     }
     if(data.action&&data.action!=='signup')return {ok:false,reason:'rejected'};
+    if(data.hostname&&!['ruckusar.site','www.ruckusar.site','localhost'].includes(data.hostname))
+      return {ok:false,reason:'rejected'};
     return {ok:true};
   }catch(e){
     if(Date.now()-turnstileLastFailLog>60000){turnstileLastFailLog=Date.now();
       console.error('turnstile verification unavailable:',e&&e.name||'error');}
-    return {ok:false,reason:'unavailable'};
+    return {ok:true,skipped:'unavailable'};
   }
 }
 
