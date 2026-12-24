@@ -102,7 +102,14 @@ var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_b
 }catch(e){}
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
-if(_uv&&Date.now()-_uv<120000)document.documentElement.classList.add('app-updating');
+if(_uv&&Date.now()-_uv<120000){document.documentElement.classList.add('app-updating');
+/* Hard max: the veil can never outlive 8s on this page, even if the main
+   script dies or boot hangs. Armed here in <head> so nothing downstream
+   can prevent it; no-op if boot already hid it or a newer veil replaced it. */
+setTimeout(function(){try{if(sessionStorage.getItem('saudimino-update-veil')!==String(_uv))return;
+sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
+document.documentElement.classList.remove('app-updating');
+var _v=document.getElementById('appUpdateVeil');if(_v)_v.classList.remove('on');},8000);}
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<4))_uvs=Math.floor(Math.random()*4);
@@ -6423,6 +6430,13 @@ function pickUpdateScreen(force){
    animations (updateTiming/currentTime/playbackRate) and froze them on
    the phone; nothing here touches the animation clock anymore. The
    veil hides the moment the refresh completes. */
+function uvLocalize(v){
+  try{
+    v.querySelectorAll('.uv-t').forEach(e=>e.textContent=L('جارٍ التحديث','Updating','Actualizando'));
+    v.querySelectorAll('.uv-s').forEach(e=>e.textContent=L('ثوانٍ وترجع لنفس مكانك','Back to your place in seconds','Vuelves a tu sitio en segundos'));
+  }catch(e){}
+}
+let appUpdateVeilMaxTimer=0;
 function showAppUpdateVeil(screen){
   /* Already up (applyAppUpdate then reloadIntoLatestApp both show it):
      keep the same screen and clock instead of re-picking/restarting. */
@@ -6433,6 +6447,10 @@ function showAppUpdateVeil(screen){
   const v=document.getElementById('appUpdateVeil');if(!v)return;
   uvLocalize(v);
   void v.offsetWidth;v.classList.add('on');
+  /* Hard max 8s in place too: if the reload stalls, lift the veil and
+     hand the app back instead of trapping the member on this screen. */
+  clearTimeout(appUpdateVeilMaxTimer);
+  appUpdateVeilMaxTimer=setTimeout(()=>{appUpdateReloading=false;hideAppUpdateVeil();},8000);
 }
 /* Developer-settings trial: play one update screen full-screen (or a random
    one) exactly as members see it; tap to close, auto-closes after 6s. */
@@ -6449,7 +6467,7 @@ function devTryUpdateScreen(i){
 function hideAppUpdateVeil(){
   if(!appUpdateVeilShown&&!document.documentElement.classList.contains('app-updating'))return;
   /* Refresh is done: hide at once. */
-  appUpdateVeilShown=false;clearTimeout(appUpdateTestTimer);
+  appUpdateVeilShown=false;clearTimeout(appUpdateTestTimer);clearTimeout(appUpdateVeilMaxTimer);
   try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
   document.documentElement.classList.remove('app-updating');
   const v=document.getElementById('appUpdateVeil');
@@ -6461,10 +6479,12 @@ function hideAppUpdateVeil(){
    safety hide so a failed boot never leaves the screen blurred. */
 if(document.documentElement.classList.contains('app-updating')){
   appUpdateVeilShown=true;
-  const sp=document.getElementById('splash');if(sp)sp.remove();
-  const v=document.getElementById('appUpdateVeil');
-  if(v)uvLocalize(v);
-  setTimeout(hideAppUpdateVeil,6000);
+  setTimeout(hideAppUpdateVeil,8000);
+  try{
+    const sp=document.getElementById('splash');if(sp)sp.remove();
+    const v=document.getElementById('appUpdateVeil');
+    if(v)uvLocalize(v);
+  }catch(e){}
 }
 let appUpdateBannerFor='';
 function showAppUpdateBanner(version){
@@ -6664,7 +6684,7 @@ function applySiteStatus(site){
   else{
     stopMaintenanceFx();
     const wrap=$('#maintenanceWrap');if(wrap){wrap.classList.add('hidden');wrap.innerHTML='';}
-    if(maintenanceShown){maintenanceShown=false;if(me)bootApp().catch(()=>renderAuth());}
+    if(maintenanceShown){maintenanceShown=false;if(me)bootApp().catch(()=>{try{hideAppUpdateVeil();}catch(e){}renderAuth();});}
   }
 }
 function stopMaintenanceFx(){
@@ -9077,7 +9097,7 @@ async function bootApp(){
   catch(e){
     if(e.data&&e.data.maintenance){
       try{me=(await api('/api/me')).user;}catch(_){me=null;}
-      applySiteStatus(e.data.site);renderAuth();return;
+      applySiteStatus(e.data.site);renderAuth();hideAppUpdateVeil();return;
     }
     throw e;
   }
