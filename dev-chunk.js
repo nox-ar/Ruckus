@@ -399,7 +399,7 @@ function renderDeveloperSettings(){
      const home=`<div id="devHome"><h2 class="dev-list-title dev-list-title-follow">${groups[0][0]}</h2>`
        +groups[0][1].map(id=>row(id,0)).join('')
        +`<h2 class="dev-list-title dev-list-title-groups">${L('الأقسام','Sections','Secciones')}</h2>`
-       +groups.slice(1).map(([title,ids],i)=>`<button type="button" class="dev-row dev-group-link" onclick="devOpenGroup(${i+1})"><span class="dev-row-ic dev-row-ic-${i+1}"></span><span class="dev-row-label">${title}</span><span class="dev-count">${ids.length}</span><span class="dev-row-chev" aria-hidden="true">‹</span></button>`).join('')
+       +groups.slice(1).map(([title,ids],i)=>`<button type="button" class="dev-row dev-group-link" onclick="devOpenGroup(${i+1})"><span class="dev-row-ic dev-row-ic-${i+1}">${icon(['users','coins','shield','sparkles'][i],20)}</span><span class="dev-row-label">${title}</span><span class="dev-count">${ids.length}</span><span class="dev-row-chev" aria-hidden="true">‹</span></button>`).join('')
        +`</div>`;
      const pages=groups.slice(1).map(([title,ids],i)=>{
        const gi=i+1,hasDanger=ids.some(id=>danger.has(id));
