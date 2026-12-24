@@ -10450,7 +10450,7 @@ function commCardHtml(c,extra=''){
 function bannerScene(c,opts){
   /* Explore banner is fully separate from the community theme/cover:
      it renders only on Explore (opts.explore), never inside. */
-  if(opts&&opts.explore&&c.banner)return `<div style="position:absolute;inset:0;background-image:linear-gradient(180deg,#00000022,#00000088),url(${c.banner});background-size:cover;background-position:center"></div>`;
+  if(opts&&opts.explore&&c.banner)return `<div style="position:absolute;inset:0;background-image:url(${c.banner});background-size:cover;background-position:center"></div>`;
   if(c.official){
     const P=officialPalette(c);
     if(identityRuckus()){
