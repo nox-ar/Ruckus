@@ -210,29 +210,37 @@ html[data-uv="0"] #appUpdateVeil .uv-s0,html[data-uv="1"] #appUpdateVeil .uv-s1,
 #appUpdateVeil .uv-neon .uv-s{color:#8fd3ff}
 #appUpdateVeil .uv-cards .uv-s{color:#1f1630}
 @keyframes uvWave{from{transform:translate3d(0,0,0)}to{transform:translate3d(-160px,0,0)}}
-#appUpdateVeil .uv-wave{animation:uvWave 1.8s linear infinite;will-change:transform}
+#appUpdateVeil .uv-wave{animation:uvWave 1.8s linear infinite}
 @keyframes uvP0{0%,0%{transform:translate3d(-90px,-110px,0) rotate(-35deg);opacity:0}8%{opacity:1}30%,85%{transform:none;opacity:1}100%{transform:translate3d(-90px,-110px,0) rotate(-35deg);opacity:0}}
 @keyframes uvP1{0%,3%{transform:translate3d(100px,-130px,0) rotate(28deg);opacity:0}11%{opacity:1}35%,85%{transform:none;opacity:1}100%{transform:translate3d(100px,-130px,0) rotate(28deg);opacity:0}}
 @keyframes uvP2{0%,6%{transform:translate3d(150px,0px,0) rotate(45deg);opacity:0}14%{opacity:1}40%,85%{transform:none;opacity:1}100%{transform:translate3d(150px,0px,0) rotate(45deg);opacity:0}}
 @keyframes uvP3{0%,9%{transform:translate3d(-150px,10px,0) rotate(-25deg);opacity:0}17%{opacity:1}45%,85%{transform:none;opacity:1}100%{transform:translate3d(-150px,10px,0) rotate(-25deg);opacity:0}}
 @keyframes uvP4{0%,12%{transform:translate3d(-90px,120px,0) rotate(30deg);opacity:0}20%{opacity:1}50%,85%{transform:none;opacity:1}100%{transform:translate3d(-90px,120px,0) rotate(30deg);opacity:0}}
 @keyframes uvP5{0%,15%{transform:translate3d(110px,130px,0) rotate(-32deg);opacity:0}23%{opacity:1}55%,85%{transform:none;opacity:1}100%{transform:translate3d(110px,130px,0) rotate(-32deg);opacity:0}}
-#appUpdateVeil .uv-piece{transform-box:fill-box;transform-origin:center;animation-duration:3.2s;animation-timing-function:cubic-bezier(.3,.8,.3,1);animation-iteration-count:infinite;will-change:transform,opacity}
+#appUpdateVeil .uv-piece{transform-box:fill-box;transform-origin:center;animation-duration:3.2s;animation-timing-function:cubic-bezier(.3,.8,.3,1);animation-iteration-count:infinite}
 #appUpdateVeil .uv-piece.p0{animation-name:uvP0}#appUpdateVeil .uv-piece.p1{animation-name:uvP1}
 #appUpdateVeil .uv-piece.p2{animation-name:uvP2}#appUpdateVeil .uv-piece.p3{animation-name:uvP3}
 #appUpdateVeil .uv-piece.p4{animation-name:uvP4}#appUpdateVeil .uv-piece.p5{animation-name:uvP5}
 @keyframes uvDraw{0%{stroke-dashoffset:100;opacity:1}45%,70%{stroke-dashoffset:0;opacity:1}74%{opacity:.3}78%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-#appUpdateVeil .uv-neon-glow{filter:drop-shadow(0 0 8px var(--uv-glow)) drop-shadow(0 0 24px var(--uv-glow))}
+/* No animated drop-shadow filter: it repainted the whole neon SVG every
+   frame and froze on phones. The wide dim stroke underneath is the glow. */
+#appUpdateVeil .uv-neon svg>path{stroke:var(--uv-glow);opacity:.28}
 #appUpdateVeil .uv-neon-line{stroke-dasharray:100;animation:uvDraw 3s ease-in-out infinite}
-@keyframes uvDeck{0%,18%{transform:none;z-index:3}26%{transform:translate(250px,-20px) rotate(18deg);z-index:3}33%,51%{transform:translate(-26px,-22px) rotate(-7deg);z-index:1}66%,84%{transform:translate(26px,-12px) rotate(7deg);z-index:2}100%{transform:none;z-index:3}}
+@keyframes uvDeck{0%,18%{transform:translate3d(0,0,0)}26%{transform:translate3d(250px,-20px,0) rotate(18deg)}33%,51%{transform:translate3d(-26px,-22px,0) rotate(-7deg)}66%,84%{transform:translate3d(26px,-12px,0) rotate(7deg)}100%{transform:translate3d(0,0,0)}}
 #appUpdateVeil .uv-deck{position:relative;width:min(220px,56.4vw);aspect-ratio:220/290}
-#appUpdateVeil .uv-card{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;border:4px solid #1f1630;border-radius:28px;display:flex;align-items:center;justify-content:center;animation:uvDeck 2.4s cubic-bezier(.4,0,.2,1) infinite;will-change:transform;backface-visibility:hidden}
+#appUpdateVeil .uv-card{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;border:4px solid #1f1630;border-radius:28px;display:flex;align-items:center;justify-content:center;animation:uvDeck 2.4s cubic-bezier(.4,0,.2,1) infinite;backface-visibility:hidden}
 #appUpdateVeil .uv-card img{width:68.2%;aspect-ratio:1;border-radius:34px;display:block}
 #appUpdateVeil .uv-card.c1{background:#2563eb;animation-delay:0s;transform:none;z-index:3}
 #appUpdateVeil .uv-card.c2{background:#d93b87;animation-delay:-.48s;transform:translate(-26px,-22px) rotate(-7deg);z-index:1}
 #appUpdateVeil .uv-card.c3{background:#a21caf;animation-delay:-.96s;transform:translate(26px,-12px) rotate(7deg);z-index:2}
 #appUpdateVeil .uv-card.c4{background:#e63b2e;animation-delay:-1.44s;transform:translate(-26px,-22px) rotate(-7deg);z-index:1}
 #appUpdateVeil .uv-card.c5{background:#7c3aed;animation-delay:-1.92s;transform:translate(26px,-12px) rotate(7deg);z-index:2}
+/* Animations run ONLY while the veil is actually up. The selected screen
+   is display:flex even when the veil is hidden, so without this its loop
+   burned GPU/CPU for the whole session and arrived mid-cycle/throttled. */
+#appUpdateVeil .uv-wave,#appUpdateVeil .uv-piece,#appUpdateVeil .uv-neon-line,#appUpdateVeil .uv-card{animation-play-state:paused}
+#appUpdateVeil.on .uv-wave,#appUpdateVeil.on .uv-piece,#appUpdateVeil.on .uv-neon-line,#appUpdateVeil.on .uv-card,
+html.app-updating #appUpdateVeil .uv-wave,html.app-updating #appUpdateVeil .uv-piece,html.app-updating #appUpdateVeil .uv-neon-line,html.app-updating #appUpdateVeil .uv-card{animation-play-state:running}
 @media (prefers-reduced-motion:reduce){#appUpdateVeil{transition:none}#appUpdateVeil *{animation:none!important}}
 /* top bar */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
@@ -11132,9 +11140,12 @@ function openWikiSubmit(pid,cid){
    <button class="btn primary grow" onclick="sendWikiSubmit(${pid},${cid})">${L('إرسال','Submit')}</button></div>`);
 }
 async function sendWikiSubmit(pid,cid){
-  try{await post(`/api/posts/${pid}/wiki-submit`,{note:$('#wikiNote').value});
+  try{const d=await post(`/api/posts/${pid}/wiki-submit`,{note:$('#wikiNote').value});
+    if(d.post){window._postCache=window._postCache||{};window._postCache[pid]=d.post;
+      if(commData&&Array.isArray(commData.posts)){const i=commData.posts.findIndex(p=>p.id===pid);if(i>=0)commData.posts[i]={...commData.posts[i],...d.post};}}
     closeSheet();toast(L('وصل طلبك للإدارة، بنعلمك بالنتيجة','Your request reached the admins; we will let you know the result'));
-    openCommunity(cid,'wiki',true);
+    // Stay exactly where the member submitted from (profile, wiki
+    // entry, or catalog) instead of navigating out to community wiki.
   }catch(e){toast(e.message);}
 }
 function openWikiSubmitPicker(cid){
