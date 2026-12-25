@@ -9062,8 +9062,8 @@ async function redisCmd(cmd){
     if(body.bio!==undefined)gp.bio=clean(body.bio,500);
     if(body.title!==undefined)gp.title=clean(body.title,60);
     if(body.accent!==undefined){if(!isColor(body.accent))return send(res,400,{error:'لون الاسم غير صحيح',field:'accent'});gp.accent=body.accent;}
-    if(body.avatar!==undefined){if(body.avatar!==''&&!isImg(body.avatar))return send(res,400,{error:'صورة البروفايل غير صالحة أو كبيرة جدًا',field:'avatar'});gp.avatar=body.avatar;}
-    if(body.cover!==undefined){if(!(body.cover===''||isImg(body.cover)||isColor(body.cover)))return send(res,400,{error:'الغلاف غير صالح',field:'cover'});gp.cover=body.cover;}
+    if(body.avatar!==undefined){if(body.avatar!==gp.avatar){if(body.avatar!==''&&!isImg(body.avatar))return send(res,400,{error:'صورة البروفايل غير صالحة أو كبيرة جدًا',field:'avatar'});gp.avatar=body.avatar;}}
+    if(body.cover!==undefined){if(body.cover!==gp.cover){if(!(body.cover===''||isImg(body.cover)||isColor(body.cover)))return send(res,400,{error:'الغلاف غير صالح',field:'cover'});gp.cover=body.cover;}}
     if(body.profileSong!==undefined){
       const parsed=sanitizeProfileSong(body.profileSong);
       if(parsed.error)return send(res,400,{error:parsed.error,field:'profileSong'});
@@ -11284,7 +11284,7 @@ async function redisCmd(cmd){
         else if(!legacy&&myM.profileSong&&myM.profileSong.source==='legacy'){local.music='';local.profileSong=null;}
       }
       if(body.note!==undefined)local.note={text:clean(body.note&&body.note.text,60),color:isColor(body.note&&body.note.color)?body.note.color:'#ffffff'};
-      if(body.bg!==undefined){if(!(body.bg===''||isImg(body.bg)||isColor(body.bg)))return send(res,400,{error:'الخلفية غير صالحة',field:'bg'});local.bg=body.bg;}
+      if(body.bg!==undefined&&body.bg!==myM.bg){if(!(body.bg===''||isImg(body.bg)||isColor(body.bg)))return send(res,400,{error:'الخلفية غير صالحة',field:'bg'});local.bg=body.bg;}
       if(body.accent!==undefined){if(!isColor(body.accent))return send(res,400,{error:'لون التمييز غير صحيح',field:'accent'});local.accent=body.accent;}
       if(body.frame!==undefined){const f=clean(body.frame,40);const item=STORE.find(i=>i.id===f&&i.kind==='frame');const bf=boostFrameById(f);
         if(bf){if(!boostFrameUnlocked(bf,c,myM))return send(res,400,{error:bf.needsContribution&&(+c.boosts||0)>=bf.threshold?'هذا الإطار لمن شارك بالبوستات في هذا المجتمع — بوست واحد على الأقل يفتحه لك':'هذا الإطار ينفتح عند '+bf.threshold.toLocaleString('en-US')+' بوست في المجتمع',field:'frame'});}
@@ -11308,7 +11308,7 @@ async function redisCmd(cmd){
         return send(res,400,{error:'هذا المسار لبروفايل المجتمع فقط — الحقول العامة لا تُحرّر من هنا'});
       // Community profile picture: stored on the membership only, so it never
       // touches the global profile picture (and vice versa).
-      if(body.avatar!==undefined){
+      if(body.avatar!==undefined&&body.avatar!==myM.avatar){
         if(body.avatar!==''&&!isImg(body.avatar))return send(res,400,{error:'صورة البروفايل غير صالحة أو كبيرة جدًا',field:'avatar'});
         local.avatar=body.avatar;
       }
