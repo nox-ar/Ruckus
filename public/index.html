@@ -5988,34 +5988,35 @@ html[data-app-theme] .upe-page .upe-bio-box textarea::placeholder{color:#8a90a3}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#sheetWrap .sheet.rkp-sub.notif-sheet{background:#ffffff!important}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;800&family=Baloo+Bhaijaan+2:wght@500;800&family=Readex+Pro:wght@400;700&display=swap">
-<style>.cw-sheet{background:#14102e!important;color:#fff;padding:14px 18px calc(18px + env(safe-area-inset-bottom));border-radius:8px 8px 0 0!important}
-.cw-wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:0}
-.cw-head{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 4px}
-.cw-head b{font-size:17px}
-.cw-back{width:34px;height:34px;border:0;background:transparent;color:#fff;font-size:26px;line-height:1;cursor:pointer}
-.cw-card{background:transparent;border:0;border-bottom:1px solid #ffffff14;border-radius:8px;padding:16px 2px}
-.cw-wrap>.cw-card:last-child{border-bottom:0}
+<style>.cw-sheet{background:linear-gradient(180deg,#0b0c1e,#12102e)!important;color:#fff;padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0!important}
+.cw-wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.cw-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 2px}
+.cw-head b{font-size:20px;font-weight:900}
+.cw-back{width:38px;height:38px;border:0;background:transparent;color:#fff;font-size:30px;line-height:1;cursor:pointer}
+.cw-card{background:linear-gradient(180deg,#171938,#11132c);border:1px solid #ffffff14;border-radius:24px;padding:20px 18px;box-shadow:0 10px 28px #0006}
+
 .cw-hero{text-align:center}
-.cw-label{font-size:11px;letter-spacing:.08em;color:#d6d0ff;font-weight:800}
-.cw-balance{display:flex;align-items:center;justify-content:center;gap:10px;font-size:44px;font-weight:900;color:#ffd34d;margin:6px 0}
+.cw-label{font-size:12px;letter-spacing:.04em;color:#d6d0ff;font-weight:800}
+.cw-balance{display:flex;align-items:center;justify-content:center;gap:12px;font-size:56px;font-weight:900;color:#ffd34d;margin:8px 0;line-height:1.1}.cw-balance .cw-coin{width:62px;height:62px}
 .cw-coin{display:inline-block;width:1em;height:1em;min-width:15px;min-height:15px;border-radius:50%;object-fit:cover;vertical-align:-.12em}
-.cw-givenow{display:inline-flex;gap:6px;align-items:center;background:#ffffff14;border-radius:8px;padding:5px 12px;font-size:13px;font-weight:800}
-.cw-note{font-size:13px;line-height:1.6;color:#f0edff;margin:10px 0}
-.cw-note.dim{color:#c9c2f2;font-size:12px}
-.cw-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;text-align:start}
-.cw-stat{background:#ffffff0a;border-radius:8px;padding:10px 12px}
-.cw-stat span{display:block;font-size:10px;letter-spacing:.08em;color:#d6d0ff;font-weight:800}
-.cw-stat b{color:#ffd34d;font-size:17px}
-.cw-sec{font-size:16px}
-.cw-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:14px;border:0;border-radius:8px;background:#4a4290;color:#fff;font-size:15px;font-weight:900;cursor:pointer}
-.cw-btn.gold{background:linear-gradient(180deg,#a8842a,#8a6d1f);color:#171233}
-.cw-btn.save{background:#f5d90a;color:#171233}
-.cw-btn:disabled{opacity:.65;cursor:default}
-.cw-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:transparent;border:0;border-bottom:1px solid #ffffff14;border-radius:8px;padding:14px 2px;color:#fff;cursor:pointer}
+.cw-givenow{display:inline-flex;gap:7px;align-items:center;background:#2a2110;border:1px solid #ffd34d4d;color:#ffe9a8;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:800}.cw-givenow .cw-coin{width:20px;height:20px}
+.cw-note{font-size:14px;line-height:1.7;color:#f0edff;margin:12px 0;text-align:center}
+.cw-note.dim{color:#c9c2f2;font-size:13px}
+.cw-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;text-align:start}
+.cw-stat{background:#1b1e42;border:1px solid #ffffff10;border-radius:18px;padding:14px}
+.cw-stat span{display:block;font-size:12px;color:#d6d0ff;font-weight:800;margin-bottom:6px}
+.cw-stat b{color:#ffd34d;font-size:20px;display:inline-flex;align-items:center;gap:6px}.cw-stat .cw-coin{width:22px;height:22px}
+.cw-progress{height:8px;border-radius:999px;background:#262a55;margin-top:16px;overflow:hidden}.cw-progress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f0b429,#ffd34d)}
+.cw-sec{font-size:18px;font-weight:900}
+.cw-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:12px;padding:16px;border:1px solid #ffffff22;border-radius:999px;background:linear-gradient(180deg,#554ba8,#403a82);color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px #0005}.cw-btn .cw-coin{width:24px;height:24px}
+.cw-btn.gold{background:linear-gradient(180deg,#ffd34d,#f0b429);border-color:#ffe9a866;color:#2a1e00}
+.cw-btn.save{background:linear-gradient(180deg,#ffd34d,#f0b429);color:#2a1e00}
+.cw-btn:disabled{opacity:.55;cursor:default}
+.cw-row{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:linear-gradient(180deg,#171938,#11132c);border:1px solid #ffffff14;border-radius:24px;padding:16px 18px;color:#fff;cursor:pointer;box-shadow:0 10px 28px #0006}
 .cw-row small{display:block;color:#d6d0ff;margin-top:2px;line-height:1.5}
 .cw-row .grow{flex:1}
-.cw-row-ic{width:34px;height:34px;border-radius:8px;background:#ffffff14;display:flex;align-items:center;justify-content:center;flex:none}
-.cw-chev{color:#d6d0ff;font-size:20px}
+.cw-row-ic{width:48px;height:48px;border-radius:50%;background:#2e2410;border:1px solid #ffd34d33;color:#ffd34d;display:flex;align-items:center;justify-content:center;flex:none}
+.cw-chev{color:#c9c2f2;font-size:24px;line-height:1}[dir="ltr"] .cw-chev{transform:scaleX(-1)}
 .cw-amt{width:100%;background:transparent;border:0;border-bottom:1px solid #ffffff2a;color:#fff;font-size:34px;font-weight:800;padding:8px 2px;outline:none}
 .cw-chip{margin-top:10px;background:#ffffff1c;color:#fff;border:0;border-radius:8px;padding:6px 14px;font-weight:800;cursor:pointer}
 .cw-input{width:100%;background:#ffffff0a;border:1px solid #ffffff1c;border-radius:8px;color:#fff;padding:12px;font-size:15px;outline:none;box-sizing:border-box}
@@ -15226,7 +15227,7 @@ async function openDrawer(cid,prepareOnly=false){
    </div>
    <div class="drawer-main ${c.saudi&&!c.sideBanner&&!c.themeSecondaryBg?'sadu':''}" style="${c.sideBanner||c.themeSecondaryBg?`background-image:linear-gradient(180deg,#120d2e59,#120d2eb3),url(${c.sideBanner||c.themeSecondaryBg});background-size:cover;background-position:center`:c.saudi?'':c.official?`background:linear-gradient(180deg,${commThemeColor(c)},${commThemeDark(c)})`:`background:linear-gradient(180deg,${esc(c.color)},${esc(c.themeGradient||'#120d2e')})`}">
      <div class="row"><span class="muted" style="letter-spacing:2px;color:#ffffffaa">READ&nbsp; WRITE&nbsp; CHAT</span><span class="grow"></span>
-     <button class="icon-btn search-plain-btn" title="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" aria-label="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" style="color:#fff" onclick="closeDrawer();openSearch(${c.id})">${plainIcon('search',24)}</button></div>
+     <button class="icon-btn search-plain-btn" title="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" aria-label="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" style="color:#fff" onclick="closeDrawer();openSearch(${c.id})"><svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button></div>
      <h2 style="text-align:center;font-size:calc(21px*var(--fs,1));margin:6px 0 10px">${esc(c.name)}</h2>
      <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,104,'margin:0 auto')}
        <span style="display:block;font-size:calc(16px*var(--fs,1));font-weight:800;margin-top:9px">${esc((myM&&myM.localName)||me.name)}</span></button>
@@ -24905,6 +24906,7 @@ function renderCommunityWallet(){
         <div class="cw-stat"><span>${L('السقف','CAP','TOPE')}</span><b>${cwCoin} ${cwFmt(w.cap)}</b></div>
         <div class="cw-stat"><span>${L('دخل (30 يوم)','CAME IN (30 DAYS)','ENTRÓ (30 DÍAS)')}</span><b>${cwCoin} +${cwFmt(w.in30)}</b></div>
       </div>
+      <div class="cw-progress"><i style="width:${w.cap>0?Math.min(100,Math.round(w.coins/w.cap*100)):0}%"></i></div>
       <p class="cw-note dim">${w.cap>0
         ?L('السقف = مدخول آخر شهر كامل ('+cwFmt(w.capInflow||w.cap)+'). أي شيء يدخل فوق السقف ينحرق، ويتحدد من جديد بعد كل شهر.','The cap equals last full month\'s inflow ('+cwFmt(w.capInflow||w.cap)+'). Anything above it burns, and it is set again after each month.','El tope es lo que entró el último mes completo ('+cwFmt(w.capInflow||w.cap)+'). Lo que entra por encima se quema y se fija de nuevo cada mes.')
         :L('السقف يبدأ 0 في أول شهر، وبعد أول شهر كامل يتحدد بمدخول ذاك الشهر.','The cap starts at 0 for the first month; after the first full month it is set by that month\'s inflow.','El tope empieza en 0 el primer mes; tras el primer mes completo se fija con lo que entró ese mes.')}</p>
@@ -24917,8 +24919,8 @@ function renderCommunityWallet(){
       <p class="cw-note dim" style="text-align:center">${L('تجي من عملاتك الشخصية.','Comes from your personal coins.','Sale de tus monedas personales.')}</p>`
       :`<p class="cw-note">${L('الإهداء والإضافة لقادة المجتمع.','Gifting and adding are for community leaders.','Regalar y añadir es para los líderes de la comunidad.')}</p>`}
     </div>
-    <button type="button" class="cw-row" onclick="cwGo('log')"><span class="cw-row-ic">◷</span><span class="grow"><b>${L('السجل العام','Public log','Registro público')}</b><small>${L('كل ما يدخل ويطلع، ظاهر لكل عضو','Everything that comes in and goes out, visible to every member','Todo lo que entra y sale, visible para cada miembro')}</small></span><span class="cw-chev">›</span></button>
-    ${w.isAgent?`<button type="button" class="cw-row" onclick="cwGo('limits')"><span class="cw-row-ic">⚙</span><span class="grow"><b>${L('الحدود','Limits','Límites')}</b><small>${L('للوكيل فقط: حدود لكل قائد ولكل عضو','Only the agent: per-leader and per-member limits','Solo el agente: límites por líder y por miembro')}</small></span><span class="cw-chev">›</span></button>`:''}`;
+    <button type="button" class="cw-row" onclick="cwGo('log')"><span class="cw-row-ic">${icon('clock',22)}</span><span class="grow"><b>${L('السجل العام','Public log','Registro público')}</b><small>${L('كل ما يدخل ويطلع، ظاهر لكل عضو','Everything that comes in and goes out, visible to every member','Todo lo que entra y sale, visible para cada miembro')}</small></span><span class="cw-chev">‹</span></button>
+    ${w.isAgent?`<button type="button" class="cw-row" onclick="cwGo('limits')"><span class="cw-row-ic">${icon('gear',22)}</span><span class="grow"><b>${L('الحدود','Limits','Límites')}</b><small>${L('للوكيل فقط: حدود لكل قائد ولكل عضو','Only the agent: per-leader and per-member limits','Solo el agente: límites por líder y por miembro')}</small></span><span class="cw-chev">‹</span></button>`:''}`;
   }else if(view==='add'){
     body=`${cwHead(L('إضافة عملات','Add coins','Añadir monedas'),"cwGo('main')")}
     <div class="cw-card">
