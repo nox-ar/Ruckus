@@ -6228,9 +6228,41 @@ function notify(toId,type,text,link,communityId,opts={}){
     return true;
   }
   const notification={id:nextId('notif'),toId,fromId:+opts.fromId||null,type,text,link:link||'',communityId:communityId||null,section:communityId?communitySection(state.communities.find(c=>c.id===communityId)):userSection(userById(toId)),read:false,createdAt:now()};
+  if(opts.scope==='official')notification.scope='official';
   state.notifications.push(notification);
-  sendPushNotification(toId,type,text,link,communityId,opts).catch(()=>{});
+  if(!opts.noPush)sendPushNotification(toId,type,text,link,communityId,opts).catch(()=>{});
   return true;
+}
+
+/* Notification scopes for the rail UI: official (app announcements,
+   stored per user), global (account-level, communityId null, current
+   language section), and one scope per joined community across all
+   sections. Old rows without scope stay global/community as before. */
+function notifScopeOf(n){return n&&n.scope==='official'?'official':(n&&n.communityId?'community':'global');}
+function notifInScope(n,me,scope,cid){
+  if(!n||n.toId!==me.id||!notificationListVisible(n))return false;
+  if(scope==='official')return n.scope==='official';
+  if(scope==='community')return !!cid&&n.communityId===cid&&n.scope!=='official';
+  if(scope==='global')return !n.communityId&&n.scope!=='official'&&notificationSection(n,me)===userSection(me);
+  return false;
+}
+function notifCountsFor(me){
+  const counts={official:0,global:0,communities:{},total:0};
+  if(!me)return counts;
+  const joined=new Set(state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId));
+  for(const n of state.notifications){
+    if(n.toId!==me.id||n.read||!notificationListVisible(n))continue;
+    if(n.scope==='official'){counts.official++;counts.total++;}
+    else if(n.communityId){if(joined.has(n.communityId)){counts.communities[n.communityId]=(counts.communities[n.communityId]||0)+1;counts.total++;}}
+    else if(notificationSection(n,me)===userSection(me)){counts.global++;counts.total++;}
+  }
+  return counts;
+}
+function notifView(n){
+  const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
+  return {...n,scope:notifScopeOf(n),category:pushCategoryOf(n.type),
+    from:fu?{id:fu.id,name:fu.name,avatar:(fu.globalProfile&&fu.globalProfile.avatar)||fu.avatar||'',color:fu.color||'#7c5cff'}:null,
+    communityName:fc?fc.name:''};
 }
 function queueLevelUp(user,cid,beforeLevel,afterLevel){
   if(!user||afterLevel<=beforeLevel)return;
@@ -7968,7 +8000,17 @@ async function redisCmd(cmd){
       save();return send(res,200,{ok:true,wheel:wheelSettingsView(),developer:developerData(me)});
     }
     if(route==='developer/announcement'&&method==='POST'){
-      state.site.announcement={text:clean(body.text,500),updatedAt:now()};
+      const prevText=(state.site.announcement&&state.site.announcement.text)||'';
+      const text=clean(body.text,500);
+      state.site.announcement={text,updatedAt:now()};
+      /* The banner stays, and a new announcement also lands as a
+         stored official notification for every member (no Push). */
+      if(text&&text!==prevText){
+        for(const u of state.users){
+          if(u.isTestBot||u.isAiBot||u.banned)continue;
+          notify(u.id,'official-announcement',text,'',null,{fromId:me.id,scope:'official',noPush:true});
+        }
+      }
       save();return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
     }
     if(route==='developer/email-test'&&method==='POST'){
@@ -8600,15 +8642,34 @@ async function redisCmd(cmd){
     const aiBot=aiBotUser();
     return send(res,200,{user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:storeView(me),boostFrames:BOOST_FRAMES,
-      notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&(notificationSection(n,me)===userSection(me)||(n.communityId&&activeMember(me.id,n.communityId)))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(n=>{const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
-        return {...n,category:pushCategoryOf(n.type),from:fu?{id:fu.id,name:fu.name,avatar:fu.avatar||'',color:fu.color||'#7c5cff'}:null,communityName:fc?fc.name:''};}):[],
-      unread:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&notificationSection(n,me)===userSection(me)&&!n.read).length:0});
+      notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&(n.scope==='official'||notificationSection(n,me)===userSection(me)||(n.communityId&&activeMember(me.id,n.communityId)))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(notifView):[],
+      notifCounts:notifCountsFor(me),
+      unread:me?notifCountsFor(me).total:0});
   }
-  if(route==='notifications/read'&&method==='POST'){ if(needAuth())return; const cid=body.communityId?+body.communityId:null; state.notifications.forEach(n=>{if(n.toId===me.id&&(cid?n.communityId===cid:notificationSection(n,me)===userSection(me)))n.read=true;}); save(); return send(res,200,{ok:true,communityId:cid}); }
-  if(route==='notifications/clear'&&method==='POST'){ if(needAuth())return; const cid=body.communityId?+body.communityId:null;
+  if(route==='notifications'&&method==='GET'){
+    if(needAuth())return;
+    const q=url.searchParams;
+    const scope=['official','global','community'].includes(q.get('scope'))?q.get('scope'):'global';
+    const cid=scope==='community'?+q.get('communityId')||null:null;
+    if(scope==='community'&&(!cid||!activeMember(me.id,cid)))return send(res,403,{error:'not a member'});
+    const limit=Math.min(200,Math.max(1,+q.get('limit')||100));
+    const list=state.notifications.filter(n=>notifInScope(n,me,scope,cid))
+      .sort((a,b)=>b.createdAt-a.createdAt).slice(0,limit).map(notifView);
+    return send(res,200,{ok:true,scope,communityId:cid,notifications:list,counts:notifCountsFor(me)});
+  }
+  if(route==='notifications/read'&&method==='POST'){ if(needAuth())return;
+    const scope=['official','global','community'].includes(body.scope)?body.scope:(body.communityId?'community':null);
+    const cid=scope==='community'?+body.communityId||null:null;
+    if(scope)state.notifications.forEach(n=>{if(notifInScope(n,me,scope,cid))n.read=true;});
+    else state.notifications.forEach(n=>{if(n.toId===me.id&&notificationSection(n,me)===userSection(me))n.read=true;});
+    save(); return send(res,200,{ok:true,scope,communityId:cid,counts:notifCountsFor(me)}); }
+  if(route==='notifications/clear'&&method==='POST'){ if(needAuth())return;
+    const scope=['official','global','community'].includes(body.scope)?body.scope:(body.communityId?'community':null);
+    const cid=scope==='community'?+body.communityId||null:null;
     const before=state.notifications.length;
-    state.notifications=state.notifications.filter(n=>!(n.toId===me.id&&(cid?n.communityId===cid:notificationSection(n,me)===userSection(me))));
-    await persistNow(); return send(res,200,{ok:true,communityId:cid,cleared:before-state.notifications.length}); }
+    if(scope)state.notifications=state.notifications.filter(n=>!notifInScope(n,me,scope,cid));
+    else state.notifications=state.notifications.filter(n=>!(n.toId===me.id&&notificationSection(n,me)===userSection(me)));
+    await persistNow(); return send(res,200,{ok:true,scope,communityId:cid,cleared:before-state.notifications.length,counts:notifCountsFor(me)}); }
   if(route==='push/config'&&method==='GET'){
     if(needAuth())return;
     return send(res,200,{publicKey:vapidKeys().publicKey,prefs:sanitizePushPrefs(me.pushPrefs),
