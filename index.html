@@ -2141,10 +2141,11 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .msg-row{display:flex;gap:8px;align-items:flex-start;width:100%;max-width:100%;min-width:0;direction:ltr;-webkit-touch-callout:none}
 .msg-row .bubble{-webkit-touch-callout:none}
 .msg-link{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
-.link-strip{display:none;gap:8px;align-items:center;margin-top:7px;background:#ffffffd9;border:0;border-radius:8px;padding:6px 8px;text-decoration:none;color:#222;max-width:260px}
+.link-strip{display:flex;gap:8px;align-items:center;margin-top:7px;background:#ffffffd9;border:0;border-radius:8px;padding:6px 8px;text-decoration:none;color:#222;max-width:260px}
 .link-strip img{width:36px;height:36px;flex:none;border-radius:8px;object-fit:cover;background:#e8e4f5}
 .link-strip .ls-title{font-weight:800;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
 .link-strip .ls-host{font-size:11px;color:#888;margin-top:2px}
+.link-strip .ls-body{min-width:0}.link-strip.ls-danger{outline:2px solid #ef4444}
 .msg-row.me{flex-direction:row-reverse}
 .msg-row .chat-avatar-btn{margin-top:14px}
 .msg-row .online-dot{display:none}
@@ -15350,7 +15351,7 @@ function chatRenderAll(st){
   const box=$('#msgs');if(!box)return;
   const sc=chatScrollEl();
   if(sc&&!sc._chatBound){sc._chatBound=true;sc.addEventListener('scroll',st.onScroll,{passive:true});bindChatPullRefresh(sc);}
-  box.innerHTML=chatMessagesHtml(st);
+  box.innerHTML=chatMessagesHtml(st);hydrateLinkPreviews(box);
   box.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(chatState===st&&st.atBottom)chatScrollBottom(false);},{once:true});});
   const older=$('#loadOlderWrap');
   if(older)older.innerHTML=st.hasMore
@@ -15618,7 +15619,7 @@ function chatAppendMessages(st,incoming){
     else if(prev&&(m.createdAt-prev.createdAt)>=20*60e3)html+='<div class="day-sep"><span>'+new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})+'</span></div>';
     const grouped=chatGroupable(prev,m)&&!newDay&&!prev.pending;
     html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null,fresh:true});
-    box.insertAdjacentHTML('beforeend',html);
+    box.insertAdjacentHTML('beforeend',html);hydrateLinkPreviews(box);
     st.messages.push(m);st.ids.add(m.id);added++;
     if(m.type==='donation')showHostDonationFx(m);
     if(m.authorId!==me.id)others++;
@@ -15953,14 +15954,52 @@ function deriveMentions(st,text){
       &&lower.includes('@'+x.toLowerCase()));if(a)add(u.id,a);});
   return out.slice(0,20);
 }
-/* Links in chat are plain tappable links — no preview card, and a tap
-   on a message never quotes it; replying is swipe-only (either way). */
+/* Links in chat are tappable in the text with a preview card under the
+   bubble; a tap on a message never quotes it — replying is swipe-only. */
 function linkifyText(text){
   return esc(text).replace(/https?:\/\/[^\s<>"']+/gi,u=>{
     const trail=(u.match(/[).,!?؟؛:]+$/)||[''])[0];
     const href=trail?u.slice(0,-trail.length):u;
     return `<a class="msg-link" href="${href}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${href}</a>${trail}`;
   });
+}
+/* Link preview card under a chat message (restored 2026-12-25): the
+   link itself stays tappable in the text and replying stays swipe-only;
+   the card is fetched lazily when it scrolls into view and cached. */
+const linkPreviewCache=new Map();
+function firstMsgUrl(body){
+  const m=String(body||'').match(/https?:\/\/[^\s<>"']+/i);if(!m)return '';
+  return m[0].replace(/[).,!?؟؛:]+$/,'');
+}
+function linkPreviewHtml(m){
+  if(!m||(m.type&&m.type!=='text'))return '';
+  const url=firstMsgUrl(m.body);if(!url)return '';
+  return `<a class="link-strip" data-link-preview="${esc(url)}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="display:none"></a>`;
+}
+let linkPreviewObserver=null;
+function hydrateLinkPreviews(root){
+  const els=(root||document).querySelectorAll('[data-link-preview]:not([data-lp-done])');
+  if(!els.length)return;
+  if(!('IntersectionObserver' in window)){els.forEach(loadLinkPreview);return;}
+  if(!linkPreviewObserver)linkPreviewObserver=new IntersectionObserver(entries=>{
+    for(const e of entries)if(e.isIntersecting){linkPreviewObserver.unobserve(e.target);loadLinkPreview(e.target);}
+  },{rootMargin:'300px'});
+  els.forEach(el=>linkPreviewObserver.observe(el));
+}
+async function loadLinkPreview(el){
+  if(!el||el.dataset.lpDone)return;el.dataset.lpDone='1';
+  const url=el.dataset.linkPreview;if(!url)return;
+  try{
+    let d=linkPreviewCache.get(url);
+    if(!d){d=await api('/api/link-preview?url='+encodeURIComponent(url));linkPreviewCache.set(url,d);}
+    if(!d||(!d.title&&!d.image))return;
+    el.innerHTML=(d.image?`<img src="${esc(d.image)}" alt="" loading="lazy" onerror="this.remove()">`:'')
+      +`<span class="ls-body"><span class="ls-title" dir="auto">${esc(d.title||d.host||url)}</span>`
+      +`<span class="ls-host" dir="ltr">${esc(d.host||'')}${d.danger?' · ⚠':''}</span></span>`;
+    if(d.danger)el.classList.add('ls-danger');
+    el.style.display='flex';
+    const box=$('#msgs');if(box&&chatState&&chatState.atBottom)chatScrollBottom(false);
+  }catch(e){/* preview is optional; the link itself still works */}
 }
 function msgTextHtml(m,cid,profileCtx){
   const body=String(m.body||'');
@@ -16410,7 +16449,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
-     ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
+     ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkPreviewHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
     ${(status||m.edited)?`<div class="msg-meta-bottom">${status.replace(/ · $/,'')}${m.edited?(status?' · ':'')+L('معدّلة','edited'):''}</div>`:''}
