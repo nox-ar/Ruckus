@@ -3443,14 +3443,25 @@ function changeCoins(user,amount,opts={}){
 
 /* ===== Community wallet (owner video 2026-12-25) =====
    Fills from sharePct (0-10) of what is spent/tipped in the community
-   plus what leaders add from personal coins. Cap follows the member
-   count (owner 2026-12-25): 100 coins per active member, so it grows
-   and shrinks with the community; inflow above the cap burns, and a
-   balance already above a shrunken cap is kept, not confiscated.
+   plus what leaders add from personal coins. Cap (owner 2026-12-25):
+   starts at 0 for the community's first month; from then on each
+   30-day month (anchored at community creation) the cap equals the
+   gross inflow of the last full month. Inflow above the cap burns
+   but still counts toward next month's cap; a balance already above
+   a shrunken cap is kept, not confiscated.
    Leaders give to members within agent-set limits. */
-const WALLET_CAP_PER_MEMBER=100;
-const walletMemberCount=c=>state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length;
-const walletCap=c=>walletMemberCount(c)*WALLET_CAP_PER_MEMBER;
+const WALLET_MONTH_MS=30*864e5;
+function walletCapInfo(c){
+  const created=+c.createdAt||now();
+  const periods=Math.max(0,Math.floor((now()-created)/WALLET_MONTH_MS));
+  if(!periods)return {cap:0,capInflow:0,capReadyAt:created+WALLET_MONTH_MS};
+  const from=created+(periods-1)*WALLET_MONTH_MS,to=created+periods*WALLET_MONTH_MS;
+  const inflow=(Array.isArray(c.walletLedger)?c.walletLedger:[])
+    .filter(x=>x.type==='in'&&x.createdAt>=from&&x.createdAt<to)
+    .reduce((sum,x)=>sum+(+x.amount||0)+(+x.burned||0),0);
+  return {cap:inflow,capInflow:inflow,capReadyAt:created+(periods+1)*WALLET_MONTH_MS};
+}
+const walletCap=c=>walletCapInfo(c).cap;
 function sanitizeWalletCfg(v){
   v=(v&&typeof v==='object')?v:{};
   const num=(x,d,lo,hi)=>{x=Math.trunc(+x);return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d;};
@@ -3460,7 +3471,7 @@ function sanitizeWalletCfg(v){
 }
 function sanitizeWalletLedger(c){
   if(Array.isArray(c.walletLedger))
-    return c.walletLedger.filter(x=>x&&['in','out'].includes(x.type)&&+x.amount>0&&+x.createdAt>0).slice(-1000);
+    return c.walletLedger.filter(x=>x&&['in','out'].includes(x.type)&&(+x.amount>0||+x.burned>0)&&+x.createdAt>0).slice(-1000);
   // Migrate the old donation-only ledger into the public wallet log.
   return (Array.isArray(c.donationLedger)?c.donationLedger:[])
     .filter(x=>x&&+x.communityShare>0)
@@ -3507,7 +3518,8 @@ function walletView(c,me){
   });
   const nameOf=id=>{const u=userById(id);return u?(nicknameOf(id,c.id)||u.name):'';};
   const avOf=id=>{const u=userById(id);return u?(u.avatar||''):'';};
-  return {coins:Math.max(0,Math.trunc(+c.walletCoins||0)),cap:walletCap(c),capMembers:walletMemberCount(c),capPerMember:WALLET_CAP_PER_MEMBER,
+  const capInfo=walletCapInfo(c);
+  return {coins:Math.max(0,Math.trunc(+c.walletCoins||0)),cap:capInfo.cap,capInflow:capInfo.capInflow,capReadyAt:capInfo.capReadyAt,
     enabled:cfg.enabled,sharePct:cfg.sharePct,canGive:walletCanGive(c,me.id),
     isLeader:isLeader(me.id,c.id),isAgent:isAgent(me.id,c.id),myCoins:Math.max(0,Math.trunc(+me.coins||0)),
     addMax:isLeader(me.id,c.id)&&cfg.enabled?Math.max(0,Math.min(100,Math.trunc(+me.coins||0),walletCap(c)-Math.trunc(+c.walletCoins||0))):0,
