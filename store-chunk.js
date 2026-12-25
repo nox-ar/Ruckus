@@ -52,7 +52,7 @@ function openFrameSheet(id){
    <div class="frame-sheet-head"><b>${L('إطار أفتار','Avatar frame','Marco de avatar')}</b>
     <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
    <div class="frame-sheet-preview"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa')}</span>
-    ${avatar({...me,frame:i.id,frameLocal:'',plus:true},118)}</div>
+    ${avatar({...me,frame:i.id,frameLocal:'',plus:true},118,'',{noDot:true})}</div>
    <div class="frame-sheet-kind">◎ ${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
    <div class="frame-sheet-name" data-no-i18n>${esc(storeItemName(i))}</div>
    ${i.desc?`<p class="frame-sheet-desc">${esc(L(i.desc,i.descEn||i.desc))}</p>`:''}
@@ -78,9 +78,9 @@ async function renderStore(cid=null){
   const kindLabel=i=>({frame:L('إطار أفتار','Avatar frame','Marco de avatar'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat'),
     set:L('مجموعة كاملة','Full set','Conjunto completo'),effect:L('تأثير اسم','Name effect','Efecto de nombre'),style:L('أسلوب اسم','Nick style','Estilo de nombre')}[i.kind]||'');
   const preview=i=>{
-    if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},72,(i.img||i.trial)?'margin:16px auto':'margin:0 auto');
+    if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},72,(i.img||i.trial)?'margin:16px auto':'margin:0 auto',{noDot:true});
     if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:12px 18px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
-    if(i.kind==='set')return `${avatar({...me,frame:i.parts.frame},58,'margin:0 auto')}
+    if(i.kind==='set')return `${avatar({...me,frame:i.parts.frame},58,'margin:0 auto',{noDot:true})}
       <div class="bubble" style="display:inline-block;margin-top:9px;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
       <div style="margin-top:5px;font-size:calc(14px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div>`;
     return `<div style="font-size:calc(19px*var(--fs,1));font-weight:900;padding:14px 0;${i.css}">${esc(me.name)}</div>`;
@@ -92,7 +92,7 @@ async function renderStore(cid=null){
       return `<div class="store-card frame-card${eq?' sel':''}" onclick="openFrameSheet('${i.id}')">
         <div class="frame-preview">${i.exclusive||i.featured?'<span class="store-new">NEW</span>':''}
           <button type="button" class="frame-heart-btn${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="event.stopPropagation();toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',17)}</button>
-          ${avatar({...me,frame:i.id,frameLocal:'',plus:true},78)}</div>
+          ${avatar({...me,frame:i.id,frameLocal:'',plus:true},78,'',{noDot:true})}</div>
         <div class="frame-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
         <div class="frame-card-kind">${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
         ${i.creator?`<div class="store-card-creator" dir="auto">${L('صانع الإطار','Frame creator','Creador del marco')} <span dir="ltr">@${esc(i.creator)}</span></div>`:''}
@@ -134,7 +134,7 @@ async function renderStore(cid=null){
     body=grid(boot.store.filter(i=>i.exclusive&&!i.hidden&&['frame','bubble','effect','style'].includes(i.kind))
       .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0)));
   }else if(storeTab==='Frames'){
-    body=`<div class="store-grid2">${plainCard(avatar({...me,frame:'',frameLocal:'none'},72,'margin:0 auto'),
+    body=`<div class="store-grid2">${plainCard(avatar({...me,frame:'',frameLocal:'none'},72,'margin:0 auto',{noDot:true}),
         L('بدون إطار','No frame','Sin marco'),L('إطار أفتار','Avatar frame','Marco de avatar'),
         !me.frame?`<span class="store-owned">✓ ${L('مملوك','Owned','Tuyo')}</span>`
           :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco')}" onclick="removeGlobalFrame()">+</button>`,!me.frame)}
