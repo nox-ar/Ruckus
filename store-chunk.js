@@ -1359,8 +1359,8 @@ function openPlusSheet(){
    <p class="plus-price">${L('السعر:','Price:')} ${plan.price} ${L('عملة','coins')} ${L('لمدة','for')} ${plan.days} ${L('يومًا','days')}</p>
    <p class="plus-note">${L('بالعملات داخل الموقع فقط، بدون دفع حقيقي.','With in-site coins only, no real payment.')}</p>
    ${active&&!canRenew?`<p class="plus-note">${L('التجديد يفتح بآخر 3 أيام قبل الانتهاء، من','Renewal opens in the last 3 days before expiry, from')} ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`:''}
-   <button class="btn gold" style="width:100%" ${canRenew?'':'disabled style="width:100%;opacity:.45"'} onclick="renewGlobalPlus()">${active?L('تجديد الاشتراك','Renew subscription'):L('اشترك الآن','Subscribe now')}</button>
-   <button class="btn" style="width:100%;margin-top:9px;border-radius:12px;padding:14px;background:#111827;color:#fff${canRenew?'':';opacity:.45'}" ${canRenew?'':'disabled'} onclick="window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button>
+   <button class="btn gold" style="width:100%" onclick="renewGlobalPlus()">${active?L('تجديد الاشتراك','Renew subscription'):L('اشترك الآن','Subscribe now')}</button>
+   <button class="btn" style="width:100%;margin-top:9px;border-radius:12px;padding:14px;background:#111827;color:#fff" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button>
    <p class="plus-note">${L('دفع آمن وموثوق عبر Gumroad، بيانات بطاقتك ما تمر علينا. اكتب يوزرك عند الدفع.','Safe trusted checkout via Gumroad; your card details never pass through us. Enter your username at checkout.')}</p>
    <button class="plus-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
 }
@@ -1396,7 +1396,7 @@ function showPlusCelebration(){
   playPlusSparkle();
   setTimeout(()=>{if(el.isConnected)el.remove();},3200);
 }
-async function renewGlobalPlus(){
+async function renewGlobalPlus(){if(plusRenewalBlocked())return;
  try{const d=await post('/api/store/plus');me=d.user;closeSheet();await openGlobalProfile(me.id);showPlusCelebration();}
  catch(e){toast(e.message);}
 }
