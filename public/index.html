@@ -122,12 +122,12 @@ else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=0;
-document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro coin flip, once per session: drake intro or the old
-   splash, 50/50. Stored for the session so reloads/navigation never
+document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro coin flip, once per session: drake intro (15%) or the old
+   splash (85%). Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
 try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash){
 var _ic=sessionStorage.getItem('ruckus-intro-choice');
-if(_ic!=='drake'&&_ic!=='old'){_ic=Math.random()<0.5?'drake':'old';sessionStorage.setItem('ruckus-intro-choice',_ic);}
+if(_ic!=='drake'&&_ic!=='old'){_ic=Math.random()<0.15?'drake':'old';sessionStorage.setItem('ruckus-intro-choice',_ic);}
 if(_ic==='drake')document.documentElement.classList.add('intro-drake');
 }}catch(e){}</script>
 <style>
