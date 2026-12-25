@@ -8846,7 +8846,11 @@ async function redisCmd(cmd){
     // three times and unused by the client; they made every bootstrap
     // (each global tab switch) megabytes. Kept as empty arrays for shape.
     const feed=[],globalFeatured=[];
-    const featuredCommunities=comms.slice(0,8);
+    const featuredCommunities=comms.slice(0,8).map(c=>c.id);
+    // Bootstrap communities are list/card data only: heavy config
+    // (modules/pages/layout/nav/wiki folders) is fetched in full by
+    // GET /api/communities/:id when the community actually opens.
+    const slimComm=c=>{const{modules,customPages,urlPages,pageAliases,homeLayout,sideNav,wikiFolders,events,boostEvents,tabOrder,hiddenTabs,...rest}=c;return rest;};
     // Authoritative joined list for "my communities" (communities tab,
     // side rail, reorder, per-community notification settings): built
     // straight from memberships across ALL language sections — sections
@@ -8856,13 +8860,31 @@ async function redisCmd(cmd){
       .slice().sort((a,b)=>((commOrderIdx.has(a.communityId)?commOrderIdx.get(a.communityId):1e9)-(commOrderIdx.has(b.communityId)?commOrderIdx.get(b.communityId):1e9))||((a.joinedAt||0)-(b.joinedAt||0)))
       .map(m=>commViewById.get(m.communityId)||(()=>{const c=state.communities.find(x=>x.id===m.communityId);return c?communityView(c,me.id):null;})())
       .filter(Boolean):[];
-    const highlights=state.users.filter(u=>!u.isTestBot&&!u.isAiBot&&userSection(u)===userSection(me)).slice().sort((a,b)=>(presenceOnline(b,me&&me.id)-presenceOnline(a,me&&me.id))||((canSeePresence(b,me&&me.id)?b.lastSeen:0)-(canSeePresence(a,me&&me.id)?a.lastSeen:0))).slice(0,12).map(u=>publicUser(u,me&&me.id));
     const aiBot=aiBotUser();
-    return send(res,200,{user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
-      highlights,store:storeView(me),boostFrames:BOOST_FRAMES,
-      notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&notifPostVisible(n,me.id)&&(n.scope==='official'||notificationSection(n,me)===userSection(me)||(n.communityId&&activeMember(me.id,n.communityId)))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(notifView):[],
-      notifCounts:notifCountsFor(me),
-      unread:me?notifCountsFor(me).total:0});
+    // Slim bootstrap (owner 2026-12-25): only what first paint renders.
+    // highlights/permissions were never read by the client; the last-50
+    // notifications load from /api/notifications when the bell opens
+    // (counts stay here); store/stickers/boostFrames carry render-only
+    // fields (css/img/art) so frames/bubbles/stickers draw instantly,
+    // and the full catalog loads lazily via /api/catalog?part=… when a
+    // surface that needs names/prices/rules opens.
+    const counts=notifCountsFor(me);
+    return send(res,200,{user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms.map(slimComm),myCommunities:myCommunities.map(slimComm),featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,
+      stickers:STICKERS.map(st=>({id:st.id,label:st.label,art:st.art,bg:st.bg,fg:st.fg,packId:st.packId,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),
+      stickerPacks:[],repRules:[],repDailyCap:REP_DAILY_CAP,permissions:{},
+      highlights:[],
+      store:storeView(me).map(i=>({id:i.id,kind:i.kind,css:i.css||'',img:i.img||'',...(i.parts?{parts:i.parts}:{}),...(i.hidden?{hidden:true}:{})})),
+      boostFrames:BOOST_FRAMES.map(f=>({id:f.id,kind:f.kind,css:f.css})),
+      notifications:[],notifCounts:counts,unread:counts.total});
+  }
+  if(route==='catalog'&&method==='GET'){
+    const part=url.searchParams.get('part')||'all';
+    const out={};
+    if(part==='all'||part==='store')out.store=storeView(me);
+    if(part==='all'||part==='stickers'){out.stickers=STICKERS.map(st=>({...st,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))}));out.stickerPacks=stickerPacksFor(me);}
+    if(part==='all'||part==='boost')out.boostFrames=BOOST_FRAMES;
+    if(part==='all'||part==='rep'){out.repRules=REP_RULES;out.repDailyCap=REP_DAILY_CAP;}
+    return send(res,200,out);
   }
   if(route==='notifications'&&method==='GET'){
     if(needAuth())return;
