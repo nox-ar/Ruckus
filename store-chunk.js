@@ -27,6 +27,15 @@ async function buyFrameFromSheet(id){
     toast(L('تم الشراء والتجهيز','Bought and equipped'));closeSheet();renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
+function frameShareUrl(id){return location.origin+'/#frame/'+encodeURIComponent(id);}
+async function shareFrame(id){
+  const i=(boot.store||[]).find(x=>x.id===id);if(!i)return;
+  const url=frameShareUrl(id),title=storeItemName(i);
+  if(navigator.share){try{await navigator.share({title,text:title,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  if(navigator.clipboard){try{await navigator.clipboard.writeText(url);toast(L('تم نسخ رابط الإطار','Frame link copied','Enlace del marco copiado'));return;}catch(e){}}
+  toast(url);
+}
+async function openFrameLink(id){storeTab='Frames';await renderStore(null);openFrameSheet(id);}
 function openFrameSheet(id){
   const i=(boot.store||[]).find(x=>x.id===id);if(!i)return;
   const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus,eq=me.frame===i.id;
@@ -52,6 +61,7 @@ function openFrameSheet(id){
    <div class="frame-sheet-foot">
     <div class="frame-sheet-price"><small>${L('السعر','Price','Precio')}</small><span class="frame-price">${framePriceHtml(i)}</span></div>
     <button type="button" class="frame-heart${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',19)}</button>
+    <button type="button" class="frame-share" aria-label="${L('مشاركة الإطار','Share frame','Compartir marco')}" title="${L('مشاركة الإطار','Share frame','Compartir marco')}" onclick="shareFrame('${i.id}')">${icon('share',19)}</button>
     ${buyBtn}
    </div>`,'frame-preview-sheet');
 }
@@ -322,4 +332,4 @@ async function spinWheel(){
     renderWheel(d.message);toast(d.message);if(d.pendingPrize)openWheelClaim();
   },reduced?700:4750);
 }
-window.__storeChunk={renderStore,openCommunityStore,openPlusSheet,openWheel,showPlusCelebration};
+window.__storeChunk={renderStore,openCommunityStore,openPlusSheet,openWheel,showPlusCelebration,openFrameLink,openFrameSheet,shareFrame};
