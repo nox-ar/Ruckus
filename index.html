@@ -8247,6 +8247,7 @@ async function equipBoostFrame(cid,frameId,btn){
   if(btn){btn.disabled=true;btn.style.opacity='.6';}
   try{
     await post(`/api/communities/${cid}/member-profile`,{frame:frameId});
+    await ensureCatalog('boost');
     const f=(boot.boostFrames||[]).find(x=>x.id===frameId);
     toast(L('تم استخدام '+(f?f.name:'الإطار')+' في هذا المجتمع','Now using '+(f?(f.nameEn||f.name):'the frame')+' in this community'));
     const wasUnlock=!!$('#boostUnlock');
@@ -9519,7 +9520,26 @@ function blockFromCard(){
     onConfirm:async()=>{await doBlockFromCard(true);back();},
     onCancel:back});
 }
-async function refreshBoot(fresh=false){boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);if(typeof checkPurchaseNotice==='function')setTimeout(checkPurchaseNotice,300);}
+async function refreshBoot(fresh=false){const prevBoot=boot;boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;
+  /* Bootstrap is slim now: keep any full catalog parts already loaded
+     (store/stickers/boost/rep) across refreshes instead of refetching. */
+  if(prevBoot&&prevBoot._catalog){boot._catalog=prevBoot._catalog;
+    for(const k of['store','stickers','stickerPacks','boostFrames','repRules'])if(prevBoot[k])boot[k]=prevBoot[k];}if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);if(typeof checkPurchaseNotice==='function')setTimeout(checkPurchaseNotice,300);}
+/* Lazy full catalog: bootstrap carries render-only store/sticker/boost
+   fields; names/prices/packs/rules load once, on first need. */
+const _catalogPromises={};
+async function ensureCatalog(part){
+  if(!boot)await refreshBoot();
+  boot._catalog=boot._catalog||{};
+  if(boot._catalog[part])return true;
+  if(!_catalogPromises[part])_catalogPromises[part]=(async()=>{
+    try{const d=await api('/api/catalog?part='+encodeURIComponent(part));
+      for(const k of['store','stickers','stickerPacks','boostFrames','repRules'])if(d[k])boot[k]=d[k];
+      boot._catalog[part]=true;return true;
+    }catch(e){return false;}finally{delete _catalogPromises[part];}
+  })();
+  return _catalogPromises[part];
+}
 let lastInteractAt=Date.now();
 /* Interaction-minutes heartbeat. It runs on its OWN interval, deliberately
    outside the `timers` registry: render()/clearTimers() must never kill it
@@ -10217,6 +10237,7 @@ async function openGuestChatPreview(cid,roomId){
    stays in the URL through sign-up/login, so bootApp's deep-link
    handling drops them back onto this same frame. */
 async function openGuestFramePreview(id){
+  await ensureCatalog('store');
   const i=(boot?.store||[]).find(x=>x.id===id&&x.kind==='frame'&&!x.hidden);
   if(!i)return false;
   clearTimers();syncGlobalNav();
@@ -10392,7 +10413,7 @@ function repRulesHtml(rules,dailyCap){
     <span class="chip">+${r.points} REP</span><span class="muted">${L('حد يومي','daily cap')} ${r.dailyCap}</span></div>`).join('')}
   </div>`;
 }
-function openRepRules(){openSheet(`<h3>التفاعل والدقائق والسمعة</h3>${repRulesHtml()}
+async function openRepRules(){await ensureCatalog('rep');openSheet(`<h3>التفاعل والدقائق والسمعة</h3>${repRulesHtml()}
   <div class="card" style="margin:0"><b>نشاط المجتمع وتفاعل المنشور</b>
   <p class="muted" style="line-height:1.9;margin-top:7px">المجتمع ما له شعبية؛ له نشاط. ترتيب المجتمعات المميزة والبانر المتبدل يعتمد على النشاط الحديث المتنوع والأعضاء والبوست المحدود، ويتناوب البانر بين المجتمعات كلها. «المميز عالميًا» يرتب المنشورات بالتفاعل والحداثة. أما الشعبية فهي سمعة العضو REP.</p></div>
   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);}
@@ -11667,7 +11688,7 @@ async function renderDiscover(){
    ${fakeAdCardHtml('explore')}
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'),'suggested')}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities')}</h2>
-   <div class="hscroll">${(boot.featuredCommunities||[]).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
+   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(c=>c.id===f)).filter(Boolean).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
    ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}
   </div>`;
   bindPosts(()=>renderDiscover());
@@ -12577,7 +12598,7 @@ async function toggleCommentStickers(pid,cmid,cid,btn){
   row.classList.remove('hidden');
   if(row.innerHTML)return;
   row.innerHTML=`<span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('جارٍ تحميل الملصقات…','Loading stickers…')}</span>`;
-  await loadCustomStickers();
+  await Promise.all([loadCustomStickers(),ensureCatalog('stickers')]);
   const owned=[...customStickers,...((boot&&boot.stickers)||[]).filter(st=>st.owned)];
   row.innerHTML=owned.length?owned.map(st=>`<button title="${esc(st.label)}" onclick="sendCommentSticker(${pid},${cmid},${cid},'${st.id}',this)">${stickerArt(st,52)}</button>`).join('')
     :`<span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('لا ملصقات متاحة','No stickers available')}</span>`;
@@ -14970,7 +14991,7 @@ function showBoostInsufficient(balance){
 async function boostComm(id,btn,stay=false){
   if(((me&&me.coins)||0)<BOOST_COST){showBoostInsufficient(me&&me.coins);return;}
   playBoostSound();boostElectric(btn);
-  try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);
+  try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;await ensureCatalog('boost');const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);
     if(stay)await openBoostsPage(id,true);else await openCommunity(id,commTab,true);
     if(un.length)showBoostUnlock(id,un);else toast(L('عطيت المجتمع بوست','You boosted the community'));}
   catch(e){if(e.data&&e.data.code==='insufficient-coins'){me.coins=e.data.coins;showBoostInsufficient(e.data.coins);}else toast(e.message);}
@@ -14980,7 +15001,7 @@ async function boostComm(id,btn,stay=false){
    later frames stay locked until the current goal is done, then the bar
    moves to the next goal. */
 async function openBoostsPage(cid,keep=false){
-  clearTimers();
+  clearTimers();await ensureCatalog('boost');
   const d=await api('/api/communities/'+cid);commData=d;const c=d.community;
   curComm=c;recordCommunityScreen({type:'boosts',cid});syncGlobalNav();
   const total=+c.boosts||0,mine=+c.myBoosts||0;
@@ -15214,7 +15235,7 @@ async function openDrawer(cid,prepareOnly=false){
   const memberIds=new Set(d.members.map(m=>m.id));
   const unread=chats.dms.filter(x=>memberIds.has(x.other.id)).reduce((s,x)=>s+x.unread,0)
     +(chats.rooms||[]).filter(r=>r.communityId===cid).reduce((s,r)=>s+(r.unread||0),0)
-    +(boot.notifications||[]).filter(n=>n.communityId===cid&&!n.read).length;
+    +(((boot.notifCounts||{}).communities||{})[cid]||0);
   const streakInfo=c.myStreakRepair||(myM?myM.streakRepair:null);
   window._streakRepairCtx={cid:c.id,checkins:myM?myM.checkins:[],info:streakInfo};
   const support=d.rooms.find(r=>r.kind==='support'),admin=d.rooms.find(r=>r.kind==='admin');
@@ -16113,6 +16134,11 @@ function chatMessagesHtml(st){
 }
 function chatRenderAll(st){
   const box=$('#msgs');if(!box)return;
+  if(!st._stickerCatalogTried&&!(boot&&boot._catalog&&boot._catalog.stickers)
+    &&(st.messages||[]).some(m=>m.type==='sticker'&&!m.image)){
+    st._stickerCatalogTried=true;
+    ensureCatalog('stickers').then(ok=>{if(ok&&chatState===st)chatRenderAll(st);});
+  }
   const sc=chatScrollEl();
   if(sc&&!sc._chatBound){sc._chatBound=true;sc.addEventListener('scroll',st.onScroll,{passive:true});bindChatPullRefresh(sc);}
   box.innerHTML=chatMessagesHtml(st);hydrateLinkPreviews(box);
@@ -17380,7 +17406,7 @@ async function toggleStickerPanel(target,id,cid,forceOpen=false){
     const input=$('#mbody'); if(input)input.focus(); return;
   }
   const input=$('#mbody'); if(input)input.blur();
-  if(!boot||!boot.stickers)await refreshBoot();
+  await ensureCatalog('stickers');
   await loadCustomStickers();
   stickerPanelState={target,id,cid:cid||null,tab:'faces',query:''};
   panel.classList.remove('hidden');document.body.classList.add('sticker-open');
@@ -17706,7 +17732,7 @@ function openComposerBubble(target,id,cid){
   else openDmBubble(id,cid,true);
 }
 async function openGroupBubble(groupId,fromChat=false){
-  if(!boot||!boot.store)await refreshBoot();
+  await ensureCatalog('store');
   const prefs=(pgSettingsData&&pgSettingsData.groupId===groupId?pgSettingsData.prefs:(chatState&&chatState.target==='group'&&chatState.id===groupId?chatState.myPrefs:null))||{};
   bubblePickCtx={kind:'group',groupId,cid:null,fromChat,cur:prefs.bubble||'',color:prefs.bubbleColor||'#2ea6ff',changed:false,showColors:false,showNote:false};
   renderBubblePickPage();
@@ -19004,13 +19030,13 @@ async function toggleRoomPin(roomId,cid,btn){
 let bubblePickCtx=null;
 const BUBBLE_COLORS=['#2ea6ff','#7c3aed','#ec4899','#22c55e','#f59e0b','#ef4444','#0ea5e9','#111827'];
 async function openRoomBubble(roomId,cid,fromChat=false){
-  if(!boot||!boot.store)await refreshBoot();
+  await ensureCatalog('store');
   const prefs=(roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs:(chatState&&chatState.target==='room'&&chatState.id===roomId&&chatState.room?chatState.room.myPrefs:null))||{};
   bubblePickCtx={kind:'room',roomId,cid,fromChat,cur:prefs.bubble||'',color:prefs.bubbleColor||'#2ea6ff',changed:false,showColors:false,showNote:false};
   renderBubblePickPage();
 }
 async function openDmBubble(userId,cid,fromChat=false){
-  if(!boot||!boot.store)await refreshBoot();
+  await ensureCatalog('store');
   const prefs=(dmSettingsData?dmSettingsData.prefs:(chatState&&chatState.target==='dm'&&chatState.id===userId?chatState.myPrefs:null))||{};
   bubblePickCtx={kind:'dm',userId,cid,fromChat,cur:prefs.bubble||'',color:prefs.bubbleColor||'#2ea6ff',changed:false,showColors:false,showNote:false};
   renderBubblePickPage();
@@ -23245,7 +23271,7 @@ async function openOtherProfilePhoto(scope,cid,uid){
   document.body.appendChild(page);
   document.addEventListener('keydown',otherPhotoKeydown);
   try{
-    if(!boot||!boot.store)await refreshBoot();
+    await ensureCatalog('store');
     const data=await profileCardData(scope,cid,uid);
     if(!document.getElementById('otherPhotoPage'))return;
     otherPhotoState={scope,cid,uid,data};
@@ -23655,7 +23681,7 @@ let gpe=null;
 async function openGlobalProfileEditor(focusId=''){
   if(isCommunityLocked())return guardGlobalNavigation();
   clearTimers();
-  if(!boot||!boot.store)await refreshBoot();
+  await ensureCatalog('store');
   const d=await api('/api/users/'+me.id);const gp=d.globalProfile||{};
   if(d.user){me.username=d.user.username;me.frame=d.user.frame||'';me.owned=d.user.owned||me.owned;me.plus=!!d.user.plus;me.plusLogoVisible=d.user.plusLogoVisible!==false;}
   gpe={draft:{name:gp.name||me.name,username:String(me.username||'').replace(/^@/,''),frame:me.frame||'none',
@@ -24345,7 +24371,7 @@ async function chooseCommunityProfileToEdit(tabName='basics'){
 async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
   if(isCommunityLocked())cid=lockedCommunityId;
   if(!cid)return chooseCommunityProfileToEdit(tabName);
-  clearTimers();await refreshBoot();
+  clearTimers();await refreshBoot();await ensureCatalog('store');
   if(isCommunityLocked()&&!checkLockedMembershipFromBoot())return;
   let privacy={blocked:[]};
   try{privacy=await api('/api/profile/privacy');}catch(e){}
