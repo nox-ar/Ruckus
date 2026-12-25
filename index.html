@@ -906,6 +906,13 @@ html[data-appearance="light"] .online-sheet .mrow-lg{border-bottom-color:#dde1f0
 .pm-drop-arrow{position:absolute;top:-6px;width:12px;height:12px;background:#fff;transform:rotate(45deg);border-top:1px solid #eceaf6;border-inline-start:1px solid #eceaf6}
 .pm-drop.up .pm-drop-arrow{top:auto;bottom:-6px;border-top:0;border-inline-start:0;border-bottom:1px solid #eceaf6;border-inline-end:1px solid #eceaf6}
 .post-hidden-note{margin:12px 16px 0;padding:11px 14px;border-radius:8px;background:#fdecec;color:#b42318;font-size:calc(13px*var(--fs,1));font-weight:800;line-height:1.7}
+.post-hidden-bar{display:flex;align-items:center;gap:7px;background:#e4002b;color:#fff;font-size:calc(12.5px*var(--fs,1));font-weight:900;line-height:1.5;padding:7px 12px;text-align:start}
+.card.post>.post-hidden-bar{margin:-11px -11px 10px;border-radius:8px 8px 0 0}
+.trend-tile>.post-hidden-bar{border-radius:8px 8px 0 0}
+.latest-row.has-hidden-bar{flex-wrap:wrap}
+.latest-row>.post-hidden-bar{flex:1 1 100%;border-radius:8px}
+.post-page>.post-hidden-bar{padding:10px 16px}
+.post-hidden-bar.mini{display:inline-flex;border-radius:8px;padding:2px 8px;font-size:calc(11px*var(--fs,1))}
 .mod-hist-row{display:flex;gap:10px;padding:11px 4px;border-bottom:1px solid #f0eef8;text-align:start}
 .bc-title-row{display:flex;align-items:baseline;gap:8px;margin:14px 2px 8px;text-align:start}
 .bc-title-row b{font-size:calc(16px*var(--fs,1))}.bc-title-row .req{color:#e5484d;font-size:calc(12px*var(--fs,1));font-weight:800}
@@ -3682,16 +3689,17 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
    heart pill, pill Add Description, props capsule with givers. */
 .wiki-entry-page.wiki-hidden .wiki-entry-top{background:#000;box-shadow:none}
 .wiki-entry-page.wiki-hidden .page-top-title{visibility:hidden}
-.wiki-entry-page.wiki-hidden .wiki-entry-hero{background:linear-gradient(180deg,#000 0%,#000 55%,#4a4a4a 76%,#c9c9c9 90%,#f4f4f7 100%)!important}
-.wiki-entry-page.wiki-hidden .wiki-entry-herofade{background:linear-gradient(180deg,#000 0%,#00000088 55%,transparent 78%,#f4f4f7 100%)!important}
+.wiki-entry-page.wiki-hidden .wiki-entry-hero{background:linear-gradient(180deg,#000 0%,#0a0a0a 34%,#2e2e2e 52%,#6f6f6f 68%,#b5b5b5 82%,#e8e8ec 93%,#f4f4f7 100%)!important}
+.wiki-entry-page.wiki-hidden .wiki-entry-herofade{background:linear-gradient(180deg,#000000cc 0%,#00000066 40%,transparent 68%,#f4f4f7 100%)!important}
 .wiki-entry-cardbig.hidden-card{background:#000;border-color:#fff}
 .wiki-entry-cardbig.hidden-card .pic{background:#000}
-.wiki-entry-cardbig.hidden-card .name{background:#e4002b;min-height:38px;padding:0}
-.wiki-hidden-title{margin-top:16px;text-align:center;color:#fff;font-size:calc(22px*var(--fs,1));font-weight:900;text-shadow:0 2px 8px #0009;overflow-wrap:anywhere}
+.wiki-entry-cardbig.hidden-card .name{background:#e4002b;min-height:38px;padding:0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(13px*var(--fs,1));letter-spacing:.4px}
+.wiki-hidden-caption{margin-top:16px;text-align:center;color:#ffffffb3;font-size:calc(12px*var(--fs,1));font-weight:800;text-shadow:0 1px 6px #0009}
+.wiki-hidden-title{margin-top:2px;text-align:center;color:#fff;font-size:calc(22px*var(--fs,1));font-weight:900;text-shadow:0 2px 8px #0009;overflow-wrap:anywhere}
 .wiki-entry-page.wiki-hidden .wiki-like-btn{border-radius:999px;margin-top:22px;padding:11px 36px}
 .wiki-entry-page.wiki-hidden .wiki-add-desc{border-radius:999px}
 .wiki-props-hidden{padding-top:44px}
-.wiki-props-capsule{display:flex;align-items:center;justify-content:center;gap:10px;width:min(68vw,290px);margin:0 auto;padding:26px 16px 22px;border-radius:28px 28px 6px 6px;background:linear-gradient(100deg,#8b00ff,#e600e6 75%,#ff00c8);color:#fff;font-size:calc(22px*var(--fs,1));font-weight:900;position:relative}
+.wiki-props-capsule{display:flex;align-items:center;justify-content:center;gap:10px;width:min(62vw,260px);margin:0 auto;padding:22px 16px 18px;border-radius:28px 28px 6px 6px;background:linear-gradient(100deg,#7c3aed,#c026d3 80%);color:#fff;font-size:calc(20px*var(--fs,1));font-weight:900;position:relative}
 .wiki-props-capsule .coins-top{position:absolute;top:-26px;left:50%;transform:translateX(-50%);display:flex;pointer-events:none}
 .wiki-props-capsule .coins-top img{width:52px;height:52px;border-radius:50%;object-fit:cover}
 .wiki-props-capsule .coins-top img+img{margin-inline-start:-18px;margin-top:5px}
@@ -12182,11 +12190,11 @@ function wikiEntryHtml(p,cid){
     ${!hidden&&m&&!m.video?`<div class="wiki-entry-herobg" style="background-image:url(&quot;${esc(m.src)}&quot;)"></div>`:''}<div class="wiki-entry-herofade"></div>
     <div class="wiki-entry-cardbig${hidden?' hidden-card':''}">
      <div class="pic">${hidden?'':m&&!m.video?`<img src="${esc(m.src)}" alt="">`:icon('book',54)}</div>
-     <div class="name">${hidden?'':esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>
+     <div class="name">${hidden?L('محجوب','Hidden','Oculto'):esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>
     </div>
-    ${hidden?`<div class="wiki-hidden-title">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>`:''}
+    ${hidden?`<div class="wiki-hidden-caption">${L('اسم المدخل','Entry name','Nombre de la entrada')}</div><div class="wiki-hidden-title">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>`:''}
     ${p.wikiCatalog&&p.wikiCatalog.status!=='none'?`<div class="wiki-entry-status">${wikiCatalogStatusHtml(p)}</div>`:''}
-    <button class="wiki-like-btn ${p.liked?'liked':''}" onclick="likeWikiEntry(${p.id},${cid},this)">${p.liked?nativeEmoji('2764',24,'❤️'):icon('heart-o',24)}${hidden?'':' '+L('إعجاب','Like')} <span class="cnt">${p.likes||0}</span></button>
+    <button class="wiki-like-btn ${p.liked?'liked':''}" onclick="likeWikiEntry(${p.id},${cid},this)">${p.liked?nativeEmoji('2764',24,'❤️'):icon('heart-o',24)}${' '+L('إعجاب','Like','Me gusta')} <span class="cnt">${p.likes||0}</span></button>
    </div>
    <section class="wiki-entry-sec"><h3>${L('حول المدخل','About')}</h3>
     <div class="body">
@@ -12586,15 +12594,20 @@ async function sendCommentSticker(pid,cmid,cid,stickerId,btn){
   catch(e){toast(e.message);btn.disabled=false;}
 }
 
+function hiddenPostBar(p){
+  if(!p||!p.hidden||p.type==='wiki')return '';
+  return `<div class="post-hidden-bar">${icon('ban',15)}<span>${L('محجوب إشرافيًا — مخفي عن الأعضاء','Hidden by moderation — hidden from members')}${p.hideReason?' — '+esc(p.hideReason):''}</span></div>`;
+}
 function postHtml(p,opts={}){
   const full=!!opts.full;
   (window._postCache=window._postCache||{})[p.id]=p;
   const total=(p.options||[]).reduce((s,o)=>s+o.votes,0);
   const typeChip=p.type!=='blog'?`<span class="chip">${{poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:'';
   return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}" ${!full&&p.id?'data-openable="1"':''} style="${bgCss(p.background)}" ${!full&&p.id?`onclick="if(event.target.closest('button,a,input,textarea,select,label,.opt'))return;openPostPage(${p.id},${p.communityId})"`:''}>
+   ${hiddenPostBar(p)}
    <div class="head">${avatar(p.author,34)}
     <div class="grow"><span onclick="event.stopPropagation();${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${nameHtml(p.author,p.authorLevel,p.authorRole)}</span>
-    <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${typeChip} ${p.category?`<span class="chip">${esc(categoryLabel(p.category))}</span>`:''} ${p.scheduled?`<span class="chip" style="background:#f59e0b;color:#3a2a00">${icon('calendar',13)} ${L('مجدول','Scheduled')} ${new Date(p.scheduledAt).toLocaleString(locale())}</span>`:''} ${p.visibility&&p.visibility!=='everyone'?`<span class="chip">${p.visibility==='members'?L('للأعضاء','Members only'):L('للمتابِعين','Followers only')}</span>`:''} ${p.expiresAt&&p.expiresAt>Date.now()?`<span class="chip">${L('ينتهي','Expires')} ${new Date(p.expiresAt).toLocaleDateString(locale())}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} ${p.hidden?'<span class="chip" style="background:#e5484d">مخفي إشرافيًا</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
+    <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${typeChip} ${p.category?`<span class="chip">${esc(categoryLabel(p.category))}</span>`:''} ${p.scheduled?`<span class="chip" style="background:#f59e0b;color:#3a2a00">${icon('calendar',13)} ${L('مجدول','Scheduled')} ${new Date(p.scheduledAt).toLocaleString(locale())}</span>`:''} ${p.visibility&&p.visibility!=='everyone'?`<span class="chip">${p.visibility==='members'?L('للأعضاء','Members only'):L('للمتابِعين','Followers only')}</span>`:''} ${p.expiresAt&&p.expiresAt>Date.now()?`<span class="chip">${L('ينتهي','Expires')} ${new Date(p.expiresAt).toLocaleDateString(locale())}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}
@@ -12662,6 +12675,7 @@ function trendTileHtml(p,c,hero){
   if(hero){
     const hasMedia=!!trendPostMedia(p);
     return `<div class="trend-tile hero" role="button" tabindex="0" aria-label="${esc(title)}" onclick="${open}" onkeydown="if(event.key==='Enter')${open}">
+     ${hiddenPostBar(p)}
      <div class="trend-square">${trendSquareInner(p,c,true)}
       <span class="trend-hero-shade"></span>
       <div class="trend-hero-info">
@@ -12677,6 +12691,7 @@ function trendTileHtml(p,c,hero){
   }
   const hasMedia=!!trendPostMedia(p);
   return `<div class="trend-tile" role="button" tabindex="0" aria-label="${esc(title)}" onclick="${open}" onkeydown="if(event.key==='Enter')${open}">
+   ${hiddenPostBar(p)}
    <div class="trend-square">${trendSquareInner(p,c,false)}</div>
    <div class="trend-caption">
     ${hasMedia&&title?`<div class="trend-title">${esc(title)}</div>`:''}
@@ -12687,7 +12702,7 @@ function pinnedRowsHtml(posts,c){
   const pinned=posts.filter(p=>p.pinned&&!p.wikiCatalogCopyOf).sort((a,b)=>((a.studioOrder||0)-(b.studioOrder||0))||(b.createdAt-a.createdAt));
   if(!pinned.length)return '';
   return `<div class="pinned-rows">${pinned.map(p=>{const t=p.title||(p.body||'').slice(0,80)||L('منشور مثبّت','Pinned post');
-    return `<button class="pinned-row" onclick="openTrendPost(${p.id},${c.id})"><span class="pin-ic">${icon('pin',13)}</span><span class="pt">${esc(t)}</span></button>`;}).join('')}</div>`;
+    return `<button class="pinned-row" onclick="openTrendPost(${p.id},${c.id})">${p.hidden&&p.type!=='wiki'?`<span class="post-hidden-bar mini">${icon('ban',12)}${L('محجوب','Hidden')}</span>`:''}<span class="pin-ic">${icon('pin',13)}</span><span class="pt">${esc(t)}</span></button>`;}).join('')}</div>`;
 }
 function trendGridHtml(posts,c){
   if(!posts.length)return `<div class="card muted" style="margin-top:12px">${L('لا منشورات بعد','No posts yet')}</div>`;
@@ -12709,7 +12724,8 @@ function latestRowHtml(p,c){
   const words=String(p.body||p.title||'').trim().split(/\s+/).filter(Boolean).length;
   const mins=Math.max(1,Math.ceil(words/200));
   const open=`openTrendPost(${p.id},${c.id})`;
-  return `<div class="latest-row" role="button" tabindex="0" aria-label="${esc(title)}" onclick="${open}" onkeydown="if(event.key==='Enter')${open}">
+  return `<div class="latest-row${p.hidden&&p.type!=='wiki'?' has-hidden-bar':''}" role="button" tabindex="0" aria-label="${esc(title)}" onclick="${open}" onkeydown="if(event.key==='Enter')${open}">
+   ${hiddenPostBar(p)}
    ${avatar(p.author,44)}
    <div class="latest-main">
     <div class="latest-head"><span class="latest-name" dir="auto">${esc(p.author?memberDisplayName(p.author):L('عضو','Member'))}</span>${p.authorLevel?lvBadge(p.authorLevel,20):''}<span class="latest-time">${postRelTime(p.createdAt)}</span></div>
@@ -12857,7 +12873,7 @@ async function openPostPage(pid,cid){
     <span class="page-top-title">${p.type==='blog'?L('المدونة','Blog'):L('المنشور','Post')}</span>
     <button title="${L('خيارات المنشور','Post options')}" aria-label="${L('خيارات المنشور','Post options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)" style="font-size:calc(19px*var(--fs,1));letter-spacing:2px">•••</button>
    </div>
-   ${p.hidden?`<div class="post-hidden-note">${icon('ban',16)} ${L('هذا المنشور محجوب إشرافيًا — يظهر لك فقط','This post is hidden by moderation — only you can see it')}${p.hideReason?' — '+esc(p.hideReason):''}</div>`:''}
+   ${hiddenPostBar(p)}
    <div class="post-page-body">
     ${p.title?`<h1 class="post-page-title">${esc(p.title)}</h1>`:''}
     <button class="post-page-author" onclick="openMemberProfile(${cid},${p.authorId})">${avatar(p.author,42)}
