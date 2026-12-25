@@ -111,7 +111,7 @@ if(_uv&&Date.now()-_uv<120000){document.documentElement.classList.add('app-updat
    script dies or boot hangs. Armed here in <head> so nothing downstream
    can prevent it; no-op if boot already hid it or a newer veil replaced it. */
 var _uvKill=function(){try{var _t=+sessionStorage.getItem('saudimino-update-veil')||0;
-if(_t&&Date.now()-_t<8000)return;sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
+if(_t&&Date.now()-_t<8000)return;sessionStorage.removeItem('saudimino-update-veil');sessionStorage.removeItem('saudimino-update-screen');}catch(e){}
 document.documentElement.classList.remove('app-updating');
 var _v=document.getElementById('appUpdateVeil');if(_v){_v.classList.remove('on');_v.style.visibility='hidden';_v.style.pointerEvents='none';}if(document.body)document.body.classList.remove('uv-on');};
 setTimeout(_uvKill,8000);setTimeout(_uvKill,12000);
@@ -120,7 +120,8 @@ window.addEventListener('pageshow',_uvKill);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)_uvKill();});}
 else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
-if(!(_uvs>=0&&_uvs<3))_uvs=Math.floor(Math.random()*3);
+if(!(_uvs>=0&&_uvs<3))_uvs=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
+if(!(_uvs>=0&&_uvs<3))_uvs=0;
 document.documentElement.dataset.uv=_uvs;}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -7314,11 +7315,41 @@ let appUpdateVeilShown=false,appUpdateTestTimer=0;
 /* One of the three update screens at random per update; the pick is kept in
    sessionStorage so the same screen survives the reload into the new build. */
 function pickUpdateScreen(force){
-  const i=(typeof force==='number'&&force>=0&&force<3)?force:Math.floor(Math.random()*3);
+  let i=(typeof force==='number'&&force>=0&&force<3)?force:-1;
+  if(i<0){
+    /* Guaranteed rotation (user 2026-12-25: stuck on one screen): the next
+       refresh is never the same screen as the last one, across reloads and
+       sessions — pure random could repeat, and a stale session pick could
+       resurrect. Last shown lives in localStorage. */
+    let last=parseInt(document.documentElement.dataset.uv,10);
+    try{const stored=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
+      if(stored>=0&&stored<3)last=stored;}catch(e){}
+    i=(last>=0&&last<3)?(last+1+Math.floor(Math.random()*2))%3:Math.floor(Math.random()*3);
+  }
   document.documentElement.dataset.uv=i;
-  try{sessionStorage.setItem('saudimino-update-screen',String(i));}catch(e){}
+  try{sessionStorage.setItem('saudimino-update-screen',String(i));
+      localStorage.setItem('saudimino-update-screen-last',String(i));}catch(e){}
   return i;
 }
+/* While a refresh veil stays up (slow reload/boot), cycle fill ->
+   assemble -> neon so it visibly moves between the three approved
+   screens instead of sitting on one. Transform/opacity CSS only. */
+let uvCycleTimer=0;
+function startUvCycle(){
+  clearInterval(uvCycleTimer);
+  uvCycleTimer=setInterval(()=>{
+    const v=document.getElementById('appUpdateVeil');
+    if(!v||(!v.classList.contains('on')&&!document.documentElement.classList.contains('app-updating'))){
+      clearInterval(uvCycleTimer);uvCycleTimer=0;return;}
+    const cur=parseInt(document.documentElement.dataset.uv,10);
+    const next=((cur>=0&&cur<3)?cur:0)+1;
+    const i=next%3;
+    document.documentElement.dataset.uv=i;
+    try{sessionStorage.setItem('saudimino-update-screen',String(i));
+        localStorage.setItem('saudimino-update-screen-last',String(i));}catch(e){}
+  },2400);
+}
+function stopUvCycle(){clearInterval(uvCycleTimer);uvCycleTimer=0;}
 /* Pure CSS loops only. The old WAAPI controller paused/scrubbed the
    animations (updateTiming/currentTime/playbackRate) and froze them on
    the phone; nothing here touches the animation clock anymore. The
@@ -7333,7 +7364,11 @@ let appUpdateVeilMaxTimer=0;
 function showAppUpdateVeil(screen){
   /* Already up (applyAppUpdate then reloadIntoLatestApp both show it):
      keep the same screen and clock instead of re-picking/restarting. */
-  if(appUpdateVeilShown&&screen===undefined)return;
+  if(appUpdateVeilShown&&screen===undefined){
+    const cur=document.getElementById('appUpdateVeil');
+    if(cur&&(cur.classList.contains('on')||document.documentElement.classList.contains('app-updating')))return;
+    appUpdateVeilShown=false; /* stale flag, veil already lifted: re-pick */
+  }
   appUpdateVeilShown=true;
   const picked=pickUpdateScreen(screen);
   try{sessionStorage.setItem('saudimino-update-veil',String(Date.now()));}catch(e){}
@@ -7345,6 +7380,7 @@ function showAppUpdateVeil(screen){
      on the main thread and froze the first frames on iPhone. */
   document.body.classList.add('uv-on');
   v.classList.add('on');
+  startUvCycle();
   /* Hard max 8s in place too: if the reload stalls, lift the veil and
      hand the app back instead of trapping the member on this screen. */
   clearTimeout(appUpdateVeilMaxTimer);
@@ -7357,8 +7393,8 @@ function devTryUpdateScreen(i){
   showAppUpdateVeil(i>=0?i:undefined);
   const v=document.getElementById('appUpdateVeil');if(!v)return;
   clearTimeout(appUpdateTestTimer);
-  const close=()=>{clearTimeout(appUpdateTestTimer);clearTimeout(appUpdateVeilMaxTimer);appUpdateVeilShown=false;
-    try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
+  const close=()=>{clearTimeout(appUpdateTestTimer);clearTimeout(appUpdateVeilMaxTimer);appUpdateVeilShown=false;stopUvCycle();
+    try{sessionStorage.removeItem('saudimino-update-veil');sessionStorage.removeItem('saudimino-update-screen');}catch(e){}
     document.body.classList.remove('uv-on');
     v.classList.remove('on');v.removeEventListener('click',close);};
   v.addEventListener('click',close);
@@ -7367,8 +7403,8 @@ function devTryUpdateScreen(i){
 function hideAppUpdateVeil(){
   if(!appUpdateVeilShown&&!document.documentElement.classList.contains('app-updating'))return;
   /* Refresh is done: hide at once. */
-  appUpdateVeilShown=false;clearTimeout(appUpdateTestTimer);clearTimeout(appUpdateVeilMaxTimer);
-  try{sessionStorage.removeItem('saudimino-update-veil');}catch(e){}
+  appUpdateVeilShown=false;clearTimeout(appUpdateTestTimer);clearTimeout(appUpdateVeilMaxTimer);stopUvCycle();
+  try{sessionStorage.removeItem('saudimino-update-veil');sessionStorage.removeItem('saudimino-update-screen');}catch(e){}
   document.documentElement.classList.remove('app-updating');
   document.body.classList.remove('uv-on');
   const v=document.getElementById('appUpdateVeil');
@@ -7383,7 +7419,7 @@ const uvKillExpired=()=>{try{const t=+sessionStorage.getItem('saudimino-update-v
 window.addEventListener('pageshow',uvKillExpired);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)uvKillExpired();});
 if(document.documentElement.classList.contains('app-updating')){
-  appUpdateVeilShown=true;
+  appUpdateVeilShown=true;startUvCycle();
   setTimeout(hideAppUpdateVeil,8000);setTimeout(hideAppUpdateVeil,12000);
   try{
     const sp=document.getElementById('splash');if(sp)sp.remove();
