@@ -6672,9 +6672,15 @@ function loadLocalImages(){
     }
   }catch(e){}
 }
-/* Cloudflare R2 mirror (2026-12-23): new member images are copied to
-   bucket ruckus-media; app_images stays the source until serving is
-   switched after verification. */
+/* Cloudflare R2 primary for new member images (activated 2026-12-25):
+   each new image is copied to bucket ruckus-media and the copy is
+   verified (HEAD, exact byte size) before it counts as R2-served;
+   loadImage reads R2 first and falls back to app_images (Neon), which
+   is kept untouched as the safe fallback — nothing is deleted there.
+   Counters watch the free tier (10GB storage, 1M class-A writes,
+   10M class-B reads/month); they surface in /api/health. */
+const r2Stats={puts:0,putOk:0,verified:0,putFail:0,reads:0,readOk:0,bytesWritten:0,bytesRead:0,lastVerifiedAt:0,lastError:null};
+function r2Enabled(){return !!(process.env.R2_ACCESS_KEY_ID&&process.env.R2_SECRET_ACCESS_KEY&&process.env.R2_ENDPOINT);}
 async function r2Put(hash,mime,buf){
   const key=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,endpoint=process.env.R2_ENDPOINT,bucket=process.env.R2_BUCKET||'ruckus-media';
   if(!key||!secret||!endpoint)return false;
@@ -6692,10 +6698,17 @@ async function r2Put(hash,mime,buf){
     const hmac=(k,d)=>crypto.createHmac('sha256',k).update(d).digest();
     const kDate=hmac('AWS4'+secret,day),kRegion=hmac(kDate,'auto'),kService=hmac(kRegion,'s3'),kSigning=hmac(kService,'aws4_request');
     const sig=crypto.createHmac('sha256',kSigning).update(toSign).digest('hex');
+    r2Stats.puts++;
     const r=await fetch('https://'+host+path,{method:'PUT',headers:{...headers,Authorization:'AWS4-HMAC-SHA256 Credential='+key+'/'+scope+', SignedHeaders='+signed+', Signature='+sig},body:buf});
-    if(!r.ok)console.error('r2 put',r.status,(await r.text().catch(()=> '')).slice(0,200));
-    return r.ok;
-  }catch(e){console.error('r2 put',e.message);return false;}
+    if(!r.ok){r2Stats.putFail++;r2Stats.lastError='put '+r.status;console.error('r2 put',r.status,(await r.text().catch(()=> '')).slice(0,200));return false;}
+    r2Stats.putOk++;r2Stats.bytesWritten+=buf.length;
+    // Verify the copy actually landed, byte-exact, before trusting it.
+    const head=await r2Object('HEAD','img/'+hash+'.'+ext);
+    const ok=!!(head&&head.ok&&+(head.headers.get('content-length')||0)===buf.length);
+    if(ok){r2Stats.verified++;r2Stats.lastVerifiedAt=Date.now();}
+    else{r2Stats.putFail++;r2Stats.lastError='verify '+(head?head.status:'none');console.error('r2 verify failed',hash,head&&head.status);}
+    return ok;
+  }catch(e){r2Stats.putFail++;r2Stats.lastError=e.message;console.error('r2 put',e.message);return false;}
 }
 async function persistImages(){
   const pending=[...imgRegistry.entries()].filter(([,e])=>!e.persisted);
@@ -6709,7 +6722,10 @@ async function persistImages(){
     for(const [hash,e] of imgRegistry)all[hash]={mime:e.mime,data:e.buf.toString('base64')};
     await fs.promises.writeFile(IMAGES_FILE,JSON.stringify(all));
   }
-  pending.forEach(([hash,e])=>{e.persisted=true;knownImgHashes.add(hash);r2Put(hash,e.mime,e.buf);});
+  pending.forEach(([hash,e])=>{e.persisted=true;knownImgHashes.add(hash);});
+  // R2 copy + verification runs after the Neon write; a failed copy
+  // never blocks saving and serving falls back to app_images.
+  await Promise.all(pending.map(async([hash,e])=>{e.r2Verified=await r2Put(hash,e.mime,e.buf);}));
   /* Bound memory by bytes (and count): evict oldest persisted images;
      they reload lazily from app_images on the next /img request. */
   evictPersistedImages();
@@ -6764,7 +6780,8 @@ async function r2Get(hash){
       const kSigning=hmac(hmac(hmac(hmac('AWS4'+secret,day),'auto'),'s3'),'aws4_request');
       const sig=crypto.createHmac('sha256',kSigning).update(toSign).digest('hex');
       const r=await fetch('https://'+host+path,{headers:{...headers,Authorization:'AWS4-HMAC-SHA256 Credential='+key+'/'+scope+', SignedHeaders='+signed+', Signature='+sig}});
-      if(r.ok)return {mime:'image/'+ext,buf:Buffer.from(await r.arrayBuffer()),persisted:true};
+      r2Stats.reads++;
+      if(r.ok){const buf=Buffer.from(await r.arrayBuffer());r2Stats.readOk++;r2Stats.bytesRead+=buf.length;return {mime:'image/'+ext,buf,persisted:true,r2Verified:true};}
     }catch(e){}
   }
   return null;
@@ -7632,7 +7649,7 @@ async function api(req,res,url){
   }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,stage:storeBootStage,attempts:storeBootAttempts,bootMs:Date.now()-storeBootAt,error:storeLastError||null,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,neon:neonStats,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled()},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,neon:neonStats,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled(),r2:{enabled:r2Enabled(),...r2Stats}},{'Cache-Control':'no-store'});
   }
   if(route==='pixabay'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
@@ -33185,7 +33202,7 @@ function embeddedAsset(name,decode,clear){
 }
 function serveEmbeddedAsset(res,name,decode,clear,mime,extra){
   const a=embeddedAsset(name,decode,clear);
-  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=604800, immutable','Content-Length':a.length,...(extra||{})});
+  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=604800, s-maxage=604800, immutable','CDN-Cache-Control':'public, max-age=604800, immutable','Content-Length':a.length,...(extra||{})});
   if(a.buf)return res.end(a.buf);
   return fs.createReadStream(a.file).pipe(res);
 }
@@ -33201,8 +33218,8 @@ async function serveStatic(req,res,url){
     const entry=await loadImage(imgMatch[1]);
     if(!entry){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
     const etag='"'+imgMatch[1]+'"';
-    if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
-    res.writeHead(200,{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
+    if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
+    res.writeHead(200,{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
     return res.end(entry.buf);
   }
   const lvMatch=/^\/lv\/(\d{1,2})\.webp$/.exec(url.pathname);
@@ -33338,7 +33355,12 @@ async function serveStatic(req,res,url){
       const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
       // no-cache + ETag: a changed chunk is never stuck for a day just
       // because its ?v= was not bumped; unchanged chunks answer 304.
-      const h={'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache','ETag':etag,'Vary':'Accept-Encoding'};
+      // A ?v= chunk URL is version-pinned, so Cloudflare may cache it
+      // hard; the bare URL keeps no-cache+ETag so a deploy is never
+      // stuck behind a stale chunk. API/chat/login stay no-store.
+      const versioned=url.searchParams.has('v');
+      const h={'Content-Type':'application/javascript; charset=utf-8','Cache-Control':versioned?'public, max-age=31536000, s-maxage=31536000, immutable':'no-cache','ETag':etag,'Vary':'Accept-Encoding'};
+      if(versioned)h['CDN-Cache-Control']='public, max-age=31536000, immutable';
       if(req.headers['if-none-match']===etag){res.writeHead(304,h);return res.end();}
       global.__chunkCache=global.__chunkCache||{};
       let c=global.__chunkCache[file];
