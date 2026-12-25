@@ -7926,14 +7926,14 @@ function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeo
 setTimeout(()=>{const s=$('#splash');if(s){s.style.pointerEvents='none';s.style.opacity=0;setTimeout(()=>s.remove(),450);}},4000);
 /* Drake intro: lazy chunk, only when the launch flip picked it or the
    developer test button asks. Any tap skips (in the chunk), a hard
-   6s cap ends it, and a failed chunk/image load enters the app at once
+   9.5s safety cap ends it, and a failed chunk/image load enters the app at once
    — the intro can never block entry. */
 let introChunkLoading=null;
 function loadIntroChunk(){
   if(window.__rkIntroPlay)return Promise.resolve(true);
   if(introChunkLoading)return introChunkLoading;
   introChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=1';
+    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=3';
     sc.onload=()=>res(!!window.__rkIntroPlay);
     sc.onerror=()=>{introChunkLoading=null;res(false);};
     document.head.appendChild(sc);
@@ -7946,7 +7946,7 @@ function playDrakeIntro(done){
     const sp=document.getElementById('splash');if(sp)sp.remove();const ri=document.getElementById('ri-ruckusIntro');if(ri)ri.remove();
     document.documentElement.classList.remove('intro-drake');
     if(typeof done==='function')done();};
-  const cap=setTimeout(finish,6000);
+  const cap=setTimeout(finish,9500);
   loadIntroChunk().then(ok=>{
     if(finished)return;
     if(!ok||!window.__rkIntroPlay){finish();return;}
