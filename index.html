@@ -2848,7 +2848,7 @@ html[data-appearance="light"] .am-sub,html[data-appearance="light"] .am-self,htm
 .pcard-avatar{position:absolute;top:-34px;left:50%;transform:translateX(-50%);z-index:5;line-height:0}
 .pcard-avatar .avatar{border:3px solid #fff;box-shadow:0 8px 24px #0005}
 .pcard-avatar .avatar:has(.plus-frame-art,.avatar-frame-img){border-color:transparent}
-.pcard-avatar .online-dot{width:12px;height:12px;left:5px;right:auto;bottom:5px;border:2px solid #fff;z-index:2}
+.pcard-avatar .online-dot{width:12px;height:12px;left:5px;right:auto;bottom:16px;border:2px solid #fff;z-index:4}
 .pcard-flag{position:absolute;top:10px;left:12px;font-size:calc(16px*var(--fs,1));color:#9aa0b4;padding:4px}
 .pcard-close{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:50%;background:#eef1f8;color:#555;font-size:calc(16px*var(--fs,1))}
 .pcard-name{font-size:calc(16px*var(--fs,1));line-height:1.45;word-break:break-word}
@@ -3589,6 +3589,20 @@ button:active{transform:scale(.97)}
 #loadBar.done{width:100%}
 #installBar{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));inset-inline:12px;max-width:456px;margin:0 auto;z-index:240;background:linear-gradient(135deg,#241a52,#171233);border:1px solid #2ea6ff66;border-radius:8px;padding:11px 13px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px #000a}
 #installBar img{width:42px;height:42px;border-radius:8px;flex:none}
+.sheet.install-prompt-sheet{background:#fff;color:#171233;border-radius:20px 20px 0 0;padding:10px 20px calc(18px + env(safe-area-inset-bottom));text-align:start}
+.ip-grab{width:44px;height:5px;border-radius:3px;background:#d7d7e0;margin:2px auto 14px}
+.ip-head{display:flex;align-items:flex-start;gap:14px}
+.ip-logo{width:58px;height:58px;border-radius:14px;flex:none}
+.ip-title{font-size:24px;font-weight:900;line-height:1.25}
+.ip-sub{color:#6b7280;font-size:16px;margin-top:2px}
+.ip-x{margin-inline-start:auto;width:34px;height:34px;border-radius:50%;border:0;background:#f1f1f5;color:#555;font-size:17px;cursor:pointer;flex:none}
+.ip-body{font-size:17px;line-height:1.7;margin:18px 2px}
+.ip-step{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:650;margin:14px 2px}
+.ip-num{width:34px;height:34px;border-radius:50%;background:#efe9ff;color:#7c3aed;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.ip-main{width:100%;border:0;border-radius:14px;background:#7c3aed;color:#fff;font-size:18px;font-weight:900;padding:16px;cursor:pointer;margin-top:14px}
+.ip-alt{color:#6b7280;text-align:center;font-size:15px;margin:14px 0 4px}
+.ip-later{width:100%;border:0;background:none;color:#9ca3af;font-size:16px;font-weight:700;padding:12px;cursor:pointer}
+
 .skel{border-radius:8px;background:linear-gradient(100deg,#211850 40%,#2c2066 50%,#211850 60%);background-size:200% 100%;animation:skel 1.2s infinite}
 @keyframes skel{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}.skel{animation:none}}
@@ -6913,8 +6927,38 @@ document.addEventListener('visibilitychange',()=>{
 });
 setInterval(()=>{if(document.visibilityState==='visible')checkForAppUpdate(false);},60000);
 checkForAppUpdate(true);
+
+/* Install prompt sheet (preview approved for a developer test only):
+   INSTALL_PROMPT_ENABLED stays false, so members never see it until
+   the owner turns it on. The dev-settings test buttons call
+   showInstallPrompt('ios'|'android') directly. */
+const INSTALL_PROMPT_ENABLED=false;
+function showInstallPrompt(platform){
+  const ios=platform==='ios';
+  const steps=ios?`
+    <div class="ip-step"><span class="ip-num">1</span><span>${L('اضغط زر المشاركة أسفل سفاري','Tap the Share button at the bottom of Safari','Toca Compartir en Safari')}</span></div>
+    <div class="ip-step"><span class="ip-num">2</span><span>${L('اختر «إضافة إلى الشاشة الرئيسية»','Choose “Add to Home Screen”','Elige «Añadir a pantalla de inicio»')}</span></div>
+    <div class="ip-step"><span class="ip-num">3</span><span>${L('اضغط «إضافة»','Tap “Add”','Toca «Añadir»')}</span></div>
+    <button type="button" class="ip-main" onclick="closeSheet()">${L('تمام، فهمت','Got it','Entendido')}</button>`
+  :`<p class="ip-body">${L('افتحه مثل أي تطبيق، بسرعة وبإشعاراته.','Open it like any app, fast and with its notifications.','Ábrelo como cualquier app, rápido y con notificaciones.')}</p>
+    <button type="button" class="ip-main" onclick="installAppFromPrompt()">${L('تثبيت التطبيق','Install the app','Instalar la app')}</button>
+    <p class="ip-alt">${L('أو من قائمة المتصفح ثم «تثبيت التطبيق»','Or from the browser menu, then “Install app”','O desde el menú del navegador, «Instalar app»')}</p>`;
+  openSheet(`<div class="ip-grab"></div>
+   <div class="ip-head"><img class="ip-logo" src="/icon-192.png" alt="">
+    <div><div class="ip-title">${L('ثبّت Ruckus','Install Ruckus','Instala Ruckus')}</div>
+    <div class="ip-sub">${L('على شاشتك الرئيسية','On your home screen','En tu pantalla de inicio')}</div></div>
+    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
+   ${steps}
+   <button type="button" class="ip-later" onclick="closeSheet()">${L('لاحقًا','Later','Más tarde')}</button>`,'install-prompt-sheet');
+}
+async function installAppFromPrompt(){
+  if(!deferredInstall){toast(L('من قائمة المتصفح اختر «تثبيت التطبيق»','From the browser menu choose “Install app”'));return;}
+  closeSheet();deferredInstall.prompt();
+  try{await deferredInstall.userChoice;}catch(_){}deferredInstall=null;
+}
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();deferredInstall=e;
+  if(!INSTALL_PROMPT_ENABLED)return; /* members: off until owner enables */
   try{if(Date.now()-(+localStorage.getItem('installDismissedAt')||0)<14*864e5)return;}catch(_){}
   const bar=document.getElementById('installBar');if(!bar)return;
   bar.innerHTML=`<img src="/icon-192.png" alt=""><span class="grow"><b style="font-size:calc(13px*var(--fs,1))">${L('ثبّت Ruckus كتطبيق','Install Ruckus as an app')}</b><br><span class="muted">${L('أيقونة على شاشتك وفتح أسرع بملء الشاشة','Home-screen icon and faster full-screen opening')}</span></span>
@@ -7987,11 +8031,11 @@ function topbar(){
   <button class="icon-btn search-plain-btn" title="${L('تغيير الثيم','Change theme')}" aria-label="${L('تغيير الثيم','Change theme')}" onclick="openThemePicker()" style="color:#ec4899">${plainIcon('palette',26)}</button>
   <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');requestAnimationFrame(()=>{sh.scrollTop=0;});}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');requestAnimationFrame(()=>{sh.scrollTop=0;});}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
   try{pixabayCb=null;}catch(e){}closeSheet();if(back)back();}
-function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet');}$('#sheetWrap').classList.remove('open');}
+function closeSheet(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet');}$('#sheetWrap').classList.remove('open');}
 
 /* Translation (chat messages + posts) between Arabic / English /
    Spanish: long-press a message or use the post menu, pick a target
@@ -17318,7 +17362,7 @@ function openPendingMessageMenu(clientId){
   ${m.failed?`<button class="sheet-item" onclick="closeSheet();retryPending('${clientId}')">${L('إعادة المحاولة','Retry')}</button>`:''}
   <button class="sheet-item" onclick="closeSheet();discardPending('${clientId}')">${L('حذف الرسالة','Delete message')}</button>
   </div>
-  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
+  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet','install-prompt-sheet');
 }
 function editChatMessage(mId){
   const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;if(!m)return;
@@ -17365,7 +17409,7 @@ function messageActions(mId,mine,roomId,cid){
   ${canKick?`<button class="sheet-item" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"\\'")}')">${'Remove from chat'}</button>`:''}
   ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${L('إبلاغ عن الرسالة','Report message')}</button>`:''}
   </div>
-  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
+  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet','install-prompt-sheet');
 }
 /* Message reactions (idea 10): long-press shows a quick emoji bar over
    the white message menu; reactions sit as capsules under the bubble
@@ -23752,7 +23796,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=17';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=18';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
