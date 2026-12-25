@@ -2427,6 +2427,7 @@ a{color:var(--accent)}
 .store-fav.on{color:#ff4d94}
 .store-card-name{font-size:calc(17px*var(--fs,1));margin-top:12px}
 .store-card-kind{display:none}
+.store-card-creator{color:var(--at-muted,#9d94d8);font-size:calc(12px*var(--fs,1));font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .store-price-row{margin-top:12px}
 .store-buy-full{width:100%;border:0;border-radius:8px;background:#ff4d94;color:#1e0014;font-weight:900;font-size:calc(16px*var(--fs,1));padding:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
 .store-buy-full s{opacity:.55;font-size:calc(13px*var(--fs,1))}
@@ -2850,7 +2851,8 @@ html[data-appearance="light"] .am-sub,html[data-appearance="light"] .am-self,htm
 .pcard-avatar{position:absolute;top:-34px;left:50%;transform:translateX(-50%);z-index:5;line-height:0}
 .pcard-avatar .avatar{border:3px solid #fff;box-shadow:0 8px 24px #0005}
 .pcard-avatar .avatar:has(.plus-frame-art,.avatar-frame-img){border-color:transparent}
-.pcard-avatar .online-dot{width:12px;height:12px;left:5px;right:auto;bottom:16px;border:2px solid #fff;z-index:4}
+/* Dot center sits exactly on the 68px avatar's edge (45deg): left/bottom 4px */
+.pcard-avatar .online-dot{width:12px;height:12px;left:4px;right:auto;bottom:4px;border:2px solid #fff;z-index:4}
 .pcard-flag{position:absolute;top:10px;left:12px;font-size:calc(16px*var(--fs,1));color:#9aa0b4;padding:4px}
 .pcard-close{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:50%;background:#eef1f8;color:#555;font-size:calc(16px*var(--fs,1))}
 .pcard-name{font-size:calc(16px*var(--fs,1));line-height:1.45;word-break:break-word}
@@ -23718,7 +23720,7 @@ let __storeChunkPromise=null;
 function loadStoreChunk(){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
   if(!__storeChunkPromise)__storeChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/store.js?v=3';
+    const s=document.createElement('script');s.src='/chunk/store.js?v=4';
     s.onload=()=>{if(window.__storeChunk)resolve(window.__storeChunk);else{__storeChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__storeChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __storeChunkPromise;
