@@ -37,6 +37,46 @@ function __rkIntroRun(done){
   const poseYes = $("ri-poseYes");
   const progressFill = $("ri-progressFill");
   const btnSkip = $("ri-btnSkip");
+  /* Synthesized sound effects (WebAudio, no files): error buzz when the
+     red X stamps Amino (t=820), success ding when Ruckus is chosen
+     (t=1860). Autoplay may be blocked: a small sound button then
+     enables audio without cancelling tap-to-skip elsewhere. */
+  let audioCtx=null, soundBtn=null, buzzed=false, dinged=false;
+  function ensureAudio(){
+    try{
+      if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audioCtx=new AC();}
+      if(audioCtx.state==='suspended')audioCtx.resume();
+      return audioCtx;
+    }catch(e){return null;}
+  }
+  function tone(type,f0,f1,at,dur,vol){
+    const ctx=audioCtx;if(!ctx||ctx.state!=='running')return;
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,ctx.currentTime+at);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40,f1),ctx.currentTime+at+dur);
+    g.gain.setValueAtTime(0.0001,ctx.currentTime+at);
+    g.gain.exponentialRampToValueAtTime(vol,ctx.currentTime+at+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+at+dur);
+    o.connect(g);g.connect(ctx.destination);
+    o.start(ctx.currentTime+at);o.stop(ctx.currentTime+at+dur+0.05);
+  }
+  function playBuzz(){tone('square',196,98,0,0.32,0.06);tone('sawtooth',147,73,0.02,0.3,0.04);}
+  function playDing(){tone('sine',659,659,0,0.22,0.09);tone('sine',988,988,0.13,0.34,0.09);tone('triangle',1319,1319,0.13,0.3,0.05);}
+  function maybeSoundButton(){
+    const ctx=ensureAudio();
+    setTimeout(()=>{
+      if(finished||soundBtn)return;
+      if(ctx&&ctx.state==='running')return;
+      soundBtn=document.createElement('button');
+      soundBtn.type='button';soundBtn.textContent='الصوت';
+      soundBtn.setAttribute('aria-label','تفعيل الصوت');
+      soundBtn.style.cssText='position:fixed;top:max(14px,env(safe-area-inset-top));inset-inline-start:14px;z-index:30;border:1px solid rgba(255,255,255,.18);background:rgba(18,12,42,.46);backdrop-filter:blur(12px);color:rgba(255,255,255,.92);font-family:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer';
+      soundBtn.addEventListener('pointerdown',(e)=>{e.stopPropagation();});
+      soundBtn.addEventListener('click',(e)=>{e.stopPropagation();const c=ensureAudio();if(c&&c.state==='running'&&soundBtn){soundBtn.remove();soundBtn=null;}});
+      root.appendChild(soundBtn);
+    },350);
+  }
+
 
   const DOTS = [];
   const DOT_COUNT = 12;
@@ -345,6 +385,8 @@ function __rkIntroRun(done){
     if (paused) return;
     currentMs = (now - startTime) / TIME_SCALE;
     render(currentMs);
+    if(!buzzed&&currentMs>=820){buzzed=true;playBuzz();}
+    if(!dinged&&currentMs>=1860){dinged=true;playDing();}
     if (currentMs >= COMPLETE_AT) fireComplete();
     if (currentMs < DURATION) {
       rafId = requestAnimationFrame(tick);
@@ -364,6 +406,7 @@ function __rkIntroRun(done){
     finished = false;
     currentMs = 0;
     render(0);
+    buzzed=false;dinged=false;maybeSoundButton();
     startTime = performance.now();
     rafId = requestAnimationFrame(tick);
   }
