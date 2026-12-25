@@ -13345,16 +13345,539 @@ function betaPage(){
   +'document.getElementById("bForm").addEventListener("submit",async function(e){e.preventDefault();var m=document.getElementById("bMsg").value.trim(),err=document.getElementById("bErr"),btn=document.getElementById("bBtn");err.style.display="none";btn.disabled=true;btn.textContent="جارٍ الإرسال…";try{var r=await fetch("/api/beta/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,rating:rating})});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||"تعذر الإرسال");document.getElementById("bForm").style.display="none";document.getElementById("bDone").style.display="block";}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال رأيي";}});</'+'script>');
 }
 function appPage(){
-  const caps=['اكتشف مجتمعك','أنشئ مجتمعك','العب مع أصدقائك','ميّز حسابك'];
-  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>تثبيت Ruckus — تطبيق منتديات ومجتمعات عربية</title><meta name="description" content="ثبّت Ruckus على جوالك: تطبيق منتديات ومجتمعات عربية ودردشة مستقل (Arabic Community) بتجربة شبيهة بأمينو وAnarchy وDucks وكيودو."><meta name="keywords" content="Ruckus, منتديات ومجتمعات عربية, Community, أمينو, Amino, Anarchy, Ducks, كيودو"><link rel="canonical" href="https://ruckusar.site/app"><meta property="og:type" content="website"><meta property="og:title" content="تثبيت Ruckus — منتديات ومجتمعات عربية"><meta property="og:description" content="ثبّت تطبيق Ruckus للمجتمعات والدردشة على الآيفون أو الأندرويد."><meta property="og:url" content="https://ruckusar.site/app"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png?v=2"><meta name="apple-mobile-web-app-capable" content="yes">'
-  +'<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">'
-  +'<style>*{box-sizing:border-box;margin:0}body{background:#1d4ed8;color:#fff;font-family:Tajawal,sans-serif;line-height:1.6}main{max-width:440px;margin:auto;padding:32px 16px 0;text-align:center}.logo{width:110px;height:110px;object-fit:cover;clip-path:inset(8% round 8px);transform:rotate(-4deg)}h1{font-size:36px;font-weight:900;margin-top:6px}p{font-size:18px;font-weight:700}.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:16px;border-radius:8px;font:900 20px Tajawal,sans-serif;text-decoration:none;cursor:pointer;border:2px solid #fff}.ios{background:#fff;color:#1d4ed8}.android{background:transparent;color:#fff}.sheet{background:#fff;border-radius:8px 8px 0 0;margin:28px -16px 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{background:#eef2ff;border-radius:8px;overflow:hidden}figcaption{font-weight:900;font-size:16px;color:#1d4ed8;padding:10px 6px}figure img{width:100%;display:block}</style></head><body><main>'
-  +'<img class="logo" src="/icon-192.png?v=2" alt="Ruckus"><h1>Ruckus</h1><p>ثبّت التطبيق على جوالك</p>'
-  +'<a class="btn ios" href="/app/ios"><span style="font-size:26px">&#63743;</span> للآيفون</a>'
-  +'<a class="btn android" href="/app/android"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 00-.66-.38l-1.86 3.22a11.6 11.6 0 00-9.84 0L5.22 5.92a.38.38 0 00-.66.38L6.4 9.48A10.8 10.8 0 00.5 18h23a10.8 10.8 0 00-5.9-8.52zM7 15.25a1.25 1.25 0 111.25-1.25A1.25 1.25 0 017 15.25zm10 0a1.25 1.25 0 111.25-1.25A1.25 1.25 0 0117 15.25z"/></svg> للأندرويد</a>'
-  +'<div class="sheet"><div class="grid">'+caps.map((c,i)=>'<figure><figcaption>'+c+'</figcaption><img src="/preview-'+(i+1)+'.jpg?v=2" alt="'+c+'"></figure>').join('')+'</div></div></main>'
-  +'<script>let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e});if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script>'+CF_BEACON+PH_SNIPPET+'</body></html>';
+  return APP_PAGE_HTML.replace('</body>',CF_BEACON+PH_SNIPPET+'</body>');
 }
+const APP_PAGE_HTML=String.raw`<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تثبيت Ruckus — تطبيق منتديات ومجتمعات عربية</title>
+<meta name="description" content="ثبّت Ruckus على جوالك: تطبيق منتديات ومجتمعات عربية ودردشة مستقل (Arabic Community) بتجربة شبيهة بأمينو وAnarchy وDucks وكيودو.">
+<meta name="keywords" content="Ruckus, منتديات ومجتمعات عربية, Community, أمينو, Amino, Anarchy, Ducks, كيودو">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#120d2e">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ruckusar.site/app">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ruckus">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="تثبيت Ruckus — منتديات ومجتمعات عربية">
+<meta property="og:description" content="ثبّت تطبيق Ruckus للمجتمعات والدردشة على الآيفون أو الأندرويد.">
+<meta property="og:url" content="https://ruckusar.site/app">
+<meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">
+<meta property="og:image:alt" content="أيقونة تطبيق Ruckus">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="تثبيت Ruckus — منتديات ومجتمعات عربية">
+<meta name="twitter:description" content="ثبّت تطبيق Ruckus للمجتمعات والدردشة على الآيفون أو الأندرويد.">
+<meta name="twitter:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/icon-192.png?v=2">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ruckus">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0820;
+  --bg-2:#120d2e;
+  --surface:rgba(255,255,255,.045);
+  --surface-2:rgba(255,255,255,.07);
+  --line:rgba(196,181,253,.16);
+  --line-strong:rgba(196,181,253,.32);
+  --text:#f4f1ff;
+  --muted:#b9b3e6;
+  --violet:#7c5cff;
+  --violet-2:#a855f7;
+  --blue:#5b7cfa;
+  --yellow:#ffd43b;
+  --radius:22px;
+  --max:1160px;
+  --font:"IBM Plex Sans Arabic","Tajawal","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:var(--font);
+  color:var(--text);
+  background:var(--bg);
+  line-height:1.7;
+  overflow-x:clip;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block}
+a{color:inherit}
+button{font:inherit}
+.skip{
+  position:absolute;inset-inline-start:16px;top:-60px;z-index:20;
+  background:#fff;color:#120d2e;padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none;
+}
+.skip:focus{top:12px}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px;border-radius:8px}
+
+/* ambient background */
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.bg::before,.bg::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.bg::before{width:620px;height:620px;top:-220px;inset-inline-end:-160px;background:radial-gradient(circle,#6d3df5 0%,rgba(109,61,245,0) 70%)}
+.bg::after{width:560px;height:560px;bottom:-200px;inset-inline-start:-180px;background:radial-gradient(circle,#2f5bff 0%,rgba(47,91,255,0) 70%)}
+.bg .grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%);
+}
+
+.wrap{width:min(100% - 32px,var(--max));margin-inline:auto}
+
+/* header */
+.site-header{padding-top:max(14px,env(safe-area-inset-top))}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:20px;letter-spacing:.2px}
+.brand .icon{width:38px;height:38px;border-radius:11px}
+.nav-links{display:flex;align-items:center;gap:6px}
+.nav-links a{text-decoration:none;color:var(--muted);font-weight:500;font-size:15px;padding:8px 12px;border-radius:10px}
+.nav-links a:hover{color:#fff;background:var(--surface-2)}
+.nav-cta{
+  text-decoration:none;font-weight:600;font-size:15px;
+  padding:9px 16px;border-radius:12px;
+  background:linear-gradient(135deg,#7c5cff,#5b36de);
+  box-shadow:0 8px 24px -10px rgba(124,92,255,.9), inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+/* icon crop: the PNG has an opaque near-white margin */
+.icon{position:relative;overflow:hidden;flex:none;background:#3f63ea;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.07)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:40px;padding:56px 0 40px}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 14px;border-radius:999px;
+  background:rgba(124,92,255,.14);border:1px solid var(--line-strong);
+  color:#ddd6fe;font-size:14px;font-weight:600;
+}
+.eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 12px var(--yellow)}
+.hero-brand{display:flex;align-items:center;gap:18px;margin:22px 0 6px}
+.hero-brand .icon{width:92px;height:92px;border-radius:26px;box-shadow:0 18px 40px -14px rgba(91,54,222,.9),0 0 0 1px rgba(255,255,255,.14)}
+h1{margin:0;font-size:clamp(48px,7vw,76px);line-height:1.05;font-weight:700;letter-spacing:-.5px;
+  background:linear-gradient(180deg,#fff 30%,#cfc6ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{margin:10px 0 0;font-size:clamp(22px,3vw,30px);font-weight:700;color:#fff}
+.lead{margin:14px 0 0;max-width:34em;color:var(--muted);font-size:17px}
+.actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  min-height:62px;padding:12px 26px;border-radius:18px;
+  text-decoration:none;font-weight:700;font-size:19px;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease;
+  flex:1 1 210px;max-width:280px;
+}
+.btn svg{width:28px;height:28px;flex:none}
+.btn .lbl{display:flex;flex-direction:column;line-height:1.25;text-align:start}
+.btn .lbl small{font-size:12.5px;font-weight:500;opacity:.75}
+.btn-ios{background:#fff;color:#120d2e;box-shadow:0 16px 36px -16px rgba(255,255,255,.55), inset 0 -2px 0 rgba(18,13,46,.08)}
+.btn-ios:hover{transform:translateY(-2px);box-shadow:0 22px 44px -16px rgba(255,255,255,.6)}
+.btn-android{background:linear-gradient(135deg,rgba(124,92,255,.28),rgba(91,54,222,.18));color:#fff;border:1.5px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.btn-android:hover{transform:translateY(-2px);border-color:#c4b5fd;background:linear-gradient(135deg,rgba(124,92,255,.42),rgba(91,54,222,.28))}
+.btn:active{transform:translateY(0)}
+.trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 0;padding:0;list-style:none;color:var(--muted);font-size:14.5px}
+.trust li{display:inline-flex;align-items:center;gap:7px}
+.trust svg{width:16px;height:16px;color:#a78bfa}
+
+/* hero showcase */
+.showcase{position:relative;display:flex;justify-content:center;align-items:center;min-height:520px;isolation:isolate}
+.showcase::before{content:"";position:absolute;width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(124,92,255,.45),rgba(124,92,255,0) 68%);z-index:-1;filter:blur(10px)}
+.poster{
+  position:relative;margin:0;border-radius:26px;overflow:hidden;
+  background:#5b36de;
+  box-shadow:0 30px 60px -24px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.14);
+}
+.poster img{width:100%;height:auto}
+.poster-main{width:min(78%,300px);transform:rotate(-3deg);z-index:2}
+.poster-side{position:absolute;width:min(58%,230px);z-index:1;opacity:.92;filter:saturate(.95) brightness(.9)}
+.poster-side.s1{inset-inline-start:0;transform:rotate(7deg) translateY(26px)}
+.poster-side.s2{inset-inline-end:0;transform:rotate(-8deg) translateY(40px)}
+
+/* sections */
+.section{padding:56px 0}
+.section-head{text-align:center;max-width:640px;margin:0 auto 34px}
+.kicker{display:inline-block;color:#c4b5fd;font-weight:600;font-size:14px;letter-spacing:.3px;margin-bottom:6px}
+h2{margin:0;font-size:clamp(26px,3.4vw,38px);line-height:1.3;font-weight:700}
+.section-head p{margin:10px 0 0;color:var(--muted);font-size:16.5px}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;list-style:none;margin:0;padding:0}
+.shot{display:flex;flex-direction:column;gap:14px}
+.phone{
+  position:relative;display:block;width:100%;padding:0;border:0;cursor:zoom-in;
+  border-radius:30px;overflow:hidden;background:#1a1240;
+  box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 0 6px rgba(255,255,255,.035),0 26px 50px -26px rgba(0,0,0,.85);
+  transition:transform .25s ease,box-shadow .25s ease;
+}
+.phone img{width:100%;height:auto;aspect-ratio:646/1400}
+.phone:hover{transform:translateY(-6px);box-shadow:0 0 0 1px rgba(196,181,253,.5),0 0 0 6px rgba(124,92,255,.14),0 34px 60px -26px rgba(91,54,222,.8)}
+.cap{text-align:center}
+.cap h3{margin:0;font-size:19px;font-weight:700}
+.cap p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
+.cap .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;margin-bottom:8px;font-size:13px;font-weight:700;color:#1a1240;background:var(--yellow)}
+
+/* features */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0}
+.feature{
+  padding:22px;border-radius:var(--radius);
+  background:linear-gradient(180deg,var(--surface-2),var(--surface));
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+.feature .fi{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;margin-bottom:14px;background:linear-gradient(135deg,rgba(124,92,255,.35),rgba(47,91,255,.25));border:1px solid var(--line-strong);color:#e9e4ff}
+.feature .fi svg{width:24px;height:24px}
+.feature h3{margin:0 0 6px;font-size:18px;font-weight:700}
+.feature p{margin:0;color:var(--muted);font-size:15px}
+
+/* install steps */
+.steps-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.steps{
+  padding:24px;border-radius:var(--radius);
+  background:linear-gradient(180deg,var(--surface-2),var(--surface));
+  border:1px solid var(--line);
+}
+.steps header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.steps header svg{width:28px;height:28px}
+.steps h3{margin:0;font-size:20px;font-weight:700}
+.steps ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;color:#dcd7f7}
+.steps li::before{content:counter(s);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(124,92,255,.25);border:1px solid var(--line-strong);font-weight:700;font-size:14px;color:#fff;margin-top:2px}
+.steps .more{display:inline-flex;align-items:center;gap:6px;margin-top:16px;color:#c4b5fd;font-weight:600;text-decoration:none}
+.steps .more:hover{color:#fff}
+.steps .more svg{width:16px;height:16px}
+
+/* cta band */
+.band{
+  margin:20px 0 10px;padding:36px 28px;border-radius:28px;text-align:center;
+  background:linear-gradient(135deg,#4b2bd1 0%,#6d3df5 50%,#3b5bdb 100%);
+  box-shadow:0 30px 70px -30px rgba(109,61,245,.9), inset 0 1px 0 rgba(255,255,255,.2);
+  position:relative;overflow:hidden;
+}
+.band::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,rgba(255,212,59,.22),transparent 40%);pointer-events:none}
+.band h2,.band p,.band .actions{position:relative;z-index:1}
+.band p{margin:8px auto 0;color:#ece8ff;max-width:36em}
+.band .actions{justify-content:center}
+.band .btn{flex:0 1 auto;max-width:100%;white-space:nowrap}
+
+/* footer */
+.site-footer{margin-top:56px;border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area-inset-bottom))}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.foot .brand{font-size:18px}
+.foot .brand .icon{width:32px;height:32px;border-radius:9px}
+.foot nav ul{display:flex;flex-wrap:wrap;gap:4px 6px;list-style:none;margin:0;padding:0}
+.foot nav a{display:inline-block;text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:9px;font-size:15px}
+.foot nav a:hover{color:#fff;background:var(--surface-2)}
+.copy{width:100%;margin:6px 0 0;color:#8f89bf;font-size:13.5px;text-align:center}
+
+/* lightbox */
+dialog.lb{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100%;height:100%;color:#fff}
+dialog.lb::backdrop{background:rgba(6,4,18,.86);backdrop-filter:blur(8px)}
+.lb-inner{display:grid;place-items:center;width:100%;height:100%;padding:56px 16px 24px}
+.lb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-height:100%}
+.lb img{max-height:calc(100vh - 130px);width:auto;max-width:min(92vw,420px);border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.15)}
+.lb figcaption{font-weight:700;font-size:17px}
+.lb-close{position:fixed;top:14px;inset-inline-start:14px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer}
+.lb-close svg{width:22px;height:22px}
+.lb-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid var(--line-strong);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer}
+.lb-nav svg{width:22px;height:22px}
+.lb-prev{inset-inline-start:14px}
+.lb-next{inset-inline-end:14px}
+
+@media (min-width:981px) and (max-width:1180px){
+  .poster-side{width:min(50%,200px)}
+  .poster-side.s1{inset-inline-start:3%}
+  .poster-side.s2{inset-inline-end:3%}
+}
+@media (max-width:980px){
+  .poster-side.s1{inset-inline-start:6%}
+  .poster-side.s2{inset-inline-end:6%}
+  .hero{grid-template-columns:1fr;gap:28px;padding-top:36px;text-align:center}
+  .hero-copy{display:flex;flex-direction:column;align-items:center}
+  .hero-brand{flex-direction:column;gap:12px}
+  .lead{margin-inline:auto}
+  .actions{justify-content:center;width:100%}
+  .trust{justify-content:center}
+  .showcase{min-height:460px}
+  .gallery{grid-template-columns:repeat(2,1fr);gap:26px 18px;max-width:620px;margin-inline:auto}
+  .features{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .wrap{width:min(100% - 28px,var(--max))}
+  .nav-links a:not(.nav-cta){display:none}
+  .hero{padding-top:22px}
+  .hero-brand .icon{width:84px;height:84px;border-radius:24px}
+  .btn{max-width:none;flex-basis:100%}
+  .showcase{min-height:0;padding:10px 0 0}
+  .poster-main{width:min(72%,270px)}
+  .poster-side{width:min(40%,156px)}
+  .poster-side.s1{inset-inline-start:2%}
+  .poster-side.s2{inset-inline-end:2%}
+  .section{padding:44px 0}
+  .features,.steps-wrap{grid-template-columns:1fr}
+  .gallery{gap:22px 12px}
+  .phone{border-radius:22px}
+  .cap h3{font-size:17px}
+  .cap p{font-size:13.5px}
+  .band{padding:30px 18px;border-radius:24px}
+  .foot{justify-content:center;text-align:center}
+  .foot nav ul{justify-content:center}
+  .lb-nav{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<div class="bg" aria-hidden="true"><div class="grid"></div></div>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="Ruckus — الصفحة الرئيسية">
+      <span class="icon"><img src="/icon-192.png?v=2" alt="" width="192" height="192" decoding="async"></span>
+      <span>Ruckus</span>
+    </a>
+    <nav class="nav-links" aria-label="روابط الموقع">
+      <a href="#previews">لقطات من التطبيق</a>
+      <a href="#features">المميزات</a>
+      <a class="nav-cta" href="/">افتح التطبيق</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="wrap hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="dot" aria-hidden="true"></span> تطبيق منتديات ومجتمعات عربية</span>
+      <div class="hero-brand">
+        <span class="icon"><img src="/icon-192.png?v=2" alt="أيقونة Ruckus" width="192" height="192" decoding="async"></span>
+        <h1 id="hero-title">Ruckus</h1>
+      </div>
+      <p class="tagline">ثبّت التطبيق على جوالك</p>
+      <p class="lead">تطبيق مجتمعات يصنعها الأعضاء بأنفسهم: أنشئ مجتمعك أو انضم لمجتمعات حول اهتماماتك، مع منشورات وويكي وغرف دردشة وألعاب مع أصدقائك.</p>
+
+      <div class="actions">
+        <a class="btn btn-ios" href="/app/ios" aria-label="تثبيت Ruckus على الآيفون">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16.37 12.78c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.79 1.3 10.34.86 1.25 1.89 2.65 3.24 2.6 1.3-.05 1.79-.84 3.36-.84 1.57 0 2.01.84 3.39.81 1.4-.02 2.29-1.27 3.14-2.53.99-1.45 1.4-2.85 1.42-2.92-.03-.01-2.72-1.04-2.74-4.13zM13.8 5.2c.72-.87 1.2-2.08 1.07-3.28-1.03.04-2.28.69-3.02 1.55-.66.77-1.24 2-1.08 3.18 1.15.09 2.32-.58 3.03-1.45z"/></svg>
+          <span class="lbl"><small>طريقة التثبيت على</small>للآيفون</span>
+        </a>
+        <a class="btn btn-android" href="/app/android" aria-label="تثبيت Ruckus على الأندرويد">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.6 11.6 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 .5 18h23a10.8 10.8 0 0 0-5.9-8.52zM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25z"/></svg>
+          <span class="lbl"><small>طريقة التثبيت على</small>للأندرويد</span>
+        </a>
+      </div>
+
+      <ul class="trust">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> يعمل من المتصفح</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> يُثبّت على الشاشة الرئيسية</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> عربي وإنجليزي وإسباني</li>
+      </ul>
+    </div>
+
+    <div class="showcase" aria-hidden="true">
+      <figure class="poster poster-side s1"><img src="/preview-3.jpg?v=2" alt="" width="646" height="1400" decoding="async"></figure>
+      <figure class="poster poster-side s2"><img src="/preview-4.jpg?v=2" alt="" width="646" height="1400" decoding="async"></figure>
+      <figure class="poster poster-main"><img src="/preview-1.jpg?v=2" alt="" width="646" height="1400" decoding="async" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <section class="wrap section" id="previews" aria-labelledby="previews-title">
+    <div class="section-head">
+      <span class="kicker">لقطات من التطبيق</span>
+      <h2 id="previews-title">شوف Ruckus من الداخل</h2>
+      <p>اضغط على أي لقطة لعرضها بحجم أكبر.</p>
+    </div>
+    <ul class="gallery">
+      <li class="shot">
+        <button class="phone" type="button" data-index="0" aria-label="عرض لقطة: اكتشف مجتمعك">
+          <img src="/preview-1.jpg?v=2" alt="لقطة من Ruckus: اكتشف مجتمعك — كل اهتماماتك في مكان واحد" width="646" height="1400" loading="lazy" decoding="async">
+        </button>
+        <div class="cap"><span class="num" aria-hidden="true">1</span><h3>اكتشف مجتمعك</h3><p>كل اهتماماتك في مكان واحد</p></div>
+      </li>
+      <li class="shot">
+        <button class="phone" type="button" data-index="1" aria-label="عرض لقطة: أنشئ مجتمعك">
+          <img src="/preview-2.jpg?v=2" alt="لقطة من Ruckus: أنشئ مجتمعك — واجمع من يشاركك اهتماماتك" width="646" height="1400" loading="lazy" decoding="async">
+        </button>
+        <div class="cap"><span class="num" aria-hidden="true">2</span><h3>أنشئ مجتمعك</h3><p>واجمع من يشاركك اهتماماتك</p></div>
+      </li>
+      <li class="shot">
+        <button class="phone" type="button" data-index="2" aria-label="عرض لقطة: العب مع أصدقائك">
+          <img src="/preview-3.jpg?v=2" alt="لقطة من Ruckus: العب مع أصدقائك — داما، نرد، إكس أو والمزيد" width="646" height="1400" loading="lazy" decoding="async">
+        </button>
+        <div class="cap"><span class="num" aria-hidden="true">3</span><h3>العب مع أصدقائك</h3><p>داما، نرد، إكس أو والمزيد</p></div>
+      </li>
+      <li class="shot">
+        <button class="phone" type="button" data-index="3" aria-label="عرض لقطة: ميّز حسابك">
+          <img src="/preview-4.jpg?v=2" alt="لقطة من Ruckus: ميّز حسابك — إطارات أفتار متنوعة" width="646" height="1400" loading="lazy" decoding="async">
+        </button>
+        <div class="cap"><span class="num" aria-hidden="true">4</span><h3>ميّز حسابك</h3><p>إطارات أفتار متنوعة</p></div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="wrap section" id="features" aria-labelledby="features-title">
+    <div class="section-head">
+      <span class="kicker">وش تقدر تسوي فيه؟</span>
+      <h2 id="features-title">مجتمعك، على طريقتك</h2>
+      <p>المجتمعات يصنعها المستخدمون بأنفسهم حول اهتماماتهم، ولكل مجتمع صفحاته ودردشاته وقواعده وقادته.</p>
+    </div>
+    <ul class="features">
+      <li class="feature">
+        <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <h3>مجتمعات لكل اهتمام</h3>
+        <p>انضم لمجتمعات جاهزة أو اصنع مجتمعك الخاص وادعُ له أعضاءك، ولكل مجتمع صفحاته ودردشاته وقواعده.</p>
+      </li>
+      <li class="feature">
+        <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <h3>دردشات حية</h3>
+        <p>غرف دردشة عامة وخاصة، رسائل صوتية وملصقات وتصويت، وغرف مشاهدة ودردشات صوتية مع أعضاء مجتمعك.</p>
+      </li>
+      <li class="feature">
+        <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <h3>منشورات ومدونات وويكي</h3>
+        <p>انشر صورًا ومدونات وأسئلة واستطلاعات واختبارات، وابنِ ويكي لمجتمعك.</p>
+      </li>
+      <li class="feature">
+        <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        <h3>شعبية ولفلات</h3>
+        <p>نشاطك الحقيقي في كل مجتمع يكسبك شعبية (REP) ويرفع لفلك من 1 إلى 20، مع شارات وسلسلة أيام.</p>
+      </li>
+      <li class="feature">
+        <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+        <h3>بروفايل ومتجر</h3>
+        <p>بروفايل عالمي وبروفايل لكل مجتمع، إطارات وفقاعات شات وملصقات مخصصة.</p>
+      </li>
+      <li class="feature">
+        <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20 2.5 2.5 0 0 0 2-4 2.5 2.5 0 0 1 2-4h2a4 4 0 0 0 4-4 10 10 0 0 0-10-8z"/></svg></span>
+        <h3>ثيمات ولغات</h3>
+        <p>خمسة ثيمات ملونة للتطبيق تختار منها ما يناسبك، وأقسام لغة عربية وإنجليزية وإسبانية.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="wrap section" id="install" aria-labelledby="install-title">
+    <div class="section-head">
+      <span class="kicker">خطوات بسيطة</span>
+      <h2 id="install-title">طريقة التثبيت</h2>
+    </div>
+    <div class="steps-wrap">
+      <article class="steps" aria-labelledby="ios-steps">
+        <header>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16.37 12.78c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.79 1.3 10.34.86 1.25 1.89 2.65 3.24 2.6 1.3-.05 1.79-.84 3.36-.84 1.57 0 2.01.84 3.39.81 1.4-.02 2.29-1.27 3.14-2.53.99-1.45 1.4-2.85 1.42-2.92-.03-.01-2.72-1.04-2.74-4.13zM13.8 5.2c.72-.87 1.2-2.08 1.07-3.28-1.03.04-2.28.69-3.02 1.55-.66.77-1.24 2-1.08 3.18 1.15.09 2.32-.58 3.03-1.45z"/></svg>
+          <h3 id="ios-steps">تثبيت Ruckus على الآيفون</h3>
+        </header>
+        <ol>
+          <li>افتح الموقع من Safari</li>
+          <li>اضغط زر المشاركة</li>
+          <li>اختر «إضافة إلى الشاشة الرئيسية»</li>
+          <li>اضغط «إضافة»</li>
+        </ol>
+        <a class="more" href="/app/ios">شرح التثبيت على الآيفون <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
+      </article>
+      <article class="steps" aria-labelledby="android-steps">
+        <header>
+          <svg viewBox="0 0 24 24" fill="#a4f58a" aria-hidden="true" focusable="false"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.6 11.6 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 .5 18h23a10.8 10.8 0 0 0-5.9-8.52zM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25z"/></svg>
+          <h3 id="android-steps">تثبيت Ruckus على الأندرويد</h3>
+        </header>
+        <ol>
+          <li>اضغط زر «تثبيت التطبيق»</li>
+          <li>أو افتح قائمة المتصفح</li>
+          <li>اختر «تثبيت التطبيق»</li>
+        </ol>
+        <a class="more" href="/app/android">شرح التثبيت على الأندرويد <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="cta-title">
+    <div class="band">
+      <h2 id="cta-title">جاهز تنضم لمجتمعك؟</h2>
+      <p>افتح التطبيق وسجّل دخولك، أو ثبّته على الشاشة الرئيسية عشان توصله بضغطة وحدة.</p>
+      <div class="actions">
+        <a class="btn btn-ios" href="/">
+          <span class="icon" style="width:30px;height:30px;border-radius:9px"><img src="/icon-192.png?v=2" alt="" width="192" height="192" loading="lazy" decoding="async"></span>
+          افتح التطبيق وسجّل دخولك
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap foot">
+    <a class="brand" href="/" aria-label="Ruckus — الصفحة الرئيسية">
+      <span class="icon"><img src="/icon-192.png?v=2" alt="" width="192" height="192" loading="lazy" decoding="async"></span>
+      <span>Ruckus</span>
+    </a>
+    <nav aria-label="روابط تذييل الصفحة">
+      <ul>
+        <li><a href="/">الرئيسية</a></li>
+        <li><a href="/about">عن التطبيق</a></li>
+        <li><a href="/privacy">الخصوصية</a></li>
+        <li><a href="/terms">الشروط</a></li>
+        <li><a href="/rules">قواعد المحتوى</a></li>
+        <li><a href="/contact">تواصل معنا</a></li>
+      </ul>
+    </nav>
+    <p class="copy">Ruckus — مجتمعات عربية وإنجليزية وإسبانية</p>
+  </div>
+</footer>
+
+<dialog class="lb" id="lightbox" aria-label="عرض اللقطة">
+  <button class="lb-close" type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <button class="lb-nav lb-prev" type="button" aria-label="اللقطة السابقة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+  <button class="lb-nav lb-next" type="button" aria-label="اللقطة التالية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+  <div class="lb-inner">
+    <figure>
+      <img id="lb-img" src="/preview-1.jpg?v=2" alt="">
+      <figcaption id="lb-cap"></figcaption>
+    </figure>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  var shots=[
+    {src:"/preview-1.jpg?v=2",cap:"اكتشف مجتمعك"},
+    {src:"/preview-2.jpg?v=2",cap:"أنشئ مجتمعك"},
+    {src:"/preview-3.jpg?v=2",cap:"العب مع أصدقائك"},
+    {src:"/preview-4.jpg?v=2",cap:"ميّز حسابك"}
+  ];
+  var dlg=document.getElementById("lightbox");
+  if(!dlg||typeof dlg.showModal!=="function")return;
+  var img=document.getElementById("lb-img"),cap=document.getElementById("lb-cap"),cur=0,opener=null;
+  function show(i){cur=(i+shots.length)%shots.length;img.src=shots[cur].src;img.alt="لقطة من Ruckus: "+shots[cur].cap;cap.textContent=shots[cur].cap;}
+  document.querySelectorAll(".phone").forEach(function(b){
+    b.addEventListener("click",function(){opener=b;show(+b.dataset.index||0);dlg.showModal();});
+  });
+  dlg.querySelector(".lb-close").addEventListener("click",function(){dlg.close();});
+  dlg.querySelector(".lb-prev").addEventListener("click",function(){show(cur-1);});
+  dlg.querySelector(".lb-next").addEventListener("click",function(){show(cur+1);});
+  dlg.addEventListener("click",function(e){if(e.target===dlg||e.target.classList.contains("lb-inner"))dlg.close();});
+  dlg.addEventListener("keydown",function(e){
+    if(e.key==="ArrowLeft"){show(cur+1);} /* RTL: left arrow = next */
+    if(e.key==="ArrowRight"){show(cur-1);}
+  });
+  dlg.addEventListener("close",function(){if(opener)opener.focus();});
+})();
+</script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});</script>
+</body>
+</html>
+`;
 function appGuidePage(kind){
   const ios=kind==='ios';
   const steps=ios?[['افتح الموقع من Safari','🧭','ruckusar.site'],['اضغط زر المشاركة','⬆','مشاركة'],['اختر «إضافة إلى الشاشة الرئيسية»','＋','إضافة إلى الشاشة الرئيسية'],['اضغط «إضافة»','','إضافة']]:[['اضغط زر «تثبيت التطبيق»','⬇','تثبيت التطبيق'],['أو افتح قائمة المتصفح','⋮','قائمة المتصفح'],['اختر «تثبيت التطبيق»','⬇','تثبيت التطبيق']];
