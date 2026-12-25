@@ -516,7 +516,7 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="intros">
      <h2>${icon('sparkles',18)} ${L('تجربة المقدمات','Try intros','Probar intros')}</h2>
-     <p>${L('عند فتح التطبيق تطلع وحدة من المقدمتين عشوائيًا (50/50) وينحفظ الاختيار للجلسة. جرّب كل وحدة بزرها: تشتغل بملء الشاشة فوق مكانك وترجع له، وأي ضغطة تتخطاها.','On app launch one of the two intros plays at random (50/50), kept for the session. Try each with its button: it plays full-screen over where you are and returns there; any tap skips it.','Al abrir la app sale una de las dos intros al azar (50/50) y se guarda para la sesión. Pruébalas con sus botones; cualquier toque la salta.')}</p>
+     <p>${L('عند فتح التطبيق تطلع وحدة من المقدمتين عشوائيًا (دريك 15% والقديمة 85%) وينحفظ الاختيار للجلسة. جرّب كل وحدة بزرها: تشتغل بملء الشاشة فوق مكانك وترجع له، وأي ضغطة تتخطاها.','On app launch one of the two intros plays at random (Drake 15%, old 85%), kept for the session. Try each with its button: it plays full-screen over where you are and returns there; any tap skips it.','Al abrir la app sale una de las dos intros al azar (Drake 15%, antigua 85%) y se guarda para la sesión. Pruébalas con sus botones; cualquier toque la salta.')}</p>
      <div class="dev-row"><button class="dev-btn green" onclick="devTryIntro('drake')">${L('تجربة مقدمة دريك','Try Drake intro','Probar intro Drake')}</button>
      <button class="dev-btn gold" onclick="devTryIntro('old')">${L('تجربة المقدمة القديمة','Try old intro','Probar intro antigua')}</button></div>
    </div>
