@@ -1137,13 +1137,14 @@ async function buyFrameFromSheet(id){
 }
 function frameShareUrl(id){return location.origin+'/#frame/'+encodeURIComponent(id);}
 async function shareFrame(id){
+  await ensureCatalog('store');
   const i=(boot.store||[]).find(x=>x.id===id);if(!i)return;
   const url=frameShareUrl(id),title=storeItemName(i);
   if(navigator.share){try{await navigator.share({title,text:title,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
   if(navigator.clipboard){try{await navigator.clipboard.writeText(url);toast(L('تم نسخ رابط الإطار','Frame link copied','Enlace del marco copiado'));return;}catch(e){}}
   toast(url);
 }
-async function openFrameLink(id){const i=(boot.store||[]).find(x=>x.id===id);storeTab=!i||i.kind==='frame'?'Frames':i.kind==='bubble'?'Bubbles':i.kind==='set'?'Sets':'Effects';await renderStore(null);openFrameSheet(id);}
+async function openFrameLink(id){await ensureCatalog('store');const i=(boot.store||[]).find(x=>x.id===id);storeTab=!i||i.kind==='frame'?'Frames':i.kind==='bubble'?'Bubbles':i.kind==='set'?'Sets':'Effects';await renderStore(null);openFrameSheet(id);}
 function openFrameSheet(id){
   injectStoreRedesignStyles();
   const i=(boot.store||[]).find(x=>x.id===id);if(!i)return;
@@ -1227,7 +1228,7 @@ async function renderStore(cid=null){
   if(cid)storeCid=cid;
   if(storeTab==='Featured')storeTab='Exclusive';
   if(isCommunityLocked()&&storeCid!==lockedCommunityId){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
-  await refreshBoot();syncGlobalNav();
+  await refreshBoot();await ensureCatalog('store');syncGlobalNav();
   recordScreen(storeCid?{type:'store',cid:storeCid}:{type:'tab',tab:'store'});
   const favs=storeFavs();
   const equipped=i=>i.kind==='frame'?me.frame===i.id:i.kind==='bubble'?me.bubble===i.id

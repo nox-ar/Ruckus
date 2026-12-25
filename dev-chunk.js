@@ -1147,7 +1147,7 @@ async function devGiftBoosts(){
     const d=await post('/api/developer/gift-boosts',{communityId,amount});
     devData=d.developer;await refreshBoot();renderDeveloperSettings();
     toast(L('انضافت ','Added ')+amount.toLocaleString('en-US')+L(' بوست — المجموع الآن ',' boosts — total is now ')+(d.boosts||0).toLocaleString('en-US'));
-    const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);
+    await ensureCatalog('boost');const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);
     if(un.length)showBoostUnlock(communityId,un);
   }catch(e){toast(e.message);}
 }
