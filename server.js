@@ -949,6 +949,8 @@ let stateRev=0, stateSuperseded=false;
 // instead of exiting — exit(1) here is what failed the 2026-12-18
 // bubbles deploy and left the old build live.
 let storeReady = false, resolveStoreReady = null;
+let storeBootStage='boot',storeBootAttempts=0,storeLastError='',storeBootAt=Date.now();
+const scrubStoreError=e=>String((e&&e.code?e.code+': ':'')+((e&&e.message)||e||'')).replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi,'[db]').replace(/password=[^\s&]+/gi,'password=[x]').slice(0,240);
 const storeReadyPromise = new Promise(r=>{ resolveStoreReady = r; });
 const now = () => Date.now();
 const dayStr = (t=now()) => new Date(t).toISOString().slice(0,10);
@@ -1679,6 +1681,7 @@ function maybeTestBotMessage(){
 }
 
 async function initStore(){
+  storeBootStage='connect';
   if(DATABASE_URL){
     const {Pool}=require('pg');
     pool=new Pool({connectionString:DATABASE_URL,ssl:{rejectUnauthorized:false},
@@ -1688,6 +1691,7 @@ async function initStore(){
     await pool.query('CREATE TABLE IF NOT EXISTS app_images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL)');
     await pool.query('CREATE TABLE IF NOT EXISTS app_screen_media (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, owner_id INT NOT NULL DEFAULT 0, size INT NOT NULL DEFAULT 0, created_at BIGINT NOT NULL DEFAULT 0)');
     try{const sm=await pool.query('SELECT hash,mime,owner_id,size,created_at FROM app_screen_media');for(const r of sm.rows)screenMediaMeta.set(r.hash,{mime:r.mime,ownerId:+r.owner_id||0,size:+r.size||0,createdAt:+r.created_at||0,persisted:true});}catch(e){console.error('screen media meta load failed:',e.message);}
+    storeBootStage='load-state';
     const r=await pool.query('SELECT data,rev FROM app_state WHERE id=1');
     if(r.rows.length){ state=Object.assign(emptyState(),r.rows[0].data); stateRev=+r.rows[0].rev||0; }
     else { await pool.query('INSERT INTO app_state (id,data,rev) VALUES (1,$1,1)',[JSON.stringify(state)]); stateRev=1; }
@@ -2139,7 +2143,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -2147,8 +2151,8 @@ normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines202
      references, so every later save stringifies/writes a slim state no
      matter how many photos members upload. Images persist first; the
      slim state is written only after they are safely stored. */
-  extractStateImages();
-  try{ await persistImages(); }catch(e){ console.error('image migration failed:',e.message); }
+  storeBootStage='images'; extractStateImages();
+  try{ await Promise.race([persistImages(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('persistImages boot timeout')),20000))]); }catch(e){ console.error('image migration failed:',e.message); }
   save();
   cleanupScreenMedia().catch(e=>console.error('screen media cleanup failed:',e.message));
   setInterval(()=>{try{if(pruneEphemeral())save();}catch(e){} cleanupScreenMedia().catch(()=>{});},3600e3).unref();
@@ -7371,7 +7375,7 @@ async function api(req,res,url){
     }finally{screenUploadsActive--;screenUploadingUsers.delete(me.id);}
   }
   if(route==='health'){
-    if(!storeReady) return send(res,503,{ok:false,starting:true,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null},{'Cache-Control':'no-store'});
+    if(!storeReady) return send(res,503,{ok:false,starting:true,stage:storeBootStage,attempts:storeBootAttempts,bootMs:Date.now()-storeBootAt,error:storeLastError||null,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null},{'Cache-Control':'no-store'});
     return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled()},{'Cache-Control':'no-store'});
   }
   if(route==='pixabay'&&method==='GET'){
@@ -33081,13 +33085,15 @@ process.on('uncaughtException',e=>{console.error('uncaught exception:',e&&e.mess
     .catch(()=>{}).then(()=>Promise.race([flushAxiom(),new Promise(r=>setTimeout(r,2000))])).catch(()=>{}).then(()=>flushSave()).catch(()=>{}).then(()=>process.exit(1));});
 async function initStoreWithRetry(){
   for(let attempt=1;;attempt++){
+    storeBootAttempts=attempt;
     try{
       await initStore();
       storeReady=true; resolveStoreReady(); scheduleAlgoliaSync(500);
       console.log('Store ready');
       return;
     }catch(e){
-      console.error(`Store init failed (attempt ${attempt}), retrying:`,e.message);captureSentry(e,{source:'server',route:'/api/health',handled:true}).catch(()=>{});
+      storeLastError=scrubStoreError(e);
+      console.error(`Store init failed (attempt ${attempt}) stage=${storeBootStage}:`,e.message);captureSentry(e,{source:'server',route:'/api/health',handled:true}).catch(()=>{});
       if(pool){ const p=pool; pool=null; p.end().catch(()=>{}); }
       await new Promise(r=>setTimeout(r,Math.min(30000,2000*attempt)));
     }
@@ -33122,7 +33128,7 @@ http.createServer(async(req,res)=>{
     if(url.pathname.startsWith('/api/')){
       // Health and version answer during boot; everything else waits
       // for the stored state so no request sees the empty boot state.
-      if(url.pathname!=='/api/health'&&url.pathname!=='/api/app-version'&&url.pathname!=='/api/app-update'&&url.pathname!=='/api/client-error') await storeReadyPromise;
+      if(url.pathname!=='/api/health'&&url.pathname!=='/api/app-version'&&url.pathname!=='/api/app-update'&&url.pathname!=='/api/client-error'&&!storeReady){const ready=await Promise.race([storeReadyPromise.then(()=>true),new Promise(r=>setTimeout(()=>r(false),25000))]);if(!ready)return send(res,503,{error:'الخادم يجهز الآن — جرّب مرة ثانية بعد شوي',starting:true});}
       await api(req,res,url);
     } else await serveStatic(req,res,url);
   }
