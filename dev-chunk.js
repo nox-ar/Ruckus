@@ -374,6 +374,7 @@ function renderDeveloperSettings(){
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')],
+      intros:['sparkles',L('تجربة المقدمات','Try intros','Probar intros'),'مقدمة دريك امينو سبلاش قديمة تست intro drake splash'],
       updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات'],
       installprompt:['sparkles',L('تجربة نافذة التثبيت','Try install prompt','Probar instalación'),'نافذة التثبيت تست install prompt ايفون اندرويد شاشة رئيسية'],
       gifts:['gift',L('الإهداءات والزيادة','Gifts & top-ups','Regalos y recargas'),'إهداء القروش إهداء بوستات للمجتمع زيادة قروشي زيادة شعبية gift coins boosts popularity'],
@@ -511,6 +512,13 @@ function renderDeveloperSettings(){
      <h2>${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</h2>
      <p>${L('يفتح ورقة إصلاح الستريك كما تطلع للعضو عند غيابه 3 أيام، ببيانات تجريبية آمنة: ما ينخصم شيء من رصيدك ولا يتغيّر ستريكك الحقيقي.','Opens the streak-repair sheet exactly as a member who missed 3 days sees it, with safe trial data: nothing is deducted and your real streak is untouched.','Abre la hoja de reparación tal como la ve un miembro que faltó 3 días, con datos de prueba seguros: no se descuenta nada ni cambia tu racha real.')}</p>
      <div class="dev-row"><button class="dev-btn gold" onclick="devTryStreakRepair()">${icon('flame',18)} ${L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')}</button></div>
+   </div>
+
+   <div class="dev-card" data-dev-section="intros">
+     <h2>${icon('sparkles',18)} ${L('تجربة المقدمات','Try intros','Probar intros')}</h2>
+     <p>${L('عند فتح التطبيق تطلع وحدة من المقدمتين عشوائيًا (50/50) وينحفظ الاختيار للجلسة. جرّب كل وحدة بزرها: تشتغل بملء الشاشة فوق مكانك وترجع له، وأي ضغطة تتخطاها.','On app launch one of the two intros plays at random (50/50), kept for the session. Try each with its button: it plays full-screen over where you are and returns there; any tap skips it.','Al abrir la app sale una de las dos intros al azar (50/50) y se guarda para la sesión. Pruébalas con sus botones; cualquier toque la salta.')}</p>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryIntro('drake')">${L('تجربة مقدمة دريك','Try Drake intro','Probar intro Drake')}</button>
+     <button class="dev-btn gold" onclick="devTryIntro('old')">${L('تجربة المقدمة القديمة','Try old intro','Probar intro antigua')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="updatescreens">
@@ -835,7 +843,7 @@ function devOpenMerged(kind){
   const items={
     gifts:[['gift','gift',L('إهداء القروش','Gift coins')],['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],['coins','coins',L('زيادة قروشي','Add to my coins')],['popularity','star',L('زيادة شعبية','Add popularity')]],
     security:[['signuprisk','shield',L('حماية الحسابات الوهمية','Fake-account protection')],['emailverify','shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],['turnstile','shield',L('تحقق كلاودفلير','Cloudflare check')]],
-    trials:[['fakeads','announce',L('تجربة الإعلانات الوهمية','Fake ads trial')],['assistant','robot',L('تجربة مساعد البداية','Try the starter assistant')],['newstart','sparkles',L('تجربة بداية العضو الجديد','Try new member start')],['updatescreens','sparkles',L('تجربة شاشات التحديث','Try update screens')],['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],['peakparty','sparkles',L('تجربة حفلة الذروة','Try peak party')],['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair')],['installprompt','sparkles',L('تجربة نافذة التثبيت','Try install prompt')]]}[kind]||[];
+    trials:[['fakeads','announce',L('تجربة الإعلانات الوهمية','Fake ads trial')],['assistant','robot',L('تجربة مساعد البداية','Try the starter assistant')],['newstart','sparkles',L('تجربة بداية العضو الجديد','Try new member start')],['intros','sparkles',L('تجربة المقدمات','Try intros')],['updatescreens','sparkles',L('تجربة شاشات التحديث','Try update screens')],['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],['peakparty','sparkles',L('تجربة حفلة الذروة','Try peak party')],['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair')],['installprompt','sparkles',L('تجربة نافذة التثبيت','Try install prompt')]]}[kind]||[];
   const title={gifts:L('الإهداءات والزيادة','Gifts & top-ups'),security:L('الأمان والتحقق','Security & verification'),trials:L('التجارب','Trials')}[kind]||'';
   const act=id=>id==='assistant'?'closeSheet();devReplayAssistant()':id==='newstart'?'closeSheet();devReplayNewStart()':`closeSheet();devOpenSection('${id}')`;
   openSheet(`<h3 style="margin:2px 2px 4px">${title}</h3><div class="dev-grid dev-merged-grid">${items.map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="${act(id)}">${icon(ic,42)}<span>${label}</span></button>`).join('')}</div>`);
