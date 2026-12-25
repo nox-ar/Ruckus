@@ -7727,6 +7727,7 @@ function applySiteStatus(site){
 function stopMaintenanceFx(){
   maintRenderedKey='';
   if(window.__maintChunk)window.__maintChunk.stop();
+  if(window.__maint2Chunk)window.__maint2Chunk.stop();
   if(maintPollTimer){clearInterval(maintPollTimer);maintPollTimer=null;}
   if(maintSoundTimer){clearInterval(maintSoundTimer);maintSoundTimer=null;}
   if(maintAudio){try{maintAudio.close();}catch(e){}maintAudio=null;maintNoiseBuf=null;}
@@ -7772,6 +7773,22 @@ function loadMaintChunk(){
 async function devTryMaintenance(){
   const wrap=$('#maintenanceWrap');if(!wrap)return;
   try{const c=await loadMaintChunk();
+    window.__maintTestClose=()=>{c.stop();wrap.classList.add('hidden');wrap.innerHTML='';window.__maintTestClose=null;};
+    c.render(wrap,siteStatus.maintenance.message||'',true);
+  }catch(e){toast(L('تعذّر تحميل شاشة الصيانة','Could not load maintenance screen'));}
+}
+let __maint2ChunkPromise=null;
+function loadMaint2Chunk(){
+  if(window.__maint2Chunk)return Promise.resolve(window.__maint2Chunk);
+  if(!__maint2ChunkPromise)__maint2ChunkPromise=new Promise((resolve,reject)=>{
+    const sc=document.createElement('script');sc.src='/chunk/maint2.js?v=1';
+    sc.onload=()=>{if(window.__maint2Chunk)resolve(window.__maint2Chunk);else{__maint2ChunkPromise=null;reject(new Error('chunk'))}};
+    sc.onerror=()=>{__maint2ChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(sc);});
+  return __maint2ChunkPromise;
+}
+async function devTryMaintenance2(){
+  const wrap=$('#maintenanceWrap');if(!wrap)return;
+  try{const c=await loadMaint2Chunk();
     window.__maintTestClose=()=>{c.stop();wrap.classList.add('hidden');wrap.innerHTML='';window.__maintTestClose=null;};
     c.render(wrap,siteStatus.maintenance.message||'',true);
   }catch(e){toast(L('تعذّر تحميل شاشة الصيانة','Could not load maintenance screen'));}
@@ -25264,7 +25281,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=19';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=20';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
