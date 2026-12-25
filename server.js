@@ -1122,7 +1122,7 @@ function normalize(){
   if(!state.appThemeCommunityClear20261220At){state.appThemeCommunityClear20261220At=now();
     (state.communities||[]).forEach(c=>{if(c.themePreset){if(c.themePrevColor)c.color=c.themePrevColor;
       c.themeGradient=c.themePrevGradient||'';c.themePreset='';c.themePrevColor='';c.themePrevGradient='';}});}
-  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:'',banner:typeof c.banner==='string'?c.banner:'',themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),hiddenFromNonMembers:isHiddenFromNonMembers(c),searchable:isHiddenFromNonMembers(c)?false:c.searchable!==false,listing:isHiddenFromNonMembers(c)?'unlisted':(['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed'),listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:['saudimino-ar','ruckus-ar'].includes(c.slug)?'ar':['saudimino-en','ruckus-en'].includes(c.slug)?'en':['saudimino-es','ruckus-es'].includes(c.slug)?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.min(2000,Math.max(0,Math.trunc(+c.walletCoins||0))),walletCfg:sanitizeWalletCfg(c.walletCfg),walletLedger:sanitizeWalletLedger(c),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
+  state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:'',banner:typeof c.banner==='string'?c.banner:'',themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),hiddenFromNonMembers:isHiddenFromNonMembers(c),searchable:isHiddenFromNonMembers(c)?false:c.searchable!==false,listing:isHiddenFromNonMembers(c)?'unlisted':(['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed'),listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:['saudimino-ar','ruckus-ar'].includes(c.slug)?'ar':['saudimino-en','ruckus-en'].includes(c.slug)?'en':['saudimino-es','ruckus-es'].includes(c.slug)?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),walletCfg:sanitizeWalletCfg(c.walletCfg),walletLedger:sanitizeWalletLedger(c),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id),peakMilestones:sanitizePeakMilestones(c.peakMilestones)}));
   state.users.forEach(u=>{u.profileVisitVisible=u.profileVisitVisible!==false;u.plusLogoVisible=u.plusLogoVisible!==false;});
   state.profileVisits=(Array.isArray(state.profileVisits)?state.profileVisits:[])
@@ -3443,9 +3443,14 @@ function changeCoins(user,amount,opts={}){
 
 /* ===== Community wallet (owner video 2026-12-25) =====
    Fills from sharePct (0-10) of what is spent/tipped in the community
-   plus what leaders add from personal coins. Cap 2,000; inflow above
-   the cap burns. Leaders give to members within agent-set limits. */
-const WALLET_CAP=2000;
+   plus what leaders add from personal coins. Cap follows the member
+   count (owner 2026-12-25): 100 coins per active member, so it grows
+   and shrinks with the community; inflow above the cap burns, and a
+   balance already above a shrunken cap is kept, not confiscated.
+   Leaders give to members within agent-set limits. */
+const WALLET_CAP_PER_MEMBER=100;
+const walletMemberCount=c=>state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length;
+const walletCap=c=>walletMemberCount(c)*WALLET_CAP_PER_MEMBER;
 function sanitizeWalletCfg(v){
   v=(v&&typeof v==='object')?v:{};
   const num=(x,d,lo,hi)=>{x=Math.trunc(+x);return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d;};
@@ -3471,8 +3476,8 @@ function walletLog(c,entry){
 function walletInflow(c,raw,meta={}){
   raw=Math.max(0,Math.trunc(+raw||0));
   if(!raw||!walletCfg(c).enabled)return {added:0,burned:0};
-  const bal=Math.min(WALLET_CAP,Math.max(0,Math.trunc(+c.walletCoins||0)));
-  const added=Math.min(raw,WALLET_CAP-bal),burned=raw-added;
+  const bal=Math.max(0,Math.trunc(+c.walletCoins||0));
+  const added=Math.min(raw,Math.max(0,walletCap(c)-bal)),burned=raw-added;
   c.walletCoins=bal+added;
   if(added||burned)walletLog(c,{type:'in',source:meta.source||'spend',fromId:meta.fromId||0,toId:meta.toId||0,amount:added,burned,clientId:meta.clientId||''});
   return {added,burned};
@@ -3502,10 +3507,10 @@ function walletView(c,me){
   });
   const nameOf=id=>{const u=userById(id);return u?(nicknameOf(id,c.id)||u.name):'';};
   const avOf=id=>{const u=userById(id);return u?(u.avatar||''):'';};
-  return {coins:Math.min(WALLET_CAP,Math.max(0,Math.trunc(+c.walletCoins||0))),cap:WALLET_CAP,
+  return {coins:Math.max(0,Math.trunc(+c.walletCoins||0)),cap:walletCap(c),capMembers:walletMemberCount(c),capPerMember:WALLET_CAP_PER_MEMBER,
     enabled:cfg.enabled,sharePct:cfg.sharePct,canGive:walletCanGive(c,me.id),
     isLeader:isLeader(me.id,c.id),isAgent:isAgent(me.id,c.id),myCoins:Math.max(0,Math.trunc(+me.coins||0)),
-    addMax:isLeader(me.id,c.id)&&cfg.enabled?Math.max(0,Math.min(100,Math.trunc(+me.coins||0),WALLET_CAP-Math.trunc(+c.walletCoins||0))):0,
+    addMax:isLeader(me.id,c.id)&&cfg.enabled?Math.max(0,Math.min(100,Math.trunc(+me.coins||0),walletCap(c)-Math.trunc(+c.walletCoins||0))):0,
     in30:ledger.filter(x=>x.type==='in'&&x.createdAt>=since).reduce((sum,x)=>sum+(+x.amount||0),0),
     inflowDaily,
     limits:{leaderDay:cfg.leaderDay,leaderWeek:cfg.leaderWeek,memberMonth:cfg.memberMonth},
@@ -10146,7 +10151,7 @@ async function redisCmd(cmd){
       if(addCid&&(c.walletLedger||[]).some(x=>x.clientId===addCid&&x.fromId===me.id))
         return send(res,200,{ok:true,duplicate:true,coins:me.coins,wallet:walletView(c,me)});
       if(amount>100)return send(res,400,{error:'حد الإضافة 100 عملة لكل عملية'});
-      const room=WALLET_CAP-Math.min(WALLET_CAP,Math.max(0,Math.trunc(+c.walletCoins||0)));
+      const room=Math.max(0,walletCap(c)-Math.max(0,Math.trunc(+c.walletCoins||0)));
       if(!Number.isSafeInteger(amount)||amount<1)return send(res,400,{error:'أدخل مبلغًا صحيحًا'});
       if(amount>room)return send(res,400,{error:'المحفظة ما تستوعب إلا '+room+' الآن — الزائد عن السقف ينحرق'});
       if(me.coins<amount)return send(res,400,{error:'عملاتك الشخصية ما تكفي'});
