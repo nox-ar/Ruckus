@@ -763,6 +763,47 @@ html[data-appearance="light"] .notif-card{background:#f1eefc}
 html[data-appearance="light"] .notif-settings-row,html[data-appearance="light"] .notif-filter{background:#eceef8;border-color:#d8dbe6}
 html[data-appearance="light"] .notif-mark{border-color:#c9cbe0}
 html[data-appearance="light"] .notif-badge{border-color:#fff}
+/* Notifications rail (official / global / joined communities) */
+.sheet.notif-sheet{background:var(--at-bg,#0d1526);color:var(--at-text,#fff);max-height:92dvh;height:92dvh;padding:12px 0 calc(10px + env(safe-area-inset-bottom));overflow:hidden;display:flex;flex-direction:column}
+html[data-appearance="light"] .sheet.notif-sheet{background:#fff;color:#1b1830}
+.notif-wrap{display:flex;flex:1;min-height:0;width:100%}
+.notif-rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 6px 10px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;border-inline-end:1px solid var(--at-border,#ffffff1c)}
+.notif-rail::-webkit-scrollbar{display:none}
+.notif-rail-item{position:relative;flex:none;width:52px;padding:5px 0 4px;background:none;border:0;border-radius:8px;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit}
+.notif-rail-item .nr-ic{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--at-surface2,#1e2c4d);color:var(--at-text,#fff);overflow:hidden}
+html[data-appearance="light"] .notif-rail-item .nr-ic{background:#eceef8;color:#1b1830}
+.notif-rail-item .nr-ic>*{border-radius:8px!important}
+.notif-rail-item .nr-label{font-size:calc(10px*var(--fs,1));font-weight:700;line-height:1.1;color:var(--at-muted,#b9c6e4)}
+html[data-appearance="light"] .notif-rail-item .nr-label{color:#6b6884}
+.notif-rail-item.on{background:var(--at-surface,#16213a)}
+html[data-appearance="light"] .notif-rail-item.on{background:#eef1fb}
+.notif-rail-item.on::before{content:'';position:absolute;inset-inline-start:-6px;top:10px;bottom:10px;width:3px;border-radius:8px;background:var(--accent)}
+.notif-rail-item.on .nr-ic{background:var(--accent);color:#fff}
+.notif-rail-badge{position:absolute;top:0;inset-inline-start:0;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#e5484d;color:#fff;font-size:calc(10px*var(--fs,1));font-weight:900;display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+.notif-rail-sep{flex:none;width:34px;border-top:1px solid var(--at-border,#ffffff2a);margin:4px 0}
+.notif-main{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 12px}
+.notif-main .notif-head{margin:0 0 6px}
+.notif-main .notif-back{background:var(--at-surface2,#1e2c4d);color:inherit;border-radius:8px}
+html[data-appearance="light"] .notif-main .notif-back{background:#f1f2f7}
+.notif-clear-txt{background:none;border:0;color:#f87171;font-weight:900;font-size:calc(13px*var(--fs,1));cursor:pointer;padding:8px 2px;flex:none}
+.notif-scope-row{display:flex;align-items:center;gap:8px;margin:2px 0 8px;min-height:38px}
+.notif-scope-ic{width:36px;height:36px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;overflow:hidden}
+.notif-scope-ic>*{border-radius:8px!important}
+.notif-scope-name{font-size:calc(16px*var(--fs,1));font-weight:900;min-width:0}
+.notif-main .notif-mark{flex:none;padding:6px 10px;min-height:32px;font-size:calc(11.5px*var(--fs,1));border-color:var(--at-border,#ffffff38)}
+.notif-main .notif-filters{padding:2px 0 6px}
+.notif-main .notif-filter{background:var(--at-surface2,#1e2c4d);color:var(--at-text,#fff)}
+html[data-appearance="light"] .notif-main .notif-filter{background:#eceef8;color:#3d3a52}
+.notif-main .notif-filter.on{background:var(--accent);color:#fff}
+#notifList{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:8px;scrollbar-width:none}
+#notifList::-webkit-scrollbar{display:none}
+.notif-main .notif-card{background:var(--at-surface,#16213a);color:inherit}
+html[data-appearance="light"] .notif-main .notif-card{background:#f1eefc}
+.notif-main .notif-card.read{background:transparent;border-bottom-color:var(--at-border,#ffffff14)}
+.notif-main .notif-text{color:var(--at-muted,#b9c6e4)}
+html[data-appearance="light"] .notif-main .notif-text{color:#45425e}
+.notif-settings-ic{background:none;border:0;color:inherit;cursor:pointer;width:36px;height:38px;display:flex;align-items:center;justify-content:center;flex:none;border-radius:8px}
+
 #toast{position:fixed;bottom:128px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:8px;font-size:calc(12px*var(--fs,1));z-index:300;display:none;max-width:90vw;text-align:center}
 .sd-alert-wrap{position:fixed;inset:0;z-index:290;display:flex;align-items:center;justify-content:center;background:rgba(10,6,30,.62);padding:20px;box-sizing:border-box}
 .sd-alert-card{background:#fff;color:#111827;border-radius:8px;padding:24px 20px 18px;width:100%;max-width:360px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:sdAlertIn .32s cubic-bezier(.2,1.4,.4,1)}
@@ -8098,7 +8139,7 @@ function topbar(){
   <button class="icon-btn search-plain-btn" title="${L('تغيير الثيم','Change theme')}" aria-label="${L('تغيير الثيم','Change theme')}" onclick="openThemePicker()" style="color:#ec4899">${plainIcon('palette',26)}</button>
   <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');requestAnimationFrame(()=>{sh.scrollTop=0;});}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet');if(cls)sh.classList.add(cls);sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');requestAnimationFrame(()=>{sh.scrollTop=0;});}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
   try{pixabayCb=null;}catch(e){}closeSheet();if(back)back();}
@@ -10327,7 +10368,7 @@ async function enablePushFromPrompt(btn){
     btn.innerHTML=`${icon('bell',18)} ${L('حاول مرة ثانية','Try again','Intentar de nuevo')}`;}
 }
 
-let notifState={cid:null,filter:'all'};
+let notifState={scope:'global',cid:null,filter:'all',list:[],counts:null,returnScope:null};
 /* Chat-related notifications never sit in the list (owner rule) —
    only a standalone mention does, and tapping it lands on the
    mention message. A quote reply is Push-only even when it also
@@ -10339,13 +10380,12 @@ const CHAT_NOTIF_TYPES=new Set(['dm','room-message','group-message','reply',
   'group-invite-accepted','group-invite-declined','live-invite','live-invite-declined']);
 const isChatNotif=n=>!!n&&n.type!=='mention'&&CHAT_NOTIF_TYPES.has(n.type);
 function notifCatOf(n){
-  if(n.category)return n.category;
   const t=n.type||'';
   if(t==='mention')return 'mentions';
   if(['like','repost'].includes(t))return 'likes';
-  if(['comment','wall'].includes(t))return 'comments';
+  if(['comment','wall','post','wiki','wiki-submission','room-announcement'].includes(t))return 'comments';
   if(t==='follow')return 'follows';
-  if(['game-invite','join-request'].includes(t))return 'invites';
+  if(t.startsWith('game-')||['join-request','invite-joined'].includes(t))return 'invites';
   return 'other';
 }
 function notifRelTime(ts){
@@ -10438,7 +10478,7 @@ async function openNotifLink(link,cid,type,fromId){
 async function openNotifCard(ev,id){
   /* Buttons inside the card (accept/open/…) keep their own action. */
   if(ev&&ev.target&&ev.target.closest&&ev.target.closest('button'))return;
-  const n=(boot.notifications||[]).find(x=>x.id===id);
+  const n=(notifState.list||[]).find(x=>x.id===id)||(boot.notifications||[]).find(x=>x.id===id);
   if(!n)return;
   try{
     if(!await openNotifLink(n.link,n.communityId,n.type,(n.from&&n.from.id)||n.fromId||null))
@@ -10447,9 +10487,11 @@ async function openNotifCard(ev,id){
 }
 function notifCardHtml(n){
   const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/);
-  const comm=n.communityId?(boot.communities||[]).find(c=>c.id===n.communityId):null;
-  const face=n.from?avatar(n.from,42):(comm?commIcon(comm,42):`<span class="notif-face">${icon('bell',19)}</span>`);
-  const title=n.from?n.from.name:(n.communityName||'Ruckus');
+  const comm=n.communityId?((boot.myCommunities||[]).find(c=>c.id===n.communityId)||(boot.communities||[]).find(c=>c.id===n.communityId)):null;
+  const official=n.scope==='official'||n.type==='official-announcement';
+  const face=official?`<span class="notif-face" style="background:var(--accent);color:#fff">${icon('announce',19)}</span>`
+    :(n.from?avatar(n.from,42):(comm?commIcon(comm,42):`<span class="notif-face">${icon('bell',19)}</span>`));
+  const title=official?'Ruckus':(n.from?n.from.name:(n.communityName||'Ruckus'));
   return `<div class="notif-card ${n.read?'read':''}" role="button" tabindex="0" style="cursor:pointer" onclick="openNotifCard(event,${n.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotifCard(event,${n.id})}">
     <span class="notif-ava">${face}${notifTypeBadge(n)}</span>
     <span class="grow" style="min-width:0">
@@ -10462,86 +10504,137 @@ function notifCardHtml(n){
       ${tr?`<span class="notif-actions"><button class="notif-action green" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="notif-action plain" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></span>`:''}
     </span></div>`;
 }
+function notifCounts(){return notifState.counts||boot.notifCounts||{official:0,global:0,communities:{},total:boot.unread||0};}
+function notifBadgeHtml(n){return n?`<span class="notif-rail-badge" aria-label="${n} ${L('غير مقروء','unread','sin leer')}">${n>99?'99+':n}</span>`:'';}
+function notifRailHtml(){
+  const counts=notifCounts();
+  const mine=((boot.myCommunities&&boot.myCommunities.length)?boot.myCommunities:(boot.communities||[]).filter(c=>c.joined))
+    .filter(c=>c.joined&&!c.archived);
+  const item=(scope,cid,ic,label,badge)=>{
+    const on=notifState.scope===scope&&(scope!=='community'||notifState.cid===cid);
+    return `<button type="button" class="notif-rail-item ${on?'on':''}" aria-label="${esc(label)}" aria-current="${on?'true':'false'}"
+      onclick="switchNotifScope('${scope}',${cid||'null'})">${notifBadgeHtml(badge)}
+      <span class="nr-ic">${ic}</span>${scope!=='community'?`<span class="nr-label">${label}</span>`:''}</button>`;
+  };
+  return item('official',null,icon('announce',22),L('رسمي','Official','Oficial'),counts.official)
+    +item('global',null,icon('globe',22),L('العالمية','Global','Global'),counts.global)
+    +`<div class="notif-rail-sep" aria-hidden="true"></div>`
+    +mine.map(c=>item('community',c.id,commIcon(c,44),c.name,(counts.communities||{})[c.id]||0)).join('');
+}
+function renderNotifRail(){const r=document.getElementById('notifRail');if(r)r.innerHTML=notifRailHtml();}
+function notifScopeHeadHtml(){
+  let ic,name;
+  if(notifState.scope==='official'){ic=icon('announce',19);name=L('الإشعارات الرسمية','Official notifications','Notificaciones oficiales');}
+  else if(notifState.scope==='global'){ic=icon('globe',19);name=L('الإشعارات العالمية','Global notifications','Notificaciones globales');}
+  else{
+    const c=(boot.myCommunities||[]).find(x=>x.id===notifState.cid)||(boot.communities||[]).find(x=>x.id===notifState.cid);
+    ic=c?commIcon(c,36):icon('users',19);name=c?c.name:'';
+  }
+  return `<span class="notif-scope-ic">${ic}</span>
+    <b class="grow ell notif-scope-name">${esc(name)}</b>
+    <button type="button" class="notif-mark" onclick="markAllNotifsRead()">${L('تحديد الكل كمقروء','Mark all as read','Marcar todo como leído')}</button>`;
+}
+function renderNotifSheet(){
+  const wrap=document.getElementById('notifWrap');if(!wrap)return;
+  const filters=[['all',L('الكل','All','Todo')],['mentions',L('المنشنات','Mentions','Menciones')],
+    ['comments',L('التعليقات','Comments','Comentarios')],['likes',L('الإعجاب','Likes','Me gusta')]];
+  wrap.innerHTML=`<nav class="notif-rail" id="notifRail" aria-label="${L('نطاقات الإشعارات','Notification scopes','Ámbitos de notificaciones')}">${notifRailHtml()}</nav>
+  <div class="notif-main">
+    <div class="notif-head">
+      <button type="button" class="notif-back" onclick="closeSheet()" aria-label="${L('رجوع','Back','Atrás')}">${icon('back',20)}</button>
+      <b class="grow" style="text-align:center;font-size:calc(17px*var(--fs,1))">${L('الإشعارات','Notifications','Notificaciones')}</b>
+      <button type="button" class="notif-settings-ic" onclick="openNotifSettings(${notifState.scope==='community'?notifState.cid:'null'})"
+        aria-label="${L('إعدادات إشعارات الجوال','Push Notification Settings','Ajustes de notificaciones')}">${icon('settings',19)}</button>
+      <button type="button" class="notif-clear-txt" onclick="clearAllNotifs()">${L('مسح الكل','Clear All','Borrar todo')}</button>
+    </div>
+    <div class="notif-scope-row">${notifScopeHeadHtml()}</div>
+    ${notifState.scope==='official'?'':`<div class="notif-filters">${filters.map(([f,label])=>
+      `<button type="button" class="notif-filter ${notifState.filter===f?'on':''}" data-f="${f}" aria-pressed="${notifState.filter===f}"
+        onclick="setNotifFilter('${f}')">${label}</button>`).join('')}</div>`}
+    <div id="notifList"></div>
+  </div>`;
+  renderNotifList();
+}
 function renderNotifList(){
   const box=document.getElementById('notifList');if(!box)return;
-  const cid=notifState.cid,f=notifState.filter;
-  let list=(boot.notifications||[]).filter(n=>!isChatNotif(n)&&(cid?n.communityId===cid:(!n.section||n.section===section)));
-  if(f!=='all')list=list.filter(n=>notifCatOf(n)===f);
-  if(!list.length){box.innerHTML=`<p class="muted" style="text-align:center;padding:26px 0">${L('لا تنبيهات بعد','No notifications yet')}</p>`;return;}
+  const f=notifState.filter;
+  let list=(notifState.list||[]).filter(n=>!isChatNotif(n));
+  if(f!=='all'&&notifState.scope!=='official')list=list.filter(n=>notifCatOf(n)===f);
+  if(!list.length){box.innerHTML=`<p class="muted" style="text-align:center;padding:26px 0">${L('لا إشعارات بعد','No notifications yet','Sin notificaciones todavía')}</p>`;return;}
   const startToday=new Date();startToday.setHours(0,0,0,0);
-  const groups=[[L('اليوم','Today'),list.filter(n=>n.createdAt>=startToday.getTime())],
-    [L('هذا الأسبوع','This week'),list.filter(n=>n.createdAt<startToday.getTime()&&n.createdAt>=Date.now()-7*86400e3)],
-    [L('أقدم','Older'),list.filter(n=>n.createdAt<Date.now()-7*86400e3)]];
+  const groups=[[L('اليوم','Today','Hoy'),list.filter(n=>n.createdAt>=startToday.getTime())],
+    [L('هذا الأسبوع','This week','Esta semana'),list.filter(n=>n.createdAt<startToday.getTime()&&n.createdAt>=Date.now()-7*86400e3)],
+    [L('أقدم','Older','Anteriores'),list.filter(n=>n.createdAt<Date.now()-7*86400e3)]];
   box.innerHTML=groups.filter(g=>g[1].length).map(g=>
     `<div class="notif-group">${g[0]}</div>`+g[1].map(notifCardHtml).join('')).join('');
 }
 function setNotifFilter(f){
   notifState.filter=f;
-  document.querySelectorAll('.notif-filter').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+  document.querySelectorAll('.notif-filter').forEach(b=>{b.classList.toggle('on',b.dataset.f===f);b.setAttribute('aria-pressed',String(b.dataset.f===f));});
   renderNotifList();
 }
+function notifScopeBody(){return notifState.scope==='community'
+  ?{scope:'community',communityId:notifState.cid}:{scope:notifState.scope};}
+function applyNotifCounts(counts){
+  if(!counts)return;
+  notifState.counts=counts;boot.notifCounts=counts;boot.unread=counts.total||0;
+  renderNotifRail();syncGlobalNav();
+}
+async function fetchNotifScope(scope,cid){
+  const q='scope='+scope+(scope==='community'?'&communityId='+cid:'');
+  const d=await api('/api/notifications?'+q,{fresh:true});
+  notifState.scope=scope;notifState.cid=scope==='community'?cid:null;
+  notifState.list=d.notifications||[];notifState.counts=d.counts||notifState.counts;
+  boot.notifCounts=notifState.counts;boot.unread=(notifState.counts&&notifState.counts.total)||0;
+}
+async function markNotifScopeSeen(){
+  const counts=notifCounts();
+  const had=notifState.scope==='official'?counts.official
+    :notifState.scope==='global'?counts.global:(counts.communities||{})[notifState.cid]||0;
+  if(!had)return;
+  try{const d=await post('/api/notifications/read',notifScopeBody());applyNotifCounts(d.counts);}
+  catch(e){}
+}
+async function switchNotifScope(scope,cid){
+  if(notifState.scope===scope&&(scope!=='community'||notifState.cid===cid))return;
+  notifState.filter='all';
+  try{await fetchNotifScope(scope,cid);}
+  catch(e){toast(e.message);return;}
+  renderNotifSheet();
+  markNotifScopeSeen();
+}
 async function markAllNotifsRead(){
-  const cid=notifState.cid;
-  try{await post('/api/notifications/read',cid?{communityId:cid}:{});}catch(e){toast(e.message);return;}
-  (boot.notifications||[]).forEach(n=>{if(!cid||n.communityId===cid)n.read=true;});
-  boot.unread=(boot.notifications||[]).filter(n=>!n.read&&(!n.section||n.section===section)).length;
-  renderNotifList();syncGlobalNav();
-  toast(L('تعليم الكل كمقروء ✓','All marked as read ✓'));
+  try{const d=await post('/api/notifications/read',notifScopeBody());applyNotifCounts(d.counts);}
+  catch(e){toast(e.message);return;}
+  notifState.list.forEach(n=>n.read=true);
+  renderNotifList();
+  toast(L('تحدد الكل كمقروء','All marked as read','Todo marcado como leído'));
 }
 async function clearAllNotifs(){
-  const cid=notifState.cid;
-  if(!confirm(L('مسح كل التنبيهات؟ ما تقدر ترجعها.','Clear all notifications? This cannot be undone.')))return;
-  try{await post('/api/notifications/clear',cid?{communityId:cid}:{});}catch(e){toast(e.message);return;}
-  boot.notifications=(boot.notifications||[]).filter(n=>cid&&n.communityId!==cid);
-  boot.unread=(boot.notifications||[]).filter(n=>!n.read&&(!n.section||n.section===section)).length;
-  renderNotifList();syncGlobalNav();
-  toast(L('انمسحت التنبيهات','Notifications cleared'));
+  if(!confirm(L('مسح كل إشعارات هذا النطاق؟ ما تقدر ترجعها.','Clear all notifications in this scope? This cannot be undone.','¿Borrar todas las notificaciones de este ámbito? No se puede deshacer.')))return;
+  try{const d=await post('/api/notifications/clear',notifScopeBody());applyNotifCounts(d.counts);}
+  catch(e){toast(e.message);return;}
+  notifState.list=[];
+  renderNotifList();
+  toast(L('انمسحت الإشعارات','Notifications cleared','Notificaciones borradas'));
+}
+async function openNotificationsScope(scope,cid){
+  notifState.filter='all';
+  await fetchNotifScope(scope,cid);
+  openSheet('<div class="notif-wrap" id="notifWrap"></div>','notif-sheet');
+  renderNotifSheet();
+  markNotifScopeSeen();
 }
 async function openNotifications(scopeCid=null){
-  /* Fresh, never the 45s GET cache: a just-sent leader notification
-     must be visible the moment the sheet opens. Opening the list
-     marks it read (user request) so the red dot disappears at once;
-     the unread styling stays for this viewing. */
+  /* Fresh counts/communities first; global opens on Global, inside a
+     community the bell opens that community (owner's choice). */
   await refreshBoot(true);
   if(isCommunityLocked()&&!checkLockedMembershipFromBoot())return;
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
-  notifState={cid,filter:'all'};
-  const comm=cid?((boot.myCommunities||[]).find(c=>c.id===cid)||(boot.communities||[]).find(c=>c.id===cid)||(curComm&&curComm.id===cid?curComm:null)):null;
-  const filters=[['all',L('الكل','All')],['mentions',L('المنشنات','Mentions')],
-    ['comments',L('التعليقات','Comments')],['likes',L('الإعجاب','Likes')],
-    ['follows',L('المتابِعون','Followers')],
-    ['invites',L('الدعوات','Invites')],['other',L('أخرى','Other')]];
-  openSheet(`<div class="notif-head">
-      <button class="notif-clear" onclick="clearAllNotifs()">${L('مسح الكل','Clear All')}</button>
-      <b class="grow" style="text-align:center;font-size:calc(17px*var(--fs,1))">${L('التنبيهات','Alerts')}</b>
-      <button class="notif-back" onclick="closeSheet()" aria-label="${L('رجوع','Back')}">${icon('back',20)}</button>
-    </div>
-    <button class="notif-settings-row" onclick="openNotifSettings(${cid||'null'})">
-      ${icon('settings',18)}<span class="grow">${L('إعدادات إشعارات الجوال','Push Notification Settings')}</span>${icon('chev',16)}
-    </button>
-    <div class="row" style="gap:8px;margin:10px 0 4px">
-      ${comm?commIcon(comm,30)+`<b class="grow ell">${esc(comm.name)}</b>`
-            :`<b class="grow">${L('كل المجتمعات','All communities')}</b>`}
-    </div>
-    <div class="notif-filters">${filters.map(([f,label])=>
-      `<button class="notif-filter ${f==='all'?'on':''}" data-f="${f}" onclick="setNotifFilter('${f}')">${label}</button>`).join('')}</div>
-    <div id="notifList"></div>`);
-  renderNotifList();
-  markNotifsSeenOnOpen(cid);
+  try{await openNotificationsScope(cid?'community':'global',cid);}
+  catch(e){toast(e.message);}
 }
-async function markNotifsSeenOnOpen(cid){
-  const had=(boot.notifications||[]).some(n=>!n.read&&(!cid||n.communityId===cid));
-  if(!had)return;
-  try{await post('/api/notifications/read',cid?{communityId:cid}:{});}catch(e){return;}
-  (boot.notifications||[]).forEach(n=>{if(!cid||n.communityId===cid)n.read=true;});
-  boot.unread=(boot.notifications||[]).filter(n=>!n.read&&(!n.section||n.section===section)).length;
-  if(!cid||(commData&&commData.community&&commData.community.id===cid)){
-    if(commData)commData.unreadNotifications=0;
-    document.querySelectorAll('.notif-count').forEach(el=>{if(!cid||el.closest('.comm-top-icon'))el.remove();});
-    const dot=document.querySelector('.floatbar>button:first-child .fb-dot');if(dot)dot.remove();
-  }
-  syncGlobalNav();
-}
+async function reopenNotifications(){const r=notifState.returnScope||{scope:'global',cid:null};try{await openNotificationsScope(r.scope,r.cid);}catch(e){toast(e.message);}}
 function notifSwitchHtml(on,onclick,label,sub,dim){
   return `<div class="notif-pref ${dim?'dim':''}">
     <span class="grow"><b>${label}</b>${sub?`<br><span class="muted" style="font-size:calc(12px*var(--fs,1))">${sub}</span>`:''}
@@ -10582,6 +10675,7 @@ function notifExactHtml(){
     `togglePushPref('${k}',${prefs[k]===false})`,L(ar,en),'',false)).join('');
 }
 async function openNotifSettings(cid=null){
+  notifState.returnScope={scope:notifState.scope,cid:notifState.cid};
   notifState.cid=cid;
   const comm=cid?(boot.communities||[]).find(c=>c.id===cid):null;
   const np=(comm&&comm.notifyPrefs)||{all:!(comm&&comm.notifyMuted),memberActivity:true,leaderBroadcasts:true};
@@ -10589,7 +10683,7 @@ async function openNotifSettings(cid=null){
   openSheet(`<div class="notif-head">
       <span style="width:44px"></span>
       <b class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">${L('إعدادات إشعارات الجوال','Push Notification Settings')}</b>
-      <button class="notif-back" onclick="openNotifications(${cid||'null'})" aria-label="${L('رجوع','Back')}">${icon('back',20)}</button>
+      <button class="notif-back" onclick="reopenNotifications()" aria-label="${L('رجوع','Back')}">${icon('back',20)}</button>
     </div>
     <div id="pushDevice"></div>
     ${comm?`<div class="row" style="gap:8px;margin:4px 0 6px">${commIcon(comm,30)}<b class="grow ell">${esc(comm.name)}</b></div>
