@@ -23,7 +23,11 @@ window.__rkIntrosPlay=function(kind,done){
  var fr=document.createElement('iframe');
  fr.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';
  fr.setAttribute('scrolling','no');
- fr.srcdoc=d.html.split('__RK_LOGO__').join(logo).replace('</head>','<style>:root{'+vars+'}img[src*="ruckus-logo"]{clip-path:inset(2.4% round 21%)}</style></head>');
+ var absLogo=new URL(logo,location.href).href;
+ function setDoc(src){fr.srcdoc=d.html.split('__RK_LOGO__').join(src).replace('</head>','<style>:root{'+vars+'}img{clip-path:inset(2.4% round 21%)}</style></head>');}
+ /* iOS srcdoc iframes cannot resolve root-relative URLs (base is about:srcdoc),
+    so embed the theme logo as a data URI; absolute URL as fallback. */
+ fetch(absLogo).then(function(r){return r.blob()}).then(function(b){var rd=new FileReader();rd.onload=function(){setDoc(rd.result)};rd.onerror=function(){setDoc(absLogo)};rd.readAsDataURL(b)}).catch(function(){setDoc(absLogo)});
  wrap.appendChild(fr);
  var skip=document.createElement('button');skip.textContent='تخطي';
  skip.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);inset-inline-end:16px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;border:1px solid rgba(255,255,255,.35);z-index:2';
