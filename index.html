@@ -5534,6 +5534,73 @@ html[data-app-theme] #nav{background:#141b2e}
 #imgEditor .ie-emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:2px 10px 8px;max-height:168px;overflow-y:auto}
 #imgEditor .ie-emojis button{background:none;border:0;font-size:27px;padding:6px 0;cursor:pointer;border-radius:8px}
 #imgEditor .ie-size{flex:1;accent-color:#0a84ff}
+
+/* Profile editor menus/sheets: preview 3 (light grouped white cards,
+   circular icons, hairline dividers, small green switches) in every theme. */
+.upe-menu{display:flex;flex-direction:column;gap:0;margin-top:16px;background:#fff;border:1px solid #dfe3f2;border-radius:8px;overflow:hidden;color:#171a2e}
+.upe-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:#fff;color:#171a2e;border:0;border-bottom:1px solid #e6e9f4;border-radius:0;padding:13px 14px;font-weight:800;font-size:calc(14px*var(--fs,1))}
+.upe-row:last-child{border-bottom:0}
+.upe-row:active{background:#f4f6fd}
+.upe-row .upe-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.upe-row small{display:block;color:#6b7288;font-weight:600;font-size:calc(11.5px*var(--fs,1));margin-top:2px}
+.upe-row .upe-chev{margin-inline-start:auto;color:#9aa3b8;font-size:20px}
+#sheetWrap .sheet.upe-sheet{background:#eef0f7!important;color:#171a2e!important;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:8px 8px 0 0}
+#sheetWrap .sheet.upe-sheet h3{font-size:calc(19px*var(--fs,1));font-weight:900;margin:0 2px 4px;color:#171a2e;text-align:start}
+.upe-sheet-sub{color:#6b7288;font-size:calc(12.5px*var(--fs,1));margin:0 2px 2px}
+.upe-card{background:#fff;border:1px solid #dfe3f2;border-radius:8px;padding:4px 14px;margin-top:14px;color:#171a2e}
+.upe-card.pad{padding:14px}
+.upe-sheet-row{display:flex;align-items:center;gap:12px;background:transparent;border:0;border-bottom:1px solid #e6e9f4;border-radius:0;padding:13px 0;margin:0;color:#171a2e}
+.upe-sheet-row:last-child{border-bottom:0}
+.upe-sheet-row b{font-size:calc(14.5px*var(--fs,1))}
+.upe-sheet-row .muted,#sheetWrap .sheet.upe-sheet .muted{color:#6b7288!important}
+.upe-sheet-row .muted{font-size:calc(12px*var(--fs,1))}
+.upe-row-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;font-weight:900;font-size:13px}
+.upe-chip-preview{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid #dfe3f2;border-radius:8px;padding:14px;margin-top:14px;color:#171a2e}
+.upe-preview-id{display:flex;align-items:center;gap:10px;width:100%}
+.upe-preview-id .grow{min-width:0}
+.upe-preview-name{display:flex;align-items:center;gap:7px;font-weight:900;font-size:calc(16px*var(--fs,1));color:#171a2e}
+.upe-preview-user{color:#6b7288;font-size:calc(12px*var(--fs,1))}
+.upe-preview-chips{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+#sheetWrap .sheet.upe-sheet .badge-chip{display:inline-flex;gap:5px;align-items:center;background:#e8ebf5;color:#454b63;border:0;border-radius:8px;padding:8px 13px;font-size:calc(12px*var(--fs,1));font-weight:800;margin:0;cursor:pointer}
+#sheetWrap .sheet.upe-sheet .badge-chip.sel{background:#171a2e;color:#fff}
+#sheetWrap .sheet.upe-sheet .badge-chip.coin{background:#2563eb;color:#fff}
+#sheetWrap .sheet.upe-sheet .badge-chip.invites{background:#2b3248;color:#fff}
+#sheetWrap .sheet.upe-sheet .badge-chip.role{background:#7c3aed;color:#fff}
+.upe-ach-head{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 10px;color:#171a2e}
+.upe-ach-head b{font-size:calc(15px*var(--fs,1))}
+.upe-ach-head span{color:#6b7288;font-size:calc(12px*var(--fs,1))}
+.upe-ach-grid{display:flex;gap:8px;flex-wrap:wrap}
+.pe-switch{position:relative;width:46px;height:27px;flex:none;display:inline-block}
+.pe-switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:2}
+.pe-switch i{position:absolute;inset:0;border-radius:999px;background:#2b3248;border:0;transition:.18s}
+.pe-switch i:before{content:'';position:absolute;top:3px;inset-inline-start:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 2px 8px #0003}
+.pe-switch input:checked+i{background:#10b981;border-color:transparent}
+.pe-switch input:checked+i:before{transform:translateX(19px)}
+[dir="rtl"] .pe-switch input:checked+i:before{transform:translateX(-19px)}
+.pe-switch input:focus-visible+i{outline:3px solid #2ea6ff;outline-offset:2px}
+#sheetWrap .sheet.upe-sheet .btn{background:#e8ebf5;color:#232842;border:0;border-radius:8px;min-height:40px;font-weight:800}
+#sheetWrap .sheet.upe-sheet .btn.primary{background:#171a2e!important;color:#fff!important;min-height:52px;font-size:calc(15px*var(--fs,1));font-weight:900}
+#sheetWrap .sheet.upe-sheet .btn.red{background:#fee2e2;color:#b91c1c}
+#sheetWrap .sheet.upe-sheet .btn.green{background:#10b981;color:#fff}
+#sheetWrap .sheet.upe-sheet input:not([type="checkbox"]):not([type="color"]),#sheetWrap .sheet.upe-sheet textarea,#sheetWrap .sheet.upe-sheet select{background:#fff;border:1px solid #dfe3f2;color:#171a2e;border-radius:8px}
+#sheetWrap .sheet.upe-sheet .pe-label{color:#171a2e}
+#sheetWrap .sheet.upe-sheet .pe-hint{color:#6b7288}
+#sheetWrap .sheet.upe-sheet .sheet-item{display:flex;align-items:center;gap:12px;background:#fff;color:#171a2e;border:1px solid #dfe3f2;border-bottom:0;border-radius:0;min-height:56px;padding:12px 14px;text-align:start;font-weight:800}
+#sheetWrap .sheet.upe-sheet .sheet-item:first-of-type{border-radius:8px 8px 0 0;margin-top:14px}
+#sheetWrap .sheet.upe-sheet .sheet-item:last-of-type{border-bottom:1px solid #dfe3f2;border-radius:0 0 8px 8px}
+.upe-font-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:#fff;color:#171a2e;border:0;border-bottom:1px solid #e6e9f4;border-radius:0;padding:14px 2px;margin:0;font-size:calc(16px*var(--fs,1))}
+.upe-font-opt:last-of-type{border-bottom:0}
+.upe-font-opt.sel{color:#2563eb;font-weight:900}
+#sheetWrap .sheet.upe-sheet .pe-pick{background:#fff;border:1.5px solid #dfe3f2;color:#171a2e;border-radius:8px}
+#sheetWrap .sheet.upe-sheet .pe-pick.sel{border-color:#10b981;background:#ecfdf5}
+#sheetWrap .sheet.upe-sheet .pe-pick small{color:#6b7288}
+#sheetWrap .sheet.upe-sheet .pe-gal-add{background:#fff;border:1.5px dashed #c3cadf;color:#6b7288;border-radius:8px}
+#sheetWrap .sheet.upe-sheet .mrow{color:#171a2e;border-bottom:1px solid #e6e9f4}
+#sheetWrap .sheet.upe-sheet .titles-head,#sheetWrap .sheet.upe-sheet .titles-body{background:transparent;color:#171a2e}
+#sheetWrap .sheet.upe-sheet .titles-member,#sheetWrap .sheet.upe-sheet .title-edit{background:#fff;border:1px solid #dfe3f2;border-radius:8px;color:#171a2e}
+#sheetWrap .sheet.upe-sheet .titles-add{background:#fff;border:1px solid #dfe3f2;color:#171a2e;border-radius:8px}
+#sheetWrap .sheet.upe-sheet .ps-tabs{background:#fff;border:1px solid #dfe3f2;border-radius:8px}
+#sheetWrap .sheet.upe-sheet .ps-result,#sheetWrap .sheet.upe-sheet .ps-current,#sheetWrap .sheet.upe-sheet .ps-upload{background:#fff;border:1px solid #dfe3f2;border-radius:8px;color:#171a2e}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;800&family=Baloo+Bhaijaan+2:wght@500;800&family=Readex+Pro:wght@400;700&display=swap">
 </head>
@@ -7400,7 +7467,7 @@ const nameBadge=(u,role,profile=false)=>{
   if(showRole&&u){const coords=[...new Set([...(Array.isArray(u.coordinators)?u.coordinators:[]),...(u.coordinator?[u.coordinator]:[])])];
     coords.forEach(label=>items.push({cls:'coordinator',body:`<span class="coord-check">✓</span>${esc(label)}`,label}));}
   if(showRole&&u&&u.supportTeam)items.push({cls:'support-team',body:L('الدعم الفني','Support','Soporte'),label:L('فريق الدعم الفني','Support team','Equipo de soporte')});
-  if(u&&u.plus&&effectiveFrame(u)!=='frame-plus')items.push({cls:'plus',body:plusMark(),label:L('مشترك Ruckus+','Ruckus+ subscriber')});
+  if(u&&u.plus&&u.plusLogoVisible!==false&&effectiveFrame(u)!=='frame-plus')items.push({cls:'plus',body:plusMark(),label:L('مشترك Ruckus+','Ruckus+ subscriber')});
   if(!items.length)return '';
   return `<span class="name-badges">${items.map(x=>profile
     ?`<button type="button" class="name-badge ${x.cls} profile" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${x.label}" aria-label="${x.label}" onclick="event.stopPropagation();toast('${x.label}')">${x.body}</button>`
@@ -7421,7 +7488,7 @@ function roleButtonsHtml(cid,m,myRole,fn='studioRole',official=false){
   }
   return '';
 }
-const plusBadge=u=>u&&u.plus?nameBadge({...u,role:null,officialAccount:false,blueCheck:false},null):'';
+const plusBadge=u=>u&&u.plus&&u.plusLogoVisible!==false?nameBadge({...u,role:null,officialAccount:false,blueCheck:false},null):'';
 /* Inside chats (rooms, private groups, DMs) the name line stays clean:
    no R+ membership mark and no verification check beside the name.
    Role chips stay, and both marks remain everywhere else. */
@@ -7448,7 +7515,7 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -7722,7 +7789,7 @@ function showBoostUnlock(cid,frames,idx=0){
     <div class="boost-unlock-rays" aria-hidden="true"></div>
     <div class="boost-unlock-stage" aria-hidden="true">
       <span class="boost-unlock-ring"></span><span class="boost-unlock-ring green"></span><span class="boost-unlock-arc"></span>
-      <span class="boost-unlock-avatar">${avatar({...me,frame:f.id,frameLocal:f.id,plus:true},150,'margin:0')}</span>
+      <span class="boost-unlock-avatar">${avatar({...me,frame:f.id,frameLocal:f.id,plus:true,plusLogoVisible:true},150,'margin:0')}</span>
     </div>
     <div class="boost-unlock-title">${icon('sparkles',26)} ${L('انفتح إطار جديد!','New frame unlocked!')}</div>
     <div class="boost-unlock-name">${fname}</div>
@@ -8207,12 +8274,12 @@ async function runBackStep(){
     });
   }
 }
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet');if(cls)sh.classList.add(cls);const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});}
+function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet');if(cls)sh.classList.add(cls);const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const w=$('#sheetWrap');if(!w||!w.classList.contains('open'))return;const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();});
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
   try{pixabayCb=null;}catch(e){}closeSheet();if(back)back();}
-function closeSheet(){const wasOpen=$('#sheetWrap').classList.contains('open');document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet');}$('#sheetWrap').classList.remove('open');if(wasOpen&&sheetHistArmed){sheetHistArmed=false;if(!histGuardPopping)consumeBackGuards(1);}}
+function closeSheet(){const wasOpen=$('#sheetWrap').classList.contains('open');document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet');}$('#sheetWrap').classList.remove('open');if(wasOpen&&sheetHistArmed){sheetHistArmed=false;if(!histGuardPopping)consumeBackGuards(1);}}
 
 /* Translation (chat messages + posts) between Arabic / English /
    Spanish: long-press a message or use the post menu, pick a target
@@ -8862,7 +8929,7 @@ function renderChatProfileCard(){
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
     <div class="pcard-avatar">${isMe?avatar(u,68):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('${d.cid?'member':'global'}',${d.cid||'null'},${u.id})">${avatar(u,68)}</button>`}</div>
     <div class="pcard-name">${chatCardName(u)}${leftCommunityHtml(u)}</div>
-    <div class="pcard-username">${esc(u.username||'')} ${u.plus?'<span class="name-badge plus">R+</span>':''}${u.verified?icon('check',14):''}</div>
+    <div class="pcard-username">${esc(u.username||'')} ${u.plus&&u.plusLogoVisible!==false?'<span class="name-badge plus">R+</span>':''}${u.verified?icon('check',14):''}</div>
     ${isMe?`<div class="pcard-status">${esc(status)}</div>`:''}
     <div class="pcard-actions">
       ${isMe&&d.cid?`<button class="pcard-start" onclick="closeChatProfile();openProfileEditor('community',${d.cid})">${icon('pencil',18)} تعديل بروفايل المجتمع</button>`
@@ -11714,14 +11781,14 @@ function wikiEntryDonate(pid,cid){
   if(previewGate(cid))return;
   const p=(window._postCache||{})[pid];if(!p)return;
   if(p.authorId===me.id){toast(L('هذا مجموع عملات دعم مدخلك','This is the total coin support for your entry'));return;}
-  if(p.author)donateProfileCache[p.authorId]={id:p.authorId,name:memberDisplayName(p.author),username:p.author.username||'',avatar:p.author.avatar||'',color:p.author.color,accent:p.author.accent,frame:p.author.frame,plus:!!p.author.plus,online:!!p.author.online};
+  if(p.author)donateProfileCache[p.authorId]={id:p.authorId,name:memberDisplayName(p.author),username:p.author.username||'',avatar:p.author.avatar||'',color:p.author.color,accent:p.author.accent,frame:p.author.frame,plus:!!p.author.plus,plusLogoVisible:p.author.plusLogoVisible!==false,online:!!p.author.online};
   openDonate(p.authorId,cid,pid);
 }
 function postDonate(pid){
   const p=(window._postCache||{})[pid];if(!p)return;
   if(previewGate(p.communityId))return;
   if(p.authorId===me.id){toast(L('هذا مجموع عملات دعم منشورك: ','This is the total coin support for your post: ')+(p.propsTotal||0));return;}
-  if(p.author)donateProfileCache[p.authorId]={id:p.authorId,name:memberDisplayName(p.author),username:p.author.username||'',avatar:p.author.avatar||'',color:p.author.color,accent:p.author.accent,frame:p.author.frame,plus:!!p.author.plus,online:!!p.author.online};
+  if(p.author)donateProfileCache[p.authorId]={id:p.authorId,name:memberDisplayName(p.author),username:p.author.username||'',avatar:p.author.avatar||'',color:p.author.color,accent:p.author.accent,frame:p.author.frame,plus:!!p.author.plus,plusLogoVisible:p.author.plusLogoVisible!==false,online:!!p.author.online};
   openDonate(p.authorId,p.communityId,pid);
 }
 function openWikiDescription(pid,cid){
@@ -14428,7 +14495,7 @@ async function openBoostsPage(cid,keep=false){
       :`<span class="boosts-chip lock">${icon('lock',12)} ${L('مقفل','Locked')}</span>`;
     const cond=f.needsContribution?L('لمن شارك بالبوستات في هذا المجتمع','For members who boosted in this community'):L('لكل أعضاء المجتمع','For all community members');
     return `<div class="boosts-frame ${isGoal?'current':''} ${reached?'':'locked'}">
-      <div style="position:relative;flex:none">${avatar({...me,frame:f.id,frameLocal:f.id,plus:true},58,'margin:0')}
+      <div style="position:relative;flex:none">${avatar({...me,frame:f.id,frameLocal:f.id,plus:true,plusLogoVisible:true},58,'margin:0')}
       ${reached?'':`<span class="pe-lock" aria-hidden="true">${icon('lock',12)}</span>`}</div>
       <div class="grow" style="min-width:0">
         <div class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:calc(14.5px*var(--fs,1))">${esc(L(f.name,f.nameEn||f.name))}</b>${chip}</div>
@@ -15374,7 +15441,7 @@ function openHostDonate(roomId,cid){
   const host=room.host||{};
   donateProfileCache[room.hostId]={id:room.hostId,name:memberDisplayName(host)||L('الهوست','Host'),
     username:host.username||'',avatar:host.avatar||'',color:host.color,accent:host.accent,
-    frame:host.frame,plus:!!host.plus,online:!!host.online};
+    frame:host.frame,plus:!!host.plus,plusLogoVisible:host.plusLogoVisible!==false,online:!!host.online};
   openDonate(room.hostId,cid,null,{hostRoomId:roomId});
 }
 let hostReceivedDonationsReq=0;
@@ -20078,7 +20145,7 @@ function scrCoinTap(){
   const l=scrLiveCache;if(!l)return;
   if(l.hostId===me.id){openWallet(l.communityId?'community:'+l.communityId:'global:'+me.id);return;}
   const host=l.participants.find(p=>p.userId===l.hostId);
-  if(host&&host.user)donateProfileCache[l.hostId]={id:l.hostId,name:memberDisplayName(host.user),username:host.user.username||'',avatar:host.user.avatar||'',color:host.user.color,accent:host.user.accent,frame:host.user.frame,plus:!!host.user.plus,online:true};
+  if(host&&host.user)donateProfileCache[l.hostId]={id:l.hostId,name:memberDisplayName(host.user),username:host.user.username||'',avatar:host.user.avatar||'',color:host.user.color,accent:host.user.accent,frame:host.user.frame,plus:!!host.user.plus,plusLogoVisible:host.user.plusLogoVisible!==false,online:true};
   openDonate(l.hostId,l.communityId||null);
 }
 /* ---------- Voice chat in the chat (reference clip) ----------
@@ -20813,7 +20880,7 @@ function profileFollowBtn(u,after,cid=null){
 function profileActions(u,isMe,cid){
   if(isMe&&cid)return `<button class="profile2-edit" onclick="openProfileEditor('community',${cid})">${icon('pencil',17)} Edit</button>`;
   if(isMe)return '';
-  donateProfileCache[u.id]={id:u.id,name:memberDisplayName(u),username:u.username||'',avatar:u.avatar||'',color:u.color,accent:u.accent,frame:u.frame,plus:!!u.plus,online:!!u.online};
+  donateProfileCache[u.id]={id:u.id,name:memberDisplayName(u),username:u.username||'',avatar:u.avatar||'',color:u.color,accent:u.accent,frame:u.frame,plus:!!u.plus,plusLogoVisible:u.plusLogoVisible!==false,online:!!u.online};
   return `${profileFollowBtn(u,cid?`openMemberProfile(${cid},${u.id},{keepScroll:true})`:`openGlobalProfile(${u.id},{keepScroll:true})`,cid)}
     <button class="profile2-message" onclick="openDM(${u.id},${cid?`{cid:${cid}}`:'null'})">${icon('chat',16)} ${L('رسالة','Message')}</button>`;
 }
@@ -21262,12 +21329,12 @@ async function toggleFeatureMember(cid,uid,featured,days){
     openMemberProfile(cid,uid,{keepScroll:true});
   }catch(e){toast(e.message);}
 }
-async function openEditTitles(cid,uid){
+async function openEditTitles(cid,uid,fromEditor=false){
   try{
     const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
     const titles=(d.titles&&d.titles.length?d.titles:[{text:'',color:TITLE_COLORS[0]}])
       .map(t=>({text:t.text||'',color:t.color||TITLE_COLORS[0]}));
-    titlesEditState={cid,uid,member:d.member,titles,saving:false};
+    titlesEditState={cid,uid,member:d.member,titles,saving:false,fromEditor:!!fromEditor};
     renderEditTitles();
   }catch(e){toast(e.message);}
 }
@@ -21276,7 +21343,7 @@ function renderEditTitles(){
   const count=st.titles.filter(t=>t.text.trim()).length;
   openSheet(`
     <div class="titles-head">
-      <button type="button" onclick="profileModerationMenu(${st.cid},${st.uid})">${L('إلغاء','Cancel')}</button>
+      <button type="button" onclick="${st.fromEditor?`closeSheet();renderProfileEditor()`:`profileModerationMenu(${st.cid},${st.uid})`}">${L('إلغاء','Cancel')}</button>
       <b>${L('تعديل الألقاب','Edit Titles')}</b>
       <button type="button" id="titlesSave" ${st.saving?'disabled':''} onclick="saveEditTitles()">${L('حفظ','Save')}</button>
     </div>
@@ -21305,7 +21372,7 @@ function renderEditTitles(){
       <button type="button" class="titles-add" ${st.titles.length>=20?'disabled':''} onclick="addTitleRow()">＋ ${L('إضافة لقب آخر','Add another title')}</button>
       <div class="titles-note">${L('حتى 20 لقبًا لكل عضو، وكل لقب حدّه 40 حرفًا','Up to 20 titles per member, 40 characters each')}</div>
     </div>`);
-  $('#sheet').classList.add('titles-sheet');
+  $('#sheet').classList.add('titles-sheet');if(st.fromEditor)$('#sheet').classList.add('upe-sheet');
 }
 function updateTitlePreview(i){
   const st=titlesEditState;if(!st)return;
@@ -22276,7 +22343,7 @@ async function profileCardData(scope,cid,uid){
       accent:m.accentLocal||m.accent||m.color||'#7c5cff',
       cover:'',bg:m.bgLocal||'',frame:effectiveFrame(m),
       role:m.role||null,roleBadgeVisible:m.roleBadgeVisible!==false,
-      roleBadgeColors:m.roleBadgeColors,plus:!!m.plus,
+      roleBadgeColors:m.roleBadgeColors,plus:!!m.plus&&m.plusLogoVisible!==false,plusLogoVisible:m.plusLogoVisible!==false,
       rep:m.rep||0,level:m.level||1,followers:m.followers||0,following:m.following||0};
   }
   /* Global card: global profile only. No community REP/level may leak in
@@ -22287,7 +22354,7 @@ async function profileCardData(scope,cid,uid){
     name:gp.name||u.name||L('عضو','Member'),username:u.username||'',avatar:gp.avatar||'',
     accent:gp.accent||u.accent||u.color||'#7c5cff',
     cover:gp.cover||'',bg:'',frame:effectiveFrame(u),
-    role:null,roleBadgeVisible:true,roleBadgeColors:undefined,plus:!!u.plus,
+    role:null,roleBadgeVisible:true,roleBadgeColors:undefined,plus:!!u.plus&&u.plusLogoVisible!==false,plusLogoVisible:u.plusLogoVisible!==false,
     rep:0,level:0,followers:u.followers||0,following:u.following||0};
 }
 function profileCardFrameRings(frame){
@@ -22657,7 +22724,7 @@ function renderOtherProfilePhoto(){
   page.innerHTML=`<div class="other-photo-inner">
     <div class="other-photo-head"><h2>${L('صورة البروفايل','Profile photo','Foto de perfil')}</h2>
       <button type="button" class="other-photo-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeOtherProfilePhoto()">✕</button></div>
-    <div class="other-photo-stage" style="height:${stageH}px">${avatar({name:data.name,avatar:data.avatar,accent:data.accent,color:data.accent,frame:data.frame,frameLocal:data.frame,plus:data.plus,online:false},size,'margin:0 auto',{frame:true,noDot:true})}</div>
+    <div class="other-photo-stage" style="height:${stageH}px">${avatar({name:data.name,avatar:data.avatar,accent:data.accent,color:data.accent,frame:data.frame,frameLocal:data.frame,plus:data.plus,plusLogoVisible:data.plusLogoVisible!==false,online:false},size,'margin:0 auto',{frame:true,noDot:true})}</div>
     <div class="other-photo-name" data-no-i18n>${esc(data.name)}</div>
     ${data.username?`<div class="other-photo-username" dir="ltr">${esc(data.username)}</div>`:''}
     ${frameName?`<div class="other-photo-frame-chip" data-no-i18n>${esc(frameName)}</div>`:''}
@@ -22734,9 +22801,9 @@ async function openGlobalProfile(uid,opts={}){
   if(!isMe)recordProfileVisit(uid);
   globalProfileBlocked[uid]=!!u.blockedByMe;
   const gu={...u,name:gp.name||u.name,avatar:gp.avatar||u.avatar||'',accent:gp.accent||u.accent,online:u.online};
-  if(isMe){me.coins=u.coins;me.visibility=u.visibility;me.plus=!!u.plus;me.plusUntil=+u.plusUntil||0;}
+  if(isMe){me.coins=u.coins;me.visibility=u.visibility;me.plus=!!u.plus;me.plusLogoVisible=u.plusLogoVisible!==false;me.plusUntil=+u.plusUntil||0;}
   const plusPlan=(boot&&boot.plusPlan)||{price:500,days:30};
-  donateProfileCache[u.id]={id:u.id,name:gu.name,username:u.username||'',avatar:gu.avatar,color:u.color,accent:gu.accent,frame:u.frame,plus:!!u.plus,online:!!u.online};
+  donateProfileCache[u.id]={id:u.id,name:gu.name,username:u.username||'',avatar:gu.avatar,color:u.color,accent:gu.accent,frame:u.frame,plus:!!u.plus,plusLogoVisible:u.plusLogoVisible!==false,online:!!u.online};
   const byType=t=>d.posts.filter(p=>t.includes(p.type));
   if(!['wall','stories'].includes(globalProfileTab))globalProfileTab='wall';
   const tabs=[['wall',L('الحائط','Wall','Muro')],['stories',L('القصص','Stories','Historias')]];
@@ -22824,7 +22891,7 @@ function upeSnapshot(scope){
   return {name:scope==='global'?d.name:d.localName,bio:d.bio,title:d.title,avatar:d.avatar,
     cover:scope==='global'?d.cover:'',bg:scope==='global'?d.cover:d.bg,accent:d.accent,
     frame:d.frame,badges:[...(d.badges||[])],tint:!!d.tint,donationCoinVisible:d.donationCoinVisible!==false,
-    inviteCountVisible:d.inviteCountVisible!==false,roleBadgeVisible:d.roleBadgeVisible!==false,
+    inviteCountVisible:d.inviteCountVisible!==false,roleBadgeVisible:d.roleBadgeVisible!==false,plusLogoVisible:d.plusLogoVisible!==false,
     font:d.font||'default',bioImages:[...(d.bioImages||[])],gallery:[...(d.gallery||[])],
     note:{...(d.note||{text:'',color:'#ffffff'})}};
 }
@@ -22836,7 +22903,7 @@ function upeApplySnapshot(scope,i){
   d.bio=x.bio||'';d.title=x.title||'';d.avatar=x.avatar||'';d.accent=x.accent||d.accent;
   d.frame=x.frame||(scope==='global'?'none':'');d.badges=[...(x.badges||[])];d.tint=!!x.tint;
   d.donationCoinVisible=x.donationCoinVisible!==false;d.inviteCountVisible=x.inviteCountVisible!==false;
-  d.roleBadgeVisible=x.roleBadgeVisible!==false;d.font=x.font||'default';
+  d.roleBadgeVisible=x.roleBadgeVisible!==false;d.plusLogoVisible=x.plusLogoVisible!==false;d.font=x.font||'default';
   d.bioImages=[...(x.bioImages||[])];d.gallery=[...(x.gallery||[])];
   d.note={...(x.note||{text:'',color:'#ffffff'})};
   closeSheet();upeRender(scope);toast(L('انطبق البروفايل المحفوظ — احفظ للتثبيت','Saved profile applied — save to keep it','Perfil guardado aplicado — guarda para mantenerlo'));
@@ -22863,35 +22930,46 @@ async function upeAddImages(scope,field,input,max){
 function upeRemoveImage(scope,field,i){upeState(scope).draft[field].splice(i,1);upeOpen(scope,field);}
 function upeImagesSheet(scope,field,max,title){
   const d=upeState(scope).draft,arr=d[field]||[];
-  return `<h3>${title}</h3><p class="muted">${arr.length} / ${max}</p>
-   <div class="pe-gallery">${arr.map((g,i)=>`<span><img src="${esc(g)}" alt=""><button type="button" aria-label="${L('حذف','Delete','Eliminar')}" onclick="upeRemoveImage('${scope}','${field}',${i})">✕</button></span>`).join('')}
-   ${arr.length<max?`<label class="pe-gal-add" aria-label="${L('إضافة صورة','Add image','Añadir imagen')}">＋<input type="file" accept="image/*" multiple class="hidden" onchange="upeAddImages('${scope}','${field}',this,${max})"></label>`:''}</div>
+  return `<h3>${title}</h3><p class="upe-sheet-sub">${arr.length} / ${max}</p>
+   <div class="upe-card pad"><div class="pe-gallery">${arr.map((g,i)=>`<span><img src="${esc(g)}" alt=""><button type="button" aria-label="${L('حذف','Delete','Eliminar')}" onclick="upeRemoveImage('${scope}','${field}',${i})">✕</button></span>`).join('')}
+   ${arr.length<max?`<label class="pe-gal-add" aria-label="${L('إضافة صورة','Add image','Añadir imagen')}">＋<input type="file" accept="image/*" multiple class="hidden" onchange="upeAddImages('${scope}','${field}',this,${max})"></label>`:''}</div></div>
    <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
 }
 function upeBadgesSheet(scope){
   const st=upeState(scope),d=st.draft,isC=scope==='community';
   const role=isC?st.member.role:'';
+  const nm=isC?(d.localName||me.name):d.name;
+  const previewUser={...me,name:nm,localName:isC?nm:'',avatar:d.avatar,accent:d.accent,accentLocal:d.accent,frame:d.frame,frameLocal:d.frame,plus:!!me.plus,plusLogoVisible:d.plusLogoVisible!==false,online:true};
   const chips=`<div class="upe-chip-preview">
-    ${d.donationCoinVisible?`<span class="badge-chip"><img src="${RIYAL_COIN}" alt="" style="width:18px;height:18px;border-radius:50%"> ${L('عملة','Coin','Moneda')}</span>`:''}
-    ${d.inviteCountVisible?`<span class="badge-chip">${icon('users',16)} ${L('دعوات','Invites','Invitaciones')}</span>`:''}
-    ${isC&&d.roleBadgeVisible&&['agent','leader','curator'].includes(role)?`<span class="badge-chip">${esc(role==='agent'?L('وكيل','Agent','Agente'):role==='leader'?L('قائد','Leader','Líder'):L('منسق','Curator','Curador'))}</span>`:''}
-    ${(d.badges||[]).map(b=>`<span class="badge-chip">${icon('medal',16)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}
+    <div class="upe-preview-id">${avatar(previewUser,52,'',{noDot:true})}
+      <span class="grow"><span class="upe-preview-name">${esc(nm)}${d.plusLogoVisible!==false&&me.plus?`<span style="width:25px;height:21px;display:inline-flex;flex:none">${plusMark()}</span>`:''}</span>
+      <span class="upe-preview-user" dir="ltr">${esc(me.username||'')}</span></span></div>
+    <div class="upe-preview-chips">
+    ${d.donationCoinVisible?`<span class="badge-chip coin"><img src="${RIYAL_COIN}" alt="" style="width:18px;height:18px;border-radius:50%"> ${L('عملة','Coin','Moneda')}</span>`:''}
+    ${d.inviteCountVisible?`<span class="badge-chip invites">${icon('users',16)} ${L('دعوات','Invites','Invitaciones')}</span>`:''}
+    ${isC&&d.roleBadgeVisible&&['agent','leader','curator'].includes(role)?`<span class="badge-chip role">${esc(role==='agent'?L('وكيل','Agent','Agente'):role==='leader'?L('قائد','Leader','Líder'):L('منسق','Curator','Curador'))}</span>`:''}
+    ${(d.badges||[]).map(b=>`<span class="badge-chip sel">${icon('medal',16)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}
+    </div>
    </div>`;
-  const sw=(key,label,sub)=>`<div class="upe-sheet-row"><span class="grow"><b>${label}</b><br><span class="muted">${sub}</span></span>
+  const sw=(key,ic,color,label,sub)=>`<div class="upe-sheet-row"><span class="upe-row-icon" style="background:${color}">${ic}</span><span class="grow"><b>${label}</b><br><span class="muted">${sub}</span></span>
     <label class="pe-switch"><input type="checkbox" ${d[key]?'checked':''} aria-label="${label}" onchange="upeState('${scope}').draft.${key}=this.checked;upeOpen('${scope}','badges')"><i></i></label></div>`;
   let ach='';
   if(isC){
-    ach=`<label class="pe-label">${L('شارات الإنجاز','Achievement badges','Insignias de logros')} <span class="muted">${L('حتى 3','up to 3','hasta 3')}</span></label>
-    <div>${st.badgeOptions.length?st.badgeOptions.map(b=>`<button type="button" class="badge-chip ${d.badges.includes(b.label)?'sel':''}" onclick="peToggleBadge('${esc(b.label)}');upeOpen('community','badges')">${badgeIcon(b.icon)} ${esc(achievementBadgeLabel(b))}</button>`).join('')
+    ach=`<div class="upe-ach-head"><b>${L('شارات الإنجاز','Achievement badges','Insignias de logros')}</b><span>${L('حتى 3','up to 3','hasta 3')}</span></div>
+    <div class="upe-ach-grid">${st.badgeOptions.length?st.badgeOptions.map(b=>`<button type="button" class="badge-chip ${d.badges.includes(b.label)?'sel':''}" onclick="peToggleBadge('${esc(b.label)}');upeOpen('community','badges')">${badgeIcon(b.icon)} ${esc(achievementBadgeLabel(b))}</button>`).join('')
       :`<p class="muted">${L('لا شارات مفتوحة بعد','No badges unlocked yet','Aún no hay insignias')}</p>`}
     ${d.badges.filter(b=>!st.badgeOptions.some(x=>x.label===b)).map(b=>`<button type="button" class="badge-chip sel" onclick="peToggleBadge('${esc(b)}');upeOpen('community','badges')">${icon('medal',16)} ${esc(achievementBadgeLabel(b))} ✕</button>`).join('')}</div>`;
   }
-  return `<h3>${L('شارات البروفايل','Profile badges','Insignias del perfil')}</h3>${chips}
-   ${sw('donationCoinVisible',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
-   ${sw('inviteCountVisible',L('عدد الدعوات','Invite count','Número de invitaciones'),L('إظهار عدد من انضموا بدعوتك','Show how many joined via your invites','Muestra cuántos se unieron por ti'))}
-   ${isC&&['agent','leader','curator'].includes(role)?sw('roleBadgeVisible',L('شارة الدور','Role badge','Insignia de rol'),L('إظهار شريحة دورك بجانب اسمك','Show your role chip next to your name','Muestra tu rol junto a tu nombre')):''}
+  return `<h3>${L('شارات البروفايل','Profile badges','Insignias del perfil')}</h3>
+   <p class="upe-sheet-sub">${L('اختر وش يظهر بجانب اسمك','Choose what shows next to your name','Elige qué se muestra junto a tu nombre')}</p>${chips}
+   <div class="upe-card">
+   ${sw('donationCoinVisible',icon('coin',20),'#2563eb',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
+   ${sw('inviteCountVisible',icon('users',20),'#10b981',L('عدد الدعوات','Invite count','Número de invitaciones'),L('إظهار عدد من انضموا بدعوتك','Show how many joined via your invites','Muestra cuántos se unieron por ti'))}
+   ${isC&&['agent','leader','curator'].includes(role)?sw('roleBadgeVisible',icon('crown',20),'#7c3aed',L('شارة الدور','Role badge','Insignia de rol'),L('إظهار شريحة دورك بجانب اسمك','Show your role chip next to your name','Muestra tu rol junto a tu nombre')):''}
+   ${sw('plusLogoVisible','R+','#f59e0b',L('لوقو العضوية','Membership logo','Logo de membresía'),L('إخفاء اللوقو الذهبي بجانب اسمك','Hide the gold logo next to your name','Oculta el logo dorado junto a tu nombre'))}
+   </div>
    ${ach}
-   <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
+   <button class="btn primary" style="width:100%;margin-top:18px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
 }
 function upeOpen(scope,section){
   upeSync(scope);const st=upeState(scope),d=st.draft,isC=scope==='community';
@@ -22901,50 +22979,50 @@ function upeOpen(scope,section){
      <button class="btn" style="width:100%;margin-top:12px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('تم','Done','Listo')}</button>`;
   }else if(section==='bg'){
     const cur=isC?d.bg:d.cover;
-    html=`<h3>${L('الخلفية','Background','Fondo')}</h3><div class="row" style="gap:8px;flex-wrap:wrap">
+    html=`<h3>${L('الخلفية','Background','Fondo')}</h3><div class="upe-card pad"><div class="row" style="gap:8px;flex-wrap:wrap">
      <label class="btn">${icon('image',18)} ${L('صورة','Image','Imagen')}<input type="file" accept="image/*" class="hidden" onchange="upeSetBg('${scope}',this)"></label>
      <label class="btn">${icon('camera',18)} ${L('كاميرا','Camera','Cámara')}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="upeSetBg('${scope}',this)"></label>
      <span class="row" style="gap:6px"><input type="color" id="upe-bgcolor" value="${cur&&cur.startsWith('#')?esc(cur):'#3b2a7a'}" style="width:48px;height:38px;padding:2px;margin:0">
      <button class="btn" onclick="upeSetBgColor('${scope}')">${L('لون','Color','Color')}</button></span>
-     ${cur?`<button class="btn red" onclick="upeClearBg('${scope}')">${L('حذف','Remove','Quitar')}</button>`:''}</div>`;
+     ${cur?`<button class="btn red" onclick="upeClearBg('${scope}')">${L('حذف','Remove','Quitar')}</button>`:''}</div></div>`;
   }else if(section==='accent'){
     html=`<h3>${L('لون التمييز','Accent color','Color de acento')}</h3>
-     <div class="row"><span class="grow"><b style="color:${esc(displayNameColorValue(d.accent))}">${esc(isC?(d.localName||me.name):d.name)}</b></span>
-     <input type="color" value="${esc(d.accent)}" style="width:64px;height:42px;padding:2px;margin:0" oninput="upeState('${scope}').draft.accent=this.value" onchange="upeOpen('${scope}','accent')"></div>
+     <div class="upe-card pad"><div class="row"><span class="grow"><b style="color:${esc(displayNameColorValue(d.accent))}">${esc(isC?(d.localName||me.name):d.name)}</b></span>
+     <input type="color" value="${esc(d.accent)}" style="width:64px;height:42px;padding:2px;margin:0" oninput="upeState('${scope}').draft.accent=this.value" onchange="upeOpen('${scope}','accent')"></div></div>
      <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
   }else if(section==='badges'){html=upeBadgesSheet(scope);
   }else if(section==='saved'){
     const arr=d.savedProfiles||[];
-    html=`<h3>${L('بروفايلات محفوظة','Saved profiles','Perfiles guardados')}</h3>
+    html=`<h3>${L('بروفايلات محفوظة','Saved profiles','Perfiles guardados')}</h3><div class="upe-card">
      ${arr.length?arr.map((sv,i)=>`<div class="upe-sheet-row"><span class="grow"><b>${esc(sv.name)}</b></span>
        <button class="btn" onclick="upeApplySnapshot('${scope}',${i})">${L('تطبيق','Apply','Aplicar')}</button>
        <button class="btn red" onclick="upeDeleteSaved('${scope}',${i})">${L('حذف','Delete','Eliminar')}</button></div>`).join('')
-      :`<p class="muted">${L('لا نسخ محفوظة بعد','No saved versions yet','Aún no hay versiones guardadas')}</p>`}
+      :`<p class="muted" style="padding:14px 0">${L('لا نسخ محفوظة بعد','No saved versions yet','Aún no hay versiones guardadas')}</p>`}</div>
      <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="upeSaveCurrent('${scope}')">${L('حفظ الشكل الحالي','Save current look','Guardar aspecto actual')}</button>`;
   }else if(section==='tint'){
-    html=`<h3>${L('تلوين المنشورات','Tint posts','Teñir publicaciones')}</h3>
-     <div class="upe-sheet-row"><span class="grow"><b>${L('تلوين منشوراتي','Tint my posts','Teñir mis publicaciones')}</b><br><span class="muted">${L('بلون تمييزك','With your accent color','Con tu color de acento')}</span></span>
-     <label class="pe-switch"><input type="checkbox" ${d.tint?'checked':''} onchange="upeState('${scope}').draft.tint=this.checked"><i></i></label></div>
+    html=`<h3>${L('تلوين المنشورات','Tint posts','Teñir publicaciones')}</h3><div class="upe-card">
+     <div class="upe-sheet-row"><span class="upe-row-icon" style="background:#ff5fa2">${icon('sparkles',20)}</span><span class="grow"><b>${L('تلوين منشوراتي','Tint my posts','Teñir mis publicaciones')}</b><br><span class="muted">${L('بلون تمييزك','With your accent color','Con tu color de acento')}</span></span>
+     <label class="pe-switch"><input type="checkbox" ${d.tint?'checked':''} onchange="upeState('${scope}').draft.tint=this.checked"><i></i></label></div></div>
      <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
   }else if(section==='gallery'){html=upeImagesSheet(scope,'gallery',9,L('المعرض','Gallery','Galería'));
   }else if(section==='bioImages'){html=upeImagesSheet(scope,'bioImages',6,L('النبذة بالصور','Bio images','Imágenes de la bio'));
   }else if(section==='font'){
-    html=`<h3>${L('خط البروفايل','Profile font','Fuente del perfil')}</h3>`+PROFILE_FONTS.map(([id,ar,en,es])=>
+    html=`<h3>${L('خط البروفايل','Profile font','Fuente del perfil')}</h3><div class="upe-card">`+PROFILE_FONTS.map(([id,ar,en,es])=>
      `<button type="button" class="upe-font-opt ${(d.font||'default')===id?'sel':''}" style="${profileFontCss(id)}" onclick="upeState('${scope}').draft.font='${id}';upeOpen('${scope}','font')"><span class="grow">${L(ar,en,es)}</span><span>${esc(isC?(d.localName||me.name):d.name)}</span></button>`).join('')
-     +`<button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
+     +`</div><button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
   }else if(section==='titles'){
     if(isC&&['agent','leader','curator'].includes(st.member.role)){
-      closeSheet();openEditTitles(st.cid,me.id);return;
+      closeSheet();openEditTitles(st.cid,me.id,true);return;
     }
-    html=`<h3>${L('الألقاب','Titles','Títulos')}</h3>
+    html=`<h3>${L('الألقاب','Titles','Títulos')}</h3><div class="upe-card pad">
      ${isC&&st.member.titles&&st.member.titles.length?profileTitlesHtml(st.member.titles,false):''}
      ${peField(L('اللقب','Title','Título'),`<input id="upe-title" maxlength="60" value="${esc(d.title)}" oninput="upeState('${scope}').draft.title=this.value">`,'','upe-title')}
-     ${isC?`<p class="muted">${L('الألقاب الملونة حتى 20 يضبطها إشراف المجتمع','Colored titles (up to 20) are set by community moderation','Los títulos de colores (hasta 20) los pone la moderación')}</p>`:''}
+     ${isC?`<p class="muted">${L('الألقاب الملونة حتى 20 يضبطها إشراف المجتمع','Colored titles (up to 20) are set by community moderation','Los títulos de colores (hasta 20) los pone la moderación')}</p>`:''}</div>
      <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
   }else if(section==='advanced'){
-    html=`<h3>${L('خيارات متقدمة','Advanced options','Opciones avanzadas')}</h3>`+(isC?upeAdvancedCommunity():upeAdvancedGlobal());
+    html=`<h3>${L('خيارات متقدمة','Advanced options','Opciones avanzadas')}</h3><div class="upe-card pad">`+(isC?upeAdvancedCommunity():upeAdvancedGlobal())+`</div>`;
   }
-  openSheet(html);
+  openSheet(html,'upe-sheet');
 }
 async function upeSetBg(scope,input){
   const f=input.files&&input.files[0];if(!f)return;
@@ -22994,10 +23072,10 @@ async function openGlobalProfileEditor(focusId=''){
   clearTimers();
   if(!boot||!boot.store)await refreshBoot();
   const d=await api('/api/users/'+me.id);const gp=d.globalProfile||{};
-  if(d.user){me.username=d.user.username;me.frame=d.user.frame||'';me.owned=d.user.owned||me.owned;me.plus=!!d.user.plus;}
+  if(d.user){me.username=d.user.username;me.frame=d.user.frame||'';me.owned=d.user.owned||me.owned;me.plus=!!d.user.plus;me.plusLogoVisible=d.user.plusLogoVisible!==false;}
   gpe={draft:{name:gp.name||me.name,username:String(me.username||'').replace(/^@/,''),frame:me.frame||'none',
     avatar:gp.avatar||'',accent:gp.accent||'#7c5cff',bio:gp.bio||'',title:gp.title||'',
-    cover:gp.cover||'',music:(gp.profileSong&&gp.profileSong.title)||gp.music||'',donationCoinVisible:gp.donationCoinVisible!==false,inviteCountVisible:gp.inviteCountVisible!==false,font:gp.font||'default',bioImages:[...(gp.bioImages||[])],gallery:[...(gp.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(gp.savedProfiles||[])),tint:!!gp.tint,note:{...(gp.note||{text:'',color:'#ffffff'})},badges:[],roleBadgeVisible:true},
+    cover:gp.cover||'',music:(gp.profileSong&&gp.profileSong.title)||gp.music||'',donationCoinVisible:gp.donationCoinVisible!==false,inviteCountVisible:gp.inviteCountVisible!==false,plusLogoVisible:me.plusLogoVisible!==false,font:gp.font||'default',bioImages:[...(gp.bioImages||[])],gallery:[...(gp.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(gp.savedProfiles||[])),tint:!!gp.tint,note:{...(gp.note||{text:'',color:'#ffffff'})},badges:[],roleBadgeVisible:true},
     saving:false,usernameStatus:'',usernameState:''};
   renderGlobalProfileEditor();
   if(focusId){const el=document.getElementById(focusId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus({preventScroll:true}),350);}}
@@ -23030,7 +23108,7 @@ function gpeFramePicker(){
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span></button>`;
   return `<label class="pe-label">${L('إطار البروفايل العالمي','Global profile frame')}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame','Sin marco'),avatar({...me,avatar:d.avatar,frame:'',frameLocal:'none'},44,'margin:0 auto'))}
-    ${owned.map(i=>cell(i.id,storeItemName(i),avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true},44,(i.img||i.trial)?'margin:14px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
+    ${owned.map(i=>cell(i.id,storeItemName(i),avatar({...me,avatar:d.avatar,frame:i.id,frameLocal:i.id,plus:true,plusLogoVisible:true},44,(i.img||i.trial)?'margin:14px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
     <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="gpeSync();storeCid=null;storeTab='Frames';renderStore(null)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
   </div>`;
 }
@@ -23042,7 +23120,7 @@ function gpeSync(){
 }
 function renderGlobalProfileEditor(){
   if(!gpe)return;recordScreen({type:'globalEditor'});const d=gpe.draft;
-  const u={...me,name:d.name,avatar:d.avatar,accent:d.accent,online:true,frame:d.frame==='none'?'':d.frame,frameLocal:d.frame};
+  const u={...me,name:d.name,avatar:d.avatar,accent:d.accent,online:true,frame:d.frame==='none'?'':d.frame,frameLocal:d.frame,plusLogoVisible:d.plusLogoVisible!==false};
   const coverStyle=d.cover?(d.cover.startsWith('#')?`background:${esc(d.cover)}`:`background-image:url(${d.cover});background-size:cover;background-position:center`):'';
   view.innerHTML=`<div class="upe-page">
     <div class="upe-head"><button class="btn primary" onclick="gpeSave()" ${gpe.saving?'disabled':''}>${gpe.saving?L('جارٍ الحفظ…','Saving…','Guardando…'):L('حفظ','Save','Guardar')}</button>
@@ -23051,7 +23129,7 @@ function renderGlobalProfileEditor(){
     <div class="upe-cover" style="${coverStyle}"></div>
     <div class="upe-top">
       <button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" onclick="gpeChooseAvatar()">${avatar(u,92,'',{noDot:true})}</button>
-      <div class="gp-name" style="${profileFontCss(d.font)}"><span style="color:${esc(displayNameColorValue(d.accent))}">${esc(d.name)}</span>${goldCheck(me)}</div>
+      <div class="gp-name" style="${profileFontCss(d.font)}"><span style="color:${esc(displayNameColorValue(d.accent))}">${esc(d.name)}</span>${nameBadge({...me,role:null,coordinators:[],coordinator:'',supportTeam:false,plusLogoVisible:d.plusLogoVisible!==false,frame:d.frame==='none'?'':d.frame,frameLocal:d.frame},null,true)}</div>
       <div class="gp-username" dir="ltr" id="gpe-username-preview">@${esc(String(d.username||'').replace(/^@/,''))}</div>
       <button type="button" class="upe-frame-btn" onclick="upeOpen('global','frame')">${L('اختيار الإطار','Choose frame','Elegir marco')}</button>
     </div>
@@ -23092,7 +23170,7 @@ async function gpeSave(){
     const r=await post('/api/profile',{name:gpe.draft.name.trim(),username,frame:gpe.draft.frame||'none',
       bio:gpe.draft.bio,title:gpe.draft.title,
       accent:gpe.draft.accent,avatar:gpe.draft.avatar,cover:gpe.draft.cover,
-      donationCoinVisible:gpe.draft.donationCoinVisible,inviteCountVisible:gpe.draft.inviteCountVisible,font:gpe.draft.font,bioImages:gpe.draft.bioImages,gallery:gpe.draft.gallery,savedProfiles:gpe.draft.savedProfiles,tint:gpe.draft.tint,note:gpe.draft.note});
+      donationCoinVisible:gpe.draft.donationCoinVisible,inviteCountVisible:gpe.draft.inviteCountVisible,plusLogoVisible:gpe.draft.plusLogoVisible,font:gpe.draft.font,bioImages:gpe.draft.bioImages,gallery:gpe.draft.gallery,savedProfiles:gpe.draft.savedProfiles,tint:gpe.draft.tint,note:gpe.draft.note});
     if(r.user)me={...me,...r.user};
     if(r.globalProfile)me.globalProfile=r.globalProfile;
     gpe=null;navReplaceNext=true;toast(L('انحفظ بروفايلك العالمي','Global profile saved'));openGlobalProfile(me.id);
@@ -23549,7 +23627,7 @@ function renderProfileSongSheet(){
         <iframe class="spotify-embed" src="${esc(t.embedUrl)}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>
         <button class="ps-save" onclick="chooseProfileSong(psState.spotifyTrack)" ${st.saving?'disabled':''}>Use this song</button>`:''}`;
   }
-  const sh=$('#sheet');sh.classList.add('ps-sheet');
+  const sh=$('#sheet');sh.classList.add('ps-sheet');sh.classList.toggle('upe-sheet',!!st.returnEditor);
   sh.innerHTML=`<div class="ps-handle"></div>
     <div class="ps-head"><h3>Profile song</h3><button class="ps-close" aria-label="إغلاق" onclick="closeSheet()">${icon('x',24)}</button></div>
     ${psCurrentHtml()}
@@ -23690,7 +23768,7 @@ async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
     localName:(member.profileReset&&member.localName==='عضو مخالف')?'':(member.localName||''),bio:member.bioLocal||'',title:member.titleLocal||'',music:(member.profileSong&&member.profileSong.title)||member.musicLocal||'',
     avatar:member.avatar||'',note:{...(member.noteLocal||{text:'',color:'#ffffff'})},bg:member.bgLocal||'',
     accent:member.accentLocal||me.accent||'#7c5cff',frame:member.frameLocal||'',
-    badges:[...(member.badgesLocal||[])],tint:!!member.tintLocal,donationCoinVisible:member.donationCoinVisible!==false,inviteCountVisible:member.inviteCountVisible!==false,roleBadgeVisible:member.roleBadgeVisible!==false,font:member.fontLocal||'default',bioImages:[...(member.bioImagesLocal||[])],gallery:[...(member.galleryLocal||member.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(member.savedProfilesLocal||[])),notifyMuted:!!community.notifyMuted
+    badges:[...(member.badgesLocal||[])],tint:!!member.tintLocal,donationCoinVisible:member.donationCoinVisible!==false,inviteCountVisible:member.inviteCountVisible!==false,roleBadgeVisible:member.roleBadgeVisible!==false,plusLogoVisible:member.plusLogoVisible!==false,font:member.fontLocal||'default',bioImages:[...(member.bioImagesLocal||[])],gallery:[...(member.galleryLocal||member.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(member.savedProfilesLocal||[])),notifyMuted:!!community.notifyMuted
   };
   pe={scope:'community',cid,community,member,badgeOptions,privacy,tab:tabName,draft,
     initial:JSON.parse(JSON.stringify(draft)),saving:false,errors:{}};
@@ -23700,7 +23778,7 @@ async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
 function pePreviewUser(){
   const d=pe.draft;
   return {...me,avatar:d.avatar,localName:d.localName||(pe.member.profileReset?L('عضو مخالف','Violating Member'):me.name),profileReset:!!pe.member.profileReset&&!d.localName,accent:d.accent,accentLocal:d.accent,
-    frame:'',frameLocal:d.frame,online:true,roleBadgeVisible:d.roleBadgeVisible,
+    frame:'',frameLocal:d.frame,online:true,roleBadgeVisible:d.roleBadgeVisible,plusLogoVisible:d.plusLogoVisible!==false,
     roleBadgeColors:pe.member.roleBadgeColors};
 }
 function pePreview(){
@@ -23722,7 +23800,7 @@ function peItemPicker(field,kind,label){
     ${cur===id?`<span class="pick-check" aria-hidden="true">${icon('check',16)}</span>`:''}${inner}<span>${esc(name)}</span>${cur===id?'':`<small>${id==='none'?L('إزالة الإطار','Remove frame','Quitar marco'):L('مملوك','Owned','Tuyo')}</small>`}</button>`;
   return `<label class="pe-label">${label}</label><div class="pe-picks">
     ${cell('none',L('بدون إطار','No frame','Sin marco'),icon('ban',24))}
-    ${items.map(i=>cell(i.id,storeItemName(i),avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
+    ${items.map(i=>cell(i.id,storeItemName(i),avatar({...pePreviewUser(),frame:i.id,frameLocal:i.id,plus:true,plusLogoVisible:true},44,i.img?'margin:11px auto':'margin:0 auto',{frame:true,noDot:true}))).join('')}
     <button type="button" class="pe-pick" style="border:1.5px dashed #ffffff44" title="${L('إطارات المتجر','Store frames')}" aria-label="${L('إطارات المتجر','Store frames')}" onclick="peSyncFromInputs();storeTab='Frames';openCommunityStore(pe.cid)">${icon('store',30)}<span>${L('إطارات المتجر','Store frames')}</span></button>
   </div>`;
 }
@@ -23845,7 +23923,7 @@ async function peSave(){
   try{
     const r=await post(`/api/communities/${cid}/member-profile`,{
       localName:d.localName.trim(),bio:d.bio,title:d.title,avatar:d.avatar,note:d.note,bg:d.bg,accent:d.accent,
-      frame:d.frame,badges:d.badges,tint:d.tint,donationCoinVisible:d.donationCoinVisible,inviteCountVisible:d.inviteCountVisible,font:d.font,bioImages:d.bioImages,gallery:d.gallery,savedProfiles:d.savedProfiles,
+      frame:d.frame,badges:d.badges,tint:d.tint,donationCoinVisible:d.donationCoinVisible,inviteCountVisible:d.inviteCountVisible,plusLogoVisible:d.plusLogoVisible,font:d.font,bioImages:d.bioImages,gallery:d.gallery,savedProfiles:d.savedProfiles,
       ...(['agent','leader','curator'].includes(pe.member.role)?{roleBadgeVisible:d.roleBadgeVisible}:{})});
     me=r.user;pe=null;navReplaceNext=true;toast('انحفظ بروفايلك في هذا المجتمع');openMemberProfile(cid,me.id);
   }catch(e){
