@@ -5541,10 +5541,10 @@ html[data-app-theme] #nav{background:#141b2e}
    rows, light-gray gaps between groups, clear outline icons, no discs). */
 .upe-menu{display:flex;flex-direction:column;gap:0;margin:16px -12px 0;background:#eceef5;color:#171a2e}
 .upe-gap{height:14px;background:#eceef5;flex:none}
-.upe-gap.lg{height:26px}
-.upe-row{direction:ltr;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;background:#fff;color:#171a2e;border:0;border-radius:0;padding:10px 16px;font-weight:700;font-size:calc(15.5px*var(--fs,1));cursor:pointer}
-.upe-row>span:nth-child(2){flex:1;text-align:center}
-.upe-row.no-ic>span:nth-child(1){flex:1;text-align:center}
+.upe-gap.lg{height:28px}
+.upe-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;background:#fff;color:#171a2e;border:0;border-radius:0;padding:10px 16px;font-weight:700;font-size:calc(15.5px*var(--fs,1));cursor:pointer}
+.upe-row .upe-label{flex:1;text-align:center}
+html[dir="rtl"] .upe-row .upe-chev{transform:scaleX(-1)}
 .upe-row:active{background:#f4f6fd}
 .upe-row .upe-ic{width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none;background:none}
 .upe-row .upe-ic svg *,.upe-row-icon svg *{fill:none!important}
@@ -22884,7 +22884,7 @@ const PROFILE_FONTS=[['default','الافتراضي','Default','Predeterminada',
 const profileFontCss=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f);return r&&f!=='default'?`font-family:${r[4]}`:'';};
 const profileFontName=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f)||PROFILE_FONTS[0];return L(r[1],r[2],r[3]);};
 function upeRow(iconName,color,label,sub,onclick,extra=''){
-  return `<button type="button" class="upe-row${iconName?'':' no-ic'}" onclick="${onclick}">${iconName?`<span class="upe-ic" style="color:${color}">${icon(iconName,32,color)}</span>`:''}<span>${label}${sub?`<small>${sub}</small>`:''}</span>${extra||`<span class="upe-chev">${icon('chev',20,'#9aa3b8')}</span>`}</button>`;
+  return `<button type="button" class="upe-row${iconName?'':' no-ic'}" onclick="${onclick}">${iconName?`<span class="upe-ic" style="color:${color}">${icon(iconName,32,color)}</span>`:''}<span class="upe-label">${label}${sub?`<small>${sub}</small>`:''}</span>${extra||`<span class="upe-chev">${icon('chev',20,'#9aa3b8')}</span>`}</button>`;
 }
 function upeBgSquare(v){
   const st=v?(v.startsWith('#')?`background:${esc(v)}`:`background-image:url("${esc(v)}")`):'';
@@ -22905,7 +22905,7 @@ function upeMenu(scope,bioHtml=''){
    <div class="upe-gap"></div>
    ${upeRow(null,'',L('بروفايلات محفوظة','Saved profiles','Perfiles guardados'),'','upeOpen(\''+scope+'\',\'saved\')')}
    <div class="upe-gap lg"></div>
-   <button type="button" class="upe-row" onclick="upeOpen('${scope}','gallery')"><span class="upe-ic" style="color:#1597e8">${icon('camera',32,'#1597e8')}</span>${thumb}<span style="flex:1;text-align:end">${L('المعرض','Gallery','Galería')} (${gal.length})</span><span class="upe-chev" style="margin-inline-start:0">${icon('chev',20,'#9aa3b8')}</span></button>
+   <button type="button" class="upe-row" onclick="upeOpen('${scope}','gallery')"><span class="upe-ic" style="color:#1597e8">${icon('camera',32,'#1597e8')}</span>${thumb}<span class="upe-label" style="text-align:end">${L('المعرض','Gallery','Galería')} (${gal.length})</span><span class="upe-chev" style="margin-inline-start:0">${icon('chev',20,'#9aa3b8')}</span></button>
    <div class="upe-gap lg"></div>
    <div class="upe-bio-head">${L('النبذة','Bio','Bio')}</div>
    <div class="upe-bio-box">${bioHtml}</div>
