@@ -8574,13 +8574,18 @@ async function runBackStep(){
 /* white is explicit per openSheet call and consumed by that call
    only — no inherited context, so a generic sheet (confirm/picker)
    opened from a white sub-sheet stays generic, and a late async
-   open keeps the white its caller captured. */
-function openSheet(html,cls,white){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet','rkp-sheet','rkp-sub');if(cls)cls.split(/\s+/).forEach(c=>c&&sh.classList.add(c));if(white)sh.classList.add('rkp-sub');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});}
+   open keeps the white its caller captured. Every open/close bumps
+   sheetGen: async renders capture the gen they started in and must
+   not write into a sheet opened (or closed) after them. */
+let sheetGen=0;
+function sheetGenSame(gen){return gen===sheetGen;}
+function sheetGenAlive(gen){return gen===sheetGen&&$('#sheetWrap').classList.contains('open');}
+function openSheet(html,cls,white){const gen=++sheetGen;document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet','rkp-sheet','rkp-sub');if(cls)cls.split(/\s+/).forEach(c=>c&&sh.classList.add(c));if(white)sh.classList.add('rkp-sub');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});return gen;}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const w=$('#sheetWrap');if(!w||!w.classList.contains('open'))return;const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();});
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
   try{pixabayCb=null;}catch(e){}closeSheet();if(back)back();}
-function closeSheet(){const wasOpen=$('#sheetWrap').classList.contains('open');document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet','rkp-sheet','rkp-sub');}$('#sheetWrap').classList.remove('open');if(wasOpen&&sheetHistArmed){sheetHistArmed=false;if(!histGuardPopping)consumeBackGuards(1);}}
+function closeSheet(){sheetGen++;const wasOpen=$('#sheetWrap').classList.contains('open');document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet','rkp-sheet','rkp-sub');}$('#sheetWrap').classList.remove('open');if(wasOpen&&sheetHistArmed){sheetHistArmed=false;if(!histGuardPopping)consumeBackGuards(1);}}
 
 /* Translation (chat messages + posts) between Arabic / English /
    Spanish: long-press a message or use the post menu, pick a target
@@ -9293,8 +9298,7 @@ function openConfirmSheet(opts){
   openSheet(`<div class="mod-ban-title">${esc(pendingConfirmSheet.title||'')}</div>
    ${pendingConfirmSheet.text?`<div class="mod-ban-text">${esc(pendingConfirmSheet.text)}</div>`:''}
    <button type="button" class="mod-ban-row danger" data-confirm-sheet="yes" onclick="confirmSheetYes()">${esc(pendingConfirmSheet.confirmLabel||L('تأكيد','Confirm','Confirmar'))}</button>
-   <button type="button" class="mod-ban-row cancel" data-confirm-sheet="no" onclick="confirmSheetNo()">${L('إلغاء','Cancel','Cancelar')}</button>`);
-  $('#sheet').classList.add('mod-ban-sheet');
+   <button type="button" class="mod-ban-row cancel" data-confirm-sheet="no" onclick="confirmSheetNo()">${L('إلغاء','Cancel','Cancelar')}</button>`,'mod-ban-sheet');
 }
 async function confirmSheetYes(){
   const p=pendingConfirmSheet;pendingConfirmSheet=null;closeSheet();
@@ -11265,8 +11269,7 @@ function maybeHostTransferPrompt(st){
     <div class="host-transfer-actions">
       <button class="btn green" onclick="respondTransfer(${st.id},true,${st.cid||'null'},this)">${L('قبول الهوست','Accept host')}</button>
       <button class="btn host-transfer-decline" onclick="respondTransfer(${st.id},false,${st.cid||'null'},this)">${L('رفض','Decline')}</button>
-    </div></div>`);
-  if(sheet)sheet.classList.add('host-transfer-sheet');
+    </div></div>`,'host-transfer-sheet');
 }
 let bannerIdx=0,bannerTimer=null,bannerDragging=false,bannerSwapToken=0;
 function commLogo(c,size=56){
@@ -11655,8 +11658,7 @@ function openCommMenu(cid){
     <button class="comm-menu-row" onclick="openCommReorder()">${L('إعادة الترتيب','Reorder')}</button>
     <button class="comm-menu-row danger" onclick="leaveCommunityFromMenu(${cid})">${L('مغادرة هذا المجتمع','Leave This Community')}</button>
   </div>
-  <button class="comm-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
-  $('#sheet').classList.add('comm-menu-sheet');
+  <button class="comm-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'comm-menu-sheet');
 }
 function openCommReorder(){
   const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(c=>c.joined)).filter(c=>c.joined&&!c.archived);
@@ -12744,8 +12746,7 @@ function postMenuRow(ic,bg,label,onclick,cls='',sub=''){
   return `<button class="post-menu-row ${cls}" onclick="${onclick}"><span class="pm-ic" style="background:${bg}">${icon(ic,20)}</span><span>${label}${sub?`<span class="pm-sub">${sub}</span>`:''}</span></button>`;
 }
 function openPostMenuSheet(html){
-  openSheet(html);
-  const sh=$('#sheet');if(sh)sh.classList.add('post-menu-sheet');
+  openSheet(html,'post-menu-sheet');
 }
 let pmAnchorRect=null;
 function closePostMenuDrop(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());}
@@ -14761,8 +14762,7 @@ function showBoostInsufficient(balance){
       <div class="boost-warn-row"><span>${L('تكلفة البوست','Boost cost')}</span><b>${BOOST_COST.toLocaleString('en-US')} ${L('ريال','riyals')}</b></div>
     </div>
     <button type="button" class="boost-warn-close" onclick="closeSheet()">${L('إغلاق','Close')}</button>
-  </div>`);
-  $('#sheet').classList.add('boost-warn-sheet');
+  </div>`,'boost-warn-sheet');
 }
 async function boostComm(id,btn,stay=false){
   if(((me&&me.coins)||0)<BOOST_COST){showBoostInsufficient(me&&me.coins);return;}
@@ -19535,8 +19535,7 @@ function renderLiveSheet(){
      <small>${L('الأعضاء يحتاجون موافقة المضيف ليصبحوا متحدثين صوتيين','Members require approval to be a Voice Participant')}</small></span>
      <button class="live-switch ${st.askToTalk?'on':''}" role="switch" aria-checked="${st.askToTalk}" aria-label="${L('طلب التحدث','Ask to talk')}" onclick="toggleAskToTalk()"></button>
    </div>
-   <button class="live-start-btn" onclick="startLiveFromSheet()">${icon('broadcast',20)} ${L(cur[6],cur[7])}</button>`);
-  $('#sheet').classList.add('live-sheet');
+   <button class="live-start-btn" onclick="startLiveFromSheet()">${icon('broadcast',20)} ${L(cur[6],cur[7])}</button>`,'live-sheet');
 }
 function selectLiveType(type){if(liveSheetState){liveSheetState.type=type;renderLiveSheet();}}
 function toggleAskToTalk(){if(liveSheetState){liveSheetState.askToTalk=!liveSheetState.askToTalk;renderLiveSheet();}}
@@ -19562,8 +19561,10 @@ async function startLiveFromSheet(){
   }catch(e){toast(e.message);}
 }
 async function pickScreenChat(st){
+  const gen=sheetGen;
   try{
     const d=await api('/api/my-chats');
+    if(!sheetGenAlive(gen))return;
     const rooms=(d.rooms||[]).filter(r=>!r.archived&&(!st.cid||r.communityId===st.cid)
       &&(r.kind!=='admin'||r.canModerate));
     if(!rooms.length){toast(L('المشاهدة تصير داخل شات — ادخل شات مجتمع وانضم له أولًا','Screening happens inside a chat — open and join a community chat first'));return;}
@@ -19571,8 +19572,7 @@ async function pickScreenChat(st){
      <div class="ls-head"><h3>${L('اختر الشات للمشاهدة','Choose the chat for screening')}</h3>
        <button class="ls-close" onclick="closeSheet()" title="${L('إغلاق','Close')}" aria-label="${L('إغلاق','Close')}">${icon('x',20)}</button></div>
      <div class="ls-sub">${L('المشغّل بيطلع فوق الشات نفسه، والشات يبقى مثل ما هو.','The player appears above that same chat, and the chat stays as it is.')}</div>
-     ${rooms.map(r=>`<button class="sheet-item" onclick="chooseScreenChat(${r.id},${r.communityId})">${icon('chats',18)} <span class="grow" dir="auto">${esc(r.name)}</span><span class="muted">${esc(r.communityName||'')}</span></button>`).join('')}`);
-    $('#sheet').classList.add('live-sheet');
+     ${rooms.map(r=>`<button class="sheet-item" onclick="chooseScreenChat(${r.id},${r.communityId})">${icon('chats',18)} <span class="grow" dir="auto">${esc(r.name)}</span><span class="muted">${esc(r.communityName||'')}</span></button>`).join('')}`,'live-sheet');
   }catch(e){toast(e.message);}
 }
 function chooseScreenChat(roomId,cid){
@@ -19699,10 +19699,10 @@ function renderScreenSheet(){
      ${st.readonly?'':`<button class="scr-start ${st.queue.length||st.mode==='edit'?'on':''}" ${st.queue.length||st.mode==='edit'?'':'disabled'} onclick="scrStart()">
        ${st.mode==='edit'?(st.queue.length?L('حفظ القائمة','Save list'):L('إفراغ القائمة','Clear the list')):L('ابدأ','Start')}</button>`}`;
   }
-  openSheet(html);
-  $('#sheet').classList.add('screen-sheet');
+  const gen=openSheet(html,'screen-sheet');
   if(st.view==='search'){const i=$('#scrQ');if(i&&!st.results.length)setTimeout(()=>i.focus(),60);}
   if(st.view==='link'){const i=$('#scrLink');if(i)setTimeout(()=>i.focus(),60);}
+  return gen;
 }
 function scrOpenAdd(){if(scrState&&!scrState.readonly){scrState.view='add';scrState.error='';renderScreenSheet();}}
 function scrBackToList(){if(scrState){scrState.view='list';scrState.error='';renderScreenSheet();}}
@@ -19743,6 +19743,7 @@ function scrFileDuration(file,kind){
 }
 async function scrAddFiles(files,kind){
   const st=scrState;if(!st||!files.length)return;
+  const gen=sheetGen;
   const picked=kind==='phone-music'?files.slice(0,1):files;
   let skipped=0,tooBig=0;const addedIds=[];
   let queueBytes=st.queue.reduce((n,q)=>n+(+q.mediaSize||0),0);
@@ -19761,23 +19762,23 @@ async function scrAddFiles(files,kind){
     st.queue.push({id:fid,url:'',mediaHash:up.mediaHash,mediaMime:up.mediaMime,mediaSize:up.mediaSize,
       kind,source:kind,title:file.name.replace(/\.[^.]+$/,''),channel:'',thumbnail:'',duration});
   }
-  st.view='list';renderScreenSheet();
+  st.view='list';if(sheetGenAlive(gen))renderScreenSheet();
   if(st.mode==='edit'&&addedIds.length){
     try{await scrPersistEdit();toast(L('انضاف للقائمة ✓','Added to the list ✓'));}
-    catch(e){st.queue=st.queue.filter(q=>!addedIds.includes(q.id));toast(e.message);renderScreenSheet();}
+    catch(e){st.queue=st.queue.filter(q=>!addedIds.includes(q.id));toast(e.message);if(sheetGenAlive(gen))renderScreenSheet();}
   }
   if(tooBig)toast(L('تخطينا '+tooBig+' ملف: ملفات الجهاز صوت فقط والحد 900KB للملف','Skipped '+tooBig+' file(s): device files are audio only, 900KB per file'));
 }
 async function scrSearch(){
   const st=scrState;if(!st||st.searching)return;
   const q=(st.query||'').trim();if(!q)return;
-  st.searching=true;st.error='';renderScreenSheet();
+  st.searching=true;st.error='';const gen=renderScreenSheet();
   try{
     const d=await api('/api/youtube-search?q='+encodeURIComponent(q));
     st.results=d.results||[];
     if(!st.results.length)st.error=L('لا نتائج — جرّب كلمة ثانية أو الصق الرابط','No results — try another word or paste the link');
   }catch(e){st.results=[];st.error=e.message;}
-  st.searching=false;renderScreenSheet();
+  st.searching=false;if(sheetGenAlive(gen))renderScreenSheet();
 }
 /* In edit mode (room already running) an Add must reach the server at
    once: the sheet can be swiped/closed straight from search, and a
@@ -19807,7 +19808,7 @@ async function scrToggleResult(i){
   if(at>=0)removed=st.queue.splice(at,1)[0];
   else if(st.queue.length>=50){toast(L('القائمة حدها 50 عنصرًا','The list holds up to 50 items'));return;}
   else st.queue.push({...r,id:'q'+Date.now()+'-'+st.queue.length});
-  renderScreenSheet();
+  const gen=renderScreenSheet();
   if(st.mode!=='edit')return;
   st.saving=true;
   try{await scrPersistEdit();toast(removed?L('انشال من القائمة','Removed from the list'):L('انضاف للقائمة ✓','Added to the list ✓'));}
@@ -19815,12 +19816,13 @@ async function scrToggleResult(i){
     if(removed)st.queue.splice(Math.min(at,st.queue.length),0,removed);
     else{const k=st.queue.findIndex(q=>q.url===r.url);if(k>=0)st.queue.splice(k,1);}
     toast(e.message);
-    if(scrState===st&&$('#sheetWrap').classList.contains('open'))renderScreenSheet();
+    if(scrState===st&&sheetGenAlive(gen))renderScreenSheet();
   }
   st.saving=false;
 }
 async function scrPasteAdd(){
   const st=scrState;if(!st)return;
+  const gen=sheetGen;
   const url=($('#scrLink')?$('#scrLink').value:'').trim();
   if(!scrYtId(url)){st.error=L('الصق رابط يوتيوب صحيح — التشغيل من يوتيوب فقط','Paste a valid YouTube link — playback is from YouTube only');renderScreenSheet();return;}
   const kind=scrKindOf(url);
@@ -19840,10 +19842,11 @@ async function scrPasteAdd(){
         if(d.thumbnail_url)item.thumbnail=d.thumbnail_url;}
     }
   }catch(e){}
-  st.queue.push(item);st.view='list';st.error='';renderScreenSheet();
+  if(!sheetGenAlive(gen))return;
+  st.queue.push(item);st.view='list';st.error='';const gen2=renderScreenSheet();
   if(st.mode==='edit'){
     try{await scrPersistEdit();toast(L('انضاف للقائمة ✓','Added to the list ✓'));}
-    catch(e){const k=st.queue.findIndex(q=>q.id===item.id);if(k>=0)st.queue.splice(k,1);toast(e.message);renderScreenSheet();}
+    catch(e){const k=st.queue.findIndex(q=>q.id===item.id);if(k>=0)st.queue.splice(k,1);toast(e.message);if(sheetGenAlive(gen2))renderScreenSheet();}
   }
 }
 async function scrStart(){
@@ -21192,14 +21195,14 @@ let donateState=null;
 async function openDonate(uid,cid,postId=null,opts={}){
   const target=donateProfileCache[uid]||{id:uid,name:L('عضو','Member'),username:''};
   donateState={uid,cid:cid||null,postId:postId||null,hostRoomId:opts.hostRoomId||null,target,amount:50,custom:false,customAmount:'',message:'',sending:false,donors:null,donorCount:0};
-  renderDonateSheet();
+  const gen=renderDonateSheet();
   preloadDonation67();
   try{
     const d=await api('/api/wallet/donate-info?userId='+uid+(cid?'&communityId='+cid:''));
-    if(!donateState||donateState.uid!==uid)return;
+    if(!donateState||donateState.uid!==uid||!sheetGenAlive(gen))return;
     me.coins=d.coins;donateState.donors=d.donors||[];donateState.donorCount=d.donorCount||0;
     renderDonateSheet();
-  }catch(e){if(donateState&&donateState.uid===uid){donateState=null;closeSheet();toast(e.message);}}
+  }catch(e){if(donateState&&donateState.uid===uid&&sheetGenAlive(gen)){donateState=null;closeSheet();toast(e.message);}}
 }
 function setDonateAmount(amount){
   if(!donateState)return;
@@ -21216,7 +21219,7 @@ function renderDonateSheet(){
   const donorLine=st.donorCount>0
     ?`<div class="props-donors"><span class="avatars-over">${(st.donors||[]).map(d=>avatar(d,30)).join('')}</span><span>${lang==='ar'?st.donorCount+' تبرعوا لهذا الحساب':st.donorCount+(st.donorCount===1?' user gave props':' users gave props')}</span></div>`
     :`<div class="props-donors"><span>${L('كن أول من يتبرع لهذا الحساب','Be the first to give props')}</span></div>`;
-  openSheet(`
+  return openSheet(`
     <div class="props-decor" aria-hidden="true">
       <i style="top:34px;inset-inline-start:26px;color:#ff4fd8;font-size:calc(30px*var(--fs,1));font-weight:900">+</i>
       <i style="top:66px;inset-inline-start:104px;width:17px;height:17px;border:3px solid #19e3d3;border-radius:50%"></i>
@@ -21245,8 +21248,7 @@ function renderDonateSheet(){
       <div><div class="props-balance">${icon('coins',26)}<span id="donateBalance">${me.coins||0}</span></div>
       <small style="color:#9d96c9;font-size:calc(11.5px*var(--fs,1));font-weight:700">${L('العملات المتاحة','Available Coins')}</small></div>
       <button type="button" class="props-get" onclick="closeSheet();openWallet('${st.cid?'member:'+st.cid+':'+st.uid:'global:'+st.uid}')">${L('احصل على عملات','Get Coins')} ${lang==='ar'?'‹':'›'}</button>
-    </div>`);
-  $('#sheet').classList.add('props-sheet');
+    </div>`,'props-sheet');
 }
 let donateAudioCtx=null;
 function primeDonationAudio(amount){
@@ -21593,8 +21595,7 @@ function profileOtherMenu(cid,uid){
     <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})"><span class="gp-menu-ic">${icon('flag',40,'#f59e0b')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>
     ${isAdmin?`<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${uid},false)"><span class="gp-menu-ic">${icon('shield',40,'#7c3aed')}</span><span class="gp-menu-label">${L('قائمة الإشراف','Moderation Menu','Moderación')}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`:''}
-    <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`);
-  $('#sheet').classList.add('profile-menu-sheet');
+    <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`,'profile-menu-sheet');
 }
 function profileModerationMenu(cid,uid,white){
   white=!!white;
@@ -22627,8 +22628,9 @@ function globalProfileMenu(uid){
   if(!isMe&&!(uid in globalProfileBlocked)){
     /* Menu opened without a fresh profile load: fetch the real block state
        first so the row says Block or Unblock correctly. */
-    api('/api/users/'+uid).then(d=>{globalProfileBlocked[uid]=!!(d.user&&d.user.blockedByMe);globalProfileMenu(uid);})
-      .catch(()=>{globalProfileBlocked[uid]=false;globalProfileMenu(uid);});
+    const gen=sheetGen;
+    api('/api/users/'+uid).then(d=>{globalProfileBlocked[uid]=!!(d.user&&d.user.blockedByMe);if(sheetGenSame(gen))globalProfileMenu(uid);})
+      .catch(()=>{globalProfileBlocked[uid]=false;if(sheetGenSame(gen))globalProfileMenu(uid);});
     return;
   }
   const chev=`<span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span>`;
@@ -22642,8 +22644,7 @@ function globalProfileMenu(uid){
     ${(me.supportTeam||me.isDeveloper)?`<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support-desk" onclick="closeSheet();openSupportDesk()"><span class="gp-menu-ic">${icon('headphones',40,'#16a34a')}</span><span class="gp-menu-label">${L('خانة الدعم الفني','Support desk','Panel de soporte')}</span>${chev}</button>`:''}
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()"><span class="gp-menu-ic">${icon('refresh',40,'#ec4899')}</span><span class="gp-menu-label">${L('بدّل حساب','Switch account','Cambiar de cuenta')}</span>${chev}</button>
     <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="gp-menu-ic">${icon('exit',40,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="delete-account" style="color:#e5484d" onclick="deleteMyAccount()"><span class="gp-menu-ic">${icon('trash',40,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>`:''}`);
-  $('#sheet').classList.add('profile-menu-sheet');
+    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="delete-account" style="color:#e5484d" onclick="deleteMyAccount()"><span class="gp-menu-ic">${icon('trash',40,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>`:''}`,'profile-menu-sheet');
 }
 function profileCardHexRgb(hex){
   const m=/^#([0-9a-f]{6})$/i.exec(hex||'');if(!m)return null;
@@ -23936,9 +23937,11 @@ function stopSongPreview(){
   if(profileAudio&&profileAudioKey.startsWith('preview:'))stopProfileAudio();
 }
 async function openProfileSong(cid,returnEditor=false){
+  const gen=sheetGen;
   const member=cid&&commData&&commData.members?commData.members.find(x=>x.id===me.id):null;
   let current=member?member.profileSong||null:null;
   if(!cid&&!returnEditor){try{const d=await api('/api/users/'+me.id);current=(d.globalProfile&&d.globalProfile.profileSong)||null;}catch(e){}}
+  if(!sheetGenSame(gen))return;
   psState={cid:cid||null,tab:'audius',query:'',results:[],loading:false,error:'',searched:false,
     spotifyUrl:'',spotifyTrack:null,spotifyError:'',upload:null,uploadError:'',saving:false,
     current,returnEditor:!!returnEditor};
@@ -23995,27 +23998,25 @@ function renderProfileSongSheet(){
         <iframe class="spotify-embed" src="${esc(t.embedUrl)}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>
         <button class="ps-save" onclick="chooseProfileSong(psState.spotifyTrack)" ${st.saving?'disabled':''}>Use this song</button>`:''}`;
   }
-  const sh=$('#sheet');sh.classList.add('ps-sheet');sh.classList.toggle('upe-sheet',!!st.returnEditor);
-  sh.innerHTML=`<div class="ps-handle"></div>
+  return openSheet(`<div class="ps-handle"></div>
     <div class="ps-head"><h3>Profile song</h3><button class="ps-close" aria-label="إغلاق" onclick="closeSheet()">${icon('x',24)}</button></div>
     ${psCurrentHtml()}
     <div class="ps-tabs">
       <button class="${st.tab==='audius'?'on':''}" onclick="psTab('audius')">Audius</button>
       <button class="${st.tab==='upload'?'on':''}" onclick="psTab('upload')">My audio</button>
       <button class="${st.tab==='spotify'?'on':''}" onclick="psTab('spotify')">Spotify</button>
-    </div>${body}`;
-  $('#sheetWrap').classList.add('open');
+    </div>${body}`,'ps-sheet'+(st.returnEditor?' upe-sheet':''));
 }
 async function searchAudius(){
   if(!psState||psState.loading)return;
   const q=(psState.query||'').trim();
   if(q.length<2){psState.error='اكتب كلمتين على الأقل للبحث';renderProfileSongSheet();return;}
-  stopSongPreview();psState.loading=true;psState.error='';psState.searched=true;renderProfileSongSheet();
+  stopSongPreview();psState.loading=true;psState.error='';psState.searched=true;const gen=renderProfileSongSheet();
   try{
     const d=await api('/api/music/audius/search?q='+encodeURIComponent(q));
     psState.results=d.tracks||[];
   }catch(e){psState.results=[];psState.error=e.message||'تعذر الاتصال بـAudius الآن';}
-  psState.loading=false;renderProfileSongSheet();
+  psState.loading=false;if(sheetGenAlive(gen))renderProfileSongSheet();
 }
 function previewAudius(i,btn){
   const t=psState&&psState.results[i];if(t)playSongAudio('preview:audius:'+t.id,t.streamUrl,btn);
@@ -24025,6 +24026,7 @@ function previewUpload(btn){
 }
 function psPickAudio(input){
   const f=input.files&&input.files[0];if(!f||!psState)return;
+  const gen=sheetGen;
   psState.uploadError='';
   const ext=(f.name.split('.').pop()||'').toLowerCase();
   const mimeByExt={mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',aac:'audio/aac',webm:'audio/webm'};
@@ -24045,38 +24047,40 @@ function psPickAudio(input){
     psState.upload={source:'upload',id:'upload',title,artist:'',artwork:'',duration:0,
       audioData:data,streamUrl:data,fileName:f.name,size:f.size};
     const probe=new Audio(data);
-    probe.onloadedmetadata=()=>{if(psState&&psState.upload){psState.upload.duration=Math.round(probe.duration||0);renderProfileSongSheet();}};
-    renderProfileSongSheet();
+    probe.onloadedmetadata=()=>{if(psState&&psState.upload){psState.upload.duration=Math.round(probe.duration||0);if(sheetGenAlive(gen))renderProfileSongSheet();}};
+    if(sheetGenAlive(gen))renderProfileSongSheet();
   };
-  reader.onerror=()=>{psState.uploadError='تعذر قراءة الملف';renderProfileSongSheet();};
+  reader.onerror=()=>{psState.uploadError='تعذر قراءة الملف';if(sheetGenAlive(gen))renderProfileSongSheet();};
   reader.readAsDataURL(f);
 }
 async function loadSpotifyTrack(){
   if(!psState||psState.loading)return;
   const url=(psState.spotifyUrl||'').trim();
   if(!url){psState.spotifyError='الصق رابط أغنية Spotify أولًا';renderProfileSongSheet();return;}
-  stopSongPreview();psState.loading=true;psState.spotifyError='';renderProfileSongSheet();
+  stopSongPreview();psState.loading=true;psState.spotifyError='';const gen=renderProfileSongSheet();
   try{
     const d=await api('/api/music/spotify?url='+encodeURIComponent(url));
     psState.spotifyTrack=d.track;
   }catch(e){psState.spotifyTrack=null;psState.spotifyError=e.message||'تعذر جلب بيانات الأغنية';}
-  psState.loading=false;renderProfileSongSheet();
+  psState.loading=false;if(sheetGenAlive(gen))renderProfileSongSheet();
 }
 async function chooseProfileSong(track){
   if(!psState||!track||psState.saving)return;
-  psState.saving=true;renderProfileSongSheet();
+  psState.saving=true;const gen=renderProfileSongSheet();
   try{
     const cid=psState.cid,returnEditor=psState.returnEditor;
     const r=cid?await post(`/api/communities/${cid}/member-profile`,{profileSong:track})
                :await post('/api/profile',{profileSong:track});
     if(cid&&commData&&commData.members){const m=commData.members.find(x=>x.id===me.id);if(m&&r.member)Object.assign(m,r.member);}
-    stopSongPreview();closeSheet();toast(cid?'انحفظت أغنية بروفايلك في هذا المجتمع':'انحفظت أغنية بروفايلك العالمي');
+    stopSongPreview();toast(cid?'انحفظت أغنية بروفايلك في هذا المجتمع':'انحفظت أغنية بروفايلك العالمي');
+    if(!sheetGenAlive(gen))return;
+    closeSheet();
     if(returnEditor&&cid&&pe){pe.draft.music=track.title;if(pe.member&&r.member)Object.assign(pe.member,r.member);renderProfileEditor();}
     else if(returnEditor&&!cid&&gpe){gpe.draft.music=track.title;renderGlobalProfileEditor();}
     else if(cid)openMemberProfile(cid,me.id);
     else openGlobalProfile(me.id);
   }catch(e){
-    psState.saving=false;renderProfileSongSheet();toast(e.message);
+    psState.saving=false;if(sheetGenAlive(gen))renderProfileSongSheet();toast(e.message);
   }
 }
 function chooseUploadSong(){
@@ -24087,11 +24091,13 @@ function chooseUploadSong(){
 }
 async function removeProfileSong(cid,fromSheet=false){
   if(!confirm(cid?'إزالة أغنية البروفايل من هذا المجتمع؟':'إزالة أغنية البروفايل العالمي؟'))return;
+  const gen=sheetGen;
   try{
     const r=cid?await post(`/api/communities/${cid}/member-profile`,{profileSong:null})
                :await post('/api/profile',{profileSong:null});
     if(cid&&commData&&commData.members){const m=commData.members.find(x=>x.id===me.id);if(m&&r.member)Object.assign(m,r.member);}
     stopProfileAudio();toast('أُزيلت أغنية البروفايل');
+    if(!sheetGenSame(gen))return;
     if(fromSheet&&psState){psState.current=null;
       if(psState.returnEditor&&cid&&pe){pe.draft.music='';closeSheet();renderProfileEditor();return;}
       if(psState.returnEditor&&!cid&&gpe){gpe.draft.music='';closeSheet();renderGlobalProfileEditor();return;}
