@@ -965,7 +965,7 @@ function normalize(){
   for(const k of Object.keys(e)) if(state[k]==null) state[k]=e[k];
   state.site=(state.site&&typeof state.site==='object'&&!Array.isArray(state.site))?state.site:{};
   state.site.announcement=(state.site.announcement&&typeof state.site.announcement==='object')?{text:clean(state.site.announcement.text,500),updatedAt:+state.site.announcement.updatedAt||0}:{text:'',updatedAt:0};
-  state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',updatedAt:0};
+  state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),screen:state.site.maintenance.screen==='v2'?'v2':'v1',updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',screen:'v1',updatedAt:0};
   state.site.appTheme='';
   /* App identity: 'ruckus' (approved, default) or 'legacy' (Saudimino),
      toggled by the developer; stored server-side so it reaches all. */
@@ -3772,7 +3772,8 @@ function siteStatusView(){
   return {announcement:(site.announcement&&site.announcement.text)||'',emailVerificationRequired:emailVerificationRequired(),signupRiskCheck:signupRiskEnabled(),turnstileOff:site.turnstileOn!==true,
     appTheme:globalAppTheme(),identity:appIdentity(),
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
-      message:(site.maintenance&&site.maintenance.message)||''}};
+      message:(site.maintenance&&site.maintenance.message)||'',
+      screen:(site.maintenance&&site.maintenance.screen)==='v2'?'v2':'v1'}};
 }
 // Store item settings (owner-only developer tool): every frame, bubble,
 // set, effect and name style has a card with price change, temporary
@@ -8448,7 +8449,7 @@ async function redisCmd(cmd){
         developer:developerData(me)});
     }
     if(route==='developer/maintenance'&&method==='POST'){
-      state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),updatedAt:now()};
+      state.site.maintenance={enabled:!!body.enabled,message:clean(body.message,500),screen:body.screen==='v2'?'v2':body.screen==='v1'?'v1':((state.site.maintenance&&state.site.maintenance.screen)==='v2'?'v2':'v1'),updatedAt:now()};
       // Persist immediately: a debounced save lost to a restart/deploy
       // would resurrect maintenance after the owner switched it off.
       await persistNow();
@@ -33256,8 +33257,8 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'){
-    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':publicRoute==='/chunk/maint2.js'?'maint2-chunk.js':'store-chunk.js');
+  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/intros.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'){
+    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/intros.js'?'intros-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':publicRoute==='/chunk/maint2.js'?'maint2-chunk.js':'store-chunk.js');
       const st=fs.statSync(file);
       const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
       // no-cache + ETag: a changed chunk is never stuck for a day just
