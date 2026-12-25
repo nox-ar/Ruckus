@@ -7970,6 +7970,7 @@ async function toggleCreateMenu(cid,trigger){
   if($('#createMenu')){closeCreateMenu();return;}
   const p=trigger||document.querySelector('.floatbar button.plus');
   if(p){p.classList.add('open');p.textContent='✕';p.setAttribute('aria-expanded','true');}
+  armBackGuard();
   const wrap=document.createElement('div');wrap.id='createMenu';
   const cmItem=([k,label,ic,color])=>
     `<button class="cm-item" onclick="createMenuPick('${k}',${cid})">
@@ -8161,26 +8162,48 @@ function topbar(){
   <button class="icon-btn search-plain-btn" title="${L('تغيير الثيم','Change theme')}" aria-label="${L('تغيير الثيم','Change theme')}" onclick="openThemePicker()" style="color:#ec4899">${plainIcon('palette',26)}</button>
   <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
 }
-/* ===== Browser/phone back guard =====
-   Every back-able layer (screen, sheet, drawer, profile card) arms one
-   history entry, so the phone/browser back button steps back inside
-   the app instead of leaving it or doing nothing. In-app back buttons
-   consume the same entry via history.back(), so the two never drift
-   apart and no dead back presses pile up. */
-let histGuardDepth=0,histGuardSuppress=0,histGuardSuppressQueue=[],histGuardQueuedArms=0,histGuardPopping=false,navBackBusy=false;
+/* ===== Browser/phone back guard (single sentinel) =====
+   ONE history entry is armed while there is somewhere to go back to.
+   System back pops it and runs one back step, then re-arms if still
+   possible. Programmatic closes never traverse history, and in-app
+   back buttons run the step directly, so no counters can desync or
+   wedge (the old depth/suppress scheme could stick above zero when
+   browsers coalesced rapid history.go() traversals). */
+let histGuardArmed=false,histGuardSuppressNextPop=false,histGuardArmQueued=false,histGuardPopping=false,navBackBusy=false,navBackQueued=false;
 let sheetHistArmed=false,drawerHistArmed=false,pcardHistArmed=false;
-function armBackGuard(){
-  if(!me)return;
-  /* A suppressed history traversal is still in flight: pushing now
-     would land on the wrong entry, so queue the arm until it lands. */
-  if(histGuardSuppress>0){histGuardQueuedArms++;return;}
-  try{history.pushState({ruckusBack:1},'',location.href);histGuardDepth++;}catch(e){}
+function isGuestRegisterSheetOpen(){
+  const sh=$('#sheet');
+  return !!($('#sheetWrap')&&$('#sheetWrap').classList.contains('open')&&sh&&sh.classList.contains('guest-register-sheet'));
 }
-function consumeBackGuards(n){
-  n=Math.min(n,Math.max(0,histGuardDepth-histGuardSuppress));
-  if(n<=0)return;
-  histGuardSuppress+=n;histGuardSuppressQueue.push(n);
-  try{history.go(-n);}catch(e){histGuardSuppress-=n;histGuardSuppressQueue.pop();}
+function armBackGuard(){
+  if(histGuardSuppressNextPop){histGuardArmQueued=true;return;}
+  if(histGuardArmed)return;
+  if(!me&&!isGuestRegisterSheetOpen())return;
+  try{history.pushState({ruckusBack:1},'',location.href);histGuardArmed=true;}catch(e){}
+}
+function disarmBackGuard(){
+  if(!histGuardArmed||histGuardSuppressNextPop)return;
+  histGuardSuppressNextPop=true;
+  try{history.back();}
+  catch(e){histGuardSuppressNextPop=false;histGuardArmed=false;}
+}
+function consumeBackGuards(_n){/* no-op: programmatic closes never traverse history */}
+async function runBackStep(){
+  if(navBackBusy){navBackQueued=true;return false;}
+  navBackBusy=true;
+  let timedOut=false;
+  const step=Promise.resolve().then(()=>navBackStep());
+  try{
+    return await Promise.race([step,
+      new Promise(r=>setTimeout(()=>{timedOut=true;r(false);},4500))]);
+  }catch(e){return false;}
+  finally{
+    step.catch(()=>{}).finally(()=>{
+      navBackBusy=false;
+      const queued=navBackQueued;navBackQueued=false;
+      if(queued&&!timedOut)setTimeout(()=>{navBack();},0);
+    });
+  }
 }
 function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet');if(cls)sh.classList.add(cls);const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
@@ -8486,7 +8509,7 @@ async function restoreNavEntry(entry){
     const box=typeof postScrollEl==='function'?postScrollEl():null;
     if(box)box.scrollTop=entry.scrollY||0;
   }else if(!['room','dm','live','member','globalProfile'].includes(desc.type))pageScrollTo(entry.scrollY||0);
-  if(histGuardDepth===0&&navCanBack())armBackGuard();
+  if(navCanBack())armBackGuard();
 }
 function navOverlayOpen(){
   return $('#drawerWrap').classList.contains('open')||$('#profileCardWrap').classList.contains('open')
@@ -8573,13 +8596,11 @@ async function navBackStep(){
   return navBackInternal();
 }
 async function navBack(){
-  if(!me||navBackBusy||histGuardSuppress>0)return false;
-  const sh=$('#sheet');
-  if($('#sheetWrap').classList.contains('open')&&sh&&sh.classList.contains('guest-register-sheet'))return false;
-  if(histGuardDepth>0){try{history.back();return true;}catch(e){}}
-  navBackBusy=true;
-  try{const r=await navBackStep();if(histGuardDepth===0&&navCanBack())armBackGuard();return r;}
-  finally{navBackBusy=false;}
+  if(!me)return false;
+  if(isGuestRegisterSheetOpen())return false;
+  const handled=await runBackStep();
+  if(navCanBack())armBackGuard();
+  return handled;
 }
 function enterCommunityMode(c){
   if(!c||!c.joined||c.archived||c.banned)return false;
@@ -8598,11 +8619,11 @@ function enterCommunityMode(c){
 function exitCommunityMode(nextTab='discover',reason=''){
   exitCommunityFullscreen();
   sheetHistArmed=false;drawerHistArmed=false;pcardHistArmed=false;
-  consumeBackGuards(histGuardDepth);
   navMode='global';lockedCommunityId=null;dmContext=null;gameComm=null;curComm=null;gameMatch=null;currentGame=null;resetNavToTab(nextTab);
   closeDrawer();closeSheet();closeChatProfile();syncGlobalNav();
  if(reason)toast(reason);
   setTab(nextTab,true);
+  if(navCanBack())armBackGuard();else disarmBackGuard();
   // Presence leaves the community with the member: report global mode
   // at once instead of waiting for the next 15s beat.
   if(me)heartbeatBeat({presence:true});
@@ -8628,18 +8649,20 @@ function checkLockedMembershipFromBoot(){
   return false;
 }
 window.addEventListener('popstate',async()=>{
-  if(histGuardSuppress>0){const n=histGuardSuppressQueue.shift()||1;histGuardSuppress-=n;histGuardDepth=Math.max(0,histGuardDepth-n);
-    if(histGuardSuppress===0&&histGuardQueuedArms>0){const q=histGuardQueuedArms;histGuardQueuedArms=0;for(let i=0;i<q;i++)armBackGuard();}
-    return;}
-  if(histGuardDepth>0)histGuardDepth--;
-  if(!me)return;
-  const sh=$('#sheet');
-  if($('#sheetWrap').classList.contains('open')&&sh&&sh.classList.contains('guest-register-sheet')){armBackGuard();return;}
-  if(navBackBusy){if(histGuardDepth===0&&navCanBack())armBackGuard();return;}
-  navBackBusy=true;histGuardPopping=true;
-  try{await navBackStep();}
-  finally{histGuardPopping=false;navBackBusy=false;
-    if(histGuardDepth===0&&navCanBack())armBackGuard();}
+  if(histGuardSuppressNextPop){
+    histGuardSuppressNextPop=false;histGuardArmed=false;
+    if(histGuardArmQueued){histGuardArmQueued=false;if(navCanBack()||isGuestRegisterSheetOpen())armBackGuard();}
+    return;
+  }
+  if(isGuestRegisterSheetOpen()){histGuardArmed=false;armBackGuard();return;}
+  if(!histGuardArmed||!me)return;
+  histGuardArmed=false;
+  histGuardPopping=true;
+  try{await runBackStep();}
+  finally{
+    histGuardPopping=false;
+    if(navCanBack())armBackGuard();
+  }
 });
 
 /* ===== Edge swipe back + drawer handle (two separate gestures) =====
@@ -9819,7 +9842,7 @@ const tabScrollY={};
 function setTab(t,force=false,opts={}){
   if(!force&&guardGlobalNavigation())return;
   if(tab&&tab!==t)tabScrollY[tab]=window.scrollY;
-  if(opts.reset){resetNavToTab(t);if(!histGuardPopping)consumeBackGuards(histGuardDepth);}tab=t;if(!isCommunityLocked()){curComm=null;previewCommunityId=null;}clearTimers();
+  if(opts.reset){resetNavToTab(t);disarmBackGuard();}tab=t;if(!isCommunityLocked()){curComm=null;previewCommunityId=null;}clearTimers();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const v=document.getElementById('view');
   if(v){v.classList.remove('view-enter');void v.offsetWidth;v.classList.add('view-enter');}
@@ -15257,7 +15280,7 @@ function confirmJoinChat(roomId,cid){
       <button onclick="cancelJoinChat(${roomId})">Cancel</button>
       <button onclick="joinChat(${roomId},${cid})">Yes</button>
     </div></div>`;
-  document.body.appendChild(wrap);
+  document.body.appendChild(wrap);armBackGuard();
 }
 function closeJoinConfirm(){const w=$('#joinConfirm');if(w)w.remove();}
 function cancelJoinChat(roomId){joinPromptDismissed.add(roomId);closeJoinConfirm();}
