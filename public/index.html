@@ -6932,18 +6932,40 @@ document.addEventListener('visibilitychange',()=>{
 setInterval(()=>{if(document.visibilityState==='visible')checkForAppUpdate(false);},60000);
 checkForAppUpdate(true);
 
-/* Install prompt sheet (preview approved for a developer test only):
-   INSTALL_PROMPT_ENABLED stays false, so members never see it until
-   the owner turns it on. The dev-settings test buttons call
-   showInstallPrompt('ios'|'android') directly. */
-const INSTALL_PROMPT_ENABLED=false;
-function showInstallPrompt(platform){
+/* Install prompt sheet (owner approved 2026-12-25): shown to members
+   on iPhone and Android who have not installed the app. Closing it
+   (X / Later / Got it) silences it for 14 days on that device. It
+   never shows in standalone (already installed) or inside the APK.
+   The dev-settings test buttons call showInstallPrompt(platform,true)
+   and do not touch the dismissal timer. */
+const INSTALL_PROMPT_ENABLED=true;
+function dismissInstallPrompt(test){
+  if(!test){try{localStorage.setItem('installDismissedAt',String(Date.now()));}catch(_){}}
+  closeSheet();
+}
+function maybeShowInstallPrompt(){
+  if(!INSTALL_PROMPT_ENABLED||!me)return;
+  try{
+    if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)return;
+    if(navigator.standalone)return; /* iOS home-screen app */
+    if(typeof isNativeApp==='function'&&isNativeApp())return; /* APK */
+    if(Date.now()-(+localStorage.getItem('installDismissedAt')||0)<14*864e5)return;
+  }catch(_){}
+  const ua=navigator.userAgent||'';
+  const ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const android=/android/i.test(ua);
+  if(!ios&&!android)return;
+  const wrap=document.getElementById('sheetWrap');
+  if(wrap&&wrap.classList.contains('open'))return; /* another prompt won */
+  showInstallPrompt(ios?'ios':'android');
+}
+function showInstallPrompt(platform,test){
   const ios=platform==='ios';
   const steps=ios?`
     <div class="ip-step"><span class="ip-num">1</span><span>${L('اضغط زر المشاركة أسفل سفاري','Tap the Share button at the bottom of Safari','Toca Compartir en Safari')}</span></div>
     <div class="ip-step"><span class="ip-num">2</span><span>${L('اختر «إضافة إلى الشاشة الرئيسية»','Choose “Add to Home Screen”','Elige «Añadir a pantalla de inicio»')}</span></div>
     <div class="ip-step"><span class="ip-num">3</span><span>${L('اضغط «إضافة»','Tap “Add”','Toca «Añadir»')}</span></div>
-    <button type="button" class="ip-main" onclick="closeSheet()">${L('تمام، فهمت','Got it','Entendido')}</button>`
+    <button type="button" class="ip-main" onclick="dismissInstallPrompt(${test?'true':'false'})">${L('تمام، فهمت','Got it','Entendido')}</button>`
   :`<p class="ip-body">${L('افتحه مثل أي تطبيق، بسرعة وبإشعاراته.','Open it like any app, fast and with its notifications.','Ábrelo como cualquier app, rápido y con notificaciones.')}</p>
     <button type="button" class="ip-main" onclick="installAppFromPrompt()">${L('تثبيت التطبيق','Install the app','Instalar la app')}</button>
     <p class="ip-alt">${L('أو من قائمة المتصفح ثم «تثبيت التطبيق»','Or from the browser menu, then “Install app”','O desde el menú del navegador, «Instalar app»')}</p>`;
@@ -6951,9 +6973,9 @@ function showInstallPrompt(platform){
    <div class="ip-head"><img class="ip-logo" src="/icon-192.png" alt="">
     <div><div class="ip-title">${L('ثبّت Ruckus','Install Ruckus','Instala Ruckus')}</div>
     <div class="ip-sub">${L('على شاشتك الرئيسية','On your home screen','En tu pantalla de inicio')}</div></div>
-    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
+    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="dismissInstallPrompt(${test?'true':'false'})">✕</button></div>
    ${steps}
-   <button type="button" class="ip-later" onclick="closeSheet()">${L('لاحقًا','Later','Más tarde')}</button>`,'install-prompt-sheet');
+   <button type="button" class="ip-later" onclick="dismissInstallPrompt(${test?'true':'false'})">${L('لاحقًا','Later','Más tarde')}</button>`,'install-prompt-sheet');
 }
 async function installAppFromPrompt(){
   if(!deferredInstall){toast(L('من قائمة المتصفح اختر «تثبيت التطبيق»','From the browser menu choose “Install app”'));return;}
@@ -6962,13 +6984,11 @@ async function installAppFromPrompt(){
 }
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();deferredInstall=e;
-  if(!INSTALL_PROMPT_ENABLED)return; /* members: off until owner enables */
-  try{if(Date.now()-(+localStorage.getItem('installDismissedAt')||0)<14*864e5)return;}catch(_){}
-  const bar=document.getElementById('installBar');if(!bar)return;
-  bar.innerHTML=`<img src="/icon-192.png" alt=""><span class="grow"><b style="font-size:calc(13px*var(--fs,1))">${L('ثبّت Ruckus كتطبيق','Install Ruckus as an app')}</b><br><span class="muted">${L('أيقونة على شاشتك وفتح أسرع بملء الشاشة','Home-screen icon and faster full-screen opening')}</span></span>
-  <button class="btn gold" onclick="installApp()">${L('تثبيت','Install')}</button>
-  <button class="icon-btn" aria-label="${L('إغلاق','Close')}" onclick="dismissInstall()">${icon('x',16)}</button>`;
-  bar.classList.remove('hidden');
+});
+window.addEventListener('appinstalled',()=>{
+  deferredInstall=null;
+  try{localStorage.setItem('installDismissedAt',String(Date.now()));}catch(_){}
+  const bar=document.getElementById('installBar');if(bar)bar.classList.add('hidden');
 });
 async function installApp(){const bar=document.getElementById('installBar');if(bar)bar.classList.add('hidden');
   if(!deferredInstall)return;deferredInstall.prompt();
@@ -9507,6 +9527,7 @@ async function bootApp(){
   if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);setTimeout(checkPurchaseNotice,3500);
   if(me&&me.interestsPending)setTimeout(maybeShowNewStart,600);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
+  if(me)setTimeout(maybeShowInstallPrompt,6000);
   if(me){pushPromptTries=0;setTimeout(maybeShowPushPrompt,1000);
     /* Saved-session entry never re-registered the Push subscription:
        an enabled device whose server-side subscription was lost,
@@ -23790,7 +23811,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=18';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=19';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
