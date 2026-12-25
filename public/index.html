@@ -125,7 +125,7 @@ if(!(_uvs>=0&&_uvs<3))_uvs=0;
 document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro coin flip, once per session: drake intro or the old
    splash, 50/50. Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
-try{if(!document.documentElement.classList.contains('app-updating')){
+try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash){
 var _ic=sessionStorage.getItem('ruckus-intro-choice');
 if(_ic!=='drake'&&_ic!=='old'){_ic=Math.random()<0.5?'drake':'old';sessionStorage.setItem('ruckus-intro-choice',_ic);}
 if(_ic==='drake')document.documentElement.classList.add('intro-drake');
@@ -2277,7 +2277,7 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .guest-frame-landing .gfl-logo{width:76px;height:76px;border-radius:22px;background:linear-gradient(145deg,#a855f7,#6d28d9);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;font-style:italic;box-shadow:0 16px 40px #7c3aed55}
 .guest-frame-landing h2{margin:0;font-size:calc(24px*var(--fs,1))}
 .guest-frame-landing p{margin:0;color:#cfc9ee;font-size:calc(14px*var(--fs,1));line-height:1.9;max-width:340px}
-.guest-frame-bar{position:fixed;inset-inline:0;bottom:0;z-index:5}
+.guest-frame-bar{position:fixed;left:0;right:0;margin-inline:auto;max-width:480px;bottom:0;z-index:5}
 .guest-preview-chip{display:inline-flex;align-items:center;gap:5px;background:#0e7490;color:#ecfeff;border:1px solid #22d3ee88;border-radius:8px;padding:3px 10px;font-size:calc(11px*var(--fs,1));font-weight:900;white-space:nowrap}
 .sheet.guest-register-sheet{background:#fff!important;color:#1b1830!important;border-radius:8px 8px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
 .guest-register-sheet .gr-logo{width:72px;height:72px;margin:6px auto 10px;border-radius:8px;display:block;object-fit:contain}
@@ -7726,6 +7726,7 @@ function applySiteStatus(site){
 }
 function stopMaintenanceFx(){
   maintRenderedKey='';
+  if(window.__maintChunk)window.__maintChunk.stop();
   if(maintPollTimer){clearInterval(maintPollTimer);maintPollTimer=null;}
   if(maintSoundTimer){clearInterval(maintSoundTimer);maintSoundTimer=null;}
   if(maintAudio){try{maintAudio.close();}catch(e){}maintAudio=null;maintNoiseBuf=null;}
@@ -7759,7 +7760,35 @@ function startMaintenanceSound(){
     else maintAudio.resume().then(begin).catch(()=>{});
   }catch(e){}
 }
+let __maintChunkPromise=null;
+function loadMaintChunk(){
+  if(window.__maintChunk)return Promise.resolve(window.__maintChunk);
+  if(!__maintChunkPromise)__maintChunkPromise=new Promise((resolve,reject)=>{
+    const sc=document.createElement('script');sc.src='/chunk/maint.js?v=1';
+    sc.onload=()=>{if(window.__maintChunk)resolve(window.__maintChunk);else{__maintChunkPromise=null;reject(new Error('chunk'))}};
+    sc.onerror=()=>{__maintChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(sc);});
+  return __maintChunkPromise;
+}
+async function devTryMaintenance(){
+  const wrap=$('#maintenanceWrap');if(!wrap)return;
+  try{const c=await loadMaintChunk();
+    window.__maintTestClose=()=>{c.stop();wrap.classList.add('hidden');wrap.innerHTML='';window.__maintTestClose=null;};
+    c.render(wrap,siteStatus.maintenance.message||'',true);
+  }catch(e){toast(L('تعذّر تحميل شاشة الصيانة','Could not load maintenance screen'));}
+}
 function renderMaintenance(){
+  const wrap=$('#maintenanceWrap');if(!wrap)return;
+  const msg=siteStatus.maintenance.message||'';
+  const key='new|'+lang+'|'+msg;
+  if(maintRenderedKey===key&&!wrap.classList.contains('hidden'))return;
+  maintRenderedKey=key;
+  loadMaintChunk().then(c=>{
+    if(maintRenderedKey!==key)return;
+    c.render(wrap,msg,false);
+  }).catch(()=>{maintRenderedKey='';renderMaintenanceLegacy();});
+  if(!maintPollTimer)maintPollTimer=setInterval(()=>{if(!document.hidden)pollSiteStatus();},12000);
+}
+function renderMaintenanceLegacy(){
   const wrap=$('#maintenanceWrap');if(!wrap)return;
   const msg=siteStatus.maintenance.message||L('نشتغل على تحسينات سريعة للموقع ونرجع أول ما نخلص، شكرًا لصبركم','We are making quick improvements and will be back as soon as we finish. Thanks for your patience.','Estamos haciendo mejoras rápidas y volveremos en cuanto terminemos. Gracias por tu paciencia.');
   const key=lang+'|'+msg;
@@ -9285,7 +9314,14 @@ window.addEventListener('popstate',async()=>{
     return;
   }
   if(isGuestRegisterSheetOpen()){histGuardArmed=false;armBackGuard();return;}
-  if(!histGuardArmed||!me)return;
+  if(!me){histGuardArmed=false;
+    const gf=(location.hash||'').match(/^#frame\/([A-Za-z0-9_-]+)$/);
+    const gc=(location.hash||'').match(/^#chat\/(\d+)\/(\d+)$/);
+    if(gf&&!document.querySelector('.guest-frame-landing'))openGuestFramePreview(gf[1]).catch(()=>{});
+    else if(gc)openGuestChatPreview(+gc[1],+gc[2]).catch(()=>{});
+    else if(!location.hash&&(document.querySelector('.guest-frame-landing')||document.querySelector('.guest-chat-bar'))){clearTimeout(guestChatTimer);closeSheet();renderAuth();}
+    return;}
+  if(!histGuardArmed)return;
   histGuardArmed=false;
   histGuardPopping=true;
   try{await runBackStep();}
@@ -10189,16 +10225,21 @@ async function openDeepLinkFromHash(includeCommPath=true){
   if(userLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
     await openGlobalProfile(+userLink[1]);return true;}
   const frameLink=hash.match(/^#frame\/([A-Za-z0-9_-]+)$/);
-  if(frameLink){const it=(boot?.store||[]).find(i=>i.id===frameLink[1]&&i.kind==='frame');
-    if(it){try{history.replaceState(null,'',location.pathname);}catch(e){}
-      await openFrameLink(it.id);return true;}}
+  if(frameLink){await ensureCatalog('store');
+    const it=(boot?.store||[]).find(i=>i.id===frameLink[1]&&i.kind==='frame'&&i.name!=null);
+    try{history.replaceState(null,'',location.pathname);}catch(e){}
+    if(it){await openFrameLink(it.id);return true;}
+    closeSheet();toast(L('الإطار غير موجود','Frame not found','Marco no encontrado'));return true;}
   const commSlug=(includeCommPath?(location.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/)||[])[1]:null)
     ||((hash.match(/^#([A-Za-z0-9][A-Za-z0-9_-]{2,24})$/)||[])[1]);
   if(commSlug){
     try{
       const d=await api('/api/communities/by-slug/'+encodeURIComponent(commSlug));
       if(d.community){await openCommunity(d.community.id);return true;}
-    }catch(e){}
+      try{history.replaceState(null,'',location.pathname);}catch(e){}
+      toast(L('الرابط غير موجود','Link not found','Enlace no encontrado'));return true;
+    }catch(e){try{history.replaceState(null,'',location.pathname);}catch(_){}
+      toast(L('الرابط غير موجود','Link not found','Enlace no encontrado'));return true;}
   }
   return false;
 }
@@ -10207,10 +10248,16 @@ function bindDeepLinkHashChange(){
   window.addEventListener('hashchange',()=>{
     if(!me){const gf=(location.hash||'').match(/^#frame\/([A-Za-z0-9_-]+)$/);
       if(gf){openGuestFramePreview(gf[1]).catch(()=>{});return;}
-      if(document.querySelector('.guest-frame-landing')){clearTimeout(guestChatTimer);closeSheet();renderAuth();}
+      const gc=(location.hash||'').match(/^#chat\/(\d+)\/(\d+)$/);
+      if(gc){openGuestChatPreview(+gc[1],+gc[2]).catch(()=>{});return;}
+      if(document.querySelector('.guest-frame-landing')||document.querySelector('.guest-chat-bar')){clearTimeout(guestChatTimer);closeSheet();renderAuth();return;}
+      if(location.hash){try{history.replaceState(null,'',location.pathname);}catch(e){}toast(L('الرابط غير موجود','Link not found','Enlace no encontrado'));}
       return;}
     if(/^#((post|chat|member|user|community)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
       openDeepLinkFromHash(false).catch(()=>{});
+    else if(location.hash&&!/^#[A-Za-z0-9][A-Za-z0-9_-]{2,24}$/.test(location.hash)){
+      try{history.replaceState(null,'',location.pathname);}catch(e){}
+      toast(L('الرابط غير موجود','Link not found','Enlace no encontrado'));}
   });
 }
 
@@ -10311,9 +10358,21 @@ async function openGuestChatPreview(cid,roomId){
    handling drops them back onto this same frame. */
 async function openGuestFramePreview(id){
   await ensureCatalog('store');
-  const i=(boot?.store||[]).find(x=>x.id===id&&x.kind==='frame'&&!x.hidden);
-  if(!i){try{history.replaceState(null,'',location.pathname);}catch(e){}
-    toast(L('الإطار غير موجود','Frame not found','Marco no encontrado'));return false;}
+  let i=(boot?.store||[]).find(x=>x.id===id&&x.kind==='frame'&&!x.hidden);
+  if(i&&(i.name==null||!Number.isFinite(+i.price))){
+    /* Slim bootstrap item: catalog fetch failed. Retry once; never
+       render undefined/NaN or a buy button before real data. */
+    if(boot&&boot._catalog)delete boot._catalog.store;
+    await ensureCatalog('store');
+    i=(boot?.store||[]).find(x=>x.id===id&&x.kind==='frame'&&!x.hidden);
+  }
+  if(!i||i.name==null||!Number.isFinite(+i.price)){
+    const missing=!i;
+    try{history.replaceState(null,'',location.pathname);}catch(e){}
+    clearTimeout(guestChatTimer);closeSheet();
+    toast(missing?L('الإطار غير موجود','Frame not found','Marco no encontrado')
+      :L('تعذّر تحميل الإطار، جرّب الرابط من جديد','Could not load the frame, try the link again','No se pudo cargar el marco'));
+    renderAuth();return false;}
   clearTimers();syncGlobalNav();
   view.innerHTML=`<div class="guest-frame-landing">
     <div class="gfl-logo">R</div>
