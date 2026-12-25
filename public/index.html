@@ -19673,7 +19673,7 @@ function openSlowMode(roomId,cid){
   openSheet(`<h3>${icon('clock',18)} ${L('الوضع البطيء','Slow mode')}</h3>
     <p class="muted" style="line-height:1.8">${L('فاصل إلزامي بين رسائل العضو الواحد. الهوست والمساعدون والقائد والمنسقون مستثنون.','A required gap between one member’s messages. Host, co-hosts, leader, and curators are exempt.')}</p>
     ${[0,5,10,30,60,300,900,3600].map(opt).join('')}
-    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 function openFxMode(roomId,cid){
   const cur=roomInfoData?roomInfoData.room.fullScreenEffects||'all':'all';
@@ -19681,7 +19681,7 @@ function openFxMode(roomId,cid){
   openSheet(`<h3>${icon('sparkles',18)} ${L('تأثيرات ملء الشاشة','Full-screen effects')}</h3>
     <p class="muted" style="line-height:1.8">${L('تتحكم بأنميشنات التبرع والاحتفال داخل هذه الغرفة. «المميز فقط» يعني التبرعات الكبيرة (500) فقط.','Controls donation and celebration animations in this room. “Featured only” means big donations (500) only.')}</p>
     ${['all','off'].map(opt).join('')}
-    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 async function setRoomField(roomId,cid,field,value){
   try{await post('/api/rooms/'+roomId+'/update',{[field]:value});closeSheet();
@@ -19740,7 +19740,7 @@ function roomInfoMenu(roomId,cid){
     <button class="sheet-item" onclick="closeSheet();inviteToRoom(${roomId},${cid})">${icon('share',18)} ${L('مشاركة ودعوة','Share & invite')}</button>
     <button class="sheet-item" onclick="closeSheet();openRoomRules(${roomId},${cid})">${icon('scales',18)} ${L('الوصف والقوانين','Description & rules')}</button>
     ${r&&r.hostId!==me.id?`<button class="sheet-item" onclick="reportTarget('room',${roomId},${cid})">${icon('flag',18)} ${L('إبلاغ عن الغرفة','Report room')}</button>`:''}
-    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 function chatLink(roomId,cid){return location.origin+'/#chat/'+cid+'/'+roomId;}
 async function copyChatLink(roomId,cid){
@@ -19848,7 +19848,7 @@ function openRoomNotify(roomId,cid){
     ${opt('mute','كتم إشعارات الغرفة','لن تصلك إشعارات من هذه الغرفة')}
     <p class="muted" style="margin:14px 4px 8px">${L('كتم لفترة','Mute for a while')}</p>
     <div style="display:flex;gap:8px">${[[1,'1 hour'],[8,'8 hours'],[168,'1 week']].map(x=>`<button class="btn" onclick="setRoomMuteFor(${roomId},${cid},${x[0]})">${x[1]}</button>`).join('')}</div>
-    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`,null,true);
 }
 async function setRoomNotify(roomId,cid,notify){
  try{await post(`/api/rooms/${roomId}/settings`,{notify});closeSheet();toast('انحفظ إعداد الإشعارات ');openRoomInfo(roomId,cid);}
@@ -20140,7 +20140,7 @@ function dmSettingsPlus(userId,cid){
   openSheet(`<h3>${icon('plus',18)} ${L('إضافة','Add')}</h3>
     <button class="sheet-item" onclick="closeSheet();toggleFav(${userId}).then(()=>toast(L('انحدّث المفضّلون','Favorites updated'))).catch(e=>toast(e.message))">${icon('star',18)} ${L('إضافة/إزالة من أعضائي المفضّلين','Add/remove from my favorite members')}</button>
     <button class="sheet-item" onclick="closeSheet();openChatProfile(${userId},${cid||'null'})">${icon('user',18)} ${L('عرض البروفايل','View profile')}</button>
-    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 function openDmNotify(userId,cid){
   const cur=dmSettingsData?dmSettingsData.prefs.notify:'all';
@@ -20149,7 +20149,7 @@ function openDmNotify(userId,cid){
     ${opt('all',L('كل الرسائل','All messages'),L('إشعار عند كل رسالة جديدة','Notify on every new message'))}
     ${opt('mentions',L('المنشن فقط','Mentions only'),L('إشعار إذا ذُكرت بـ @ فقط','Notify only when mentioned'))}
     ${opt('mute',L('كتم الإشعارات','Mute notifications'),L('لن تصلك إشعارات من هذه المحادثة','No notifications from this chat'))}
-    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 async function setDmNotify(userId,cid,notify){
   try{await post('/api/dms/'+userId+'/settings',{notify,communityId:cid||undefined});closeSheet();toast(L('انحفظ إعداد الإشعارات','Notification setting saved'));openDmSettings(userId,cid);}
@@ -20466,7 +20466,7 @@ function openPrivateGroupNotify(groupId){
     ${opt('all',L('كل الرسائل','All messages'),L('إشعار عند كل رسالة جديدة','Notify on every new message'))}
     ${opt('mentions',L('المنشن فقط','Mentions only'),L('إشعار إذا ذُكرت بـ @ فقط','Notify only when mentioned'))}
     ${opt('mute',L('كتم الإشعارات','Mute notifications'),L('لن تصلك إشعارات من هذه المحادثة','No notifications from this chat'))}
-    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 async function setPrivateGroupNotify(groupId,notify){
   try{await post('/api/private-groups/'+groupId+'/settings',{notify});closeSheet();toast(L('انحفظ إعداد الإشعارات','Notification setting saved'));openPrivateGroupSettings(groupId);}
@@ -24468,7 +24468,7 @@ function upeOpen(scope,section){
       closeSheet();openEditTitles(st.cid,me.id,true);return;
     }
     html=`<h3>${L('الألقاب','Titles','Títulos')}</h3><div class="upe-card pad">
-     ${isC&&st.member.titles&&st.member.titles.length?profileTitlesHtml(st.member.titles,false):''}
+     ${isC&&st.member.titles&&st.member.titles.length?profileTitlesHtml(st.member.titles,false):`<p class="muted" style="text-align:center;padding:10px 0">${L('لا يوجد لديك ألقاب','You have no titles','No tienes títulos')}</p>`}
      ${peField(L('اللقب','Title','Título'),`<input id="upe-title" maxlength="60" value="${esc(d.title)}" oninput="upeState('${scope}').draft.title=this.value">`,'','upe-title')}
      ${isC?`<p class="muted">${L('الألقاب الملونة حتى 20 يضبطها إشراف المجتمع','Colored titles (up to 20) are set by community moderation','Los títulos de colores (hasta 20) los pone la moderación')}</p>`:''}</div>
      <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
@@ -24592,10 +24592,10 @@ function gpeCancel(){gpe=null;return navBackInternal(()=>openGlobalProfile(me.id
 function gpeChooseAvatar(){
   if(!gpe)return;gpeSync();
   openSheet(`<h3>${L('صورة البروفايل العالمي','Global profile picture')}</h3>
-   <label class="sheet-item" style="display:block;cursor:pointer">${icon('image',18)} ${L('من الاستديو','From gallery')}<input type="file" accept="image/*" class="hidden" onchange="gpeSetAvatar(this)"></label>
-   <label class="sheet-item" style="display:block;cursor:pointer">${icon('camera',18)} ${L('الكاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="gpeSetAvatar(this)"></label>
-   ${gpe.draft.avatar?`<button class="sheet-item" style="color:#ff8a8a" onclick="gpe.draft.avatar='';closeSheet();renderGlobalProfileEditor()">${L('إزالة الصورة الحالية','Remove current picture')}</button>`:''}
-   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+   <label class="sheet-item" style="cursor:pointer">${icon('image',18)} ${L('من الاستديو','From gallery')}<input type="file" accept="image/*" class="hidden" onchange="gpeSetAvatar(this)"></label>
+   <label class="sheet-item" style="cursor:pointer">${icon('camera',18)} ${L('الكاميرا','Camera')}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="gpeSetAvatar(this)"></label>
+   ${gpe.draft.avatar?`<button class="sheet-item" style="color:#d92d20" onclick="gpe.draft.avatar='';closeSheet();renderGlobalProfileEditor()">${L('إزالة الصورة الحالية','Remove current picture')}</button>`:''}
+   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 async function gpeSetAvatar(input){
   const f=input.files&&input.files[0];if(!f||!gpe)return;
@@ -24787,7 +24787,7 @@ function renderProfileWikiReorder(){
       <button class="profile-wiki-move" ${i===0?'disabled':''} onclick="moveProfileWiki(${i},-1)" aria-label="${L('تقديم','Move earlier')}" title="${L('تقديم','Move earlier')}">↑</button>
       <button class="profile-wiki-move" ${i===st.ids.length-1?'disabled':''} onclick="moveProfileWiki(${i},1)" aria-label="${L('تأخير','Move later')}" title="${L('تأخير','Move later')}">↓</button></div>`;}).join('')||`<p class="muted">${L('لا مداخل ويكي بعد','No wiki entries yet')}</p>`}
     <button class="btn primary" style="width:100%;margin-top:16px" ${st.saving?'disabled':''} onclick="saveProfileWikiOrder()">${st.saving?L('جارٍ الحفظ…','Saving…'):L('حفظ الترتيب','Save order')}</button>
-    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 function moveProfileWiki(i,dir){
   const st=profileWikiOrderState;if(!st)return;
@@ -25201,7 +25201,7 @@ async function chooseCommunityProfileToEdit(tabName='basics'){
   if(joined.length===1)return openProfileEditor('community',joined[0].id,tabName);
   openSheet(`<h3>اختر المجتمع</h3><p class="muted" style="margin-bottom:8px">تحرير البروفايل داخل كل مجتمع فقط، ولكل مجتمع بروفايله الخاص.</p>
     ${joined.map(c=>`<button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${c.id},'${tabName}')">${esc(c.name)}</button>`).join('')}
-    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+    <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`,null,true);
 }
 async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
   if(isCommunityLocked())cid=lockedCommunityId;
@@ -25333,10 +25333,10 @@ function peCancel(){
 function peChooseAvatar(){
   if(!pe)return;peSyncFromInputs();
   openSheet(`<h3>صورة البروفايل</h3>
-   <label class="sheet-item" style="display:block;cursor:pointer">${icon('image',18)} من الاستديو<input type="file" accept="image/*" class="hidden" onchange="peSetAvatar(this)"></label>
-   <label class="sheet-item" style="display:block;cursor:pointer">${icon('camera',18)} الكاميرا<input type="file" accept="image/*" capture="environment" class="hidden" onchange="peSetAvatar(this)"></label>
-   ${pe.draft.avatar?`<button class="sheet-item" style="color:#ff8a8a" onclick="peRemoveAvatar()">إزالة الصورة الحالية</button>`:''}
-   <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`);
+   <label class="sheet-item" style="cursor:pointer">${icon('image',18)} من الاستديو<input type="file" accept="image/*" class="hidden" onchange="peSetAvatar(this)"></label>
+   <label class="sheet-item" style="cursor:pointer">${icon('camera',18)} الكاميرا<input type="file" accept="image/*" capture="environment" class="hidden" onchange="peSetAvatar(this)"></label>
+   ${pe.draft.avatar?`<button class="sheet-item" style="color:#d92d20" onclick="peRemoveAvatar()">إزالة الصورة الحالية</button>`:''}
+   <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`,null,true);
 }
 async function peSetAvatar(input){
   const f=input.files&&input.files[0];if(!f||!pe)return;
