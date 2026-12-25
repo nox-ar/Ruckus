@@ -451,8 +451,12 @@ html.ruckus-test .official-chip{background:linear-gradient(135deg,#f5c542,#eab30
 .comm-checkin-btn.shake{animation:checkinShake .4s ease}
 @keyframes checkinPress{0%{transform:scale(1)}35%{transform:scale(.88) rotate(-2deg)}65%{transform:scale(1.1) rotate(1.5deg)}100%{transform:scale(1)}}
 @keyframes checkinShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
-.comm-checkin-done{position:relative;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;flex:none;box-shadow:0 5px 14px #16a34a66}
-.comm-checkin-done .ui-icon{color:#fff!important}
+.comm-checkin-done{position:relative;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;flex:none;box-shadow:0 5px 14px #15803d66}
+/* White check on green must stay bold and high-contrast: kill the
+   mint accent overlay and thicken the stroke on every green-circle
+   check surface (check-in, streak dots, selected tiles/themes). */
+.comm-checkin-done .ui-icon,.wdot.done .ui-icon,.ns-check .ui-icon,.theme-phone-check .ui-icon{color:#fff!important;--mi-accent:#fff;--mi-accent2:#fff;stroke-width:3.4}
+.wdot.done,.ns-check,.theme-phone-check{background:#15803d!important;color:#fff}
 .comm-checkin-done.pop{animation:checkinPop .65s cubic-bezier(.22,.9,.3,1.35)}
 .comm-checkin-done.pop::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid #4ade80;animation:checkinRing .8s ease-out forwards}
 @keyframes checkinPop{0%{transform:scale(.2);opacity:0}45%{transform:scale(1.45);opacity:1}70%{transform:scale(.9)}100%{transform:scale(1)}}
@@ -2448,12 +2452,12 @@ html[dir="rtl"] .profile-wiki-reorder .pw-chev{transform:none}
 body.community-immersive .profile2-fab.open{inset-inline-end:18px}
 
 /* wallet */
-.wallet-page{background:#f6f7f9;color:#222;min-height:100dvh;margin:-0px 0 -62px;padding-bottom:34px}
+.wallet-page{background:#f6f7f9;color:#222;min-height:100dvh;margin:0 0 calc(-104px - env(safe-area-inset-bottom));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .wallet-top{background:linear-gradient(180deg,#25a9f2,#1597e8);color:#fff;padding:14px 16px 22px}
 .wallet-top.compact{padding-bottom:16px}
 .wallet-head{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center}
 .wallet-head h1{font-size:calc(23px*var(--fs,1));line-height:1.2}
-.wallet-head-btn{width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center}
+.wallet-head-btn{width:44px;height:44px;border-radius:50%;color:#fff;--mi-base:#fff;--mi-accent:#fff;--mi-accent2:#fff;display:flex;align-items:center;justify-content:center}
 html[dir="rtl"] .wallet-head-btn:first-child{transform:scaleX(-1)}
 .wallet-balance{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px}
 .wallet-balance b{font-size:calc(58px*var(--fs,1));line-height:1}
@@ -7463,7 +7467,7 @@ if(document.documentElement.classList.contains('app-updating')){
   appUpdateVeilShown=true;startUvCycle();
   setTimeout(hideAppUpdateVeil,8000);setTimeout(hideAppUpdateVeil,12000);
   try{
-    const sp=document.getElementById('splash');if(sp)sp.remove();
+    const sp=document.getElementById('splash');if(sp)sp.remove();const ri=document.getElementById('ri-ruckusIntro');if(ri)ri.remove();
     const v=document.getElementById('appUpdateVeil');
     if(v)uvLocalize(v);
   }catch(e){}
@@ -7892,6 +7896,7 @@ function loadIntroChunk(){
 function playDrakeIntro(done){
   let finished=false;
   const finish=()=>{if(finished)return;finished=true;clearTimeout(cap);
+    const sp=document.getElementById('splash');if(sp)sp.remove();const ri=document.getElementById('ri-ruckusIntro');if(ri)ri.remove();
     document.documentElement.classList.remove('intro-drake');
     if(typeof done==='function')done();};
   const cap=setTimeout(finish,6000);
@@ -8337,7 +8342,7 @@ function showBoostUnlock(cid,frames,idx=0){
     </div>
     <div class="boost-unlock-title">${icon('sparkles',26)} ${L('انفتح إطار جديد!','New frame unlocked!')}</div>
     <div class="boost-unlock-name">${fname}</div>
-    <div class="boost-unlock-sub">${f.threshold.toLocaleString('en-US')} ${L('بوست','boosts')} • ${f.needsContribution?L('لمن شارك بالبوستات في هذا المجتمع','For members who boosted in this community'):L('لكل أعضاء المجتمع','For all community members')}${list.length>1?`<br>${L('إطار','Frame')} ${boostUnlockState.idx+1} ${L('من','of')} ${list.length}`:''}</div>
+    <div class="boost-unlock-sub">${(f.threshold||0).toLocaleString('en-US')} ${L('بوست','boosts')} • ${f.needsContribution?L('لمن شارك بالبوستات في هذا المجتمع','For members who boosted in this community'):L('لكل أعضاء المجتمع','For all community members')}${list.length>1?`<br>${L('إطار','Frame')} ${boostUnlockState.idx+1} ${L('من','of')} ${list.length}`:''}</div>
     <div class="boost-unlock-actions">
       <button type="button" class="boost-unlock-use" onclick="equipBoostFrame(${cid},'${f.id}',this)">${icon('check',18)} ${L('استخدام الإطار','Use frame')}</button>
       <button type="button" class="boost-unlock-close" onclick="nextBoostUnlock()">${boostUnlockState.idx<list.length-1?L('التالي','Next'):L('إغلاق','Close')}</button>
@@ -8832,7 +8837,9 @@ function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const w=$('#sheetWrap');if(!w||!w.classList.contains('open'))return;const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();});
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
   try{pixabayCb=null;}catch(e){}closeSheet();if(back)back();}
-function closeSheet(){sheetGen++;const wasOpen=$('#sheetWrap').classList.contains('open');document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.className='sheet';}$('#sheetWrap').classList.remove('open');if(wasOpen&&sheetHistArmed){sheetHistArmed=false;if(!histGuardPopping)consumeBackGuards(1);}}
+function closeSheet(){sheetGen++;const wasOpen=$('#sheetWrap').classList.contains('open');
+  const guestFrameExit=!me&&wasOpen&&!window.__guestAuthNav&&document.querySelector('.guest-frame-landing')&&!isGuestRegisterSheetOpen();document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.className='sheet';}$('#sheetWrap').classList.remove('open');if(wasOpen&&sheetHistArmed){sheetHistArmed=false;if(!histGuardPopping)consumeBackGuards(1);}
+  if(guestFrameExit){clearTimeout(guestChatTimer);try{history.replaceState(null,'',location.pathname);}catch(e){}renderAuth();}}
 
 /* Translation (chat messages + posts) between Arabic / English /
    Spanish: long-press a message or use the post menu, pick a target
@@ -9266,7 +9273,7 @@ function validateCommunityAccess(c,opts={}){
 function checkLockedMembershipFromBoot(){
   if(!isCommunityLocked()||!boot)return true;
   const c=(boot.myCommunities||[]).find(x=>x.id===lockedCommunityId)||(boot.communities||[]).find(x=>x.id===lockedCommunityId);
-  if(c&&c.joined&&!c.archived&&!c.banned){curComm=c;syncGlobalNav();return true;}
+  if(c&&c.joined&&!c.archived&&!c.banned){curComm=(curComm&&curComm.id===c.id)?Object.assign({},c,curComm,{joined:c.joined,memberCount:c.memberCount,name:c.name,icon:c.icon}):c;syncGlobalNav();return true;}
  exitCommunityMode('communities',c&&c.banned?'تم حظرك من هذا المجتمع، رجعناك للعالمي':c&&c.archived?'هذا المجتمع مؤرشف، رجعناك للعالمي':'ما عادك عضو في هذا المجتمع، رجعناك للعالمي');
   return false;
 }
@@ -10198,7 +10205,9 @@ function bindDeepLinkHashChange(){
   if(window._deepLinkHashBound)return;window._deepLinkHashBound=true;
   window.addEventListener('hashchange',()=>{
     if(!me){const gf=(location.hash||'').match(/^#frame\/([A-Za-z0-9_-]+)$/);
-      if(gf)openGuestFramePreview(gf[1]).catch(()=>{});return;}
+      if(gf){openGuestFramePreview(gf[1]).catch(()=>{});return;}
+      if(document.querySelector('.guest-frame-landing')){clearTimeout(guestChatTimer);closeSheet();renderAuth();}
+      return;}
     if(/^#((post|chat|member|user|community)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
       openDeepLinkFromHash(false).catch(()=>{});
   });
@@ -10246,9 +10255,10 @@ function openGuestRegisterSheet(roomName,kind='chat'){
    <button class="gr-signup" onclick="guestGoAuth('signup')">${L('إنشاء حساب','Create account','Crear cuenta')}</button>
    <button class="gr-login" onclick="guestGoAuth('login')">${L('عندي حساب — تسجيل الدخول','I have an account — log in','Ya tengo cuenta: iniciar sesión')}</button>
    `,'guest-register-sheet',true);
+  armBackGuard();
 }
 function guestGoAuth(mode){
-  clearTimeout(guestChatTimer);closeSheet();
+  clearTimeout(guestChatTimer);window.__guestAuthNav=true;closeSheet();window.__guestAuthNav=false;
   /* The #chat hash is still in the URL, so after sign-up/login
      bootApp lands the new member back in this same chat. */
   renderAuth(mode);
@@ -10288,7 +10298,7 @@ async function openGuestChatPreview(cid,roomId){
     if(first&&now-first<86400000)guestPreviewDelay=Math.max(0,4000-(now-first));
     else localStorage.setItem('saudiminoGuestPreviewAt',String(now));
   }catch(e){}
-  guestChatTimer=setTimeout(()=>{if(!me)openGuestRegisterSheet(r.name);},guestPreviewDelay);
+  guestChatTimer=setTimeout(()=>{if(!me&&/^#chat\//.test(location.hash||''))openGuestRegisterSheet(r.name);},guestPreviewDelay);
   return true;
 }
 
@@ -10301,7 +10311,8 @@ async function openGuestChatPreview(cid,roomId){
 async function openGuestFramePreview(id){
   await ensureCatalog('store');
   const i=(boot?.store||[]).find(x=>x.id===id&&x.kind==='frame'&&!x.hidden);
-  if(!i)return false;
+  if(!i){try{history.replaceState(null,'',location.pathname);}catch(e){}
+    toast(L('الإطار غير موجود','Frame not found','Marco no encontrado'));return false;}
   clearTimers();syncGlobalNav();
   view.innerHTML=`<div class="guest-frame-landing">
     <div class="gfl-logo">R</div>
@@ -10316,7 +10327,7 @@ async function openGuestFramePreview(id){
   window.scrollTo(0,0);
   const c=await loadStoreChunk();c.openFrameSheet(i.id);
   clearTimeout(guestChatTimer);
-  guestChatTimer=setTimeout(()=>{if(!me)openGuestRegisterSheet(i.name,'frame');},10000);
+  guestChatTimer=setTimeout(()=>{if(!me&&location.hash==='#frame/'+i.id)openGuestRegisterSheet(i.name,'frame');},10000);
   return true;
 }
 
@@ -11311,9 +11322,12 @@ function applyNotifCounts(counts){
   notifState.counts=counts;boot.notifCounts=counts;boot.unread=counts.total||0;
   renderNotifRail();syncGlobalNav();
 }
+let notifScopeSeq=0;
 async function fetchNotifScope(scope,cid){
+  const seq=++notifScopeSeq;
   const q='scope='+scope+(scope==='community'?'&communityId='+cid:'');
   const d=await api('/api/notifications?'+q,{fresh:true});
+  if(seq!==notifScopeSeq)return false;
   notifState.scope=scope;notifState.cid=scope==='community'?cid:null;
   notifState.list=d.notifications||[];notifState.counts=d.counts||notifState.counts;
   boot.notifCounts=notifState.counts;boot.unread=(notifState.counts&&notifState.counts.total)||0;
@@ -11329,8 +11343,9 @@ async function markNotifScopeSeen(){
 async function switchNotifScope(scope,cid){
   if(notifState.scope===scope&&(scope!=='community'||notifState.cid===cid))return;
   notifState.filter='all';
-  try{await fetchNotifScope(scope,cid);}
+  let okFetch;try{okFetch=await fetchNotifScope(scope,cid);}
   catch(e){toast(e.message);return;}
+  if(okFetch===false)return;
   renderNotifSheet();
   markNotifScopeSeen();
 }
@@ -13745,7 +13760,7 @@ function renderQuizEditor(){
        <span class="num">${i+1}.</span>
        <button type="button" class="grow" style="text-align:start;color:inherit;font-size:calc(14px*var(--fs,1))" onclick="ED.qIndex=${i};renderRichEditor()">
          ${q.text.trim()?esc(q.text):`<span style="color:#a8a8b5">${L('سؤال','Question')}</span>`}
-         ${quizComplete(q)?`<span class="done"> ${icon('check',15,'#ffffff')}</span>`:''}</button>
+         ${quizComplete(q)?`<span class="done"> ${icon('check',17,'#ffffff')}</span>`:''}</button>
        <button type="button" onclick="edQMove(${i},-1)" aria-label="up">↑</button>
        <button type="button" onclick="edQMove(${i},1)" aria-label="down">↓</button>
        ${d.quizQuestions.length>1?`<button type="button" style="color:#e5484d" onclick="edQDelete(${i})">${icon('trash',16)}</button>`:''}
@@ -14621,7 +14636,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
-      <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',15,'#ffffff')}</span>`:''}</div></div>
+      <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',17,'#ffffff')}</span>`:''}</div></div>
       ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="width:auto;height:auto;max-width:72px;max-height:88px;object-fit:contain;background:transparent;border-radius:0"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
@@ -15086,9 +15101,9 @@ async function openBoostsPage(cid,keep=false){
       ${reached?'':`<span class="pe-lock" aria-hidden="true">${icon('lock',12)}</span>`}</div>
       <div class="grow" style="min-width:0">
         <div class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:calc(14.5px*var(--fs,1))">${esc(L(f.name,f.nameEn||f.name))}</b>${chip}</div>
-        <div class="muted" style="font-size:calc(12px*var(--fs,1));margin-top:3px">${f.threshold.toLocaleString('en-US')} ${L('بوست','boosts')} • ${cond}</div>
+        <div class="muted" style="font-size:calc(12px*var(--fs,1));margin-top:3px">${(f.threshold||0).toLocaleString('en-US')} ${L('بوست','boosts')} • ${cond}</div>
         <div class="bf-bar"><i style="width:${pct}%"></i></div>
-        <div class="muted" style="font-size:calc(11.5px*var(--fs,1));margin-top:5px">${total.toLocaleString('en-US')} / ${f.threshold.toLocaleString('en-US')}${reached?'':` • ${L('باقي','left')} ${(f.threshold-total).toLocaleString('en-US')}`}</div>
+        <div class="muted" style="font-size:calc(11.5px*var(--fs,1));margin-top:5px">${total.toLocaleString('en-US')} / ${(f.threshold||0).toLocaleString('en-US')}${reached?'':` • ${L('باقي','left')} ${(f.threshold-total).toLocaleString('en-US')}`}</div>
       </div>${unlocked?(equippedFrame===f.id
         ?`<span class="boosts-using-chip">${icon('check',14)} ${L('مستخدم','In use')}</span>`
         :`<button type="button" class="boosts-use-btn" onclick="equipBoostFrame(${cid},'${f.id}',this)">${L('استخدام','Use')}</button>`):''}</div>`;
@@ -15902,7 +15917,7 @@ function pgPickerRows(q){
   if(!list.length)return `<p class="muted" style="text-align:center;padding:18px;line-height:1.9">${st.users.length?L('لا نتائج','No results','Sin resultados'):L('ما عندك أصدقاء أو متابعين بعد — القروب الخاص لهم بس','No friends or followers yet — private groups are for them only','Aún no tienes amigos ni seguidores')}</p>`;
   return list.map(u=>`<button class="mrow" onclick="togglePgPick(${u.id})">${avatar(u,42)}
     <span class="grow"><b>${esc(memberDisplayName(u))}</b>${nameBadge(u)}<br><span class="muted">${u.friend?L('صديق','Friend','Amigo'):L('متابع','Follower','Seguidor')} • ${esc(u.username||'')}</span></span>
-    <span style="width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;${st.selected.has(u.id)?'background:#22c55e;color:#fff':'border:2px solid #cbd5e1;color:transparent'}">${icon('check',15,'#ffffff')}</span></button>`).join('');
+    <span style="width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;${st.selected.has(u.id)?'background:#15803d;color:#fff;--mi-accent:#fff;--mi-accent2:#fff':'border:2px solid #cbd5e1;color:transparent'}">${icon('check',15,'#ffffff')}</span></button>`).join('');
 }
 function filterPgPicker(q){const el=$('#pgList');if(el)el.innerHTML=pgPickerRows(q);}
 function togglePgPick(id){
@@ -21254,15 +21269,15 @@ function noteBubble(note,onclick){
 function lastSeenLabel(ts){if(!ts)return '';const d=Date.now()-ts;const m=Math.floor(d/60000);if(m<2)return L('آخر ظهور قبل قليل','Last seen just now');if(m<60)return L('آخر ظهور منذ '+m+' دقيقة','Last seen '+m+'m ago');const h=Math.floor(m/60);if(h<24)return L('آخر ظهور منذ '+h+' ساعة','Last seen '+h+'h ago');const dd=Math.floor(h/24);return L('آخر ظهور منذ '+dd+' يوم','Last seen '+dd+'d ago');}
 /* Profile visitors (owner-only eye under the profile •••) */
 let profileVisitSent={};
-function recordProfileVisit(uid){
+function recordProfileVisit(uid,cid=null){
   if(!uid||!me||uid===me.id)return;
-  const t=Date.now();
-  if(t-(profileVisitSent[uid]||0)<60000)return;
-  profileVisitSent[uid]=t;
-  post('/api/profile/visit',{userId:uid}).catch(()=>{});
+  const t=Date.now(),key=uid+':'+(cid||'global');
+  if(t-(profileVisitSent[key]||0)<60000)return;
+  profileVisitSent[key]=t;
+  post('/api/profile/visit',{userId:uid,communityId:cid||null}).catch(()=>{});
 }
-function profileVisitorsBtn(count,cls=''){
-  return `<button type="button" class="profile-visitors-btn ${cls}" data-profile-visitors aria-label="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" title="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" onclick="openProfileVisitors()">${icon('eye',20)}${count?`<span class="profile-visitors-count">${count>99?'99+':count}</span>`:''}</button>`;
+function profileVisitorsBtn(count,cls='',cid=null){
+  return `<button type="button" class="profile-visitors-btn ${cls}" data-profile-visitors data-visitors-scope="${cid||'global'}" aria-label="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" title="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" onclick="openProfileVisitors(${cid||'null'})">${icon('eye',20)}${count?`<span class="profile-visitors-count">${count>99?'99+':count}</span>`:''}</button>`;
 }
 function visitTimeLabel(ts){
   if(!ts)return '';
@@ -21277,13 +21292,14 @@ function visitTimeLabel(ts){
 function rkpHead(title,badgeCls,iconName,iconColor){
   return `<div class="rkp-handle" aria-hidden="true"></div><div class="rkp-head start"><span class="rkp-badge lg ${badgeCls}" aria-hidden="true">${icon(iconName,24,iconColor)}</span><h3 class="rkp-title">${title}</h3><button type="button" class="rkp-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',16,'#4b5270')}</button></div>`;
 }
-async function openProfileVisitors(){
+async function openProfileVisitors(cid=null){
+  document.querySelectorAll('[data-profile-visitors][data-visitors-scope="'+(cid||'global')+'"] .profile-visitors-count').forEach(e=>e.remove());
   openSheet(`${rkpHead(L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil'),'sky','eye','#1d8fe1')}<div class="rkp-empty"><div class="rkp-empty-sub">${L('جارٍ التحميل…','Loading…','Cargando…')}</div></div>`,'rkp-sheet');
-  try{renderProfileVisitors(await api('/api/profile/visitors'));}
+  try{renderProfileVisitors(await api('/api/profile/visitors'+(cid?'?communityId='+cid:'')),cid);}
   catch(e){toast(L('تعذر جلب الزوار','Could not load visitors'));closeSheet();}
 }
-function renderProfileVisitors(d){
-  const list=(d.visitors||[]).map(v=>`<button type="button" class="pv-row" onclick="closeSheet();openGlobalProfile(${v.id})">
+function renderProfileVisitors(d,cid=null){
+  const list=(d.visitors||[]).map(v=>`<button type="button" class="pv-row" onclick="closeSheet();${cid?`openMemberProfile(${cid},${v.id})`:`openGlobalProfile(${v.id})`}">
       ${avatar(v,42)}
       <span class="pv-main"><b>${esc(v.name)}</b><small dir="ltr">${esc(v.username||'')}</small><small> · ${visitTimeLabel(v.lastAt)}</small></span>
       <span class="pv-count">${L(v.count+' زيارة',v.count+(v.count===1?' visit':' visits'),v.count+' visitas')}</span>
@@ -21298,22 +21314,22 @@ function renderProfileVisitors(d){
     <div class="rkp-privacy">
       <span class="rkp-privacy-text"><span class="rkp-privacy-title">${L('إظهار زيارتي للآخرين','Show my visits to others','Mostrar mis visitas')}</span>
       <span class="rkp-privacy-desc">${L('إذا قفلته ما تبان زيارتك عند أحد، وبالمقابل ما تشوف زوارك','If off, your visits stay hidden and you cannot see your visitors','Si está apagado, tus visitas se ocultan y no ves a tus visitantes')}</span></span>
-      <button type="button" class="switch${d.visible?' on':''}" role="switch" aria-checked="${!!d.visible}" aria-label="${L('إظهار زيارتي للآخرين','Show my visits to others','Mostrar mis visitas')}" onclick="toggleProfileVisitVisible(this)"></button>
+      <button type="button" class="switch${d.visible?' on':''}" role="switch" aria-checked="${!!d.visible}" aria-label="${L('إظهار زيارتي للآخرين','Show my visits to others','Mostrar mis visitas')}" onclick="toggleProfileVisitVisible(this,${cid||'null'})"></button>
     </div>`,'rkp-sheet');
 }
-async function toggleProfileVisitVisible(btn){
+async function toggleProfileVisitVisible(btn,cid=null){
   const on=!btn.classList.contains('on');
   btn.classList.toggle('on',on);btn.setAttribute('aria-checked',String(on));
   try{
-    const d=await post('/api/profile/visitors-visibility',{visible:on});
-    renderProfileVisitors(d);
-    document.querySelectorAll('[data-profile-visitors]').forEach(b=>{
+    const d=await post('/api/profile/visitors-visibility',{visible:on,communityId:cid||null});
+    renderProfileVisitors(d,cid);
+    document.querySelectorAll('[data-profile-visitors][data-visitors-scope="'+(cid||'global')+'"]').forEach(b=>{
       const old=b.querySelector('.profile-visitors-count');if(old)old.remove();
-      if(on&&d.today)b.insertAdjacentHTML('beforeend',`<span class="profile-visitors-count">${d.today>99?'99+':d.today}</span>`);
+      if(on&&d.unseen)b.insertAdjacentHTML('beforeend',`<span class="profile-visitors-count">${d.unseen>99?'99+':d.unseen}</span>`);
     });
-  }catch(e){toast(L('تعذر الحفظ','Could not save'));openProfileVisitors();}
+  }catch(e){toast(L('تعذر الحفظ','Could not save'));openProfileVisitors(cid);}
 }
-function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt,inviteCount,inviteCountVisible,visitorsToday}){
+function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt,inviteCount,inviteCountVisible,visitorsToday,visitorsCid}){
   const invisible=visibility==='invisible';
   return `<div class="profile2-top" style="${coverStyle}">
     <div class="profile2-bar">
@@ -21322,7 +21338,7 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
       <button class="profile2-menu" aria-label="${L('خيارات','Options')}" onclick="${menu}">•••</button>`
       :`${!online&&lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(lastSeenAt)}</span>`:online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:''}`+(otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:'')}
     </div>
-    ${isMe?profileVisitorsBtn(visitorsToday||0):''}
+    ${isMe?profileVisitorsBtn(visitorsToday||0,'',visitorsCid||null):''}
     ${inviteCountVisible!==false?`<div style="position:absolute;bottom:118px;left:12px;z-index:2"><span class="profile2-status" title="${L('عدد من دعوتهم','People you invited')}">${icon('users',14)} ${inviteCount||0} ${L('دعوة','invites')}</span></div>`:''}
     <div class="profile2-center">${center}</div>
     <div class="profile2-ribbons">${ribbons}</div>
@@ -23333,7 +23349,7 @@ async function openOtherProfilePhoto(scope,cid,uid){
   document.body.appendChild(page);
   document.addEventListener('keydown',otherPhotoKeydown);
   try{
-    await ensureCatalog('store');
+    await Promise.all([ensureCatalog('store'),ensureCatalog('boost')]);
     const data=await profileCardData(scope,cid,uid);
     if(!document.getElementById('otherPhotoPage'))return;
     otherPhotoState={scope,cid,uid,data};
@@ -23478,7 +23494,7 @@ async function openGlobalProfile(uid,opts={}){
     <div class="gp-card">
       <div class="gp-cover" style="${coverStyle}">${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
-        <div class="gp-avatar">${(gp.note&&gp.note.text)||isMe?noteBubble(gp.note||{text:'',color:'#ffffff'},isMe?"openGlobalProfileEditor('note')":''):''}<span${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</span></div>
+        <div class="gp-avatar"><span${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</span></div>
         <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(gp.font)}">${esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
@@ -23751,7 +23767,7 @@ async function openGlobalProfileEditor(focusId=''){
     cover:gp.cover||'',music:(gp.profileSong&&gp.profileSong.title)||gp.music||'',donationCoinVisible:gp.donationCoinVisible!==false,inviteCountVisible:gp.inviteCountVisible!==false,plusLogoVisible:me.plusLogoVisible!==false,font:gp.font||'default',bioImages:[...(gp.bioImages||[])],gallery:[...(gp.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(gp.savedProfiles||[])),tint:false,note:{...(gp.note||{text:'',color:'#ffffff'})},badges:[],roleBadgeVisible:true},
     saving:false,usernameStatus:'',usernameState:''};
   renderGlobalProfileEditor();
-  if(focusId==='note'){upeOpen('global','note');return;}
+  if(focusId==='note'){focusId=null;}
   if(focusId){const el=document.getElementById(focusId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus({preventScroll:true}),350);}}
 }
 let gpeUsernameTimer=null;
@@ -23802,7 +23818,7 @@ function renderGlobalProfileEditor(){
       <button class="icon-btn" aria-label="${L('رجوع','Back','Volver')}" onclick="gpeCancel()">›</button></div>
     <div class="upe-cover" style="${coverStyle}"></div>
     <div class="upe-top">
-      <span style="position:relative;display:inline-block">${noteBubble(d.note,"upeOpen('global','note')")}<button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" onclick="gpeChooseAvatar()">${avatar(u,92,'',{noDot:true})}</button></span>
+      <span style="position:relative;display:inline-block"><button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" onclick="gpeChooseAvatar()">${avatar(u,92,'',{noDot:true})}</button></span>
       <div class="gp-name" style="${profileFontCss(d.font)}"><span style="color:${esc(displayNameColorValue(d.accent))}">${esc(d.name)}</span>${nameBadge({...me,role:null,coordinators:[],coordinator:'',supportTeam:false,plusLogoVisible:d.plusLogoVisible!==false,frame:d.frame==='none'?'':d.frame,frameLocal:d.frame},null,true)}</div>
       <div class="gp-username" dir="ltr" id="gpe-username-preview">@${esc(String(d.username||'').replace(/^@/,''))}</div>
       <button type="button" class="upe-frame-btn" onclick="upeOpen('global','frame')">${L('اختيار الإطار','Choose frame','Elegir marco')}</button>
@@ -24214,11 +24230,11 @@ async function openMemberProfile(cid,uid,opts={}){
     ?((extra.reposts||[]).length?extra.reposts.map(p=>profilePostCard(p,cid,{reposted:true})).join('')+`<div class="pp-foot">${extra.reposts.length} ${L('إعادة نشر','reposts')}</div>`
       :`<div class="pp-empty">${L('لا إعادة نشر بعد','No reposts yet')}</div>`)
     :wallTabHtml(cid,uid,isMe,extra);
-  if(!isMe)recordProfileVisit(uid);
+  if(!isMe)recordProfileVisit(uid,cid);
   view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+
     profile2Top({
       back:`navBack()`,isMe,visibility:m.visibility,online:m.online,lastSeenAt:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:m.inviteCountVisible,
-      menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:m.visitorsToday||0,
+      menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:m.visitorsToday||0,visitorsCid:cid,
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
         level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,titles:m.titles,featured:m.featuredMember,avatarClick:isMe?'':`openOtherProfilePhoto('member',${cid},${uid})`,actions:profileActions(m,isMe,cid)}),
@@ -24787,8 +24803,8 @@ function walletBack(){
   });
 }
 function walletHeader(title,backAction){
-  return `<div class="wallet-head"><button class="wallet-head-btn" aria-label="رجوع" onclick="${backAction}">${icon('back',22)}</button>
-    <h1>${esc(title)}</h1><button class="wallet-head-btn" aria-label="مساعدة المحفظة" onclick="walletHelp()">${icon('help',22)}</button></div>`;
+  return `<div class="wallet-head"><button class="wallet-head-btn" aria-label="رجوع" onclick="${backAction}">${icon('back',27)}</button>
+    <h1>${esc(title)}</h1><button class="wallet-head-btn" aria-label="مساعدة المحفظة" onclick="walletHelp()">${icon('help',27)}</button></div>`;
 }
 function walletHelp(){
   openSheet(`<h3>My Wallet</h3><p class="muted" style="line-height:1.9;color:#d8d2ff">عملات Saudimino تنكسب من عجلة الحظ اليومية وتسجيل الحضور والألعاب والهدايا، وتنصرف في المتجر وحزم الملصقات والبوست وRuckus+. شراء الحزم بالريال غير مفعّل بعد، فما ينخصم منك شيء عند الضغط على أسعار SAR. كل حركة تنحفظ في History.</p>
@@ -24925,12 +24941,14 @@ async function walletSendGift(){
 }
 function renderWalletSubscriptions(){
   const w=walletData,plan=w.plusPlan||{price:500,days:30};
+  const canRenew=!w.plus||(+w.plusUntil||0)-Date.now()<=3*864e5,renewOpensAt=(+w.plusUntil||0)-3*864e5;
   view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('My Subscriptions','navBack()')}</div>
    ${w.plus?`<div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Ruckus+</span>
       <h2>Ruckus+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
       <ul><li>شارة S+ الذهبية اللامعة بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>عجلة حظ يومية بجوائز ريالات وشعبية</li></ul>
-      <button class="wallet-store-btn" onclick="walletRenewPlus()">Renew for ${plan.price} coins</button>
-      <button class="wallet-store-btn" style="background:#111827;margin-top:9px" onclick="window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button></div>`
+      ${canRenew?'':`<p>التجديد يفتح بآخر 3 أيام قبل الانتهاء، من ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`}
+      <button class="wallet-store-btn" ${canRenew?'':'disabled style="opacity:.45"'} onclick="walletRenewPlus()">Renew for ${plan.price} coins</button>
+      <button class="wallet-store-btn" style="background:#111827;margin-top:9px${canRenew?'':';opacity:.45'}" ${canRenew?'':'disabled'} onclick="window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button></div>`
     :`<p class="wallet-empty">You don’t have any subscriptions yet.</p>
       <div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Ruckus+</span>
       <h2>Ruckus+</h2><p>${plan.price} عملة لمدة ${plan.days} يومًا — بالعملات داخل الموقع فقط، بدون دفع حقيقي.</p>
@@ -24953,7 +24971,7 @@ let __storeChunkPromise=null;
 function loadStoreChunk(){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
   if(!__storeChunkPromise)__storeChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/store.js?v=11';
+    const s=document.createElement('script');s.src='/chunk/store.js?v=12';
     s.onload=()=>{if(window.__storeChunk)resolve(window.__storeChunk);else{__storeChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__storeChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __storeChunkPromise;
