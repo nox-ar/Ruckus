@@ -33256,8 +33256,8 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'){
-    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':'store-chunk.js');
+  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/maint.js'){
+    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':'store-chunk.js');
       const st=fs.statSync(file);
       const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
       // no-cache + ETag: a changed chunk is never stuck for a day just
