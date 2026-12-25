@@ -7286,13 +7286,13 @@ function commIconInner(c,size=54){
   if(String(v).startsWith('svg:'))return icon(String(v).slice(4),Math.round(size*.55));
   return esc(v); // legacy user-chosen community symbol stays as chosen
 }
-const frameCss=id=>{if(id==='frame-plus')return 'box-shadow:0 0 18px #f5d90a88;';const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
-const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*120/101);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusGold)" stroke-width="4.2"/><circle class="splus-shine" cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusShine)" stroke-width="4.2"/><circle cx="60" cy="60" r="53.1" fill="none" stroke="#b8860b" stroke-width=".8" opacity=".45"/></svg>`;};
+const frameCss=(id,size=92)=>{const k=(+size||92)/92,sc=css=>String(css||'').replace(/(\d+(?:\.\d+)?)px/g,(m,n)=>Math.max(1,Math.round(+n*k*10)/10)+'px');if(id==='frame-plus')return `box-shadow:${sc('0 0 18px #f5d90a88')};`;const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it&&it.css&&it.css!=='none'?`box-shadow:${sc(it.css)};`:'';};
+const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*FRAME_CANVAS_PX/FRAME_AVATAR_PX);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" style="width:${fs}px;height:${fs}px" viewBox="0 0 1000 1000" data-frame-canvas="${FRAME_CANVAS_PX}" data-frame-avatar="${FRAME_AVATAR_PX}" aria-hidden="true" focusable="false"><circle cx="500" cy="500" r="400" fill="none" stroke="url(#splusGold)" stroke-width="35"/><circle class="splus-shine" cx="500" cy="500" r="400" fill="none" stroke="url(#splusShine)" stroke-width="35"/><circle cx="500" cy="500" r="442" fill="none" stroke="#b8860b" stroke-width="7" opacity=".45"/></svg>`;};
 const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(16,Math.round(size*.4)),h=Math.round(w*40/48),sway=Math.max(5,Math.round(size*.22));return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.38)}px;--sway:${sway}px" aria-hidden="true">${plusMark()}</span>`;};
 /* Frame standard: 1000x1000 canvas, 800px avatar opening centered, so
    every image frame renders at exactly 1.25x the avatar in all positions. */
 const FRAME_CANVAS_PX=1000,FRAME_AVATAR_PX=800;
-const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*(it.imgScale||FRAME_CANVAS_PX/FRAME_AVATAR_PX));return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" data-frame-canvas="${FRAME_CANVAS_PX}" data-frame-avatar="${FRAME_AVATAR_PX}" alt="" aria-hidden="true" loading="lazy">`;};
+const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*FRAME_CANVAS_PX/FRAME_AVATAR_PX);return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" style="width:${fs}px;height:${fs}px" data-frame-canvas="${FRAME_CANVAS_PX}" data-frame-avatar="${FRAME_AVATAR_PX}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Ruckus+ frame only
    shows while the subscription is active. */
@@ -7380,7 +7380,7 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -12547,6 +12547,23 @@ function fileToDataUrl(file,max=512,keepAlpha=false){
 /* Adopted design sizes: uploads center-crop to the slot ratio and cap
    at the recommended size, stepping JPEG quality (then width) down so
    the data URL stays light for the database / Render bandwidth. */
+/* Profile picture fixed size: always a square 1000x1000 canvas (the
+   frame canvas), center-cropped, so every frame fits it automatically
+   in every position. Only JPEG quality steps down, never the size. */
+function avatarFileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const side=Math.min(img.width,img.height),sx=(img.width-side)/2,sy=(img.height-side)/2;
+      const cv=document.createElement('canvas');cv.width=FRAME_CANVAS_PX;cv.height=FRAME_CANVAS_PX;
+      const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,FRAME_CANVAS_PX,FRAME_CANVAS_PX);
+      cx.drawImage(img,sx,sy,side,side,0,0,FRAME_CANVAS_PX,FRAME_CANVAS_PX);
+      let out='';
+      for(const q of [.85,.78,.7,.62,.54,.46]){out=cv.toDataURL('image/jpeg',q);if(out.length<=360000)break;}
+      URL.revokeObjectURL(url);resolve(out);};
+    img.onerror=reject;img.src=url;
+  });
+}
 function cropFileToDataUrl(file,maxW,maxH,light=220000){
   return new Promise((resolve,reject)=>{
     const img=new Image(),url=URL.createObjectURL(file);
@@ -22652,7 +22669,7 @@ function gpeChooseAvatar(){
 }
 async function gpeSetAvatar(input){
   const f=input.files&&input.files[0];if(!f||!gpe)return;
-  try{gpe.draft.avatar=await fileToDataUrl(f,FRAME_CANVAS_PX);closeSheet();renderGlobalProfileEditor();}
+  try{gpe.draft.avatar=await avatarFileToDataUrl(f);closeSheet();renderGlobalProfileEditor();}
   catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
 }
 async function gpeSetCover(input){
@@ -23433,7 +23450,7 @@ function peChooseAvatar(){
 }
 async function peSetAvatar(input){
   const f=input.files&&input.files[0];if(!f||!pe)return;
-  try{pe.draft.avatar=await fileToDataUrl(f,FRAME_CANVAS_PX);closeSheet();renderProfileEditor();}
+  try{pe.draft.avatar=await avatarFileToDataUrl(f);closeSheet();renderProfileEditor();}
   catch(e){toast('تعذر قراءة الصورة');}
 }
 function peRemoveAvatar(){if(!pe)return;pe.draft.avatar='';closeSheet();renderProfileEditor();}
