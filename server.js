@@ -6770,15 +6770,19 @@ function clearSessionCookies(req){
   const attrs=app?'; SameSite=None; Secure':'; SameSite=Lax';
   return {'Set-Cookie':[`sid=; HttpOnly; Path=/; Max-Age=0${attrs}`,`sids=; HttpOnly; Path=/; Max-Age=0${attrs}`]};
 }
+const SESSION_MAX_AGE=60*60*24*30; // 30 days, sliding (renewed on /api/me)
 function sessionCookies(tokens,active,req){
-  const maxAge=60*60*24*30;
+  const maxAge=SESSION_MAX_AGE;
+  // Expires alongside Max-Age: some WebViews honour only one of them,
+  // and a cookie read as session-only dies when the app closes.
+  const expires=new Date(Date.now()+maxAge*1000).toUTCString();
   const host=String((req&&req.headers&&req.headers.host)||'');
   const secure=req&&(String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https'||(host&&!/^(localhost|127\.)/.test(host)))?'; Secure':'';
   // تطبيق Capacitor يطلب من origin مختلف؛ كوكي جلسته يحتاج SameSite=None
   const attrs=appOrigin(req)?'; SameSite=None; Secure':`; SameSite=Lax${secure}`;
   return {'Set-Cookie':[
-    `sid=${active}; HttpOnly; Path=/; Max-Age=${maxAge}${attrs}`,
-    tokens.length?`sids=${tokens.join('.')}; HttpOnly; Path=/; Max-Age=${maxAge}${attrs}`
+    `sid=${active}; HttpOnly; Path=/; Max-Age=${maxAge}; Expires=${expires}${attrs}`,
+    tokens.length?`sids=${tokens.join('.')}; HttpOnly; Path=/; Max-Age=${maxAge}; Expires=${expires}${attrs}`
       :`sids=; HttpOnly; Path=/; Max-Age=0${attrs}`]};
 }
 function savedAccountsView(req,activeOverride){
@@ -6798,14 +6802,18 @@ function currentUser(req){
   if(now()-(+sess.lastUsedAt||0)>3600e3){sess.lastUsedAt=now();save(60000);}
   return userById(sess.userId)||null;
 }
-function startSession(userId,req){
+async function startSession(userId,req){
   const u=userById(userId);if(u)u.lastLoginAt=now();
   const token=crypto.randomBytes(32).toString('hex');
   state.sessions.push({tokenHash:tokenHash(token),userId,createdAt:now(),lastUsedAt:now()});
   const kept=req?savedSessions(req).filter(x=>x.user.id!==userId):[];
   const cap=kept.some(x=>isDeveloperAccount(x.user))||isDeveloperAccount(u)?MAX_SAVED_ACCOUNTS_DEVELOPER:MAX_SAVED_ACCOUNTS;
   const tokens=[...kept.map(x=>x.token),token].slice(-cap);
-  save();
+  /* Durable before the cookie is handed out: the debounced save left a
+     window where a restart/deploy (or a superseded instance losing the
+     state rev race) silently dropped the new session, so the member was
+     logged out a day later with a perfectly valid 30-day cookie. */
+  try{await persistNow();}catch(e){console.error('session persist failed:',e.message);save();}
   return sessionCookies(tokens,token,req);
 }
 function touch(me,communityId){
@@ -8340,7 +8348,7 @@ async function redisCmd(cmd){
     checkSignupRisk(user,req).catch(()=>{});
     return send(res,201,{user:publicUser(user,user.id),
       emailVerification:{required:emailVerificationRequired(),sent:sent.sent,sendingEnabled:brevoConfigured()}},
-      startSession(user.id,req));
+      await startSession(user.id,req));
   }
   if(route==='account/restore/code'&&method==='POST'){
     const user=findUserByEmail(canonicalEmail(clean(body.email,120)));
@@ -8355,7 +8363,7 @@ async function redisCmd(cmd){
     const r=checkEmailCode(user,'delete',body.code);save();
     if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
     user.deletedAt=0;save();
-    return send(res,200,{ok:true,user:publicUser(user,user.id)},startSession(user.id,req));
+    return send(res,200,{ok:true,user:publicUser(user,user.id)},await startSession(user.id,req));
   }
   if(route==='login'&&method==='POST'){
     const email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
@@ -8388,7 +8396,7 @@ async function redisCmd(cmd){
     if(['ar','en','es'].includes(body.language)){user.language=body.language;}
     rememberUserIp(user,req);
     touch(user,null); save();
-    return send(res,200,{user:publicUser(user,user.id)},startSession(user.id,req));
+    return send(res,200,{user:publicUser(user,user.id)},await startSession(user.id,req));
   }
   if(route==='auth/google'&&method==='POST'){
     let claims;
@@ -8400,7 +8408,7 @@ async function redisCmd(cmd){
     if(accountLimitReached(req,gExisting?gExisting.id:null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     try{
       const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true,req});
-      return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},startSession(r.user.id,req));
+      return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},await startSession(r.user.id,req));
     }catch(e){
       return send(res,e.status||401,{error:e.message,...(e.maintenance?{maintenance:true,site:siteStatusView()}:{})});
     }
@@ -8521,10 +8529,21 @@ async function redisCmd(cmd){
       clearSessionCookies(req));
   }
   if(route==='me'){
-    // Migrate pre-switching devices: the current account becomes a
-    // saved account automatically.
-    const headers=me&&!cookieValue(req,'sids')
-      ?sessionCookies(deviceTokens(req),cookieValue(req,'sid'),req):undefined;
+    /* Sliding renewal: /api/me runs on every app open, so re-issue the
+       cookies here and the 30 days always run from the last visit, not
+       from the original login. Saved accounts count as used too, so
+       they do not idle-expire while the device is active. Only tokens
+       the device already holds and that still validate are re-issued. */
+    let headers;
+    if(me){
+      const saved=savedSessions(req);
+      const t=now();let touched=false;
+      for(const x of saved)if(t-(+x.sess.lastUsedAt||0)>3600e3){x.sess.lastUsedAt=t;touched=true;}
+      if(touched)save(60000);
+      const active=cookieValue(req,'sid');
+      const tokens=saved.map(x=>x.token);
+      if(tokens.includes(active))headers=sessionCookies(tokens,active,req);
+    }
     return send(res,200,{user:publicUser(me,me&&me.id)},headers);
   }
   if(route==='heartbeat'&&method==='POST'){
