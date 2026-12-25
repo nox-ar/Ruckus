@@ -1902,6 +1902,11 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 .guest-chat-bar .gcb-text{flex:1;min-width:0;font-size:calc(12.5px*var(--fs,1));font-weight:800;line-height:1.6}
 .guest-chat-bar .gcb-btn{flex:none;border:none;border-radius:8px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:calc(14px*var(--fs,1));font-weight:900;padding:11px 18px;cursor:pointer;box-shadow:0 10px 24px #16a34a55}
 .guest-chat-bar .gcb-btn:active{transform:scale(.97)}
+.guest-frame-landing{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 20px 120px;text-align:center;color:#fff}
+.guest-frame-landing .gfl-logo{width:76px;height:76px;border-radius:22px;background:linear-gradient(145deg,#a855f7,#6d28d9);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;font-style:italic;box-shadow:0 16px 40px #7c3aed55}
+.guest-frame-landing h2{margin:0;font-size:calc(24px*var(--fs,1))}
+.guest-frame-landing p{margin:0;color:#cfc9ee;font-size:calc(14px*var(--fs,1));line-height:1.9;max-width:340px}
+.guest-frame-bar{position:fixed;inset-inline:0;bottom:0;z-index:5}
 .guest-preview-chip{display:inline-flex;align-items:center;gap:5px;background:#0e7490;color:#ecfeff;border:1px solid #22d3ee88;border-radius:8px;padding:3px 10px;font-size:calc(11px*var(--fs,1));font-weight:900;white-space:nowrap}
 .sheet.guest-register-sheet{background:#fff!important;color:#1b1830!important;border-radius:8px 8px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
 .guest-register-sheet .gr-logo{width:72px;height:72px;margin:6px auto 10px;border-radius:50%;background:linear-gradient(145deg,#22c55e,#0e7490);color:#fff;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;box-shadow:0 14px 34px #16a34a44}
@@ -9419,7 +9424,8 @@ async function openDeepLinkFromHash(includeCommPath=true){
 function bindDeepLinkHashChange(){
   if(window._deepLinkHashBound)return;window._deepLinkHashBound=true;
   window.addEventListener('hashchange',()=>{
-    if(!me)return;
+    if(!me){const gf=(location.hash||'').match(/^#frame\/([A-Za-z0-9_-]+)$/);
+      if(gf)openGuestFramePreview(gf[1]).catch(()=>{});return;}
     if(/^#((post|chat|member|user|community)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
       openDeepLinkFromHash(false).catch(()=>{});
   });
@@ -9456,11 +9462,14 @@ function guestMsgRow(m,cid,room){
     ${rx.length?`<div class="msg-reactions">${rx.map(r=>`<span class="msg-rx">${esc(r.emoji)}${r.count>1?' '+r.count:''}</span>`).join('')}</div>`:''}
    </div></div>`;
 }
-function openGuestRegisterSheet(roomName){
+function openGuestRegisterSheet(roomName,kind='chat'){
   if(me)return;
-  openSheet(`<div class="gr-logo">S</div>
+  const frame=kind==='frame';
+  openSheet(`<div class="gr-logo">R</div>
    <h3>${L('لازم تسجل عشان تكمل','You need an account to continue','Necesitas una cuenta para continuar')}</h3>
-   <p>${L('أنت تتفرج على','You are watching','Estás viendo')} <b dir="auto">${esc(roomName||'')}</b> ${L('كضيف. سوِّ حسابك وادخل الشات وشارك معهم — التسجيل بالإيميل أو Google وياخذ ثواني.','as a guest. Create your account to join the chat and take part — sign up with email or Google in seconds.','como invitado. Crea tu cuenta para unirte al chat: con correo o Google en segundos.')}</p>
+   <p>${frame
+     ?`${L('أنت تتفرج على إطار','You are viewing the frame','Estás viendo el marco')} <b dir="auto">${esc(roomName||'')}</b> ${L('كضيف. سوِّ حسابك عشان تشتريه وتجهّزه على صورتك — التسجيل بالإيميل أو Google وياخذ ثواني.','as a guest. Create your account to buy it and equip it on your avatar — sign up with email or Google in seconds.','como invitado. Crea tu cuenta para comprarlo y equiparlo: con correo o Google en segundos.')}`
+     :`${L('أنت تتفرج على','You are watching','Estás viendo')} <b dir="auto">${esc(roomName||'')}</b> ${L('كضيف. سوِّ حسابك وادخل الشات وشارك معهم — التسجيل بالإيميل أو Google وياخذ ثواني.','as a guest. Create your account to join the chat and take part — sign up with email or Google in seconds.','como invitado. Crea tu cuenta para unirte al chat: con correo o Google en segundos.')}`}</p>
    <button class="gr-signup" onclick="guestGoAuth('signup')">${L('إنشاء حساب','Create account','Crear cuenta')}</button>
    <button class="gr-login" onclick="guestGoAuth('login')">${L('عندي حساب — تسجيل الدخول','I have an account — log in','Ya tengo cuenta: iniciar sesión')}</button>
    `,'guest-register-sheet');
@@ -9507,6 +9516,33 @@ async function openGuestChatPreview(cid,roomId){
     else localStorage.setItem('saudiminoGuestPreviewAt',String(now));
   }catch(e){}
   guestChatTimer=setTimeout(()=>{if(!me)openGuestRegisterSheet(r.name);},guestPreviewDelay);
+  return true;
+}
+
+/* Guest frame-link preview (owner request 2026-12-25): a signed-out
+   visitor opening a shared #frame/<id> link lands on the frame sheet
+   itself, not the auth screen, and after 10 seconds the fixed
+   register sheet (same as guest chat) asks them to sign up. The hash
+   stays in the URL through sign-up/login, so bootApp's deep-link
+   handling drops them back onto this same frame. */
+async function openGuestFramePreview(id){
+  const i=(boot?.store||[]).find(x=>x.id===id&&x.kind==='frame'&&!x.hidden);
+  if(!i)return false;
+  clearTimers();syncGlobalNav();
+  view.innerHTML=`<div class="guest-frame-landing">
+    <div class="gfl-logo">R</div>
+    <span class="guest-preview-chip">${icon('eye',14)} ${L('معاينة ضيف','Guest preview','Vista de invitado')}</span>
+    <h2 dir="auto">${esc(i.name)}</h2>
+    <p>${L('إطار أفتار من متجر Ruckus — سجّل عشان تشتريه وتجهّزه على صورتك.','An avatar frame from the Ruckus store — register to buy it and equip it on your avatar.','Un marco de avatar de la tienda Ruckus: regístrate para comprarlo y equiparlo.')}</p>
+  </div>
+  <div class="guest-chat-bar guest-frame-bar">
+    <span class="gcb-text">${L('تتفرج كضيف — سجّل عشان تشتري الإطار','Watching as a guest — register to buy the frame','Mirando como invitado: regístrate para comprar el marco')}</span>
+    <button class="gcb-btn" onclick="guestGoAuth('signup')">${L('إنشاء حساب','Create account','Crear cuenta')}</button>
+  </div>`;
+  window.scrollTo(0,0);
+  const c=await loadStoreChunk();c.openFrameSheet(i.id);
+  clearTimeout(guestChatTimer);
+  guestChatTimer=setTimeout(()=>{if(!me)openGuestRegisterSheet(i.name,'frame');},10000);
   return true;
 }
 
@@ -9623,6 +9659,10 @@ async function bootApp(){
     const guestChat=(location.hash||'').match(/^#chat\/(\d+)\/(\d+)$/);
     if(guestChat){
       try{if(await openGuestChatPreview(+guestChat[1],+guestChat[2])){hideAppUpdateVeil();return;}}catch(e){}
+    }
+    const guestFrame=(location.hash||'').match(/^#frame\/([A-Za-z0-9_-]+)$/);
+    if(guestFrame){
+      try{if(await openGuestFramePreview(guestFrame[1])){hideAppUpdateVeil();return;}}catch(e){}
     }
   }
   render();
@@ -23779,7 +23819,7 @@ let __storeChunkPromise=null;
 function loadStoreChunk(){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
   if(!__storeChunkPromise)__storeChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/store.js?v=6';
+    const s=document.createElement('script');s.src='/chunk/store.js?v=7';
     s.onload=()=>{if(window.__storeChunk)resolve(window.__storeChunk);else{__storeChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__storeChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __storeChunkPromise;
