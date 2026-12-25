@@ -8257,7 +8257,7 @@ function loadIntrosChunk(){
   if(window.__rkIntrosPlay)return Promise.resolve(true);
   if(introsChunkLoading)return introsChunkLoading;
   introsChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=2';
+    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=3';
     sc.onload=()=>res(!!window.__rkIntrosPlay);
     sc.onerror=()=>{introsChunkLoading=null;res(false);};
     document.head.appendChild(sc);
