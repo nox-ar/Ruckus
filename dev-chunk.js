@@ -907,6 +907,7 @@ function devRenderAccounts(){
        ${a.isMe?`<span class="dev-acct-method" style="background:#f5d90a;color:#3a2a00">${L('حسابي','My account')}</span>`:''}</div>
       <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>${esc(a.username||'')}</span> • <span dir="ltr" data-no-i18n>${esc(a.email||'—')}</span></div>
       <div class="dev-acct-sub">${L('أنشئ','Created')}: ${devAccountDate(a.createdAt)} • ${L('آخر دخول','Last login')}: ${devAccountDate(a.lastLoginAt)}${a.googleLinked&&a.signupMethod!=='google'?` • ${L('ربط قوقل','Google linked')}: ${devAccountDate(a.googleLinkedAt)}`:''}</div>
+      <div class="dev-acct-sub">${L('الجهاز','Device')}: ${a.lastDevice&&a.lastDevice.label?esc(a.lastDevice.label):L('غير مسجل بعد','Not recorded yet')}${a.signupDevice&&a.signupDevice.label&&(!a.lastDevice||a.signupDevice.label!==a.lastDevice.label)?` • ${L('جهاز التسجيل','Signup device')}: ${esc(a.signupDevice.label)}`:''}</div>
      </div></div>`;
   }).join(''):`<div class="dev-acct-empty">${L('لا حسابات مطابقة','No matching accounts')}</div>`;
 }
