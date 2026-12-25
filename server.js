@@ -936,7 +936,7 @@ const PERMISSIONS={
 function emptyState(){
   return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,gameTable:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},last:[]} };
+    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 /* Optimistic-concurrency revision of the app_state row this process
@@ -1138,8 +1138,9 @@ function normalize(){
    const days={};for(const [k,v] of Object.entries((lv.days&&typeof lv.days==='object')?lv.days:{}).slice(-90))
      if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v)days[k]={visits:Math.max(0,Math.trunc(+v.visits||0)),uniques:[...new Set((Array.isArray(v.uniques)?v.uniques:[]).filter(x=>typeof x==='string'))].slice(0,5000)};
    const sources={};for(const [k,v] of Object.entries((lv.sources&&typeof lv.sources==='object')?lv.sources:{}).slice(0,50))sources[String(k).slice(0,60)]=Math.max(0,Math.trunc(+v||0));
-   state.linkVisits={total:Math.max(0,Math.trunc(+lv.total||0)),days,sources,
-     last:(Array.isArray(lv.last)?lv.last:[]).filter(x=>x&&+x.at>0).slice(-50).map(x=>({at:+x.at,path:String(x.path||'/').slice(0,80),source:String(x.source||'مباشر').slice(0,60)}))};}
+   const devices={};for(const [k,v] of Object.entries((lv.devices&&typeof lv.devices==='object')?lv.devices:{}).slice(0,50))devices[String(k).slice(0,80)]=Math.max(0,Math.trunc(+v||0));
+   state.linkVisits={total:Math.max(0,Math.trunc(+lv.total||0)),days,sources,devices,
+     last:(Array.isArray(lv.last)?lv.last:[]).filter(x=>x&&+x.at>0).slice(-50).map(x=>({at:+x.at,path:String(x.path||'/').slice(0,80),source:String(x.source||'مباشر').slice(0,60),device:String(x.device||'').slice(0,80)}))};}
   state.communities.forEach(c=>applyHomeLayout(c));
   // Explore banner separation (owner 2026-12-24): banner is Explore-only
   // and must never appear inside the community. Old normalize synced
@@ -6930,7 +6931,7 @@ function ensureIndexCache(){
    only inside that day's bucket and pruned with it. Bots and health
    checks are excluded; saving is coalesced like presence. */
 function linkVisitsView(){
-  const lv=state.linkVisits||{total:0,days:{},sources:{},last:[]};
+  const lv=state.linkVisits||{total:0,days:{},sources:{},devices:{},last:[]};
   const days=[];
   for(let i=6;i>=0;i--){const date=dayStr(now()-i*864e5),d=(lv.days||{})[date]||{};
     days.push({date,visits:+d.visits||0,uniques:(d.uniques||[]).length});}
@@ -6939,6 +6940,8 @@ function linkVisitsView(){
     yesterday:yesterday.visits,last7Days:days,
     last7Visits:days.reduce((a,d)=>a+d.visits,0),
     sources:Object.entries(lv.sources||{}).map(([name,count])=>({name,count:+count||0}))
+      .sort((a,b)=>b.count-a.count).slice(0,10),
+    devices:Object.entries(lv.devices||{}).map(([name,count])=>({name,count:+count||0}))
       .sort((a,b)=>b.count-a.count).slice(0,10),
     last:(lv.last||[]).slice(-20).reverse(),generatedAt:now()};
 }
@@ -6957,16 +6960,18 @@ function recordLinkVisit(req){
     else if(/instagram/.test(source))source='إنستقرام';
     else if(/(^|\.)x\.com$|twitter/.test(source))source='X';
     else if(/google/.test(source))source='قوقل';
-    const lv=state.linkVisits=state.linkVisits||{total:0,days:{},sources:{},last:[]};
+    const lv=state.linkVisits=state.linkVisits||{total:0,days:{},sources:{},devices:{},last:[]};
     const today=dayStr();
     const day=lv.days[today]=lv.days[today]||{visits:0,uniques:[]};
     day.visits++;lv.total=(+lv.total||0)+1;
     lv.sources[source]=(+lv.sources[source]||0)+1;
+    const device=deviceLabelFromUa(ua)||'جهاز غير معروف';
+    lv.devices=lv.devices||{};lv.devices[device]=(+lv.devices[device]||0)+1;
     const ip=clientIp(req);
     if(ip){const secret=process.env.IP_BAN_SECRET||process.env.SESSION_SECRET||'';
       if(secret){const fp=crypto.createHmac('sha256',secret).update(ip+'|'+ua.slice(0,120)+'|'+today).digest('hex').slice(0,24);
         if(!day.uniques.includes(fp)&&day.uniques.length<5000)day.uniques.push(fp);}}
-    lv.last.push({at:now(),path:url.pathname.slice(0,80),source});
+    lv.last.push({at:now(),path:url.pathname.slice(0,80),source,device});
     if(lv.last.length>50)lv.last=lv.last.slice(-50);
     const keys=Object.keys(lv.days).sort();
     while(keys.length>90)delete lv.days[keys.shift()];
