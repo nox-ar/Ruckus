@@ -2047,6 +2047,26 @@ function applyOfficialArGuidelines20261224(){
   state.grants.officialArGuidelines20261224At=now();
   console.log('Official AR forum guidelines (الإرشادات) applied');
 }
+function applyOfficialEnEsHome20261225(){
+  // Owner decision 2026-12-25: EN/ES official forums get the same
+  // separate Home + Guidelines pages as AR (translated client-side).
+  // One-time, grant-flagged: prepend officialhome, constitution right
+  // after it, officialhome is the start page; later RCM edits stay.
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.officialEnEsHome20261225At)return;
+  let done=false;
+  for(const lang of ['en','es']){
+    const c=state.communities.find(x=>x&&x.official===lang);
+    if(!c)continue;
+    applyHomeLayout(c);
+    const rest=c.homeLayout.filter(e=>e.key!=='officialhome'&&e.key!=='constitution');
+    c.homeLayout=[{key:'officialhome',alias:''},{key:'constitution',alias:''},...rest].slice(0,10);
+    c.startTab='officialhome';c.defaultTab='officialhome';
+    c.tabOrder=c.homeLayout.map(e=>e.key);
+    done=true;
+  }
+  if(done){state.grants.officialEnEsHome20261225At=now();console.log('Official EN/ES forum home+guidelines applied');}
+}
 // Owner-approved 2026-12-24: the official Arabic forum's own banner
 // («مرحبًا بكم في تطبيقكم! RUCKUS — المجتمع العربي الرسمي», v4,
 // 1600x770). One-time, grant-flagged: installed into the community
@@ -2161,7 +2181,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
+storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -2393,7 +2413,7 @@ const sanitizeUrlPages=v=>{const seen=new Set(),out=[];
     if(out.length>=10)break;
   }return out;};
 function validHomeKey(key,c){
-  if(key==='officialhome')return !!(c&&c.official==='ar');
+  if(key==='officialhome')return !!(c&&['ar','en','es'].includes(c.official));
   if(HOME_PAGE_KEYS.includes(key))return true;
   let m=String(key||'').match(/^page:(\d+)$/);
   if(m)return sanitizeCustomPages(c.customPages).some(pg=>pg.id===+m[1]);
@@ -9832,7 +9852,12 @@ async function redisCmd(cmd){
         if(tb.hostId!==me.id)return send(res,403,{error:'صاحب الطاولة فقط يقدر يدعو'});
         if(gameTableStatus(tb)!=='waiting')return send(res,400,{error:'الطاولة ما عادت بانتظار لاعبين'});
         const target=userById(+body.userId);
-        if(!target||target.id===me.id||target.isAiBot||target.isTestBot)return send(res,400,{error:'اختر لاعبًا من الشات'});
+        if(!target||target.id===me.id)return send(res,400,{error:'اختر لاعبًا من الشات'});
+        if(target.isAiBot||target.isTestBot){
+          // Inviting a bot fills the seat with the bot game at once.
+          tb.status='bot';tb.updatedAt=now();touchGameCardMessage(tb);save();
+          return send(res,200,{ok:true,bot:true,status:'bot',game:tb.game});
+        }
         if(eitherBlocked(me.id,target.id))return send(res,403,{error:'الحظر يمنع الدعوة'});
         let eligible=false;
         if(tb.chatKind==='dm')eligible=tb.dmOtherId===target.id;
