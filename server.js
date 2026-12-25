@@ -5127,8 +5127,21 @@ function supportStaffIds(room,exceptId){
   const bot=aiBotUser(); if(bot)ids.delete(bot.id);
   return [...ids].filter(id=>userById(id)&&!eitherBlocked(exceptId,id));
 }
+/* Owner 2026-12-25: once a member asks for real human support, the
+   bot goes completely silent for that member until the session ends —
+   no room reply, no mention/quote reply, no DM reply. Other members'
+   own bot sessions in the same room are unaffected. */
+function humanSupportSessionFor(userId){
+  if(!userId)return null;
+  for(const session of (state.supportSessions||[])){
+    if(session.userId!==userId||session.status!=='human')continue;
+    syncSupportSession(session);
+    if(session.status==='human')return session;
+  }
+  return null;
+}
 function postSupportBotMessage(room,session,text,quoteId=null){
-  const bot=aiBotUser(); if(!bot)return null;
+  const bot=aiBotUser(); if(!bot||!session||session.status!=='bot')return null;
   const msg={id:nextId('message'),roomId:room.id,authorId:bot.id,type:'text',body:clean(text,2000),
     mentions:[{userId:session.userId,name:nicknameOf(session.userId,room.communityId)}],
     quoteId:quoteId||null,clientId:'',sticker:'',audio:'',image:'',duration:0,
@@ -5899,6 +5912,13 @@ function aiNotice(userId,kind,text,post){
    reply is text, or {text,image} for a generated design. */
 async function maybeAiReply(user,history,post,typingKey,scope='',requestText='',opts={}){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
+  /* Escalated to real human support: total bot silence for this member
+     (room, mention, quote, group and DM all funnel through here) until
+     the session ends. The guarded post also drops a reply that was
+     still being generated when they escalated. */
+  if(humanSupportSessionFor(user.id))return;
+  const rawPost=post;
+  post=reply=>{if(!humanSupportSessionFor(user.id))rawPost(reply);};
   const imagePrompt=opts.noImage?null:(aiImagePrompt(requestText,history)
     ||aiPendingImagePrompt(history,requestText));
   if(!imagePrompt&&!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
@@ -5924,7 +5944,7 @@ async function maybeAiReply(user,history,post,typingKey,scope='',requestText='',
   aiLastLog.set(user.id,t);
   let typingTimer=null;
   if(typingKey){setTyping(typingKey,bot.id,true);
-    typingTimer=setInterval(()=>setTyping(typingKey,bot.id,true),3000);}
+    typingTimer=setInterval(()=>{if(humanSupportSessionFor(user.id)){clearInterval(typingTimer);typingTimer=null;setTyping(typingKey,bot.id,false);}else setTyping(typingKey,bot.id,true);},3000);}
   try{
     if(imagePrompt){
       aiImageInFlight.add(flightKey);
