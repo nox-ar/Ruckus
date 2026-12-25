@@ -24860,7 +24860,9 @@ function renderCommunityWallet(){
         <div class="cw-stat"><span>${L('السقف','CAP','TOPE')}</span><b>${cwCoin} ${cwFmt(w.cap)}</b></div>
         <div class="cw-stat"><span>${L('دخل (30 يوم)','CAME IN (30 DAYS)','ENTRÓ (30 DÍAS)')}</span><b>${cwCoin} +${cwFmt(w.in30)}</b></div>
       </div>
-      <p class="cw-note dim">${L('أي شيء يدخل فوق السقف ينحرق.','Anything that comes in above the cap stays burned.','Todo lo que entra por encima del tope se quema.')}</p>
+      <p class="cw-note dim">${w.cap>0
+        ?L('السقف = مدخول آخر شهر كامل ('+cwFmt(w.capInflow||w.cap)+'). أي شيء يدخل فوق السقف ينحرق، ويتحدد من جديد بعد كل شهر.','The cap equals last full month\'s inflow ('+cwFmt(w.capInflow||w.cap)+'). Anything above it burns, and it is set again after each month.','El tope es lo que entró el último mes completo ('+cwFmt(w.capInflow||w.cap)+'). Lo que entra por encima se quema y se fija de nuevo cada mes.')
+        :L('السقف يبدأ 0 في أول شهر، وبعد أول شهر كامل يتحدد بمدخول ذاك الشهر.','The cap starts at 0 for the first month; after the first full month it is set by that month\'s inflow.','El tope empieza en 0 el primer mes; tras el primer mes completo se fija con lo que entró ese mes.')}</p>
     </div>
     <div class="cw-card">
       <b class="cw-sec">${L('وش تقدر تسوي','What you can do','Qué puedes hacer')}</b>
