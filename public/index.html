@@ -2460,7 +2460,7 @@ a{color:var(--accent)}
 .store-title{font-size:calc(22px*var(--fs,1));font-weight:900;flex:1;min-width:0}
 .store-balance{flex:none;display:flex;align-items:center;gap:5px;background:linear-gradient(90deg,#1597e8,#0ea5e9);border:0;border-radius:8px;padding:4px 11px;color:#fff;font-weight:900;font-size:calc(14px*var(--fs,1));cursor:pointer}
 .store-balance img{width:22px;height:22px;border-radius:50%;object-fit:cover}
-.store-balance .sb-plus{width:24px;height:24px;border-radius:50%;background:#fff;color:#1597e8;display:flex;align-items:center;justify-content:center;font-size:calc(16px*var(--fs,1));font-weight:900}
+.store-balance .sb-plus{width:24px;height:24px;border-radius:8px;background:#fff;color:#1597e8;display:flex;align-items:center;justify-content:center;font-size:calc(16px*var(--fs,1));font-weight:900}
 .store-round{flex:none;width:36px;height:36px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff1c;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .store-round.on{background:#e5484d;border-color:#e5484d}
 .store-cats{display:flex;gap:10px;padding:10px 12px 4px;overflow-x:auto;scrollbar-width:none}
@@ -24384,7 +24384,7 @@ let __storeChunkPromise=null;
 function loadStoreChunk(){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
   if(!__storeChunkPromise)__storeChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/store.js?v=10';
+    const s=document.createElement('script');s.src='/chunk/store.js?v=11';
     s.onload=()=>{if(window.__storeChunk)resolve(window.__storeChunk);else{__storeChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__storeChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __storeChunkPromise;

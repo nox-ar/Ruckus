@@ -68,9 +68,9 @@ body .wheel-mini{
   align-items:center;
   justify-content:center;
   gap:6px;
-  height:38px;
+  height:44px;
   margin-top:0;
-  padding-inline:12px;
+  padding-inline:14px;
   padding-block:0;
   border-radius:8px;
   border:1px solid var(--rks-border);
@@ -96,8 +96,8 @@ body .store-balance{
   display:inline-flex;
   align-items:center;
   gap:6px;
-  height:38px;
-  padding-inline:7px 11px;
+  height:44px;
+  padding-inline:9px 13px;
   padding-block:0;
   border-radius:8px;
   border:1px solid color-mix(in srgb,var(--rks-gold) 42%,var(--rks-border));
@@ -120,6 +120,7 @@ body .store-balance img{
   box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rks-gold) 65%,transparent);
   flex:none;
 }
+body .store-balance .sb-plus{border-radius:8px}
 body .store-head-avatar{
   flex:none;
   background:none;
@@ -134,7 +135,7 @@ body .store-head-avatar{
 body .store-head-avatar:active{transform:scale(.94)}
 @media (max-width:345px){
   body .wheel-mini span{display:none}
-  body .wheel-mini{width:38px;padding-inline:0}
+  body .wheel-mini{width:44px;padding-inline:0}
 }
 
 /* Segmented 5-Tab Navigation Bar */
