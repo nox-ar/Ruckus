@@ -1895,7 +1895,8 @@ async function openLeaderStudio(cid,tabName,nav){
       <span class="chip" style="margin-top:10px;background:#22c55e22;color:#16a34a;font-weight:900">${L('دخل اليوم','Income today')}: +${todayIn.toLocaleString(locale())}</span>
     </div>
     <div class="studio-sec"><h3>${icon('gift',17)} ${L('كيف تدخل المحفظة؟','How does the wallet earn?')}</h3>
-      <p class="hint" style="margin:0">${L('من كل تبرع داخل المجتمع: 90٪ للشخص و10٪ لمحفظة المجتمع. مثال: تبرّع 100 ← 90 للشخص + 10 للمحفظة.','From every donation inside the community: 90% to the person and 10% to the community wallet. Example: donate 100 → 90 to the person + 10 to the wallet.')}</p>
+      <p class="hint" style="margin:0">${L('تمتلئ بـ '+(w.sharePct??10)+'٪ مما يُصرف ويُتبرع به في المجتمع، زائد إضافات القادة. السقف 2,000 والزائد ينحرق.','It fills with '+(w.sharePct??10)+'% of what is spent and tipped in the community, plus what leaders add. Cap 2,000; above it burns.')}</p>
+      <button class="studio-publish" style="margin-top:12px" onclick="openCommunityWallet(${c.id})">${L('فتح محفظة المجتمع','Open community wallet')}</button>
     </div>
     ${studioGroupHead(L('سجل التبرعات','Donation history'))}
     <div class="studio-rows">
