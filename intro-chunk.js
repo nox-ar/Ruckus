@@ -9,6 +9,7 @@ function __rkIntroRun(done){
 
   const DURATION = 4000;
   const COMPLETE_AT = 3950;
+  const TIME_SCALE = 2; /* 8s real time (3950ms timeline x2), skip/tap still instant */
 
   const $ = (id) => document.getElementById(id);
   const root = $("ri-ruckusIntro");
@@ -342,7 +343,7 @@ function __rkIntroRun(done){
 
   function tick(now) {
     if (paused) return;
-    currentMs = now - startTime;
+    currentMs = (now - startTime) / TIME_SCALE;
     render(currentMs);
     if (currentMs >= COMPLETE_AT) fireComplete();
     if (currentMs < DURATION) {
