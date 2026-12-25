@@ -1,4 +1,1082 @@
 const STORE_ITEM_NAMES={'frame-gold':['Golden frame','Marco dorado'],'frame-rose':['Rose frame','Marco rosa'],'frame-neon':['Neon frame','Marco de neón'],'frame-violet':['Violet frame','Marco violeta'],'frame-saudi':['Saudi frame','Marco saudí'],'frame-fire':['Fire frame','Marco de fuego'],'frame-crystal':['Violet crystal frame','Marco de cristal violeta'],'frame-spider':['Black spider frame','Marco de araña negra'],'frame-princess':['Pink princess frame','Marco de princesa rosa'],'frame-mooncat':['Moon cat frame','Marco de gato lunar'],'frame-roses':['Roses frame','Marco de rosas'],'frame-sleepyhead':['sleepyhead','sleepyhead'],'frame-ruckus-royal':['Royal Neon Ruckus frame','Marco Royal Neon Ruckus'],'frame-ruckus-wings':['Winged Neon Ruckus frame','Marco Neon Ruckus alado'],'frame-ruckus-diamond':['Diamond Neon Ruckus frame','Marco Diamond Neon Ruckus'],'style-gold':['Golden name','Nombre dorado'],'style-neon':['Neon name','Nombre de neón'],'style-rose':['Rose name','Nombre rosa'],'style-rainbow':['Rainbow name','Nombre arcoíris'],'bubble-sky':['Sky bubble','Burbuja celeste'],'bubble-rose':['Rose bubble','Burbuja rosa'],'bubble-night':['Night bubble','Burbuja nocturna'],'bubble-saudi':['Saudi bubble','Burbuja saudí'],'bubble-lightning':['Lightning bubble','Burbuja de rayo'],'bubble-bows':['Pink bows bubble','Burbuja de lazos rosas'],'effect-sparkle':['Sparkle effect','Efecto destello'],'effect-neon':['Neon effect','Efecto neón'],'effect-fire':['Fire effect','Efecto de fuego'],'set-sky':['Sky set','Conjunto celeste'],'set-royal':['Royal set','Conjunto real'],'frame-plus':['Exclusive Ruckus+ frame','Marco exclusivo Ruckus+'],'bubble-plus':['Exclusive Ruckus+ bubble','Burbuja exclusiva Ruckus+']};
+
+const STORE_REDESIGN_CSS=`
+/* =====================================================================
+   Ruckus Store Redesign — Unified, Theme-Adaptive, RTL/LTR Safe
+   Uses Ruckus theme tokens (--at-*) with safe dark fallbacks.
+   ===================================================================== */
+:root{
+  --rks-bg:var(--at-bg,#0c1324);
+  --rks-surface:var(--at-surface,#141d33);
+  --rks-surface2:var(--at-surface2,#1c2845);
+  --rks-stage:color-mix(in srgb,var(--at-bg2,#0f172b) 72%,var(--at-surface2,#1e2c4d) 28%);
+  --rks-text:var(--at-text,#f8fafc);
+  --rks-muted:var(--at-muted,#9fb0cf);
+  --rks-primary:var(--at-primary,var(--accent,#3b82f6));
+  --rks-accent2:var(--at-accent2,#60a5fa);
+  --rks-on-primary:var(--at-on-primary,#ffffff);
+  --rks-border:color-mix(in srgb,var(--at-border,rgba(148,163,184,.22)) 80%,rgba(255,255,255,.1));
+  --rks-glass:rgba(255,255,255,.06);
+  --rks-glass-strong:rgba(255,255,255,.11);
+  --rks-gold:#f5c542;
+  --rks-gold-deep:#d99a08;
+  --rks-gold-ink:#2c1d00;
+  --rks-emerald:#10b981;
+  --rks-emerald-bright:#34d399;
+  --rks-rose:#f43f5e;
+  --rks-radius-card:18px;
+  --rks-radius-stage:13px;
+  --rks-radius-btn:12px;
+  --rks-shadow-card:0 8px 24px -10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);
+  --rks-shadow-card-hover:0 12px 28px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.11);
+}
+html[data-appearance="light"],
+html[data-app-theme="pastel"],
+html[data-app-theme="oasis"],
+html[data-app-theme="paper"],
+html[data-app-theme="trustblue"]{
+  --rks-stage:color-mix(in srgb,var(--at-bg2,#eef2f9) 82%,var(--at-primary,#2563eb) 8%);
+  --rks-glass:rgba(15,23,42,.04);
+  --rks-glass-strong:rgba(15,23,42,.08);
+  --rks-border:color-mix(in srgb,var(--at-border,rgba(15,23,42,.12)) 90%,transparent);
+  --rks-shadow-card:0 6px 20px -10px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.7);
+  --rks-shadow-card-hover:0 10px 24px -10px rgba(15,23,42,.2),inset 0 1px 0 rgba(255,255,255,.9);
+}
+
+/* Header */
+body .store-head{
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:8px;
+  padding:calc(12px + var(--sat,0px)) 14px 8px;
+  background:transparent;
+}
+body .store-title{
+  margin-inline-end:auto;
+  font-size:calc(23px*var(--fs,1));
+  font-weight:900;
+  letter-spacing:-.02em;
+  color:var(--rks-text);
+  line-height:1.15;
+  white-space:nowrap;
+}
+body .wheel-mini{
+  flex:none;
+  order:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  height:38px;
+  margin-top:0;
+  padding-inline:12px;
+  padding-block:0;
+  border-radius:999px;
+  border:1px solid var(--rks-border);
+  background:var(--rks-surface2);
+  color:var(--rks-text);
+  font-size:calc(12.5px*var(--fs,1));
+  font-weight:800;
+  cursor:pointer;
+  box-shadow:0 4px 12px -6px rgba(0,0,0,.35);
+  transition:transform .16s ease,border-color .16s ease,background .16s ease;
+  white-space:nowrap;
+}
+body .wheel-mini:hover{border-color:color-mix(in srgb,var(--rks-accent2) 55%,transparent)}
+body .wheel-mini:active{transform:scale(.95)}
+body .wheel-mini svg{
+  width:18px;
+  height:18px;
+  color:var(--rks-accent2);
+  flex:none;
+}
+body .store-balance{
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:38px;
+  padding-inline:7px 11px;
+  padding-block:0;
+  border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--rks-gold) 42%,var(--rks-border));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--rks-primary) 26%,var(--rks-surface2)),var(--rks-surface2));
+  color:var(--rks-text);
+  font-size:calc(13.5px*var(--fs,1));
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+  cursor:pointer;
+  box-shadow:0 4px 14px -6px rgba(0,0,0,.4);
+  transition:transform .16s ease,filter .16s ease;
+  white-space:nowrap;
+}
+body .store-balance:active{transform:scale(.95)}
+body .store-balance img{
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  object-fit:cover;
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rks-gold) 65%,transparent);
+  flex:none;
+}
+body .store-head-avatar{
+  flex:none;
+  background:none;
+  border:0;
+  padding:0;
+  cursor:pointer;
+  border-radius:50%;
+  line-height:0;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--rks-accent2) 38%,transparent);
+  transition:transform .16s ease;
+}
+body .store-head-avatar:active{transform:scale(.94)}
+@media (max-width:345px){
+  body .wheel-mini span{display:none}
+  body .wheel-mini{width:38px;padding-inline:0}
+}
+
+/* Segmented 5-Tab Navigation Bar */
+body .store-cats{
+  display:flex;
+  align-items:stretch;
+  gap:5px;
+  margin:8px 14px 14px;
+  padding:5px;
+  border-radius:16px;
+  background:color-mix(in srgb,var(--rks-surface) 92%,transparent);
+  border:1px solid var(--rks-border);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 18px -12px rgba(0,0,0,.45);
+  overflow-x:auto;
+  scrollbar-width:none;
+  justify-content:space-between;
+}
+body .store-cats::-webkit-scrollbar{display:none}
+body .store-cat{
+  flex:1 0 auto;
+  min-width:58px;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:9px 8px;
+  border-radius:12px;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--rks-muted);
+  font-size:calc(12.5px*var(--fs,1));
+  font-weight:800;
+  cursor:pointer;
+  position:relative;
+  white-space:nowrap;
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .14s ease;
+}
+body .store-cat .sc-tile{
+  display:none;
+}
+body .store-cat .sc-dot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--sc,var(--rks-accent2));
+  opacity:.55;
+  flex:none;
+  transition:opacity .18s ease,transform .18s ease,background .18s ease;
+}
+body .store-cat:active{transform:scale(.96)}
+body .store-cat.on{
+  background:linear-gradient(135deg,var(--rks-primary),color-mix(in srgb,var(--rks-primary) 72%,var(--rks-accent2)));
+  color:var(--rks-on-primary);
+  border-color:rgba(255,255,255,.16);
+  box-shadow:0 6px 16px -6px color-mix(in srgb,var(--rks-primary) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.22);
+}
+body .store-cat.on .sc-dot{
+  background:currentColor;
+  opacity:.95;
+  transform:scale(1.1);
+}
+body .store-cat.on::after{display:none}
+@media (max-width:410px){
+  body .store-cat{padding:8px 6px;font-size:calc(12px*var(--fs,1));min-width:0}
+  body .store-cat .sc-dot{display:none}
+}
+
+/* Grid Container */
+body .store-grid2{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  padding-inline:14px;
+  padding-block:2px 8px;
+  align-items:stretch;
+}
+@media (min-width:640px){
+  body .store-grid2{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-inline:18px}
+}
+@media (min-width:1024px){
+  body .store-grid2{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-inline:22px}
+}
+body .store-empty{
+  grid-column:1 / -1;
+  text-align:center;
+  padding:48px 18px;
+  color:var(--rks-muted);
+  background:var(--rks-surface);
+  border:1px dashed var(--rks-border);
+  border-radius:var(--rks-radius-card);
+  font-weight:700;
+  font-size:calc(14px*var(--fs,1));
+}
+
+/* =====================================================================
+   UNIFIED Card System (Frames, Bubbles, Sets, Effects, Styles, Plain)
+   ===================================================================== */
+html[data-app-theme] body .store-card,
+html[data-appearance="light"] body .store-card,
+body .store-card,
+body .store-card.frame-card{
+  display:flex;
+  flex-direction:column;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--rks-surface2) 45%,var(--rks-surface)),var(--rks-surface));
+  border:1px solid var(--rks-border);
+  border-radius:var(--rks-radius-card);
+  padding:8px 8px 10px;
+  position:relative;
+  text-align:start;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  box-shadow:var(--rks-shadow-card);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+body .store-card.frame-card{cursor:pointer}
+body .store-card:hover{
+  border-color:color-mix(in srgb,var(--rks-accent2) 42%,var(--rks-border));
+  box-shadow:var(--rks-shadow-card-hover);
+}
+body .store-card.frame-card:active{transform:scale(.982)}
+
+/* Equipped Card Highlight */
+html[data-app-theme] body .store-card.sel,
+body .store-card.sel{
+  outline:none;
+  border-color:color-mix(in srgb,var(--rks-emerald) 85%,transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--rks-emerald) 45%,transparent),0 10px 26px -10px color-mix(in srgb,var(--rks-emerald) 45%,transparent),inset 0 1px 0 rgba(52,211,153,.22);
+}
+
+/* Unified Preview Stage across ALL tabs */
+html[data-appearance="light"] body .store-preview,
+html[data-appearance="light"] body .frame-preview,
+body .store-preview,
+body .frame-preview{
+  background:
+    radial-gradient(circle at 50% 44%,color-mix(in srgb,var(--rks-accent2) 16%,transparent),transparent 66%),
+    var(--rks-stage);
+  border:1px solid color-mix(in srgb,var(--rks-border) 75%,transparent);
+  border-radius:var(--rks-radius-stage);
+  min-height:134px;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  padding:22px 8px 14px;
+  overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+body .store-card.sel .store-preview,
+body .store-card.sel .frame-preview{
+  background:
+    radial-gradient(circle at 50% 44%,color-mix(in srgb,var(--rks-emerald) 20%,transparent),transparent 68%),
+    var(--rks-stage);
+  border-color:color-mix(in srgb,var(--rks-emerald) 30%,var(--rks-border));
+}
+body .store-preview>*{max-width:100%}
+body .store-preview .bubble{
+  max-width:100%;
+  overflow-wrap:anywhere;
+  text-align:center;
+  box-shadow:0 6px 16px -8px rgba(0,0,0,.45);
+}
+body .store-preview-set{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  width:100%;
+}
+body .store-preview-set .bubble{
+  margin-top:2px!important;
+  font-size:calc(12.5px*var(--fs,1))!important;
+  padding:6px 12px!important;
+}
+body .store-preview-effect{
+  font-size:calc(20px*var(--fs,1));
+  font-weight:900;
+  padding:14px 8px;
+  text-align:center;
+  word-break:break-word;
+}
+
+/* Unified NEW Badge (Arabic/localized glass pill) */
+body .store-new,
+body .frame-new-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(135deg,#10b981,#34d399);
+  color:#042419;
+  font-size:calc(10px*var(--fs,1));
+  font-weight:900;
+  letter-spacing:.02em;
+  line-height:1;
+  border-radius:999px;
+  padding:4px 9px;
+  box-shadow:0 4px 12px -4px rgba(16,185,129,.65);
+}
+body .store-preview .store-new,
+body .frame-preview .store-new{
+  position:absolute;
+  top:8px;
+  inset-inline-start:8px;
+  z-index:3;
+}
+
+/* Unified Favorite Heart Button */
+body .store-fav,
+body .frame-heart-btn{
+  position:absolute;
+  top:7px;
+  inset-inline-end:7px;
+  width:32px;
+  height:32px;
+  min-width:32px;
+  min-height:32px;
+  border-radius:50%;
+  background:rgba(10,16,32,.52);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.18);
+  color:#f1f5f9;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  z-index:3;
+  padding:0;
+  transition:transform .16s ease,background .16s ease,color .16s ease,border-color .16s ease;
+}
+html[data-appearance="light"] body .store-fav,
+html[data-appearance="light"] body .frame-heart-btn{
+  background:rgba(255,255,255,.82);
+  border-color:rgba(15,23,42,.12);
+  color:#475569;
+}
+body .store-fav:active,
+body .frame-heart-btn:active{transform:scale(.88)}
+body .store-fav.on,
+body .frame-heart-btn.on{
+  color:#fb7185;
+  background:rgba(244,63,94,.2);
+  border-color:rgba(244,63,94,.5);
+}
+html[data-appearance="light"] body .store-fav.on,
+html[data-appearance="light"] body .frame-heart-btn.on{
+  color:#e11d48;
+  background:rgba(244,63,94,.12);
+  border-color:rgba(244,63,94,.38);
+}
+
+/* Card Typography (Clean 2-line clamp, zero harsh truncation) */
+body .store-card-body{
+  display:flex;
+  flex-direction:column;
+  flex:1 1 auto;
+  padding-inline:5px;
+  padding-top:9px;
+  min-width:0;
+}
+body .store-card-name,
+body .frame-card-name{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  white-space:normal;
+  font-size:calc(13.2px*var(--fs,1));
+  font-weight:900;
+  line-height:1.36;
+  color:var(--rks-text);
+  margin:0;
+  min-height:calc(1.34em * 1);
+  overflow-wrap:anywhere;
+}
+body .store-card-name .plus-badge,
+body .frame-card-name .plus-badge{
+  display:inline-flex;
+  vertical-align:middle;
+  margin-inline-start:3px;
+}
+body .store-card-kind,
+body .frame-card-kind{
+  color:var(--rks-muted);
+  font-size:calc(11.3px*var(--fs,1));
+  font-weight:600;
+  margin-top:3px;
+  line-height:1.25;
+}
+body .store-card-creator{
+  display:inline-flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:4px;
+  max-width:100%;
+  margin-top:5px;
+  padding:3px 7px;
+  border-radius:8px;
+  background:var(--rks-glass);
+  border:1px solid var(--rks-border);
+  color:var(--rks-muted);
+  font-size:calc(10px*var(--fs,1));
+  font-weight:700;
+  line-height:1.25;
+  white-space:nowrap;
+  overflow:hidden;
+  align-self:flex-start;
+}
+body .store-card-creator span[dir="ltr"]{
+  color:var(--rks-text);
+  font-weight:800;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  min-width:0;
+  flex:1 1 auto;
+}
+
+/* Unified Card Footer Action Bar */
+body .store-price-row,
+body .store-card-foot{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:auto;
+  padding-top:10px;
+  width:100%;
+  min-width:0;
+}
+
+/* Buy / Price Button (Unified across Frames, Bubbles, Sets, Effects!) */
+body .store-buy-full,
+body .frame-price-btn{
+  width:100%;
+  min-height:40px;
+  padding:6px 10px;
+  border-radius:var(--rks-radius-btn);
+  border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(135deg,var(--rks-primary),color-mix(in srgb,var(--rks-primary) 72%,var(--rks-accent2)));
+  color:var(--rks-on-primary);
+  font-family:inherit;
+  font-size:calc(13px*var(--fs,1));
+  font-weight:900;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:5px;
+  cursor:pointer;
+  box-shadow:0 6px 14px -8px color-mix(in srgb,var(--rks-primary) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.18);
+  transition:transform .14s ease,filter .14s ease;
+  text-decoration:none;
+}
+body .store-buy-full:active,
+body .frame-price-btn:active{transform:scale(.97)}
+body .store-buy-full:hover{filter:brightness(1.06)}
+
+/* Ruckus+ Gold Price / Locked Variant */
+body .store-buy-full.is-plus{
+  background:linear-gradient(135deg,#ffd34d,#f5a800);
+  color:var(--rks-gold-ink);
+  border-color:rgba(255,245,190,.6);
+  box-shadow:0 6px 16px -8px rgba(245,197,66,.65);
+}
+/* Equip Owned Variant */
+body .store-buy-full.is-equip{
+  background:var(--rks-surface2);
+  color:var(--rks-text);
+  border-color:color-mix(in srgb,var(--rks-accent2) 45%,var(--rks-border));
+  box-shadow:none;
+}
+body .store-buy-full.is-equip:hover{
+  background:color-mix(in srgb,var(--rks-primary) 22%,var(--rks-surface2));
+  border-color:color-mix(in srgb,var(--rks-primary) 60%,transparent);
+}
+
+/* Price Pill internals (crisp high-contrast R+ badge + coin + strikethrough) */
+body .rks-price-cluster{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  font-variant-numeric:tabular-nums;
+}
+body .rks-coin{
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  object-fit:cover;
+  box-shadow:0 0 0 1px rgba(255,240,180,.45);
+  flex:none;
+}
+body .rks-price-now{
+  font-size:calc(13.5px*var(--fs,1));
+  font-weight:900;
+  line-height:1;
+}
+body .rks-price-old{
+  font-size:calc(11.5px*var(--fs,1));
+  font-weight:700;
+  opacity:.72;
+  text-decoration:line-through;
+  line-height:1;
+}
+body .rks-plus-chip{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:20px;
+  height:20px;
+  border-radius:6px;
+  background:linear-gradient(135deg,#ffe066,#f5b000);
+  color:var(--rks-gold-ink);
+  box-shadow:0 2px 6px rgba(0,0,0,.22);
+  flex:none;
+}
+body .rks-plus-chip .splus,
+body .rks-plus-chip svg{
+  width:14px;
+  height:14px;
+  display:block;
+}
+body .store-card .plus-badge .splus,
+body .store-card .plus-badge svg{
+  width:14px;
+  height:14px;
+}
+
+/* Unified Frame Inline Price Row (re-skinned to match cards) */
+body .frame-price{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  width:100%;
+  font-variant-numeric:tabular-nums;
+  color:var(--rks-text);
+}
+body .frame-price img{
+  width:19px;
+  height:19px;
+  border-radius:50%;
+  object-fit:cover;
+}
+body .rks-price-cluster s,
+body .frame-price s{
+  color:inherit;
+  opacity:.78;
+  font-size:calc(11.5px*var(--fs,1));
+  font-weight:700;
+  text-decoration-thickness:1.5px;
+}
+body .frame-price b{
+  font-size:calc(13.8px*var(--fs,1));
+  font-weight:900;
+}
+
+/* Owned / Equipped Full Pill */
+body .store-owned-full,
+body .store-owned{
+  width:100%;
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  border-radius:var(--rks-radius-btn);
+  background:color-mix(in srgb,var(--rks-emerald) 16%,transparent);
+  border:1px solid color-mix(in srgb,var(--rks-emerald) 45%,transparent);
+  color:var(--rks-emerald-bright);
+  font-size:calc(13px*var(--fs,1));
+  font-weight:900;
+  padding:6px 10px;
+}
+html[data-appearance="light"] body .store-owned-full,
+html[data-appearance="light"] body .store-owned{
+  color:#047857;
+  background:rgba(16,185,129,.12);
+}
+body .frame-owned{
+  color:var(--rks-emerald-bright);
+  font-weight:900;
+}
+html[data-appearance="light"] body .frame-owned{color:#047857}
+
+/* Free Plain Card Footer (No frame / Basic bubble) */
+body .store-free{
+  flex:1 1 auto;
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:var(--rks-radius-btn);
+  background:var(--rks-glass-strong);
+  border:1px solid var(--rks-border);
+  color:var(--rks-text);
+  font-size:calc(13px*var(--fs,1));
+  font-weight:800;
+  padding-inline:10px;
+}
+body .store-buy{
+  margin-inline-start:0;
+  flex:none;
+  width:40px;
+  height:40px;
+  min-width:40px;
+  min-height:40px;
+  border-radius:var(--rks-radius-btn);
+  border:1px solid color-mix(in srgb,var(--rks-emerald) 55%,transparent);
+  background:linear-gradient(135deg,#10b981,#059669);
+  color:#fff;
+  font-size:calc(20px*var(--fs,1));
+  font-weight:900;
+  line-height:1;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  box-shadow:0 6px 14px -8px rgba(16,185,129,.65);
+  transition:transform .14s ease,filter .14s ease;
+}
+body .store-buy:active{transform:scale(.93)}
+
+/* Footer Brand Mark */
+body .rks-store-foot{
+  text-align:center;
+  margin:18px 14px 26px;
+  font-size:calc(12px*var(--fs,1));
+  font-weight:800;
+  letter-spacing:.08em;
+  color:var(--rks-muted);
+  opacity:.65;
+}
+
+/* =====================================================================
+   Frame / Bubble / Item Preview Bottom Sheet
+   High-specificity overrides defeat Ruckus's global white .sheet rules
+   so the sheet always matches the active store surface & theme tokens.
+   ===================================================================== */
+html body #sheetWrap .sheet.frame-preview-sheet,
+html[data-app-theme] body #sheetWrap .sheet.frame-preview-sheet,
+html body .sheet.frame-preview-sheet,
+html[data-app-theme] body .sheet.frame-preview-sheet,
+html body .frame-preview-sheet{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--rks-surface2) 48%,var(--rks-surface)),var(--rks-surface))!important;
+  color:var(--rks-text)!important;
+  border:1px solid var(--rks-border)!important;
+  border-bottom:0!important;
+  border-radius:26px 26px 0 0!important;
+  padding:10px 18px calc(20px + env(safe-area-inset-bottom,0px))!important;
+  box-shadow:0 -18px 48px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.08)!important;
+  text-align:start!important;
+  overflow-x:hidden!important;
+}
+html[data-appearance="light"] body #sheetWrap .sheet.frame-preview-sheet,
+html[data-appearance="light"] body .sheet.frame-preview-sheet{
+  background:var(--rks-surface,#ffffff)!important;
+  color:var(--rks-text,#1b1830)!important;
+  box-shadow:0 -16px 42px rgba(15,23,42,.18)!important;
+}
+html body .sheet.frame-preview-sheet .ip-grab,
+html body .frame-preview-sheet .ip-grab{
+  width:42px!important;
+  height:4px!important;
+  border-radius:999px!important;
+  background:color-mix(in srgb,var(--rks-muted) 42%,transparent)!important;
+  margin:2px auto 14px!important;
+  display:block!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-head,
+html body .frame-sheet-head{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  margin-bottom:14px!important;
+  font-size:calc(16.5px*var(--fs,1))!important;
+  color:var(--rks-text)!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-head b,
+html body .frame-sheet-head b{
+  color:var(--rks-text)!important;
+  font-weight:900!important;
+  letter-spacing:-.01em!important;
+}
+html body .sheet.frame-preview-sheet .ip-x,
+html body .frame-preview-sheet .ip-x{
+  width:34px!important;
+  height:34px!important;
+  border-radius:50%!important;
+  border:1px solid var(--rks-border)!important;
+  background:var(--rks-glass-strong)!important;
+  color:var(--rks-text)!important;
+  font-size:calc(14px*var(--fs,1))!important;
+  font-weight:800!important;
+  cursor:pointer!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  flex:none!important;
+  transition:transform .14s ease,background .14s ease!important;
+}
+html body .sheet.frame-preview-sheet .ip-x:active{transform:scale(.92)!important}
+html body .sheet.frame-preview-sheet .frame-sheet-preview,
+html body .frame-sheet-preview{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:212px!important;
+  padding:38px 18px 28px!important;
+  border-radius:20px!important;
+  background:
+    radial-gradient(circle at 50% 48%,color-mix(in srgb,var(--rks-accent2) 26%,transparent),transparent 64%),
+    var(--rks-stage)!important;
+  border:1px solid var(--rks-border)!important;
+  margin-bottom:16px!important;
+  overflow:hidden!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px -14px rgba(0,0,0,.55)!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-preview.is-equipped{
+  border-color:color-mix(in srgb,var(--rks-emerald) 45%,var(--rks-border))!important;
+  background:
+    radial-gradient(circle at 50% 48%,color-mix(in srgb,var(--rks-emerald) 24%,transparent),transparent 66%),
+    var(--rks-stage)!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-preview .bubble{
+  font-size:calc(18px*var(--fs,1))!important;
+  padding:15px 26px!important;
+  max-width:100%!important;
+  box-shadow:0 12px 30px -10px rgba(0,0,0,.5)!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-preview .store-preview-effect{
+  font-size:calc(28px*var(--fs,1))!important;
+  padding:18px 12px!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-preview-label,
+html body .frame-sheet-preview-label{
+  position:absolute!important;
+  top:11px!important;
+  inset-inline-start:12px!important;
+  left:auto!important;
+  transform:none!important;
+  font-size:calc(11px*var(--fs,1))!important;
+  font-weight:800!important;
+  color:var(--rks-text)!important;
+  opacity:.82!important;
+  background:rgba(10,16,32,.48)!important;
+  backdrop-filter:blur(8px)!important;
+  -webkit-backdrop-filter:blur(8px)!important;
+  padding:4px 10px!important;
+  border-radius:999px!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  line-height:1.1!important;
+}
+html[data-appearance="light"] body .sheet.frame-preview-sheet .frame-sheet-preview-label{
+  background:rgba(255,255,255,.85)!important;
+  border-color:rgba(15,23,42,.12)!important;
+  color:#334155!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-meta{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:8px!important;
+  margin-bottom:6px!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-kind,
+html body .frame-sheet-kind{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:5px!important;
+  font-size:calc(12px*var(--fs,1))!important;
+  font-weight:800!important;
+  color:var(--rks-accent2)!important;
+  margin:0!important;
+}
+html body .sheet.frame-preview-sheet .frame-new-pill,
+html body .frame-new-pill{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  background:linear-gradient(135deg,#10b981,#34d399)!important;
+  color:#042419!important;
+  font-size:calc(10.5px*var(--fs,1))!important;
+  font-weight:900!important;
+  line-height:1!important;
+  border-radius:999px!important;
+  padding:5px 10px!important;
+  box-shadow:0 4px 12px -4px rgba(16,185,129,.65)!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-name,
+html body .frame-sheet-name{
+  font-size:calc(22px*var(--fs,1))!important;
+  font-weight:900!important;
+  color:var(--rks-text)!important;
+  line-height:1.3!important;
+  margin:0 0 6px!important;
+  word-break:break-word!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-name .plus-badge{
+  display:inline-flex!important;
+  vertical-align:middle!important;
+  margin-inline-start:6px!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-desc,
+html body .frame-sheet-desc{
+  font-size:calc(13.8px*var(--fs,1))!important;
+  line-height:1.65!important;
+  color:var(--rks-muted)!important;
+  margin:0 0 12px!important;
+}
+html body .sheet.frame-preview-sheet .frame-creator-pill,
+html body .frame-creator-pill{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  max-width:100%!important;
+  padding:5px 12px 5px 8px!important;
+  border-radius:999px!important;
+  background:var(--rks-glass-strong)!important;
+  border:1px solid var(--rks-border)!important;
+  color:var(--rks-text)!important;
+  font-size:calc(12.5px*var(--fs,1))!important;
+  font-weight:700!important;
+  margin:2px 0 4px!important;
+  cursor:pointer!important;
+  transition:border-color .14s ease,background .14s ease!important;
+}
+html body .sheet.frame-preview-sheet .frame-creator-pill b[dir="ltr"]{
+  color:var(--rks-text)!important;
+  font-weight:800!important;
+}
+html body .sheet.frame-preview-sheet .frame-creator-pill:hover{
+  border-color:color-mix(in srgb,var(--rks-accent2) 55%,var(--rks-border))!important;
+}
+html body .sheet.frame-preview-sheet .frame-creator-arrow,
+html body .frame-creator-arrow{
+  color:var(--rks-muted)!important;
+  font-size:calc(17px*var(--fs,1))!important;
+  line-height:1!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-foot,
+html body .frame-sheet-foot{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  margin-top:16px!important;
+  padding-top:14px!important;
+  border-top:1px solid var(--rks-border)!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-price,
+html body .frame-sheet-price{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  margin-inline-end:auto!important;
+  min-width:0!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-price small,
+html body .frame-sheet-price small{
+  font-size:calc(11px*var(--fs,1))!important;
+  font-weight:700!important;
+  color:var(--rks-muted)!important;
+  margin-bottom:3px!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-price .frame-price{
+  justify-content:flex-start!important;
+  width:auto!important;
+  color:var(--rks-text)!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-price .rks-price-cluster{
+  flex-wrap:nowrap!important;
+  gap:4px!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-price .rks-price-now{
+  color:var(--rks-text)!important;
+  font-size:calc(15px*var(--fs,1))!important;
+}
+html body .sheet.frame-preview-sheet .frame-sheet-price s{
+  color:var(--rks-muted)!important;
+  opacity:.85!important;
+  font-size:calc(12px*var(--fs,1))!important;
+}
+html body .sheet.frame-preview-sheet .frame-heart,
+html body .sheet.frame-preview-sheet .frame-share,
+html body .frame-heart,
+html body .frame-share{
+  flex:none!important;
+  width:42px!important;
+  height:42px!important;
+  border-radius:13px!important;
+  border:1px solid var(--rks-border)!important;
+  background:var(--rks-glass-strong)!important;
+  color:var(--rks-text)!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  cursor:pointer!important;
+  padding:0!important;
+  transition:transform .14s ease,border-color .14s ease,color .14s ease,background .14s ease!important;
+}
+html body .sheet.frame-preview-sheet .frame-heart svg,
+html body .sheet.frame-preview-sheet .frame-share svg{
+  color:currentColor!important;
+}
+html body .sheet.frame-preview-sheet .frame-heart.on,
+html body .frame-heart.on{
+  color:#fb7185!important;
+  border-color:rgba(244,63,94,.5)!important;
+  background:rgba(244,63,94,.18)!important;
+}
+html[data-appearance="light"] body .sheet.frame-preview-sheet .frame-heart.on{
+  color:#e11d48!important;
+  background:rgba(244,63,94,.12)!important;
+}
+html body .sheet.frame-preview-sheet .frame-heart:active,
+html body .sheet.frame-preview-sheet .frame-share:active{transform:scale(.93)!important}
+html body .sheet.frame-preview-sheet .frame-buy,
+html body .frame-buy{
+  flex:none!important;
+  min-height:44px!important;
+  padding:10px 18px!important;
+  border-radius:14px!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  background:linear-gradient(135deg,#10b981,#059669)!important;
+  color:#ffffff!important;
+  font-family:inherit!important;
+  font-size:calc(14px*var(--fs,1))!important;
+  font-weight:900!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  cursor:pointer!important;
+  white-space:nowrap!important;
+  box-shadow:0 8px 20px -8px rgba(16,185,129,.78),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  transition:transform .14s ease,filter .14s ease!important;
+}
+html body .sheet.frame-preview-sheet .frame-buy svg,
+html body .frame-buy svg{
+  color:currentColor!important;
+  stroke:currentColor!important;
+  flex:none!important;
+}
+html body .sheet.frame-preview-sheet .frame-buy.is-plus{
+  background:linear-gradient(135deg,#ffd34d,#f5a800)!important;
+  color:#2c1d00!important;
+  border-color:rgba(255,245,190,.65)!important;
+  box-shadow:0 8px 20px -8px rgba(245,197,66,.72)!important;
+}
+html body .sheet.frame-preview-sheet .frame-buy:active:not(:disabled){transform:scale(.96)!important}
+html body .sheet.frame-preview-sheet .frame-buy:disabled{
+  background:color-mix(in srgb,var(--rks-emerald) 18%,transparent)!important;
+  color:var(--rks-emerald-bright)!important;
+  border-color:color-mix(in srgb,var(--rks-emerald) 48%,transparent)!important;
+  box-shadow:none!important;
+  opacity:1!important;
+  cursor:default!important;
+}
+@media (max-width:355px){
+  html body .sheet.frame-preview-sheet .frame-sheet-foot{flex-wrap:wrap!important}
+  html body .sheet.frame-preview-sheet .frame-buy{flex:1 1 100%!important;margin-top:4px!important}
+}
+
+/* =====================================================================
+   Lucky Wheel Page Refresh
+   ===================================================================== */
+body .wheel-page{
+  min-height:100vh;
+  padding-bottom:32px;
+  background:radial-gradient(circle at 50% 24%,color-mix(in srgb,var(--rks-primary) 26%,transparent),transparent 56%),var(--rks-bg);
+  color:var(--rks-text);
+}
+body .wheel-disc{
+  box-shadow:0 0 0 6px var(--rks-surface2),0 0 0 8px var(--rks-border),0 22px 50px -12px rgba(0,0,0,.65);
+}
+body .wheel-hub{
+  box-shadow:0 0 0 4px var(--rks-surface),0 10px 24px rgba(0,0,0,.5);
+}
+body .wheel-prize{
+  background:var(--rks-surface);
+  border:1px solid var(--rks-border);
+  border-radius:12px;
+  color:var(--rks-text);
+}
+body .wheel-status{
+  color:var(--rks-muted);
+}
+body .wheel-pending{
+  border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--rks-gold) 55%,transparent);
+  background:color-mix(in srgb,var(--rks-gold) 16%,var(--rks-surface));
+  color:var(--rks-text);
+  font-weight:800;
+}
+
+/* Ruckus+ Sheet Polish */
+body .plus-sheet{
+  color:var(--rks-text);
+}
+body .plus-sheet .plus-feat{
+  border-radius:12px;
+  border:1px solid var(--rks-border);
+  background:var(--rks-glass);
+}
+body .plus-sheet .plus-cancel{
+  color:var(--rks-muted);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce){
+  body .store-card,body .store-cat,body .wheel-mini,body .store-balance,
+  body .store-fav,body .frame-heart-btn,body .store-buy-full,body .store-buy{
+    transition:none!important;
+  }
+}
+`;
+
+function injectStoreRedesignStyles(){
+  if(typeof document==='undefined')return;
+  let el=document.getElementById('rk-store-redesign-css');
+  if(!el){
+    el=document.createElement('style');
+    el.id='rk-store-redesign-css';
+    el.textContent=STORE_REDESIGN_CSS;
+    (document.head||document.documentElement).appendChild(el);
+  }else if(el.textContent!==STORE_REDESIGN_CSS){
+    el.textContent=STORE_REDESIGN_CSS;
+  }
+}
+injectStoreRedesignStyles();
+
 function storeItemName(i){const n=i&&STORE_ITEM_NAMES[i.id];return n?L(i.name,n[0],n[1]):(i?i.name:'');}
 function storeFavs(){try{return new Set(JSON.parse(localStorage.getItem('saudiminoStoreFavs')||'[]'));}catch(e){return new Set();}}
 function toggleStoreFav(id){const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
@@ -6,14 +1084,11 @@ function toggleStoreFav(id){const f=storeFavs();if(f.has(id))f.delete(id);else f
   renderStore(storeCid);}
 function openCommunityStore(cid){storeCid=cid;renderStore(cid);}
 
-/* Frame cards + preview sheet, matching the owner's reference video:
-   two-column cards, preview on the member's own avatar, NEW pill and
-   heart, name / Avatar frame / price; tapping opens a big preview
-   sheet with description, Created by @maker, price and green Buy. */
+/* Unified price chip helper (used by both frame cards/sheet and unified cards) */
 function framePriceHtml(i){
   const plusPrice=i.plusPrice!==undefined?i.plusPrice:Math.round(i.price*0.7);
   if(i.price===0)return `<b>${L('مجاني','Free','Gratis')}</b>`;
-  return `<s>${i.price}</s><img src="${RIYAL_COIN}" alt=""><b>${plusPrice}</b><span class="plus-badge" title="Ruckus+">${plusMark()}</span>`;
+  return `<span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><b class="rks-price-now">${plusPrice}</b><img class="rks-coin" src="${RIYAL_COIN}" alt=""><s>${i.price}</s></span>`;
 }
 function toggleFrameFav(id,btn){
   const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
@@ -36,40 +1111,87 @@ async function shareFrame(id){
   if(navigator.clipboard){try{await navigator.clipboard.writeText(url);toast(L('تم نسخ رابط الإطار','Frame link copied','Enlace del marco copiado'));return;}catch(e){}}
   toast(url);
 }
-async function openFrameLink(id){storeTab='Frames';await renderStore(null);openFrameSheet(id);}
+async function openFrameLink(id){const i=(boot.store||[]).find(x=>x.id===id);storeTab=!i||i.kind==='frame'?'Frames':i.kind==='bubble'?'Bubbles':i.kind==='set'?'Sets':'Effects';await renderStore(null);openFrameSheet(id);}
 function openFrameSheet(id){
+  injectStoreRedesignStyles();
   const i=(boot.store||[]).find(x=>x.id===id);if(!i)return;
   const guest=!me;
-  const owned=!guest&&me.owned.includes(i.id),locked=i.plus&&(guest||!me.plus),eq=!guest&&me.frame===i.id;
+  const isFrame=!i.kind||i.kind==='frame';
+  const owned=!guest&&me.owned.includes(i.id),locked=i.plus&&(guest||!me.plus);
+  const eq=!guest&&(i.kind==='frame'?me.frame===i.id:i.kind==='bubble'?me.bubble===i.id
+    :i.kind==='effect'?me.effect===i.id:i.kind==='style'?me.nameStyle===i.id
+    :i.kind==='set'?Boolean(i.parts&&me.frame===i.parts.frame&&me.bubble===i.parts.bubble&&me.nameStyle===i.parts.style)
+    :me.frame===i.id);
   const fav=storeFavs().has(i.id);
+  const kindText=({frame:L('إطار أفتار','Avatar frame','Marco de avatar'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat'),
+    set:L('مجموعة كاملة','Full set','Conjunto completo'),effect:L('تأثير اسم','Name effect','Efecto de nombre'),style:L('أسلوب اسم','Nick style','Estilo de nombre')}[i.kind]||L('إطار أفتار','Avatar frame','Marco de avatar'));
+  const previewHtml=isFrame
+    ?avatar({...(guest?{name:'Ruckus',color:'#7c5cff'}:me),frame:i.id,frameLocal:'',plus:true},120,'',{noDot:true})
+    :i.kind==='bubble'
+    ?`<div class="bubble" style="display:inline-block;font-size:calc(18px*var(--fs,1));padding:15px 26px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`
+    :i.kind==='set'
+    ?`<div class="store-preview-set">${avatar({...(guest?{name:'Ruckus',color:'#7c5cff'}:me),frame:i.parts.frame},76,'margin:0 auto',{noDot:true})}
+      <div class="bubble" style="display:inline-block;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
+      <div style="font-size:calc(16px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(guest?'Ruckus':me.name)}</div></div>`
+    :`<div class="store-preview-effect" style="${i.css}">${esc(guest?'Ruckus':me.name)}</div>`;
   const creator=i.creator?(!guest&&i.creatorUser
-    ?`<button type="button" class="frame-creator-pill" onclick="openFrameCreator(${i.creatorUser.id})">${avatar({...i.creatorUser,frame:'',frameLocal:'none'},24)}<span>${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">${esc(i.creatorUser.username)}</b></span><span class="frame-creator-arrow">›</span></button>`
+    ?`<button type="button" class="frame-creator-pill" onclick="openFrameCreator(${i.creatorUser.id})">${avatar({...i.creatorUser,frame:'',frameLocal:'none'},24)}<span>${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">@${esc(i.creatorUser.username)}</b></span><span class="frame-creator-arrow">›</span></button>`
     :`<span class="frame-creator-pill">${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">@${esc(i.creator)}</b></span>`):'';
   const buyBtn=guest
-    ?`<button type="button" class="frame-buy" onclick="guestGoAuth('signup')">${icon('store',18)} ${L('شراء','Buy','Comprar')}</button>`
+    ?`<button type="button" class="frame-buy" onclick="guestGoAuth('signup')">${icon('store',17)} ${L('شراء','Buy','Comprar')}</button>`
     :locked
-    ?`<button type="button" class="frame-buy" style="background:#f5c542;color:#3a2a00" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
+    ?`<button type="button" class="frame-buy is-plus" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
     :owned?(eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado')}</button>`
       :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${L('تجهيز','Equip','Equipar')}</button>`)
-    :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${icon('store',18)} ${L('شراء','Buy','Comprar')}</button>`;
+    :i.price===0
+    ?`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${L('مجاني','Free','Gratis')}</button>`
+    :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${icon('store',17)} ${L('شراء','Buy','Comprar')}</button>`;
   openSheet(`<div class="ip-grab"></div>
-   <div class="frame-sheet-head"><b>${L('إطار أفتار','Avatar frame','Marco de avatar')}</b>
+   <div class="frame-sheet-head"><b>${kindText}</b>
     <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
-   <div class="frame-sheet-preview"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa')}</span>
-    ${avatar({...(guest?{name:'Ruckus',color:'#7c5cff'}:me),frame:i.id,frameLocal:'',plus:true},118,'',{noDot:true})}</div>
-   <div class="frame-sheet-kind">◎ ${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
-   <div class="frame-sheet-name" data-no-i18n>${esc(storeItemName(i))}</div>
+   <div class="frame-sheet-preview${eq?' is-equipped':''}"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa')}</span>
+    ${previewHtml}</div>
+   <div class="frame-sheet-meta">
+    <div class="frame-sheet-kind">◎ ${kindText}</div>
+    ${i.exclusive||i.featured?`<span class="frame-new-pill">${L('جديد','New','Nuevo')}</span>`:''}
+   </div>
+   <div class="frame-sheet-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
    ${i.desc?`<p class="frame-sheet-desc">${esc(L(i.desc,i.descEn||i.desc))}</p>`:''}
    ${creator}
-   ${i.exclusive||i.featured?`<div><span class="frame-new-pill">NEW</span></div>`:''}
    <div class="frame-sheet-foot">
     <div class="frame-sheet-price"><small>${L('السعر','Price','Precio')}</small><span class="frame-price">${framePriceHtml(i)}</span></div>
-    <button type="button" class="frame-heart${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',19)}</button>
-    <button type="button" class="frame-share" aria-label="${L('مشاركة الإطار','Share frame','Compartir marco')}" title="${L('مشاركة الإطار','Share frame','Compartir marco')}" onclick="shareFrame('${i.id}')">${icon('share',19)}</button>
+    <button type="button" class="frame-heart${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',18)}</button>
+    <button type="button" class="frame-share" aria-label="${L('مشاركة الإطار','Share frame','Compartir marco')}" title="${L('مشاركة الإطار','Share frame','Compartir marco')}" onclick="shareFrame('${i.id}')">${icon('share',18)}</button>
     ${buyBtn}
    </div>`,'frame-preview-sheet');
 }
+
+/* Plain (free) cards open the same unified sheet as every other card. */
+function openPlainStoreSheet(which){
+  injectStoreRedesignStyles();
+  const isFrame=which==='frame-none';
+  const eq=isFrame?!me.frame:!me.bubble;
+  const kindText=isFrame?L('إطار أفتار','Avatar frame','Marco de avatar'):L('فقاعة شات','Chat bubble','Burbuja de chat');
+  const name=isFrame?L('بدون إطار','No frame','Sin marco'):L('الفقاعة الأساسية','Basic bubble','Burbuja básica');
+  const previewHtml=isFrame
+    ?avatar({...me,frame:'',frameLocal:'none'},120,'',{noDot:true})
+    :`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(18px*var(--fs,1));padding:15px 26px">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
+  openSheet(`<div class="ip-grab"></div>
+   <div class="frame-sheet-head"><b>${kindText}</b>
+    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
+   <div class="frame-sheet-preview${eq?' is-equipped':''}"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa')}</span>
+    ${previewHtml}</div>
+   <div class="frame-sheet-meta"><div class="frame-sheet-kind">◎ ${kindText}</div></div>
+   <div class="frame-sheet-name" data-no-i18n>${name}</div>
+   <div class="frame-sheet-foot">
+    <div class="frame-sheet-price"><small>${L('السعر','Price','Precio')}</small><span class="frame-price"><b>${L('مجاني','Free','Gratis')}</b></span></div>
+    ${eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado')}</button>`
+      :`<button type="button" class="frame-buy" onclick="closeSheet();${isFrame?'removeGlobalFrame()':'removeGlobalBubble()'}">${L('تجهيز','Equip','Equipar')}</button>`}
+   </div>`,'frame-preview-sheet');
+}
+
 async function renderStore(cid=null){
+  injectStoreRedesignStyles();
   if(cid)storeCid=cid;
   if(storeTab==='Featured')storeTab='Exclusive';
   if(isCommunityLocked()&&storeCid!==lockedCommunityId){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
@@ -82,50 +1204,64 @@ async function renderStore(cid=null){
   const kindLabel=i=>({frame:L('إطار أفتار','Avatar frame','Marco de avatar'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat'),
     set:L('مجموعة كاملة','Full set','Conjunto completo'),effect:L('تأثير اسم','Name effect','Efecto de nombre'),style:L('أسلوب اسم','Nick style','Estilo de nombre')}[i.kind]||'');
   const preview=i=>{
-    if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},72,(i.img||i.trial)?'margin:16px auto':'margin:0 auto',{noDot:true});
-    if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:12px 18px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
-    if(i.kind==='set')return `${avatar({...me,frame:i.parts.frame},58,'margin:0 auto',{noDot:true})}
-      <div class="bubble" style="display:inline-block;margin-top:9px;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
-      <div style="margin-top:5px;font-size:calc(14px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div>`;
-    return `<div style="font-size:calc(19px*var(--fs,1));font-weight:900;padding:14px 0;${i.css}">${esc(me.name)}</div>`;
+    if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},78,(i.img||i.trial)?'margin:8px auto':'margin:0 auto',{noDot:true});
+    if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:11px 18px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
+    if(i.kind==='set')return `<div class="store-preview-set">${avatar({...me,frame:i.parts.frame},60,'margin:0 auto',{noDot:true})}
+      <div class="bubble" style="display:inline-block;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
+      <div style="font-size:calc(14px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div></div>`;
+    return `<div class="store-preview-effect" style="${i.css}">${esc(me.name)}</div>`;
   };
   const cell=i=>{
     const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus,eq=equipped(i);
+    const fav=favs.has(i.id);
+    const badge=(i.exclusive||i.featured)?`<span class="store-new">${L('جديد','New','Nuevo')}</span>`:'';
+    const creatorHtml=i.creator?`<div class="store-card-creator" dir="auto">${L('صانع الإطار','Frame creator','Creador del marco')} <span dir="ltr">@${esc(i.creator)}</span></div>`:'';
     if(i.kind==='frame'){
-      const fav=favs.has(i.id);
+      const frameAction=locked
+        ?`<button type="button" class="store-buy-full is-plus" onclick="event.stopPropagation();openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
+        :owned
+        ?(eq?`<span class="store-owned-full">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
+          :`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyFrameFromSheet('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar')}</button>`)
+        :`<button type="button" class="store-buy-full" onclick="event.stopPropagation();openFrameSheet('${i.id}')">${framePriceHtml(i)}</button>`;
       return `<div class="store-card frame-card${eq?' sel':''}" onclick="openFrameSheet('${i.id}')">
-        <div class="frame-preview">${i.exclusive||i.featured?'<span class="store-new">NEW</span>':''}
-          <button type="button" class="frame-heart-btn${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="event.stopPropagation();toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',17)}</button>
+        <div class="frame-preview">${badge}
+          <button type="button" class="frame-heart-btn${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="event.stopPropagation();toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',16)}</button>
           ${avatar({...me,frame:i.id,frameLocal:'',plus:true},78,'',{noDot:true})}</div>
-        <div class="frame-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
-        <div class="frame-card-kind">${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
-        ${i.creator?`<div class="store-card-creator" dir="auto">${L('صانع الإطار','Frame creator','Creador del marco')} <span dir="ltr">@${esc(i.creator)}</span></div>`:''}
-        <div class="frame-price">${locked?`<b>Ruckus+</b>`:owned?`<b class="frame-owned">✓ ${eq?L('مجهّز','Equipped','Equipado'):L('مملوك','Owned','Tuyo')}</b>`:framePriceHtml(i)}</div>
+        <div class="store-card-body">
+          <div class="frame-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
+          <div class="frame-card-kind">${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
+          ${creatorHtml}
+          <div class="store-price-row"><div class="frame-price">${frameAction}</div></div>
+        </div>
       </div>`;
     }
     const plusPrice=i.plusPrice!==undefined?i.plusPrice:Math.round(i.price*0.7);
     const priceRow=locked
-      ?`<button class="store-buy-full" style="background:#f5c542" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
+      ?`<button type="button" class="store-buy-full is-plus" onclick="event.stopPropagation();openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
       :owned
-      ?(eq?`<span class="store-owned-full">✓ ${L('مملوك','Owned','Tuyo')}</span>`
-          :`<button class="store-buy-full" onclick="buyEquip('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar')}</button>`)
+      ?(eq?`<span class="store-owned-full">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
+          :`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyEquip('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar')}</button>`)
       :i.price===0
-      ?`<button class="store-buy-full" onclick="buyEquip('${i.id}')">${L('مجاني','Free','Gratis')}</button>`
-      :`<button class="store-buy-full" onclick="buyEquip('${i.id}')"><img src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${plusPrice} <s style="display:inline-flex;align-items:center;gap:3px"><span class="plus-badge" style="display:inline-flex">${plusMark()}</span>${i.price}</s></button>`;
-    return `<div class="store-card${eq?' sel':''}">
-      <div class="store-preview">${i.exclusive||i.featured?'<span class="store-new">'+L('جديد','New','Nuevo')+'</span>':''}
-        <button type="button" class="store-fav${favs.has(i.id)?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleStoreFav('${i.id}')">${icon(favs.has(i.id)?'heart':'heart-o',16)}</button>
+      ?`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyEquip('${i.id}')">${L('مجاني','Free','Gratis')}</button>`
+      :`<button type="button" class="store-buy-full" onclick="event.stopPropagation();buyEquip('${i.id}')"><span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><span class="rks-price-now">${plusPrice}</span><img class="rks-coin" src="${RIYAL_COIN}" alt=""><s class="rks-price-old">${i.price}</s></span></button>`;
+    return `<div class="store-card${eq?' sel':''}" style="cursor:pointer" onclick="openFrameSheet('${i.id}')">
+      <div class="store-preview">${badge}
+        <button type="button" class="store-fav${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="event.stopPropagation();toggleStoreFav('${i.id}')">${icon(fav?'heart':'heart-o',16)}</button>
         ${preview(i)}</div>
-      <div class="store-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
-      <div class="store-card-kind">${kindLabel(i)}</div>
-      ${i.creator?`<div class="store-card-creator" dir="auto">${L('صانع الإطار','Frame creator','Creador del marco')} <span dir="ltr">@${esc(i.creator)}</span></div>`:''}
-      <div class="store-price-row">${priceRow}</div></div>`;
+      <div class="store-card-body">
+        <div class="store-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
+        <div class="store-card-kind">${kindLabel(i)}</div>
+        ${creatorHtml}
+        <div class="store-price-row">${priceRow}</div>
+      </div></div>`;
   };
-  const plainCard=(previewHtml,name,kind,rowHtml,sel)=>`<div class="store-card${sel?' sel':''}">
+  const plainCard=(previewHtml,name,kind,rowHtml,sel,which)=>`<div class="store-card${sel?' sel':''}" style="cursor:pointer" onclick="openPlainStoreSheet('${which}')">
       <div class="store-preview">${previewHtml}</div>
-      <div class="store-card-name" data-no-i18n>${name}</div>
-      <div class="store-card-kind">${kind}</div>
-      <div class="store-price-row">${rowHtml}</div></div>`;
+      <div class="store-card-body">
+        <div class="store-card-name" data-no-i18n>${name}</div>
+        <div class="store-card-kind">${kind}</div>
+        <div class="store-price-row">${rowHtml}</div>
+      </div></div>`;
   const visible=items=>items;
   const grid=items=>{const v=visible(items);
     return `<div class="store-grid2">${v.length?v.map(cell).join('')
@@ -135,30 +1271,30 @@ async function renderStore(cid=null){
     .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
   let body='';
   if(storeTab==='Exclusive'){
-    body=grid(boot.store.filter(i=>i.exclusive&&!i.hidden&&['frame','bubble','effect','style'].includes(i.kind))
+    body=grid(boot.store.filter(i=>i.exclusive&&!i.hidden&&['frame','bubble','effect','style','set'].includes(i.kind))
       .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0)));
   }else if(storeTab==='Frames'){
-    body=`<div class="store-grid2">${plainCard(avatar({...me,frame:'',frameLocal:'none'},72,'margin:0 auto',{noDot:true}),
+    body=`<div class="store-grid2">${plainCard(avatar({...me,frame:'',frameLocal:'none'},76,'margin:0 auto',{noDot:true}),
         L('بدون إطار','No frame','Sin marco'),L('إطار أفتار','Avatar frame','Marco de avatar'),
-        !me.frame?`<span class="store-owned">✓ ${L('مملوك','Owned','Tuyo')}</span>`
-          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco')}" onclick="removeGlobalFrame()">+</button>`,!me.frame)}
+        !me.frame?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
+          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco')}" onclick="event.stopPropagation();removeGlobalFrame()">+</button>`,!me.frame,'frame-none')}
       ${visible(byKind('frame')).map(cell).join('')}</div>`;
   }else if(storeTab==='Bubbles'){
-    body=`<div class="store-grid2">${plainCard(`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:12px 18px">${L('أهلًا!','Hello!','¡Hola!')}</div>`,
+    body=`<div class="store-grid2">${plainCard(`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:11px 18px">${L('أهلًا!','Hello!','¡Hola!')}</div>`,
         L('الفقاعة الأساسية','Basic bubble','Burbuja básica'),L('فقاعة شات','Chat bubble','Burbuja de chat'),
-        !me.bubble?`<span class="store-owned">✓ ${L('مملوك','Owned','Tuyo')}</span>`
-          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic','Usar la básica')}" onclick="removeGlobalBubble()">+</button>`,!me.bubble)}
+        !me.bubble?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
+          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic','Usar la básica')}" onclick="event.stopPropagation();removeGlobalBubble()">+</button>`,!me.bubble,'bubble-basic')}
       ${visible(byKind('bubble')).map(cell).join('')}</div>`;
   }else if(storeTab==='Sets'){
     body=grid(byKind('set'));
   }else{
     body=grid([...byKind('effect'),...byKind('style')]);
   }
-  const cats=[['Exclusive','S',L('حصري','Exclusive','Exclusivo'),'#7c3aed'],
-    ['Frames','<span class="sc-ring"></span>',L('إطارات','Frames','Marcos'),'#8b5cf6'],
-    ['Bubbles',icon('chat',22),L('فقاعات','Bubbles','Burbujas'),'#1597e8'],
-    ['Sets',icon('layers',22),L('مجموعات','Sets','Conjuntos'),'#0ea5a4'],
-    ['Effects',icon('sparkles',22),L('تأثيرات','Effects','Efectos'),'#ec4899']];
+  const cats=[['Exclusive','S',L('حصري','Exclusive','Exclusivo'),'#8b5cf6'],
+    ['Frames','<span class="sc-ring"></span>',L('إطارات','Frames','Marcos'),'#a78bfa'],
+    ['Bubbles',icon('chat',22),L('فقاعات','Bubbles','Burbujas'),'#38bdf8'],
+    ['Sets',icon('layers',22),L('مجموعات','Sets','Conjuntos'),'#2dd4bf'],
+    ['Effects',icon('sparkles',22),L('تأثيرات','Effects','Efectos'),'#f472b6']];
   view.innerHTML=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" aria-label="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" onclick="navBack()">${icon('back',20)}</button>
   <b class="grow" style="font-size:calc(16px*var(--fs,1))">${L('متجر المجتمع','Community store','Tienda de la comunidad')}</b>
   <button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openMemberProfile(${storeCid},me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>
@@ -168,13 +1304,15 @@ async function renderStore(cid=null){
     <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" aria-label="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" onclick="openWheel(storeCid)">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}</span></button>
     <button type="button" class="store-balance" title="${L('محفظتي','My wallet','Mi billetera')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})">
       <img src="${RIYAL_COIN}" alt=""><span>${Number(me.coins||0).toLocaleString(locale())}</span></button>
-    ${storeCid?'':`<button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>`}
+    ${storeCid?'':`<button type="button" class="store-head-avatar" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)">${avatar(me,34)}</button>`}
   </div>
-  <div class="store-cats">${cats.map(([t,glyph,label,color])=>`<button type="button" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';renderStore(storeCid)"><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
+  <div class="store-cats" role="tablist" aria-label="${L('أقسام المتجر','Store categories','Categorías de la tienda')}">${cats.map(([t,glyph,label,color])=>`<button type="button" role="tab" aria-selected="${storeTab===t}" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';renderStore(storeCid)"><span class="sc-dot" aria-hidden="true"></span><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
   ${body}
-  <p class="muted" style="text-align:center;margin:14px">Ruckus</p>`;
+  <p class="muted rks-store-foot">Ruckus</p>`;
 }
+
 function openPlusSheet(){
+  injectStoreRedesignStyles();
   const plan=(boot&&boot.plusPlan)||{price:500,days:30};
   const active=!!me.plus,until=+me.plusUntil||0;
   openSheet(`<div class="plus-sheet"><div class="plus-sheet-logo">${plusMark()}</div>
@@ -187,7 +1325,7 @@ function openPlusSheet(){
    <p class="plus-price">${L('السعر:','Price:')} ${plan.price} ${L('عملة','coins')} ${L('لمدة','for')} ${plan.days} ${L('يومًا','days')}</p>
    <p class="plus-note">${L('بالعملات داخل الموقع فقط، بدون دفع حقيقي.','With in-site coins only, no real payment.')}</p>
    <button class="btn gold" style="width:100%" onclick="renewGlobalPlus()">${active?L('تجديد الاشتراك','Renew subscription'):L('اشترك الآن','Subscribe now')}</button>
-   <button class="btn" style="width:100%;margin-top:9px;border-radius:8px;padding:14px;background:#111827;color:#fff" onclick="window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button>
+   <button class="btn" style="width:100%;margin-top:9px;border-radius:12px;padding:14px;background:#111827;color:#fff" onclick="window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button>
    <p class="plus-note">${L('دفع آمن وموثوق عبر Gumroad، بيانات بطاقتك ما تمر علينا. اكتب يوزرك عند الدفع.','Safe trusted checkout via Gumroad; your card details never pass through us. Enter your username at checkout.')}</p>
    <button class="plus-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
 }
@@ -254,6 +1392,7 @@ function wheelTickSound(){
   }catch(e){}
 }
 async function openWheel(cid=null){
+  injectStoreRedesignStyles();
   wheelCid=cid||storeCid||(isCommunityLocked()?lockedCommunityId:null);
   recordScreen({type:'wheel',cid:wheelCid});
   view.innerHTML=`<div class="wheel-page"><div class="topbar" style="background:transparent">
