@@ -375,9 +375,10 @@ function renderDeveloperSettings(){
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')],
       updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات'],
+      installprompt:['sparkles',L('تجربة نافذة التثبيت','Try install prompt','Probar instalación'),'نافذة التثبيت تست install prompt ايفون اندرويد شاشة رئيسية'],
       gifts:['gift',L('الإهداءات والزيادة','Gifts & top-ups','Regalos y recargas'),'إهداء القروش إهداء بوستات للمجتمع زيادة قروشي زيادة شعبية gift coins boosts popularity'],
       security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification'],
-      trials:['sparkles',L('التجارب','Trials','Pruebas'),'تجربة الإعلانات الوهمية مساعد البداية بداية العضو الجديد شاشات التحديث أنميشن الترقية أنميشن اللفل حفلة الذروة التحذير والضربة تصليح الستريك fake ads assistant new member update screens promotion level peak warning streak']};
+      trials:['sparkles',L('التجارب','Trials','Pruebas'),'تجربة الإعلانات الوهمية مساعد البداية بداية العضو الجديد شاشات التحديث أنميشن الترقية أنميشن اللفل حفلة الذروة التحذير والضربة تصليح الستريك نافذة التثبيت fake ads install prompt assistant new member update screens promotion level peak warning streak']};
      const count=id=>id==='support'?(d.supportTickets||[]).filter(t=>t.status!=='closed').length
        :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
        :id==='listing'?(d.listingRequests||[]).filter(r=>r.listing==='pending').length
@@ -519,6 +520,14 @@ function renderDeveloperSettings(){
      <button class="dev-btn green" onclick="devTryUpdateScreen(1)">${L('التجميع','Assemble','Montaje')}</button>
      <button class="dev-btn green" onclick="devTryUpdateScreen(2)">${L('النيون','Neon','Neón')}</button>
      <button class="dev-btn gold" onclick="devTryUpdateScreen(-1)">${L('عشوائي','Random','Aleatoria')}</button></div>
+   </div>
+
+
+   <div class="dev-card" data-dev-section="installprompt">
+     <h2>${icon('sparkles',18)} ${L('تجربة نافذة التثبيت','Try install prompt','Probar instalación')}</h2>
+     <p>${L('تشغّل نافذة تثبيت التطبيق على الشاشة الرئيسية كما بالمعاينة، لك وحدك. ظهورها للأعضاء مطفأ وما تطلع لهم.','Plays the home-screen install prompt exactly as previewed, for you only. It is off for members and never shows to them.','Muestra el aviso de instalación solo para ti; está apagado para los miembros.')}</p>
+     <div class="dev-row"><button class="dev-btn green" onclick="showInstallPrompt('ios')">iPhone</button>
+     <button class="dev-btn green" onclick="showInstallPrompt('android')">Android</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="roles">
@@ -826,7 +835,7 @@ function devOpenMerged(kind){
   const items={
     gifts:[['gift','gift',L('إهداء القروش','Gift coins')],['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],['coins','coins',L('زيادة قروشي','Add to my coins')],['popularity','star',L('زيادة شعبية','Add popularity')]],
     security:[['signuprisk','shield',L('حماية الحسابات الوهمية','Fake-account protection')],['emailverify','shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],['turnstile','shield',L('تحقق كلاودفلير','Cloudflare check')]],
-    trials:[['fakeads','announce',L('تجربة الإعلانات الوهمية','Fake ads trial')],['assistant','robot',L('تجربة مساعد البداية','Try the starter assistant')],['newstart','sparkles',L('تجربة بداية العضو الجديد','Try new member start')],['updatescreens','sparkles',L('تجربة شاشات التحديث','Try update screens')],['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],['peakparty','sparkles',L('تجربة حفلة الذروة','Try peak party')],['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair')]]}[kind]||[];
+    trials:[['fakeads','announce',L('تجربة الإعلانات الوهمية','Fake ads trial')],['assistant','robot',L('تجربة مساعد البداية','Try the starter assistant')],['newstart','sparkles',L('تجربة بداية العضو الجديد','Try new member start')],['updatescreens','sparkles',L('تجربة شاشات التحديث','Try update screens')],['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],['peakparty','sparkles',L('تجربة حفلة الذروة','Try peak party')],['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair')],['installprompt','sparkles',L('تجربة نافذة التثبيت','Try install prompt')]]}[kind]||[];
   const title={gifts:L('الإهداءات والزيادة','Gifts & top-ups'),security:L('الأمان والتحقق','Security & verification'),trials:L('التجارب','Trials')}[kind]||'';
   const act=id=>id==='assistant'?'closeSheet();devReplayAssistant()':id==='newstart'?'closeSheet();devReplayNewStart()':`closeSheet();devOpenSection('${id}')`;
   openSheet(`<h3 style="margin:2px 2px 4px">${title}</h3><div class="dev-grid dev-merged-grid">${items.map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="${act(id)}">${icon(ic,42)}<span>${label}</span></button>`).join('')}</div>`);
