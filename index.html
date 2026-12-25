@@ -8230,7 +8230,7 @@ function loadIntroChunk(){
   if(window.__rkIntroPlay)return Promise.resolve(true);
   if(introChunkLoading)return introChunkLoading;
   introChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=3';
+    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=4';
     sc.onload=()=>res(!!window.__rkIntroPlay);
     sc.onerror=()=>{introChunkLoading=null;res(false);};
     document.head.appendChild(sc);
@@ -8242,7 +8242,7 @@ function loadIntrosChunk(){
   if(window.__rkIntrosPlay)return Promise.resolve(true);
   if(introsChunkLoading)return introsChunkLoading;
   introsChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=4';
+    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=5';
     sc.onload=()=>res(!!window.__rkIntrosPlay);
     sc.onerror=()=>{introsChunkLoading=null;res(false);};
     document.head.appendChild(sc);
@@ -10825,11 +10825,13 @@ async function openGuestCommunityPreview(link){
   if(!c||(c.privacy&&c.privacy!=='public'))return false;
   commData=d;curComm=c;
   let tab=link.tab;
-  if(tab!=='officialhome'&&tab!=='constitution')tab=(c.official==='ar'||c.startTab==='officialhome')?'officialhome':'constitution';
+  if(tab!=='officialhome'&&tab!=='constitution')tab=(['ar','en','es'].includes(c.official)||c.startTab==='officialhome')?'officialhome':'constitution';
   const title=tab==='constitution'?L('الإرشادات','Guidelines','Directrices'):L('الأساسية','Home','Inicio');
   let body;
   if(tab==='officialhome'&&c.official==='ar')body=officialArHomeHtml(c,true);
   else if(tab==='constitution'&&c.official==='ar')body=officialArGuidelinesHtml(c,true);
+  else if(tab==='officialhome'&&(c.official==='en'||c.official==='es'))body=officialIntlHomeHtml(c,true);
+  else if(tab==='constitution'&&(c.official==='en'||c.official==='es'))body=officialIntlGuidelinesHtml(c,true);
   else if(tab==='constitution')body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.rules||c.description||'')}</p></div>`;
   else body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px" dir="auto">${esc(c.name)}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.description||c.tagline||'')}</p></div>`;
   clearTimers();syncGlobalNav();
@@ -15014,6 +15016,183 @@ function officialArGuidelinesHtml(c,preview){
   <button class="oh-cta" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:'openSupportPage()'}">فتح البلاغات</button>
   </div>`;
 }
+/* EN/ES official forums: same separate Home + Guidelines pages and
+   design as the Arabic forum, translated for their section. */
+function officialIntlHomeHtml(c,preview){
+  const es=c.official==='es';
+  const room=(commData.rooms||[]).find(r=>r.kind==='chat'&&!r.archived)
+    ||(commData.rooms||[]).find(r=>!r.archived);
+  const enter=preview?`showPreviewJoinPrompt(${c.id})`
+    :room?`openRoom(${room.id},${c.id})`:`openCommunity(${c.id},'chats')`;
+  const T=es?{
+    dir:'ltr',k1:'¿Qué es la app?',t1:'Ruckus: comunidades que tú creas',
+    p1:'Una app de comunidades: cada interés tiene su comunidad, y cada comunidad tiene sus chats, publicaciones y miembros. Únete a una que te guste o crea la tuya y reúne a tu gente.',
+    m1:['Comunidades y chats','Salas públicas y privadas, de voz, de visualización y en vivo.'],
+    m2:['Publicaciones y wiki','Escribe, vota y aporta entradas wiki al catálogo de tu comunidad.'],
+    m3:['Reputación y niveles','Tu actividad diaria sube tu reputación y tu nivel en cada comunidad.'],
+    m4:['Juegos y tienda','Juega con los miembros y decora tu perfil con marcos y burbujas.'],
+    k2:'¿Qué es la comunidad en español?',t2:'La casa oficial en español',
+    p2:'Esta comunidad es la cara oficial en español de la app: aquí llegan primero las novedades y actualizaciones, y aquí escuchamos vuestras sugerencias. Si quieres saber qué hay de nuevo o qué viene en camino, este es tu sitio.',
+    k3:'Novedades de la app',t3:'Últimas novedades y actualizaciones',
+    r1:['Anuncios oficiales','Cada actualización y función nueva se anuncia aquí primero.'],
+    r2:['Qué viene en camino','Avances de las próximas funciones y sus fechas aproximadas.'],
+    r3:['Vuestras sugerencias','Comparte tu idea: las mejores llegan directo al equipo de la app.'],
+    k4:'Exclusivo en español',t4:'Eventos especiales en español',
+    p4:'La comunidad en español tiene sus propios eventos, que no encontrarás en ninguna otra sección:',
+    e1:['Concursos y retos','Retos semanales con premios en monedas y reputación.'],
+    e2:['Eventos de temporada','Eventos especiales en fechas y celebraciones hispanas.'],
+    e3:['Miembros destacados','Reconocemos a los miembros más activos y el mejor contenido en español.'],
+    k5:'¿Cómo empiezo?',t5:'Tres pasos y ya eres de los nuestros',
+    s1:'Entra al chat oficial',s2:'Preséntate y saluda',s3:'Sigue las novedades y participa',
+    cta:'Entrar al chat oficial'
+  }:{
+    dir:'ltr',k1:'What is the app?',t1:'Ruckus communities: you build them',
+    p1:'A communities app: every interest has a community, and every community has its chats, posts and members. Join one you like, or build your own and gather your people around it.',
+    m1:['Communities & chats','Public and private rooms, voice rooms, watch rooms and live.'],
+    m2:['Posts & wiki','Write, vote and add wiki entries that build your community catalog.'],
+    m3:['Reputation & levels','Your daily activity raises your reputation and level in every community.'],
+    m4:['Games & store','Play with members and decorate your profile with frames and bubbles.'],
+    k2:'What is the English community?',t2:'The official English home',
+    p2:'This community is the official English face of the app: app news and updates land here first, and this is where we hear your suggestions and build on them. If you want to know what is new, or what is coming next, this is your place.',
+    k3:'App news',t3:'Latest news & updates',
+    r1:['Official announcements','Every new update and feature is announced here first.'],
+    r2:['What is coming','A look at upcoming features and their rough timing.'],
+    r3:['Your suggestions','Share your idea — the best ones reach the app team directly.'],
+    k4:'English-only',t4:'Special English events',
+    p4:'The English community has its own events you will not find in any other section:',
+    e1:['Contests & challenges','Weekly challenges with coin and reputation prizes.'],
+    e2:['Seasonal events','Special events for English-speaking occasions and holidays.'],
+    e3:['Spotlight members','Celebrating the most active members and best English content.'],
+    k5:'How do I start?',t5:'Three steps and you are one of us',
+    s1:'Join the official chat',s2:'Introduce yourself',s3:'Follow the news & join events',
+    cta:'Join the official chat'
+  };
+  const mini=(ic,m)=>`<div class="oh-mini"><b>${icon(ic,16)} ${m[0]}</b><span>${m[1]}</span></div>`;
+  const row=(ic,r)=>`<div class="oh-row"><span class="oh-row-ic">${ic}</span><div><b>${r[0]}</b><span>${r[1]}</span></div></div>`;
+  return `<div class="oh-wrap" dir="${T.dir}">
+  <section class="oh-card">
+    <div class="oh-kicker">${T.k1}</div>
+    <div class="oh-title">${T.t1}</div>
+    <p class="oh-text">${T.p1}</p>
+    <div class="oh-grid">${mini('chat',T.m1)}${mini('book',T.m2)}${mini('crown',T.m3)}${mini('gamepad',T.m4)}</div>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">${T.k2}</div>
+    <div class="oh-title">${T.t2}</div>
+    <p class="oh-text">${T.p2}</p>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">${T.k3}</div>
+    <div class="oh-title">${T.t3}</div>
+    ${row('!',T.r1)}${row(es?'V':'N',T.r2)}${row('?',T.r3)}
+  </section>
+  <section class="oh-card oh-exclusive">
+    <div class="oh-kicker">${T.k4}</div>
+    <div class="oh-title">${T.t4}</div>
+    <p class="oh-text">${T.p4}</p>
+    <div class="oh-grid">
+      <div class="oh-mini"><b>${T.e1[0]}</b><span>${T.e1[1]}</span></div>
+      <div class="oh-mini"><b>${T.e2[0]}</b><span>${T.e2[1]}</span></div>
+      <div class="oh-mini oh-wide"><b>${T.e3[0]}</b><span>${T.e3[1]}</span></div>
+    </div>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">${T.k5}</div>
+    <div class="oh-title">${T.t5}</div>
+    <div class="oh-steps">
+      <div class="oh-step"><i>1</i><b>${T.s1}</b></div>
+      <div class="oh-step"><i>2</i><b>${T.s2}</b></div>
+      <div class="oh-step"><i>3</i><b>${T.s3}</b></div>
+    </div>
+  </section>
+  <button class="oh-cta" onclick="${enter}">${T.cta}</button>
+  </div>`;
+}
+function officialIntlGuidelinesHtml(c,preview){
+  const es=c.official==='es';
+  const T=es?{
+    k1:'Normas de la comunidad',t1:'Bienvenido a la casa en español',
+    p1:'Para que este sitio sea cómodo y seguro para todos, sigue estas normas en el chat, las publicaciones y los privados. Estar aquí significa que las aceptas.',
+    m1:['Respeto para todos','Discrepa sin insultar ni burlarte de ningún miembro.'],
+    m2:['Lenguaje limpio','Sin palabras malsonantes ni insinuaciones ofensivas.'],
+    m3:['Contenido adecuado','Comparte contenido apto para todas las edades y culturas.'],
+    m4:['Privacidad','No publiques fotos ni datos de nadie sin su permiso.'],
+    k2:'Las reglas',t2:'Prohibiciones claras',
+    rules:[
+      ['Insultos, acoso y bullying','Cualquier agresión contra un miembro o grupo está prohibida.'],
+      ['Contenido sexual o violento','Fotos, textos o enlaces explícitos o impactantes están prohibidos.'],
+      ['Spam y publicidad','Repetir mensajes, promocionarse y enlaces sospechosos están prohibidos.'],
+      ['Suplantación','No te hagas pasar por un miembro o por la administración, ni publiques datos privados.'],
+      ['Cuentas falsas y trampas','Varias cuentas para manipular reputación o eventos están prohibidas.'],
+      ['Odio y discordia','Provocar enfrentamientos entre países, religiones o creencias está prohibido.']],
+    k3:'Buenas prácticas',t3:'Que tu participación sume',
+    rows:[['C','En el chat','No inundes la sala con repeticiones o stickers, y mantente en el tema.'],
+      ['P','En publicaciones y wiki','Título claro y contenido propio; cita la fuente si copias de otro.'],
+      ['D','En privado','Respeta un no y no envíes contenido que no te hayan pedido.']],
+    k4:'Sanciones',t4:'Qué pasa si incumples',
+    p4:'La sanción depende de la gravedad y la repetición; las faltas graves pueden llevar al baneo directo sin aviso.',
+    pen:[['Aviso','Un recordatorio de las normas'],['Advertencia','Queda registrada en tu cuenta'],['Silencio o baneo','Expulsión temporal o permanente']],
+    k5:'Reportes y apelaciones',t5:'¿Ves una infracción? Repórtala',
+    p5:'No respondas igual ni montes un problema en el chat. Reporta el mensaje o al miembro y la administración lo revisará en privado. Si te banean y crees que es injusto, apela desde los reportes.',
+    cta:'Abrir reportes'
+  }:{
+    k1:'Community guidelines',t1:'Welcome to the English home',
+    p1:'To keep this place comfortable and safe for everyone, follow these guidelines in chat, posts and DMs. Being here means you agree to them.',
+    m1:['Respect everyone','Disagree without insulting or mocking any member.'],
+    m2:['Clean language','No profanity or offensive insinuations.'],
+    m3:['Suitable content','Share content that fits all ages and cultures.'],
+    m4:['Member privacy','Never post anyone\'s photos or info without permission.'],
+    k2:'The rules',t2:'Clear prohibitions',
+    rules:[
+      ['Insults, bullying & harassment','Any abuse aimed at a member or group is fully banned.'],
+      ['Sexual or violent content','Explicit or shocking photos, text or links are banned.'],
+      ['Spam & advertising','Repeated messages, self-promo and shady links are banned.'],
+      ['Impersonation','Do not impersonate a member or staff, or post private data.'],
+      ['Fake accounts & manipulation','Multiple accounts to game reputation or events are banned.'],
+      ['Hate & discord','Stirring conflict between countries, religions or beliefs is banned.']],
+    k3:'Posting etiquette',t3:'Make your posts add value',
+    rows:[['C','In chat','Do not flood the room with repeats or stickers, and stay on topic.'],
+      ['P','In posts & wiki','Clear title and your own content; credit the source if you quote.'],
+      ['D','In DMs','Respect a no, and never send content nobody asked for.']],
+    k4:'Penalties',t4:'What happens if you break them',
+    p4:'Penalties depend on severity and repetition; serious violations can mean an instant ban with no warning.',
+    pen:[['Notice','A reminder of the guidelines'],['Warning or strike','Recorded on your account'],['Mute or ban','Temporary or permanent removal']],
+    k5:'Reports & appeals',t5:'See a violation? Report it',
+    p5:'Do not retaliate or start a fight in chat. Report the message or member and staff will review it privately. If you are banned and believe it is unfair, appeal from reports.',
+    cta:'Open reports'
+  };
+  const row=(ic,cls,title,text)=>`<div class="oh-row"><span class="oh-row-ic ${cls}">${ic}</span><div><b>${title}</b><span>${text}</span></div></div>`;
+  return `<div class="oh-wrap" dir="ltr">
+  <section class="oh-card">
+    <div class="oh-kicker">${T.k1}</div>
+    <div class="oh-title">${T.t1}</div>
+    <p class="oh-text">${T.p1}</p>
+    <div class="oh-grid">${T.m1?`<div class="oh-mini"><b>${T.m1[0]}</b><span>${T.m1[1]}</span></div><div class="oh-mini"><b>${T.m2[0]}</b><span>${T.m2[1]}</span></div><div class="oh-mini"><b>${T.m3[0]}</b><span>${T.m3[1]}</span></div><div class="oh-mini"><b>${T.m4[0]}</b><span>${T.m4[1]}</span></div>`:''}</div>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">${T.k2}</div>
+    <div class="oh-title">${T.t2}</div>
+    ${T.rules.map((r,i)=>row(String(i+1),'red',r[0],r[1])).join('')}
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">${T.k3}</div>
+    <div class="oh-title">${T.t3}</div>
+    ${T.rows.map(r=>row(r[0],'',r[1],r[2])).join('')}
+  </section>
+  <section class="oh-card oh-exclusive">
+    <div class="oh-kicker">${T.k4}</div>
+    <div class="oh-title">${T.t4}</div>
+    <p class="oh-text">${T.p4}</p>
+    <div class="oh-penalties">${T.pen.map(x=>`<div class="oh-mini"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
+  </section>
+  <section class="oh-card">
+    <div class="oh-kicker">${T.k5}</div>
+    <div class="oh-title">${T.t5}</div>
+    <p class="oh-text">${T.p5}</p>
+  </section>
+  <button class="oh-cta" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:'openSupportPage()'}">${T.cta}</button>
+  </div>`;
+}
 function homeTabBodyHtml(c,preview){
   const posts=(commData.posts||[]).filter(p=>!p.wikiCatalogCopyOf);
   const byNew=arr=>arr.slice().sort((a,b)=>b.createdAt-a.createdAt);
@@ -15052,6 +15231,7 @@ function homeTabBodyHtml(c,preview){
   switch(commTab){
     case 'officialhome':
       return c.official==='ar'?officialArHomeHtml(c,preview)
+        :(c.official==='en'||c.official==='es')?officialIntlHomeHtml(c,preview)
         :`<div class="card muted" style="margin-top:12px">${empty}</div>`;
     case 'trend':{
       const fm=modulesOf(c).featured;
@@ -15082,6 +15262,7 @@ function homeTabBodyHtml(c,preview){
     case 'wiki':return wikiCatalogHtml(c);
     case 'constitution':
       if(c.official==='ar')return officialArGuidelinesHtml(c,preview);
+      if(c.official==='en'||c.official==='es')return officialIntlGuidelinesHtml(c,preview);
       return `<div class="card"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3>
       <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
       ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
@@ -18294,7 +18475,7 @@ async function cancelChatGame(tableId,mId){
     await post('/api/games/tables/'+tableId+'/cancel',{});
     const m=chatState?chatState.messages.find(x=>x.id===mId):null;
     if(m&&m.gameCard){m.gameCard.status='cancelled';patchMsgGame(m);}
-    closeSheet();
+    closeSheet();toast(L('أُلغيت الطاولة','Table cancelled','Mesa cancelada'));
   }catch(e){toast(e.message);}
 }
 let chatGameTablePoll=null;
@@ -18360,7 +18541,8 @@ function chatGameTableInvite(tableId){
 }
 async function chatGameTableSendInvite(tableId,userId,btn){
   try{
-    await post('/api/games/tables/'+tableId+'/invite',{userId});
+    const d=await post('/api/games/tables/'+tableId+'/invite',{userId});
+    if(d&&d.bot){closeChatGameTable();startBotGame(d.game,'normal');return;}
     if(btn){btn.disabled=true;btn.lastElementChild.textContent=L('وصلته الدعوة ✓','Invited ✓','Invitado ✓');}
   }catch(e){toast(e.message);}
 }
