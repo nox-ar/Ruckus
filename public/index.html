@@ -6908,6 +6908,7 @@ sparkles:'<path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><
 note:'<path d="M6 3h9l4 4v14H6Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
 globe:'<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.5 3.6 5.4 3.6 8.6s-1.2 6.1-3.6 8.6c-2.4-2.5-3.6-5.4-3.6-8.6s1.2-6.1 3.6-8.6Z"/>',
 folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+wallet:'<path d="M4.2 6.4A2.4 2.4 0 0 1 6.6 4h11.2a2.4 2.4 0 0 1 2.4 2.4v11.2a2.4 2.4 0 0 1-2.4 2.4H6.6a2.4 2.4 0 0 1-2.4-2.4Z" fill="currentColor" fill-opacity=".12"/><path d="M4.2 8.6h16M20.2 12.4h-4.6a2.3 2.3 0 0 0 0 4.6h4.6"/><circle cx="16.9" cy="14.7" r=".95" fill="currentColor" stroke="none"/>',
 file:'<path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h5"/>',
 heart:'<path fill="currentColor" stroke="none" d="M12 20.5S3.5 15.3 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.7-8.5 10.9-8.5 10.9Z"/>',
 'heart-o':'<path d="M12 20.5S3.5 15.3 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.7-8.5 10.9-8.5 10.9Z"/>',
@@ -6997,10 +6998,10 @@ lock:'#64748b',palette:'#ec4899',chart:'#22c55e','chart-up':'#22c55e',help:'#647
 smile:'#f59e0b',sticker:'#f59e0b',ghost:'#6366f1',bot:'#64748b',dice:'#e5484d',cards:'#a855f7',
 'card-back':'#a855f7',xo:'#0ea5a4',connect:'#0ea5a4',checkers:'#e5484d',palm:'#22c55e',moon:'#6366f1',
 coffee:'#b45309',ball:'#22c55e',cake:'#ec4899',party:'#a855f7',handshake:'#0ea5a4',flower:'#ec4899',
-coin:'#f59e0b',bookmark:'#f59e0b'};
+coin:'#f59e0b',bookmark:'#f59e0b',wallet:'#f59e0b'};
 /* Modern two-tone accents (sky = --mi-accent, mint = --mi-accent2),
    drawn over the base glyph like the user's modern icon set. */
-const ICON_ALIAS={chats:'chat',edit:'pencil',gear:'settings',cancel:'x',wallet:'folder',leaderboard:'crown',guidelines:'scales',featured:'star-o',suggested:'sparkles',following:'users',categories:'layers',blogs:'note',links:'link',polls:'chart',questions:'help',quizzes:'help',stories:'circle',support:'help',announcements:'announce',info:'help',mute:'bell-off',theme:'palette'};
+const ICON_ALIAS={chats:'chat',edit:'pencil',gear:'settings',cancel:'x',leaderboard:'crown',guidelines:'scales',featured:'star-o',suggested:'sparkles',following:'users',categories:'layers',blogs:'note',links:'link',polls:'chart',questions:'help',quizzes:'help',stories:'circle',support:'help',announcements:'announce',info:'help',mute:'bell-off',theme:'palette'};
 const ICON_KEEP={heart:1,'heart-o':1,flag:1,ban:1,exit:1,door:1,alert:1,flame:1,coin:1,star:1,play:1,pause:1};
 const ICON_ACCENT={
 home:['M10.2 20v-5.4h3.6V20',0],search:['M15.5 15.5L21 21',0],bell:['M4 17h16',0],
@@ -7016,7 +7017,7 @@ book:['M5 18a2 2 0 0 1 2-2h13',0],note:['M9 13h6M9 17h4',1],folder:['M3 7a2 2 0 
 image:['<circle cx="9" cy="10" r="1.6"/>',1],music:['M9 18V6l10-2v11',0],video:['m16 10.5 5-3v9l-5-3',1],
 shield:['m9.2 11.6 2 2 3.8-4',1],tools:['M7 20.6a2 2 0 0 1-2.8-2.8l7.8-7.7',0],
 clock:['M12 7v5l3.5 2',0],history:['M4 20v-5h5',1],wheel:['M12 3v18M3 12h18',0],
-gift:['M12 10v10',1],rocket:['<circle cx="15" cy="9" r="2"/>',0],announce:['M20 9a4 4 0 0 1 0 6',1],
+gift:['M12 10v10',1],wallet:['<circle cx="16.9" cy="14.7" r=".95"/>',1],rocket:['<circle cx="15" cy="9" r="2"/>',0],announce:['M20 9a4 4 0 0 1 0 6',1],
 link:['M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7',0],refresh:['M20 3.5v5h-5',1],
 check:['m4.5 12.5 5 5L19.5 7',1],menu:['M4 12h16',0],grip:['M4 12h16',0],
 layers:['m4.2 17.2 7.8 4.3 7.8-4.3',0],globe:['M12 3.4c2.4 2.5 3.6 5.4 3.6 8.6s-1.2 6.1-3.6 8.6',0],
@@ -15245,7 +15246,7 @@ async function openDrawer(cid,prepareOnly=false){
        ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="menu-item" onclick="closeDrawer();shareComm('${esc(c.slug)}')"><span class="menu-ic">${icon('share',20)}</span><span class="grow">${L('دعوة الأعضاء','Invite Members','Invitar miembros')}<span class="drawer-opt-sub">Ruckus ID: <u>${esc(c.slug)}</u></span></span></button>`:''}
        <button class="menu-item" onclick="closeDrawer();openAppSettings()"><span class="menu-ic">${icon('settings',20)}</span><span class="grow">${L('الإعدادات','Settings','Ajustes')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'constitution')"><span class="menu-ic">${icon('scales',20)}</span><span class="grow">${L('الإرشادات','Guidelines','Directrices')}</span></button>
-       <button class="menu-item" onclick="closeDrawer();openCommunityWallet(${c.id})"><span class="menu-ic">${icon('coins',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span><b>${me.coins||0}</b></button>
+       <button class="menu-item" onclick="closeDrawer();openCommunityWallet(${c.id})"><span class="menu-ic">${icon('wallet',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic">${icon('help',20)}</span><span class="grow">${L('عن هذا المجتمع','About This Community','Acerca de esta comunidad')}</span></button>
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic">${icon('check',20)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions','Envíos wiki')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
        ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
