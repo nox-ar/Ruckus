@@ -4691,7 +4691,7 @@ function postView(p,meId,opts={}){
   const seeNote=!!meId&&(p.authorId===meId||isMod(meId,p.communityId));
   const folder=catalog.folderId?sanitizeWikiFolders((state.communities.find(c=>c.id===p.communityId)||{}).wikiFolders).find(f=>f.id===catalog.folderId):null;
   const myMembership=meId?memberOf(meId,p.communityId):null;
-  return {...p,wikiCatalog:{...catalog,note:seeNote?catalog.note:'',folderLabel:folder?folder.label:''},
+  return {...p,hideReason:seeNote?(p.hideReason||''):'',hiddenBy:seeNote?(p.hiddenBy||0):0,hiddenAt:seeNote?(p.hiddenAt||0):0,wikiCatalog:{...catalog,note:seeNote?catalog.note:'',folderLabel:folder?folder.label:''},
     wikiContributors:(p.wikiContributors||[]).map(uid=>{const cm=memberOf(uid,p.communityId);const v=cm?memberView(cm,meId):publicUser(userById(uid),meId);return opts.list?slimUserView(v):v;}).filter(Boolean),
     canContribute,propsTotal:state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent').reduce((sum,x)=>sum+Math.abs(x.amount||0),0),...(opts.list?{}:(()=>{const seen=new Set(),givers=[];for(const x of state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent'&&x.userId)){if(seen.has(x.userId))continue;seen.add(x.userId);if(givers.length<3){const gm=memberOf(x.userId,p.communityId);const gv=slimUserView(gm?memberView(gm,meId):publicUser(userById(x.userId),meId));if(gv)givers.push(gv);}}return {propsGiverCount:seen.size,propsGivers:givers};})()),wikiPinnedByMe:!!(myMembership&&(myMembership.wikiPins||[]).includes(p.id)),profilePinnedByMe:!!(myMembership&&(myMembership.profilePostPins||[]).includes(p.id)),savedByMe:!!(myMembership&&(myMembership.savedPosts||[]).includes(p.id)),
     communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
@@ -6428,8 +6428,14 @@ function notify(toId,type,text,link,communityId,opts={}){
    language section), and one scope per joined community across all
    sections. Old rows without scope stay global/community as before. */
 function notifScopeOf(n){return n&&n.scope==='official'?'official':(n&&n.communityId?'community':'global');}
+function notifPostVisible(n,meId){
+  const m=/^post:(\d+)$/.exec(String((n&&n.link)||''));
+  if(!m)return true;
+  const p=state.posts.find(x=>x.id===+m[1]);
+  return !!p&&canSeePost(p,meId);
+}
 function notifInScope(n,me,scope,cid){
-  if(!n||n.toId!==me.id||!notificationListVisible(n))return false;
+  if(!n||n.toId!==me.id||!notificationListVisible(n)||!notifPostVisible(n,me.id))return false;
   if(scope==='official')return n.scope==='official';
   if(scope==='community')return !!cid&&n.communityId===cid&&n.scope!=='official';
   if(scope==='global')return !n.communityId&&n.scope!=='official'&&notificationSection(n,me)===userSection(me);
@@ -6440,7 +6446,7 @@ function notifCountsFor(me){
   if(!me)return counts;
   const joined=new Set(state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).map(m=>m.communityId));
   for(const n of state.notifications){
-    if(n.toId!==me.id||n.read||!notificationListVisible(n))continue;
+    if(n.toId!==me.id||n.read||!notificationListVisible(n)||!notifPostVisible(n,me.id))continue;
     if(n.scope==='official'){counts.official++;counts.total++;}
     else if(n.communityId){if(joined.has(n.communityId)){counts.communities[n.communityId]=(counts.communities[n.communityId]||0)+1;counts.total++;}}
     else if(notificationSection(n,me)===userSection(me)){counts.global++;counts.total++;}
@@ -8854,7 +8860,7 @@ async function redisCmd(cmd){
     const aiBot=aiBotUser();
     return send(res,200,{user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms,myCommunities,featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,stickers:STICKERS.map(st=>({...st,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),stickerPacks:stickerPacksFor(me),repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,permissions:PERMISSIONS,
       highlights,store:storeView(me),boostFrames:BOOST_FRAMES,
-      notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&(n.scope==='official'||notificationSection(n,me)===userSection(me)||(n.communityId&&activeMember(me.id,n.communityId)))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(notifView):[],
+      notifications:me?state.notifications.filter(n=>n.toId===me.id&&notificationListVisible(n)&&notifPostVisible(n,me.id)&&(n.scope==='official'||notificationSection(n,me)===userSection(me)||(n.communityId&&activeMember(me.id,n.communityId)))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,50).map(notifView):[],
       notifCounts:notifCountsFor(me),
       unread:me?notifCountsFor(me).total:0});
   }
@@ -10073,7 +10079,7 @@ async function redisCmd(cmd){
         // unban) instead of vanishing from the community payload.
         bannedMembers:state.memberships.filter(m=>m.communityId===c.id&&m.status==='banned').map(m=>memberView(m,me.id)).filter(Boolean),
         // Bottom-nav red dots: real unread counts for this community only.
-        unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&!n.read).length:0,
+        unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&notifPostVisible(n,me.id)&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&((+d.communityId||null)===c.id||d.userIds.some(id=>{const u=userById(id);return u&&u.isAiBot;}))
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))
           &&(!dmHasLeft(d,me.id)||(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id)))
@@ -11652,7 +11658,7 @@ async function redisCmd(cmd){
     if(pm[2]==='hide'){
       if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>=roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'إخفاء المحتوى لوكيل المجتمع والقادة والمنسقين فقط'});
       if(!p.hidden&&!clean(body.reason,300))return send(res,400,{error:'اكتب سبب حجب المنشور'});
-      p.hidden=!p.hidden;p.hideReason=p.hidden?clean(body.reason,300):'';
+      p.hidden=!p.hidden;p.hideReason=p.hidden?clean(body.reason,300):'';p.hiddenBy=p.hidden?me.id:0;p.hiddenAt=p.hidden?now():0;
       if(p.authorId!==me.id)notify(p.authorId,'moderation',(p.hidden?'حُجب منشورك':'أُعيد إظهار منشورك')+' في المجتمع'+(p.hideReason?' — '+p.hideReason:''),'post:'+p.id,p.communityId);
       logAudit(p.communityId,me.id,p.hidden?'post-hide':'post-unhide','post',p.id,p.hideReason);
       save(); return send(res,200,{post:postView(p,me.id)});
