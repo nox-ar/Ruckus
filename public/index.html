@@ -122,15 +122,15 @@ else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=0;
-document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 92%, drake 8%.
-   The four new intros are disabled at launch (dev test buttons only).
+document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 25%, neon 20%,
+   elegant 20%, lively 15%, bold 12%, drake 8%.
    Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
 try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash&&!/^\/c\//.test(location.pathname)){
 var _ic=sessionStorage.getItem('ruckus-intro-choice');
-var _kinds=['old','drake'];
+var _kinds=['old','neon','elegant','lively','bold','drake'];
 if(_kinds.indexOf(_ic)<0){var _r=Math.random()*100;
-_ic=_r<92?'old':'drake';
+_ic=_r<25?'old':_r<45?'neon':_r<65?'elegant':_r<80?'lively':_r<92?'bold':'drake';
 sessionStorage.setItem('ruckus-intro-choice',_ic);}
 if(_ic!=='old'){document.documentElement.classList.add('intro-play');document.documentElement.dataset.intro=_ic;}
 }}catch(e){}</script>
@@ -8241,9 +8241,12 @@ function loadIntroChunk(){
 function playDrakeIntro(done){
   let finished=false;
   const finish=()=>{if(finished)return;finished=true;clearTimeout(cap);
-    const sp=document.getElementById('splash');if(sp)sp.remove();const ri=document.getElementById('ri-ruckusIntro');if(ri)ri.remove();
+    const sp=document.getElementById('splash');if(sp)sp.remove();
+    const ri=document.getElementById('ri-ruckusIntro');
     document.documentElement.classList.remove('intro-play');
-    if(typeof done==='function')done();};
+    if(ri){ri.style.transition='opacity .45s ease';ri.style.pointerEvents='none';ri.style.opacity='0';
+      setTimeout(()=>{ri.remove();if(typeof done==='function')done();},450);}
+    else if(typeof done==='function')done();};
   const cap=setTimeout(finish,9500);
   loadIntroChunk().then(ok=>{
     if(finished)return;
@@ -8257,7 +8260,7 @@ function loadIntrosChunk(){
   if(window.__rkIntrosPlay)return Promise.resolve(true);
   if(introsChunkLoading)return introsChunkLoading;
   introsChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=5';
+    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=6';
     sc.onload=()=>res(!!window.__rkIntrosPlay);
     sc.onerror=()=>{introsChunkLoading=null;res(false);};
     document.head.appendChild(sc);
@@ -8270,7 +8273,7 @@ function playGrokIntro(kind,done){
     const sp=document.getElementById('splash');if(sp)sp.remove();
     document.documentElement.classList.remove('intro-play');
     if(typeof done==='function')done();};
-  const cap=setTimeout(finish,5000);
+  const cap=setTimeout(finish,5600);
   loadIntrosChunk().then(ok=>{
     if(finished)return;
     if(!ok||!window.__rkIntrosPlay){finish();return;}
@@ -25961,7 +25964,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=22';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=23';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
