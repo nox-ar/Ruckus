@@ -12153,7 +12153,7 @@ async function redisCmd(cmd){
       if(body.pinned!==undefined)mem.pinned=!!body.pinned;
       if(body.bubble!==undefined)mem.bubble=clean(body.bubble,40);
       if(body.bubbleColor!==undefined)mem.bubbleColor=BUBBLE_COLORS.includes(body.bubbleColor)?body.bubbleColor:'';
-      if(body.background!==undefined){if(!(body.background===''||isImg(body.background)||isColor(body.background)||/^linear-gradient\(/.test(body.background)))return send(res,400,{error:'الخلفية غير صالحة'});mem.background=body.background;}
+      if(body.background!==undefined){const bg=sanitizeBackground(body.background);if(body.background&&!bg)return send(res,400,{error:'الخلفية غير صالحة'});mem.background=bg;}
       save();return send(res,200,{ok:true,group:pgView(g,me.id),
         myPrefs:{notify:mem.notify,pinned:!!mem.pinned,bubble:mem.bubble||'',bubbleColor:mem.bubbleColor||'',background:mem.background||''}});
     }
@@ -12263,7 +12263,7 @@ async function redisCmd(cmd){
       if(read&&pgActive(g,me.id)){mem.lastReadId=Math.max(mem.lastReadId||0,page.totalLatestId||0);save();}
       return send(res,200,{group:pgView(g,me.id),
         myPrefs:{notify:mem.notify,pinned:!!mem.pinned,bubble:mem.bubble||'',bubbleColor:mem.bubbleColor||'',background:mem.background||''},
-        mentionMembers:[...(aiBotUser()?[publicUser(aiBotUser(),me.id)]:[]),...g.members.filter(m=>['owner','member'].includes(m.status)).map(m=>publicUser(userById(m.userId),me.id)).filter(Boolean)],
+        mentionMembers:[...(aiBotUser()?[publicUser(aiBotUser(),me.id)]:[]),...g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==me.id&&!eitherBlocked(me.id,m.userId)).map(m=>publicUser(userById(m.userId),me.id)).filter(Boolean)],
         messages:page.messages.map(m=>pgMsgView(m,me.id,g)),
         hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,latestId:page.latestId,totalLatestId:page.totalLatestId,
         reactionUpdates:reactionUpdatesView(alive,me.id,null,+url.searchParams.get('rxAfter')||0),
