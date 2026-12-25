@@ -122,15 +122,15 @@ else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=0;
-document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 25%, neon 20%,
-   elegant 20%, lively 15%, bold 12%, drake 8%.
+document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 92%, drake 8%.
+   The four new intros are disabled at launch (dev test buttons only).
    Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
 try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash&&!/^\/c\//.test(location.pathname)){
 var _ic=sessionStorage.getItem('ruckus-intro-choice');
-var _kinds=['old','neon','elegant','lively','bold','drake'];
+var _kinds=['old','drake'];
 if(_kinds.indexOf(_ic)<0){var _r=Math.random()*100;
-_ic=_r<25?'old':_r<45?'neon':_r<65?'elegant':_r<80?'lively':_r<92?'bold':'drake';
+_ic=_r<92?'old':'drake';
 sessionStorage.setItem('ruckus-intro-choice',_ic);}
 if(_ic!=='old'){document.documentElement.classList.add('intro-play');document.documentElement.dataset.intro=_ic;}
 }}catch(e){}</script>
