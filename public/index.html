@@ -2452,7 +2452,7 @@ html[dir="rtl"] .profile-wiki-reorder .pw-chev{transform:none}
 body.community-immersive .profile2-fab.open{inset-inline-end:18px}
 
 /* wallet */
-.wallet-page{background:#f6f7f9;color:#222;min-height:100dvh;margin:0 0 calc(-104px - env(safe-area-inset-bottom));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.wallet-page{background:#f6f7f9;color:#222;min-height:100dvh;margin:0 0 calc(-66px - env(safe-area-inset-bottom));padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .wallet-top{background:linear-gradient(180deg,#25a9f2,#1597e8);color:#fff;padding:14px 16px 22px}
 .wallet-top.compact{padding-bottom:16px}
 .wallet-head{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center}
@@ -4941,7 +4941,7 @@ body.community-immersive .chat-screen{width:100vw;max-width:none}
 .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet) .mrow{border-bottom-color:#efedf8}
 .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet) .chip{background:#efedf8;color:#3d3866}
 .sheet-item{border-bottom-color:#eceaf6;color:#1b1830}
-.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#fff"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#fff"][style*="background:#fff"],.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#cfc9f5"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#b9b3e6"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#e9e4ff"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#c9c4e8"]:not([style*="background"]){color:#1b1830!important}
+.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#fff"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#fff"][style*="background:#fff"],.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#cfc9f5"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#b9b3e6"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#e9e4ff"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#c9c4e8"]:not([style*="background"]),.sheet:not(.online-now-sheet) :not(.btn)[style*="color:#d8d2ff"]:not([style*="background"]){color:#1b1830!important}
 .sheet:not(.online-now-sheet) [style*="background:#ffffff1"],.sheet:not(.online-now-sheet) [style*="background:#ffffff0"]{background:#f4f4fa!important}
 .notif-settings-row{background:#f4f5fa}
 .notif-filter{background:#f4f5fa;border-color:transparent}
@@ -4974,11 +4974,11 @@ select{color-scheme:light}
 .sheet.online-now-sheet,html[data-appearance="light"] .sheet.online-now-sheet{background:linear-gradient(160deg,rgba(104,76,214,.36),rgba(26,19,64,.80) 44%,rgba(13,10,34,.90)),rgba(20,15,48,.74);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);border:1px solid rgba(255,255,255,.16);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -18px 50px rgba(4,6,20,.55),inset 0 1px 0 rgba(255,255,255,.20);color:#fff;color-scheme:dark}
 .sheet.online-now-sheet h3{color:#fff}
 .sheet.online-now-sheet .muted{color:#c6c0ec}
-.sheet.online-now-sheet .mrow{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);border-radius:14px;margin:0 0 6px;padding:9px 12px;color:#fff;box-shadow:none}
+.sheet.online-now-sheet .mrow{background:transparent;border:1px solid transparent;border-bottom:1px solid rgba(255,255,255,.07);border-radius:0;margin:0;padding:9px 12px;color:#fff;box-shadow:none}
 .sheet.online-now-sheet .sec-bar{background:rgba(255,255,255,.04)}
 html[data-app-theme] .sheet.online-now-sheet .mrow,html[data-app-theme] .sheet.online-now-sheet .online-sheet .mrow-lg{border-color:rgba(255,255,255,.06);border-bottom-color:rgba(255,255,255,.06);color:#fff}
 .sheet.online-now-sheet .mrow:active{background:rgba(255,255,255,.18)}
-.sheet.online-now-sheet .sec-bar{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);color:#fff}
+.sheet.online-now-sheet .sec-bar{background:rgba(255,255,255,.04);border:1px solid transparent;color:#fff}
 .sheet.online-now-sheet .big-card{border:1px solid rgba(255,255,255,.20);box-shadow:0 10px 26px rgba(4,6,20,.35),inset 0 1px 0 rgba(255,255,255,.22)}
 .sheet.online-now-sheet .online-name,.sheet.online-now-sheet .featured-name{color:#fff}
 /* Bottom sheets drag-to-dismiss (owner request, generalized from
@@ -24808,7 +24808,7 @@ function walletHeader(title,backAction){
     <h1>${esc(title)}</h1><button class="wallet-head-btn" aria-label="مساعدة المحفظة" onclick="walletHelp()">${icon('help',27)}</button></div>`;
 }
 function walletHelp(){
-  openSheet(`<h3>My Wallet</h3><p class="muted" style="line-height:1.9;color:#d8d2ff">عملات Saudimino تنكسب من عجلة الحظ اليومية وتسجيل الحضور والألعاب والهدايا، وتنصرف في المتجر وحزم الملصقات والبوست وRuckus+. شراء الحزم بالريال غير مفعّل بعد، فما ينخصم منك شيء عند الضغط على أسعار SAR. كل حركة تنحفظ في History.</p>
+  openSheet(`<h3>My Wallet</h3><p class="muted" style="line-height:1.9;color:#3d4463">عملات Ruckus تنكسب من عجلة الحظ اليومية وتسجيل الحضور والألعاب والهدايا، وتنصرف في المتجر وحزم الملصقات والبوست وRuckus+. شراء الحزم بالريال غير مفعّل بعد، فما ينخصم منك شيء عند الضغط على أسعار SAR. كل حركة تنحفظ في History.</p>
   <button class="sheet-item" onclick="closeSheet()">تمام</button>`);
 }
 function renderWallet(){
@@ -24948,8 +24948,8 @@ function renderWalletSubscriptions(){
       <h2>Ruckus+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
       <ul><li>شارة S+ الذهبية اللامعة بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>عجلة حظ يومية بجوائز ريالات وشعبية</li></ul>
       ${canRenew?'':`<p>التجديد يفتح بآخر 3 أيام قبل الانتهاء، من ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`}
-      <button class="wallet-store-btn" ${canRenew?'':'disabled style="opacity:.45"'} onclick="walletRenewPlus()">Renew for ${plan.price} coins</button>
-      <button class="wallet-store-btn" style="background:#111827;margin-top:9px${canRenew?'':';opacity:.45'}" ${canRenew?'':'disabled'} onclick="window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button></div>`
+      <button class="wallet-store-btn" onclick="walletRenewPlus()">Renew for ${plan.price} coins</button>
+      <button class="wallet-store-btn" style="background:#111827;margin-top:9px" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button></div>`
     :`<p class="wallet-empty">You don’t have any subscriptions yet.</p>
       <div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Ruckus+</span>
       <h2>Ruckus+</h2><p>${plan.price} عملة لمدة ${plan.days} يومًا — بالعملات داخل الموقع فقط، بدون دفع حقيقي.</p>
@@ -24958,7 +24958,8 @@ function renderWalletSubscriptions(){
   </div>`;
   window.scrollTo(0,0);
 }
-async function walletRenewPlus(){
+function plusRenewalBlocked(){if(me&&me.plus&&(+me.plusUntil||0)-Date.now()>3*864e5){toast('ماراح تقدر تجّدد الا قبل ثلاثة ايام من انتهاء العضوية');return true;}return false;}
+async function walletRenewPlus(){if(plusRenewalBlocked())return;
   try{const d=await post('/api/store/plus');me=d.user;await walletReload('subscriptions');showPlusCelebration();}
   catch(e){toast(e.message);}
 }
