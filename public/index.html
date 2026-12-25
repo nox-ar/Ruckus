@@ -22969,8 +22969,7 @@ function upeSaveCurrent(scope){
   upeSync(scope);const st=upeState(scope),d=st.draft;
   d.savedProfiles=d.savedProfiles||[];
   if(d.savedProfiles.length>=10){toast(L('الحد 10 بروفايلات محفوظة','Limit is 10 saved profiles','El límite es 10 perfiles guardados'));return;}
-  const name=(prompt(L('اسم النسخة','Version name','Nombre de la versión'))||'').trim().slice(0,40);
-  if(!name)return;
+  const name=String((scope==='global'?d.name:(d.localName||me.name))||me.name||'').trim().slice(0,40);
   d.savedProfiles.push({id:'sp'+Date.now(),name,snapshot:upeSnapshot(scope),createdAt:Date.now()});
   upeOpen(scope,'saved');
 }
