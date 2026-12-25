@@ -122,14 +122,15 @@ else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=0;
-document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 92%, drake 8%.
+document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 25%, neon 20%,
+   elegant 20%, lively 15%, bold 12%, drake 8%.
    Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
 try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash&&!/^\/c\//.test(location.pathname)){
 var _ic=sessionStorage.getItem('ruckus-intro-choice');
-var _kinds=['old','drake'];
+var _kinds=['old','neon','elegant','lively','bold','drake'];
 if(_kinds.indexOf(_ic)<0){var _r=Math.random()*100;
-_ic=_r<92?'old':'drake';
+_ic=_r<25?'old':_r<45?'neon':_r<65?'elegant':_r<80?'lively':_r<92?'bold':'drake';
 sessionStorage.setItem('ruckus-intro-choice',_ic);}
 if(_ic!=='old'){document.documentElement.classList.add('intro-play');document.documentElement.dataset.intro=_ic;}
 }}catch(e){}</script>
@@ -8250,16 +8251,44 @@ function playDrakeIntro(done){
     try{window.__rkIntroPlay(finish);}catch(e){finish();}
   }).catch(finish);
 }
+/* Four Grok-designed intros: lazy chunk, same never-block-entry rules. */
+let introsChunkLoading=null;
+function loadIntrosChunk(){
+  if(window.__rkIntrosPlay)return Promise.resolve(true);
+  if(introsChunkLoading)return introsChunkLoading;
+  introsChunkLoading=new Promise(res=>{
+    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=1';
+    sc.onload=()=>res(!!window.__rkIntrosPlay);
+    sc.onerror=()=>{introsChunkLoading=null;res(false);};
+    document.head.appendChild(sc);
+  });
+  return introsChunkLoading;
+}
+function playGrokIntro(kind,done){
+  let finished=false;
+  const finish=()=>{if(finished)return;finished=true;clearTimeout(cap);
+    const sp=document.getElementById('splash');if(sp)sp.remove();
+    document.documentElement.classList.remove('intro-play');
+    if(typeof done==='function')done();};
+  const cap=setTimeout(finish,5000);
+  loadIntrosChunk().then(ok=>{
+    if(finished)return;
+    if(!ok||!window.__rkIntrosPlay){finish();return;}
+    try{window.__rkIntrosPlay(kind,finish);}catch(e){finish();}
+  }).catch(finish);
+}
 if(document.documentElement.classList.contains('intro-play')
    &&!document.documentElement.classList.contains('app-updating')){
   const _launchIntro=document.documentElement.dataset.intro;
   if(_launchIntro==='drake')playDrakeIntro();
+  else if(['bold','lively','elegant','neon'].includes(_launchIntro))playGrokIntro(_launchIntro);
   else document.documentElement.classList.remove('intro-play');
 }
 /* Developer test: play either intro full-screen over the current page
    and return to exactly where you were. */
 function devTryIntro(kind){
   if(kind==='drake'){playDrakeIntro();return;}
+  if(['bold','lively','elegant','neon'].includes(kind)){playGrokIntro(kind);return;}
   const old=document.getElementById('splash');if(old)old.remove();
   const sp=document.createElement('div');sp.id='splash';sp.innerHTML="<div class=\"splash-bg-logo\" aria-hidden=\"true\"><i></i><i></i><b>S</b></div><p class=\"splash-best\">\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0627\u0644\u0623\u0641\u0636\u0644</p><div class=\"logo-ring\"><span class=\"splash-rings\" aria-hidden=\"true\"><i></i><i></i></span><span>S</span></div><h1>Ruckus</h1><p class=\"splash-tag\">\u0623\u0647\u0644\u0643 \u0648\u0646\u0627\u0633\u0643 \u0647\u0646\u0627</p><div class=\"splash-foot\"><p class=\"splash-dua\" data-no-i18n>\u0627\u0644\u0644\u0647\u0645 \u0627\u062c\u0639\u0644 \u0647\u0630\u0627 \u0627\u0644\u0628\u0644\u062f \u0622\u0645\u0646\u064b\u0627</p><div class=\"splash-bar-wrap\"><span class=\"splash-pct\">0\u066a</span><div class=\"splash-bar\"><i class=\"splash-fill\"><b></b></i><span class=\"splash-ball\"></span><span class=\"splash-burst\" aria-hidden=\"true\"><em style=\"--x:26px;--y:-20px;background:#22c55e\"></em><em style=\"--x:34px;--y:-6px;background:#a7f3c9\"></em><em style=\"--x:30px;--y:10px;background:#2ea6ff\"></em><em style=\"--x:16px;--y:22px;background:#f5c542\"></em><em style=\"--x:-4px;--y:28px;background:#22c55e\"></em><em style=\"--x:-20px;--y:18px;background:#a855f7\"></em><em style=\"--x:-26px;--y:-2px;background:#2ea6ff\"></em><em style=\"--x:-14px;--y:-22px;background:#f5c542\"></em><em style=\"--x:8px;--y:-28px;background:#a7f3c9\"></em></span></div></div></div>";
   sp.style.zIndex='10050';document.body.appendChild(sp);
@@ -8382,6 +8411,8 @@ function roleButtonsHtml(cid,m,myRole,fn='studioRole',official=false){
   }
   return '';
 }
+const agentPowers=c=>!!(c&&(c.agentPowers||c.role==='agent'));
+const leaderPowers=c=>!!(c&&(c.leaderPowers||['agent','leader'].includes(c.role)||c.myCoordinator));
 const plusBadge=u=>u&&u.plus&&u.plusLogoVisible!==false?nameBadge({...u,role:null,officialAccount:false,blueCheck:false},null):'';
 /* Inside chats (rooms, private groups, DMs) the name line stays clean:
    no R+ membership mark and no verification check beside the name.
@@ -8941,7 +8972,7 @@ async function toggleCreateMenu(cid,trigger){
       <span class="cm-ic">${POST_ICONS[k==='chatroom'?'chat':k]?`<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}">${POST_ICONS[k==='chatroom'?'chat':k]}</svg>`:icon(ic,40,color)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${t('create_'+k)}</button>`;
   const typeRules=curComm&&curComm.id===cid&&typeof modulesOf==='function'
     ?modulesOf(curComm).posts.types:{};
-  const isLeaderHere=curComm&&(['agent','leader'].includes(curComm.role)||curComm.myCoordinator);
+  const isLeaderHere=curComm&&leaderPowers(curComm);
   const items=CREATE_ITEMS.filter(([k])=>{
     if(k==='drafts')return true;
     const rule=typeRules[k];
@@ -15237,7 +15268,7 @@ function homeTabBodyHtml(c,preview){
       <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
       ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
       <h3 style="margin:12px 0 7px">${L('القوانين','Rules','Reglas')}</h3><p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1))">${esc(c.rules||L('احترام جميع الأعضاء.','Respect all members.','Respeta a todos los miembros.'))}</p>
-      ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
+      ${leaderPowers(c)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
     case 'quizzes':return `<h2 class="sec">${L('الاختبارات','Quizzes','Cuestionarios')}</h2>`
       +homePostsHtml(byNew(posts.filter(p=>p.type==='quiz')),c,empty);
     case 'polls':return `<h2 class="sec">${L('الاستطلاعات','Polls','Encuestas')}</h2>`
@@ -15861,7 +15892,7 @@ async function openCommunityInfo(id,transition=null){
   const applyInfoView=()=>{view.innerHTML=`
   <div class="comm-info-page ${!c.infoBanner&&!c.cover&&c.saudi?'sadu':''}" style="min-height:100vh;${c.infoBanner||c.cover?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.infoBanner||c.cover});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${commThemeColor(c)},${commThemeDark(c)} 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
-   ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
+   ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
    <div class="row" style="margin-top:22px;align-items:flex-start"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:96px;height:96px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,96)}</span>
     <div class="grow"><h2 style="font-size:calc(21px*var(--fs,1))">${esc(c.name)}</h2>
@@ -15876,7 +15907,7 @@ async function openCommunityInfo(id,transition=null){
    ${c.archived?'<div class="lock-note" style="margin-top:16px">هذا المجتمع مؤرشف حاليًا.</div>':''}
    ${c.banned?'<div class="lock-note" style="margin-top:16px;background:#e5484d22;border-color:#e5484d66">أنت محظور من هذا المجتمع.</div>':''}
    <div style="margin-top:20px">${c.joined&&!c.archived?`<button class="btn primary block" onclick="openCommunity(${c.id},null,false,'zoom')">دخول المجتمع</button>`
-     :c.role==='agent'&&c.archived?`<button class="btn gold block" onclick="openLeaderStudio(${c.id},'danger')">${rcmMark(22,true)} <span class="rcm-entry-name">${L('RCM — إلغاء الأرشفة','RCM — unarchive')}${rcmMark(18,true)}</span></button>`
+     :agentPowers(c)&&c.archived?`<button class="btn gold block" onclick="openLeaderStudio(${c.id},'danger')">${rcmMark(22,true)} <span class="rcm-entry-name">${L('RCM — إلغاء الأرشفة','RCM — unarchive')}${rcmMark(18,true)}</span></button>`
      :c.banned?`<button class="btn primary block" onclick="showBannedCommunityModal(curComm)">${L('دخول المجتمع','Enter community')}</button>`
      :c.joinPending?`<button class="btn block" disabled>${icon('clock',16)} ${L('طلب انضمامك بانتظار موافقة القائد','Your join request is waiting for leader approval')}</button>`
      :`<button class="btn green block" onclick="joinComm(${c.id})">${c.left?L('العودة للمجتمع — كل شي محفوظ كما هو','Return to the community — everything is preserved'):L('انضم للمجتمع','Join community')}</button>`}
@@ -16064,13 +16095,13 @@ async function openDrawer(cid,prepareOnly=false){
        <button class="menu-item" onclick="closeDrawer();openAllMembers(${c.id})"><span class="menu-ic">${icon('users',20)}</span><span class="grow">${L('كل الأعضاء','All Members','Todos los miembros')}</span></button>
        <button class="menu-item" onclick="closeDrawer();memberProfileTab='saved';openMemberProfile(${c.id},${me.id})"><span class="menu-ic">${icon('download',20)}</span><span class="grow">${L('منشوراتي المحفوظة','My Saved Posts','Mis publicaciones guardadas')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openProfileEditor('community',${c.id})"><span class="menu-ic">${icon('plus',20)}</span><span class="grow">${L('مشاهدي','My scenes','Mis escenas')}</span></button>
-       ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="menu-item" onclick="closeDrawer();shareComm('${esc(c.slug)}')"><span class="menu-ic">${icon('share',20)}</span><span class="grow">${L('دعوة الأعضاء','Invite Members','Invitar miembros')}<span class="drawer-opt-sub">Ruckus ID: <u>${esc(c.slug)}</u></span></span></button>`:''}
+       ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="menu-item" onclick="closeDrawer();shareComm('${esc(c.slug)}')"><span class="menu-ic">${icon('share',20)}</span><span class="grow">${L('دعوة الأعضاء','Invite Members','Invitar miembros')}<span class="drawer-opt-sub">Ruckus ID: <u>${esc(c.slug)}</u></span></span></button>`:''}
        <button class="menu-item" onclick="closeDrawer();openAppSettings()"><span class="menu-ic">${icon('settings',20)}</span><span class="grow">${L('الإعدادات','Settings','Ajustes')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'constitution')"><span class="menu-ic">${icon('scales',20)}</span><span class="grow">${L('الإرشادات','Guidelines','Directrices')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openCommunityWallet(${c.id})"><span class="menu-ic">${icon('wallet',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic">${icon('help',20)}</span><span class="grow">${L('عن هذا المجتمع','About This Community','Acerca de esta comunidad')}</span></button>
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic">${icon('check',20)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions','Envíos wiki')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
-       ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
+       ${leaderPowers(c)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic">${icon('shield',20)}</span><span class="grow">${L('أدوات الإشراف','Moderation tools','Herramientas de moderación')}</span></button>`:''}
        ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',20)}</span><span class="grow">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you','Solo tú')}</span></button>`:''}
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic">${c.notifyMuted?icon('bell',20):icon('bell-off',20)}</span><span class="grow">${c.notifyMuted?L('تفعيل إشعارات المجتمع','Unmute community notifications','Activar notificaciones'):L('كتم إشعارات المجتمع','Mute community notifications','Silenciar notificaciones')}</span></button>`:''}
@@ -16334,7 +16365,7 @@ async function openAllMembers(cid=null){
   recordScreen({type:'allMembers',cid:cid||null});
   syncGlobalNav();
   const c=d.community||null;
-  const canInvite=!!(cid&&c&&c.slug&&(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.myRole)||c.myCoordinator)));
+  const canInvite=!!(cid&&c&&c.slug&&(c.invitePermission!=='leaders'||leaderPowers(c)));
   const noteOf=m=>((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||'');
   const memberSub=m=>[amJoinedLabel(m),(!cid&&m.communityName)?m.communityName:''].filter(Boolean).join(' • ');
   view.innerHTML=`<div class="am-page">
@@ -22639,7 +22670,7 @@ function profileModerationMenu(cid,uid,white){
   white=!!white;
   const c=commData&&commData.community&&commData.community.id===cid?commData.community:null;
   const m=commData?[...(commData.members||[]),...(commData.bannedMembers||[])].find(x=>x.id===uid):null;
-  const myRole=c?(c.myCoordinator&&c.role==='member'?'leader':c.role):null,targetRole=m?m.role:'member';
+  const myRole=c?(agentPowers(c)?'agent':c.myCoordinator&&c.role==='member'?'leader':c.role):null,targetRole=m?m.role:'member';
   const isSelf=uid===me.id;
   const isAdmin=['agent','leader','curator'].includes(myRole);
   const canTitles=isAdmin&&(isSelf||(targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole)));
