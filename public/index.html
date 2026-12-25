@@ -126,7 +126,8 @@ document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch i
    elegant 20%, lively 15%, bold 12%, drake 8%.
    Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
-try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash&&!/^\/c\//.test(location.pathname)){
+try{if(location.hash||/^\/c\//.test(location.pathname))document.documentElement.classList.add('deep-link');
+if(!document.documentElement.classList.contains('app-updating')&&!location.hash&&!/^\/c\//.test(location.pathname)){
 var _ic=sessionStorage.getItem('ruckus-intro-choice');
 var _kinds=['old','neon','elegant','lively','bold','drake'];
 if(_kinds.indexOf(_ic)<0){var _r=Math.random()*100;
@@ -211,6 +212,7 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
    reload — no splash. */
 html.app-updating #splash{display:none}
 html.intro-play #splash{display:none}
+html.deep-link #splash{display:none}
 #appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
 html[data-app-theme="rk-magenta"] #appUpdateVeil{--uv-theme:#a21caf;--uv-dark:#701a75;--uv-light:#e879f9;--uv-glow:#d946ef;--uv-core:#fdf0ff;--uv-dim:#2e1a33}
@@ -8231,7 +8233,7 @@ function loadIntroChunk(){
   if(window.__rkIntroPlay)return Promise.resolve(true);
   if(introChunkLoading)return introChunkLoading;
   introChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=4';
+    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=5';
     sc.onload=()=>res(!!window.__rkIntroPlay);
     sc.onerror=()=>{introChunkLoading=null;res(false);};
     document.head.appendChild(sc);
@@ -8260,7 +8262,7 @@ function loadIntrosChunk(){
   if(window.__rkIntrosPlay)return Promise.resolve(true);
   if(introsChunkLoading)return introsChunkLoading;
   introsChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=6';
+    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=7';
     sc.onload=()=>res(!!window.__rkIntrosPlay);
     sc.onerror=()=>{introsChunkLoading=null;res(false);};
     document.head.appendChild(sc);
