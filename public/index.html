@@ -125,7 +125,7 @@ if(!(_uvs>=0&&_uvs<3))_uvs=0;
 document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 25%, neon 20%,
    elegant 20%, lively 15%, bold 12%, drake 8%. Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
-try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash){
+try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash&&!/^\/c\//.test(location.pathname)){
 var _ic=sessionStorage.getItem('ruckus-intro-choice');
 var _kinds=['old','neon','elegant','lively','bold','drake'];
 if(_kinds.indexOf(_ic)<0){var _r=Math.random()*100;
@@ -10296,7 +10296,9 @@ function bindDeepLinkHashChange(){
       if(gf){openGuestFramePreview(gf[1]).catch(()=>{});return;}
       const gc=(location.hash||'').match(/^#chat\/(\d+)\/(\d+)$/);
       if(gc){openGuestChatPreview(+gc[1],+gc[2]).catch(()=>{});return;}
-      if(document.querySelector('.guest-frame-landing')||document.querySelector('.guest-chat-bar')){clearTimeout(guestChatTimer);closeSheet();renderAuth();return;}
+      const gcm=guestCommunityLink();
+      if(gcm&&location.hash){openGuestCommunityPreview(gcm).catch(()=>{});return;}
+      if(document.querySelector('.guest-frame-landing')||document.querySelector('.guest-comm-landing')||document.querySelector('.guest-chat-bar')){clearTimeout(guestChatTimer);closeSheet();renderAuth();return;}
       if(location.hash){try{history.replaceState(null,'',location.pathname);}catch(e){}toast(L('الرابط غير موجود','Link not found','Enlace no encontrado'));}
       return;}
     if(/^#((post|chat|member|user|community)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
@@ -10340,10 +10342,12 @@ function guestMsgRow(m,cid,room){
 }
 function openGuestRegisterSheet(roomName,kind='chat'){
   if(me)return;
-  const frame=kind==='frame';
+  const frame=kind==='frame',comm=kind==='community';
   openSheet(`<img class="gr-logo" src="${ruckusLogoUrl()}" alt="Ruckus">
    <h3>${L('لازم تسجل عشان تكمل','You need an account to continue','Necesitas una cuenta para continuar')}</h3>
-   <p>${frame
+   <p>${comm
+     ?`${L('أنت تتفرج على','You are viewing','Estás viendo')} <b dir="auto">${esc(roomName||'')}</b> ${L('كضيف. سوِّ حسابك عشان تنضم وتشارك — التسجيل بالإيميل أو Google وياخذ ثواني.','as a guest. Create your account to join and take part — sign up with email or Google in seconds.','como invitado. Crea tu cuenta para unirte: con correo o Google en segundos.')}`
+     :frame
      ?`${L('أنت تتفرج على إطار','You are viewing the frame','Estás viendo el marco')} <b dir="auto">${esc(roomName||'')}</b> ${L('كضيف. سوِّ حسابك عشان تشتريه وتجهّزه على صورتك — التسجيل بالإيميل أو Google وياخذ ثواني.','as a guest. Create your account to buy it and equip it on your avatar — sign up with email or Google in seconds.','como invitado. Crea tu cuenta para comprarlo y equiparlo: con correo o Google en segundos.')}`
      :`${L('أنت تتفرج على','You are watching','Estás viendo')} <b dir="auto">${esc(roomName||'')}</b> ${L('كضيف. سوِّ حسابك وادخل الشات وشارك معهم — التسجيل بالإيميل أو Google وياخذ ثواني.','as a guest. Create your account to join the chat and take part — sign up with email or Google in seconds.','como invitado. Crea tu cuenta para unirte al chat: con correo o Google en segundos.')}`}</p>
    <button class="gr-signup" onclick="guestGoAuth('signup')">${L('إنشاء حساب','Create account','Crear cuenta')}</button>
@@ -10393,6 +10397,63 @@ async function openGuestChatPreview(cid,roomId){
     else localStorage.setItem('saudiminoGuestPreviewAt',String(now));
   }catch(e){}
   guestChatTimer=setTimeout(()=>{if(!me&&/^#chat\//.test(location.hash||''))openGuestRegisterSheet(r.name);},guestPreviewDelay);
+  return true;
+}
+
+/* Guest community-link preview (owner request 2026-12-25): shared
+   community links (/c/<slug> and #community/<id>/<tab>, e.g. the
+   official Arabic forum home + guidelines) open directly on the page
+   itself, read-only for guests — never straight to sign-up. A signup
+   bar sits at the bottom and the fixed register sheet follows after
+   8 seconds. The URL stays put through sign-up/login, so bootApp's
+   deep-link handling lands the new member on this same page.
+   Public communities only; private ones fall back to auth. */
+function guestCommunityLink(){
+  const slug=(location.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/)||[])[1];
+  if(slug)return{slug,tab:null};
+  const m=(location.hash||'').match(/^#community\/(\d+)(?:\/([A-Za-z]+))?$/);
+  if(m)return{id:+m[1],tab:m[2]||null};
+  return null;
+}
+async function openGuestCommunityPreview(link){
+  if(!link)return false;
+  let d;
+  try{d=await api(link.slug?'/api/communities/by-slug/'+encodeURIComponent(link.slug):'/api/communities/'+link.id);}
+  catch(e){return false;}
+  const c=d&&d.community;
+  if(!c||(c.privacy&&c.privacy!=='public'))return false;
+  commData=d;curComm=c;
+  let tab=link.tab;
+  if(tab!=='officialhome'&&tab!=='constitution')tab=(c.official==='ar'||c.startTab==='officialhome')?'officialhome':'constitution';
+  const title=tab==='constitution'?L('الإرشادات','Guidelines','Directrices'):L('الأساسية','Home','Inicio');
+  let body;
+  if(tab==='officialhome'&&c.official==='ar')body=officialArHomeHtml(c,true);
+  else if(tab==='constitution'&&c.official==='ar')body=officialArGuidelinesHtml(c,true);
+  else if(tab==='constitution')body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.rules||c.description||'')}</p></div>`;
+  else body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px" dir="auto">${esc(c.name)}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.description||c.tagline||'')}</p></div>`;
+  clearTimers();syncGlobalNav();
+  view.innerHTML=`<div class="guest-comm-landing">
+    ${c.banner?`<img src="${esc(c.banner)}" alt="" style="width:100%;display:block;aspect-ratio:16/7.7;object-fit:cover">`:''}
+    <div style="display:flex;align-items:center;gap:10px;padding:14px 16px 4px">
+      <div style="flex:1;min-width:0"><div dir="auto" style="font-size:19px;font-weight:900">${esc(c.name)}</div>
+      <div class="muted">${title}</div></div>
+      <span class="guest-preview-chip">${icon('eye',14)} ${L('معاينة ضيف','Guest preview','Vista de invitado')}</span>
+    </div>
+    <div id="guestCommBody">${body}</div>
+    <div style="height:84px"></div>
+  </div>
+  <div class="guest-chat-bar">
+    <span class="gcb-text">${L('تتفرج كضيف — سجّل عشان تنضم وتشارك','Watching as a guest — register to join and take part','Mirando como invitado: regístrate para unirte')}</span>
+    <button class="gcb-btn" onclick="guestGoAuth('signup')">${L('إنشاء حساب','Create account','Crear cuenta')}</button>
+  </div>`;
+  /* Read-only: any in-page action asks for an account instead. */
+  const gb=document.getElementById('guestCommBody');
+  if(gb)gb.addEventListener('click',e=>{
+    if(e.target.closest('button,a,[onclick]')){e.preventDefault();e.stopPropagation();guestGoAuth('signup');}
+  },true);
+  window.scrollTo(0,0);
+  clearTimeout(guestChatTimer);
+  guestChatTimer=setTimeout(()=>{if(!me&&guestCommunityLink())openGuestRegisterSheet(c.name,'community');},8000);
   return true;
 }
 
@@ -10554,6 +10615,10 @@ async function bootApp(){
     const guestFrame=(location.hash||'').match(/^#frame\/([A-Za-z0-9_-]+)$/);
     if(guestFrame){
       try{if(await openGuestFramePreview(guestFrame[1])){hideAppUpdateVeil();return;}}catch(e){}
+    }
+    const guestComm=guestCommunityLink();
+    if(guestComm){
+      try{if(await openGuestCommunityPreview(guestComm)){hideAppUpdateVeil();return;}}catch(e){}
     }
   }
   render();
