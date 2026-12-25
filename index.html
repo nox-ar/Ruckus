@@ -1218,6 +1218,27 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .ns-join.joined{background:#ffffff1f;color:#4ade80;cursor:default}
 .ns-join[disabled]{opacity:.75}
 .ns-empty{font-size:calc(13.5px*var(--fs,1));font-weight:600;color:#b9b3e6;line-height:1.8;background:#171233;border-radius:8px;padding:14px}
+.ps-root{position:fixed;inset:0;z-index:470;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--at-primary,#2563eb) 26%,transparent),transparent 55%),var(--at-bg,#0d1526);color:var(--at-text,#fff);animation:wgBg .35s ease}
+.ps-wrap{width:min(480px,100%);margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))}
+.ps-title{font-size:calc(27px*var(--fs,1));font-weight:900}
+.ps-sub{margin-top:6px;font-size:calc(14px*var(--fs,1));font-weight:600;color:var(--at-muted,#b9c6e4);line-height:1.7}
+.ps-cover{margin-top:20px;height:110px;border-radius:8px;background:linear-gradient(135deg,var(--rk-splash-a,#2451e6),var(--rk-splash-b,#1e2a8a));background-size:cover;background-position:center;position:relative}
+.ps-cover-btn{position:absolute;bottom:10px;inset-inline-end:10px;background:#00000066;color:#fff;border:1px solid #ffffff55;border-radius:8px;padding:7px 14px;font-weight:800;font-size:calc(13px*var(--fs,1));cursor:pointer}
+.ps-ava-wrap{display:flex;flex-direction:column;align-items:center;margin-top:-52px;position:relative}
+.ps-ava{width:116px;height:116px;border-radius:50%;border:3px solid var(--at-bg,#0d1526);background:var(--at-surface2,#1e2c4d);color:var(--at-muted,#b9c6e4);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;padding:0}
+.ps-ava img{width:100%;height:100%;object-fit:cover}
+.ps-ava.err{border-color:#ff5a5a;animation:psShake .4s ease}
+@keyframes psShake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ps-ava-label{margin-top:10px;font-weight:900;font-size:calc(15px*var(--fs,1))}
+.ps-req{color:#ff8a8a;font-weight:800;font-size:calc(13px*var(--fs,1))}
+.ps-field{margin-top:16px}
+.ps-field label{display:block;font-weight:800;font-size:calc(14px*var(--fs,1));margin-bottom:7px}
+.ps-field .opt{color:var(--at-muted,#b9c6e4);font-weight:600;font-size:calc(12.5px*var(--fs,1))}
+.ps-field input,.ps-field textarea{width:100%;box-sizing:border-box;background:var(--at-surface,#16213a);border:1px solid var(--at-border,#60a5fa40);border-radius:8px;color:var(--at-text,#fff);padding:13px 14px;font:inherit;font-size:calc(15px*var(--fs,1))}
+.ps-save{width:100%;margin-top:22px;border:0;border-radius:8px;padding:16px;font:inherit;font-size:calc(17px*var(--fs,1));font-weight:900;color:var(--at-on-primary,#fff);background:var(--at-primary,#2563eb);cursor:pointer;min-height:54px}
+.ps-save:disabled{opacity:.6}
+.ps-err{margin-top:12px;color:#ff8a8a;font-weight:800;text-align:center;min-height:20px}
+@media (prefers-reduced-motion:reduce){.ps-root{animation:none}.ps-ava.err{animation:none}}
 .ns-continue{width:100%;margin-top:18px;border:0;border-radius:8px;padding:16px;font-size:calc(17px*var(--fs,1));font-weight:900;color:#fff;background:linear-gradient(135deg,#8b3dff,#6d28d9);box-shadow:0 12px 28px #7c3aed55;cursor:pointer;min-height:54px}
 .ns-continue:active{transform:scale(.98)}
 .ns-continue[disabled]{opacity:.7}
@@ -5713,7 +5734,7 @@ html.ruckus-test .bc-notif .s-ic{background:var(--rk-logo,url(/ruckus-logo-bluev
 /* Ruckus trial splash: same as the approved preview — purple
    gradient, logo with faint rings, Ruckus, nothing under the name,
    white loading bar with the percent under it, dua below. */
-html.ruckus-test #splash{background:linear-gradient(180deg,var(--rk-splash-a,#5b2ee5) 0%,var(--rk-splash-b,#3b1d9e) 45%,var(--rk-splash-c,#1d1145) 100%)!important;color:#fff;padding-bottom:150px}
+html.ruckus-test #splash{background:linear-gradient(180deg,var(--rk-splash-a,#2451e6) 0%,var(--rk-splash-b,#1e2a8a) 45%,var(--rk-splash-c,#0b1026) 100%)!important;color:#fff;padding-bottom:150px}
 html.ruckus-test #splash::before{display:none}
 html.ruckus-test #splash .splash-bg-logo,html.ruckus-test #splash .splash-best,html.ruckus-test #splash .splash-tag{display:none!important}
 html.ruckus-test #splash .logo-ring{width:172px;height:172px}
@@ -7942,7 +7963,7 @@ function loadIntrosChunk(){
   if(window.__rkIntrosPlay)return Promise.resolve(true);
   if(introsChunkLoading)return introsChunkLoading;
   introsChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=2';
+    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=3';
     sc.onload=()=>res(!!window.__rkIntrosPlay);
     sc.onerror=()=>{introsChunkLoading=null;res(false);};
     document.head.appendChild(sc);
@@ -9765,6 +9786,7 @@ window.addEventListener('pagehide',()=>{if(me)heartbeatBeat({visible:true,keepal
    back on the next sign-in until claimed. */
 let welcomeGiftShowing=false;
 function maybeShowWelcomeGift(){
+  if(profileSetupNeeded()){setTimeout(maybeShowWelcomeGift,800);return;}
   if(!me||me.emailVerified===false||!me.welcomeGiftPending||welcomeGiftShowing||document.getElementById('welcomeGift'))return;
   if(document.getElementById('splash')||document.documentElement.classList.contains('app-updating')){
     setTimeout(maybeShowWelcomeGift,500);return;
@@ -9845,6 +9867,104 @@ function maybeShowWelcomeGift(){
   };
 }
 
+
+/* ===== New-member global profile setup (mandatory picture) =====
+   Server sets profileSetupPending at signup (email or Google without
+   a picture). The page covers the app at first login and cannot be
+   passed until a picture is uploaded AND saved server-side; name,
+   bio and cover are optional. Established members never see it. */
+let profileSetupShowing=false,profileSetupReturn='';
+function profileSetupNeeded(){return !!(me&&me.emailVerified!==false&&me.profileSetupPending&&!((me.globalProfile&&me.globalProfile.avatar)||me.avatar));}
+function maybeShowProfileSetup(){
+  if(profileSetupShowing||document.getElementById('profileSetup')||!profileSetupNeeded())return;
+  if(document.getElementById('splash')||document.documentElement.classList.contains('app-updating')){
+    setTimeout(maybeShowProfileSetup,600);return;}
+  showProfileSetup();
+}
+function showProfileSetup(){
+  if(profileSetupShowing||document.getElementById('profileSetup'))return;
+  profileSetupShowing=true;
+  const gp=(me&&me.globalProfile)||{};
+  const draft={avatar:'',cover:gp.cover||'',name:gp.name||me.name||'',bio:gp.bio||'',saving:false};
+  const ov=document.createElement('div');
+  ov.className='ps-root';ov.id='profileSetup';
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.setAttribute('aria-label',L('إنشاء البروفايل العالمي','Create your global profile','Crea tu perfil global'));
+  function render(){
+    ov.innerHTML=`<div class="ps-wrap">
+      <div class="ps-title">${L('أنشئ بروفايلك العالمي','Create your global profile','Crea tu perfil global')}</div>
+      <div class="ps-sub">${L('حط صورة ملف شخصي عشان تكمل — وباقي الحقول اختيارية، تقدر تعدلها أي وقت بعدين.','Add a profile picture to continue — everything else is optional and can be edited later.','Añade una foto de perfil para continuar; lo demás es opcional.')}</div>
+      <div class="ps-cover" ${draft.cover?`style="background-image:url(${esc(draft.cover)})"`:''}>
+        <label class="ps-cover-btn">${L('خلفية (اختياري)','Cover (optional)','Portada (opcional)')}<input type="file" accept="image/*" class="hidden" id="psCoverFile"></label>
+      </div>
+      <div class="ps-ava-wrap">
+        <label class="ps-ava" id="psAvaBtn" title="${L('اختر صورة الملف الشخصي','Choose a profile picture','Elige una foto de perfil')}">
+          ${draft.avatar?`<img src="${esc(draft.avatar)}" alt="">`:icon('camera',40)}
+          <input type="file" accept="image/*" class="hidden" id="psAvaFile">
+        </label>
+        <div class="ps-ava-label">${L('صورة الملف الشخصي','Profile picture','Foto de perfil')} <span class="ps-req">${L('(إجباري)','(required)','(obligatoria)')}</span></div>
+      </div>
+      <div class="ps-field"><label for="psName">${L('الاسم','Name','Nombre')} <span class="opt">${L('(اختياري)','(optional)','(opcional)')}</span></label>
+        <input id="psName" maxlength="40" value="${esc(draft.name)}"></div>
+      <div class="ps-field"><label for="psBio">${L('النبذة','Bio','Biografía')} <span class="opt">${L('(اختياري)','(optional)','(opcional)')}</span></label>
+        <textarea id="psBio" rows="3" maxlength="500" placeholder="${L('عرّف بنفسك هنا…','Introduce yourself here…','Preséntate aquí…')}">${esc(draft.bio)}</textarea></div>
+      <button type="button" class="ps-save" id="psSave" ${draft.saving?'disabled':''}>${draft.saving?L('جارٍ الحفظ…','Saving…','Guardando…'):L('حفظ ومتابعة','Save and continue','Guardar y continuar')}</button>
+      <div class="ps-err" id="psErr" role="alert"></div>
+    </div>`;
+    const sync=()=>{const n=ov.querySelector('#psName'),b=ov.querySelector('#psBio');
+      if(n)draft.name=n.value;if(b)draft.bio=b.value;};
+    ov.querySelector('#psAvaFile').onchange=async e=>{
+      const f=e.target.files&&e.target.files[0];if(!f)return;sync();
+      try{draft.avatar=await avatarFileToDataUrl(f);render();}
+      catch(_){const er=ov.querySelector('#psErr');if(er)er.textContent=L('تعذر قراءة الصورة — جرّب صورة ثانية','Could not read that image — try another');}};
+    ov.querySelector('#psCoverFile').onchange=async e=>{
+      const f=e.target.files&&e.target.files[0];if(!f)return;sync();
+      try{draft.cover=await fileToDataUrl(f,900);render();}
+      catch(_){const er=ov.querySelector('#psErr');if(er)er.textContent=L('تعذر قراءة الصورة — جرّب صورة ثانية','Could not read that image — try another');}};
+    ov.querySelector('#psSave').onclick=async()=>{
+      if(draft.saving)return;sync();
+      const err=ov.querySelector('#psErr');
+      if(!draft.avatar){
+        if(err)err.textContent=L('لازم تحط صورة ملف شخصي أولًا عشان تكمل','You need a profile picture first to continue','Necesitas una foto de perfil para continuar');
+        const btn=ov.querySelector('#psAvaBtn');
+        if(btn){btn.classList.remove('err');void btn.offsetWidth;btn.classList.add('err');btn.scrollIntoView({behavior:'smooth',block:'center'});}
+        toast(L('حط صورة ملف شخصي أولًا','Add a profile picture first','Añade una foto de perfil primero'));
+        return;
+      }
+      draft.saving=true;render();
+      try{
+        const r=await post('/api/profile',{name:(draft.name||'').trim()||me.name,bio:draft.bio||'',cover:draft.cover||'',avatar:draft.avatar});
+        if(r.user)me={...me,...r.user};
+        if(r.globalProfile)me.globalProfile=r.globalProfile;
+        if(me.profileSetupPending||!((me.globalProfile&&me.globalProfile.avatar)||me.avatar))
+          throw new Error(L('ما انحفظت الصورة — جرّب مرة ثانية','The picture was not saved — try again','La foto no se guardó; inténtalo de nuevo'));
+        profileSetupShowing=false;ov.remove();
+        window.removeEventListener('popstate',trap,true);
+        toast(L('انحفظ بروفايلك، أهلًا بك','Profile saved — welcome','Perfil guardado, bienvenido'));
+        const back=profileSetupReturn;profileSetupReturn='';
+        if(back){try{history.replaceState(null,'',back);}catch(_){}
+          if(await openDeepLinkFromHash(true).catch(()=>false))return;}
+        render().catch(()=>{});
+        if(me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);
+        if(me.interestsPending)setTimeout(maybeShowNewStart,600);
+        if(me.assistantPending)setTimeout(maybeShowAssistant,650);
+      }catch(e){
+        draft.saving=false;render();
+        const er=ov.querySelector('#psErr');
+        if(er)er.textContent=(e&&e.message)||L('تعذر الحفظ — جرّب مرة ثانية','Could not save — try again');
+      }
+    };
+  }
+  /* Back button cannot pass the page either. */
+  try{history.pushState({profileSetup:1},'',location.href);}catch(_){}
+  const trap=()=>{if(!profileSetupShowing)return;
+    try{history.pushState({profileSetup:1},'',location.href);}catch(_){}
+    toast(L('حط صورة ملف شخصي أولًا عشان تكمل','Add a profile picture first to continue','Añade una foto de perfil para continuar'));};
+  window.addEventListener('popstate',trap,true);
+  render();
+  document.body.appendChild(ov);
+}
+
 /* ===== New-member start: interests + suggested communities =====
    Brand-new accounts only (server sets interestsPending at signup,
    like the welcome gift). Shows after claiming the 67 gift and
@@ -9861,6 +9981,7 @@ const NEW_START_INTERESTS=[
 ];
 let newStartShowing=false,newStartTimer=null;
 function maybeShowNewStart(){
+  if(profileSetupNeeded()){clearTimeout(newStartTimer);newStartTimer=setTimeout(maybeShowNewStart,800);return;}
   if(newStartShowing||document.getElementById('newStart')||!me||me.emailVerified===false||!me.interestsPending)return;
   const retry=ms=>{clearTimeout(newStartTimer);newStartTimer=setTimeout(maybeShowNewStart,ms);};
   if(document.getElementById('splash')||document.documentElement.classList.contains('app-updating')
@@ -9987,6 +10108,7 @@ function devReplayNewStart(){
 let assistantShowing=false,assistantTimer=null;
 function assistantSeenKey(){return 'saudimino-assistant-seen-v4-'+(me?me.id:'');}
 function maybeShowAssistant(){
+  if(profileSetupNeeded()){clearTimeout(assistantTimer);assistantTimer=setTimeout(maybeShowAssistant,800);return;}
   if(assistantShowing||document.getElementById('assistantGuide')||!me||me.emailVerified===false||!me.assistantPending)return;
   try{if(localStorage.getItem(assistantSeenKey())){
     /* Already finished on this device before the server flag existed:
@@ -10523,6 +10645,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
 
 async function bootApp(){
   resetPageShift();
+  if(!profileSetupReturn&&(/\/(c)\//.test(location.pathname)||/^#(post|chat|member|community|frame|user)\//.test(location.hash||'')))profileSetupReturn=location.pathname+(location.hash||'');
   startSitePoll();
   try{await refreshBoot(emailVerifyPromptPending);}
   catch(e){
@@ -10551,6 +10674,7 @@ async function bootApp(){
   syncEmailVerifyBanner();
   if(emailVerifyPromptPending){emailVerifyPromptPending=false;
     if(me&&me.emailVerified===false)setTimeout(()=>openEmailVerifySheet(),450);}
+  if(profileSetupNeeded())setTimeout(maybeShowProfileSetup,80);
   if(me&&me.welcomeGiftPending)setTimeout(maybeShowWelcomeGift,450);setTimeout(checkPurchaseNotice,3500);
   if(me&&me.interestsPending)setTimeout(maybeShowNewStart,600);
   if(me&&me.assistantPending)setTimeout(maybeShowAssistant,650);
