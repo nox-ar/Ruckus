@@ -1109,20 +1109,22 @@ function injectStoreRedesignStyles(){
 }
 injectStoreRedesignStyles();
 
-function storeItemName(i){const n=i&&STORE_ITEM_NAMES[i.id];return n?L(i.name,n[0],n[1]):(i?i.name:'');}
+function storeItemName(i){const n=i&&STORE_ITEM_NAMES[i.id];return n?L(i.name,n[0],n[1]):(i&&i.name!=null?i.name:'');}
 function storeFavs(){try{return new Set(JSON.parse(localStorage.getItem('saudiminoStoreFavs')||'[]'));}catch(e){return new Set();}}
-function toggleStoreFav(id){const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
+function toggleStoreFav(id){if(!me){guestGoAuth('signup');return;}const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
   try{localStorage.setItem('saudiminoStoreFavs',JSON.stringify([...f]));}catch(e){}
   renderStore(storeCid);}
 function openCommunityStore(cid){storeCid=cid;renderStore(cid);}
 
 /* Unified price chip helper (used by both frame cards/sheet and unified cards) */
 function framePriceHtml(i){
-  const plusPrice=i.plusPrice!==undefined?i.plusPrice:Math.round(i.price*0.7);
+  if(!i||!Number.isFinite(+i.price))return '';
+  const plusPrice=Number.isFinite(+i.plusPrice)?+i.plusPrice:Math.round(i.price*0.7);
   if(i.price===0)return `<b>${L('مجاني','Free','Gratis')}</b>`;
   return `<span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><b class="rks-price-now">${plusPrice}</b><img class="rks-coin" src="${RIYAL_COIN}" alt=""><s>${i.price}</s></span>`;
 }
 function toggleFrameFav(id,btn){
+  if(!me){guestGoAuth('signup');return;}
   const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
   try{localStorage.setItem('saudiminoStoreFavs',JSON.stringify([...f]));}catch(e){}
   if(btn){btn.classList.toggle('on',f.has(id));btn.innerHTML=icon(f.has(id)?'heart':'heart-o',17);}
