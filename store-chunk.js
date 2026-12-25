@@ -19,10 +19,11 @@ function toggleFrameFav(id,btn){
   const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
   try{localStorage.setItem('saudiminoStoreFavs',JSON.stringify([...f]));}catch(e){}
   if(btn){btn.classList.toggle('on',f.has(id));btn.innerHTML=icon(f.has(id)?'heart':'heart-o',17);}
-  renderStore(storeCid);
+  if(me)renderStore(storeCid);
 }
 function openFrameCreator(uid){closeSheet();openGlobalProfile(uid);}
 async function buyFrameFromSheet(id){
+  if(!me){guestGoAuth('signup');return;}
   try{const d=await post('/api/store/buy',{itemId:id});me=d.user;
     toast(L('تم الشراء والتجهيز','Bought and equipped'));closeSheet();renderStore(storeCid);}
   catch(e){toast(e.message);}
@@ -38,12 +39,15 @@ async function shareFrame(id){
 async function openFrameLink(id){storeTab='Frames';await renderStore(null);openFrameSheet(id);}
 function openFrameSheet(id){
   const i=(boot.store||[]).find(x=>x.id===id);if(!i)return;
-  const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus,eq=me.frame===i.id;
+  const guest=!me;
+  const owned=!guest&&me.owned.includes(i.id),locked=i.plus&&(guest||!me.plus),eq=!guest&&me.frame===i.id;
   const fav=storeFavs().has(i.id);
-  const creator=i.creator?(i.creatorUser
+  const creator=i.creator?(!guest&&i.creatorUser
     ?`<button type="button" class="frame-creator-pill" onclick="openFrameCreator(${i.creatorUser.id})">${avatar({...i.creatorUser,frame:'',frameLocal:'none'},24)}<span>${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">${esc(i.creatorUser.username)}</b></span><span class="frame-creator-arrow">›</span></button>`
     :`<span class="frame-creator-pill">${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">@${esc(i.creator)}</b></span>`):'';
-  const buyBtn=locked
+  const buyBtn=guest
+    ?`<button type="button" class="frame-buy" onclick="guestGoAuth('signup')">${icon('store',18)} ${L('شراء','Buy','Comprar')}</button>`
+    :locked
     ?`<button type="button" class="frame-buy" style="background:#f5c542;color:#3a2a00" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
     :owned?(eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado')}</button>`
       :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${L('تجهيز','Equip','Equipar')}</button>`)
@@ -52,7 +56,7 @@ function openFrameSheet(id){
    <div class="frame-sheet-head"><b>${L('إطار أفتار','Avatar frame','Marco de avatar')}</b>
     <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
    <div class="frame-sheet-preview"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa')}</span>
-    ${avatar({...me,frame:i.id,frameLocal:'',plus:true},118,'',{noDot:true})}</div>
+    ${avatar({...(guest?{name:'Ruckus',color:'#7c5cff'}:me),frame:i.id,frameLocal:'',plus:true},118,'',{noDot:true})}</div>
    <div class="frame-sheet-kind">◎ ${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
    <div class="frame-sheet-name" data-no-i18n>${esc(storeItemName(i))}</div>
    ${i.desc?`<p class="frame-sheet-desc">${esc(L(i.desc,i.descEn||i.desc))}</p>`:''}
