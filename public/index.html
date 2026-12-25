@@ -4893,12 +4893,18 @@ select{color-scheme:light}
 .plus-sheet .plus-price{color:#b45309}
 .profile-card-loading{color:#6b6884}
 .streak-fix-sheet{border:1px solid #eceaf6}
-/* «وش يصير الآن» keeps its old dark app-theme look (owner request):
-   navy sheet, white text, colored cards as they are — every other
-   drop-down menu stays white. */
-.sheet.online-now-sheet,html[data-appearance="light"] .sheet.online-now-sheet{background:#1d1547;color:#fff}
-.sheet.online-now-sheet .muted{color:#b9b3e6}
-.sheet.online-now-sheet .mrow{border-bottom-color:#ffffff26}
+/* «وش يصير الآن» (owner request): same glassy effect as the white
+   sheets, but in a suitable dark tint — translucent navy glass with
+   blur, light rim, glass member rows; colored cards as they are.
+   Every other sheet the owner sends a design for goes white; this
+   one stays dark glass. */
+.sheet.online-now-sheet,html[data-appearance="light"] .sheet.online-now-sheet{background:linear-gradient(160deg,rgba(104,76,214,.36),rgba(26,19,64,.80) 44%,rgba(13,10,34,.90)),rgba(20,15,48,.74);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);border:1px solid rgba(255,255,255,.16);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -18px 50px rgba(4,6,20,.55),inset 0 1px 0 rgba(255,255,255,.20);color:#fff;color-scheme:dark}
+.sheet.online-now-sheet h3{color:#fff}
+.sheet.online-now-sheet .muted{color:#c6c0ec}
+.sheet.online-now-sheet .mrow{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:16px;margin:0 0 8px;padding:9px 12px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+.sheet.online-now-sheet .mrow:active{background:rgba(255,255,255,.13)}
+.sheet.online-now-sheet .sec-bar{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);color:#fff}
+.sheet.online-now-sheet .big-card{border:1px solid rgba(255,255,255,.20);box-shadow:0 10px 26px rgba(4,6,20,.35),inset 0 1px 0 rgba(255,255,255,.22)}
 .sheet.online-now-sheet .online-name,.sheet.online-now-sheet .featured-name{color:#fff}
 /* Bottom sheets drag-to-dismiss (owner request, generalized from
    «وش يصير الآن» to every list/sheet like it): follows the finger
@@ -15325,13 +15331,13 @@ async function openOnlineMembers(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('users',20)} ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</h3>
    ${d.online.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا أحد متصل الآن','No one online now')}</p>`}
-   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet','gsearch-sheet','composer-plus-sheet');
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet',false);
 }
 async function openLiveChatting(cid){
   const d=await api(`/api/communities/${cid}/online`);
   openSheet(`<div class="online-sheet"><h3>${icon('broadcast',20)} Live Chatting (${d.liveChatting.length})</h3>
    ${d.liveChatting.map(m=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,44,'',{frame:true})}</span><span class="grow">${nameHtml(m,m.level)}</span>${icon('chev',18)}</button>`).join('')||`<p class="muted">${L('لا غرف مباشرة الآن','No live rooms now')}</p>`}
-   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet','gsearch-sheet','composer-plus-sheet');
+   <button class="btn block" style="margin-top:12px" onclick="openOnline(${cid})">${L('رجوع','Back')}</button></div>`,'online-now-sheet',false);
 }
 async function openOnline(cid){
   const d=await api(`/api/communities/${cid}/online`);
@@ -15359,7 +15365,7 @@ async function openOnline(cid){
    <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,48,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')}</div>`:''}
    <div class="sec-bar">${L('القادة','Leaders')}</div>${[...(d.agents||[]),...(d.leaders||[])].map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m,'',true)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
-   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet','gsearch-sheet','composer-plus-sheet');
+   <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet',false);
   $('#sheet').dataset.dragDismiss='1';
 }
 /* «يدردشون الآن» (approved preview): from the online strip's blue
@@ -15376,7 +15382,7 @@ function chattingNowHtml(cid,d){
 }
 async function openChattingNow(cid){
   const d=await api(`/api/communities/${cid}/online`);
-  openSheet(`<div id="chattingNowSheet">${chattingNowHtml(cid,d)}</div>`);
+  openSheet(`<div id="chattingNowSheet">${chattingNowHtml(cid,d)}</div>`,'online-now-sheet',false);
   clearInterval(window.__chattingNowTimer);
   window.__chattingNowTimer=setInterval(async()=>{
     const el=document.getElementById('chattingNowSheet');
@@ -15414,7 +15420,7 @@ function viewingNowHtml(cid,d){
 }
 async function openViewingNow(cid){
   const d=await api(`/api/communities/${cid}/online`);
-  openSheet(`<div id="viewingNowSheet">${viewingNowHtml(cid,d)}</div>`);
+  openSheet(`<div id="viewingNowSheet">${viewingNowHtml(cid,d)}</div>`,'online-now-sheet',false);
   clearInterval(window.__viewingNowTimer);
   window.__viewingNowTimer=setInterval(async()=>{
     const el=document.getElementById('viewingNowSheet');
