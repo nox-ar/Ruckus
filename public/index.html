@@ -8233,7 +8233,7 @@ function loadIntroChunk(){
   if(window.__rkIntroPlay)return Promise.resolve(true);
   if(introChunkLoading)return introChunkLoading;
   introChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=5';
+    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=6';
     sc.onload=()=>res(!!window.__rkIntroPlay);
     sc.onerror=()=>{introChunkLoading=null;res(false);};
     document.head.appendChild(sc);
@@ -8262,7 +8262,7 @@ function loadIntrosChunk(){
   if(window.__rkIntrosPlay)return Promise.resolve(true);
   if(introsChunkLoading)return introsChunkLoading;
   introsChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=7';
+    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=8';
     sc.onload=()=>res(!!window.__rkIntrosPlay);
     sc.onerror=()=>{introsChunkLoading=null;res(false);};
     document.head.appendChild(sc);
