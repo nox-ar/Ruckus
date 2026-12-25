@@ -950,7 +950,7 @@ let stateRev=0, stateSuperseded=false;
 // bubbles deploy and left the old build live.
 let storeReady = false, resolveStoreReady = null;
 let storeBootStage='boot',storeBootAttempts=0,storeLastError='',storeBootAt=Date.now();
-const scrubStoreError=e=>String((e&&e.code?e.code+': ':'')+((e&&e.message)||e||'')).replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi,'[db]').replace(/password=[^\s&]+/gi,'password=[x]').slice(0,240);
+const scrubStoreError=e=>{const loc=String((e&&e.stack)||'').match(/server\.js:(\d+):(\d+)/);return String((e&&e.code?e.code+': ':'')+((e&&e.message)||e||'')+(loc?' @server.js:'+loc[1]+':'+loc[2]:'')).replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi,'[db]').replace(/password=[^\s&]+/gi,'password=[x]').slice(0,240);};
 const storeReadyPromise = new Promise(r=>{ resolveStoreReady = r; });
 const now = () => Date.now();
 const dayStr = (t=now()) => new Date(t).toISOString().slice(0,10);
