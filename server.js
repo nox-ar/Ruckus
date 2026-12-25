@@ -5128,13 +5128,15 @@ function supportStaffIds(room,exceptId){
   return [...ids].filter(id=>userById(id)&&!eitherBlocked(exceptId,id));
 }
 /* Owner 2026-12-25: once a member asks for real human support, the
-   bot goes completely silent for that member until the session ends —
-   no room reply, no mention/quote reply, no DM reply. Other members'
-   own bot sessions in the same room are unaffected. */
-function humanSupportSessionFor(userId){
-  if(!userId)return null;
+   bot goes completely silent inside that support session's room until
+   the session ends — no reply there, not even to a mention or quote.
+   Scoped to the session room only: other rooms, groups and DMs keep
+   getting normal bot replies, and other members' own bot sessions in
+   the same room are unaffected. */
+function humanSupportSessionFor(userId,roomId){
+  if(!userId||!roomId)return null;
   for(const session of (state.supportSessions||[])){
-    if(session.userId!==userId||session.status!=='human')continue;
+    if(session.userId!==userId||session.roomId!==roomId||session.status!=='human')continue;
     syncSupportSession(session);
     if(session.status==='human')return session;
   }
@@ -5912,13 +5914,15 @@ function aiNotice(userId,kind,text,post){
    reply is text, or {text,image} for a generated design. */
 async function maybeAiReply(user,history,post,typingKey,scope='',requestText='',opts={}){
   const bot=aiBotUser(); if(!bot||!user||user.id===bot.id)return;
-  /* Escalated to real human support: total bot silence for this member
-     (room, mention, quote, group and DM all funnel through here) until
-     the session ends. The guarded post also drops a reply that was
-     still being generated when they escalated. */
-  if(humanSupportSessionFor(user.id))return;
+  /* Escalated to real human support: total bot silence inside that
+     support session's room until it ends. Only the room path passes
+     opts.roomId; groups and DMs pass none and keep normal replies.
+     The guarded post also drops a reply that was still being
+     generated when they escalated. */
+  const silenceRoomId=+opts.roomId||0;
+  if(humanSupportSessionFor(user.id,silenceRoomId))return;
   const rawPost=post;
-  post=reply=>{if(!humanSupportSessionFor(user.id))rawPost(reply);};
+  post=reply=>{if(!humanSupportSessionFor(user.id,silenceRoomId))rawPost(reply);};
   const imagePrompt=opts.noImage?null:(aiImagePrompt(requestText,history)
     ||aiPendingImagePrompt(history,requestText));
   if(!imagePrompt&&!process.env.GEMINI_API_KEY&&!process.env.GROQ_API_KEY)
@@ -5944,7 +5948,7 @@ async function maybeAiReply(user,history,post,typingKey,scope='',requestText='',
   aiLastLog.set(user.id,t);
   let typingTimer=null;
   if(typingKey){setTyping(typingKey,bot.id,true);
-    typingTimer=setInterval(()=>{if(humanSupportSessionFor(user.id)){clearInterval(typingTimer);typingTimer=null;setTyping(typingKey,bot.id,false);}else setTyping(typingKey,bot.id,true);},3000);}
+    typingTimer=setInterval(()=>{if(humanSupportSessionFor(user.id,silenceRoomId)){clearInterval(typingTimer);typingTimer=null;setTyping(typingKey,bot.id,false);}else setTyping(typingKey,bot.id,true);},3000);}
   try{
     if(imagePrompt){
       aiImageInFlight.add(flightKey);
@@ -12172,7 +12176,7 @@ async function redisCmd(cmd){
           notifyRoomMessage(room,botMsg,aiBot);
           persistNow().catch(()=>save(0,150));
         },'room:'+room.id,'room'+room.id,parsed.body,
-        supportBotTurn?{system:SUPPORT_BOT_SYSTEM,noImage:true}:{})
+        supportBotTurn?{system:SUPPORT_BOT_SYSTEM,noImage:true,roomId:room.id}:{roomId:room.id})
           .catch(e=>console.error('ai room reply failed',e.message));
       }
       return send(res,201,{message:msgView(msg,me.id)});
