@@ -1383,7 +1383,7 @@ html[data-appearance="light"] .profile-visitors-btn{background:#ffffffcc;border-
 .profile2-center{text-align:center;padding:14px 10px 0}
 .profile2-avatar{position:relative;display:inline-block;filter:drop-shadow(0 14px 28px #0008)}.profile2-avatar .avatar{box-shadow:0 0 0 3px #ffffff2b,0 0 34px #7c5cff66}
 .profile2-avatar .note-bubble{top:-18px;inset-inline-start:-34px;max-width:110px;font-size:calc(11px*var(--fs,1))}
-.profile2-avatar .online-dot{width:13px;height:13px;left:2px;right:auto;bottom:11px;border:2.5px solid #1d1547;z-index:3}.profile2-name{font-size:calc(19px*var(--fs,1));font-weight:900;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;padding:0 6px;text-shadow:0 0 18px #7c5cff88,0 2px 8px #0008}
+.profile2-avatar .online-dot{width:13px;height:13px;left:0;right:auto;bottom:14px;border:2.5px solid #1d1547;z-index:3}.profile2-name{font-size:calc(19px*var(--fs,1));font-weight:900;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;padding:0 6px;text-shadow:0 0 18px #7c5cff88,0 2px 8px #0008}
 .name-badges{display:inline-flex;align-items:center;gap:3px;margin-inline-start:4px;vertical-align:middle;flex-wrap:wrap}.name-badge{min-height:18px;border-radius:8px;border:1px solid #ffffff55;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:calc(10.5px*var(--fs,1));font-weight:900;line-height:1.15;vertical-align:middle;flex:none;padding:2px 7px;white-space:nowrap;font-family:inherit}.name-badge.agent{background:linear-gradient(145deg,#f5d90a,#d97706);color:#3a2a00;border-color:#fff7cc;box-shadow:0 3px 12px #d9770688}.name-badge.leader{background:linear-gradient(145deg,#7c3aed,#4c1d95);color:#fde68a;box-shadow:0 3px 10px #4c1d9588}.name-badge.curator{background:linear-gradient(145deg,#0ea5e9,#0369a1);box-shadow:0 3px 10px #0369a188}.name-badge.support-team{background:linear-gradient(145deg,#16a34a,#166534);color:#dcfce7;box-shadow:0 3px 10px #16653488}.name-badge.coordinator{background:transparent;color:#c084fc;border:1.5px solid #a855f7;box-shadow:0 0 10px #a855f755;gap:4px}.name-badge.coordinator .coord-check{width:13px;height:13px;box-sizing:border-box;border-radius:50%;background:transparent;border:1.5px solid #a855f7;color:#c084fc;display:inline-flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:900;line-height:1}.name-badge.plus{width:18px;height:15px;min-height:15px;border:0;border-radius:0;padding:0;background:none;box-shadow:none;overflow:visible}
 .name-badge.official-account{width:17px;height:17px;min-height:17px;padding:0;border-radius:50%;background:linear-gradient(145deg,#ffe082,#f5b301 55%,#d97706);color:#3a2a00;border-color:#fff3c4;box-shadow:0 2px 8px #d9770688}
 .name-badge.official-account svg{width:11px;height:11px;display:block}
@@ -3538,7 +3538,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .gp-body{padding:0 18px 20px}
 .gp-avatar{margin-top:-42px;position:relative;display:inline-block}
 .gp-avatar .avatar{box-shadow:0 0 0 4px #1d1850}
-.gp-avatar .online-dot{width:20px;height:20px;inset-inline-end:2px;bottom:2px;border:3.5px solid #1d1850;z-index:3}
+.gp-avatar .online-dot{width:20px;height:20px;inset-inline-end:0;bottom:9px;border:3.5px solid #1d1850;z-index:3}
 .gp-name{display:flex;align-items:center;gap:9px;font-size:calc(25px*var(--fs,1));font-weight:900;margin-top:10px;text-shadow:0 2px 14px #0008}
 .gp-username{color:#b9b3e6;font-size:calc(14px*var(--fs,1));margin-top:3px}
 .gp-title-chip{display:inline-flex;margin-top:12px;border:1.5px solid #ffffff3d;border-radius:8px;padding:5px 16px;color:#e6e2ff;font-size:calc(13px*var(--fs,1))}
@@ -7287,7 +7287,7 @@ const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(
 /* Frame standard: 1000x1000 canvas, 800px avatar opening centered, so
    every image frame renders at exactly 1.25x the avatar in all positions. */
 const FRAME_CANVAS_PX=1000,FRAME_AVATAR_PX=800;
-const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*FRAME_CANVAS_PX/FRAME_AVATAR_PX);return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" data-frame-canvas="${FRAME_CANVAS_PX}" data-frame-avatar="${FRAME_AVATAR_PX}" alt="" aria-hidden="true" loading="lazy">`;};
+const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*(it.imgScale||FRAME_CANVAS_PX/FRAME_AVATAR_PX));return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" data-frame-canvas="${FRAME_CANVAS_PX}" data-frame-avatar="${FRAME_AVATAR_PX}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Ruckus+ frame only
    shows while the subscription is active. */
@@ -20383,7 +20383,7 @@ function profileTitlesHtml(titles,featured){
 const coordinatorUnder=(u,center=true)=>{if(!u||u.roleBadgeVisible===false)return '';const coords=[...new Set([...(Array.isArray(u.coordinators)?u.coordinators:[]),...(u.coordinator?[u.coordinator]:[])])];const chips=coords.map(label=>`<span class="name-badge coordinator"><span class="coord-check">✓</span>${esc(label)}</span>`).join('')+(u.supportTeam?`<span class="name-badge support-team">${L('الدعم الفني','Support','Soporte')}</span>`:'');return chips?`<div class="coord-under-row${center?' center':''}">${chips}</div>`:''};
 function profile2Center(u,{note,noteClick,level,pct,role,actions,titles,featured,avatarClick}){
   const badge=nameBadge({...u,coordinators:[],coordinator:'',supportTeam:false},role,true);
-  return `<div class="profile2-avatar">${(note&&note.text)||noteClick?noteBubble(note||{text:'',color:'#ffffff'},noteClick||''):''}${avatarClick?`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="${avatarClick}">${avatar(u,78,'margin:0 auto')}</button>`:avatar(u,78,'margin:0 auto')}</div>
+  return `<div class="profile2-avatar">${(note&&note.text)||noteClick?noteBubble(note||{text:'',color:'#ffffff'},noteClick||''):''}${avatarClick?`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="${avatarClick}">${avatar(u,78,'margin:0 auto',{noDot:!!(me&&u.id===me.id)})}</button>`:avatar(u,78,'margin:0 auto',{noDot:!!(me&&u.id===me.id)})}</div>
     <div class="profile2-name"><span style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(memberDisplayName(u))}</span>${badge}</div>${coordinatorUnder(u)}${u.left?`<div class="left-community-label" style="text-align:center;font-size:calc(12px*var(--fs,1))">${L('غادر المجتمع','Left the community')}</div>`:''}
     <div class="profile2-username" dir="ltr">${esc(u.username||'')}</div>
     <div class="profile2-level" role="button" tabindex="0" title="${L('الإنجازات والسمعة','Achievements & Reputation')}" aria-label="${L('فتح الإنجازات والسمعة','Open achievements & reputation')}" ${level&&level.onclick?`onclick="${level.onclick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${level.onclick}}"`:''}>
@@ -21355,8 +21355,7 @@ async function toggleVisibility(scope,cid,uid){
     });
     document.querySelectorAll('.profile2-avatar .avatar,.gp-avatar .avatar').forEach(a=>{
       const dot=a.querySelector('.online-dot');
-      if(invisible){if(dot)dot.remove();}
-      else if(!dot){const s=document.createElement('span');s.className='online-dot';a.appendChild(s);}
+      if(dot)dot.remove(); /* own profile never shows the dot; others see it */
     });
   }catch(e){toast(e.message);}
 }
@@ -22473,7 +22472,7 @@ async function openGlobalProfile(uid,opts={}){
     <div class="gp-card">
       <div class="gp-cover" style="${coverStyle}">${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
-        <div class="gp-avatar"${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</div>
+        <div class="gp-avatar"${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</div>
         <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
