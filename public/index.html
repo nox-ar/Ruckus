@@ -23020,10 +23020,10 @@ function upeBadgesSheet(scope){
   return `<h3>${L('شارات البروفايل','Profile badges','Insignias del perfil')}</h3>
    <p class="upe-sheet-sub">${L('اختر وش يظهر بجانب اسمك','Choose what shows next to your name','Elige qué se muestra junto a tu nombre')}</p>${chips}
    <div class="upe-card">
-   ${sw('donationCoinVisible',icon('coin',32,'#2563eb'),'#2563eb',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
+   ${sw('donationCoinVisible',`<img src="${RIYAL_COIN}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`,'#2563eb',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
    ${sw('inviteCountVisible',icon('users',20),'#10b981',L('عدد الدعوات','Invite count','Número de invitaciones'),L('إظهار عدد من انضموا بدعوتك','Show how many joined via your invites','Muestra cuántos se unieron por ti'))}
    ${isC&&['agent','leader','curator'].includes(role)?sw('roleBadgeVisible',icon('crown',32,'#7c3aed'),'#7c3aed',L('شارة الدور','Role badge','Insignia de rol'),L('إظهار شريحة دورك بجانب اسمك','Show your role chip next to your name','Muestra tu rol junto a tu nombre')):''}
-   ${sw('plusLogoVisible','R+','#f59e0b',L('لوقو العضوية','Membership logo','Logo de membresía'),L('إخفاء اللوقو الذهبي بجانب اسمك','Hide the gold logo next to your name','Oculta el logo dorado junto a tu nombre'))}
+   ${sw('plusLogoVisible',`<span style="width:34px;height:28px;display:inline-flex;flex:none">${plusMark()}</span>`,'#f59e0b',L('لوقو العضوية','Membership logo','Logo de membresía'),L('إخفاء اللوقو الذهبي بجانب اسمك','Hide the gold logo next to your name','Oculta el logo dorado junto a tu nombre'))}
    </div>
    ${ach}
    <button class="btn primary" style="width:100%;margin-top:18px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
