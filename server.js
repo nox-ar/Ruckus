@@ -784,6 +784,10 @@ function findStickerForUser(me,id){
   return STICKERS.find(x=>x.id===id)||null;
 }
 const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
+/* Owner rule: renewal opens only in the last 3 days before expiry
+   (or after expiry). First purchase is never blocked. */
+const PLUS_RENEW_WINDOW_MS=3*864e5;
+const plusRenewalOpen=u=>!isPlus(u)||(+u.plusUntil||0)-now()<=PLUS_RENEW_WINDOW_MS;
 // Ruckus+ includes ONE free streak repair per subscription period:
 // the free repair is keyed to the current plusUntil, so renewing (which
 // extends plusUntil) grants a fresh free repair, and using it in any
@@ -4249,34 +4253,45 @@ function followUserView(uid,meId,cid,followedAt){
 /* Profile visitors: one row per owner+visitor+day with a visit count.
    Recording respects the visitor's own privacy switch; the list is
    only ever served to the profile owner. */
-function profileVisitorsToday(ownerId){
-  const today=dayStr();
-  return (state.profileVisits||[]).filter(v=>v.ownerId===ownerId&&v.day===today).length;
+function visitScopeCid(cid){const n=+cid||0;return n>0?n:null;}
+function profileVisitorsSeenAt(owner,cid=null){
+  const seen=(owner&&owner.profileVisitorsSeen)||{};
+  return +seen[visitScopeCid(cid)||'global']||0;
 }
-function recordProfileVisit(me,owner){
+function profileVisitorsToday(ownerId,cid=null){
+  // Badge count: today's visitors not yet seen in this scope. Opening
+  // the visitors list stamps profileVisitorsSeen, zeroing the badge;
+  // only visits after that stamp count again.
+  const today=dayStr(),scope=visitScopeCid(cid),owner=userById(ownerId),seenAt=profileVisitorsSeenAt(owner,cid);
+  return (state.profileVisits||[]).filter(v=>v.ownerId===ownerId&&v.day===today&&visitScopeCid(v.communityId)===scope&&v.lastAt>seenAt).length;
+}
+function recordProfileVisit(me,owner,cid=null){
   if(!me||!owner||me.id===owner.id)return false;
   if(me.isTestBot||me.isAiBot||owner.isTestBot||owner.isAiBot)return false;
   if(me.profileVisitVisible===false)return false;
   if(typeof eitherBlocked==='function'&&eitherBlocked(me.id,owner.id))return false;
+  const scope=visitScopeCid(cid);
+  if(scope&&(!state.communities.some(c=>c.id===scope)||!state.memberships.some(m=>m.userId===owner.id&&m.communityId===scope)))return false;
   const today=dayStr(),t=now();
   state.profileVisits=(state.profileVisits||[]).filter(v=>v.lastAt>t-30*864e5);
-  let row=state.profileVisits.find(v=>v.ownerId===owner.id&&v.visitorId===me.id&&v.day===today);
+  let row=state.profileVisits.find(v=>v.ownerId===owner.id&&v.visitorId===me.id&&v.day===today&&visitScopeCid(v.communityId)===scope);
   if(row){
     if(t-row.lastAt<60000)return false; // tab switches / re-renders are not new visits
     row.count=Math.min(999,(+row.count||1)+1);row.lastAt=t;
   }else{
-    row={ownerId:owner.id,visitorId:me.id,day:today,count:1,firstAt:t,lastAt:t};
+    row={ownerId:owner.id,visitorId:me.id,communityId:scope,day:today,count:1,firstAt:t,lastAt:t};
     state.profileVisits.push(row);
   }
   if(state.profileVisits.length>20000)state.profileVisits=state.profileVisits.slice(-20000);
   save();
   return true;
 }
-function profileVisitorsView(me){
+function profileVisitorsView(me,cid=null){
   const visible=me.profileVisitVisible!==false;
-  if(!visible)return {visible:false,today:0,week:0,visitors:[]};
+  if(!visible)return {visible:false,communityId:visitScopeCid(cid),today:0,week:0,visitors:[]};
   const today=dayStr(),weekAgo=now()-7*864e5,monthAgo=now()-30*864e5;
-  const rows=(state.profileVisits||[]).filter(v=>v.ownerId===me.id&&v.lastAt>monthAgo);
+  const scope=visitScopeCid(cid);
+  const rows=(state.profileVisits||[]).filter(v=>v.ownerId===me.id&&v.lastAt>monthAgo&&visitScopeCid(v.communityId)===scope);
   const byVisitor=new Map();
   for(const r of rows){
     const cur=byVisitor.get(r.visitorId)||{visitorId:r.visitorId,count:0,lastAt:0,todayCount:0};
@@ -4288,7 +4303,9 @@ function profileVisitorsView(me){
     .map(v=>{const u=userById(v.visitorId);if(!u)return null;
       return {id:u.id,name:u.name,username:u.username||'',avatar:u.avatar||'',color:u.color,accent:u.accent,frame:visibleFrame(u,u.frame),online:presenceOnline(u,me.id),count:v.count,todayCount:v.todayCount,lastAt:v.lastAt};})
     .filter(Boolean);
-  return {visible:true,
+  const unseen=new Set(rows.filter(r=>r.day===today&&r.lastAt>profileVisitorsSeenAt(me,cid)).map(r=>r.visitorId)).size;
+  me.profileVisitorsSeen={...(me.profileVisitorsSeen||{}),[scope||'global']:now()};save();
+  return {visible:true,communityId:scope,unseen,
     today:new Set(rows.filter(r=>r.day===today).map(r=>r.visitorId)).size,
     week:new Set(rows.filter(r=>r.lastAt>weekAgo).map(r=>r.visitorId)).size,
     visitors};
@@ -4296,7 +4313,7 @@ function profileVisitorsView(me){
 function publicUser(u,meId,cid=null){
   if(!u) return null;
   const fc=followCounts(u,meId,cid);
-  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,banned:!!u.banned,coordinators:coordinatorLabelsFor(u.id,cid),coordinator:coordinatorLabelsFor(u.id,cid)[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusLogoVisible:u.plusLogoVisible!==false,plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,profileVisitVisible:meId===u.id?u.profileVisitVisible!==false:undefined,visitorsToday:meId===u.id&&u.profileVisitVisible!==false?profileVisitorsToday(u.id):undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u,meId):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,banned:!!u.banned,coordinators:coordinatorLabelsFor(u.id,cid),coordinator:coordinatorLabelsFor(u.id,cid)[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusLogoVisible:u.plusLogoVisible!==false,plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,profileVisitVisible:meId===u.id?u.profileVisitVisible!==false:undefined,visitorsToday:meId===u.id&&u.profileVisitVisible!==false?profileVisitorsToday(u.id,cid):undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u,meId):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -9152,17 +9169,17 @@ async function redisCmd(cmd){
     if(needAuth())return;
     const owner=userById(+body.userId||0);
     if(!owner)return send(res,404,{error:'المستخدم غير موجود'});
-    return send(res,200,{ok:true,recorded:recordProfileVisit(me,owner)});
+    return send(res,200,{ok:true,recorded:recordProfileVisit(me,owner,body.communityId)});
   }
   if(route==='profile/visitors'&&method==='GET'){
     if(needAuth())return;
-    return send(res,200,profileVisitorsView(me));
+    return send(res,200,profileVisitorsView(me,url.searchParams.get('communityId')));
   }
   if(route==='profile/visitors-visibility'&&method==='POST'){
     if(needAuth())return;
     me.profileVisitVisible=body.visible!==false;
     save();
-    return send(res,200,{ok:true,...profileVisitorsView(me)});
+    return send(res,200,{ok:true,...profileVisitorsView(me,body.communityId)});
   }
   const um=route.match(/^users\/(\d+)(\/(follow|follows|wall|block))?$/);
   if(um){
@@ -9352,7 +9369,7 @@ async function redisCmd(cmd){
     username=String(username||Object.entries(body).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||'').trim().replace(/^@/,'');
     const user=state.users.find(u=>u.username&&u.username.replace(/^@/,'').toLowerCase()===username.toLowerCase());
     if(per==='ebatlc'){
-      if(user){user.globalPlusUntil=Math.max(now(),user.globalPlusUntil||0)+30*864e5;state.gumroadSales.push(saleId);save();}
+      if(user){if(!isPlus(user))user.plusSince=now();user.plusUntil=Math.max(now(),+user.plusUntil||0)+30*864e5;['frame-plus','bubble-plus'].forEach(id=>{user.owned=user.owned||[];if(!user.owned.includes(id))user.owned.push(id);});state.gumroadSales.push(saleId);save();}
       return send(res,200,{ok:true,plus:!!user});
     }
     const coins=map[per];
@@ -9706,6 +9723,7 @@ async function redisCmd(cmd){
   }
   if(route==='store/plus'&&method==='POST'){
     if(needAuth())return;
+    if(!plusRenewalOpen(me))return send(res,403,{error:'تجديد العضوية يفتح بآخر 3 أيام قبل انتهائها',renewalOpensAt:(+me.plusUntil||0)-PLUS_RENEW_WINDOW_MS,plusUntil:+me.plusUntil||0});
     if(me.coins<PLUS_PLAN.price) return send(res,400,{error:`تحتاج ${PLUS_PLAN.price} عملة لعضوية Ruckus+ لمدة ${PLUS_PLAN.days} يومًا`});
     changeCoins(me,-PLUS_PLAN.price,{type:'plus',title:'Ruckus+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
     if(!isPlus(me))me.plusSince=now();me.plusUntil=Math.max(now(),+me.plusUntil||0)+PLUS_PLAN.days*864e5;
@@ -10173,7 +10191,7 @@ async function redisCmd(cmd){
         {id:'vip',label:'VIP',icon:'gem',unlocked:['agent','leader','curator'].includes(targetM.role)}];
       return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:targetM.checkins||[],streak,streakRepair:targetId===me.id?streakRepairView(targetM,target):null,badges,selected:targetM.badges||[],peakBadges:(targetM.peakBadges||[]).slice(),peakMilestones:Object.entries(sanitizePeakMilestones(c.peakMilestones)).map(([t,v])=>({threshold:+t,at:v.at})),
         stats:{minutes24:minutesIn(target,864e5,c.id),minutes7:minutesIn(target,7*864e5,c.id),minutesAll:(target.activityTotals||{})[c.id]||0,posts:postsCount},
-        repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id):[].sort((a,b)=>b.createdAt-a.createdAt).slice(0,20)});
+        repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,20):[]});
     }
 
     if(sub==='wallet'&&method==='GET'){
@@ -12562,7 +12580,7 @@ async function redisCmd(cmd){
         g.name=clean(body.name,60);}
       if(body.notify!==undefined&&['all','mentions','mute'].includes(body.notify))mem.notify=body.notify;
       if(body.pinned!==undefined)mem.pinned=!!body.pinned;
-      if(body.bubble!==undefined)mem.bubble=clean(body.bubble,40);
+      if(body.bubble!==undefined){const bId=clean(body.bubble,60);if(bId&&bId!=='basic'){const it=STORE.find(i=>i.id===bId&&i.kind==='bubble');if(!it||!me.owned.includes(bId))return send(res,403,{error:'هذه الفقاعة غير مملوكة لك، اشترها من المتجر أولًا'});if(it.plus&&!isPlus(me))return send(res,403,{error:'هذه الفقاعة حصرية لعضوية Ruckus+ النشطة'});}mem.bubble=bId;}
       if(body.bubbleColor!==undefined)mem.bubbleColor=BUBBLE_COLORS.includes(body.bubbleColor)?body.bubbleColor:'';
       if(body.background!==undefined){const bg=sanitizeBackground(body.background);if(body.background&&!bg)return send(res,400,{error:'الخلفية غير صالحة'});mem.background=bg;}
       save();return send(res,200,{ok:true,group:pgView(g,me.id),
@@ -12864,6 +12882,7 @@ async function redisCmd(cmd){
       if(body.notify!==undefined)pf.notify=body.notify;
       if(body.pinned!==undefined)pf.pinned=!!body.pinned;
       if(body.bubble!==undefined)pf.bubble=bId;
+      if(body.bubbleColor!==undefined){if(!BUBBLE_COLORS.includes(body.bubbleColor))return send(res,400,{error:'لون فقاعة غير صحيح'});pf.bubbleColor=body.bubbleColor;}
       if(body.background!==undefined)pf.background=sanitizeBackground(body.background);
       save();return send(res,200,{myPrefs:dmPrefsView(me.id,other.id,scopeCid)});
     }
