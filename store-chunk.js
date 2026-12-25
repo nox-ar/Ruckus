@@ -5,6 +5,56 @@ function toggleStoreFav(id){const f=storeFavs();if(f.has(id))f.delete(id);else f
   try{localStorage.setItem('saudiminoStoreFavs',JSON.stringify([...f]));}catch(e){}
   renderStore(storeCid);}
 function openCommunityStore(cid){storeCid=cid;renderStore(cid);}
+
+/* Frame cards + preview sheet, matching the owner's reference video:
+   two-column cards, preview on the member's own avatar, NEW pill and
+   heart, name / Avatar frame / price; tapping opens a big preview
+   sheet with description, Created by @maker, price and green Buy. */
+function framePriceHtml(i){
+  const plusPrice=i.plusPrice!==undefined?i.plusPrice:Math.round(i.price*0.7);
+  if(i.price===0)return `<b>${L('مجاني','Free','Gratis')}</b>`;
+  return `<s>${i.price}</s><img src="${RIYAL_COIN}" alt=""><b>${plusPrice}</b><span class="plus-badge" title="Ruckus+">${plusMark()}</span>`;
+}
+function toggleFrameFav(id,btn){
+  const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
+  try{localStorage.setItem('saudiminoStoreFavs',JSON.stringify([...f]));}catch(e){}
+  if(btn){btn.classList.toggle('on',f.has(id));btn.innerHTML=icon(f.has(id)?'heart':'heart-o',17);}
+  renderStore(storeCid);
+}
+function openFrameCreator(uid){closeSheet();openGlobalProfile(uid);}
+async function buyFrameFromSheet(id){
+  try{const d=await post('/api/store/buy',{itemId:id});me=d.user;
+    toast(L('تم الشراء والتجهيز','Bought and equipped'));closeSheet();renderStore(storeCid);}
+  catch(e){toast(e.message);}
+}
+function openFrameSheet(id){
+  const i=(boot.store||[]).find(x=>x.id===id);if(!i)return;
+  const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus,eq=me.frame===i.id;
+  const fav=storeFavs().has(i.id);
+  const creator=i.creator?(i.creatorUser
+    ?`<button type="button" class="frame-creator-pill" onclick="openFrameCreator(${i.creatorUser.id})">${avatar({...i.creatorUser,frame:'',frameLocal:'none'},24)}<span>${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">${esc(i.creatorUser.username)}</b></span><span class="frame-creator-arrow">›</span></button>`
+    :`<span class="frame-creator-pill">${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">@${esc(i.creator)}</b></span>`):'';
+  const buyBtn=locked
+    ?`<button type="button" class="frame-buy" style="background:#f5c542;color:#3a2a00" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
+    :owned?(eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado')}</button>`
+      :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${L('تجهيز','Equip','Equipar')}</button>`)
+    :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${icon('store',18)} ${L('شراء','Buy','Comprar')}</button>`;
+  openSheet(`<div class="ip-grab"></div>
+   <div class="frame-sheet-head"><b>${L('إطار أفتار','Avatar frame','Marco de avatar')}</b>
+    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
+   <div class="frame-sheet-preview"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa')}</span>
+    ${avatar({...me,frame:i.id,frameLocal:'',plus:true},118)}</div>
+   <div class="frame-sheet-kind">◎ ${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
+   <div class="frame-sheet-name" data-no-i18n>${esc(storeItemName(i))}</div>
+   ${i.desc?`<p class="frame-sheet-desc">${esc(L(i.desc,i.descEn||i.desc))}</p>`:''}
+   ${creator}
+   ${i.exclusive||i.featured?`<div><span class="frame-new-pill">NEW</span></div>`:''}
+   <div class="frame-sheet-foot">
+    <div class="frame-sheet-price"><small>${L('السعر','Price','Precio')}</small><span class="frame-price">${framePriceHtml(i)}</span></div>
+    <button type="button" class="frame-heart${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',19)}</button>
+    ${buyBtn}
+   </div>`,'frame-preview-sheet');
+}
 async function renderStore(cid=null){
   if(cid)storeCid=cid;
   if(storeTab==='Featured')storeTab='Exclusive';
@@ -27,6 +77,18 @@ async function renderStore(cid=null){
   };
   const cell=i=>{
     const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus,eq=equipped(i);
+    if(i.kind==='frame'){
+      const fav=favs.has(i.id);
+      return `<div class="store-card frame-card${eq?' sel':''}" onclick="openFrameSheet('${i.id}')">
+        <div class="frame-preview">${i.exclusive||i.featured?'<span class="store-new">NEW</span>':''}
+          <button type="button" class="frame-heart-btn${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="event.stopPropagation();toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',17)}</button>
+          ${avatar({...me,frame:i.id,frameLocal:'',plus:true},78)}</div>
+        <div class="frame-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
+        <div class="frame-card-kind">${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
+        ${i.creator?`<div class="store-card-creator" dir="auto">${L('صانع الإطار','Frame creator','Creador del marco')} <span dir="ltr">@${esc(i.creator)}</span></div>`:''}
+        <div class="frame-price">${locked?`<b>Ruckus+</b>`:owned?`<b class="frame-owned">✓ ${eq?L('مجهّز','Equipped','Equipado'):L('مملوك','Owned','Tuyo')}</b>`:framePriceHtml(i)}</div>
+      </div>`;
+    }
     const plusPrice=i.plusPrice!==undefined?i.plusPrice:Math.round(i.price*0.7);
     const priceRow=locked
       ?`<button class="store-buy-full" style="background:#f5c542" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
