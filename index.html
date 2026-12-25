@@ -2457,6 +2457,7 @@ a{color:var(--accent)}
 .frame-sheet-price .frame-price{margin-top:2px;font-size:calc(17px*var(--fs,1))}
 .frame-heart{margin-inline-start:auto;width:46px;height:46px;border-radius:50%;border:1.5px solid #ffffff33;background:none;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .frame-heart.on{color:#e5484d;border-color:#e5484d66}
+.frame-share{width:46px;height:46px;border-radius:50%;border:1.5px solid #ffffff33;background:none;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .frame-buy{border:0;border-radius:999px;background:#22c55e;color:#fff;font-size:calc(17px*var(--fs,1));font-weight:900;padding:14px 34px;cursor:pointer;display:flex;align-items:center;gap:8px;flex:none}
 .frame-buy:disabled{opacity:.75}
 .store-price-row{margin-top:12px}
@@ -7283,7 +7284,10 @@ function commIconInner(c,size=54){
 const frameCss=id=>{if(id==='frame-plus')return 'box-shadow:0 0 18px #f5d90a88;';const it=[...(boot?.store||[]),...(boot?.boostFrames||[])].find(i=>i.id===id);return it?`box-shadow:${it.css};`:'';};
 const plusFrameArt=(id,size)=>{if(id!=='frame-plus')return '';const fs=Math.round(size*120/101);return `<svg class="plus-frame-art" width="${fs}" height="${fs}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusGold)" stroke-width="4.2"/><circle class="splus-shine" cx="60" cy="60" r="50.5" fill="none" stroke="url(#splusShine)" stroke-width="4.2"/><circle cx="60" cy="60" r="53.1" fill="none" stroke="#b8860b" stroke-width=".8" opacity=".45"/></svg>`;};
 const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(16,Math.round(size*.4)),h=Math.round(w*40/48),sway=Math.max(5,Math.round(size*.22));return `<span class="plus-frame-logo" style="width:${w}px;height:${h}px;bottom:${-Math.round(h*.38)}px;--sway:${sway}px" aria-hidden="true">${plusMark()}</span>`;};
-const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*(it.imgScale||1.45*512/436));return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" alt="" aria-hidden="true" loading="lazy">`;};
+/* Frame standard: 1000x1000 canvas, 800px avatar opening centered, so
+   every image frame renders at exactly 1.25x the avatar in all positions. */
+const FRAME_CANVAS_PX=1000,FRAME_AVATAR_PX=800;
+const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*FRAME_CANVAS_PX/FRAME_AVATAR_PX);return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" data-frame-canvas="${FRAME_CANVAS_PX}" data-frame-avatar="${FRAME_AVATAR_PX}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Ruckus+ frame only
    shows while the subscription is active. */
@@ -9398,6 +9402,10 @@ async function openDeepLinkFromHash(includeCommPath=true){
   const userLink=hash.match(/^#user\/(\d+)$/);
   if(userLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
     await openGlobalProfile(+userLink[1]);return true;}
+  const frameLink=hash.match(/^#frame\/([A-Za-z0-9_-]+)$/);
+  if(frameLink){const it=(boot?.store||[]).find(i=>i.id===frameLink[1]&&i.kind==='frame');
+    if(it){try{history.replaceState(null,'',location.pathname);}catch(e){}
+      await openFrameLink(it.id);return true;}}
   const commSlug=(includeCommPath?(location.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/)||[])[1]:null)
     ||((hash.match(/^#([A-Za-z0-9][A-Za-z0-9_-]{2,24})$/)||[])[1]);
   if(commSlug){
@@ -9412,7 +9420,7 @@ function bindDeepLinkHashChange(){
   if(window._deepLinkHashBound)return;window._deepLinkHashBound=true;
   window.addEventListener('hashchange',()=>{
     if(!me)return;
-    if(/^#(post|chat|member|user|community)\/\d+(\/.+)?$/.test(location.hash||''))
+    if(/^#((post|chat|member|user|community)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
       openDeepLinkFromHash(false).catch(()=>{});
   });
 }
@@ -22605,7 +22613,7 @@ function gpeChooseAvatar(){
 }
 async function gpeSetAvatar(input){
   const f=input.files&&input.files[0];if(!f||!gpe)return;
-  try{gpe.draft.avatar=await fileToDataUrl(f,512);closeSheet();renderGlobalProfileEditor();}
+  try{gpe.draft.avatar=await fileToDataUrl(f,FRAME_CANVAS_PX);closeSheet();renderGlobalProfileEditor();}
   catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
 }
 async function gpeSetCover(input){
@@ -23386,7 +23394,7 @@ function peChooseAvatar(){
 }
 async function peSetAvatar(input){
   const f=input.files&&input.files[0];if(!f||!pe)return;
-  try{pe.draft.avatar=await fileToDataUrl(f,512);closeSheet();renderProfileEditor();}
+  try{pe.draft.avatar=await fileToDataUrl(f,FRAME_CANVAS_PX);closeSheet();renderProfileEditor();}
   catch(e){toast('تعذر قراءة الصورة');}
 }
 function peRemoveAvatar(){if(!pe)return;pe.draft.avatar='';closeSheet();renderProfileEditor();}
@@ -23772,7 +23780,7 @@ let __storeChunkPromise=null;
 function loadStoreChunk(){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
   if(!__storeChunkPromise)__storeChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/store.js?v=5';
+    const s=document.createElement('script');s.src='/chunk/store.js?v=6';
     s.onload=()=>{if(window.__storeChunk)resolve(window.__storeChunk);else{__storeChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__storeChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __storeChunkPromise;
@@ -23780,6 +23788,7 @@ function loadStoreChunk(){
 async function renderStore(cid=null){const c=await loadStoreChunk();return c.renderStore(cid);}
 async function openCommunityStore(cid){const c=await loadStoreChunk();return c.openCommunityStore(cid);}
 async function openPlusSheet(){const c=await loadStoreChunk();return c.openPlusSheet();}
+async function openFrameLink(id){const c=await loadStoreChunk();return c.openFrameLink(id);}
 async function openWheel(cid=null){const c=await loadStoreChunk();return c.openWheel(cid);}
 async function showPlusCelebration(){const c=await loadStoreChunk();return c.showPlusCelebration();}
 function storeItemName(i){return i?i.name:'';}
