@@ -965,13 +965,15 @@ function devLinkVisitsHtml(d){
   const days=v.last7Days||[],max=Math.max(1,...days.map(x=>x.visits));
   const dayName=ds=>new Date(ds+'T12:00:00').toLocaleDateString(locale(),{weekday:'short'});
   const src=(v.sources||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;padding:6px 0"><span data-no-i18n>${esc(x.name)}</span><b>${(+x.count||0).toLocaleString(locale())}</b></div>`).join('');
-  const last=(v.last||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0"><span data-no-i18n>${esc(x.source)} · ${esc(x.path)}</span><span class="muted">${new Date(x.at).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'})}</span></div>`).join('');
+  const devs=(v.devices||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;padding:6px 0"><span data-no-i18n>${esc(x.name)}</span><b>${(+x.count||0).toLocaleString(locale())}</b></div>`).join('');
+  const last=(v.last||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0"><span data-no-i18n>${esc(x.source)} · ${esc(x.path)}${x.device?' · '+esc(x.device):''}</span><span class="muted">${new Date(x.at).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'})}</span></div>`).join('');
   return `<div class="dev-stat-grid">${cards.map(([ic,n,label])=>
     `<div class="dev-stat">${icon(ic,26)}<b>${(+n||0).toLocaleString(locale())}</b><span>${label}</span></div>`).join('')}</div>
    <label>${L('زيارات آخر 7 أيام','Visits in the last 7 days','Visitas de los últimos 7 días')}</label>
    <div class="dev-bars">${days.map(x=>
      `<div class="dev-bar"><b>${x.visits.toLocaleString(locale())}</b><i style="height:${Math.max(3,Math.round(x.visits/max*72))}px"></i><span>${dayName(x.date)}</span></div>`).join('')}</div>
    ${src?`<label>${L('من وين جت الزيارات','Where visits came from','Origen de las visitas')}</label>${src}`:''}
+   ${devs?`<label>${L('أنواع الأجهزة','Device types','Tipos de dispositivo')}</label>${devs}`:''}
    ${last?`<label>${L('آخر الزيارات','Latest visits','Últimas visitas')}</label>${last}`:`<p>${L('لسا ما انحسبت زيارة. شارك الرابط وبتظهر هنا.','No visit counted yet. Share the link and visits will appear here.')}</p>`}`;
 }
 async function devRefreshStats(){
