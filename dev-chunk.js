@@ -516,13 +516,13 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="intros">
      <h2>${icon('sparkles',18)} ${L('تجربة المقدمات','Try intros','Probar intros')}</h2>
-     <p>${L('عند فتح التطبيق تطلع مقدمة عشوائيًا بالنسب: الأساسية 25%، سينمائية نيون 20%، البسيطة الأنيقة 20%، الحيوية 15%، الموشن الجريء 12%، دريك 8%، وينحفظ الاختيار للجلسة. الأربع الجديدة بالأزرق الأساسي دائمًا ما تتغير مع الثيم. أي ضغطة أو زر تخطي ينهي المقدمة بتلاشي.','On launch, weighted: classic 25%, neon 20%, elegant 20%, lively 15%, bold 12%, Drake 8%, kept for the session. The four new intros are always basic blue.','Al abrir: clásica 25%, neón 20%, elegante 20%, viva 15%, motion 12%, Drake 8%.')}</p>
-     <div class="dev-row"><button class="dev-btn gold" onclick="devTryIntro('old')">${L('الأساسية القديمة 25%','Old classic 25%','Clásica 25%')}</button>
-     <button class="dev-btn green" onclick="devTryIntro('neon')">${L('سينمائية نيون 20%','Cinematic neon 20%','Neón 20%')}</button>
-     <button class="dev-btn green" onclick="devTryIntro('elegant')">${L('البسيطة الأنيقة 20%','Simple elegant 20%','Elegante 20%')}</button></div>
-     <div class="dev-row"><button class="dev-btn green" onclick="devTryIntro('lively')">${L('الحيوية 15%','Lively 15%','Viva 15%')}</button>
-     <button class="dev-btn green" onclick="devTryIntro('bold')">${L('الموشن جرافيك الجريء 12%','Bold motion 12%','Motion 12%')}</button>
-     <button class="dev-btn green" onclick="devTryIntro('drake')">${L('مقدمة دريك 8%','Drake intro 8%','Intro Drake 8%')}</button></div>
+     <p>${L('عند فتح التطبيق تطلع مقدمة عشوائيًا بالنسب: الأساسية 55% وتتغير حسب الثيم، سينمائية نيون 10%، البسيطة الأنيقة 10%، الحيوية 10%، الموشن الجريء 10%، دريك 5%، وينحفظ الاختيار للجلسة. الأربع الجديدة بالأزرق الأساسي دائمًا ما تتغير مع الثيم. أي ضغطة أو زر تخطي ينهي المقدمة بتلاشي.','On launch, weighted: classic 55% (theme-adaptive), neon 10%, elegant 10%, lively 10%, bold 10%, Drake 5%, kept for the session. The four new intros are always basic blue.','Al abrir: clásica 55%, neón 10%, elegante 10%, viva 10%, motion 10%, Drake 5%.')}</p>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryIntro('old')">${L('الأساسية القديمة 55%','Old classic 55%','Clásica 55%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('neon')">${L('سينمائية نيون 10%','Cinematic neon 10%','Neón 10%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('elegant')">${L('البسيطة الأنيقة 10%','Simple elegant 10%','Elegante 10%')}</button></div>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryIntro('lively')">${L('الحيوية 10%','Lively 10%','Viva 10%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('bold')">${L('الموشن جرافيك الجريء 10%','Bold motion 10%','Motion 10%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('drake')">${L('مقدمة دريك 5%','Drake intro 5%','Intro Drake 5%')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="updatescreens">
