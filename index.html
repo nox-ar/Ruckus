@@ -18529,6 +18529,7 @@ async function openChatGameTableById(tableId){
   catch(e){toast(e.message);}
 }
 function openChatGameTable(t){
+  t={...t,id:t.id||t.tableId};
   if(chatGameTablePoll){clearInterval(chatGameTablePoll);chatGameTablePoll=null;}
   const seat=(name,avatar,sub,empty)=>`<div class="gt-seat"><div class="gt-disc">${avatar?`<img src="${esc(avatar)}" alt="">`:empty?'+':esc((name||'؟').slice(0,1))}</div><b dir="auto">${esc(name||'')}</b><small>${sub}</small></div>`;
   const render=tb=>{
