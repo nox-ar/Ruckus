@@ -808,7 +808,7 @@ function renderDeveloperSettings(){
        <span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('(يُحفظ فورًا عند الضغط)','(saves instantly on tap)')}</span></label>
      <label>${L('رسالة الصيانة','Maintenance message')}</label>
      <textarea id="devMaintMsg" rows="3" maxlength="500" data-no-i18n placeholder="${L('نشتغل على تحسينات سريعة ونرجع لكم قريبًا.','We are making quick improvements and will be back soon.')}">${esc(site.maintenance.message||'')}</textarea>
-     <div class="dev-row"><button class="dev-btn gold" onclick="devTryMaintenance()">${icon('sparkles',18)} ${L('تجربة شاشة الصيانة الجديدة','Try the new maintenance screen')}</button></div>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryMaintenance()">${icon('sparkles',18)} ${L('تجربة شاشة الصيانة الجديدة','Try the new maintenance screen')}</button><button class="dev-btn gold" onclick="devTryMaintenance2()">${icon('sparkles',18)} ${L('تجربة شاشة الصيانة الثانية','Try maintenance screen v2')}</button></div>
      <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
    </div>
   </div>`;
