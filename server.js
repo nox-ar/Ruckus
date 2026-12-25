@@ -571,21 +571,21 @@ function levelOf(rep){ let l=1; REP_LEVELS.forEach((t,i)=>{ if(rep>=t) l=i+1; })
 function isActiveMembership(m){return !!m&&m.status!=='banned'&&m.status!=='left';}
 
 const STORE = [
-  {id:'frame-gold',kind:'frame',name:'إطار ذهبي',price:100,css:'0 0 0 3px #f5c542,0 0 14px #f5c54288'},
-  {id:'frame-rose',kind:'frame',name:'إطار وردي',price:80,css:'0 0 0 3px #ff6fae,0 0 14px #ff6fae88'},
-  {id:'frame-neon',kind:'frame',name:'إطار نيون',price:150,css:'0 0 0 3px #19d3ff,0 0 16px #19d3ffaa'},
-  {id:'frame-violet',kind:'frame',name:'إطار بنفسجي',price:120,css:'0 0 0 3px #9b5cff,0 0 14px #9b5cff88'},
-  {id:'frame-saudi',kind:'frame',name:'إطار سعودي',price:200,css:'0 0 0 3px #0a7a42,0 0 0 6px #5b1220,0 0 14px #0a7a4288'},
-  {id:'frame-fire',kind:'frame',name:'إطار ناري',price:250,css:'0 0 0 3px #ff7a18,0 0 18px #ff3d00aa'},
-  {id:'frame-crystal',kind:'frame',name:'إطار البلورة البنفسجية',price:250,featured:true,img:'/frame-crystal.webp',css:'0 0 0 3px #7c3aed,0 0 16px #7c3aed88'},
-  {id:'frame-spider',kind:'frame',name:'إطار العنكبوت الأسود',price:250,featured:true,img:'/frame-spider.webp',imgScale:1.48,css:'0 0 0 3px #2b2f3a,0 0 16px #000000aa'},
-  {id:'frame-princess',kind:'frame',name:'إطار الأميرة الوردي',price:250,featured:true,img:'/frame-princess.webp',imgScale:1.68,css:'0 0 0 3px #ff8fc0,0 0 16px #ff8fc088'},
-  {id:'frame-mooncat',kind:'frame',name:'إطار قطة القمر',price:250,featured:true,img:'/frame-mooncat.webp',imgScale:1.45,css:'0 0 0 2px #d9a441,0 0 14px #d9a44188'},
-  {id:'frame-roses',kind:'frame',name:'إطار الورد',price:250,featured:true,img:'/frame-roses.webp',imgScale:1.2,css:'none'},
+  {id:'frame-gold',kind:'frame',name:'إطار ذهبي',desc:'إطار ذهبي لامع يبرز صورتك بهالة فخمة.',descEn:'A shining gold frame with a luxurious glow.',price:100,css:'0 0 0 3px #f5c542,0 0 14px #f5c54288'},
+  {id:'frame-rose',kind:'frame',name:'إطار وردي',desc:'إطار وردي ناعم بلمسة رقيقة حول صورتك.',descEn:'A soft pink frame with a gentle touch.',price:80,css:'0 0 0 3px #ff6fae,0 0 14px #ff6fae88'},
+  {id:'frame-neon',kind:'frame',name:'إطار نيون',desc:'إطار نيون سماوي مضيء بأسلوب مستقبلي.',descEn:'A glowing cyan neon frame with a futuristic style.',price:150,css:'0 0 0 3px #19d3ff,0 0 16px #19d3ffaa'},
+  {id:'frame-violet',kind:'frame',name:'إطار بنفسجي',desc:'إطار بنفسجي متوهج يليق بهوية Ruckus.',descEn:'A glowing violet frame in the Ruckus spirit.',price:120,css:'0 0 0 3px #9b5cff,0 0 14px #9b5cff88'},
+  {id:'frame-saudi',kind:'frame',name:'إطار سعودي',desc:'إطار بألوان سعودية خضراء وحمراء داكنة.',descEn:'A frame in Saudi green and deep red.',price:200,css:'0 0 0 3px #0a7a42,0 0 0 6px #5b1220,0 0 14px #0a7a4288'},
+  {id:'frame-fire',kind:'frame',name:'إطار ناري',desc:'إطار ناري مشتعل لصورة مليانة طاقة.',descEn:'A blazing fire frame full of energy.',price:250,css:'0 0 0 3px #ff7a18,0 0 18px #ff3d00aa'},
+  {id:'frame-crystal',kind:'frame',name:'إطار البلورة البنفسجية',desc:'بلورة بنفسجية متوهجة تحيط بصورتك.',descEn:'A glowing violet crystal around your picture.',price:250,featured:true,img:'/frame-crystal.webp',css:'0 0 0 3px #7c3aed,0 0 16px #7c3aed88'},
+  {id:'frame-spider',kind:'frame',name:'إطار العنكبوت الأسود',desc:'عنكبوت أسود ينسج شبكته حول صورتك.',descEn:'A black spider weaving its web around your picture.',price:250,featured:true,img:'/frame-spider.webp',imgScale:1.48,css:'0 0 0 3px #2b2f3a,0 0 16px #000000aa'},
+  {id:'frame-princess',kind:'frame',name:'إطار الأميرة الوردي',desc:'إطار أميرة وردي بتفاصيل ملكية ناعمة.',descEn:'A pink princess frame with soft royal details.',price:250,featured:true,img:'/frame-princess.webp',imgScale:1.68,css:'0 0 0 3px #ff8fc0,0 0 16px #ff8fc088'},
+  {id:'frame-mooncat',kind:'frame',name:'إطار قطة القمر',desc:'قطة قمر ذهبية ترافق صورتك بهدوء.',descEn:'A golden moon cat keeping your picture company.',price:250,featured:true,img:'/frame-mooncat.webp',imgScale:1.45,css:'0 0 0 2px #d9a441,0 0 14px #d9a44188'},
+  {id:'frame-roses',kind:'frame',name:'إطار الورد',desc:'ورود حمراء ووردية تتفتح حول صورتك.',descEn:'Red and pink roses blooming around your picture.',price:250,featured:true,img:'/frame-roses.webp',imgScale:1.2,css:'none'},
   // Creator frame (2026-12-25): some frames have a maker whose username
   // shows under the frame in the store; the maker earns creatorShare
   // (90%) of every purchase price, the app keeps the rest (10%).
-  {id:'frame-sleepyhead',kind:'frame',name:'sleepyhead',price:67,featured:true,img:'/frame-sleepyhead.webp',imgScale:1.62,css:'none',creator:'67sixsevenisepic',creatorShare:0.9},
+  {id:'frame-sleepyhead',kind:'frame',name:'sleepyhead',desc:'غيوم ناعمة ونجوم نعسانة تحيط بصورتك وقت النوم.',descEn:'Soft clouds and sleepy stars around your picture at bedtime.',price:67,featured:true,img:'/frame-sleepyhead.webp',imgScale:1.75,css:'none',creator:'67sixsevenisepic',creatorShare:0.9},
   {id:'style-gold',kind:'style',name:'اسم ذهبي',price:100,css:'color:#f5c542;text-shadow:0 0 8px #f5c54266'},
   {id:'style-neon',kind:'style',name:'اسم نيون',price:120,css:'color:#19d3ff;text-shadow:0 0 10px #19d3ff88'},
   {id:'style-rose',kind:'style',name:'اسم وردي',price:80,css:'color:#ff6fae'},
@@ -601,7 +601,7 @@ const STORE = [
   {id:'effect-fire',kind:'effect',name:'تأثير ناري',price:110,css:'text-shadow:0 0 6px #ffb300,0 0 14px #ff7a18,0 0 22px #ff3d0088'},
   {id:'set-sky',kind:'set',name:'مجموعة السماء',price:150,featured:true,parts:{frame:'frame-neon',bubble:'bubble-sky',style:'style-neon',effect:'effect-neon'}},
   {id:'set-royal',kind:'set',name:'المجموعة الملكية',price:220,parts:{frame:'frame-gold',bubble:'bubble-night',style:'style-gold',effect:'effect-sparkle'}},
-  {id:'frame-plus',kind:'frame',name:'إطار Ruckus+ الحصري',price:0,plus:true,css:'0 0 0 3px #f5d90a,0 0 0 6px #7c3aed,0 0 18px #f5d90aaa'},
+  {id:'frame-plus',kind:'frame',name:'إطار Ruckus+ الحصري',desc:'الإطار الحصري لأعضاء Ruckus+.',descEn:'The exclusive frame for Ruckus+ members.',price:0,plus:true,css:'0 0 0 3px #f5d90a,0 0 0 6px #7c3aed,0 0 18px #f5d90aaa'},
   {id:'bubble-plus',kind:'bubble',name:'فقاعة Ruckus+ الحصرية',price:0,plus:true,css:'background:linear-gradient(135deg,#7c3aed,#2a1e63);color:#fff;border:1.5px solid #f5d90a;box-shadow:0 0 14px #f5d90a66'},
 ];
 const PLUS_PLAN={price:500,days:30};
@@ -3647,6 +3647,8 @@ function isStoreItemHidden(item){const h=hiddenStoreItemIds(),d=deletedStoreItem
   return !!item&&(h.has(item.id)||d.has(item.id)
     ||(item.kind==='set'&&item.parts&&Object.values(item.parts).some(id=>h.has(id)||d.has(id))));}
 function storeView(me){const ex=exclusiveStoreItemIds();return STORE.map(i=>({...i,price:storeItemPrice(i),
+  ...(i.creator?(()=>{const c=state.users.find(u=>normalizeUsername(u.username)===normalizeUsername(i.creator));
+    return {creatorUser:c?{id:c.id,name:c.name,username:c.username,avatar:c.avatar||'',color:c.color||'#7c5cff'}:null};})():{}),
   plusPrice:storeItemPlusPrice(i),exclusive:ex.has(i.id),
   ...((isStoreItemHidden(i)||(i.trial&&!(me&&me.owned&&me.owned.includes(i.id))))?{hidden:true}:{}),
   ...(deletedStoreItemIds().has(i.id)?{deleted:true}:{})}));}
