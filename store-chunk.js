@@ -72,7 +72,7 @@ body .wheel-mini{
   margin-top:0;
   padding-inline:12px;
   padding-block:0;
-  border-radius:999px;
+  border-radius:8px;
   border:1px solid var(--rks-border);
   background:var(--rks-surface2);
   color:var(--rks-text);
@@ -99,7 +99,7 @@ body .store-balance{
   height:38px;
   padding-inline:7px 11px;
   padding-block:0;
-  border-radius:999px;
+  border-radius:8px;
   border:1px solid color-mix(in srgb,var(--rks-gold) 42%,var(--rks-border));
   background:linear-gradient(135deg,color-mix(in srgb,var(--rks-primary) 26%,var(--rks-surface2)),var(--rks-surface2));
   color:var(--rks-text);
@@ -1061,8 +1061,13 @@ body .plus-sheet .plus-cancel{
    dark ink on the light yellow/green ones). */
 html body .store-cats .store-cat.on,
 html[data-app-theme] body .store-cats .store-cat.on{
-  background:linear-gradient(135deg,var(--rks-primary),color-mix(in srgb,var(--rks-primary) 72%,var(--rks-accent2)));
+  /* Slightly deepened gradient: white ink clears 4.5:1 at both ends in
+     every theme (coral was 4.18 on flat primary, 3.44 at the light end),
+     and dark ink on the light themes stays above 4.6:1. */
+  background:linear-gradient(135deg,color-mix(in srgb,var(--rks-primary) 90%,#000),color-mix(in srgb,color-mix(in srgb,var(--rks-primary) 72%,var(--rks-accent2)) 85%,#000));
   color:var(--rks-on-primary);
+  border-color:color-mix(in srgb,var(--rks-on-primary) 65%,transparent);
+  box-shadow:0 6px 16px -6px color-mix(in srgb,var(--rks-primary) 70%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--rks-on-primary) 45%,transparent);
 }
 html body .store-cats .store-cat.on span{color:inherit}
 html body .store-cats .store-cat.on .sc-dot{background:currentColor;opacity:.95}
@@ -1075,6 +1080,10 @@ body .rks-price-old{opacity:.9}
 body .rks-price-cluster s,body .frame-price s{opacity:.9}
 body .store-card-creator{color:color-mix(in srgb,var(--rks-text) 78%,var(--rks-muted))}
 body .rks-store-foot{opacity:.85}
+/* Card vs preview stage surfaces were ~1.1:1 apart, so moving between
+   items barely showed. Clearer accent-tinted edges separate them. */
+body .store-card,body .store-card.frame-card{border-color:color-mix(in srgb,var(--rks-accent2) 32%,var(--rks-border))}
+body .store-preview,body .frame-preview{border-color:color-mix(in srgb,var(--rks-accent2) 42%,var(--rks-border))}
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce){
