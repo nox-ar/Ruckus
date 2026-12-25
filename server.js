@@ -3866,7 +3866,8 @@ function developerData(me){
     .map(u=>({id:u.id,name:u.name,username:u.username,email:u.email||'',avatar:u.avatar||'',
       color:u.color,accent:u.accent,isMe:u.id===me.id,isTestBot:!!u.isTestBot,
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
-      googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0}));
+      googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0,
+      lastDevice:u.lastDevice||null,signupDevice:u.signupDevice||null}));
   return {contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),wheel:wheelSettingsView(),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
     betaFeedback:(state.betaFeedback||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,500)
@@ -7007,13 +7008,52 @@ function currentUser(req){
   const sess=state.sessions.find(x=>x.tokenHash===tokenHash(m));
   if(!sess)return null;
   if(now()-(+sess.lastUsedAt||+sess.createdAt||0)>=30*864e5)return null;
-  if(now()-(+sess.lastUsedAt||0)>3600e3){sess.lastUsedAt=now();save(300000);}
+  if(now()-(+sess.lastUsedAt||0)>3600e3){sess.lastUsedAt=now();if(!sess.ua){const u=userById(sess.userId);sess.ua=recordDevice(u,req);}save(300000);}
   return userById(sess.userId)||null;
+}
+function deviceLabelFromUa(ua){
+  ua=String(ua||'');
+  if(!ua)return '';
+  let device='',os='';
+  let m;
+  if(/iPhone/i.test(ua)){device='iPhone';m=ua.match(/OS (\d+)[_.](\d+)/);os='iOS'+(m?' '+m[1]+'.'+m[2]:'');}
+  else if(/iPad/i.test(ua)){device='iPad';m=ua.match(/OS (\d+)[_.](\d+)/);os='iPadOS'+(m?' '+m[1]+'.'+m[2]:'');}
+  else if(/Android/i.test(ua)){
+    m=ua.match(/Android ([\d.]+)(?:; ([^;)]+))?/);
+    os='Android'+(m&&m[1]?' '+m[1]:'');
+    let model=m&&m[2]?m[2].replace(/\bBuild\/.*$/,'').trim():'';
+    if(/^(wv|Mobile)$/i.test(model))model='';
+    device=model||(/Mobile/i.test(ua)?'جوال أندرويد':'تابلت أندرويد');
+  }
+  else if(/Windows NT/i.test(ua)){device='كمبيوتر';m=ua.match(/Windows NT ([\d.]+)/);os='Windows'+(m?(m[1]==='10.0'?' 10/11':' '+m[1]):'');}
+  else if(/Macintosh|Mac OS X/i.test(ua)){device='Mac';m=ua.match(/Mac OS X (\d+)[_.](\d+)/);os='macOS'+(m?' '+m[1]+'.'+m[2]:'');}
+  else if(/CrOS/i.test(ua)){device='Chromebook';os='ChromeOS';}
+  else if(/Linux/i.test(ua)){device='كمبيوتر';os='Linux';}
+  else device='جهاز غير معروف';
+  let browser='';
+  if(/EdgA?\//i.test(ua))browser='Edge';
+  else if(/SamsungBrowser/i.test(ua))browser='Samsung Internet';
+  else if(/OPR\/|Opera/i.test(ua))browser='Opera';
+  else if(/CriOS/i.test(ua))browser='Chrome';
+  else if(/FxiOS/i.test(ua))browser='Firefox';
+  else if(/Firefox\//i.test(ua))browser='Firefox';
+  else if(/Chrome\//i.test(ua))browser=/; wv\)/i.test(ua)?'تطبيق أندرويد':'Chrome';
+  else if(/Safari\//i.test(ua))browser='Safari';
+  return [device,os,browser].filter(Boolean).join(' • ');
+}
+function recordDevice(u,req){
+  const ua=String((req&&req.headers&&req.headers['user-agent'])||'').slice(0,200);
+  if(!u||!ua)return ua;
+  const label=deviceLabelFromUa(ua);
+  u.lastDevice={label,at:now()};
+  if(!u.signupDevice)u.signupDevice={label,at:now()};
+  return ua;
 }
 async function startSession(userId,req){
   const u=userById(userId);if(u)u.lastLoginAt=now();
+  const ua=recordDevice(u,req);
   const token=crypto.randomBytes(32).toString('hex');
-  state.sessions.push({tokenHash:tokenHash(token),userId,createdAt:now(),lastUsedAt:now()});
+  state.sessions.push({tokenHash:tokenHash(token),userId,createdAt:now(),lastUsedAt:now(),ua});
   const kept=req?savedSessions(req).filter(x=>x.user.id!==userId):[];
   const cap=kept.some(x=>isDeveloperAccount(x.user))||isDeveloperAccount(u)?MAX_SAVED_ACCOUNTS_DEVELOPER:MAX_SAVED_ACCOUNTS;
   const tokens=[...kept.map(x=>x.token),token].slice(-cap);
