@@ -5542,12 +5542,14 @@ html[data-app-theme] #nav{background:#141b2e}
 .upe-menu{display:flex;flex-direction:column;gap:0;margin:16px -12px 0;background:#eceef5;color:#171a2e}
 .upe-gap{height:14px;background:#eceef5;flex:none}
 .upe-gap.lg{height:26px}
-.upe-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;text-align:start;background:#fff;color:#171a2e;border:0;border-bottom:1px solid #e6e9f4;border-radius:0;padding:10px 16px;font-weight:700;font-size:calc(15.5px*var(--fs,1))}
+.upe-row{direction:ltr;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;background:#fff;color:#171a2e;border:0;border-radius:0;padding:10px 16px;font-weight:700;font-size:calc(15.5px*var(--fs,1));cursor:pointer}
+.upe-row>span:nth-child(2){flex:1;text-align:center}
+.upe-row.no-ic>span:nth-child(1){flex:1;text-align:center}
 .upe-row:active{background:#f4f6fd}
 .upe-row .upe-ic{width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none;background:none}
-.upe-row small{display:block;color:#8a90a3;font-weight:600;font-size:calc(12px*var(--fs,1));margin-top:2px}
+.upe-row .upe-ic svg *,.upe-row-icon svg *{fill:none!important}
+.upe-row small{display:block;color:#8a90a3;font-weight:600;font-size:calc(12px*var(--fs,1));margin-top:2px;text-align:center}
 .upe-row .upe-chev{margin-inline-start:auto;color:#9aa3b8;display:flex;flex:none}
-html[dir="rtl"] .upe-row .upe-chev{transform:scaleX(-1)}
 .upe-sq{width:34px;height:34px;flex:none;border:1.5px solid #c9cede;background:#fff;background-size:cover;background-position:center;margin-inline-start:auto}
 .upe-thumb{width:44px;height:44px;flex:none;border:1.5px solid #c9cede;background:#fff;background-size:cover;background-position:center}
 .upe-bio-head{background:#eceef5;color:#171a2e;font-size:calc(15px*var(--fs,1));font-weight:700;padding:20px 16px 12px}
@@ -8801,7 +8803,7 @@ function drawerDragSet(progress){
   if(bg)bg.style.opacity=String(Math.max(0,Math.min(1,progress)));
   return w;
 }
-function startDrawerDrag(x,y,pointerId){
+function startDrawerDrag(x,y,pointerId){if(document.querySelector('.upe-page'))return false;
   if(!isCommunityLocked()||document.body.classList.contains('studio-open'))return false;
   if(document.querySelector('.wiki-entry-page,.post-page,.chat-screen,.scr-live,.mc-head,.profile2-top,.gp-page'))return false;
   const cached=drawerHtmlCache.get(lockedCommunityId+':'+lang);
@@ -8847,7 +8849,7 @@ function edgeGestureStart(x,y,pointerId,target,fromHandle){
   if(target&&target.closest&&target.closest('#homeBanner'))return false;
   const edgeDist=swipeEdgeDist(x);
   // The small handle is drawer-only; the rest of the edge is back-only.
-  if(fromHandle)return startDrawerDrag(x,y,pointerId);
+  if(fromHandle){if(document.querySelector('.upe-page'))return false;return startDrawerDrag(x,y,pointerId);}
   if(edgeDist>26)return false;
   if(!navCanBack())return false;
   const action=()=>navBack();
@@ -22882,7 +22884,7 @@ const PROFILE_FONTS=[['default','الافتراضي','Default','Predeterminada',
 const profileFontCss=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f);return r&&f!=='default'?`font-family:${r[4]}`:'';};
 const profileFontName=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f)||PROFILE_FONTS[0];return L(r[1],r[2],r[3]);};
 function upeRow(iconName,color,label,sub,onclick,extra=''){
-  return `<button type="button" class="upe-row" onclick="${onclick}"><span class="upe-ic" style="color:${color}">${icon(iconName,32,color)}</span><span>${label}${sub?`<small>${sub}</small>`:''}</span>${extra||`<span class="upe-chev">${icon('chev',20,'#9aa3b8')}</span>`}</button>`;
+  return `<button type="button" class="upe-row${iconName?'':' no-ic'}" onclick="${onclick}">${iconName?`<span class="upe-ic" style="color:${color}">${icon(iconName,32,color)}</span>`:''}<span>${label}${sub?`<small>${sub}</small>`:''}</span>${extra||`<span class="upe-chev">${icon('chev',20,'#9aa3b8')}</span>`}</button>`;
 }
 function upeBgSquare(v){
   const st=v?(v.startsWith('#')?`background:${esc(v)}`:`background-image:url("${esc(v)}")`):'';
@@ -22896,13 +22898,14 @@ function upeMenu(scope,bioHtml=''){
   const accent=/^#[0-9a-f]{6}$/i.test(d.accent||'')?d.accent:'#7c5cff';
   return `<div class="upe-menu">
    ${upeRow('palette','#1597e8',L('الخلفية','Background','Fondo'),L('(اختياري)','(Optional)','(Opcional)'),'upeOpen(\''+scope+'\',\'bg\')',upeBgSquare(bg))}
+   <div class="upe-gap"></div>
    ${upeRow('palette','#8a90a3',L('لون التمييز','Accent Color','Color de acento'),accent.toLowerCase()==='#7c5cff'?L('الافتراضي','Default','Predeterminado'):accent,'upeOpen(\''+scope+'\',\'accent\')',`<span class="upe-sq" style="background:${accent}"></span>`)}
    <div class="upe-gap"></div>
-   ${upeRow('trophy','#f5b301',L('شارات البروفايل','Profile badges','Insignias del perfil'),'','upeOpen(\''+scope+'\',\'badges\')')}
+   ${upeRow(null,'',L('شارات البروفايل','Profile badges','Insignias del perfil'),'','upeOpen(\''+scope+'\',\'badges\')')}
    <div class="upe-gap"></div>
-   ${upeRow('bookmark','#22c55e',L('بروفايلات محفوظة','Saved profiles','Perfiles guardados'),'','upeOpen(\''+scope+'\',\'saved\')')}
-   <div class="upe-gap"></div>
-   <button type="button" class="upe-row" onclick="upeOpen('${scope}','gallery')"><span class="upe-ic" style="color:#1597e8">${icon('camera',32,'#1597e8')}</span>${thumb}<span style="margin-inline-start:auto">${L('المعرض','Gallery','Galería')} (${gal.length})</span><span class="upe-chev" style="margin-inline-start:0">${icon('chev',20,'#9aa3b8')}</span></button>
+   ${upeRow(null,'',L('بروفايلات محفوظة','Saved profiles','Perfiles guardados'),'','upeOpen(\''+scope+'\',\'saved\')')}
+   <div class="upe-gap lg"></div>
+   <button type="button" class="upe-row" onclick="upeOpen('${scope}','gallery')"><span class="upe-ic" style="color:#1597e8">${icon('camera',32,'#1597e8')}</span>${thumb}<span style="flex:1;text-align:end">${L('المعرض','Gallery','Galería')} (${gal.length})</span><span class="upe-chev" style="margin-inline-start:0">${icon('chev',20,'#9aa3b8')}</span></button>
    <div class="upe-gap lg"></div>
    <div class="upe-bio-head">${L('النبذة','Bio','Bio')}</div>
    <div class="upe-bio-box">${bioHtml}</div>
@@ -23883,7 +23886,6 @@ function peSyncFromInputs(){
   for(const[id,key]of Object.entries(map)){const v=get(id);if(v!==undefined)d[key]=v;}
   const nt=get('pe-noteText');if(nt!==undefined)d.note.text=nt;
   const nc=get('pe-noteColor');if(nc!==undefined)d.note.color=nc;
-  const tint=$('#pe-tint');if(tint)d.tint=tint.checked;
   const dc=$('#pe-donationCoin');if(dc)d.donationCoinVisible=dc.checked;const ic=$('#pe-inviteCount');if(ic)d.inviteCountVisible=ic.checked;
   const rb=$('#pe-roleBadge');if(rb)d.roleBadgeVisible=rb.checked;
 }
@@ -23909,7 +23911,7 @@ function peBindInputs(){
       const dirty=$('#pe-dirty');if(dirty)dirty.textContent=peDirty()?'● تغييرات غير محفوظة':'لا تغييرات';
       document.querySelectorAll('.pe-err').forEach(x=>x.textContent='');peShowErrors();};
   }
-  for(const id of['pe-accent','pe-noteColor','pe-tint','pe-donationCoin','pe-inviteCount','pe-roleBadge']){
+  for(const id of['pe-accent','pe-noteColor','pe-donationCoin','pe-inviteCount','pe-roleBadge']){
     const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{peSyncFromInputs();const pv=$('#pe-preview');if(pv)pv.innerHTML=pePreview();
       const dirty=$('#pe-dirty');if(dirty)dirty.textContent=peDirty()?'● تغييرات غير محفوظة':'لا تغييرات';};
   }
