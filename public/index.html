@@ -3664,7 +3664,7 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .bio-tap:hover,.bio-tap:focus-visible{color:#c9c4ff;text-decoration:underline}
 .profile2-bio .bio-tap{color:#888;padding-inline:0}
 .gpe-username{display:flex;align-items:center;gap:0;direction:ltr}
-.gpe-username span{background:#ffffff14;border:1px solid #ffffff2b;border-inline-end:0;border-radius:8px 0 0 12px;padding:12px 4px 12px 12px;font-weight:800;color:#c9c4e8}
+.gpe-username span{background:#eceef5;border:1px solid #d8dce8;border-inline-end:0;border-radius:8px 0 0 12px;padding:12px 4px 12px 12px;font-weight:800;color:#555a6e}
 .gpe-username input{border-radius:0 12px 12px 0!important;margin:0!important;text-align:left}
 .gpe-user-status{font-size:calc(12px*var(--fs,1));margin-top:5px;min-height:17px}
 .gpe-user-status.ok{color:#4ade80}.gpe-user-status.bad{color:#ff8a8a}
@@ -22867,6 +22867,7 @@ function globalProfileSettings(){
   openSheet(`<h3>${L('إعدادات الحساب','Account settings','Ajustes de la cuenta')}</h3>
    ${appLanguageRowHtml()}
    ${themeRowHtml()}
+   <button class="sheet-item" onclick="openBlockedList()">${L('المحظورون','Blocked','Bloqueados')}</button>
    <button class="sheet-item" onclick="closeSheet();toggleVisibility('global',null,me.id)">${me.visibility==='invisible'?L('غير مرئي — اضغط لتصير مرئيًا','Invisible — tap to become Visible'):L('مرئي — اضغط لتصير غير مرئي','Visible — tap to become Invisible')}</button>
    <button class="sheet-item" style="color:#ff8a8a" onclick="closeSheet();doLogout()">${t('logout')}</button>
    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
@@ -22913,7 +22914,7 @@ async function openGlobalProfile(uid,opts={}){
     <div class="gp-card">
       <div class="gp-cover" style="${coverStyle}">${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
-        <div class="gp-avatar"${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</div>
+        <div class="gp-avatar">${(gp.note&&gp.note.text)||isMe?noteBubble(gp.note||{text:'',color:'#ffffff'},isMe?"openGlobalProfileEditor('note')":''):''}<span${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</span></div>
         <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(gp.font)}">${esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
@@ -22986,8 +22987,6 @@ function upeMenu(scope,bioHtml=''){
    ${upeRow('book','#8b5cf6',L('الخط','Font','Fuente'),profileFontName(d.font||'default'),'upeOpen(\''+scope+'\',\'font\')')}
    <div class="upe-gap"></div>
    ${upeRow('scroll','#e5484d',L('الألقاب','Titles','Títulos'),'','upeOpen(\''+scope+'\',\'titles\')')}
-   <div class="upe-gap"></div>
-   ${upeRow('settings','#64748b',L('خيارات متقدمة','Advanced options','Opciones avanzadas'),'','upeOpen(\''+scope+'\',\'advanced\')')}
   </div>`;
 }
 function upeState(scope){return scope==='global'?gpe:pe;}
@@ -23136,8 +23135,7 @@ function upeOpen(scope,section){
      ${peField(L('اللقب','Title','Título'),`<input id="upe-title" maxlength="60" value="${esc(d.title)}" oninput="upeState('${scope}').draft.title=this.value">`,'','upe-title')}
      ${isC?`<p class="muted">${L('الألقاب الملونة حتى 20 يضبطها إشراف المجتمع','Colored titles (up to 20) are set by community moderation','Los títulos de colores (hasta 20) los pone la moderación')}</p>`:''}</div>
      <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
-  }else if(section==='advanced'){
-    html=`<h3>${L('خيارات متقدمة','Advanced options','Opciones avanzadas')}</h3><div class="upe-card pad">`+(isC?upeAdvancedCommunity():upeAdvancedGlobal())+`</div>`;
+  }else if(section==='note'){html=upeNoteSheet(scope);
   }
   openSheet(html,'upe-sheet');
 }
@@ -23148,33 +23146,27 @@ async function upeSetBg(scope,input){
 }
 function upeSetBgColor(scope){const v=$('#upe-bgcolor').value;const d=upeState(scope).draft;if(scope==='global')d.cover=v;else d.bg=v;closeSheet();upeRender(scope);}
 function upeClearBg(scope){const d=upeState(scope).draft;if(scope==='global')d.cover='';else d.bg='';closeSheet();upeRender(scope);}
-function upeAdvancedGlobal(){
-  const d=gpe.draft;
-  return `${peField(L('اسم المستخدم الأساسي','Main username','Nombre de usuario'),`<div class="gpe-username"><span>@</span><input id="gpe-username" dir="ltr" maxlength="24" value="${esc(String(d.username||'').replace(/^@/,''))}" oninput="gpeSync();gpeCheckUsername()"></div>`,'','gpe-username')}
-   <div id="gpe-username-status" class="gpe-user-status ${esc(gpe.usernameState||'')}">${esc(gpe.usernameStatus||'')}</div>
-   ${peField(L('اللقب','Title','Título'),`<input id="gpe-title" maxlength="60" value="${esc(d.title)}" oninput="gpeSync()">`,'','gpe-title')}
-   <label class="pe-label">${L('أغنية البروفايل','Profile song','Canción del perfil')}</label>
-   <button type="button" class="btn" style="width:100%;justify-content:center" onclick="gpeSync();openProfileSong(null,true)">${icon('music',18)} ${d.music?esc(d.music)+' — '+L('استبدال','Replace','Reemplazar'):L('اختيار أغنية','Choose a song','Elegir canción')}</button>
-   ${peField(L('النوت','Note','Nota'),`<input id="upe-note" maxlength="60" value="${esc(d.note.text||'')}" oninput="gpe.draft.note.text=this.value">`,'','upe-note')}
-   <div class="row"><span class="grow"><b>${L('لون النوت','Note color','Color de la nota')}</b></span><input type="color" value="${esc(d.note.color||'#ffffff')}" style="width:52px;height:38px;padding:2px;margin:0" oninput="gpe.draft.note.color=this.value"></div>
-   <div class="upe-sheet-row"><span class="grow"><b>${L('حالة الظهور','Visibility','Visibilidad')}</b><br><span class="muted">${me.visibility==='invisible'?L('غير مرئي','Invisible','Invisible'):L('مرئي','Visible','Visible')}</span></span>
-    <button class="btn" onclick="closeSheet();toggleVisibility('global',null,me.id)">${L('تبديل','Toggle','Cambiar')}</button></div>
-   <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="gpeSync();closeSheet();renderGlobalProfileEditor()">${L('حفظ','Save','Guardar')}</button>`;
-}
-function upeAdvancedCommunity(){
-  const d=pe.draft;
-  return `${peField(L('اللقب داخل المجتمع','Title in community','Título en la comunidad'),`<input id="pe-title" maxlength="60" value="${esc(d.title)}" oninput="peSyncFromInputs()">`,'','pe-title')}
-   <label class="pe-label">${L('أغنية البروفايل','Profile song','Canción del perfil')}</label>
-   <button type="button" class="btn" style="width:100%;justify-content:center" onclick="peSyncFromInputs();openProfileSong(pe.cid,true)">${icon('music',18)} ${d.music?esc(d.music)+' — '+L('استبدال','Replace','Reemplazar'):L('اختيار أغنية','Choose a song','Elegir canción')}</button>
-   ${peField(L('نص النوت','Note text','Texto de la nota'),`<input id="pe-noteText" maxlength="60" value="${esc(d.note.text||'')}" oninput="peSyncFromInputs()">`,'','pe-noteText')}
+function upeNoteSheet(scope){
+  const d=upeState(scope).draft;
+  return `<h3>${L('النوت','Note','Nota')}</h3><div class="upe-card pad">
+   ${peField(L('نص النوت','Note text','Texto de la nota'),`<input id="upe-noteText" maxlength="60" value="${esc(d.note.text||'')}" oninput="upeState('${scope}').draft.note.text=this.value">`,'','upe-noteText')}
    <label class="pe-label">${L('لون النوت','Note color','Color de la nota')}</label>
-   <div class="row" style="flex-wrap:wrap;gap:8px">${['#ffffff','#fde68a','#fbcfe8','#bbf7d0','#bfdbfe','#ddd6fe','#fecaca','#111827'].map(cl=>`<button type="button" aria-label="${cl}" onclick="pe.draft.note.color='${cl}';upeOpen('community','advanced')" style="width:34px;height:34px;border-radius:50%;background:${cl};border:${d.note.color===cl?'3px solid #2ea6ff':'2px solid #ffffff55'}"></button>`).join('')}
-    <input type="color" id="pe-noteColor" value="${esc(d.note.color||'#ffffff')}" style="width:48px;height:38px;padding:2px;margin:0" oninput="peSyncFromInputs()"></div>
-   <div class="upe-sheet-row"><span class="grow"><b>${L('إشعارات المجتمع','Community notifications','Notificaciones')}</b><br><span class="muted">${d.notifyMuted?L('مكتومة','Muted','Silenciadas'):L('مفعّلة','On','Activadas')}</span></span>
-    <button class="btn ${d.notifyMuted?'green':''}" onclick="peToggleNotify().then(()=>upeOpen('community','advanced'))">${d.notifyMuted?L('تفعيل','Enable','Activar'):L('كتم','Mute','Silenciar')}</button></div>
-   <label class="pe-label">${L('المحظورون','Blocked','Bloqueados')}</label>
-   ${pe.privacy.blocked.length?pe.privacy.blocked.map(u=>`<div class="mrow">${avatar(u,36)}<span class="grow">${esc(u.name)}<br><span class="muted">${esc(u.username)}</span></span><button class="btn green" onclick="peUnblock(${u.id}).then(()=>upeOpen('community','advanced'))">${L('إلغاء الحظر','Unblock','Desbloquear')}</button></div>`).join(''):`<p class="muted">${L('ما حظرت أحدًا','You have not blocked anyone','No has bloqueado a nadie')}</p>`}
-   <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="peSyncFromInputs();closeSheet();renderProfileEditor()">${L('حفظ','Save','Guardar')}</button>`;
+   <div class="row" style="flex-wrap:wrap;gap:8px">${['#ffffff','#fde68a','#fbcfe8','#bbf7d0','#bfdbfe','#ddd6fe','#fecaca','#111827'].map(cl=>`<button type="button" aria-label="${cl}" onclick="upeState('${scope}').draft.note.color='${cl}';upeOpen('${scope}','note')" style="width:34px;height:34px;border-radius:50%;background:${cl};border:${d.note.color===cl?'3px solid #2ea6ff':'2px solid #00000022'}"></button>`).join('')}
+    <input type="color" value="${esc(d.note.color||'#ffffff')}" style="width:48px;height:38px;padding:2px;margin:0" oninput="upeState('${scope}').draft.note.color=this.value"></div>
+   <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button></div>`;
+}
+async function openBlockedList(){
+  let blocked=[];
+  try{blocked=(await api('/api/profile/privacy')).blocked||[];}catch(e){toast(e.message);return;}
+  openSheet(`<h3>${L('المحظورون','Blocked','Bloqueados')}</h3>
+   ${blocked.length?blocked.map(u=>`<div class="mrow">${avatar(u,36)}<span class="grow">${esc(u.name)}<br><span class="muted">${esc(u.username)}</span></span><button class="btn green" onclick="unblockFromList(${u.id})">${L('إلغاء الحظر','Unblock','Desbloquear')}</button></div>`).join(''):`<p class="muted">${L('ما حظرت أحدًا','You have not blocked anyone','No has bloqueado a nadie')}</p>`}
+   <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
+}
+async function unblockFromList(uid){
+  try{await post(`/api/users/${uid}/block`,{blocked:false});
+    if(typeof globalProfileBlocked!=='undefined')globalProfileBlocked[uid]=false;
+    toast(L('تم إلغاء الحظر','User unblocked','Usuario desbloqueado'));openBlockedList();}
+  catch(e){toast(e.message);}
 }
 function profileBioImagesHtml(arr){
   return arr&&arr.length?`<div class="upe-bio-imgs">${arr.map(g=>`<img src="${esc(g)}" alt="" loading="lazy">`).join('')}</div>`:'';
@@ -23195,6 +23187,7 @@ async function openGlobalProfileEditor(focusId=''){
     cover:gp.cover||'',music:(gp.profileSong&&gp.profileSong.title)||gp.music||'',donationCoinVisible:gp.donationCoinVisible!==false,inviteCountVisible:gp.inviteCountVisible!==false,plusLogoVisible:me.plusLogoVisible!==false,font:gp.font||'default',bioImages:[...(gp.bioImages||[])],gallery:[...(gp.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(gp.savedProfiles||[])),tint:false,note:{...(gp.note||{text:'',color:'#ffffff'})},badges:[],roleBadgeVisible:true},
     saving:false,usernameStatus:'',usernameState:''};
   renderGlobalProfileEditor();
+  if(focusId==='note'){upeOpen('global','note');return;}
   if(focusId){const el=document.getElementById(focusId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus({preventScroll:true}),350);}}
 }
 let gpeUsernameTimer=null;
@@ -23245,12 +23238,14 @@ function renderGlobalProfileEditor(){
       <button class="icon-btn" aria-label="${L('رجوع','Back','Volver')}" onclick="gpeCancel()">›</button></div>
     <div class="upe-cover" style="${coverStyle}"></div>
     <div class="upe-top">
-      <button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" onclick="gpeChooseAvatar()">${avatar(u,92,'',{noDot:true})}</button>
+      <span style="position:relative;display:inline-block">${noteBubble(d.note,"upeOpen('global','note')")}<button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" onclick="gpeChooseAvatar()">${avatar(u,92,'',{noDot:true})}</button></span>
       <div class="gp-name" style="${profileFontCss(d.font)}"><span style="color:${esc(displayNameColorValue(d.accent))}">${esc(d.name)}</span>${nameBadge({...me,role:null,coordinators:[],coordinator:'',supportTeam:false,plusLogoVisible:d.plusLogoVisible!==false,frame:d.frame==='none'?'':d.frame,frameLocal:d.frame},null,true)}</div>
       <div class="gp-username" dir="ltr" id="gpe-username-preview">@${esc(String(d.username||'').replace(/^@/,''))}</div>
       <button type="button" class="upe-frame-btn" onclick="upeOpen('global','frame')">${L('اختيار الإطار','Choose frame','Elegir marco')}</button>
     </div>
     ${peField(L('الاسم','Name','Nombre'),`<input id="gpe-name" maxlength="40" value="${esc(d.name)}" style="${profileFontCss(d.font)}">`,'','gpe-name')}
+    ${peField(L('اسم المستخدم الأساسي','Main username','Nombre de usuario'),`<div class="gpe-username"><span>@</span><input id="gpe-username" dir="ltr" maxlength="24" value="${esc(String(d.username||'').replace(/^@/,''))}" oninput="gpeSync();gpeCheckUsername();const pv=document.getElementById('gpe-username-preview');if(pv)pv.textContent='@'+this.value.replace(/^@+/,'')"></div>`,'','gpe-username')}
+    <div id="gpe-username-status" class="gpe-user-status ${esc(gpe.usernameState||'')}">${esc(gpe.usernameStatus||'')}</div>
     <div class="pe-note">${icon('home',18)} ${L('بروفايلك العالمي المستقل — ما يغيّر بروفايلك داخل أي مجتمع.','Your independent global profile — it does not change any community profile.','Tu perfil global independiente.')}</div>
     ${upeMenu('global',`<textarea id="gpe-bio" rows="4" maxlength="500" style="${profileFontCss(d.font)}" placeholder="${L('عرّف بنفسك هنا…','Introduce yourself here…','Preséntate aquí…')}">${esc(d.bio)}</textarea><div class="upe-bio-count" id="gpe-bio-count">${(d.bio||'').length}/500</div>`)}
   </div>`;
@@ -23889,6 +23884,7 @@ async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
   pe={scope:'community',cid,community,member,badgeOptions,privacy,tab:tabName,draft,
     initial:JSON.parse(JSON.stringify(draft)),saving:false,errors:{}};
   renderProfileEditor();
+  if(tabName==='note'){upeOpen('community','note');return;}
   if(focusId){const el=document.getElementById(focusId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus({preventScroll:true}),350);}}
 }
 function pePreviewUser(){
@@ -23938,7 +23934,7 @@ function renderProfileEditor(){
       <button class="icon-btn" aria-label="${L('رجوع','Back','Volver')}" onclick="peCancel()">›</button></div>
     <div class="upe-cover" style="${coverStyle}"></div>
     <div class="upe-top">
-      <div style="position:relative;display:inline-block">${noteBubble(d.note,'')}<button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" onclick="peChooseAvatar()">${avatar(u,92,'',{noDot:true})}</button></div>
+      <div style="position:relative;display:inline-block">${noteBubble(d.note,"upeOpen('community','note')")}<button type="button" class="pe-avatar-btn" title="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" aria-label="${L('تغيير صورة البروفايل','Change profile picture','Cambiar foto')}" onclick="peChooseAvatar()">${avatar(u,92,'',{noDot:true})}</button></div>
       <div class="gp-name" style="${profileFontCss(d.font)}">${nameHtml(u,null,pe.member.role)}</div>
       <div class="gp-username" dir="ltr">${esc(me.username)}</div>
       <button type="button" class="upe-frame-btn" onclick="upeOpen('community','frame')">${L('اختيار الإطار','Choose frame','Elegir marco')}</button>
