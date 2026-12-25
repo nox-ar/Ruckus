@@ -2181,7 +2181,22 @@ storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); 
    stalled every other request. Writes now batch within ~900ms (max ~4s
    delay), and heartbeat-only saves pass a 60s minimum gap — presence and
    minutes live in memory meanwhile, and SIGTERM still flushes. */
-let saveDirtySince=0,lastSaveAt=0,lastPersistedHash='',persisting=false,persistAgain=false,saveRetryCount=0;
+let saveDirtySince=0,lastSaveAt=0,lastPersistedHash='',persisting=false,persistAgain=false,saveRetryCount=0,saveDeadline=0;
+/* Neon transfer guard (2026-12-25, 82% of 5GB): the whole state is one
+   JSONB row, so every write ships the entire document. Presence stamps
+   (touch() on every API request, heartbeat every 15s) changed the hash
+   constantly and defeated the unchanged-hash skip below — a private
+   group poll alone rewrote the full state every ~2.5s. The persisted
+   copy therefore rounds volatile presence stamps to 5 minutes (the
+   in-memory values stay exact; after a restart lastSeen is at most
+   5 minutes stale, inside the 10-minute online grace), so
+   presence-only churn produces an identical document and no DB write. */
+const neonStats={stateBytes:0,writes:0,writeBytes:0,skipped:0,imgDbReads:0,imgDbBytes:0,imgR2Reads:0};
+const VOLATILE_STAMPS=new Set(['lastSeen','presenceCommunityAt','lastHeartbeatAt']);
+function stateJsonForPersist(){
+  return JSON.stringify(state,(k,v)=>
+    (typeof v==='number'&&VOLATILE_STAMPS.has(k))?Math.floor(v/300000)*300000:v);
+}
 async function persistState(){
   if(persisting){persistAgain=true;return;}
   persisting=true;
@@ -2190,9 +2205,9 @@ async function persistState(){
       persistAgain=false;
       extractStateImages(); extractScreenMedia();
       await persistImages(); await persistScreenMedia(); // media first: state refs must never dangle
-      const json=JSON.stringify(state);
+      const json=stateJsonForPersist(); neonStats.stateBytes=Buffer.byteLength(json);
       const hash=crypto.createHash('sha256').update(json).digest('hex');
-      if(hash===lastPersistedHash)continue; // heartbeat-only: nothing changed
+      if(hash===lastPersistedHash){neonStats.skipped++;continue;} // presence-only churn: nothing durable changed
       if(pool){
         if(stateSuperseded){const e=new Error('state superseded by a newer instance');e.code='STATE_SUPERSEDED';throw e;}
         const wr=await pool.query('UPDATE app_state SET data=$1, rev=rev+1 WHERE id=1 AND rev=$2 RETURNING rev',[json,stateRev]);
@@ -2202,22 +2217,29 @@ async function persistState(){
           const e=new Error('state superseded by a newer instance');e.code='STATE_SUPERSEDED';throw e;
         }
         stateRev=+wr.rows[0].rev||stateRev+1;
+        neonStats.writes++;neonStats.writeBytes+=neonStats.stateBytes;
       }
       else await fs.promises.writeFile(DATA_FILE,json);
       lastPersistedHash=hash; scheduleAlgoliaSync();
     }while(persistAgain);
   }finally{ persisting=false; }
 }
-function save(minGapMs=0,maxDelayMs=4000){
+function save(minGapMs=0,maxDelayMs=8000){
   const t=Date.now();
   if(!saveDirtySince)saveDirtySince=t;
-  const wait=Math.max(900-(t-saveDirtySince),minGapMs-(t-lastSaveAt),0);
-  // A heartbeat save asking for a 60s gap must not be capped by the
-  // default 4s max delay (that rewrote the whole state every ~4s).
+  const wait=Math.max(2500-(t-saveDirtySince),minGapMs-(t-lastSaveAt),0);
+  // A heartbeat save asking for a long gap must not be capped by the
+  // default max delay (that rewrote the whole state every few seconds),
+  // and it must never POSTPONE an already-scheduled urgent save: the
+  // earliest deadline always wins.
   const cap=Math.max(maxDelayMs,minGapMs);
   const delay=Math.min(wait,Math.max(0,cap-(t-saveDirtySince)));
+  const deadline=t+delay;
+  if(saveTimer&&saveDeadline&&saveDeadline<=deadline)return;
+  saveDeadline=deadline;
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async()=>{
+    saveTimer=null;saveDeadline=0;
     saveDirtySince=0;lastSaveAt=Date.now();
     try{ await persistState(); }
     catch(e){ console.error('save failed:',e.message);
@@ -2225,7 +2247,7 @@ function save(minGapMs=0,maxDelayMs=4000){
       // the next unrelated mutation (a restart would lose the change).
       saveRetryCount=(saveRetryCount||0)+1;
       if(saveRetryCount<=5){ if(!saveDirtySince)saveDirtySince=Date.now();
-        clearTimeout(saveTimer);saveTimer=setTimeout(()=>save(0),Math.min(30000,2000*saveRetryCount)); }
+        clearTimeout(saveTimer);saveDeadline=Date.now()+Math.min(30000,2000*saveRetryCount);saveTimer=setTimeout(()=>{saveTimer=null;saveDeadline=0;save(0);},Math.min(30000,2000*saveRetryCount)); }
     }
     if(!saveDirtySince)saveRetryCount=0;
   },delay);
@@ -2237,7 +2259,7 @@ function save(minGapMs=0,maxDelayMs=4000){
    the client was already told it succeeded. */
 async function persistNow(){
   if(!storeReady)return; // never flush the empty boot state over the DB
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer);saveTimer=null;saveDeadline=0;
   saveDirtySince=0;lastSaveAt=Date.now();
   for(let i=0;i<200;i++){
     await persistState();
@@ -2607,10 +2629,13 @@ async function runDailyBackup(){
   if(state.grants.lastB2BackupDay===day)return;
   backupRunning=true;
   try{
-    const st=await pool.query('SELECT data FROM app_state WHERE id=1');
+    // app_state comes from memory: re-reading the whole JSONB row from
+    // Neon every day was pure transfer. Images/screen media still read
+    // in full (they are evicted from memory); an incremental backup is
+    // the next step if those tables grow.
     const imgs=await pool.query('SELECT hash,mime,data FROM app_images');
     const scr=await pool.query('SELECT hash,mime,data,owner_id,created_at FROM app_screen_media');
-    const payload=JSON.stringify({exportedAt:new Date().toISOString(),app_state:st.rows[0]?st.rows[0].data:null,app_images:imgs.rows,app_screen_media:scr.rows});
+    const payload=JSON.stringify({exportedAt:new Date().toISOString(),app_state:state,app_images:imgs.rows,app_screen_media:scr.rows});
     const gz=zlib.gzipSync(Buffer.from(payload),{level:9});
     const key=crypto.scryptSync(B2_APP_KEY,'ruckus-backup-v1',32);
     const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv);
@@ -6549,10 +6574,16 @@ async function persistImages(){
 async function loadImage(hash){
   let entry=imgRegistry.get(hash);
   if(entry)return entry;
+  // R2 mirror first: an evicted image re-read from Neon ships its full
+  // base64 (+33%) over the metered link; R2 is unmetered. Older images
+  // may not be mirrored yet — those fall through to the DB as before.
   if(pool){
+    const fromR2=await r2Get(hash);
+    if(fromR2){neonStats.imgR2Reads++;knownImgHashes.add(hash);imgRegistry.set(hash,fromR2);evictPersistedImages();return fromR2;}
     try{
       const r=await pool.query('SELECT mime,data FROM app_images WHERE hash=$1',[hash]);
       if(r.rows.length){
+        neonStats.imgDbReads++;neonStats.imgDbBytes+=String(r.rows[0].data||'').length;
         entry={mime:r.rows[0].mime,buf:Buffer.from(r.rows[0].data,'base64'),persisted:true};
         knownImgHashes.add(hash);
         imgRegistry.set(hash,entry);
@@ -6571,8 +6602,6 @@ async function loadImage(hash){
       }
     }catch(e){}
   }
-  const fromR2=await r2Get(hash);
-  if(fromR2){knownImgHashes.add(hash);imgRegistry.set(hash,fromR2);evictPersistedImages();return fromR2;}
   return null;
 }
 async function r2Get(hash){
@@ -6836,7 +6865,7 @@ function currentUser(req){
   const sess=state.sessions.find(x=>x.tokenHash===tokenHash(m));
   if(!sess)return null;
   if(now()-(+sess.lastUsedAt||+sess.createdAt||0)>=30*864e5)return null;
-  if(now()-(+sess.lastUsedAt||0)>3600e3){sess.lastUsedAt=now();save(60000);}
+  if(now()-(+sess.lastUsedAt||0)>3600e3){sess.lastUsedAt=now();save(300000);}
   return userById(sess.userId)||null;
 }
 async function startSession(userId,req){
@@ -7421,7 +7450,7 @@ async function api(req,res,url){
   }
   if(route==='health'){
     if(!storeReady) return send(res,503,{ok:false,starting:true,stage:storeBootStage,attempts:storeBootAttempts,bootMs:Date.now()-storeBootAt,error:storeLastError||null,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null},{'Cache-Control':'no-store'});
-    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled()},{'Cache-Control':'no-store'});
+    return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,neon:neonStats,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled()},{'Cache-Control':'no-store'});
   }
   if(route==='pixabay'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
@@ -8576,7 +8605,7 @@ async function redisCmd(cmd){
       const saved=savedSessions(req);
       const t=now();let touched=false;
       for(const x of saved)if(t-(+x.sess.lastUsedAt||0)>3600e3){x.sess.lastUsedAt=t;touched=true;}
-      if(touched)save(60000);
+      if(touched)save(300000);
       const active=cookieValue(req,'sid');
       const tokens=saved.map(x=>x.token);
       if(tokens.includes(active))headers=sessionCookies(tokens,active,req);
@@ -8608,7 +8637,7 @@ async function redisCmd(cmd){
       minutesAll:validCid?((me.activityTotals||{})[validCid]||0):((me.activityTotals||{}).total||0),
       totalMinutes24:minutesIn(me,864e5,null),peakParties:peakPendingView(me)});
     if(sessionId&&me.heartbeatSession&&me.heartbeatSession!==sessionId&&t-(me.lastHeartbeatAt||0)<40000){
-      save(60000);return send(res,200,{...minutesPayload(0),owned:false});
+      save(300000);return send(res,200,{...minutesPayload(0),owned:false});
     }
     const prevCid=me.heartbeatCommunityId&&activeMember(me.id,me.heartbeatCommunityId)?me.heartbeatCommunityId:null;
     // Presence follows the community this tab is inside right now
@@ -8651,7 +8680,7 @@ async function redisCmd(cmd){
     }
     me.lastHeartbeatAt=t;
     if(sessionId)me.heartbeatSession=sessionId;
-    save(60000);return send(res,200,{...minutesPayload(credited),owned:true});
+    save(300000);return send(res,200,{...minutesPayload(credited),owned:true});
   }
   if(route==='chat-presence'&&method==='POST'){
     if(needAuth())return;
@@ -8753,9 +8782,11 @@ async function redisCmd(cmd){
   if(route==='notifications/read'&&method==='POST'){ if(needAuth())return;
     const scope=['official','global','community'].includes(body.scope)?body.scope:(body.communityId?'community':null);
     const cid=scope==='community'?+body.communityId||null:null;
-    if(scope)state.notifications.forEach(n=>{if(notifInScope(n,me,scope,cid))n.read=true;});
-    else state.notifications.forEach(n=>{if(n.toId===me.id&&notificationSection(n,me)===userSection(me))n.read=true;});
-    save(); return send(res,200,{ok:true,scope,communityId:cid,counts:notifCountsFor(me)}); }
+    let readChanged=false;
+    if(scope)state.notifications.forEach(n=>{if(!n.read&&notifInScope(n,me,scope,cid)){n.read=true;readChanged=true;}});
+    else state.notifications.forEach(n=>{if(!n.read&&n.toId===me.id&&notificationSection(n,me)===userSection(me)){n.read=true;readChanged=true;}});
+    if(readChanged)save(20000,20000);
+    return send(res,200,{ok:true,scope,communityId:cid,counts:notifCountsFor(me)}); }
   if(route==='notifications/clear'&&method==='POST'){ if(needAuth())return;
     const scope=['official','global','community'].includes(body.scope)?body.scope:(body.communityId?'community':null);
     const cid=scope==='community'?+body.communityId||null:null;
@@ -11686,7 +11717,8 @@ async function redisCmd(cmd){
       const wantRead=url.searchParams.get('read')!=='0'
         &&!url.searchParams.get('before')&&!url.searchParams.get('around');
       if(me&&isRoomJoined(me.id,room)&&wantRead&&!url.searchParams.get('after')){const pref=roomPref(me.id,room.id,true);
-        pref.lastReadId=Math.max(pref.lastReadId||0,page.latestId||0);save();}
+        const nr=Math.max(pref.lastReadId||0,page.latestId||0);
+        if(nr!==(pref.lastReadId||0)){pref.lastReadId=nr;save(20000,20000);}}
       const meta={hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,
         latestId:page.latestId,totalLatestId:page.totalLatestId,firstUnreadId:firstUnread,
         typing:typingUsers('room:'+room.id,me&&me.id,room.communityId),rxNow:now()};
@@ -11751,7 +11783,8 @@ async function redisCmd(cmd){
       const msgs=visibleRoomMessages(room,me.id);
       const maxVisible=msgs.reduce((mx,m)=>Math.max(mx,m.id),0);
       const upto=Math.min(+body.lastId||maxVisible,maxVisible);
-      pref.lastReadId=Math.max(pref.lastReadId||0,upto);save();
+      const nr=Math.max(pref.lastReadId||0,upto);
+      if(nr!==(pref.lastReadId||0)){pref.lastReadId=nr;save(20000,20000);}
       return send(res,200,{ok:true,unread:msgs.filter(m=>m.authorId!==me.id&&m.id>pref.lastReadId).length});
     }
     if(sub==='leave'&&method==='POST'){
@@ -12462,7 +12495,8 @@ async function redisCmd(cmd){
       const alive=(g.messages||[]).filter(m=>!m.deleted&&!m.hidden&&!hasBlocked(me.id,m.authorId)&&m.id>(mem.clearedBeforeId||0));
       const page=pageMessages(alive,url);
       const read=url.searchParams.get('read')!=='0';
-      if(read&&pgActive(g,me.id)){mem.lastReadId=Math.max(mem.lastReadId||0,page.totalLatestId||0);save();}
+      if(read&&pgActive(g,me.id)){const nr=Math.max(mem.lastReadId||0,page.totalLatestId||0);
+        if(nr!==(mem.lastReadId||0)){mem.lastReadId=nr;save(20000,20000);}}
       return send(res,200,{group:pgView(g,me.id),
         myPrefs:{notify:mem.notify,pinned:!!mem.pinned,bubble:mem.bubble||'',bubbleColor:mem.bubbleColor||'',background:mem.background||''},
         mentionMembers:[...(aiBotUser()?[publicUser(aiBotUser(),me.id)]:[]),...g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==me.id&&!eitherBlocked(me.id,m.userId)).map(m=>publicUser(userById(m.userId),me.id)).filter(Boolean)],
@@ -12642,8 +12676,9 @@ async function redisCmd(cmd){
       return send(res,200,{ok:true,typing:typingUsers(dmKey,me.id)});
     }
     if(dm[3]==='read'&&method==='POST'){
-      const upto=+body.lastId||0;
-      conv.messages.forEach(m=>{if(m.authorId!==me.id&&(!upto||m.id<=upto))m.read=true;});save();
+      const upto=+body.lastId||0;let readChanged=false;
+      conv.messages.forEach(m=>{if(m.authorId!==me.id&&!m.read&&(!upto||m.id<=upto)){m.read=true;readChanged=true;}});
+      if(readChanged)save(20000,20000);
       return send(res,200,{ok:true,unread:conv.messages.filter(m=>m.authorId!==me.id&&!m.read).length});
     }
     if(dm[3]==='settings'&&method==='POST'){
@@ -12738,7 +12773,9 @@ async function redisCmd(cmd){
       const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
       const wantRead=url.searchParams.get('read')!=='0'
         &&!url.searchParams.get('before')&&!url.searchParams.get('around');
-      if(wantRead&&!url.searchParams.get('after')){const upto=page.latestId||0;conv.messages.forEach(m=>{if(m.authorId!==me.id&&m.id<=upto)m.read=true;});save();}
+      if(wantRead&&!url.searchParams.get('after')){const upto=page.latestId||0;let readChanged=false;
+        conv.messages.forEach(m=>{if(m.authorId!==me.id&&!m.read&&m.id<=upto){m.read=true;readChanged=true;}});
+        if(readChanged)save(20000,20000);}
       const meta={hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,
         latestId:page.latestId,totalLatestId:page.totalLatestId,firstUnreadId:firstUnread,
         typing:typingUsers(dmKey,me.id),
@@ -33119,7 +33156,7 @@ async function flushSave(){
   // Never persist before the stored state has loaded: flushing the
   // empty boot state over the database would erase everything.
   if(!storeReady)return;
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer);saveTimer=null;saveDeadline=0;
   /* persistState() returns immediately (setting persistAgain) while a
      write is already in flight; exiting then would kill that write
      and lose everything sent during it — exactly the deploy case.
