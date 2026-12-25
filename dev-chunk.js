@@ -516,9 +516,13 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="intros">
      <h2>${icon('sparkles',18)} ${L('تجربة المقدمات','Try intros','Probar intros')}</h2>
-     <p>${L('عند فتح التطبيق تطلع وحدة من المقدمتين عشوائيًا (دريك 15% والقديمة 85%) وينحفظ الاختيار للجلسة. جرّب كل وحدة بزرها: تشتغل بملء الشاشة فوق مكانك وترجع له، وأي ضغطة تتخطاها.','On app launch one of the two intros plays at random (Drake 15%, old 85%), kept for the session. Try each with its button: it plays full-screen over where you are and returns there; any tap skips it.','Al abrir la app sale una de las dos intros al azar (Drake 15%, antigua 85%) y se guarda para la sesión. Pruébalas con sus botones; cualquier toque la salta.')}</p>
-     <div class="dev-row"><button class="dev-btn green" onclick="devTryIntro('drake')">${L('تجربة مقدمة دريك','Try Drake intro','Probar intro Drake')}</button>
-     <button class="dev-btn gold" onclick="devTryIntro('old')">${L('تجربة المقدمة القديمة','Try old intro','Probar intro antigua')}</button></div>
+     <p>${L('عند فتح التطبيق تطلع وحدة من الست عشوائيًا بالنسب المكتوبة على أزرارها، وينحفظ الاختيار للجلسة. جرّب كل وحدة بزرها: تشتغل بملء الشاشة فوق مكانك وترجع له، وأي ضغطة أو زر تخطي ينهيها فورًا.','On app launch one of the six intros plays at random with the odds on its button, kept for the session. Try each: full-screen over where you are, any tap or skip ends it.','Al abrir la app sale una de las seis intros al azar con los porcentajes de su botón. Cualquier toque la salta.')}</p>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryIntro('old')">${L('الأساسية القديمة 25%','Old classic 25%','Clásica 25%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('neon')">${L('سينمائية نيون 20%','Cinematic neon 20%','Neón 20%')}</button></div>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryIntro('elegant')">${L('البسيطة الأنيقة 20%','Simple elegant 20%','Simple elegante 20%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('lively')">${L('الحيوية 15%','Lively 15%','Animada 15%')}</button></div>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryIntro('bold')">${L('الموشن جرافيك الجريء 12%','Bold motion 12%','Motion audaz 12%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('drake')">${L('مقدمة دريك 8%','Drake intro 8%','Intro Drake 8%')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="updatescreens">
@@ -806,10 +810,14 @@ function renderDeveloperSettings(){
        <span class="dev-switch"><input type="checkbox" id="devMaintOn" ${site.maintenance.enabled?'checked':''} onchange="devToggleMaintenance(this)"><i></i></span>
        <b>${L('تفعيل الصيانة','Enable maintenance')}</b>
        <span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('(يُحفظ فورًا عند الضغط)','(saves instantly on tap)')}</span></label>
-     <label>${L('رسالة الصيانة','Maintenance message')}</label>
+     <label>${L('شاشة الصيانة اللي تظهر للزوار','Maintenance screen visitors see')}</label>
+    <div class="dev-row" role="radiogroup" aria-label="${L('شاشة الصيانة','Maintenance screen')}">
+      <label class="dev-btn ${site.maintenance.screen!=='v2'?'green':''}" style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="radio" name="devMaintScreen" value="v1" ${site.maintenance.screen!=='v2'?'checked':''} style="width:auto;margin:0">${L('الأولى — البنفسجية بملصقاتك','First — purple with your stickers')}</label>
+      <label class="dev-btn ${site.maintenance.screen==='v2'?'green':''}" style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="radio" name="devMaintScreen" value="v2" ${site.maintenance.screen==='v2'?'checked':''} style="width:auto;margin:0">${L('الثانية — الأخضر المزرق بجوجو وصورك','Second — teal with Jojo and your photos')}</label>
+    </div>
+    <label>${L('رسالة الصيانة','Maintenance message')}</label>
      <textarea id="devMaintMsg" rows="3" maxlength="500" data-no-i18n placeholder="${L('نشتغل على تحسينات سريعة ونرجع لكم قريبًا.','We are making quick improvements and will be back soon.')}">${esc(site.maintenance.message||'')}</textarea>
-     <div class="dev-row"><button class="dev-btn gold" onclick="devTryMaintenance()">${icon('sparkles',18)} ${L('تجربة شاشة الصيانة الجديدة','Try the new maintenance screen')}</button><button class="dev-btn gold" onclick="devTryMaintenance2()">${icon('sparkles',18)} ${L('تجربة شاشة الصيانة الثانية','Try maintenance screen v2')}</button></div>
-     <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
+      <button class="dev-btn red" onclick="devSaveMaintenance()">${L('حفظ حالة الصيانة','Save maintenance state')}</button>
    </div>
   </div>`;
   devResetCommOptions();devTrialSync();devRenderAccounts();devApplySection();devWheelTotal();
@@ -1270,7 +1278,8 @@ async function devSaveMaintenance(){
   const message=($('#devMaintMsg')||{}).value.trim();
   if(enabled&&!confirm(L('تأكيد تفعيل الصيانة؟ كل من عداك بينقفل عنه الموقع لين توقفها من هنا.','Enable maintenance? Everyone except you will be locked out until you switch it off here.')))return;
   try{
-    const d=await post('/api/developer/maintenance',{enabled,message});
+    const screen=(document.querySelector('input[name="devMaintScreen"]:checked')||{}).value==='v2'?'v2':'v1';
+    const d=await post('/api/developer/maintenance',{enabled,message,screen});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(enabled?L('تفعّلت الصيانة المؤقتة','Temporary maintenance is on'):L('توقفت الصيانة ورجع الموقع','Maintenance is off, site is back'));
   }catch(e){toast(e.message);}
@@ -1283,7 +1292,8 @@ async function devToggleMaintenance(el){
   const message=(($('#devMaintMsg')||{}).value||'').trim();
   el.disabled=true;
   try{
-    const d=await post('/api/developer/maintenance',{enabled,message});
+    const screen=(document.querySelector('input[name="devMaintScreen"]:checked')||{}).value==='v2'?'v2':'v1';
+    const d=await post('/api/developer/maintenance',{enabled,message,screen});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(enabled?L('تفعّلت الصيانة المؤقتة','Temporary maintenance is on'):L('توقفت الصيانة ورجع الموقع ✓','Maintenance is off, site is back ✓'));
   }catch(e){el.checked=!enabled;el.disabled=false;toast(e.message);}
