@@ -12,6 +12,7 @@ let AI_ROBOT_IMG='';try{AI_ROBOT_IMG=require('./ai-robot-img.js');}catch(e){}
 let AI_WORDMARK_IMG='';try{AI_WORDMARK_IMG=require('./ai-wordmark-img.js');}catch(e){}
 let IPHONE_FONT_B64='';try{IPHONE_FONT_B64=require('./iphone-font.js');}catch(e){}
 let CHAT_BGS={};try{CHAT_BGS=require('./chat-bgs.js');}catch(e){}
+let INTRO_IMGS={};try{INTRO_IMGS=require('./intro-imgs.js');}catch(e){}
 let OFFICIAL_EN_ANIMATED_BANNER_V2_WEBP='';try{OFFICIAL_EN_ANIMATED_BANNER_V2_WEBP=require('./official-en-banner-img.js');}catch(e){}
 let OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP='';try{OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP=require('./official-es-banner-img.js');}catch(e){}
 let OFFICIAL_AR_ROOM_COVERS={};try{OFFICIAL_AR_ROOM_COVERS=require('./official-ar-room-covers-img.js');}catch(e){}
@@ -33118,6 +33119,9 @@ async function serveStatic(req,res,url){
   const chatBgMatch=url.pathname.match(/^\/chat-bg\/([a-z-]+)\.webp$/);
   if(chatBgMatch&&CHAT_BGS[chatBgMatch[1]])
     return serveEmbeddedAsset(res,chatBgMatch[1]+'.webp',()=>Buffer.from(CHAT_BGS[chatBgMatch[1]],'base64'),null,'image/webp',{'Cache-Control':'public, max-age=31536000, immutable'});
+  const introImgMatch=url.pathname.match(/^\/intro-(amino|no|yes)\.webp$/);
+  if(introImgMatch&&INTRO_IMGS[introImgMatch[1]])
+    return serveEmbeddedAsset(res,'intro-'+introImgMatch[1]+'.webp',()=>Buffer.from(INTRO_IMGS[introImgMatch[1]],'base64'),null,'image/webp',{'Cache-Control':'public, max-age=31536000, immutable'});
   if(url.pathname==='/coin.webp')
     return serveEmbeddedAsset(res,'coin.webp',()=>COIN_WEBP_DECODE(),()=>{COIN_WEBP_DECODE=null;},'image/webp');
   if(url.pathname==='/flag-ps.webp')
@@ -33233,8 +33237,8 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'){
-    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':'store-chunk.js');
+  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'){
+    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':'store-chunk.js');
       const st=fs.statSync(file);
       const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
       // no-cache + ETag: a changed chunk is never stuck for a day just
