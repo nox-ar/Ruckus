@@ -526,8 +526,8 @@ function renderDeveloperSettings(){
    <div class="dev-card" data-dev-section="installprompt">
      <h2>${icon('sparkles',18)} ${L('تجربة نافذة التثبيت','Try install prompt','Probar instalación')}</h2>
      <p>${L('تشغّل نافذة تثبيت التطبيق على الشاشة الرئيسية كما بالمعاينة، لك وحدك. ظهورها للأعضاء مطفأ وما تطلع لهم.','Plays the home-screen install prompt exactly as previewed, for you only. It is off for members and never shows to them.','Muestra el aviso de instalación solo para ti; está apagado para los miembros.')}</p>
-     <div class="dev-row"><button class="dev-btn green" onclick="showInstallPrompt('ios')">iPhone</button>
-     <button class="dev-btn green" onclick="showInstallPrompt('android')">Android</button></div>
+     <div class="dev-row"><button class="dev-btn green" onclick="showInstallPrompt('ios',true)">iPhone</button>
+     <button class="dev-btn green" onclick="showInstallPrompt('android',true)">Android</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="roles">
