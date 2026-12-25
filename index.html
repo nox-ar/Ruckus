@@ -122,13 +122,16 @@ else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=0;
-document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro coin flip, once per session: drake intro (15%) or the old
-   splash (85%). Stored for the session so reloads/navigation never
+document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 25%, neon 20%,
+   elegant 20%, lively 15%, bold 12%, drake 8%. Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
 try{if(!document.documentElement.classList.contains('app-updating')&&!location.hash){
 var _ic=sessionStorage.getItem('ruckus-intro-choice');
-if(_ic!=='drake'&&_ic!=='old'){_ic=Math.random()<0.15?'drake':'old';sessionStorage.setItem('ruckus-intro-choice',_ic);}
-if(_ic==='drake')document.documentElement.classList.add('intro-drake');
+var _kinds=['old','neon','elegant','lively','bold','drake'];
+if(_kinds.indexOf(_ic)<0){var _r=Math.random()*100;
+_ic=_r<25?'old':_r<45?'neon':_r<65?'elegant':_r<80?'lively':_r<92?'bold':'drake';
+sessionStorage.setItem('ruckus-intro-choice',_ic);}
+if(_ic!=='old'){document.documentElement.classList.add('intro-play');document.documentElement.dataset.intro=_ic;}
 }}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -206,7 +209,7 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
    Nobody chooses. The same community/tab/scroll comes back after the
    reload — no splash. */
 html.app-updating #splash{display:none}
-html.intro-drake #splash{display:none}
+html.intro-play #splash{display:none}
 #appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
 html[data-app-theme="rk-magenta"] #appUpdateVeil{--uv-theme:#a21caf;--uv-dark:#701a75;--uv-light:#e879f9;--uv-glow:#d946ef;--uv-core:#fdf0ff;--uv-dim:#2e1a33}
@@ -7689,7 +7692,7 @@ function toast(msg){const el=$('#toast');const text=translatePhrase(msg);
    the first tap, since browsers block autoplay sound), a big
    transparent logo drifting behind it, no retry button and no developer sign-in; it
    polls site status and lifts itself when maintenance ends. */
-let siteStatus={announcement:'',appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:''}};
+let siteStatus={announcement:'',appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:'',screen:'v1'}};
 let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
 function applySiteStatus(site){
   if(!site)return;
@@ -7702,7 +7705,8 @@ function applySiteStatus(site){
   siteStatus={announcement:site.announcement||'',identity:_srvIdentity,
     appTheme:'',
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
-      message:(site.maintenance&&site.maintenance.message)||''}};
+      message:(site.maintenance&&site.maintenance.message)||'',
+      screen:(site.maintenance&&site.maintenance.screen)==='v2'?'v2':'v1'}};
   /* Fixed default: Current (original) for everyone; the site status
      theme never applies — only a member's personal pick does. */
   siteStatus.appTheme='';
@@ -7770,13 +7774,6 @@ function loadMaintChunk(){
     sc.onerror=()=>{__maintChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(sc);});
   return __maintChunkPromise;
 }
-async function devTryMaintenance(){
-  const wrap=$('#maintenanceWrap');if(!wrap)return;
-  try{const c=await loadMaintChunk();
-    window.__maintTestClose=()=>{c.stop();wrap.classList.add('hidden');wrap.innerHTML='';window.__maintTestClose=null;};
-    c.render(wrap,siteStatus.maintenance.message||'',true);
-  }catch(e){toast(L('تعذّر تحميل شاشة الصيانة','Could not load maintenance screen'));}
-}
 let __maint2ChunkPromise=null;
 function loadMaint2Chunk(){
   if(window.__maint2Chunk)return Promise.resolve(window.__maint2Chunk);
@@ -7786,20 +7783,14 @@ function loadMaint2Chunk(){
     sc.onerror=()=>{__maint2ChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(sc);});
   return __maint2ChunkPromise;
 }
-async function devTryMaintenance2(){
-  const wrap=$('#maintenanceWrap');if(!wrap)return;
-  try{const c=await loadMaint2Chunk();
-    window.__maintTestClose=()=>{c.stop();wrap.classList.add('hidden');wrap.innerHTML='';window.__maintTestClose=null;};
-    c.render(wrap,siteStatus.maintenance.message||'',true);
-  }catch(e){toast(L('تعذّر تحميل شاشة الصيانة','Could not load maintenance screen'));}
-}
 function renderMaintenance(){
   const wrap=$('#maintenanceWrap');if(!wrap)return;
   const msg=siteStatus.maintenance.message||'';
-  const key='new|'+lang+'|'+msg;
+  const screen=siteStatus.maintenance.screen==='v2'?'v2':'v1';
+  const key=screen+'|'+lang+'|'+msg;
   if(maintRenderedKey===key&&!wrap.classList.contains('hidden'))return;
   maintRenderedKey=key;
-  loadMaintChunk().then(c=>{
+  (screen==='v2'?loadMaint2Chunk():loadMaintChunk()).then(c=>{
     if(maintRenderedKey!==key)return;
     c.render(wrap,msg,false);
   }).catch(()=>{maintRenderedKey='';renderMaintenanceLegacy();});
@@ -7923,7 +7914,13 @@ function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeo
   };
   requestAnimationFrame(step);
 })();
-setTimeout(()=>{const s=$('#splash');if(s){s.style.pointerEvents='none';s.style.opacity=0;setTimeout(()=>s.remove(),450);}},4000);
+(function(){const s=$('#splash');if(!s)return;let gone=false;
+  const kill=()=>{if(gone)return;gone=true;s.style.pointerEvents='none';s.style.opacity=0;setTimeout(()=>s.remove(),450);};
+  const skipBtn=document.createElement('button');skipBtn.type='button';skipBtn.textContent='تخطي';
+  skipBtn.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);inset-inline-end:16px;z-index:9;background:#ffffff22;border:1px solid #ffffff44;color:#fff;font-family:inherit;font-size:13px;font-weight:800;padding:7px 16px;border-radius:999px;cursor:pointer';
+  s.appendChild(skipBtn);
+  s.addEventListener('pointerdown',kill);
+  setTimeout(kill,4000);})();
 /* Drake intro: lazy chunk, only when the launch flip picked it or the
    developer test button asks. Any tap skips (in the chunk), a hard
    9.5s safety cap ends it, and a failed chunk/image load enters the app at once
@@ -7940,11 +7937,39 @@ function loadIntroChunk(){
   });
   return introChunkLoading;
 }
+let introsChunkLoading=null;
+function loadIntrosChunk(){
+  if(window.__rkIntrosPlay)return Promise.resolve(true);
+  if(introsChunkLoading)return introsChunkLoading;
+  introsChunkLoading=new Promise(res=>{
+    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=1';
+    sc.onload=()=>res(!!window.__rkIntrosPlay);
+    sc.onerror=()=>{introsChunkLoading=null;res(false);};
+    document.head.appendChild(sc);
+  });
+  return introsChunkLoading;
+}
+/* The four new intros: lazy chunk, ~3.9s each, any tap/skip ends them,
+   hard cap and failed load enter the app at once. */
+function playNewIntro(kind,done){
+  let finished=false;
+  const finish=()=>{if(finished)return;finished=true;clearTimeout(cap);
+    const sp=document.getElementById('splash');if(sp)sp.remove();
+    const ri=document.getElementById('rkIntrosRoot');if(ri)ri.remove();
+    document.documentElement.classList.remove('intro-play');
+    if(typeof done==='function')done();};
+  const cap=setTimeout(finish,5200);
+  loadIntrosChunk().then(ok=>{
+    if(finished)return;
+    if(!ok||!window.__rkIntrosPlay){finish();return;}
+    try{window.__rkIntrosPlay(kind,finish);}catch(e){finish();}
+  }).catch(finish);
+}
 function playDrakeIntro(done){
   let finished=false;
   const finish=()=>{if(finished)return;finished=true;clearTimeout(cap);
     const sp=document.getElementById('splash');if(sp)sp.remove();const ri=document.getElementById('ri-ruckusIntro');if(ri)ri.remove();
-    document.documentElement.classList.remove('intro-drake');
+    document.documentElement.classList.remove('intro-play');
     if(typeof done==='function')done();};
   const cap=setTimeout(finish,9500);
   loadIntroChunk().then(ok=>{
@@ -7953,14 +7978,18 @@ function playDrakeIntro(done){
     try{window.__rkIntroPlay(finish);}catch(e){finish();}
   }).catch(finish);
 }
-if(document.documentElement.classList.contains('intro-drake')
+if(document.documentElement.classList.contains('intro-play')
    &&!document.documentElement.classList.contains('app-updating')){
-  playDrakeIntro();
+  const _launchIntro=document.documentElement.dataset.intro;
+  if(_launchIntro==='drake')playDrakeIntro();
+  else if(['neon','elegant','lively','bold'].includes(_launchIntro))playNewIntro(_launchIntro);
+  else document.documentElement.classList.remove('intro-play');
 }
 /* Developer test: play either intro full-screen over the current page
    and return to exactly where you were. */
 function devTryIntro(kind){
   if(kind==='drake'){playDrakeIntro();return;}
+  if(['neon','elegant','lively','bold'].includes(kind)){playNewIntro(kind);return;}
   const old=document.getElementById('splash');if(old)old.remove();
   const sp=document.createElement('div');sp.id='splash';sp.innerHTML="<div class=\"splash-bg-logo\" aria-hidden=\"true\"><i></i><i></i><b>S</b></div><p class=\"splash-best\">\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0627\u0644\u0623\u0641\u0636\u0644</p><div class=\"logo-ring\"><span class=\"splash-rings\" aria-hidden=\"true\"><i></i><i></i></span><span>S</span></div><h1>Ruckus</h1><p class=\"splash-tag\">\u0623\u0647\u0644\u0643 \u0648\u0646\u0627\u0633\u0643 \u0647\u0646\u0627</p><div class=\"splash-foot\"><p class=\"splash-dua\" data-no-i18n>\u0627\u0644\u0644\u0647\u0645 \u0627\u062c\u0639\u0644 \u0647\u0630\u0627 \u0627\u0644\u0628\u0644\u062f \u0622\u0645\u0646\u064b\u0627</p><div class=\"splash-bar-wrap\"><span class=\"splash-pct\">0\u066a</span><div class=\"splash-bar\"><i class=\"splash-fill\"><b></b></i><span class=\"splash-ball\"></span><span class=\"splash-burst\" aria-hidden=\"true\"><em style=\"--x:26px;--y:-20px;background:#22c55e\"></em><em style=\"--x:34px;--y:-6px;background:#a7f3c9\"></em><em style=\"--x:30px;--y:10px;background:#2ea6ff\"></em><em style=\"--x:16px;--y:22px;background:#f5c542\"></em><em style=\"--x:-4px;--y:28px;background:#22c55e\"></em><em style=\"--x:-20px;--y:18px;background:#a855f7\"></em><em style=\"--x:-26px;--y:-2px;background:#2ea6ff\"></em><em style=\"--x:-14px;--y:-22px;background:#f5c542\"></em><em style=\"--x:8px;--y:-28px;background:#a7f3c9\"></em></span></div></div></div>";
   sp.style.zIndex='10050';document.body.appendChild(sp);
@@ -25281,7 +25310,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=20';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=21';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
