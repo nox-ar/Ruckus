@@ -14,7 +14,10 @@ function snd(ctx,type,at){
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(type==='hum'?.05:.14,at+.03);g.gain.exponentialRampToValueAtTime(.0001,at+f[2]);
  o.start(at);o.stop(at+f[2]+.05);
 }
-window.__rkIntrosPlay=function(kind,done){
+window.__rkIntrosPlay=function(kind,done,lang){
+ var TR={en:[['مقدمة تطبيق Ruckus: مجتمعات، دردشة، ألعاب','Ruckus app intro: communities, chat, games'],['مقدمة تطبيق','App intro'],['إعادة المقدمة','Replay intro'],['مقدمة سينمائية نيون','Neon cinematic intro'],['مقدمة المجتمع','Community intro'],['إعادة عرض المقدمة','Replay intro'],['إعادة العرض','Replay'],['أهلاً بك في','Welcome to'],['مجتمعك، على طريقتك','Your community, your way'],['انطلق إلى عالمك','Dive into your world'],['مساحة لمجتمعاتك','A home for your communities'],['دردش • العب • شارك','Chat • Play • Share'],['العب مع مجتمعك','Play with your community'],['مجتمعات','Communities'],['دردشة','Chat'],['ألعاب','Games'],['أهلاً!','Hey!'],['حيّاكم','Welcome'],['مين يلعب؟',"Who's playing?"],['إعادة','Replay'],['مقدمة','Intro']],
+ es:[['مقدمة تطبيق Ruckus: مجتمعات، دردشة، ألعاب','Intro de la app Ruckus: comunidades, chat, juegos'],['مقدمة تطبيق','Intro de la app'],['إعادة المقدمة','Repetir intro'],['مقدمة سينمائية نيون','Intro cinematográfica neón'],['مقدمة المجتمع','Intro de la comunidad'],['إعادة عرض المقدمة','Repetir intro'],['إعادة العرض','Repetir'],['أهلاً بك في','Bienvenido a'],['مجتمعك، على طريقتك','Tu comunidad, a tu manera'],['انطلق إلى عالمك','Entra a tu mundo'],['مساحة لمجتمعاتك','Un hogar para tus comunidades'],['دردش • العب • شارك','Chatea • Juega • Comparte'],['العب مع مجتمعك','Juega con tu comunidad'],['مجتمعات','Comunidades'],['دردشة','Chatea'],['ألعاب','Juegos'],['أهلاً!','¡Hola!'],['حيّاكم','Bienvenidos'],['مين يلعب؟','¿Quién juega?'],['إعادة','Repetir'],['مقدمة','Intro']]};
+ var tr=function(h){if(!TR[lang])return h;TR[lang].forEach(function(p){h=h.split(p[0]).join(p[1]);});return h.replace('lang="ar" dir="rtl"','lang="'+lang+'" dir="ltr"');};
  var d=DATA[kind];if(!d){done&&done();return;}
  /* Grok: fixed basic-blue (rk-blue), never follows the member theme. */
  var rkBlue=':root{--at-bg:#0d1526;--at-bg2:#16213a;--at-surface:#16213a;--at-surface2:#1e2c4d;--at-text:#f8fafc;--at-muted:#b9c6e4;--at-primary:#2563eb;--at-accent:#2563eb;--at-accent2:#60a5fa;--at-border:#60a5fa40;--accent:#2563eb;--at-on-primary:#ffffff;--rk-logo-glow:#2563eb66}';
@@ -23,15 +26,15 @@ window.__rkIntrosPlay=function(kind,done){
  var fr=document.createElement('iframe');
  fr.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';
  fr.setAttribute('scrolling','no');
- function setDoc(src){fr.srcdoc=d.html.split('__RK_LOGO__').join(src).replace('</head>','<style>'+rkBlue+'html,body,#stage{background:#2563eb!important;background-image:none!important}hr{display:none!important}img{-webkit-clip-path:none;clip-path:none}</style></head>');}
+ function setDoc(src){fr.srcdoc=tr(d.html).split('__RK_LOGO__').join(src).replace('</head>','<style>'+rkBlue+'html,body,#stage{background:#2563eb!important;background-image:none!important}hr{display:none!important}img{-webkit-clip-path:none;clip-path:none}</style></head>');}
  /* Blue logo embedded base64 in this chunk (no fetch): iOS srcdoc iframes
     cannot resolve root-relative URLs, fetching proved unreliable. */
  setDoc(LOGOS.blueviolet);
  wrap.appendChild(fr);
- var skip=document.createElement('button');skip.textContent='تخطي';
+ var skip=document.createElement('button');skip.textContent=lang==='es'?'Saltar':lang==='en'?'Skip':'تخطي';
  skip.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);inset-inline-end:16px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;border:1px solid rgba(255,255,255,.35);z-index:2';
  wrap.appendChild(skip);
- var audioBtn=document.createElement('button');audioBtn.textContent='الصوت';
+ var audioBtn=document.createElement('button');audioBtn.textContent=lang==='es'?'Sonido':lang==='en'?'Sound':'الصوت';
  audioBtn.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);inset-inline-end:92px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font-size:12px;border:1px solid rgba(255,255,255,.35);z-index:2;display:none';
  wrap.appendChild(audioBtn);
  document.body.appendChild(wrap);
