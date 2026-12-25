@@ -701,6 +701,8 @@ body:has(.mc-head,.am-page,.gsearch-page) #drawerHandle{display:none!important}
 body:has(.chat-screen,.scr-live) #drawerHandle{display:none!important}
 /* Profile pages (community + global): no side-menu drag handle. */
 body:has(.profile2-top,.gp-page) #drawerHandle{display:none!important}
+/* Profile editor: no side-menu drag handle / floating button. */
+body:has(.upe-page) #drawerHandle{display:none!important}
 #drawerHandle .dh-pill{width:21px;height:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#8b5cf6,#5b3df0);box-shadow:0 3px 14px #000a,inset 0 0 0 1px #ffffff55;color:#fff;display:flex;align-items:center;justify-content:center}
 html[dir="rtl"] #drawerHandle .dh-pill{border-radius:8px 0 0 14px}
 #drawerHandle .dh-pill svg{width:14px;height:14px;pointer-events:none}
@@ -5535,15 +5537,29 @@ html[data-app-theme] #nav{background:#141b2e}
 #imgEditor .ie-emojis button{background:none;border:0;font-size:27px;padding:6px 0;cursor:pointer;border-radius:8px}
 #imgEditor .ie-size{flex:1;accent-color:#0a84ff}
 
-/* Profile editor menus/sheets: preview 3 (light grouped white cards,
-   circular icons, hairline dividers, small green switches) in every theme. */
-.upe-menu{display:flex;flex-direction:column;gap:0;margin-top:16px;background:#fff;border:1px solid #dfe3f2;border-radius:8px;overflow:hidden;color:#171a2e}
-.upe-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:#fff;color:#171a2e;border:0;border-bottom:1px solid #e6e9f4;border-radius:0;padding:13px 14px;font-weight:800;font-size:calc(14px*var(--fs,1))}
-.upe-row:last-child{border-bottom:0}
+/* Profile editor menu: Anarchy reference order/spacing (full-width white
+   rows, light-gray gaps between groups, clear outline icons, no discs). */
+.upe-menu{display:flex;flex-direction:column;gap:0;margin:16px -12px 0;background:#eceef5;color:#171a2e}
+.upe-gap{height:14px;background:#eceef5;flex:none}
+.upe-gap.lg{height:26px}
+.upe-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;text-align:start;background:#fff;color:#171a2e;border:0;border-bottom:1px solid #e6e9f4;border-radius:0;padding:10px 16px;font-weight:700;font-size:calc(15.5px*var(--fs,1))}
 .upe-row:active{background:#f4f6fd}
-.upe-row .upe-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
-.upe-row small{display:block;color:#6b7288;font-weight:600;font-size:calc(11.5px*var(--fs,1));margin-top:2px}
-.upe-row .upe-chev{margin-inline-start:auto;color:#9aa3b8;font-size:20px}
+.upe-row .upe-ic{width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none;background:none}
+.upe-row small{display:block;color:#8a90a3;font-weight:600;font-size:calc(12px*var(--fs,1));margin-top:2px}
+.upe-row .upe-chev{margin-inline-start:auto;color:#9aa3b8;display:flex;flex:none}
+html[dir="rtl"] .upe-row .upe-chev{transform:scaleX(-1)}
+.upe-sq{width:34px;height:34px;flex:none;border:1.5px solid #c9cede;background:#fff;background-size:cover;background-position:center;margin-inline-start:auto}
+.upe-thumb{width:44px;height:44px;flex:none;border:1.5px solid #c9cede;background:#fff;background-size:cover;background-position:center}
+.upe-bio-head{background:#eceef5;color:#171a2e;font-size:calc(15px*var(--fs,1));font-weight:700;padding:20px 16px 12px}
+.upe-bio-box{background:#fff;padding:4px 16px 14px}
+.upe-bio-box textarea{width:100%;border:0;outline:0;resize:vertical;background:#fff;color:#171a2e;font:inherit;font-size:calc(15px*var(--fs,1));line-height:1.7;padding:8px 0}
+.upe-bio-box textarea::placeholder{color:#b7bcc9}
+.upe-bio-count{color:#9aa3b8;font-size:calc(11.5px*var(--fs,1));text-align:end}
+.upe-saved-bar{display:flex;align-items:center;gap:12px;border-radius:8px;padding:12px;margin-top:10px;border:1px solid #dfe3f2;background-size:cover;background-position:center;min-height:72px}
+.upe-saved-bar .upe-saved-name{font-weight:900;font-size:calc(15px*var(--fs,1));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upe-saved-bar .upe-saved-sub{font-size:calc(12px*var(--fs,1));opacity:.82;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upe-saved-bar .btn{background:#ffffffd9;color:#171a2e;border:0;min-height:36px;padding:6px 14px;flex:none}
+.upe-saved-bar .btn.red{background:#fee2e2;color:#b91c1c}
 #sheetWrap .sheet.upe-sheet{background:#eef0f7!important;color:#171a2e!important;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:8px 8px 0 0}
 #sheetWrap .sheet.upe-sheet h3{font-size:calc(19px*var(--fs,1));font-weight:900;margin:0 2px 4px;color:#171a2e;text-align:start}
 .upe-sheet-sub{color:#6b7288;font-size:calc(12.5px*var(--fs,1));margin:0 2px 2px}
@@ -5554,7 +5570,7 @@ html[data-app-theme] #nav{background:#141b2e}
 .upe-sheet-row b{font-size:calc(14.5px*var(--fs,1))}
 .upe-sheet-row .muted,#sheetWrap .sheet.upe-sheet .muted{color:#6b7288!important}
 .upe-sheet-row .muted{font-size:calc(12px*var(--fs,1))}
-.upe-row-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;font-weight:900;font-size:13px}
+.upe-row-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900;font-size:15px;background:none}
 .upe-chip-preview{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid #dfe3f2;border-radius:8px;padding:14px;margin-top:14px;color:#171a2e}
 .upe-preview-id{display:flex;align-items:center;gap:10px;width:100%}
 .upe-preview-id .grow{min-width:0}
@@ -14567,7 +14583,7 @@ function communityInfoMenu(cid){
    <button class="sheet-item" onclick="closeSheet();shareComm('${esc(c.slug||'')}')">${icon('share',20)} ${L('مشاركة رابط المجتمع','Share community link')}</button>
    <button class="sheet-item" onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}' + (me&&me.username?'?by='+encodeURIComponent(String(me.username).replace(/^@/,'')):''))">${icon('link',20)} ${L('نسخ رابط المجتمع','Copy community link')}</button>
    ${c.joined?`<button class="sheet-item" onclick="closeSheet();openCommunity(${cid},null,false,'zoom')">${icon('chev',20)} ${L('دخول المجتمع','Enter community')}</button>
-   <button class="sheet-item" onclick="closeSheet();openOnline(${cid})">${icon('users',20)} ${L('الأعضاء','Members')}</button>`:''}
+   <button class="sheet-item" onclick="closeSheet();openOnline(${cid})">${icon('users',32,'#10b981')} ${L('الأعضاء','Members')}</button>`:''}
    <button class="sheet-item" onclick="closeSheet()">${icon('x',20)} ${L('إلغاء','Cancel')}</button>`);
 }
 async function copyText(text){
@@ -22866,20 +22882,37 @@ const PROFILE_FONTS=[['default','الافتراضي','Default','Predeterminada',
 const profileFontCss=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f);return r&&f!=='default'?`font-family:${r[4]}`:'';};
 const profileFontName=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f)||PROFILE_FONTS[0];return L(r[1],r[2],r[3]);};
 function upeRow(iconName,color,label,sub,onclick,extra=''){
-  return `<button type="button" class="upe-row" onclick="${onclick}"><span class="upe-ic" style="background:${color}">${icon(iconName,19)}</span><span>${label}${sub?`<small>${sub}</small>`:''}</span>${extra||'<span class="upe-chev">‹</span>'}</button>`;
+  return `<button type="button" class="upe-row" onclick="${onclick}"><span class="upe-ic" style="color:${color}">${icon(iconName,32,color)}</span><span>${label}${sub?`<small>${sub}</small>`:''}</span>${extra||`<span class="upe-chev">${icon('chev',20,'#9aa3b8')}</span>`}</button>`;
 }
-function upeMenu(scope){
-  const dots=`<span class="upe-dots"><i style="background:#2ea6ff"></i><i style="background:#ff5fa2"></i><i style="background:#7c5cff"></i><i style="background:#ff7a59"></i></span>`;
+function upeBgSquare(v){
+  const st=v?(v.startsWith('#')?`background:${esc(v)}`:`background-image:url("${esc(v)}")`):'';
+  return `<span class="upe-sq" style="${st}"></span>`;
+}
+function upeMenu(scope,bioHtml=''){
+  const d=upeState(scope).draft;
+  const bg=scope==='global'?d.cover:d.bg;
+  const gal=d.gallery||[];
+  const thumb=gal.length?`<span class="upe-thumb" style="background-image:url("${esc(gal[0])}")"></span>`:'<span class="upe-thumb"></span>';
+  const accent=/^#[0-9a-f]{6}$/i.test(d.accent||'')?d.accent:'#7c5cff';
   return `<div class="upe-menu">
-   ${upeRow('image','#7c5cff',L('الخلفية','Background','Fondo'),'','upeOpen(\''+scope+'\',\'bg\')')}
-   ${upeRow('palette','#2ea6ff',L('لون التمييز','Accent color','Color de acento'),'','upeOpen(\''+scope+'\',\'accent\')',dots)}
-   ${upeRow('trophy','#f5b301',L('شارات البروفايل','Profile badges','Insignias del perfil'),L('العملة والدعوات','Coin & invites','Moneda e invitaciones'),'upeOpen(\''+scope+'\',\'badges\')')}
+   ${upeRow('palette','#1597e8',L('الخلفية','Background','Fondo'),L('(اختياري)','(Optional)','(Opcional)'),'upeOpen(\''+scope+'\',\'bg\')',upeBgSquare(bg))}
+   ${upeRow('palette','#8a90a3',L('لون التمييز','Accent Color','Color de acento'),accent.toLowerCase()==='#7c5cff'?L('الافتراضي','Default','Predeterminado'):accent,'upeOpen(\''+scope+'\',\'accent\')',`<span class="upe-sq" style="background:${accent}"></span>`)}
+   <div class="upe-gap"></div>
+   ${upeRow('trophy','#f5b301',L('شارات البروفايل','Profile badges','Insignias del perfil'),'','upeOpen(\''+scope+'\',\'badges\')')}
+   <div class="upe-gap"></div>
    ${upeRow('bookmark','#22c55e',L('بروفايلات محفوظة','Saved profiles','Perfiles guardados'),'','upeOpen(\''+scope+'\',\'saved\')')}
-   ${upeRow('sparkles','#ff5fa2',L('تلوين المنشورات','Tint posts','Teñir publicaciones'),'','upeOpen(\''+scope+'\',\'tint\')')}
-   ${upeRow('image','#ff7a59',L('المعرض','Gallery','Galería'),'','upeOpen(\''+scope+'\',\'gallery\')')}
+   <div class="upe-gap"></div>
+   <button type="button" class="upe-row" onclick="upeOpen('${scope}','gallery')"><span class="upe-ic" style="color:#1597e8">${icon('camera',32,'#1597e8')}</span>${thumb}<span style="margin-inline-start:auto">${L('المعرض','Gallery','Galería')} (${gal.length})</span><span class="upe-chev" style="margin-inline-start:0">${icon('chev',20,'#9aa3b8')}</span></button>
+   <div class="upe-gap lg"></div>
+   <div class="upe-bio-head">${L('النبذة','Bio','Bio')}</div>
+   <div class="upe-bio-box">${bioHtml}</div>
+   <div class="upe-gap"></div>
    ${upeRow('layers','#14b8a6',L('النبذة بالصور','Bio images','Imágenes de la bio'),'','upeOpen(\''+scope+'\',\'bioImages\')')}
-   ${upeRow('book','#8b5cf6',L('الخط','Font','Fuente'),'','upeOpen(\''+scope+'\',\'font\')')}
+   <div class="upe-gap"></div>
+   ${upeRow('book','#8b5cf6',L('الخط','Font','Fuente'),profileFontName(d.font||'default'),'upeOpen(\''+scope+'\',\'font\')')}
+   <div class="upe-gap"></div>
    ${upeRow('scroll','#e5484d',L('الألقاب','Titles','Títulos'),'','upeOpen(\''+scope+'\',\'titles\')')}
+   <div class="upe-gap"></div>
    ${upeRow('settings','#64748b',L('خيارات متقدمة','Advanced options','Opciones avanzadas'),'','upeOpen(\''+scope+'\',\'advanced\')')}
   </div>`;
 }
@@ -22890,7 +22923,7 @@ function upeSnapshot(scope){
   const d=upeState(scope).draft;
   return {name:scope==='global'?d.name:d.localName,bio:d.bio,title:d.title,avatar:d.avatar,
     cover:scope==='global'?d.cover:'',bg:scope==='global'?d.cover:d.bg,accent:d.accent,
-    frame:d.frame,badges:[...(d.badges||[])],tint:!!d.tint,donationCoinVisible:d.donationCoinVisible!==false,
+    frame:d.frame,badges:[...(d.badges||[])],tint:false,donationCoinVisible:d.donationCoinVisible!==false,
     inviteCountVisible:d.inviteCountVisible!==false,roleBadgeVisible:d.roleBadgeVisible!==false,plusLogoVisible:d.plusLogoVisible!==false,
     font:d.font||'default',bioImages:[...(d.bioImages||[])],gallery:[...(d.gallery||[])],
     note:{...(d.note||{text:'',color:'#ffffff'})}};
@@ -22901,7 +22934,7 @@ function upeApplySnapshot(scope,i){
   if(scope==='global'){d.name=x.name||d.name;d.cover=x.cover||x.bg||'';}
   else{d.localName=x.name||'';d.bg=x.bg||x.cover||'';}
   d.bio=x.bio||'';d.title=x.title||'';d.avatar=x.avatar||'';d.accent=x.accent||d.accent;
-  d.frame=x.frame||(scope==='global'?'none':'');d.badges=[...(x.badges||[])];d.tint=!!x.tint;
+  d.frame=x.frame||(scope==='global'?'none':'');d.badges=[...(x.badges||[])];d.tint=false;
   d.donationCoinVisible=x.donationCoinVisible!==false;d.inviteCountVisible=x.inviteCountVisible!==false;
   d.roleBadgeVisible=x.roleBadgeVisible!==false;d.plusLogoVisible=x.plusLogoVisible!==false;d.font=x.font||'default';
   d.bioImages=[...(x.bioImages||[])];d.gallery=[...(x.gallery||[])];
@@ -22951,7 +22984,7 @@ function upeBadgesSheet(scope){
     ${(d.badges||[]).map(b=>`<span class="badge-chip sel">${icon('medal',16)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}
     </div>
    </div>`;
-  const sw=(key,ic,color,label,sub)=>`<div class="upe-sheet-row"><span class="upe-row-icon" style="background:${color}">${ic}</span><span class="grow"><b>${label}</b><br><span class="muted">${sub}</span></span>
+  const sw=(key,ic,color,label,sub)=>`<div class="upe-sheet-row"><span class="upe-row-icon" style="color:${color}">${ic}</span><span class="grow"><b>${label}</b><br><span class="muted">${sub}</span></span>
     <label class="pe-switch"><input type="checkbox" ${d[key]?'checked':''} aria-label="${label}" onchange="upeState('${scope}').draft.${key}=this.checked;upeOpen('${scope}','badges')"><i></i></label></div>`;
   let ach='';
   if(isC){
@@ -22963,13 +22996,30 @@ function upeBadgesSheet(scope){
   return `<h3>${L('شارات البروفايل','Profile badges','Insignias del perfil')}</h3>
    <p class="upe-sheet-sub">${L('اختر وش يظهر بجانب اسمك','Choose what shows next to your name','Elige qué se muestra junto a tu nombre')}</p>${chips}
    <div class="upe-card">
-   ${sw('donationCoinVisible',icon('coin',20),'#2563eb',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
+   ${sw('donationCoinVisible',icon('coin',32,'#2563eb'),'#2563eb',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
    ${sw('inviteCountVisible',icon('users',20),'#10b981',L('عدد الدعوات','Invite count','Número de invitaciones'),L('إظهار عدد من انضموا بدعوتك','Show how many joined via your invites','Muestra cuántos se unieron por ti'))}
-   ${isC&&['agent','leader','curator'].includes(role)?sw('roleBadgeVisible',icon('crown',20),'#7c3aed',L('شارة الدور','Role badge','Insignia de rol'),L('إظهار شريحة دورك بجانب اسمك','Show your role chip next to your name','Muestra tu rol junto a tu nombre')):''}
+   ${isC&&['agent','leader','curator'].includes(role)?sw('roleBadgeVisible',icon('crown',32,'#7c3aed'),'#7c3aed',L('شارة الدور','Role badge','Insignia de rol'),L('إظهار شريحة دورك بجانب اسمك','Show your role chip next to your name','Muestra tu rol junto a tu nombre')):''}
    ${sw('plusLogoVisible','R+','#f59e0b',L('لوقو العضوية','Membership logo','Logo de membresía'),L('إخفاء اللوقو الذهبي بجانب اسمك','Hide the gold logo next to your name','Oculta el logo dorado junto a tu nombre'))}
    </div>
    ${ach}
    <button class="btn primary" style="width:100%;margin-top:18px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
+}
+function upeBarStyle(bg,accent){
+  const lum=hex=>{const n=parseInt(hex.slice(1),16);return (0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255;};
+  if(bg&&bg.startsWith('#')&&/^#[0-9a-f]{6}$/i.test(bg))return `background:${bg};color:${lum(bg)>0.62?'#171a2e':'#fff'}`;
+  if(bg)return `background-image:linear-gradient(rgba(10,8,30,.38),rgba(10,8,30,.38)),url("${esc(bg)}");color:#fff`;
+  const ac=/^#[0-9a-f]{6}$/i.test(accent||'')?accent:'#eef0f7';
+  return `background:${ac};color:${lum(ac)>0.62?'#171a2e':'#fff'}`;
+}
+function upeSavedBar(scope,sv,i){
+  const x=sv.snapshot||{};
+  const nm=x.name||sv.name||'';
+  const sub=sv.name&&sv.name!==nm?sv.name:'';
+  const av={...me,name:nm,localName:nm,avatar:x.avatar||'',accent:x.accent||'#7c5cff',accentLocal:x.accent||'#7c5cff',frame:x.frame||'',frameLocal:x.frame||'',plusLogoVisible:x.plusLogoVisible!==false,online:true};
+  return `<div class="upe-saved-bar" style="${upeBarStyle(x.bg||x.cover||'',x.accent)}">${avatar(av,48,'',{noDot:true})}
+    <span class="grow" style="min-width:0"><span class="upe-saved-name">${esc(nm)}</span>${sub?`<br><span class="upe-saved-sub">${esc(sub)}</span>`:''}</span>
+    <button class="btn" onclick="upeApplySnapshot('${scope}',${i})">${L('تطبيق','Apply','Aplicar')}</button>
+    <button class="btn red" onclick="upeDeleteSaved('${scope}',${i})">${L('حذف','Delete','Eliminar')}</button></div>`;
 }
 function upeOpen(scope,section){
   upeSync(scope);const st=upeState(scope),d=st.draft,isC=scope==='community';
@@ -22993,17 +23043,11 @@ function upeOpen(scope,section){
   }else if(section==='badges'){html=upeBadgesSheet(scope);
   }else if(section==='saved'){
     const arr=d.savedProfiles||[];
-    html=`<h3>${L('بروفايلات محفوظة','Saved profiles','Perfiles guardados')}</h3><div class="upe-card">
-     ${arr.length?arr.map((sv,i)=>`<div class="upe-sheet-row"><span class="grow"><b>${esc(sv.name)}</b></span>
-       <button class="btn" onclick="upeApplySnapshot('${scope}',${i})">${L('تطبيق','Apply','Aplicar')}</button>
-       <button class="btn red" onclick="upeDeleteSaved('${scope}',${i})">${L('حذف','Delete','Eliminar')}</button></div>`).join('')
-      :`<p class="muted" style="padding:14px 0">${L('لا نسخ محفوظة بعد','No saved versions yet','Aún no hay versiones guardadas')}</p>`}</div>
-     <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="upeSaveCurrent('${scope}')">${L('حفظ الشكل الحالي','Save current look','Guardar aspecto actual')}</button>`;
-  }else if(section==='tint'){
-    html=`<h3>${L('تلوين المنشورات','Tint posts','Teñir publicaciones')}</h3><div class="upe-card">
-     <div class="upe-sheet-row"><span class="upe-row-icon" style="background:#ff5fa2">${icon('sparkles',20)}</span><span class="grow"><b>${L('تلوين منشوراتي','Tint my posts','Teñir mis publicaciones')}</b><br><span class="muted">${L('بلون تمييزك','With your accent color','Con tu color de acento')}</span></span>
-     <label class="pe-switch"><input type="checkbox" ${d.tint?'checked':''} onchange="upeState('${scope}').draft.tint=this.checked"><i></i></label></div></div>
-     <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
+    const curBg=isC?d.bg:d.cover;
+    html=`<h3>${L('بروفايلات محفوظة','Saved profiles','Perfiles guardados')}</h3>
+     ${arr.length?arr.map((sv,i)=>upeSavedBar(scope,sv,i)).join('')
+      :`<div class="upe-card"><p class="muted" style="padding:14px 0">${L('لا نسخ محفوظة بعد','No saved versions yet','Aún no hay versiones guardadas')}</p></div>`}
+     <button class="btn" style="width:100%;margin-top:14px;justify-content:center;min-height:52px;font-weight:900;${upeBarStyle(curBg,d.accent)}" onclick="upeSaveCurrent('${scope}')">${L('حفظ الشكل الحالي','Save current look','Guardar aspecto actual')}</button>`;
   }else if(section==='gallery'){html=upeImagesSheet(scope,'gallery',9,L('المعرض','Gallery','Galería'));
   }else if(section==='bioImages'){html=upeImagesSheet(scope,'bioImages',6,L('النبذة بالصور','Bio images','Imágenes de la bio'));
   }else if(section==='font'){
@@ -23075,7 +23119,7 @@ async function openGlobalProfileEditor(focusId=''){
   if(d.user){me.username=d.user.username;me.frame=d.user.frame||'';me.owned=d.user.owned||me.owned;me.plus=!!d.user.plus;me.plusLogoVisible=d.user.plusLogoVisible!==false;}
   gpe={draft:{name:gp.name||me.name,username:String(me.username||'').replace(/^@/,''),frame:me.frame||'none',
     avatar:gp.avatar||'',accent:gp.accent||'#7c5cff',bio:gp.bio||'',title:gp.title||'',
-    cover:gp.cover||'',music:(gp.profileSong&&gp.profileSong.title)||gp.music||'',donationCoinVisible:gp.donationCoinVisible!==false,inviteCountVisible:gp.inviteCountVisible!==false,plusLogoVisible:me.plusLogoVisible!==false,font:gp.font||'default',bioImages:[...(gp.bioImages||[])],gallery:[...(gp.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(gp.savedProfiles||[])),tint:!!gp.tint,note:{...(gp.note||{text:'',color:'#ffffff'})},badges:[],roleBadgeVisible:true},
+    cover:gp.cover||'',music:(gp.profileSong&&gp.profileSong.title)||gp.music||'',donationCoinVisible:gp.donationCoinVisible!==false,inviteCountVisible:gp.inviteCountVisible!==false,plusLogoVisible:me.plusLogoVisible!==false,font:gp.font||'default',bioImages:[...(gp.bioImages||[])],gallery:[...(gp.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(gp.savedProfiles||[])),tint:false,note:{...(gp.note||{text:'',color:'#ffffff'})},badges:[],roleBadgeVisible:true},
     saving:false,usernameStatus:'',usernameState:''};
   renderGlobalProfileEditor();
   if(focusId){const el=document.getElementById(focusId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus({preventScroll:true}),350);}}
@@ -23134,11 +23178,10 @@ function renderGlobalProfileEditor(){
       <button type="button" class="upe-frame-btn" onclick="upeOpen('global','frame')">${L('اختيار الإطار','Choose frame','Elegir marco')}</button>
     </div>
     ${peField(L('الاسم','Name','Nombre'),`<input id="gpe-name" maxlength="40" value="${esc(d.name)}" style="${profileFontCss(d.font)}">`,'','gpe-name')}
-    ${peField(L('النبذة','Bio','Bio'),`<textarea id="gpe-bio" rows="3" maxlength="500" style="${profileFontCss(d.font)}" placeholder="${L('عرّف بنفسك…','Tell people about yourself…','Cuéntanos de ti…')}">${esc(d.bio)}</textarea>`,'','gpe-bio')}
     <div class="pe-note">${icon('home',18)} ${L('بروفايلك العالمي المستقل — ما يغيّر بروفايلك داخل أي مجتمع.','Your independent global profile — it does not change any community profile.','Tu perfil global independiente.')}</div>
-    ${upeMenu('global')}
+    ${upeMenu('global',`<textarea id="gpe-bio" rows="4" maxlength="500" style="${profileFontCss(d.font)}" placeholder="${L('عرّف بنفسك هنا…','Introduce yourself here…','Preséntate aquí…')}">${esc(d.bio)}</textarea><div class="upe-bio-count" id="gpe-bio-count">${(d.bio||'').length}/500</div>`)}
   </div>`;
-  for(const id of['gpe-name','gpe-bio']){const el=$('#'+id);if(el)el.oninput=()=>gpeSync();}
+  for(const id of['gpe-name','gpe-bio']){const el=$('#'+id);if(el)el.oninput=()=>{gpeSync();const c=$('#gpe-bio-count');if(c&&id==='gpe-bio')c.textContent=el.value.length+'/500';};}
 }
 function gpeCancel(){gpe=null;return navBackInternal(()=>openGlobalProfile(me.id));}
 function gpeChooseAvatar(){
@@ -23170,7 +23213,7 @@ async function gpeSave(){
     const r=await post('/api/profile',{name:gpe.draft.name.trim(),username,frame:gpe.draft.frame||'none',
       bio:gpe.draft.bio,title:gpe.draft.title,
       accent:gpe.draft.accent,avatar:gpe.draft.avatar,cover:gpe.draft.cover,
-      donationCoinVisible:gpe.draft.donationCoinVisible,inviteCountVisible:gpe.draft.inviteCountVisible,plusLogoVisible:gpe.draft.plusLogoVisible,font:gpe.draft.font,bioImages:gpe.draft.bioImages,gallery:gpe.draft.gallery,savedProfiles:gpe.draft.savedProfiles,tint:gpe.draft.tint,note:gpe.draft.note});
+      donationCoinVisible:gpe.draft.donationCoinVisible,inviteCountVisible:gpe.draft.inviteCountVisible,plusLogoVisible:gpe.draft.plusLogoVisible,font:gpe.draft.font,bioImages:gpe.draft.bioImages,gallery:gpe.draft.gallery,savedProfiles:gpe.draft.savedProfiles,tint:false,note:gpe.draft.note});
     if(r.user)me={...me,...r.user};
     if(r.globalProfile)me.globalProfile=r.globalProfile;
     gpe=null;navReplaceNext=true;toast(L('انحفظ بروفايلك العالمي','Global profile saved'));openGlobalProfile(me.id);
@@ -23768,7 +23811,7 @@ async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
     localName:(member.profileReset&&member.localName==='عضو مخالف')?'':(member.localName||''),bio:member.bioLocal||'',title:member.titleLocal||'',music:(member.profileSong&&member.profileSong.title)||member.musicLocal||'',
     avatar:member.avatar||'',note:{...(member.noteLocal||{text:'',color:'#ffffff'})},bg:member.bgLocal||'',
     accent:member.accentLocal||me.accent||'#7c5cff',frame:member.frameLocal||'',
-    badges:[...(member.badgesLocal||[])],tint:!!member.tintLocal,donationCoinVisible:member.donationCoinVisible!==false,inviteCountVisible:member.inviteCountVisible!==false,roleBadgeVisible:member.roleBadgeVisible!==false,plusLogoVisible:member.plusLogoVisible!==false,font:member.fontLocal||'default',bioImages:[...(member.bioImagesLocal||[])],gallery:[...(member.galleryLocal||member.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(member.savedProfilesLocal||[])),notifyMuted:!!community.notifyMuted
+    badges:[...(member.badgesLocal||[])],tint:false,donationCoinVisible:member.donationCoinVisible!==false,inviteCountVisible:member.inviteCountVisible!==false,roleBadgeVisible:member.roleBadgeVisible!==false,plusLogoVisible:member.plusLogoVisible!==false,font:member.fontLocal||'default',bioImages:[...(member.bioImagesLocal||[])],gallery:[...(member.galleryLocal||member.gallery||[])],savedProfiles:JSON.parse(JSON.stringify(member.savedProfilesLocal||[])),notifyMuted:!!community.notifyMuted
   };
   pe={scope:'community',cid,community,member,badgeOptions,privacy,tab:tabName,draft,
     initial:JSON.parse(JSON.stringify(draft)),saving:false,errors:{}};
@@ -23828,9 +23871,8 @@ function renderProfileEditor(){
       <button type="button" class="upe-frame-btn" onclick="upeOpen('community','frame')">${L('اختيار الإطار','Choose frame','Elegir marco')}</button>
     </div>
     ${peField(L('الاسم','Name','Nombre'),`<input id="pe-localName" maxlength="40" value="${esc(d.localName)}" style="${profileFontCss(d.font)}" placeholder="${pe.member.profileReset?L('اكتب اسمك الجديد','Write your new name','Escribe tu nuevo nombre'):L('اتركه فاضي لاستخدام اسم حسابك','Leave empty to use your account name','Vacío usa tu nombre de cuenta')}">`,L('خاص بهذا المجتمع فقط','Only in this community','Solo en esta comunidad'),'pe-localName')}
-    ${peField(L('النبذة','Bio','Bio'),`<textarea id="pe-bio" rows="3" maxlength="500" style="${profileFontCss(d.font)}" placeholder="${L('عرّف بنفسك هنا…','Tell people about yourself…','Cuéntanos de ti…')}">${esc(d.bio)}</textarea>`,'','pe-bio')}
     <div class="pe-note">${icon('home',18)} ${L('بروفايلك داخل','Your profile in','Tu perfil en')} <b>${esc(pe.community.name)}</b> ${L('فقط — ما يغيّر بروفايلك العالمي.','only — it does not change your global profile.','solo.')}</div>
-    ${upeMenu('community')}
+    ${upeMenu('community',`<textarea id="pe-bio" rows="4" maxlength="500" style="${profileFontCss(d.font)}" placeholder="${L('عرّف بنفسك هنا…','Introduce yourself here…','Preséntate aquí…')}">${esc(d.bio)}</textarea><div class="upe-bio-count" id="pe-bio-count">${(d.bio||'').length}/500</div><div class="pe-err" id="pe-bio-err"></div>`)}
     <div class="muted" id="pe-dirty" style="margin-top:12px;text-align:center">${peDirty()?L('● تغييرات غير محفوظة','● Unsaved changes','● Cambios sin guardar'):L('لا تغييرات','No changes','Sin cambios')}</div>
   </div>`;
   peBindInputs();peShowErrors();
@@ -23923,7 +23965,7 @@ async function peSave(){
   try{
     const r=await post(`/api/communities/${cid}/member-profile`,{
       localName:d.localName.trim(),bio:d.bio,title:d.title,avatar:d.avatar,note:d.note,bg:d.bg,accent:d.accent,
-      frame:d.frame,badges:d.badges,tint:d.tint,donationCoinVisible:d.donationCoinVisible,inviteCountVisible:d.inviteCountVisible,plusLogoVisible:d.plusLogoVisible,font:d.font,bioImages:d.bioImages,gallery:d.gallery,savedProfiles:d.savedProfiles,
+      frame:d.frame,badges:d.badges,tint:false,donationCoinVisible:d.donationCoinVisible,inviteCountVisible:d.inviteCountVisible,plusLogoVisible:d.plusLogoVisible,font:d.font,bioImages:d.bioImages,gallery:d.gallery,savedProfiles:d.savedProfiles,
       ...(['agent','leader','curator'].includes(pe.member.role)?{roleBadgeVisible:d.roleBadgeVisible}:{})});
     me=r.user;pe=null;navReplaceNext=true;toast('انحفظ بروفايلك في هذا المجتمع');openMemberProfile(cid,me.id);
   }catch(e){
