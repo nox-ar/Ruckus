@@ -1132,7 +1132,7 @@ function normalize(){
   state.users.forEach(u=>{u.profileVisitVisible=u.profileVisitVisible!==false;u.plusLogoVisible=u.plusLogoVisible!==false;});
   state.profileVisits=(Array.isArray(state.profileVisits)?state.profileVisits:[])
     .filter(v=>v&&+v.ownerId>0&&+v.visitorId>0&&+v.ownerId!==+v.visitorId&&typeof v.day==='string')
-    .map(v=>({ownerId:+v.ownerId,visitorId:+v.visitorId,day:v.day.slice(0,10),count:Math.max(1,Math.min(999,Math.trunc(+v.count||1))),firstAt:+v.firstAt||+v.lastAt||0,lastAt:+v.lastAt||+v.firstAt||0}))
+    .map(v=>({ownerId:+v.ownerId,visitorId:+v.visitorId,communityId:(+v.communityId>0?+v.communityId:null),day:v.day.slice(0,10),count:Math.max(1,Math.min(999,Math.trunc(+v.count||1))),firstAt:+v.firstAt||+v.lastAt||0,lastAt:+v.lastAt||+v.firstAt||0}))
     .filter(v=>v.lastAt>now()-30*864e5).slice(-20000);
   state.communities.forEach(c=>applyHomeLayout(c));
   // Explore banner separation (owner 2026-12-24): banner is Explore-only
@@ -9723,7 +9723,7 @@ async function redisCmd(cmd){
   }
   if(route==='store/plus'&&method==='POST'){
     if(needAuth())return;
-    if(!plusRenewalOpen(me))return send(res,403,{error:'تجديد العضوية يفتح بآخر 3 أيام قبل انتهائها',renewalOpensAt:(+me.plusUntil||0)-PLUS_RENEW_WINDOW_MS,plusUntil:+me.plusUntil||0});
+    if(!plusRenewalOpen(me))return send(res,403,{error:'ماراح تقدر تجّدد الا قبل ثلاثة ايام من انتهاء العضوية',renewalOpensAt:(+me.plusUntil||0)-PLUS_RENEW_WINDOW_MS,plusUntil:+me.plusUntil||0});
     if(me.coins<PLUS_PLAN.price) return send(res,400,{error:`تحتاج ${PLUS_PLAN.price} عملة لعضوية Ruckus+ لمدة ${PLUS_PLAN.days} يومًا`});
     changeCoins(me,-PLUS_PLAN.price,{type:'plus',title:'Ruckus+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
     if(!isPlus(me))me.plusSince=now();me.plusUntil=Math.max(now(),+me.plusUntil||0)+PLUS_PLAN.days*864e5;
