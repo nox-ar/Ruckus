@@ -1240,6 +1240,7 @@ function normalize(){
       rules:r.rules||'',creatorId:r.creatorId||null,viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite===undefined?true:!!r.membersCanInvite,slowMode:[0,5,10,30,60].includes(+r.slowMode)?+r.slowMode:0,fullScreenEffects:['all','featured','off'].includes(r.fullScreenEffects)?r.fullScreenEffects:'all',coHosts:Array.isArray(r.coHosts)?[...new Set(r.coHosts.map(Number).filter(Boolean))].slice(0,50):[],propsEnabled:r.propsEnabled===undefined?true:!!r.propsEnabled,mutedUsers:Array.isArray(r.mutedUsers)?[...new Set(r.mutedUsers.map(Number).filter(Boolean))]:[],hostTransferRequest:r.hostTransferRequest&&r.hostTransferRequest.userId?r.hostTransferRequest:null,
       hostId:r.hostId||r.creatorId||(comm&&comm.ownerId)||(leader&&leader.userId)||null,sortOrder:Number.isFinite(+r.sortOrder)?+r.sortOrder:0});
   });
+  state.communities.forEach(syncOfficialChatCover);
   state.roomPrefs.forEach(x=>{Object.assign(x,{notify:['all','mentions','mute'].includes(x.notify)?x.notify:'mentions',pinned:!!x.pinned,bubble:x.bubble||'',clearedAt:+x.clearedAt||0,clearedBeforeId:+x.clearedBeforeId||0});
     // Existing prefs predate read tracking: start caught-up so old rooms
     // do not light the Chats red dot until a genuinely new message arrives.
@@ -1319,6 +1320,18 @@ function normalize(){
   state.follows=[...followMap.values()];
   cleanupGames();
 }
+/* Official chat cover follows the community logo until its cover is
+   changed manually (coverFromLogo=false). Existing rooms with an
+   empty/default cover adopt the logo; custom covers are untouched. */
+function syncOfficialChatCover(c){
+  if(!c)return;
+  const r=state.rooms.find(x=>x.communityId===c.id&&x.kind==='chat');
+  if(!r)return;
+  const logo=c.logo||'';
+  if(r.coverFromLogo===undefined)
+    r.coverFromLogo=[r.cover,r.banner].every(v=>!v||v===logo);
+  if(r.coverFromLogo){r.cover=logo;r.banner=logo;}
+}
 function ensureRooms(c){
   // A new community starts with exactly one chat: «الدردشة الرسمية».
   // Only the seeded Saudi community keeps its admin/support rooms; rooms
@@ -1334,7 +1347,7 @@ function ensureRooms(c){
     : [['الدردشة الرسمية','الدردشة الرئيسية للمجتمع','chat']];
   for(const [name,description,kind] of want)
     if(!state.rooms.some(r=>r.communityId===c.id&&r.kind===kind))
-      state.rooms.push({id:++state.seq.room,communityId:c.id,name,description,longDescription:description,announcement:'',announcements:[],rules:'',kind,cover:'',banner:'',background:'',hostId:c.ownerId||null,creatorId:c.ownerId||null,archived:false,createdAt:now()});
+      state.rooms.push({id:++state.seq.room,communityId:c.id,name,description,longDescription:description,announcement:'',announcements:[],rules:'',kind,cover:kind==='chat'?(c.logo||''):'',banner:kind==='chat'?(c.logo||''):'',coverFromLogo:kind==='chat',background:'',hostId:c.ownerId||null,creatorId:c.ownerId||null,archived:false,createdAt:now()});
 }
 function seed(){
   let c = state.communities.find(x=>x.name==='السعودية');
@@ -2089,7 +2102,7 @@ function applyOfficialArRoomCovers20261224(){
   let done=0;
   for(const kind of ['chat','admin','support']){
     const r=state.rooms.find(x=>x&&x.communityId===c.id&&x.kind===kind);
-    if(r){r.cover='/official-ar-'+kind+'-cover.webp';done++;}
+    if(r){r.cover='/official-ar-'+kind+'-cover.webp';r.banner=r.cover;r.coverFromLogo=false;done++;}
   }
   if(done<3)return;
   state.grants.officialArRoomCovers20261224At=now();
@@ -2143,7 +2156,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); publishDuePosts();
+storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -10229,7 +10242,7 @@ async function redisCmd(cmd){
       if(body.sideNav!==undefined)c.sideNav=body.sideNav;
       if(body.pageAliases!==undefined)c.pageAliases=body.pageAliases;
       applyHomeLayout(c);
-      if(body.logo!==undefined&&isImg(body.logo))c.logo=body.logo;
+      if(body.logo!==undefined&&isImg(body.logo)){c.logo=body.logo;syncOfficialChatCover(c);}
       // Explore banner and cover are fully separate images: banner
       // (1600x900) drives ONLY the rotating Explore banner and never
       // appears inside the community; cover (900x1600) drives the
@@ -11919,6 +11932,7 @@ async function redisCmd(cmd){
       const banner=body.banner!==undefined?body.banner:body.cover;
       if(banner!==undefined){
         if(!isImg(banner))return send(res,400,{error:'صورة البانر غير صالحة أو كبيرة جدًا'});
+        if(banner!==room.cover||banner!==room.banner)room.coverFromLogo=false;
         room.banner=banner;room.cover=banner;
       }
       if(body.background!==undefined){
