@@ -6664,7 +6664,7 @@ function serveIndex(req,res){
     return res.end();
   }
   ensureIndexCache();
-  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache, must-revalidate',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
+  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache, must-revalidate',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
   if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(indexCache.br);}
   if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
   let plain=indexHtml(version);
@@ -13124,8 +13124,33 @@ function algoliaSecuredKey(me){
 // (Homepage: https://saudimino.onrender.com — Privacy policy:
 // https://saudimino.onrender.com/privacy) and linked from sign-in.
 function privacyPage(lang){
-  const en=lang==='en';
-  const t=en?{
+  const en=lang==='en', es=lang==='es';
+  const t=es?{
+    title:'Política de privacidad — Ruckus',h:'Política de privacidad',updated:'Última actualización: 24 de diciembre de 2026',
+    intro:'Ruckus es una app de comunidades. Esta página explica, de forma simple y honesta, qué datos guardamos y por qué.',
+    sections:[
+      ['Qué guardamos','El nombre de tu cuenta, tu usuario y tu correo; tu perfil (foto, biografía, nota, fondo y opciones similares); las comunidades a las que te unes y tu rol en ellas; el contenido que creas (publicaciones, comentarios, mensajes de chat, stickers y mensajes de voz); minutos de actividad, reputación (REP), registros de asistencia y monedas.'],
+      ['Iniciar sesión con Google','Si continúas con Google, Google comparte con nosotros tu nombre, correo, foto de perfil y un identificador de cuenta de Google (sub). Los usamos solo para crear tu cuenta de Ruckus o vincular Google a tu cuenta existente con el mismo correo verificado, y para mostrar tu nombre y foto.'],
+      ['Contacto y reportes','Los mensajes que envías desde la página de contacto y reportes (tipo, título, detalles, una captura opcional y tu correo de respuesta) se guardan para que el equipo los revise y responda, y se envían al buzón del sitio mediante Brevo.'],
+      ['Protección de registro (Cloudflare Turnstile)','Cuando está activado, crear una cuenta con correo usa Cloudflare Turnstile para distinguir personas de registros automáticos. Cloudflare recibe el token de verificación y las señales técnicas necesarias; nosotros solo recibimos aprobado o rechazado.'],
+      ['Analítica de visitas (Cloudflare Web Analytics)','Usamos Cloudflare Web Analytics para contar visitas y ver qué páginas se usan, de forma agregada. No usa cookies ni lo usamos para identificarte o para publicidad.'],
+      ['Analítica de producto (PostHog)','Usamos PostHog (región UE) para entender qué páginas y funciones se usan, de forma agregada. La captura automática y la grabación de sesiones están desactivadas, y no lo usamos para publicidad.'],
+      ['Búsqueda (Algolia)','La búsqueda de comunidades y miembros funciona con Algolia. Indexamos nombres, descripciones y temas de comunidades públicas y nombres/usuarios de miembros con su sección de idioma; las comunidades ocultas solo son buscables por sus miembros. Tus palabras de búsqueda se envían a Algolia.'],
+      ['Notificaciones del teléfono (Firebase Cloud Messaging)','En la app de Android, las notificaciones push se entregan mediante Firebase Cloud Messaging. Guardamos el token de notificaciones de tu dispositivo en tu cuenta y enviamos a Firebase el título y el texto de la notificación.'],
+      ['Imágenes gratuitas (Pixabay)','Cuando buscas imágenes gratuitas dentro de la app, tus palabras de búsqueda se envían a Pixabay para traer imágenes coincidentes. Pixabay no recibe los datos de tu cuenta.'],
+      ['Transcripción de voz (Deepgram)','Cuando tocas convertir a texto en un mensaje de voz, ese audio se envía a Deepgram para transcribirlo y el texto se guarda en el mensaje.'],
+      ['Almacenamiento de imágenes (Cloudflare R2)','Las imágenes de los miembros pueden guardarse en Cloudflare R2 para servirlas más rápido.'],
+      ['Protección contra cuentas falsas (StopForumSpam)','Cuando se crea una cuenta nueva, podemos comprobar su correo, usuario y dirección IP en StopForumSpam, una base pública de spam, para marcar cuentas sospechosas para revisión. Nada se bloquea automáticamente.'],
+      ['Entrega de imágenes (ImageKit)','Las imágenes de los miembros (avatares, portadas y fotos de publicaciones/chat, no el contenido de una sola vista) se entregan mediante la CDN de ImageKit, que las redimensiona y comprime. ImageKit recibe el archivo de imagen y datos estándar de la solicitud, como la dirección IP.'],
+      ['Códigos por correo (Brevo)','Para verificar tu correo y restablecer una contraseña olvidada enviamos un código de 6 dígitos a tu correo mediante Brevo, nuestro proveedor de correo transaccional. Los registros nuevos por correo requieren una dirección de Gmail.'],
+      ['Cómo lo usamos','Para operar tu cuenta y tus comunidades, mostrar tu contenido a los miembros con los que interactúas, enviar notificaciones, calcular actividad/reputación/monedas, prevenir abusos y permitir que agentes, líderes y curadores moderen sus comunidades. Tu correo y tu saldo de monedas nunca se muestran a otros miembros.'],
+      ['Compartir','No vendemos tus datos ni los usamos para publicidad. Los demás miembros ven tu perfil y el contenido que publicas según la comunidad y tus ajustes de visibilidad. El sitio está alojado en Render y su base de datos en Neon.'],
+      ['Cookies y almacenamiento del dispositivo','Usamos cookies de sesión HttpOnly para mantener tu sesión iniciada (una por cuenta guardada en este dispositivo, hasta cinco, para cambiar de cuenta), y tu elección de idioma se guarda en tu dispositivo (localStorage).'],
+      ['Eliminar tu cuenta y contacto','Para pedir la eliminación de tu cuenta y tus datos, o para cualquier pregunta de privacidad, usa la página de contacto y reportes dentro de Ruckus. Verificamos que la solicitud viene del dueño de la cuenta y luego eliminamos la cuenta y sus datos de perfil; algunos registros pueden permanecer un tiempo limitado en copias de seguridad o registros de moderación cuando sea necesario para la seguridad.'],
+      ['Publicidad','Ruckus no muestra actualmente anuncios de terceros ni usa tus datos para publicidad. Si la publicidad se activa más adelante (por ejemplo Google AdSense), Google y sus socios pueden usar cookies o tecnologías similares para servir y medir anuncios en las partes públicas del servicio.'],
+      ['Cambios','Si esta política cambia, la versión actualizada se publicará en esta página con una fecha nueva.']],
+    home:'Volver a Ruckus',other:'العربية',otherHref:'/privacy?lang=ar'
+  }:en?{
     title:'Privacy Policy — Ruckus',h:'Privacy Policy',updated:'Last updated: 24 December 2026',
     intro:'Saudimino is a communities app. This page explains, simply and honestly, what data we store and why.',
     sections:[
@@ -13172,8 +13197,8 @@ function privacyPage(lang){
       ['التغييرات','إذا تغيرت هذه السياسة، تنشر النسخة المحدثة في هذه الصفحة بتاريخ جديد.']],
     home:'العودة إلى Saudimino',other:'English',otherHref:'/privacy?lang=en'
   };
-  return `<!DOCTYPE html><html lang="${en?'en':'ar'}" dir="${en?'ltr':'rtl'}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title><meta name="description" content="${t.intro}"><link rel="canonical" href="https://ruckusar.site/privacy"><meta property="og:type" content="website"><meta property="og:title" content="${t.title}"><meta property="og:description" content="${t.intro}"><meta property="og:url" content="https://ruckusar.site/privacy"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">
+  return `<!DOCTYPE html><html lang="${es?'es':en?'en':'ar'}" dir="${en||es?'ltr':'rtl'}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title><meta name="description" content="${t.intro}"><link rel="canonical" href="https://ruckusar.site/privacy"><link rel="alternate" hreflang="ar" href="https://ruckusar.site/privacy?lang=ar"><link rel="alternate" hreflang="en" href="https://ruckusar.site/privacy?lang=en"><link rel="alternate" hreflang="es" href="https://ruckusar.site/privacy?lang=es"><link rel="alternate" hreflang="x-default" href="https://ruckusar.site/privacy"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=ruckus2"><meta property="og:type" content="website"><meta property="og:title" content="${t.title}"><meta property="og:description" content="${t.intro}"><meta property="og:url" content="https://ruckusar.site/privacy"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">
 <style>body{margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:26px 18px 44px}.logo{width:72px;height:72px;margin:8px auto 10px;border-radius:50%;
 border:5px solid #2ea6ff;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:#fff;
@@ -13209,7 +13234,7 @@ function publicPage(path,title,desc,body){
   +'<title>'+title+'</title><meta name="description" content="'+desc+'">'
   +'<meta name="keywords" content="Saudimino, منتديات ومجتمعات عربية, مجتمعات عربية, منتديات عربية, Community, Arabic Community, دردشة عربية, أمينو, Amino, Anarchy, Ducks, كيودو">'
   +'<meta name="robots" content="index,follow,max-image-preview:large">'
-  +'<link rel="canonical" href="https://ruckusar.site'+path+'">'
+  +'<link rel="canonical" href="https://ruckusar.site'+path+'"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=ruckus2">'
   +'<meta property="og:type" content="website"><meta property="og:site_name" content="Saudimino"><meta property="og:title" content="'+title+'">'
   +'<meta property="og:description" content="'+desc+'"><meta property="og:url" content="https://ruckusar.site'+path+'">'
   +'<meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">'
@@ -32957,16 +32982,28 @@ async function serveStatic(req,res,url){
   }
   if(url.pathname==='/privacy'||url.pathname==='/privacy/'){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
-    return res.end(brandText(privacyPage(['en','es'].includes(url.searchParams.get('lang'))?'en':'ar')));
+    return res.end(brandText(privacyPage(['ar','en','es'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang'):'ar')));
   }
   if(url.pathname==='/')return serveIndex(req,res);
+  if(url.pathname==='/favicon.ico'){
+    res.writeHead(302,{Location:'/icon-192.png?v=ruckus2','Cache-Control':'public, max-age=86400'});
+    return res.end();
+  }
   const file=url.pathname;
   const full=path.join(PUBLIC_DIR,path.normalize(file));
   if(!full.startsWith(PUBLIC_DIR)||!fs.existsSync(full)||fs.statSync(full).isDirectory()){
-    if(/\.[a-z0-9]{2,5}$/i.test(url.pathname)){
-      res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
-      return res.end('not found');}
-    return serveIndex(req,res);
+    /* Direct community links /c/<slug> are app routes (hash routes live
+       on /); every other unknown path is a real 404, not the sign-in
+       page with index,follow. */
+    const cm=url.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/);
+    if(cm&&(!storeReady||state.communities.some(c=>c.slug===cm[1]||c.legacySlug===cm[1])))
+      return serveIndex(req,res);
+    res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'});
+    return res.end('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+      +'<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
+      +'<title>الصفحة غير موجودة — Ruckus</title><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=ruckus2">'
+      +'<style>body{margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px}h1{font-size:26px;margin:0 0 8px}p{color:#b9b3e6}a{color:#2ea6ff;font-weight:700;text-decoration:none}</style></head>'
+      +'<body><main><h1>الصفحة غير موجودة</h1><p>الرابط اللي فتحته ما عاد موجود أو مكتوب غلط.</p><p><a href="/">العودة إلى Ruckus</a></p></main></body></html>');
   }
   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream','Cache-Control':'no-cache'});
   res.end(fs.readFileSync(full));
@@ -33013,6 +33050,15 @@ async function initStoreWithRetry(){
   }
 }
 http.createServer(async(req,res)=>{
+  /* Safe security headers on every response. CSP is deliberately not
+     enforced yet: the app is one inline-script page talking to Google,
+     Turnstile, AdSense, PostHog, YouTube, Spotify, Algolia and image
+     CDNs, so a strict policy needs its own tested rollout. */
+  res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('X-Frame-Options','SAMEORIGIN');
+  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy','camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), bluetooth=()');
   const url=new URL(req.url,'http://localhost');
   const origin=appOrigin(req);
   if(origin){
