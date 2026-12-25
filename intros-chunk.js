@@ -17,13 +17,13 @@ window.__rkIntrosPlay=function(kind,done){
  var d=DATA[kind];if(!d){done&&done();return;}
  var cs=getComputedStyle(document.documentElement);
  var vars=['--at-bg','--at-surface','--at-surface2','--at-text','--at-muted','--at-primary','--at-accent2'].map(function(v){return v+':'+cs.getPropertyValue(v).trim()}).join(';');
- var logo=(cs.getPropertyValue('--rk-logo').match(/url\(([^)]+)\)/)||[])[1]||'/ruckus-logo-electric.webp';
+ var logo=((cs.getPropertyValue('--rk-logo').match(/url\(([^)]+)\)/)||[])[1]||'/ruckus-logo-electric.webp').replace(/^["']|["']$/g,'');
  var wrap=document.createElement('div');
  wrap.style.cssText='position:fixed;inset:0;z-index:10050;background:var(--at-bg)';
  var fr=document.createElement('iframe');
  fr.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';
  fr.setAttribute('scrolling','no');
- fr.srcdoc=d.html.split('__RK_LOGO__').join(logo).replace('</head>','<style>:root{'+vars+'}</style></head>');
+ fr.srcdoc=d.html.split('__RK_LOGO__').join(logo).replace('</head>','<style>:root{'+vars+'}img[src*="ruckus-logo"]{clip-path:inset(2.4% round 21%)}</style></head>');
  wrap.appendChild(fr);
  var skip=document.createElement('button');skip.textContent='تخطي';
  skip.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);inset-inline-end:16px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;border:1px solid rgba(255,255,255,.35);z-index:2';
@@ -39,7 +39,7 @@ window.__rkIntrosPlay=function(kind,done){
  wrap.onpointerdown=function(e){if(e.target!==audioBtn)end();};
  function schedule(fromMs){
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
-  if(ctx.state==='suspended'){audioBtn.style.display='block';return;}
+  if(ctx.state==='suspended'){ctx.resume().then(function(){if(ctx.state==='running'){audioBtn.style.display='none';schedule(Math.max(0,performance.now()-t0));}else audioBtn.style.display='block';}).catch(function(){audioBtn.style.display='block';});return;}
   audioBtn.style.display='none';
   var now=ctx.currentTime;
   d.sound.forEach(function(s){if(s.t>=fromMs)snd(ctx,s.type,now+(s.t-fromMs)/1000);});
