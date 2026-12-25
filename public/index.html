@@ -876,6 +876,32 @@ html[data-appearance="light"] .online-sheet .mrow-lg{border-bottom-color:#dde1f0
 .pm-drop .post-menu-row .pm-ic{width:30px;height:30px}
 .pm-drop .post-menu-row.mod{margin-top:3px}
 .pm-drop .post-menu-row.catalog{background:linear-gradient(135deg,#fff7dd,#ffedb3);color:#9a6a00;border:1.5px solid #f5c542;margin:3px 0}
+.pm-drop.wiki-compact{width:min(228px,calc(100vw - 16px));padding:4px}
+.pm-drop.wiki-compact .post-menu-row{padding:7px 9px;font-size:calc(13px*var(--fs,1));gap:8px}
+.pm-drop.wiki-compact .post-menu-row .pm-ic{width:26px;height:26px}
+.pm-drop.wiki-compact .post-menu-row .pm-ic svg{width:16px;height:16px}
+.pm-drop.wiki-compact .post-menu-row .pm-sub{font-size:calc(10.5px*var(--fs,1))}
+.pm-drop.wiki-compact .post-menu-row.mod .pm-chev{font-size:calc(17px*var(--fs,1))}
+.sheet.rkp-sub .tr-orig,.sheet.rkp-sub .tr-out{background:#f5f6fc;border:1px solid #e6e9f5;border-radius:20px;color:#14172e;padding:14px;line-height:1.8}
+.sheet.rkp-sub .tr-chip{background:#f1f3fa;border:1px solid #e6e9f5;color:#3d4463;border-radius:99px}
+.sheet.rkp-sub .tr-chip.on{background:#14172e;border-color:#14172e;color:#fff}
+.sheet.rkp-sub .tr-note{color:#646b88}
+.sheet.rkp-sub .wiki-pick-row{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:10px 14px;background:#f5f6fc;border:1px solid #e6e9f5;border-radius:20px;color:#14172e;text-align:start;cursor:pointer}
+.sheet.rkp-sub .post-mod-head h3{color:#14172e}
+.sheet.rkp-sub .post-mod-head span{color:#646b88}
+.sheet.rkp-sub .mod-hist-row{background:#f5f6fc;border:1px solid #e6e9f5;border-radius:20px;padding:12px 14px;margin:0 0 10px;color:#14172e}
+.sheet.rkp-sub .mod-hist-row span{color:#646b88}
+.sheet.rkp-sub .post-menu-close{background:#f1f3fa;border:1px solid #e6e9f5;color:#3d4463;border-radius:16px}
+.sheet.rkp-sub .bc-title-row b{color:#14172e}
+.sheet.rkp-sub .bc-input,.sheet.rkp-sub .bc-when input{background:#ffffff;border:1px solid #d9ddf0;color:#14172e;border-radius:16px}
+.sheet.rkp-sub .bc-chip{background:#f0ebff;color:#6d4aff;border-radius:16px}
+.sheet.rkp-sub .bc-seg{background:#e8ebf6;border-radius:99px}
+.sheet.rkp-sub .bc-seg button{color:#646b88;border-radius:99px}
+.sheet.rkp-sub .bc-seg button.on{background:#14172e;color:#fff}
+.sheet.rkp-sub .bc-when label{color:#646b88}
+.sheet.rkp-sub .bc-note{background:#e7f8ec;color:#16a34a;border-radius:16px}
+.sheet.rkp-sub .bc-preview{background:#f5f6fc;border:1px solid #e6e9f5;border-radius:20px;color:#14172e}
+.sheet.rkp-sub .bc-submit{border-radius:16px}
 .pm-drop-arrow{position:absolute;top:-6px;width:12px;height:12px;background:#fff;transform:rotate(45deg);border-top:1px solid #eceaf6;border-inline-start:1px solid #eceaf6}
 .pm-drop.up .pm-drop-arrow{top:auto;bottom:-6px;border-top:0;border-inline-start:0;border-bottom:1px solid #eceaf6;border-inline-end:1px solid #eceaf6}
 .post-hidden-note{margin:12px 16px 0;padding:11px 14px;border-radius:8px;background:#fdecec;color:#b42318;font-size:calc(13px*var(--fs,1));font-weight:800;line-height:1.7}
@@ -5908,7 +5934,62 @@ html[data-app-theme] .upe-page .upe-bio-box textarea::placeholder{color:#8a90a3}
 #sheetWrap .sheet.upe-sheet .ps-result,#sheetWrap .sheet.upe-sheet .ps-current,#sheetWrap .sheet.upe-sheet .ps-upload{background:#fff;border:1px solid #dfe3f2;border-radius:8px;color:#171a2e}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;800&family=Baloo+Bhaijaan+2:wght@500;800&family=Readex+Pro:wght@400;700&display=swap">
-</head>
+<style>.cw-sheet{background:linear-gradient(180deg,#171233,#0d0a24)!important;color:#fff;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.cw-wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.cw-head{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 4px}
+.cw-head b{font-size:17px}
+.cw-back{width:34px;height:34px;border:0;background:transparent;color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.cw-card{background:#1e1845;border:1px solid #ffffff14;border-radius:8px;padding:16px}
+.cw-hero{text-align:center}
+.cw-label{font-size:11px;letter-spacing:.08em;color:#b9b3e6;font-weight:800}
+.cw-balance{display:flex;align-items:center;justify-content:center;gap:10px;font-size:44px;font-weight:900;color:#f5c542;margin:6px 0}
+.cw-coin{display:inline-block;width:1em;height:1em;min-width:14px;min-height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a3,#f5c542 55%,#c98a12);box-shadow:inset 0 0 0 2px #c98a1266;vertical-align:-.12em}
+.cw-givenow{display:inline-flex;gap:6px;align-items:center;background:#ffffff14;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800}
+.cw-note{font-size:13px;line-height:1.6;color:#d8d3f5;margin:10px 0}
+.cw-note.dim{color:#9d96c9;font-size:12px}
+.cw-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;text-align:start}
+.cw-stat{background:#171233;border-radius:8px;padding:10px 12px}
+.cw-stat span{display:block;font-size:10px;letter-spacing:.08em;color:#b9b3e6;font-weight:800}
+.cw-stat b{color:#f5c542;font-size:17px}
+.cw-sec{font-size:16px}
+.cw-btn{display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:999px;background:#3b3470;color:#fff;font-size:15px;font-weight:900;cursor:pointer}
+.cw-btn.gold{background:linear-gradient(180deg,#a8842a,#8a6d1f);color:#171233}
+.cw-btn.save{background:#f5d90a;color:#171233}
+.cw-btn:disabled{opacity:.45;cursor:default}
+.cw-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:#1e1845;border:1px solid #ffffff14;border-radius:8px;padding:14px 16px;color:#fff;cursor:pointer}
+.cw-row small{display:block;color:#b9b3e6;margin-top:2px;line-height:1.5}
+.cw-row .grow{flex:1}
+.cw-row-ic{width:34px;height:34px;border-radius:50%;background:#ffffff14;display:flex;align-items:center;justify-content:center;flex:none}
+.cw-chev{color:#b9b3e6;font-size:20px}
+.cw-amt{width:100%;background:transparent;border:0;border-bottom:1px solid #ffffff2a;color:#fff;font-size:34px;font-weight:800;padding:8px 2px;outline:none}
+.cw-chip{margin-top:10px;background:#ffffff1c;color:#fff;border:0;border-radius:999px;padding:6px 14px;font-weight:800;cursor:pointer}
+.cw-input{width:100%;background:#171233;border:1px solid #ffffff1c;border-radius:8px;color:#fff;padding:12px;font-size:15px;outline:none;box-sizing:border-box}
+.cw-members{max-height:300px;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.cw-member{display:flex;align-items:center;gap:10px;background:#171233;border:1px solid transparent;border-radius:8px;padding:9px 11px;color:#fff;cursor:pointer;text-align:start}
+.cw-member.sel{border-color:#f5c542}
+.cw-member img,.cw-logrow img,.cw-av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;background:#3b3470;display:inline-block}
+.cw-member .grow{flex:1;display:flex;flex-direction:column}
+.cw-member small{color:#b9b3e6}
+.cw-gold{color:#f5c542}
+.cw-out{color:#e8b4b8}
+.cw-bars{display:flex;align-items:flex-end;gap:3px;height:70px;border-bottom:1px dashed #ffffff2a;margin-top:12px}
+.cw-bars i{flex:1;background:linear-gradient(180deg,#f5c542,#c98a12);border-radius:3px 3px 0 0;min-width:3px}
+.cw-rowline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cw-log{display:flex;flex-direction:column;gap:4px}
+.cw-logrow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff10}
+.cw-logrow:last-child{border-bottom:0}
+.cw-logrow .grow{flex:1;display:flex;flex-direction:column;font-size:14px}
+.cw-logrow small{color:#9d96c9;margin-top:2px}
+.cw-sub{display:block;color:#b9b3e6;font-size:12px;margin-top:2px;line-height:1.5}
+.cw-switch{width:54px;height:32px;border-radius:999px;border:0;background:#3b3470;position:relative;cursor:pointer;flex:none}
+.cw-switch i{position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.cw-switch.on{background:#f59e0b}
+.cw-switch.on i{transform:translateX(-22px)}
+[dir="ltr"] .cw-switch.on i{transform:translateX(22px)}
+.cw-stepper{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.cw-stepper button{width:44px;height:44px;border-radius:50%;border:0;background:#3b3470;color:#fff;font-size:22px;cursor:pointer}
+.cw-stepper b{font-size:18px}
+</style></head>
 <body>
 <noscript><main style="max-width:720px;margin:auto;padding:24px;line-height:1.9"><h1>Ruckus راكوس | تطبيق منتديات ومجتمعات عربية ودردشة</h1><p>Ruckus (راكوس) تطبيق منتديات ومجتمعات عربية ودردشة مستقل (Arabic Community) لمن يبحث عن تجربة شبيهة بأمينو (Amino) وAnarchy وDucks وكيودو: أنشئ مجتمعك أو انضم لمجتمعات حول اهتماماتك، مع منشورات وويكي وغرف شات وصوت ومشاهدة وألعاب وشعبية ولفلات.</p><p>Ruckus تطبيق مستقل وليس تابعًا لأمينو أو Anarchy أو Ducks أو كيودو.</p><p><a href="/about">عن Ruckus</a> · <a href="/app">تثبيت التطبيق</a></p></main></noscript>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -8615,7 +8696,7 @@ function openTranslateSheet(text){
   <div class="tr-chips">${[['ar','العربية'],['en','English'],['es','Español']].map(([c,n])=>`<button type="button" class="tr-chip ${c===def?'on':''}" data-tr="${c}" onclick="runTranslate('${c}')">${n}</button>`).join('')}</div>
   <div class="tr-out" id="trOut" dir="auto">${L('جارٍ الترجمة…','Translating…','Traduciendo…')}</div>
   <div class="tr-note">${L('ترجمة آلية — قد لا تكون دقيقة دائمًا','Machine translation — may not always be exact','Traducción automática — puede no ser exacta')}</div>
-  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`);
+  <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`,null,true);
   runTranslate(def);
 }
 async function runTranslate(target){
@@ -12134,7 +12215,7 @@ function openWikiSubmit(pid,cid){
    <p class="muted" style="line-height:1.8">${L('إذا قبلت الإدارة مدخلك بيظهر في مجلد بالكاتالوج، ويقدر الأعضاء يساهمون فيه ويثبتونه في بروفايلاتهم.','If the admins approve your entry it will appear in a catalog folder, and members can contribute to it and pin it to their profiles.')}</p>
    <textarea id="wikiNote" rows="3" maxlength="500" placeholder="${L('ملاحظة للإدارة (اختياري)','Note to the admins (optional)')}"></textarea>
    <div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
-   <button class="btn primary grow" onclick="sendWikiSubmit(${pid},${cid})">${L('إرسال','Submit')}</button></div>`);
+   <button class="btn primary grow" onclick="sendWikiSubmit(${pid},${cid})">${L('إرسال','Submit')}</button></div>`,null,true);
 }
 async function sendWikiSubmit(pid,cid){
   try{const d=await post(`/api/posts/${pid}/wiki-submit`,{note:$('#wikiNote').value});
@@ -12152,7 +12233,7 @@ function openWikiSubmitPicker(cid){
    ${mine.map(p=>`<button class="wiki-pick-row" onclick="openWikiSubmit(${p.id},${cid})">${wikiEntryThumb(p)}<span class="grow">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</span>${icon('chev',18)}</button>`).join('')
      ||`<p class="muted" style="line-height:1.8">${L('ما عندك مدخل ويكي جاهز للإرسال بعد. اصنع واحدًا أولًا ثم أرسله للكاتالوج.','You have no wiki entry ready to submit yet. Create one first, then submit it to the catalog.')}</p>`}
    <button class="btn primary block" style="margin-top:14px" onclick="closeSheet();openCreatePost(${cid},'wiki')">${icon('plus',16)} ${L('مدخل ويكي جديد','New wiki entry')}</button>
-   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 function wikiCatalogMenu(cid){
   if(previewGate(cid))return;
@@ -12160,7 +12241,7 @@ function wikiCatalogMenu(cid){
    <button class="sheet-item" onclick="openWikiFolderCreate(${cid})">${icon('folder',18)} ${L('إضافة مجلد','Add a folder')}</button>
    <button class="sheet-item" onclick="openWikiBackground(${cid})">${icon('image',18)} ${L('تغيير خلفية صفحة الويكي','Change wiki page background')}</button>
    <button class="sheet-item" onclick="closeSheet();openWikiSubmissions(${cid})">${icon('check',18)} ${L('طلبات الويكي','Wiki submissions')}</button>
-   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
 let wikiBgChoice='';
 function wikiBgPickerHtml(current){
@@ -12190,7 +12271,7 @@ function openWikiFolderCreate(cid){
    <p class="muted" style="margin-top:8px">${L('خلفية المجلد','Folder background')}</p>
    ${wikiBgPickerHtml('')}
    <div class="row"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
-   <button class="btn primary grow" onclick="saveWikiFolder(${cid})">${L('حفظ المجلد','Save folder')}</button></div>`);
+   <button class="btn primary grow" onclick="saveWikiFolder(${cid})">${L('حفظ المجلد','Save folder')}</button></div>`,null,true);
 }
 async function saveWikiFolder(cid){
   const label=$('#wikiFolderLabel').value.trim();
@@ -12210,7 +12291,7 @@ function openWikiBackground(cid){
   openSheet(`<h3>${L('خلفية صفحة الويكي','Wiki page background')}</h3>
    ${wikiBgPickerHtml(c?c.wikiBackground||'':'')}
    <div class="row"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
-   <button class="btn primary grow" onclick="saveWikiBackground(${cid})">${L('حفظ الخلفية','Save background')}</button></div>`);
+   <button class="btn primary grow" onclick="saveWikiBackground(${cid})">${L('حفظ الخلفية','Save background')}</button></div>`,null,true);
 }
 async function saveWikiBackground(cid){
   try{await post(`/api/communities/${cid}/wiki-background`,{background:wikiBgChoice});
@@ -12756,19 +12837,19 @@ async function votePost(pid,choice){
 function postMenuRow(ic,bg,label,onclick,cls='',sub=''){
   return `<button class="post-menu-row ${cls}" onclick="${onclick}"><span class="pm-ic" style="background:${bg}">${icon(ic,20)}</span><span>${label}${sub?`<span class="pm-sub">${sub}</span>`:''}</span></button>`;
 }
-function openPostMenuSheet(html){
-  openSheet(html,'post-menu-sheet');
+function openPostMenuSheet(html,white=false){
+  openSheet(html,'post-menu-sheet',white);
 }
 let pmAnchorRect=null;
 function closePostMenuDrop(){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());}
-function openPostMenuDrop(rowsHtml,anchor){
+function openPostMenuDrop(rowsHtml,anchor,compactWiki=false){
   closeSheet();
   if(anchor&&anchor.getBoundingClientRect)pmAnchorRect=anchor.getBoundingClientRect();
   const r=pmAnchorRect;
   if(!r){openPostMenuSheet(`<div class="post-menu-grab"></div><div class="post-menu-card">${rowsHtml}</div>`);return;}
   const wrap=document.createElement('div');
   wrap.className='pm-drop-wrap';
-  wrap.innerHTML=`<div class="pm-drop" role="menu"><span class="pm-drop-arrow"></span>${rowsHtml}</div>`;
+  wrap.innerHTML=`<div class="pm-drop${compactWiki?' wiki-compact':''}" role="menu"><span class="pm-drop-arrow"></span>${rowsHtml}</div>`;
   wrap.addEventListener('click',e=>{if(e.target===wrap)closePostMenuDrop();});
   document.body.appendChild(wrap);
   const drop=wrap.firstElementChild;
@@ -12802,7 +12883,7 @@ function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false
     ${isWiki?postMenuRow('book','#f5c54233',L('تسليم للكاتالوج','Submit to catalog'),`openWikiSubmit(${pid},${cid})`,'catalog'):''}
     ${!mine&&!canModerate?postMenuRow('flag','#fdecec',isWiki?L('إبلاغ عن الويكي','Report wiki'):L('إبلاغ عن المنشور','Report post'),`reportTarget('post',${pid})`):''}
     ${canModerate?`<button class="post-menu-row mod" onclick="openPostModMenu(${pid},${cid})"><span class="pm-ic" style="background:#f5c54233">${icon('shield',18)}</span><span>${L('قائمة الإشراف','Moderation menu')}</span><span class="pm-chev">${lang==='ar'?'‹':'›'}</span></button>`:''}
-  `,anchor);
+  `,anchor,isWiki);
 }
 async function copyPostLink(pid,cid){
   const url=location.origin+'/#post/'+cid+'/'+pid;
@@ -12834,7 +12915,7 @@ function openPostModMenu(pid,cid){
     ${(p.scheduledBroadcasts||[]).map(b=>postMenuRow('clock','#fef3d8',L('إلغاء البث المجدول','Cancel scheduled broadcast'),`cancelScheduledBroadcast(${pid},${cid},${b.id})`,'danger',esc(b.title)+' · '+new Date(b.sendAt).toLocaleString(locale(),{timeZone:'Asia/Riyadh',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))).join('')}
     ${postMenuRow('ban','#fdecec',p.hidden?L('إلغاء حجب '+noun,'Unhide '+noun):L('حجب '+noun,'Hide '+noun),`hidePost(${pid},${cid})`,'danger')}
     ${postMenuRow('clock','#f3e8ff',L('تاريخ إشراف '+noun,'Moderation history'),`openPostModHistory(${pid},${cid})`)}
-  `);
+  `,null,isWiki);
 }
 let bcState=null;
 function bcSaudiParts(ts){
@@ -12883,7 +12964,7 @@ function openBroadcastSheet(pid,cid){
     <div class="bc-notif"><span class="s-ic">S</span><span><b>Saudimino</b><span class="bd" id="bcPrevTitle"></span></span><span class="ago">${L('الآن','now')}</span></div>
   </div>
   <button class="bc-submit" id="bcSubmit" onclick="submitBroadcast()">${L('بث الآن','Broadcast now')}</button>
-  <button class="post-menu-close" onclick="openPostModMenu(${pid},${cid})">${L('رجوع','Back')}</button>`);
+  <button class="post-menu-close" onclick="openPostModMenu(${pid},${cid})">${L('رجوع','Back')}</button>`,p.type==='wiki');
   bcSync();
 }
 function bcMode(mode){
@@ -12957,7 +13038,7 @@ async function openPostModHistory(pid,cid){
       <span>${esc(h.actorName)}${h.actorRole?' · '+roleL(h.actorRole):''} · ${new Date(h.createdAt).toLocaleString(locale())}</span>
       ${h.reason?`<span>${esc(h.reason)}</span>`:''}</div></div>`).join('')
       ||`<p style="text-align:center;color:#8a86a3;font-weight:700;padding:18px 0">${L('لا إجراءات إشرافية على هذا المنشور بعد','No moderation actions on this post yet')}</p>`}</div>
-    <button class="post-menu-close" onclick="openPostModMenu(${pid},${cid})">${L('رجوع','Back')}</button>`);
+    <button class="post-menu-close" onclick="openPostModMenu(${pid},${cid})">${L('رجوع','Back')}</button>`,hp.type==='wiki');
   }catch(e){toast(e.message);}
 }
 async function reportTarget(targetType,targetId,communityId=null){
@@ -13000,7 +13081,13 @@ async function hidePost(pid,cid){
     await refreshAfterPostAction(pid,cid);}catch(e){toast(e.message);}}
 async function deletePost(pid,cid){
   closePostMenuDrop();
-  if(!confirm(L('حذف هذا المنشور نهائيًا؟ ما يرجع بعدها.','Delete this post permanently? This cannot be undone.')))return;
+  const dp=(window._postCache||{})[pid];
+  if(dp&&dp.type==='wiki'&&!deletePost._ok){openConfirmSheet({white:true,
+    title:L('حذف هذا الويكي نهائيًا؟','Delete this wiki permanently?','¿Eliminar este wiki permanentemente?'),
+    text:L('ما يرجع بعدها.','This cannot be undone.','No se puede deshacer.'),
+    confirmLabel:L('حذف','Delete','Eliminar'),
+    onConfirm:()=>{deletePost._ok=true;deletePost(pid,cid).finally(()=>deletePost._ok=false);}});return;}
+  if(!(dp&&dp.type==='wiki')&&!confirm(L('حذف هذا المنشور نهائيًا؟ ما يرجع بعدها.','Delete this post permanently? This cannot be undone.')))return;
   try{await post(`/api/posts/${pid}/delete`);closeSheet();toast(L('انحذف المنشور','Post deleted'));
     if(postPageState&&postPageState.pid===pid){postPageState=null;stopPostPresence(true);openCommunity(cid,'trend');}
     else if(wikiEntryState&&wikiEntryState.pid===pid){wikiEntryState=null;openCommunity(cid,'wiki');}
@@ -15054,7 +15141,7 @@ async function openDrawer(cid,prepareOnly=false){
        ${(c.invitePermission!=='leaders'||(['agent','leader'].includes(c.role)||c.myCoordinator))?`<button class="menu-item" onclick="closeDrawer();shareComm('${esc(c.slug)}')"><span class="menu-ic">${icon('share',20)}</span><span class="grow">${L('دعوة الأعضاء','Invite Members','Invitar miembros')}<span class="drawer-opt-sub">Ruckus ID: <u>${esc(c.slug)}</u></span></span></button>`:''}
        <button class="menu-item" onclick="closeDrawer();openAppSettings()"><span class="menu-ic">${icon('settings',20)}</span><span class="grow">${L('الإعدادات','Settings','Ajustes')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'constitution')"><span class="menu-ic">${icon('scales',20)}</span><span class="grow">${L('الإرشادات','Guidelines','Directrices')}</span></button>
-       <button class="menu-item" onclick="closeDrawer();openWallet('community:${c.id}')"><span class="menu-ic">${icon('coins',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span><b>${me.coins||0}</b></button>
+       <button class="menu-item" onclick="closeDrawer();openCommunityWallet(${c.id})"><span class="menu-ic">${icon('coins',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span><b>${me.coins||0}</b></button>
        <button class="menu-item" onclick="closeDrawer();openCommunityInfo(${c.id})"><span class="menu-ic">${icon('help',20)}</span><span class="grow">${L('عن هذا المجتمع','About This Community','Acerca de esta comunidad')}</span></button>
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic">${icon('check',20)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions','Envíos wiki')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
        ${(['agent','leader'].includes(c.role)||c.myCoordinator)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
@@ -15775,7 +15862,7 @@ function renderHostReceivedDonations(stateHtml){
       <div><h3>${L('تبرعات هذا الشات','Donations in this chat','Donaciones de este chat')}</h3>
       <p>${L('التبرعات اللي جتك في هذا الشات بس، الأحدث أولًا','Only donations you received in this chat, newest first','Solo las donaciones que recibiste en este chat, de la más reciente a la más antigua')}</p></div>
       <button type="button" class="host-donations-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',18)}</button>
-    </div>${stateHtml}`,'host-donations-sheet','guest-register-sheet');
+    </div>${stateHtml}`,'host-donations-sheet');
 }
 async function openHostReceivedDonations(roomId,cid){
   const req=++hostReceivedDonationsReq;
@@ -18087,7 +18174,7 @@ function openPendingMessageMenu(clientId){
   ${m.failed?`<button class="sheet-item" onclick="closeSheet();retryPending('${clientId}')">${L('إعادة المحاولة','Retry')}</button>`:''}
   <button class="sheet-item" onclick="closeSheet();discardPending('${clientId}')">${L('حذف الرسالة','Delete message')}</button>
   </div>
-  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet','install-prompt-sheet');
+  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
 }
 function editChatMessage(mId){
   const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;if(!m)return;
@@ -18133,7 +18220,7 @@ function messageActions(mId,mine,roomId,cid){
   ${canKick?`<button class="sheet-item" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"\\'")}')">${'Remove from chat'}</button>`:''}
   ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${L('إبلاغ عن الرسالة','Report message')}</button>`:''}
   </div>
-  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet','install-prompt-sheet');
+  <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
 }
 /* Message reactions (idea 10): long-press shows a quick emoji bar over
    the white message menu; reactions sit as capsules under the bubble
@@ -24687,6 +24774,164 @@ async function openFrameLink(id){const c=await loadStoreChunk();return c.openFra
 async function openWheel(cid=null){const c=await loadStoreChunk();return c.openWheel(cid);}
 async function showPlusCelebration(){const c=await loadStoreChunk();return c.showPlusCelebration();}
 function storeItemName(i){return i?i.name:'';}
+/* ===== Community wallet (owner video 2026-12-25) ===== */
+let cwState=null;
+const cwFmt=n=>(+n||0).toLocaleString(locale());
+const cwCoin='<span class="cw-coin"></span>';
+async function openCommunityWallet(cid){
+  try{const d=await api('/api/communities/'+cid+'/wallet');cwState={cid,w:d.wallet,members:d.members||[],view:'main'};renderCommunityWallet();}
+  catch(e){toast(e.message||'صار خطأ');}
+}
+function cwHead(title,back){
+  return `<div class="cw-head"><button type="button" class="cw-back" onclick="${back}" aria-label="${L('رجوع','Back','Atrás')}">‹</button><b>${title}</b><span style="width:34px"></span></div>`;
+}
+function renderCommunityWallet(){
+  const {cid,w,view}=cwState;
+  let body='';
+  if(view==='main'){
+    body=`${cwHead(L('محفظة المجتمع','Community wallet','Cartera de la comunidad'),'closeSheet()')}
+    <div class="cw-card cw-hero">
+      <div class="cw-label">${L('العملات في المحفظة','COINS IN THE WALLET','MONEDAS EN LA CARTERA')}</div>
+      <div class="cw-balance">${cwCoin}<span>${cwFmt(w.coins)}</span></div>
+      <div class="cw-givenow">${L('تقدر تعطي الآن','You can give now','Puedes dar ahora')} ${cwCoin} ${cwFmt(w.canGive)}</div>
+      <p class="cw-note">${w.enabled
+        ?L('تمتلئ بنفسها بـ '+w.sharePct+'٪ مما يُصرف ويُتبرع به في هذا المجتمع، زائد ما يضيفه القادة.','It fills by itself with '+w.sharePct+' % of what\'s spent and tipped in this community, plus what leaders add.','Se llena sola con el '+w.sharePct+' % de lo que se gasta y dona en esta comunidad, más lo que añaden los líderes.')
+        :L('المحفظة مطفأة: ما يدخلها شيء ولا أحد يقدر يعطي منها.','The wallet is off: nothing comes in and nobody can give.','La cartera está apagada: no entra nada y nadie puede dar.')}</p>
+      <div class="cw-stats">
+        <div class="cw-stat"><span>${L('السقف','CAP','TOPE')}</span><b>${cwCoin} ${cwFmt(w.cap)}</b></div>
+        <div class="cw-stat"><span>${L('دخل (30 يوم)','CAME IN (30 DAYS)','ENTRÓ (30 DÍAS)')}</span><b>${cwCoin} +${cwFmt(w.in30)}</b></div>
+      </div>
+      <p class="cw-note dim">${L('أي شيء يدخل فوق السقف ينحرق.','Anything that comes in above the cap stays burned.','Todo lo que entra por encima del tope se quema.')}</p>
+    </div>
+    <div class="cw-card">
+      <b class="cw-sec">${L('وش تقدر تسوي','What you can do','Qué puedes hacer')}</b>
+      ${w.coins===0?`<p class="cw-note">${L('المحفظة فاضية. تقدر تضيف عملات أو تنتظرها تمتلئ.','The wallet is empty. You can add coins or wait for it to fill.','La cartera está vacía. Puedes añadir monedas o esperar a que se llene.')}</p>`:''}
+      ${w.isLeader?`<button type="button" class="cw-btn gold" ${w.canGive>0?'':'disabled'} onclick="cwGo('give')">${L('إعطاء عضو','Give to a member','Dar a un miembro')}</button>
+      <button type="button" class="cw-btn" ${w.addMax>0?'':'disabled'} onclick="cwGo('add')">${cwCoin} ${L('إضافة عملات','Add coins','Añadir monedas')}</button>
+      <p class="cw-note dim" style="text-align:center">${L('تجي من عملاتك الشخصية.','Comes from your personal coins.','Sale de tus monedas personales.')}</p>`
+      :`<p class="cw-note">${L('الإعطاء والإضافة لقادة المجتمع.','Giving and adding are for community leaders.','Dar y añadir es para los líderes de la comunidad.')}</p>`}
+    </div>
+    <button type="button" class="cw-row" onclick="cwGo('log')"><span class="cw-row-ic">◷</span><span class="grow"><b>${L('السجل العام','Public log','Registro público')}</b><small>${L('كل ما يدخل ويطلع، ظاهر لكل عضو','Everything that comes in and goes out, visible to every member','Todo lo que entra y sale, visible para cada miembro')}</small></span><span class="cw-chev">›</span></button>
+    ${w.isAgent?`<button type="button" class="cw-row" onclick="cwGo('limits')"><span class="cw-row-ic">⚙</span><span class="grow"><b>${L('الحدود','Limits','Límites')}</b><small>${L('للوكيل فقط: حدود لكل قائد ولكل عضو','Only the agent: per-leader and per-member limits','Solo el agente: límites por líder y por miembro')}</small></span><span class="cw-chev">›</span></button>`:''}`;
+  }else if(view==='add'){
+    body=`${cwHead(L('إضافة عملات','Add coins','Añadir monedas'),"cwGo('main')")}
+    <div class="cw-card">
+      <div class="cw-label">${L('المبلغ','AMOUNT','CANTIDAD')}</div>
+      <input id="cwAddAmt" class="cw-amt" type="number" inputmode="numeric" min="1" max="${w.addMax}" placeholder="0">
+      <button type="button" class="cw-chip" onclick="document.getElementById('cwAddAmt').value=${w.addMax}">${w.addMax}</button>
+      <p class="cw-note">${L('حتى '+w.addMax+' الآن (حد 100 لكل عملية)','Up to '+w.addMax+' right now (100 per add)','Hasta '+w.addMax+' ahora (100 por vez)')}</p>
+      <p class="cw-note dim">${L('العملات تطلع من رصيدك وتقعد في محفظة المجتمع. الإضافة تظهر في السجل العام.','The coins leave your balance and stay in the community wallet. The deposit shows up in the public log.','Las monedas salen de tu saldo y quedan en la cartera de la comunidad. El depósito aparece en el registro público.')}</p>
+      <button type="button" class="cw-btn gold" id="cwAddBtn" onclick="cwAdd()">${cwCoin} ${L('إضافة عملات','Add coins','Añadir monedas')}</button>
+    </div>`;
+  }else if(view==='give'){
+    const mem=cwState.members||[];
+    body=`${cwHead(L('إعطاء عضو','Give to a member','Dar a un miembro'),"cwGo('main')")}
+    <div class="cw-card">
+      <p class="cw-note">${L('تقدر تعطي الآن','You can give now','Puedes dar ahora')} ${cwCoin} <b>${cwFmt(w.canGive)}</b></p>
+      <input id="cwGiveSearch" class="cw-input" placeholder="${L('ابحث عن عضو','Search a member','Buscar miembro')}" oninput="cwFilterMembers(this.value)">
+      <div id="cwMembers" class="cw-members">${mem.map(m=>cwMemberRow(m)).join('')||`<p class="cw-note">${L('لا أعضاء','No members','Sin miembros')}</p>`}</div>
+      <div class="cw-label" style="margin-top:12px">${L('المبلغ','AMOUNT','CANTIDAD')}</div>
+      <input id="cwGiveAmt" class="cw-amt" type="number" inputmode="numeric" min="1" max="${w.canGive}" placeholder="0">
+      <button type="button" class="cw-btn gold" id="cwGiveBtn" onclick="cwGive()">${L('إعطاء','Give','Dar')}</button>
+    </div>`;
+  }else if(view==='log'){
+    const max=Math.max(1,...(w.inflowDaily||[0]));
+    body=`${cwHead(L('السجل العام','Public log','Registro público'),"cwGo('main')")}
+    <div class="cw-card">
+      <div class="cw-rowline"><span class="cw-label">${L('الدخول، آخر 30 يوم','INFLOW, LAST 30 DAYS','ENTRADAS, ÚLTIMOS 30 DÍAS')}</span><b class="cw-gold">+${cwFmt(w.in30)}</b></div>
+      <div class="cw-bars">${(w.inflowDaily||[]).map(v=>`<i style="height:${Math.max(3,Math.round(v/max*64))}px" title="${v}"></i>`).join('')}</div>
+      <p class="cw-note dim">${L('عمود لكل يوم: وش رجّعه صرف المجتمع.','One bar per day: what the community\'s spending brought back.','Una barra por día: lo que devolvió el gasto de la comunidad.')}</p>
+    </div>
+    <div class="cw-card cw-log">
+      ${(w.log||[]).map(x=>cwLogRow(x)).join('')||`<p class="cw-note">${L('لا حركات بعد','No movements yet','Sin movimientos aún')}</p>`}
+    </div>`;
+  }else if(view==='limits'){
+    body=`${cwHead(L('الحدود','Limits','Límites'),"cwGo('main')")}
+    <div class="cw-card">
+      <div class="cw-rowline"><span><b>${L('المحفظة شغالة','Wallet on','Cartera activa')}</b><small class="cw-sub">${L('مطفأة: ما يدخلها شيء ولا أحد يقدر يعطي.','Off: nothing comes in and nobody can give.','Apagada: no entra nada y nadie puede dar.')}</small></span>
+      <button type="button" id="cwEnabled" class="cw-switch ${w.enabled?'on':''}" role="switch" aria-checked="${w.enabled}" onclick="this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><i></i></button></div>
+      <div class="cw-label" style="margin-top:16px">${L('حصة المحفظة','SHARE FOR THE WALLET','PARTE PARA LA CARTERA')}</div>
+      <div class="cw-stepper"><button type="button" onclick="cwShare(-1)">−</button><b id="cwShareVal">${w.sharePct} %</b><button type="button" onclick="cwShare(1)">+</button></div>
+      <p class="cw-note dim">${L('من كل هدية ومما يُصرف في المجتمع (0 إلى 10٪). عند 0 ما يدخل شيء.','Of every prop and of what is spent in the community (0 to 10%). At 0 nothing comes in.','De cada propina y de lo que se gasta en la comunidad (0 a 10 %). En 0 no entra nada.')}</p>
+      ${cwLimitField('cwLeaderDay',L('لكل قائد، كل 24 ساعة','PER LEADER, EVERY 24 H','POR LÍDER, CADA 24 H'),w.limits.leaderDay,L('أكثر ما يقدر قائد واحد يعطيه في يوم.','The most one leader can give in a day.','Lo máximo que un líder puede dar en un día.'))}
+      ${cwLimitField('cwLeaderWeek',L('لكل قائد، كل 7 أيام','PER LEADER, EVERY 7 DAYS','POR LÍDER, CADA 7 DÍAS'),w.limits.leaderWeek,L('أكثر ما يقدر قائد واحد يعطيه في أسبوع.','The most one leader can give in a week.','Lo máximo que un líder puede dar en una semana.'))}
+      ${cwLimitField('cwMemberMonth',L('لكل عضو، كل 30 يوم','PER MEMBER, EVERY 30 DAYS','POR MIEMBRO, CADA 30 DÍAS'),w.limits.memberMonth,L('أكثر ما يقدر عضو واحد يستلمه من المحفظة.','The most one member can receive from the wallet.','Lo máximo que un miembro puede recibir de la cartera.'))}
+      <button type="button" class="cw-btn save" id="cwSaveBtn" onclick="cwSaveLimits()">${L('حفظ','Save','Guardar')}</button>
+    </div>`;
+  }
+  openSheet(`<div class="cw-wrap">${body}</div>`,'cw-sheet');
+}
+function cwMemberRow(m){
+  const sel=cwState.giveTo===m.id;
+  return `<button type="button" class="cw-member ${sel?'sel':''}" data-name="${esc((m.name||'')+' '+(m.username||''))}" onclick="cwPick(${m.id})">
+    ${m.avatar?`<img src="${esc(m.avatar)}" alt="">`:'<span class="cw-av"></span>'}
+    <span class="grow"><b>${esc(m.name||'')}</b>${m.username?`<small>@${esc(String(m.username).replace(/^@/,''))}</small>`:''}</span>${sel?'<b class="cw-gold">✓</b>':''}</button>`;
+}
+function cwPick(id){cwState.giveTo=id;renderCommunityWallet();}
+function cwFilterMembers(q){
+  q=String(q||'').toLowerCase();
+  document.querySelectorAll('#cwMembers .cw-member').forEach(el=>{
+    el.style.display=el.dataset.name.toLowerCase().includes(q)?'':'none';});
+}
+function cwLogRow(x){
+  const ago=cwAgo(x.createdAt);
+  let text='';
+  if(x.type==='out')text=L(esc(x.fromName)+' أعطى '+x.amount+' عملة لـ '+esc(x.toName),esc(x.fromName)+' gave '+x.amount+' coins to '+esc(x.toName),esc(x.fromName)+' dio '+x.amount+' monedas a '+esc(x.toName));
+  else if(x.source==='leader-add')text=L(esc(x.fromName)+' أضاف '+x.amount+' عملة',esc(x.fromName)+' added '+x.amount+' coins',esc(x.fromName)+' añadió '+x.amount+' monedas');
+  else text=L('دخل '+x.amount+' من '+(x.source==='donation'?'تبرع':'صرف')+' المجتمع','+'+x.amount+' from community '+(x.source==='donation'?'donation':'spending'),'+'+x.amount+' de '+(x.source==='donation'?'donación':'gasto')+' de la comunidad');
+  return `<div class="cw-logrow">
+    ${x.fromAvatar?`<img src="${esc(x.fromAvatar)}" alt="">`:'<span class="cw-av"></span>'}
+    <span class="grow"><span>${text}</span><small>${ago}${x.burned?' · '+L('انحرق '+x.burned,'burned '+x.burned,'quemado '+x.burned):''}</small></span>
+    <b class="${x.type==='in'?'cw-gold':'cw-out'}">${x.type==='in'?'+':'−'}${cwFmt(x.amount)}</b></div>`;
+}
+function cwAgo(ts){
+  const s=Math.max(0,(Date.now()-ts)/1000);
+  if(s<3600)return L('قبل '+Math.max(1,Math.floor(s/60))+' دقيقة',Math.max(1,Math.floor(s/60))+'m ago','hace '+Math.max(1,Math.floor(s/60))+' min');
+  if(s<86400)return L('قبل '+Math.floor(s/3600)+' ساعة',Math.floor(s/3600)+'h ago','hace '+Math.floor(s/3600)+' h');
+  return L('قبل '+Math.floor(s/86400)+' يوم',Math.floor(s/86400)+'d ago','hace '+Math.floor(s/86400)+' días');
+}
+function cwLimitField(id,label,val,hint){
+  return `<div class="cw-label" style="margin-top:16px">${label}</div>
+  <input id="${id}" class="cw-input" type="number" inputmode="numeric" min="0" value="${val}">
+  <p class="cw-note dim">${hint}</p>`;
+}
+function cwGo(view){cwState.view=view;renderCommunityWallet();}
+function cwShare(d){
+  const el=document.getElementById('cwShareVal');
+  let v=Math.min(10,Math.max(0,parseInt(el.textContent)||0)+d);
+  el.textContent=v+' %';
+}
+const cwClientId=()=>'cw'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+async function cwAdd(){
+  const btn=document.getElementById('cwAddBtn');if(btn.disabled)return;btn.disabled=true;
+  const amount=Math.trunc(+document.getElementById('cwAddAmt').value||0);
+  try{const d=await post('/api/communities/'+cwState.cid+'/wallet-add',{amount,clientId:cwState.addClientId||(cwState.addClientId=cwClientId())});
+    cwState.addClientId=null;cwState.w=d.wallet;if(me)me.coins=d.coins;cwState.view='main';renderCommunityWallet();
+    toast(L('انضافت للمحفظة','Added to the wallet','Añadido a la cartera'));
+  }catch(e){btn.disabled=false;toast(e.message||'صار خطأ');}
+}
+async function cwGive(){
+  const btn=document.getElementById('cwGiveBtn');if(btn.disabled)return;
+  if(!cwState.giveTo){toast(L('اختر عضوًا أول','Pick a member first','Elige un miembro'));return;}
+  btn.disabled=true;
+  const amount=Math.trunc(+document.getElementById('cwGiveAmt').value||0);
+  try{const d=await post('/api/communities/'+cwState.cid+'/wallet-give',{userId:cwState.giveTo,amount,clientId:cwState.giveClientId||(cwState.giveClientId=cwClientId())});
+    cwState.giveClientId=null;cwState.w=d.wallet;cwState.view='main';renderCommunityWallet();
+    toast(L('وصلته العملات','Coins sent','Monedas enviadas'));
+  }catch(e){btn.disabled=false;toast(e.message||'صار خطأ');}
+}
+async function cwSaveLimits(){
+  const btn=document.getElementById('cwSaveBtn');if(btn.disabled)return;btn.disabled=true;
+  try{const d=await post('/api/communities/'+cwState.cid+'/wallet-limits',{
+      enabled:document.getElementById('cwEnabled').classList.contains('on'),
+      sharePct:parseInt(document.getElementById('cwShareVal').textContent)||0,
+      leaderDay:+document.getElementById('cwLeaderDay').value||0,
+      leaderWeek:+document.getElementById('cwLeaderWeek').value||0,
+      memberMonth:+document.getElementById('cwMemberMonth').value||0});
+    cwState.w=d.wallet;cwState.view='main';renderCommunityWallet();toast(L('انحفظ','Saved','Guardado'));
+  }catch(e){btn.disabled=false;toast(e.message||'صار خطأ');}
+}
+
 /* RCM loads on first open (chunk). modulesOf + MODULE_DEFS stay:
    community rendering needs them before RCM ever opens. */
 const MODULE_DEFS=()=>({
