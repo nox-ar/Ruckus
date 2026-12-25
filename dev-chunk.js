@@ -368,7 +368,7 @@ function renderDeveloperSettings(){
       checkin:['calendar',L('رست تسجيل الحضور','Reset check-in')],gift:['gift',L('إهداء القروش','Gift coins')],
       boosts:['sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],coins:['coins',L('زيادة قروشي','Add to my coins')],
       popularity:['star',L('زيادة شعبية','Add popularity')],store:['store',L('إعدادات المتجر','Store settings')],
-      listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],stats:['chart',L('إحصائيات الموقع','Site statistics')],
+      listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],stats:['chart',L('إحصائيات الموقع','Site statistics')],linkvisits:['eye',L('زيارات الرابط','Link visits','Visitas al enlace'),'زيارات الرابط زوار الموقع رابط البايو visits link visitors'],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('فحص المحتوى','Content moderation')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
@@ -385,7 +385,7 @@ function renderDeveloperSettings(){
        :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
        :id==='listing'?(d.listingRequests||[]).filter(r=>r.listing==='pending').length
        :id==='teamar'?(d.teamApplications||[]).filter(a=>!a.repliedAt).length
-       :id==='betafeedback'?(d.betaFeedback||[]).length:0;
+       :id==='betafeedback'?(d.betaFeedback||[]).length:id==='linkvisits'?((d.linkVisits&&d.linkVisits.today)||0):0;
      const badge=id=>{const n=count(id);
        if(n)return `<span class="dev-count">${n}</span>`;
        if((id==='fakeads'||id==='trials')&&appSettings.fakeAdsTest)return `<span class="dev-count dev-count-on">${L('شغالة','On','Activa')}</span>`;
@@ -397,7 +397,7 @@ function renderDeveloperSettings(){
        [L('يحتاج متابعة','Needs follow-up','Necesita seguimiento'),['support','contentmod','listing','teamar','betafeedback']],
        [L('الأعضاء والرتب','Members & ranks','Miembros y rangos'),['accounts','rankgrants','roles','checkin','bots','hidecomm']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['store','wheel','gifts','gumroadtest']],
-       [L('الموقع والأمان','Site & security','Sitio y seguridad'),['stats','pagespeed','announce','maintenance','security','emailtest','officialemail']],
+       [L('الموقع والأمان','Site & security','Sitio y seguridad'),['linkvisits','stats','pagespeed','announce','maintenance','security','emailtest','officialemail']],
        [L('الهوية والتجربة','Identity & trials','Identidad y pruebas'),['identity','trials']]];
      const home=`<div id="devHome"><h2 class="dev-list-title dev-list-title-follow">${groups[0][0]}</h2>`
        +groups[0][1].map(id=>row(id,0)).join('')
@@ -667,6 +667,13 @@ function renderDeveloperSettings(){
      <p>${L('أرقام حقيقية من الخادم الآن، لك وحدك.','Real numbers from the server right now, for you only.')}</p>
      ${devStatsHtml(d)}
      <button class="dev-btn blue" onclick="devRefreshStats()">${L('تحديث الإحصائيات','Refresh statistics')}</button>
+   </div>
+
+   <div class="dev-card" data-dev-section="linkvisits">
+     <h2>${icon('eye',18)} ${L('زيارات الرابط','Link visits','Visitas al enlace')}</h2>
+     <p>${L('كم مرة انفتح رابط الموقع ruckusar.site ومن وين جت الزيارة، لك وحدك. العدّ يبدأ من تفعيل هذي الأيقونة.','How many times the ruckusar.site link was opened and where visits came from, for you only. Counting starts when this tile was added.','Cuántas veces se abrió ruckusar.site y de dónde vinieron las visitas.')}</p>
+     ${devLinkVisitsHtml(d)}
+     <button class="dev-btn blue" onclick="devRefreshStats()">${L('تحديث الزيارات','Refresh visits','Actualizar visitas')}</button>
    </div>
 
    <div class="dev-card" data-dev-section="wheel">
@@ -948,6 +955,24 @@ function devStatsHtml(d){
    <p style="margin-top:10px">${L('أكثر مجتمع نشاطًا آخر 7 أيام: ','Most active community in the last 7 days: ')}
      ${top?`<b data-no-i18n>${esc(top.name)}</b> — ${top.total.toLocaleString(locale())} (${top.posts.toLocaleString(locale())} ${L('منشور','posts')} + ${top.messages.toLocaleString(locale())} ${L('رسالة','messages')})`
        :L('لا نشاط بعد','no activity yet')}</p>`;
+}
+function devLinkVisitsHtml(d){
+  const v=d.linkVisits;if(!v)return `<p>${L('لا زيارات محسوبة بعد.','No counted visits yet.')}</p>`;
+  const cards=[['eye',v.today,L('زيارات اليوم','Visits today','Visitas hoy')],
+    ['users',v.todayUniques,L('زوار اليوم','Visitors today','Visitantes hoy')],
+    ['chart',v.last7Visits,L('آخر 7 أيام','Last 7 days','Últimos 7 días')],
+    ['star',v.total,L('المجموع','Total','Total')]];
+  const days=v.last7Days||[],max=Math.max(1,...days.map(x=>x.visits));
+  const dayName=ds=>new Date(ds+'T12:00:00').toLocaleDateString(locale(),{weekday:'short'});
+  const src=(v.sources||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;padding:6px 0"><span data-no-i18n>${esc(x.name)}</span><b>${(+x.count||0).toLocaleString(locale())}</b></div>`).join('');
+  const last=(v.last||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0"><span data-no-i18n>${esc(x.source)} · ${esc(x.path)}</span><span class="muted">${new Date(x.at).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'})}</span></div>`).join('');
+  return `<div class="dev-stat-grid">${cards.map(([ic,n,label])=>
+    `<div class="dev-stat">${icon(ic,26)}<b>${(+n||0).toLocaleString(locale())}</b><span>${label}</span></div>`).join('')}</div>
+   <label>${L('زيارات آخر 7 أيام','Visits in the last 7 days','Visitas de los últimos 7 días')}</label>
+   <div class="dev-bars">${days.map(x=>
+     `<div class="dev-bar"><b>${x.visits.toLocaleString(locale())}</b><i style="height:${Math.max(3,Math.round(x.visits/max*72))}px"></i><span>${dayName(x.date)}</span></div>`).join('')}</div>
+   ${src?`<label>${L('من وين جت الزيارات','Where visits came from','Origen de las visitas')}</label>${src}`:''}
+   ${last?`<label>${L('آخر الزيارات','Latest visits','Últimas visitas')}</label>${last}`:`<p>${L('لسا ما انحسبت زيارة. شارك الرابط وبتظهر هنا.','No visit counted yet. Share the link and visits will appear here.')}</p>`}`;
 }
 async function devRefreshStats(){
   try{devData=(await api('/api/developer')).developer;renderDeveloperSettings();toast(L('تحدّثت الإحصائيات','Statistics refreshed'));}
