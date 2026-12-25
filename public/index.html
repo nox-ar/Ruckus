@@ -9842,7 +9842,7 @@ const tabScrollY={};
 function setTab(t,force=false,opts={}){
   if(!force&&guardGlobalNavigation())return;
   if(tab&&tab!==t)tabScrollY[tab]=window.scrollY;
-  if(opts.reset){resetNavToTab(t);disarmBackGuard();}tab=t;if(!isCommunityLocked()){curComm=null;previewCommunityId=null;}clearTimers();
+  if(opts.reset){resetNavToTab(t);if(navCanBack())armBackGuard();else disarmBackGuard();}tab=t;if(!isCommunityLocked()){curComm=null;previewCommunityId=null;}clearTimers();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const v=document.getElementById('view');
   if(v){v.classList.remove('view-enter');void v.offsetWidth;v.classList.add('view-enter');}
