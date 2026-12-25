@@ -516,8 +516,12 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="intros">
      <h2>${icon('sparkles',18)} ${L('تجربة المقدمات','Try intros','Probar intros')}</h2>
-     <p>${L('عند فتح التطبيق تطلع وحدة من الثنتين عشوائيًا بالنسب المكتوبة على أزرارها، وينحفظ الاختيار للجلسة. جرّب كل وحدة بزرها: تشتغل بملء الشاشة فوق مكانك وترجع له، وأي ضغطة أو زر تخطي ينهيها فورًا.','On app launch one of the two intros plays at random with the odds on its button, kept for the session. Try each: full-screen over where you are, any tap or skip ends it.','Al abrir la app sale una de las dos intros al azar con los porcentajes de su botón. Cualquier toque la salta.')}</p>
-     <div class="dev-row"><button class="dev-btn gold" onclick="devTryIntro('old')">${L('الأساسية القديمة 92%','Old classic 92%','Clásica 92%')}</button>
+     <p>${L('عند فتح التطبيق تطلع وحدة من الست عشوائيًا بالنسب المكتوبة على أزرارها، وينحفظ الاختيار للجلسة. جرّب كل وحدة بزرها: تشتغل بملء الشاشة فوق مكانك وترجع له، وأي ضغطة أو زر تخطي ينهيها فورًا.','On app launch one of the six intros plays at random with the odds on its button, kept for the session. Try each: full-screen over where you are, any tap or skip ends it.','Al abrir la app sale una de las seis intros al azar con los porcentajes de su botón. Cualquier toque la salta.')}</p>
+     <div class="dev-row"><button class="dev-btn gold" onclick="devTryIntro('old')">${L('الأساسية القديمة 25%','Old classic 25%','Clásica 25%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('neon')">${L('سينمائية نيون 20%','Cinematic neon 20%','Neón 20%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('elegant')">${L('البسيطة الأنيقة 20%','Simple elegant 20%','Elegante 20%')}</button></div>
+     <div class="dev-row"><button class="dev-btn green" onclick="devTryIntro('lively')">${L('الحيوية 15%','Lively 15%','Viva 15%')}</button>
+     <button class="dev-btn green" onclick="devTryIntro('bold')">${L('الموشن جرافيك الجريء 12%','Bold motion 12%','Motion 12%')}</button>
      <button class="dev-btn green" onclick="devTryIntro('drake')">${L('مقدمة دريك 8%','Drake intro 8%','Intro Drake 8%')}</button></div>
    </div>
 
