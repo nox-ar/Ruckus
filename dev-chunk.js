@@ -964,17 +964,38 @@ function devLinkVisitsHtml(d){
     ['star',v.total,L('المجموع','Total','Total')]];
   const days=v.last7Days||[],max=Math.max(1,...days.map(x=>x.visits));
   const dayName=ds=>new Date(ds+'T12:00:00').toLocaleDateString(locale(),{weekday:'short'});
-  const src=(v.sources||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;padding:6px 0"><span data-no-i18n>${esc(x.name)}</span><b>${(+x.count||0).toLocaleString(locale())}</b></div>`).join('');
-  const devs=(v.devices||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;padding:6px 0"><span data-no-i18n>${esc(x.name)}</span><b>${(+x.count||0).toLocaleString(locale())}</b></div>`).join('');
-  const last=(v.last||[]).map(x=>`<div class="dev-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0"><span data-no-i18n>${esc(x.source)} · ${esc(x.path)}${x.device?' · '+esc(x.device):''}</span><span class="muted">${new Date(x.at).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'})}</span></div>`).join('');
+  const num=n=>(+n||0).toLocaleString(locale());
+  const splitDev=name=>{const parts=String(name||'').split('•').map(x=>x.trim()).filter(Boolean);
+    return {main:parts[0]||L('جهاز غير معروف','Unknown device','Dispositivo desconocido'),sub:parts.slice(1).join(' • ')};};
+  const listRow=(main,sub,count)=>`<div class="lv-row"><div class="lv-txt"><b data-no-i18n>${esc(main)}</b>${sub?`<span data-no-i18n>${esc(sub)}</span>`:''}</div><span class="lv-count">${num(count)}</span></div>`;
+  const src=(v.sources||[]).map(x=>listRow(x.name,'',x.count)).join('');
+  const devs=(v.devices||[]).map(x=>{const dv=splitDev(x.name);return listRow(dv.main,dv.sub,x.count);}).join('');
+  const rel=at=>{const m=Math.max(0,Math.round((Date.now()-at)/60000));
+    if(m<1)return L('الآن','now','ahora');
+    if(m<60)return L('قبل '+m.toLocaleString(locale())+' دقيقة',''+m+' min ago','hace '+m+' min');
+    const h=Math.round(m/60);if(h<24)return L('قبل '+h.toLocaleString(locale())+' ساعة',''+h+' h ago','hace '+h+' h');
+    const dd=Math.round(h/24);return L('قبل '+dd.toLocaleString(locale())+' يوم',''+dd+' d ago','hace '+dd+' d');};
+  const dayKey=at=>{const t=new Date(at);return t.getFullYear()+'-'+t.getMonth()+'-'+t.getDate();};
+  const todayKey=dayKey(Date.now()),yKey=dayKey(Date.now()-864e5);
+  let lastDay='';
+  const last=(v.last||[]).map(x=>{
+    const at=+x.at||0,dt=new Date(at),k=dayKey(at);
+    const head=k!==lastDay?`<div class="lv-day">${k===todayKey?L('اليوم','Today','Hoy'):k===yKey?L('أمس','Yesterday','Ayer'):dt.toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long'})}</div>`:'';
+    lastDay=k;
+    const dv=splitDev(x.device);
+    const time=dt.toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
+    const meta=[dv.sub,x.source,x.path].filter(Boolean).join(' • ');
+    return head+`<div class="lv-row lv-visit"><div class="lv-txt"><b data-no-i18n>${esc(dv.main)}</b>${meta?`<span data-no-i18n>${esc(meta)}</span>`:''}</div><div class="lv-when"><b>${esc(time)}</b><span>${esc(rel(at))}</span></div></div>`;
+  }).join('');
+  const section=(title,body)=>body?`<label class="lv-title">${title}</label><div class="lv-list">${body}</div>`:'';
   return `<div class="dev-stat-grid">${cards.map(([ic,n,label])=>
-    `<div class="dev-stat">${icon(ic,26)}<b>${(+n||0).toLocaleString(locale())}</b><span>${label}</span></div>`).join('')}</div>
+    `<div class="dev-stat">${icon(ic,26)}<b>${num(n)}</b><span>${label}</span></div>`).join('')}</div>
    <label>${L('زيارات آخر 7 أيام','Visits in the last 7 days','Visitas de los últimos 7 días')}</label>
    <div class="dev-bars">${days.map(x=>
-     `<div class="dev-bar"><b>${x.visits.toLocaleString(locale())}</b><i style="height:${Math.max(3,Math.round(x.visits/max*72))}px"></i><span>${dayName(x.date)}</span></div>`).join('')}</div>
-   ${src?`<label>${L('من وين جت الزيارات','Where visits came from','Origen de las visitas')}</label>${src}`:''}
-   ${devs?`<label>${L('أنواع الأجهزة','Device types','Tipos de dispositivo')}</label>${devs}`:''}
-   ${last?`<label>${L('آخر الزيارات','Latest visits','Últimas visitas')}</label>${last}`:`<p>${L('لسا ما انحسبت زيارة. شارك الرابط وبتظهر هنا.','No visit counted yet. Share the link and visits will appear here.')}</p>`}`;
+     `<div class="dev-bar"><b>${num(x.visits)}</b><i style="height:${Math.max(3,Math.round(x.visits/max*72))}px"></i><span>${dayName(x.date)}</span></div>`).join('')}</div>
+   ${section(L('أنواع الأجهزة','Device types','Tipos de dispositivo'),devs)}
+   ${section(L('من وين جت الزيارات','Where visits came from','Origen de las visitas'),src)}
+   ${last?`<label class="lv-title">${L('آخر الزيارات','Latest visits','Últimas visitas')}</label><div class="lv-list">${last}</div>`:`<p>${L('لسا ما انحسبت زيارة. شارك الرابط وبتظهر هنا.','No visit counted yet. Share the link and visits will appear here.')}</p>`}`;
 }
 async function devRefreshStats(){
   try{devData=(await api('/api/developer')).developer;renderDeveloperSettings();toast(L('تحدّثت الإحصائيات','Statistics refreshed'));}

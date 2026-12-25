@@ -4214,6 +4214,20 @@ html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
 .dev-stat b{display:block;font-size:calc(21px*var(--fs,1));line-height:1.2}
 .dev-stat span{font-size:calc(11.5px*var(--fs,1));color:#b9b3e6;font-weight:900}
 .dev-bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin:14px 2px 4px}
+/* Link visits lists: clear device + time rows (owner request 2026-12-25) */
+.lv-title{font-size:calc(15px*var(--fs,1))!important;font-weight:900!important;margin:18px 0 8px!important}
+.lv-list{display:flex;flex-direction:column;gap:8px}
+.lv-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(128,128,128,.12);border:1px solid rgba(128,128,128,.28);border-radius:8px;padding:12px 14px;box-sizing:border-box}
+.lv-txt{min-width:0;display:flex;flex-direction:column;gap:2px;text-align:start}
+.lv-txt b{font-size:calc(16px*var(--fs,1));font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.lv-txt span{font-size:calc(12.5px*var(--fs,1));opacity:.72;line-height:1.6;overflow-wrap:anywhere}
+.lv-count{flex:none;background:#22c55e;color:#fff;border-radius:999px;min-width:38px;box-sizing:border-box;text-align:center;padding:4px 12px;font-size:calc(14px*var(--fs,1));font-weight:900}
+.lv-when{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:end}
+.lv-when b{font-size:calc(16px*var(--fs,1));font-weight:900;white-space:nowrap}
+.lv-when span{font-size:calc(12px*var(--fs,1));opacity:.72;white-space:nowrap}
+.lv-day{font-size:calc(13px*var(--fs,1));font-weight:900;opacity:.85;margin:10px 2px 0}
+.lv-day:first-child{margin-top:0}
+
 .dev-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
 .dev-bar i{display:block;width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#2ea6ff,#7c5cff);min-height:3px}
 .dev-bar b{font-size:calc(11px*var(--fs,1))}
@@ -26006,7 +26020,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=27';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=28';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
