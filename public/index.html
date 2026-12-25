@@ -1519,7 +1519,7 @@ html[data-appearance="light"] .profile-visitors-btn{background:#ffffffcc;border-
 /* White sub-sheets inside the two white profile sheets (owner
    2026-12-25 «حتى القوائم اللي داخلهم سويهم كذا»): same white
    surface, #f5f6fc cards, pastel badges, navy text — only while
-   rkpSubCtx is set from «بروفايلي في …», never app-wide. */
+   white is passed explicitly to openSheet from «بروفايلي في …». */
 .sheet.rkp-sub{background:radial-gradient(120% 42% at 50% 0%,rgba(124,92,255,.07),rgba(124,92,255,0) 70%),#ffffff!important;color:#14172e!important;border-radius:28px 28px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(4,6,20,.45);color-scheme:light;text-align:start}
 .sheet.rkp-sub h3{color:#14172e}
 .sheet.rkp-sub .muted{color:#646b88!important;opacity:1}
@@ -1583,6 +1583,20 @@ html[data-appearance="light"] .profile-visitors-btn{background:#ffffffcc;border-
 .sheet.rkp-sub .profile-card-loading{color:#646b88}
 .sheet.rkp-sub .profile-card-actions .btn:not(.primary){background:#f5f6fc;border:1px solid #e6e9f5;color:#14172e;border-radius:16px}
 @media (max-width:350px){.sheet.rkp-sub{padding-inline:12px}}
+/* White sub-sheet edge padding (owner screenshots 2026-12-25):
+   later base rules (.sheet.titles-sheet padding:0) were zeroing the
+   inline padding, so حفظ/إلغاء/العدّاد/التلميح stuck to the edges
+   and clipped; moderation history rows had no card/padding at all.
+   Force comfortable inline padding on every white branch. */
+.sheet.rkp-sub{padding-inline:20px!important;overflow-x:hidden}
+.sheet.rkp-sub.titles-sheet{padding:14px 20px calc(18px + env(safe-area-inset-bottom))!important}
+.sheet.rkp-sub.mod-ws-sheet,.sheet.rkp-sub.mod-ban-sheet{padding-inline:20px!important}
+.sheet.rkp-sub>*{max-width:100%}
+.sheet.rkp-sub .titles-head{padding:8px 2px 4px}
+.sheet.rkp-sub .titles-body{padding:12px 0 4px}
+.sheet.rkp-sub .mod-recent{background:#f5f6fc;border:1px solid #e6e9f5;border-radius:20px;padding:12px 14px;margin:0 0 10px}
+.sheet.rkp-sub .mod-ws-foot{padding:4px 2px 0}
+@media (max-width:350px){.sheet.rkp-sub{padding-inline:16px!important}.sheet.rkp-sub.titles-sheet{padding-inline:16px!important}}
 
 .profile2-center{text-align:center;padding:14px 10px 0;position:relative;z-index:2}
 .profile2-avatar{position:relative;display:inline-block;filter:drop-shadow(0 14px 28px #0008)}.profile2-avatar .avatar{box-shadow:0 0 0 3px #ffffff2b,0 0 34px #7c5cff66}
@@ -6223,14 +6237,14 @@ function appLanguageRowHtml(back){
     <span aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
 }
 function openAppLanguagePicker(back){
-  rkpSubCtx=typeof back==='number';
+  const white=typeof back==='number';
   const opt=(code)=>`<button type="button" class="sheet-item" data-app-lang-opt="${code}" onclick="pickAppLanguage('${code}')" style="display:flex;align-items:center;gap:10px;${lang===code?'background:#22c55e26;border:1.5px solid #22c55e;border-radius:8px;':''}">
     <span data-no-i18n style="display:inline-flex;align-items:center;gap:8px;flex:1;text-align:start;font-weight:700">${flagSvg(code)}${appLanguageName(code)}</span>
     ${lang===code?'<span style="color:#22c55e;font-weight:900">✓</span>':''}</button>`;
   openSheet(`<h3>${L('لغة التطبيق','App language','Idioma de la app')}</h3>
    ${opt('ar')}${opt('en')}${opt('es')}
    <p class="muted" style="text-align:center;margin-top:10px">${L('قسمك الحالي يبقى كما هو — تتغير لغة الواجهة فقط.','Your current section stays as it is — only the interface language changes.','Tu sección actual no cambia: solo cambia el idioma de la interfaz.')}</p>
-   <button class="sheet-item" onclick="${back==='global-menu'?'globalProfileMenu(me.id)':back!=null&&back!=='global'?`profileSelfMenu(${back})`:'globalProfileSettings()'}">${L('رجوع','Back','Volver')}</button>`);
+   <button class="sheet-item" onclick="${back==='global-menu'?'globalProfileMenu(me.id)':back!=null&&back!=='global'?`profileSelfMenu(${back})`:'globalProfileSettings()'}">${L('رجوع','Back','Volver')}</button>`,null,white);
 }
 async function pickAppLanguage(code){
   closeSheet();
@@ -6324,14 +6338,15 @@ function iphoneFontRowHtml(reopen){
     <small>${L('خط عربي مثل الآيفون — لك أنت وينحفظ بحسابك','Arabic font like iPhone — just for you, saved on your account','Fuente árabe como iPhone, guardada en tu cuenta')}</small></div>
     <label class="as-switch"><input type="checkbox" ${appSettings.iphoneFont?'checked':''} onchange="setAppSetting('iphoneFont',this.checked).then(${reopen})"><i></i></label></div>`;
 }
+let themePickerWhite=false;
 function openThemePicker(white){
-  if(white!==undefined)rkpSubCtx=!!white;
+  themePickerWhite=!!white;
   openSheet(`<h3>${icon('palette',18)} ${L('المظهر','Appearance','Apariencia')}</h3>
   <div class="theme-pick-wrap">${themeCardsHtml(effectiveAppTheme(),'pickAppThemeFromPicker')}${themePickNoteHtml()}</div>
-  ${iphoneFontRowHtml('openThemePicker')}
-  <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
+  ${iphoneFontRowHtml(`()=>openThemePicker(${themePickerWhite})`)}
+  <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`,null,themePickerWhite);
 }
-function pickAppThemeFromPicker(key){pickAppTheme(key,openThemePicker);}
+function pickAppThemeFromPicker(key){pickAppTheme(key,()=>openThemePicker(themePickerWhite));}
 /* Mini theme picker inside the starter assistant: the cards are the
    same themeCardsHtml, but picking must stay inside the tour sheet
    instead of opening the full Appearance sheet over it. */
@@ -8461,13 +8476,16 @@ async function runBackStep(){
     });
   }
 }
-let rkpSubCtx=false;
-function openSheet(html,cls){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet','rkp-sheet','rkp-sub');if(cls)sh.classList.add(cls);if(rkpSubCtx)sh.classList.add('rkp-sub');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});}
+/* white is explicit per openSheet call and consumed by that call
+   only — no inherited context, so a generic sheet (confirm/picker)
+   opened from a white sub-sheet stays generic, and a late async
+   open keeps the white its caller captured. */
+function openSheet(html,cls,white){document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet','rkp-sheet','rkp-sub');if(cls)cls.split(/\s+/).forEach(c=>c&&sh.classList.add(c));if(white)sh.classList.add('rkp-sub');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const w=$('#sheetWrap');if(!w||!w.classList.contains('open'))return;const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();});
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
   try{pixabayCb=null;}catch(e){}closeSheet();if(back)back();}
-function closeSheet(){const wasOpen=$('#sheetWrap').classList.contains('open');document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet','rkp-sheet','rkp-sub');}rkpSubCtx=false;$('#sheetWrap').classList.remove('open');if(wasOpen&&sheetHistArmed){sheetHistArmed=false;if(!histGuardPopping)consumeBackGuards(1);}}
+function closeSheet(){const wasOpen=$('#sheetWrap').classList.contains('open');document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());if(typeof stopSongPreview==='function')stopSongPreview();const sh=$('#sheet');if(sh){resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.classList.remove('ps-sheet','props-sheet','live-sheet','screen-sheet','screen-sheet','profile-menu-sheet','mod-ws-sheet','mod-ban-sheet','boost-warn-sheet','comm-menu-sheet','host-transfer-sheet','post-menu-sheet','titles-sheet','role-action-sheet','online-now-sheet','gsearch-sheet','composer-plus-sheet','dm-invite-sheet','create-post-sheet','host-donations-sheet','guest-register-sheet','msg-menu-sheet','install-prompt-sheet','frame-preview-sheet','notif-sheet','upe-sheet','rkp-sheet','rkp-sub');}$('#sheetWrap').classList.remove('open');if(wasOpen&&sheetHistArmed){sheetHistArmed=false;if(!histGuardPopping)consumeBackGuards(1);}}
 
 /* Translation (chat messages + posts) between Arabic / English /
    Spanish: long-press a message or use the post menu, pick a target
@@ -21410,7 +21428,6 @@ async function submitDonation(){
   }catch(e){if(amount===67)stopDonationCelebration();discardDonation67();st.sending=false;if(btn)btn.disabled=false;toast(e.message);}
 }
 function profileSelfMenu(cid,communityName){
-  rkpSubCtx=false;
   const myRole=commData&&commData.community&&commData.community.id===cid?commData.community.role:null;
   const chev=`<span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span>`;
   const row=(attrs,badgeCls,iconName,iconColor,label,extra='')=>`<button type="button" class="profile-menu-row gp-menu-row rkp-row" ${attrs}><span class="rkp-badge ${badgeCls}" aria-hidden="true">${icon(iconName,24,iconColor)}</span><span class="gp-menu-label">${label}</span>${extra}</button>`;
@@ -21485,7 +21502,7 @@ function profileOtherMenu(cid,uid){
   $('#sheet').classList.add('profile-menu-sheet');
 }
 function profileModerationMenu(cid,uid,white){
-  if(white!==undefined)rkpSubCtx=!!white;
+  white=!!white;
   const c=commData&&commData.community&&commData.community.id===cid?commData.community:null;
   const m=commData?[...(commData.members||[]),...(commData.bannedMembers||[])].find(x=>x.id===uid):null;
   const myRole=c?(c.myCoordinator&&c.role==='member'?'leader':c.role):null,targetRole=m?m.role:'member';
@@ -21495,35 +21512,33 @@ function profileModerationMenu(cid,uid,white){
   const canAct=isAdmin&&!isSelf&&targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole);
   if(!canTitles){
     openSheet(`<div class="profile-menu-note">${L('لا توجد أدوات إشراف متاحة ضد هذا العضو حسب دورك.','No moderation tools are available against this member for your role.')}</div>
-      <button type="button" class="profile-menu-row gp-menu-row" onclick="${isSelf?`profileSelfMenu(${cid})`:`profileOtherMenu(${cid},${uid})`}"><span class="gp-menu-ic">${icon('back',40,'#64748b')}</span><span class="gp-menu-label">${L('رجوع','Back','Volver')}</span></button>`);
-    $('#sheet').classList.add('profile-menu-sheet');return;
+      <button type="button" class="profile-menu-row gp-menu-row" onclick="${isSelf?`profileSelfMenu(${cid})`:`profileOtherMenu(${cid},${uid})`}"><span class="gp-menu-ic">${icon('back',40,'#64748b')}</span><span class="gp-menu-label">${L('رجوع','Back','Volver')}</span></button>`,'profile-menu-sheet',white);
+    return;
   }
   const leaderTools=['agent','leader'].includes(myRole);
   const banned=m&&m.status==='banned';
   const featured=!!(m&&m.featuredMember);
   openSheet(`
     <div class="profile-menu-head">${L('قائمة الإشراف','Moderation Menu')}</div>
-    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="titles" onclick="openEditTitles(${cid},${uid})"><span class="gp-menu-ic">${icon('note',40,'#7c3aed')}</span><span class="gp-menu-label">${L('تعديل ألقاب هذا العضو','Edit This Member\'s Titles','Editar títulos')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="feature" onclick="${featured?`toggleFeatureMember(${cid},${uid},false)`:`openFeatureDuration(${cid},${uid})`}"><span class="gp-menu-ic">${icon('star',40,'#f59e0b')}</span><span class="gp-menu-label">${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid})"><span class="gp-menu-ic">${icon('history',40,'#64748b')}</span><span class="gp-menu-label">${L('تاريخ الإشراف','Moderation History','Historial de moderación')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="titles" onclick="openEditTitles(${cid},${uid},false,${white})"><span class="gp-menu-ic">${icon('note',40,'#7c3aed')}</span><span class="gp-menu-label">${L('تعديل ألقاب هذا العضو','Edit This Member\'s Titles','Editar títulos')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="feature" onclick="${featured?`toggleFeatureMember(${cid},${uid},false)`:`openFeatureDuration(${cid},${uid},${white})`}"><span class="gp-menu-ic">${icon('star',40,'#f59e0b')}</span><span class="gp-menu-label">${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('history',40,'#64748b')}</span><span class="gp-menu-label">${L('تاريخ الإشراف','Moderation History','Historial de moderación')}</span></button>
     ${canAct?`
-    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid})"><span class="gp-menu-ic">${icon('alert',40,'#f59e0b')}</span><span class="gp-menu-label">${L('إعطاء تحذير أو ضربة','Give Warning or Strike','Dar aviso o golpe')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="hide-profile" onclick="${m&&m.profileHidden?`moderateFromProfile(${cid},${uid},'unhide-profile')`:`openHideProfile(${cid},${uid})`}"><span class="gp-menu-ic">${icon('eye-off',40,'#ea580c')}</span><span class="gp-menu-label">${m&&m.profileHidden?L('إلغاء حجب بروفايل هذا العضو','Unhide This User Profile'):L('إخفاء بروفايل هذا العضو','Hide This User Profile')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('alert',40,'#f59e0b')}</span><span class="gp-menu-label">${L('إعطاء تحذير أو ضربة','Give Warning or Strike','Dar aviso o golpe')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="hide-profile" onclick="${m&&m.profileHidden?`moderateFromProfile(${cid},${uid},'unhide-profile')`:`openHideProfile(${cid},${uid},${white})`}"><span class="gp-menu-ic">${icon('eye-off',40,'#ea580c')}</span><span class="gp-menu-label">${m&&m.profileHidden?L('إلغاء حجب بروفايل هذا العضو','Unhide This User Profile'):L('إخفاء بروفايل هذا العضو','Hide This User Profile')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="reset-profile" onclick="moderateFromProfile(${cid},${uid},'reset-profile')"><span class="gp-menu-ic">${icon('refresh',40,'#ea580c')}</span><span class="gp-menu-label">${L('إعادة تعيين بروفايل المجتمع','Reset Community Profile','Restablecer perfil')}</span></button>
     ${leaderTools?(banned
-      ?`<button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="unban" onclick="openUnban(${cid},${uid})"><span class="gp-menu-ic">${icon('check',40,'#22c55e')}</span><span class="gp-menu-label">${L('فك حظر هذا العضو','Unban This Member','Desbanear')}</span></button>`
-      :`<button type="button" class="profile-menu-row gp-menu-row danger" data-moderation-action="ban" onclick="openBanConfirm(${cid},${uid})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${L('حظر هذا العضو','Ban This Member','Banear')}</span></button>`):''}`:''}
-    <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`);
-  $('#sheet').classList.add('profile-menu-sheet');
+      ?`<button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="unban" onclick="openUnban(${cid},${uid},'profile',${white})"><span class="gp-menu-ic">${icon('check',40,'#22c55e')}</span><span class="gp-menu-label">${L('فك حظر هذا العضو','Unban This Member','Desbanear')}</span></button>`
+      :`<button type="button" class="profile-menu-row gp-menu-row danger" data-moderation-action="ban" onclick="openBanConfirm(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${L('حظر هذا العضو','Ban This Member','Banear')}</span></button>`):''}`:''}
+    <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`,'profile-menu-sheet',white);
 }
 const TITLE_COLORS=['#00b578','#2f7bff','#8b5cf6','#ec4899','#f59e0b','#ef4444','#14b8a6','#eab308'];
 let titlesEditState=null;
-function openFeatureDuration(cid,uid){
+function openFeatureDuration(cid,uid,white){
   openSheet(`<div class="feature-days-q">${L('كم تبغى تميّز هذا العضو؟','How long would you like to feature this member for?')}</div>
     <button type="button" class="feature-day-btn" onclick="toggleFeatureMember(${cid},${uid},true,1)">${L('يوم واحد','1 Day')}</button>
     <button type="button" class="feature-day-btn" onclick="toggleFeatureMember(${cid},${uid},true,2)">${L('يومان','2 Days')}</button>
-    <button type="button" class="feature-cancel-btn" onclick="profileModerationMenu(${cid},${uid})">${L('إلغاء','Cancel')}</button>`);
-  $('#sheet').classList.add('profile-menu-sheet');
+    <button type="button" class="feature-cancel-btn" onclick="profileModerationMenu(${cid},${uid},${!!white})">${L('إلغاء','Cancel')}</button>`,'profile-menu-sheet',!!white);
 }
 async function toggleFeatureMember(cid,uid,featured,days){
   try{
@@ -21533,12 +21548,12 @@ async function toggleFeatureMember(cid,uid,featured,days){
     openMemberProfile(cid,uid,{keepScroll:true});
   }catch(e){toast(e.message);}
 }
-async function openEditTitles(cid,uid,fromEditor=false){
+async function openEditTitles(cid,uid,fromEditor=false,white=false){
   try{
     const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
     const titles=(d.titles&&d.titles.length?d.titles:[{text:'',color:TITLE_COLORS[0]}])
       .map(t=>({text:t.text||'',color:t.color||TITLE_COLORS[0]}));
-    titlesEditState={cid,uid,member:d.member,titles,saving:false,fromEditor:!!fromEditor};
+    titlesEditState={cid,uid,member:d.member,titles,saving:false,fromEditor:!!fromEditor,white:!!white&&!fromEditor};
     renderEditTitles();
   }catch(e){toast(e.message);}
 }
@@ -21547,7 +21562,7 @@ function renderEditTitles(){
   const count=st.titles.filter(t=>t.text.trim()).length;
   openSheet(`
     <div class="titles-head">
-      <button type="button" onclick="${st.fromEditor?`closeSheet();renderProfileEditor()`:`profileModerationMenu(${st.cid},${st.uid})`}">${L('إلغاء','Cancel')}</button>
+      <button type="button" onclick="${st.fromEditor?`closeSheet();renderProfileEditor()`:`profileModerationMenu(${st.cid},${st.uid},${!!st.white})`}">${L('إلغاء','Cancel')}</button>
       <b>${L('تعديل الألقاب','Edit Titles')}</b>
       <button type="button" id="titlesSave" ${st.saving?'disabled':''} onclick="saveEditTitles()">${L('حفظ','Save')}</button>
     </div>
@@ -21583,8 +21598,7 @@ function renderEditTitles(){
       </div>`).join('')}
       <button type="button" class="titles-add" ${st.titles.length>=20?'disabled':''} onclick="addTitleRow()">＋ ${L('إضافة لقب آخر','Add another title')}</button>
       <div class="titles-note">${L('حتى 20 لقبًا لكل عضو، وكل لقب حدّه 40 حرفًا','Up to 20 titles per member, 40 characters each')}</div>
-    </div>`);
-  $('#sheet').classList.add('titles-sheet');if(st.fromEditor)$('#sheet').classList.add('upe-sheet');
+    </div>`,st.fromEditor?'titles-sheet upe-sheet':'titles-sheet',st.white);
 }
 function updateTitlePreview(i){
   const st=titlesEditState;if(!st)return;
@@ -21720,10 +21734,10 @@ function modMemberHead(m,strikes){
    <div class="mod-ws-member">${avatar(m,46)}<span>${esc(memberDisplayName(m))}</span></div>
    ${modStrikesBadge(strikes)}`;
 }
-async function openWarningStrike(cid,uid){
+async function openWarningStrike(cid,uid,white){
   try{
     const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
-    warnStrikeState={cid,uid,member:d.member,strikes:d.strikes,recent:d.recentActions||[],canStrike:!!d.canStrike,type:null,template:0,muteIdx:0};
+    warnStrikeState={cid,uid,white:!!white,member:d.member,strikes:d.strikes,recent:d.recentActions||[],canStrike:!!d.canStrike,type:null,template:0,muteIdx:0};
     renderWarnStrikeChoose();
   }catch(e){toast(e.message);}
 }
@@ -21738,8 +21752,7 @@ function renderWarnStrikeChoose(){
    <button type="button" class="mod-type" onclick="chooseWarnStrike('warning')"><b>${L('تحذير','Warning')}</b>
      <span>${L('إرسال رسالة تحذير دون كتم العضو','Send warning message without muting member')}</span></button>
    ${st.canStrike?`<button type="button" class="mod-type" onclick="chooseWarnStrike('strike')"><b>${L('ضربة','Strike')}</b>
-     <span>${L('إرسال رسالة ضربة وكتم العضو','Send strike message and mute member')}</span></button>`:''}`);
-  $('#sheet').classList.add('mod-ws-sheet');
+     <span>${L('إرسال رسالة ضربة وكتم العضو','Send strike message and mute member')}</span></button>`:''}`,'mod-ws-sheet',st.white);
 }
 function chooseWarnStrike(type){
   const st=warnStrikeState;if(!st)return;st.type=type;st.template=0;st.muteIdx=0;
@@ -21755,8 +21768,7 @@ function chooseWarnStrike(type){
        oninput="warnStrikeState.muteIdx=+this.value">
      <div class="mod-mute-labels"><span>1h</span><span>6h</span><span>24h</span></div>`:''}
    <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="renderWarnStrikeChoose()">${L('رجوع','Back')}</button>
-   <button type="button" id="modWsSend" class="mod-ws-send" onclick="sendWarnStrike()">${L('إرسال','Send')}</button></div>`);
-  $('#sheet').classList.add('mod-ws-sheet');
+   <button type="button" id="modWsSend" class="mod-ws-send" onclick="sendWarnStrike()">${L('إرسال','Send')}</button></div>`,'mod-ws-sheet',st.white);
 }
 function pickModTemplate(i){
   const st=warnStrikeState;if(!st)return;st.template=i;
@@ -21778,7 +21790,7 @@ async function sendWarnStrike(){
     openMemberProfile(cid,uid);
   }catch(e){if(btn)btn.disabled=false;toast(e.message);}
 }
-async function openModerationHistory(cid,uid){
+async function openModerationHistory(cid,uid,white){
   try{
     const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
     const rows=(d.recentActions||[]).map(a=>`<div class="mod-recent">${esc(modActionLabel(a.action))}
@@ -21787,16 +21799,15 @@ async function openModerationHistory(cid,uid){
       ||`<div class="mod-recent" style="color:#888">${L('لا إجراءات مسجلة بعد','No actions recorded yet')}</div>`;
     openSheet(`${modMemberHead(d.member,d.strikes)}
      <div class="mod-ws-h">${L('سجل الإشراف','Moderation History')}</div>${rows}
-     <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="profileModerationMenu(${cid},${uid})">${L('رجوع','Back')}</button></div>`);
-    $('#sheet').classList.add('mod-ws-sheet');
+     <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="profileModerationMenu(${cid},${uid},${!!white})">${L('رجوع','Back')}</button></div>`,'mod-ws-sheet',!!white);
   }catch(e){toast(e.message);}
 }
 
 let banMemberState=null;
-async function openBanConfirm(cid,uid){
+async function openBanConfirm(cid,uid,white){
   try{
     const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
-    banMemberState={cid,uid,member:d.member,strikes:d.strikes};
+    banMemberState={cid,uid,white:!!white,member:d.member,strikes:d.strikes};
     renderBanConfirm();
   }catch(e){toast(e.message);}
 }
@@ -21804,10 +21815,9 @@ function renderBanConfirm(){
   const st=banMemberState;if(!st)return;
   openSheet(`<div class="mod-ban-title">${L('هل أنت متأكد؟','Are you sure?')}</div>
    <div class="mod-ban-text">${L('يفضل أن ترسل ضربة قبل أن تفكر في حظر عضو.','You should send a strike before you consider banning a member.')}</div>
-   <button type="button" class="mod-ban-row orange" data-ban-action="warning-strike" onclick="openWarningStrike(${st.cid},${st.uid})">${L('إعطاء تحذير أو ضربة','Give Warning or Strike')}</button>
+   <button type="button" class="mod-ban-row orange" data-ban-action="warning-strike" onclick="openWarningStrike(${st.cid},${st.uid},${!!st.white})">${L('إعطاء تحذير أو ضربة','Give Warning or Strike')}</button>
    <button type="button" class="mod-ban-row danger" data-ban-action="ban-anyway" onclick="renderBanReason()">${L('حظر هذا العضو على أي حال','Ban This Member Anyway')}</button>
-   <button type="button" class="mod-ban-row cancel" data-ban-action="cancel" onclick="profileModerationMenu(${st.cid},${st.uid})">${L('إلغاء','Cancel')}</button>`);
-  $('#sheet').classList.add('mod-ban-sheet');
+   <button type="button" class="mod-ban-row cancel" data-ban-action="cancel" onclick="profileModerationMenu(${st.cid},${st.uid},${!!st.white})">${L('إلغاء','Cancel')}</button>`,'mod-ban-sheet',st.white);
 }
 function renderBanReason(){
   const st=banMemberState;if(!st)return;
@@ -21815,8 +21825,7 @@ function renderBanReason(){
   openSheet(`<div class="mod-ban-reason">${modMemberHead(st.member,st.strikes)}
    <div class="mod-ws-h">${L('سبب الحظر','Reason for Ban')}</div>
    ${cats.map(c=>`<button type="button" class="mod-ban-row" data-ban-cat="${c[0]}" onclick="renderBanNote('${c[0]}')">${L(c[1],c[0])}</button>`).join('')}
-   <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="renderBanConfirm()">${L('رجوع','Back')}</button></div></div>`);
-  $('#sheet').classList.add('mod-ban-sheet');
+   <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="renderBanConfirm()">${L('رجوع','Back')}</button></div></div>`,'mod-ban-sheet',st.white);
 }
 function renderBanNote(cat){
   const st=banMemberState;if(!st)return;st.banCategory=cat;
@@ -21825,8 +21834,7 @@ function renderBanNote(cat){
    <textarea id="modBanReason" class="mod-ws-text" rows="4" maxlength="500" placeholder="${L('ملاحظة إلزامية — 3 كلمات على الأقل','Required note — at least 3 words')}"></textarea>
    <div class="muted" style="text-align:right"><span id="modBanCount">0</span>/500</div>
    <button type="button" id="modBanSend" class="mod-ban-confirm" onclick="sendBanMember()">${L('تأكيد حظر هذا العضو','Confirm Ban This Member')}</button>
-   <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="renderBanReason()">${L('رجوع','Back')}</button></div></div>`);
-  $('#sheet').classList.add('mod-ban-sheet');
+   <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="renderBanReason()">${L('رجوع','Back')}</button></div></div>`,'mod-ban-sheet',st.white);
   const ta=$('#modBanReason');if(ta){ta.oninput=()=>{$('#modBanCount').textContent=ta.value.length;};ta.focus();}
 }
 async function sendBanMember(){
@@ -21843,10 +21851,10 @@ async function sendBanMember(){
 }
 
 let unbanMemberState=null;
-async function openUnban(cid,uid,from){
+async function openUnban(cid,uid,from,white){
   try{
     const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
-    unbanMemberState={cid,uid,from:from||'profile',member:d.member,strikes:d.strikes};
+    unbanMemberState={cid,uid,from:from||'profile',white:!!white,member:d.member,strikes:d.strikes};
     const st=unbanMemberState;
     openSheet(`<div class="mod-ban-reason">${modMemberHead(st.member,st.strikes)}
      <div class="mod-ws-h">${L('فك حظر هذا العضو','Unban This Member','Desbanear')}</div>
@@ -21854,8 +21862,7 @@ async function openUnban(cid,uid,from){
      <textarea id="modUnbanReason" class="mod-ws-text" rows="3" maxlength="300" placeholder="${L('سبب فك الحظر (اختياري)…','Reason for unbanning (optional)…')}"></textarea>
      <div class="muted" style="text-align:right"><span id="modUnbanCount">0</span>/300</div>
      <button type="button" id="modUnbanSend" class="mod-ban-confirm" style="background:#00b36b" onclick="sendUnbanMember()">${L('تأكيد فك الحظر','Confirm Unban')}</button>
-     <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="${st.from==='rcm'?`closeSheet();openLeaderStudio(${cid},'members')`:`profileModerationMenu(${cid},${uid})`}">${L('رجوع','Back')}</button></div></div>`);
-    $('#sheet').classList.add('mod-ban-sheet');
+     <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="${st.from==='rcm'?`closeSheet();openLeaderStudio(${cid},'members')`:`profileModerationMenu(${cid},${uid},${!!st.white})`}">${L('رجوع','Back')}</button></div></div>`,'mod-ban-sheet',st.white);
     const ta=$('#modUnbanReason');if(ta){ta.oninput=()=>{$('#modUnbanCount').textContent=ta.value.length;};ta.focus();}
   }catch(e){toast(e.message);}
 }
@@ -21872,10 +21879,10 @@ async function sendUnbanMember(){
 }
 
 let hideProfileState=null;
-async function openHideProfile(cid,uid){
+async function openHideProfile(cid,uid,white){
   try{
     const d=await api(`/api/communities/${cid}/moderation-member?userId=${uid}`);
-    hideProfileState={cid,uid,member:d.member,strikes:d.strikes};
+    hideProfileState={cid,uid,white:!!white,member:d.member,strikes:d.strikes};
     const st=hideProfileState;
     openSheet(`<div class="mod-ban-reason">${modMemberHead(st.member,st.strikes)}
      <div class="mod-ws-h">${L('حجب بروفايل هذا العضو','Hide This User Profile')}</div>
@@ -21886,8 +21893,7 @@ async function openHideProfile(cid,uid){
      <label class="mod-hide-check"><input type="checkbox" id="modHideAvatar">${L('إخفاء صورة البروفايل','Hide profile picture')}</label>
      <label class="mod-hide-check"><input type="checkbox" id="modHideBg">${L('إخفاء الخلفية','Hide background')}</label>
      <button type="button" id="modHideSend" class="mod-ban-confirm" onclick="sendHideProfile()">${L('موافق','OK')}</button>
-     <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="profileModerationMenu(${cid},${uid})">${L('رجوع','Back')}</button></div></div>`);
-    $('#sheet').classList.add('mod-ban-sheet');
+     <div class="mod-ws-foot"><button type="button" class="mod-ws-back" onclick="profileModerationMenu(${cid},${uid},${!!st.white})">${L('رجوع','Back')}</button></div></div>`,'mod-ban-sheet',st.white);
     const ta=$('#modHideReason');if(ta)ta.focus();
   }catch(e){toast(e.message);}
 }
@@ -22311,11 +22317,11 @@ async function confirmDeleteAccount(){
 /* Private support desk: visible only to support-team rank holders (and
    developer accounts). Lists support-chat tickets; replies go to the
    support chat only, never by email. */
-let supportDeskTickets=[],supportDeskTab='all',supportDeskQuery='',supportDeskOpenId=0;
+let supportDeskTickets=[],supportDeskTab='all',supportDeskQuery='',supportDeskOpenId=0,supportDeskWhite=false;
 async function openSupportDesk(white){
-  if(white!==undefined)rkpSubCtx=!!white;
+  supportDeskWhite=!!white;
   supportDeskOpenId=0;
-  openSheet(`<div style="padding:6px 2px"><h3 style="margin:4px 0 10px">${L('طلبات الدعم الفني','Support requests','Solicitudes de soporte')}</h3><p class="muted">${L('جارٍ التحميل…','Loading…','Cargando…')}</p></div>`);
+  openSheet(`<div style="padding:6px 2px"><h3 style="margin:4px 0 10px">${L('طلبات الدعم الفني','Support requests','Solicitudes de soporte')}</h3><p class="muted">${L('جارٍ التحميل…','Loading…','Cargando…')}</p></div>`,null,supportDeskWhite);
   try{const d=await api('/api/support-desk');supportDeskTickets=d.tickets||[];renderSupportDesk();}
   catch(e){toast(e.message||'صار خطأ');}
 }
@@ -22338,7 +22344,7 @@ function sdWhen(ts){
   const h=Math.round(mins/60); if(h<24)return L('قبل '+h+' ساعة',h+'h ago','hace '+h+' h');
   return new Date(ts).toLocaleDateString();
 }
-function sdWhiteHtml(h){return rkpSubCtx?h.replaceAll('background:#fff','background:#f5f6fc').replaceAll('border:1px solid #e5e7eb','border:1px solid #e6e9f5').replaceAll('border:1px solid #d1d5db','border:1px solid #d9ddf0').replaceAll('color:#111827','color:#14172e').replaceAll('border-radius:8px','border-radius:16px'):h;}
+function sdWhiteHtml(h,white){return white?h.replaceAll('background:#fff','background:#f5f6fc').replaceAll('border:1px solid #e5e7eb','border:1px solid #e6e9f5').replaceAll('border:1px solid #d1d5db','border:1px solid #d9ddf0').replaceAll('color:#111827','color:#14172e').replaceAll('border-radius:8px','border-radius:16px'):h;}
 function renderSupportDesk(){
   if(supportDeskOpenId)return renderSupportDeskDetail();
   const today=new Date();today.setHours(0,0,0,0);
@@ -22378,7 +22384,7 @@ function renderSupportDesk(){
     <input value="${esc(supportDeskQuery)}" oninput="supportDeskQuery=this.value;renderSupportDesk();const el=document.getElementById('sdSearch');el.focus();el.setSelectionRange(el.value.length,el.value.length)" id="sdSearch" placeholder="${L('ابحث برقم الطلب أو اليوزر','Search by code or username','Buscar por código o usuario')}" style="width:100%;border:1px solid #d1d5db;border-radius:8px;padding:10px;font-family:inherit;box-sizing:border-box">
     ${rows||`<p class="muted" style="text-align:center;padding:24px 0">${L('ما فيه طلبات هنا.','No requests here.','Sin solicitudes.')}</p>`}
     <div style="background:#dcfce7;color:#166534;border-radius:8px;padding:10px;text-align:center;font-weight:800;font-size:13px;margin-top:6px">${L('الرد يوصل داخل شات الدعم فقط — بدون إيميل','Replies go to the support chat only — no email','Respuesta solo en el chat — sin correo')}</div>
-  </div>`));
+  </div>`,supportDeskWhite),null,supportDeskWhite);
 }
 function renderSupportDeskDetail(){
   const t=supportDeskTickets.find(x=>x.id===supportDeskOpenId);
@@ -22413,7 +22419,7 @@ function renderSupportDeskDetail(){
         <button type="button" onclick="supportDeskReply(${t.id},true)" style="flex:1;border:1px solid #16a34a;background:#fff;color:#16a34a;border-radius:8px;padding:12px;font-weight:900;font-family:inherit">${L('تم الحل — إنهاء','Resolved — end','Resuelto')}</button>
       </div>
       <div style="background:#dcfce7;color:#166534;border-radius:8px;padding:10px;text-align:center;font-weight:800;font-size:13px;margin-top:10px">${L('لا يُرسل أي إيميل للعضو، وبعد الإنهاء ينحذف محتوى الجلسة من الشات','No email is sent; ending deletes the session content from the chat','Sin correo; al cerrar se borra el contenido')}</div>`}
-  </div>`));
+  </div>`,supportDeskWhite),null,supportDeskWhite);
 }
 async function supportDeskClaim(id){
   try{
@@ -22512,7 +22518,7 @@ async function claimSupportAlert(){
     sdAlertCurrent=null;document.getElementById('sdAlert')?.remove();
     try{const list=await api('/api/support-desk');supportDeskTickets=list.tickets||[d.ticket];}
     catch(e){supportDeskTickets=[d.ticket,...supportDeskTickets.filter(t=>t.id!==a.id)];}
-    supportDeskOpenId=a.id;renderSupportDesk();
+    supportDeskWhite=false;supportDeskOpenId=a.id;renderSupportDesk();
     toast(L('استلمت الطلب ✓','Request claimed ✓','Solicitud tomada ✓'));
   }catch(e){
     sdAlertCurrent=null;document.getElementById('sdAlert')?.remove();
@@ -22989,9 +22995,9 @@ async function buyOtherPhotoFrame(){
   }catch(e){toast(e.message);renderOtherProfilePhoto();}
 }
 async function openProfileCard(scope,cid,uid,white){
-  if(white!==undefined)rkpSubCtx=!!white;
+  white=!!white;
   openSheet(`<h3>${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</h3>
-    <div class="profile-card-loading">${L('جارٍ إنشاء الصورة…','Creating image…')}</div>`);
+    <div class="profile-card-loading">${L('جارٍ إنشاء الصورة…','Creating image…')}</div>`,null,white);
   try{
     const data=await profileCardData(scope,cid,uid);
     const blob=await renderProfileCardBlob(data);
@@ -23006,7 +23012,7 @@ async function openProfileCard(scope,cid,uid,white){
         <a class="btn primary" href="${profileCardState.url}" download="${esc(profileCardState.fileName)}">${icon('download',18)} ${L('تحميل PNG','Download PNG')}</a>
         ${canShare?`<button class="btn" onclick="shareProfileCard()">${icon('share',18)} ${L('مشاركة','Share')}</button>`:''}
       </div>
-      <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
+      <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,white);
   }catch(e){closeSheet();toast(e.message||L('تعذر إنشاء الصورة','Could not create the image'));}
 }
 async function shareProfileCard(){
