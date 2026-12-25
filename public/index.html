@@ -6258,6 +6258,8 @@ html[data-app-theme] .upe-page .upe-bio-box textarea::placeholder{color:#8a90a3}
 #sheetWrap .sheet.upe-sheet .btn{background:#e8ebf5;color:#232842;border:0;border-radius:8px;min-height:40px;font-weight:800}
 #sheetWrap .sheet.upe-sheet .btn.primary{background:#171a2e!important;color:#fff!important;min-height:52px;font-size:calc(15px*var(--fs,1));font-weight:900}
 #sheetWrap .sheet.upe-sheet .btn.red{background:#fee2e2;color:#b91c1c}
+#sheetWrap .sheet.upe-sheet .btn.confirm-red{background:#e5484d!important;color:#fff!important;min-height:52px;font-size:calc(15px*var(--fs,1));font-weight:900;width:100%}
+#sheetWrap .sheet.upe-sheet .btn.confirm-cancel{width:100%;min-height:52px;margin-top:10px}
 #sheetWrap .sheet.upe-sheet .btn.green{background:#10b981;color:#fff}
 #sheetWrap .sheet.upe-sheet input:not([type="checkbox"]):not([type="color"]),#sheetWrap .sheet.upe-sheet textarea,#sheetWrap .sheet.upe-sheet select{background:#fff;border:1px solid #dfe3f2;color:#171a2e;border-radius:8px}
 #sheetWrap .sheet.upe-sheet .pe-label{color:#171a2e}
@@ -23453,10 +23455,10 @@ async function confirmRestoreAccount(){
   catch(e){toast(e.message||'صار خطأ');}
 }
 async function deleteMyAccount(){
-  openSheet(`<div style="text-align:center;padding:28px 4px 8px">
-    <h3 style="color:#e5484d;text-align:center;font-size:26px">${L('هل أنت متأكد؟','Are you sure?')}</h3>
-    <button class="btn red" style="width:100%;padding:14px;border-radius:16px" onclick="deleteAccountPage()">${L('إكمال العملية','Continue')}</button>
-    <button class="btn" style="width:100%;margin-top:10px;padding:14px;border-radius:16px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`,null,true);
+  openSheet(`<h3>${L('هل أنت متأكد؟','Are you sure?')}</h3>
+    <div class="upe-card pad">
+    <button class="btn confirm-red" onclick="deleteAccountPage()">${L('إكمال العملية','Continue')}</button>
+    <button class="btn confirm-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`,'upe-sheet',true);
 }
 function deleteAccountPage(){
   closeSheet();
@@ -24726,10 +24728,10 @@ function openFollowProfile(uid,isMember){
 async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('تم تحديث المفضلين');}
 async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid,{keepScroll:true});}
 function doLogout(){
-  openSheet(`<div style="text-align:center;padding:8px 4px">
-    <h3>${L('تأكيد تسجيل الخروج؟','Log out?')}</h3>
-    <button class="btn red" style="width:100%;border-radius:16px" onclick="closeSheet();doLogoutNow()">${L('تسجيل الخروج','Log out')}</button>
-    <button class="btn" style="width:100%;margin-top:10px;border-radius:16px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`,null,true);
+  openSheet(`<h3>${L('تأكيد تسجيل الخروج؟','Log out?')}</h3>
+    <div class="upe-card pad">
+    <button class="btn confirm-red" onclick="closeSheet();doLogoutNow()">${L('تسجيل الخروج','Log out')}</button>
+    <button class="btn confirm-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`,'upe-sheet',true);
 }
 async function doLogoutNow(){
   stopHeartbeat();await heartbeatBeat({visible:true});
