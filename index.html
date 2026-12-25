@@ -2135,7 +2135,8 @@ html[dir="rtl"] .wallet-head-btn:first-child{transform:scaleX(-1)}
 body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .msg-row{display:flex;gap:8px;align-items:flex-start;width:100%;max-width:100%;min-width:0;direction:ltr;-webkit-touch-callout:none}
 .msg-row .bubble{-webkit-touch-callout:none}
-.link-strip{display:flex;gap:8px;align-items:center;margin-top:7px;background:#ffffffd9;border:0;border-radius:8px;padding:6px 8px;text-decoration:none;color:#222;max-width:260px}
+.msg-link{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+.link-strip{display:none;gap:8px;align-items:center;margin-top:7px;background:#ffffffd9;border:0;border-radius:8px;padding:6px 8px;text-decoration:none;color:#222;max-width:260px}
 .link-strip img{width:36px;height:36px;flex:none;border-radius:8px;object-fit:cover;background:#e8e4f5}
 .link-strip .ls-title{font-weight:800;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
 .link-strip .ls-host{font-size:11px;color:#888;margin-top:2px}
@@ -15833,36 +15834,27 @@ function deriveMentions(st,text){
       &&lower.includes('@'+x.toLowerCase()));if(a)add(u.id,a);});
   return out.slice(0,20);
 }
-function firstUrl(body){const m=String(body||'').match(/https?:\/\/[^\s<>"']+/i);return m?m[0].replace(/[).,!?؟]+$/,''):'';}
-function linkStripHtml(m){
-  if(m.type&&m.type!=='text')return '';
-  const u=firstUrl(m.body);if(!u)return '';
-  return `<a class="link-strip" data-link-strip="${esc(u)}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"><span class="ls-host">${esc(u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0])}</span></a>`;
+/* Links in chat are plain tappable links — no preview card, and a tap
+   on a message never quotes it; replying is swipe-only (either way). */
+function linkifyText(text){
+  return esc(text).replace(/https?:\/\/[^\s<>"']+/gi,u=>{
+    const trail=(u.match(/[).,!?؟؛:]+$/)||[''])[0];
+    const href=trail?u.slice(0,-trail.length):u;
+    return `<a class="msg-link" href="${href}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${href}</a>${trail}`;
+  });
 }
-const linkPreviewCache={};
-async function fillLinkStrip(el){
-  const u=el.dataset.linkStrip;if(!u||el.dataset.done)return;el.dataset.done='1';
-  try{
-    if(!linkPreviewCache[u])linkPreviewCache[u]=await api('/api/link-preview?url='+encodeURIComponent(u));
-    const d=linkPreviewCache[u];if(!d||!d.title)return;
-    el.innerHTML=(d.image?`<img src="${esc(d.image)}" alt="" loading="lazy" onerror="this.remove()">`:'')
-      +`<span style="min-width:0"><span class="ls-title" dir="auto">${esc(d.title)}</span><span class="ls-host" style="display:block">${esc(d.host||'')}</span></span>`;
-  }catch(e){}
-}
-const linkStripObserver=('IntersectionObserver' in window)?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){fillLinkStrip(e.target);linkStripObserver.unobserve(e.target);}},{rootMargin:'200px'}):null;
-new MutationObserver(()=>{document.querySelectorAll('[data-link-strip]:not([data-done])').forEach(el=>{if(linkStripObserver)linkStripObserver.observe(el);else fillLinkStrip(el);});}).observe(document.documentElement,{childList:true,subtree:true});
 function msgTextHtml(m,cid,profileCtx){
   const body=String(m.body||'');
   const mentions=(m.mentions||[]).filter(x=>x&&x.name&&body.includes('@'+x.name))
     .sort((a,b)=>b.name.length-a.name.length);
-  if(!mentions.length)return emojiTextHtml(esc(body));
+  if(!mentions.length)return linkifyText(body);
   let html='',rest=body;
   while(rest){
     let best=null,bestAt=-1;
     for(const x of mentions){const at=rest.indexOf('@'+x.name);
       if(at>=0&&(bestAt<0||at<bestAt||(at===bestAt&&x.name.length>best.name.length))){best=x;bestAt=at;}}
-    if(!best){html+=emojiTextHtml(esc(rest));break;}
-    html+=emojiTextHtml(esc(rest.slice(0,bestAt)));
+    if(!best){html+=linkifyText(rest);break;}
+    html+=linkifyText(rest.slice(0,bestAt));
     html+=`<button type="button" class="mention-chip" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${best.userId},${cid||'null'},${profileCtx})">@${esc(resetNameLabel(best.name))}</button>`;
     rest=rest.slice(bestAt+best.name.length+1);
   }
@@ -16298,8 +16290,8 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}" ${realId?`onclick="if(event.target.closest('audio,a,button'))return;setQuote(${m.id},this.closest('.msg-row').dataset.msgBody,this.closest('.msg-row').dataset.msgAuthor)"`:''}>
-     ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkStripHtml(m)}
+    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
+     ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}
     </div>
     ${msgReactionsHtml(m)}
     ${(status||m.edited)?`<div class="msg-meta-bottom">${status.replace(/ · $/,'')}${m.edited?(status?' · ':'')+L('معدّلة','edited'):''}</div>`:''}
@@ -17400,7 +17392,6 @@ function messageActions(mId,mine,roomId,cid){
   const authorName=m&&m.author?memberDisplayName(m.author):L('العضو','the member');
   openSheet(`${m&&m.type!=='system'&&m.type!=='donation'?reactionBarHtml(m):''}
   <div class="msg-menu-card">
-  ${m?`<button class="sheet-item" onclick="closeSheet();setQuote(${mId},${esc(JSON.stringify(String(m.body||'').slice(0,200)))},${esc(JSON.stringify(authorName))})">${L('رد','Reply')}</button>`:''}
   ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="copyChatMessage(${mId})">${L('نسخ','Copy')}</button>`:''}
   ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="translateMessage(${mId})">${L('ترجمة الرسالة','Translate message','Traducir mensaje')}</button>`:''}
   ${mine&&m&&m.type==='text'?`<button class="sheet-item" onclick="editChatMessage(${mId})">${L('تعديل الرسالة','Edit message')}</button>`:''}
