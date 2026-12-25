@@ -592,7 +592,7 @@ const STORE = [
   // Creator frame (2026-12-25): some frames have a maker whose username
   // shows under the frame in the store; the maker earns creatorShare
   // (90%) of every purchase price, the app keeps the rest (10%).
-  {id:'frame-sleepyhead',kind:'frame',name:'sleepyhead',desc:'غيوم ناعمة ونجوم نعسانة تحيط بصورتك وقت النوم.',descEn:'Soft clouds and sleepy stars around your picture at bedtime.',price:67,featured:true,img:'/frame-sleepyhead.webp?v=1001',imgScale:FRAME_DISPLAY_SCALE*0.94,frameCanvas:FRAME_CANVAS_PX,frameAvatar:FRAME_AVATAR_PX,css:'none',creator:'67sixsevenisepic',creatorShare:0.9},
+  {id:'frame-sleepyhead',kind:'frame',name:'sleepyhead',desc:'غيوم ناعمة ونجوم نعسانة تحيط بصورتك وقت النوم.',descEn:'Soft clouds and sleepy stars around your picture at bedtime.',price:67,featured:true,img:'/frame-sleepyhead.webp?v=1001',imgScale:FRAME_DISPLAY_SCALE,frameCanvas:FRAME_CANVAS_PX,frameAvatar:FRAME_AVATAR_PX,css:'none',creator:'67sixsevenisepic',creatorShare:0.9},
   {id:'style-gold',kind:'style',name:'اسم ذهبي',price:100,css:'color:#f5c542;text-shadow:0 0 8px #f5c54266'},
   {id:'style-neon',kind:'style',name:'اسم نيون',price:120,css:'color:#19d3ff;text-shadow:0 0 10px #19d3ff88'},
   {id:'style-rose',kind:'style',name:'اسم وردي',price:80,css:'color:#ff6fae'},
