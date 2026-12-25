@@ -1124,7 +1124,7 @@ function normalize(){
       c.themeGradient=c.themePrevGradient||'';c.themePreset='';c.themePrevColor='';c.themePrevGradient='';}});}
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:'',banner:typeof c.banner==='string'?c.banner:'',themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),hiddenFromNonMembers:isHiddenFromNonMembers(c),searchable:isHiddenFromNonMembers(c)?false:c.searchable!==false,listing:isHiddenFromNonMembers(c)?'unlisted':(['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed'),listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:['saudimino-ar','ruckus-ar'].includes(c.slug)?'ar':['saudimino-en','ruckus-en'].includes(c.slug)?'en':['saudimino-es','ruckus-es'].includes(c.slug)?'es':(['ar','en','es'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id),peakMilestones:sanitizePeakMilestones(c.peakMilestones)}));
-  state.users.forEach(u=>{u.profileVisitVisible=u.profileVisitVisible!==false;});
+  state.users.forEach(u=>{u.profileVisitVisible=u.profileVisitVisible!==false;u.plusLogoVisible=u.plusLogoVisible!==false;});
   state.profileVisits=(Array.isArray(state.profileVisits)?state.profileVisits:[])
     .filter(v=>v&&+v.ownerId>0&&+v.visitorId>0&&+v.ownerId!==+v.visitorId&&typeof v.day==='string')
     .map(v=>({ownerId:+v.ownerId,visitorId:+v.visitorId,day:v.day.slice(0,10),count:Math.max(1,Math.min(999,Math.trunc(+v.count||1))),firstAt:+v.firstAt||+v.lastAt||0,lastAt:+v.lastAt||+v.firstAt||0}))
@@ -3776,7 +3776,7 @@ function walletData(me){
   const checkedToday=joined.filter(m=>(m.checkins||[]).includes(today)).length;
   const candidateIds=[...new Set([...state.follows.filter(f=>f.toId===me.id).map(f=>f.fromId),
     ...state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId)])].filter(id=>id!==me.id&&!eitherBlocked(me.id,id));
-  return {coins:me.coins,...(isDeveloperAccount(me)?{canMintCoins:true}:{}),plus:isPlus(me),plusUntil:+me.plusUntil||0,plusPlan:PLUS_PLAN,packs:COIN_PACKS,
+  return {coins:me.coins,...(isDeveloperAccount(me)?{canMintCoins:true}:{}),plus:isPlus(me),plusLogoVisible:me.plusLogoVisible!==false,plusUntil:+me.plusUntil||0,plusPlan:PLUS_PLAN,packs:COIN_PACKS,
     supporter:supporterInfo(me),paymentEnabled:false,
     earn:{wheel:(()=>{const w=wheelStatus(me,null);return {usedToday:w.usedToday,extraSpins:w.extraSpins,unlimited:w.unlimited,spinsAvailable:w.spinsAvailable,repDoubleUntil:w.repDoubleUntil};})(),
       checkinDone:checkedToday,checkinTotal:joined.length,checkinCoins:checkedToday*10,
@@ -4110,7 +4110,7 @@ function followUserView(uid,meId,cid,followedAt){
   return {id:u.id,name:hideName?'عضو':(reset?(member.localName||'عضو مخالف'):u.name),localName:hideName?'':(member?(member.localName||(reset?'عضو مخالف':'')):''),username:(hideName||resetName)?'':u.username,
     avatar:(hideAvatar||bannedMask)?'':(reset?(member.avatar||''):u.avatar),color:reset?'#7c5cff':u.color,accent:reset?(member.accent||'#7c5cff'):u.accent,accentLocal:member?member.accent||'':'',
     frame:(reset||bannedMask)?'none':visibleFrame(u,u.frame),frameLocal:visibleFrameLocal(u,member),
-    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),isTestBot:!!u.isTestBot,
+    nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),plusLogoVisible:u.plusLogoVisible!==false,profileReset:reset,online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),isTestBot:!!u.isTestBot,
     isMember:isActiveMembership(m),left:!!m&&m.status==='left',role:member?member.role:null,coordinator:(member&&coordinatorLabel(member))||coordinatorLabelsFor(u.id)[0]||'',coordinators:coordinatorLabelsFor(u.id,cid),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,roleBadgeVisible:member?member.roleBadgeVisible!==false:true,roleBadgeColors:member?roleBadgeColorsOf(state.communities.find(c=>c.id===cid)):undefined,
     level:member?levelOf(member.rep||0):Math.max(1,...state.memberships.filter(x=>x.userId===u.id&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,
@@ -4167,7 +4167,7 @@ function profileVisitorsView(me){
 function publicUser(u,meId,cid=null){
   if(!u) return null;
   const fc=followCounts(u,meId,cid);
-  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,banned:!!u.banned,coordinators:coordinatorLabelsFor(u.id,cid),coordinator:coordinatorLabelsFor(u.id,cid)[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,profileVisitVisible:meId===u.id?u.profileVisitVisible!==false:undefined,visitorsToday:meId===u.id&&u.profileVisitVisible!==false?profileVisitorsToday(u.id):undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u,meId):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,banned:!!u.banned,coordinators:coordinatorLabelsFor(u.id,cid),coordinator:coordinatorLabelsFor(u.id,cid)[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusLogoVisible:u.plusLogoVisible!==false,plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,profileVisitVisible:meId===u.id?u.profileVisitVisible!==false:undefined,visitorsToday:meId===u.id&&u.profileVisitVisible!==false?profileVisitorsToday(u.id):undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u,meId):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
     reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,isFollower:meId?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
@@ -4358,7 +4358,7 @@ function sanitizeSavedProfileSnapshot(x){
     accent:isColor(x.accent)?x.accent:'#7c5cff',frame:clean(x.frame,40),
     badges:(Array.isArray(x.badges)?x.badges:[]).map(v=>clean(v,40)).filter(Boolean).slice(0,3),
     tint:!!x.tint,donationCoinVisible:x.donationCoinVisible!==false,
-    inviteCountVisible:x.inviteCountVisible!==false,roleBadgeVisible:x.roleBadgeVisible!==false,
+    inviteCountVisible:x.inviteCountVisible!==false,roleBadgeVisible:x.roleBadgeVisible!==false,plusLogoVisible:x.plusLogoVisible!==false,
     font:sanitizeProfileFont(x.font),bioImages:sanitizeProfileImages(x.bioImages,6),
     gallery:sanitizeProfileImages(x.gallery,9),
     note:{text:clean(x.note&&x.note.text,60),color:isColor(x.note&&x.note.color)?x.note.color:'#ffffff'}};
@@ -4544,8 +4544,8 @@ function publishDuePosts(){
    liker and commenter made navigation payloads megabytes. */
 function slimUserView(u){
   if(!u)return null;
-  const {id,name,username,officialAccount,blueCheck,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot,left}=u;
-  return {id,name,username,officialAccount:!!officialAccount,blueCheck:!!blueCheck,avatar,color,accent,frame,frameLocal,plus,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot:!!isTestBot,left:!!left};
+  const {id,name,username,officialAccount,blueCheck,avatar,color,accent,frame,frameLocal,plus,plusLogoVisible,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot,left}=u;
+  return {id,name,username,officialAccount:!!officialAccount,blueCheck:!!blueCheck,avatar,color,accent,frame,frameLocal,plus,plusLogoVisible:plusLogoVisible!==false,role,roleBadgeColors,roleBadgeVisible,level,rep,online,donationCoinVisible,title,localName,isTestBot:!!isTestBot,left:!!left};
 }
 function postView(p,meId,opts={}){
   const a=userById(p.authorId), m=a?memberOf(a.id,p.communityId):null;
@@ -5362,14 +5362,14 @@ function mentionMembersView(room,meId){
   const bot=aiBotUser();
   const botEntry=bot&&bot.id!==meId?[{id:bot.id,name:aiBotNameFor(meId),localName:'',username:bot.username,
     avatar:aiBotAvatarFor(meId,bot.avatar),online:true,role:null,level:1,color:bot.color,accent:bot.accent,
-    accentLocal:'',frame:'',frameLocal:'',plus:false,roleBadgeVisible:false,roleBadgeColors:null,profileReset:false,joined:true}]:[];
+    accentLocal:'',frame:'',frameLocal:'',plus:false,plusLogoVisible:true,roleBadgeVisible:false,roleBadgeColors:null,profileReset:false,joined:true}]:[];
   return botEntry.concat(state.memberships
     .filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==meId
       &&isRoomJoined(m.userId,room)&&!roomKickBan(room,m.userId)&&!eitherBlocked(meId,m.userId))
     .map(m=>{const v=memberView(m,meId);if(!v)return null;
       return {id:v.id,name:v.localName||v.name,localName:v.localName||'',username:v.username,
         avatar:v.avatar,online:v.online,role:v.role,level:v.level,color:v.color,accent:v.accent,
-        accentLocal:v.accentLocal,frame:v.frame,frameLocal:v.frameLocal,plus:v.plus,
+        accentLocal:v.accentLocal,frame:v.frame,frameLocal:v.frameLocal,plus:v.plus,plusLogoVisible:v.plusLogoVisible!==false,
         roleBadgeVisible:v.roleBadgeVisible,roleBadgeColors:v.roleBadgeColors,profileReset:!!v.profileReset,joined:isRoomJoined(m.userId,room)};})
     .filter(Boolean)
     .sort((a,b)=>(b.online-a.online)||String(a.name).localeCompare(String(b.name),'ar')));
@@ -6790,7 +6790,7 @@ function savedAccountsView(req,activeOverride){
   return savedSessions(req).map(({token,user})=>{
     const gp=globalProfileView(user);
     return {id:user.id,name:gp.name,username:user.username||'',avatar:gp.avatar||user.avatar||'',
-      color:user.color,accent:gp.accent,frame:visibleFrame(user,user.frame),plus:isPlus(user),
+      color:user.color,accent:gp.accent,frame:visibleFrame(user,user.frame),plus:isPlus(user),plusLogoVisible:user.plusLogoVisible!==false,
       current:token===active};
   });
 }
@@ -6942,7 +6942,7 @@ function gamePlayerView(uid,meId,cid){
   // Slim view: polling must never carry gallery/cover/checkins/bio payloads.
   const reset=!!(m&&m.profileReset),resetName=reset&&!m.localName;
   return {id:u.id,name:reset?(m.localName||'عضو مخالف'):u.name,localName:m?(m.localName||(reset?'عضو مخالف':'')):'',username:resetName?'':u.username,avatar:reset?(m.avatar||''):u.avatar,accent:reset?(m.accent||'#7c5cff'):((m&&m.accent)||u.accent),
-    frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),coordinator:(m&&coordinatorLabel(m))||coordinatorLabelsFor(uid)[0]||'',coordinators:coordinatorLabelsFor(uid,cid),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),profileReset:reset,
+    frame:reset?'none':((m&&m.frame==='none')?'':visibleFrame(u,(m&&m.frame)||u.frame||'')),frameLocal:visibleFrameLocal(u,m),coordinator:(m&&coordinatorLabel(m))||coordinatorLabelsFor(uid)[0]||'',coordinators:coordinatorLabelsFor(uid,cid),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,nameStyle:reset?'':u.nameStyle,effect:reset?'':(u.effect||''),plus:isPlus(u),plusLogoVisible:u.plusLogoVisible!==false,profileReset:reset,
     level:m?levelOf(m.rep):Math.max(1,...state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).map(x=>levelOf(x.rep||0))),
     rep:m?m.rep:state.memberships.filter(x=>x.userId===uid&&isActiveMembership(x)).reduce((sum,x)=>sum+(x.rep||0),0),
     online:cid?presenceOnlineInCommunity(u,meId,cid):presenceOnline(u,meId),visibility:meId===u.id?u.visibility:undefined,lastSeen:meId===u.id?u.lastSeen:undefined,
@@ -8841,6 +8841,7 @@ async function redisCmd(cmd){
     }
     if(body.donationCoinVisible!==undefined)gp.donationCoinVisible=!!body.donationCoinVisible;
     if(body.inviteCountVisible!==undefined)gp.inviteCountVisible=!!body.inviteCountVisible;
+    if(body.plusLogoVisible!==undefined)me.plusLogoVisible=!!body.plusLogoVisible;
     if(body.font!==undefined){if(!PROFILE_FONTS.includes(body.font))return send(res,400,{error:'خط البروفايل غير صالح',field:'font'});gp.font=body.font;}
     if(body.bioImages!==undefined){if(!Array.isArray(body.bioImages)||body.bioImages.length>6||body.bioImages.some(x=>!isSmallImg(x)))return send(res,400,{error:'صور النبذة غير صالحة أو أكثر من 6',field:'bioImages'});gp.bioImages=sanitizeProfileImages(body.bioImages,6);}
     if(body.gallery!==undefined){if(!Array.isArray(body.gallery)||body.gallery.length>9||body.gallery.some(x=>!isSmallImg(x)))return send(res,400,{error:'صور المعرض غير صالحة أو أكثر من 9',field:'gallery'});gp.gallery=sanitizeProfileImages(body.gallery,9);}
@@ -9220,7 +9221,7 @@ async function redisCmd(cmd){
         roomId:room.id,message:x.message,
         donor:view?{id:view.id,name:view.localName||view.name,username:view.username||'',
           avatar:view.avatar||'',color:view.color,accent:view.accentLocal||view.accent,
-          frame:view.frameLocal||view.frame,plus:!!view.plus,online:!!view.online}:null};
+          frame:view.frameLocal||view.frame,plus:!!view.plus,plusLogoVisible:view.plusLogoVisible!==false,online:!!view.online}:null};
     });
     return send(res,200,{donations,roomId:room.id,
       totalReceived:received.reduce((sum,x)=>sum+x.amount,0),
@@ -10994,6 +10995,7 @@ async function redisCmd(cmd){
       if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
       if(body.tint!==undefined)local.tint=!!body.tint;
       if(body.donationCoinVisible!==undefined)local.donationCoinVisible=!!body.donationCoinVisible;if(body.inviteCountVisible!==undefined)local.inviteCountVisible=!!body.inviteCountVisible;
+      if(body.plusLogoVisible!==undefined)me.plusLogoVisible=!!body.plusLogoVisible;
       if(body.font!==undefined){if(!PROFILE_FONTS.includes(body.font))return send(res,400,{error:'خط البروفايل غير صالح',field:'font'});local.font=body.font;}
       if(body.bioImages!==undefined){if(!Array.isArray(body.bioImages)||body.bioImages.length>6||body.bioImages.some(x=>!isSmallImg(x)))return send(res,400,{error:'صور النبذة غير صالحة أو أكثر من 6',field:'bioImages'});local.bioImages=sanitizeProfileImages(body.bioImages,6);}
       if(body.gallery!==undefined){if(!Array.isArray(body.gallery)||body.gallery.length>9||body.gallery.some(x=>!isSmallImg(x)))return send(res,400,{error:'صور المعرض غير صالحة أو أكثر من 9',field:'gallery'});local.gallery=sanitizeProfileImages(body.gallery,9);}
@@ -12572,7 +12574,7 @@ async function redisCmd(cmd){
         }
         if(dm[3]==='clear'||dm[3]==='leave'){const pf=dmPref(me.id,other.id,true,scopeCid);if(dm[3]==='leave')pf.leftAt=now();save();return send(res,200,{ok:true,myPrefs:dmPrefsView(me.id,other.id,scopeCid)});}
         if(dm[3])return send(res,200,{ok:true,typing:[],unread:0});
-        return send(res,200,{communityId:scopeCid,invite:dmInviteView(null,me.id),other:emptyOther,myPrefs:dmPrefsView(me.id,other.id,scopeCid),blocked:eitherBlocked(me.id,other.id),messages:[],hasMore:false,hasNewer:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,typing:[],readUpTo:0,unread:0,deletedIds:[],mentionMembers:[{id:other.id,name:nicknameOf(other.id,emptyValid),localName:'',username:other.username,avatar:emptyOther?emptyOther.avatar:other.avatar,online:emptyOther?emptyOther.online:false,role:null,level:1,color:other.color,accent:other.accent,accentLocal:'',frame:visibleFrame(other,other.frame),frameLocal:'',plus:isPlus(other),profileReset:false}]});
+        return send(res,200,{communityId:scopeCid,invite:dmInviteView(null,me.id),other:emptyOther,myPrefs:dmPrefsView(me.id,other.id,scopeCid),blocked:eitherBlocked(me.id,other.id),messages:[],hasMore:false,hasNewer:false,oldestId:0,latestId:0,totalLatestId:0,firstUnreadId:0,typing:[],readUpTo:0,unread:0,deletedIds:[],mentionMembers:[{id:other.id,name:nicknameOf(other.id,emptyValid),localName:'',username:other.username,avatar:emptyOther?emptyOther.avatar:other.avatar,online:emptyOther?emptyOther.online:false,role:null,level:1,color:other.color,accent:other.accent,accentLocal:'',frame:visibleFrame(other,other.frame),frameLocal:'',plus:isPlus(other),plusLogoVisible:other.plusLogoVisible!==false,profileReset:false}]});
       }
       if(scopeCid&&!other.isAiBot&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
@@ -12720,7 +12722,7 @@ async function redisCmd(cmd){
           online:otherView?otherView.online:false,role:otherMem?otherMem.role:null,
           level:otherView?otherView.level:1,color:otherView?otherView.color:other.color,accent:otherView?otherView.accent:other.accent,
           accentLocal:otherMem?otherMem.accent:'',frame:otherView?otherView.frame:visibleFrame(other,other.frame),
-          frameLocal:visibleFrameLocal(other,otherMem),plus:isPlus(other),profileReset:!!(otherMem&&otherMem.profileReset)}],
+          frameLocal:visibleFrameLocal(other,otherMem),plus:isPlus(other),plusLogoVisible:other.plusLogoVisible!==false,profileReset:!!(otherMem&&otherMem.profileReset)}],
         messages:page.messages.map(m=>dmMsgView(m,validCtx))});
     }
     if(method==='POST'&&!dm[3]){
