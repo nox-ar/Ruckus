@@ -3677,6 +3677,28 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .wiki-entry-comments{padding:4px 16px 18px}
 .wiki-entry-comments .comment{color:#2b2745}
 .wiki-entry-comments input{background:#f4f4f7;color:#17142b;border:1px solid #d9d7e6}
+/* Hidden (moderated) wiki entry, matched to the reference: black hero,
+   black card with white border and red strip, title under the card,
+   heart pill, pill Add Description, props capsule with givers. */
+.wiki-entry-page.wiki-hidden .wiki-entry-top{background:#000;box-shadow:none}
+.wiki-entry-page.wiki-hidden .page-top-title{visibility:hidden}
+.wiki-entry-page.wiki-hidden .wiki-entry-hero{background:linear-gradient(180deg,#000 0%,#000 55%,#4a4a4a 76%,#c9c9c9 90%,#f4f4f7 100%)!important}
+.wiki-entry-page.wiki-hidden .wiki-entry-herofade{background:linear-gradient(180deg,#000 0%,#00000088 55%,transparent 78%,#f4f4f7 100%)!important}
+.wiki-entry-cardbig.hidden-card{background:#000;border-color:#fff}
+.wiki-entry-cardbig.hidden-card .pic{background:#000}
+.wiki-entry-cardbig.hidden-card .name{background:#e4002b;min-height:38px;padding:0}
+.wiki-hidden-title{margin-top:16px;text-align:center;color:#fff;font-size:calc(22px*var(--fs,1));font-weight:900;text-shadow:0 2px 8px #0009;overflow-wrap:anywhere}
+.wiki-entry-page.wiki-hidden .wiki-like-btn{border-radius:999px;margin-top:22px;padding:11px 36px}
+.wiki-entry-page.wiki-hidden .wiki-add-desc{border-radius:999px}
+.wiki-props-hidden{padding-top:44px}
+.wiki-props-capsule{display:flex;align-items:center;justify-content:center;gap:10px;width:min(68vw,290px);margin:0 auto;padding:26px 16px 22px;border-radius:28px 28px 6px 6px;background:linear-gradient(100deg,#8b00ff,#e600e6 75%,#ff00c8);color:#fff;font-size:calc(22px*var(--fs,1));font-weight:900;position:relative}
+.wiki-props-capsule .coins-top{position:absolute;top:-26px;left:50%;transform:translateX(-50%);display:flex;pointer-events:none}
+.wiki-props-capsule .coins-top img{width:52px;height:52px;border-radius:50%;object-fit:cover}
+.wiki-props-capsule .coins-top img+img{margin-inline-start:-18px;margin-top:5px}
+.wiki-props-capsule>img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.wiki-props-givers{margin-top:20px;text-align:center;color:#8d8d8d;font-size:calc(14px*var(--fs,1))}
+.wiki-props-givers .avatars-over{display:flex;justify-content:center;margin-bottom:10px}
+.wiki-props-givers .avatars-over>*+*{margin-inline-start:-12px}
 /* Full post page, matched to the reference video: white page, navy header,
    title/author/counts, Photos, star divider, Give Props, Likes, Comments,
    fixed bottom bar (Say something + heart/repost/download/share). */
@@ -12147,22 +12169,24 @@ function stopPostPresence(leave=false){
 function wikiEntryHtml(p,cid){
   const m=typeof trendPostMedia==='function'?trendPostMedia(p):null;
   const mine=p.authorId===me.id;
+  const hidden=!!p.hidden;
   const desc=(p.body||'').trim();
   const person=(u,when)=>`<button class="wiki-entry-person" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,42)}<b>${esc(memberDisplayName(u))}</b>${when?`<span class="when">${when}</span>`:''}</button>`;
-  return `<div class="wiki-entry-page" data-post="${p.id}" data-comm="${cid}">
+  return `<div class="wiki-entry-page${hidden?' wiki-hidden':''}" data-post="${p.id}" data-comm="${cid}">
    <div class="wiki-entry-top">
     <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="wikiEntryBack(${cid})">${lang==='ar'?'›':'‹'}</button>
     <span class="page-top-title">${L('الويكي','Wiki')}</span>
     <button title="${L('خيارات المدخل','Entry options')}" aria-label="${L('خيارات المدخل','Entry options')}" onclick="postMenu(${p.id},${cid},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)" style="font-size:calc(19px*var(--fs,1));letter-spacing:2px">•••</button>
    </div>
    <div class="wiki-entry-hero">
-    ${m&&!m.video?`<div class="wiki-entry-herobg" style="background-image:url(&quot;${esc(m.src)}&quot;)"></div>`:''}<div class="wiki-entry-herofade"></div>
-    <div class="wiki-entry-cardbig">
-     <div class="pic">${m&&!m.video?`<img src="${esc(m.src)}" alt="">`:icon('book',54)}</div>
-     <div class="name">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>
+    ${!hidden&&m&&!m.video?`<div class="wiki-entry-herobg" style="background-image:url(&quot;${esc(m.src)}&quot;)"></div>`:''}<div class="wiki-entry-herofade"></div>
+    <div class="wiki-entry-cardbig${hidden?' hidden-card':''}">
+     <div class="pic">${hidden?'':m&&!m.video?`<img src="${esc(m.src)}" alt="">`:icon('book',54)}</div>
+     <div class="name">${hidden?'':esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>
     </div>
+    ${hidden?`<div class="wiki-hidden-title">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>`:''}
     ${p.wikiCatalog&&p.wikiCatalog.status!=='none'?`<div class="wiki-entry-status">${wikiCatalogStatusHtml(p)}</div>`:''}
-    <button class="wiki-like-btn ${p.liked?'liked':''}" onclick="likeWikiEntry(${p.id},${cid},this)">${p.liked?nativeEmoji('2764',24,'❤️'):icon('heart-o',24)} ${L('إعجاب','Like')} <span class="cnt">${p.likes||0}</span></button>
+    <button class="wiki-like-btn ${p.liked?'liked':''}" onclick="likeWikiEntry(${p.id},${cid},this)">${p.liked?nativeEmoji('2764',24,'❤️'):icon('heart-o',24)}${hidden?'':' '+L('إعجاب','Like')} <span class="cnt">${p.likes||0}</span></button>
    </div>
    <section class="wiki-entry-sec"><h3>${L('حول المدخل','About')}</h3>
     <div class="body">
@@ -12176,9 +12200,12 @@ function wikiEntryHtml(p,cid){
       </div>`:''}
     </div>
     <div class="post-stars" aria-hidden="true"><span>✳</span><span>✳</span><span>✳</span><span>✳</span></div>
-    <div class="give-props-wrap">
+    ${hidden?`<div class="give-props-wrap wiki-props-hidden">
+     <button class="wiki-props-capsule" onclick="wikiEntryDonate(${p.id},${cid})"><span class="coins-top"><img src="${RIYAL_COIN}" alt=""><img src="${RIYAL_COIN}" alt=""></span><img src="${RIYAL_COIN}" alt=""><span class="props-total">${p.propsTotal||0}</span></button>
+     ${(p.propsGiverCount||0)?`<div class="wiki-props-givers"><span class="avatars-over">${(p.propsGivers||[]).map(u=>avatar(u,46)).join('')}</span>${mine?L(p.propsGiverCount+' تبرعوا لك',p.propsGiverCount+(p.propsGiverCount===1?' user gave props to you':' users gave props to you'),p.propsGiverCount+(p.propsGiverCount===1?' usuario te dio props':' usuarios te dieron props')):L(p.propsGiverCount+' تبرعوا للكاتب',p.propsGiverCount+(p.propsGiverCount===1?' user gave props':' users gave props'),p.propsGiverCount+(p.propsGiverCount===1?' usuario dio props':' usuarios dieron props'))}</div>`:''}
+    </div>`:`<div class="give-props-wrap">
      <button class="give-props-btn" onclick="wikiEntryDonate(${p.id},${cid})"><span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>Give Props${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button>
-    </div>
+    </div>`}
     <section class="post-likes"><h3>Likes<span>${p.likes||0}</span></h3>
      ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
        :`<div class="muted">${L('لا إعجاب بعد','No likes yet')}</div>`}
