@@ -25,9 +25,41 @@ function themeFilter(){
     return'hue-rotate('+rot+'deg) saturate(1.05)';
   }catch(e){return'';}
 }
+
+var audioCtx=null,soundBtn=null,cueTimers=[];
+function ensureAudio(){
+  try{
+    if(!audioCtx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audioCtx=new AC();}
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    return audioCtx;
+  }catch(e){return null;}
+}
+function tone(type,f0,f1,at,dur,vol){
+  if(!audioCtx||audioCtx.state!=='running')return;
+  var t0=audioCtx.currentTime+at,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f0,t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol,t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(audioCtx.destination);o.start(t0);o.stop(t0+dur+0.05);
+}
+function whoosh(){tone('sine',320,880,0,0.45,0.05);tone('triangle',160,440,0,0.45,0.03);}
+function pop(){tone('sine',520,780,0,0.16,0.07);}
+function ding(){tone('sine',784,784,0,0.24,0.08);tone('sine',1175,1175,0.12,0.36,0.08);}
+var CUES={bold:[[150,whoosh],[1150,pop],[2350,pop],[3300,ding]],
+  lively:[[150,whoosh],[1400,pop],[3300,ding]],
+  elegant:[[300,whoosh],[2100,pop],[3350,ding]],
+  neon:[[150,whoosh],[1700,pop],[3300,ding]]};
+function scheduleCues(kind,fromMs){
+  cueTimers.forEach(clearTimeout);cueTimers=[];
+  (CUES[kind]||CUES.neon).forEach(function(c){
+    if(c[0]>=fromMs)cueTimers.push(setTimeout(c[1],c[0]-fromMs));
+  });
+}
 window.__rkIntrosPlay=function(kind,finish){
   var done=false,url=null;
-  function end(){if(done)return;done=true;
+  function end(){if(done)return;done=true;cueTimers.forEach(clearTimeout);cueTimers=[];
     var root=document.getElementById('rkIntrosRoot');
     if(root)root.remove();
     if(url)try{URL.revokeObjectURL(url);}catch(e){}
@@ -61,6 +93,19 @@ window.__rkIntrosPlay=function(kind,finish){
     root.insertBefore(v,skip);
     var p=v.play();
     if(p&&p.catch)p.catch(function(){end();});
+    ensureAudio();scheduleCues(kind,0);
+    setTimeout(function(){
+      if(done||soundBtn||(audioCtx&&audioCtx.state==='running'))return;
+      soundBtn=document.createElement('button');
+      soundBtn.type='button';soundBtn.textContent='الصوت';
+      soundBtn.setAttribute('aria-label','تفعيل الصوت');
+      soundBtn.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);inset-inline-start:16px;z-index:9;background:#ffffff22;border:1px solid #ffffff44;color:#fff;font-family:inherit;font-size:13px;font-weight:800;padding:7px 16px;border-radius:999px;backdrop-filter:blur(6px);cursor:pointer';
+      soundBtn.addEventListener('pointerdown',function(e){e.stopPropagation();});
+      soundBtn.addEventListener('click',function(e){e.stopPropagation();ensureAudio();
+        scheduleCues(kind,Math.round((v.currentTime||0)*1000));
+        if(soundBtn){soundBtn.remove();soundBtn=null;}});
+      root.appendChild(soundBtn);
+    },350);
   }
   if((window.__rkIntroVideoData||{})[kind]){play();return;}
   var sc=document.createElement('script');
