@@ -5557,6 +5557,27 @@ html[dir="rtl"] .upe-row .upe-chev{transform:scaleX(-1)}
 .upe-bio-box textarea{width:100%;border:0;outline:0;resize:vertical;background:#fff;color:#171a2e;font:inherit;font-size:calc(15px*var(--fs,1));line-height:1.7;padding:8px 0}
 .upe-bio-box textarea::placeholder{color:#b7bcc9}
 .upe-bio-count{color:#9aa3b8;font-size:calc(11.5px*var(--fs,1));text-align:end}
+/* Edit-profile page as ONE connected surface: the top (cover/avatar/name)
+   and the white Anarchy menu share the same light page background, the bio
+   field is translucent gray (theme input rules must not darken it), and the
+   page ends with the content instead of a tall dark void. */
+body:has(.upe-page) #app{background:#eceef5;padding-bottom:env(safe-area-inset-bottom)}
+.upe-page{background:#eceef5;color:#171a2e;padding:calc(12px + var(--sat)) 12px calc(16px + env(safe-area-inset-bottom))}
+.upe-page .upe-head h2{color:#171a2e}
+html[data-app-theme] .upe-page .upe-head .icon-btn{background:#fff;color:#171a2e;border:1px solid #dfe3f2}
+.upe-page .upe-top .gp-name{text-shadow:none;color:#171a2e}
+.upe-page .upe-top .gp-name [style*="color:#fff"]{color:#171a2e!important}
+html[data-app-theme] .upe-page .upe-top .gp-username{color:#8a90a3}
+.upe-page .upe-frame-btn{background:#fff;color:#171a2e}
+.upe-page .pe-label{color:#171a2e}
+.upe-page .pe-hint{color:#8a90a3}
+.upe-page .pe-note{background:#2ea6ff14;border-color:#2ea6ff33;color:#2b3248}
+html[data-app-theme] .upe-page>input{background:rgba(120,128,150,.14);border:1px solid #d5d9e6;color:#171a2e}
+html[data-app-theme] .upe-page>input::placeholder{color:#9aa3b8}
+.upe-page .upe-menu{margin-top:14px}
+html[data-app-theme] .upe-page .upe-bio-box textarea{background:rgba(120,128,150,.16);border:0;border-radius:8px;color:#171a2e;padding:12px;margin-bottom:6px}
+html[data-app-theme] .upe-page .upe-bio-box textarea::placeholder{color:#8a90a3}
+.upe-page #pe-dirty{background:#eceef5;color:#8a90a3;margin:0 -12px!important;padding:14px 12px 2px;font-size:calc(12px*var(--fs,1));text-align:center}
 .upe-saved-bar{display:flex;align-items:center;gap:12px;border-radius:8px;padding:12px;margin-top:10px;border:1px solid #dfe3f2;background-size:cover;background-position:center;min-height:72px}
 .upe-saved-bar .upe-saved-name{font-weight:900;font-size:calc(15px*var(--fs,1));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .upe-saved-bar .upe-saved-sub{font-size:calc(12px*var(--fs,1));opacity:.82;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
