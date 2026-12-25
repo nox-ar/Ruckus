@@ -2645,7 +2645,7 @@ iframe.screen{width:100%;border:0;border-radius:8px;aspect-ratio:16/9;background
 .room-invite-dot{width:52px;height:52px;border-radius:50%;border:2px dashed #b9c0d4;color:#7c3aed;display:flex;align-items:center;justify-content:center;margin:0 auto;background:#f7f5ff}
 .leave-conv{display:block;width:calc(100% - 32px);margin:22px auto 6px;background:#e5484d;color:#fff;border:none;border-radius:8px;padding:15px;font-size:calc(16px*var(--fs,1));font-weight:700;cursor:pointer}
 .bubble-preview{display:inline-block;padding:5px 12px;border-radius:8px;font-size:calc(12.5px*var(--fs,1));background:#2ea6ff;color:#fff;flex:none}
-.bg-preview{width:34px;height:34px;border-radius:8px;flex:none;border:1px solid #e3e6ef;background-size:cover;background-position:center}
+.bg-preview{width:34px;height:34px;border-radius:8px;flex:none;border:1px solid #e3e6ef;background-size:cover;background-position:center;background-repeat:no-repeat}
 .room-host-note{max-width:340px;margin:8px auto 0;padding:0 18px;text-align:center;font-size:calc(13px*var(--fs,1));color:#5b6070;line-height:1.55}
 .mem-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 6px;background:#fff;padding:16px 12px;text-align:center}
 .mem-grid .nm{font-size:calc(10.5px*var(--fs,1));color:#333;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3135,7 +3135,7 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .ed-row .done{color:#16a34a;font-weight:800}
 .bg-row{display:flex;gap:10px;padding:12px 14px;background:#fff;overflow-x:auto;scrollbar-width:none}
 .bg-row::-webkit-scrollbar{display:none}
-.bg-swatch{width:54px;height:54px;border-radius:8px;flex:none;position:relative;border:2.5px solid #e2e2ea;cursor:pointer;overflow:hidden}
+.bg-swatch{width:54px;height:54px;border-radius:8px;flex:none;position:relative;border:2.5px solid #e2e2ea;cursor:pointer;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat}
 .bg-swatch.on{border-color:#0b84ff;box-shadow:0 0 0 2px #0b84ff55}
 .bg-swatch .bg-check{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 4px #000a}
 .bg-plus{width:54px;height:54px;border-radius:8px;flex:none;border:1.6px dashed #b9b9c6;background:#fff;color:#777;font-size:calc(26px*var(--fs,1));display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -15777,9 +15777,10 @@ function deriveMentions(st,text){
   const out=[],seen=new Set();
   const add=(userId,name)=>{if(userId&&userId!==me.id&&!seen.has(userId)){seen.add(userId);out.push({userId,name});}};
   const lower=text.toLowerCase();
-  (st.selectedMentions||[]).forEach(x=>{if(lower.includes('@'+String(x.name).toLowerCase()))add(x.userId,x.name);});
+  const pool=(st.mentionMembers||[]).filter(u=>u.id!==me.id&&(st.target!=='room'||u.joined));
+  const poolIds=new Set(pool.map(u=>u.id));
+  (st.selectedMentions||[]).forEach(x=>{if(poolIds.has(x.userId)&&lower.includes('@'+String(x.name).toLowerCase()))add(x.userId,x.name);});
   const aliasesOf=u=>[mentionNickname(u),String(u.username||'').replace(/^@/,'')].filter(Boolean);
-  const pool=(st.mentionMembers||[]).filter(u=>st.target!=='room'||u.joined);
   const counts={};pool.forEach(u=>aliasesOf(u)
     .forEach(a=>{const k=a.toLowerCase();counts[k]=(counts[k]||0)+1;}));
   [...pool].sort((a,b)=>mentionNickname(b).length-mentionNickname(a).length)
@@ -16270,7 +16271,7 @@ function chatGroupable(prev,m){
   return !odd(prev.type)&&!odd(m.type);
 }
 let avatarMentionTimer=null;
-function avatarMentionStart(e,userId){avatarMentionEnd();avatarMentionTimer=setTimeout(()=>{const st=chatState;if(!st||(st.target!=='room'&&st.target!=='group'))return;const u=(st.mentionMembers||[]).find(x=>x.id===userId)||(st.target==='room'?null:authorById(userId));if(!u||(st.target==='room'&&!u.joined))return;const input=$('#mbody');if(!input)return;const nick=mentionNickname(u);input.value=(input.value?input.value+' ':'')+'@'+nick+' ';if(!st.selectedMentions)st.selectedMentions=[];if(!st.selectedMentions.some(x=>x.userId===userId))st.selectedMentions.push({userId,name:nick});window.__avatarMentionSuppressUntil=Date.now()+700;chatComposerGrow(input);input.focus();},500);}
+function avatarMentionStart(e,userId){avatarMentionEnd();avatarMentionTimer=setTimeout(()=>{const st=chatState;if(!st||(st.target!=='room'&&st.target!=='group'))return;const u=(st.mentionMembers||[]).find(x=>x.id===userId);if(!u||(st.target==='room'&&!u.joined))return;const input=$('#mbody');if(!input)return;const nick=mentionNickname(u);input.value=(input.value?input.value+' ':'')+'@'+nick+' ';if(!st.selectedMentions)st.selectedMentions=[];if(!st.selectedMentions.some(x=>x.userId===userId))st.selectedMentions.push({userId,name:nick});window.__avatarMentionSuppressUntil=Date.now()+700;chatComposerGrow(input);input.focus();},500);}
 function avatarMentionEnd(){if(avatarMentionTimer){clearTimeout(avatarMentionTimer);avatarMentionTimer=null;}}
 function setQuote(id,body,authorName=''){quoteMsg={id,body,authorName};renderQuoteBar();const i=$('#mbody');if(i)i.focus();}
 /* Tap a chat photo to see it full-screen, uncropped; tap anywhere,
@@ -17880,7 +17881,7 @@ function openRoomBackground(roomId,cid){
 async function pickRoomBg(val){
   const d=roomInfoData;if(!d)return;const roomId=d.room.id,cid=d.community.id;
   if(val==='upload'){pickImage(async img=>{try{await post('/api/rooms/'+roomId+'/update',{background:img});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openRoomInfo(roomId,cid);}catch(e){toast(e.message);}},900);return;}
-  try{await post('/api/rooms/'+roomId+'/update',{background:val});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openRoomInfo(roomId,cid);}
+  try{await post('/api/rooms/'+roomId+'/update',{background:val});if(roomInfoData)roomInfoData.room.background=val;closeSheet();toast(L('انحفظت الخلفية','Background saved'));openRoomInfo(roomId,cid);}
   catch(e){toast(e.message);}
 }
 async function openCoHosts(roomId,cid){
@@ -18353,7 +18354,7 @@ function openDmBackground(userId,cid){
 async function pickDmBg(val){
   const d=dmSettingsData;if(!d)return;
   if(val==='upload'){pickImage(async img=>{try{await post('/api/dms/'+d.userId+'/settings',{background:img,communityId:d.cid||undefined});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}catch(e){toast(e.message);}},900);return;}
-  try{await post('/api/dms/'+d.userId+'/settings',{background:val,communityId:d.cid||undefined});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}
+  try{await post('/api/dms/'+d.userId+'/settings',{background:val,communityId:d.cid||undefined});if(dmSettingsData)dmSettingsData.prefs.background=val;if(chatState&&chatState.target==='dm'&&chatState.id===d.userId)chatState.myPrefs={...(chatState.myPrefs||{}),background:val};closeSheet();toast(L('انحفظت الخلفية','Background saved'));openDmSettings(d.userId,d.cid);}
   catch(e){toast(e.message);}
 }
 async function toggleGroupFavMessage(groupId,messageId){
@@ -18671,7 +18672,7 @@ function openPrivateGroupBackground(groupId){
 async function pickPrivateGroupBg(val){
   const d=pgSettingsData;if(!d)return;
   if(val==='upload'){pickImage(async img=>{try{await post('/api/private-groups/'+d.groupId+'/settings',{background:img});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openPrivateGroupSettings(d.groupId);}catch(e){toast(e.message);}},900);return;}
-  try{await post('/api/private-groups/'+d.groupId+'/settings',{background:val});closeSheet();toast(L('انحفظت الخلفية','Background saved'));openPrivateGroupSettings(d.groupId);}
+  try{await post('/api/private-groups/'+d.groupId+'/settings',{background:val});if(pgSettingsData)pgSettingsData.prefs.background=val;if(chatState&&chatState.target==='group'&&chatState.id===d.groupId)chatState.myPrefs={...(chatState.myPrefs||{}),background:val};closeSheet();toast(L('انحفظت الخلفية','Background saved'));openPrivateGroupSettings(d.groupId);}
   catch(e){toast(e.message);}
 }
 async function openPrivateGroupFavMessages(groupId){
