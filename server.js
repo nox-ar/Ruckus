@@ -7378,7 +7378,7 @@ function gameCardView(m,meId){
   const game=m.gameCard.game;
   if(!GAME_DEFS[game])return null;
   const hostId=tb?tb.hostId:m.authorId;
-  return {tableId:tb?tb.id:0,game,gameName:GAME_DEFS[game].name,hostId,
+  return {id:tb?tb.id:0,tableId:tb?tb.id:0,game,gameName:GAME_DEFS[game].name,hostId,
     hostName:nicknameOf(hostId,tb?tb.communityId:null),
     guestId:tb?tb.guestId||0:0,guestName:tb&&tb.guestId?nicknameOf(tb.guestId,tb.communityId):'',
     status:gameTableStatus(tb),matchId:tb?tb.matchId||0:0,
