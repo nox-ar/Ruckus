@@ -3395,14 +3395,20 @@ const eitherBlocked=(a,b)=>!!a&&!!b&&(hasBlocked(a,b)||hasBlocked(b,a));
 const roleOf=(uid,cid)=>{const m=memberOf(uid,cid);return isActiveMembership(m)?m.role:null;};
 const ROLE_RANK={member:0,curator:1,leader:2,agent:3};
 const roleRank=r=>ROLE_RANK[r]??0;
-const isAgent=(uid,cid)=>roleOf(uid,cid)==='agent';
+const hasAppBadge=uid=>{const u=userById(uid);return !!(u&&(u.appBadge||u.appBadgePink));};
+// Owner 2026-12-25: a Ruckus badge holder (purple/blue or pink) has the
+// agent's powers in every community they are an active member of,
+// without being the agent or showing the agent role. Displayed role
+// (roleOf) is untouched; developer/owner powers are not included.
+const isAgent=(uid,cid)=>roleOf(uid,cid)==='agent'||(hasAppBadge(uid)&&isActiveMembership(memberOf(uid,cid)));
+const effRank=(uid,cid)=>isAgent(uid,cid)?3:roleRank(roleOf(uid,cid));
 // isLeader means leader-or-agent: every leader power also belongs to the
-// community agent. Exact-role checks use roleOf()/isAgent() directly.
+// community agent. Exact-role checks use roleOf() directly.
 const isCoordinator=(uid,cid)=>{const m=memberOf(uid,cid);return !!(isActiveMembership(m)&&m.coordinator);};
 // Coordinator is its own rank: leader POWERS, but never the Leader title
 // (owner 2026-12-24: «القيادة ما تجي مع لقب المشرف Coordinator»).
-const isLeader=(uid,cid)=>['agent','leader'].includes(roleOf(uid,cid))||isCoordinator(uid,cid);
-const isMod=(uid,cid)=>['agent','leader','curator'].includes(roleOf(uid,cid))||isCoordinator(uid,cid);
+const isLeader=(uid,cid)=>isAgent(uid,cid)||roleOf(uid,cid)==='leader'||isCoordinator(uid,cid);
+const isMod=(uid,cid)=>isLeader(uid,cid)||roleOf(uid,cid)==='curator';
 const isMuted=m=>!!m&&(+m.mutedUntil||0)>now();
 // Donation coin visibility is per community membership (default shown).
 // The global profile shows the coin only if it is enabled in at least
@@ -4450,7 +4456,7 @@ function communityView(c,meId){
   // themselves) — no member avatars are sent for the card.
   const onlineMembers=members.filter(x=>isActiveMembership(x)&&presenceOnlineInCommunity(userById(x.userId),meId,c.id));
   const {walletCoins:_wc,walletCfg:_wcfg,walletLedger:_wl,donationLedger:_dl,peakMilestones:_pm,appeals:_ap,broadcasts:_bc,...pub}=c;
-  return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),myCoordinator:!!(isActiveMembership(m)&&m.coordinator&&c.official),
+  return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),myCoordinator:!!(isActiveMembership(m)&&m.coordinator&&c.official),agentPowers:!!meId&&isAgent(meId,c.id),leaderPowers:!!meId&&isLeader(meId,c.id),
     banned:!!m&&m.status==='banned',
     // Community preview before joining: a signed-in non-member may look
     // inside (posts, chat list, wiki) without joining, unless the
@@ -10301,7 +10307,7 @@ async function redisCmd(cmd){
       if(!isMod(me.id,c.id))return send(res,403,{error:'أدوات الإشراف لوكيل المجتمع والقادة والمنسقين فقط'});
       const target=memberOf(+url.searchParams.get('userId'),c.id);
       if(!target)return send(res,404,{error:'العضو غير موجود'});
-      if(target.userId!==me.id&&(target.role==='agent'||roleRank(target.role)>=roleRank(myM.role)))
+      if(target.userId!==me.id&&(target.role==='agent'||effRank(target.userId,c.id)>=effRank(me.id,c.id)))
         return send(res,403,{error:'لا توجد أدوات إشراف متاحة ضد هذا العضو حسب دورك'});
       const recentActions=state.auditLog.filter(a=>a.communityId===c.id&&a.targetType==='user'&&a.targetId===target.userId)
         .sort((a,b)=>b.createdAt-a.createdAt).slice(0,10)
@@ -10985,7 +10991,7 @@ async function redisCmd(cmd){
       // Titles / featuring: an admin may act on themselves (their own
       // profile moderation menu) or on a lower-ranked member; nobody
       // acts on the agent except the agent themselves.
-      if(target.userId!==me.id&&(target.role==='agent'||roleRank(target.role)>=roleRank(myM.role)))
+      if(target.userId!==me.id&&(target.role==='agent'||effRank(target.userId,c.id)>=effRank(me.id,c.id)))
         return send(res,403,{error:'ما تقدر تطبّق إجراءً على من هو في مستواك أو أعلى منك'});
       if(sub==='member-titles'){
         if(!Array.isArray(body.titles))return send(res,400,{error:'أرسل قائمة الألقاب'});
@@ -11031,7 +11037,7 @@ async function redisCmd(cmd){
       if(['mute','unmute','strike'].includes(action)&&!leader)
         return send(res,403,{error:'المنسق ما يقدر يكتم أحدًا — الكتم والضربة لوكيل المجتمع والقادة فقط'});
       if(['ban','unban'].includes(action)&&!leader)return send(res,403,{error:'الحظر وفك الحظر لوكيل المجتمع والقادة فقط'});
-      if(roleRank(target.role)>=roleRank(myM.role))
+      if(effRank(target.userId,c.id)>=effRank(me.id,c.id))
         return send(res,403,{error:'ما تقدر تطبّق إجراءً على من هو في مستواك أو أعلى منك'});
       if(action==='ban'){const cats=['Off Topic','Bullying','Sexually Explicit','Inappropriate Requests','Extreme Violence','Spam','Other'];if(!cats.includes(body.banCategory))return send(res,400,{error:'اختر سبب الحظر'});const note=clean(body.note,500);if(note.split(/\s+/).filter(Boolean).length<3)return send(res,400,{error:'اكتب ملاحظة من 3 كلمات على الأقل'});target.banCategory=body.banCategory;target.banNote=note;}
       if(['kick','mute','hide-posts','hide-profile','reset-profile'].includes(action)&&reason.length<3)return send(res,400,{error:'اكتب سببًا واضحًا للإجراء'});
@@ -11295,7 +11301,7 @@ async function redisCmd(cmd){
       if(body.roleBadgeVisible!==undefined){
         // Cosmetic only: hiding the chip never changes the role or its powers,
         // and only an admin (agent/leader/curator) has a chip to hide.
-        if(!['agent','leader','curator'].includes(myM.role))return send(res,403,{error:'إظهار شارة الدور للإدارة فقط'});
+        if(!isMod(me.id,c.id))return send(res,403,{error:'إظهار شارة الدور للإدارة فقط'});
         local.roleBadgeVisible=!!body.roleBadgeVisible;
       }
       if(body.globalProfile!==undefined||body.name!==undefined||body.username!==undefined||body.visibility!==undefined)
@@ -11496,7 +11502,7 @@ async function redisCmd(cmd){
       const wikiContribution=p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status==='approved'&&p.authorId!==me.id&&!isMod(me.id,p.communityId);
       if(wikiContribution&&!activeMember(me.id,p.communityId,true))
         return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'المساهمة في الويكي للأعضاء النشطين فقط'});
-      if(!wikiContribution&&p.authorId!==me.id&&(!isMod(me.id,p.communityId)||roleRank(roleOf(p.authorId,p.communityId))>=roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'ما تقدر تعدّل منشور غيرك'});
+      if(!wikiContribution&&p.authorId!==me.id&&(!isMod(me.id,p.communityId)||effRank(p.authorId,p.communityId)>=effRank(me.id,p.communityId))) return send(res,403,{error:'ما تقدر تعدّل منشور غيرك'});
       if(p.authorId===me.id&&!activeMember(me.id,p.communityId,true))
         return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
       const title=clean(body.title,120),text=clean(body.body,4000),link=clean(body.link,500);
@@ -11668,7 +11674,7 @@ async function redisCmd(cmd){
       save();return send(res,200,{post:postView(p,me.id),[key]:m[key].slice()});
     }
     if(pm[2]==='broadcast'||pm[2]==='broadcast-cancel'){
-      if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>roleRank(roleOf(me.id,p.communityId))))
+      if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&effRank(p.authorId,p.communityId)>effRank(me.id,p.communityId)))
         return send(res,403,{error:'بث المنشور لوكيل المجتمع والقادة والمنسقين فقط'});
       state.postBroadcasts=Array.isArray(state.postBroadcasts)?state.postBroadcasts:[];
       if(pm[2]==='broadcast-cancel'){
@@ -11717,17 +11723,17 @@ async function redisCmd(cmd){
       return send(res,200,{history});
     }
     if(pm[2]==='pin'){
-      if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'التثبيت لوكيل المجتمع والقادة والمنسقين فقط'});
+      if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&effRank(p.authorId,p.communityId)>effRank(me.id,p.communityId))) return send(res,403,{error:'التثبيت لوكيل المجتمع والقادة والمنسقين فقط'});
       p.pinned=!p.pinned;logAudit(p.communityId,me.id,p.pinned?'post-pin':'post-unpin','post',p.id,clean(body.reason,300));
       save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='feature'){
-      if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'تمييز المنشورات لوكيل المجتمع والقادة والمنسقين فقط'});
+      if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&effRank(p.authorId,p.communityId)>effRank(me.id,p.communityId))) return send(res,403,{error:'تمييز المنشورات لوكيل المجتمع والقادة والمنسقين فقط'});
       p.featured=!p.featured;logAudit(p.communityId,me.id,p.featured?'post-feature':'post-unfeature','post',p.id,clean(body.reason,300));
       save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='hide'){
-      if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&roleRank(roleOf(p.authorId,p.communityId))>=roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'إخفاء المحتوى لوكيل المجتمع والقادة والمنسقين فقط'});
+      if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&effRank(p.authorId,p.communityId)>=effRank(me.id,p.communityId))) return send(res,403,{error:'إخفاء المحتوى لوكيل المجتمع والقادة والمنسقين فقط'});
       if(!p.hidden&&!clean(body.reason,300))return send(res,400,{error:'اكتب سبب حجب المنشور'});
       p.hidden=!p.hidden;p.hideReason=p.hidden?clean(body.reason,300):'';p.hiddenBy=p.hidden?me.id:0;p.hiddenAt=p.hidden?now():0;
       if(p.authorId!==me.id)notify(p.authorId,'moderation',(p.hidden?'حُجب منشورك':'أُعيد إظهار منشورك')+' في المجتمع'+(p.hideReason?' — '+p.hideReason:''),'post:'+p.id,p.communityId);
@@ -11735,7 +11741,7 @@ async function redisCmd(cmd){
       save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='delete'){
-      if(p.authorId!==me.id&&(!isMod(me.id,p.communityId)||roleRank(roleOf(p.authorId,p.communityId))>=roleRank(roleOf(me.id,p.communityId)))) return send(res,403,{error:'ما تقدر تحذف هذا المنشور'});
+      if(p.authorId!==me.id&&(!isMod(me.id,p.communityId)||effRank(p.authorId,p.communityId)>=effRank(me.id,p.communityId))) return send(res,403,{error:'ما تقدر تحذف هذا المنشور'});
       reverseRep('post:'+p.id);
       // Deleting an approved wiki entry or a liked post must also take
       // back the catalog/like REP it earned, like the post REP itself.
@@ -33286,8 +33292,8 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'){
-    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':publicRoute==='/chunk/maint2.js'?'maint2-chunk.js':'store-chunk.js');
+  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/intros.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'){
+    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/intros.js'?'intros-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':publicRoute==='/chunk/maint2.js'?'maint2-chunk.js':'store-chunk.js');
       const st=fs.statSync(file);
       const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
       // no-cache + ETag: a changed chunk is never stuck for a day just
