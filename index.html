@@ -1475,6 +1475,11 @@ html[data-appearance="light"] .profile-visitors-btn{background:#ffffffcc;border-
 .rkp-badge.emerald{background:#e6f9f0;border-color:#c9f0dc}
 .rkp-badge.green{background:#e6f9f0;border-color:#c9f0dc}
 .rkp-badge.indigo{background:#eef2ff;border-color:#dde4fd}
+.rkp-badge.rose{background:#fff1f2;border-color:#ffe0e3}
+.rkp-badge.amber{background:#fff7e6;border-color:#ffe9c2}
+.rkp-badge.pink{background:#fdf0f7;border-color:#fbd9ec}
+.rkp-badge .rkp-bang{font-size:calc(19px*var(--fs,1));font-weight:900;color:#d97706;line-height:1}
+.sheet.rkp-sheet .rkp-row.danger .gp-menu-label{color:#c81e1e}
 .sheet.rkp-sheet .gp-menu-label{flex:1;min-width:0;color:#14172e}
 .sheet.rkp-sheet .gp-menu-chev{color:#9aa1bc;font-size:calc(18px*var(--fs,1))}
 .sheet.rkp-sheet .gp-menu-value{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:99px;font-size:calc(13.5px*var(--fs,1));font-weight:700;white-space:nowrap;color:#15803d;background:#e6f9f0;border:1px solid #bdeed3}
@@ -9304,7 +9309,7 @@ function openConfirmSheet(opts){
   openSheet(`<div class="mod-ban-title">${esc(pendingConfirmSheet.title||'')}</div>
    ${pendingConfirmSheet.text?`<div class="mod-ban-text">${esc(pendingConfirmSheet.text)}</div>`:''}
    <button type="button" class="mod-ban-row danger" data-confirm-sheet="yes" onclick="confirmSheetYes()">${esc(pendingConfirmSheet.confirmLabel||L('تأكيد','Confirm','Confirmar'))}</button>
-   <button type="button" class="mod-ban-row cancel" data-confirm-sheet="no" onclick="confirmSheetNo()">${L('إلغاء','Cancel','Cancelar')}</button>`,'mod-ban-sheet');
+   <button type="button" class="mod-ban-row cancel" data-confirm-sheet="no" onclick="confirmSheetNo()">${L('إلغاء','Cancel','Cancelar')}</button>`,'mod-ban-sheet',!!pendingConfirmSheet.white);
 }
 async function confirmSheetYes(){
   const p=pendingConfirmSheet;pendingConfirmSheet=null;closeSheet();
@@ -14870,12 +14875,19 @@ async function openCommunityInfo(id,transition=null){
 }
 function communityInfoMenu(cid){
   const c=(boot&&boot.communities||[]).find(x=>x.id===cid)||curComm||{id:cid};
-  openSheet(`<h3>${L('خيارات المجتمع','Community options')}</h3>
-   <button class="sheet-item" onclick="closeSheet();shareComm('${esc(c.slug||'')}')">${icon('share',20)} ${L('مشاركة رابط المجتمع','Share community link')}</button>
-   <button class="sheet-item" onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}' + (me&&me.username?'?by='+encodeURIComponent(String(me.username).replace(/^@/,'')):''))">${icon('link',20)} ${L('نسخ رابط المجتمع','Copy community link')}</button>
-   ${c.joined?`<button class="sheet-item" onclick="closeSheet();openCommunity(${cid},null,false,'zoom')">${icon('chev',20)} ${L('دخول المجتمع','Enter community')}</button>
-   <button class="sheet-item" onclick="closeSheet();openOnline(${cid})">${icon('users',32,'#10b981')} ${L('الأعضاء','Members')}</button>`:''}
-   <button class="sheet-item" onclick="closeSheet()">${icon('x',20)} ${L('إلغاء','Cancel')}</button>`);
+  const chev=`<span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span>`;
+  const row=(attrs,badgeCls,iconName,iconColor,label,extra='')=>`<button type="button" class="profile-menu-row gp-menu-row rkp-row" ${attrs}><span class="rkp-badge ${badgeCls}" aria-hidden="true">${icon(iconName,24,iconColor)}</span><span class="gp-menu-label">${label}</span>${extra}</button>`;
+  openSheet(`<div class="rkp-handle" aria-hidden="true"></div>
+   <div class="rkp-head"><h3 class="rkp-title">${L('خيارات المجتمع','Community options','Opciones de la comunidad')}</h3><button type="button" class="rkp-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',16,'#4b5270')}</button></div>
+   <div class="rkp-group">
+     ${row(`onclick="closeSheet();shareComm('${esc(c.slug||'')}')"`,'cyan','share','#0891b2',L('مشاركة رابط المجتمع','Share community link','Compartir enlace de la comunidad'))}
+     ${row(`onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}' + (me&&me.username?'?by='+encodeURIComponent(String(me.username).replace(/^@/,'')):''))"`,'violet','link','#7c3aed',L('نسخ رابط المجتمع','Copy community link','Copiar enlace de la comunidad'))}
+   </div>
+   ${c.joined?`<div class="rkp-group">
+     ${row(`onclick="closeSheet();openCommunity(${cid},null,false,'zoom')"`,'indigo','chev','#5b5cf0',L('دخول المجتمع','Enter community','Entrar a la comunidad'),chev)}
+     ${row(`onclick="closeSheet();openOnline(${cid})"`,'emerald','users','#0f9f6e',L('الأعضاء','Members','Miembros'),chev)}
+   </div>`:''}
+   <button type="button" class="rkp-cancel" onclick="closeSheet()">${icon('x',18,'#3d4463')}${L('إلغاء','Cancel','Cancelar')}</button>`,'rkp-sheet');
 }
 async function copyText(text){
   try{await navigator.clipboard.writeText(text);toast(L('تم نسخ الرابط','Link copied'));}
@@ -22358,7 +22370,7 @@ function blockFromGlobalProfile(uid,blocked){
     text:blockConfirmText(),
     confirmLabel:L('حظر','Block','Bloquear'),
     onConfirm:()=>doBlockFromGlobalProfile(uid,true),
-    onCancel:()=>globalProfileMenu(uid)});
+    onCancel:()=>globalProfileMenu(uid),white:true});
 }
 
 
@@ -22640,17 +22652,27 @@ function globalProfileMenu(uid){
     return;
   }
   const chev=`<span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span>`;
-  openSheet(`
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${isMe?L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil'):L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})"><span class="gp-menu-ic">${icon('link',40,'#7c3aed')}</span><span class="gp-menu-label">${L('نسخ رابط البروفايل','Copy profile link','Copiar enlace del perfil')}</span></button>
-    ${!isMe?`<button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="block" onclick="blockFromGlobalProfile(${uid},${globalProfileBlocked[uid]?'false':'true'})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${globalProfileBlocked[uid]?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},null)"><span class="gp-menu-ic">${icon('flag',40,'#f59e0b')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>`:''}
-    ${isMe?`${appLanguageRowHtml('global-menu')}
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()"><span class="gp-menu-ic support" aria-hidden="true">!</span><span class="gp-menu-label">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</span>${chev}</button>
-    ${(me.supportTeam||me.isDeveloper)?`<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="support-desk" onclick="closeSheet();openSupportDesk()"><span class="gp-menu-ic">${icon('headphones',40,'#16a34a')}</span><span class="gp-menu-label">${L('خانة الدعم الفني','Support desk','Panel de soporte')}</span>${chev}</button>`:''}
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="switch-account" onclick="openAccountSwitch()"><span class="gp-menu-ic">${icon('refresh',40,'#ec4899')}</span><span class="gp-menu-label">${L('بدّل حساب','Switch account','Cambiar de cuenta')}</span>${chev}</button>
-    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="gp-menu-ic">${icon('exit',40,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="delete-account" style="color:#e5484d" onclick="deleteMyAccount()"><span class="gp-menu-ic">${icon('trash',40,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>`:''}`,'profile-menu-sheet');
+  const row=(attrs,badgeCls,iconName,iconColor,label,extra='')=>`<button type="button" class="profile-menu-row gp-menu-row rkp-row" ${attrs}><span class="rkp-badge ${badgeCls}" aria-hidden="true">${icon(iconName,24,iconColor)}</span><span class="gp-menu-label">${label}</span>${extra}</button>`;
+  openSheet(`<div class="rkp-handle" aria-hidden="true"></div>
+   <div class="rkp-head"><h3 class="rkp-title">${isMe?L('بروفايلي','My profile','Mi perfil'):L('خيارات البروفايل','Profile options','Opciones del perfil')}</h3><button type="button" class="rkp-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',16,'#4b5270')}</button></div>
+   <div class="rkp-group">
+     ${row(`data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid},true)"`,'sky','image','#1d8fe1',isMe?L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil'):L('صوّر البروفايل','Snap profile','Fotografía el perfil'),chev)}
+     ${row(`data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})"`,'violet','link','#7c3aed',L('نسخ رابط البروفايل','Copy profile link','Copiar enlace del perfil'))}
+     ${!isMe?row(`data-profile-menu="flag" onclick="reportTarget('user',${uid},null)"`,'amber','flag','#d97706',L('البلاغ','Flag for Review','Denunciar')):''}
+   </div>
+   ${isMe?`<div class="rkp-group">
+     ${appLanguageRowHtml('global-menu').replace('class="profile-menu-row gp-menu-row"','class="profile-menu-row gp-menu-row rkp-row"').replace('<span class="gp-menu-ic">','<span class="rkp-badge green" aria-hidden="true">')}
+     <button type="button" class="profile-menu-row gp-menu-row rkp-row" data-profile-menu="support" onclick="closeSheet();openSupportPage()"><span class="rkp-badge amber" aria-hidden="true"><span class="rkp-bang">!</span></span><span class="gp-menu-label">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</span>${chev}</button>
+     ${(me.supportTeam||me.isDeveloper)?row(`data-profile-menu="support-desk" onclick="closeSheet();openSupportDesk(true)"`,'cyan','headphones','#0891b2',L('خانة الدعم الفني','Support desk','Panel de soporte'),chev):''}
+     ${row(`data-profile-menu="switch-account" onclick="openAccountSwitch()"`,'pink','refresh','#db2777',L('بدّل حساب','Switch account','Cambiar de cuenta'),chev)}
+   </div>
+   <div class="rkp-group">
+     <button type="button" class="profile-menu-row gp-menu-row rkp-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="rkp-badge rose" aria-hidden="true">${icon('exit',24,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>
+     <button type="button" class="profile-menu-row gp-menu-row rkp-row danger" data-profile-menu="delete-account" onclick="deleteMyAccount()"><span class="rkp-badge rose" aria-hidden="true">${icon('trash',24,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>
+   </div>`:`<div class="rkp-group">
+     <button type="button" class="profile-menu-row gp-menu-row rkp-row danger" data-profile-menu="block" onclick="blockFromGlobalProfile(${uid},${globalProfileBlocked[uid]?'false':'true'})"><span class="rkp-badge rose" aria-hidden="true">${icon('ban',24,'#e5484d')}</span><span class="gp-menu-label">${globalProfileBlocked[uid]?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
+   </div>`}
+   <button type="button" class="rkp-cancel" onclick="closeSheet()">${icon('x',18,'#3d4463')}${L('إلغاء','Cancel','Cancelar')}</button>`,'rkp-sheet');
 }
 function profileCardHexRgb(hex){
   const m=/^#([0-9a-f]{6})$/i.exec(hex||'');if(!m)return null;
