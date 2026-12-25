@@ -2286,8 +2286,7 @@ function openStudioRoleSheet(cid,uid,kind){
   if(kind==='curator'&&(['agent','leader'].includes(c.role)||c.myCoordinator)&&m.id!==me.id)
     rows.push(`<button class="role-action-row" onclick="closeSheet();studioRole(${cid},${uid},'member','curators')">${L('إزالة المنسق','Remove Curator')}</button>`);
   openSheet(`<div class="role-action-card">${rows.join('')}</div>
-   <div class="role-action-card"><button class="role-action-row cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
-  $('#sheet').classList.add('role-action-sheet');
+   <div class="role-action-card"><button class="role-action-row cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`,'role-action-sheet',true); /* owner 2026-12-25: role actions white */
 }
 function openStudioAddRole(cid,kind){
   const d=studioData,c=d&&d.community;
