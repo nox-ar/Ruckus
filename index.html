@@ -6313,7 +6313,35 @@ html[data-app-theme] .upe-page .upe-bio-box textarea::placeholder{color:#8a90a3}
 .sheet.rkp-sheet .switch.on:after,[dir="rtl"] .sheet.rkp-sheet .switch.on:after,.sheet.rkp-sub .notif-pref .switch.on:after,[dir="rtl"] .sheet.rkp-sub .notif-pref .switch.on:after{transform:translateX(22px)}
 .as-switch i:before,.pe-switch i:before{left:3px;right:auto}
 .as-switch input:checked+i:before,[dir="rtl"] .as-switch input:checked+i:before{transform:translateX(22px)}
-.pe-switch input:checked+i:before,[dir="rtl"] .pe-switch input:checked+i:before{transform:translateX(22px)}
+.pe-switch input:checked+i:before,[dir="rtl"] .pe-switch input:checked+i:before{transform:translateX(19px)}
+/* owner 2026-12-25 full button audit: remaining switches same fixed LTR direction,
+   knob travel matched to each track; mute slider labels match thumb; rows align to start */
+.live-switch,.dev-switch,.studio-gen-switch,.cw-switch{direction:ltr}
+.live-switch:after{left:3px;right:auto}
+.live-switch.on:after,[dir="rtl"] .live-switch.on:after{transform:translateX(24px)}
+.dev-switch i::after,.studio-gen-switch i::after{left:3px;right:auto}
+.dev-switch input:checked+i::after,[dir="rtl"] .dev-switch input:checked+i::after,html[dir="ltr"] .dev-switch input:checked+i::after{transform:translateX(24px)}
+.studio-gen-switch input:checked+i::after,[dir="rtl"] .studio-gen-switch input:checked+i::after,html[dir="ltr"] .studio-gen-switch input:checked+i::after{transform:translateX(22px)}
+[dir=rtl] .mod-mute-labels{flex-direction:row}
+.opt,.menu-item,.mrow,.dm-row,.lb-row,.game-chat-head,.search{text-align:start}
+html .cw-switch.on i{transform:translateX(22px)}
+.dev-switch input{width:100%;height:100%}
+html[data-app-theme] .dev-switch i::after{left:1px}
+.scr-ov-top{z-index:2}
+html[dir="rtl"] .upe-row .upe-chev,html[dir="rtl"] .drawer-more-btn .dm-chev{transform:none}
+html[dir="rtl"] .drawer-more-btn[aria-expanded="true"] .dm-chev{transform:rotate(-90deg)}
+html[dir="rtl"] .wallet-chevron{transform:none}
+html[dir="rtl"] .cc-type .chev{transform:scaleX(-1)}
+.checkers{grid-template-columns:repeat(8,min(42px,calc((100vw - 34px)/8)))}
+.checkers button{width:100%;height:auto;aspect-ratio:1}
+.studio-back-chev{font-weight:900;flex:none;line-height:1;display:inline-block}
+html[dir="rtl"] .studio-back-chev{transform:scaleX(-1)}
+html[dir="rtl"] .frame-creator-arrow{display:inline-block;transform:scaleX(-1)}
+html[dir="ltr"] .dev-row-chev{display:inline-block;transform:scaleX(-1)}
+label.dev-btn:has(>input[name="devMaintScreen"]:checked){background:#22c55e;color:#fff}
+label.dev-btn:has(>input[name="devMaintScreen"]:not(:checked)){background:transparent;color:inherit}
+html body .store-fav,html body .frame-heart-btn{width:40px;height:40px;min-width:40px;min-height:40px}
+html body .sheet.frame-preview-sheet .ip-x{width:42px!important;height:42px!important}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;800&family=Baloo+Bhaijaan+2:wght@500;800&family=Readex+Pro:wght@400;700&display=swap">
 <style>.cw-sheet{background:linear-gradient(180deg,#0b0c1e,#12102e)!important;color:#fff;padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0!important}
@@ -15837,12 +15865,12 @@ function showBoostInsufficient(balance){
   </div>`,'boost-warn-sheet');
 }
 async function boostComm(id,btn,stay=false){
-  if(((me&&me.coins)||0)<BOOST_COST){showBoostInsufficient(me&&me.coins);return;}
+  if(((me&&me.coins)||0)<BOOST_COST){showBoostInsufficient(me&&me.coins);return false;}
   playBoostSound();boostElectric(btn);
   try{const d=await post(`/api/communities/${id}/boost`);me.coins=d.coins;await ensureCatalog('boost');const un=(d.unlockedBoostFrames||[]).map(fid=>(boot.boostFrames||[]).find(f=>f.id===fid)).filter(Boolean);
-    if(stay)await openBoostsPage(id,true);else await openCommunity(id,commTab,true);
-    if(un.length)showBoostUnlock(id,un);else toast(L('عطيت المجتمع بوست','You boosted the community'));}
-  catch(e){if(e.data&&e.data.code==='insufficient-coins'){me.coins=e.data.coins;showBoostInsufficient(e.data.coins);}else toast(e.message);}
+    if(stay===true)await openBoostsPage(id,true);else if(stay!=='silent')await openCommunity(id,commTab,true);
+    if(un.length)showBoostUnlock(id,un);else toast(L('عطيت المجتمع بوست','You boosted the community'));return true;}
+  catch(e){if(e.data&&e.data.code==='insufficient-coins'){me.coins=e.data.coins;showBoostInsufficient(e.data.coins);}else toast(e.message);return false;}
 }
 /* Boosts page: big boost button on top, then the four milestone frames.
    The first unfinished frame is the current goal with its progress bar;
@@ -16258,7 +16286,7 @@ function mcListHtml(rooms,dms,cid,showCommunity,groups){
    DM row stays out of the conversations list. */
 function aiBotCardHtml(cid){
   if(!(boot&&boot.aiBot))return '';
-  return `<button data-search="Ai Ruckus جوجو ذكاء اصطناعي jojo ai" onclick="openDM(${boot.aiBot.id}${cid?`,{cid:${cid}}`:''})" style="display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:4px 12px 12px;padding:12px;border-radius:8px;border:1px solid var(--at-border,#ffffff22);background:var(--at-surface2,#241a4d);color:var(--at-text,#fff);cursor:pointer;text-align:right;font:inherit">
+  return `<button data-search="Ai Ruckus جوجو ذكاء اصطناعي jojo ai" onclick="openDM(${boot.aiBot.id}${cid?`,{cid:${cid}}`:''})" style="display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:4px 12px 12px;padding:12px;border-radius:8px;border:1px solid var(--at-border,#ffffff22);background:var(--at-surface2,#241a4d);color:var(--at-text,#fff);cursor:pointer;text-align:start;font:inherit">
     <img src="${esc(boot.aiBot.avatar||'')}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
     <span style="flex:1;min-width:0"><b style="font-size:16px">${esc(boot.aiBot.name)}</b><br>
     <span style="color:var(--at-muted,#b9b0d8);font-size:13px">${L('مساعد ذكاء اصطناعي — سولف معه خاص أو منشنه بالشات','AI assistant — DM it or @mention it in chat','Asistente de IA — escríbele o menciónalo en el chat')}</span></span>
@@ -19855,7 +19883,7 @@ async function clearChat(roomId,cid,scope){
 }
 function openRoomNotify(roomId,cid){
   const cur=roomInfoData&&roomInfoData.room?roomInfoData.room.myPrefs.notify:'mentions';
-  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:right" onclick="setRoomNotify(${roomId},${cid},'${v}')">
+  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:start" onclick="setRoomNotify(${roomId},${cid},'${v}')">
     ${cur===v?icon('check',18):'○'} ${l}<br><span class="muted">${sub}</span></button>`;
   openSheet(`<h3>${icon('bell',18)} Notifications for this room</h3>
     ${opt('all','كل الرسائل','إشعار عند كل رسالة جديدة في الغرفة')}
@@ -20159,7 +20187,7 @@ function dmSettingsPlus(userId,cid){
 }
 function openDmNotify(userId,cid){
   const cur=dmSettingsData?dmSettingsData.prefs.notify:'all';
-  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:right" onclick="setDmNotify(${userId},${cid||'null'},'${v}')">${cur===v?icon('check',18):'○'} ${l}<br><span class="muted">${sub}</span></button>`;
+  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:start" onclick="setDmNotify(${userId},${cid||'null'},'${v}')">${cur===v?icon('check',18):'○'} ${l}<br><span class="muted">${sub}</span></button>`;
   openSheet(`<h3>${icon('bell',18)} ${L('إشعارات هذه الغرفة','Notifications for this room')}</h3>
     ${opt('all',L('كل الرسائل','All messages'),L('إشعار عند كل رسالة جديدة','Notify on every new message'))}
     ${opt('mentions',L('المنشن فقط','Mentions only'),L('إشعار إذا ذُكرت بـ @ فقط','Notify only when mentioned'))}
@@ -20476,7 +20504,7 @@ async function openPrivateGroupSettings(groupId){
 }
 function openPrivateGroupNotify(groupId){
   const cur=pgSettingsData?pgSettingsData.prefs.notify:'all';
-  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:right" onclick="setPrivateGroupNotify(${groupId},'${v}')">${cur===v?icon('check',18):'○'} ${l}<br><span class="muted">${sub}</span></button>`;
+  const opt=(v,l,sub)=>`<button class="sheet-item" style="text-align:start" onclick="setPrivateGroupNotify(${groupId},'${v}')">${cur===v?icon('check',18):'○'} ${l}<br><span class="muted">${sub}</span></button>`;
   openSheet(`<h3>${icon('bell',18)} ${L('إشعارات هذه الغرفة','Notifications for this room')}</h3>
     ${opt('all',L('كل الرسائل','All messages'),L('إشعار عند كل رسالة جديدة','Notify on every new message'))}
     ${opt('mentions',L('المنشن فقط','Mentions only'),L('إشعار إذا ذُكرت بـ @ فقط','Notify only when mentioned'))}
@@ -25540,7 +25568,7 @@ let __gamesChunkPromise=null;
 function loadGamesChunk(){
   if(window.__gamesChunk)return Promise.resolve(window.__gamesChunk);
   if(!__gamesChunkPromise)__gamesChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/games.js?v=3';
+    const s=document.createElement('script');s.src='/chunk/games.js?v=4';
     s.onload=()=>{if(window.__gamesChunk)resolve(window.__gamesChunk);else{__gamesChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__gamesChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __gamesChunkPromise;
@@ -25687,7 +25715,7 @@ function renderWalletHistory(){
   view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('History','navBack()')}</div>
    <button class="wallet-gifts-row" onclick="walletPage='gifts';renderWallet()">
      <span class="wallet-gift-ic">${icon('gift',30)}</span><span class="grow"><b>Gifts</b><div>Gifts you received and sent</div></span>
-     <span class="wallet-chevron">${icon('back',20)}</span></button>
+     <span class="wallet-chevron">${icon('chev',20)}</span></button>
    ${walletGroupedHistory(w.history||[])}
   </div>`;
   window.scrollTo(0,0);
@@ -25963,7 +25991,7 @@ let __rcmChunkPromise=null;
 function loadRcmChunk(){
   if(window.__rcmChunk)return Promise.resolve(window.__rcmChunk);
   if(!__rcmChunkPromise)__rcmChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/rcm.js?v=13';
+    const s=document.createElement('script');s.src='/chunk/rcm.js?v=14';
     s.onload=()=>{if(window.__rcmChunk)resolve(window.__rcmChunk);else{__rcmChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__rcmChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __rcmChunkPromise;
@@ -25976,7 +26004,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=24';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=25';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;

@@ -429,7 +429,7 @@ function bindOrderDrag(){
       const row=grip.closest('[data-order-kind]');if(!row)return;
       if(row.dataset.orderKind==='tab'&&row.dataset.orderId==='trend')return; // Trend fixed first
       e.preventDefault();row.classList.add('dragging');
-      const kind=row.dataset.orderKind;
+      const kind=row.dataset.orderKind;const before=orderIds(kind).join(',');
       const move=ev=>{
         const rows=[...document.querySelectorAll(`[data-order-kind="${kind}"]`)];
         for(const other of rows){
@@ -443,11 +443,13 @@ function bindOrderDrag(){
         }
         refreshOrderRows(kind);
       };
-      const up=()=>{row.classList.remove('dragging');markStudioDirty();
+      const up=()=>{row.classList.remove('dragging');if(orderIds(kind).join(',')!==before)markStudioDirty();
         document.removeEventListener('pointermove',move);
-        document.removeEventListener('pointerup',up);};
+        document.removeEventListener('pointerup',up);
+        document.removeEventListener('pointercancel',up);};
       document.addEventListener('pointermove',move);
       document.addEventListener('pointerup',up);
+      document.addEventListener('pointercancel',up);
     });
   });
 }
@@ -578,7 +580,7 @@ function homePageDialog(cid,key){
    <label class="lbl" for="homeAlias">${L('اسم مستعار','Alias','Alias')}</label>
    <input id="homeAlias" maxlength="40" value="${esc(entry.alias||'')}" placeholder="${L('أضف اسمًا مستعارًا...','Add an alias...','Añade un alias...')}">
    <label class="row" style="gap:9px;margin:14px 2px;cursor:pointer">
-     <input type="checkbox" id="homeStart" ${d.start===key?'checked':''} style="width:20px;height:20px">
+     <input type="checkbox" id="homeStart" ${d.start===key?'checked':''} style="width:20px;height:20px;margin:0">
      <span><b>${L('اجعلها صفحة البداية','Set as the start page','Establecer como página inicial')}</b></span></label>
    <div class="row" style="gap:9px">
      <button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>
@@ -1367,7 +1369,7 @@ async function saveStudioForm(cid){
 /* ===== Studio inner menus: community icon / cover / theme / title
    colors / moderation history (grouped by day) ===== */
 function studioMenuBack(cid,tab){
-  return `<button class="studio-black-back" aria-label="${L('رجوع','Back')}" onclick="studioBack(${cid},'${tab}')"><span class="studio-chev" style="color:#fff;font-size:calc(26px*var(--fs,1))">‹</span></button>`;
+  return `<button class="studio-black-back" aria-label="${L('رجوع','Back')}" onclick="studioBack(${cid},'${tab}')"><span class="studio-back-chev" style="color:#fff;font-size:calc(26px*var(--fs,1))">‹</span></button>`;
 }
 async function studioMenuImage(cid,field,input,max,tab){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
@@ -2011,8 +2013,8 @@ async function openLeaderStudio(cid,tabName,nav){
       ${m.id!==me.id&&m.role!=='agent'?`<div class="row" style="flex-wrap:wrap;margin-top:9px">
         ${roleButtonsHtml(c.id,m,(agentPowers(c)?'agent':c.myCoordinator&&c.role==='member'?'leader':c.role),'studioRole',!!c.official)}
         ${m.pendingRoleOffer?`<button class="btn red" onclick="cancelRoleOffer(${c.id},${m.id})">${L('إلغاء عرض الترقية','Cancel promotion offer')}</button>`:''}
-        ${agentPowers(c)?`<button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}','leader')">${L('نقل القيادة له','Make Leader')}</button>
-        <button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${esc(c.name).replace(/'/g,'')}','agent')">${L('نقل الوكالة له','Transfer agency')}</button>`:''}
+        ${agentPowers(c)?`<button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${encodeURIComponent(c.name)}','leader')">${L('نقل القيادة له','Make Leader')}</button>
+        <button class="btn gold" onclick="transferLeadership(${c.id},${m.id},'${encodeURIComponent(c.name)}','agent')">${L('نقل الوكالة له','Transfer agency')}</button>`:''}
       </div>`:''}</div>`;
     const roleGroup=(role,title,empty)=>{const list=d.members.filter(m=>m.role===role);
       return `<div data-role-group><h2 class="sec" style="margin-inline:0">${title} (${list.length})</h2>
@@ -2087,12 +2089,12 @@ async function openLeaderStudio(cid,tabName,nav){
       <button class="btn gold block" onclick="sendAnnouncement(${c.id})">${L('نشر الإعلان وتثبيته','Publish & pin announcement')}</button></div>
     <div class="studio-sec"><h3>${icon('rocket',17)} ${L('بوست المجتمع','Community boost')}</h3>
       <p class="hint">${L('البوست الحالي:','Current boosts:')} ${c.boosts||0}. ${L('البوست يدعم نشاط المجتمع وترتيبه في المميزة بوزن محدود ويتناقص مع الوقت.','Boosting supports community activity and featured ranking with a capped, decaying weight.')}</p>
-      <button class="btn primary block" onclick="boostComm(${c.id}).then(()=>openLeaderStudio(${c.id},'announce'))">${L('بوست بـ50 عملة','Boost for 50 coins')}</button></div>`;
+      <button class="btn primary block" onclick="boostComm(${c.id},this,'silent').then(ok=>{if(ok)openLeaderStudio(${c.id},'announce')})">${L('بوست بـ50 عملة','Boost for 50 coins')}</button></div>`;
   }else if(studioTab==='danger'){
     body=`<div class="studio-sec" style="border:1.5px solid #e5484d"><h3 style="color:#ff8a8a">${icon('alert',17)} ${L('منطقة الخطر','Danger zone')}</h3>
       <p class="hint">${L('الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.','Archiving stops joining, posting, and chatting while keeping data. Deletion is permanent and removes the community, its posts, rooms, messages, and memberships.')}</p>
-      <button class="btn block" onclick="archiveCommunity(${c.id},${c.archived?'false':'true'},'${esc(c.name).replace(/'/g,'')}')">${c.archived?L('إلغاء أرشفة المجتمع','Unarchive community'):L('أرشفة المجتمع','Archive community')}</button>
-      <button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${esc(c.name).replace(/'/g,'')}')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button></div>
+      <button class="btn block" onclick="archiveCommunity(${c.id},${c.archived?'false':'true'},'${encodeURIComponent(c.name)}')">${c.archived?L('إلغاء أرشفة المجتمع','Unarchive community'):L('أرشفة المجتمع','Archive community')}</button>
+      <button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${encodeURIComponent(c.name)}')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button></div>
     <p class="muted" style="line-height:1.8">${L('نقل القيادة والوكالة من قسم «الأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Roles; type the community name to confirm.')}</p>`;
   }
   const isBlackMenu=studioTab==='commIcon'||studioTab==='commCover';
@@ -2116,7 +2118,7 @@ async function openLeaderStudio(cid,tabName,nav){
       const roleCount=isRolePage?(d.members||[]).filter(m=>studioTab==='leaders'?(['agent','leader'].includes(m.role)||m.coordinatorHere):m.role==='curator').length:0;
       view.innerHTML=`<div class="studio-menu-wrap">
         <header class="studio-menu-head">
-          <button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="studioBack(${c.id},'${menuBackTab}')"><span class="studio-chev" style="color:#fff;font-size:calc(24px*var(--fs,1))">‹</span></button>
+          <button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="studioBack(${c.id},'${menuBackTab}')"><span class="studio-back-chev" style="color:#fff;font-size:calc(24px*var(--fs,1))">‹</span></button>
           <span class="studio-head-title" style="flex:1;text-align:center">${isRolePage?studioSectionLabel(studioTab)+' ('+roleCount+')':studioSectionLabel(studioTab)}</span>
           ${isRolePage?`<button class="studio-head-btn" aria-label="${L('مساعدة','Help')}" onclick="studioRoleHelp('${studioTab==='leaders'?'leader':'curator'}')"><span style="width:30px;height:30px;border-radius:50%;background:#fff;color:#2a0a4a;display:flex;align-items:center;justify-content:center;font-size:calc(19px*var(--fs,1));font-weight:900">؟</span></button>`:'<span style="width:44px"></span>'}
         </header>
@@ -2132,7 +2134,7 @@ async function openLeaderStudio(cid,tabName,nav){
       <div class="studio-head-row">
         ${landing
           ?`<button class="studio-head-btn" aria-label="${L('إغلاق RCM','Close RCM')}" onclick="navBack()">${icon('x',18)}</button>`
-          :`<button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="studioBack(${c.id},'${studioGroupOf(studioTab)}')"><span class="studio-chev" style="color:#fff;font-size:calc(24px*var(--fs,1))">‹</span></button>`}
+          :`<button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="studioBack(${c.id},'${studioGroupOf(studioTab)}')"><span class="studio-back-chev" style="color:#fff;font-size:calc(24px*var(--fs,1))">‹</span></button>`}
         <span class="studio-head-title">${studioSectionLabel(studioTab)}</span>
         <button class="studio-head-btn" aria-label="${L('خيارات RCM','RCM options')}" onclick="studioMenu(${c.id},${agentPowers(c)})">•••</button>
       </div>
@@ -2277,7 +2279,7 @@ function openStudioRoleSheet(cid,uid,kind){
   const isAgent=agentPowers(c);
   const rows=[`<button class="role-action-row" onclick="closeSheet();openMemberProfile(${cid},${uid})">${L('عرض البروفايل','View Profile')}</button>`];
   if(kind==='leader'&&isAgent&&m.role!=='agent'&&m.id!==me.id)
-    rows.push(`<button class="role-action-row" onclick="closeSheet();transferLeadership(${cid},${uid},'${esc(c.name).replace(/'/g,"\\'")}','agent','leaders')">${L('نقل الوكالة','Transfer Agent Status')}</button>`);
+    rows.push(`<button class="role-action-row" onclick="closeSheet();transferLeadership(${cid},${uid},'${encodeURIComponent(c.name)}','agent','leaders')">${L('نقل الوكالة','Transfer Agent Status')}</button>`);
   if(kind==='curator'&&isAgent&&m.id!==me.id)
     rows.push(`<button class="role-action-row" onclick="closeSheet();studioRole(${cid},${uid},'leader','curators')">${L('ترقية لقائد','Promote to Leader')}</button>`);
   if(m.pendingRoleOffer&&(isAgent||m.pendingRoleOffer.role!=='leader'))
@@ -2353,6 +2355,7 @@ async function joinDecision(cid,rid,decision){
  catch(e){toast(e.message);}
 }
 async function transferLeadership(cid,uid,communityName,kind='leader',returnTab='roles'){
+  try{communityName=decodeURIComponent(communityName)}catch(e){}
   const confirm=prompt((kind==='agent'?L('لنقل وكالة المجتمع اكتب اسم المجتمع حرفيًا: ','To transfer the community agency, type the community name exactly: '):L('لنقل القيادة اكتب اسم المجتمع حرفيًا: ','To transfer leadership, type the community name exactly: '))+communityName,'');
   if(confirm===null)return;
  try{await post(`/api/communities/${cid}/transfer`,{userId:uid,confirm,kind});await refreshBoot();toast(L('وصل عرض الترقية للعضو، بيطلع له أعلى المجتمع ويقبل أو يرفض','Promotion offer sent — it appears at the top of the community for them to accept or reject'));openLeaderStudio(cid,returnTab);}
@@ -2412,6 +2415,7 @@ async function sendAnnouncement(cid){
   toast('نُشر الإعلان ');openCommunity(cid,'trend');}catch(e){toast(e.message);}
 }
 async function archiveCommunity(cid,archived,communityName){
+  try{communityName=decodeURIComponent(communityName)}catch(e){}
   const confirm=prompt('اكتب اسم المجتمع للتأكيد: '+communityName,'');if(confirm===null)return;
   try{const d=await post(`/api/communities/${cid}/archive`,{archived,confirm});await refreshBoot();
   if(archived)exitCommunityMode('communities','أُرشف المجتمع، رجعناك للعالمي');
@@ -2419,6 +2423,7 @@ async function archiveCommunity(cid,archived,communityName){
  catch(e){toast(e.message);}
 }
 async function deleteCommunity(cid,communityName){
+  try{communityName=decodeURIComponent(communityName)}catch(e){}
   const confirm=prompt('حذف نهائي! اكتب اسم المجتمع حرفيًا: '+communityName,'');if(confirm===null)return;
  try{await post(`/api/communities/${cid}/delete`,{confirm});await refreshBoot();exitCommunityMode('communities','حُذف المجتمع، رجعناك للعالمي');}
  catch(e){toast(e.message);}

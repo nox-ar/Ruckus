@@ -246,6 +246,7 @@ function devOfficialRecipientInput(el){
     const b=document.getElementById('devOffSubject');if(b)b.value=s.subject;}
 }
 function devTeamReply(email,name){
+  try{email=decodeURIComponent(email);name=decodeURIComponent(name)}catch(e){}
   const s=devOfficialState();
   s.type='free';s.to=email;s.recipient=name||'';
   s.subject='رد على تقديمك للفريق العربي — Ruckus';
@@ -732,7 +733,7 @@ function renderDeveloperSettings(){
        <b dir="ltr">${esc(a.email)}</b>${a.user?` <span class="muted">${esc(a.user.name||'')} @${esc(a.user.username||'')}</span>`:''}
        <div class="muted" style="font-size:12px">${new Date(a.updatedAt||a.createdAt).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'})}</div>
        <p style="white-space:pre-wrap;margin:8px 0 0">${esc(a.message||'')}</p>
-       ${a.repliedAt?`<span class="chip" style="background:#dcfce7;color:#166534;margin-top:10px;display:inline-block">✓ ${L('تم الرد','Replied')}</span>`:`<button class="dev-btn green" style="margin-top:10px" onclick="devTeamReply('${esc(a.email)}','${esc((a.user&&a.user.name)||'')}')">${L('رد بالإيميل','Reply by email')}</button>`}</div>`).join('')
+       ${a.repliedAt?`<span class="chip" style="background:#dcfce7;color:#166534;margin-top:10px;display:inline-block">✓ ${L('تم الرد','Replied')}</span>`:`<button class="dev-btn green" style="margin-top:10px" onclick="devTeamReply('${encodeURIComponent(a.email)}','${encodeURIComponent((a.user&&a.user.name)||'')}')">${L('رد بالإيميل','Reply by email')}</button>`}</div>`).join('')
       :`<p>${L('ما وصلت تقديمات بعد.','No applications yet.')}</p>`}
      </div>
    </div>

@@ -18,7 +18,7 @@ function gameChatMessagesHtml(chat){
     const st=m.type==='sticker'?stickerById(m.sticker):null;
     return `<div class="game-chat-msg ${mine?'me':''}"><small>${esc(mine?'أنت':((m.author&&memberDisplayName(m.author))||'خصمك'))}</small>
       ${m.image?stickerArt({custom:true,image:m.image,label:m.body},72):st?stickerArt(st,64):`<span class="msg-text" dir="auto">${esc(m.body)}</span>`}
-      ${!mine&&gameMatch?`<button title="إبلاغ عن الرسالة" style="float:left;opacity:.75" onclick="reportGameChat(${gameMatch.id},${m.id})">${icon('flag',14)}</button>`:''}
+      ${!mine&&gameMatch?`<button title="إبلاغ عن الرسالة" style="float:inline-end;opacity:.75" onclick="reportGameChat(${gameMatch.id},${m.id})">${icon('flag',14)}</button>`:''}
     </div>`;
   }).join('');
 }
@@ -512,8 +512,8 @@ function renderGameMatch(){
     board=`<div class="xo">${s.board.map((v,i)=>`<button ${!mine||v?'disabled':''} onclick="gameMove({index:${i}})" style="color:${v==='X'?'#2ea6ff':'#ff6fae'}">${v}</button>`).join('')}</div>
     <p class="muted" style="text-align:center">رمزك <b>${m.players[0].id===me.id?'X':'O'}</b></p>`;
   }else if(m.game==='connect'){
-    board=`<div style="display:grid;grid-template-columns:repeat(7,44px);gap:5px;justify-content:center;margin:14px auto;background:#1d4ed8;padding:10px;border-radius:8px;width:fit-content">
-      ${s.board.map((v,i)=>`<button ${!mine?'disabled':''} onclick="gameMove({column:${i%7}})" style="width:44px;height:44px;border-radius:50%;background:${v===1?'#e5484d':v===2?'#f5d90a':'#120d2e'}"></button>`).join('')}</div>
+    board=`<div style="display:grid;grid-template-columns:repeat(7,min(44px,calc((100vw - 74px)/7)));gap:5px;justify-content:center;margin:14px auto;background:#1d4ed8;padding:10px;border-radius:8px;width:fit-content">
+      ${s.board.map((v,i)=>`<button ${!mine?'disabled':''} onclick="gameMove({column:${i%7}})" style="width:100%;aspect-ratio:1;border-radius:50%;background:${v===1?'#e5484d':v===2?'#f5d90a':'#120d2e'}"></button>`).join('')}</div>
       <p class="muted" style="text-align:center">لونك ${m.players[0].id===me.id?'<span class="piece-dot piece-red"></span>':'<span class="piece-dot piece-yellow"></span>'} — اضغط أي عمود</p>`;
   }else if(m.game==='checkers'){
     const pIndex=m.players[0].id===me.id?0:1;
@@ -555,15 +555,15 @@ function renderGameMatch(){
     <div class="row" style="justify-content:center;gap:12px"><span class="chip">نقاطك ${s.scores[me.id]||0}</span><span class="chip">الأول لـ${s.target}</span><span class="chip">الخصم ${s.scores[other.id]||0}</span></div>
     ${lr?`<p style="margin:16px 0;font-size:calc(18px*var(--fs,1))">الجولة ${lr.round}: أنت ${names[lr.picks[me.id]]} — الخصم ${names[lr.picks[other.id]]}<br><b>${lr.winnerId===null?'تعادل':lr.winnerId===me.id?'فزت بالجولة 🎉':'خسرت الجولة'}</b></p>`:'<p class="muted" style="margin:16px 0">اختر، واختيارك مخفي عن خصمك لين يختار هو بعد</p>'}
     ${s.myPick?`<p class="muted">اخترت ${names[s.myPick]} — بانتظار خصمك…</p>`:s.opponentPicked?'<p class="muted">خصمك اختار، دورك تختار</p>':''}
-    <div class="row" style="justify-content:center;gap:10px;margin-top:14px">${Object.keys(names).map(k=>`<button class="btn primary" style="padding:14px 18px;font-size:calc(17px*var(--fs,1))" ${!mine||s.myPick?'disabled':''} onclick="gameMove({pick:'${k}'})">${names[k]}</button>`).join('')}</div></div>`;
+    <div class="row" style="justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap">${Object.keys(names).map(k=>`<button class="btn primary" style="padding:14px 18px;font-size:calc(17px*var(--fs,1))" ${!mine||s.myPick?'disabled':''} onclick="gameMove({pick:'${k}'})">${names[k]}</button>`).join('')}</div></div>`;
   }else if(m.game==='chess'){
     const pIndex=m.players[0].id===me.id?0:1;
     const glyphs={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
     const legal=mine?clientChessMoves(s.board,pIndex):[];
     const hints=gameChessSelected!==null?legal.filter(x=>x.from===gameChessSelected):[];
-    board=`<div style="display:grid;grid-template-columns:repeat(8,42px);gap:0;justify-content:center;margin:14px auto;width:fit-content;border-radius:8px;overflow:hidden">
+    board=`<div style="display:grid;grid-template-columns:repeat(8,min(42px,calc((100vw - 28px)/8)));gap:0;justify-content:center;margin:14px auto;width:fit-content;border-radius:8px;overflow:hidden">
       ${s.board.map((v,i)=>{const r=Math.floor(i/8),c=i%8,white=v&&v===v.toUpperCase();
-        return `<button onclick="gameChessTap(${i})" style="width:42px;height:42px;font-size:30px;line-height:1;border:0;cursor:pointer;background:${gameChessSelected===i?'#22c55e':hints.some(h=>h.to===i)?'#f59e0b':(r+c)%2?'#769656':'#eeeed2'};color:${white?'#fff':'#111'};text-shadow:0 1px 2px #0008">${v?glyphs[v.toLowerCase()]:''}</button>`;}).join('')}
+        return `<button onclick="gameChessTap(${i})" style="width:100%;aspect-ratio:1;font-size:30px;line-height:1;border:0;cursor:pointer;background:${gameChessSelected===i?'#22c55e':hints.some(h=>h.to===i)?'#f59e0b':(r+c)%2?'#769656':'#eeeed2'};color:${white?'#fff':'#111'};text-shadow:0 1px 2px #0008">${v?glyphs[v.toLowerCase()]:''}</button>`;}).join('')}
     </div><p class="muted" style="text-align:center">قطعك ${pIndex===0?'البيضاء':'السوداء'} • اضغط قطعتك ثم خانة الهدف • أسر الملك يفوز، والجندي يترقى وزيرًا تلقائيًا</p>`;
   }
   view.innerHTML=gameHeader(meta.name,'navBack()',meta.icon)+`
@@ -682,10 +682,10 @@ function playRps(){
   let my=0,bot=0,over=false;
   const names={rock:'🪨 حجر',paper:'📄 ورقة',scissors:'✂️ مقص'},beats={rock:'scissors',paper:'rock',scissors:'paper'};
   function draw(msg){
-    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'rps',true)" style="float:right">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'rps',true)" style="float:inline-start">‹ لوبي اللعبة</button>
      <h2 style="margin:34px 0 6px">حجر ورقة مقص</h2><p class="muted">الأول لـ3 يفوز — أنت ${my} • البوت ${bot}</p>
      <p style="margin:18px 0;font-size:calc(18px*var(--fs,1))">${msg}</p>
-     <div class="row" style="justify-content:center;gap:10px">${Object.keys(names).map(k=>`<button class="btn primary rpsPick" data-k="${k}" style="padding:14px 18px" ${over?'disabled':''}>${names[k]}</button>`).join('')}</div>
+     <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">${Object.keys(names).map(k=>`<button class="btn primary rpsPick" data-k="${k}" style="padding:14px 18px" ${over?'disabled':''}>${names[k]}</button>`).join('')}</div>
      ${over?'<button class="btn green" style="margin-top:16px" onclick="playRps()">العب مرة ثانية</button>':''}
      <div id="botGameChat" style="text-align:right;margin-top:18px">${botChatHtml()}</div></div>`;
     document.querySelectorAll('.rpsPick').forEach(b=>b.onclick=()=>{
@@ -707,11 +707,11 @@ function playChess(){
   function draw(){
     const legal=over?[]:clientChessMoves(board,0);
     const hints=selected!==null?legal.filter(x=>x.from===selected):[];
-    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'chess',true)" style="float:right">‹ لوبي اللعبة</button>
+    view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'chess',true)" style="float:inline-start">‹ لوبي اللعبة</button>
      <h2 style="margin:34px 0 6px">شطرنج</h2><p class="muted">${msg}</p>
-     <div style="display:grid;grid-template-columns:repeat(8,42px);justify-content:center;margin:14px auto;width:fit-content;border-radius:8px;overflow:hidden">
+     <div style="display:grid;grid-template-columns:repeat(8,min(42px,calc((100vw - 28px)/8)));justify-content:center;margin:14px auto;width:fit-content;border-radius:8px;overflow:hidden">
      ${board.map((v,i)=>{const r=Math.floor(i/8),c=i%8,white=v&&v===v.toUpperCase();
-       return `<button class="chessSq" data-i="${i}" style="width:42px;height:42px;font-size:30px;line-height:1;border:0;cursor:pointer;background:${selected===i?'#22c55e':hints.some(h=>h.to===i)?'#f59e0b':(r+c)%2?'#769656':'#eeeed2'};color:${white?'#fff':'#111'};text-shadow:0 1px 2px #0008">${v?glyphs[v.toLowerCase()]:''}</button>`;}).join('')}
+       return `<button class="chessSq" data-i="${i}" style="width:100%;aspect-ratio:1;font-size:30px;line-height:1;border:0;cursor:pointer;background:${selected===i?'#22c55e':hints.some(h=>h.to===i)?'#f59e0b':(r+c)%2?'#769656':'#eeeed2'};color:${white?'#fff':'#111'};text-shadow:0 1px 2px #0008">${v?glyphs[v.toLowerCase()]:''}</button>`;}).join('')}
      </div>${over?'<button class="btn green" onclick="playChess()">العب مرة ثانية</button>':''}
      <div id="botGameChat" style="text-align:right;margin-top:18px">${botChatHtml()}</div></div>`;
     document.querySelectorAll('.chessSq').forEach(b=>b.onclick=()=>{
@@ -923,7 +923,7 @@ function playMemory(){
   draw();
 }
 function playDice(){
-  view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'dice',true)" style="float:right">‹ لوبي اللعبة</button>
+  view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'dice',true)" style="float:inline-start">‹ لوبي اللعبة</button>
    <h2 style="margin:34px 0 6px">النرد ${icon('dice',18)}</h2><p class="muted">اختر رقمًا ثم ارمِ النرد</p>
    <div id="diceFace" style="margin:18px 0">${icon('dice',64)}</div>
    <div class="row" style="justify-content:center;gap:8px">${[1,2,3,4,5,6].map(n=>`<button class="btn dicePick" data-n="${n}">${n}</button>`).join('')}</div>
@@ -950,8 +950,8 @@ function playConnect(){
     view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
     <h2 style="text-align:center;margin:14px 0 4px">أربع في صف ${icon('connect',20)}</h2>
     <p class="muted" style="text-align:center">${msg||'دورك — اضغط عمودًا'}</p>
-    <div style="display:grid;grid-template-columns:repeat(7,44px);gap:5px;justify-content:center;margin:14px 0;background:#1d4ed8;padding:10px;border-radius:8px;width:fit-content;margin-inline:auto">
-    ${board.flatMap((row,r)=>row.map((v,c)=>`<button onclick="connMove(${c})" style="width:44px;height:44px;border-radius:50%;background:${v===1?'#e5484d':v===2?'#f5d90a':'#120d2e'}"></button>`)).join('')}
+    <div style="display:grid;grid-template-columns:repeat(7,min(44px,calc((100vw - 74px)/7)));gap:5px;justify-content:center;margin:14px 0;background:#1d4ed8;padding:10px;border-radius:8px;width:fit-content;margin-inline:auto">
+    ${board.flatMap((row,r)=>row.map((v,c)=>`<button onclick="connMove(${c})" style="width:100%;aspect-ratio:1;border-radius:50%;background:${v===1?'#e5484d':v===2?'#f5d90a':'#120d2e'}"></button>`)).join('')}
     </div><div style="text-align:center"><button class="btn primary" onclick="playConnect()">لعبة جديدة ضد البوت</button></div><div id="botGameChat">${botChatHtml()}</div></div>`;
   }
   window.connMove=c=>{
