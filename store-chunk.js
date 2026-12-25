@@ -1054,6 +1054,28 @@ body .plus-sheet .plus-cancel{
   color:var(--rks-muted);
 }
 
+/* Contrast fixes: theme rules in index.html (html[data-app-theme] .store-cat.on)
+   outranked the redesign and painted the active tab label in the primary
+   colour on the primary gradient. These selectors win in every theme and
+   use each theme's on-primary ink (white on the blue/pink/violet themes,
+   dark ink on the light yellow/green ones). */
+html body .store-cats .store-cat.on,
+html[data-app-theme] body .store-cats .store-cat.on{
+  background:linear-gradient(135deg,var(--rks-primary),color-mix(in srgb,var(--rks-primary) 72%,var(--rks-accent2)));
+  color:var(--rks-on-primary);
+}
+html body .store-cats .store-cat.on span{color:inherit}
+html body .store-cats .store-cat.on .sc-dot{background:currentColor;opacity:.95}
+html body .store-buy-full,html[data-app-theme] body .store-buy-full{color:var(--rks-on-primary)}
+html body .store-buy-full.is-plus{color:var(--rks-gold-ink)}
+html body .store-buy-full.is-equip{color:var(--rks-text)}
+/* R+ mark is gold strokes; on the gold chip it vanished. Dark ink instead. */
+body .rks-plus-chip .splus path{stroke:var(--rks-gold-ink)}
+body .rks-price-old{opacity:.9}
+body .rks-price-cluster s,body .frame-price s{opacity:.9}
+body .store-card-creator{color:color-mix(in srgb,var(--rks-text) 78%,var(--rks-muted))}
+body .rks-store-foot{opacity:.85}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce){
   body .store-card,body .store-cat,body .wheel-mini,body .store-balance,
