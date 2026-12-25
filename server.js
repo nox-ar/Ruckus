@@ -12293,12 +12293,17 @@ async function redisCmd(cmd){
         'dm:'+me.id,scopeCid,{fromId:me.id,pushTitle:nicknameOf(me.id,scopeCid),
           chatKey:'dm:'+me.id+':'+(scopeCid||0),
           pushBody:inviteMessage||('دعوة محادثة خاصة — '+inviteScopeName),pushIcon:avatar,pushBadge:avatar});};
+    const appendInviteMessage=text=>{
+      if(!text)return null;
+      const msg={id:nextId('message'),authorId:me.id,type:'text',body:text,mentions:[],quoteId:null,clientId:'',read:false,createdAt:now()};
+      conv.messages.push(msg);conv.inviteMessageId=msg.id;return msg;};
     const sendDmInvite=()=>{
       const inviteMessage=clean(body.message,300);
       conv={id:nextId('dm'),userIds:[me.id,other.id],communityId:scopeCid,messages:[],
         section:scopeCid?communitySection(state.communities.find(c=>c.id===scopeCid)):userSection(me),
         createdAt:now(),inviteStatus:'pending',inviteFrom:me.id,inviteMessage,inviteAt:now(),inviteRespondedAt:0,leftBy:{},reinviteFromLeft:false};
       state.dms.push(conv);
+      appendInviteMessage(inviteMessage);
       const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;
       notifyDmInvite(inviteMessage);
       save();return conv;};
@@ -12312,6 +12317,7 @@ async function redisCmd(cmd){
       if(conv.leftBy)delete conv.leftBy[me.id];
       conv.inviteStatus='pending';conv.inviteFrom=me.id;conv.inviteMessage=inviteMessage;
       conv.inviteAt=now();conv.inviteRespondedAt=0;
+      appendInviteMessage(inviteMessage);
       const pf=dmPref(me.id,other.id,true,scopeCid);pf.leftAt=0;
       notifyDmInvite(inviteMessage);
       save();return conv;};
@@ -12520,6 +12526,11 @@ async function redisCmd(cmd){
       settleExpiredPolls(conv.messages,(m,r)=>{
         conv.messages.push({id:nextId('message'),authorId:m.authorId,type:'poll-result',
           body:r.winners.join('، '),pollResult:r,mentions:[],quoteId:null,clientId:'',read:false,createdAt:now()});});
+      if(conv.inviteMessage&&!conv.inviteMessageId){
+        const existing=conv.messages.find(m=>!m.deleted&&m.authorId===+conv.inviteFrom&&m.body===conv.inviteMessage&&Math.abs((m.createdAt||0)-(+conv.inviteAt||0))<2000);
+        if(existing)conv.inviteMessageId=existing.id;
+        else{const msg={id:nextId('message'),authorId:+conv.inviteFrom,type:'text',body:conv.inviteMessage,mentions:[],quoteId:null,clientId:'',read:false,createdAt:+conv.inviteAt||now()};conv.messages.push(msg);conv.messages.sort((a,b)=>a.id-b.id);conv.inviteMessageId=msg.id;}
+        save();}
       const myDmPref=dmPref(me.id,other.id,false,scopeCid);
       const page=pageMessages(conv.inviteStatus!=='declined'?conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)):[],url);
       const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
