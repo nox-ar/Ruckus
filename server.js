@@ -686,6 +686,8 @@ const hasGoldCheck=u=>isOfficialAccount(u)||!!(u&&u.verifiedCheck);
 // (blueCheck flag, set server-side only). Gold outranks blue.
 const hasBlueCheck=u=>!!(u&&u.blueCheck)&&!hasGoldCheck(u);
 const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL);
+const hasAppBadgeMark=u=>!!u&&(!!u.appBadge||!!u.appBadgePink);
+const hasDevPanelAccess=u=>isDeveloperAccount(u)||hasAppBadgeMark(u);
 const COIN_PACKS=[
  {id:'coins-475',gumroad:'https://ruckusar.gumroad.com/l/ypgxng',coins:475,base:475,bonus:0,priceSar:4.99},
  {id:'coins-1000',gumroad:'https://ruckusar.gumroad.com/l/ecmcy',coins:1000,base:950,bonus:50,priceSar:12.99},
@@ -4034,6 +4036,7 @@ function storeItemEquippedCount(item){
 }
 function developerData(me){
   expireBannerPromos();
+  const devOnly=isDeveloperAccount(me);
   const accounts=state.users.slice()
     .sort((a,b)=>((+b.createdAt||0)-(+a.createdAt||0))||(b.id-a.id))
     .map(u=>({id:u.id,name:u.name,username:u.username,email:u.email||'',avatar:u.avatar||'',
@@ -4041,7 +4044,7 @@ function developerData(me){
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0,
       lastDevice:u.lastDevice||null,signupDevice:u.signupDevice||null}));
-  return {contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),linkVisits:linkVisitsView(),wheel:wheelSettingsView(),
+  const out={contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),linkVisits:linkVisitsView(),wheel:wheelSettingsView(),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
     displayedBanners:state.communities.filter(c=>!c.archived&&c.bannerPromoUntil>now()).map(c=>({communityId:c.id,communitySlug:c.slug||('community-'+c.id),communityName:c.name,ticketId:+c.bannerPromoTicketId||0,until:+c.bannerPromoUntil||0,banner:(typeof c.banner==='string'&&c.banner.length<5000)?c.banner:''})),
     betaFeedback:(state.betaFeedback||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,500)
@@ -4098,6 +4101,9 @@ function developerData(me){
         rep:+m.rep||0,level:levelOf(+m.rep||0),
         role:m.role,originalRole:(me.devRoleTrials&&me.devRoleTrials[m.communityId]&&me.devRoleTrials[m.communityId].originalRole)||null,
         trial:!!(me.devRoleTrials&&me.devRoleTrials[m.communityId])}))}};
+  if(!devOnly){out.accounts=[];out.accountCounts={all:0,google:0,email:0};out.siteBans=[];out.testBots=null;out.stats=null;out.linkVisits=null;out.allCommunities=[];out.rankGrants={blueCheck:[],appBadge:[],appBadgePink:[],supportTeam:[],coordinators:{}};}
+  out.devOnly=devOnly;
+  return out;
 }
 function coinTxView(x,meId){
   const other=x.counterpartyId?userById(x.counterpartyId):null;
@@ -8385,7 +8391,12 @@ async function redisCmd(cmd){
   // Every developer endpoint rejects anyone else with 403 and leaves no
   // trace in their data.
   if(route==='developer'||route.startsWith('developer/')){
-    if(!isDeveloperAccount(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    if(!hasDevPanelAccess(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    // App-badge holders (purple/blue or pink) get the panel without the
+    // developer-only groups (control + site programming): only the
+    // email / store / trials routes below are open to them.
+    const badgeRoutes=new Set(['developer','developer/support-ticket','developer/support-banner','developer/content-moderation-review','developer/listing-review','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/gift-coins','developer/gift-boosts','developer/add-rep','developer/mod-notice-test']);
+    if(!isDeveloperAccount(me)&&!badgeRoutes.has(route))return send(res,403,{error:'هذه الأداة للمطور فقط'});
     if(route==='developer'&&method==='GET')return send(res,200,{developer:developerData(me)});
     if(route==='developer/reset-checkin'&&method==='POST'){
       const target=userById(+body.userId),cid=+body.communityId;
@@ -9623,7 +9634,7 @@ async function redisCmd(cmd){
       ...(body.appTheme!==undefined?{appTheme:body.appTheme,appThemeSet:true}:{}),
       ...(body.legacyTheme!==undefined?{legacyTheme:body.legacyTheme,legacyThemeSet:true}:{}),
       /* Fake-ads trial is developer-only; anyone else's flag is forced off. */
-      ...(body.fakeAdsTest!==undefined?{fakeAdsTest:isDeveloperAccount(me)&&!!body.fakeAdsTest}:{}),
+      ...(body.fakeAdsTest!==undefined?{fakeAdsTest:hasDevPanelAccess(me)&&!!body.fakeAdsTest}:{}),
       ...(body.iphoneFont!==undefined?{iphoneFont:!!body.iphoneFont}:{})});
     save();
     return send(res,200,{appSettings:sanitizeAppSettings(me.appSettings),site:siteStatusView(),user:publicUser(me,me.id)});
@@ -10049,7 +10060,7 @@ async function redisCmd(cmd){
   }
   if(route==='wallet/owner-mint'&&method==='POST'){
     if(needAuth())return;
-    if(!isDeveloperAccount(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    if(!hasDevPanelAccess(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
     const amount=Math.trunc(+body.amount||0);
     if(!Number.isSafeInteger(amount)||amount<1||amount>Number.MAX_SAFE_INTEGER-(+me.coins||0))
       return send(res,400,{error:'أدخل مبلغًا موجبًا صحيحًا من العملات'});
@@ -10058,7 +10069,7 @@ async function redisCmd(cmd){
   }
   if(route==='wallet/owner-zero'&&method==='POST'){
     if(needAuth())return;
-    if(!isDeveloperAccount(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    if(!hasDevPanelAccess(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
     const before=Math.max(0,Math.trunc(+me.coins||0));
     if(before>0)changeCoins(me,-before,{type:'owner-zero',title:'تصفير قروشي',description:'تصفير يدوي من صاحب الحساب — كان الرصيد '+before+' عملة',supporter:false});
     me.coins=0;
