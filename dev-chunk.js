@@ -154,6 +154,7 @@ async function devSupportBanner(id,action,btn){
   try{
     const d=await post('/api/developer/support-banner',{id,action,communityId,days});
     devData=d.developer;
+    if(action==='approve')devSupportFilter='bannerAccepted';
     renderDeveloperSettings();devOpenSection('support');
     toast(action==='approve'?L('اعتمد البانر وصار يعرض في استكشف ✓','Banner approved and showing on Explore ✓')
       :action==='stop'?L('توقف البانر فورًا ✓','Banner stopped immediately ✓')
@@ -162,7 +163,7 @@ async function devSupportBanner(id,action,btn){
 }
 function devSupportHtml(d){
   const list=d.supportTickets||[];
-  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['banner',L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')],['resolved',L('تم حلها','Resolved','Resueltos')]];
+  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['banner',L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')],['bannerAccepted',L('الطلبات المقبولة','Accepted requests','Solicitudes aceptadas','Solicitações aceitas','Принятые заявки')],['resolved',L('تم حلها','Resolved','Resueltos')]];
   const open=devSupportOpenId!=null?list.find(t=>t.id===devSupportOpenId):null;
   if(open){
     const t=open;const draft=devSupportDrafts[t.id]||{};
@@ -214,11 +215,12 @@ function devSupportHtml(d){
     </div>`}`;
   }
   const f=cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report';
-  const shown=f==='resolved'?list.filter(t=>t.status==='closed'):list.filter(t=>t.type===f&&t.status!=='closed');
-  const grid=`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${id==='resolved'?'resolved':''} ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')"><span>${label}</span><span class="n">${id==='resolved'?list.filter(t=>t.status==='closed').length:list.filter(t=>t.type===id&&t.status!=='closed').length}</span></button>`).join('')}</div>`;
+  const isAccepted=t=>t.type==='banner'&&t.bannerDecision==='approved'&&t.bannerUntil>Date.now();
+  const shown=f==='resolved'?list.filter(t=>t.status==='closed'&&!isAccepted(t)):f==='bannerAccepted'?list.filter(isAccepted):list.filter(t=>t.type===f&&t.status!=='closed'&&!isAccepted(t));
+  const grid=`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${id==='resolved'?'resolved':''} ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')"><span>${label}</span><span class="n">${id==='resolved'?list.filter(t=>t.status==='closed'&&!isAccepted(t)).length:id==='bannerAccepted'?list.filter(isAccepted).length:list.filter(t=>t.type===id&&t.status!=='closed'&&!isAccepted(t)).length}</span></button>`).join('')}</div>`;
   const head=`<div class="rk-dev-list-h">${cats.find(c=>c[0]===f)[1]}</div>`;
   if(!shown.length)return grid+head+`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
-  return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id})"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}</span></button>`).join('')
+  return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id})"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}${f==='bannerAccepted'?' • '+L('حتى','until','hasta','até','до')+' '+devAccountDate(t.bannerUntil):''}</span></button>`).join('')
     +`<div class="rk-dev-hint">${L('اضغط على البلاغ لفتح صفحته الكاملة','Tap a report to open its full page','Toca un reporte para abrirlo')}</div>`;
 }
 const devSupportBusy=new Set();
