@@ -4798,6 +4798,104 @@ function canSeePost(p,viewerId){
   if(p.visibility==='followers')return !!viewerId&&state.follows.some(f=>f.fromId===viewerId&&f.toId===p.authorId);
   return true;
 }
+/* Internal link preview cards (owner-approved preview 2026-12-26):
+   a Ruckus link sent in chat (chat room, post, wiki, community,
+   member/global profile, store frame) renders as a card with its
+   own picture, name and counts — like the Anarchy reference —
+   instead of the generic site title. Privacy mirrors the content
+   itself: hidden communities, closed communities for non-members,
+   hidden/scheduled posts, admin/support rooms and blocked authors
+   return unavailable, never a generic card that leaks a name. */
+function internalLinkPreview(target, me) {
+  const meId = me && me.id;
+  const hash = String(target.hash || '').replace(/^#/, '');
+  const slugPath = (target.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/) || [])[1];
+  const commCard = c => {
+    if (!c || c.archived || !canSeeCommunity(c, meId)) return null;
+    return {internal:true, kind:'community', communityId:c.id, slug:c.slug || '',
+      title:c.name || '', image:c.logo || c.cover || '',
+      members:state.memberships.filter(x => x.communityId === c.id && isActiveMembership(x)).length,
+      language:c.language || ''};
+  };
+  let m;
+  if ((m = hash.match(/^chat\/(\d+)\/(\d+)$/))) {
+    const cid = +m[1], room = state.rooms.find(r => r.id === +m[2]);
+    const comm = room && state.communities.find(c => c.id === cid);
+    if (!room || !comm || room.communityId !== cid || room.archived || comm.archived
+      || room.kind !== 'chat' || isSupportRoom(room) || !canSeeCommunity(comm, meId)
+      || (comm.privacy === 'closed' && !activeMember(meId, cid))) return {internal:true, unavailable:true};
+    return {internal:true, kind:'chat', communityId:cid, roomId:room.id,
+      title:room.name || '', image:room.cover || comm.logo || '',
+      communityName:comm.name || '',
+      members:state.roomPrefs.filter(x => x.roomId === room.id && x.joined).length
+        + (room.hostId && !state.roomPrefs.some(x => x.roomId === room.id && x.userId === room.hostId) ? 1 : 0)};
+  }
+  if ((m = hash.match(/^post\/(\d+)\/(\d+)$/))) {
+    const cid = +m[1], p = state.posts.find(x => x.id === +m[2]);
+    if (!p || p.communityId !== cid || !canSeePost(p, meId)
+      || (meId && p.authorId !== meId && hasBlocked(meId, p.authorId)))
+      return {internal:true, unavailable:true};
+    const comm = state.communities.find(c => c.id === cid);
+    const author = userById(p.authorId);
+    const cover = [p.coverMedia, p.inlineImage, p.image,
+      (p.blogBlocks || []).find(b => b.type === 'image' && b.image)?.image,
+      (p.gallery || [])[0], (p.quizQuestions || []).find(q => q.image)?.image,
+      (p.optionImages || []).find(Boolean)]
+      .find(x => x && !String(x).startsWith('data:video/')) || '';
+    return {internal:true, kind:p.type === 'wiki' ? 'wiki' : 'post',
+      communityId:cid, postId:p.id,
+      title:String(p.title || p.body || '').slice(0, 120),
+      image:cover || (author && author.avatar) || '',
+      authorName:author ? nicknameOf(author.id, cid) : '',
+      communityName:(comm && comm.name) || '',
+      likes:state.likes.filter(l => l.postId === p.id).length,
+      comments:state.comments.filter(cm => cm.postId === p.id).length,
+      updatedAt:+p.editedAt || +p.createdAt || 0};
+  }
+  if ((m = hash.match(/^member\/(\d+)\/(\d+)$/))) {
+    const cid = +m[1], comm = state.communities.find(c => c.id === cid);
+    const mem = memberOf(+m[2], cid);
+    if (!comm || !mem || !canSeeCommunity(comm, meId)
+      || (comm.privacy === 'closed' && !activeMember(meId, cid)))
+      return {internal:true, unavailable:true};
+    const v = memberView(mem, meId);
+    if (!v) return {internal:true, unavailable:true};
+    return {internal:true, kind:'profile', communityId:cid, userId:+m[2],
+      title:v.localName || v.name || '', image:v.avatar || '',
+      username:v.username || '', level:v.level || 1, communityName:comm.name || ''};
+  }
+  if ((m = hash.match(/^user\/(\d+)$/))) {
+    const u = userById(+m[1]);
+    if (!u || (meId && u.id !== meId && hasBlocked(meId, u.id)))
+      return {internal:true, unavailable:true};
+    const gp = globalProfileView(u, meId), pub = publicUser(u, meId);
+    return {internal:true, kind:'profile', userId:u.id,
+      title:gp.name || u.name || '', image:gp.avatar || u.avatar || '',
+      username:u.username || '', level:(pub && pub.level) || 1, communityName:''};
+  }
+  if ((m = hash.match(/^community\/(\d+)(?:\/.+)?$/))) {
+    return commCard(state.communities.find(c => c.id === +m[1])) || {internal:true, unavailable:true};
+  }
+  if ((m = hash.match(/^frame\/([A-Za-z0-9_-]+)$/))) {
+    const it = STORE.find(i => i.id === m[1] && i.kind === 'frame');
+    const hidden = state.site && Array.isArray(state.site.hiddenStoreItems)
+      && state.site.hiddenStoreItems.includes(m[1]);
+    if (!it || hidden) return {internal:true, unavailable:true};
+    return {internal:true, kind:'frame', frameId:it.id, title:it.name || '',
+      image:it.img || '', price:+it.price || 0};
+  }
+  if (slugPath) {
+    const wanted = resolveCommunitySlug(slugPath);
+    return commCard(state.communities.find(c => String(c.slug || '').toLowerCase() === wanted))
+      || {internal:true, unavailable:true};
+  }
+  if (/^[A-Za-z0-9][A-Za-z0-9_-]{2,24}$/.test(hash)) {
+    const wanted = resolveCommunitySlug(hash);
+    const c = state.communities.find(x => String(x.slug || '').toLowerCase() === wanted);
+    if (c) return commCard(c) || {internal:true, unavailable:true};
+  }
+  return null;
+}
 /* Post broadcast (moderation): title-only Push to all community members.
    Scheduled rows live in state.postBroadcasts so they survive restarts;
    a 15s ticker (plus a boot pass) delivers due ones. Delivery respects
@@ -7953,6 +8051,13 @@ async function redisCmd(cmd){
     let target;try{target=new URL(String(url.searchParams.get('url')||''));}catch(e){return send(res,400,{error:'رابط غير صالح'});}
     if(!/^https?:$/.test(target.protocol))return send(res,400,{error:'رابط غير صالح'});
     const host=target.hostname.toLowerCase();
+    /* Own links get an internal card from live data (never the shared
+       external cache — visibility depends on the viewer). */
+    const ownHosts=['ruckusar.site','www.ruckusar.site','saudimino.onrender.com'];
+    if(ownHosts.includes(host)||host===String(req.headers.host||'').split(':')[0].toLowerCase()){
+      const card=internalLinkPreview(target,me);
+      if(card)return send(res,200,card);
+    }
     if(host==='localhost'||host.endsWith('.local')||/^\d+\.\d+\.\d+\.\d+$/.test(host)||host.includes(':'))return send(res,400,{error:'رابط غير مسموح'});
     const lpKey='lp:'+target.href;
     const lpHit=await redisCmd(['GET',lpKey]);
