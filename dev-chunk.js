@@ -82,7 +82,8 @@ const DEV_SUPPORT_TEMPLATES={
   report:{title:['تم اتخاذ الإجراء','Action taken','Acción tomada'],text:'شكرًا لبلاغك وحرصك على سلامة المجتمع. راجعنا الموضوع بدقة واتخذنا الإجراء المناسب، ونقدّر مساعدتك لنا في الحفاظ على بيئة آمنة للجميع.\nفريق Ruckus AR'},
   technical:{title:['تم الإصلاح','Fixed','Solucionado'],text:'شكرًا لتنبيهك عن المشكلة. فحصناها وأصلحناها، جرّب الآن وإذا استمرت معك أرسل لنا التفاصيل مرة ثانية.\nفريق Ruckus AR'},
   suggestion:{title:['شكرًا لاقتراحك','Thanks for your suggestion','Gracias por tu sugerencia'],text:'شكرًا لاقتراحك الجميل. وصلنا وندرسه بعناية، وإذا ناسب خططنا بنضيفه في تحديث قادم.\nفريق Ruckus AR'},
-  question:{title:['تم الرد على استفسارك','Your question answered','Tu consulta respondida'],text:'شكرًا لتواصلك معنا. تمت مراجعة استفسارك والرد عليه، وإذا احتجت شي ثاني لا تتردد تكلمنا.\nفريق Ruckus AR'}
+  question:{title:['تم الرد على استفسارك','Your question answered','Tu consulta respondida'],text:'شكرًا لتواصلك معنا. تمت مراجعة استفسارك والرد عليه، وإذا احتجت شي ثاني لا تتردد تكلمنا.\nفريق Ruckus AR'},
+  banner:{title:['تم استلام طلب البانر','Banner request received','Solicitud de banner recibida'],text:'شكرًا لطلبك تعزيز مجتمعك. استلمنا ملف البانر وطلبك، وبنراجعه ونرد عليك بموعد العرض في استكشف إذا انقبل.\nفريق Ruckus AR'}
 };
 function devSupportTplHtml(t,draft){
   const type=DEV_SUPPORT_TEMPLATES[draft.tplType]?draft.tplType:(DEV_SUPPORT_TEMPLATES[t.type]?t.type:'report');
@@ -115,7 +116,7 @@ function devSupportEmptyReply(id){
 }
 function devSupportHtml(d){
   const list=d.supportTickets||[];
-  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['resolved',L('تم حلها','Resolved','Resueltos')]];
+  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['banner',L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')],['resolved',L('تم حلها','Resolved','Resueltos')]];
   const open=devSupportOpenId!=null?list.find(t=>t.id===devSupportOpenId):null;
   if(open){
     const t=open;const draft=devSupportDrafts[t.id]||{};
