@@ -9006,6 +9006,15 @@ async function redisCmd(cmd){
     // section they picked with the flag switcher; signed-in users
     // always get their own account section, param ignored.
     const guestSection=['ar','en','es'].includes(url.searchParams.get('section'))?url.searchParams.get('section'):'ar';
+    // Auto language by IP country (owner 2026-12-26): Cloudflare sets
+    // cf-ipcountry; Spanish/Arabic countries map to their language,
+    // any other real country to English. No header (direct Render,
+    // unknown XX/T1) -> null and the client's browser language rules.
+    // Country only, never the raw IP.
+    const cfCountry=String(req.headers['cf-ipcountry']||'').toUpperCase();
+    const geoLang=/^(ES|MX|AR|CO|CL|PE|VE|EC|GT|CU|BO|DO|HN|PY|SV|NI|CR|PA|UY|PR|GQ)$/.test(cfCountry)?'es'
+      :/^(SA|AE|KW|QA|BH|OM|YE|IQ|SY|LB|JO|PS|EG|LY|TN|DZ|MA|SD|MR|SO|DJ|KM)$/.test(cfCountry)?'ar'
+      :(/^[A-Z]{2}$/.test(cfCountry)&&cfCountry!=='XX'&&cfCountry!=='T1'?'en':null);
     const sectionUser=me||{section:guestSection};
     const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
     const memberCount=new Map();state.memberships.forEach(m=>memberCount.set(m.communityId,(memberCount.get(m.communityId)||0)+1));
@@ -9038,7 +9047,7 @@ async function redisCmd(cmd){
     // and the full catalog loads lazily via /api/catalog?part=… when a
     // surface that needs names/prices/rules opens.
     const counts=notifCountsFor(me);
-    return send(res,200,{user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms.map(slimComm),myCommunities:myCommunities.map(slimComm),featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,
+    return send(res,200,{geoLang,user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms.map(slimComm),myCommunities:myCommunities.map(slimComm),featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,
       stickers:STICKERS.map(st=>({id:st.id,label:st.label,art:st.art,bg:st.bg,fg:st.fg,packId:st.packId,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),
       stickerPacks:[],repRules:[],repDailyCap:REP_DAILY_CAP,permissions:{},
       highlights:[],
