@@ -1063,7 +1063,7 @@ function normalize(){
       replyEmail:canonicalEmail(t.replyEmail).slice(0,160),
       image:isImg(t.image)?t.image:'',imageName:clean(t.imageName,120),
       communityUrl:clean(t.communityUrl,500),communityLang:['ar','en','es','pt','ru'].includes(t.communityLang)?t.communityLang:'',
-      bannerDecision:['approved','rejected','stopped','expired'].includes(t.bannerDecision)?t.bannerDecision:'',
+      bannerDecision:['accepted','approved','rejected','stopped','expired'].includes(t.bannerDecision)?t.bannerDecision:'',
       bannerCommunityId:+t.bannerCommunityId||0,bannerDays:+t.bannerDays||0,bannerUntil:+t.bannerUntil||0,
       status:['reviewing','replied','closed'].includes(t.status)?t.status:'reviewing',
       reply:clean(t.reply,4000),repliedAt:+t.repliedAt||0,repliedBy:+t.repliedBy||0,staffName:clean(t.staffName,60),
@@ -8621,10 +8621,18 @@ async function redisCmd(cmd){
     if(route==='developer/support-banner'&&method==='POST'){
       const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id&&t.type==='banner');
       if(!ticket)return send(res,404,{error:'طلب البانر غير موجود'});
-      const action=['approve','reject','stop'].includes(body.action)?body.action:'';
+      const action=['accept','approve','install','reject','stop'].includes(body.action)?body.action:'';
       if(!action)return send(res,400,{error:'إجراء غير معروف'});
       expireBannerPromos();
-      if(action==='approve'){
+      if(action==='accept'){
+        // Accepting only moves the request to «الطلبات المقبولة»; the
+        // banner is installed from there with community ID + days.
+        if(ticket.bannerDecision==='approved'&&ticket.bannerUntil>now())
+          return send(res,400,{error:'البانر مركّب ومعروض الحين'});
+        ticket.bannerDecision='accepted';
+      }else if(action==='approve'||action==='install'){
+        if(!['accepted','approved','stopped','expired'].includes(ticket.bannerDecision))
+          return send(res,400,{error:'اقبل الطلب أولًا من الطلبات المرسلة'});
         const comm=state.communities.find(c=>c.id===+body.communityId&&!c.archived);
         if(!comm)return send(res,400,{error:'ID المجتمع غير موجود'});
         const days=Math.min(365,Math.max(1,Math.trunc(+body.days)||0));
@@ -8644,8 +8652,9 @@ async function redisCmd(cmd){
           comm.banner=typeof comm.bannerPromoPrev==='string'?comm.bannerPromoPrev:'';
           comm.bannerPromoUntil=0;comm.bannerPromoPrev='';comm.bannerPromoTicketId=0;
         }
+        // Rejecting moves it to «الطلبات المرفوضة» without closing the
+        // conversation; replying alone never changes the decision.
         ticket.bannerDecision=action==='stop'?'stopped':'rejected';
-        if(action==='reject')ticket.status='closed';
       }
       ticket.updatedAt=now();
       try{await persistNow();}catch(e){save();}
