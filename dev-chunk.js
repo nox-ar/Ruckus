@@ -114,6 +114,24 @@ function devSupportEmptyReply(id){
   if(box){const card=box.querySelector('[data-tpl-card]');if(card)card.classList.remove('on');
     const empty=box.querySelector('[data-tpl-empty]');if(empty)empty.classList.add('on');}
 }
+/* Banner requests arrive as a real file: download the original bytes
+   (not the preview) under the uploader's file name. */
+async function devSupportDownloadBanner(id){
+  const t=((devData&&devData.supportTickets)||[]).find(x=>x.id===id);
+  if(!t||!t.image)return;
+  const ext=(String(t.image).match(/^data:image\/(png|jpeg|webp|gif)/)||[])[1];
+  const name=t.imageName||(t.code+'-banner.'+(ext==='jpeg'?'jpg':ext||'png'));
+  try{
+    const r=await fetch(t.image);if(!r.ok)throw new Error(r.status);
+    const blob=await r.blob();const u=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=u;a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),4000);
+  }catch(e){
+    const a=document.createElement('a');a.href=t.image;a.download=name;a.target='_blank';a.rel='noopener';
+    document.body.appendChild(a);a.click();a.remove();
+  }
+}
 function devSupportHtml(d){
   const list=d.supportTickets||[];
   const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['banner',L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')],['resolved',L('تم حلها','Resolved','Resueltos')]];
@@ -134,7 +152,11 @@ function devSupportHtml(d){
     </div>
     <div class="rk-dev-sec"><h3>${L('تفاصيل البلاغ','Report details','Detalles')}</h3>
       <div class="rk-dev-details" data-no-i18n>${esc(t.details)}</div>
-      ${t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:8px;margin-top:10px;display:block">`:''}
+      ${t.image&&t.type==='banner'?`<div style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc">
+        <span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-no-i18n>${esc(t.imageName||(t.code+'-banner'))}</b>
+        <span class="muted">${L('ملف البانر الأصلي 1600×900','Original banner file 1600×900','Archivo original del banner 1600×900','Arquivo original do banner 1600×900','Оригинальный файл баннера 1600×900')}</span></span>
+        <button type="button" class="btn" style="flex:none" onclick="devSupportDownloadBanner(${t.id})">${L('تنزيل الملف','Download file','Descargar archivo','Baixar arquivo','Скачать файл')}</button></div>`
+      :t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:8px;margin-top:10px;display:block">`:''}
     </div>
     ${t.reply?`<div class="rk-reply" style="margin:0 0 12px"><b>${L('ردّك السابق','Your previous reply','Tu respuesta anterior')}${t.repliedByName?' — <span data-no-i18n>'+esc(t.repliedByName)+'</span>':''}</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
     ${t.status==='closed'?'':`<div class="rk-dev-ticket">
