@@ -1,6 +1,6 @@
 let devData=null,devCid=null,devSection=null,devGroupPage=null,devSectionReturn=null,devAcctQuery='',devAcctFilter='all',devStoreTab='frames';
 async function openDeveloperSettings(cid){
-  if(!me||!me.isDeveloper){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
+  if(!me||!(me.isDeveloper||me.appBadge||me.appBadgePink)){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account'));return;}
   clearTimers();closeDrawer();closeSheet();closeChatProfile();
   devCid=cid||lockedCommunityId||null;devSection=null;devGroupPage=null;devSectionReturn=null;
   try{devData=(await api('/api/developer')).developer;}
@@ -473,30 +473,28 @@ function renderDeveloperSettings(){
   view.innerHTML=`<div class="dev-page">
    <div class="dev-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="devBack()">${icon('back',20)}</button>
      <h1>${icon('tools',20)} ${L('إعدادات المطور','Developer settings')}</h1>
-     <span class="grow"></span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span></div>
+     <span class="grow"></span>${me&&me.isDeveloper?`<span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span>`:''}</div>
    <p class="dev-sub">${L('أدوات خاصة بحسابك وحدك، ما تظهر لأي عضو آخر. رصيدك الحالي: ','Tools for your account only, invisible to every other member. Your balance: ')}<b>${d.coins}</b> ${icon('coins',16)}</p>
 
 
    <input class="dev-search" id="devTileSearch" data-no-i18n placeholder="${L('ابحث في أدوات المطور…','Search developer tools…','Buscar herramientas…')}" oninput="devFilterTiles(this.value)">
    <div class="dev-list" id="devGrid">${(()=>{
      const tiles={
-      accounts:['users',L('سجل الحسابات','Accounts log')],roles:['crown',L('تجربة الأدوار','Role trial')],rankgrants:['crown',L('التوثيق والعلامة وCoordinator والدعم','Verification, badge, Coordinator & support','Verificación, insignia, Coordinator y soporte'),'توثيق صح ازرق علامة التطبيق Ruckus Coordinator AR EN ES دعم فني رتبة منح يوزر'],
-      checkin:['calendar',L('رست تسجيل الحضور','Reset check-in')],gift:['gift',L('إهداء القروش','Gift coins')],
-      boosts:['sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],coins:['coins',L('زيادة قروشي','Add to my coins')],
+      accounts:['users',L('حسابات الأعضاء','Member accounts')],rankgrants:['crown',L('الرتب الرسمية','Official ranks','Rangos oficiales'),'توثيق صح ازرق علامة التطبيق Ruckus Coordinator AR EN ES دعم فني رتبة منح يوزر'],
+      checkin:['calendar',L('الستريك','Streak')],gift:['gift',L('إهداء الريالات','Gift riyals')],
+      boosts:['sparkles',L('إهداء البوستات','Gift boosts')],coins:['coins',L('زيادة ريالاتي','Add to my riyals')],
       popularity:['star',L('زيادة شعبية','Add popularity')],store:['store',L('إعدادات المتجر','Store settings')],
-      listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],stats:['chart',L('إحصائيات الموقع','Site statistics')],linkvisits:['eye',L('زيارات الرابط','Link visits','Visitas al enlace'),'زيارات الرابط زوار الموقع رابط البايو visits link visitors'],
-      wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
-      announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
-      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('التواصل والبلاغات','Contact & reports')],boostcomm:['sparkles',L('تعزيز المجتمعات','Boost communities','Potenciar comunidades','Impulsionar comunidades','Продвижение сообществ'),'تعزيز المجتمعات بانر عزز مجتمعك طلبات البانر boost banner'],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('فحص المحتوى','Content moderation')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
+      listing:['flag',L('المجتمعات المرسلة للإدراج','Communities submitted for listing')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],stats:['chart',L('إحصائيات الموقع','Site statistics')],linkvisits:['eye',L('الزيارات','Visits','Visitas'),'زيارات الرابط زوار الموقع رابط البايو visits link visitors'],
+      wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات','Bots')],
+      announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة','Maintenance')],
+      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('البلاغات','Reports')],boostcomm:['sparkles',L('تعزيز المجتمعات','Boost communities','Potenciar comunidades','Impulsionar comunidades','Продвижение сообществ'),'تعزيز المجتمعات بانر عزز مجتمعك طلبات البانر boost banner'],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('المخالفات','Violations')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة الدفع','Payment test')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
-      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
-      streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')],
+      modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],
+      streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')],assistant:['robot',L('تجربة مساعد البداية','Try the starter assistant')],newstart:['sparkles',L('تجربة بداية العضو الجديد','Try new member start')],
       intros:['sparkles',L('تجربة المقدمات','Try intros','Probar intros'),'مقدمة دريك امينو سبلاش قديمة تست intro drake splash'],
       updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات'],
       installprompt:['sparkles',L('تجربة نافذة التثبيت','Try install prompt','Probar instalación'),'نافذة التثبيت تست install prompt ايفون اندرويد شاشة رئيسية'],
-      gifts:['gift',L('الإهداءات والزيادة','Gifts & top-ups','Regalos y recargas'),'إهداء القروش إهداء بوستات للمجتمع زيادة قروشي زيادة شعبية gift coins boosts popularity'],
-      security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification'],
-      trials:['sparkles',L('التجارب','Trials','Pruebas'),'تجربة الإعلانات الوهمية مساعد البداية بداية العضو الجديد شاشات التحديث أنميشن الترقية أنميشن اللفل حفلة الذروة التحذير والضربة تصليح الستريك نافذة التثبيت fake ads install prompt assistant new member update screens promotion level peak warning streak']};
+      security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification']};
      const count=id=>id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
        :id==='boostcomm'?(d.supportTickets||[]).filter(t=>t.type==='banner'&&!['accepted','approved','stopped','expired','rejected'].includes(t.bannerDecision)).length
        :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
@@ -505,53 +503,41 @@ function renderDeveloperSettings(){
        :id==='betafeedback'?(d.betaFeedback||[]).length:id==='linkvisits'?((d.linkVisits&&d.linkVisits.today)||0):0;
      const badge=id=>{const n=count(id);
        if(n)return `<span class="dev-count">${n}</span>`;
-       if((id==='fakeads'||id==='trials')&&appSettings.fakeAdsTest)return `<span class="dev-count dev-count-on">${L('شغالة','On','Activa')}</span>`;
-       if(id==='identity'&&identityRuckus())return `<span class="dev-count dev-count-on">${L('شغالة','On','Activa')}</span>`;
+       if(id==='fakeads'&&appSettings.fakeAdsTest)return `<span class="dev-count dev-count-on">${L('شغالة','On','Activa')}</span>`;
        return '';};
-     const danger=new Set(['gifts','gumroadtest','maintenance','announce','officialemail']);
-     const row=(id,gi)=>`<button type="button" class="dev-row" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${['gifts','security','trials'].includes(id)?`devOpenMerged('${id}')`:`devOpenSection('${id}')`}"><span class="dev-row-ic dev-row-ic-${gi}">${icon(tiles[id][0],20)}</span><span class="dev-row-label">${tiles[id][1]}</span>${danger.has(id)?'<span class="dev-danger" aria-label="⚠️">⚠️</span>':''}${badge(id)}</button>`;
+     const danger=new Set(['gumroadtest','maintenance','announce','officialemail']);
+     const row=(id,gi)=>id==='---'?'<div aria-hidden="true" style="height:1px;background:#ffffff2a;margin:8px 4px"></div>':`<button type="button" class="dev-row" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${id==='security'?`devOpenMerged('security')`:id==='assistant'?'devReplayAssistant()':id==='newstart'?'devReplayNewStart()':`devOpenSection('${id}')`}"><span class="dev-row-ic dev-row-ic-${gi}">${icon(tiles[id][0],20)}</span><span class="dev-row-label">${tiles[id][1]}</span>${danger.has(id)?'<span class="dev-danger" aria-label="⚠️">⚠️</span>':''}${badge(id)}</button>`;
      const groups=[
-       [L('يحتاج متابعة','Needs follow-up','Necesita seguimiento'),['support','boostcomm','contentmod','listing','teamar','betafeedback']],
-       [L('الأعضاء والرتب','Members & ranks','Miembros y rangos'),['accounts','rankgrants','roles','checkin','bots','hidecomm']],
-       [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['store','wheel','gifts','gumroadtest']],
-       [L('الموقع والأمان','Site & security','Sitio y seguridad'),['linkvisits','stats','pagespeed','announce','maintenance','security','emailtest','officialemail']],
-       [L('الهوية والتجربة','Identity & trials','Identidad y pruebas'),['identity','trials']]];
-     const home=`<div id="devHome"><h2 class="dev-list-title dev-list-title-follow">${groups[0][0]}</h2>`
-       +groups[0][1].map(id=>row(id,0)).join('')
-       +`<h2 class="dev-list-title dev-list-title-groups">${L('الأقسام','Sections','Secciones')}</h2>`
-       +groups.slice(1).map(([title,ids],i)=>`<button type="button" class="dev-row dev-group-link" onclick="devOpenGroup(${i+1})"><span class="dev-row-ic dev-row-ic-${i+1}">${icon(['users','coins','shield','sparkles'][i],20)}</span><span class="dev-row-label">${title}</span><span class="dev-count">${ids.length}</span><span class="dev-row-chev" aria-hidden="true">‹</span></button>`).join('')
+       [L('إيميل التطبيق','App email','Correo de la app'),['support','contentmod','---','boostcomm','listing','---','teamar','betafeedback','officialemail'],'send',false],
+       [L('التحكم','Control','Control'),['accounts','rankgrants','hidecomm','announce','checkin','bots'],'tools',true],
+       [L('متجر التطبيق','App store','Tienda de la app'),['store','wheel','gift','coins','boosts','popularity'],'store',false],
+       [L('برمجة الموقع','Site programming','Programación del sitio'),['linkvisits','stats','pagespeed','maintenance','emailtest','security'],'shield',true],
+       [L('التجارب','Trials','Pruebas'),['fakeads','assistant','newstart','intros','updatescreens','promoanim','lvupanim','peakparty','modnotice','streakfix','installprompt','gumroadtest'],'sparkles',false]];
+     const visibleGroups=groups.filter(g=>!g[3]||(me&&me.isDeveloper));
+     const groupBadge=ids=>{const n=ids.reduce((a,id)=>a+count(id),0);return n?`<span class="dev-count">${n}</span>`:'';};
+     const home=`<div id="devHome">`
+       +visibleGroups.map(([title,ids,ic,devOnly])=>{const gi=groups.findIndex(g=>g[0]===title);return `<button type="button" class="dev-row dev-group-link" onclick="devOpenGroup(${gi})"><span class="dev-row-ic dev-row-ic-${gi}">${icon(ic,20)}</span><span class="dev-row-label">${title}</span>${devOnly?`<span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('للمطور فقط','Developer only','Solo desarrollador')}</span>`:''}${groupBadge(ids)}<span class="dev-row-chev" aria-hidden="true">‹</span></button>`;}).join('')
        +`</div>`;
-     const pages=groups.slice(1).map(([title,ids],i)=>{
-       const gi=i+1,hasDanger=ids.some(id=>danger.has(id));
-       return `<div class="dev-group-page hidden" data-dev-group-page="${gi}"><button type="button" class="dev-section-back" onclick="devShowGrid()">${icon('back',18)} ${L('رجوع','Back','Volver')}</button><h2 class="dev-list-title">${title}</h2>`
+     const pages=groups.map(([title,ids,ic,devOnly],gi)=>{
+       const hasDanger=ids.some(id=>danger.has(id));
+       return `<div class="dev-group-page hidden" data-dev-group-page="${gi}"><button type="button" class="dev-section-back" onclick="devShowGrid()">${icon('back',18)} ${L('رجوع','Back','Volver')}</button><h2 class="dev-list-title">${title}${devOnly?` <span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('للمطور فقط','Developer only','Solo desarrollador')}</span>`:''}</h2>`
          +ids.map(id=>row(id,gi)).join('')
          +(hasDanger?`<div class="dev-danger-note"><b>${L('الأدوات الخطرة معلّمة','Dangerous tools are marked','Herramientas peligrosas marcadas')}</b><p>${L('إخفاء الزر ما يكفي؛ الخادم يتحقق من صلاحية المطور في كل طلب.','Hiding the button is not enough; the server checks developer permission on every request.','Ocultar el botón no basta; el servidor verifica el permiso en cada solicitud.')}</p></div>`:'')
          +`</div>`;}).join('');
-     const searchRows=`<div id="devSearchResults" class="hidden">`+groups.map(([,ids],gi)=>ids.map(id=>row(id,gi)).join('')).join('')+`</div>`;
+     const searchRows=`<div id="devSearchResults" class="hidden">`+visibleGroups.map(([,ids],gi)=>ids.filter(id=>id!=='---').map(id=>row(id,gi)).join('')).join('')+`</div>`;
      return home+pages+searchRows;
    })()}</div>
    <button type="button" class="dev-section-back hidden" id="devSectionBack" onclick="devBack()">${icon('back',18)} ${L('رجوع','Back','Volver')}</button>
 
    <div class="dev-card" data-dev-section="accounts">
-     <h2>${icon('users',18)} ${L('سجل الحسابات','Accounts log')}</h2>
+     <h2>${icon('users',18)} ${L('حسابات الأعضاء','Member accounts')}</h2>
      <p>${L('كل الحسابات المسجلة وطريقة تسجيلها، الأحدث أولًا. يظهر لك وحدك.','Every registered account and how it signed up, newest first. Visible to you only.')}</p>
      <input id="devAcctSearch" data-no-i18n placeholder="${L('ابحث بالاسم أو اسم المستخدم أو الإيميل…','Search by name, username, or email…')}" value="${esc(devAcctQuery)}" oninput="devAcctQuery=this.value;devRenderAccounts()">
      <div class="dev-acct-filters" id="devAcctFilters"></div>
      <div id="devAcctList"></div>
    </div>
 
-      <div class="dev-card" data-dev-section="identity" data-ruckus-keep>
-     <h2>${icon('sparkles',18)} ${L('هوية التطبيق','App identity','Identidad de la app')}
-       <span class="grow"></span><span class="dev-status ${identityRuckus()?'live':''}">${identityRuckus()?'Ruckus':'Saudimino'}</span></h2>
-     <p>${L('الهوية المعتمدة هي Ruckus بثيماتها الخمسة (الأزرق الأساسي افتراضيًا). إذا تراجعت عن القرار بأي لحظة، أطفئ المفتاح وترجع الهوية القديمة Saudimino كاملة للكل فورًا: الاسم واللوقو وS+ والمنتديات الرسمية والثيم الأساسي القديم. اختيارات ثيمات الأعضاء ما تنحذف، وترجع كما هي إذا شغّلتها من جديد. التبديل يعيد تحميل الصفحة.','The approved identity is Ruckus with its five themes (Base Blue by default). If you ever reverse the decision, switch this off and the old Saudimino identity returns for everyone at once: name, logo, S+, official forums and the old default theme. Members’ theme picks are kept and come back when you switch it on again. Toggling reloads the page.','La identidad aprobada es Ruckus. Al apagarlo vuelve Saudimino para todos; los temas elegidos se conservan.')}</p>
-     <div class="dev-row" style="display:flex;align-items:center;gap:12px">
-       <span class="dev-switch"><input type="checkbox" id="devIdentityOn" ${identityRuckus()?'checked':''} onchange="devToggleIdentity(this.checked)"><i></i></span>
-       <b>${L('هوية Ruckus مفعّلة للكل','Ruckus identity on for everyone','Identidad Ruckus para todos')}</b>
-     </div>
-   </div>
-
-
-   <div class="dev-card" data-dev-section="emailverify">
+      <div class="dev-card" data-dev-section="emailverify">
      <h2>${icon('shield',18)} ${L('توثيق الإيميل للتسجيل','Email verification for signup')}
        <span class="grow"></span><span class="dev-status ${(boot.site&&boot.site.emailVerificationRequired!==false)?'live':''}">${(boot.site&&boot.site.emailVerificationRequired!==false)?L('شغال','On'):L('مطفي','Off')}</span></h2>
      <p>${L('إذا شغال: التسجيل بـGmail فقط ولازم رمز توثيق يوصل للإيميل، وغير الموثّق ما يقدر يدخل كامل. إذا مطفي: التسجيل بأي إيميل وكلمة مرور بدون رمز.','On: Gmail-only signup with a verification code. Off: any email and password, no code.')}</p>
@@ -660,26 +646,8 @@ function renderDeveloperSettings(){
      <button class="dev-btn green" onclick="showInstallPrompt('android',true)">Android</button></div>
    </div>
 
-   <div class="dev-card" data-dev-section="roles">
-     <h2>${icon('crown',18)} ${L('تجربة الأدوار','Role trial')}</h2>
-     <p>${L('اختر مجتمعًا من عضوياتك ودورًا لتجربة مميزات كل منصب فورًا في الواجهة والخادم. دورك الأصلي محفوظ، وزر الاستعادة يرجعه كما كان — حتى لو كنت وكيل المجتمع وجرّبت دورًا أدنى.','Pick one of your communities and a role to try each rank’s powers instantly in the UI and on the server. Your original role is saved, and Restore brings it back exactly — even if you are the Agent trying a lower role.')}</p>
-     <label>${L('المجتمع','Community')}</label>
-     <select id="devTrialComm" data-no-i18n onchange="devTrialSync()">${(d.roleTrial&&d.roleTrial.memberships||[]).map(m=>`<option value="${m.communityId}" ${m.communityId===devCid?'selected':''}>${esc(m.communityName)} — ${L('دورك الحالي','current role')}: ${roleLabel(m.role)}${m.trial?' • '+L('تجربة نشطة، الأصلي','trial active, original')+': '+roleLabel(m.originalRole):''}</option>`).join('')||`<option value="">${L('لا عضويات','No memberships')}</option>`}</select>
-     <label>${L('الدور اللي تبغى تجربه','Role to try')}</label>
-     <select id="devTrialRole">
-       <option value="agent">${L('الوكيل','Agent')}</option>
-       <option value="leader">${L('قائد','Leader')}</option>
-       <option value="curator">${L('منسق','Curator')}</option>
-       <option value="member">${L('عضو','Member')}</option>
-     </select>
-     <div class="dev-row"><button class="dev-btn gold" onclick="devApplyRoleTrial()">${L('تطبيق الدور','Apply role')}</button>
-     <button class="dev-btn ghost" id="devTrialRestore" onclick="devRestoreRoleTrial()">${L('استعادة دوري الأصلي','Restore my original role')}</button></div>
-     <p id="devTrialNote" style="margin-top:8px"></p>
-   </div>
-
-
    <div class="dev-card" data-dev-section="rankgrants">
-     <h2>${icon('crown',18)} ${L('التوثيق والعلامة وCoordinator والدعم','Verification, badge, Coordinator & support','Verificación, insignia, Coordinator y soporte')}</h2>
+     <h2>${icon('crown',18)} ${L('الرتب الرسمية','Official ranks','Rangos oficiales')}</h2>
      <p>${L('سبعة أشياء تُمنح وتُشال باليوزر: علامة التوثيق الزرقاء بجانب الاسم، وعلامة Ruckus البنفسجية والوردية تحت الصورة، وCoordinator لكل مجتمع رسمي (AR وEN وES) تحت الاسم، ورتبة الدعم الفني (شارة تحت الاسم وخانة طلبات الدعم الخاصة). حد Coordinator مسؤولان لكل مجتمع رسمي، وصلاحياته صلاحيات قائد داخل مجتمعه.','Six marks granted and removed by username: the blue verification check by the name, the purple and pink Ruckus badges under the avatar, and Coordinator for each official forum (AR, EN, ES) under the name. Max two Coordinators per official forum, with leader powers inside it.','Cuatro insignias por usuario: Ruckus bajo el avatar y Coordinator AR, EN y ES. Máximo dos por foro oficial.')}</p>
      ${(()=>{
        const rg=d.rankGrants||{appBadge:[],coordinators:{}};
@@ -704,7 +672,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card" data-dev-section="checkin">
-     <h2>${icon('calendar',18)} ${L('رست تسجيل الحضور','Reset check-in')}</h2>
+     <h2>${icon('calendar',18)} ${L('الستريك','Streak')}</h2>
      <p>${L('يرجع زر الحضور الأخضر للعضو اليوم في المجتمع المختار، مع عكس مكافأة اليوم (10 عملات و5 REP) وبقاء سلسلة أمس.','Brings back the green check-in button for the member today in the chosen community, reversing today’s reward (10 coins, 5 REP) and keeping yesterday’s streak.')}</p>
      <label>${L('بحث عن عضو','Search member')}</label>
      <input id="devResetSearch" placeholder="${L('ابحث بالاسم أو اسم المستخدم…','Search by name or username…')}" oninput="devFilterUsers('devResetSearch','devResetUser')">
@@ -716,7 +684,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card" data-dev-section="gift">
-     <h2>${icon('gift',18)} ${L('إهداء القروش','Gift coins')}</h2>
+     <h2>${icon('gift',18)} ${L('إهداء الريالات','Gift riyals')}</h2>
      <p>${L('تصل العملات للعضو فورًا مع إشعار هدية من المطور وسجل في History عنده، دون خصم من رصيدك.','Coins reach the member instantly with a developer-gift notification and a History entry, with nothing deducted from your balance.')}</p>
      <label>${L('بحث عن عضو','Search member')}</label>
      <input id="devGiftSearch" placeholder="${L('ابحث بالاسم أو اسم المستخدم…','Search by name or username…')}" oninput="devFilterUsers('devGiftSearch','devGiftUser')">
@@ -730,7 +698,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card" data-dev-section="boosts">
-     <h2>${icon('sparkles',18)} ${L('إهداء بوستات للمجتمع','Gift boosts to a community')}</h2>
+     <h2>${icon('sparkles',18)} ${L('إهداء البوستات','Gift boosts to a community')}</h2>
      <p>${L('تزيد مجموع بوستات المجتمع فعليًا دون خصم من رصيدك ودون مساهمة لأي عضو، وتفتح إطارات البوست عند بلوغ عتباتها مع إشعاراتها، وتنحفظ في سجل المطور.','Raises the community boost total for real, with nothing deducted from your balance and no member contribution credited. Boost frames unlock at their thresholds with their notifications, and the gift is recorded in the developer log.')}</p>
      <label>${L('المجتمع','Community')}</label>
      <select id="devBoostComm" data-no-i18n>${(d.communities||[]).map(c=>`<option value="${c.id}" ${c.id===devCid?'selected':''}>${esc(c.name)}${c.archived?' — '+L('مؤرشف','archived'):''} • ${(c.boosts||0).toLocaleString('en-US')} ${L('بوست','boosts')}</option>`).join('')||`<option value="">${L('لا مجتمعات','No communities')}</option>`}</select>
@@ -742,7 +710,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card" data-dev-section="coins">
-     <h2>${icon('coins',18)} ${L('زيادة قروشي','Add to my coins')}</h2>
+     <h2>${icon('coins',18)} ${L('زيادة ريالاتي','Add to my riyals')}</h2>
      <p>${L('نفس أداة محفظتك: أضف أي مبلغ موجب تختاره إلى رصيدك، وتنحفظ الحركة في History.','The same tool as in your wallet: add any positive amount you choose; the entry is saved in History.')}</p>
      <label>${L('المبلغ','Amount')}</label>
      <input id="devMintAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="${L('المبلغ','Amount')}">
@@ -776,7 +744,7 @@ function renderDeveloperSettings(){
 
 
    <div class="dev-card" data-dev-section="listing">
-     <h2>${icon('flag',18)} ${L('المنتديات المرسلة للإدراج','Communities submitted for listing')}</h2>
+     <h2>${icon('flag',18)} ${L('المجتمعات المرسلة للإدراج','Communities submitted for listing')}</h2>
      <p>${L('طلبات إدراج المجتمعات في صفحة استكشف. القبول يظهر المجتمع في استكشف فورًا، والرفض لازم معه سبب يوصل وكيل المجتمع وقادته بإشعار.','Requests to list communities on Explore. Accepting shows the community on Explore instantly; rejecting requires a reason that reaches the Agent and Leaders by notification.')}</p>
      ${devListingHtml(d)}
    </div>
@@ -789,7 +757,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card" data-dev-section="linkvisits">
-     <h2>${icon('eye',18)} ${L('زيارات الرابط','Link visits','Visitas al enlace')}</h2>
+     <h2>${icon('eye',18)} ${L('الزيارات','Visits','Visitas')}</h2>
      <p>${L('كم مرة انفتح رابط الموقع ruckusar.site ومن وين جت الزيارة، لك وحدك. العدّ يبدأ من تفعيل هذي الأيقونة.','How many times the ruckusar.site link was opened and where visits came from, for you only. Counting starts when this tile was added.','Cuántas veces se abrió ruckusar.site y de dónde vinieron las visitas.')}</p>
      ${devLinkVisitsHtml(d)}
      <button class="dev-btn blue" onclick="devRefreshStats()">${L('تحديث الزيارات','Refresh visits','Actualizar visitas')}</button>
@@ -802,7 +770,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card" data-dev-section="bots">
-     <h2>${icon('users',18)} ${L('البوتات التجريبية','Test bots')}
+     <h2>${icon('users',18)} ${L('البوتات','Bots')}
        <span class="grow"></span><span class="dev-status ${(d.testBots&&d.testBots.enabled)?'live':''}">${(d.testBots&&d.testBots.enabled)?L('مفعّلة وأونلاين','On and online'):(d.testBots&&d.testBots.deleted)?L('محذوفة','Deleted'):L('موقوفة','Paused')}</span></h2>
      <p>${L('50 حسابًا موسومًا بوضوح «بوت تجريبي» في مجتمع السعودية والدردشة الرسمية، يظهرون أونلاين ويرسلون رسالة تجريبية متباعدة كل بضع دقائق. لا يتظاهرون بأنهم أشخاص حقيقيون ولا يقدر أحد يسجل دخولهم.','50 clearly labeled test-bot accounts in the Saudi community official chat, shown online and posting one spaced test message every few minutes. They never pretend to be real people and nobody can sign in as them.')}</p>
      <p>${L('العدد الحالي: ','Current count: ')}<b>${(d.testBots&&d.testBots.count)||0}</b> • ${esc((d.testBots&&d.testBots.communityName)||'')} • ${esc((d.testBots&&d.testBots.roomName)||'')} • ${L('رسائلهم: ','Their messages: ')}<b>${(d.testBots&&d.testBots.messages)||0}</b></p>
@@ -832,7 +800,7 @@ function renderDeveloperSettings(){
 
    <div class="dev-card rk-dev-support" data-dev-section="support">
      <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
-       <div class="rk-titles"><h2>${L('التواصل والبلاغات','Contact & reports','Contacto y reportes')}</h2>
+       <div class="rk-titles"><h2>${L('البلاغات','Reports','Reportes')}</h2>
        <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
      <div class="rk-dev-support-body">
      <p>${L('رسائل صفحة التواصل والبلاغات. الرد يصل صاحبها بالإيميل وداخل التطبيق، وتتغير حالتها عنده.','Messages from the Contact & reports page. Your reply reaches the sender by email and inside the app, and their status updates.','Mensajes de contacto y reportes. Tu respuesta llega por correo y en la app.')}</p>
@@ -902,7 +870,7 @@ function renderDeveloperSettings(){
 
    <div class="dev-card rk-dev-support" data-dev-section="contentmod">
      <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
-       <div class="rk-titles"><h2>${L('فحص المحتوى','Content moderation')}</h2>
+       <div class="rk-titles"><h2>${L('المخالفات','Violations')}</h2>
        <div class="rk-sub">OpenAI Moderation</div></div>
        <span class="grow"></span><span class="dev-status ${(d.contentModeration&&d.contentModeration.enabled)?'live':''}">${(d.contentModeration&&d.contentModeration.enabled)?L('شغال','On'):L('مطفي — ما فيه مفتاح','Off — no key')}</span></div>
      <div class="rk-dev-support-body">
@@ -933,13 +901,13 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card" data-dev-section="gumroadtest">
-     <h2>تجربة دفع Gumroad</h2>
+     <h2>تجربة الدفع</h2>
      <p>منتج تجربة بـ0 ريال يعطي عملة وحدة للحساب اللي ينكتب يوزره عند الدفع، عشان نتأكد إن التوصيل شغال.</p>
      <button class="btn gold" style="width:100%;border-radius:8px;padding:14px" onclick="window.open('https://ruckusar.gumroad.com/l/gsmkwo?wanted=true&price=0'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">ابدأ التجربة — 0 ريال</button>
    </div>
 
    <div class="dev-card danger" data-dev-section="maintenance">
-     <h2>${icon('tools',18)} ${L('الصيانة المؤقتة','Temporary maintenance')}
+     <h2>${icon('tools',18)} ${L('الصيانة','Maintenance')}
        <span class="grow"></span><span class="dev-status ${site.maintenance.enabled?'on':''}">${site.maintenance.enabled?L('مفعّلة','On'):L('مطفأة','Off')}</span></h2>
      <p>${L('عند التفعيل يشوف كل من عداك صفحة صيانة بشعار Saudimino ورسالتك، وما يقدر يتصفح أو يسجل دخول. أنت تقدر تدخل وتوقفها من هنا.','When on, everyone except you sees a maintenance page with the Saudimino logo and your message, and cannot browse or sign in. You can still enter and switch it off here.')}</p>
      <label class="dev-switch-row" style="cursor:pointer;padding:8px 0">
@@ -986,10 +954,8 @@ function devFilterTiles(q){
    chooser sheet; every item inside opens its original section or action. */
 function devOpenMerged(kind){
   const items={
-    gifts:[['gift','gift',L('إهداء القروش','Gift coins')],['boosts','sparkles',L('إهداء بوستات للمجتمع','Gift boosts')],['coins','coins',L('زيادة قروشي','Add to my coins')],['popularity','star',L('زيادة شعبية','Add popularity')]],
-    security:[['signuprisk','shield',L('حماية الحسابات الوهمية','Fake-account protection')],['emailverify','shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],['turnstile','shield',L('تحقق كلاودفلير','Cloudflare check')]],
-    trials:[['fakeads','announce',L('تجربة الإعلانات الوهمية','Fake ads trial')],['assistant','robot',L('تجربة مساعد البداية','Try the starter assistant')],['newstart','sparkles',L('تجربة بداية العضو الجديد','Try new member start')],['intros','sparkles',L('تجربة المقدمات','Try intros')],['updatescreens','sparkles',L('تجربة شاشات التحديث','Try update screens')],['promoanim','sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],['lvupanim','trophy',L('تجربة أنميشن اللفل','Try level-up animation')],['peakparty','sparkles',L('تجربة حفلة الذروة','Try peak party')],['modnotice','shield',L('تجربة التحذير والضربة','Try warning & strike')],['streakfix','flame',L('تجربة تصليح الستريك','Try streak repair')],['installprompt','sparkles',L('تجربة نافذة التثبيت','Try install prompt')]]}[kind]||[];
-  const title={gifts:L('الإهداءات والزيادة','Gifts & top-ups'),security:L('الأمان والتحقق','Security & verification'),trials:L('التجارب','Trials')}[kind]||'';
+    security:[['emailverify','shield',L('التوثيق','Verification')],['signuprisk','shield',L('حماية الحسابات','Account protection')],['turnstile','shield',L('تحقق كلاود','Cloud check')]],}[kind]||[];
+  const title={security:L('الأمان والتحقق','Security & verification')}[kind]||'';
   const act=id=>id==='assistant'?'closeSheet();devReplayAssistant()':id==='newstart'?'closeSheet();devReplayNewStart()':`closeSheet();devOpenSection('${id}')`;
   openSheet(`<h3 style="margin:2px 2px 4px">${title}</h3><div class="dev-grid dev-merged-grid">${items.map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="${act(id)}">${icon(ic,42)}<span>${label}</span></button>`).join('')}</div>`);
 }
@@ -1006,7 +972,7 @@ function devApplySection(){
     el.classList.toggle('hidden',!!q||+el.dataset.devGroupPage!==devGroupPage));
   document.querySelectorAll('[data-dev-section]').forEach(el=>el.classList.toggle('hidden',el.dataset.devSection!==devSection));
 }
-function devOpenSection(id){devSectionReturn=devGroupPage;devSection=id;devApplySection();window.scrollTo(0,0);}
+function devOpenSection(id){const devOnlyIds=['accounts','rankgrants','hidecomm','announce','checkin','bots','linkvisits','stats','pagespeed','maintenance','emailtest','security','emailverify','signuprisk','turnstile'];if(devOnlyIds.includes(id)&&!(me&&me.isDeveloper))return;devSectionReturn=devGroupPage;devSection=id;devApplySection();window.scrollTo(0,0);}
 function devShowGrid(){devSection=null;devGroupPage=null;devSectionReturn=null;const s=$('#devTileSearch');if(s)s.value='';devApplySection();window.scrollTo(0,0);}
 function devAccountMethod(a){
   if(a.signupMethod==='google')return{cls:'google',label:'Google'};
