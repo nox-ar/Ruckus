@@ -4023,7 +4023,7 @@ function developerData(me){
       lastDevice:u.lastDevice||null,signupDevice:u.signupDevice||null}));
   return {contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),linkVisits:linkVisitsView(),wheel:wheelSettingsView(),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
-    displayedBanners:state.communities.filter(c=>!c.archived&&c.bannerPromoUntil>now()).map(c=>({communityId:c.id,communityName:c.name,ticketId:+c.bannerPromoTicketId||0,until:+c.bannerPromoUntil||0,banner:(typeof c.banner==='string'&&c.banner.length<5000)?c.banner:''})),
+    displayedBanners:state.communities.filter(c=>!c.archived&&c.bannerPromoUntil>now()).map(c=>({communityId:c.id,communitySlug:c.slug||('community-'+c.id),communityName:c.name,ticketId:+c.bannerPromoTicketId||0,until:+c.bannerPromoUntil||0,banner:(typeof c.banner==='string'&&c.banner.length<5000)?c.banner:''})),
     betaFeedback:(state.betaFeedback||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,500)
       .map(f=>{const u=f.userId?userById(f.userId):null;return {id:f.id,name:f.name||'زائر',rating:+f.rating||0,message:f.message||'',createdAt:f.createdAt,
         user:u?{id:u.id,name:u.name,username:u.username}:null};}),
@@ -4031,7 +4031,7 @@ function developerData(me){
       .map(a=>{const u=a.userId?userById(a.userId):null;return {id:a.id,email:a.email,message:a.message,
         createdAt:a.createdAt,updatedAt:a.updatedAt||a.createdAt,
         user:u?{id:u.id,name:u.name,username:u.username}:null};}),
-    allCommunities:state.communities.filter(c=>!c.archived).map(c=>({id:c.id,name:c.name,logo:c.logo||'',hidden:!!c.hiddenFromNonMembers,official:!!c.official,members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length})),
+    allCommunities:state.communities.filter(c=>!c.archived).map(c=>({id:c.id,slug:c.slug||('community-'+c.id),name:c.name,logo:c.logo||'',hidden:!!c.hiddenFromNonMembers,official:!!c.official,members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length})),
     listingRequests:state.communities.filter(c=>c.listing==='pending'||c.listing==='rejected')
       .sort((a,b)=>(b.listingSubmittedAt||0)-(a.listingSubmittedAt||0)).map(c=>{
         const agentM=state.memberships.find(m=>m.communityId===c.id&&m.role==='agent'&&isActiveMembership(m));
@@ -8671,7 +8671,12 @@ async function redisCmd(cmd){
       }else if(action==='approve'||action==='install'){
         if(!['accepted','approved','stopped','expired'].includes(ticket.bannerDecision))
           return send(res,400,{error:'اقبل الطلب أولًا من الطلبات المرسلة'});
-        const comm=state.communities.find(c=>c.id===+body.communityId&&!c.archived);
+        // Accept the Community ID exactly as RCM shows it (the slug,
+        // e.g. community-1797582236774), a full community link, or the
+        // old numeric id.
+        const rawCommId=String(body.communityId??'').trim();
+        const commSlug=(rawCommId.match(/\/c\/([^/?#\s]+)/)||[])[1]||rawCommId;
+        const comm=state.communities.find(c=>!c.archived&&((c.slug||('community-'+c.id))===commSlug||c.id===+rawCommId));
         if(!comm)return send(res,400,{error:'ID المجتمع غير موجود'});
         const days=Math.min(365,Math.max(1,Math.trunc(+body.days)||0));
         if(!days)return send(res,400,{error:'حدد مدة العرض بالأيام'});
