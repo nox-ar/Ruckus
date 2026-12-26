@@ -2574,6 +2574,25 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 /* Guest chat-link preview (owner request 2026-12-20): a shared chat
    link lands a signed-out visitor inside the chat read-only, then a
    white sheet asks them to register after a few seconds. */
+.guest-explore-bar{position:sticky;top:0;z-index:55;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;box-shadow:0 8px 24px #0006}
+.guest-explore-bar .geb-main{display:flex;align-items:center;gap:12px;padding:calc(9px + env(safe-area-inset-top)) 14px 9px}
+.guest-explore-bar .geb-text{flex:1;min-width:0;font-size:calc(14.5px*var(--fs,1));font-weight:900;line-height:1.45}
+.guest-explore-bar .geb-count{display:block;font-size:calc(11.5px*var(--fs,1));font-weight:800;opacity:.88;font-variant-numeric:tabular-nums}
+.guest-explore-bar .geb-btn{flex:none;border:none;border-radius:8px;background:#fff;color:#1d4ed8;font-size:calc(14.5px*var(--fs,1));font-weight:900;padding:10px 18px;cursor:pointer;box-shadow:0 6px 18px #0004}
+.guest-explore-bar .geb-btn:active{transform:scale(.97)}
+.guest-explore-bar .geb-track{height:3px;background:#ffffff33}
+.guest-explore-bar .geb-track i{display:block;height:100%;background:#22d3ee;width:100%;transition:width .3s linear}
+.guest-explore-search{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.guest-explore-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;font-size:calc(15px*var(--fs,1));font-weight:600}
+.guest-explore-search input::placeholder{color:#ffffff88}
+.guest-cat-row{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:none}
+.guest-cat-row::-webkit-scrollbar{display:none}
+.guest-cat{flex:none;border:1px solid #ffffff2b;background:#ffffff12;color:#fff;border-radius:8px;padding:8px 16px;font-size:calc(13px*var(--fs,1));font-weight:800;cursor:pointer}
+.guest-cat.on{background:linear-gradient(135deg,#2ea6ff,#2563eb);border-color:transparent}
+.guest-explore-nav{position:fixed;bottom:0;left:0;right:0;margin-inline:auto;width:100%;max-width:480px;background:#100b2a;display:flex;border-top:1px solid #ffffff14;z-index:60;padding-bottom:env(safe-area-inset-bottom)}
+.guest-explore-nav button{flex:1;background:none;border:0;color:#a79fe0;font-size:calc(10px*var(--fs,1));padding:6px 0 9px;cursor:pointer}
+.guest-explore-nav button.on{color:#2ea6ff}
+.guest-explore-nav .ic{display:flex;align-items:center;justify-content:center;width:42px;height:29px;margin:0 auto 1px;border-radius:8px}
 .guest-chat-bar{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,4,20,0),rgba(8,4,20,.55) 40%);color:#fff}
 .guest-chat-bar .gcb-text{flex:1;min-width:0;font-size:calc(12.5px*var(--fs,1));font-weight:800;line-height:1.6}
 .guest-chat-bar .gcb-btn{flex:none;border:none;border-radius:8px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:calc(14px*var(--fs,1));font-weight:900;padding:11px 18px;cursor:pointer;box-shadow:0 10px 24px #16a34a55}
@@ -6729,6 +6748,8 @@ async function setLanguage(next,opts={}){
         if(document.querySelector('.gp-page')&&typeof openGlobalProfile==='function'&&!isCommunityLocked()){
           await openGlobalProfile(me.id,{keepScroll:true});
         }else if(typeof render==='function')await render();
+      }else if(typeof guestExploreActive!=='undefined'&&guestExploreActive&&typeof renderGuestExplore==='function'){
+        await renderGuestExplore();
       }else if(typeof renderAuth==='function'&&document.querySelector('#email')){
         const vals={name:($('#name')||{}).value||'',email:($('#email')||{}).value||'',pass:($('#pass')||{}).value||'',
           signup:!!($('#name')&&!$('#name').classList.contains('hidden'))};
@@ -6825,6 +6846,11 @@ async function setSection(next,opts={}){
           if(typeof resetNavToTab==='function')resetNavToTab(tab||'discover');
           if(typeof render==='function')await render();
         }
+        if(seq===langRenderSeq)window.scrollTo(0,0);
+      }else if(typeof guestExploreActive!=='undefined'&&guestExploreActive&&typeof renderGuestExplore==='function'){
+        if(typeof apiCacheClear==='function')apiCacheClear();
+        bannerIdx=0;guestExploreCat='';
+        await renderGuestExplore(true);
         if(seq===langRenderSeq)window.scrollTo(0,0);
       }else if(typeof renderAuth==='function'&&document.querySelector('#email')){
         const vals={name:($('#name')||{}).value||'',email:($('#email')||{}).value||'',pass:($('#pass')||{}).value||'',
@@ -10030,7 +10056,7 @@ function blockFromCard(){
     onConfirm:async()=>{await doBlockFromCard(true);back();},
     onCancel:back});
 }
-async function refreshBoot(fresh=false){const prevBoot=boot;boot=await api('/api/bootstrap',fresh?{fresh:true}:{});me=boot.user;
+async function refreshBoot(fresh=false){const prevBoot=boot;boot=await api('/api/bootstrap?section='+encodeURIComponent(section),fresh?{fresh:true}:{});me=boot.user;
   /* Bootstrap is slim now: keep any full catalog parts already loaded
      (store/stickers/boost/rep) across refreshes instead of refetching. */
   if(prevBoot&&prevBoot._catalog){boot._catalog=prevBoot._catalog;
@@ -10815,7 +10841,7 @@ function openGuestRegisterSheet(roomName,kind='chat'){
   armBackGuard();
 }
 function guestGoAuth(mode){
-  clearTimeout(guestChatTimer);window.__guestAuthNav=true;closeSheet();window.__guestAuthNav=false;
+  clearTimeout(guestChatTimer);stopGuestExploreTimer();guestExploreActive=false;window.__guestAuthNav=true;closeSheet();window.__guestAuthNav=false;
   /* The #chat hash is still in the URL, so after sign-up/login
      bootApp lands the new member back in this same chat. */
   renderAuth(mode);
@@ -10982,6 +11008,119 @@ async function checkPurchaseNotice(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkPurchaseNotice,600);});
 
+/* Guest explore (owner request 2026-12-26, approved preview): a
+   signed-out visitor opening the site link lands on Explore itself
+   for two minutes with a small top bar «سجّل الآن — لتتمكن من
+   الاستمرار بالتصفح» and a live countdown/progress line; when the
+   two minutes end the sign-up screen takes over. The clock is kept
+   in localStorage so refreshing does not restart it; a fresh two
+   minutes is allowed again after a day (same rule as guest chat).
+   Browsing/search/filtering Explore is free; opening a community
+   or any other tab asks for an account. Deep-link guest previews
+   (chat/community/frame) keep their own shorter timers and never
+   start this clock. */
+let guestExploreActive=false,guestExploreTick=null,guestExploreQuery='',guestExploreCat='';
+const GUEST_EXPLORE_MS=120000;
+function guestExploreRemaining(create=false){
+  const now=Date.now();let start=0;
+  try{start=+localStorage.getItem('ruckusGuestExploreAt')||0;}catch(e){}
+  if(!start||now-start>86400000){
+    if(!create)return GUEST_EXPLORE_MS;
+    start=now;try{localStorage.setItem('ruckusGuestExploreAt',String(now));}catch(e){}
+  }
+  return Math.max(0,GUEST_EXPLORE_MS-(now-start));
+}
+function stopGuestExploreTimer(){if(guestExploreTick){clearInterval(guestExploreTick);guestExploreTick=null;}}
+function guestExploreExpire(){
+  stopGuestExploreTimer();guestExploreActive=false;
+  if(!me)renderAuth('signup');
+}
+function syncGuestExploreBar(){
+  const left=guestExploreRemaining();
+  const count=document.getElementById('guestExploreCount');
+  const prog=document.getElementById('guestExploreProgress');
+  if(!count||!prog){stopGuestExploreTimer();return;}
+  const sec=Math.ceil(left/1000);
+  count.textContent=L('باقي ','Left ','Quedan ')+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  prog.style.width=(left/GUEST_EXPLORE_MS*100)+'%';
+  if(left<=0)guestExploreExpire();
+}
+function guestExploreFilter(q){guestExploreQuery=(q||'').trim().toLowerCase();renderGuestExploreGrid();}
+function guestExplorePickCat(cat){guestExploreCat=cat||'';renderGuestExploreGrid();
+  document.querySelectorAll('.guest-cat').forEach(b=>b.classList.toggle('on',(b.dataset.cat||'')===guestExploreCat));}
+function guestExploreList(){
+  const comms=((boot&&boot.communities)||[]).filter(c=>!c.archived);
+  return comms.filter(c=>(!guestExploreCat||c.category===guestExploreCat)
+    &&(!guestExploreQuery||String(c.name||'').toLowerCase().includes(guestExploreQuery)
+      ||String(c.tagline||c.description||'').toLowerCase().includes(guestExploreQuery)));
+}
+function renderGuestExploreGrid(){
+  const el=document.getElementById('guestExploreGrid');if(!el)return;
+  const list=guestExploreList();
+  el.innerHTML=list.length?list.map(c=>commCardHtml(c)).join('')
+    :`<p class="explore-empty" style="grid-column:1/-1">${L('لا نتائج — جرّب كلمة ثانية','No results — try another word','Sin resultados: prueba otra palabra')}</p>`;
+}
+async function renderGuestExplore(refresh=false){
+  if(me)return render();
+  guestExploreActive=true;
+  if(refresh||!boot){try{await refreshBoot();}catch(e){}}
+  if(me)return render();
+  if(guestExploreRemaining(true)<=0){guestExploreExpire();return;}
+  clearTimers();syncGlobalNav();
+  const comms=((boot&&boot.communities)||[]).filter(c=>!c.archived);
+  const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
+  const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
+  if(bannerIdx>=comms.length)bannerIdx=0;
+  const c=comms[bannerIdx];
+  const cats=[...new Set(comms.map(x=>x.category).filter(Boolean))];
+  const exploreRow=(title,iconName,list,emptyText)=>`
+   <h2 class="explore-sec">${icon(iconName,19)} ${title}</h2>
+   ${list.length?`<div class="explore-row">${list.map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')}</div>`
+     :`<p class="explore-empty">${emptyText}</p>`}`;
+  const navItem=(iconName,label,on)=>`<button type="button" class="${on?'on':''}" ${on?'':`onclick="guestGoAuth('signup')"`}><span class="ic">${plainIcon(iconName,26)}</span>${label}</button>`;
+  view.innerHTML=`
+  <div class="guest-explore" style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh;padding-bottom:76px">
+   <div class="guest-explore-bar">
+     <div class="geb-main">
+       <div class="geb-text">${L('لتتمكن من الاستمرار بالتصفح','To keep browsing','Para seguir explorando')}<span class="geb-count" id="guestExploreCount"></span></div>
+       <button type="button" class="geb-btn" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora')}</button>
+     </div>
+     <div class="geb-track"><i id="guestExploreProgress"></i></div>
+   </div>
+   <h1 class="rk-home-brand" style="text-align:center;font-size:calc(17px*var(--fs,1));padding:14px 0 9px"><span class="rk-wordmark" dir="ltr"><span class="ruckus-brand-img" aria-hidden="true"></span><span class="rk-wordmark-rest" aria-hidden="true">uckus</span><span class="rk-wordmark-legacy">Saudimino</span></span></h1>
+   <div class="gc-top" style="padding-top:2px">
+     <div class="uni-search"><span class="guest-explore-search">${icon('search',20)}<input id="guestExploreSearch" type="search" value="${esc(guestExploreQuery)}" placeholder="${t('searchPh')}" aria-label="${t('searchPh')}" oninput="guestExploreFilter(this.value)"></span>${languageSwitcherHtml()}</div>
+   </div>
+   ${cats.length?`<div class="guest-cat-row"><button type="button" class="guest-cat${guestExploreCat?'':' on'}" data-cat="" onclick="guestExplorePickCat('')">${L('الكل','All','Todo')}</button>${cats.map(cat=>`<button type="button" class="guest-cat${guestExploreCat===cat?' on':''}" data-cat="${esc(cat)}" onclick="guestExplorePickCat(this.dataset.cat)">${esc(cat)}</button>`).join('')}</div>`:''}
+   ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities','Comunidades más activas'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet','Aún no hay comunidades'))}
+   ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="guestGoAuth('signup')">
+     ${bannerScene(c,{explore:true})}</div>
+   <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
+     ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
+   </div>`:''}
+   <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities','Comunidades destacadas')}</h2>
+   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(x=>x.id===f)).filter(Boolean).map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet','Aún no hay comunidades destacadas')}</p>`}</div>
+   <h2 class="sec">${icon('compass',18)} ${L('كل المجتمعات','All communities','Todas las comunidades')}</h2>
+   <div class="comm-grid" id="guestExploreGrid"></div>
+   ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}
+  </div>
+  <nav class="guest-explore-nav" aria-label="${L('التنقل','Navigation','Navegación')}">
+    ${navItem('compass',t('discover'),true)}${navItem('users',t('communities'))}${navItem('chat-round',t('chats'))}${navItem('gamepad',t('games'))}${navItem('store',t('store'))}
+  </nav>`;
+  renderGuestExploreGrid();
+  /* Opening a community needs an account; browsing Explore does not. */
+  const wrap=view.querySelector('.guest-explore');
+  if(wrap)wrap.addEventListener('click',e=>{
+    if(e.target.closest('.comm-card')){e.preventDefault();e.stopPropagation();guestGoAuth('signup');}
+  },true);
+  bindHomeBannerSwipe();
+  if(comms.length>1)bannerTimer=every(4500,()=>{if(guestExploreActive&&!me&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
+  stopGuestExploreTimer();
+  syncGuestExploreBar();
+  guestExploreTick=setInterval(syncGuestExploreBar,250);
+}
+
+
 async function bootApp(){
   resetPageShift();
   if(!profileSetupReturn&&(/\/(c)\//.test(location.pathname)||/^#(post|chat|member|community|frame|user)\//.test(location.hash||'')))profileSetupReturn=location.pathname+(location.hash||'');
@@ -11083,6 +11222,10 @@ async function bootApp(){
     if(guestComm){
       try{if(await openGuestCommunityPreview(guestComm)){hideAppUpdateVeil();return;}}catch(e){}
     }
+    /* Site link with no deep link: two minutes of guest Explore,
+       then the sign-up screen (owner request 2026-12-26). */
+    if(guestExploreRemaining()>0){await renderGuestExplore();hideAppUpdateVeil();return;}
+    renderAuth('signup');hideAppUpdateVeil();return;
   }
   render();
   hideAppUpdateVeil();
@@ -11171,7 +11314,7 @@ function pageScrollTo(y){
 }
 function render(){
   clearTimers();closeDrawer();syncGlobalNav();resetPageShift();
-  if(!me)return renderAuth();
+  if(!me)return guestExploreActive?renderGuestExplore():renderAuth();
   if(isCommunityLocked()){resetNavToCommunityHome(lockedCommunityId,commTab||'trend');return openCommunity(lockedCommunityId,commTab||'trend',true);}
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   return ({discover:renderDiscover,communities:renderCommunities,chats:renderChats,games:renderGames,store:renderStore}[tab]||renderDiscover)();
@@ -11435,6 +11578,7 @@ function openForgotPasswordSheet(prefillEmail=''){
   };
 }
 function renderAuth(initialMode){
+  stopGuestExploreTimer();guestExploreActive=false;
   let mode='login';
   turnstileWidgetId=null;turnstileToken='';
   view.innerHTML=`<div class="auth-wrap">
@@ -12273,7 +12417,7 @@ function showHomeBanner(i,manual=false,dir=0){
   const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const swap=()=>{
     if(token!==bannerSwapToken)return;
-    el.innerHTML=homeBannerInner(c);el.setAttribute('aria-label',c.name||'');el.onclick=()=>openCommunity(c.id);
+    el.innerHTML=homeBannerInner(c);el.setAttribute('aria-label',c.name||'');el.onclick=()=>{if(me)openCommunity(c.id);else guestGoAuth('signup');};
     if(dir&&!reduced){
       // New banner enters from the side the swipe came from.
       el.style.transition='none';
