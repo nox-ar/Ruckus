@@ -11274,7 +11274,7 @@ async function renderGuestExplore(refresh=false){
   const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
   const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
   const bannerComms=exploreBannerComms(comms);
-  bannerComms.forEach(x=>{const im=new Image();im.src=x.banner;});
+  bannerComms.forEach(x=>{const im=new Image();im.fetchPriority='high';im.src=x.banner;});
   if(bannerIdx>=bannerComms.length)bannerIdx=0;
   const c=bannerComms[bannerIdx];
   const cats=[...new Set(comms.map(x=>x.category).filter(Boolean))];
@@ -12639,7 +12639,16 @@ function showHomeBanner(i,manual=false,dir=0){
       el.style.transform='';el.style.opacity='1';
     }
   };
-  if(reduced)swap();
+  /* Auto-rotation waits until the next banner image is actually loaded,
+     so the current banner stays up instead of swapping to a blank. */
+  if(!manual&&!dir&&c.banner&&!reduced){
+    const pre=new Image();pre.fetchPriority='high';
+    let done=false;const go=()=>{if(done)return;done=true;
+      el.style.transition='opacity .28s ease';el.style.transform='';el.style.opacity='.25';setTimeout(swap,160);};
+    pre.onload=go;pre.onerror=go;pre.src=c.banner;
+    if(pre.complete)go();else setTimeout(go,4000);
+  }
+  else if(reduced)swap();
   else if(dir){
     el.style.transition='transform .18s ease-in,opacity .18s ease-in';
     el.style.transform=`translateX(${-dir*72}px)`;el.style.opacity='.25';
@@ -12719,7 +12728,7 @@ async function renderDiscover(){
   await refreshBoot();syncGlobalNav();recordScreen({type:'tab',tab:'discover'});
   const comms=boot.communities.filter(c=>!c.archived);
   const bannerComms=exploreBannerComms(comms);
-  bannerComms.forEach(x=>{const im=new Image();im.src=x.banner;});
+  bannerComms.forEach(x=>{const im=new Image();im.fetchPriority='high';im.src=x.banner;});
   if(bannerIdx>=bannerComms.length)bannerIdx=0;
   const c=bannerComms[bannerIdx];
   const chatsUnread=boot.unread||0;
