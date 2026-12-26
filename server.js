@@ -3038,6 +3038,34 @@ function recordBrevoError(e){
 // email; members see their own tickets and the developer reply.
 const SUPPORT_TYPE_LABELS={report:'بلاغ',technical:'مشكلة تقنية',suggestion:'اقتراح',question:'استفسار',banner:'عزز مجتمعك'};
 const supportTicketCode=t=>'SD-'+(1000+t.id);
+/* Banner requests must match the Explore banner slot exactly
+   (1600x900, 16:9) so the preview shows the real crop. Parse the
+   header dimensions for png/jpeg/gif/webp (incl. animated). */
+function imageDimensions(buf,mime){
+  try{
+    if(mime==='png'&&buf.length>24&&buf.readUInt32BE(0)===0x89504e47)
+      return {w:buf.readUInt32BE(16),h:buf.readUInt32BE(20)};
+    if(mime==='gif'&&buf.length>10)return {w:buf.readUInt16LE(6),h:buf.readUInt16LE(8)};
+    if(mime==='webp'&&buf.length>30&&buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP'){
+      const kind=buf.toString('ascii',12,16);
+      if(kind==='VP8X')return {w:1+(buf[24]|buf[25]<<8|buf[26]<<16),h:1+(buf[27]|buf[28]<<8|buf[29]<<16)};
+      if(kind==='VP8L'){const b=buf.readUInt32LE(21);return {w:1+(b&0x3fff),h:1+((b>>14)&0x3fff)};}
+      if(kind==='VP8 '&&buf.length>30)return {w:buf.readUInt16LE(26)&0x3fff,h:buf.readUInt16LE(28)&0x3fff};
+      return null;
+    }
+    if(mime==='jpeg'){
+      let i=2;
+      while(i+9<buf.length){
+        if(buf[i]!==0xff){i++;continue;}
+        const marker=buf[i+1];
+        if(marker>=0xc0&&marker<=0xcf&&marker!==0xc4&&marker!==0xc8&&marker!==0xcc)
+          return {h:buf.readUInt16BE(i+5),w:buf.readUInt16BE(i+7)};
+        const len=buf.readUInt16BE(i+2);if(len<2)break;i+=2+len;
+      }
+    }
+  }catch(e){}
+  return null;
+}
 function supportTicketView(t,forDeveloper=false){
   const u=t.userId?userById(t.userId):null;
   return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,summary:t.summary||'',details:t.details,
@@ -7958,6 +7986,12 @@ async function redisCmd(cmd){
       return send(res,400,{error:'ملف البانر غير صالح — صورة أو متحرك WebP/GIF',field:'image'});
     if(type==='banner'&&image.length>22400000)
       return send(res,400,{error:'ملف البانر أكبر من حد 16 ميغا',field:'image'});
+    if(type==='banner'){
+      const bm=image.match(/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
+      const dims=bm?imageDimensions(Buffer.from(bm[2].slice(0,200000),'base64'),bm[1]):null;
+      if(!dims||dims.w!==1600||dims.h!==900)
+        return send(res,400,{error:'مقاس البانر لازم يكون 1600×900 بالضبط'+(dims?' — ملفك '+dims.w+'×'+dims.h:''),field:'image'});
+    }
     if(type!=='banner'&&image&&!isImg(image))return send(res,400,{error:'الصورة المرفقة غير صالحة أو كبيرة جدًا',field:'image'});
     const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
     if(!supportRateOk((me?'u'+me.id:'ip'+ip)+':'+replyEmail))
