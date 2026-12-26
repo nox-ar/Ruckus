@@ -23779,6 +23779,16 @@ function supportPickBanner(){
   pickFile('image/png,image/jpeg,image/webp,image/gif',async f=>{
     if(f.size>16*1024*1024){supportState.error=L('ملف البانر أكبر من حد 16 ميغا','Banner file is over the 16 MB limit','El banner supera los 16 MB','O banner passa de 16 MB','Баннер больше 16 МБ');renderSupportPage();return;}
     try{
+      const dims=await new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();
+        im.onload=()=>{const d={w:im.naturalWidth,h:im.naturalHeight};URL.revokeObjectURL(u);res(d);};
+        im.onerror=e=>{URL.revokeObjectURL(u);rej(e);};im.src=u;});
+      if(dims.w!==1600||dims.h!==900){
+        supportState.error=L('مقاس البانر لازم يكون 1600×900 بالضبط — ملفك '+dims.w+'×'+dims.h,
+          'Banner must be exactly 1600×900 — yours is '+dims.w+'×'+dims.h,
+          'El banner debe ser exactamente 1600×900 — el tuyo es '+dims.w+'×'+dims.h,
+          'O banner deve ser exatamente 1600×900 — o seu é '+dims.w+'×'+dims.h,
+          'Баннер должен быть ровно 1600×900 — ваш '+dims.w+'×'+dims.h);
+        renderSupportPage();return;}
       if(f.type==='image/gif'||f.type==='image/webp'){
         supportState.image=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
       }else supportState.image=await fileToDataUrl(f,1600);
@@ -23853,7 +23863,7 @@ function renderSupportPage(){
         <div class="sb-bar"><span>${st.image?L('انرفع البانر','Banner uploaded','Banner subido','Banner enviado','Баннер загружен'):L('ارفع بانر مجتمعك','Upload your community banner','Sube el banner de tu comunidad','Envie o banner da sua comunidade','Загрузите баннер сообщества')}</span>
         <button type="button" onclick="supportPickBanner()">${st.image?L('تغيير','Change','Cambiar','Trocar','Заменить'):L('رفع','Upload','Subir','Enviar','Загрузить')}</button></div>
       </div>
-      <p class="support-note" style="text-align:start">${L('صورة أو متحرك، حد 16 ميغا','Image or animated, up to 16 MB','Imagen o animado, hasta 16 MB','Imagem ou animado, até 16 MB','Изображение или анимация, до 16 МБ')}</p>
+      <p class="support-note" style="text-align:start">${L('المقاس المطلوب 1600×900 بالضبط (16:9) — صورة أو متحرك، حد 16 ميغا','Required size exactly 1600×900 (16:9) — image or animated, up to 16 MB','Tamaño requerido exactamente 1600×900 (16:9) — imagen o animado, hasta 16 MB','Tamanho exigido exatamente 1600×900 (16:9) — imagem ou animado, até 16 MB','Требуемый размер ровно 1600×900 (16:9) — изображение или анимация, до 16 МБ')}</p>
       <label for="supDetails">${L('نص الطلب','Your request','Tu solicitud','Seu pedido','Ваш запрос')}</label>
       <textarea id="supDetails" maxlength="4000" data-no-i18n placeholder="${supportExample('banner','details')}">${esc(st.details)}</textarea>
       <label for="supEmail">${L('الإيميل','Email','Correo','E-mail','Почта')}</label>
