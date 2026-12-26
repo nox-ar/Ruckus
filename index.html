@@ -7104,7 +7104,7 @@ function syncAppSettingsFromMe(){
      sees test ads on a shared device. */
   if(typeof me!=='undefined'&&me){
     try{
-      if(me.isDeveloper)localStorage.setItem('ruckus-fake-ads-test',appSettings.fakeAdsTest?'1':'0');
+      if(me.isDeveloper||me.appBadge||me.appBadgePink)localStorage.setItem('ruckus-fake-ads-test',appSettings.fakeAdsTest?'1':'0');
       else localStorage.removeItem('ruckus-fake-ads-test');
     }catch(e){}
   }
@@ -9482,7 +9482,7 @@ function syncGlobalNav(){
      translated (e.g. to Spanish) can never stick after switching the
      app language back. Owner account swaps Games for Developer. */
   if(nav){
-    const dev=!!(me&&me.isDeveloper);
+    const dev=!!(me&&(me.isDeveloper||me.appBadge||me.appBadgePink));
     const items=[['discover','compass',t('discover')],['communities','users',t('communities')],
       ['chats','chat',t('chats')],
       dev?['developer','tools',L('المطور','Developer','Desarrollador')]:['games','gamepad',t('games')],
@@ -12129,7 +12129,7 @@ async function openNotifLink(link,cid,type,fromId){
   if(sup){
     /* A new report goes to the developer's report page; a reply goes
        to the member's own «بلاغاتي» list. */
-    if(type==='support-ticket'&&me&&me.isDeveloper){
+    if(type==='support-ticket'&&me&&(me.isDeveloper||me.appBadge||me.appBadgePink)){
       await openDeveloperSettings();
       const t=(devData&&devData.supportTickets||[]).find(x=>x.id===+sup[1]);
       if(t){devSupportFilter=t.status==='closed'?'resolved':t.type;devSupportOpen(t.id);}
@@ -12143,7 +12143,7 @@ async function openNotifLink(link,cid,type,fromId){
     return true;
   }
   if(cmod||type==='content-moderation'){
-    if(me&&me.isDeveloper){await openDeveloperSettings();devOpenSection('contentmod');return true;}
+    if(me&&(me.isDeveloper||me.appBadge||me.appBadgePink)){await openDeveloperSettings();devOpenSection('contentmod');return true;}
     return false;
   }
   if(link==='wallet'||type==='gift'||type==='coins'){await openWallet();return true;}
@@ -12156,7 +12156,7 @@ async function openNotifLink(link,cid,type,fromId){
     return true;
   }
   if(type==='support-reply'){await openSupportPage();return true;}
-  if(type==='support-ticket'&&me&&me.isDeveloper){
+  if(type==='support-ticket'&&me&&(me.isDeveloper||me.appBadge||me.appBadgePink)){
     await openDeveloperSettings();devOpenSection('support');return true;
   }
   if(type==='boost-frame'){await renderStore(cid||null);return true;}
@@ -16573,7 +16573,7 @@ async function openDrawer(cid,prepareOnly=false){
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openWikiSubmissions(${c.id})"><span class="menu-ic">${icon('check',20)}</span><span class="grow">${L('طلبات الويكي','Wiki submissions','Envíos wiki')}</span>${c.wikiPendingCount?`<span class="badge-n" style="position:static;background:#e5484d">${c.wikiPendingCount}</span>`:''}</button>`:''}
        ${leaderPowers(c)?`<button class="menu-item" onclick="closeDrawer();openLeaderStudio(${c.id},'dashboard','reset')"><span class="menu-ic">${rcmMark(36,true)}</span><span class="rcm-entry-name">${'RCM'}${rcmMark(18,true)}</span></button>`:''}
        ${['agent','leader','curator'].includes(c.role)?`<button class="menu-item" onclick="closeDrawer();openModerationTools(${c.id})"><span class="menu-ic">${icon('shield',20)}</span><span class="grow">${L('أدوات الإشراف','Moderation tools','Herramientas de moderación')}</span></button>`:''}
-       ${me.isDeveloper?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',20)}</span><span class="grow">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you','Solo tú')}</span></button>`:''}
+       ${(me.isDeveloper||me.appBadge||me.appBadgePink)?`<button class="menu-item drawer-dev-item" data-developer-settings onclick="closeDrawer();openDeveloperSettings(${c.id})"><span class="menu-ic" style="background:linear-gradient(135deg,#f5d90a,#ff9f1a);color:#3a2a00">${icon('tools',20)}</span><span class="grow">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</span><span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you','Solo tú')}</span></button>`:''}
        ${c.joined?`<button class="menu-item" onclick="toggleNotifyMute(${c.id})"><span class="menu-ic">${c.notifyMuted?icon('bell',20):icon('bell-off',20)}</span><span class="grow">${c.notifyMuted?L('تفعيل إشعارات المجتمع','Unmute community notifications','Activar notificaciones'):L('كتم إشعارات المجتمع','Mute community notifications','Silenciar notificaciones')}</span></button>`:''}
        ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic">${icon('door',20)}</span><span class="grow">${L('مغادرة عضوية المجتمع','Leave community','Salir de la comunidad')}</span></button>`:''}
        ${themeRowHtml()}
@@ -26559,7 +26559,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=38';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=39';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
