@@ -147,18 +147,19 @@ async function devSupportBanner(id,action,btn){
   const daysEl=document.getElementById('devBannerDays'+id);
   const communityId=commEl?Math.trunc(+commEl.value)||0:0;
   const days=daysEl?Math.trunc(+daysEl.value)||0:0;
-  if(action==='approve'&&!communityId){toast(L('اكتب ID المجتمع أولًا','Enter the community ID first','Escribe el ID de la comunidad','Digite o ID da comunidade','Введите ID сообщества'));return;}
-  if(action==='approve'&&!devBannerCommLookup(id)){toast(L('ID المجتمع غير موجود','Community ID not found','ID de comunidad no encontrado','ID da comunidade não encontrado','ID сообщества не найден'));return;}
-  if(action==='approve'&&(!days||days<1)){toast(L('حدد مدة العرض بالأيام','Set the display days'));return;}
+  if(action==='install'&&!communityId){toast(L('اكتب ID المجتمع أولًا','Enter the community ID first','Escribe el ID de la comunidad','Digite o ID da comunidade','Введите ID сообщества'));return;}
+  if(action==='install'&&!devBannerCommLookup(id)){toast(L('ID المجتمع غير موجود','Community ID not found','ID de comunidad no encontrado','ID da comunidade não encontrado','ID сообщества не найден'));return;}
+  if(action==='install'&&(!days||days<1)){toast(L('حدد مدة العرض بالأيام','Set the display days'));return;}
   if(btn)btn.disabled=true;
   try{
     const d=await post('/api/developer/support-banner',{id,action,communityId,days});
     devData=d.developer;
-    devSupportMode='boostcomm';if(action==='approve')devBoostFilter='accepted';
+    devSupportMode='boostcomm';devBoostFilter=action==='reject'?'rejected':'accepted';
     renderDeveloperSettings();devOpenSection('boostcomm');
-    toast(action==='approve'?L('اعتمد البانر وصار يعرض في استكشف ✓','Banner approved and showing on Explore ✓')
+    toast(action==='install'?L('تركّب البانر وصار يعرض في استكشف ✓','Banner installed and showing on Explore ✓','Banner instalado y visible en Explorar ✓','Banner instalado e exibido no Explorar ✓','Баннер установлен и показывается в обзоре ✓')
+      :action==='accept'?L('انقبل الطلب وانتقل للمقبولة ✓','Request accepted ✓','Solicitud aceptada ✓','Solicitação aceita ✓','Заявка принята ✓')
       :action==='stop'?L('توقف البانر فورًا ✓','Banner stopped immediately ✓')
-      :L('انرفض الطلب ✓','Request rejected ✓'));
+      :L('انرفض الطلب وانتقل للمرفوضة ✓','Request rejected ✓','Solicitud rechazada ✓','Solicitação recusada ✓','Заявка отклонена ✓'));
   }catch(e){toast(e.message||e);if(btn)btn.disabled=false;}
 }
 function devSupportHtml(d,mode){
@@ -166,7 +167,7 @@ function devSupportHtml(d,mode){
   const all=d.supportTickets||[];
   const list=mode==='boostcomm'?all.filter(t=>t.type==='banner'):all.filter(t=>t.type!=='banner');
   const cats=mode==='boostcomm'
-    ?[['sent',L('الطلبات المرسلة','Sent requests','Solicitudes enviadas','Solicitações enviadas','Отправленные заявки')],['accepted',L('الطلبات المقبولة','Accepted requests','Solicitudes aceptadas','Solicitações aceitas','Принятые заявки')]]
+    ?[['sent',L('الطلبات المرسلة','Sent requests','Solicitudes enviadas','Solicitações enviadas','Отправленные заявки')],['accepted',L('الطلبات المقبولة','Accepted requests','Solicitudes aceptadas','Solicitações aceitas','Принятые заявки')],['rejected',L('الطلبات المرفوضة','Rejected requests','Solicitudes rechazadas','Solicitações recusadas','Отклонённые заявки')]]
     :[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['resolved',L('تم حلها','Resolved','Resueltos')]];
   const open=devSupportOpenId!=null?list.find(t=>t.id===devSupportOpenId):null;
   if(open){
@@ -194,19 +195,30 @@ function devSupportHtml(d,mode){
       :t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:8px;margin-top:10px;display:block">`:''}
     </div>
     ${t.type==='banner'?`<div class="rk-dev-ticket">
-      <h3 style="margin:0 0 10px">${L('اعتماد البانر في استكشف','Approve banner on Explore','Aprobar banner en Explorar','Aprovar banner no Explorar','Одобрить баннер в обзоре')}</h3>
-      ${t.bannerDecision==='approved'&&t.bannerUntil>Date.now()?`<p class="muted" style="margin:0 0 10px">${L('معتمد ومعروض حتى','Approved and showing until','Aprobado y visible hasta','Aprovado e exibido até','Одобрен и показывается до')} ${devAccountDate(t.bannerUntil)}</p>
+      ${!['accepted','approved','stopped','expired','rejected'].includes(t.bannerDecision)?`
+      <h3 style="margin:0 0 10px">${L('قرار الطلب','Request decision','Decisión de la solicitud','Decisão da solicitação','Решение по заявке')}</h3>
+      <p class="muted" style="margin:0 0 10px">${L('الرد وحده ما يغيّر شي ولا ينهي الطلب — بعد الرد حدد قبول أو رفض','Replying alone changes nothing and does not end the request — after replying, choose accept or reject','Responder no cambia nada ni cierra la solicitud: después elige aceptar o rechazar','Responder não muda nada nem encerra a solicitação: depois escolha aceitar ou recusar','Ответ сам по себе ничего не меняет и не завершает заявку — после ответа выберите принять или отклонить')}</p>
+      <div class="rk-dev-actions">
+        <button type="button" class="go" onclick="devSupportBanner(${t.id},'accept',this)">${L('قبول','Accept','Aceptar','Aceitar','Принять')}</button>
+        <button type="button" class="end" onclick="devSupportBanner(${t.id},'reject',this)">${L('رفض','Reject','Rechazar','Recusar','Отклонить')}</button>
+      </div>`
+      :t.bannerDecision==='rejected'?`
+      <h3 style="margin:0 0 10px">${L('الطلبات المرفوضة','Rejected requests','Solicitudes rechazadas','Solicitações recusadas','Отклонённые заявки')}</h3>
+      <p class="muted" style="margin:0">${L('هذا الطلب مرفوض','This request is rejected','Esta solicitud está rechazada','Esta solicitação foi recusada','Эта заявка отклонена')}</p>`
+      :`
+      <h3 style="margin:0 0 10px">${L('تركيب البانر في استكشف','Install banner on Explore','Instalar banner en Explorar','Instalar banner no Explorar','Установка баннера в обзоре')}</h3>
+      ${t.bannerDecision==='approved'&&t.bannerUntil>Date.now()?`<p class="muted" style="margin:0 0 10px">${L('مركّب ومعروض حتى','Installed and showing until','Instalado y visible hasta','Instalado e exibido até','Установлен и показывается до')} ${devAccountDate(t.bannerUntil)}</p>
       <div class="rk-dev-actions"><button type="button" class="end" onclick="devSupportBanner(${t.id},'stop',this)">${L('إيقاف فوري','Stop now','Detener ahora','Parar agora','Остановить сейчас')}</button></div>`
-      :`${t.bannerDecision?`<p class="muted" style="margin:0 0 10px">${t.bannerDecision==='rejected'?L('مرفوض','Rejected','Rechazado','Rejeitado','Отклонён'):t.bannerDecision==='stopped'?L('موقوف','Stopped','Detenido','Parado','Остановлен'):L('انتهت مدة العرض','Display period ended','Periodo terminado','Período encerrado','Период показа завершён')}</p>`:''}
+      :`${t.bannerDecision==='stopped'||t.bannerDecision==='expired'?`<p class="muted" style="margin:0 0 10px">${t.bannerDecision==='stopped'?L('موقوف','Stopped','Detenido','Parado','Остановлен'):L('انتهت مدة العرض','Display period ended','Periodo terminado','Período encerrado','Период показа завершён')}</p>`:''}
       <label>${L('ID المجتمع صاحب البانر','Banner community ID','ID de la comunidad del banner','ID da comunidade do banner','ID сообщества баннера')}</label>
       <input id="devBannerComm${t.id}" type="number" min="1" inputmode="numeric" value="${t.bannerCommunityId||''}" placeholder="${L('اكتب ID المجتمع','Enter community ID','Escribe el ID de la comunidad','Digite o ID da comunidade','Введите ID сообщества')}" oninput="devBannerCommLookup(${t.id})" style="width:100%;margin:6px 0 4px;padding:11px;border-radius:8px">
       <div id="devBannerCommName${t.id}" style="min-height:20px;margin:0 0 8px;font-weight:800" data-no-i18n>${t.bannerCommunityId?esc(((d.allCommunities||[]).find(c=>c.id===t.bannerCommunityId)||{}).name||''):''}</div>
       <label>${L('مدة العرض (أيام)','Display days','Días de exhibición','Dias de exibição','Дней показа')}</label>
       <input id="devBannerDays${t.id}" type="number" min="1" max="365" value="${t.bannerDays||7}" style="width:100%;margin:6px 0 12px;padding:11px;border-radius:8px">
       <div class="rk-dev-actions">
-        <button type="button" class="go" onclick="devSupportBanner(${t.id},'approve',this)">${L('اعتماد','Approve','Aprobar','Aprovar','Одобрить')}</button>
-        <button type="button" class="end" onclick="devSupportBanner(${t.id},'reject',this)">${L('رفض','Reject','Rechazar','Rejeitar','Отклонить')}</button>
-      </div>`}
+        <button type="button" class="go" onclick="devSupportBanner(${t.id},'install',this)">${L('تركيب البانر','Install banner','Instalar banner','Instalar banner','Установить баннер')}</button>
+        <button type="button" class="end" onclick="devSupportBanner(${t.id},'reject',this)">${L('رفض','Reject','Rechazar','Recusar','Отклонить')}</button>
+      </div>`}`}
     </div>`:''}
     ${t.reply?`<div class="rk-reply" style="margin:0 0 12px"><b>${L('ردّك السابق','Your previous reply','Tu respuesta anterior')}${t.repliedByName?' — <span data-no-i18n>'+esc(t.repliedByName)+'</span>':''}</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}
     ${t.status==='closed'?'':`<div class="rk-dev-ticket">
@@ -214,23 +226,24 @@ function devSupportHtml(d,mode){
       <input id="devSupName${t.id}" data-dev-sup-name="${t.id}" maxlength="60" data-no-i18n placeholder="${L('اسم الموظف','Staff name','Nombre del empleado')}" value="${esc(staffName)}">
       <textarea id="devSupReply${t.id}" data-dev-sup-reply="${t.id}" rows="5" maxlength="4000" data-no-i18n placeholder="${L('اكتب الرد لصاحب البلاغ…','Write the reply to the sender…','Escribe la respuesta…')}">${esc(draft.reply||'')}</textarea>
       <div class="rk-dev-actions">
-        <button type="button" class="go" onclick="devSupportAction(${t.id},'replied',this)">${L('رد وإرسال','Reply & send','Responder y enviar')}</button>
-        <button type="button" class="wait" onclick="devSupportAction(${t.id},'reviewing',this)">${L('قيد المراجعة','Under review','En revisión')}</button>
-        <button type="button" class="end" onclick="devSupportAction(${t.id},'closed',this)">${L('إنهاء','Close','Cerrar')}</button>
+        <button type="button" class="go" onclick="devSupportAction(${t.id},'replied',this)">${t.type==='banner'?L('رد','Reply','Responder','Responder','Ответить'):L('رد وإرسال','Reply & send','Responder y enviar')}</button>
+        ${t.type==='banner'?'':`<button type="button" class="wait" onclick="devSupportAction(${t.id},'reviewing',this)">${L('قيد المراجعة','Under review','En revisión')}</button>
+        <button type="button" class="end" onclick="devSupportAction(${t.id},'closed',this)">${L('إنهاء','Close','Cerrar')}</button>`}
       </div>
     </div>`}`;
   }
-  const isAccepted=t=>t.type==='banner'&&t.bannerDecision==='approved'&&t.bannerUntil>Date.now();
+  const isAccepted=t=>t.type==='banner'&&['accepted','approved','stopped','expired'].includes(t.bannerDecision);
+  const isRejected=t=>t.type==='banner'&&t.bannerDecision==='rejected';
   const f=mode==='boostcomm'?(cats.some(c=>c[0]===devBoostFilter)?devBoostFilter:'sent'):(cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report');
-  const shown=mode==='boostcomm'?(f==='accepted'?list.filter(isAccepted):list.filter(t=>!isAccepted(t)))
+  const shown=mode==='boostcomm'?(f==='accepted'?list.filter(isAccepted):f==='rejected'?list.filter(isRejected):list.filter(t=>!isAccepted(t)&&!isRejected(t)))
     :f==='resolved'?list.filter(t=>t.status==='closed'):list.filter(t=>t.type===f&&t.status!=='closed');
-  const countFor=id=>mode==='boostcomm'?(id==='accepted'?list.filter(isAccepted).length:list.filter(t=>!isAccepted(t)).length)
+  const countFor=id=>mode==='boostcomm'?(id==='accepted'?list.filter(isAccepted).length:id==='rejected'?list.filter(isRejected).length:list.filter(t=>!isAccepted(t)&&!isRejected(t)).length)
     :id==='resolved'?list.filter(t=>t.status==='closed').length:list.filter(t=>t.type===id&&t.status!=='closed').length;
   const grid=(mode==='boostcomm'?`<h3 style="margin:0 0 10px">${L('البانر','Banner','Banner','Banner','Баннер')}</h3>`:'')
     +`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${id==='resolved'?'resolved':''} ${f===id?'on':''}" onclick="devSupportSetFilter('${id}','${mode}')"><span>${label}</span><span class="n">${countFor(id)}</span></button>`).join('')}</div>`;
   const head=`<div class="rk-dev-list-h">${cats.find(c=>c[0]===f)[1]}</div>`;
   if(!shown.length)return grid+head+`<div class="rk-reports-empty">${mode==='boostcomm'?L('ما فيه طلبات هنا','No requests here','No hay solicitudes aquí','Nenhuma solicitação aqui','Заявок здесь нет'):L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
-  return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id},'${mode}')"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}${f==='accepted'?' • '+L('حتى','until','hasta','até','до')+' '+devAccountDate(t.bannerUntil):''}</span></button>`).join('')
+  return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id},'${mode}')"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}${f==='accepted'?(t.bannerDecision==='approved'&&t.bannerUntil>Date.now()?' • '+L('حتى','until','hasta','até','до')+' '+devAccountDate(t.bannerUntil):' • '+L('بانتظار التركيب','Awaiting install','Pendiente de instalar','Aguardando instalação','Ожидает установки')):''}</span></button>`).join('')
     +`<div class="rk-dev-hint">${L('اضغط على البلاغ لفتح صفحته الكاملة','Tap a report to open its full page','Toca un reporte para abrirlo')}</div>`;
 }
 const devSupportBusy=new Set();
@@ -460,7 +473,7 @@ function renderDeveloperSettings(){
       security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification'],
       trials:['sparkles',L('التجارب','Trials','Pruebas'),'تجربة الإعلانات الوهمية مساعد البداية بداية العضو الجديد شاشات التحديث أنميشن الترقية أنميشن اللفل حفلة الذروة التحذير والضربة تصليح الستريك نافذة التثبيت fake ads install prompt assistant new member update screens promotion level peak warning streak']};
      const count=id=>id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
-       :id==='boostcomm'?(d.supportTickets||[]).filter(t=>t.type==='banner'&&!(t.bannerDecision==='approved'&&t.bannerUntil>Date.now())).length
+       :id==='boostcomm'?(d.supportTickets||[]).filter(t=>t.type==='banner'&&!['accepted','approved','stopped','expired','rejected'].includes(t.bannerDecision)).length
        :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
        :id==='listing'?(d.listingRequests||[]).filter(r=>r.listing==='pending').length
        :id==='teamar'?(d.teamApplications||[]).filter(a=>!a.repliedAt).length
