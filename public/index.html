@@ -11872,7 +11872,7 @@ async function openSearch(scopeCid=null){
   syncGlobalNav();
   let gtab=(window.__gsearchTab==='users')?'users':'communities',gdata=null,registered=null;
   const commRow=c=>`<button class="gsearch-row" onclick="openCommunity(${c.id})">
-    ${c.cardBanner||c.cover?`<img class="gsearch-cover" src="${c.cardBanner||c.cover}" alt="">`:`<span class="gsearch-cover" style="display:flex;align-items:center;justify-content:center;${c.official?`background:linear-gradient(165deg,${commThemeColor(c)},${commThemeDark(c)})`:''}">${commIcon(c,52)}</span>`}
+    ${c.cover||c.cardBanner?`<img class="gsearch-cover" src="${c.cover||c.cardBanner}" alt="">`:`<span class="gsearch-cover" style="display:flex;align-items:center;justify-content:center;${c.official?`background:linear-gradient(165deg,${commThemeColor(c)},${commThemeDark(c)})`:''}">${commIcon(c,52)}</span>`}
     <span class="grow"><b style="font-size:16px">${esc(c.name)}</b><br>
     <span class="gsearch-id">Ruckus ID: ${esc(c.slug||'')}</span><br>
     <span class="muted" style="color:#b9b3e6">${c.members} ${L('عضو','members','miembros')}${c.language?' | '+esc(c.language):''}</span><br>
@@ -12555,7 +12555,7 @@ function commCoverBg(c){
 }
 function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
-  const cardImg=c.cardBanner||c.cover;
+  const cardImg=c.cover||c.cardBanner;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(c.name)}">
     <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg?`background-image:url(${cardImg});background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c,{noChip:true}):''}</div>
     <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
@@ -16409,7 +16409,7 @@ async function openCommunityInfo(id,transition=null){
   curComm=c;syncGlobalNav();
   const bars=Array.from({length:7},(_,i)=>`<i style="display:inline-block;width:17px;height:15px;margin-inline-start:2px;border:1px solid #ffffff88;background:${i<c.activity?['#19d3a5','#3ecf8e','#8bd450','#d8c93a','#e8a33d','#e87a3d','#e5484d'][i]:'transparent'}"></i>`).join('');
   const applyInfoView=()=>{view.innerHTML=`
-  <div class="comm-info-page ${!c.infoBanner&&!c.cover&&c.saudi?'sadu':''}" style="min-height:100vh;${c.infoBanner||c.cover?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.infoBanner||c.cover});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${commThemeColor(c)},${commThemeDark(c)} 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
+  <div class="comm-info-page ${!c.cover&&!c.infoBanner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.cover||c.infoBanner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.cover||c.infoBanner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${commThemeColor(c)},${commThemeDark(c)} 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
@@ -16597,7 +16597,7 @@ async function openDrawer(cid,prepareOnly=false){
      <div style="width:26px;height:1.5px;background:#ffffff44"></div>
      ${(()=>{const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(x=>x.joined&&!x.archived)).slice();if(c.joined&&!mine.some(x=>x.id===c.id))mine.push(c);return mine.map(x=>`<button type="button" class="ric ${x.saudi?'sadu':''} ${x.id===c.id?'current':''}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-current="${x.id===c.id?'true':'false'}" style="${x.saudi||x.official||x.logo?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id},null,false,'slide')">${x.saudi&&!x.logo?saudiIcon(42):x.official||x.logo?commIcon(x,42):commIconInner(x,42)}</button>`).join('');})()}
    </div>
-   <div class="drawer-main ${c.saudi&&!c.sideBanner&&!c.themeSecondaryBg?'sadu':''}" style="${c.sideBanner||c.themeSecondaryBg?`background-image:linear-gradient(180deg,#120d2e59,#120d2eb3),url(${c.sideBanner||c.themeSecondaryBg});background-size:cover;background-position:center`:c.saudi?'':c.official?`background:linear-gradient(180deg,${commThemeColor(c)},${commThemeDark(c)})`:`background:linear-gradient(180deg,${esc(c.color)},${esc(c.themeGradient||'#120d2e')})`}">
+   <div class="drawer-main ${c.saudi&&!c.themeSecondaryBg&&!c.sideBanner?'sadu':''}" style="${c.themeSecondaryBg||c.sideBanner?`background-image:linear-gradient(180deg,#120d2e59,#120d2eb3),url(${c.themeSecondaryBg||c.sideBanner});background-size:cover;background-position:center`:c.saudi?'':c.official?`background:linear-gradient(180deg,${commThemeColor(c)},${commThemeDark(c)})`:`background:linear-gradient(180deg,${esc(c.color)},${esc(c.themeGradient||'#120d2e')})`}">
      <div class="row" style="align-items:center;min-height:34px;margin-bottom:8px"><span class="muted" style="letter-spacing:2px;color:#ffffffaa;flex:none">READ&nbsp; WRITE&nbsp; CHAT</span><h2 title="${esc(c.name)}" style="font-size:calc(20px*var(--fs,1));line-height:1.2;margin:0;margin-inline-start:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(c.name)}</h2><span class="grow"></span>
      <button class="icon-btn search-plain-btn" title="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" aria-label="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" style="color:#fff" onclick="closeDrawer();openSearch(${c.id})"><svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button></div>
      <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,104,'margin:0 auto')}
@@ -26153,7 +26153,7 @@ async function openLeaderboards(cid){
     ${rows.length<=3?'<p class="muted" style="text-align:center;padding:14px">الترتيب يكبر مع نشاط الأعضاء</p>':''}</div>`;
   }
   view.innerHTML=`
-  <div data-lb-cid="${cid}" style="${comm.community.leaderboardBg?`background-image:linear-gradient(180deg,#120d2e66,#120d2ecc 420px),url(${comm.community.leaderboardBg});background-size:cover;background-position:top center`:`background:linear-gradient(180deg,${cur[3]},#2e2350 340px)`};min-height:100vh;padding-bottom:70px">
+  <div data-lb-cid="${cid}" style="${(comm.community.themePrimaryBg||comm.community.leaderboardBg)?`background-image:linear-gradient(180deg,#120d2e66,#120d2ecc 420px),url(${comm.community.themePrimaryBg||comm.community.leaderboardBg});background-size:cover;background-position:top center`:`background:linear-gradient(180deg,${cur[3]},#2e2350 340px)`};min-height:100vh;padding-bottom:70px">
    <div class="row" style="padding:calc(12px + var(--sat)) 12px 12px"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">Leaderboards</h2><span style="width:30px"></span></div>
    <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
