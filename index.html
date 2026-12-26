@@ -23857,9 +23857,9 @@ function renderSupportPage(){
     <div class="rk-new-row"><button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button><button type="button" class="rk-new-btn rk-boost-btn" onclick="supportNewBanner()">${L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')}</button></div>`;
   }else{
     body=`<div class="support-card">
-      <label>${L('وش عندك؟','What do you have?','¿Qué tienes?')}</label>
+      ${st.type==='banner'?'':`<label>${L('وش عندك؟','What do you have?','¿Qué tienes?')}</label>
       <div class="support-types">${SUPPORT_TYPES.filter(x=>x[0]!=='banner').map(([id,ar,en,es,pt,ru])=>
-        `<button type="button" class="support-type ${st.type===id?'on':''}" data-t="${id}" onclick="supportSetType('${id}')">${L(ar,en,es,pt,ru)}</button>`).join('')}</div>
+        `<button type="button" class="support-type ${st.type===id?'on':''}" data-t="${id}" onclick="supportSetType('${id}')">${L(ar,en,es,pt,ru)}</button>`).join('')}</div>`}
       ${st.type==='banner'?`
       <label>${L('ملف البانر','Banner file','Archivo del banner','Arquivo do banner','Файл баннера')}</label>
       <div class="support-banner-box">
