@@ -70,14 +70,14 @@ async function devListingReview(cid,action){
       :L('انرفض الإدراج ووصل السبب لقادة المجتمع','Listing rejected and the reason reached the leaders'));
   }catch(e){toast(e.message);}
 }
-let devSupportFilter='report';let devSupportOpenId=null;const devSupportDrafts={};
+let devSupportFilter='report';let devBoostFilter='sent';let devSupportOpenId=null;let devSupportMode='support';const devSupportDrafts={};
 function devSupportSyncDrafts(){
   document.querySelectorAll('[data-dev-sup-name]').forEach(el=>{devSupportDrafts[el.dataset.devSupName]={...(devSupportDrafts[el.dataset.devSupName]||{}),staffName:el.value};});
   document.querySelectorAll('[data-dev-sup-reply]').forEach(el=>{devSupportDrafts[el.dataset.devSupReply]={...(devSupportDrafts[el.dataset.devSupReply]||{}),reply:el.value};});
 }
-function devSupportSetFilter(f){devSupportSyncDrafts();devSupportFilter=f;devSupportOpenId=null;renderDeveloperSettings();devOpenSection('support');}
-function devSupportOpen(id){devSupportSyncDrafts();devSupportOpenId=id;renderDeveloperSettings();devOpenSection('support');window.scrollTo(0,0);}
-function devSupportBack(){devSupportSyncDrafts();devSupportOpenId=null;renderDeveloperSettings();devOpenSection('support');}
+function devSupportSetFilter(f,mode){devSupportSyncDrafts();devSupportMode=mode||'support';if(devSupportMode==='boostcomm')devBoostFilter=f;else devSupportFilter=f;devSupportOpenId=null;renderDeveloperSettings();devOpenSection(devSupportMode);}
+function devSupportOpen(id,mode){devSupportSyncDrafts();devSupportMode=mode||'support';devSupportOpenId=id;renderDeveloperSettings();devOpenSection(devSupportMode);window.scrollTo(0,0);}
+function devSupportBack(){devSupportSyncDrafts();devSupportOpenId=null;renderDeveloperSettings();devOpenSection(devSupportMode);}
 const DEV_SUPPORT_TEMPLATES={
   report:{title:['تم اتخاذ الإجراء','Action taken','Acción tomada'],text:'شكرًا لبلاغك وحرصك على سلامة المجتمع. راجعنا الموضوع بدقة واتخذنا الإجراء المناسب، ونقدّر مساعدتك لنا في الحفاظ على بيئة آمنة للجميع.\nفريق Ruckus AR'},
   technical:{title:['تم الإصلاح','Fixed','Solucionado'],text:'شكرًا لتنبيهك عن المشكلة. فحصناها وأصلحناها، جرّب الآن وإذا استمرت معك أرسل لنا التفاصيل مرة ثانية.\nفريق Ruckus AR'},
@@ -154,21 +154,25 @@ async function devSupportBanner(id,action,btn){
   try{
     const d=await post('/api/developer/support-banner',{id,action,communityId,days});
     devData=d.developer;
-    if(action==='approve')devSupportFilter='bannerAccepted';
-    renderDeveloperSettings();devOpenSection('support');
+    devSupportMode='boostcomm';if(action==='approve')devBoostFilter='accepted';
+    renderDeveloperSettings();devOpenSection('boostcomm');
     toast(action==='approve'?L('اعتمد البانر وصار يعرض في استكشف ✓','Banner approved and showing on Explore ✓')
       :action==='stop'?L('توقف البانر فورًا ✓','Banner stopped immediately ✓')
       :L('انرفض الطلب ✓','Request rejected ✓'));
   }catch(e){toast(e.message||e);if(btn)btn.disabled=false;}
 }
-function devSupportHtml(d){
-  const list=d.supportTickets||[];
-  const cats=[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['banner',L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')],['bannerAccepted',L('الطلبات المقبولة','Accepted requests','Solicitudes aceptadas','Solicitações aceitas','Принятые заявки')],['resolved',L('تم حلها','Resolved','Resueltos')]];
+function devSupportHtml(d,mode){
+  mode=mode||'support';
+  const all=d.supportTickets||[];
+  const list=mode==='boostcomm'?all.filter(t=>t.type==='banner'):all.filter(t=>t.type!=='banner');
+  const cats=mode==='boostcomm'
+    ?[['sent',L('الطلبات المرسلة','Sent requests','Solicitudes enviadas','Solicitações enviadas','Отправленные заявки')],['accepted',L('الطلبات المقبولة','Accepted requests','Solicitudes aceptadas','Solicitações aceitas','Принятые заявки')]]
+    :[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['resolved',L('تم حلها','Resolved','Resueltos')]];
   const open=devSupportOpenId!=null?list.find(t=>t.id===devSupportOpenId):null;
   if(open){
     const t=open;const draft=devSupportDrafts[t.id]||{};
     const staffName=draft.staffName!==undefined?draft.staffName:(t.repliedByName||(me&&me.name)||'');
-    return `<button type="button" class="rk-dev-back" onclick="devSupportBack()">‹ ${L('رجوع للبلاغات','Back to reports','Volver')}</button>
+    return `<button type="button" class="rk-dev-back" onclick="devSupportBack()">‹ ${mode==='boostcomm'?L('رجوع للطلبات','Back to requests','Volver a solicitudes','Voltar às solicitações','Назад к заявкам'):L('رجوع للبلاغات','Back to reports','Volver')}</button>
     <div class="rk-dev-ticket">
       <div class="rk-ticket-top"><span class="support-status ${esc(t.status)}"><i></i>${supportStatusLabel(t.status)}</span>
         <span class="rk-ticket-title" style="margin:0" data-no-i18n>${esc(t.title)}</span></div>
@@ -214,13 +218,17 @@ function devSupportHtml(d){
       </div>
     </div>`}`;
   }
-  const f=cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report';
   const isAccepted=t=>t.type==='banner'&&t.bannerDecision==='approved'&&t.bannerUntil>Date.now();
-  const shown=f==='resolved'?list.filter(t=>t.status==='closed'&&!isAccepted(t)):f==='bannerAccepted'?list.filter(isAccepted):list.filter(t=>t.type===f&&t.status!=='closed'&&!isAccepted(t));
-  const grid=`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${id==='resolved'?'resolved':''} ${f===id?'on':''}" onclick="devSupportSetFilter('${id}')"><span>${label}</span><span class="n">${id==='resolved'?list.filter(t=>t.status==='closed'&&!isAccepted(t)).length:id==='bannerAccepted'?list.filter(isAccepted).length:list.filter(t=>t.type===id&&t.status!=='closed'&&!isAccepted(t)).length}</span></button>`).join('')}</div>`;
+  const f=mode==='boostcomm'?(cats.some(c=>c[0]===devBoostFilter)?devBoostFilter:'sent'):(cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report');
+  const shown=mode==='boostcomm'?(f==='accepted'?list.filter(isAccepted):list.filter(t=>!isAccepted(t)))
+    :f==='resolved'?list.filter(t=>t.status==='closed'):list.filter(t=>t.type===f&&t.status!=='closed');
+  const countFor=id=>mode==='boostcomm'?(id==='accepted'?list.filter(isAccepted).length:list.filter(t=>!isAccepted(t)).length)
+    :id==='resolved'?list.filter(t=>t.status==='closed').length:list.filter(t=>t.type===id&&t.status!=='closed').length;
+  const grid=(mode==='boostcomm'?`<h3 style="margin:0 0 10px">${L('البانر','Banner','Banner','Banner','Баннер')}</h3>`:'')
+    +`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${id==='resolved'?'resolved':''} ${f===id?'on':''}" onclick="devSupportSetFilter('${id}','${mode}')"><span>${label}</span><span class="n">${countFor(id)}</span></button>`).join('')}</div>`;
   const head=`<div class="rk-dev-list-h">${cats.find(c=>c[0]===f)[1]}</div>`;
-  if(!shown.length)return grid+head+`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
-  return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id})"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}${f==='bannerAccepted'?' • '+L('حتى','until','hasta','até','до')+' '+devAccountDate(t.bannerUntil):''}</span></button>`).join('')
+  if(!shown.length)return grid+head+`<div class="rk-reports-empty">${mode==='boostcomm'?L('ما فيه طلبات هنا','No requests here','No hay solicitudes aquí','Nenhuma solicitação aqui','Заявок здесь нет'):L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
+  return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id},'${mode}')"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}${f==='accepted'?' • '+L('حتى','until','hasta','até','до')+' '+devAccountDate(t.bannerUntil):''}</span></button>`).join('')
     +`<div class="rk-dev-hint">${L('اضغط على البلاغ لفتح صفحته الكاملة','Tap a report to open its full page','Toca un reporte para abrirlo')}</div>`;
 }
 const devSupportBusy=new Set();
@@ -256,7 +264,7 @@ async function devSupportAction(id,status,btn){
       const i=devData.supportTickets.findIndex(t=>t.id===id);
       if(i>=0)devData.supportTickets[i]={...devData.supportTickets[i],...d.ticket};
     }
-    renderDeveloperSettings();devOpenSection('support');
+    renderDeveloperSettings();devOpenSection(devSupportMode);
     toast(status==='closed'
       ?L('انحل البلاغ وراح لخانة «تم حلها» ✓','Report resolved and moved to Resolved ✓')
       :status==='replied'
@@ -439,7 +447,7 @@ function renderDeveloperSettings(){
       listing:['flag',L('المنتديات المرسلة للإدراج','Listing requests')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],stats:['chart',L('إحصائيات الموقع','Site statistics')],linkvisits:['eye',L('زيارات الرابط','Link visits','Visitas al enlace'),'زيارات الرابط زوار الموقع رابط البايو visits link visitors'],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات التجريبية','Test bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة المؤقتة','Temporary maintenance')],
-      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('التواصل والبلاغات','Contact & reports')],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('فحص المحتوى','Content moderation')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
+      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('التواصل والبلاغات','Contact & reports')],boostcomm:['sparkles',L('تعزيز المجتمعات','Boost communities','Potenciar comunidades','Impulsionar comunidades','Продвижение сообществ'),'تعزيز المجتمعات بانر عزز مجتمعك طلبات البانر boost banner'],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('فحص المحتوى','Content moderation')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة دفع Gumroad','Gumroad payment test')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],identity:['sparkles',L('هوية التطبيق Ruckus','App identity: Ruckus','Identidad Ruckus')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')],
@@ -449,7 +457,8 @@ function renderDeveloperSettings(){
       gifts:['gift',L('الإهداءات والزيادة','Gifts & top-ups','Regalos y recargas'),'إهداء القروش إهداء بوستات للمجتمع زيادة قروشي زيادة شعبية gift coins boosts popularity'],
       security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification'],
       trials:['sparkles',L('التجارب','Trials','Pruebas'),'تجربة الإعلانات الوهمية مساعد البداية بداية العضو الجديد شاشات التحديث أنميشن الترقية أنميشن اللفل حفلة الذروة التحذير والضربة تصليح الستريك نافذة التثبيت fake ads install prompt assistant new member update screens promotion level peak warning streak']};
-     const count=id=>id==='support'?(d.supportTickets||[]).filter(t=>t.status!=='closed').length
+     const count=id=>id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
+       :id==='boostcomm'?(d.supportTickets||[]).filter(t=>t.type==='banner'&&!(t.bannerDecision==='approved'&&t.bannerUntil>Date.now())).length
        :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
        :id==='listing'?(d.listingRequests||[]).filter(r=>r.listing==='pending').length
        :id==='teamar'?(d.teamApplications||[]).filter(a=>!a.repliedAt).length
@@ -462,7 +471,7 @@ function renderDeveloperSettings(){
      const danger=new Set(['gifts','gumroadtest','maintenance','announce','officialemail']);
      const row=(id,gi)=>`<button type="button" class="dev-row" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${['gifts','security','trials'].includes(id)?`devOpenMerged('${id}')`:`devOpenSection('${id}')`}"><span class="dev-row-ic dev-row-ic-${gi}">${icon(tiles[id][0],20)}</span><span class="dev-row-label">${tiles[id][1]}</span>${danger.has(id)?'<span class="dev-danger" aria-label="⚠️">⚠️</span>':''}${badge(id)}</button>`;
      const groups=[
-       [L('يحتاج متابعة','Needs follow-up','Necesita seguimiento'),['support','contentmod','listing','teamar','betafeedback']],
+       [L('يحتاج متابعة','Needs follow-up','Necesita seguimiento'),['support','boostcomm','contentmod','listing','teamar','betafeedback']],
        [L('الأعضاء والرتب','Members & ranks','Miembros y rangos'),['accounts','rankgrants','roles','checkin','bots','hidecomm']],
        [L('الاقتصاد والمتجر','Economy & store','Economía y tienda'),['store','wheel','gifts','gumroadtest']],
        [L('الموقع والأمان','Site & security','Sitio y seguridad'),['linkvisits','stats','pagespeed','announce','maintenance','security','emailtest','officialemail']],
@@ -791,6 +800,15 @@ function renderDeveloperSettings(){
      </div>
    </div>
 
+
+   <div class="dev-card rk-dev-support" data-dev-section="boostcomm">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('تعزيز المجتمعات','Boost communities','Potenciar comunidades','Impulsionar comunidades','Продвижение сообществ')}</h2>
+       <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador','Configurações do desenvolvedor','Настройки разработчика')}</div></div></div>
+     <div class="rk-dev-support-body">
+     ${devSupportHtml(d,'boostcomm')}
+     </div>
+   </div>
 
    <div class="dev-card rk-dev-support" data-dev-section="officialemail">
      <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
