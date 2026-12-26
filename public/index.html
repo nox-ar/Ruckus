@@ -10873,7 +10873,7 @@ async function openGuestChatPreview(cid,roomId,opts={}){
   clearTimers();syncGlobalNav();
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml(r.background,c)}
   <div class="chat-head-wrap"><div class="chat-head">
-    <button class="chat-head-btn" onclick="${opts.browsing?`openCommunity(${cid},'chats')`:`guestGoAuth('login')`}" aria-label="${L('رجوع','Back','Volver')}">${icon('back',26)}</button>
+    <button class="chat-head-btn" onclick="${opts.backTab?`guestSetTab('${opts.backTab}')`:opts.browsing?`openCommunity(${cid},'chats')`:`guestGoAuth('login')`}" aria-label="${L('رجوع','Back','Volver')}">${icon('back',26)}</button>
     <div class="chat-head-main"><div class="chat-head-title" dir="auto">${esc(r.name)}</div>
 </div>
     <span class="guest-preview-chip">${icon('eye',14)} ${L('معاينة ضيف','Guest preview','Vista de invitado')}</span>
@@ -11040,7 +11040,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
    or any other tab asks for an account. Deep-link guest previews
    (chat/community/frame) keep their own shorter timers and never
    start this clock. */
-let guestExploreActive=false,guestExploreTick=null,guestExploreQuery='',guestExploreCat='';
+let guestExploreActive=false,guestExploreTick=null,guestExploreQuery='',guestExploreCat='',guestTab='discover';
 const GUEST_EXPLORE_MS=120000;
 function guestExploreRemaining(create=false){
   /* Per browsing session, not per device/day: opening the site link
@@ -11071,6 +11071,12 @@ function guestExploreFreshEntry(){
   }catch(e){}
 }
 function stopGuestExploreTimer(){if(guestExploreTick){clearInterval(guestExploreTick);guestExploreTick=null;}}
+window.addEventListener('pageshow',e=>{
+  if(!e.persisted||me||location.hash||/^\/c\//.test(location.pathname))return;
+  try{sessionStorage.removeItem('ruckusGuestExploreAt');}catch(_){}
+  guestExploreActive=true;
+  renderGuestExplore().catch(()=>{});
+});
 function guestExploreExpire(){
   stopGuestExploreTimer();guestExploreActive=false;
   if(!me)renderAuth('signup');
@@ -11109,6 +11115,73 @@ function renderGuestExploreGrid(){
   el.innerHTML=list.length?list.map(c=>commCardHtml(c)).join('')
     :`<p class="explore-empty" style="grid-column:1/-1">${L('لا نتائج — جرّب كلمة ثانية','No results — try another word','Sin resultados: prueba otra palabra')}</p>`;
 }
+
+/* Guest wandering (owner 2026-12-26): every bottom-nav tab opens in
+   preview — communities, public chats, games and store are browsable
+   read-only; only joining/interacting/buying asks for an account. */
+function guestSetTab(t){
+  guestTab=['discover','communities','chats','games','store'].includes(t)?t:'discover';
+  previewCommunityId=null;curComm=null;
+  window.scrollTo(0,0);
+  renderGuestExplore();
+}
+function guestPreviewPrompt(){
+  if(me)return;
+  openSheet(`<div role="alertdialog" aria-modal="true"><div class="preview-lock-ic">${icon('eye',34)}</div><div class="preview-lock-title">${L('أنت بوضع المعاينة','You are in preview mode','Estás en modo vista previa')}</div><p class="preview-lock-text">${L('تقدر تتجول وتشوف كل شي، بس الانضمام والتفاعل يحتاج حساب','You can browse everything, but joining and interacting need an account','Puedes explorar todo, pero unirte e interactuar requiere una cuenta')}</p><button type="button" class="preview-lock-join" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora')}</button><button type="button" class="preview-lock-keep" onclick="closeSheet()">${L('كمّل المعاينة','Keep previewing','Seguir explorando')}</button></div>`);
+}
+function guestMembersSheet(cid){
+  const members=(commData&&commData.community&&commData.community.id===cid)?(commData.members||[]):[];
+  openSheet(`<div class="online-sheet"><h3>${icon('users',20)} ${L('الأعضاء','Members')} (${members.length})</h3>
+   ${members.map(m=>`<div class="mrow">${avatar(m,44,'',{frame:true})}<span class="grow">${nameHtml(m,m.level)}</span></div>`).join('')||`<p class="muted">${L('لا أعضاء بعد','No members yet','Aún no hay miembros')}</p>`}
+   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('رجوع','Back','Volver')}</button></div>`,'online-now-sheet',false);
+}
+async function guestTabBodyHtml(comms){
+  if(guestTab==='communities'){
+    return `<h2 class="sec">${icon('users',18)} ${L('كل المجتمعات','All communities','Todas las comunidades')}</h2>
+    <div class="comm-grid" id="guestExploreGrid"></div>`;
+  }
+  if(guestTab==='chats'){
+    const details=await Promise.all(comms.map(c=>api('/api/communities/'+c.id).catch(()=>null)));
+    const cards=[];
+    details.forEach((d,i)=>{if(!d)return;const c=d.community||comms[i];
+      (d.rooms||[]).filter(r=>!r.archived).forEach(r=>cards.push(
+        `<div class="room-card" onclick="openGuestChatPreview(${c.id},${r.id},{browsing:true,backTab:'chats'})">
+          <div class="room-cover" style="${r.cover||r.banner?`background-image:linear-gradient(180deg,#00000033,transparent 45%,#00000066),url(${esc(r.cover||r.banner)});background-size:cover;background-position:center`:`background:linear-gradient(150deg,#7c3aed,#241a52)`}"></div>
+          <div style="padding:8px 10px"><b dir="auto" style="font-size:calc(12.5px*var(--fs,1));display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</b>
+          <div class="room-card-meta"><span dir="auto">${esc(c.name)}</span>
+          <span class="rc-members">${icon('users',13)} ${r.participantsCount||0}</span></div></div>
+          <button type="button" class="room-join-chat" onclick="event.stopPropagation();openGuestChatPreview(${c.id},${r.id},{browsing:true,backTab:'chats'})">${icon('eye',15)} ${L('معاينة الدردشة','Preview chat','Ver chat')}</button>
+        </div>`));});
+    return `<h2 class="sec">${icon('chat',18)} ${L('غرف الدردشة العامة','Public chatrooms','Salas públicas')}</h2>
+    ${cards.length?`<div class="grid2">${cards.join('')}</div>`:`<div class="card muted">${L('لا دردشات عامة بعد','No public chats yet','Aún no hay chats públicos')}</div>`}`;
+  }
+  if(guestTab==='games'){
+    const games=[['xo','إكس أو','Tic-tac-toe','Tres en raya'],['memory','الذاكرة','Memory','Memoria'],
+      ['dice','النرد','Dice','Dados'],['connect','أربع في صف','Connect Four','Cuatro en línea'],
+      ['checkers','الداما','Checkers','Damas'],['crazy','ثمانية مجنونة','Crazy Eights','Ocho loco'],
+      ['rps','حجر ورقة مقص','Rock Paper Scissors','Piedra, papel o tijera'],['chess','شطرنج','Chess','Ajedrez']];
+    return `<h2 class="sec">${icon('gamepad',18)} ${L('الألعاب','Games','Juegos')}</h2>
+    <p class="muted" style="padding:0 12px;line-height:1.8">${L('شوف الألعاب كلها — اللعب مع الأعضاء بعد التسجيل','Browse every game — play with members after registering','Explora los juegos: juega con miembros tras registrarte')}</p>
+    <div class="game-grid" style="margin-top:10px">${games.map(g=>`
+      <div class="game-card" style="padding:0;overflow:hidden;cursor:pointer" onclick="guestPreviewPrompt()">
+      <img loading="lazy" decoding="async" src="/game-${g[0]}.jpg?v=3" style="width:100%;height:110px;object-fit:cover;display:block" alt="">
+      <div style="padding:10px"><b>${L(g[1],g[2],g[3])}</b><div class="muted">${L('معاينة','Preview','Vista previa')}</div></div></div>`).join('')}</div>`;
+  }
+  if(guestTab==='store'){
+    await ensureCatalog('store');
+    const items=((boot&&boot.store)||[]).filter(i=>!i.hidden&&i.name!=null);
+    return `<h2 class="sec">${icon('store',18)} ${L('المتجر','Store','Tienda')}</h2>
+    <p class="muted" style="padding:0 12px;line-height:1.8">${L('تفرج على الإطارات والفقاعات — الشراء بعد التسجيل','Browse frames and bubbles — buying unlocks after registering','Explora marcos y burbujas: compra tras registrarte')}</p>
+    <div class="store-grid2" style="margin-top:10px">${items.slice(0,60).map(i=>`
+      <div class="store-card" style="cursor:pointer" onclick="guestPreviewPrompt()">
+      <div class="store-preview">${i.img?`<img src="${esc(i.img)}" alt="" style="width:78px;height:78px;object-fit:contain">`:`<span style="font-size:34px;font-weight:900">R</span>`}</div>
+      <div class="store-card-body"><div class="store-card-name" dir="auto">${esc(lang==='ar'?i.name:(i.nameEn||i.name))}</div>
+      <div class="store-price-row"><span class="store-free">${i.price!=null?i.price+' ':''}${L('ريال','coins','monedas')}</span></div></div></div>`).join('')
+      ||`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.')}</div>`}</div>`;
+  }
+  return null;
+}
+
 async function renderGuestExplore(refresh=false){
   if(me)return render();
   guestExploreActive=true;
@@ -11126,7 +11199,9 @@ async function renderGuestExplore(refresh=false){
    <h2 class="explore-sec">${icon(iconName,19)} ${title}</h2>
    ${list.length?`<div class="explore-row">${list.map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')}</div>`
      :`<p class="explore-empty">${emptyText}</p>`}`;
-  const navItem=(iconName,label,on)=>`<button type="button" class="${on?'on':''}" ${on?'':`onclick="guestGoAuth('signup')"`}><span class="ic">${plainIcon(iconName,26)}</span>${label}</button>`;
+  const tabBody=guestTab==='discover'?null:await guestTabBodyHtml(comms);
+  if(me)return render();
+  const navItem=(tabName,iconName,label)=>`<button type="button" class="${guestTab===tabName?'on':''}" onclick="guestSetTab('${tabName}')"><span class="ic">${plainIcon(iconName,26)}</span>${label}</button>`;
   view.innerHTML=`
   <div class="guest-explore" style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh;padding-bottom:76px">
    <div class="guest-explore-bar">
@@ -11141,7 +11216,7 @@ async function renderGuestExplore(refresh=false){
      <div class="uni-search"><span class="guest-explore-search">${icon('search',20)}<input id="guestExploreSearch" type="search" value="${esc(guestExploreQuery)}" placeholder="${t('searchPh')}" aria-label="${t('searchPh')}" oninput="guestExploreFilter(this.value)"></span>${languageSwitcherHtml()}</div>
    </div>
    ${cats.length?`<div class="guest-cat-row"><button type="button" class="guest-cat${guestExploreCat?'':' on'}" data-cat="" onclick="guestExplorePickCat('')">${L('الكل','All','Todo')}</button>${cats.map(cat=>`<button type="button" class="guest-cat${guestExploreCat===cat?' on':''}" data-cat="${esc(cat)}" onclick="guestExplorePickCat(this.dataset.cat)">${esc(cat)}</button>`).join('')}</div>`:''}
-   ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities','Comunidades más activas'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet','Aún no hay comunidades'))}
+   ${tabBody!==null?tabBody:`${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities','Comunidades más activas'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet','Aún no hay comunidades'))}
    ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id},null,false,'zoom')">
      ${bannerScene(c,{explore:true})}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
@@ -11151,16 +11226,16 @@ async function renderGuestExplore(refresh=false){
    <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(x=>x.id===f)).filter(Boolean).map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet','Aún no hay comunidades destacadas')}</p>`}</div>
    <h2 class="sec">${icon('compass',18)} ${L('كل المجتمعات','All communities','Todas las comunidades')}</h2>
    <div class="comm-grid" id="guestExploreGrid"></div>
-   ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}
+   ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}`}
   </div>
   <nav class="guest-explore-nav" aria-label="${L('التنقل','Navigation','Navegación')}">
-    ${navItem('compass',t('discover'),true)}${navItem('users',t('communities'))}${navItem('chat-round',t('chats'))}${navItem('gamepad',t('games'))}${navItem('store',t('store'))}
+    ${navItem('discover','compass',t('discover'))}${navItem('communities','users',t('communities'))}${navItem('chats','chat-round',t('chats'))}${navItem('games','gamepad',t('games'))}${navItem('store','store',t('store'))}
   </nav>`;
   renderGuestExploreGrid();
   /* Guest preview browsing: opening a public community is free
      (preview mode inside); joining/interacting asks for an account. */
   bindHomeBannerSwipe();
-  if(comms.length>1)bannerTimer=every(4500,()=>{if(guestExploreActive&&!me&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
+  if(guestTab==='discover'&&comms.length>1)bannerTimer=every(4500,()=>{if(guestExploreActive&&!me&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
   stopGuestExploreTimer();
   syncGuestExploreBar();
   guestExploreTick=setInterval(syncGuestExploreBar,250);
@@ -12464,7 +12539,7 @@ function showHomeBanner(i,manual=false,dir=0){
   const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const swap=()=>{
     if(token!==bannerSwapToken)return;
-    el.innerHTML=homeBannerInner(c);el.setAttribute('aria-label',c.name||'');el.onclick=()=>{if(me)openCommunity(c.id);else guestGoAuth('signup');};
+    el.innerHTML=homeBannerInner(c);el.setAttribute('aria-label',c.name||'');el.onclick=()=>openCommunity(c.id,null,false,'zoom');
     if(dir&&!reduced){
       // New banner enters from the side the swipe came from.
       el.style.transition='none';
@@ -15637,18 +15712,18 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     <div class="comm-top-row">
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>
       <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث كل شي: المجتمع وأحدث نسخة من التطبيق','Refresh everything: the community and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
-      <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${!me?`guestGoAuth('signup')`:preview?'openWallet()':`openWallet('community:${c.id}')`}"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
-      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda')}" aria-label="${L('المتجر','Store','Tienda')}" onclick="${!me?`guestGoAuth('signup')`:preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
-      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${!me?`guestGoAuth('signup')`:preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview?notifCountBadge(commData.unreadNotifications):''}</button>
+      <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${!me?`guestPreviewPrompt()`:preview?'openWallet()':`openWallet('community:${c.id}')`}"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
+      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda')}" aria-label="${L('المتجر','Store','Tienda')}" onclick="${!me?`guestSetTab('store')`:preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
+      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${!me?`guestPreviewPrompt()`:preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview?notifCountBadge(commData.unreadNotifications):''}</button>
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
       <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',17,'#ffffff')}</span>`:''}</div></div>
-      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="${!me?`guestGoAuth('signup')`:`openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})`}"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="width:auto;height:auto;max-width:72px;max-height:88px;object-fit:contain;background:transparent;border-radius:0"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
+      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="${!me?`guestPreviewPrompt()`:`openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})`}"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="width:auto;height:auto;max-width:72px;max-height:88px;object-fit:contain;background:transparent;border-radius:0"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
-      <button class="comm-members" onclick="${!me?`guestGoAuth('signup')`:`openOnline(${c.id})`}"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
-      <button class="comm-purple-btn" onclick="${!me?`guestGoAuth('signup')`:`openLeaderboards(${c.id})`}">${icon('crown',13)} Leaderboards</button>
+      <button class="comm-members" onclick="${!me?`guestMembersSheet(${c.id})`:`openOnline(${c.id})`}"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
+      <button class="comm-purple-btn" onclick="${!me?`openCommunity(${c.id},'leaderboards')`:`openLeaderboards(${c.id})`}">${icon('crown',13)} Leaderboards</button>
       <button class="comm-purple-btn" title="${L('صفحة البوستات وإطاراتها','Boosts & boost frames')}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`openBoostsPage(${c.id})`}">${icon('sparkles',13)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
     </div>
    </div>
@@ -26312,7 +26387,7 @@ async function devOpenSection(id){const c=await loadDevChunk();return c.devOpenS
   document.addEventListener('scroll',()=>endActive(true),{passive:true,capture:true});
 })();
 
-bootApp().catch(()=>renderAuth());
+bootApp().catch(()=>{if(!me)renderGuestExplore().catch(()=>renderAuth('signup'));else renderAuth();});
 </script>
 <!-- Cloudflare Web Analytics --><script>window.addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon',JSON.stringify({token:'3397fb4681484bb78a15ccf87865dc50'}));document.head.appendChild(s);},2500);});</script><!-- End Cloudflare Web Analytics -->
 <script>!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}} (p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister identify setPersonProperties setPersonPropertiesForFlags getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags getEarlyAccessFeatureEnrollment getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
