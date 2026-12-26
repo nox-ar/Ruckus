@@ -1058,10 +1058,13 @@ function normalize(){
     .slice(-1000);
   state.supportTickets=(Array.isArray(state.supportTickets)?state.supportTickets:[])
     .filter(t=>t&&+t.id>0)
-    .map(t=>({id:+t.id,userId:+t.userId||0,type:['report','technical','suggestion','question'].includes(t.type)?t.type:'question',
+    .map(t=>({id:+t.id,userId:+t.userId||0,type:['report','technical','suggestion','question','banner'].includes(t.type)?t.type:'question',
       title:clean(t.title,200),summary:clean(t.summary,200),details:clean(t.details,4000),
       replyEmail:canonicalEmail(t.replyEmail).slice(0,160),
-      image:isImg(t.image)?t.image:'',
+      image:isImg(t.image)?t.image:'',imageName:clean(t.imageName,120),
+      communityUrl:clean(t.communityUrl,500),communityLang:['ar','en','es','pt','ru'].includes(t.communityLang)?t.communityLang:'',
+      bannerDecision:['approved','rejected','stopped','expired'].includes(t.bannerDecision)?t.bannerDecision:'',
+      bannerCommunityId:+t.bannerCommunityId||0,bannerDays:+t.bannerDays||0,bannerUntil:+t.bannerUntil||0,
       status:['reviewing','replied','closed'].includes(t.status)?t.status:'reviewing',
       reply:clean(t.reply,4000),repliedAt:+t.repliedAt||0,repliedBy:+t.repliedBy||0,staffName:clean(t.staffName,60),
       emailSent:!!t.emailSent,source:clean(t.source,40),roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,claimedBy:+t.claimedBy||0,claimedAt:+t.claimedAt||0,createdAt:+t.createdAt||0,updatedAt:+t.updatedAt||+t.createdAt||0}))
@@ -3089,7 +3092,8 @@ function supportTicketView(t,forDeveloper=false){
   return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,summary:t.summary||'',details:t.details,
     replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',imageName:forDeveloper?(t.imageName||''):undefined,
     bannerDecision:t.bannerDecision||'',bannerCommunityId:+t.bannerCommunityId||0,
-    bannerDays:+t.bannerDays||0,bannerUntil:+t.bannerUntil||0,status:t.status,
+    bannerDays:+t.bannerDays||0,bannerUntil:+t.bannerUntil||0,
+    communityUrl:t.communityUrl||'',communityLang:t.communityLang||'',status:t.status,
     reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,source:t.source||'',roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,
     repliedByName:t.staffName||(t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:''),
     claimedBy:+t.claimedBy||0,claimedAt:+t.claimedAt||0,claimedByName:t.claimedBy&&userById(t.claimedBy)?userById(t.claimedBy).name:'',
@@ -3118,7 +3122,7 @@ function supportEmailHtml({heading,subheading,code,codeLabel,rows,detailsLabel,d
   const rowHtml=(rows||[]).map(([label,value])=>
     '<tr><td bgcolor="#ffffff" style="background-color:#ffffff !important;padding:14px 0 12px;border-bottom:1px solid #e8edf5;text-align:right">'
     +'<div style="color:#5b6b84 !important;font-size:13px;font-weight:700;line-height:1.6">'+escHtml(label)+'</div>'
-    +'<div dir="auto" style="color:#101828 !important;font-size:16px;font-weight:700;line-height:1.7;text-align:right;word-break:break-word">'+escHtml(value)+'</div>'
+    +'<div dir="auto" style="color:#101828 !important;font-size:16px;font-weight:700;line-height:1.7;text-align:right;word-break:break-word">'+(/^https:\/\/(www\.)?ruckusar\.site\//.test(String(value||''))?'<a href="'+escHtml(value)+'" style="color:#2563eb !important;text-decoration:underline;word-break:break-all">'+escHtml(value)+'</a>':escHtml(value))+'</div>'
     +'</td></tr>').join('');
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
     +'<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -8018,8 +8022,20 @@ async function redisCmd(cmd){
     if(!supportRateOk((me?'u'+me.id:'ip'+ip)+':'+replyEmail))
       return send(res,429,{error:'أرسلت رسائل كثيرة — جرّب بعد ساعة'});
     const imageName=type==='banner'?clean(String(body.imageName||'').split(/[\\/]/).pop(),120):'';
+    let communityUrl='',communityLang='';
+    if(type==='banner'){
+      communityLang=['ar','en','es','pt','ru'].includes(body.communityLang)?body.communityLang:'';
+      if(!communityLang)return send(res,400,{error:'اختر لغة المجتمع',field:'communityLang'});
+      let raw=clean(body.communityUrl,500);
+      if(raw.startsWith('/'))raw='https://ruckusar.site'+raw;
+      else if(raw&&!/^https?:\/\//i.test(raw))raw='https://'+raw;
+      try{const u=new URL(raw);
+        if(!['ruckusar.site','www.ruckusar.site'].includes(u.hostname.toLowerCase())||u.pathname.length<2)throw new Error('bad');
+        communityUrl='https://ruckusar.site'+u.pathname+u.search+u.hash;
+      }catch(e){return send(res,400,{error:'حط رابط مجتمعك في Ruckus',field:'communityUrl'});}
+    }
     const ticket={id:nextId('supportTicket'),userId:me?me.id:0,type,title,details,replyEmail,
-      image,imageName,status:'reviewing',reply:'',repliedAt:0,repliedBy:0,staffName:'',emailSent:false,
+      image,imageName,communityUrl,communityLang,status:'reviewing',reply:'',repliedAt:0,repliedBy:0,staffName:'',emailSent:false,
       createdAt:now(),updatedAt:now()};
     state.supportTickets.push(ticket);
     state.supportTickets=state.supportTickets.slice(-2000);
@@ -8039,7 +8055,9 @@ async function redisCmd(cmd){
           +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
           +'العنوان: '+title+'\n'
           +(me?('العضو: '+memberLabel+' (حساب '+me.id+')\n'):'المرسل: '+memberLabel+'\n')
-          +'إيميل الرد: '+replyEmail+'\n\nالتفاصيل:\n'+details
+          +'إيميل الرد: '+replyEmail+'\n'
+          +(type==='banner'?('رابط المجتمع: '+communityUrl+'\nلغة المجتمع: '+({ar:'العربية',en:'English',es:'Español',pt:'Português',ru:'Русский'}[communityLang]||communityLang)+'\n'):'')
+          +'\nالتفاصيل:\n'+details
           +(image?(type==='banner'?'\n\nملف البانر مرفق مع هذه الرسالة كملف'+(imageName?' ('+imageName+')':'')+'، وتقدر تنزّله بجودته الأصلية من خانة «عزز مجتمعك» في لوحة المطور.':'\n\n(فيه صورة مرفقة مع الرسالة)'):'')
           +'\n\nيُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد.',
           {replyToEmail:replyEmail,replyToName:me?me.name:replyEmail,
@@ -8048,6 +8066,7 @@ async function redisCmd(cmd){
              subheading:'راجعه وردّ على العضو من لوحة البلاغات',code,
              rows:[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
                ['العضو',memberLabel],['إيميل الرد',replyEmail],
+               ...(type==='banner'?[['رابط المجتمع',communityUrl],['لغة المجتمع',({ar:'العربية',en:'English',es:'Español',pt:'Português',ru:'Русский'}[communityLang]||communityLang)]]:[]),
                ...(image?[['المرفقات',type==='banner'?('ملف البانر مرفق كملف'+(imageName?' — '+imageName:'')+'، وينزّل بجودته الأصلية من لوحة المطور'):'فيه صورة مرفقة مع الرسالة']]:[])],
              detailsLabel:'التفاصيل',details,
              buttonText:'فتح البلاغات',buttonUrl:'https://ruckusar.site/',
