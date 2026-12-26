@@ -4009,6 +4009,7 @@ function developerData(me){
       lastDevice:u.lastDevice||null,signupDevice:u.signupDevice||null}));
   return {contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),linkVisits:linkVisitsView(),wheel:wheelSettingsView(),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
+    displayedBanners:state.communities.filter(c=>!c.archived&&c.bannerPromoUntil>now()).map(c=>({communityId:c.id,communityName:c.name,ticketId:+c.bannerPromoTicketId||0,until:+c.bannerPromoUntil||0,banner:(typeof c.banner==='string'&&c.banner.length<5000)?c.banner:''})),
     betaFeedback:(state.betaFeedback||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,500)
       .map(f=>{const u=f.userId?userById(f.userId):null;return {id:f.id,name:f.name||'زائر',rating:+f.rating||0,message:f.message||'',createdAt:f.createdAt,
         user:u?{id:u.id,name:u.name,username:u.username}:null};}),
@@ -8631,10 +8632,22 @@ async function redisCmd(cmd){
     }
     if(route==='developer/support-banner'&&method==='POST'){
       const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id&&t.type==='banner');
-      if(!ticket)return send(res,404,{error:'طلب البانر غير موجود'});
-      const action=['accept','approve','install','reject','stop'].includes(body.action)?body.action:'';
+      const action=['accept','approve','install','reject','stop','delete-displayed'].includes(body.action)?body.action:'';
       if(!action)return send(res,400,{error:'إجراء غير معروف'});
       expireBannerPromos();
+      if(action==='delete-displayed'){
+        // «البانرات المعروضة» delete: remove the live Explore promo for
+        // this community now and restore its previous banner.
+        const comm=state.communities.find(c=>c.id===+body.communityId&&!c.archived);
+        if(!comm||!(comm.bannerPromoUntil>now()))return send(res,404,{error:'البانر المعروض غير موجود'});
+        const tk=(state.supportTickets||[]).find(x=>x.id===+comm.bannerPromoTicketId&&x.type==='banner');
+        comm.banner=typeof comm.bannerPromoPrev==='string'?comm.bannerPromoPrev:'';
+        comm.bannerPromoUntil=0;comm.bannerPromoPrev='';comm.bannerPromoTicketId=0;
+        if(tk&&tk.bannerDecision==='approved'){tk.bannerDecision='stopped';tk.updatedAt=now();}
+        try{await persistNow();}catch(e){save();}
+        return send(res,200,{ok:true,ticket:tk?supportTicketView(tk,true):null,developer:developerData(me)});
+      }
+      if(!ticket)return send(res,404,{error:'طلب البانر غير موجود'});
       if(action==='accept'){
         // Accepting only moves the request to «الطلبات المقبولة»; the
         // banner is installed from there with community ID + days.
