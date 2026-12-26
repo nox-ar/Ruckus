@@ -23745,7 +23745,7 @@ document.addEventListener('focusout',e=>{
 });
 async function openSupportPage(){
   closeSheet();closeDrawer();
-  if(!supportState)supportState={type:'report',title:'',details:'',email:(me&&me.email)||'',image:'',tickets:[],sent:null,error:'',sending:false,view:'new',filter:'all'};
+  if(!supportState)supportState={type:'report',title:'',details:'',email:(me&&me.email)||'',image:'',communityUrl:'',communityLang:section,tickets:[],sent:null,error:'',sending:false,view:'new',filter:'all'};
   if(me&&!supportState.email)supportState.email=me.email||'';
   if(me){
     recordScreen({type:'support'});
@@ -23770,6 +23770,9 @@ function supportSyncInputs(){
   if(title!==null)supportState.title=title;
   if(details!==null)supportState.details=details;
   if(email!==null)supportState.email=email;
+  const communityUrl=g('supCommunityUrl'),communityLang=g('supCommunityLang');
+  if(communityUrl!==null)supportState.communityUrl=communityUrl;
+  if(communityLang!==null)supportState.communityLang=communityLang;
 }
 function supportPickImage(){
   supportSyncInputs();resetStuckZoom();
@@ -23801,16 +23804,24 @@ function supportPickBanner(){
   });
 }
 function supportCloseSizePopup(){supportState.sizePopup=null;renderSupportPage();}
-function supportNewBanner(){resetStuckZoom();supportState={...supportState,type:'banner',title:'',details:'',image:'',imageName:'',sent:null,error:'',view:'new'};renderSupportPage();window.scrollTo(0,0);}
+function supportNewBanner(){resetStuckZoom();supportState={...supportState,type:'banner',title:'',details:'',image:'',imageName:'',communityUrl:'',communityLang:section,sent:null,error:'',view:'new'};renderSupportPage();window.scrollTo(0,0);}
 function supportNew(){
   resetStuckZoom();
   supportState={...supportState,type:'report',title:'',details:'',image:'',imageName:'',sent:null,error:'',view:'new'};
   renderSupportPage();window.scrollTo(0,0);
 }
+function supportCommunityUrlOk(v){
+  let s=String(v||'').trim();if(!s)return false;
+  if(s.startsWith('/'))s='https://ruckusar.site'+s;
+  else if(!/^https?:\/\//i.test(s))s='https://'+s;
+  try{const u=new URL(s);return ['ruckusar.site','www.ruckusar.site'].includes(u.hostname.toLowerCase())&&u.pathname.length>1;}catch(e){return false;}
+}
 async function supportSubmit(){
   const st=supportState;if(!st||st.sending)return;
   supportSyncInputs();resetStuckZoom();st.error='';
   if(st.type==='banner'&&!st.image)st.error=L('ارفع ملف البانر أولًا','Upload the banner file first','Sube primero el banner','Envie primeiro o banner','Сначала загрузите баннер');
+  else if(st.type==='banner'&&!supportCommunityUrlOk(st.communityUrl))st.error=L('حط رابط مجتمعك في Ruckus','Paste your Ruckus community link','Pega el enlace de tu comunidad en Ruckus','Cole o link da sua comunidade no Ruckus','Вставьте ссылку на ваше сообщество в Ruckus');
+  else if(st.type==='banner'&&!['ar','en','es','pt','ru'].includes(st.communityLang))st.error=L('اختر لغة المجتمع','Choose the community language','Elige el idioma de la comunidad','Escolha o idioma da comunidade','Выберите язык сообщества');
   else if(st.type!=='banner'&&st.title.trim().length<3)st.error=L('اكتب عنوانًا أوضح','Write a clearer title','Escribe un título más claro');
   else if(st.details.trim().length<5)st.error=st.type==='banner'?L('اكتب نص الطلب','Write your request','Escribe tu solicitud','Escreva seu pedido','Напишите запрос'):L('اكتب التفاصيل عشان نفهم المشكلة','Write the details so we understand','Escribe los detalles para entenderlo');
   else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.email.trim()))st.error=L('اكتب إيميل صحيح عشان نرد عليك','Enter a valid email so we can reply','Escribe un correo válido para responderte');
@@ -23818,7 +23829,8 @@ async function supportSubmit(){
   st.sending=true;renderSupportPage();
   try{
     const d=await post('/api/support/tickets',{type:st.type,title:st.type==='banner'?L('طلب عرض بانر في استكشف','Explore banner request','Solicitud de banner en Explorar','Pedido de banner no Explorar','Заявка на баннер в обзоре'):st.title.trim(),
-      details:st.details.trim(),replyEmail:st.email.trim(),image:st.image||'',imageName:st.type==='banner'?(st.imageName||''):''});
+      details:st.details.trim(),replyEmail:st.email.trim(),image:st.image||'',imageName:st.type==='banner'?(st.imageName||''):'' ,
+      communityUrl:st.type==='banner'?String(st.communityUrl||'').trim():'',communityLang:st.type==='banner'?(st.communityLang||section):''});
     st.sent=d.ticket;
     st.tickets=[d.ticket,...st.tickets.filter(t=>t.id!==d.ticket.id)];
   }catch(e){st.error=e.message;}
@@ -23870,6 +23882,10 @@ function renderSupportPage(){
         <button type="button" onclick="supportPickBanner()">${st.image?L('تغيير','Change','Cambiar','Trocar','Заменить'):L('رفع','Upload','Subir','Enviar','Загрузить')}</button></div>
       </div>
       <p class="support-note" style="text-align:start">${L('المقاس المطلوب 1600×900 بالضبط (16:9) — صورة أو متحرك، حد 16 ميغا','Required size exactly 1600×900 (16:9) — image or animated, up to 16 MB','Tamaño requerido exactamente 1600×900 (16:9) — imagen o animado, hasta 16 MB','Tamanho exigido exatamente 1600×900 (16:9) — imagem ou animado, até 16 MB','Требуемый размер ровно 1600×900 (16:9) — изображение или анимация, до 16 МБ')}</p>
+      <label for="supCommunityUrl">${L('رابط المجتمع','Community link','Enlace de la comunidad','Link da comunidade','Ссылка на сообщество')}</label>
+      <input id="supCommunityUrl" type="url" dir="ltr" style="text-align:left" data-no-i18n maxlength="500" placeholder="https://ruckusar.site/c/..." value="${esc(st.communityUrl||'')}">
+      <label for="supCommunityLang">${L('لغة المجتمع','Community language','Idioma de la comunidad','Idioma da comunidade','Язык сообщества')}</label>
+      <select id="supCommunityLang" data-no-i18n style="width:100%;max-width:100%;box-sizing:border-box;background:#f8fafc;border:1px solid #dbe3f0;border-radius:8px;color:#101828;padding:12px 13px;font-family:inherit;font-size:max(16px,calc(16px*var(--fs,1)));line-height:1.45">${[['ar','العربية'],['en','English'],['es','Español'],['pt','Português'],['ru','Русский']].map(([code,name])=>`<option value="${code}" ${(st.communityLang||section)===code?'selected':''}>${name}</option>`).join('')}</select>
       <label for="supDetails">${L('نص الطلب','Your request','Tu solicitud','Seu pedido','Ваш запрос')}</label>
       <textarea id="supDetails" maxlength="4000" data-no-i18n placeholder="${supportExample('banner','details')}">${esc(st.details)}</textarea>
       <label for="supEmail">${L('الإيميل','Email','Correo','E-mail','Почта')}</label>
@@ -26462,7 +26478,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=34';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=35';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
