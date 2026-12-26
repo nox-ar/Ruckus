@@ -1588,6 +1588,11 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .support-status.closed{background:#2b2b3d;color:#b9b3e6}
 .support-reply{background:#120d2e;border-radius:8px;padding:10px 12px;margin-top:9px;white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere;max-width:100%}
 .support-page.rk{background:#eef2f8;color:#101828;padding:0 14px calc(96px + env(safe-area-inset-bottom));min-height:100dvh;box-sizing:border-box}
+.support-banner-box{border:1px solid #dbe3f0;border-radius:8px;overflow:hidden;background:#f8fafc}
+.support-banner-box .sb-img{aspect-ratio:16/9;background:#eef2f8;display:flex;align-items:center;justify-content:center;color:#5b6b84;font-weight:800}
+.support-banner-box .sb-img img{width:100%;height:100%;object-fit:cover;display:block}
+.support-banner-box .sb-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#101828;color:#fff;padding:9px 12px;font-weight:900}
+.support-banner-box .sb-bar button{background:#fff;color:#101828;border:0;border-radius:8px;padding:7px 16px;font:inherit;font-weight:900;cursor:pointer}
 .rk-support-head{margin:0 -14px 16px;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;background:linear-gradient(180deg,#2563eb,#1e40af);color:#fff;display:flex;align-items:center;gap:12px}
 .rk-support-head img{width:46px;height:46px;border-radius:8px;border:2px solid #ffffff88;flex:none;display:block}
 .rk-support-head .rk-titles{flex:1;min-width:0}
@@ -23658,9 +23663,10 @@ function cancelAddAccount(){
    previous tickets with status and the team reply; signed-out
    visitors reach it from under the sign-in form. */
 let supportState=null;
-const SUPPORT_TYPES=[['report','بلاغ','Report','Reporte'],['technical','مشكلة تقنية','Technical problem','Problema técnico'],
-  ['suggestion','اقتراح','Suggestion','Sugerencia'],['question','استفسار','Question','Pregunta']];
-function supportTypeLabel(t){const x=SUPPORT_TYPES.find(y=>y[0]===t);return x?L(x[1],x[2],x[3]):t;}
+const SUPPORT_TYPES=[['report','بلاغ','Report','Reporte','Relato','Жалоба'],['technical','مشكلة تقنية','Technical problem','Problema técnico','Problema técnico','Техническая проблема'],
+  ['suggestion','اقتراح','Suggestion','Sugerencia','Sugestão','Предложение'],['question','استفسار','Question','Pregunta','Pergunta','Вопрос'],
+  ['banner','عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество']];
+function supportTypeLabel(t){const x=SUPPORT_TYPES.find(y=>y[0]===t);return x?L(x[1],x[2],x[3],x[4],x[5]):t;}
 const SUPPORT_EXAMPLES={
   report:{title:['مثال: عضو يرسل محتوى مخالف','e.g. A member is posting violating content','Ej.: un miembro publica contenido inapropiado'],
     details:['اكتب اسم العضو ووش صار ووين، وارفق صورة لو تقدر','Write the member’s name, what happened and where; attach a screenshot if you can','Escribe el nombre del miembro, qué pasó y dónde; adjunta una captura si puedes']},
@@ -23669,7 +23675,9 @@ const SUPPORT_EXAMPLES={
   suggestion:{title:['مثال: إضافة غرف صوتية للمجتمعات','e.g. Add voice rooms for communities','Ej.: añadir salas de voz a las comunidades'],
     details:['اشرح فكرتك وكيف بتفيد الأعضاء','Explain your idea and how it helps members','Explica tu idea y cómo ayuda a los miembros']},
   question:{title:['مثال: كيف أغيّر صورة بروفايلي؟','e.g. How do I change my profile photo?','Ej.: ¿cómo cambio mi foto de perfil?'],
-    details:['اكتب سؤالك وبنرد عليك هنا وبالإيميل','Write your question and we’ll reply here and by email','Escribe tu pregunta y te responderemos aquí y por correo']}};
+    details:['اكتب سؤالك وبنرد عليك هنا وبالإيميل','Write your question and we’ll reply here and by email','Escribe tu pregunta y te responderemos aquí y por correo']},
+  banner:{title:['طلب عرض بانر في استكشف','Explore banner request','Solicitud de banner en Explorar'],
+    details:['مثال: أبغى أعرض بانر مجتمع فيديو قيمز في استكشف لمدة أسبوع','e.g. I want my Video Games community banner on Explore for a week','Ej.: quiero el banner de mi comunidad en Explorar por una semana']}};
 function supportExample(t,kind){const x=SUPPORT_EXAMPLES[t]||SUPPORT_EXAMPLES.report;return L(x[kind][0],x[kind][1],x[kind][2]);}
 function supportStatusLabel(st){
   return st==='replied'?L('قيد الانتظار','Waiting','En espera')
@@ -23766,6 +23774,18 @@ function supportPickImage(){
   pickImage(dataUrl=>{supportState.image=dataUrl;renderSupportPage();},1100);
 }
 function supportRemoveImage(){supportSyncInputs();resetStuckZoom();supportState.image='';renderSupportPage();}
+function supportPickBanner(){
+  supportSyncInputs();resetStuckZoom();
+  pickFile('image/png,image/jpeg,image/webp,image/gif',async f=>{
+    if(f.size>16*1024*1024){supportState.error=L('ملف البانر أكبر من حد 16 ميغا','Banner file is over the 16 MB limit','El banner supera los 16 MB','O banner passa de 16 MB','Баннер больше 16 МБ');renderSupportPage();return;}
+    try{
+      if(f.type==='image/gif'||f.type==='image/webp'){
+        supportState.image=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
+      }else supportState.image=await fileToDataUrl(f,1600);
+      supportState.error='';renderSupportPage();
+    }catch(e){toast(L('تعذر قراءة ملف البانر','Could not read the banner file','No se pudo leer el banner','Não foi possível ler o banner','Не удалось прочитать баннер'));}
+  });
+}
 function supportNew(){
   resetStuckZoom();
   supportState={...supportState,type:'report',title:'',details:'',image:'',sent:null,error:'',view:'new'};
@@ -23774,13 +23794,14 @@ function supportNew(){
 async function supportSubmit(){
   const st=supportState;if(!st||st.sending)return;
   supportSyncInputs();resetStuckZoom();st.error='';
-  if(st.title.trim().length<3)st.error=L('اكتب عنوانًا أوضح','Write a clearer title','Escribe un título más claro');
-  else if(st.details.trim().length<5)st.error=L('اكتب التفاصيل عشان نفهم المشكلة','Write the details so we understand','Escribe los detalles para entenderlo');
+  if(st.type==='banner'&&!st.image)st.error=L('ارفع ملف البانر أولًا','Upload the banner file first','Sube primero el banner','Envie primeiro o banner','Сначала загрузите баннер');
+  else if(st.type!=='banner'&&st.title.trim().length<3)st.error=L('اكتب عنوانًا أوضح','Write a clearer title','Escribe un título más claro');
+  else if(st.details.trim().length<5)st.error=st.type==='banner'?L('اكتب نص الطلب','Write your request','Escribe tu solicitud','Escreva seu pedido','Напишите запрос'):L('اكتب التفاصيل عشان نفهم المشكلة','Write the details so we understand','Escribe los detalles para entenderlo');
   else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.email.trim()))st.error=L('اكتب إيميل صحيح عشان نرد عليك','Enter a valid email so we can reply','Escribe un correo válido para responderte');
   if(st.error){renderSupportPage();return;}
   st.sending=true;renderSupportPage();
   try{
-    const d=await post('/api/support/tickets',{type:st.type,title:st.title.trim(),
+    const d=await post('/api/support/tickets',{type:st.type,title:st.type==='banner'?L('طلب عرض بانر في استكشف','Explore banner request','Solicitud de banner en Explorar','Pedido de banner no Explorar','Заявка на баннер в обзоре'):st.title.trim(),
       details:st.details.trim(),replyEmail:st.email.trim(),image:st.image||''});
     st.sent=d.ticket;
     st.tickets=[d.ticket,...st.tickets.filter(t=>t.id!==d.ticket.id)];
@@ -23792,8 +23813,8 @@ function renderSupportPage(){
   const inList=!!(me&&st.view==='list'&&!st.sent);
   const head=`<div class="rk-support-head">
     <img src="/icon-192.png?v=ruckus1" alt="Ruckus">
-    <div class="rk-titles"><h1>${(st.sent||inList)?L('بلاغاتي','My reports','Mis reportes'):L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</h1>
-    <div class="rk-sub">${L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</div></div>
+    <div class="rk-titles"><h1>${(st.sent||inList)?L('بلاغاتي','My reports','Mis reportes'):st.type==='banner'?L('طلب عرض بانر','Banner request','Solicitud de banner','Pedido de banner','Заявка на баннер'):L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</h1>
+    <div class="rk-sub">${st.type==='banner'&&!st.sent&&!inList?L('بانر مجتمعك في صفحة استكشف','Your community banner on Explore','El banner de tu comunidad en Explorar','O banner da sua comunidade no Explorar','Баннер вашего сообщества в обзоре'):L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</div></div>
     <button type="button" class="rk-support-back" aria-label="${L('رجوع','Back','Atrás')}" onclick="supportBack()">${icon('back',22)}</button></div>`;
   let body='';
   if(inList){
@@ -23807,7 +23828,7 @@ function renderSupportPage(){
     const t=st.sent;
     body=`<div class="support-card"><div class="support-ok">
       <div class="ring">✓</div>
-      <h2 style="margin:0 0 6px">${L('وصلنا بلاغك','We got your report','Recibimos tu reporte')}</h2>
+      <h2 style="margin:0 0 6px">${t.type==='banner'?L('وصلنا طلبك','We got your request','Recibimos tu solicitud','Recebemos seu pedido','Мы получили заявку'):L('وصلنا بلاغك','We got your report','Recibimos tu reporte')}</h2>
       <p class="muted" style="margin:0">${L('بنرد عليك بالإيميل وداخل التطبيق','We’ll reply by email and inside the app','Te responderemos por correo y dentro de la app')}</p>
     </div>
     <div class="support-ticket" style="margin-top:16px">
@@ -23823,8 +23844,25 @@ function renderSupportPage(){
   }else{
     body=`<div class="support-card">
       <label>${L('وش عندك؟','What do you have?','¿Qué tienes?')}</label>
-      <div class="support-types">${SUPPORT_TYPES.map(([id,ar,en,es])=>
-        `<button type="button" class="support-type ${st.type===id?'on':''}" data-t="${id}" onclick="supportSetType('${id}')">${L(ar,en,es)}</button>`).join('')}</div>
+      <div class="support-types">${SUPPORT_TYPES.map(([id,ar,en,es,pt,ru])=>
+        `<button type="button" class="support-type ${st.type===id?'on':''}" data-t="${id}" onclick="supportSetType('${id}')">${L(ar,en,es,pt,ru)}</button>`).join('')}</div>
+      ${st.type==='banner'?`
+      <label>${L('ملف البانر','Banner file','Archivo del banner','Arquivo do banner','Файл баннера')}</label>
+      <div class="support-banner-box">
+        <div class="sb-img">${st.image?`<img src="${esc(st.image)}" alt="">`:L('لا بانر بعد','No banner yet','Sin banner aún','Sem banner ainda','Баннера пока нет')}</div>
+        <div class="sb-bar"><span>${st.image?L('انرفع البانر','Banner uploaded','Banner subido','Banner enviado','Баннер загружен'):L('ارفع بانر مجتمعك','Upload your community banner','Sube el banner de tu comunidad','Envie o banner da sua comunidade','Загрузите баннер сообщества')}</span>
+        <button type="button" onclick="supportPickBanner()">${st.image?L('تغيير','Change','Cambiar','Trocar','Заменить'):L('رفع','Upload','Subir','Enviar','Загрузить')}</button></div>
+      </div>
+      <p class="support-note" style="text-align:start">${L('صورة أو متحرك، حد 16 ميغا','Image or animated, up to 16 MB','Imagen o animado, hasta 16 MB','Imagem ou animado, até 16 MB','Изображение или анимация, до 16 МБ')}</p>
+      <label for="supDetails">${L('نص الطلب','Your request','Tu solicitud','Seu pedido','Ваш запрос')}</label>
+      <textarea id="supDetails" maxlength="4000" data-no-i18n placeholder="${supportExample('banner','details')}">${esc(st.details)}</textarea>
+      <label for="supEmail">${L('الإيميل','Email','Correo','E-mail','Почта')}</label>
+      <input id="supEmail" type="email" dir="ltr" style="text-align:left" data-no-i18n placeholder="your@gmail.com" value="${esc(st.email)}">
+      ${st.error?`<div class="support-err">${esc(st.error)}</div>`:''}
+      <button type="button" class="support-send" ${st.sending?'disabled':''} onclick="supportSubmit()">${st.sending?L('جارٍ الإرسال…','Sending…','Enviando…','Enviando…','Отправка…'):L('إرسال الطلب','Send request','Enviar solicitud','Enviar pedido','Отправить заявку')}</button>
+      <p class="support-note">${L('يصل للفريق مباشرة، ويوصلك الرد بالإيميل','Goes straight to the team; the reply reaches you by email','Llega directo al equipo; la respuesta te llega por correo','Vai direto para a equipe; a resposta chega por e-mail','Попадает напрямую команде; ответ придёт на почту')}</p>
+      ${me&&st.tickets.length?`<p class="support-note"><a href="#" onclick="event.preventDefault();supportShowList()" style="color:#2563eb;font-weight:900">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</a></p>`:''}
+      `:`
       <label for="supTitle">${L('العنوان','Title','Título')}</label>
       <input id="supTitle" maxlength="120" data-no-i18n placeholder="${supportExample(st.type,'title')}" value="${esc(st.title)}">
       <label for="supDetails">${L('التفاصيل','Details','Detalles')}</label>
@@ -23843,6 +23881,7 @@ function renderSupportPage(){
       <button type="button" class="support-send" ${st.sending?'disabled':''} onclick="supportSubmit()">${st.sending?L('جارٍ الإرسال…','Sending…','Enviando…'):L('إرسال البلاغ','Send report','Enviar reporte')}</button>
       <p class="support-note">${L('يصل لإيميل الموقع الرسمي مباشرة','Goes straight to the official site email','Llega directo al correo oficial del sitio')}</p>
       ${me&&st.tickets.length?`<p class="support-note"><a href="#" onclick="event.preventDefault();supportShowList()" style="color:#2563eb;font-weight:900">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</a></p>`:''}
+      `}
     </div>
     ${me&&st.tickets.length?`<h3 style="margin:18px 2px 10px">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</h3>
       ${st.tickets.map(supportTicketHtml).join('')}`:''}`;
