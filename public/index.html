@@ -7613,6 +7613,7 @@ let previewCommunityId=null;
 const isPreviewing=cid=>!!cid&&previewCommunityId===cid&&!isCommunityLocked();
 function previewJoinBarHtml(c){
   if(!c||c.joined)return '';
+  if(!me)return `<div class="comm-preview-joinbar"><button type="button" id="previewJoinBtn" class="comm-preview-joinbtn" onclick="guestGoAuth('signup')">${L('سجّل عشان تنضم للمجتمع','Register to join the community','Regístrate para unirte')}</button></div>`;
   if(c.joinPending)return `<div class="comm-preview-joinbar"><button type="button" class="comm-preview-joinbtn pending" disabled>${icon('clock',18)} ${L('طلب انضمامك بانتظار موافقة القائد','Your join request is waiting for leader approval')}</button></div>`;
   return `<div class="comm-preview-joinbar"><button type="button" id="previewJoinBtn" class="comm-preview-joinbtn" onclick="joinComm(${c.id})">${c.left?L('العودة للمجتمع','Return to the community'):L('انضم للمجتمع','Join community')}</button></div>`;
 }
@@ -7623,6 +7624,7 @@ function previewBannerHtml(){
 /* The lock sheet from the approved preview: trying to join a chat (or
    interact) while previewing asks for community membership first. */
 function showPreviewJoinPrompt(cid){
+  if(!me){openSheet(`<div role="alertdialog" aria-modal="true"><div class="preview-lock-ic">${icon('eye',34)}</div><div class="preview-lock-title">${L('أنت بوضع المعاينة','You are in preview mode','Estás en modo vista previa')}</div><p class="preview-lock-text">${L('تقدر تتجول وتشوف، بس الانضمام والتفاعل يحتاج حساب — سجّل وارجع لنفس المكان','You can browse and look around, but joining and interacting need an account','Puedes explorar, pero unirte e interactuar requiere una cuenta')}</p><button type="button" class="preview-lock-join" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora')}</button><button type="button" class="preview-lock-keep" onclick="closeSheet();pulsePreviewJoinBtn()">${L('كمّل المعاينة','Keep previewing','Seguir explorando')}</button></div>`);return;}
   const c=(commData&&commData.community&&commData.community.id===cid)?commData.community
     :(boot&&boot.communities||[]).find(x=>x.id===cid)||curComm;
   const pending=!!(c&&c.joinPending);
@@ -10863,7 +10865,7 @@ function guestGoAuth(mode){
      bootApp lands the new member back in this same chat. */
   renderAuth(mode);
 }
-async function openGuestChatPreview(cid,roomId){
+async function openGuestChatPreview(cid,roomId,opts={}){
   let d;
   try{d=await api('/api/guest/rooms/'+roomId);}catch(e){return false;}
   if(!d||!d.room||+d.room.communityId!==+cid)return false;
@@ -10871,7 +10873,7 @@ async function openGuestChatPreview(cid,roomId){
   clearTimers();syncGlobalNav();
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml(r.background,c)}
   <div class="chat-head-wrap"><div class="chat-head">
-    <button class="chat-head-btn" onclick="guestGoAuth('login')" aria-label="${L('رجوع','Back','Volver')}">${icon('back',26)}</button>
+    <button class="chat-head-btn" onclick="${opts.browsing?`openCommunity(${cid},'chats')`:`guestGoAuth('login')`}" aria-label="${L('رجوع','Back','Volver')}">${icon('back',26)}</button>
     <div class="chat-head-main"><div class="chat-head-title" dir="auto">${esc(r.name)}</div>
 </div>
     <span class="guest-preview-chip">${icon('eye',14)} ${L('معاينة ضيف','Guest preview','Vista de invitado')}</span>
@@ -10888,6 +10890,7 @@ async function openGuestChatPreview(cid,roomId){
   if(sc)sc.scrollTop=sc.scrollHeight;
   requestAnimationFrame(()=>{if(sc)sc.scrollTop=sc.scrollHeight;});
   clearTimeout(guestChatTimer);
+  if(opts.browsing){guestExploreTickRestart();return true;}
   /* The 4-second teaser is counted from the guest's first preview on
      this device, so refreshing the page does not restart it and the
      fixed register sheet comes straight back. A fresh teaser is
@@ -11072,11 +11075,20 @@ function guestExploreExpire(){
   stopGuestExploreTimer();guestExploreActive=false;
   if(!me)renderAuth('signup');
 }
+function guestExploreTickRestart(){
+  if(me||!guestExploreActive)return;
+  stopGuestExploreTimer();syncGuestExploreBar();
+  guestExploreTick=setInterval(syncGuestExploreBar,250);
+}
+function guestExploreBarHtml(){
+  return `<div class="guest-explore-bar"><div class="geb-main"><div class="geb-text">${L('وضع المعاينة — لتتمكن من الاستمرار بالتصفح','Preview mode — to keep browsing','Modo vista previa: para seguir explorando')}<span class="geb-count" id="guestExploreCount"></span></div><button type="button" class="geb-btn" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora')}</button></div><div class="geb-track"><i id="guestExploreProgress"></i></div></div>`;
+}
 function syncGuestExploreBar(){
   const left=guestExploreRemaining();
   const count=document.getElementById('guestExploreCount');
   const prog=document.getElementById('guestExploreProgress');
-  if(!count||!prog){stopGuestExploreTimer();return;}
+  if(left<=0){guestExploreExpire();return;}
+  if(!count||!prog)return;
   const sec=Math.ceil(left/1000);
   count.textContent=L('باقي ','Left ','Quedan ')+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
   prog.style.width=(left/GUEST_EXPLORE_MS*100)+'%';
@@ -11130,7 +11142,7 @@ async function renderGuestExplore(refresh=false){
    </div>
    ${cats.length?`<div class="guest-cat-row"><button type="button" class="guest-cat${guestExploreCat?'':' on'}" data-cat="" onclick="guestExplorePickCat('')">${L('الكل','All','Todo')}</button>${cats.map(cat=>`<button type="button" class="guest-cat${guestExploreCat===cat?' on':''}" data-cat="${esc(cat)}" onclick="guestExplorePickCat(this.dataset.cat)">${esc(cat)}</button>`).join('')}</div>`:''}
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities','Comunidades más activas'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet','Aún no hay comunidades'))}
-   ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="guestGoAuth('signup')">
+   ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id},null,false,'zoom')">
      ${bannerScene(c,{explore:true})}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
      ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
@@ -11145,11 +11157,8 @@ async function renderGuestExplore(refresh=false){
     ${navItem('compass',t('discover'),true)}${navItem('users',t('communities'))}${navItem('chat-round',t('chats'))}${navItem('gamepad',t('games'))}${navItem('store',t('store'))}
   </nav>`;
   renderGuestExploreGrid();
-  /* Opening a community needs an account; browsing Explore does not. */
-  const wrap=view.querySelector('.guest-explore');
-  if(wrap)wrap.addEventListener('click',e=>{
-    if(e.target.closest('.comm-card')){e.preventDefault();e.stopPropagation();guestGoAuth('signup');}
-  },true);
+  /* Guest preview browsing: opening a public community is free
+     (preview mode inside); joining/interacting asks for an account. */
   bindHomeBannerSwipe();
   if(comms.length>1)bannerTimer=every(4500,()=>{if(guestExploreActive&&!me&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
   stopGuestExploreTimer();
@@ -12707,6 +12716,7 @@ async function doCheckin(id,btn){
   }
 }
 async function joinComm(id){
+  if(!me){guestGoAuth('signup');return;}
   try{const d=await post(`/api/communities/${id}/join`,{invitedBy:new URLSearchParams(location.search).get('by')||localStorage.getItem('rk-invited-by')||''});
   if(d.pending){
     toast(L('انرسل طلب انضمامك، بانتظار موافقة القائد','Your join request was sent, waiting for leader approval'));
@@ -14889,6 +14899,7 @@ function communityBack(cid){
   // unlock, exit fullscreen, and land on global Discover — same as drawer Exit.
   if(isCommunityLocked()&&lockedCommunityId===cid){exitCommunityMode('discover');return;}
   previewCommunityId=null;
+  if(!me){renderGuestExplore();return;}
   setTab('communities',true);
 }
 function communityActiveCardsHtml(c,data){
@@ -14901,7 +14912,7 @@ function communityActiveCardsHtml(c,data){
   const rooms=(data.rooms||[]).filter(r=>!r.archived).slice()
     .sort((a,b)=>((b.active?1:0)-(a.active?1:0))||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0)))
     .map(r=>({live:!!(r.live&&(r.live.voice||r.live.screen)),id:r.id,name:r.name,host:r.host,
-      count:r.participantsCount||0,time:(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0,cover:r.banner||r.cover||c.cover,action:`openRoom(${r.id},${c.id})`}));
+      count:r.participantsCount||0,time:(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0,cover:r.banner||r.cover||c.cover,action:!me?`openGuestChatPreview(${c.id},${r.id},{browsing:true})`:`openRoom(${r.id},${c.id})`}));
   const liveRoomIds=new Set((data.live||[]).map(l=>l.roomId).filter(Boolean));
   const cards=[...live,...rooms.filter(r=>!liveRoomIds.has(r.id))].slice(0,10);
   if(!cards.length)return '';
@@ -15619,25 +15630,25 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   const liveRooms=commData.rooms.filter(r=>r.active);
   const body=homeTabBodyHtml(c,preview);
   const activeCards=communityActiveCardsHtml(c,commData);
-  const applyCommunityView=()=>{view.innerHTML=`
+  const applyCommunityView=()=>{view.innerHTML=`${!me&&guestExploreActive?guestExploreBarHtml():''}
   <div class="comm-top ${!c.cover&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center`:commCoverBg(c)}">
    ${!c.cover&&!c.themePrimaryBg&&c.official?bannerScene(c,{header:true}):''}
    <div class="comm-top-shade">
     <div class="comm-top-row">
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>
       <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث كل شي: المجتمع وأحدث نسخة من التطبيق','Refresh everything: the community and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
-      <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${preview?'openWallet()':`openWallet('community:${c.id}')`}"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
-      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda')}" aria-label="${L('المتجر','Store','Tienda')}" onclick="${preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
-      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview?notifCountBadge(commData.unreadNotifications):''}</button>
+      <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${!me?`guestGoAuth('signup')`:preview?'openWallet()':`openWallet('community:${c.id}')`}"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
+      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda')}" aria-label="${L('المتجر','Store','Tienda')}" onclick="${!me?`guestGoAuth('signup')`:preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
+      <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${!me?`guestGoAuth('signup')`:preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview?notifCountBadge(commData.unreadNotifications):''}</button>
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
       <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',17,'#ffffff')}</span>`:''}</div></div>
-      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="width:auto;height:auto;max-width:72px;max-height:88px;object-fit:contain;background:transparent;border-radius:0"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
+      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="${!me?`guestGoAuth('signup')`:`openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})`}"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="width:auto;height:auto;max-width:72px;max-height:88px;object-fit:contain;background:transparent;border-radius:0"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
-      <button class="comm-members" onclick="openOnline(${c.id})"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
-      <button class="comm-purple-btn" onclick="openLeaderboards(${c.id})">${icon('crown',13)} Leaderboards</button>
+      <button class="comm-members" onclick="${!me?`guestGoAuth('signup')`:`openOnline(${c.id})`}"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
+      <button class="comm-purple-btn" onclick="${!me?`guestGoAuth('signup')`:`openLeaderboards(${c.id})`}">${icon('crown',13)} Leaderboards</button>
       <button class="comm-purple-btn" title="${L('صفحة البوستات وإطاراتها','Boosts & boost frames')}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`openBoostsPage(${c.id})`}">${icon('sparkles',13)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
     </div>
    </div>
@@ -15659,7 +15670,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   <div class="comm-tabs">${communityTabsOrdered(c)
     .map(([t,l])=>{
       const urlPage=t.startsWith('url:')?(c.urlPages||[]).find(x=>'url:'+x.id===t):null;
-      const act=t.startsWith('room:')?`openRoom(${t.slice(5)},${c.id})`
+      const act=t.startsWith('room:')?(!me?`openGuestChatPreview(${c.id},${t.slice(5)},{browsing:true})`:`openRoom(${t.slice(5)},${c.id})`)
         :urlPage?`window.open('${esc(urlPage.url)}','_blank','noopener')`
         :`openCommunity(${c.id},'${t}')`;
       return `<button class="comm-tab ${commTab===t?'on':''}" onclick="${act}">${esc(l)}</button>`;}).join('')}</div>
@@ -15667,6 +15678,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   <div style="height:${preview?150:98}px"></div>
   ${preview?previewJoinBarHtml(c):floatbarHtml(c.id,commData,c.joined)}`;
   bindPosts(()=>openCommunity(c.id,commTab,true));
+  guestExploreTickRestart();
   pageScrollTo(y);};
   applyCommunityTransition(transition,applyCommunityView);
   if(c.joined&&c.myWelcomePending&&c.welcomeMessage)setTimeout(()=>{if(curComm&&curComm.id===c.id)showWelcomeOnJoin(c);},420);
@@ -16039,13 +16051,13 @@ function roomCard(r,c,opts={}){
   const banner=r.banner||r.cover;
   const preview=isPreviewing(c.id);
   const when=(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0;
-  return `<div class="room-card${opts.tall?' tall':''}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`${opts.closeFirst?'closeSheet();':''}openRoom(${r.id},${c.id})`}">
+  return `<div class="room-card${opts.tall?' tall':''}" onclick="${!me?`openGuestChatPreview(${c.id},${r.id},{browsing:true})`:preview?`showPreviewJoinPrompt(${c.id})`:`${opts.closeFirst?'closeSheet();':''}openRoom(${r.id},${c.id})`}">
    <div class="room-cover ${!banner&&c.saudi?'sadu':''}" style="${banner?`background-image:linear-gradient(180deg,#00000033,transparent 45%,#00000066),url(${banner});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(150deg,${commThemeColor(c)},${commThemeDark(c)})`}">
    ${r.host?`<span class="room-card-host">${avatar(r.host,30)}</span>`:''}
    ${roomHasLive(r)?'<span class="live-tag" style="position:absolute;top:9px;left:44px">Live</span>':''}
    </div>
    <div style="padding:8px 10px"><b style="font-size:calc(12.5px*var(--fs,1));display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</b>
-   <div class="room-card-meta"><span class="rc-members">${icon('users',13)} ${r.participantsCount||0}</span>${when?`<span>${new Date(when).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div></div>${preview?`<button type="button" class="room-join-chat" onclick="event.stopPropagation();showPreviewJoinPrompt(${c.id})">${icon('chat',15)} ${L('انضم للدردشة','Join chat')}</button>`:''}</div>`;
+   <div class="room-card-meta"><span class="rc-members">${icon('users',13)} ${r.participantsCount||0}</span>${when?`<span>${new Date(when).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div></div>${preview?`<button type="button" class="room-join-chat" onclick="event.stopPropagation();${!me?`openGuestChatPreview(${c.id},${r.id},{browsing:true})`:`showPreviewJoinPrompt(${c.id})`}">${icon('eye',15)} ${!me?L('معاينة الدردشة','Preview chat','Ver chat'):L('انضم للدردشة','Join chat')}</button>`:''}</div>`;
 }
 const BOOST_COST=50;
 function showBoostInsufficient(balance){
