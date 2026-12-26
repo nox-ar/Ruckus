@@ -18,6 +18,7 @@ let OFFICIAL_EN_ANIMATED_BANNER_V2_WEBP='';try{OFFICIAL_EN_ANIMATED_BANNER_V2_WE
 let OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP='';try{OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP=require('./official-es-banner-img.js');}catch(e){}
 let OFFICIAL_AR_ROOM_COVERS={};try{OFFICIAL_AR_ROOM_COVERS=require('./official-ar-room-covers-img.js');}catch(e){}
 let VG_DESIGN_20261226={};try{VG_DESIGN_20261226=require('./vg-design-20261226-img.js');}catch(e){}
+let VG_ANIMATED_BANNER_20261226='';try{VG_ANIMATED_BANNER_20261226=require('./vg-banner-20261226-img.js');}catch(e){}
 const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
@@ -1670,6 +1671,21 @@ function applyVideoGamesDesign20261226(){
   console.log('Video games community Grok design installed (logo/cover/card) + visible');
   return 1;
 }
+/* Owner request 2026-12-26: Grok's animated Explore banner for
+   «فيديو قيمز» («حطيه هو»). Served from its own immutable path like the
+   official animated banners so transforms never flatten it and the
+   1.29MB WebP never enters state/Neon. Explore slot only. One-time. */
+function applyVideoGamesAnimatedBanner20261226(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.ownerVideoGamesAnimatedBanner20261226At)return 0;
+  const c=state.communities.find(x=>x&&(x.id===3||(typeof x.name==='string'&&x.name.includes('فيديو قيمز'))));
+  if(!c||!VG_ANIMATED_BANNER_20261226)return 0;
+  state.grants.ownerVideoGamesAnimatedBanner20261226At=now();
+  if(c.cover&&c.cover===c.banner)c.cover='';
+  c.banner='/vg-banner-20261226.webp';
+  console.log('Video games animated Explore banner installed');
+  return 1;
+}
 function applySaudiCommunityTheme(){
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
   const clear=()=>{SAUDI_THEME_ICON=SAUDI_THEME_COVER=SAUDI_THEME_HEADER_BANNER=SAUDI_THEME_HEADER_LOGO=SAUDI_THEME_CARD_BANNER=SAUDI_THEME_SIDE_BANNER=SAUDI_THEME_INFO_BANNER=SAUDI_THEME_PRIMARY_BG=SAUDI_THEME_SECONDARY_BG=SAUDI_THEME_LEADERBOARD_BG=null;};
@@ -2246,7 +2262,7 @@ function applySaudiVisibleJojoJoin20261222(){
   console.log('Saudi community (saudi-arabia) visible + listed; جوجو test account joined');
   return 1;
 }
-storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
+storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applyVideoGamesAnimatedBanner20261226(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -33487,6 +33503,11 @@ async function serveStatic(req,res,url){
   const officialBannerMatch=url.pathname.match(/^\/official-(ar-banner-v4|en-banner-v2|es-banner-v2|pt-banner|ru-banner)\.webp$/);
   if(officialBannerMatch){
     const buf=Buffer.from({'ar-banner-v4':OFFICIAL_AR_ANIMATED_BANNER_V4_WEBP,'en-banner-v2':OFFICIAL_EN_ANIMATED_BANNER_V2_WEBP,'es-banner-v2':OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP,'pt-banner':OFFICIAL_PT_BANNER_WEBP,'ru-banner':OFFICIAL_RU_BANNER_WEBP}[officialBannerMatch[1]],'base64');
+    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=604800, immutable','Content-Length':buf.length});
+    return res.end(buf);
+  }
+  if(url.pathname==='/vg-banner-20261226.webp'&&VG_ANIMATED_BANNER_20261226){
+    const buf=Buffer.from(VG_ANIMATED_BANNER_20261226,'base64');
     res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=604800, immutable','Content-Length':buf.length});
     return res.end(buf);
   }
