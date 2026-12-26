@@ -1607,6 +1607,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .support-page.rk .support-type.on[data-t=suggestion]{background:#7c3aed}.support-page.rk .support-type.on[data-t=question]{background:#0ea5a4}
 .support-page.rk .support-send{background:#2563eb;color:#fff;border-radius:8px}
 .support-page.rk .support-note{color:#64748b}
+.rk-new-row{display:flex;gap:10px}.rk-new-row .rk-new-btn{flex:1}.rk-boost-btn{background:#7c3aed!important}
 .rk-new-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:15px;font-family:inherit;font-size:calc(16px*var(--fs,1));font-weight:900;cursor:pointer}
 .rk-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .rk-filter{border:1.5px solid #dbe3f0;background:#fff;color:#5b6b84;border-radius:8px;padding:7px 16px;font-family:inherit;font-size:calc(13.5px*var(--fs,1));font-weight:800;cursor:pointer}
@@ -23796,6 +23797,7 @@ function supportPickBanner(){
     }catch(e){toast(L('تعذر قراءة ملف البانر','Could not read the banner file','No se pudo leer el banner','Não foi possível ler o banner','Не удалось прочитать баннер'));}
   });
 }
+function supportNewBanner(){resetStuckZoom();supportState={...supportState,type:'banner',title:'',details:'',image:'',sent:null,error:'',view:'new'};renderSupportPage();window.scrollTo(0,0);}
 function supportNew(){
   resetStuckZoom();
   supportState={...supportState,type:'report',title:'',details:'',image:'',sent:null,error:'',view:'new'};
@@ -23830,7 +23832,7 @@ function renderSupportPage(){
   if(inList){
     const f=st.filter||'all';
     const shown=st.tickets.filter(t=>f==='all'?true:f==='reviewing'?t.status==='reviewing':f==='waiting'?t.status==='replied':t.status==='closed');
-    body=`<button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button>
+    body=`<div class="rk-new-row"><button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button><button type="button" class="rk-new-btn rk-boost-btn" onclick="supportNewBanner()">${L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')}</button></div>
     <div class="rk-filters">${[['all',L('الكل','All','Todos')],['reviewing',L('قيد المراجعة','Under review','En revisión')],['waiting',L('قيد الانتظار','Waiting','En espera')],['resolved',L('تم الحل','Resolved','Resuelto')]].map(([id,label])=>`<button type="button" class="rk-filter ${f===id?'on':''}" onclick="supportSetFilter('${id}')">${label}</button>`).join('')}</div>
     ${shown.length?shown.map(supportTicketHtml).join(''):`<div class="rk-reports-empty">${L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`}
     <div class="rk-reports-foot">${L('يوصلك رد الفريق هنا وبالإيميل','The team reply reaches you here and by email','La respuesta del equipo te llega aquí y por correo')}</div>`;
@@ -23850,11 +23852,11 @@ function renderSupportPage(){
     </div></div>
     ${st.tickets.length?`<h3 style="margin:18px 2px 10px">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</h3>
       ${st.tickets.map(supportTicketHtml).join('')}`:''}
-    <button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button>`;
+    <div class="rk-new-row"><button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button><button type="button" class="rk-new-btn rk-boost-btn" onclick="supportNewBanner()">${L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')}</button></div>`;
   }else{
     body=`<div class="support-card">
       <label>${L('وش عندك؟','What do you have?','¿Qué tienes?')}</label>
-      <div class="support-types">${SUPPORT_TYPES.map(([id,ar,en,es,pt,ru])=>
+      <div class="support-types">${SUPPORT_TYPES.filter(x=>x[0]!=='banner').map(([id,ar,en,es,pt,ru])=>
         `<button type="button" class="support-type ${st.type===id?'on':''}" data-t="${id}" onclick="supportSetType('${id}')">${L(ar,en,es,pt,ru)}</button>`).join('')}</div>
       ${st.type==='banner'?`
       <label>${L('ملف البانر','Banner file','Archivo del banner','Arquivo do banner','Файл баннера')}</label>
