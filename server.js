@@ -8607,7 +8607,7 @@ async function redisCmd(cmd){
       expireBannerPromos();
       if(action==='approve'){
         const comm=state.communities.find(c=>c.id===+body.communityId&&!c.archived);
-        if(!comm)return send(res,400,{error:'اختر المجتمع صاحب البانر'});
+        if(!comm)return send(res,400,{error:'ID المجتمع غير موجود'});
         const days=Math.min(365,Math.max(1,Math.trunc(+body.days)||0));
         if(!days)return send(res,400,{error:'حدد مدة العرض بالأيام'});
         if(!ticket.image)return send(res,400,{error:'الطلب ما فيه ملف بانر'});
