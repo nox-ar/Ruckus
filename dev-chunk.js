@@ -136,8 +136,9 @@ function devBannerCommLookup(id){
   const el=document.getElementById('devBannerComm'+id);
   const out=document.getElementById('devBannerCommName'+id);
   if(!el||!out)return null;
-  const cid=Math.trunc(+el.value)||0;
-  const c=cid?((devData&&devData.allCommunities)||[]).find(x=>x.id===cid):null;
+  const raw=el.value.trim();
+  const slug=(raw.match(/\/c\/([^/?#\s]+)/)||[])[1]||raw;
+  const c=raw?((devData&&devData.allCommunities)||[]).find(x=>(x.slug||('community-'+x.id))===slug||x.id===+raw):null;
   out.textContent=!el.value.trim()?'':c?c.name:L('ID المجتمع غير موجود','Community ID not found','ID de comunidad no encontrado','ID da comunidade não encontrado','ID сообщества не найден');
   out.style.color=c?'#15803d':'#dc2626';
   return c;
@@ -145,7 +146,7 @@ function devBannerCommLookup(id){
 async function devSupportBanner(id,action,btn){
   const commEl=document.getElementById('devBannerComm'+id);
   const daysEl=document.getElementById('devBannerDays'+id);
-  const communityId=commEl?Math.trunc(+commEl.value)||0:0;
+  const communityId=commEl?commEl.value.trim():'';
   const days=daysEl?Math.trunc(+daysEl.value)||0:0;
   if(action==='install'&&!communityId){toast(L('اكتب ID المجتمع أولًا','Enter the community ID first','Escribe el ID de la comunidad','Digite o ID da comunidade','Введите ID сообщества'));return;}
   if(action==='install'&&!devBannerCommLookup(id)){toast(L('ID المجتمع غير موجود','Community ID not found','ID de comunidad no encontrado','ID da comunidade não encontrado','ID сообщества не найден'));return;}
@@ -222,7 +223,7 @@ function devSupportHtml(d,mode){
       <div class="rk-dev-actions"><button type="button" class="end" onclick="devSupportBanner(${t.id},'stop',this)">${L('إيقاف فوري','Stop now','Detener ahora','Parar agora','Остановить сейчас')}</button></div>`
       :`${t.bannerDecision==='stopped'||t.bannerDecision==='expired'?`<p class="muted" style="margin:0 0 10px">${t.bannerDecision==='stopped'?L('موقوف','Stopped','Detenido','Parado','Остановлен'):L('انتهت مدة العرض','Display period ended','Periodo terminado','Período encerrado','Период показа завершён')}</p>`:''}
       <label>${L('ID المجتمع صاحب البانر','Banner community ID','ID de la comunidad del banner','ID da comunidade do banner','ID сообщества баннера')}</label>
-      <input id="devBannerComm${t.id}" type="number" min="1" inputmode="numeric" value="${t.bannerCommunityId||''}" placeholder="${L('اكتب ID المجتمع','Enter community ID','Escribe el ID de la comunidad','Digite o ID da comunidade','Введите ID сообщества')}" oninput="devBannerCommLookup(${t.id})" style="width:100%;margin:6px 0 4px;padding:11px;border-radius:8px">
+      <input id="devBannerComm${t.id}" type="text" dir="ltr" value="${esc(t.bannerCommunityId?(((d.allCommunities||[]).find(c=>c.id===t.bannerCommunityId)||{}).slug||''):'' )}" placeholder="community-…" oninput="devBannerCommLookup(${t.id})" style="width:100%;margin:6px 0 4px;padding:11px;border-radius:8px">
       <div id="devBannerCommName${t.id}" style="min-height:20px;margin:0 0 8px;font-weight:800" data-no-i18n>${t.bannerCommunityId?esc(((d.allCommunities||[]).find(c=>c.id===t.bannerCommunityId)||{}).name||''):''}</div>
       <label>${L('مدة العرض (أيام)','Display days','Días de exhibición','Dias de exibição','Дней показа')}</label>
       <input id="devBannerDays${t.id}" type="number" min="1" max="365" value="${t.bannerDays||7}" style="width:100%;margin:6px 0 12px;padding:11px;border-radius:8px">
@@ -248,7 +249,7 @@ function devSupportHtml(d,mode){
   const f=mode==='boostcomm'?(cats.some(c=>c[0]===devBoostFilter)?devBoostFilter:'sent'):(cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report');
   const shown=mode==='boostcomm'?(f==='accepted'?list.filter(isAccepted):f==='rejected'?list.filter(isRejected):list.filter(t=>!isAccepted(t)&&!isRejected(t)))
     :f==='resolved'?list.filter(t=>t.status==='closed'):list.filter(t=>t.type===f&&t.status!=='closed');
-  const displayedBanners=mode==='boostcomm'?(Array.isArray(d.displayedBanners)?d.displayedBanners:list.filter(t=>t.bannerDecision==='approved'&&t.bannerUntil>Date.now()).map(t=>({communityId:t.bannerCommunityId,communityName:((d.allCommunities||[]).find(c=>c.id===t.bannerCommunityId)||{}).name||'',ticketId:t.id,until:t.bannerUntil,banner:''}))):[];
+  const displayedBanners=mode==='boostcomm'?(Array.isArray(d.displayedBanners)?d.displayedBanners:list.filter(t=>t.bannerDecision==='approved'&&t.bannerUntil>Date.now()).map(t=>{const cc=(d.allCommunities||[]).find(c=>c.id===t.bannerCommunityId)||{};return {communityId:t.bannerCommunityId,communitySlug:cc.slug||'',communityName:cc.name||'',ticketId:t.id,until:t.bannerUntil,banner:''};})):[];
   const countFor=id=>mode==='boostcomm'?(id==='displayed'?displayedBanners.length:id==='accepted'?list.filter(isAccepted).length:id==='rejected'?list.filter(isRejected).length:list.filter(t=>!isAccepted(t)&&!isRejected(t)).length)
     :id==='resolved'?list.filter(t=>t.status==='closed').length:list.filter(t=>t.type===id&&t.status!=='closed').length;
   const grid=(mode==='boostcomm'?`<h3 style="margin:0 0 10px">${L('البانر','Banner','Banner','Banner','Баннер')}</h3>`:'')
@@ -260,7 +261,7 @@ function devSupportHtml(d,mode){
       return `<div class="rk-dev-ticket" style="margin:0 0 12px">
       ${src?`<img src="${esc(src)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin:0 0 10px">`:''}
       <div class="rk-dev-meta-rows">
-        <div><span>${L('المجتمع','Community','Comunidad','Comunidade','Сообщество')}</span><b data-no-i18n>${esc(b.communityName||'')} <span dir="ltr">#${+b.communityId||0}</span></b></div>
+        <div><span>${L('المجتمع','Community','Comunidad','Comunidade','Сообщество')}</span><b data-no-i18n>${esc(b.communityName||'')} <span dir="ltr">${esc(b.communitySlug||('#'+(+b.communityId||0)))}</span></b></div>
         <div><span>${L('ينتهي العرض','Display ends','Termina la exhibición','Exibição termina','Показ заканчивается')}</span><b>${devAccountDate(b.until)}</b></div>
       </div>
       <div class="rk-dev-actions"><button type="button" class="end" onclick="devDisplayedBannerDelete(${+b.ticketId||0},${+b.communityId||0},this)">${L('حذف','Delete','Eliminar','Excluir','Удалить')}</button></div>
