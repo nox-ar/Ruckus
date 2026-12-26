@@ -1400,9 +1400,8 @@ const THEME_SLOTS={primary:[900,1600],secondary:[900,1600],headerLogo:[1000,200]
 function studioThemeDraft(c){
   if(!window._thDraft||window._thDraft.cid!==c.id)
     window._thDraft={cid:c.id,preset:c.themePreset||'',color:c.color||'#5b3df0',gradient:c.themeGradient||'#120d2e',
-      primary:c.themePrimaryBg||'',secondary:c.themeSecondaryBg||'',
-      headerLogo:c.headerLogo||'',headerBanner:c.banner||'',sideBanner:c.sideBanner||'',
-      cardBanner:c.cardBanner||'',infoBanner:c.infoBanner||'',leaderboardBg:c.leaderboardBg||''};
+      primary:c.themePrimaryBg||'',secondary:c.themeSecondaryBg||c.sideBanner||'',
+      headerLogo:c.headerLogo||'',cover:c.cover||c.cardBanner||''};
   return window._thDraft;
 }
 async function studioThemePick(cid,which,input){
@@ -1423,9 +1422,9 @@ async function studioThemePublish(cid,btn){
   if(btn)btn.disabled=true;
   try{
     const d=await post(`/api/communities/${cid}/update`,
-      {color:t.color,themeGradient:t.gradient,themePrimaryBg:t.primary,themeSecondaryBg:t.secondary,
-       headerLogo:t.headerLogo,banner:t.headerBanner,sideBanner:t.sideBanner,
-       cardBanner:t.cardBanner,infoBanner:t.infoBanner,leaderboardBg:t.leaderboardBg});
+      {color:t.color,themePrimaryBg:t.primary,themeSecondaryBg:t.secondary,
+       headerLogo:t.headerLogo,cover:t.cover,
+       sideBanner:'',cardBanner:'',infoBanner:'',leaderboardBg:''});
     if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
     window._thDraft=null;
     await refreshBoot().catch(()=>{});
@@ -1790,9 +1789,9 @@ async function openLeaderStudio(cid,tabName,nav){
     ${S(L('بانر البطاقة','Card banner'),L('بطاقة المجتمع في القوائم واستكشف','Community card in lists & Explore'),'1000×1500','2:3','#14b8a6',24,36)}
     ${S(L('بانر المعلومات','Info banner'),L('خلفية صفحة معلومات المجتمع','Background of the community info page'),'900×1600','9:16','#a855f7',20,36)}
     <div class="dsizes-head">${L('الثيم','Theme')}</div>
-    ${S(L('الخلفية الأساسية','Primary background'),L('خلفية شريط عنوان المجتمع','Background of the community title bar'),'900×1600','9:16','#8b5cf6',20,36)}
+    ${S(L('الخلفية الأساسية','Primary background'),L('الظاهر منها العلوي خلف اللوقو وتسجيل الدخول','Only the top shows, behind the logo and check-in'),'900×1600','9:16','#8b5cf6',20,36)}
     ${S(L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'900×1600','9:16','#2ea6ff',20,36)}
-    ${S(L('شعار الرأس','Header logo'),L('لوقو عريض أعلى المجتمع','Wide logo at the top of the community'),'1000×200','5:1','#f5c542',42,9)}
+    ${S(L('اللوقو','Logo'),L('لوقو مستطيل شفاف أعلى القائمة الجانبية','Transparent rectangular logo atop the side panel'),'1000×200','5:1','#f5c542',42,9)}
     ${S(L('خلفية الليدربورد','Leaderboard background'),L('خلفية صفحة المتصدرين','Background of the leaderboard page'),'900×1600','9:16','#22c55e',20,36)}
     <div class="dsizes-head">${L('عناصر','Elements')}</div>
     ${S(L('فقاعة شات','Chat bubble'),L('شفافة، والذيل أسفل اليمين','Transparent, tail at bottom right'),'512×384','4:3','#ec4899',34,26)}
@@ -1820,7 +1819,7 @@ async function openLeaderStudio(cid,tabName,nav){
       ${t[which]?`<button class="btn danger" style="flex:none;padding:8px 10px" onclick="studioThemeClear(${c.id},'${which}')">${icon('trash',15)}</button>`:''}
     </div>`;
     body=`<div class="theme-dark">
-    ${studioGroupHead(L('تعديل الثيم','Edit theme'))}
+    ${studioGroupHead(L('الثيم الداخلي','Internal theme'))}
     <div class="studio-rows">
       <div class="studio-row" style="cursor:default">
         <span class="theme-ic" style="background:#8b5cf6">${icon('palette',20)}</span>
@@ -1829,24 +1828,10 @@ async function openLeaderStudio(cid,tabName,nav){
           oninput="window._thDraft.color=this.value;document.querySelectorAll('[data-theme-accent]').forEach(el=>el.style.background=this.value)">
         <b dir="ltr" style="font-size:calc(12px*var(--fs,1))">${esc(t.color)}</b>
       </div>
-      ${imgRow('primary','image','#2ea6ff',L('الخلفية الأساسية','Primary background'),L('خلفية شريط عنوان المجتمع','Background of the community title bar'),'900×1600')}
+      ${imgRow('primary','image','#2ea6ff',L('الخلفية الأساسية','Primary background'),L('الظاهر منها العلوي خلف اللوقو وتسجيل الدخول','Only the top shows, behind the logo and check-in'),'900×1600')}
       ${imgRow('secondary','image','#a855f7',L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'900×1600')}
-      ${imgRow('headerLogo','star','#f5c542',L('شعار الرأس','Header logo'),L('لوقو عريض أعلى المجتمع','Wide logo at the top of the community'),'1000×200')}
+      ${imgRow('headerLogo','star','#f5c542',L('اللوقو','Logo'),L('لوقو مستطيل شفاف أعلى القائمة الجانبية','Transparent rectangular logo atop the side panel'),'1000×200')}
       ${imgRow('leaderboardBg','crown','#22c55e',L('خلفية الليدربورد','Leaderboard background'),L('خلفية صفحة المتصدرين','Background of the leaderboard page'),'900×1600')}
-    </div>
-    ${studioGroupHead(L('البانرات والتدرج','Banners & gradient'))}
-    <div class="studio-rows">
-      ${imgRow('headerBanner','image','#f59e0b',L('بانر استكشاف','Explore banner'),L('يظهر في استكشاف فقط، لا داخل المجتمع','Shows on Explore only, never inside the community'),'1600×900')}
-      ${imgRow('sideBanner','image','#14b8a6',L('بانر القائمة الجانبية','Side menu banner'),L('خلفية القائمة الجانبية','The side menu background'),'900×1600')}
-      ${imgRow('cardBanner','image','#ec4899',L('بانر البطاقة','Card banner'),L('بطاقة المجتمع في استكشف','The community card in Explore'),'1000×1500')}
-      ${imgRow('infoBanner','image','#22c55e',L('بانر المعلومات','Info banner'),L('خلفية صفحة معلومات المجتمع','Background of the community info page'),'900×1600')}
-      <div class="studio-row" style="cursor:default">
-        <span class="theme-ic" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">${icon('palette',20)}</span>
-        <span class="grow" style="min-width:0">${L('تدرج الثيم','Theme gradient')}<span class="sub">${L('من لون الثيم لهذا اللون، على الخلفية والقائمة الجانبية','From the theme color to this one, on the background and side menu')}</span></span>
-        <input type="color" value="${esc(t.gradient||'#120d2e')}" style="width:52px;height:40px;padding:3px;margin:0;flex:none"
-          oninput="window._thDraft.gradient=this.value">
-        <b dir="ltr" style="font-size:calc(12px*var(--fs,1))">${esc(t.gradient||'#120d2e')}</b>
-      </div>
     </div>
     <div class="theme-mini-grid">
       <button class="theme-mini" onclick="openLeaderStudio(${c.id},'commCover')">
@@ -1859,7 +1844,7 @@ async function openLeaderStudio(cid,tabName,nav){
     <div class="studio-sec" style="margin-top:14px;background:#171233;border-color:#ffffff1a;color:#fff"><h3 style="color:#fff">${icon('eye',17)} ${L('معاينة حية','Live preview')}</h3>
       <div class="studio-theme-prev">
         ${panel(bgOf(t.primary||c.cover),L('رأس المجتمع','Community header'))}
-        ${panel(bgOf(t.sideBanner||t.secondary),L('القائمة الجانبية','Side panel'))}
+        ${panel(bgOf(t.secondary),L('القائمة الجانبية','Side panel'))}
       </div>
       <p class="hint" style="color:#b9b3e6">${L('التغييرات مسودة حتى تنشر الثيم.','Changes are a draft until you publish the theme.')}</p>
       <button class="studio-publish" onclick="studioThemePublish(${c.id},this)">${L('انشر الثيم','Publish theme')}</button>
