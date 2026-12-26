@@ -11210,6 +11210,13 @@ async function guestTabBodyHtml(comms){
   return null;
 }
 
+/* Explore banner rotation (owner 2026-12-26): only communities with an
+   approved, currently-displayed «عزز مجتمعك» banner, plus the official
+   Arabic community. A community that never applied gets no banner slide,
+   even if it has a banner image set directly. */
+function exploreBannerComms(list){
+  return (list||[]).filter(c=>c&&!c.archived&&c.banner&&(c.slug==='ruckus-ar'||+c.bannerPromoUntil>Date.now()));
+}
 async function renderGuestExplore(refresh=false){
   if(me)return render();
   guestExploreActive=true;
@@ -11220,8 +11227,9 @@ async function renderGuestExplore(refresh=false){
   const comms=((boot&&boot.communities)||[]).filter(c=>!c.archived);
   const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
   const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
-  if(bannerIdx>=comms.length)bannerIdx=0;
-  const c=comms[bannerIdx];
+  const bannerComms=exploreBannerComms(comms);
+  if(bannerIdx>=bannerComms.length)bannerIdx=0;
+  const c=bannerComms[bannerIdx];
   const cats=[...new Set(comms.map(x=>x.category).filter(Boolean))];
   const exploreRow=(title,iconName,list,emptyText)=>`
    <h2 class="explore-sec">${icon(iconName,19)} ${title}</h2>
@@ -11248,7 +11256,7 @@ async function renderGuestExplore(refresh=false){
    ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id},null,false,'zoom')">
      ${bannerScene(c,{explore:true})}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
-     ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
+     ${bannerComms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities','Comunidades destacadas')}</h2>
    <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(x=>x.id===f)).filter(Boolean).map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet','Aún no hay comunidades destacadas')}</p>`}</div>
@@ -11263,7 +11271,7 @@ async function renderGuestExplore(refresh=false){
   /* Guest preview browsing: opening a public community is free
      (preview mode inside); joining/interacting asks for an account. */
   bindHomeBannerSwipe();
-  if(guestTab==='discover'&&comms.length>1)bannerTimer=every(4500,()=>{if(guestExploreActive&&!me&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
+  if(guestTab==='discover'&&bannerComms.length>1)bannerTimer=every(4500,()=>{if(guestExploreActive&&!me&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
   stopGuestExploreTimer();
   syncGuestExploreBar();
   guestExploreTick=setInterval(syncGuestExploreBar,250);
@@ -12559,7 +12567,7 @@ function homeBannerInner(c){
   return bannerScene(c,{explore:true});
 }
 function showHomeBanner(i,manual=false,dir=0){
-  const comms=(boot&&boot.communities||[]).filter(c=>!c.archived);
+  const comms=exploreBannerComms(boot&&boot.communities||[]);
   const el=document.getElementById('homeBanner');
   if(!el||!comms.length)return;
   if(manual&&bannerTimer&&bannerTimer.reset)bannerTimer.reset();
@@ -12661,8 +12669,9 @@ async function renderDiscover(){
   if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
   await refreshBoot();syncGlobalNav();recordScreen({type:'tab',tab:'discover'});
   const comms=boot.communities.filter(c=>!c.archived);
-  if(bannerIdx>=comms.length)bannerIdx=0;
-  const c=comms[bannerIdx];
+  const bannerComms=exploreBannerComms(comms);
+  if(bannerIdx>=bannerComms.length)bannerIdx=0;
+  const c=bannerComms[bannerIdx];
   const chatsUnread=boot.unread||0;
   const navChats=document.querySelector('#nav button[data-tab="chats"]');
   if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${plainIcon('chat-round',26)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>${t('chats')}`;
@@ -12691,7 +12700,7 @@ async function renderDiscover(){
    ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
      ${bannerScene(c,{explore:true})}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
-     ${comms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
+     ${bannerComms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
    ${fakeAdCardHtml('explore')}
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'),'suggested')}
@@ -12701,7 +12710,7 @@ async function renderDiscover(){
   </div>`;
   bindPosts(()=>renderDiscover());
   bindHomeBannerSwipe();
-  if(comms.length>1)bannerTimer=every(4500,()=>{if(tab==='discover'&&!isCommunityLocked()&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
+  if(bannerComms.length>1)bannerTimer=every(4500,()=>{if(tab==='discover'&&!isCommunityLocked()&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
 }
 function publishSomething(){
   if(isCommunityLocked())return toggleCreateMenu(lockedCommunityId);
@@ -26478,7 +26487,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=37';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=38';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
