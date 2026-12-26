@@ -23696,7 +23696,7 @@ function supportTicketHtml(t){
       <span class="rk-ticket-title" style="display:block" data-no-i18n>${esc(t.title)}</span>
       <span class="rk-ticket-meta" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${supportTypeLabel(t.type)} - ${notifRelTime(t.createdAt)}</span><span class="rk-ticket-chev" aria-hidden="true">⌄</span></span>
     </button>
-    ${open?`${t.details?`<div class="rk-ticket-details"><b>${L('تفاصيل البلاغ','Report details','Detalles del reporte')}</b><span data-no-i18n>${esc(t.details)}</span></div>`:''}
+    ${open?`${t.details?`<div class="rk-ticket-details"><b>${t.type==='banner'?L('نص الطلب','Request text','Texto de la solicitud','Texto do pedido','Текст заявки'):L('تفاصيل البلاغ','Report details','Detalles del reporte')}</b><span data-no-i18n>${esc(t.details)}</span></div>`:''}
     ${t.image?`<img class="rk-ticket-img" src="${esc(t.image)}" alt="">`:''}
     ${t.reply?`<div class="rk-reply"><b>${L('رد','Reply from','Respuesta de')} <span data-no-i18n>${esc(t.repliedByName||L('فريق الدعم','Support','Soporte'))}</span> - ${L('فريق','Team','Equipo')} Ruckus</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}`:''}
   </div>`;
@@ -23856,17 +23856,17 @@ function renderSupportPage(){
     const t=st.sent;
     body=`<div class="support-card"><div class="support-ok">
       <div class="ring">✓</div>
-      <h2 style="margin:0 0 6px">${t.type==='banner'?L('وصلنا طلبك','We got your request','Recibimos tu solicitud','Recebemos seu pedido','Мы получили заявку'):L('وصلنا بلاغك','We got your report','Recibimos tu reporte')}</h2>
-      <p class="muted" style="margin:0">${L('بنرد عليك بالإيميل وداخل التطبيق','We’ll reply by email and inside the app','Te responderemos por correo y dentro de la app')}</p>
+      <h2 style="margin:0 0 6px">${t.type==='banner'?L('وصلنا طلب البانر — عزز مجتمعك','We got your banner request — Boost your community','Recibimos tu solicitud de banner — Potencia tu comunidad','Recebemos seu pedido de banner — Impulsione sua comunidade','Мы получили заявку на баннер — Продвигайте сообщество'):L('وصلنا بلاغك','We got your report','Recibimos tu reporte')}</h2>
+      <p class="muted" style="margin:0">${t.type==='banner'?L('طلب عرض بانر مجتمعك في استكشف بانتظار المراجعة، وبنرد عليك بالإيميل وداخل التطبيق','Your Explore banner request is awaiting review — we’ll reply by email and inside the app','Tu solicitud de banner en Explorar espera revisión; te responderemos por correo y dentro de la app','Seu pedido de banner no Explorar aguarda revisão; responderemos por e-mail e dentro do app','Заявка на баннер в обзоре ожидает проверки; ответим по почте и в приложении'):L('بنرد عليك بالإيميل وداخل التطبيق','We’ll reply by email and inside the app','Te responderemos por correo y dentro de la app')}</p>
     </div>
     <div class="support-ticket" style="margin-top:16px">
-      <div class="row"><span class="muted grow">${L('رقم البلاغ','Report number','Número de reporte')}</span>
+      <div class="row"><span class="muted grow">${t.type==='banner'?L('رقم الطلب','Request number','Número de solicitud','Número do pedido','Номер заявки'):L('رقم البلاغ','Report number','Número de reporte')}</span>
         <span class="support-code">#${esc(t.code)}</span></div>
       <div class="row" style="margin-top:8px"><span class="muted grow">${L('الحالة','Status','Estado')}</span>
         <span class="support-status ${esc(t.status)}">${supportStatusLabel(t.status)}</span></div>
-      ${t.emailSent?'':`<p class="support-note">${L('انحفظ بلاغك عندنا وبنراجعه من داخل الموقع','Your report is saved with us and we’ll review it inside the site','Tu reporte quedó guardado y lo revisaremos dentro del sitio')}</p>`}
+      ${t.emailSent?'':`<p class="support-note">${t.type==='banner'?L('انحفظ طلب البانر عندنا وبنراجعه من تعزيز المجتمعات','Your banner request is saved and we’ll review it in Community Boost','Tu solicitud de banner quedó guardada y la revisaremos en Impulso de comunidades','Seu pedido de banner foi salvo e será revisado em Impulso de comunidades','Заявка на баннер сохранена и будет проверена в продвижении сообществ'):L('انحفظ بلاغك عندنا وبنراجعه من داخل الموقع','Your report is saved with us and we’ll review it inside the site','Tu reporte quedó guardado y lo revisaremos dentro del sitio')}</p>`}
     </div></div>
-    ${st.tickets.length?`<h3 style="margin:18px 2px 10px">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</h3>
+    ${st.tickets.length?`<h3 style="margin:18px 2px 10px">${t.type==='banner'?L('طلباتي وبلاغاتي السابقة','My previous requests and reports','Mis solicitudes y reportes anteriores','Meus pedidos e relatos anteriores','Мои прежние заявки и жалобы'):L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</h3>
       ${st.tickets.map(supportTicketHtml).join('')}`:''}
     <div class="rk-new-row"><button type="button" class="rk-new-btn" onclick="supportNew()"><span aria-hidden="true">+</span> ${L('بلاغ جديد','New report','Nuevo reporte')}</button><button type="button" class="rk-new-btn rk-boost-btn" onclick="supportNewBanner()">${L('عزز مجتمعك','Boost your community','Potencia tu comunidad','Impulsione sua comunidade','Продвигайте сообщество')}</button></div>`;
   }else{
