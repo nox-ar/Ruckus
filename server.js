@@ -3113,7 +3113,8 @@ function supportRateOk(key){
 // Table layout + inline styles only, so Gmail renders it as designed.
 const escHtml=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-function supportEmailHtml({heading,subheading,code,codeLabel,rows,detailsLabel,details,buttonText,buttonUrl,footerNote,statusLabel,statusBg,statusColor,compact,ticketTitle,detailsAccent}){
+function supportEmailHtml({heading,subheading,code,codeLabel,rows,detailsLabel,details,buttonText,buttonUrl,footerNote,statusLabel,statusBg,statusColor,compact,ticketTitle,detailsAccent,banner,titleLabel,footerText}){
+  const A=banner?'#7c3aed':'#2563eb',D=banner?'#4c1d95':'#1e40af',SOFT=banner?'#f5f3ff':'#eff6ff',LINE=banner?'#ddd6fe':'#bfdbfe';
   // Stacked label-over-value rows: side-by-side RTL cells overlapped in
   // Gmail's dark mode. Every text node carries an explicit color with
   // !important and every cell a bgcolor, so Gmail dark-mode inversion
@@ -3129,39 +3130,39 @@ function supportEmailHtml({heading,subheading,code,codeLabel,rows,detailsLabel,d
     +'<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">'
     +'<style>:root{color-scheme:light only}'
     +'@media (prefers-color-scheme:dark){'
-    +'.rk-head{background-color:#1e40af !important}.rk-head div,.rk-head span{color:#ffffff !important}'
+    +'.rk-head{background-color:'+D+' !important}.rk-head div,.rk-head span{color:#ffffff !important}'
     +'.rk-card,.rk-body{background-color:#ffffff !important}'
     +'.rk-dark{color:#101828 !important}.rk-muted{color:#5b6b84 !important}'
-    +'.rk-code{color:#1d4ed8 !important}.rk-btn{background-color:#2563eb !important}.rk-btn a{color:#ffffff !important}'
+    +'.rk-code{color:'+A+' !important}.rk-btn{background-color:'+A+' !important}.rk-btn a{color:#ffffff !important}'
     +'}</style></head>'
     +'<body style="margin:0;padding:0;background-color:#eef2f8;font-family:Tahoma,Arial,sans-serif">'
     +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef2f8" style="background-color:#eef2f8"><tr><td align="center" style="padding:28px 12px">'
     +'<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#ffffff" class="rk-card" style="width:100%;max-width:560px;background-color:#ffffff !important;border-radius:24px;overflow:hidden">'
-    +'<tr><td bgcolor="#1e40af" class="rk-head" style="background-color:#1e40af !important;background:linear-gradient(180deg,#2563eb,#1e40af);padding:'+(compact?'20px 28px 18px':'30px 32px 26px')+';text-align:right">'
+    +'<tr><td bgcolor="'+D+'" class="rk-head" style="background-color:'+D+' !important;background:linear-gradient(180deg,'+A+','+D+');padding:'+(compact?'20px 28px 18px':'30px 32px 26px')+';text-align:right">'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
     +'<td style="vertical-align:middle"><img src="https://ruckusar.site/icon-192.png?v=ruckus1" width="'+(compact?48:64)+'" height="'+(compact?48:64)+'" alt="Ruckus" style="display:block;width:'+(compact?48:64)+'px;height:'+(compact?48:64)+'px;border-radius:'+(compact?12:16)+'px;border:0"></td>'
     +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="color:'+W+' !important;font-family:\'Arial Black\',Arial,Helvetica,sans-serif;font-size:'+(compact?26:32)+'px;font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1.1;text-align:right">Ruckus</div></td></tr></table>'
     +'<div style="margin-top:'+(compact?14:22)+'px;color:'+W+' !important;font-size:'+(compact?20:24)+'px;font-weight:900;line-height:1.5">'+escHtml(heading)+'</div>'
-    +(subheading?'<div style="color:#dbeafe !important;font-size:15px;line-height:1.8">'+escHtml(subheading)+'</div>':'')
+    +(subheading?'<div style="color:'+(banner?'#ede9fe':'#dbeafe')+' !important;font-size:15px;line-height:1.8">'+escHtml(subheading)+'</div>':'')
     +'</td></tr>'
     +'<tr><td bgcolor="#ffffff" class="rk-body" style="background-color:#ffffff !important;padding:26px 32px 30px;text-align:right">'
     +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
     +'<td bgcolor="#ffffff" style="background-color:#ffffff !important;vertical-align:top;text-align:right"><span style="display:inline-block;background-color:'+(statusBg||'#fef3c7')+';color:'+(statusColor||'#92400e')+' !important;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:800">'+escHtml(statusLabel||'قيد المراجعة')+'</span></td>'
-    +'<td bgcolor="#ffffff" dir="ltr" style="background-color:#ffffff !important;text-align:left;vertical-align:top"><div class="rk-code" style="color:#1d4ed8 !important;font-size:26px;font-weight:900;line-height:1.2">'+escHtml(code)+'</div>'
-    +'<div class="rk-muted" style="color:#5b6b84 !important;font-size:13px">'+escHtml(codeLabel===undefined?'رقم البلاغ':codeLabel)+'</div></td></tr></table>'
+    +'<td bgcolor="#ffffff" dir="ltr" style="background-color:#ffffff !important;text-align:left;vertical-align:top"><div class="rk-code" style="color:'+A+' !important;font-size:26px;font-weight:900;line-height:1.2">'+escHtml(code)+'</div>'
+    +'<div class="rk-muted" style="color:#5b6b84 !important;font-size:13px">'+escHtml(codeLabel===undefined?(banner?'رقم الطلب':'رقم البلاغ'):codeLabel)+'</div></td></tr></table>'
     +(rowHtml?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff !important;margin-top:14px;border-top:1px solid #e8edf5">'+rowHtml+'</table>':'')
-    +(ticketTitle?'<div class="rk-muted" style="margin-top:20px;color:#5b6b84 !important;font-size:13px;font-weight:800;text-align:right">عنوان البلاغ</div>'
+    +(ticketTitle?'<div class="rk-muted" style="margin-top:20px;color:#5b6b84 !important;font-size:13px;font-weight:800;text-align:right">'+escHtml(titleLabel||(banner?'عنوان الطلب':'عنوان البلاغ'))+'</div>'
       +'<div dir="auto" style="margin-top:2px;color:#101828 !important;font-size:19px;font-weight:900;line-height:1.6;text-align:right;word-break:break-word">'+escHtml(ticketTitle)+'</div>':'')
-    +(details?'<div class="rk-muted" style="margin-top:20px;color:'+(detailsAccent?'#2563eb':'#5b6b84')+' !important;font-size:15px;font-weight:800;text-align:right">'+escHtml(detailsLabel||'التفاصيل')+'</div>'
-      +'<div dir="auto" style="margin-top:8px;background-color:'+(detailsAccent?'#eff6ff':'#f8fafc')+' !important;border:1px solid '+(detailsAccent?'#bfdbfe':'#e2e8f0')+(detailsAccent?';border-right:6px solid #2563eb':'')+';border-radius:16px;padding:16px 18px;color:#1e293b !important;font-size:16px;line-height:1.9;text-align:right;word-break:break-word">'
+    +(details?'<div class="rk-muted" style="margin-top:20px;color:'+(detailsAccent?A:'#5b6b84')+' !important;font-size:15px;font-weight:800;text-align:right">'+escHtml(detailsLabel||'التفاصيل')+'</div>'
+      +'<div dir="auto" style="margin-top:8px;background-color:'+(detailsAccent?SOFT:'#f8fafc')+' !important;border:1px solid '+(detailsAccent?LINE:'#e2e8f0')+(detailsAccent?';border-right:6px solid '+A:'')+';border-radius:16px;padding:16px 18px;color:#1e293b !important;font-size:16px;line-height:1.9;text-align:right;word-break:break-word">'
       +escHtml(details).replace(/\n/g,'<br>')+'</div>':'')
-    +(buttonText?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" bgcolor="#2563eb" class="rk-btn" style="background-color:#2563eb !important;border-radius:999px">'
+    +(buttonText?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td align="center" bgcolor="'+A+'" class="rk-btn" style="background-color:'+A+' !important;border-radius:999px">'
       +'<a href="'+escHtml(buttonUrl||'https://ruckusar.site/')+'" style="display:block;padding:15px 24px;color:#ffffff !important;font-size:17px;font-weight:900;text-decoration:none">'+escHtml(buttonText)+'</a>'
       +'</td></tr></table>':'')
     +(footerNote?'<div style="margin-top:16px;color:#64748b !important;font-size:13px;line-height:1.8;text-align:center">'+escHtml(footerNote)+'</div>':'')
     +'</td></tr></table>'
     +'<div dir="ltr" style="margin-top:20px;color:#475569 !important;font-size:14px">Ruckus &bull; ruckusar.site</div>'
-    +'<div style="margin-top:4px;color:#64748b !important;font-size:13px">هذه رسالة تلقائية من نظام البلاغات</div>'
+    +'<div style="margin-top:4px;color:#64748b !important;font-size:13px">'+escHtml(footerText||(banner?'هذه رسالة تلقائية من تعزيز المجتمعات في Ruckus':'هذه رسالة تلقائية من نظام البلاغات'))+'</div>'
     +'</td></tr></table></body></html>';
 }
 
@@ -8048,53 +8049,63 @@ async function redisCmd(cmd){
       const memberLabel=me?(me.name+' '+(me.username||'')).trim():'زائر (مو مسجل دخول)';
       try{
         await sendBrevoEmail(SUPPORT_INBOX_EMAIL,brandName(),
-          '['+code+'] '+SUPPORT_TYPE_LABELS[type]+': '+title,
-          'وصل بلاغ جديد من صفحة التواصل في Ruckus\n\n'
-          +'رقم البلاغ: '+code+'\n'
+          type==='banner'?'['+code+'] عزز مجتمعك — طلب عرض بانر: '+title:'['+code+'] '+SUPPORT_TYPE_LABELS[type]+': '+title,
+          (type==='banner'?'وصل طلب بانر جديد لتعزيز مجتمع في صفحة استكشف\n\n':'وصل بلاغ جديد من صفحة التواصل في Ruckus\n\n')
+          +(type==='banner'?'رقم الطلب: ':'رقم البلاغ: ')+code+'\n'
           +'الحالة: قيد المراجعة\n'
-          +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
+          +(type==='banner'?'نوع الطلب: طلب عرض بانر في استكشف\n':'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n')
           +'العنوان: '+title+'\n'
           +(me?('العضو: '+memberLabel+' (حساب '+me.id+')\n'):'المرسل: '+memberLabel+'\n')
           +'إيميل الرد: '+replyEmail+'\n'
           +(type==='banner'?('رابط المجتمع: '+communityUrl+'\nلغة المجتمع: '+({ar:'العربية',en:'English',es:'Español',pt:'Português',ru:'Русский'}[communityLang]||communityLang)+'\n'):'')
-          +'\nالتفاصيل:\n'+details
-          +(image?(type==='banner'?'\n\nملف البانر مرفق مع هذه الرسالة كملف'+(imageName?' ('+imageName+')':'')+'، وتقدر تنزّله بجودته الأصلية من خانة «عزز مجتمعك» في لوحة المطور.':'\n\n(فيه صورة مرفقة مع الرسالة)'):'')
+          +(type==='banner'?'\nنص الطلب:\n':'\nالتفاصيل:\n')+details
+          +(image?(type==='banner'?'\n\nملف البانر مرفق مع هذه الرسالة كملف'+(imageName?' ('+imageName+')':'')+'، وتقدر تنزّله بجودته الأصلية من خانة «تعزيز المجتمعات» في لوحة المطور.':'\n\n(فيه صورة مرفقة مع الرسالة)'):'')
           +'\n\nيُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد.',
           {replyToEmail:replyEmail,replyToName:me?me.name:replyEmail,
            attachment:att&&att[2].length<10000000?{name:(type==='banner'&&imageName?imageName:code+'.'+(att[1]==='jpeg'?'jpg':att[1])),content:att[2]}:null,
-           htmlContent:supportEmailHtml({heading:'وصل بلاغ جديد من صفحة التواصل',
-             subheading:'راجعه وردّ على العضو من لوحة البلاغات',code,
-             rows:[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
+           htmlContent:supportEmailHtml({banner:type==='banner',heading:type==='banner'?'وصل طلب بانر جديد — عزز مجتمعك':'وصل بلاغ جديد من صفحة التواصل',
+             subheading:type==='banner'?'طلب عرض بانر في استكشف — راجعه وردّ على العضو من تعزيز المجتمعات':'راجعه وردّ على العضو من لوحة البلاغات',code,
+             rows:[type==='banner'?['نوع الطلب','طلب عرض بانر في استكشف']:['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
                ['العضو',memberLabel],['إيميل الرد',replyEmail],
                ...(type==='banner'?[['رابط المجتمع',communityUrl],['لغة المجتمع',({ar:'العربية',en:'English',es:'Español',pt:'Português',ru:'Русский'}[communityLang]||communityLang)]]:[]),
                ...(image?[['المرفقات',type==='banner'?('ملف البانر مرفق كملف'+(imageName?' — '+imageName:'')+'، وينزّل بجودته الأصلية من لوحة المطور'):'فيه صورة مرفقة مع الرسالة']]:[])],
-             detailsLabel:'التفاصيل',details,
-             buttonText:'فتح البلاغات',buttonUrl:'https://ruckusar.site/',
-             footerNote:'يُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد'})});
+             detailsLabel:type==='banner'?'نص الطلب':'التفاصيل',details,
+             buttonText:type==='banner'?'فتح تعزيز المجتمعات':'فتح البلاغات',buttonUrl:'https://ruckusar.site/',
+             footerNote:type==='banner'?'الرد والقبول والرفض من إعدادات المطور ← تعزيز المجتمعات ← البانر':'يُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد'})});
         ticket.emailSent=true;ticket.updatedAt=now();save();
       }catch(e){recordBrevoError(e);}
       // Automatic acknowledgement to the reporter, same design.
       try{
         await sendBrevoEmail(replyEmail,me?me.name:replyEmail,
-          'استلمنا بلاغك '+code+' — Ruckus',
+          type==='banner'?'استلمنا طلب البانر '+code+' — عزز مجتمعك | Ruckus':'استلمنا بلاغك '+code+' — Ruckus',
           'أهلًا'+(me?' '+me.name:'')+'،\n\n'
-          +'استلمنا بلاغك رقم '+code+'، وهو الآن قيد المراجعة.\n'
-          +'سنراجعه ونرد عليك على هذا الإيميل، ويصلك الرد أيضًا داخل التطبيق إن كنت مسجلًا.\n\n'
-          +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
-          +'العنوان: '+title+'\n\n'
-          +'شكرًا لتواصلك معنا.\nفريق Ruckus',
+          +(type==='banner'
+            ?'استلمنا طلبك لعرض بانر مجتمعك في صفحة استكشف، ورقم الطلب '+code+'.\n'
+             +'بنراجع البانر ونرد عليك على هذا الإيميل وداخل التطبيق، وإذا انقبل بنعلمك بمدة العرض.\n\n'
+             +'رابط المجتمع: '+communityUrl+'\n'
+             +'لغة المجتمع: '+({ar:'العربية',en:'English',es:'Español',pt:'Português',ru:'Русский'}[communityLang]||communityLang)+'\n\n'
+             +'شكرًا لتعزيزك مجتمعك معنا.\nفريق تعزيز المجتمعات — Ruckus'
+            :'استلمنا بلاغك رقم '+code+'، وهو الآن قيد المراجعة.\n'
+             +'سنراجعه ونرد عليك على هذا الإيميل، ويصلك الرد أيضًا داخل التطبيق إن كنت مسجلًا.\n\n'
+             +'النوع: '+SUPPORT_TYPE_LABELS[type]+'\n'
+             +'العنوان: '+title+'\n\n'
+             +'شكرًا لتواصلك معنا.\nفريق Ruckus'),
           {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
-           htmlContent:supportEmailHtml({heading:'استلمنا بلاغك، شكرًا لك',
-             subheading:'بلاغك قيد المراجعة، وسنرد عليك على هذا الإيميل',code,
-             rows:[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
-               ['الحالة','قيد المراجعة']],
-             detailsLabel:'رسالتك',details,
+           htmlContent:supportEmailHtml({banner:type==='banner',heading:type==='banner'?'استلمنا طلب البانر — عزز مجتمعك':'استلمنا بلاغك، شكرًا لك',
+             subheading:type==='banner'?'طلب عرض بانر مجتمعك في استكشف بانتظار المراجعة، وبنرد عليك على هذا الإيميل':'بلاغك قيد المراجعة، وسنرد عليك على هذا الإيميل',code,
+             statusLabel:type==='banner'?'بانتظار المراجعة':undefined,
+             rows:type==='banner'
+               ?[['نوع الطلب','طلب عرض بانر في استكشف'],['رابط المجتمع',communityUrl],
+                 ['لغة المجتمع',({ar:'العربية',en:'English',es:'Español',pt:'Português',ru:'Русский'}[communityLang]||communityLang)],
+                 ['الحالة','بانتظار المراجعة']]
+               :[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],['الحالة','قيد المراجعة']],
+             detailsLabel:type==='banner'?'نص طلبك':'رسالتك',details,
              buttonText:'فتح Ruckus',buttonUrl:'https://ruckusar.site/',
-             footerNote:'احتفظ برقم البلاغ للمتابعة، وسيصلك ردنا على هذا الإيميل'})});
+             footerNote:type==='banner'?'احتفظ برقم الطلب للمتابعة، وإذا انقبل طلبك بنعلمك بمدة عرض البانر':'احتفظ برقم البلاغ للمتابعة، وسيصلك ردنا على هذا الإيميل'})});
       }catch(e){recordBrevoError(e);}
     }
     for(const dev of state.users.filter(u=>isDeveloperAccount(u)&&(!me||u.id!==me.id)))
-      notify(dev.id,'support-ticket','رسالة تواصل جديدة '+supportTicketCode(ticket)+': '+title,'support-ticket:'+ticket.id,null,{fromId:me?me.id:null});
+      notify(dev.id,'support-ticket',(type==='banner'?'طلب بانر جديد لتعزيز مجتمع ':'رسالة تواصل جديدة ')+supportTicketCode(ticket)+': '+title,'support-ticket:'+ticket.id,null,{fromId:me?me.id:null});
     save();
     return send(res,201,{ok:true,ticket:supportTicketView(ticket)});
   }
@@ -8682,30 +8693,32 @@ async function redisCmd(cmd){
            for contact-form tickets (guests may have no account). */
         if(brevoConfigured()&&ticket.replyEmail&&ticket.source!=='support-chat'){
           try{
-            const statusLabel=status==='closed'?'تم الحل':status==='replied'?'قيد الانتظار':'قيد المراجعة';
+            const isBanner=ticket.type==='banner';
+            const statusLabel=isBanner?(status==='closed'?'انتهى الطلب':status==='replied'?'بانتظار القرار':'بانتظار المراجعة')
+              :(status==='closed'?'تم الحل':status==='replied'?'قيد الانتظار':'قيد المراجعة');
             const statusGreen=status==='closed';
-            await sendBrevoEmail(ticket.replyEmail,'','رد '+staffName+' — فريق '+brandName()+' على بلاغك '+supportTicketCode(ticket),
-              'رد '+staffName+' — فريق '+brandName()+'\n\n'
-              +'عنوان البلاغ: '+ticket.title+'\n'
-              +'رقم البلاغ: '+supportTicketCode(ticket)+'\n'
+            await sendBrevoEmail(ticket.replyEmail,'',isBanner?'رد على طلب البانر '+supportTicketCode(ticket)+' — عزز مجتمعك | Ruckus':'رد '+staffName+' — فريق '+brandName()+' على بلاغك '+supportTicketCode(ticket),
+              (isBanner?'رد فريق تعزيز المجتمعات على طلب عرض بانر مجتمعك في استكشف':'رد '+staffName+' — فريق '+brandName())+'\n\n'
+              +(isBanner?'عنوان الطلب: ':'عنوان البلاغ: ')+ticket.title+'\n'
+              +(isBanner?'رقم الطلب: ':'رقم البلاغ: ')+supportTicketCode(ticket)+'\n'
               +'الحالة: '+statusLabel+'\n\n'
               +'رد الفريق:\n'+reply
-              +'\n\nتقدر ترد من خانة «بلاغاتي» داخل التطبيق: https://ruckusar.site/',
+              +(isBanner?'\n\nتقدر تتابع طلبك وترد داخل التطبيق: https://ruckusar.site/':'\n\nتقدر ترد من خانة «بلاغاتي» داخل التطبيق: https://ruckusar.site/'),
               {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
-               htmlContent:supportEmailHtml({compact:true,heading:'وصلك رد من فريقنا',
-                 subheading:'رد '+staffName+' — فريق '+brandName(),
+               htmlContent:supportEmailHtml({banner:isBanner,compact:true,heading:isBanner?'وصلك رد على طلب البانر':'وصلك رد من فريقنا',
+                 subheading:isBanner?'رد '+staffName+' — فريق تعزيز المجتمعات، عزز مجتمعك':'رد '+staffName+' — فريق '+brandName(),
                  code:supportTicketCode(ticket),
                  statusLabel,statusBg:statusGreen?'#dcfce7':'#fef3c7',
                  statusColor:statusGreen?'#166534':'#92400e',
                  ticketTitle:ticket.title,
                  detailsLabel:'رد الفريق',details:reply,detailsAccent:true,
                  buttonText:'فتح التطبيق',buttonUrl:'https://ruckusar.site/',
-                 footerNote:'تقدر ترد من خانة «بلاغاتي» داخل التطبيق'})});
+                 footerNote:isBanner?'تقدر تتابع طلب البانر وترد داخل التطبيق':'تقدر ترد من خانة «بلاغاتي» داخل التطبيق'})});
             emailed=true;
           }catch(e){recordBrevoError(e);}
         }
         if(ticket.userId)
-          notify(ticket.userId,'support-reply','ردّينا على بلاغك '+supportTicketCode(ticket)+': '+reply.slice(0,160),
+          notify(ticket.userId,'support-reply',(ticket.type==='banner'?'ردّينا على طلب البانر ':'ردّينا على بلاغك ')+supportTicketCode(ticket)+': '+reply.slice(0,160),
             ticket.roomId?'room:'+ticket.roomId:'support-ticket:'+ticket.id,
             ticket.communityId||null,{fromId:me.id});
         /* A human-support request that started in the support chat is
