@@ -162,12 +162,23 @@ async function devSupportBanner(id,action,btn){
       :L('انرفض الطلب وانتقل للمرفوضة ✓','Request rejected ✓','Solicitud rechazada ✓','Solicitação recusada ✓','Заявка отклонена ✓'));
   }catch(e){toast(e.message||e);if(btn)btn.disabled=false;}
 }
+async function devDisplayedBannerDelete(ticketId,communityId,btn){
+  if(!confirm(L('حذف هذا البانر من استكشف فورًا؟ بيرجع البانر السابق إن وجد.','Delete this banner from Explore now? The previous banner will be restored if any.','¿Eliminar este banner de Explorar ahora? Se restaurará el banner anterior si existe.','Excluir este banner do Explorar agora? O banner anterior será restaurado, se houver.','Удалить этот баннер из обзора сейчас? Предыдущий баннер будет восстановлен, если он был.')))return;
+  if(btn)btn.disabled=true;
+  try{
+    const d=await post('/api/developer/support-banner',{id:ticketId,action:'delete-displayed',communityId});
+    devData=d.developer;
+    devSupportMode='boostcomm';devBoostFilter='displayed';devSupportOpenId=null;
+    renderDeveloperSettings();devOpenSection('boostcomm');
+    toast(L('انحذف البانر من استكشف ✓','Banner deleted from Explore ✓','Banner eliminado de Explorar ✓','Banner excluído do Explorar ✓','Баннер удалён из обзора ✓'));
+  }catch(e){toast(e.message||e);if(btn)btn.disabled=false;}
+}
 function devSupportHtml(d,mode){
   mode=mode||'support';
   const all=d.supportTickets||[];
   const list=mode==='boostcomm'?all.filter(t=>t.type==='banner'):all.filter(t=>t.type!=='banner');
   const cats=mode==='boostcomm'
-    ?[['sent',L('الطلبات المرسلة','Sent requests','Solicitudes enviadas','Solicitações enviadas','Отправленные заявки')],['accepted',L('الطلبات المقبولة','Accepted requests','Solicitudes aceptadas','Solicitações aceitas','Принятые заявки')],['rejected',L('الطلبات المرفوضة','Rejected requests','Solicitudes rechazadas','Solicitações recusadas','Отклонённые заявки')]]
+    ?[['sent',L('الطلبات المرسلة','Sent requests','Solicitudes enviadas','Solicitações enviadas','Отправленные заявки')],['accepted',L('الطلبات المقبولة','Accepted requests','Solicitudes aceptadas','Solicitações aceitas','Принятые заявки')],['rejected',L('الطلبات المرفوضة','Rejected requests','Solicitudes rechazadas','Solicitações recusadas','Отклонённые заявки')],['displayed',L('البانرات المعروضة','Displayed banners','Banners en exhibición','Banners exibidos','Показываемые баннеры')]]
     :[['report',L('بلاغات','Reports','Reportes')],['technical',L('مشاكل تقنية','Technical problems','Problemas técnicos')],['suggestion',L('اقتراحات','Suggestions','Sugerencias')],['question',L('استفسارات','Questions','Consultas')],['resolved',L('تم حلها','Resolved','Resueltos')]];
   const open=devSupportOpenId!=null?list.find(t=>t.id===devSupportOpenId):null;
   if(open){
@@ -237,11 +248,24 @@ function devSupportHtml(d,mode){
   const f=mode==='boostcomm'?(cats.some(c=>c[0]===devBoostFilter)?devBoostFilter:'sent'):(cats.some(c=>c[0]===devSupportFilter)?devSupportFilter:'report');
   const shown=mode==='boostcomm'?(f==='accepted'?list.filter(isAccepted):f==='rejected'?list.filter(isRejected):list.filter(t=>!isAccepted(t)&&!isRejected(t)))
     :f==='resolved'?list.filter(t=>t.status==='closed'):list.filter(t=>t.type===f&&t.status!=='closed');
-  const countFor=id=>mode==='boostcomm'?(id==='accepted'?list.filter(isAccepted).length:id==='rejected'?list.filter(isRejected).length:list.filter(t=>!isAccepted(t)&&!isRejected(t)).length)
+  const displayedBanners=mode==='boostcomm'?(Array.isArray(d.displayedBanners)?d.displayedBanners:list.filter(t=>t.bannerDecision==='approved'&&t.bannerUntil>Date.now()).map(t=>({communityId:t.bannerCommunityId,communityName:((d.allCommunities||[]).find(c=>c.id===t.bannerCommunityId)||{}).name||'',ticketId:t.id,until:t.bannerUntil,banner:''}))):[];
+  const countFor=id=>mode==='boostcomm'?(id==='displayed'?displayedBanners.length:id==='accepted'?list.filter(isAccepted).length:id==='rejected'?list.filter(isRejected).length:list.filter(t=>!isAccepted(t)&&!isRejected(t)).length)
     :id==='resolved'?list.filter(t=>t.status==='closed').length:list.filter(t=>t.type===id&&t.status!=='closed').length;
   const grid=(mode==='boostcomm'?`<h3 style="margin:0 0 10px">${L('البانر','Banner','Banner','Banner','Баннер')}</h3>`:'')
     +`<div class="rk-dev-cats">${cats.map(([id,label])=>`<button type="button" class="rk-dev-cat ${id==='resolved'?'resolved':''} ${f===id?'on':''}" onclick="devSupportSetFilter('${id}','${mode}')"><span>${label}</span><span class="n">${countFor(id)}</span></button>`).join('')}</div>`;
   const head=`<div class="rk-dev-list-h">${cats.find(c=>c[0]===f)[1]}</div>`;
+  if(mode==='boostcomm'&&f==='displayed'){
+    if(!displayedBanners.length)return grid+head+`<div class="rk-reports-empty">${L('ما فيه بانرات معروضة الحين','No banners displayed right now','No hay banners en exhibición ahora','Nenhum banner exibido agora','Сейчас баннеры не показываются')}</div>`;
+    return grid+head+displayedBanners.map(b=>{const tk=list.find(t=>t.id===b.ticketId);const src=(tk&&tk.image)||b.banner||'';
+      return `<div class="rk-dev-ticket" style="margin:0 0 12px">
+      ${src?`<img src="${esc(src)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin:0 0 10px">`:''}
+      <div class="rk-dev-meta-rows">
+        <div><span>${L('المجتمع','Community','Comunidad','Comunidade','Сообщество')}</span><b data-no-i18n>${esc(b.communityName||'')} <span dir="ltr">#${+b.communityId||0}</span></b></div>
+        <div><span>${L('ينتهي العرض','Display ends','Termina la exhibición','Exibição termina','Показ заканчивается')}</span><b>${devAccountDate(b.until)}</b></div>
+      </div>
+      <div class="rk-dev-actions"><button type="button" class="end" onclick="devDisplayedBannerDelete(${+b.ticketId||0},${+b.communityId||0},this)">${L('حذف','Delete','Eliminar','Excluir','Удалить')}</button></div>
+    </div>`;}).join('');
+  }
   if(!shown.length)return grid+head+`<div class="rk-reports-empty">${mode==='boostcomm'?L('ما فيه طلبات هنا','No requests here','No hay solicitudes aquí','Nenhuma solicitação aqui','Заявок здесь нет'):L('ما فيه بلاغات هنا','No reports here','No hay reportes aquí')}</div>`;
   return grid+head+shown.map(t=>`<button type="button" class="rk-dev-row" onclick="devSupportOpen(${t.id},'${mode}')"><span class="t" data-no-i18n>${esc(t.title)}</span><span class="c">${esc(t.code)}${f==='accepted'?(t.bannerDecision==='approved'&&t.bannerUntil>Date.now()?' • '+L('حتى','until','hasta','até','до')+' '+devAccountDate(t.bannerUntil):' • '+L('بانتظار التركيب','Awaiting install','Pendiente de instalar','Aguardando instalação','Ожидает установки')):''}</span></button>`).join('')
     +`<div class="rk-dev-hint">${L('اضغط على البلاغ لفتح صفحته الكاملة','Tap a report to open its full page','Toca un reporte para abrirlo')}</div>`;
