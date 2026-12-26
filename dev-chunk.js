@@ -43,7 +43,7 @@ function devListingHtml(d){
     <div class="dev-acct-main">
       <div class="dev-acct-name"><span data-no-i18n>${esc(r.name)}</span>
         <span class="dev-acct-method ${r.listing==='pending'?'linked':''}">${r.listing==='pending'?L('بانتظار المراجعة','Pending review'):L('انرفض','Rejected')}</span></div>
-      <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>/c/${esc(r.slug)}</span> • ${r.members} ${L('عضو','members')} • ${esc(r.language==='English'?'English':r.language==='Spanish'?'Español':L('العربية','Arabic','Árabe'))}${r.agentName?' • '+L('الوكيل: ','Agent: ')+esc(r.agentName):''}</div>
+      <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>/c/${esc(r.slug)}</span> • ${r.members} ${L('عضو','members')} • ${esc(r.language==='English'?'English':r.language==='Spanish'?'Español':r.language==='Portuguese'?'Português':r.language==='Russian'?'Русский':L('العربية','Arabic','Árabe'))}${r.agentName?' • '+L('الوكيل: ','Agent: ')+esc(r.agentName):''}</div>
       ${r.tagline?`<div class="dev-acct-sub" data-no-i18n>${esc(r.tagline)}</div>`:''}
       ${(r.topics||[]).length?`<div class="dev-acct-sub">${L('المواضيع: ','Topics: ')}${esc(r.topics.join('، '))}</div>`:''}
       ${r.description?`<div class="dev-acct-sub" data-no-i18n style="white-space:pre-wrap">${esc(r.description.slice(0,300))}</div>`:''}
@@ -580,6 +580,8 @@ function renderDeveloperSettings(){
          +block('coordinator-ar','Coordinator AR',(rg.coordinators||{}).ar)
          +block('coordinator-en','Coordinator EN',(rg.coordinators||{}).en)
          +block('coordinator-es','Coordinator ES',(rg.coordinators||{}).es)
+         +block('coordinator-pt','Coordinator PT',(rg.coordinators||{}).pt)
+         +block('coordinator-ru','Coordinator RU',(rg.coordinators||{}).ru)
          +block('support-team',L('رتبة الدعم الفني','Support team rank','Rango de soporte'),rg.supportTeam);
      })()}
    </div>

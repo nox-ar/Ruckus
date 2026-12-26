@@ -74,8 +74,8 @@ function __rkIntroRun(done){
       if(!controls)return;
       soundBtn=document.createElement('button');
       soundBtn.type='button';soundBtn.className='ri-btn';soundBtn.id='ri-btnSound';
-      soundBtn.setAttribute('aria-label',RK_LANG==='es'?'Activar sonido':RK_LANG==='en'?'Turn sound on':'تشغيل الصوت');
-      soundBtn.innerHTML='<span>'+(RK_LANG==='es'?'Sonido':RK_LANG==='en'?'Sound':'الصوت')+'</span>';
+      soundBtn.setAttribute('aria-label',RK_LANG==='es'?'Activar sonido':RK_LANG==='pt'?'Ativar som':RK_LANG==='ru'?'Включить звук':RK_LANG==='en'?'Turn sound on':'تشغيل الصوت');
+      soundBtn.innerHTML='<span>'+(RK_LANG==='es'?'Sonido':RK_LANG==='pt'?'Som':RK_LANG==='ru'?'Звук':RK_LANG==='en'?'Sound':'الصوت')+'</span>';
       soundBtn.addEventListener('pointerdown',e=>e.stopPropagation());
       soundBtn.addEventListener('click',e=>{e.stopPropagation();ensureAudio();soundBtn.classList.add('is-hidden');});
       controls.insertBefore(soundBtn,controls.firstChild);
@@ -442,9 +442,11 @@ function __rkIntroRun(done){
 }
 
 window.__rkIntroPlay=function(done,lang){
-  RK_LANG=['ar','en','es'].includes(lang)?lang:'ar';
+  RK_LANG=['ar','en','es','pt','ru'].includes(lang)?lang:'ar';
   var TR={en:[['مجتمعك العربي… كما يجب','Your community… done right'],['تخطي المقدمة','Skip intro'],['مقدمة تطبيق Ruckus','Ruckus app intro'],['رفض Amino','Rejecting Amino'],['الموافقة على Ruckus','Approving Ruckus'],['تخطي','Skip']],
-  es:[['مجتمعك العربي… كما يجب','Tu comunidad… como debe ser'],['تخطي المقدمة','Saltar intro'],['مقدمة تطبيق Ruckus','Intro de la app Ruckus'],['رفض Amino','Rechazando Amino'],['الموافقة على Ruckus','Aprobando Ruckus'],['تخطي','Saltar']]};
+  es:[['مجتمعك العربي… كما يجب','Tu comunidad… como debe ser'],['تخطي المقدمة','Saltar intro'],['مقدمة تطبيق Ruckus','Intro de la app Ruckus'],['رفض Amino','Rechazando Amino'],['الموافقة على Ruckus','Aprobando Ruckus'],['تخطي','Saltar']],
+  pt:[['مجتمعك العربي… كما يجب','Sua comunidade… como deve ser'],['تخطي المقدمة','Pular intro'],['مقدمة تطبيق Ruckus','Intro do app Ruckus'],['رفض Amino','Rejeitando o Amino'],['الموافقة على Ruckus','Aprovando o Ruckus'],['تخطي','Pular']],
+  ru:[['مجتمعك العربي… كما يجب','Ваше сообщество… как надо'],['تخطي المقدمة','Пропустить интро'],['مقدمة تطبيق Ruckus','Интро приложения Ruckus'],['رفض Amino','Отклоняем Amino'],['الموافقة على Ruckus','Одобряем Ruckus'],['تخطي','Пропустить']]};
   var html=HTML;if(TR[RK_LANG])TR[RK_LANG].forEach(function(p){html=html.split(p[0]).join(p[1]);});
   try{
     if(!document.getElementById('rkIntroCss')){var st=document.createElement('style');st.id='rkIntroCss';st.textContent=CSS;document.head.appendChild(st);}

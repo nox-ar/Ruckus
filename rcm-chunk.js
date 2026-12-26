@@ -228,7 +228,7 @@ function studioCustomizeHtml(c,d){
     ${studioRowHtml(c.id,'genTopics',L('المواضيع','Topics'),'',0,(c.topics&&c.topics.length?c.topics.join('، '):c.category||''))}
     ${studioRowHtml(c.id,'genDesc',L('الوصف','Description'))}
     ${studioRowHtml(c.id,'rules',L('القوانين والدستور','Rules & constitution'))}
-    ${studioRowHtml(c.id,'genLang',L('اللغة','Language'),'',0,c.language==='English'?'English':c.language==='Spanish'?'Español':L('العربية','Arabic','Árabe'))}
+    ${studioRowHtml(c.id,'genLang',L('اللغة','Language'),'',0,c.language==='English'?'English':c.language==='Spanish'?'Español':c.language==='Portuguese'?'Português':c.language==='Russian'?'Русский':L('العربية','Arabic','Árabe'))}
     ${studioRowHtml(c.id,'privacy',L('الخصوصية والظهور','Privacy / visibility'),'',0,studioPrivacyLabel(c))}
     ${studioRowHtml(c.id,'welcome',L('رسالة الترحيب','Welcome message'),'',0,c.welcomeMessage||'')}
   </div>
@@ -1580,7 +1580,7 @@ function genPick(group,value,btn){
 }
 function studioGenBodyHtml(c){
   const tab=studioTab;
-  window._genState={privacy:c.privacy||'public',language:['English','Spanish'].includes(c.language)?c.language:'Arabic',
+  window._genState={privacy:c.privacy||'public',language:['English','Spanish','Portuguese','Russian'].includes(c.language)?c.language:'Arabic',
     invitePermission:c.invitePermission||'anyone'};
   if(tab==='genName')return `
     <div class="studio-gen-label">${L('اسم المجتمع','Community name')}<span class="cnt" id="genCnt">${Math.max(0,30-(c.name||'').length)}</span></div>
@@ -1626,6 +1626,8 @@ function studioGenBodyHtml(c){
     ${opt('Arabic',L('العربية','Arabic'),L('لغة المجتمع الأساسية العربية','The community main language is Arabic'))}
     ${opt('English','English',L('لغة المجتمع الأساسية English','The community main language is English','El idioma principal es inglés'))}
     ${opt('Spanish','Español',L('لغة المجتمع الأساسية الإسبانية','The community main language is Spanish','El idioma principal es español'))}
+    ${opt('Portuguese','Português',L('لغة المجتمع الأساسية البرتغالية','The community main language is Portuguese','El idioma principal es portugués'))}
+    ${opt('Russian','Русский',L('لغة المجتمع الأساسية الروسية','The community main language is Russian','El idioma principal es ruso'))}
     <p class="studio-gen-note">${L('تظهر اللغة في بطاقة المجتمع وصفحة معلوماته وتساعد الأعضاء يلقونه.','The language shows on the community card and info page and helps members find it.')}</p>`;
   }
   // privacy & visibility
@@ -1685,7 +1687,7 @@ async function genSave(cid){
       payload.description=(val('genDesc')||'').trim();
       if(window._genDescImg!=null)payload.descriptionImage=window._genDescImg;
     }else if(studioTab==='genLang'){
-      payload.language=['English','Spanish'].includes((window._genState||{}).language)?window._genState.language:'Arabic';
+      payload.language=['English','Spanish','Portuguese','Russian'].includes((window._genState||{}).language)?window._genState.language:'Arabic';
     }else if(studioTab==='privacy'){
       const st=window._genState||{};
       payload.privacy=st.privacy||'public';
