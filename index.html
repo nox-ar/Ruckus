@@ -11056,6 +11056,17 @@ function guestExploreRemaining(create=false){
   }
   return Math.max(0,GUEST_EXPLORE_MS-(now-start));
 }
+function guestExploreFreshEntry(){
+  /* Every fresh opening of the site link — from X, YouTube,
+     Instagram, or anywhere — gets its own two minutes, even when
+     the in-app browser restores the previous session (and its
+     expired clock). A reload inside the same opening keeps the
+     countdown, so refreshing cannot restart it. */
+  try{
+    const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(nav&&nav.type==='navigate')sessionStorage.removeItem('ruckusGuestExploreAt');
+  }catch(e){}
+}
 function stopGuestExploreTimer(){if(guestExploreTick){clearInterval(guestExploreTick);guestExploreTick=null;}}
 function guestExploreExpire(){
   stopGuestExploreTimer();guestExploreActive=false;
@@ -11250,6 +11261,7 @@ async function bootApp(){
     }
     /* Site link with no deep link: two minutes of guest Explore,
        then the sign-up screen (owner request 2026-12-26). */
+    guestExploreFreshEntry();
     if(guestExploreRemaining()>0){await renderGuestExplore();hideAppUpdateVeil();return;}
     renderAuth('signup');hideAppUpdateVeil();return;
   }
