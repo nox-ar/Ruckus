@@ -4470,7 +4470,7 @@ function communityView(c,meId){
     // inside (posts, chat list, wiki) without joining, unless the
     // community is closed/archived or they are banned from it. Joining
     // a chat or interacting still requires membership (enforced below).
-    previewable:!!meId&&canSeeCommunity(c,meId)&&!isActiveMembership(m)&&!(m&&m.status==='banned')&&!c.archived&&c.privacy!=='closed',
+    previewable:canSeeCommunity(c,meId)&&!isActiveMembership(m)&&!(m&&m.status==='banned')&&!c.archived&&(meId?c.privacy!=='closed':(c.privacy==='public'&&!isHiddenFromNonMembers(c))),
     joinPending:!!meId&&state.joinRequests.some(r=>r.communityId===c.id&&r.userId===meId&&r.status==='pending'),mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,notifyPrefs:isActiveMembership(m)?sanitizeNotifyPrefs(m):undefined,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
     online:onlineMembers.length,
@@ -10281,19 +10281,19 @@ async function redisCmd(cmd){
       const canLookInside=cv.joined||cv.previewable;
       return send(res,200,{community:cv,
         posts:canLookInside?state.posts.filter(p=>p.communityId===c.id&&canSeePost(p,me&&me.id)&&(!me||!hasBlocked(me.id,p.authorId))).sort(postOrderSort).map(p=>postView(p,me&&me.id,{list:true})):[],
-        rooms:canLookInside?state.rooms.filter(r=>r.communityId===c.id).sort(roomOrderSort).map(r=>roomView(r,me&&me.id)):[],
+        rooms:canLookInside?state.rooms.filter(r=>r.communityId===c.id&&(!me?(r.kind==='chat'&&!r.archived):true)).sort(roomOrderSort).map(r=>roomView(r,me&&me.id)):[],
         members:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         leftMembers:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         // Banned members stay openable by moderation (profile + ban bar +
         // unban) instead of vanishing from the community payload.
-        bannedMembers:state.memberships.filter(m=>m.communityId===c.id&&m.status==='banned').map(m=>memberView(m,me.id)).filter(Boolean),
+        bannedMembers:me?state.memberships.filter(m=>m.communityId===c.id&&m.status==='banned').map(m=>memberView(m,me.id)).filter(Boolean):[],
         // Bottom-nav red dots: real unread counts for this community only.
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&notifPostVisible(n,me.id)&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&((+d.communityId||null)===c.id||d.userIds.some(id=>{const u=userById(id);return u&&u.isAiBot;}))
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))
           &&(!dmHasLeft(d,me.id)||(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id)))
           .reduce((s,d)=>s+(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id?1:0)+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
-        live:canLookInside?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
+        live:(canLookInside&&me)?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
     }
     if(sub==='online'&&method==='GET'){
       if(needAuth())return;
