@@ -434,7 +434,12 @@ function __rkIntroRun(done){
 
   [aminoImg, poseNo, poseYes].forEach((im) => { if (im) im.addEventListener("error", () => fireComplete()); });
   btnSkip.addEventListener("click", (e) => { e.stopPropagation(); skip(); });
-  root.addEventListener("pointerdown", () => skip());
+  let tapUnlocked=false;
+  root.addEventListener("pointerdown", () => {
+    const ctx=ensureAudio();
+    if(ctx&&ctx.state!=="running"&&!tapUnlocked){tapUnlocked=true;if(soundBtn)soundBtn.classList.add("is-hidden");return;}
+    skip();
+  });
   const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (prefersReduced) { render(DURATION); fireComplete(); }
   else play();
