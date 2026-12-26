@@ -1607,6 +1607,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 .support-page.rk .support-type.on[data-t=suggestion]{background:#7c3aed}.support-page.rk .support-type.on[data-t=question]{background:#0ea5a4}
 .support-page.rk .support-send{background:#2563eb;color:#fff;border-radius:8px}
 .support-page.rk .support-note{color:#64748b}
+.rk-size-pop{position:fixed;inset:0;z-index:9999;background:#000a;display:flex;align-items:center;justify-content:center;padding:22px}.rk-size-card{background:#fff;color:#101828;border-radius:8px;padding:24px 20px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 50px #0008}.rk-size-card h3{margin:0 0 10px;font-size:19px}.rk-size-card p{margin:0 0 18px;color:#475569;line-height:1.7}.rk-size-card button{width:100%;background:#7c3aed;color:#fff;border:0;border-radius:8px;padding:14px;font-family:inherit;font-size:16px;font-weight:900;cursor:pointer}
 .rk-new-row{display:flex;gap:10px}.rk-new-row .rk-new-btn{flex:1}.rk-boost-btn{background:#7c3aed!important}
 .rk-new-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:15px;font-family:inherit;font-size:calc(16px*var(--fs,1));font-weight:900;cursor:pointer}
 .rk-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
@@ -23784,7 +23785,7 @@ function supportPickBanner(){
         im.onload=()=>{const d={w:im.naturalWidth,h:im.naturalHeight};URL.revokeObjectURL(u);res(d);};
         im.onerror=e=>{URL.revokeObjectURL(u);rej(e);};im.src=u;});
       if(dims.w!==1600||dims.h!==900){
-        supportState.error=L('مقاس البانر لازم يكون 1600×900 بالضبط — ملفك '+dims.w+'×'+dims.h,
+        supportState.sizePopup={w:dims.w,h:dims.h};supportState.error=L('مقاس البانر لازم يكون 1600×900 بالضبط — ملفك '+dims.w+'×'+dims.h,
           'Banner must be exactly 1600×900 — yours is '+dims.w+'×'+dims.h,
           'El banner debe ser exactamente 1600×900 — el tuyo es '+dims.w+'×'+dims.h,
           'O banner deve ser exatamente 1600×900 — o seu é '+dims.w+'×'+dims.h,
@@ -23797,6 +23798,7 @@ function supportPickBanner(){
     }catch(e){toast(L('تعذر قراءة ملف البانر','Could not read the banner file','No se pudo leer el banner','Não foi possível ler o banner','Не удалось прочитать баннер'));}
   });
 }
+function supportCloseSizePopup(){supportState.sizePopup=null;renderSupportPage();}
 function supportNewBanner(){resetStuckZoom();supportState={...supportState,type:'banner',title:'',details:'',image:'',sent:null,error:'',view:'new'};renderSupportPage();window.scrollTo(0,0);}
 function supportNew(){
   resetStuckZoom();
@@ -23898,7 +23900,8 @@ function renderSupportPage(){
     ${me&&st.tickets.length?`<h3 style="margin:18px 2px 10px">${L('بلاغاتي السابقة','My previous reports','Mis reportes anteriores')}</h3>
       ${st.tickets.map(supportTicketHtml).join('')}`:''}`;
   }
-  view.innerHTML=`<div class="support-page rk">${head}${body}</div>`;
+  const sizePop=st.sizePopup?`<div class="rk-size-pop" onclick="if(event.target===this)supportCloseSizePopup()"><div class="rk-size-card"><h3>${L('المقاس غلط','Wrong size','Tamaño incorrecto','Tamanho errado','Неверный размер')}</h3><p>${L('مقاس البانر لازم يكون 1600×900 بالضبط — ملفك '+st.sizePopup.w+'×'+st.sizePopup.h,'Banner must be exactly 1600×900 — yours is '+st.sizePopup.w+'×'+st.sizePopup.h,'El banner debe ser exactamente 1600×900 — el tuyo es '+st.sizePopup.w+'×'+st.sizePopup.h,'O banner deve ser exatamente 1600×900 — o seu é '+st.sizePopup.w+'×'+st.sizePopup.h,'Баннер должен быть ровно 1600×900 — ваш '+st.sizePopup.w+'×'+st.sizePopup.h)}</p><button type="button" onclick="supportCloseSizePopup()">${L('فهمت','Got it','Entendido','Entendi','Понятно')}</button></div></div>`:'';
+  view.innerHTML=`<div class="support-page rk">${head}${body}</div>${sizePop}`;
 }
 const globalProfileBlocked={};
 async function doBlockFromGlobalProfile(uid,blocked){
