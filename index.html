@@ -23791,18 +23791,20 @@ function supportPickBanner(){
           'O banner deve ser exatamente 1600×900 — o seu é '+dims.w+'×'+dims.h,
           'Баннер должен быть ровно 1600×900 — ваш '+dims.w+'×'+dims.h);
         renderSupportPage();return;}
-      if(f.type==='image/gif'||f.type==='image/webp'){
-        supportState.image=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
-      }else supportState.image=await fileToDataUrl(f,1600);
+      /* Keep the banner file exactly as uploaded (original bytes and
+         name) so the team receives it as a downloadable file at full
+         quality, never a recompressed preview. */
+      supportState.image=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
+      supportState.imageName=f.name||'';
       supportState.error='';renderSupportPage();
     }catch(e){toast(L('تعذر قراءة ملف البانر','Could not read the banner file','No se pudo leer el banner','Não foi possível ler o banner','Не удалось прочитать баннер'));}
   });
 }
 function supportCloseSizePopup(){supportState.sizePopup=null;renderSupportPage();}
-function supportNewBanner(){resetStuckZoom();supportState={...supportState,type:'banner',title:'',details:'',image:'',sent:null,error:'',view:'new'};renderSupportPage();window.scrollTo(0,0);}
+function supportNewBanner(){resetStuckZoom();supportState={...supportState,type:'banner',title:'',details:'',image:'',imageName:'',sent:null,error:'',view:'new'};renderSupportPage();window.scrollTo(0,0);}
 function supportNew(){
   resetStuckZoom();
-  supportState={...supportState,type:'report',title:'',details:'',image:'',sent:null,error:'',view:'new'};
+  supportState={...supportState,type:'report',title:'',details:'',image:'',imageName:'',sent:null,error:'',view:'new'};
   renderSupportPage();window.scrollTo(0,0);
 }
 async function supportSubmit(){
@@ -23816,7 +23818,7 @@ async function supportSubmit(){
   st.sending=true;renderSupportPage();
   try{
     const d=await post('/api/support/tickets',{type:st.type,title:st.type==='banner'?L('طلب عرض بانر في استكشف','Explore banner request','Solicitud de banner en Explorar','Pedido de banner no Explorar','Заявка на баннер в обзоре'):st.title.trim(),
-      details:st.details.trim(),replyEmail:st.email.trim(),image:st.image||''});
+      details:st.details.trim(),replyEmail:st.email.trim(),image:st.image||'',imageName:st.type==='banner'?(st.imageName||''):''});
     st.sent=d.ticket;
     st.tickets=[d.ticket,...st.tickets.filter(t=>t.id!==d.ticket.id)];
   }catch(e){st.error=e.message;}
@@ -26460,7 +26462,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=29';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=30';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
