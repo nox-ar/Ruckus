@@ -3069,7 +3069,7 @@ function imageDimensions(buf,mime){
 function supportTicketView(t,forDeveloper=false){
   const u=t.userId?userById(t.userId):null;
   return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,summary:t.summary||'',details:t.details,
-    replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',status:t.status,
+    replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',imageName:forDeveloper?(t.imageName||''):undefined,status:t.status,
     reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,source:t.source||'',roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,
     repliedByName:t.staffName||(t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:''),
     claimedBy:+t.claimedBy||0,claimedAt:+t.claimedAt||0,claimedByName:t.claimedBy&&userById(t.claimedBy)?userById(t.claimedBy).name:'',
@@ -7996,8 +7996,9 @@ async function redisCmd(cmd){
     const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
     if(!supportRateOk((me?'u'+me.id:'ip'+ip)+':'+replyEmail))
       return send(res,429,{error:'أرسلت رسائل كثيرة — جرّب بعد ساعة'});
+    const imageName=type==='banner'?clean(String(body.imageName||'').split(/[\\/]/).pop(),120):'';
     const ticket={id:nextId('supportTicket'),userId:me?me.id:0,type,title,details,replyEmail,
-      image,status:'reviewing',reply:'',repliedAt:0,repliedBy:0,staffName:'',emailSent:false,
+      image,imageName,status:'reviewing',reply:'',repliedAt:0,repliedBy:0,staffName:'',emailSent:false,
       createdAt:now(),updatedAt:now()};
     state.supportTickets.push(ticket);
     state.supportTickets=state.supportTickets.slice(-2000);
@@ -8018,15 +8019,15 @@ async function redisCmd(cmd){
           +'العنوان: '+title+'\n'
           +(me?('العضو: '+memberLabel+' (حساب '+me.id+')\n'):'المرسل: '+memberLabel+'\n')
           +'إيميل الرد: '+replyEmail+'\n\nالتفاصيل:\n'+details
-          +(image?'\n\n(فيه صورة مرفقة مع الرسالة)':'')
+          +(image?(type==='banner'?'\n\nملف البانر مرفق مع هذه الرسالة كملف'+(imageName?' ('+imageName+')':'')+'، وتقدر تنزّله بجودته الأصلية من خانة «عزز مجتمعك» في لوحة المطور.':'\n\n(فيه صورة مرفقة مع الرسالة)'):'')
           +'\n\nيُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد.',
           {replyToEmail:replyEmail,replyToName:me?me.name:replyEmail,
-           attachment:att&&att[2].length<10000000?{name:code+'.'+(att[1]==='jpeg'?'jpg':att[1]),content:att[2]}:null,
+           attachment:att&&att[2].length<10000000?{name:(type==='banner'&&imageName?imageName:code+'.'+(att[1]==='jpeg'?'jpg':att[1])),content:att[2]}:null,
            htmlContent:supportEmailHtml({heading:'وصل بلاغ جديد من صفحة التواصل',
              subheading:'راجعه وردّ على العضو من لوحة البلاغات',code,
              rows:[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
                ['العضو',memberLabel],['إيميل الرد',replyEmail],
-               ...(image?[['المرفقات','فيه صورة مرفقة مع الرسالة']]:[])],
+               ...(image?[['المرفقات',type==='banner'?('ملف البانر مرفق كملف'+(imageName?' — '+imageName:'')+'، وينزّل بجودته الأصلية من لوحة المطور'):'فيه صورة مرفقة مع الرسالة']]:[])],
              detailsLabel:'التفاصيل',details,
              buttonText:'فتح البلاغات',buttonUrl:'https://ruckusar.site/',
              footerNote:'يُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد'})});
