@@ -20,6 +20,8 @@ let OFFICIAL_AR_ROOM_COVERS={};try{OFFICIAL_AR_ROOM_COVERS=require('./official-a
 let VG_DESIGN_20261226={};try{VG_DESIGN_20261226=require('./vg-design-20261226-img.js');}catch(e){}
 let VG_ANIMATED_BANNER_20261226='';try{VG_ANIMATED_BANNER_20261226=require('./vg-banner-20261226-img.js');}catch(e){}
 let VG_BANNER_POSTER='';try{VG_BANNER_POSTER=require('./vg-banner-poster-img.js');}catch(e){}
+let STATIC_I18N={};try{STATIC_I18N=require('./static-i18n.js');}catch(e){}
+let INSTALL_I18N={};try{INSTALL_I18N=require('./install-i18n.js');}catch(e){}
 const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
@@ -14166,20 +14168,28 @@ const CF_BEACON="<!-- Cloudflare Web Analytics --><script defer src='https://sta
 // it to Ruckus (or keeps the legacy identity) at serve time, exactly
 // like /privacy. No member content is exposed here.
 const PUBLIC_PATHS=['/','/about','/app','/app/ios','/app/android','/terms','/rules','/privacy','/contact','/team-ar','/beta'];
-function publicNav(current){
-  const items=[['/about','عن التطبيق'],['/terms','الشروط'],['/rules','قواعد المحتوى'],['/privacy','الخصوصية'],['/contact','تواصل معنا']];
-  return '<nav class="nav">'+items.map(([h,l])=>'<a href="'+h+'"'+(h===current?' aria-current="page" class="on"':'')+'>'+l+'</a>').join('')+'</nav>';
+const PUBLIC_UI={
+ ar:{nav:['عن التطبيق','الشروط','قواعد المحتوى','الخصوصية','تواصل معنا'],tag:'تطبيق مجتمعات يصنعها الأعضاء بأنفسهم',cta:'افتح التطبيق وسجّل دخولك',footer:'Saudimino — مجتمعات عربية وإنجليزية وإسبانية وبرتغالية وروسية'},
+ en:{nav:['About','Terms','Content rules','Privacy','Contact us'],tag:'A communities app made by its members',cta:'Open the app and sign in',footer:'Saudimino — Arabic, English, Spanish, Portuguese and Russian communities'},
+ es:{nav:['Acerca de','Términos','Reglas de contenido','Privacidad','Contáctanos'],tag:'Una app de comunidades creada por sus miembros',cta:'Abre la app e inicia sesión',footer:'Saudimino — comunidades en árabe, inglés, español, portugués y ruso'},
+ pt:{nav:['Sobre','Termos','Regras de conteúdo','Privacidade','Fale conosco'],tag:'Um app de comunidades feito pelos membros',cta:'Abra o app e faça login',footer:'Saudimino — comunidades em árabe, inglês, espanhol, português e russo'},
+ ru:{nav:['О приложении','Условия','Правила контента','Конфиденциальность','Связаться с нами'],tag:'Приложение сообществ, созданное его участниками',cta:'Откройте приложение и войдите',footer:'Saudimino — сообщества на арабском, английском, испанском, португальском и русском'}};
+function publicNav(current,lang){
+  const paths=['/about','/terms','/rules','/privacy','/contact'];
+  const labels=(PUBLIC_UI[lang]||PUBLIC_UI.ar).nav;
+  const q=lang&&lang!=='ar'?'?lang='+lang:'';
+  return '<nav class="nav">'+paths.map((h,i)=>'<a href="'+h+q+'"'+(h===current?' aria-current="page" class="on"':'')+'>'+labels[i]+'</a>').join('')+'</nav>';
 }
-function publicPage(path,title,desc,body){
+function publicPage(path,title,desc,body,lang){lang=['ar','en','es','pt','ru'].includes(lang)?lang:'ar';const ui=PUBLIC_UI[lang];const dir=lang==='ar'?'rtl':'ltr';const canon='https://ruckusar.site'+path+(lang!=='ar'?'?lang='+lang:'');const hreflang=['ar','en','es','pt','ru'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="https://ruckusar.site'+path+(l!=='ar'?'?lang='+l:'')+'">').join('')+'<link rel="alternate" hreflang="x-default" href="https://ruckusar.site'+path+'">';
   const letter=appIdentity()==='ruckus'?'R':'S';
-  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  return '<!DOCTYPE html><html lang="'+lang+'" dir="'+dir+'"><head><meta charset="utf-8">'
   +'<meta name="viewport" content="width=device-width, initial-scale=1">'
   +'<title>'+title+'</title><meta name="description" content="'+desc+'">'
   +'<meta name="keywords" content="Saudimino, منتديات ومجتمعات عربية, مجتمعات عربية, منتديات عربية, Community, Arabic Community, دردشة عربية, أمينو, Amino, Anarchy, Ducks, كيودو">'
   +'<meta name="robots" content="index,follow,max-image-preview:large">'
-  +'<link rel="canonical" href="https://ruckusar.site'+path+'"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=ruckus2">'
+  +'<link rel="canonical" href="'+canon+'">'+hreflang+'<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=ruckus2">'
   +'<meta property="og:type" content="website"><meta property="og:site_name" content="Saudimino"><meta property="og:title" content="'+title+'">'
-  +'<meta property="og:description" content="'+desc+'"><meta property="og:url" content="https://ruckusar.site'+path+'">'
+  +'<meta property="og:description" content="'+desc+'"><meta property="og:url" content="'+canon+'">'
   +'<meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">'
   +'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+title+'">'
   +'<meta name="twitter:description" content="'+desc+'"><meta name="twitter:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">'
@@ -14209,12 +14219,12 @@ function publicPage(path,title,desc,body){
   +'footer{text-align:center;color:#64748b;font-size:13px;margin-top:20px}'
   +'a{color:#1d4ed8}bdi{unicode-bidi:isolate}</style></head><body>'
   +'<header><div dir="ltr" style="display:inline-block;width:74px;height:74px;margin-bottom:10px;border-radius:22px;background:#ffffff;color:#2563eb;text-align:center;line-height:74px;font-size:44px;font-weight:900">'+letter+'</div><div class="brand">Saudimino</div>'
-  +'<div class="tag">تطبيق مجتمعات يصنعها الأعضاء بأنفسهم</div></header>'
-  +'<div class="wrap">'+publicNav(path)+'<main class="card">'+body
-  +'<a class="cta" href="/">افتح التطبيق وسجّل دخولك</a></main>'
-  +'<footer>Saudimino — مجتمعات عربية وإنجليزية وإسبانية</footer></div>'+CF_BEACON+PH_SNIPPET+'</body></html>';
+  +'<div class="tag">'+ui.tag+'</div></header>'
+  +'<div class="wrap">'+publicNav(path,lang)+'<main class="card">'+body
+  +'<a class="cta" href="/">'+ui.cta+'</a></main>'
+  +'<footer>'+ui.footer+'</footer></div>'+CF_BEACON+PH_SNIPPET+'</body></html>';
 }
-function aboutPage(){
+function aboutPage(lang){const tr=STATIC_I18N.about&&STATIC_I18N.about[lang];if(tr)return publicPage('/about',tr.title+' — Ruckus',tr.desc,tr.body,lang);
   return publicPage('/about','عن Saudimino — منتديات ومجتمعات عربية ودردشة',
   'Saudimino تطبيق منتديات ومجتمعات عربية ودردشة مستقل (Arabic Community) لمن يبحث عن تجربة شبيهة بأمينو (Amino) وAnarchy وDucks وكيودو: منشورات وويكي وغرف شات وصوت ومشاهدة وألعاب وشعبية ولفلات.',
   '<h1>عن Saudimino</h1>'
@@ -14222,7 +14232,7 @@ function aboutPage(){
   +'المجتمعات يصنعها المستخدمون بأنفسهم حول اهتماماتهم، ولكل مجتمع صفحاته ودردشاته وقواعده وقادته. '
   +'يوجد مجتمع «السعودية» من الأساس، وتقدر تنضم لمجتمعات جاهزة أو تصنع مجتمعك الخاص وتدعو له أعضاءك.</p>'
   +'<h2>وش تقدر تسوي فيه؟</h2><ul>'
-  +'<li><b>مجتمعات بأقسام لغة مستقلة:</b> قسم عربي وإنجليزي وإسباني، لكل قسم مجتمعاته ودردشاته ومنتداه الرسمي، وحسابك وعملاتك وأصدقاؤك مشتركة بين الأقسام.</li>'
+  +'<li><b>مجتمعات بأقسام لغة مستقلة:</b> أقسام عربية وإنجليزية وإسبانية وبرتغالية وروسية، لكل قسم مجتمعاته ودردشاته ومنتداه الرسمي، وحسابك وعملاتك وأصدقاؤك مشتركة بين الأقسام.</li>'
   +'<li><b>منشورات ومدونات وويكي:</b> انشر صورًا ومدونات وأسئلة واستطلاعات واختبارات، وابنِ ويكي لمجتمعك يراجعه القادة ويدخل كاتالوج المجتمع.</li>'
   +'<li><b>دردشات حية:</b> غرف دردشة عامة وخاصة، رسائل صوتية وملصقات وتصويت ومنشن، وغرف مشاهدة تتفرج فيها مع أعضاء مجتمعك على مقاطع يوتيوب وأنتم تدردشون، ودردشات صوتية بمتحدثين.</li>'
   +'<li><b>شعبية ولفلات:</b> نشاطك الحقيقي في كل مجتمع يكسبك شعبية (REP) ويرفع لفلك من 1 إلى 20، مع تسجيل حضور وسلسلة أيام وشارات.</li>'
@@ -14246,7 +14256,7 @@ function aboutPage(){
   +'and curators manage everything from the RCM console: layout, modules, broadcasts, events, '
   +'moderation and stats. Sign-in is by Gmail or Google, and the app installs to your home screen as a PWA.</p></div>');
 }
-function termsPage(){
+function termsPage(lang){const tr=STATIC_I18N.terms&&STATIC_I18N.terms[lang];if(tr)return publicPage('/terms',tr.title+' — Ruckus',tr.desc,tr.body,lang);
   return publicPage('/terms','شروط الاستخدام — Ruckus',
   'شروط استخدام تطبيق Saudimino: الحساب، المحتوى، العملات داخل التطبيق، الإشراف، وإنهاء الخدمة.',
   '<h1>شروط الاستخدام</h1><p>آخر تحديث: 21 ديسمبر 2026. باستخدامك Saudimino فأنت توافق على هذه الشروط '
@@ -14283,7 +14293,7 @@ function termsPage(){
   +'هذه الصفحة بتاريخ جديد.</p>'
   +'<h2>التواصل</h2><p>لأي استفسار عن الشروط راسلنا من <a href="/contact">صفحة التواصل</a>.</p>');
 }
-function rulesPage(){
+function rulesPage(lang){const tr=STATIC_I18N.rules&&STATIC_I18N.rules[lang];if(tr)return publicPage('/rules',tr.title+' — Ruckus',tr.desc,tr.body,lang);
   return publicPage('/rules','قواعد المحتوى والإشراف — Ruckus',
   'قواعد محتوى Saudimino: الممنوعات، الإشراف في المجتمعات، البلاغات والطعون وحقوق النشر.',
   '<h1>قواعد المحتوى والإشراف</h1><p>آخر تحديث: 21 ديسمبر 2026. هذه القواعد تسري على كل مجتمعات '
@@ -14313,7 +14323,7 @@ function rulesPage(){
   +'<p>إذا رأيت محتواك منشورًا دون إذنك، راسلنا من <a href="/contact">صفحة التواصل</a> مع رابط '
   +'المحتوى وإثبات الملكية، وسنراجع ونزيل المخالف. تكرار انتهاك حقوق النشر يعرض الحساب للحظر.</p>');
 }
-function contactPage(){
+function contactPage(lang){const tr=STATIC_I18N.contact&&STATIC_I18N.contact[lang];if(tr)return publicPage('/contact',tr.title+' — Ruckus',tr.desc,tr.body,lang);
   return publicPage('/contact','تواصل معنا — Ruckus',
   'تواصل مع فريق Ruckus: بلاغات المحتوى، مشاكل الحساب، حقوق النشر والاستفسارات عبر الإيميل الرسمي.',
   '<h1>تواصل معنا</h1>'
@@ -14360,7 +14370,22 @@ function teamArPage(){
   +'document.getElementById("teamForm").style.display="none";document.getElementById("teamDone").style.display="block";'
   +'}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال التقديم";}});</'+'script>');
 }
-function betaPage(){
+function betaPage(lang){
+  const B={en:{t:'Your feedback on the beta — Ruckus',d:'Share your opinion on the beta version of the Ruckus app.',h:'Your feedback on the beta',p:'Tried Ruckus? Write your honest feedback: what you liked, what you didn\'t, and what you want improved.',rate:'Your rating',label:'Your feedback',ph:'Write your feedback here…',btn:'Send my feedback',done:'Feedback received',thanks:'Thank you! Your feedback helps us improve Ruckus.',sending:'Sending…',err:'Could not send'},
+  es:{t:'Tu opinión sobre la beta — Ruckus',d:'Comparte tu opinión sobre la versión beta de la app Ruckus.',h:'Tu opinión sobre la beta',p:'¿Probaste Ruckus? Escribe tu opinión con sinceridad: qué te gustó, qué no te gustó y qué quieres que mejore.',rate:'Tu valoración',label:'Tu opinión',ph:'Escribe tu opinión aquí…',btn:'Enviar mi opinión',done:'Opinión recibida',thanks:'¡Gracias! Tu opinión nos ayuda a mejorar Ruckus.',sending:'Enviando…',err:'No se pudo enviar'},
+  pt:{t:'Sua opinião sobre a beta — Ruckus',d:'Compartilhe sua opinião sobre a versão beta do app Ruckus.',h:'Sua opinião sobre a beta',p:'Testou o Ruckus? Escreva sua opinião com sinceridade: o que você gostou, o que não gostou e o que quer que melhore.',rate:'Sua avaliação',label:'Sua opinião',ph:'Escreva sua opinião aqui…',btn:'Enviar minha opinião',done:'Opinião recebida',thanks:'Obrigado! Sua opinião ajuda a melhorar o Ruckus.',sending:'Enviando…',err:'Não foi possível enviar'},
+  ru:{t:'Ваше мнение о бета-версии — Ruckus',d:'Поделитесь мнением о бета-версии приложения Ruckus.',h:'Ваше мнение о бета-версии',p:'Попробовали Ruckus? Напишите честно своё мнение: что понравилось, что не понравилось и что хотите улучшить.',rate:'Ваша оценка',label:'Ваше мнение',ph:'Напишите своё мнение здесь…',btn:'Отправить моё мнение',done:'Мнение получено',thanks:'Спасибо! Ваше мнение помогает улучшать Ruckus.',sending:'Отправка…',err:'Не удалось отправить'}}[lang];
+  if(B)return publicPage('/beta',B.t,B.d,
+  '<h1>'+B.h+'</h1><p>'+B.p+'</p>'
+  +'<form id="bForm" style="margin-top:16px"><label style="display:block;font-weight:800;color:#1e3a8a;margin-bottom:6px">'+B.rate+'</label>'
+  +'<div id="bStars" style="font-size:34px;letter-spacing:6px;cursor:pointer;color:#cbd5e1">★★★★★</div>'
+  +'<label style="display:block;font-weight:800;color:#1e3a8a;margin:16px 0 6px">'+B.label+'</label>'
+  +'<textarea id="bMsg" rows="6" maxlength="3000" placeholder="'+B.ph+'" style="width:100%;padding:13px 14px;border:1.5px solid #c7d7fb;border-radius:8px;font-size:16px;background:#fff;color:#14213d;font-family:inherit"></textarea>'
+  +'<p id="bErr" style="display:none;color:#dc2626;font-weight:700;margin-top:10px"></p>'
+  +'<button id="bBtn" type="submit" style="display:block;width:100%;margin-top:16px;background:#2563eb;color:#fff;font-weight:900;font-size:17px;border:0;border-radius:8px;padding:14px;cursor:pointer">'+B.btn+'</button></form>'
+  +'<div id="bDone" style="display:none;text-align:center;padding:18px 0"><div style="font-size:44px">✅</div><h2>'+B.done+'</h2><p>'+B.thanks+'</p></div>'
+  +'<script>var rating=0;document.getElementById("bStars").addEventListener("click",function(e){var r=e.currentTarget.getBoundingClientRect();rating=Math.max(1,Math.min(5,Math.ceil((e.clientX-r.left)/r.width*5)));e.currentTarget.textContent="★★★★★".slice(0,rating)+"☆☆☆☆☆".slice(0,5-rating);e.currentTarget.style.color="#f59e0b";});'
+  +'document.getElementById("bForm").addEventListener("submit",async function(e){e.preventDefault();var m=document.getElementById("bMsg").value.trim(),err=document.getElementById("bErr"),btn=document.getElementById("bBtn");err.style.display="none";btn.disabled=true;btn.textContent="'+B.sending+'";try{var r=await fetch("/api/beta/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,rating:rating})});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||"'+B.err+'");document.getElementById("bForm").style.display="none";document.getElementById("bDone").style.display="block";}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="'+B.btn+'";}});</'+'script>',lang);
   return publicPage('/beta','رأيك بالنسخة التجريبية — Ruckus','اكتب رأيك بالنسخة التجريبية من تطبيق Ruckus.',
   '<h1>رأيك بالنسخة التجريبية</h1><p>جرّبت Ruckus؟ اكتب رأيك بصراحة، وش عجبك وش ما عجبك ووش تبغى يتحسن.</p>'
   +'<form id="bForm" style="margin-top:16px"><label style="display:block;font-weight:800;color:#1e3a8a;margin-bottom:6px">تقييمك</label>'
@@ -14373,8 +14398,20 @@ function betaPage(){
   +'<script>var rating=0;document.getElementById("bStars").addEventListener("click",function(e){var r=e.currentTarget.getBoundingClientRect();rating=Math.max(1,Math.min(5,Math.ceil((r.right-e.clientX)/r.width*5)));e.currentTarget.textContent="★★★★★".slice(0,rating)+"☆☆☆☆☆".slice(0,5-rating);e.currentTarget.style.color="#f59e0b";});'
   +'document.getElementById("bForm").addEventListener("submit",async function(e){e.preventDefault();var m=document.getElementById("bMsg").value.trim(),err=document.getElementById("bErr"),btn=document.getElementById("bBtn");err.style.display="none";btn.disabled=true;btn.textContent="جارٍ الإرسال…";try{var r=await fetch("/api/beta/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,rating:rating})});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||"تعذر الإرسال");document.getElementById("bForm").style.display="none";document.getElementById("bDone").style.display="block";}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال رأيي";}});</'+'script>');
 }
-function appPage(){
-  return APP_PAGE_HTML.replace('</body>',CF_BEACON+PH_SNIPPET+'</body>');
+function appPage(lang){
+  let html=APP_PAGE_HTML;
+  const m=INSTALL_I18N[lang];
+  if(m){
+    html=html.replace('<html lang="ar" dir="rtl">','<html lang="'+lang+'" dir="ltr">');
+    for(const ar of Object.keys(m).sort((a,b)=>b.length-a.length))html=html.split(ar).join(m[ar]);
+    html=html.replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+m['ثبّت تطبيق Ruckus للمجتمعات والدردشة على الآيفون أو الأندرويد.']+'">');
+    html=html.replace('href="/app/ios"','href="/app/ios?lang='+lang+'"').replace('href="/app/android"','href="/app/android?lang='+lang+'"');
+  }else{
+    html=html.replace('عربي وإنجليزي وإسباني','عربي وإنجليزي وإسباني وبرتغالي وروسي')
+             .replace('وأقسام لغة عربية وإنجليزية وإسبانية','وأقسام لغة عربية وإنجليزية وإسبانية وبرتغالية وروسية')
+             .replace('Ruckus — مجتمعات عربية وإنجليزية وإسبانية','Ruckus — مجتمعات عربية وإنجليزية وإسبانية وبرتغالية وروسية');
+  }
+  return html.replace('</body>',CF_BEACON+PH_SNIPPET+'</body>');
 }
 const APP_PAGE_HTML=String.raw`<!doctype html>
 <html lang="ar" dir="rtl">
@@ -14907,14 +14944,22 @@ dialog.lb::backdrop{background:rgba(6,4,18,.86);backdrop-filter:blur(8px)}
 </body>
 </html>
 `;
-function appGuidePage(kind){
+function appGuidePage(kind,lang){
+  const gm=INSTALL_I18N[lang]||null;
+  const G={en:{ios:'iPhone',android:'Android',back:'Back',share:'Share',addHome:'Add to Home Screen',add:'Add',install:'Install app',menu:'Browser menu'},
+  es:{ios:'iPhone',android:'Android',back:'Atrás',share:'Compartir',addHome:'Añadir a pantalla de inicio',add:'Añadir',install:'Instalar app',menu:'Menú del navegador'},
+  pt:{ios:'iPhone',android:'Android',back:'Voltar',share:'Compartilhar',addHome:'Adicionar à Tela de Início',add:'Adicionar',install:'Instalar app',menu:'Menu do navegador'},
+  ru:{ios:'iPhone',android:'Android',back:'Назад',share:'Поделиться',addHome:'На экран «Домой»',add:'Добавить',install:'Установить приложение',menu:'Меню браузера'}}[lang];
   const ios=kind==='ios';
   const steps=ios?[['افتح الموقع من Safari','🧭','ruckusar.site'],['اضغط زر المشاركة','⬆','مشاركة'],['اختر «إضافة إلى الشاشة الرئيسية»','＋','إضافة إلى الشاشة الرئيسية'],['اضغط «إضافة»','','إضافة']]:[['اضغط زر «تثبيت التطبيق»','⬇','تثبيت التطبيق'],['أو افتح قائمة المتصفح','⋮','قائمة المتصفح'],['اختر «تثبيت التطبيق»','⬇','تثبيت التطبيق']];
-  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'</title><meta name="description" content="طريقة تثبيت Ruckus، تطبيق المنتديات والمجتمعات العربية والدردشة، على جوالك خطوة بخطوة."><link rel="canonical" href="https://ruckusar.site/app/'+(ios?'ios':'android')+'"><meta property="og:type" content="website"><meta property="og:title" content="تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'"><meta property="og:url" content="https://ruckusar.site/app/'+(ios?'ios':'android')+'"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png?v=2">'
+  if(gm&&G){for(const st of steps){if(gm[st[0]])st[0]=gm[st[0]];}
+    const pill={'مشاركة':G.share,'إضافة إلى الشاشة الرئيسية':G.addHome,'إضافة':G.add,'تثبيت التطبيق':G.install,'قائمة المتصفح':G.menu};
+    for(const st of steps)if(pill[st[2]])st[2]=pill[st[2]];}
+  return '<!doctype html><html lang="'+(gm?lang:'ar')+'" dir="'+(gm?'ltr':'rtl')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+(gm?gm[ios?'تثبيت Ruckus على الآيفون':'تثبيت Ruckus على الأندرويد']:'تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد'))+'</title><meta name="description" content="طريقة تثبيت Ruckus، تطبيق المنتديات والمجتمعات العربية والدردشة، على جوالك خطوة بخطوة."><link rel="canonical" href="https://ruckusar.site/app/'+(ios?'ios':'android')+'"><meta property="og:type" content="website"><meta property="og:title" content="تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'"><meta property="og:url" content="https://ruckusar.site/app/'+(ios?'ios':'android')+'"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png?v=2">'
   +'<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet"><style>*{box-sizing:border-box;margin:0}body{background:#1d4ed8;color:#fff;font-family:Tajawal,sans-serif;line-height:1.6;min-height:100vh;overflow-x:hidden}main{max-width:440px;margin:auto;padding:32px 16px 0;text-align:center;display:flex;flex-direction:column;min-height:100vh;overflow-x:hidden}.logo{width:100px;height:100px;object-fit:cover;clip-path:inset(8% round 8px);transform:rotate(-4deg);margin:auto}h1{font-size:30px;font-weight:900;margin:10px 0 24px}.sheet{background:#fff;color:#172554;border-radius:8px 8px 0 0;margin:0 -16px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));flex:1;display:block;text-align:right}.step{display:flex;gap:14px;width:100%}.num{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#1d4ed8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}.line{width:2px;background:#dbeafe;margin:4px auto;flex:1;min-height:22px}.rail{display:flex;flex-direction:column;align-items:center}.body{flex:1;min-width:0;padding-bottom:18px}.body b{font-size:20px}.pill{margin-top:10px;background:#eef2ff;border-radius:8px;padding:13px 16px;font-weight:800;display:flex;justify-content:space-between}.pill.blue{background:#1d4ed8;color:#fff;justify-content:center;gap:10px}.back{margin-top:auto;display:block;padding:15px;border:2px solid #dbeafe;border-radius:8px;color:#1d4ed8;text-decoration:none;font-weight:900;font-size:18px;text-align:center}</style></head><body><main>'
-  +'<img class="logo" src="/icon-192.png?v=2" alt="Ruckus"><h1>تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد')+'</h1><div class="sheet">'
+  +'<img class="logo" src="/icon-192.png?v=2" alt="Ruckus"><h1>'+(gm?gm[ios?'تثبيت Ruckus على الآيفون':'تثبيت Ruckus على الأندرويد']:'تثبيت Ruckus على '+(ios?'الآيفون':'الأندرويد'))+'</h1><div class="sheet">'
   +steps.map((st,i)=>'<div class="step"><div class="rail"><div class="num">'+(i+1)+'</div>'+(i<steps.length-1?'<div class="line"></div>':'')+'</div><div class="body"><b>'+st[0]+'</b>'+(st[1]?'<div class="pill'+((i===0&&!ios)||(i===3&&ios)?' blue':'')+'"><span>'+(st[2]||st[0])+'</span><span>'+st[1]+'</span></div>':'')+'</div></div>').join('')
-  +'<a class="back" href="/app">رجوع</a></div></main><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script>'+CF_BEACON+PH_SNIPPET+'</body></html>';
+  +'<a class="back" href="/app'+(gm?'?lang='+lang:'')+'">'+(G?G.back:'رجوع')+'</a></div></main><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});<'+'/script>'+CF_BEACON+PH_SNIPPET+'</body></html>';
 }
 function publicOrigin(req){
   const proto=String(req.headers['x-forwarded-proto']||'https').split(',')[0].trim()||'https';
@@ -33909,8 +33954,10 @@ async function serveStatic(req,res,url){
   const pm=publicRoute.match(/^\/preview-(\d)\.jpg$/);
   if(pm&&PREVIEWS[+pm[1]-1]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(PREVIEWS[+pm[1]-1],'base64'));}
   if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'||publicRoute==='/app'||publicRoute==='/app/ios'||publicRoute==='/app/android'){
-    const page=publicRoute==='/about'?aboutPage():publicRoute==='/terms'?termsPage()
-      :publicRoute==='/rules'?rulesPage():publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage():publicRoute==='/app'?appPage():publicRoute==='/app/ios'?appGuidePage('ios'):publicRoute==='/app/android'?appGuidePage('android'):contactPage();
+    const plang=['ar','en','es','pt','ru'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang')
+      :((String(req.headers['accept-language']||'').match(/\b(ar|en|es|pt|ru)\b/)||[])[1]||'ar');
+    const page=publicRoute==='/about'?aboutPage(plang):publicRoute==='/terms'?termsPage(plang)
+      :publicRoute==='/rules'?rulesPage(plang):publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage(plang):publicRoute==='/app'?appPage(plang):publicRoute==='/app/ios'?appGuidePage('ios',plang):publicRoute==='/app/android'?appGuidePage('android',plang):contactPage(plang);
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
     return res.end(brandText(page));
   }
