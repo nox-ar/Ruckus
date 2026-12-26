@@ -19,6 +19,7 @@ let OFFICIAL_ES_ANIMATED_BANNER_V2_WEBP='';try{OFFICIAL_ES_ANIMATED_BANNER_V2_WE
 let OFFICIAL_AR_ROOM_COVERS={};try{OFFICIAL_AR_ROOM_COVERS=require('./official-ar-room-covers-img.js');}catch(e){}
 let VG_DESIGN_20261226={};try{VG_DESIGN_20261226=require('./vg-design-20261226-img.js');}catch(e){}
 let VG_ANIMATED_BANNER_20261226='';try{VG_ANIMATED_BANNER_20261226=require('./vg-banner-20261226-img.js');}catch(e){}
+let VG_BANNER_POSTER='';try{VG_BANNER_POSTER=require('./vg-banner-poster-img.js');}catch(e){}
 const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
@@ -1687,7 +1688,7 @@ function applyVideoGamesAnimatedBanner20261226(){
   if(!c||!VG_ANIMATED_BANNER_20261226)return 0;
   state.grants.ownerVideoGamesAnimatedBanner20261226At=now();
   if(c.cover&&c.cover===c.banner)c.cover='';
-  c.banner='/vg-banner-20261226.webp';
+  c.banner='/vg-banner-20261226-v2.webp';
   console.log('Video games animated Explore banner installed');
   return 1;
 }
@@ -1700,7 +1701,7 @@ function applyRemoveVideoGamesBanner20261226(){
   const c=state.communities.find(x=>x&&(x.id===3||(typeof x.name==='string'&&x.name.includes('فيديو قيمز'))));
   if(!c)return 0;
   state.grants.ownerRemoveVideoGamesBanner20261226At=now();
-  if(c.banner==='/vg-banner-20261226.webp')c.banner='';
+  if(c.banner==='/vg-banner-20261226.webp'||c.banner==='/vg-banner-20261226-v2.webp')c.banner='';
   c.bannerPromoUntil=0;c.bannerPromoPrev='';c.bannerPromoTicketId=0;
   console.log('Video games Explore banner removed for owner test');
   return 1;
@@ -1719,7 +1720,7 @@ function applyVideoGamesBannerLight20261226(){
   if(!c||!VG_ANIMATED_BANNER_20261226)return 0;
   state.grants.ownerVideoGamesBannerLight20261226At=now();
   if(c.bannerPromoUntil>now()&&typeof c.banner==='string'&&c.banner.includes('9ebf2485ea58e7b41640a04ead423ff2')){
-    c.banner='/vg-banner-20261226.webp';
+    c.banner='/vg-banner-20261226-v2.webp';
     console.log('Video games Explore banner swapped to lightened WebP');
     return 1;
   }
@@ -8818,7 +8819,7 @@ async function redisCmd(cmd){
         if(!days)return send(res,400,{error:'حدد مدة العرض بالأيام'});
         if(!ticket.image)return send(res,400,{error:'الطلب ما فيه ملف بانر'});
         if(!(comm.bannerPromoUntil>now()))comm.bannerPromoPrev=typeof comm.banner==='string'?comm.banner:'';
-        comm.banner=(typeof ticket.image==='string'&&ticket.image.includes('9ebf2485ea58e7b41640a04ead423ff2')&&VG_ANIMATED_BANNER_20261226)?'/vg-banner-20261226.webp':ticket.image;
+        comm.banner=(typeof ticket.image==='string'&&ticket.image.includes('9ebf2485ea58e7b41640a04ead423ff2')&&VG_ANIMATED_BANNER_20261226)?'/vg-banner-20261226-v2.webp':ticket.image;
         comm.bannerPromoUntil=now()+days*864e5;
         comm.bannerPromoTicketId=ticket.id;
         ticket.bannerDecision='approved';ticket.bannerCommunityId=comm.id;
@@ -33811,9 +33812,14 @@ async function serveStatic(req,res,url){
     res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=604800, immutable','Content-Length':buf.length});
     return res.end(buf);
   }
-  if(url.pathname==='/vg-banner-20261226.webp'&&VG_ANIMATED_BANNER_20261226){
+  if((url.pathname==='/vg-banner-20261226.webp'||url.pathname==='/vg-banner-20261226-v2.webp')&&VG_ANIMATED_BANNER_20261226){
     const buf=Buffer.from(VG_ANIMATED_BANNER_20261226,'base64');
     res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=604800, immutable','Content-Length':buf.length});
+    return res.end(buf);
+  }
+  if(url.pathname==='/vg-banner-poster.jpg'&&VG_BANNER_POSTER){
+    const buf=Buffer.from(VG_BANNER_POSTER,'base64');
+    res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=604800, immutable','Content-Length':buf.length});
     return res.end(buf);
   }
   const officialArRoomCoverMatch=url.pathname.match(/^\/official-ar-(chat|admin|support)-cover\.webp$/);
