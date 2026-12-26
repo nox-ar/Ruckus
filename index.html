@@ -11228,6 +11228,7 @@ async function renderGuestExplore(refresh=false){
   const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
   const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
   const bannerComms=exploreBannerComms(comms);
+  bannerComms.forEach(x=>{const im=new Image();im.src=x.banner;});
   if(bannerIdx>=bannerComms.length)bannerIdx=0;
   const c=bannerComms[bannerIdx];
   const cats=[...new Set(comms.map(x=>x.category).filter(Boolean))];
@@ -12670,6 +12671,7 @@ async function renderDiscover(){
   await refreshBoot();syncGlobalNav();recordScreen({type:'tab',tab:'discover'});
   const comms=boot.communities.filter(c=>!c.archived);
   const bannerComms=exploreBannerComms(comms);
+  bannerComms.forEach(x=>{const im=new Image();im.src=x.banner;});
   if(bannerIdx>=bannerComms.length)bannerIdx=0;
   const c=bannerComms[bannerIdx];
   const chatsUnread=boot.unread||0;
