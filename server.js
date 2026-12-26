@@ -3066,10 +3066,30 @@ function imageDimensions(buf,mime){
   }catch(e){}
   return null;
 }
+/* Approved Explore banner promo («عزز مجتمعك»): approving installs the
+   uploaded file as the community's Explore banner for a set number of
+   days; the previous banner is restored automatically once the period
+   ends (checked lazily on bootstrap/developer loads, so no cron and a
+   sleeping server cannot keep an expired banner up). */
+function expireBannerPromos(){
+  let changed=false;const t=now();
+  for(const c of state.communities||[]){
+    if(c.bannerPromoUntil&&c.bannerPromoUntil<=t){
+      c.banner=typeof c.bannerPromoPrev==='string'?c.bannerPromoPrev:'';
+      const tk=(state.supportTickets||[]).find(x=>x.id===+c.bannerPromoTicketId);
+      if(tk&&tk.bannerDecision==='approved'){tk.bannerDecision='expired';tk.updatedAt=t;}
+      c.bannerPromoUntil=0;c.bannerPromoPrev='';c.bannerPromoTicketId=0;changed=true;
+    }
+  }
+  if(changed)save();
+  return changed;
+}
 function supportTicketView(t,forDeveloper=false){
   const u=t.userId?userById(t.userId):null;
   return {id:t.id,code:supportTicketCode(t),type:t.type,title:t.title,summary:t.summary||'',details:t.details,
-    replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',imageName:forDeveloper?(t.imageName||''):undefined,status:t.status,
+    replyEmail:forDeveloper?t.replyEmail:undefined,image:t.image||'',imageName:forDeveloper?(t.imageName||''):undefined,
+    bannerDecision:t.bannerDecision||'',bannerCommunityId:+t.bannerCommunityId||0,
+    bannerDays:+t.bannerDays||0,bannerUntil:+t.bannerUntil||0,status:t.status,
     reply:t.reply||'',repliedAt:t.repliedAt||0,emailSent:!!t.emailSent,source:t.source||'',roomId:+t.roomId||0,communityId:+t.communityId||0,supportSessionId:+t.supportSessionId||0,
     repliedByName:t.staffName||(t.repliedBy&&userById(t.repliedBy)?userById(t.repliedBy).name:''),
     claimedBy:+t.claimedBy||0,claimedAt:+t.claimedAt||0,claimedByName:t.claimedBy&&userById(t.claimedBy)?userById(t.claimedBy).name:'',
@@ -3974,6 +3994,7 @@ function storeItemEquippedCount(item){
   }).length;
 }
 function developerData(me){
+  expireBannerPromos();
   const accounts=state.users.slice()
     .sort((a,b)=>((+b.createdAt||0)-(+a.createdAt||0))||(b.id-a.id))
     .map(u=>({id:u.id,name:u.name,username:u.username,email:u.email||'',avatar:u.avatar||'',
@@ -4569,7 +4590,7 @@ function communityView(c,meId){
   // (10-minute grace; Invisible excluded for everyone but
   // themselves) — no member avatars are sent for the card.
   const onlineMembers=members.filter(x=>isActiveMembership(x)&&presenceOnlineInCommunity(userById(x.userId),meId,c.id));
-  const {walletCoins:_wc,walletCfg:_wcfg,walletLedger:_wl,donationLedger:_dl,peakMilestones:_pm,appeals:_ap,broadcasts:_bc,...pub}=c;
+  const {walletCoins:_wc,walletCfg:_wcfg,walletLedger:_wl,donationLedger:_dl,peakMilestones:_pm,appeals:_ap,broadcasts:_bc,bannerPromoPrev:_bpp,bannerPromoTicketId:_bpt,...pub}=c;
   return {...pub,members:members.filter(x=>isActiveMembership(x)).length,joined:isActiveMembership(m),left:!!m&&m.status==='left',role:isActiveMembership(m)?m.role:(m&&m.status==='left'?m.role:null),myCoordinator:!!(isActiveMembership(m)&&m.coordinator&&c.official),agentPowers:!!meId&&isAgent(meId,c.id),leaderPowers:!!meId&&isLeader(meId,c.id),
     banned:!!m&&m.status==='banned',
     // Community preview before joining: a signed-in non-member may look
@@ -8578,6 +8599,39 @@ async function redisCmd(cmd){
           pushBody:message+durText,pushTag:'mod-notice-test:'+type+':'+now()});
       return send(res,200,{ok:true,type,communityId:comm?comm.id:0,communityName:commName,push});
     }
+    if(route==='developer/support-banner'&&method==='POST'){
+      const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id&&t.type==='banner');
+      if(!ticket)return send(res,404,{error:'طلب البانر غير موجود'});
+      const action=['approve','reject','stop'].includes(body.action)?body.action:'';
+      if(!action)return send(res,400,{error:'إجراء غير معروف'});
+      expireBannerPromos();
+      if(action==='approve'){
+        const comm=state.communities.find(c=>c.id===+body.communityId&&!c.archived);
+        if(!comm)return send(res,400,{error:'اختر المجتمع صاحب البانر'});
+        const days=Math.min(365,Math.max(1,Math.trunc(+body.days)||0));
+        if(!days)return send(res,400,{error:'حدد مدة العرض بالأيام'});
+        if(!ticket.image)return send(res,400,{error:'الطلب ما فيه ملف بانر'});
+        if(!(comm.bannerPromoUntil>now()))comm.bannerPromoPrev=typeof comm.banner==='string'?comm.banner:'';
+        comm.banner=ticket.image;
+        comm.bannerPromoUntil=now()+days*864e5;
+        comm.bannerPromoTicketId=ticket.id;
+        ticket.bannerDecision='approved';ticket.bannerCommunityId=comm.id;
+        ticket.bannerDays=days;ticket.bannerUntil=comm.bannerPromoUntil;
+      }else{
+        // reject (pending) or stop (live): restore the previous banner
+        // immediately when this ticket's promo is the one showing.
+        const comm=state.communities.find(c=>+c.bannerPromoTicketId===ticket.id);
+        if(comm&&comm.bannerPromoUntil>now()){
+          comm.banner=typeof comm.bannerPromoPrev==='string'?comm.bannerPromoPrev:'';
+          comm.bannerPromoUntil=0;comm.bannerPromoPrev='';comm.bannerPromoTicketId=0;
+        }
+        ticket.bannerDecision=action==='stop'?'stopped':'rejected';
+        if(action==='reject')ticket.status='closed';
+      }
+      ticket.updatedAt=now();
+      try{await persistNow();}catch(e){save();}
+      return send(res,200,{ok:true,ticket:supportTicketView(ticket,true),developer:developerData(me)});
+    }
     if(route==='developer/support-ticket'&&method==='POST'){
       const ticket=(state.supportTickets||[]).find(t=>t.id===+body.id);
       if(!ticket)return send(res,404,{error:'البلاغ غير موجود'});
@@ -9121,6 +9175,7 @@ async function redisCmd(cmd){
       messages:msgs});
   }
   if(route==='bootstrap'&&method==='GET'){
+    expireBannerPromos();
     // Guest Explore (2026-12-26): signed-out visitors browse the
     // section they picked with the flag switcher; signed-in users
     // always get their own account section, param ignored.
