@@ -4198,13 +4198,13 @@ html[data-app-theme] .dev-danger-note p{color:var(--at-muted)}
 .dev-page .dev-search{box-sizing:border-box;min-height:48px;border-radius:8px;padding:12px 14px}
 html[data-app-theme] .dev-page .dev-list .dev-row{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text)}
 /* Developer menu style (owner reference 2026-12-26): scoped to .dev-page only. */
-.dev-page{background:radial-gradient(120% 60% at 50% 0%,#1b2a52 0%,#0d1526 55%,#0a101f 100%);min-height:100%;padding:18px 16px 110px;color:#fff}
+.dev-page{background:radial-gradient(120% 60% at 50% 0%,#1b2a52 0%,#0d1526 55%,#0a101f 100%);min-height:100%;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 110px;color:#fff}
 .dev-page .dev-head{gap:12px;margin:2px 0 14px}
 .dev-page .dev-head h1{font-size:calc(23px*var(--fs,1));font-weight:900;display:flex;align-items:center;gap:8px}
 .dev-page .dev-head-back{flex:none;width:46px;height:46px;border-radius:14px;background:#16223e;border:1px solid #ffffff26;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .dev-page .dev-only-pill{flex:none;background:linear-gradient(180deg,#ffd83d,#f5b90a);color:#3a2a00;font-weight:900;font-size:calc(13px*var(--fs,1));border-radius:999px;padding:8px 18px;box-shadow:0 6px 18px #f5b90a33}
 .dev-page .dev-info{display:flex;align-items:center;gap:12px;background:#141f3a;border:1px solid #ffffff1f;border-radius:18px;padding:12px 16px;margin-bottom:14px}
-.dev-page .dev-info>span:first-child{flex:1;color:#c7d2ea;font-size:calc(13.5px*var(--fs,1));line-height:1.7}
+.dev-page .dev-info>span:first-child{flex:1;color:#c7d2ea;font-size:calc(13px*var(--fs,1));line-height:1.7}
 .dev-page .dev-coin-pill{flex:none;display:flex;align-items:center;gap:7px;background:#2a2110;border:1px solid #f5b90a66;color:#ffd83d;border-radius:999px;padding:7px 16px;font-size:calc(16px*var(--fs,1))}
 .dev-page .dev-search{box-sizing:border-box;width:100%;min-height:56px;border-radius:18px;padding:14px 18px;background:#141f3a;border:1px solid #3b82f655;color:#fff;font-size:calc(15px*var(--fs,1));margin:0 0 16px}
 .dev-page .dev-search::placeholder{color:#8fa3c8}
@@ -4217,9 +4217,10 @@ html[data-app-theme] .dev-page .dev-list .dev-row{background:var(--at-surface);b
 .dev-page .dev-list .dev-row:active{transform:scale(.99)}
 .dev-page .dev-list .dev-row-ic{flex:none;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#9d7bff,#7c5cff);color:#fff;box-shadow:0 8px 20px #7c5cff40}
 .dev-page .dev-list .dev-row-label{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;white-space:normal}
-.dev-page .dev-list .dev-row-label b{font-size:calc(17px*var(--fs,1));font-weight:900;line-height:1.35}
-.dev-page .dev-list .dev-row-label small{font-size:calc(13px*var(--fs,1));color:#93a5c9;line-height:1.5;font-weight:600}
-.dev-page .dev-list .dev-row-chev{flex:none;font-size:26px;color:#8fa3c8;line-height:1}
+.dev-page .dev-list .dev-row-label b{font-size:calc(17px*var(--fs,1));font-weight:900;line-height:1.35;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+.dev-page .dev-list .dev-row-label small{font-size:calc(13px*var(--fs,1));color:#93a5c9;line-height:1.5;font-weight:600;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+.dev-page .dev-list .dev-only-pill{padding:6px 12px;font-size:calc(12px*var(--fs,1))}
+.dev-page .dev-list .dev-row-chev{flex:none;font-size:26px;color:#8fa3c8;line-height:1;direction:ltr}
 .dev-page .dev-list .dev-count{flex:none;background:#7c5cff;color:#fff;border-radius:999px;min-width:34px;box-sizing:border-box;text-align:center;padding:4px 12px;font-size:calc(13px*var(--fs,1));font-weight:900}
 .dev-page .dev-list .dev-row-danger{border-color:#f5b90a88;background:linear-gradient(180deg,#2a2416,#1c1a12)}
 .dev-page .dev-list .dev-row-danger::after{content:'';position:absolute;inset-inline-end:0;top:18%;height:64%;width:4px;border-radius:4px;background:#f5b90a}
@@ -26594,7 +26595,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=40';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=41';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
