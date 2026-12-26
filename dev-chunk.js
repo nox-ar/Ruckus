@@ -471,10 +471,10 @@ function renderDeveloperSettings(){
   if(!isCommunityLocked()){tab='developer';syncGlobalNav();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='developer'));}
   const site=d.site||siteStatus;
   view.innerHTML=`<div class="dev-page">
-   <div class="dev-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="devBack()">${icon('back',20)}</button>
+   <div class="dev-head"><button class="icon-btn dev-head-back" aria-label="${L('رجوع','Back')}" onclick="devBack()">${icon('back',20)}</button>
      <h1>${icon('tools',20)} ${L('إعدادات المطور','Developer settings')}</h1>
-     <span class="grow"></span>${me&&me.isDeveloper?`<span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('لك فقط','Only you')}</span>`:''}</div>
-   <p class="dev-sub">${L('أدوات خاصة بحسابك وحدك، ما تظهر لأي عضو آخر. رصيدك الحالي: ','Tools for your account only, invisible to every other member. Your balance: ')}<b>${d.coins}</b> ${icon('coins',16)}</p>
+     <span class="grow"></span>${me&&me.isDeveloper?`<span class="dev-only-pill">${L('للمطور فقط','Developer only')}</span>`:''}</div>
+   <div class="dev-info"><span>${L('أدوات خاصة بحسابك وحدك، ما تظهر لأي عضو آخر.','Tools for your account only, invisible to every other member.')}</span><span class="dev-coin-pill">${icon('coins',18)}<b>${d.coins}</b></span></div>
 
 
    <input class="dev-search" id="devTileSearch" data-no-i18n placeholder="${L('ابحث في أدوات المطور…','Search developer tools…','Buscar herramientas…')}" oninput="devFilterTiles(this.value)">
@@ -506,7 +506,50 @@ function renderDeveloperSettings(){
        if(id==='fakeads'&&appSettings.fakeAdsTest)return `<span class="dev-count dev-count-on">${L('شغالة','On','Activa')}</span>`;
        return '';};
      const danger=new Set(['gumroadtest','maintenance','announce','officialemail']);
-     const row=(id,gi)=>id==='---'?'<div aria-hidden="true" style="height:1px;background:#ffffff2a;margin:8px 4px"></div>':`<button type="button" class="dev-row" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${id==='security'?`devOpenMerged('security')`:id==='assistant'?'devReplayAssistant()':id==='newstart'?'devReplayNewStart()':`devOpenSection('${id}')`}"><span class="dev-row-ic dev-row-ic-${gi}">${icon(tiles[id][0],20)}</span><span class="dev-row-label">${tiles[id][1]}</span>${danger.has(id)?'<span class="dev-danger" aria-label="⚠️">⚠️</span>':''}${badge(id)}</button>`;
+     const subs={
+      accounts:L('إدارة الحسابات، البحث، والصلاحيات','Manage accounts, search, and permissions'),
+      rankgrants:L('تعيين وتعديل شارات ورتب الفريق','Assign and edit team badges and ranks'),
+      hidecomm:L('التحكم بظهور المجتمعات في الاستكشاف','Control community visibility in Explore'),
+      announce:L('إرسال تنبيه شامل لجميع المستخدمين','Send a banner notice to all users'),
+      checkin:L('تعديل وإصلاح سلاسل النشاط اليومية','Fix daily activity streaks'),
+      bots:L('إدارة البوتات الآلية وصلاحياتها','Manage the test bots'),
+      support:L('بلاغات الأعضاء والرد عليها','Member reports and replies'),
+      contentmod:L('مراجعة المحتوى المبلّغ عنه','Review reported content'),
+      boostcomm:L('طلبات بانر استكشف وتركيبها','Explore banner requests and placement'),
+      listing:L('طلبات إدراج المجتمعات في استكشف','Community listing requests for Explore'),
+      teamar:L('طلبات الانضمام للفريق العربي','Arabic team applications'),
+      betafeedback:L('آراء مجربي النسخة التجريبية','Beta testers feedback'),
+      officialemail:L('إرسال رسائل رسمية من فريق Ruckus','Send official Ruckus team emails'),
+      store:L('أسعار العناصر وإخفاؤها وحذفها','Item prices, hiding, and deletion'),
+      wheel:L('نسب جوائز العجلة اليومية','Daily wheel prize odds'),
+      gift:L('إهداء الريالات لأي عضو','Gift riyals to any member'),
+      coins:L('إضافة ريالات إلى رصيدك','Add riyals to your balance'),
+      boosts:L('إهداء بوستات لمجتمع','Gift boosts to a community'),
+      popularity:L('زيادة شعبيتك في مجتمع','Add to your popularity in a community'),
+      linkvisits:L('زيارات رابط الموقع ومصادرها','Site link visits and their sources'),
+      stats:L('أرقام الموقع الحقيقية الآن','Real site numbers right now'),
+      pagespeed:L('قياس سرعة تحميل الموقع','Measure site loading speed'),
+      maintenance:L('إيقاف الموقع مؤقتًا للصيانة','Pause the site for maintenance'),
+      emailtest:L('التأكد أن إرسال الإيميل يعمل','Check that email sending works'),
+      security:L('التوثيق وحماية الحسابات وتحقق كلاود','Verification, account protection, Cloud check'),
+      fakeads:L('معاينة الإعلانات كما يراها العضو','Preview ads as members see them'),
+      assistant:L('مساعد البداية كما يراه العضو الجديد','The starter assistant as new members see it'),
+      newstart:L('بداية العضو الجديد من أولها','The new member start from the top'),
+      intros:L('مقدمات فتح التطبيق كلها','All app opening intros'),
+      updatescreens:L('شاشات التحديث الثلاث','The three update screens'),
+      promoanim:L('أنميشن ترقية الأدوار','Role promotion animation'),
+      lvupanim:L('أنميشن صعود اللفل','Level-up animation'),
+      peakparty:L('احتفال رقم المتصلين الجديد','New online-record celebration'),
+      modnotice:L('مربع التحذير والضربة','Warning and strike box'),
+      streakfix:L('ورقة تصليح الستريك','Streak repair sheet'),
+      installprompt:L('نافذة تثبيت التطبيق','App install prompt'),
+      gumroadtest:L('سجل تجربة الدفع وحالتها','Payment test log and status')};
+     const groupSubs=[L('البلاغات والطلبات والإيميلات الرسمية','Reports, requests, and official emails'),
+      L('حسابات الأعضاء والرتب والبوتات','Member accounts, ranks, and bots'),
+      L('العناصر والعجلة والإهداءات','Items, wheel, and gifts'),
+      L('الزيارات والسرعة والصيانة والأمان','Visits, speed, maintenance, and security'),
+      L('تجربة الميزات قبل ما توصل الأعضاء','Try features before members get them')];
+     const row=(id,gi)=>id==='---'?'<div class="dev-sep" aria-hidden="true"></div>':`<button type="button" class="dev-row${danger.has(id)?' dev-row-danger':''}" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${id==='security'?`devOpenMerged('security')`:id==='assistant'?'devReplayAssistant()':id==='newstart'?'devReplayNewStart()':`devOpenSection('${id}')`}"><span class="dev-row-ic">${icon(tiles[id][0],26)}</span><span class="dev-row-label"><b>${tiles[id][1]}</b>${subs[id]?`<small>${subs[id]}</small>`:''}</span>${badge(id)}${danger.has(id)?`<span class="dev-danger-pill">${L('خطر','Danger')} ⚠</span>`:''}<span class="dev-row-chev" aria-hidden="true">‹</span></button>`;
      const groups=[
        [L('إيميل التطبيق','App email','Correo de la app'),['support','contentmod','---','boostcomm','listing','---','teamar','betafeedback','officialemail'],'send',false],
        [L('التحكم','Control','Control'),['accounts','rankgrants','hidecomm','announce','checkin','bots'],'tools',true],
@@ -516,13 +559,13 @@ function renderDeveloperSettings(){
      const visibleGroups=groups.filter(g=>!g[3]||(me&&me.isDeveloper));
      const groupBadge=ids=>{const n=ids.reduce((a,id)=>a+count(id),0);return n?`<span class="dev-count">${n}</span>`:'';};
      const home=`<div id="devHome">`
-       +visibleGroups.map(([title,ids,ic,devOnly])=>{const gi=groups.findIndex(g=>g[0]===title);return `<button type="button" class="dev-row dev-group-link" onclick="devOpenGroup(${gi})"><span class="dev-row-ic dev-row-ic-${gi}">${icon(ic,20)}</span><span class="dev-row-label">${title}</span>${devOnly?`<span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('للمطور فقط','Developer only','Solo desarrollador')}</span>`:''}${groupBadge(ids)}<span class="dev-row-chev" aria-hidden="true">‹</span></button>`;}).join('')
+       +visibleGroups.map(([title,ids,ic,devOnly])=>{const gi=groups.findIndex(g=>g[0]===title);return `<button type="button" class="dev-row dev-group-link" onclick="devOpenGroup(${gi})"><span class="dev-row-ic">${icon(ic,26)}</span><span class="dev-row-label"><b>${title}</b><small>${groupSubs[gi]||''}</small></span>${devOnly?`<span class="dev-only-pill">${L('للمطور فقط','Developer only','Solo desarrollador')}</span>`:''}${groupBadge(ids)}<span class="dev-row-chev" aria-hidden="true">‹</span></button>`;}).join('')
        +`</div>`;
      const pages=groups.map(([title,ids,ic,devOnly],gi)=>{
        const hasDanger=ids.some(id=>danger.has(id));
-       return `<div class="dev-group-page hidden" data-dev-group-page="${gi}"><button type="button" class="dev-section-back" onclick="devShowGrid()">${icon('back',18)} ${L('رجوع','Back','Volver')}</button><h2 class="dev-list-title">${title}${devOnly?` <span class="chip" style="background:#f5d90a;color:#3a2a00;font-weight:900">${L('للمطور فقط','Developer only','Solo desarrollador')}</span>`:''}</h2>`
+       return `<div class="dev-group-page hidden" data-dev-group-page="${gi}"><div class="dev-group-head"><h2 class="dev-list-title">${title}</h2><span class="dev-tools-pill">${ids.filter(id=>id!=='---').length} ${L('أدوات','tools','herramientas')}</span><span class="grow"></span><button type="button" class="dev-section-back" onclick="devShowGrid()">${icon('back',18)} ${L('رجوع','Back','Volver')}</button></div>`
          +ids.map(id=>row(id,gi)).join('')
-         +(hasDanger?`<div class="dev-danger-note"><b>${L('الأدوات الخطرة معلّمة','Dangerous tools are marked','Herramientas peligrosas marcadas')}</b><p>${L('إخفاء الزر ما يكفي؛ الخادم يتحقق من صلاحية المطور في كل طلب.','Hiding the button is not enough; the server checks developer permission on every request.','Ocultar el botón no basta; el servidor verifica el permiso en cada solicitud.')}</p></div>`:'')
+         +(hasDanger?`<div class="dev-danger-note"><span class="dev-danger-note-ic">${icon('shield',22)}</span><div><b>${L('الأدوات الخطرة معلّمة','Dangerous tools are marked','Herramientas peligrosas marcadas')}</b><p>${L('إخفاء الزر ما يكفي؛ الخادم يتحقق من صلاحية المطور في كل طلب.','Hiding the button is not enough; the server checks developer permission on every request.','Ocultar el botón no basta; el servidor verifica el permiso en cada solicitud.')}</p></div></div>`:'')
          +`</div>`;}).join('');
      const searchRows=`<div id="devSearchResults" class="hidden">`+visibleGroups.map(([,ids],gi)=>ids.filter(id=>id!=='---').map(id=>row(id,gi)).join('')).join('')+`</div>`;
      return home+pages+searchRows;
