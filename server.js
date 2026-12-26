@@ -9002,9 +9002,14 @@ async function redisCmd(cmd){
       messages:msgs});
   }
   if(route==='bootstrap'&&method==='GET'){
+    // Guest Explore (2026-12-26): signed-out visitors browse the
+    // section they picked with the flag switcher; signed-in users
+    // always get their own account section, param ignored.
+    const guestSection=['ar','en','es'].includes(url.searchParams.get('section'))?url.searchParams.get('section'):'ar';
+    const sectionUser=me||{section:guestSection};
     const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
     const memberCount=new Map();state.memberships.forEach(m=>memberCount.set(m.communityId,(memberCount.get(m.communityId)||0)+1));
-    const comms=state.communities.filter(c=>inMySection(c,me)&&canSeeCommunity(c,me&&me.id)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id)||isBannedMember(me.id,c.id))))).slice().sort((a,b)=>((b.official?1:0)-(a.official?1:0))||actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
+    const comms=state.communities.filter(c=>inMySection(c,sectionUser)&&canSeeCommunity(c,me&&me.id)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id)||isBannedMember(me.id,c.id))))).slice().sort((a,b)=>((b.official?1:0)-(a.official?1:0))||actScore.get(b.id)-actScore.get(a.id)||memberCount.get(b.id)-memberCount.get(a.id)).map(c=>communityView(c,me&&me.id));
     const commViewById=new Map(comms.map(c=>[c.id,c]));
     // feed/globalFeatured/featured were full post payloads duplicated
     // three times and unused by the client; they made every bootstrap
