@@ -3036,7 +3036,7 @@ function recordBrevoError(e){
 // (SUPPORT_INBOX_EMAIL) with the sender as reply-to. Guests (locked out
 // of their account) can send one from the sign-in page with a reply
 // email; members see their own tickets and the developer reply.
-const SUPPORT_TYPE_LABELS={report:'بلاغ',technical:'مشكلة تقنية',suggestion:'اقتراح',question:'استفسار'};
+const SUPPORT_TYPE_LABELS={report:'بلاغ',technical:'مشكلة تقنية',suggestion:'اقتراح',question:'استفسار',banner:'عزز مجتمعك'};
 const supportTicketCode=t=>'SD-'+(1000+t.id);
 function supportTicketView(t,forDeveloper=false){
   const u=t.userId?userById(t.userId):null;
@@ -7072,12 +7072,12 @@ function serveIndex(req,res){
   let plain=indexHtml(version);
   h['Content-Length']=Buffer.byteLength(plain);res.writeHead(200,h);res.end(plain);
 }
-function readBody(req){
+function readBody(req,limit=5e6){
   return new Promise(resolve=>{
     const chunks=[];let size=0,done=false;
     const finish=v=>{if(!done){done=true;resolve(v&&typeof v==='object'&&!Array.isArray(v)?v:{});}};
     req.on('data',c=>{if(done)return;size+=c.length;
-      if(size>5e6){finish({__bodyTooLarge:true});try{req.destroy();}catch(e){}return;}
+      if(size>limit){finish({__bodyTooLarge:true});try{req.destroy();}catch(e){}return;}
       chunks.push(c);});
     req.on('error',()=>finish({}));
     req.on('aborted',()=>finish({}));
@@ -7737,7 +7737,7 @@ function applyGameMove(match,me,move){
 async function api(req,res,url){
   const parts=url.pathname.split('/').filter(Boolean);
   const route=parts.slice(1).join('/'), method=req.method, me=currentUser(req);
-  const body=method==='POST'&&route!=='screen-media'&&route!=='client-error'?await readBody(req):{};
+  const body=method==='POST'&&route!=='screen-media'&&route!=='client-error'?await readBody(req,route==='support/tickets'?24e6:5e6):{};
   if(body.__bodyTooLarge)return send(res,413,{error:'الطلب كبير جدًا'});
   const needAuth=()=>{ if(!me){send(res,401,{error:'سجّل دخولك أولًا'});return true;} return false; };
   if(route==='client-error')return handleClientError(req,res);
@@ -7944,7 +7944,8 @@ async function redisCmd(cmd){
   }
   if(route==='support/tickets'&&method==='POST'){
     const type=Object.keys(SUPPORT_TYPE_LABELS).includes(body.type)?body.type:'';
-    const title=clean(body.title,120),details=clean(body.details,4000);
+    const title=clean(body.title,120)||(type==='banner'?'طلب عرض بانر في استكشف':'');
+    const details=clean(body.details,4000);
     const replyEmail=canonicalEmail(body.replyEmail||(me?me.email:''));
     const image=body.image?String(body.image):'';
     if(!type)return send(res,400,{error:'اختر نوع الرسالة'});
@@ -7952,7 +7953,12 @@ async function redisCmd(cmd){
     if(details.length<5)return send(res,400,{error:'اكتب التفاصيل عشان نفهم المشكلة',field:'details'});
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(replyEmail))
       return send(res,400,{error:'اكتب إيميل صحيح عشان نرد عليك',field:'replyEmail'});
-    if(image&&!isImg(image))return send(res,400,{error:'الصورة المرفقة غير صالحة أو كبيرة جدًا',field:'image'});
+    if(type==='banner'&&!image)return send(res,400,{error:'ارفع ملف البانر أولًا',field:'image'});
+    if(type==='banner'&&!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(image))
+      return send(res,400,{error:'ملف البانر غير صالح — صورة أو متحرك WebP/GIF',field:'image'});
+    if(type==='banner'&&image.length>22400000)
+      return send(res,400,{error:'ملف البانر أكبر من حد 16 ميغا',field:'image'});
+    if(type!=='banner'&&image&&!isImg(image))return send(res,400,{error:'الصورة المرفقة غير صالحة أو كبيرة جدًا',field:'image'});
     const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
     if(!supportRateOk((me?'u'+me.id:'ip'+ip)+':'+replyEmail))
       return send(res,429,{error:'أرسلت رسائل كثيرة — جرّب بعد ساعة'});
@@ -7963,7 +7969,7 @@ async function redisCmd(cmd){
     state.supportTickets=state.supportTickets.slice(-2000);
     // Attachment bytes must be captured before save() extracts the
     // data URI into /img/<hash>.
-    const att=image.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+    const att=image.match(/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
     save();
     if(brevoConfigured()){
       const code=supportTicketCode(ticket);
@@ -7981,7 +7987,7 @@ async function redisCmd(cmd){
           +(image?'\n\n(فيه صورة مرفقة مع الرسالة)':'')
           +'\n\nيُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد.',
           {replyToEmail:replyEmail,replyToName:me?me.name:replyEmail,
-           attachment:att?{name:code+'.'+(att[1]==='jpeg'?'jpg':att[1]),content:att[2]}:null,
+           attachment:att&&att[2].length<10000000?{name:code+'.'+(att[1]==='jpeg'?'jpg':att[1]),content:att[2]}:null,
            htmlContent:supportEmailHtml({heading:'وصل بلاغ جديد من صفحة التواصل',
              subheading:'راجعه وردّ على العضو من لوحة البلاغات',code,
              rows:[['نوع البلاغ',SUPPORT_TYPE_LABELS[type]],['العنوان',title],
