@@ -11030,8 +11030,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
    for two minutes with a small top bar «سجّل الآن — لتتمكن من
    الاستمرار بالتصفح» and a live countdown/progress line; when the
    two minutes end the sign-up screen takes over. The clock is kept
-   in localStorage so refreshing does not restart it; a fresh two
-   minutes is allowed again after a day (same rule as guest chat).
+   in sessionStorage so refreshing does not restart it, while every
+   fresh opening of the link (e.g. from Instagram) gets its own two
+   minutes instead of landing straight on sign-up.
    Browsing/search/filtering Explore is free; opening a community
    or any other tab asks for an account. Deep-link guest previews
    (chat/community/frame) keep their own shorter timers and never
@@ -11039,11 +11040,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
 let guestExploreActive=false,guestExploreTick=null,guestExploreQuery='',guestExploreCat='';
 const GUEST_EXPLORE_MS=120000;
 function guestExploreRemaining(create=false){
+  /* Per browsing session, not per device/day: opening the site link
+     again (e.g. from Instagram's in-app browser) starts a fresh two
+     minutes of guest Explore instead of landing straight on sign-up
+     because an earlier visit used the window up. A refresh inside
+     the same session keeps the countdown (sessionStorage survives
+     it); the legacy device-wide key is cleared so already-expired
+     visitors are not stuck on sign-up. */
   const now=Date.now();let start=0;
-  try{start=+localStorage.getItem('ruckusGuestExploreAt')||0;}catch(e){}
-  if(!start||now-start>86400000){
+  try{localStorage.removeItem('ruckusGuestExploreAt');}catch(e){}
+  try{start=+sessionStorage.getItem('ruckusGuestExploreAt')||0;}catch(e){}
+  if(!start||start>now){
     if(!create)return GUEST_EXPLORE_MS;
-    start=now;try{localStorage.setItem('ruckusGuestExploreAt',String(now));}catch(e){}
+    start=now;try{sessionStorage.setItem('ruckusGuestExploreAt',String(now));}catch(e){}
   }
   return Math.max(0,GUEST_EXPLORE_MS-(now-start));
 }
