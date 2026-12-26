@@ -181,6 +181,8 @@ function devSupportHtml(d,mode){
         <div><span>${L('العضو','Member','Miembro')}</span><b data-no-i18n>${t.user?esc(t.user.name)+' '+esc(t.user.username||''):L('زائر','Guest','Invitado')}</b></div>
         <div><span>${L('إيميل الرد','Reply email','Correo de respuesta')}</span><b dir="ltr" data-no-i18n>${esc(t.replyEmail||'')}</b></div>
         <div><span>${L('الوقت','Time','Hora')}</span><b>${notifRelTime(t.createdAt)} • ${devAccountDate(t.createdAt)}</b></div>
+        ${t.type==='banner'&&t.communityUrl?`<div><span>${L('رابط المجتمع','Community link','Enlace de la comunidad','Link da comunidade','Ссылка на сообщество')}</span><b dir="ltr" data-no-i18n style="word-break:break-all"><a href="${esc(t.communityUrl)}" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline">${esc(t.communityUrl)}</a></b></div>`:''}
+        ${t.type==='banner'&&t.communityLang?`<div><span>${L('لغة المجتمع','Community language','Idioma de la comunidad','Idioma da comunidade','Язык сообщества')}</span><b data-no-i18n>${esc({ar:'العربية',en:'English',es:'Español',pt:'Português',ru:'Русский'}[t.communityLang]||t.communityLang)}</b></div>`:''}
       </div>
     </div>
     <div class="rk-dev-sec"><h3>${L('تفاصيل البلاغ','Report details','Detalles')}</h3>
