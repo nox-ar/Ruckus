@@ -474,7 +474,7 @@ function renderDeveloperSettings(){
    <div class="dev-head"><button class="icon-btn dev-head-back" aria-label="${L('رجوع','Back')}" onclick="devBack()">${icon('back',20)}</button>
      <h1>${icon('tools',20)} ${L('إعدادات المطور','Developer settings')}</h1>
      <span class="grow"></span>${me&&me.isDeveloper?`<span class="dev-only-pill">${L('للمطور فقط','Developer only')}</span>`:''}</div>
-   <div class="dev-info"><span>${L('أدوات خاصة بحسابك وحدك، ما تظهر لأي عضو آخر.','Tools for your account only, invisible to every other member.')}</span><span class="dev-coin-pill">${icon('coins',18)}<b>${d.coins}</b></span></div>
+   <div class="dev-info"><span>${L('أدوات خاصة بحسابك وحدك، ما تظهر لغيرك.','Tools for your account only, invisible to every other member.')}</span><span class="dev-coin-pill">${icon('coins',18)}<b>${d.coins}</b></span></div>
 
 
    <input class="dev-search" id="devTileSearch" data-no-i18n placeholder="${L('ابحث في أدوات المطور…','Search developer tools…','Buscar herramientas…')}" oninput="devFilterTiles(this.value)">
