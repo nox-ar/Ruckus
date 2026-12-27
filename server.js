@@ -3152,8 +3152,8 @@ function supportRateOk(key){
 // Table layout + inline styles only, so Gmail renders it as designed.
 const escHtml=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-function supportEmailHtml({heading,subheading,code,codeLabel,rows,detailsLabel,details,buttonText,buttonUrl,footerNote,statusLabel,statusBg,statusColor,compact,ticketTitle,detailsAccent,banner,titleLabel,footerText}){
-  const A=banner?'#7c3aed':'#2563eb',D=banner?'#4c1d95':'#1e40af',SOFT=banner?'#f5f3ff':'#eff6ff',LINE=banner?'#ddd6fe':'#bfdbfe';
+function supportEmailHtml({heading,subheading,code,codeLabel,rows,detailsLabel,details,buttonText,buttonUrl,footerNote,statusLabel,statusBg,statusColor,compact,ticketTitle,detailsAccent,banner,danger,titleLabel,footerText}){
+  const A=danger?'#dc2626':banner?'#7c3aed':'#2563eb',D=danger?'#7f1d1d':banner?'#4c1d95':'#1e40af',SOFT=danger?'#fef2f2':banner?'#f5f3ff':'#eff6ff',LINE=danger?'#fecaca':banner?'#ddd6fe':'#bfdbfe';
   // Stacked label-over-value rows: side-by-side RTL cells overlapped in
   // Gmail's dark mode. Every text node carries an explicit color with
   // !important and every cell a bgcolor, so Gmail dark-mode inversion
@@ -11729,7 +11729,8 @@ async function redisCmd(cmd){
             +'إيميل الوكيل: '+(me.email||'')+'\n'
             +'الأعضاء: '+state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length+'\n\n'
             +'المجتمع ما انحذف. القرار لكم: احذفوه يدويًا إن وافقتم، أو ردوا على الوكيل.',
-            {replyToEmail:me.email||SUPPORT_INBOX_EMAIL,replyToName:me.name});
+            {replyToEmail:me.email||SUPPORT_INBOX_EMAIL,replyToName:me.name,
+            htmlContent:supportEmailHtml({danger:true,heading:'وصل طلب حذف مجتمع',subheading:'المجتمع ما انحذف — القرار لكم',code:'',statusLabel:'طلب حذف',statusBg:'#fee2e2',statusColor:'#991b1b',rows:[['المجتمع',c.name+' (رقم '+c.id+')'],['رابط المجتمع','https://ruckusar.site/c/'+(c.slug||c.id)],['الوكيل',me.name+' @'+(me.username||'')],['إيميل الوكيل',me.email||''],['الأعضاء',String(state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length)]],detailsLabel:'التفاصيل',details:'طلب الوكيل حذف مجتمعه وأكّد رمز التحقق على إيميله. المجتمع باقي كما هو لين تقررون: احذفوه يدويًا إن وافقتم، أو ردوا على الوكيل.',buttonText:'فتح Ruckus',buttonUrl:'https://ruckusar.site/'})});
         }catch(e){console.error('delete-request email failed:',e.message);}
       }
       return send(res,200,{ok:true,requested:true});
