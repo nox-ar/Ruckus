@@ -13483,7 +13483,8 @@ async function saveChatImage(mId){
     const res=await fetch(m.image);const blob=await res.blob();
     const ext=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg');
     const file=new File([blob],'ruckus-'+mId+'.'+ext,{type:blob.type});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return;}
+    const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(isIOS&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return;}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     toast(L('تم حفظ الصورة','Image saved','Imagen guardada'));
