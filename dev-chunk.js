@@ -1065,6 +1065,7 @@ function devOpenMerged(kind){
   openSheet(`<h3 style="margin:2px 2px 4px">${title}</h3><div class="dev-grid dev-merged-grid">${items.map(([id,ic,label])=>`<button type="button" class="dev-tile" onclick="${act(id)}">${icon(ic,42)}<span>${label}</span></button>`).join('')}</div>`);
 }
 function devApplySection(){
+  const page=document.querySelector('.dev-page');if(page)page.classList.toggle('dev-section-open',!!devSection);
   const grid=$('#devGrid'),back=$('#devSectionBack'),search=$('#devTileSearch');
   if(search)search.classList.toggle('hidden',!!devSection);
   if(grid)grid.classList.toggle('hidden',!!devSection);
