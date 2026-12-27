@@ -76,7 +76,7 @@ const STUDIO_SECTIONS=()=>[
  ['identity',L('الهوية','Identity'),'palette',L('اسم شعار بانر غلاف لون أيقونة تصنيف لغة','name logo banner cover color icon category language')],
  ['commIcon',L('أيقونة المجتمع','Community icon'),'image',L('أيقونة شعار صورة المجتمع تغيير','community icon logo image change')],
  ['commCover',L('صورة الغلاف','Cover image'),'image',L('غلاف صورة تغيير','cover image change')],
- ['theme',L('الثيم والبانرات','Theme & banners'),'palette',L('ثيم لون خلفية أساسية ثانوية شعار بانرات تدرج نشر','theme color primary secondary background logo banners gradient publish')],
+ ['theme',L('ثيم المجتمع','Community theme'),'palette',L('ثيم لون خلفية أساسية ثانوية شعار بانرات تدرج نشر','theme color primary secondary background logo banners gradient publish')],
  ['designSizes',L('مقاسات التصاميم','Design sizes'),'ruler',L('مقاسات تصاميم أيقونة غلاف بانر بطاقة معلومات فقاعة إطار','design sizes icon cover banner card info bubble frame')],
  ['titleColors',L('ألوان الألقاب','Title colors'),'palette',L('ألوان ألقاب شارات وكيل قائد منسق','title badge colors agent leader curator')],
  ['modHistory',L('سجل الإشراف','Moderation history'),'scroll',L('سجل إشراف إجراءات تاريخ أيام','moderation history actions log days')],
@@ -1802,7 +1802,7 @@ async function openLeaderStudio(cid,tabName,nav){
   }
   else if(studioTab==='theme'){
     const t=studioThemeDraft(c);
-    const panel=(bg,cap)=>`<div><div class="studio-theme-panel" style="background:${bg}">
+    const panel=(bg,cap,ratio)=>`<div><div class="studio-theme-panel" style="background:${bg};aspect-ratio:${ratio}">
         <span class="tp-logo">${c.logo?`<img src="${esc(c.logo)}" alt="">`:commIcon(c,52)}</span>
         <span class="tp-name">${esc(c.name)}</span>
         <span class="tp-bars"><span class="tp-bar" data-theme-accent style="background:${esc(t.color)}"></span>
@@ -1828,7 +1828,7 @@ async function openLeaderStudio(cid,tabName,nav){
           oninput="window._thDraft.color=this.value;document.querySelectorAll('[data-theme-accent]').forEach(el=>el.style.background=this.value)">
         <b dir="ltr" style="font-size:calc(12px*var(--fs,1))">${esc(t.color)}</b>
       </div>
-      ${imgRow('primary','image','#2ea6ff',L('الخلفية الأساسية','Primary background'),L('الظاهر منها العلوي خلف اللوقو وتسجيل الدخول','Only the top shows, behind the logo and check-in'),'900×1600')}
+      ${imgRow('primary','image','#2ea6ff',L('الخلفية الأساسية','Primary background'),L('الظاهر منها العلوي خلف اللوقو وتسجيل الدخول','Only the top shows, behind the logo and check-in'),'1200×960')}
       ${imgRow('secondary','image','#a855f7',L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'564×1760')}
       ${imgRow('headerLogo','star','#f5c542',L('اللوقو','Logo'),L('لوقو مستطيل شفاف أعلى القائمة الجانبية','Transparent rectangular logo atop the side panel'),'1000×200')}
       ${imgRow('leaderboardBg','crown','#22c55e',L('خلفية الليدربورد','Leaderboard background'),L('خلفية صفحة المتصدرين','Background of the leaderboard page'),'900×1600')}
@@ -1841,10 +1841,10 @@ async function openLeaderStudio(cid,tabName,nav){
         <span class="theme-thumb">${c.logo?`<img src="${esc(c.logo)}" alt="">`:icon('image',16)}</span>
         <span><b>${L('أيقونة المجتمع','Community icon')}</b><span class="sz" style="color:#2ea6ff">1024×1024</span></span></button>
     </div>
-    <div class="studio-sec" style="margin-top:14px;background:#171233;border-color:#ffffff1a;color:#fff"><h3 style="color:#fff">${icon('eye',17)} ${L('معاينة حية','Live preview')}</h3>
+    <div class="studio-sec" style="margin-top:14px;background:transparent;border-color:transparent;color:inherit"><h3>${icon('eye',17)} ${L('معاينة حية','Live preview')}</h3>
       <div class="studio-theme-prev">
-        ${panel(bgOf(t.primary||c.cover),L('رأس المجتمع','Community header'))}
-        ${panel(bgOf(t.secondary),L('القائمة الجانبية','Side panel'))}
+        ${panel(bgOf(t.primary||c.cover),L('رأس المجتمع','Community header'),'1200/960')}
+        ${panel(bgOf(t.secondary),L('القائمة الجانبية','Side panel'),'564/1760')}
       </div>
       <p class="hint" style="color:#b9b3e6">${L('التغييرات مسودة حتى تنشر الثيم.','Changes are a draft until you publish the theme.')}</p>
       <button class="studio-publish" onclick="studioThemePublish(${c.id},this)">${L('انشر الثيم','Publish theme')}</button>
