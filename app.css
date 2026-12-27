@@ -6354,3 +6354,15 @@ html body .sheet.frame-preview-sheet .ip-x{width:42px!important;height:42px!impo
 .link-card.lc-small .lc-sub{margin-top:1px}
 .link-card.lc-post-big{width:min(340px,100%)}
 .link-card.lc-post-big .lc-hero{aspect-ratio:16/11}
+
+/* Unified back/exit buttons: thick white, same shape everywhere */
+.notif-back,.rk-support-back,.follow-page-back,.bp-back,.mod-ws-back,.rk-dev-back,
+.ip-x,.rkp-close,.props-close,.follow-close,.ls-close,.host-donations-close,.ps-close,.other-photo-close,.cw-back{
+  color:#fff!important;font-weight:900!important}
+.notif-back,.ip-x,.rkp-close,.props-close,.follow-close,.ls-close,.host-donations-close,.ps-close,.other-photo-close,.cw-back{
+  width:38px!important;height:38px!important;border-radius:50%!important;
+  background:rgba(255,255,255,.16)!important;border:1.5px solid rgba(255,255,255,.45)!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;flex:none}
+.notif-back svg,.rk-support-back svg,.follow-page-back svg,.bp-back svg,.mod-ws-back svg,.rk-dev-back svg,
+.ip-x svg,.rkp-close svg,.props-close svg,.follow-close svg,.ls-close svg,.host-donations-close svg,.ps-close svg,.other-photo-close svg,.cw-back svg{
+  stroke:#fff!important;stroke-width:3!important;width:22px;height:22px}
