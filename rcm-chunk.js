@@ -2402,14 +2402,14 @@ async function sendAnnouncement(cid){
 }
 async function deleteCommunity(cid,communityName){
   try{communityName=decodeURIComponent(communityName)}catch(e){}
-  const confirm=prompt('حذف نهائي! اكتب اسم المجتمع حرفيًا: '+communityName,'');if(confirm===null)return;
+  const confirm=prompt('طلب حذف المجتمع! اكتب اسم المجتمع حرفيًا: '+communityName,'');if(confirm===null)return;
   if(confirm!==communityName){toast('اسم المجتمع غير مطابق');return;}
   try{
     await post(`/api/communities/${cid}/delete-code`,{});
     const code=prompt('أرسلنا رمز تحقق من 6 أرقام لإيميلك. اكتبه هنا للتأكيد:','');
     if(code===null)return;
     await post(`/api/communities/${cid}/delete`,{confirm,code:code.trim()});
-    await refreshBoot();exitCommunityMode('communities','حُذف المجتمع، رجعناك للعالمي');
+    alert('تم استلام طلبك بالحذف، وسوف نرد عليك قريبًا');
   }catch(e){toast(e.message);}
 }
 async function openModerationTools(cid){
