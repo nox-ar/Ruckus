@@ -2081,7 +2081,7 @@ async function openLeaderStudio(cid,tabName,nav){
     body=`<div class="studio-sec" style="border:1.5px solid #e5484d"><h3 style="color:#ff8a8a">${icon('alert',17)} ${L('منطقة الخطر','Danger zone')}</h3>
       <p class="hint">${L('الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.','Archiving stops joining, posting, and chatting while keeping data. Deletion is permanent and removes the community, its posts, rooms, messages, and memberships.')}</p>
       <button class="btn block" onclick="archiveCommunity(${c.id},${c.archived?'false':'true'},'${encodeURIComponent(c.name)}')">${c.archived?L('إلغاء أرشفة المجتمع','Unarchive community'):L('أرشفة المجتمع','Archive community')}</button>
-      <button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${encodeURIComponent(c.name)}')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button></div>
+      ${c.role==='agent'?`<button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${encodeURIComponent(c.name)}')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button><p class="hint">${L('الحذف لوكيل المجتمع فقط، ويوصلك رمز تحقق على إيميلك تلقائيًا للتأكيد.','Only the community agent can delete it; a verification code is sent to your email automatically.')}</p>`:`<p class="hint">${L('حذف المجتمع لوكيل المجتمع فقط.','Only the community agent can delete the community.')}</p>`}</div>
     <p class="muted" style="line-height:1.8">${L('نقل القيادة والوكالة من قسم «الأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Roles; type the community name to confirm.')}</p>`;
   }
   const isBlackMenu=studioTab==='commIcon'||studioTab==='commCover';
@@ -2412,8 +2412,14 @@ async function archiveCommunity(cid,archived,communityName){
 async function deleteCommunity(cid,communityName){
   try{communityName=decodeURIComponent(communityName)}catch(e){}
   const confirm=prompt('حذف نهائي! اكتب اسم المجتمع حرفيًا: '+communityName,'');if(confirm===null)return;
- try{await post(`/api/communities/${cid}/delete`,{confirm});await refreshBoot();exitCommunityMode('communities','حُذف المجتمع، رجعناك للعالمي');}
- catch(e){toast(e.message);}
+  if(confirm!==communityName){toast('اسم المجتمع غير مطابق');return;}
+  try{
+    await post(`/api/communities/${cid}/delete-code`,{});
+    const code=prompt('أرسلنا رمز تحقق من 6 أرقام لإيميلك. اكتبه هنا للتأكيد:','');
+    if(code===null)return;
+    await post(`/api/communities/${cid}/delete`,{confirm,code:code.trim()});
+    await refreshBoot();exitCommunityMode('communities','حُذف المجتمع، رجعناك للعالمي');
+  }catch(e){toast(e.message);}
 }
 async function openModerationTools(cid){
   clearTimers();
