@@ -914,7 +914,6 @@ html[dir="ltr"] .drawer{transform:translateX(-105%)}
 .rail .ric.current{outline:2.5px solid #fff;outline-offset:1px}
 .rail .ric.current::after{content:'';position:absolute;inset-inline-start:-9px;top:50%;transform:translateY(-50%);width:4px;height:26px;border-radius:4px;background:#fff}
 .drawer-main{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:14px 12px;scrollbar-width:none}
-.drawer-main{zoom:.88;padding-top:52px}
 .drawer-profile-btn{display:block;width:100%;background:none;border:0;padding:2px 0 0;color:inherit;font:inherit;text-align:center;cursor:pointer;border-radius:8px}
 .drawer-profile-btn:active{transform:scale(.98)}
 .drawer-profile-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -5104,6 +5103,9 @@ html.ios-standalone{--sat:max(env(safe-area-inset-top,0px),47px)}
 .auth-wrap{padding-top:calc(18px + var(--sat))}
 .drawer-main{padding-top:calc(14px + var(--sat))}
 .rail{padding-top:calc(14px + var(--sat))}
+.drawer-main{padding-top:calc(64px + var(--sat))!important}
+.drawer .menu-item{padding:8px 4px;font-size:calc(14px*var(--fs,1))}
+.drawer-levelbar{height:26px;margin:10px 6px 8px 24px}
 .ed-head{padding-top:calc(12px + var(--sat))}
 .gpe-head{padding-top:4px}
 .scr-head{padding-top:calc(16px + var(--sat))}
@@ -16608,11 +16610,11 @@ async function openDrawer(cid,prepareOnly=false){
      ${c.headerLogo?`<div style="display:flex;justify-content:center;margin-bottom:6px"><img src="${esc(c.headerLogo)}" alt="" title="${L('معلومات المجتمع','Community info')}" onclick="closeDrawer();openCommunityInfo(${c.id})" style="cursor:pointer;display:block;max-width:min(200px,62%);max-height:40px;object-fit:contain;filter:drop-shadow(0 2px 8px #000a)"></div>`:''}
      <div class="row" style="align-items:center;min-height:34px;margin-bottom:8px"><span class="muted" style="letter-spacing:2px;color:#ffffffaa;flex:none">READ&nbsp; WRITE&nbsp; CHAT</span><h2 title="${esc(c.name)}" style="font-size:calc(20px*var(--fs,1));line-height:1.2;margin:0;margin-inline-start:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(c.name)}</h2><span class="grow"></span>
      <button class="icon-btn search-plain-btn" title="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" aria-label="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" style="color:#fff" onclick="closeDrawer();openSearch(${c.id})"><svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button></div>
-     <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,104,'margin:0 auto')}
-       <span style="display:block;font-size:calc(16px*var(--fs,1));font-weight:800;margin-top:9px">${esc((myM&&myM.localName)||me.name)}</span></button>
+     <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,84,'margin:0 auto')}
+       <span style="display:block;font-size:calc(14px*var(--fs,1));font-weight:800;margin-top:7px">${esc((myM&&myM.localName)||me.name)}</span></button>
      <div class="levelbar drawer-levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer" role="button" aria-label="${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}">
        <div class="fillb" style="width:${myM?repLevelPct(myM.rep,myM.level):0}%"></div>
-       <span class="dl-badge">${lvBadge(myM?myM.level:1,42)}</span>
+       <span class="dl-badge">${lvBadge(myM?myM.level:1,36)}</span>
        <span class="lt">${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}</span></div>
      ${streakWeekHtml(c.id,myM?myM.checkins:[],streakInfo)}
      ${streakInfo&&streakInfo.available?`<button type="button" class="streak-lost-banner" onclick="openStreakRepair(${c.id})">${L('ضاع ستريك الحضور، اضغط هنا للإصلاح!','Check-in streak lost. Tap here to fix it!')}</button>`:''}
