@@ -4974,6 +4974,7 @@ function exploreBannerComms(list){
   return (list||[]).filter(c=>c&&!c.archived&&c.banner&&(c.slug==='ruckus-ar'||+c.bannerPromoUntil>Date.now()));
 }
 async function renderGuestExplore(refresh=false){
+  if(window.__RUCKUS_NATIVE__){guestExploreActive=false;return renderAuth('login');}
   if(me)return render();
   guestExploreActive=true;
   if(refresh||!boot){try{await refreshBoot();}catch(e){}}
