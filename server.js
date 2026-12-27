@@ -8472,8 +8472,8 @@ async function redisCmd(cmd){
         if(!lf.ok)throw new Error('B2 list '+lf.status);
         const files=((await lf.json()).files||[]).sort((x,y)=>y.fileName.localeCompare(x.fileName));
         if(!files.length)throw new Error('ما فيه نسخ احتياطية');
-        let restored=null,usedFile='';
-        for(const f of files.slice(0,7)){
+        let restored=null,usedFile='',bestOld=null,bestFile='',bestCount=-1;
+        for(const f of files.slice(0,14)){
           const dl=await fetch(dlUrl+'/file/'+encodeURIComponent(B2_BUCKET)+'/'+f.fileName.split('/').map(encodeURIComponent).join('/'),{headers:{Authorization:a.authorizationToken}});
           if(!dl.ok)continue;
           const buf=Buffer.from(await dl.arrayBuffer());
@@ -8485,6 +8485,12 @@ async function redisCmd(cmd){
           const old=payload.app_state||{};
           const comm=(old.communities||[]).find(c=>c.id===cid);
           if(!comm)continue;
+          const memCount=(old.memberships||[]).filter(m=>m.communityId===cid).length;
+          if(memCount<=bestCount)continue;
+          bestCount=memCount;bestOld=old;bestFile=f.fileName;
+        }
+        if(bestOld){
+          const old=bestOld;const comm=(old.communities||[]).find(c=>c.id===cid);
           const roomIds=(old.rooms||[]).filter(r=>r.communityId===cid).map(r=>r.id);
           const postIds=(old.posts||[]).filter(p=>p.communityId===cid).map(p=>p.id);
           const put=(arr,rows)=>{const ex=state[arr]||(state[arr]=[]);
@@ -8506,7 +8512,7 @@ async function redisCmd(cmd){
           state.memberships=state.memberships.filter(m=>!(m.communityId===cid&&oldMems.some(o=>o.userId===m.userId)));
           state.memberships.push(...oldMems);
           counts.memberships=oldMems.length;
-          restored=counts;usedFile=f.fileName;break;
+          restored=counts;usedFile=bestFile;
         }
         if(!restored)return send(res,404,{error:'المجتمع غير موجود في آخر النسخ الاحتياطية'});
         logAudit(cid,me.id,'backup-restore-community','community',cid,usedFile);
