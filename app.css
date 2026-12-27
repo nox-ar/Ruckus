@@ -6376,3 +6376,5 @@ html body .sheet.frame-preview-sheet .ip-x{width:42px!important;height:42px!impo
 .link-card.lc-chat .lc-pill{font-size:11.5px;padding:2px 9px}
 .link-card.lc-small .lc-hero{width:46px;height:46px}
 .link-card.lc-small .lc-sub:empty{display:none}
+
+svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{color:#fff!important;width:24px!important;height:24px!important}
