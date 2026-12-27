@@ -1394,7 +1394,7 @@ async function studioMenuDelete(cid,field,tab){
     openLeaderStudio(cid,tab);
   }catch(e){toast(e.message);}
 }
-const THEME_SLOTS={primary:[900,1600],secondary:[564,1760],headerLogo:[1000,200],
+const THEME_SLOTS={primary:[1200,960],secondary:[564,1760],headerLogo:[1000,200],
   headerBanner:[1600,900],sideBanner:[900,1600],cardBanner:[1000,1500],
   infoBanner:[900,1600],leaderboardBg:[900,1600]};
 function studioThemeDraft(c){
