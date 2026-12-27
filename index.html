@@ -7062,6 +7062,7 @@ async function pickAppTheme(key,reopen){
   if(reopen)reopen();
 }
 function iphoneFontRowHtml(reopen){
+  if(!/Android/i.test(navigator.userAgent||''))return '';
   return `<div class="as-row"><div class="as-label"><b>${L('خط الآيفون','iPhone font','Fuente iPhone')}</b>
     <small>${L('خط عربي مثل الآيفون — لك أنت وينحفظ بحسابك','Arabic font like iPhone — just for you, saved on your account','Fuente árabe como iPhone, guardada en tu cuenta')}</small></div>
     <label class="as-switch"><input type="checkbox" ${appSettings.iphoneFont?'checked':''} onchange="setAppSetting('iphoneFont',this.checked).then(${reopen})"><i></i></label></div>`;
