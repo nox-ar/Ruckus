@@ -16458,7 +16458,7 @@ async function openCommunityInfo(id,transition=null){
     <div style="font-size:calc(14px*var(--fs,1))">${c.members} Members</div>
     <span class="chip" style="margin-top:6px">${esc(c.language)}</span></div></div>
    <div style="text-align:center;margin-top:26px">
-     <span class="chip" style="background:#000a;font-size:calc(12.5px*var(--fs,1));padding:7px 14px">Ruckus ID: <b>${esc(c.slug)}</b></span>
+     <span class="chip" data-copy-id="${esc(c.slug)}" style="background:#000a;font-size:calc(12.5px*var(--fs,1));padding:7px 14px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">Ruckus ID: <b>${esc(c.slug)}</b></span>
      <div style="font-size:calc(16px*var(--fs,1));margin-top:12px">${c.saudi?'Saudi Arabia':esc(c.tagline||'')}</div>
      ${c.saudi?'<span class="chip" style="margin-top:10px;border:1.5px solid #c084fc;color:#e9d5ff;background:#7c3aed55">KSA</span>':''}
    </div>
@@ -16493,6 +16493,18 @@ function communityInfoMenu(cid){
    </div>`:''}
    <button type="button" class="rkp-cancel" onclick="closeSheet()">${icon('x',18,'#3d4463')}${L('إلغاء','Cancel','Cancelar')}</button>`,'rkp-sheet');
 }
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest&&e.target.closest('[data-copy-id]');
+  if(!el)return;
+  const id=el.getAttribute('data-copy-id');
+  const timer=setTimeout(async()=>{
+    try{await navigator.clipboard.writeText(id);toast(L('تم نسخ الآيدي','ID copied'));}
+    catch(err){toast(id);}
+    if(navigator.vibrate)navigator.vibrate(30);
+  },550);
+  const clear=()=>{clearTimeout(timer);document.removeEventListener('pointerup',clear);document.removeEventListener('pointercancel',clear);};
+  document.addEventListener('pointerup',clear);document.addEventListener('pointercancel',clear);
+});
 async function copyText(text){
   try{await navigator.clipboard.writeText(text);toast(L('تم نسخ الرابط','Link copied'));}
   catch(e){toast(text);}
