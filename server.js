@@ -3179,7 +3179,7 @@ function supportEmailHtml({heading,subheading,code,codeLabel,rows,detailsLabel,d
     +'<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#ffffff" class="rk-card" style="width:100%;max-width:560px;background-color:#ffffff !important;border-radius:24px;overflow:hidden">'
     +'<tr><td bgcolor="'+D+'" class="rk-head" style="background-color:'+D+' !important;background:linear-gradient(180deg,'+A+','+D+');padding:'+(compact?'20px 28px 18px':'30px 32px 26px')+';text-align:right">'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-    +'<td style="vertical-align:middle"><img src="https://ruckusar.site/icon-192.png?v=ruckus1" width="'+(compact?48:64)+'" height="'+(compact?48:64)+'" alt="Ruckus" style="display:block;width:'+(compact?48:64)+'px;height:'+(compact?48:64)+'px;border-radius:'+(compact?12:16)+'px;border:0"></td>'
+    +'<td style="vertical-align:middle"><img src="https://ruckusar.site/'+(danger?'ruckus-logo-coral.webp':'icon-192.png?v=ruckus1')+'" width="'+(compact?48:64)+'" height="'+(compact?48:64)+'" alt="Ruckus" style="display:block;width:'+(compact?48:64)+'px;height:'+(compact?48:64)+'px;border-radius:'+(compact?12:16)+'px;border:0"></td>'
     +'<td style="padding-right:14px;vertical-align:middle"><div dir="ltr" style="color:'+W+' !important;font-family:\'Arial Black\',Arial,Helvetica,sans-serif;font-size:'+(compact?26:32)+'px;font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1.1;text-align:right">Ruckus</div></td></tr></table>'
     +'<div style="margin-top:'+(compact?14:22)+'px;color:'+W+' !important;font-size:'+(compact?20:24)+'px;font-weight:900;line-height:1.5">'+escHtml(heading)+'</div>'
     +(subheading?'<div style="color:'+(banner?'#ede9fe':'#dbeafe')+' !important;font-size:15px;line-height:1.8">'+escHtml(subheading)+'</div>':'')
@@ -8405,8 +8405,14 @@ async function redisCmd(cmd){
     if(route==='developer/delete-request'&&method==='POST'){
       const req=(state.deleteRequests||[]).find(r=>r.id===+body.id);
       if(!req)return send(res,404,{error:'طلب الحذف غير موجود'});
-      if(!['pending','replied'].includes(req.status))return send(res,400,{error:'الطلب انبت فيه من قبل'});
+      if(!['pending','replied','accepted'].includes(req.status))return send(res,400,{error:'الطلب انبت فيه من قبل'});
       const action=String(body.action||'');
+      if(action==='accept'){
+        if(req.status!=='replied')return send(res,400,{error:'رد على الطلب أولًا'});
+        req.status='accepted';req.acceptedAt=now();req.acceptedBy=me.id;
+        logAudit(req.communityId,me.id,'community-delete-accepted','community',req.communityId,'');
+        save();return send(res,200,{ok:true,developer:developerData(me)});
+      }
       if(action==='reply'){
         const text=clean(body.text,2000);
         if(!text)return send(res,400,{error:'اكتب الرد أولًا'});
