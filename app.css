@@ -6417,3 +6417,8 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:
 .studio-theme-panel{box-shadow:0 8px 24px rgba(20,16,60,.18)}
 
 .comm-top[style*="background-image"] .comm-top-shade{background:linear-gradient(180deg,rgba(0,0,0,.18),transparent 40%,transparent)}
+
+.studio-bottombar svg.ui-icon,.studio-bottombar svg.ui-icon *{stroke:#8a8fa8!important;color:#8a8fa8!important}
+.studio-bottombar button.on svg.ui-icon,.studio-bottombar button.on svg.ui-icon *{stroke:#7c3aed!important;color:#7c3aed!important}
+.studio-row svg.ui-icon,.studio-row svg.ui-icon *,
+.studio-sec svg.ui-icon,.studio-sec svg.ui-icon *{stroke:#7c3aed!important;color:#7c3aed!important}
