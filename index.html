@@ -11924,7 +11924,7 @@ function renderInternalLinkCard(el,d,url){
   const initial=esc(String(d.title||'R').trim().slice(0,1).toUpperCase()||'R');
   const kind=esc(internalCardLabel(d.kind));
   const sub=`<span class="lc-sub" dir="auto">${esc(internalCardSub(d))}</span>`;
-  el.className='link-card lc-glass'+(d.kind==='chat'?' lc-chat':' lc-tall');
+  el.className='link-card lc-glass'+(d.kind==='chat'?' lc-chat':(d.kind==='post'||d.kind==='wiki')?' lc-tall lc-post-big':' lc-tall lc-small');
   el.removeAttribute('target');
   if(d.kind==='chat'){
     el.innerHTML=(d.image?`<img class="lc-round" src="${esc(d.image)}" alt="" loading="lazy">`:`<span class="lc-round lc-fallback">${initial}</span>`)
