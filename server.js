@@ -4872,8 +4872,8 @@ function internalLinkPreview(target, me) {
   const hash = String(target.hash || '').replace(/^#/, '');
   const slugPath = (target.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/) || [])[1];
   const commCard = c => {
-    if (!c || c.archived || !canSeeCommunity(c, meId)) return null;
-    return {internal:true, kind:'community', communityId:c.id, slug:c.slug || '',
+    if (!c || c.archived) return null;
+    return {internal:true, kind:'community', communityId:c.id, slug:c.slug || '', otherCommunity:!activeMember(meId, c.id),
       title:c.name || '', image:c.logo || c.cover || '',
       members:state.memberships.filter(x => x.communityId === c.id && isActiveMembership(x)).length,
       language:c.language || ''};
@@ -4883,7 +4883,7 @@ function internalLinkPreview(target, me) {
     const cid = +m[1], room = state.rooms.find(r => r.id === +m[2]);
     const comm = room && state.communities.find(c => c.id === cid);
     if (!room || !comm || room.communityId !== cid || room.archived || comm.archived
-      || room.kind !== 'chat' || isSupportRoom(room)) return {internal:true, unavailable:true};
+      || isSupportRoom(room)) return {internal:true, unavailable:true};
     return {internal:true, kind:'chat', communityId:cid, roomId:room.id,
       otherCommunity:!activeMember(meId, cid),
       title:room.name || '', image:room.cover || comm.logo || '',
@@ -4893,7 +4893,7 @@ function internalLinkPreview(target, me) {
   }
   if ((m = hash.match(/^post\/(\d+)\/(\d+)$/))) {
     const cid = +m[1], p = state.posts.find(x => x.id === +m[2]);
-    if (!p || p.communityId !== cid || !canSeePost(p, meId)
+    if (!p || p.communityId !== cid
       || (meId && p.authorId !== meId && hasBlocked(meId, p.authorId)))
       return {internal:true, unavailable:true};
     const comm = state.communities.find(c => c.id === cid);
@@ -4904,7 +4904,7 @@ function internalLinkPreview(target, me) {
       (p.optionImages || []).find(Boolean)]
       .find(x => x && !String(x).startsWith('data:video/')) || '';
     return {internal:true, kind:p.type === 'wiki' ? 'wiki' : 'post',
-      communityId:cid, postId:p.id,
+      communityId:cid, postId:p.id, otherCommunity:!activeMember(meId, cid),
       title:String(p.title || p.body || '').slice(0, 120),
       image:cover || (author && author.avatar) || '',
       authorName:author ? nicknameOf(author.id, cid) : '',
@@ -4916,12 +4916,11 @@ function internalLinkPreview(target, me) {
   if ((m = hash.match(/^member\/(\d+)\/(\d+)$/))) {
     const cid = +m[1], comm = state.communities.find(c => c.id === cid);
     const mem = memberOf(+m[2], cid);
-    if (!comm || !mem || !canSeeCommunity(comm, meId)
-      || (comm.privacy === 'closed' && !activeMember(meId, cid)))
+    if (!comm || !mem)
       return {internal:true, unavailable:true};
     const v = memberView(mem, meId);
     if (!v) return {internal:true, unavailable:true};
-    return {internal:true, kind:'profile', communityId:cid, userId:+m[2],
+    return {internal:true, kind:'profile', communityId:cid, userId:+m[2], otherCommunity:!activeMember(meId, cid),
       title:v.localName || v.name || '', image:v.avatar || '',
       username:v.username || '', level:v.level || 1, communityName:comm.name || ''};
   }
