@@ -11901,7 +11901,7 @@ function internalCardLabel(kind){
     :kind==='frame'?L('إطار','FRAME','MARCO','MOLDURA','РАМКА')
     :L('بروفايل','PROFILE','PERFIL','PERFIL','ПРОФИЛЬ');
 }
-function internalCardSub(d){
+function internalCardSub(d){ if(chatState&&chatState.cid&&d.communityId&&+d.communityId!==+chatState.cid)d.otherCommunity=true;
   const n=x=>Number(x||0).toLocaleString(locale());
   if(d.otherCommunity)return L('رابط من مجتمع آخر','Link from another community','Enlace de otra comunidad','Link de outra comunidade','Ссылка из другого сообщества');
   if(d.kind==='chat')return d.communityName||'';
