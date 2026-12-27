@@ -34,6 +34,30 @@ function devResetCommOptions(){
     `<option value="${m.communityId}" ${m.communityId===devCid?'selected':''}>${esc(m.communityName)} — ${m.checkedToday?L('مسجل اليوم','checked in today'):L('مو مسجل اليوم','not checked in today')} • ${L('سلسلة','streak')} ${m.streak}</option>`).join('')
     ||`<option value="">${L('لا عضويات','No memberships')}</option>`;
 }
+function devDeleteRequestsHtml(d){
+  const reqs=d.deleteRequests||[];
+  if(!reqs.length)return `<p style="text-align:center;padding:14px">${L('لا طلبات حذف حاليًا','No deletion requests right now')}</p>`;
+  return reqs.map(r=>`<div class="dev-acct" style="align-items:flex-start"><div class="dev-acct-main">
+    <div class="dev-acct-name"><span data-no-i18n>${esc(r.communityName)}</span>
+      <span class="dev-acct-method ${r.status==='pending'?'linked':''}">${r.status==='pending'?L('بانتظار القرار','Pending decision'):r.status==='deleted'?L('انحذف','Deleted'):L('انرفض','Rejected')}</span></div>
+    <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>/c/${esc(r.slug||r.communityId)}</span> • ${r.members} ${L('عضو','members')} • ${L('الوكيل: ','Agent: ')}<span data-no-i18n>${esc(r.agentName)} @${esc(r.agentUsername)}</span></div>
+    <div class="dev-acct-sub" data-no-i18n>${esc(r.agentEmail)}</div>
+    <div class="dev-acct-sub">${L('أُرسل: ','Submitted: ')}${devAccountDate(r.createdAt)}</div>
+    ${r.status==='pending'?`<div class="dev-row" style="margin-top:9px">
+      <button class="dev-btn red" onclick="devDeleteRequestDecide(${r.id},'delete')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button>
+      <button class="dev-btn green" onclick="devDeleteRequestDecide(${r.id},'reject')">${L('رفض الطلب','Reject request')}</button>
+    </div>`:''}
+  </div></div>`).join('');
+}
+async function devDeleteRequestDecide(id,action){
+  if(action==='delete'&&!confirm(L('حذف المجتمع نهائيًا بكل منشوراته وغرفه وعضوياته؟ ما فيه تراجع.','Delete the community permanently with all its posts, rooms, and memberships? No undo.')))return;
+  if(action==='reject'&&!confirm(L('رفض طلب الحذف؟ يوصل الوكيل إشعار والمجتمع يبقى.','Reject the deletion request? The agent is notified and the community stays.')))return;
+  try{
+    const d=await post('/api/developer/delete-request',{id,action});
+    devData=d.developer;renderDeveloperSettings();devOpenSection('deleterequests');
+    toast(action==='delete'?L('انحذف المجتمع نهائيًا','Community deleted permanently'):L('انرفض الطلب ووصل الوكيل إشعار','Request rejected, agent notified'));
+  }catch(e){toast(e.message);}
+}
 function devListingHtml(d){
   const reqs=d.listingRequests||[];
   if(!reqs.length)return `<p style="text-align:center;padding:14px">${L('لا طلبات إدراج حاليًا','No listing requests right now')}</p>`;
@@ -487,7 +511,7 @@ function renderDeveloperSettings(){
       listing:['flag',L('المجتمعات المرسلة للإدراج','Communities submitted for listing')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],stats:['chart',L('إحصائيات الموقع','Site statistics')],linkvisits:['eye',L('الزيارات','Visits','Visitas'),'زيارات الرابط زوار الموقع رابط البايو visits link visitors'],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات','Bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة','Maintenance')],
-      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('البلاغات','Reports')],boostcomm:['sparkles',L('تعزيز المجتمعات','Boost communities','Potenciar comunidades','Impulsionar comunidades','Продвижение сообществ'),'تعزيز المجتمعات بانر عزز مجتمعك طلبات البانر boost banner'],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('المخالفات','Violations')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة الدفع','Payment test')],
+      emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('البلاغات','Reports')],deleterequests:['trash',L('طلبات حذف المجتمعات','Community deletion requests'),'حذف مجتمع طلبات delete community'],boostcomm:['sparkles',L('تعزيز المجتمعات','Boost communities','Potenciar comunidades','Impulsionar comunidades','Продвижение сообществ'),'تعزيز المجتمعات بانر عزز مجتمعك طلبات البانر boost banner'],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('المخالفات','Violations')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة الدفع','Payment test')],
       promoanim:['sparkles',L('تجربة أنميشن الترقية','Try promotion animation')],lvupanim:['trophy',L('تجربة أنميشن اللفل','Try level-up animation')],
       modnotice:['shield',L('تجربة التحذير والضربة','Try warning & strike')],peakparty:['sparkles',L('تجربة حفلة الذروة','Try peak party','Probar fiesta pico')],
       streakfix:['flame',L('تجربة تصليح الستريك','Try streak repair','Probar reparación de racha')],fakeads:['announce',L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')],assistant:['robot',L('تجربة مساعد البداية','Try the starter assistant')],newstart:['sparkles',L('تجربة بداية العضو الجديد','Try new member start')],
@@ -495,7 +519,7 @@ function renderDeveloperSettings(){
       updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات'],
       installprompt:['sparkles',L('تجربة نافذة التثبيت','Try install prompt','Probar instalación'),'نافذة التثبيت تست install prompt ايفون اندرويد شاشة رئيسية'],
       security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification']};
-     const count=id=>id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
+     const count=id=>id==='deleterequests'?(d.deleteRequests||[]).filter(r=>r.status==='pending').length:id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
        :id==='boostcomm'?(d.supportTickets||[]).filter(t=>t.type==='banner'&&!['accepted','approved','stopped','expired','rejected'].includes(t.bannerDecision)).length
        :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
        :id==='listing'?(d.listingRequests||[]).filter(r=>r.listing==='pending').length
@@ -551,7 +575,7 @@ function renderDeveloperSettings(){
       L('تجربة الميزات قبل ما توصل الأعضاء','Try features before members get them')];
      const row=(id,gi)=>id==='---'?'<div class="dev-sep" aria-hidden="true"></div>':`<button type="button" class="dev-row${danger.has(id)?' dev-row-danger':''}" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${id==='security'?`devOpenMerged('security')`:id==='assistant'?'devReplayAssistant()':id==='newstart'?'devReplayNewStart()':`devOpenSection('${id}')`}"><span class="dev-row-ic">${icon(tiles[id][0],26)}</span><span class="dev-row-label"><b>${tiles[id][1]}</b>${subs[id]?`<small>${subs[id]}</small>`:''}</span>${badge(id)}${danger.has(id)?`<span class="dev-danger-pill">${L('خطر','Danger')} ⚠</span>`:''}<span class="dev-row-chev" aria-hidden="true">‹</span></button>`;
      const groups=[
-       [L('إيميل التطبيق','App email','Correo de la app'),['support','contentmod','---','boostcomm','listing','---','teamar','betafeedback','officialemail'],'send',false],
+       [L('إيميل التطبيق','App email','Correo de la app'),['support','contentmod','---','boostcomm','listing','deleterequests','---','teamar','betafeedback','officialemail'],'send',false],
        [L('التحكم','Control','Control'),['accounts','rankgrants','hidecomm','announce','checkin','bots'],'tools',true],
        [L('متجر التطبيق','App store','Tienda de la app'),['store','wheel','gift','coins','boosts','popularity'],'store',false],
        [L('برمجة الموقع','Site programming','Programación del sitio'),['linkvisits','stats','pagespeed','maintenance','emailtest','security'],'shield',true],
@@ -785,6 +809,12 @@ function renderDeveloperSettings(){
      ${devStoreItemsHtml(d)}
    </div>
 
+
+   <div class="dev-card" data-dev-section="deleterequests">
+     <h2>${icon('trash',18)} ${L('طلبات حذف المجتمعات','Community deletion requests')}</h2>
+     <p>${L('طلبات حذف وصلت من وكلاء المجتمعات بعد تأكيد رمز التحقق على إيميلهم. المجتمع يبقى موجود لين تقررون: حذف نهائي أو رفض.','Deletion requests from community agents after email-code confirmation. The community stays until you decide: permanent deletion or rejection.')}</p>
+     ${devDeleteRequestsHtml(d)}
+   </div>
 
    <div class="dev-card" data-dev-section="listing">
      <h2>${icon('flag',18)} ${L('المجتمعات المرسلة للإدراج','Communities submitted for listing')}</h2>
