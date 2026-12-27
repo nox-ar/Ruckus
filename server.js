@@ -8455,14 +8455,14 @@ async function redisCmd(cmd){
     if(route==='developer'&&method==='GET')return send(res,200,{developer:developerData(me)});
     if(route==='developer/backup-restore-community'&&method==='POST'){
       if(!isDeveloperAccount(me))return send(res,403,{error:'للمطور فقط'});
-      let cid=+body.communityId;
-      if(!cid&&body.communityId){
+      let cid=0;
+      if(body.communityId){
         const raw=String(body.communityId).trim();
-        const slug=(raw.match(/\/c\/([A-Za-z0-9_-]+)/)||[])[1]||raw;
+        const slug=(raw.match(/\/c\/([A-Za-z0-9_-]+)/)||[])[1]||raw.replace(/^@+/,'');
         const found=state.communities.find(c=>c.slug===slug);
         if(found)cid=found.id;
       }
-      if(!cid)return send(res,400,{error:'اكتب رقم المجتمع أو رابطه'});
+      if(!cid)return send(res,400,{error:'اكتب آيدي المجتمع أو رابطه'});
       if(!B2_KEY_ID||!B2_APP_KEY||!B2_BUCKET)return send(res,503,{error:'النسخ الاحتياطي غير مهيأ'});
       try{
         const auth=await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account',{headers:{Authorization:'Basic '+Buffer.from(B2_KEY_ID+':'+B2_APP_KEY).toString('base64')}});
