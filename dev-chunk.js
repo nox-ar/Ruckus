@@ -34,7 +34,29 @@ function devResetCommOptions(){
     `<option value="${m.communityId}" ${m.communityId===devCid?'selected':''}>${esc(m.communityName)} — ${m.checkedToday?L('مسجل اليوم','checked in today'):L('مو مسجل اليوم','not checked in today')} • ${L('سلسلة','streak')} ${m.streak}</option>`).join('')
     ||`<option value="">${L('لا عضويات','No memberships')}</option>`;
 }
+let devDeleteTab='requests';
 function devDeleteRequestsHtml(d){
+  const list=d.deleteRequests||[];
+  const accepted=list.filter(r=>r.status==='accepted');
+  const tabs=`<div class="rk-filters">
+    <button class="rk-filter ${devDeleteTab==='requests'?'on':''}" onclick="devDeleteTab='requests';renderDeveloperSettings();devOpenSection('deleterequests')">${L('الطلبات','Requests')}</button>
+    <button class="rk-filter ${devDeleteTab==='communities'?'on':''}" onclick="devDeleteTab='communities';renderDeveloperSettings();devOpenSection('deleterequests')">${L('المجتمعات','Communities')}${accepted.length?' ('+accepted.length+')':''}</button>
+  </div>`;
+  if(devDeleteTab==='communities'){
+    if(!accepted.length)return tabs+`<p>${L('ما فيه مجتمعات مقبول حذفها بعد. اللي ينقبل طلبه ينتقل هنا.','No approved deletions yet. Approved communities move here.')}</p>`;
+    return tabs+accepted.map(r=>`<div class="dev-acct">
+      <div class="dev-acct-name" data-no-i18n>${esc(r.communityName)}</div>
+      <div class="dev-acct-sub"><a href="https://ruckusar.site/c/${esc(r.slug||r.communityId)}" target="_blank" rel="noopener" dir="ltr" data-no-i18n style="color:#dc2626;font-weight:800;text-decoration:underline">https://ruckusar.site/c/${esc(r.slug||r.communityId)}</a></div>
+      <div class="dev-acct-sub">${r.members} ${L('عضو','members')}</div>
+      <div class="dev-acct-sub">${L('الوكيل: ','Agent: ')}<span data-no-i18n>${esc(r.agentName)} @${esc(r.agentUsername)}</span></div>
+      <div class="dev-row" style="margin-top:9px">
+        <button class="dev-btn red" onclick="devDeleteRequestDecide(${r.id},'delete')">${L('حذف المجتمع','Delete community')}</button>
+      </div>
+    </div>`).join('');
+  }
+  return tabs+devDeleteRequestsListHtml(d);
+}
+function devDeleteRequestsListHtml(d){
   const reqs=d.deleteRequests||[];
   if(!reqs.length)return `<p style="text-align:center;padding:14px">${L('لا طلبات حذف حاليًا','No deletion requests right now')}</p>`;
   return reqs.map(r=>`<div class="dev-acct" style="align-items:flex-start"><div class="dev-acct-main">
@@ -54,7 +76,7 @@ function devDeleteRequestsHtml(d){
       <button class="dev-btn blue" onclick="devDeleteRequestReply(${r.id})">${L('إرسال الرد','Send reply')}</button>
     </div>`:''}
     ${r.status==='replied'?`<div class="dev-row" style="margin-top:9px">
-      <button class="dev-btn red" onclick="devDeleteRequestDecide(${r.id},'delete')">${L('حذف المجتمع','Delete community')}</button>
+      <button class="dev-btn red" onclick="devDeleteRequestDecide(${r.id},'accept')">${L('قبول الطلب','Accept request')}</button>
       <button class="dev-btn green" onclick="devDeleteRequestDecide(${r.id},'reject')">${L('إبقاء المجتمع','Keep community')}</button>
     </div>`:''}
   </div></div>`).join('');
@@ -80,10 +102,11 @@ async function devDeleteRequestReply(id){
 async function devDeleteRequestDecide(id,action){
   if(action==='delete'&&!confirm(L('حذف المجتمع نهائيًا بكل منشوراته وغرفه وعضوياته؟ ما فيه تراجع.','Delete the community permanently with all its posts, rooms, and memberships? No undo.')))return;
   if(action==='reject'&&!confirm(L('رفض طلب الحذف؟ يوصل الوكيل إشعار والمجتمع يبقى.','Reject the deletion request? The agent is notified and the community stays.')))return;
+  if(action==='accept'&&!confirm(L('قبول الطلب؟ بينتقل المجتمع لخانة المجتمعات ومنها تحذفه بزر الحذف.','Accept? The community moves to the Communities tab where you delete it.')))return;
   try{
     const d=await post('/api/developer/delete-request',{id,action});
-    devData=d.developer;renderDeveloperSettings();devOpenSection('deleterequests');
-    toast(action==='delete'?L('انحذف المجتمع نهائيًا','Community deleted permanently'):L('انرفض الطلب ووصل الوكيل إشعار','Request rejected, agent notified'));
+    devData=d.developer;if(action==='accept')devDeleteTab='communities';renderDeveloperSettings();devOpenSection('deleterequests');
+    toast(action==='delete'?L('انحذف المجتمع نهائيًا','Community deleted permanently'):action==='accept'?L('انقبل الطلب وانتقل المجتمع لخانة المجتمعات','Accepted — community moved to Communities tab'):L('انرفض الطلب ووصل الوكيل إشعار','Request rejected, agent notified'));
   }catch(e){toast(e.message);}
 }
 function devListingHtml(d){
