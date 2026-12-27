@@ -1408,7 +1408,7 @@ async function studioThemePick(cid,which,input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
   try{
     const slot=THEME_SLOTS[which]||[900,1600];
-    const data=await cropFileToDataUrl(f,slot[0],slot[1],which==='headerBanner'?320000:220000);
+    const data=await cropFileToDataUrl(f,slot[0],slot[1],which==='headerBanner'?320000:220000,which==='headerLogo');
     if(window._thDraft&&window._thDraft.cid===cid)window._thDraft[which]=data;
     openLeaderStudio(cid,'theme');
   }catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
