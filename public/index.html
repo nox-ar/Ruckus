@@ -13467,6 +13467,19 @@ async function saveEditMessage(mId){
     closeSheet();toast(L('انحفظ التعديل','Edit saved'));
   }catch(e){toast(e.message);}
 }
+async function saveChatImage(mId){
+  const m=chatState&&chatState.messages.find(x=>x.id===mId);if(!m||!m.image)return;
+  closeSheet();
+  try{
+    const res=await fetch(m.image);const blob=await res.blob();
+    const ext=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg');
+    const file=new File([blob],'ruckus-'+mId+'.'+ext,{type:blob.type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast(L('تم حفظ الصورة','Image saved','Imagen guardada'));
+  }catch(e){if(e&&e.name!=='AbortError')toast(L('تعذر حفظ الصورة','Could not save image','No se pudo guardar'));}
+}
 function openMessageMenu(mId){
   const st=chatState;if(!st)return;
   const m=st.messages.find(x=>x.id===mId);if(!m)return;
@@ -13490,6 +13503,7 @@ function messageActions(mId,mine,roomId,cid){
   ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="translateMessage(${mId})">${L('ترجمة الرسالة','Translate message','Traducir mensaje')}</button>`:''}
   ${mine&&m&&m.type==='text'?`<button class="sheet-item" onclick="editChatMessage(${mId})">${L('تعديل الرسالة','Edit message')}</button>`:''}
   ${m?`<button class="sheet-item" onclick="closeSheet();${roomId?`toggleFavMessage(${roomId},${mId})`:st&&st.target==='group'?`toggleGroupFavMessage(${st.id},${mId})`:`toggleDmFavMessage(${st?st.id:'null'},${mId})`}">${m.favorite?L('إزالة من المفضلة','Remove from favorites'):L('تفضيل الرسالة','Favorite message')}</button>`:''}
+  ${m&&m.type==='image'&&m.image&&!m.viewOnce?`<button class="sheet-item" onclick="saveChatImage(${mId})">${L('حفظ الصورة','Save image','Guardar imagen')}</button>`:''}
   ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
   ${canDelete?`<button class="sheet-item" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
   ${canKick?`<button class="sheet-item" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"'")}')">${'Remove from chat'}</button>`:''}
