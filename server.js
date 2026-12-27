@@ -8405,8 +8405,23 @@ async function redisCmd(cmd){
     if(route==='developer/delete-request'&&method==='POST'){
       const req=(state.deleteRequests||[]).find(r=>r.id===+body.id);
       if(!req)return send(res,404,{error:'طلب الحذف غير موجود'});
-      if(req.status!=='pending')return send(res,400,{error:'الطلب انبت فيه من قبل'});
+      if(!['pending','replied'].includes(req.status))return send(res,400,{error:'الطلب انبت فيه من قبل'});
       const action=String(body.action||'');
+      if(action==='reply'){
+        const text=clean(body.text,2000);
+        if(!text)return send(res,400,{error:'اكتب الرد أولًا'});
+        req.status='replied';req.reply=text;req.repliedAt=now();req.repliedBy=me.id;
+        notify(req.agentId,'role','رد فريق Ruckus على طلب حذف مجتمعك «'+req.communityName+'»: '+text,'',req.communityId);
+        if(req.agentEmail&&(brevoConfigured()||resendConfigured())){
+          try{await sendBrevoEmail(req.agentEmail,req.agentName,'رد على طلب حذف مجتمعك في Ruckus',
+            'مرحبًا '+req.agentName+'،\n\nبخصوص طلب حذف مجتمعك «'+req.communityName+'»:\n\n'+text+'\n\nفريق Ruckus',
+            {replyToEmail:SUPPORT_INBOX_EMAIL,replyToName:brandName(),
+             htmlContent:supportEmailHtml({danger:true,heading:'رد على طلب حذف مجتمعك',subheading:'مجتمع «'+req.communityName+'»',code:'',detailsLabel:'رد الفريق',details:text,buttonText:'فتح Ruckus',buttonUrl:'https://ruckusar.site/'})});}
+          catch(e){console.error('delete-reply email failed:',e.message);}
+        }
+        logAudit(req.communityId,me.id,'community-delete-replied','community',req.communityId,'');
+        save();return send(res,200,{ok:true,developer:developerData(me)});
+      }
       if(action==='reject'){
         req.status='rejected';req.decidedAt=now();req.decidedBy=me.id;
         notify(req.agentId,'role','طلب حذف مجتمعك «'+req.communityName+'» انرفض، والمجتمع باقي كما هو','',req.communityId);
