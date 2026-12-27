@@ -10659,7 +10659,7 @@ async function redisCmd(cmd){
     if(!c||!canSeeCommunity(c,me&&me.id))return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|modules|broadcasts|events|appeal|appeals-decide|welcome-toggle|shared-upload|shared-delete|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|archive|delete-code|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like|wallet|wallet-add|wallet-give|wallet-limits))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|modules|broadcasts|events|appeal|appeals-decide|welcome-toggle|shared-upload|shared-delete|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|delete-code|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like|wallet|wallet-add|wallet-give|wallet-limits))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -11699,13 +11699,6 @@ async function redisCmd(cmd){
       let persisted=true;
       try{await persistNow();}catch(e){persisted=false;console.error('notify-members persist failed:',e.message);}
       return send(res,200,{ok:true,...counts,persisted});
-    }
-    if(sub==='archive'&&method==='POST'){
-      if(!isAgent(me.id,c.id))return send(res,403,{error:'أرشفة المجتمع لوكيل المجتمع فقط'});
-      if(clean(body.confirm,40)!==c.name)return send(res,400,{error:'اكتب اسم المجتمع للتأكيد'});
-      c.archived=body.archived!==false;
-      logAudit(c.id,me.id,c.archived?'archive':'unarchive','community',c.id,clean(body.reason,300));
-      save();return send(res,200,{community:communityView(c,me.id)});
     }
     if(sub==='delete-code'&&method==='POST'){
       /* Deletion is the community agent's alone (not leaders, not
