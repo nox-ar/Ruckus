@@ -18211,7 +18211,7 @@ function internalCardLabel(kind){
 }
 function internalCardSub(d){
   const n=x=>Number(x||0).toLocaleString(locale());
-  if(d.kind==='chat')return L(n(d.members)+' عضوًا في '+d.communityName,
+  if(d.kind==='chat')return (d.otherCommunity?L('رابط من مجتمع آخر · ','Link from another community · ','Enlace de otra comunidad · ','Link de outra comunidade · ','Ссылка из другого сообщества · '):'')+L(n(d.members)+' عضوًا في '+d.communityName,
     n(d.members)+' members in '+d.communityName,n(d.members)+' miembros en '+d.communityName,
     n(d.members)+' membros em '+d.communityName,n(d.members)+' участников в '+d.communityName);
   if(d.kind==='post'||d.kind==='wiki')return L(n(d.likes)+' إعجابًا و'+n(d.comments)+' تعليقًا',
