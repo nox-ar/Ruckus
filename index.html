@@ -4173,6 +4173,13 @@ html[data-appearance="light"] .cm-sticker-row button{background:#f1f2fa}
 @keyframes maintProgress{0%{inset-inline-start:-42%}55%{inset-inline-start:58%}100%{inset-inline-start:100%}}
 @media (prefers-reduced-motion:reduce){.maint-bg-logo,.maint-card .logo-ring,.maint-gear,.maint-progress i{animation:none}.maint-progress i{inset-inline-start:29%}}
 .dev-page{padding:12px 12px 90px}
+.dev-page.dev-section-open{padding:0 0 90px}
+.dev-page.dev-section-open .dev-head,.dev-page.dev-section-open .dev-info,.dev-page.dev-section-open .dev-search{display:none}
+.dev-page.dev-section-open .dev-section-back{margin:12px}
+.dev-page.dev-section-open .dev-card{border-radius:0;border-inline:0;margin:0;min-height:calc(100dvh - 170px)}
+.rk-dev-danger .dev-row{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;display:flex;gap:8px}
+.rk-dev-danger .dev-btn{flex:1;padding:12px 8px;font-size:calc(14px*var(--fs,1))}
+.rk-dev-danger textarea{font-size:calc(14px*var(--fs,1));padding:12px;box-sizing:border-box}
 .dev-head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
 .dev-head h1{font-size:calc(19px*var(--fs,1))}
 .dev-sub{color:#b9b3e6;font-size:calc(12px*var(--fs,1));line-height:1.8;margin-bottom:12px}
