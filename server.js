@@ -3779,7 +3779,7 @@ function walletView(c,me){
   return {coins:Math.max(0,Math.trunc(+c.walletCoins||0)),cap:capInfo.cap,capInflow:capInfo.capInflow,capReadyAt:capInfo.capReadyAt,
     enabled:cfg.enabled,sharePct:cfg.sharePct,canGive:walletCanGive(c,me.id),
     isLeader:isLeader(me.id,c.id),isAgent:isAgent(me.id,c.id),myCoins:Math.max(0,Math.trunc(+me.coins||0)),
-    addMax:isLeader(me.id,c.id)&&cfg.enabled?Math.max(0,Math.min(100,Math.trunc(+me.coins||0),walletCap(c)-Math.trunc(+c.walletCoins||0))):0,
+    addMax:isLeader(me.id,c.id)&&cfg.enabled?Math.max(0,Math.min(100,Math.trunc(+me.coins||0))):0,
     in30:ledger.filter(x=>x.type==='in'&&x.createdAt>=since).reduce((sum,x)=>sum+(+x.amount||0),0),
     inflowDaily,
     limits:{leaderDay:cfg.leaderDay,leaderWeek:cfg.leaderWeek,memberMonth:cfg.memberMonth},
