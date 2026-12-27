@@ -81,6 +81,31 @@ function devDeleteRequestsListHtml(d){
     </div>`:''}
   </div></div>`).join('');
 }
+function devTrashHtml(d){
+  const list=d.trash||[];
+  if(!list.length)return `<p>${L('السلة فارغة.','The trash is empty.')}</p>`;
+  const kindLabel=k=>k==='community'?L('مجتمع','Community'):k==='room'?L('غرفة دردشة','Chat room'):L('منشور','Post');
+  return list.map(r=>{
+    const days=Math.max(0,Math.ceil((r.expiresAt-Date.now())/86400000));
+    return `<div class="dev-acct">
+      <div class="dev-acct-name"><span class="chip" style="background:#fee2e2;color:#991b1b">${kindLabel(r.kind)}</span> <span data-no-i18n>${esc(r.name)}</span></div>
+      <div class="dev-acct-sub">${L('انحذف: ','Deleted: ')}${new Date(r.deletedAt).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'})}</div>
+      <div class="dev-acct-sub">${L('يبقى في السلة ','Stays in trash ')}${days} ${L('يوم','days')}</div>
+      <div class="dev-row" style="margin-top:9px">
+        <button class="dev-btn green" onclick="devTrashAct(${r.id},'restore')">${L('استرجاع','Restore')}</button>
+        <button class="dev-btn red" onclick="devTrashAct(${r.id},'purge')">${L('حذف نهائي','Delete forever')}</button>
+      </div>
+    </div>`;}).join('');
+}
+async function devTrashAct(id,action){
+  if(action==='purge'&&!confirm(L('حذف نهائي من السلة؟ ما فيه استرجاع بعده أبدًا.','Delete forever from trash? No recovery after this.')))return;
+  if(action==='restore'&&!confirm(L('استرجاع العنصر مثل ما كان قبل الحذف؟','Restore it as it was before deletion?')))return;
+  try{
+    const d=await post('/api/developer/trash',{id,action});
+    devData=d.developer;renderDeveloperSettings();devOpenSection('trash');
+    toast(action==='restore'?L('استرجع بنجاح','Restored'):L('انحذف نهائيًا','Deleted forever'));
+  }catch(e){toast(e.message);}
+}
 function devDeleteTemplate(id,kind){
   const r=(devData.deleteRequests||[]).find(x=>x.id===id);if(!r)return;
   const el=document.getElementById('devDelReply'+id);if(!el)return;
@@ -559,7 +584,7 @@ function renderDeveloperSettings(){
       checkin:['calendar',L('الستريك','Streak')],gift:['gift',L('إهداء الريالات','Gift riyals')],
       boosts:['sparkles',L('إهداء البوستات','Gift boosts')],coins:['coins',L('زيادة ريالاتي','Add to my riyals')],
       popularity:['star',L('زيادة شعبية','Add popularity')],store:['store',L('إعدادات المتجر','Store settings')],
-      listing:['flag',L('المجتمعات المرسلة للإدراج','Communities submitted for listing')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],stats:['chart',L('إحصائيات الموقع','Site statistics')],linkvisits:['eye',L('الزيارات','Visits','Visitas'),'زيارات الرابط زوار الموقع رابط البايو visits link visitors'],
+      listing:['flag',L('المجتمعات المرسلة للإدراج','Communities submitted for listing')],hidecomm:['shield',L('إخفاء المجتمعات','Hide communities')],trash:['trash',L('سلة المحذوفات','Trash bin'),'استرجاع محذوف مجتمع غرفة منشور restore deleted'],stats:['chart',L('إحصائيات الموقع','Site statistics')],linkvisits:['eye',L('الزيارات','Visits','Visitas'),'زيارات الرابط زوار الموقع رابط البايو visits link visitors'],
       wheel:['wheel',L('إعدادات العجلة','Wheel settings')],bots:['users',L('البوتات','Bots')],
       announce:['announce',L('الإعلان العام','Global announcement')],maintenance:['tools',L('الصيانة','Maintenance')],
       emailtest:['send',L('اختبار إرسال الإيميل','Email send test')],emailverify:['shield',L('توثيق الإيميل للتسجيل','Email verification for signup')],turnstile:['shield',L('تحقق كلاودفلير','Cloudflare check'),'تحقق كلاودفلير Cloudflare Turnstile تحقق أمني تسجيل'],support:['flag',L('البلاغات','Reports')],deleterequests:['trash',L('طلبات حذف المجتمعات','Community deletion requests'),'حذف مجتمع طلبات delete community'],boostcomm:['sparkles',L('تعزيز المجتمعات','Boost communities','Potenciar comunidades','Impulsionar comunidades','Продвижение сообществ'),'تعزيز المجتمعات بانر عزز مجتمعك طلبات البانر boost banner'],officialemail:['send',L('إيميلات رسمية','Official emails','Correos oficiales')],teamar:['users',L('تقديمات الفريق العربي','Arabic team applications')],betafeedback:['star',L('آراء النسخة التجريبية','Beta feedback')],contentmod:['shield',L('المخالفات','Violations')],pagespeed:['chart',L('سرعة الموقع','Site speed')],signuprisk:['shield',L('حماية الحسابات الوهمية','Fake-account protection')],gumroadtest:['coin',L('تجربة الدفع','Payment test')],
@@ -570,7 +595,7 @@ function renderDeveloperSettings(){
       updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات'],
       installprompt:['sparkles',L('تجربة نافذة التثبيت','Try install prompt','Probar instalación'),'نافذة التثبيت تست install prompt ايفون اندرويد شاشة رئيسية'],
       security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification']};
-     const count=id=>id==='deleterequests'?(d.deleteRequests||[]).filter(r=>['pending','replied'].includes(r.status)).length:id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
+     const count=id=>id==='trash'?(d.trash||[]).length:id==='deleterequests'?(d.deleteRequests||[]).filter(r=>['pending','replied'].includes(r.status)).length:id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
        :id==='boostcomm'?(d.supportTickets||[]).filter(t=>t.type==='banner'&&!['accepted','approved','stopped','expired','rejected'].includes(t.bannerDecision)).length
        :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
        :id==='listing'?(d.listingRequests||[]).filter(r=>r.listing==='pending').length
@@ -627,7 +652,7 @@ function renderDeveloperSettings(){
      const row=(id,gi)=>id==='---'?'<div class="dev-sep" aria-hidden="true"></div>':`<button type="button" class="dev-row${danger.has(id)?' dev-row-danger':''}" data-dev-group-item="${gi}" data-dev-label="${tiles[id][2]||tiles[id][1]}" onclick="${id==='security'?`devOpenMerged('security')`:id==='assistant'?'devReplayAssistant()':id==='newstart'?'devReplayNewStart()':`devOpenSection('${id}')`}"><span class="dev-row-ic">${icon(tiles[id][0],26)}</span><span class="dev-row-label"><b>${tiles[id][1]}</b>${subs[id]?`<small>${subs[id]}</small>`:''}</span>${badge(id)}${danger.has(id)?`<span class="dev-danger-pill">${L('خطر','Danger')} ⚠</span>`:''}<span class="dev-row-chev" aria-hidden="true">‹</span></button>`;
      const groups=[
        [L('إيميل التطبيق','App email','Correo de la app'),['support','contentmod','---','boostcomm','listing','deleterequests','---','teamar','betafeedback','officialemail'],'send',false],
-       [L('التحكم','Control','Control'),['accounts','rankgrants','hidecomm','announce','checkin','bots'],'tools',true],
+       [L('التحكم','Control','Control'),['accounts','rankgrants','hidecomm','trash','announce','checkin','bots'],'tools',true],
        [L('متجر التطبيق','App store','Tienda de la app'),['store','wheel','gift','coins','boosts','popularity'],'store',false],
        [L('برمجة الموقع','Site programming','Programación del sitio'),['linkvisits','stats','pagespeed','maintenance','emailtest','security'],'shield',true],
        [L('التجارب','Trials','Pruebas'),['fakeads','assistant','newstart','intros','updatescreens','promoanim','lvupanim','peakparty','modnotice','streakfix','installprompt','gumroadtest'],'sparkles',false]];
@@ -936,6 +961,16 @@ function renderDeveloperSettings(){
      </div>
    </div>
 
+
+   <div class="dev-card rk-dev-support rk-dev-danger" data-dev-section="trash">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('سلة المحذوفات','Trash bin')}</h2>
+       <div class="rk-sub">${L('إعدادات المطور','Developer settings')}</div></div></div>
+     <div class="rk-dev-support-body">
+     <p>${L('المجتمعات والغرف والمنشورات المحذوفة تبقى هنا 30 يوم. الاسترجاع يرجعها مثل ما كانت، والحذف النهائي يمسحها للأبد.','Deleted communities, rooms, and posts stay here for 30 days. Restore brings them back as they were; permanent deletion erases them forever.')}</p>
+     ${devTrashHtml(d)}
+     </div>
+   </div>
 
    <div class="dev-card rk-dev-support" data-dev-section="boostcomm">
      <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
