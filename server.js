@@ -4883,9 +4883,9 @@ function internalLinkPreview(target, me) {
     const cid = +m[1], room = state.rooms.find(r => r.id === +m[2]);
     const comm = room && state.communities.find(c => c.id === cid);
     if (!room || !comm || room.communityId !== cid || room.archived || comm.archived
-      || room.kind !== 'chat' || isSupportRoom(room) || !canSeeCommunity(comm, meId)
-      || (comm.privacy === 'closed' && !activeMember(meId, cid))) return {internal:true, unavailable:true};
+      || room.kind !== 'chat' || isSupportRoom(room)) return {internal:true, unavailable:true};
     return {internal:true, kind:'chat', communityId:cid, roomId:room.id,
+      otherCommunity:!activeMember(meId, cid),
       title:room.name || '', image:room.cover || comm.logo || '',
       communityName:comm.name || '',
       members:state.roomPrefs.filter(x => x.roomId === room.id && x.joined).length
