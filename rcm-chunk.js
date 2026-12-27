@@ -1401,7 +1401,7 @@ function studioThemeDraft(c){
   if(!window._thDraft||window._thDraft.cid!==c.id)
     window._thDraft={cid:c.id,preset:c.themePreset||'',color:c.color||'#5b3df0',gradient:c.themeGradient||'#120d2e',
       primary:c.themePrimaryBg||'',secondary:c.themeSecondaryBg||c.sideBanner||'',
-      headerLogo:c.headerLogo||'',cover:c.cover||c.cardBanner||''};
+      headerLogo:c.headerLogo||'',cover:c.cover||c.cardBanner||'',leaderboardBg:c.leaderboardBg||''};
   return window._thDraft;
 }
 async function studioThemePick(cid,which,input){
@@ -1423,8 +1423,8 @@ async function studioThemePublish(cid,btn){
   try{
     const d=await post(`/api/communities/${cid}/update`,
       {color:t.color,themePrimaryBg:t.primary,themeSecondaryBg:t.secondary,
-       headerLogo:t.headerLogo,cover:t.cover,
-       sideBanner:'',cardBanner:'',infoBanner:'',leaderboardBg:''});
+       headerLogo:t.headerLogo,cover:t.cover,leaderboardBg:t.leaderboardBg||'',
+       sideBanner:'',cardBanner:'',infoBanner:''});
     if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
     window._thDraft=null;
     await refreshBoot().catch(()=>{});
