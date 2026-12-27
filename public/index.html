@@ -3243,7 +3243,7 @@ function syncGlobalNav(){
       if(b.dataset.navSig===sig)return;
       b.dataset.tab=tabName;b.dataset.navSig=sig;b.dataset.navLang=lang;
       b.setAttribute('aria-label',tabName==='developer'?L('إعدادات المطور','Developer settings','Ajustes de desarrollador'):label);
-      b.innerHTML=`<span class="ic"${badge?' style="position:relative"':''}>${plainIcon(iconName==='chat'?'chat-round':iconName,26)}${badge}</span>${label}`;
+      b.innerHTML=`<span class="ic"${badge?' style="position:relative"':''}>${plainIcon(iconName,26)}${badge}</span>${label}`;
     });
   }
 }
@@ -5022,7 +5022,7 @@ async function renderGuestExplore(refresh=false){
    ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}`}
   </div>
   <nav class="guest-explore-nav" aria-label="${L('التنقل','Navigation','Navegación')}">
-    ${navItem('discover','compass',t('discover'))}${navItem('communities','users',t('communities'))}${navItem('chats','chat-round',t('chats'))}${navItem('games','gamepad',t('games'))}${navItem('store','store',t('store'))}
+    ${navItem('discover','compass',t('discover'))}${navItem('communities','users',t('communities'))}${navItem('chats','chat',t('chats'))}${navItem('games','gamepad',t('games'))}${navItem('store','store',t('store'))}
   </nav>`;
   renderGuestExploreGrid();
   /* Guest preview browsing: opening a public community is free
@@ -6443,7 +6443,7 @@ async function renderDiscover(){
   const c=bannerComms[bannerIdx];
   const chatsUnread=boot.unread||0;
   const navChats=document.querySelector('#nav button[data-tab="chats"]');
-  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${plainIcon('chat-round',26)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>${t('chats')}`;
+  if(navChats)navChats.innerHTML=`<span class="ic" style="position:relative">${plainIcon('chat',26)}${chatsUnread?'<span class="badge-n" style="top:-2px;inset-inline-start:14px">●</span>':''}</span>${t('chats')}`;
   const mine=comms.filter(x=>x.joined);
   const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
   const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
