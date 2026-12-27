@@ -6412,3 +6412,6 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:
 .comm-blur-zone{background:var(--at-primary,#1b1035)}
 
 .drawer-levelbar{width:94px;margin-inline:auto}
+
+.studio-theme-prev{align-items:start}
+.studio-theme-panel{box-shadow:0 8px 24px rgba(20,16,60,.18)}
