@@ -9643,7 +9643,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     <b>${L('أنت محظور من هذا المجتمع','You are banned from this community','Estás baneado')}</b>
     <button class="btn primary block" style="margin-top:10px" onclick="openAppealSheet(${c.id})">${L('تقديم طعن','Submit an appeal','Presentar apelación')}</button>
   </div>`:''}
-  ${c.themePrimaryBg?'<div class="comm-blur-zone">':''}
+  ${c.themePrimaryBg?`<div class="comm-blur-zone" style="background:${esc(c.color||'#1b1035')}">`:''}
   ${activeCards}
   <div class="comm-tabs">${communityTabsOrdered(c)
     .map(([t,l])=>{
