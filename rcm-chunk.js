@@ -2400,14 +2400,6 @@ async function sendAnnouncement(cid){
   try{await post(`/api/communities/${cid}/announcement`,{title:$('#annTitle').value,body:$('#annBody').value});
   toast('نُشر الإعلان ');openCommunity(cid,'trend');}catch(e){toast(e.message);}
 }
-async function archiveCommunity(cid,archived,communityName){
-  try{communityName=decodeURIComponent(communityName)}catch(e){}
-  const confirm=prompt('اكتب اسم المجتمع للتأكيد: '+communityName,'');if(confirm===null)return;
-  try{const d=await post(`/api/communities/${cid}/archive`,{archived,confirm});await refreshBoot();
-  if(archived)exitCommunityMode('communities','أُرشف المجتمع، رجعناك للعالمي');
-  else{toast('أُلغيت الأرشفة ');openCommunity(cid);}}
- catch(e){toast(e.message);}
-}
 async function deleteCommunity(cid,communityName){
   try{communityName=decodeURIComponent(communityName)}catch(e){}
   const confirm=prompt('حذف نهائي! اكتب اسم المجتمع حرفيًا: '+communityName,'');if(confirm===null)return;
