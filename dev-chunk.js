@@ -40,7 +40,9 @@ function devDeleteRequestsHtml(d){
   return reqs.map(r=>`<div class="dev-acct" style="align-items:flex-start"><div class="dev-acct-main">
     <div class="dev-acct-name"><span data-no-i18n>${esc(r.communityName)}</span>
       <span class="dev-acct-method ${r.status==='pending'?'linked':''}">${r.status==='pending'?L('بانتظار الرد','Awaiting reply'):r.status==='replied'?L('بانتظار القرار','Pending decision'):r.status==='deleted'?L('انحذف','Deleted'):L('انرفض','Rejected')}</span></div>
-    <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>/c/${esc(r.slug||r.communityId)}</span> • ${r.members} ${L('عضو','members')} • ${L('الوكيل: ','Agent: ')}<span data-no-i18n>${esc(r.agentName)} @${esc(r.agentUsername)}</span></div>
+    <div class="dev-acct-sub"><a href="https://ruckusar.site/c/${esc(r.slug||r.communityId)}" target="_blank" rel="noopener" dir="ltr" data-no-i18n style="color:#dc2626;font-weight:800;text-decoration:underline">https://ruckusar.site/c/${esc(r.slug||r.communityId)}</a></div>
+    <div class="dev-acct-sub">${r.members} ${L('عضو','members')}</div>
+    <div class="dev-acct-sub">${L('الوكيل: ','Agent: ')}<span data-no-i18n>${esc(r.agentName)} @${esc(r.agentUsername)}</span></div>
     <div class="dev-acct-sub" data-no-i18n>${esc(r.agentEmail)}</div>
     <div class="dev-acct-sub">${L('أُرسل: ','Submitted: ')}${devAccountDate(r.createdAt)}</div>
     ${r.reply?`<div class="dev-acct-sub" style="white-space:pre-wrap">${L('ردنا: ','Our reply: ')}${esc(r.reply)}</div>`:''}
