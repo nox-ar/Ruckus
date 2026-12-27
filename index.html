@@ -4051,7 +4051,7 @@ function showProfileSetup(){
   if(profileSetupShowing||document.getElementById('profileSetup'))return;
   profileSetupShowing=true;
   const gp=(me&&me.globalProfile)||{};
-  const draft={avatar:'',cover:gp.cover||'',name:gp.name||me.name||'',bio:gp.bio||'',saving:false};
+  const draft={avatar:'',cover:gp.cover||'',username:(me.username||'').replace(/^@/,''),saving:false};
   const ov=document.createElement('div');
   ov.className='ps-root';ov.id='profileSetup';
   ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
@@ -4059,7 +4059,7 @@ function showProfileSetup(){
   function render(){
     ov.innerHTML=`<div class="ps-wrap">
       <div class="ps-title">${L('أنشئ بروفايلك العالمي','Create your global profile','Crea tu perfil global')}</div>
-      <div class="ps-sub">${L('حط صورة ملف شخصي عشان تكمل — وباقي الحقول اختيارية، تقدر تعدلها أي وقت بعدين.','Add a profile picture to continue — everything else is optional and can be edited later.','Añade una foto de perfil para continuar; lo demás es opcional.')}</div>
+      <div class="ps-sub">${L('صورة شخصية ويوزر إجباريان — الخلفية اختيارية.','Add a profile picture to continue — everything else is optional and can be edited later.','Añade una foto de perfil para continuar; lo demás es opcional.')}</div>
       <div class="ps-cover" ${draft.cover?`style="background-image:url(${esc(draft.cover)})"`:''}>
         <label class="ps-cover-btn">${L('خلفية (اختياري)','Cover (optional)','Portada (opcional)')}<input type="file" accept="image/*" class="hidden" id="psCoverFile"></label>
       </div>
@@ -4070,15 +4070,12 @@ function showProfileSetup(){
         </label>
         <div class="ps-ava-label">${L('صورة الملف الشخصي','Profile picture','Foto de perfil')} <span class="ps-req">${L('(إجباري)','(required)','(obligatoria)')}</span></div>
       </div>
-      <div class="ps-field"><label for="psName">${L('الاسم','Name','Nombre')} <span class="opt">${L('(اختياري)','(optional)','(opcional)')}</span></label>
-        <input id="psName" maxlength="40" value="${esc(draft.name)}"></div>
-      <div class="ps-field"><label for="psBio">${L('النبذة','Bio','Biografía')} <span class="opt">${L('(اختياري)','(optional)','(opcional)')}</span></label>
-        <textarea id="psBio" rows="3" maxlength="500" placeholder="${L('عرّف بنفسك هنا…','Introduce yourself here…','Preséntate aquí…')}">${esc(draft.bio)}</textarea></div>
+      <div class="ps-field"><label for="psUsername">${L('اليوزر','Username','Usuario')} <span class="ps-req">${L('(إجباري)','(required)','(obligatorio)')}</span></label>
+        <input id="psUsername" maxlength="24" dir="ltr" autocomplete="off" placeholder="@username" value="${esc(draft.username)}"></div>
       <button type="button" class="ps-save" id="psSave" ${draft.saving?'disabled':''}>${draft.saving?L('جارٍ الحفظ…','Saving…','Guardando…'):L('حفظ ومتابعة','Save and continue','Guardar y continuar')}</button>
       <div class="ps-err" id="psErr" role="alert"></div>
     </div>`;
-    const sync=()=>{const n=ov.querySelector('#psName'),b=ov.querySelector('#psBio');
-      if(n)draft.name=n.value;if(b)draft.bio=b.value;};
+    const sync=()=>{const n=ov.querySelector('#psUsername');if(n)draft.username=n.value;};
     ov.querySelector('#psAvaFile').onchange=async e=>{
       const f=e.target.files&&e.target.files[0];if(!f)return;sync();
       try{draft.avatar=await avatarFileToDataUrl(f);render();}
@@ -4099,7 +4096,9 @@ function showProfileSetup(){
       }
       draft.saving=true;render();
       try{
-        const r=await post('/api/profile',{name:(draft.name||'').trim()||me.name,bio:draft.bio||'',cover:draft.cover||'',avatar:draft.avatar});
+        const un=(draft.username||'').trim().replace(/^@+/,'').toLowerCase();
+        if(!/^[a-z0-9_]{3,24}$/.test(un)){draft.saving=false;render();const er=ov.querySelector('#psErr');if(er)er.textContent=L('اليوزر إجباري: 3-24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _','Username required: 3-24 lowercase letters, numbers or _');return;}
+        const r=await post('/api/profile',{username:un,cover:draft.cover||'',avatar:draft.avatar});
         if(r.user)me={...me,...r.user};
         if(r.globalProfile)me.globalProfile=r.globalProfile;
         if(me.profileSetupPending||!((me.globalProfile&&me.globalProfile.avatar)||me.avatar))
