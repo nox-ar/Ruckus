@@ -1244,7 +1244,7 @@ function icon(name,size=18,colorOverride){
   const color='#fff';
   const glyph=modernGlyph(name);
   /* modern thin line: rendered stroke ~1.7, glyph inset to 84% */
-  return `<svg class="ui-icon" data-icon-name="${name}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${isNav?3.2:2.02}" stroke-linecap="round" stroke-linejoin="round" style="color:${color}" aria-hidden="true" focusable="false"><g transform="translate(1.92 1.92) scale(.84)">${glyph}</g></svg>`;
+  return `<svg class="ui-icon" data-icon-name="${name}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}" aria-hidden="true" focusable="false"><g transform="translate(1.92 1.92) scale(.84)">${glyph}</g></svg>`;
 }
 /* plainIcon: same modern thin line, inherits the surface color
    (bottom bars, headers) with sky/mint accents kept. */
