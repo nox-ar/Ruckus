@@ -6366,3 +6366,13 @@ html body .sheet.frame-preview-sheet .ip-x{width:42px!important;height:42px!impo
 .notif-back svg,.rk-support-back svg,.follow-page-back svg,.bp-back svg,.mod-ws-back svg,.rk-dev-back svg,
 .ip-x svg,.rkp-close svg,.props-close svg,.follow-close svg,.ls-close svg,.host-donations-close svg,.ps-close svg,.other-photo-close svg,.cw-back svg{
   stroke:#fff!important;stroke-width:3!important;width:22px;height:22px}
+
+.link-card.lc-glass{direction:rtl;text-align:right}
+.link-card.lc-glass .lc-body{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.link-card.lc-glass .lc-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}
+.link-card.lc-chat .lc-title,.link-card.lc-small .lc-title{font-size:15px!important}
+.link-card.lc-chat .lc-kind,.link-card.lc-small .lc-kind{font-size:11px!important}
+.link-card.lc-chat .lc-round{width:46px;height:46px}
+.link-card.lc-chat .lc-pill{font-size:11.5px;padding:2px 9px}
+.link-card.lc-small .lc-hero{width:46px;height:46px}
+.link-card.lc-small .lc-sub:empty{display:none}
