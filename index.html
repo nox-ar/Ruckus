@@ -14401,7 +14401,7 @@ function fileToDataUrl(file,max=512,keepAlpha=false){
         const cx=cv.getContext('2d');if(!keepAlpha){cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);}cx.drawImage(img,0,0,cv.width,cv.height);
         if(keepAlpha){out=cv.toDataURL('image/png');if(out.length<=360000)break;scale*=.8;continue;}
         for(const q of [.82,.74,.66,.58,.5]){
-          out=cv.toDataURL('image/jpeg',q);
+          out=keepAlpha?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',q);
           if(out.length<=220000)break;
         }
         if(out.length<=220000)break;
@@ -14431,7 +14431,7 @@ function avatarFileToDataUrl(file){
     img.onerror=reject;img.src=url;
   });
 }
-function cropFileToDataUrl(file,maxW,maxH,light=220000){
+function cropFileToDataUrl(file,maxW,maxH,light=220000,keepAlpha=false){
   return new Promise((resolve,reject)=>{
     const img=new Image(),url=URL.createObjectURL(file);
     img.onload=()=>{
@@ -14443,7 +14443,7 @@ function cropFileToDataUrl(file,maxW,maxH,light=220000){
       for(let attempt=0;attempt<6;attempt++){
         const cv=document.createElement('canvas');
         cv.width=Math.max(1,w);cv.height=Math.max(1,Math.round(w/ratio));
-        const cx2=cv.getContext('2d');cx2.fillStyle='#fff';cx2.fillRect(0,0,cv.width,cv.height);cx2.drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
+        const cx2=cv.getContext('2d');if(!keepAlpha){cx2.fillStyle='#fff';cx2.fillRect(0,0,cv.width,cv.height);}cx2.drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
         for(const q of [.85,.78,.7,.62,.54]){
           out=cv.toDataURL('image/jpeg',q);
           if(out.length<=light)break;
@@ -15917,7 +15917,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
-      <div class="comm-id-name-wrap">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" style="display:block;max-width:min(230px,52vw);max-height:46px;object-fit:contain;margin-bottom:5px;filter:drop-shadow(0 2px 8px #000a)">`:''}${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',17,'#ffffff')}</span>`:''}</div></div>
+      <div class="comm-id-name-wrap">${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',17,'#ffffff')}</span>`:''}</div></div>
       ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="${!me?`guestPreviewPrompt()`:`openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})`}"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="width:auto;height:auto;max-width:72px;max-height:88px;object-fit:contain;background:transparent;border-radius:0"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
