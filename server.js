@@ -7309,11 +7309,11 @@ function serveIndex(req,res){
   const etag='"'+version+'-'+appIdentity()+'"';
   const inm=req.headers['if-none-match'];
   if(inm&&inm.split(',').map(s=>s.trim().replace(/^W\//,'')).includes(etag)){
-    res.writeHead(304,{ETag:etag,'Cache-Control':'no-cache, must-revalidate',Vary:'Accept-Encoding'});
+    res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=60, stale-while-revalidate=600','CDN-Cache-Control':'public, max-age=60, stale-while-revalidate=600',Vary:'Accept-Encoding'});
     return res.end();
   }
   ensureIndexCache();
-  const h={'Content-Type':MIME['.html'],'Cache-Control':'no-cache, must-revalidate',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
+  const h={'Content-Type':MIME['.html'],'Cache-Control':'public, max-age=60, stale-while-revalidate=600','CDN-Cache-Control':'public, max-age=60, stale-while-revalidate=600',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
   if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(indexCache.br);}
   if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
   let plain=indexHtml(version);
