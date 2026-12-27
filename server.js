@@ -2465,7 +2465,10 @@ function trashPurgeExpired(){
 }
 function trashRestore(item){
   const d=item.data||{};
-  const put=(arr,rows)=>{const ids=new Set((state[arr]||[]).map(x=>x.id));(rows||[]).forEach(r=>{if(r&&!ids.has(r.id))state[arr].push(r);});};
+  const put=(arr,rows)=>{const existing=state[arr]||(state[arr]=[]);
+    const keyOf=r=>r.id!=null?'id:'+r.id:JSON.stringify(r);
+    const keys=new Set(existing.map(keyOf));
+    (rows||[]).forEach(r=>{if(r&&!keys.has(keyOf(r))){existing.push(r);keys.add(keyOf(r));}});};
   if(item.kind==='community'){
     if(state.communities.some(c=>c.id===d.community.id))return 'المجتمع موجود أصلًا';
     if(d.community.slug&&state.communities.some(c=>c.slug===d.community.slug))d.community.slug=d.community.slug+'-restored-'+item.id;
