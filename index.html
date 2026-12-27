@@ -18132,7 +18132,7 @@ function firstMsgUrl(body){
 function linkPreviewHtml(m){
   if(!m||(m.type&&m.type!=='text'))return '';
   const url=firstMsgUrl(m.body);if(!url)return '';
-  return `<a class="link-strip" data-link-preview="${esc(url)}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="display:none"></a>`;
+  return `<a class="link-strip" data-link-preview="${esc(url)}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="display:flex;min-height:2px;opacity:0"></a>`;
 }
 let linkPreviewObserver=null;
 function hydrateLinkPreviews(root){
@@ -18156,7 +18156,7 @@ async function loadLinkPreview(el){
       +`<span class="ls-body"><span class="ls-title" dir="auto">${esc(d.title||d.host||url)}</span>`
       +`<span class="ls-host" dir="ltr">${esc(d.host||'')}${d.danger?' · ⚠':''}</span></span>`;
     if(d.danger)el.classList.add('ls-danger');
-    el.style.display='flex';
+    el.style.display='flex';el.style.opacity='1';el.style.minHeight='';
     const box=$('#msgs');if(box&&chatState&&chatState.atBottom)chatScrollBottom(false);
   }catch(e){/* preview is optional; the link itself still works */}
 }
@@ -18202,7 +18202,7 @@ function renderInternalLinkCard(el,d,url){
     +`<span class="lc-title" dir="auto">${esc(d.title)}</span>`
     +`<span class="lc-sub" dir="auto">${esc(internalCardSub(d))}</span></span>`;
   el.onclick=e=>{e.stopPropagation();e.preventDefault();openRuckusLink(url);};
-  el.style.display='flex';
+  el.style.display='flex';el.style.opacity='1';el.style.minHeight='';
   const box=$('#msgs');if(box&&chatState&&chatState.atBottom)chatScrollBottom(false);
 }
 function msgTextHtml(m,cid,profileCtx){
