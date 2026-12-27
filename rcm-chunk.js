@@ -2079,14 +2079,13 @@ async function openLeaderStudio(cid,tabName,nav){
       <button class="btn primary block" onclick="boostComm(${c.id},this,'silent').then(ok=>{if(ok)openLeaderStudio(${c.id},'announce')})">${L('بوست بـ50 عملة','Boost for 50 coins')}</button></div>`;
   }else if(studioTab==='danger'){
     body=`<div class="studio-sec" style="border:1.5px solid #e5484d"><h3 style="color:#ff8a8a">${icon('alert',17)} ${L('منطقة الخطر','Danger zone')}</h3>
-      <p class="hint">${L('الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.','Archiving stops joining, posting, and chatting while keeping data. Deletion is permanent and removes the community, its posts, rooms, messages, and memberships.')}</p>
-      <button class="btn block" onclick="archiveCommunity(${c.id},${c.archived?'false':'true'},'${encodeURIComponent(c.name)}')">${c.archived?L('إلغاء أرشفة المجتمع','Unarchive community'):L('أرشفة المجتمع','Archive community')}</button>
+      <p class="hint">${L('الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.','Deletion is permanent and removes the community, its posts, rooms, messages, and memberships.')}</p>
       ${c.role==='agent'?`<button class="btn red block" style="margin-top:10px" onclick="deleteCommunity(${c.id},'${encodeURIComponent(c.name)}')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button><p class="hint">${L('الحذف لوكيل المجتمع فقط، ويوصلك رمز تحقق على إيميلك تلقائيًا للتأكيد.','Only the community agent can delete it; a verification code is sent to your email automatically.')}</p>`:`<p class="hint">${L('حذف المجتمع لوكيل المجتمع فقط.','Only the community agent can delete the community.')}</p>`}</div>
     <p class="muted" style="line-height:1.8">${L('نقل القيادة والوكالة من قسم «الأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Roles; type the community name to confirm.')}</p>`;
   }
   const isBlackMenu=studioTab==='commIcon'||studioTab==='commCover';
   const isGenScreen=GEN_TABS.includes(studioTab);
-  const isMenuScreen=isBlackMenu||isGenScreen||studioTab==='theme'||studioTab==='titleColors'||studioTab==='modHistory'||studioTab==='leaders'||studioTab==='curators';
+  const isMenuScreen=isBlackMenu||isGenScreen||studioTab==='theme'||studioTab==='titleColors'||studioTab==='modHistory'||studioTab==='leaders'||studioTab==='curators'||studioTab==='danger';
   if(isMenuScreen){
     if(isGenScreen){
       view.innerHTML=`<div class="studio-gen-wrap">
