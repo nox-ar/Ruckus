@@ -106,6 +106,17 @@ async function devTrashAct(id,action){
     toast(action==='restore'?L('استرجع بنجاح','Restored'):L('انحذف نهائيًا','Deleted forever'));
   }catch(e){toast(e.message);}
 }
+async function devBackupRestore(){
+  const el=document.getElementById('devBackupCid');
+  const cid=el?parseInt(el.value,10):0;
+  if(!cid){toast(L('اكتب رقم المجتمع أولًا','Enter the community ID first'));return;}
+  if(!confirm(L('استرجاع المجتمع رقم '+cid+' من النسخة الاحتياطية؟ الأعضاء واللفل بيرجعون مثل النسخة.','Restore community '+cid+' from backup? Members and levels return as in the backup.')))return;
+  try{
+    const d=await post('/api/developer/backup-restore-community',{communityId:cid});
+    devData=d.developer;renderDeveloperSettings();devOpenSection('trash');
+    toast(L('استرجع من '+d.file+' — أعضاء: '+d.counts.memberships+'، غرف: '+d.counts.rooms+'، رسائل: '+d.counts.messages,'Restored from '+d.file));
+  }catch(e){toast(e.message);}
+}
 function devDeleteTemplate(id,kind){
   const r=(devData.deleteRequests||[]).find(x=>x.id===id);if(!r)return;
   const el=document.getElementById('devDelReply'+id);if(!el)return;
@@ -969,6 +980,14 @@ function renderDeveloperSettings(){
      <div class="rk-dev-support-body">
      <p>${L('المجتمعات والغرف والمنشورات المحذوفة تبقى هنا 30 يوم. الاسترجاع يرجعها مثل ما كانت، والحذف النهائي يمسحها للأبد.','Deleted communities, rooms, and posts stay here for 30 days. Restore brings them back as they were; permanent deletion erases them forever.')}</p>
      ${devTrashHtml(d)}
+     <div style="margin-top:16px;border-top:1px solid #fecaca;padding-top:14px">
+       <b>${L('استرجاع مجتمع من النسخة الاحتياطية','Restore a community from backup')}</b>
+       <p>${L('يرجع الأعضاء واللفل والرتب والغرف والرسائل والمنشورات من آخر نسخة احتياطية يومية فيها المجتمع. اكتب رقم المجتمع.','Restores members, levels, roles, rooms, messages, and posts from the latest daily backup containing the community. Enter the community ID.')}</p>
+       <div class="dev-row" style="gap:8px">
+         <input id="devBackupCid" inputmode="numeric" placeholder="${L('رقم المجتمع','Community ID')}" style="flex:1;padding:12px">
+         <button class="dev-btn red" onclick="devBackupRestore()">${L('استرجاع من النسخة','Restore from backup')}</button>
+       </div>
+     </div>
      </div>
    </div>
 
