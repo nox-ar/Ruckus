@@ -18227,16 +18227,16 @@ function internalCardSub(d){
   if(d.kind==='chat')return (d.otherCommunity?L('رابط من مجتمع آخر · ','Link from another community · ','Enlace de otra comunidad · ','Link de outra comunidade · ','Ссылка из другого сообщества · '):'')+L(n(d.members)+' عضوًا في '+d.communityName,
     n(d.members)+' members in '+d.communityName,n(d.members)+' miembros en '+d.communityName,
     n(d.members)+' membros em '+d.communityName,n(d.members)+' участников в '+d.communityName);
-  if(d.kind==='post'||d.kind==='wiki')return L(n(d.likes)+' إعجابًا و'+n(d.comments)+' تعليقًا',
+  if(d.kind==='post'||d.kind==='wiki')return (d.otherCommunity?L('رابط من مجتمع آخر · ','Link from another community · ','Enlace de otra comunidad · ','Link de outra comunidade · ','Ссылка из другого сообщества · '):'')+L(n(d.likes)+' إعجابًا و'+n(d.comments)+' تعليقًا',
     n(d.likes)+' likes · '+n(d.comments)+' comments',n(d.likes)+' me gusta · '+n(d.comments)+' comentarios',
     n(d.likes)+' curtidas · '+n(d.comments)+' comentários',n(d.likes)+' лайков · '+n(d.comments)+' комментариев')
     +(d.communityName?' · '+d.communityName:'');
-  if(d.kind==='community')return L(n(d.members)+' عضوًا',n(d.members)+' members',
+  if(d.kind==='community')return (d.otherCommunity?L('رابط من مجتمع آخر · ','Link from another community · ','Enlace de otra comunidad · ','Link de outra comunidade · ','Ссылка из другого сообщества · '):'')+L(n(d.members)+' عضوًا',n(d.members)+' members',
     n(d.members)+' miembros',n(d.members)+' membros',n(d.members)+' участников');
   if(d.kind==='frame')return d.price?L(n(d.price)+' ريالًا',n(d.price)+' coins',
     n(d.price)+' monedas',n(d.price)+' moedas',n(d.price)+' монет')
     :L('من متجر Ruckus','From the Ruckus store','De la tienda Ruckus','Da loja Ruckus','Из магазина Ruckus');
-  return '@'+String(d.username||'').replace(/^@/,'')+' · '+L('لفل '+n(d.level),'Level '+n(d.level),
+  return (d.otherCommunity?L('رابط من مجتمع آخر · ','Link from another community · ','Enlace de otra comunidad · ','Link de outra comunidade · ','Ссылка из другого сообщества · '):'')+'@'+String(d.username||'').replace(/^@/,'')+' · '+L('لفل '+n(d.level),'Level '+n(d.level),
     'Nivel '+n(d.level),'Nível '+n(d.level),'Уровень '+n(d.level))
     +(d.communityName?' · '+d.communityName:'');
 }
