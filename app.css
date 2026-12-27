@@ -6401,3 +6401,9 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:
 .comm-primary-bg{position:absolute;inset:0 0 auto 0;height:calc(310px + env(safe-area-inset-top));background-size:cover;background-position:center top}
 .comm-blur-zone{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--at-primary,#1b1035)}
 .comm-primary-content{position:relative;background:var(--at-primary,#1b1035)}
+
+/* RCM is a white surface: icons take theme color */
+.rcm svg.ui-icon,.rcm svg.ui-icon *,
+[class*="rcm-"] svg.ui-icon,[class*="rcm-"] svg.ui-icon *,
+.studio svg.ui-icon,.studio svg.ui-icon *{
+  stroke:var(--at-primary,#7c3aed)!important;color:var(--at-primary,#7c3aed)!important}
