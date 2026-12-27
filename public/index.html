@@ -1230,7 +1230,7 @@ connect:['<circle cx="16" cy="15" r="4"/>',1],checkers:['<circle cx="16" cy="16"
 function modernGlyph(name){
   let glyph=ICON_PATHS[name]||ICON_PATHS.sparkles;
   if(!ICON_KEEP[name])glyph=glyph.replace(/fill="currentColor"/g,'style="fill:var(--mi-accent2)"');
-  const acc=(name==='back'||name==='x')?null:ICON_ACCENT[name];
+  const acc=null;
   if(acc){const p=acc[0].startsWith('<')?acc[0]:`<path d="${acc[0]}"/>`;
     glyph+=`<g style="color:var(--mi-accent${acc[1]?'2':''})">${p}</g>`;}
   return glyph;
@@ -1240,8 +1240,8 @@ function icon(name,size=18,colorOverride){
   const s=sizes.reduce((a,b)=>Math.abs(b-size)<Math.abs(a-size)?b:a,18);
   if(name==='coins')return `<img class="ui-icon riyal-coin" data-icon-name="coins" src="${RIYAL_COIN}" width="${s}" height="${s}" alt="" aria-hidden="true" style="border-radius:50%;object-fit:cover;vertical-align:-3px">`;
   name=ICON_ALIAS[name]||name;
-  const isNav=(name==='back'||name==='x');
-  const color=isNav?'#fff':(colorOverride||(ICON_KEEP[name]?(ICON_DISC[name]||'#7c5cff'):'var(--mi-base,#8fb0bf)'));
+  const isNav=true;
+  const color='#fff';
   const glyph=modernGlyph(name);
   /* modern thin line: rendered stroke ~1.7, glyph inset to 84% */
   return `<svg class="ui-icon" data-icon-name="${name}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${isNav?3.2:2.02}" stroke-linecap="round" stroke-linejoin="round" style="color:${color}" aria-hidden="true" focusable="false"><g transform="translate(1.92 1.92) scale(.84)">${glyph}</g></svg>`;
@@ -1261,7 +1261,7 @@ function plainIcon(name,size=30){
   const key=name==='chat-round'?'chat':name;
   let glyph=paths[name]||paths.menu;
   glyph=glyph.replace(/fill="currentColor"/g,'style="fill:var(--mi-accent2)"');
-  const acc=(key==='back'||key==='x')?null:ICON_ACCENT[key];
+  const acc=null;
   if(acc&&name!=='chat'){const p=acc[0].startsWith('<')?acc[0]:`<path d="${acc[0]}"/>`;
     glyph+=`<g style="color:var(--mi-accent${acc[1]?'2':''})">${p}</g>`;}
   if(name==='chat')glyph+='<g style="color:var(--mi-accent2)"><path d="M8 12h5.5"/></g>';
