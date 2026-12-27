@@ -2119,7 +2119,7 @@ async function openLeaderStudio(cid,tabName,nav){
     <div class="studio-head">
       <div class="studio-head-row">
         ${landing
-          ?`<button class="studio-head-btn" aria-label="${L('إغلاق RCM','Close RCM')}" onclick="navBack()">${icon('x',18)}</button>`
+          ?`<button class="studio-head-btn" aria-label="${L('إغلاق RCM','Close RCM')}" onclick="navBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
           :`<button class="studio-head-btn" aria-label="${L('رجوع','Back')}" onclick="studioBack(${c.id},'${studioGroupOf(studioTab)}')"><span class="studio-back-chev" style="color:#fff;font-size:calc(24px*var(--fs,1))">‹</span></button>`}
         <span class="studio-head-title">${studioSectionLabel(studioTab)}</span>
         <button class="studio-head-btn" aria-label="${L('خيارات RCM','RCM options')}" onclick="studioMenu(${c.id},${agentPowers(c)})">•••</button>
