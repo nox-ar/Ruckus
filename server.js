@@ -34157,7 +34157,7 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/intros.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'||['/i18n-pt.js','/i18n-ru.js','/i18n-es.js'].includes(publicRoute)){
+  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/intros.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'||['/i18n-pt.js','/i18n-ru.js','/i18n-es.js','/app.css'].includes(publicRoute)){
     try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/intros.js'?'intros-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':publicRoute==='/chunk/maint2.js'?'maint2-chunk.js':publicRoute.startsWith('/i18n-')?publicRoute.slice(1):'store-chunk.js');
       const st=fs.statSync(file);
       const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
@@ -34167,7 +34167,7 @@ async function serveStatic(req,res,url){
       // hard; the bare URL keeps no-cache+ETag so a deploy is never
       // stuck behind a stale chunk. API/chat/login stay no-store.
       const versioned=url.searchParams.has('v');
-      const h={'Content-Type':'application/javascript; charset=utf-8','Cache-Control':versioned?'public, max-age=31536000, s-maxage=31536000, immutable':'no-cache','ETag':etag,'Vary':'Accept-Encoding'};
+      const h={'Content-Type':publicRoute==='/app.css'?'text/css; charset=utf-8':'application/javascript; charset=utf-8','Cache-Control':versioned?'public, max-age=31536000, s-maxage=31536000, immutable':'no-cache','ETag':etag,'Vary':'Accept-Encoding'};
       if(versioned)h['CDN-Cache-Control']='public, max-age=31536000, immutable';
       if(req.headers['if-none-match']===etag){res.writeHead(304,h);return res.end();}
       global.__chunkCache=global.__chunkCache||{};
