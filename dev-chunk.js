@@ -825,10 +825,14 @@ function renderDeveloperSettings(){
    </div>
 
 
-   <div class="dev-card" data-dev-section="deleterequests">
-     <h2>${icon('trash',18)} ${L('طلبات حذف المجتمعات','Community deletion requests')}</h2>
-     <p>${L('طلبات حذف وصلت من وكلاء المجتمعات بعد تأكيد رمز التحقق على إيميلهم. المجتمع يبقى موجود لين تقررون: حذف نهائي أو رفض.','Deletion requests from community agents after email-code confirmation. The community stays until you decide: permanent deletion or rejection.')}</p>
+   <div class="dev-card rk-dev-support rk-dev-danger" data-dev-section="deleterequests">
+     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+       <div class="rk-titles"><h2>${L('طلبات حذف المجتمعات','Community deletion requests')}</h2>
+       <div class="rk-sub">${L('إعدادات المطور','Developer settings')}</div></div></div>
+     <div class="rk-dev-support-body">
+     <p>${L('طلبات حذف وصلت من وكلاء المجتمعات بعد تأكيد رمز التحقق على إيميلهم. الرد يصل الوكيل إشعارًا وإيميلًا، وبعده تقررون حذف المجتمع أو إبقاءه.','Deletion requests from community agents after email-code confirmation. Your reply reaches the agent by notification and email, then you decide to delete or keep the community.')}</p>
      ${devDeleteRequestsHtml(d)}
+     </div>
    </div>
 
    <div class="dev-card" data-dev-section="listing">
