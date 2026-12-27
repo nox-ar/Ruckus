@@ -11921,16 +11921,25 @@ function internalCardSub(d){
 }
 function renderInternalLinkCard(el,d,url){
   if(!d||d.unavailable||!d.title)return;
-  const thumb=['post','wiki','frame'].includes(d.kind);
   const initial=esc(String(d.title||'R').trim().slice(0,1).toUpperCase()||'R');
-  el.className='link-card';
+  const kind=esc(internalCardLabel(d.kind));
+  const sub=`<span class="lc-sub" dir="auto">${esc(internalCardSub(d))}</span>`;
+  el.className='link-card lc-glass'+(d.kind==='chat'?' lc-chat':' lc-tall');
   el.removeAttribute('target');
-  el.innerHTML=(d.image
-      ?`<img class="${thumb?'lc-thumb':'lc-img'}" src="${esc(d.image)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'${thumb?'lc-thumb':'lc-img'} lc-fallback\\'>${initial}</span>'">`
-      :`<span class="${thumb?'lc-thumb':'lc-img'} lc-fallback">${initial}</span>`)
-    +`<span class="lc-body"><span class="lc-kind">${esc(internalCardLabel(d.kind))}</span>`
-    +`<span class="lc-title" dir="auto">${esc(d.title)}</span>`
-    +`<span class="lc-sub" dir="auto">${esc(internalCardSub(d))}</span></span>`;
+  if(d.kind==='chat'){
+    el.innerHTML=(d.image?`<img class="lc-round" src="${esc(d.image)}" alt="" loading="lazy">`:`<span class="lc-round lc-fallback">${initial}</span>`)
+      +`<span class="lc-body"><span class="lc-kind">${kind}</span>`
+      +`<span class="lc-title" dir="auto">${esc(d.title)}</span>`
+      +`<span class="lc-pill" dir="auto">${esc(internalCardSub(d))}</span></span>`;
+  }else{
+    const by=d.authorName||(d.kind==='profile'?'@'+String(d.username||'').replace(/^@/,''):'');
+    const byImg=d.authorAvatar||(d.kind==='profile'?d.image:'');
+    el.innerHTML=`<span class="lc-kind">${kind}</span>`
+      +`<span class="lc-title" dir="auto">${esc(d.title)}</span>`
+      +(by?`<span class="lc-by">${byImg?`<img src="${esc(byImg)}" alt="">`:''}<span dir="auto">by ${esc(by)}</span></span>`:'')
+      +(d.image&&d.kind!=='profile'?`<img class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'')
+      +sub;
+  }
   el.onclick=e=>{e.stopPropagation();e.preventDefault();openRuckusLink(url);};
   el.style.display='flex';el.style.opacity='1';el.style.minHeight='';
   const box=$('#msgs');if(box&&chatState&&chatState.atBottom)chatScrollBottom(false);
