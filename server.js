@@ -11722,20 +11722,12 @@ async function redisCmd(cmd){
         try{
           await sendBrevoEmail(SUPPORT_INBOX_EMAIL,brandName(),
             'طلب حذف مجتمع: '+c.name,
-            'وصل طلب حذف مجتمع من وكيله بعد تأكيد رمز التحقق على إيميله.
-
-'
-            +'المجتمع: '+c.name+' (رقم '+c.id+')
-'
-            +'رابط المجتمع: https://ruckusar.site/c/'+(c.slug||c.id)+'
-'
-            +'الوكيل: '+me.name+' @'+(me.username||'')+' (حساب '+me.id+')
-'
-            +'إيميل الوكيل: '+(me.email||'')+'
-'
-            +'الأعضاء: '+state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length+'
-
-'
+            'وصل طلب حذف مجتمع من وكيله بعد تأكيد رمز التحقق على إيميله.\n\n'
+            +'المجتمع: '+c.name+' (رقم '+c.id+')\n'
+            +'رابط المجتمع: https://ruckusar.site/c/'+(c.slug||c.id)+'\n'
+            +'الوكيل: '+me.name+' @'+(me.username||'')+' (حساب '+me.id+')\n'
+            +'إيميل الوكيل: '+(me.email||'')+'\n'
+            +'الأعضاء: '+state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length+'\n\n'
             +'المجتمع ما انحذف. القرار لكم: احذفوه يدويًا إن وافقتم، أو ردوا على الوكيل.',
             {replyToEmail:me.email||SUPPORT_INBOX_EMAIL,replyToName:me.name});
         }catch(e){console.error('delete-request email failed:',e.message);}
