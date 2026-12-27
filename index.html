@@ -18187,7 +18187,7 @@ async function loadLinkPreview(el){
   const url=el.dataset.linkPreview;if(!url)return;
   try{
     let d=linkPreviewCache.get(url);
-    if(!d){d=await api('/api/link-preview?url='+encodeURIComponent(url));linkPreviewCache.set(url,d);}
+    if(!d){d=await api('/api/link-preview?url='+encodeURIComponent(url));if(!(d&&d.unavailable))linkPreviewCache.set(url,d);}
     if(d&&d.internal){renderInternalLinkCard(el,d,url);return;}
     if(!d||(!d.title&&!d.image))return;
     el.innerHTML=(d.image?`<img src="${esc(d.image)}" alt="" loading="lazy" onerror="this.remove()">`:'')
