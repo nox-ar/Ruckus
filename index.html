@@ -9608,7 +9608,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   const activeCards=communityActiveCardsHtml(c,commData);
   const applyCommunityView=()=>{view.innerHTML=`${!me&&guestExploreActive?guestExploreBarHtml():''}
   ${c.themePrimaryBg?`<div class="comm-primary-bg" style="background-image:url(${c.themePrimaryBg})"></div><div class="comm-primary-content">`:''}
-  <div class="comm-top ${!c.cover&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?'background:transparent':commCoverBg(c)}">
+  <div class="comm-top ${!c.cover&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center top`:commCoverBg(c)}">
    ${!c.cover&&!c.themePrimaryBg&&c.official?bannerScene(c,{header:true}):''}
    <div class="comm-top-shade">
     <div class="comm-top-row">
