@@ -1815,25 +1815,7 @@ async function initStore(){
     const r=await pool.query('SELECT data,rev FROM app_state WHERE id=1');
     if(r.rows.length){ state=Object.assign(emptyState(),r.rows[0].data); stateRev=+r.rows[0].rev||0; }
     else { await pool.query('INSERT INTO app_state (id,data,rev) VALUES (1,$1,1)',[JSON.stringify(state)]); stateRev=1; }
-    if(process.env.MIGRATE_TARGET_URL){
-      try{
-        const tp=new Pool({connectionString:process.env.MIGRATE_TARGET_URL,ssl:{rejectUnauthorized:false},max:2,connectionTimeoutMillis:10000,query_timeout:60000});
-        await tp.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL, rev BIGINT NOT NULL DEFAULT 0)');
-        await tp.query('CREATE TABLE IF NOT EXISTS app_images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL)');
-        await tp.query('CREATE TABLE IF NOT EXISTS app_screen_media (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, owner_id INT NOT NULL DEFAULT 0, size INT NOT NULL DEFAULT 0, created_at BIGINT NOT NULL DEFAULT 0)');
-        await tp.query('INSERT INTO app_state (id,data,rev) VALUES (1,$1,$2) ON CONFLICT (id) DO UPDATE SET data=EXCLUDED.data, rev=EXCLUDED.rev',[JSON.stringify(state),stateRev||1]);
-        for(const tbl of ['app_images','app_screen_media']){
-          const rows=(await pool.query('SELECT * FROM '+tbl)).rows;
-          for(const row of rows){
-            const cols=Object.keys(row);
-            await tp.query('INSERT INTO '+tbl+' ('+cols.join(',')+') VALUES ('+cols.map((c,i)=>'$'+(i+1)).join(',')+') ON CONFLICT (hash) DO NOTHING',cols.map(c=>row[c]));
-          }
-          console.log('Migrated',tbl,rows.length);
-        }
-        await tp.end(); console.log('DB migration copy done');
-      }catch(e){console.error('DB migration copy failed:',e.message);}
-    }
-    console.log('Store: PostgreSQL');
+    console.log('Store: PostgreSQL (Render)');
   }else{
     loadLocalImages(); loadLocalScreenMedia();
     if(fs.existsSync(DATA_FILE)){ try{ state=Object.assign(emptyState(),JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){} }
