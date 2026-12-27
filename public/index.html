@@ -12949,8 +12949,7 @@ async function renderCommunities(){
   const others=boot.communities.filter(c=>!c.joined&&!mineIds.has(c.id));
   view.innerHTML=topbar()+`
   <div class="row" style="padding:4px 12px"><h2 class="sec grow" style="margin:0">مجتمعاتي</h2>
-  <button class="btn green" onclick="checkinAll()">Check In للكل</button>
-  <button class="btn primary" onclick="openCreateCommunity()">+ مجتمع</button></div>
+  <button class="btn green" style="flex:1;max-width:340px" onclick="checkinAll()">Check In للكل</button></div>
   <div class="comm-grid">${mine.map(c=>commCardHtml(c,`onpointerdown="commLongPressStart(event,${c.id})" onpointerup="commLongPressCancel()" onpointercancel="commLongPressCancel()" onpointerleave="commLongPressCancel()" oncontextmenu="event.preventDefault();openCommMenu(${c.id})"`)).join('')}<button type="button" class="comm-new-card" onclick="openCreateCommunity()"><span class="plus">+</span>${L('مجتمع جديد','New community')}</button></div>
   ${mine.length?'':'<p class="muted" style="padding:2px 14px">ما انضميت لأي مجتمع بعد</p>'}
   ${others.length?`<h2 class="sec">اكتشف مجتمعات</h2><div class="comm-grid">${others.map(commCard).join('')}</div>`:''}`;
@@ -15929,7 +15928,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
      requested tab (deep link / drawer / other screens) still opens
      even when it is not in the home layout. */
   if(!commTab)commTab=communityStartTab(c);
-  curComm=c;recordCommunityScreen({type:'community',cid:c.id,tab:commTab});syncGlobalNav();
+  curComm=c;recordCommunityScreen({type:'community',cid:c.id,tab:commTab});syncGlobalNav();setTimeout(()=>{try{checkPendingLevelUps();}catch(e){}},900);
   const liveRooms=commData.rooms.filter(r=>r.active);
   const body=homeTabBodyHtml(c,preview);
   const activeCards=communityActiveCardsHtml(c,commData);
@@ -16147,10 +16146,14 @@ function checkPendingLevelUps(){
 }
 function showNextLevelUp(){
   if(lvupShowing||!lvupQueue.length)return;
+  /* The celebration only plays inside the community where the level
+     was earned; outside it waits until the member enters it. */
+  const idx=lvupQueue.findIndex(q=>!q.communityId||(typeof curComm!=='undefined'&&curComm&&curComm.id===q.communityId));
+  if(idx<0)return;
   /* Never interrupt another celebration or an open sheet/menu. */
   if(document.getElementById('promoCelebrate')||document.getElementById('peakParty')||document.querySelector('#sheetWrap.open')||document.querySelector('.welcome-join,.welcome-gift,.join-welcome')){
     setTimeout(showNextLevelUp,1600);return;}
-  showLevelUp(lvupQueue.shift());
+  showLevelUp(lvupQueue.splice(idx,1)[0]);
 }
 function showLevelUp(item){
   const level=Math.max(2,Math.min(20,Math.round(+item.level)||2));
