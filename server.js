@@ -3348,7 +3348,7 @@ async function sendBrevoEmail(toEmail,toName,subject,text,opts={}){
 // {sent} or {sent:false,reason:'disabled'|'cooldown'|'daily'|'failed',
 // retryAfterSec}. Never throws and never claims a send that failed.
 async function issueEmailCode(user,kind){
-  const field=kind==='reset'?'passwordResetCode':kind==='delete'?'deleteCode':'emailVerifyCode';
+  const field=kind==='reset'?'passwordResetCode':kind==='delete'?'deleteCode':kind==='communityDelete'?'communityDeleteCode':'emailVerifyCode';
   if(!brevoConfigured())return {sent:false,reason:'disabled'};
   const t=now(),prev=user[field]||null;
   const today=dayStr(t);
@@ -3362,10 +3362,10 @@ async function issueEmailCode(user,kind){
   user[field]={hash:emailCodeHash(salt,code),salt,expiresAt:t+EMAIL_CODE_TTL_MS,
     attempts:0,lastSentAt:t,sendDay:today,sendCount:sendCount+1};
   const en=user.language==='en',es=user.language==='es',pt=user.language==='pt',ru=user.language==='ru';
-  const subject=kind==='delete'?'رمز تأكيد حذف حساب Ruckus':kind==='reset'
+  const subject=kind==='communityDelete'?'رمز تأكيد حذف مجتمع في Ruckus':kind==='delete'?'رمز تأكيد حذف حساب Ruckus':kind==='reset'
     ?(pt?'Código para redefinir sua senha do Ruckus':ru?'Код сброса пароля Ruckus':es?'Código para restablecer tu contraseña de Saudimino':en?'Saudimino password reset code':'رمز استعادة كلمة مرور Saudimino')
     :(pt?'Verifique seu e-mail do Ruckus':ru?'Подтвердите почту Ruckus':es?'Verifica tu correo de Saudimino':en?'Verify your Saudimino email':'وثّق إيميلك في Saudimino');
-  const text=kind==='delete'?`رمز تأكيد حذف حسابك في Ruckus هو: ${code}\nينتهي بعد 15 دقيقة. إذا ما طلبته، تجاهل هذي الرسالة.`:kind==='reset'
+  const text=kind==='communityDelete'?`رمز تأكيد حذف مجتمعك في Ruckus هو: ${code}\nينتهي بعد 15 دقيقة. إذا ما طلبته، تجاهل هذي الرسالة ولا تشارك الرمز مع أحد.`:kind==='delete'?`رمز تأكيد حذف حسابك في Ruckus هو: ${code}\nينتهي بعد 15 دقيقة. إذا ما طلبته، تجاهل هذي الرسالة.`:kind==='reset'
     ?(pt?`Seu código para redefinir a senha do Ruckus é: ${code}\nExpira em 15 minutos. Se não foi você, ignore este e-mail.`
         :ru?`Ваш код сброса пароля Ruckus: ${code}\nИстекает через 15 минут. Если вы его не запрашивали, игнорируйте это письмо.`
         :es?`Tu código para restablecer la contraseña de Saudimino es: ${code}\nCaduca en 15 minutos. Si no lo pediste, ignora este correo.`
@@ -3396,7 +3396,7 @@ async function issueEmailCode(user,kind){
 // Check a submitted code. Wrong guesses count toward the attempt cap,
 // after which the code is burned; expired codes are cleared.
 function checkEmailCode(user,kind,code){
-  const field=kind==='reset'?'passwordResetCode':kind==='delete'?'deleteCode':'emailVerifyCode';
+  const field=kind==='reset'?'passwordResetCode':kind==='delete'?'deleteCode':kind==='communityDelete'?'communityDeleteCode':'emailVerifyCode';
   const rec=user[field];
   if(!rec||!rec.hash)return {ok:false,reason:'none'};
   if(now()>rec.expiresAt){rec.hash='';rec.salt='';rec.expiresAt=0;return {ok:false,reason:'expired'};}
@@ -11707,9 +11707,20 @@ async function redisCmd(cmd){
       logAudit(c.id,me.id,c.archived?'archive':'unarchive','community',c.id,clean(body.reason,300));
       save();return send(res,200,{community:communityView(c,me.id)});
     }
+    if(sub==='delete-code'&&method==='POST'){
+      /* Deletion is the community agent's alone (not leaders, not
+         app-badge holders) and the code goes automatically to the
+         agent's own account email — no address is ever typed. */
+      if(roleOf(me.id,c.id)!=='agent')return send(res,403,{error:'حذف المجتمع لوكيل المجتمع فقط'});
+      const r=await issueEmailCode(me,'communityDelete');save();
+      if(r.sent)return send(res,200,{ok:true,sent:true});
+      return send(res,502,{error:'تعذر إرسال الرمز الآن — جرّب بعد دقيقة'});
+    }
     if(sub==='delete'&&method==='POST'){
-      if(!isAgent(me.id,c.id))return send(res,403,{error:'حذف المجتمع لوكيل المجتمع فقط'});
+      if(roleOf(me.id,c.id)!=='agent')return send(res,403,{error:'حذف المجتمع لوكيل المجتمع فقط'});
       if(clean(body.confirm,40)!==c.name)return send(res,400,{error:'اكتب اسم المجتمع حرفيًا للتأكيد'});
+      const codeCheck=checkEmailCode(me,'communityDelete',body.code);save();
+      if(!codeCheck.ok)return send(res,400,{error:'رمز التحقق غير صحيح أو منتهي'});
       const roomIds=state.rooms.filter(r=>r.communityId===c.id).map(r=>r.id);
       const postIds=state.posts.filter(p=>p.communityId===c.id).map(p=>p.id);
       logAudit(c.id,me.id,'community-delete','community',c.id,clean(body.reason,300));
