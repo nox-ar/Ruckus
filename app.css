@@ -6422,3 +6422,7 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:
 .studio-bottombar button.on svg.ui-icon,.studio-bottombar button.on svg.ui-icon *{stroke:#7c3aed!important;color:#7c3aed!important}
 .studio-row svg.ui-icon,.studio-row svg.ui-icon *,
 .studio-sec svg.ui-icon,.studio-sec svg.ui-icon *{stroke:#7c3aed!important;color:#7c3aed!important}
+
+nav.studio-bottombar button svg.ui-icon,nav.studio-bottombar button svg.ui-icon *{stroke:#6b7280!important;color:#6b7280!important;fill:none!important;opacity:1!important;visibility:visible!important}
+nav.studio-bottombar button.on svg.ui-icon,nav.studio-bottombar button.on svg.ui-icon *{stroke:#7c3aed!important;color:#7c3aed!important}
+nav.studio-bottombar button svg.ui-icon{width:22px;height:22px;display:block}
