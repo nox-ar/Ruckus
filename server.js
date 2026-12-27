@@ -8453,6 +8453,66 @@ async function redisCmd(cmd){
     const badgeRoutes=new Set(['developer','developer/support-ticket','developer/support-banner','developer/content-moderation-review','developer/listing-review','developer/delete-request','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/gift-coins','developer/gift-boosts','developer/add-rep','developer/mod-notice-test']);
     if(!isDeveloperAccount(me)&&!badgeRoutes.has(route))return send(res,403,{error:'هذه الأداة للمطور فقط'});
     if(route==='developer'&&method==='GET')return send(res,200,{developer:developerData(me)});
+    if(route==='developer/backup-restore-community'&&method==='POST'){
+      if(!isDeveloperAccount(me))return send(res,403,{error:'للمطور فقط'});
+      const cid=+body.communityId;
+      if(!cid)return send(res,400,{error:'اكتب رقم المجتمع'});
+      if(!B2_KEY_ID||!B2_APP_KEY||!B2_BUCKET)return send(res,503,{error:'النسخ الاحتياطي غير مهيأ'});
+      try{
+        const auth=await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account',{headers:{Authorization:'Basic '+Buffer.from(B2_KEY_ID+':'+B2_APP_KEY).toString('base64')}});
+        if(!auth.ok)throw new Error('B2 authorize '+auth.status);
+        const a=await auth.json();const sapi=(a.apiInfo&&a.apiInfo.storageApi)||a;
+        const apiUrl=sapi.apiUrl||a.apiUrl,dlUrl=sapi.downloadUrl||a.downloadUrl;
+        let bucketId=sapi.allowed&&sapi.allowed.bucketId;
+        if(!bucketId){
+          const lb=await fetch(apiUrl+'/b2api/v3/b2_list_buckets',{method:'POST',headers:{Authorization:a.authorizationToken,'Content-Type':'application/json'},body:JSON.stringify({accountId:a.accountId,bucketName:B2_BUCKET})});
+          const ld=await lb.json();bucketId=ld.buckets&&ld.buckets[0]&&ld.buckets[0].bucketId;
+        }
+        const lf=await fetch(apiUrl+'/b2api/v3/b2_list_file_names',{method:'POST',headers:{Authorization:a.authorizationToken,'Content-Type':'application/json'},body:JSON.stringify({bucketId,prefix:'backups/',maxFileCount:100})});
+        if(!lf.ok)throw new Error('B2 list '+lf.status);
+        const files=((await lf.json()).files||[]).sort((x,y)=>y.fileName.localeCompare(x.fileName));
+        if(!files.length)throw new Error('ما فيه نسخ احتياطية');
+        let restored=null,usedFile='';
+        for(const f of files.slice(0,7)){
+          const dl=await fetch(dlUrl+'/file/'+encodeURIComponent(B2_BUCKET)+'/'+f.fileName.split('/').map(encodeURIComponent).join('/'),{headers:{Authorization:a.authorizationToken}});
+          if(!dl.ok)continue;
+          const buf=Buffer.from(await dl.arrayBuffer());
+          if(buf.slice(0,4).toString()!=='RKB1')continue;
+          const key=crypto.scryptSync(B2_APP_KEY,'ruckus-backup-v1',32);
+          const dec=crypto.createDecipheriv('aes-256-gcm',key,buf.slice(4,16));
+          dec.setAuthTag(buf.slice(buf.length-16));
+          const payload=JSON.parse(zlib.gunzipSync(Buffer.concat([dec.update(buf.slice(16,buf.length-16)),dec.final()])).toString());
+          const old=payload.app_state||{};
+          const comm=(old.communities||[]).find(c=>c.id===cid);
+          if(!comm)continue;
+          const roomIds=(old.rooms||[]).filter(r=>r.communityId===cid).map(r=>r.id);
+          const postIds=(old.posts||[]).filter(p=>p.communityId===cid).map(p=>p.id);
+          const put=(arr,rows)=>{const ex=state[arr]||(state[arr]=[]);
+            const keyOf=r=>r.id!=null?'id:'+r.id:JSON.stringify(r);
+            const keys=new Set(ex.map(keyOf));let n=0;
+            (rows||[]).forEach(r=>{if(r&&!keys.has(keyOf(r))){ex.push(r);keys.add(keyOf(r));n++;}});return n;};
+          if(!state.communities.some(c=>c.id===cid))state.communities.push(comm);
+          const counts={
+            rooms:put('rooms',(old.rooms||[]).filter(r=>r.communityId===cid)),
+            messages:put('messages',(old.messages||[]).filter(m=>roomIds.includes(m.roomId))),
+            posts:put('posts',(old.posts||[]).filter(p=>p.communityId===cid)),
+            comments:put('comments',(old.comments||[]).filter(cm=>postIds.includes(cm.postId))),
+            likes:put('likes',(old.likes||[]).filter(l=>postIds.includes(l.postId))),
+            favMessages:put('favMessages',(old.favMessages||[]).filter(x=>roomIds.includes(x.roomId))),
+            roomPrefs:put('roomPrefs',(old.roomPrefs||[]).filter(x=>roomIds.includes(x.roomId)))};
+          // Memberships: backup copy wins (rep/level/roles literal), current
+          // members not in backup are kept.
+          const oldMems=(old.memberships||[]).filter(m=>m.communityId===cid);
+          state.memberships=state.memberships.filter(m=>!(m.communityId===cid&&oldMems.some(o=>o.userId===m.userId)));
+          state.memberships.push(...oldMems);
+          counts.memberships=oldMems.length;
+          restored=counts;usedFile=f.fileName;break;
+        }
+        if(!restored)return send(res,404,{error:'المجتمع غير موجود في آخر النسخ الاحتياطية'});
+        logAudit(cid,me.id,'backup-restore-community','community',cid,usedFile);
+        save();return send(res,200,{ok:true,file:usedFile,counts:restored,developer:developerData(me)});
+      }catch(e){return send(res,502,{error:'فشل الاسترجاع من النسخة الاحتياطية: '+e.message});}
+    }
     if(route==='developer/trash'&&method==='POST'){
       if(!isDeveloperAccount(me))return send(res,403,{error:'سلة المحذوفات للمطور فقط'});
       trashPurgeExpired();
