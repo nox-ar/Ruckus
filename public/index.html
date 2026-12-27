@@ -9610,7 +9610,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   ${c.themePrimaryBg?`<div class="comm-primary-bg" style="background-image:url(${c.themePrimaryBg})"></div><div class="comm-primary-content">`:''}
   <div class="comm-top ${!c.cover&&!c.themePrimaryBg&&c.saudi?'sadu':!c.cover&&!c.themePrimaryBg&&c.official?'official-cover official-cover-'+c.official:''}" style="${c.themePrimaryBg?`background-image:url(${c.themePrimaryBg});background-size:cover;background-position:center top`:commCoverBg(c)}">
    ${!c.cover&&!c.themePrimaryBg&&c.official?bannerScene(c,{header:true}):''}
-   <div class="comm-top-shade" ${c.themePrimaryBg?`style="background:linear-gradient(180deg,rgba(0,0,0,.15),transparent 45%,${esc(c.color||'#1b1035')} 100%)"`:''}>
+   <div class="comm-top-shade" ${c.themePrimaryBg?`style="background:linear-gradient(180deg,transparent 82%,${esc(c.color||'#1b1035')} 100%)"`:''}>
     <div class="comm-top-row">
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>
       <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث كل شي: المجتمع وأحدث نسخة من التطبيق','Refresh everything: the community and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
