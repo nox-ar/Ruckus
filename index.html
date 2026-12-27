@@ -5010,7 +5010,7 @@ async function renderGuestExplore(refresh=false){
    <div class="gc-top" style="padding-top:2px">
      <div class="uni-search"><span class="guest-explore-search">${icon('search',20)}<input id="guestExploreSearch" type="search" value="${esc(guestExploreQuery)}" placeholder="${t('searchPh')}" aria-label="${t('searchPh')}" oninput="guestExploreFilter(this.value)"></span>${languageSwitcherHtml()}</div>
    </div>
-   ${cats.length?`<div class="guest-cat-row"><button type="button" class="guest-cat${guestExploreCat?'':' on'}" data-cat="" onclick="guestExplorePickCat('')">${L('الكل','All','Todo')}</button>${cats.map(cat=>`<button type="button" class="guest-cat${guestExploreCat===cat?' on':''}" data-cat="${esc(cat)}" onclick="guestExplorePickCat(this.dataset.cat)">${esc(cat)}</button>`).join('')}</div>`:''}
+   ${cats.length?`<div class="guest-cat-row"><button type="button" class="guest-cat${guestExploreCat?'':' on'}" data-cat="" onclick="guestExplorePickCat('')">${L('الكل','All','Todo')}</button>${cats.map(cat=>`<button type="button" class="guest-cat${guestExploreCat===cat?' on':''}" data-cat="${esc(cat)}" onclick="guestExplorePickCat(this.dataset.cat)">${esc(lang==='ar'?({'Interest Community':'مجتمع اهتمامات','Official':'رسمي','Gaming':'ألعاب','Anime':'أنمي','General':'عام'}[cat]||cat):cat)}</button>`).join('')}</div>`:''}
    ${tabBody!==null?tabBody:`${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities','Comunidades más activas'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet','Aún no hay comunidades'))}
    ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id},null,false,'zoom')">
      ${bannerScene(c,{explore:true})}</div>
@@ -5018,7 +5018,7 @@ async function renderGuestExplore(refresh=false){
      ${bannerComms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities','Comunidades destacadas')}</h2>
-   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(x=>x.id===f)).filter(Boolean).map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet','Aún no hay comunidades destacadas')}</p>`}</div>
+   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(x=>x.id===f)).filter(x=>x&&!mostActive.some(m=>m.id===x.id)).map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet','Aún no hay comunidades destacadas')}</p>`}</div>
    <h2 class="sec">${icon('compass',18)} ${L('كل المجتمعات','All communities','Todas las comunidades')}</h2>
    <div class="comm-grid" id="guestExploreGrid"></div>
    ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}`}
@@ -6450,7 +6450,7 @@ async function renderDiscover(){
   const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
   const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
   const myCategories=new Set(mine.map(c=>c.category).filter(Boolean));
-  const suggested=comms.filter(c=>!c.joined&&!c.banned)
+  const suggested=comms.filter(c=>!c.joined&&!c.banned&&!mostActive.some(m=>m.id===c.id))
     .sort((a,b)=>((myCategories.has(b.category)?25:0)+activityScore(b))-((myCategories.has(a.category)?25:0)+activityScore(a)))
     .slice(0,12);
   const exploreRow=(title,iconName,list,emptyText,target)=>`
@@ -6476,7 +6476,7 @@ async function renderDiscover(){
    ${fakeAdCardHtml('explore')}
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'),'suggested')}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities')}</h2>
-   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(c=>c.id===f)).filter(Boolean).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
+   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(c=>c.id===f)).filter(c=>c&&!mostActive.some(m=>m.id===c.id)&&!suggested.some(m=>m.id===c.id)).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
    ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}
   </div>`;
   bindPosts(()=>renderDiscover());
