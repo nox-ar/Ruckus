@@ -4087,7 +4087,7 @@ function showProfileSetup(){
       catch(_){const er=ov.querySelector('#psErr');if(er)er.textContent=L('تعذر قراءة الصورة — جرّب صورة ثانية','Could not read that image — try another');}};
     ov.querySelector('#psCoverFile').onchange=async e=>{
       const f=e.target.files&&e.target.files[0];if(!f)return;sync();
-      try{draft.cover=await fileToDataUrl(f,900);render();}
+      try{draft.cover=await fileToDataUrl(f,1600);render();}
       catch(_){const er=ov.querySelector('#psErr');if(er)er.textContent=L('تعذر قراءة الصورة — جرّب صورة ثانية','Could not read that image — try another');}};
     ov.querySelector('#psSave').onclick=async()=>{
       if(draft.saving)return;sync();
@@ -6797,7 +6797,7 @@ function ccIconMenu(){
    <input type="file" accept="image/*" capture="environment" class="hidden" id="ccCam" onchange="ccPick(this)">
    <input type="file" accept="image/*" class="hidden" id="ccGal" onchange="ccPick(this)">`;
 }
-async function ccPick(inp){if(inp.files[0]){CC.logo=await fileToDataUrl(inp.files[0],900);ccRender();}}
+async function ccPick(inp){if(inp.files[0]){CC.logo=await fileToDataUrl(inp.files[0],1600);ccRender();}}
 function ccGif(){
   const url=prompt(L('الصق رابط GIF مباشر (https)','Paste a direct GIF link (https)'));
   if(url&&/^https:\/\//.test(url.trim())){CC.logo=url.trim();ccRender();}
@@ -7169,7 +7169,7 @@ function pickWikiBg(btn,v){
 }
 async function wikiBgFile(input){
   const f=input.files&&input.files[0];if(!f)return;
-  wikiBgChoice=await fileToDataUrl(f,900);
+  wikiBgChoice=await fileToDataUrl(f,1600);
   document.querySelectorAll('#wikiBgRow [data-bg]').forEach(b=>{b.style.borderColor='#ffffff33';b.textContent='';});
   const n=$('#wikiBgName');if(n)n.textContent=L('صورة مختارة','Image chosen');
 }
@@ -8072,7 +8072,7 @@ function openCreatePost(cid,preset='blog',draft=null){
     type=ch.dataset.t;document.querySelectorAll('#ptypes .chip').forEach(x=>x.classList.toggle('on',x===ch));
     $('#opts').classList.toggle('hidden',!(type==='poll'||type==='quiz'));
     $('#plink').classList.toggle('hidden',type!=='link');queueSave();});
-  $('#pimg').onchange=async e=>{const f=e.target.files[0];if(f){image=await fileToDataUrl(f,900);$('#pimgName').textContent='تم اختيار صورة ';queueSave();}};
+  $('#pimg').onchange=async e=>{const f=e.target.files[0];if(f){image=await fileToDataUrl(f,1600);$('#pimgName').textContent='تم اختيار صورة ';queueSave();}};
   const sdBtn=$('#saveDraft');if(sdBtn)sdBtn.onclick=()=>saveDraft(true);
   $('#go').onclick=async()=>{try{
     clearTimeout(saveTimer);
@@ -8105,11 +8105,11 @@ function fileToDataUrl(file,max=512,keepAlpha=false){
         cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
         const cx=cv.getContext('2d');if(!keepAlpha){cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);}cx.drawImage(img,0,0,cv.width,cv.height);
         if(keepAlpha){out=cv.toDataURL('image/png');if(out.length<=360000)break;scale*=.8;continue;}
-        for(const q of [.82,.74,.66,.58,.5]){
+        for(const q of [.92,.88,.82,.74,.66,.58]){
           out=keepAlpha?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',q);
-          if(out.length<=220000)break;
+          if(out.length<=900000)break;
         }
-        if(out.length<=220000)break;
+        if(out.length<=900000)break;
         scale*=.8;
       }
       URL.revokeObjectURL(url);resolve(out);};
@@ -8131,7 +8131,7 @@ function avatarFileToDataUrl(file){
       const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,FRAME_CANVAS_PX,FRAME_CANVAS_PX);
       cx.drawImage(img,sx,sy,side,side,0,0,FRAME_CANVAS_PX,FRAME_CANVAS_PX);
       let out='';
-      for(const q of [.85,.78,.7,.62,.54,.46]){out=cv.toDataURL('image/jpeg',q);if(out.length<=360000)break;}
+      for(const q of [.92,.88,.82,.74,.66]){out=cv.toDataURL('image/jpeg',q);if(out.length<=700000)break;}
       URL.revokeObjectURL(url);resolve(out);};
     img.onerror=reject;img.src=url;
   });
@@ -8281,7 +8281,7 @@ function pickMedia(cb){
     if(f.type.startsWith('video/')){
       if(f.size>1000000){toast(L('الفيديو كبير — الحد ~1MB، اختر مقطعًا أقصر','Video too large — about 1MB max'));return;}
       const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f);
-    }else{try{cb(await fileToDataUrl(f,900));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}}
+    }else{try{cb(await fileToDataUrl(f,1600));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}}
   });
 }
 const mediaHtml=(m,cls='cover-media')=>!m?'':String(m).startsWith('data:video/')
@@ -9034,7 +9034,7 @@ async function submitAppeal(cid){
 async function sharedUpload(cid,input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
   try{
-    const image=await fileToDataUrl(f,900);
+    const image=await fileToDataUrl(f,1600);
     const d=await post(`/api/communities/${cid}/shared-upload`,{image,title:f.name.replace(/\.[^.]+$/,'').slice(0,80)});
     if(curComm&&curComm.id===cid)Object.assign(curComm,d.community);
     toast(L('انرفعت للمجلد المشترك ✓','Uploaded to the shared folder ✓','Subido ✓'));
@@ -12887,7 +12887,7 @@ function composerCamera(target,id,cid){
   const inp=document.createElement('input');
   inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
   inp.onchange=async()=>{if(!inp.files[0])return;
-    try{const shot=await fileToDataUrl(inp.files[0],900);openImageEditor([shot],async edited=>{await sendChatImage(edited[0],{target,id,cid:cid||null});});}
+    try{const shot=await fileToDataUrl(inp.files[0],1600);openImageEditor([shot],async edited=>{await sendChatImage(edited[0],{target,id,cid:cid||null});});}
     catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}};
   inp.click();
 }
@@ -14344,7 +14344,7 @@ function openEditRoom(roomId,cid){
   };
   $('#erName').oninput=preview;$('#erDesc').oninput=preview;
   const onFile=async e=>{const f=e.target.files[0];if(!f)return;
-  bannerData=await fileToDataUrl(f,1200);preview();toast('تم اختيار البانر، اضغط حفظ');};
+  bannerData=await fileToDataUrl(f,1600);preview();toast('تم اختيار البانر، اضغط حفظ');};
   $('#erBanner').onchange=onFile;$('#erBannerCam').onchange=onFile;
  $('#erBannerDel').onclick=()=>{bannerData='';preview();toast('سيُحذف البانر عند الحفظ');};
   $('#erSave').onclick=async()=>{
@@ -18855,7 +18855,7 @@ function upeOpen(scope,section){
 }
 async function upeSetBg(scope,input){
   const f=input.files&&input.files[0];if(!f)return;
-  try{const v=await fileToDataUrl(f,900);const d=upeState(scope).draft;if(scope==='global')d.cover=v;else d.bg=v;closeSheet();upeRender(scope);}
+  try{const v=await fileToDataUrl(f,1600);const d=upeState(scope).draft;if(scope==='global')d.cover=v;else d.bg=v;closeSheet();upeRender(scope);}
   catch(e){toast(L('تعذر قراءة الصورة','Could not read the image','No se pudo leer la imagen'));}
 }
 function upeSetBgColor(scope){const v=$('#upe-bgcolor').value;const d=upeState(scope).draft;if(scope==='global')d.cover=v;else d.bg=v;closeSheet();upeRender(scope);}
@@ -18981,7 +18981,7 @@ async function gpeSetAvatar(input){
 }
 async function gpeSetCover(input){
   const f=input.files&&input.files[0];if(!f||!gpe)return;gpeSync();
-  try{gpe.draft.cover=await fileToDataUrl(f,900);renderGlobalProfileEditor();}
+  try{gpe.draft.cover=await fileToDataUrl(f,1600);renderGlobalProfileEditor();}
   catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
 }
 async function gpeSave(){
