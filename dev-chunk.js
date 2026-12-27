@@ -109,8 +109,8 @@ async function devTrashAct(id,action){
 async function devBackupRestore(){
   const el=document.getElementById('devBackupCid');
   const cid=el?el.value.trim():'';
-  if(!cid){toast(L('اكتب رقم المجتمع أولًا','Enter the community ID first'));return;}
-  if(!confirm(L('استرجاع المجتمع رقم '+cid+' من النسخة الاحتياطية؟ الأعضاء واللفل بيرجعون مثل النسخة.','Restore community '+cid+' from backup? Members and levels return as in the backup.')))return;
+  if(!cid){toast(L('اكتب آيدي المجتمع أولًا','Enter the community ID first'));return;}
+  if(!confirm(L('استرجاع المجتمع '+cid+' من النسخة الاحتياطية؟ الأعضاء واللفل بيرجعون مثل النسخة.','Restore community '+cid+' from backup? Members and levels return as in the backup.')))return;
   try{
     const d=await post('/api/developer/backup-restore-community',{communityId:cid});
     devData=d.developer;renderDeveloperSettings();devOpenSection('trash');
@@ -982,9 +982,9 @@ function renderDeveloperSettings(){
      ${devTrashHtml(d)}
      <div style="margin-top:16px;border-top:1px solid #fecaca;padding-top:14px">
        <b>${L('استرجاع مجتمع من النسخة الاحتياطية','Restore a community from backup')}</b>
-       <p>${L('يرجع الأعضاء واللفل والرتب والغرف والرسائل والمنشورات من آخر نسخة احتياطية يومية فيها المجتمع. اكتب رقم المجتمع.','Restores members, levels, roles, rooms, messages, and posts from the latest daily backup containing the community. Enter the community ID.')}</p>
+       <p>${L('يرجع الأعضاء واللفل والرتب والغرف والرسائل والمنشورات من آخر نسخة احتياطية يومية فيها المجتمع. اكتب آيدي المجتمع أو رابطه.','Restores members, levels, roles, rooms, messages, and posts from the latest daily backup containing the community. Enter the community ID.')}</p>
        <div class="dev-row" style="gap:8px">
-         <input id="devBackupCid" inputmode="numeric" placeholder="${L('رقم المجتمع أو رابطه','Community ID or link')}" style="flex:1;padding:12px">
+         <input id="devBackupCid" inputmode="numeric" placeholder="${L('آيدي المجتمع أو رابطه','Community ID or link')}" style="flex:1;padding:12px">
          <button class="dev-btn red" onclick="devBackupRestore()">${L('استرجاع من النسخة','Restore from backup')}</button>
        </div>
      </div>
