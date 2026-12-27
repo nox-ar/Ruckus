@@ -6383,3 +6383,6 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{filter:none!i
 button:has(>svg.ui-icon[data-icon-name="back"]),button:has(>svg.ui-icon[data-icon-name="x"]){background:none!important;border:0!important;box-shadow:none!important;color:#fff!important}
 
 svg.ui-icon[data-icon-name="back"] *,svg.ui-icon[data-icon-name="x"] *{stroke:#fff!important;fill:none!important;color:#fff!important}
+
+svg.ui-icon,svg.ui-icon *{stroke:#fff!important;color:#fff!important;filter:none!important}
+svg.ui-icon{stroke-width:3.2}
