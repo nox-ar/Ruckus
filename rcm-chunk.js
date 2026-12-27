@@ -1394,7 +1394,7 @@ async function studioMenuDelete(cid,field,tab){
     openLeaderStudio(cid,tab);
   }catch(e){toast(e.message);}
 }
-const THEME_SLOTS={primary:[900,1600],secondary:[900,1600],headerLogo:[1000,200],
+const THEME_SLOTS={primary:[900,1600],secondary:[564,1760],headerLogo:[1000,200],
   headerBanner:[1600,900],sideBanner:[900,1600],cardBanner:[1000,1500],
   infoBanner:[900,1600],leaderboardBg:[900,1600]};
 function studioThemeDraft(c){
@@ -1790,7 +1790,7 @@ async function openLeaderStudio(cid,tabName,nav){
     ${S(L('بانر المعلومات','Info banner'),L('خلفية صفحة معلومات المجتمع','Background of the community info page'),'900×1600','9:16','#a855f7',20,36)}
     <div class="dsizes-head">${L('الثيم','Theme')}</div>
     ${S(L('الخلفية الأساسية','Primary background'),L('الظاهر منها العلوي خلف اللوقو وتسجيل الدخول','Only the top shows, behind the logo and check-in'),'900×1600','9:16','#8b5cf6',20,36)}
-    ${S(L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'900×1600','9:16','#2ea6ff',20,36)}
+    ${S(L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'564×1760','1:3.1','#2ea6ff',20,36)}
     ${S(L('اللوقو','Logo'),L('لوقو مستطيل شفاف أعلى القائمة الجانبية','Transparent rectangular logo atop the side panel'),'1000×200','5:1','#f5c542',42,9)}
     ${S(L('خلفية الليدربورد','Leaderboard background'),L('خلفية صفحة المتصدرين','Background of the leaderboard page'),'900×1600','9:16','#22c55e',20,36)}
     <div class="dsizes-head">${L('عناصر','Elements')}</div>
@@ -1829,7 +1829,7 @@ async function openLeaderStudio(cid,tabName,nav){
         <b dir="ltr" style="font-size:calc(12px*var(--fs,1))">${esc(t.color)}</b>
       </div>
       ${imgRow('primary','image','#2ea6ff',L('الخلفية الأساسية','Primary background'),L('الظاهر منها العلوي خلف اللوقو وتسجيل الدخول','Only the top shows, behind the logo and check-in'),'900×1600')}
-      ${imgRow('secondary','image','#a855f7',L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'900×1600')}
+      ${imgRow('secondary','image','#a855f7',L('الخلفية الثانوية','Secondary background'),L('خلفية القائمة الجانبية','Background of the side panel'),'564×1760')}
       ${imgRow('headerLogo','star','#f5c542',L('اللوقو','Logo'),L('لوقو مستطيل شفاف أعلى القائمة الجانبية','Transparent rectangular logo atop the side panel'),'1000×200')}
       ${imgRow('leaderboardBg','crown','#22c55e',L('خلفية الليدربورد','Leaderboard background'),L('خلفية صفحة المتصدرين','Background of the leaderboard page'),'900×1600')}
     </div>
