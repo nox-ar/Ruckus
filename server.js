@@ -11714,22 +11714,33 @@ async function redisCmd(cmd){
       if(clean(body.confirm,40)!==c.name)return send(res,400,{error:'اكتب اسم المجتمع حرفيًا للتأكيد'});
       const codeCheck=checkEmailCode(me,'communityDelete',body.code);save();
       if(!codeCheck.ok)return send(res,400,{error:'رمز التحقق غير صحيح أو منتهي'});
-      const roomIds=state.rooms.filter(r=>r.communityId===c.id).map(r=>r.id);
-      const postIds=state.posts.filter(p=>p.communityId===c.id).map(p=>p.id);
-      logAudit(c.id,me.id,'community-delete','community',c.id,clean(body.reason,300));
-      state.messages=state.messages.filter(m=>!roomIds.includes(m.roomId));
-      state.rooms=state.rooms.filter(r=>r.communityId!==c.id);
-      state.favMessages=state.favMessages.filter(f=>!roomIds.includes(f.roomId));
-      state.roomPrefs=state.roomPrefs.filter(x=>!roomIds.includes(x.roomId));
-      state.comments=state.comments.filter(cm=>!postIds.includes(cm.postId));
-      state.likes=state.likes.filter(l=>!postIds.includes(l.postId));
-      state.posts=state.posts.filter(p=>p.communityId!==c.id);
-      state.memberships=state.memberships.filter(m=>m.communityId!==c.id);
-      state.live=state.live.filter(l=>l.communityId!==c.id);
-      state.joinRequests=state.joinRequests.filter(r=>r.communityId!==c.id);
-      state.wikiCatalogRequests=(state.wikiCatalogRequests||[]).filter(r=>r.communityId!==c.id);
-      state.communities=state.communities.filter(x=>x.id!==c.id);
-      save();return send(res,200,{ok:true,deleted:true});
+      /* Owner 2026-12-27: confirming the code does NOT delete. It files
+         a deletion request to the app inbox; the team decides. */
+      logAudit(c.id,me.id,'community-delete-request','community',c.id,clean(body.reason,300));
+      save();
+      if(brevoConfigured()){
+        try{
+          await sendBrevoEmail(SUPPORT_INBOX_EMAIL,brandName(),
+            'طلب حذف مجتمع: '+c.name,
+            'وصل طلب حذف مجتمع من وكيله بعد تأكيد رمز التحقق على إيميله.
+
+'
+            +'المجتمع: '+c.name+' (رقم '+c.id+')
+'
+            +'رابط المجتمع: https://ruckusar.site/c/'+(c.slug||c.id)+'
+'
+            +'الوكيل: '+me.name+' @'+(me.username||'')+' (حساب '+me.id+')
+'
+            +'إيميل الوكيل: '+(me.email||'')+'
+'
+            +'الأعضاء: '+state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length+'
+
+'
+            +'المجتمع ما انحذف. القرار لكم: احذفوه يدويًا إن وافقتم، أو ردوا على الوكيل.',
+            {replyToEmail:me.email||SUPPORT_INBOX_EMAIL,replyToName:me.name});
+        }catch(e){console.error('delete-request email failed:',e.message);}
+      }
+      return send(res,200,{ok:true,requested:true});
     }
     if(sub==='wiki-order'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
