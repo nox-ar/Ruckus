@@ -1230,7 +1230,7 @@ connect:['<circle cx="16" cy="15" r="4"/>',1],checkers:['<circle cx="16" cy="16"
 function modernGlyph(name){
   let glyph=ICON_PATHS[name]||ICON_PATHS.sparkles;
   if(!ICON_KEEP[name])glyph=glyph.replace(/fill="currentColor"/g,'style="fill:var(--mi-accent2)"');
-  const acc=ICON_ACCENT[name];
+  const acc=(name==='back'||name==='x')?null:ICON_ACCENT[name];
   if(acc){const p=acc[0].startsWith('<')?acc[0]:`<path d="${acc[0]}"/>`;
     glyph+=`<g style="color:var(--mi-accent${acc[1]?'2':''})">${p}</g>`;}
   return glyph;
@@ -1261,7 +1261,7 @@ function plainIcon(name,size=30){
   const key=name==='chat-round'?'chat':name;
   let glyph=paths[name]||paths.menu;
   glyph=glyph.replace(/fill="currentColor"/g,'style="fill:var(--mi-accent2)"');
-  const acc=ICON_ACCENT[key];
+  const acc=(key==='back'||key==='x')?null:ICON_ACCENT[key];
   if(acc&&name!=='chat'){const p=acc[0].startsWith('<')?acc[0]:`<path d="${acc[0]}"/>`;
     glyph+=`<g style="color:var(--mi-accent${acc[1]?'2':''})">${p}</g>`;}
   if(name==='chat')glyph+='<g style="color:var(--mi-accent2)"><path d="M8 12h5.5"/></g>';
