@@ -8479,8 +8479,9 @@ async function redisCmd(cmd){
         const files=((await lf.json()).files||[]).sort((x,y)=>y.fileName.localeCompare(x.fileName));
         if(!files.length)throw new Error('ما فيه نسخ احتياطية');
         let restored=null,usedFile='',bestOld=null,bestFile='',bestCount=-1;
-        for(const f of files.slice(0,14)){
-          const dl=await fetch(dlUrl+'/file/'+encodeURIComponent(B2_BUCKET)+'/'+f.fileName.split('/').map(encodeURIComponent).join('/'),{headers:{Authorization:a.authorizationToken}});
+        const ordered=files.length>1?[files[1],files[2],files[0],files[3]].filter(Boolean):files;
+        for(const f of ordered){
+          const dl=await fetch(dlUrl+'/file/'+encodeURIComponent(B2_BUCKET)+'/'+f.fileName.split('/').map(encodeURIComponent).join('/'),{headers:{Authorization:a.authorizationToken},signal:AbortSignal.timeout(90000)});
           if(!dl.ok)continue;
           const buf=Buffer.from(await dl.arrayBuffer());
           if(buf.slice(0,4).toString()!=='RKB1')continue;
@@ -8494,6 +8495,8 @@ async function redisCmd(cmd){
           const memCount=(old.memberships||[]).filter(m=>m.communityId===cid).length;
           if(memCount<=bestCount)continue;
           bestCount=memCount;bestOld=old;bestFile=f.fileName;
+          const curCount=(state.memberships||[]).filter(m=>m.communityId===cid).length;
+          if(memCount>curCount)break;
         }
         if(bestOld){
           const old=bestOld;const comm=(old.communities||[]).find(c=>c.id===cid);
