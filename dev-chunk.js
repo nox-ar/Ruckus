@@ -39,15 +39,30 @@ function devDeleteRequestsHtml(d){
   if(!reqs.length)return `<p style="text-align:center;padding:14px">${L('لا طلبات حذف حاليًا','No deletion requests right now')}</p>`;
   return reqs.map(r=>`<div class="dev-acct" style="align-items:flex-start"><div class="dev-acct-main">
     <div class="dev-acct-name"><span data-no-i18n>${esc(r.communityName)}</span>
-      <span class="dev-acct-method ${r.status==='pending'?'linked':''}">${r.status==='pending'?L('بانتظار القرار','Pending decision'):r.status==='deleted'?L('انحذف','Deleted'):L('انرفض','Rejected')}</span></div>
+      <span class="dev-acct-method ${r.status==='pending'?'linked':''}">${r.status==='pending'?L('بانتظار الرد','Awaiting reply'):r.status==='replied'?L('بانتظار القرار','Pending decision'):r.status==='deleted'?L('انحذف','Deleted'):L('انرفض','Rejected')}</span></div>
     <div class="dev-acct-sub"><span dir="ltr" data-no-i18n>/c/${esc(r.slug||r.communityId)}</span> • ${r.members} ${L('عضو','members')} • ${L('الوكيل: ','Agent: ')}<span data-no-i18n>${esc(r.agentName)} @${esc(r.agentUsername)}</span></div>
     <div class="dev-acct-sub" data-no-i18n>${esc(r.agentEmail)}</div>
     <div class="dev-acct-sub">${L('أُرسل: ','Submitted: ')}${devAccountDate(r.createdAt)}</div>
-    ${r.status==='pending'?`<div class="dev-row" style="margin-top:9px">
-      <button class="dev-btn red" onclick="devDeleteRequestDecide(${r.id},'delete')">${L('حذف المجتمع نهائيًا','Delete community permanently')}</button>
-      <button class="dev-btn green" onclick="devDeleteRequestDecide(${r.id},'reject')">${L('رفض الطلب','Reject request')}</button>
+    ${r.reply?`<div class="dev-acct-sub" style="white-space:pre-wrap">${L('ردنا: ','Our reply: ')}${esc(r.reply)}</div>`:''}
+    ${r.status==='pending'?`<textarea id="devDelReply${r.id}" rows="3" placeholder="${L('اكتب الرد على الوكيل… يوصل إشعار وإيميل','Write the reply to the agent… sent as notification and email')}" style="width:100%;margin-top:9px"></textarea>
+    <div class="dev-row" style="margin-top:9px">
+      <button class="dev-btn blue" onclick="devDeleteRequestReply(${r.id})">${L('إرسال الرد','Send reply')}</button>
+    </div>`:''}
+    ${r.status==='replied'?`<div class="dev-row" style="margin-top:9px">
+      <button class="dev-btn red" onclick="devDeleteRequestDecide(${r.id},'delete')">${L('حذف المجتمع','Delete community')}</button>
+      <button class="dev-btn green" onclick="devDeleteRequestDecide(${r.id},'reject')">${L('إبقاء المجتمع','Keep community')}</button>
     </div>`:''}
   </div></div>`).join('');
+}
+async function devDeleteRequestReply(id){
+  const el=document.getElementById('devDelReply'+id);
+  const text=el?el.value.trim():'';
+  if(!text){toast(L('اكتب الرد أولًا','Write the reply first'));return;}
+  try{
+    const d=await post('/api/developer/delete-request',{id,action:'reply',text});
+    devData=d.developer;renderDeveloperSettings();devOpenSection('deleterequests');
+    toast(L('انرسل الرد للوكيل إشعار وإيميل','Reply sent to the agent as notification and email'));
+  }catch(e){toast(e.message);}
 }
 async function devDeleteRequestDecide(id,action){
   if(action==='delete'&&!confirm(L('حذف المجتمع نهائيًا بكل منشوراته وغرفه وعضوياته؟ ما فيه تراجع.','Delete the community permanently with all its posts, rooms, and memberships? No undo.')))return;
@@ -519,7 +534,7 @@ function renderDeveloperSettings(){
       updatescreens:['sparkles',L('تجربة شاشات التحديث','Try update screens','Probar pantallas de actualización'),'شاشات التحديث تست update screens امتلاء تجميع نيون بطاقات'],
       installprompt:['sparkles',L('تجربة نافذة التثبيت','Try install prompt','Probar instalación'),'نافذة التثبيت تست install prompt ايفون اندرويد شاشة رئيسية'],
       security:['shield',L('الأمان والتحقق','Security & verification','Seguridad y verificación'),'حماية الحسابات الوهمية توثيق الإيميل للتسجيل تحقق كلاودفلير Cloudflare Turnstile signup risk email verification']};
-     const count=id=>id==='deleterequests'?(d.deleteRequests||[]).filter(r=>r.status==='pending').length:id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
+     const count=id=>id==='deleterequests'?(d.deleteRequests||[]).filter(r=>['pending','replied'].includes(r.status)).length:id==='support'?(d.supportTickets||[]).filter(t=>t.type!=='banner'&&t.status!=='closed').length
        :id==='boostcomm'?(d.supportTickets||[]).filter(t=>t.type==='banner'&&!['accepted','approved','stopped','expired','rejected'].includes(t.bannerDecision)).length
        :id==='contentmod'?((d.contentModeration&&d.contentModeration.pending)||0)
        :id==='listing'?(d.listingRequests||[]).filter(r=>r.listing==='pending').length
