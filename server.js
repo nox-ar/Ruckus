@@ -4048,6 +4048,7 @@ function developerData(me){
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0,
       lastDevice:u.lastDevice||null,signupDevice:u.signupDevice||null}));
   const out={contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),linkVisits:linkVisitsView(),wheel:wheelSettingsView(),
+    deleteRequests:(state.deleteRequests||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
     displayedBanners:state.communities.filter(c=>!c.archived&&c.bannerPromoUntil>now()).map(c=>({communityId:c.id,communitySlug:c.slug||('community-'+c.id),communityName:c.name,ticketId:+c.bannerPromoTicketId||0,until:+c.bannerPromoUntil||0,banner:(typeof c.banner==='string'&&c.banner.length<5000)?c.banner:''})),
     betaFeedback:(state.betaFeedback||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,500)
@@ -8398,9 +8399,45 @@ async function redisCmd(cmd){
     // App-badge holders (purple/blue or pink) get the panel without the
     // developer-only groups (control + site programming): only the
     // email / store / trials routes below are open to them.
-    const badgeRoutes=new Set(['developer','developer/support-ticket','developer/support-banner','developer/content-moderation-review','developer/listing-review','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/gift-coins','developer/gift-boosts','developer/add-rep','developer/mod-notice-test']);
+    const badgeRoutes=new Set(['developer','developer/support-ticket','developer/support-banner','developer/content-moderation-review','developer/listing-review','developer/delete-request','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/gift-coins','developer/gift-boosts','developer/add-rep','developer/mod-notice-test']);
     if(!isDeveloperAccount(me)&&!badgeRoutes.has(route))return send(res,403,{error:'هذه الأداة للمطور فقط'});
     if(route==='developer'&&method==='GET')return send(res,200,{developer:developerData(me)});
+    if(route==='developer/delete-request'&&method==='POST'){
+      const req=(state.deleteRequests||[]).find(r=>r.id===+body.id);
+      if(!req)return send(res,404,{error:'طلب الحذف غير موجود'});
+      if(req.status!=='pending')return send(res,400,{error:'الطلب انبت فيه من قبل'});
+      const action=String(body.action||'');
+      if(action==='reject'){
+        req.status='rejected';req.decidedAt=now();req.decidedBy=me.id;
+        notify(req.agentId,'role','طلب حذف مجتمعك «'+req.communityName+'» انرفض، والمجتمع باقي كما هو','',req.communityId);
+        logAudit(req.communityId,me.id,'community-delete-rejected','community',req.communityId,'');
+        save();return send(res,200,{ok:true,developer:developerData(me)});
+      }
+      if(action==='delete'){
+        if(!isDeveloperAccount(me))return send(res,403,{error:'تنفيذ الحذف للمطور فقط'});
+        const c=state.communities.find(x=>x.id===req.communityId);
+        if(c){
+          const roomIds=state.rooms.filter(r=>r.communityId===c.id).map(r=>r.id);
+          const postIds=state.posts.filter(p=>p.communityId===c.id).map(p=>p.id);
+          state.messages=state.messages.filter(m=>!roomIds.includes(m.roomId));
+          state.rooms=state.rooms.filter(r=>r.communityId!==c.id);
+          state.favMessages=state.favMessages.filter(f=>!roomIds.includes(f.roomId));
+          state.roomPrefs=state.roomPrefs.filter(x=>!roomIds.includes(x.roomId));
+          state.comments=state.comments.filter(cm=>!postIds.includes(cm.postId));
+          state.likes=state.likes.filter(l=>!postIds.includes(l.postId));
+          state.posts=state.posts.filter(p=>p.communityId!==c.id);
+          state.memberships=state.memberships.filter(m=>m.communityId!==c.id);
+          state.live=state.live.filter(l=>l.communityId!==c.id);
+          state.joinRequests=state.joinRequests.filter(r=>r.communityId!==c.id);
+          state.wikiCatalogRequests=(state.wikiCatalogRequests||[]).filter(r=>r.communityId!==c.id);
+          state.communities=state.communities.filter(x=>x.id!==c.id);
+        }
+        req.status='deleted';req.decidedAt=now();req.decidedBy=me.id;
+        logAudit(req.communityId,me.id,'community-delete-approved','community',req.communityId,'');
+        save();return send(res,200,{ok:true,developer:developerData(me)});
+      }
+      return send(res,400,{error:'إجراء غير معروف'});
+    }
     if(route==='developer/reset-checkin'&&method==='POST'){
       const target=userById(+body.userId),cid=+body.communityId;
       const membership=target?memberOf(target.id,cid):null;
@@ -11717,6 +11754,8 @@ async function redisCmd(cmd){
       /* Owner 2026-12-27: confirming the code does NOT delete. It files
          a deletion request to the app inbox; the team decides. */
       logAudit(c.id,me.id,'community-delete-request','community',c.id,clean(body.reason,300));
+      state.deleteRequests=Array.isArray(state.deleteRequests)?state.deleteRequests:[];
+      state.deleteRequests.push({id:nextId(state.deleteRequests),communityId:c.id,communityName:c.name,slug:c.slug||'',agentId:me.id,agentName:me.name,agentUsername:me.username||'',agentEmail:me.email||'',members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length,status:'pending',createdAt:now()});
       save();
       if(brevoConfigured()){
         try{
