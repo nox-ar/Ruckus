@@ -4907,7 +4907,7 @@ function internalLinkPreview(target, me) {
       communityId:cid, postId:p.id, otherCommunity:!activeMember(meId, cid),
       title:String(p.title || p.body || '').slice(0, 120),
       image:cover || (author && author.avatar) || '',
-      authorName:author ? nicknameOf(author.id, cid) : '',
+      authorName:author ? nicknameOf(author.id, cid) : '', authorAvatar:(author&&author.avatar)||'',
       communityName:(comm && comm.name) || '',
       likes:state.likes.filter(l => l.postId === p.id).length,
       comments:state.comments.filter(cm => cm.postId === p.id).length,
