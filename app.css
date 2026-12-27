@@ -6381,3 +6381,5 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{color:#fff!im
 
 svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{filter:none!important;background:none!important}
 button:has(>svg.ui-icon[data-icon-name="back"]),button:has(>svg.ui-icon[data-icon-name="x"]){background:none!important;border:0!important;box-shadow:none!important;color:#fff!important}
+
+svg.ui-icon[data-icon-name="back"] *,svg.ui-icon[data-icon-name="x"] *{stroke:#fff!important;fill:none!important;color:#fff!important}
