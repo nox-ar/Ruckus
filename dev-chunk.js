@@ -44,7 +44,10 @@ function devDeleteRequestsHtml(d){
     <div class="dev-acct-sub" data-no-i18n>${esc(r.agentEmail)}</div>
     <div class="dev-acct-sub">${L('أُرسل: ','Submitted: ')}${devAccountDate(r.createdAt)}</div>
     ${r.reply?`<div class="dev-acct-sub" style="white-space:pre-wrap">${L('ردنا: ','Our reply: ')}${esc(r.reply)}</div>`:''}
-    ${r.status==='pending'?`<textarea id="devDelReply${r.id}" rows="3" placeholder="${L('اكتب الرد على الوكيل… يوصل إشعار وإيميل','Write the reply to the agent… sent as notification and email')}" style="width:100%;margin-top:9px"></textarea>
+    ${r.status==='pending'?`<div class="dev-row" style="margin-top:9px;gap:8px">
+      <button class="dev-btn red" onclick="devDeleteTemplate(${r.id},'accept')">${L('قالب قبول الطلب','Accept template')}</button>
+      <button class="dev-btn green" onclick="devDeleteTemplate(${r.id},'reject')">${L('قالب رفض الطلب','Reject template')}</button>
+    </div><textarea id="devDelReply${r.id}" rows="3" placeholder="${L('اكتب الرد على الوكيل… يوصل إشعار وإيميل','Write the reply to the agent… sent as notification and email')}" style="width:100%;margin-top:9px"></textarea>
     <div class="dev-row" style="margin-top:9px">
       <button class="dev-btn blue" onclick="devDeleteRequestReply(${r.id})">${L('إرسال الرد','Send reply')}</button>
     </div>`:''}
@@ -53,6 +56,14 @@ function devDeleteRequestsHtml(d){
       <button class="dev-btn green" onclick="devDeleteRequestDecide(${r.id},'reject')">${L('إبقاء المجتمع','Keep community')}</button>
     </div>`:''}
   </div></div>`).join('');
+}
+function devDeleteTemplate(id,kind){
+  const r=(devData.deleteRequests||[]).find(x=>x.id===id);if(!r)return;
+  const el=document.getElementById('devDelReply'+id);if(!el)return;
+  el.value=kind==='accept'
+    ?'مرحبًا '+r.agentName+'،\n\nراجعنا طلب حذف مجتمعك «'+r.communityName+'» وقبلناه. بيتم حذف المجتمع نهائيًا بكل منشوراته وغرفه وعضوياته، وما فيه تراجع بعد الحذف.\n\nشكرًا لك على وقتك معنا في Ruckus.'
+    :'مرحبًا '+r.agentName+'،\n\nراجعنا طلب حذف مجتمعك «'+r.communityName+'»، وللأسف ما نقدر نوافق عليه حاليًا، والمجتمع بيبقى موجود كما هو.\n\nإذا ودك تنقل الوكالة لعضو ثاني أو عندك سبب ثاني، رد علينا ونراجع طلبك من جديد.';
+  el.focus();
 }
 async function devDeleteRequestReply(id){
   const el=document.getElementById('devDelReply'+id);
