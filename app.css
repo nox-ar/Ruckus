@@ -6385,7 +6385,7 @@ button:has(>svg.ui-icon[data-icon-name="back"]),button:has(>svg.ui-icon[data-ico
 svg.ui-icon[data-icon-name="back"] *,svg.ui-icon[data-icon-name="x"] *{stroke:#fff!important;fill:none!important;color:#fff!important}
 
 svg.ui-icon,svg.ui-icon *{stroke:#fff!important;color:#fff!important;filter:none!important}
-svg.ui-icon{stroke-width:3.2}
+svg.ui-icon{stroke-width:2.2}
 
 /* Icons on white surfaces take the theme color */
 .sheet svg.ui-icon,.sheet svg.ui-icon *,
@@ -6395,3 +6395,5 @@ svg.ui-icon{stroke-width:3.2}
 .card svg.ui-icon,.card svg.ui-icon *,
 .dev-card svg.ui-icon,.dev-card svg.ui-icon *{
   stroke:var(--at-primary,#2563eb)!important;color:var(--at-primary,#2563eb)!important}
+
+svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:2.6}
