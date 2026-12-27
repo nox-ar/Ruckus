@@ -6410,3 +6410,5 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:
 
 .comm-primary-content{background:transparent}
 .comm-blur-zone{background:var(--at-primary,#1b1035)}
+
+.drawer-levelbar{width:94px;margin-inline:auto}
