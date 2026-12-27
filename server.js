@@ -4048,7 +4048,7 @@ function developerData(me){
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0,
       lastDevice:u.lastDevice||null,signupDevice:u.signupDevice||null}));
   const out={contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),linkVisits:linkVisitsView(),wheel:wheelSettingsView(),
-    deleteRequests:(state.deleteRequests||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100),
+    deleteRequests:(()=>{let mx=(state.deleteRequests||[]).reduce((m,r)=>Math.max(m,+r.id||0),0);(state.deleteRequests||[]).forEach(r=>{if(!+r.id)r.id=++mx;});return (state.deleteRequests||[]).slice();})().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100),
     supportTickets:(state.supportTickets||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,100).map(t=>supportTicketView(t,true)),
     displayedBanners:state.communities.filter(c=>!c.archived&&c.bannerPromoUntil>now()).map(c=>({communityId:c.id,communitySlug:c.slug||('community-'+c.id),communityName:c.name,ticketId:+c.bannerPromoTicketId||0,until:+c.bannerPromoUntil||0,banner:(typeof c.banner==='string'&&c.banner.length<5000)?c.banner:''})),
     betaFeedback:(state.betaFeedback||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,500)
@@ -11770,7 +11770,7 @@ async function redisCmd(cmd){
          a deletion request to the app inbox; the team decides. */
       logAudit(c.id,me.id,'community-delete-request','community',c.id,clean(body.reason,300));
       state.deleteRequests=Array.isArray(state.deleteRequests)?state.deleteRequests:[];
-      state.deleteRequests.push({id:nextId(state.deleteRequests),communityId:c.id,communityName:c.name,slug:c.slug||'',agentId:me.id,agentName:me.name,agentUsername:me.username||'',agentEmail:me.email||'',members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length,status:'pending',createdAt:now()});
+      state.deleteRequests.push({id:state.deleteRequests.reduce((m,r)=>Math.max(m,+r.id||0),0)+1,communityId:c.id,communityName:c.name,slug:c.slug||'',agentId:me.id,agentName:me.name,agentUsername:me.username||'',agentEmail:me.email||'',members:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length,status:'pending',createdAt:now()});
       save();
       if(brevoConfigured()){
         try{
