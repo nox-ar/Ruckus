@@ -6377,14 +6377,14 @@ html body .sheet.frame-preview-sheet .ip-x{width:42px!important;height:42px!impo
 .link-card.lc-small .lc-hero{width:46px;height:46px}
 .link-card.lc-small .lc-sub:empty{display:none}
 
-svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{color:#fff!important;width:24px!important;height:24px!important}
+svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{width:24px!important;height:24px!important}
 
 svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{filter:none!important;background:none!important}
-button:has(>svg.ui-icon[data-icon-name="back"]),button:has(>svg.ui-icon[data-icon-name="x"]){background:none!important;border:0!important;box-shadow:none!important;color:#fff!important}
+button:has(>svg.ui-icon[data-icon-name="back"]),button:has(>svg.ui-icon[data-icon-name="x"]){background:none!important;border:0!important;box-shadow:none!important}
 
-svg.ui-icon[data-icon-name="back"] *,svg.ui-icon[data-icon-name="x"] *{stroke:#fff!important;fill:none!important;color:#fff!important}
 
-svg.ui-icon,svg.ui-icon *{stroke:#fff!important;color:#fff!important;filter:none!important}
+/* icons inherit container color (icon() default currentColor); no forced white */
+svg.ui-icon{filter:none}
 svg.ui-icon{stroke-width:2.2}
 
 /* Icons on white surfaces take the theme color */
@@ -6399,8 +6399,8 @@ svg.ui-icon{stroke-width:2.2}
 svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:2.6}
 
 .comm-primary-bg{position:absolute;inset:0 0 auto 0;height:calc(310px + env(safe-area-inset-top));background-size:cover;background-position:center top}
-.comm-blur-zone{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--at-primary,#1b1035)}
-.comm-primary-content{position:relative;background:var(--at-primary,#1b1035)}
+.comm-blur-zone{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1b1035;color:#fff;min-height:calc(100dvh - 310px)}
+.comm-primary-content{position:relative;background:transparent}
 
 /* RCM is a white surface: icons take theme color */
 .rcm svg.ui-icon,.rcm svg.ui-icon *,
@@ -6409,7 +6409,7 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:
   stroke:var(--at-primary,#7c3aed)!important;color:var(--at-primary,#7c3aed)!important}
 
 .comm-primary-content{background:transparent}
-.comm-blur-zone{background:var(--at-primary,#1b1035)}
+.comm-blur-zone{background:#1b1035}
 
 .drawer-levelbar{width:94px;margin-inline:auto}
 
@@ -6654,3 +6654,14 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 .post-bottombar .bb .ui-icon,.latest-act .ui-icon,.pp-act .ui-icon{color:var(--accent,#7c3aed)!important;--mi-base:var(--accent,#7c3aed);--mi-accent:var(--accent,#7c3aed);--mi-accent2:var(--accent,#7c3aed)}
 .post-bottombar .bb.liked .ui-icon,.latest-act.liked .ui-icon,.pp-act.liked .ui-icon{color:#e5484d!important;--mi-base:#e5484d;--mi-accent:#e5484d;--mi-accent2:#e5484d}
 .post-bottombar .bb.reposted .ui-icon,.latest-act.reposted .ui-icon,.pp-act.reposted .ui-icon{color:#12b76a!important;--mi-base:#12b76a;--mi-accent:#12b76a;--mi-accent2:#12b76a}
+
+/* Icon contrast root fix 2026-12-28 (Aqoli audit, all themes):
+   chat head in light appearance, sticker create cell, follow search,
+   mint accent fills on white surfaces. */
+html[data-appearance="light"] .chat-head-btn .ui-icon{color:#2a2650!important;filter:none}
+.sticker-create-cell svg.ui-icon{color:#64748b!important;--mi-accent2:#64748b}
+.follow-search .ui-icon,.follow-empty .ui-icon{color:#6d66a8}
+.sheet svg.ui-icon,.white-menu svg.ui-icon,.card svg.ui-icon,.dev-card svg.ui-icon,
+.upe-page svg.ui-icon,.wallet-page svg.ui-icon,.latest-sec svg.ui-icon,
+.gp-card svg.ui-icon,.gp-tabs-card svg.ui-icon,.store-cats svg.ui-icon,
+.sticker-panel svg.ui-icon{--mi-accent:var(--at-primary,#7c3aed);--mi-accent2:var(--at-primary,#7c3aed)}

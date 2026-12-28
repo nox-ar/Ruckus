@@ -656,9 +656,9 @@ async function setSection(next,opts={}){
 }
 function appLanguageName(code){return code==='ar'?'العربية':code==='es'?'Español':code==='pt'?'Português':code==='ru'?'Русский':'English';}
 function appLanguageRowHtml(back){
-  if(back==='global-menu')return `<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker('global-menu')"><span class="gp-menu-ic">${icon('globe',40,'#22c55e')}</span><span class="gp-menu-label">${L('لغة التطبيق','App language','Idioma de la app')}</span><span class="gp-menu-value" data-no-i18n>${appLanguageName(lang)}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
+  if(back==='global-menu')return `<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker('global-menu')"><span class="gp-menu-ic">${icon('globe',40,'#15803d')}</span><span class="gp-menu-label">${L('لغة التطبيق','App language','Idioma de la app')}</span><span class="gp-menu-value" data-no-i18n>${appLanguageName(lang)}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
   const inCommunity=back!=null&&back!=='global';
-  if(inCommunity)return `<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker(${back})"><span class="gp-menu-ic">${icon('globe',40,'#22c55e')}</span><span class="gp-menu-label">${L('لغة التطبيق','App language','Idioma de la app')}</span><span class="gp-menu-value" data-no-i18n>${appLanguageName(lang)}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
+  if(inCommunity)return `<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="app-language" data-app-language onclick="openAppLanguagePicker(${back})"><span class="gp-menu-ic">${icon('globe',40,'#15803d')}</span><span class="gp-menu-label">${L('لغة التطبيق','App language','Idioma de la app')}</span><span class="gp-menu-value" data-no-i18n>${appLanguageName(lang)}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`;
   return `<button type="button" class="sheet-item" data-app-language onclick="openAppLanguagePicker('global')" style="display:flex;align-items:center;gap:10px;background:#22c55e26;border:1.5px solid #22c55e;border-radius:8px;margin:8px 0;font-size:calc(15px*var(--fs,1));min-height:52px">
     <span style="flex:1;text-align:start;font-weight:800">${L('لغة التطبيق','App language','Idioma de la app')}</span>
     <span data-no-i18n style="display:inline-flex;align-items:center;gap:7px;font-weight:700">${flagSvg(lang)}${appLanguageName(lang)}</span>
@@ -1240,8 +1240,7 @@ function icon(name,size=18,colorOverride){
   const s=sizes.reduce((a,b)=>Math.abs(b-size)<Math.abs(a-size)?b:a,18);
   if(name==='coins')return `<img class="ui-icon riyal-coin" data-icon-name="coins" src="${RIYAL_COIN}" width="${s}" height="${s}" alt="" aria-hidden="true" style="border-radius:50%;object-fit:cover;vertical-align:-3px">`;
   name=ICON_ALIAS[name]||name;
-  const isNav=true;
-  const color=colorOverride||'#fff';
+  const color=colorOverride||'currentColor';
   const glyph=modernGlyph(name);
   /* modern thin line: rendered stroke ~1.7, glyph inset to 84% */
   return `<svg class="ui-icon" data-icon-name="${name}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}" aria-hidden="true" focusable="false"><g transform="translate(1.92 1.92) scale(.84)">${glyph}</g></svg>`;
@@ -9809,6 +9808,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     </div>
    </div>
   </div>
+  <div class="comm-blur-zone" style="background:${esc(c.color||'#1b1035')}">
   ${!preview&&c.joined&&c.myRoleOffer?roleOfferBannerHtml(c):''}
   ${preview?previewBannerHtml():''}
   ${(c.events||[]).filter(e=>e.startsAt>Date.now()-864e5).sort((a,b)=>a.startsAt-b.startsAt).slice(0,3).map(e=>`
@@ -9822,7 +9822,6 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     <b>${L('أنت محظور من هذا المجتمع','You are banned from this community','Estás baneado')}</b>
     <button class="btn primary block" style="margin-top:10px" onclick="openAppealSheet(${c.id})">${L('تقديم طعن','Submit an appeal','Presentar apelación')}</button>
   </div>`:''}
-  ${c.themePrimaryBg?`<div class="comm-blur-zone" style="background:${esc(c.color||'#1b1035')}">`:''}
   ${activeCards}
   <div class="comm-tabs">${communityTabsOrdered(c)
     .map(([t,l])=>{
@@ -9833,7 +9832,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       return `<button class="comm-tab ${commTab===t?'on':''}" onclick="${act}">${esc(l)}</button>`;}).join('')}</div>
   ${body}
   <div style="height:${preview?150:98}px"></div>
-  ${c.themePrimaryBg?'</div>':''}
+  </div>
   ${preview?previewJoinBarHtml(c):floatbarHtml(c.id,commData,c.joined)}${c.themePrimaryBg?'</div>':''}`;
   bindPosts(()=>openCommunity(c.id,commTab,true));
   guestExploreTickRestart();
@@ -17244,10 +17243,10 @@ function profileOtherMenu(cid,uid){
   const isAdmin=['agent','leader','curator'].includes(myRole);
   openSheet(`
     <div class="profile-menu-head">${L('خيارات العضو','Member Options','Opciones del miembro')}</div>
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})"><span class="gp-menu-ic">${icon('image',40,'#1da1f2')}</span><span class="gp-menu-label">${L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})"><span class="gp-menu-ic">${icon('image',40,'#0369a1')}</span><span class="gp-menu-label">${L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="copy-link" onclick="copyMemberProfileLink(${cid},${uid})"><span class="gp-menu-ic">${icon('link',40,'#7c3aed')}</span><span class="gp-menu-label">${L('نسخ رابط العضو','Copy Link','Copiar enlace')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})"><span class="gp-menu-ic">${icon('flag',40,'#f59e0b')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})"><span class="gp-menu-ic">${icon('flag',40,'#b45309')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>
     ${isAdmin?`<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${uid},false)"><span class="gp-menu-ic">${icon('shield',40,'#7c3aed')}</span><span class="gp-menu-label">${L('قائمة الإشراف','Moderation Menu','Moderación')}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`:''}
     <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`,'profile-menu-sheet');
 }
@@ -17271,14 +17270,14 @@ function profileModerationMenu(cid,uid,white){
   openSheet(`
     <div class="profile-menu-head">${L('قائمة الإشراف','Moderation Menu')}</div>
     <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="titles" onclick="openEditTitles(${cid},${uid},false,${white})"><span class="gp-menu-ic">${icon('note',40,'#7c3aed')}</span><span class="gp-menu-label">${L('تعديل ألقاب هذا العضو','Edit This Member\'s Titles','Editar títulos')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="feature" onclick="${featured?`toggleFeatureMember(${cid},${uid},false)`:`openFeatureDuration(${cid},${uid},${white})`}"><span class="gp-menu-ic">${icon('star',40,'#f59e0b')}</span><span class="gp-menu-label">${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="feature" onclick="${featured?`toggleFeatureMember(${cid},${uid},false)`:`openFeatureDuration(${cid},${uid},${white})`}"><span class="gp-menu-ic">${icon('star',40,'#b45309')}</span><span class="gp-menu-label">${featured?L('إلغاء تمييز هذا العضو','Unfeature This Member'):L('تمييز هذا العضو','Feature This Member')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="history" onclick="openModerationHistory(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('history',40,'#64748b')}</span><span class="gp-menu-label">${L('تاريخ الإشراف','Moderation History','Historial de moderación')}</span></button>
     ${canAct?`
-    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('alert',40,'#f59e0b')}</span><span class="gp-menu-label">${L('إعطاء تحذير أو ضربة','Give Warning or Strike','Dar aviso o golpe')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('alert',40,'#b45309')}</span><span class="gp-menu-label">${L('إعطاء تحذير أو ضربة','Give Warning or Strike','Dar aviso o golpe')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="hide-profile" onclick="${m&&m.profileHidden?`moderateFromProfile(${cid},${uid},'unhide-profile')`:`openHideProfile(${cid},${uid},${white})`}"><span class="gp-menu-ic">${icon('eye-off',40,'#ea580c')}</span><span class="gp-menu-label">${m&&m.profileHidden?L('إلغاء حجب بروفايل هذا العضو','Unhide This User Profile'):L('إخفاء بروفايل هذا العضو','Hide This User Profile')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="reset-profile" onclick="moderateFromProfile(${cid},${uid},'reset-profile')"><span class="gp-menu-ic">${icon('refresh',40,'#ea580c')}</span><span class="gp-menu-label">${L('إعادة تعيين بروفايل المجتمع','Reset Community Profile','Restablecer perfil')}</span></button>
     ${leaderTools?(banned
-      ?`<button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="unban" onclick="openUnban(${cid},${uid},'profile',${white})"><span class="gp-menu-ic">${icon('check',40,'#22c55e')}</span><span class="gp-menu-label">${L('فك حظر هذا العضو','Unban This Member','Desbanear')}</span></button>`
+      ?`<button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="unban" onclick="openUnban(${cid},${uid},'profile',${white})"><span class="gp-menu-ic">${icon('check',40,'#15803d')}</span><span class="gp-menu-label">${L('فك حظر هذا العضو','Unban This Member','Desbanear')}</span></button>`
       :`<button type="button" class="profile-menu-row gp-menu-row danger" data-moderation-action="ban" onclick="openBanConfirm(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${L('حظر هذا العضو','Ban This Member','Banear')}</span></button>`):''}`:''}
     <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`,'profile-menu-sheet',white);
 }
@@ -18937,7 +18936,7 @@ const PROFILE_FONTS=[['default','الافتراضي','Default','Predeterminada',
 const profileFontCss=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f);return r&&f!=='default'?`font-family:${r[4]}`:'';};
 const profileFontName=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f)||PROFILE_FONTS[0];return L(r[1],r[2],r[3]);};
 function upeRow(iconName,color,label,sub,onclick,extra=''){
-  return `<button type="button" class="upe-row${iconName?'':' no-ic'}" onclick="${onclick}">${iconName?`<span class="upe-ic" style="color:${color}">${icon(iconName,32,color)}</span>`:''}<span class="upe-label">${label}${sub?`<small>${sub}</small>`:''}</span>${extra||`<span class="upe-chev">${icon('chev',20,'#9aa3b8')}</span>`}</button>`;
+  return `<button type="button" class="upe-row${iconName?'':' no-ic'}" onclick="${onclick}">${iconName?`<span class="upe-ic" style="color:${color}">${icon(iconName,32,color)}</span>`:''}<span class="upe-label">${label}${sub?`<small>${sub}</small>`:''}</span>${extra||`<span class="upe-chev">${icon('chev',20,'#64748b')}</span>`}</button>`;
 }
 function upeBgSquare(v){
   const st=v?(v.startsWith('#')?`background:${esc(v)}`:`background-image:url("${esc(v)}")`):'';
@@ -18958,7 +18957,7 @@ function upeMenu(scope,bioHtml=''){
    <div class="upe-gap"></div>
    ${upeRow(null,'',L('بروفايلات محفوظة','Saved profiles','Perfiles guardados'),'','upeOpen(\''+scope+'\',\'saved\')')}
    <div class="upe-gap lg"></div>
-   <button type="button" class="upe-row" onclick="upeOpen('${scope}','gallery')"><span class="upe-ic" style="color:#1597e8">${icon('camera',32,'#1597e8')}</span>${thumb}<span class="upe-label" style="text-align:end">${L('المعرض','Gallery','Galería')} (${gal.length})</span><span class="upe-chev" style="margin-inline-start:0">${icon('chev',20,'#9aa3b8')}</span></button>
+   <button type="button" class="upe-row" onclick="upeOpen('${scope}','gallery')"><span class="upe-ic" style="color:#0369a1">${icon('camera',32,'#0369a1')}</span>${thumb}<span class="upe-label" style="text-align:end">${L('المعرض','Gallery','Galería')} (${gal.length})</span><span class="upe-chev" style="margin-inline-start:0">${icon('chev',20,'#64748b')}</span></button>
    <div class="upe-gap lg"></div>
    <div class="upe-bio-head">${L('النبذة','Bio','Bio')}</div>
    <div class="upe-bio-box">${bioHtml}</div>
