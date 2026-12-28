@@ -6567,3 +6567,11 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 .global-ann-body p{font-size:calc(15.5px*var(--fs,1));line-height:1.9;color:#4b4763;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .global-ann-ok{margin-top:24px;min-width:150px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font-family:inherit;font-size:calc(16px*var(--fs,1));font-weight:900;padding:13px 34px;cursor:pointer}
 .global-ann-ok:active{transform:scale(.98)}
+
+.global-ann-post{display:block;width:100%;box-sizing:border-box;margin:0;padding:0;border:1px solid #e6e1f5;border-radius:12px;background:#faf9ff;color:#17132e;font-family:inherit;text-align:start;cursor:pointer;overflow:hidden}
+.global-ann-post:active{transform:scale(.99)}
+.global-ann-post-img{display:block;background:linear-gradient(135deg,#ede9fe,#ddd6fe)}
+.global-ann-post-img img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.global-ann-post-meta{display:block;padding:14px 16px 16px}
+.global-ann-post-meta b{display:block;font-size:calc(17px*var(--fs,1));line-height:1.6;overflow-wrap:anywhere}
+.global-ann-post-meta small{display:block;margin-top:4px;font-size:calc(13px*var(--fs,1));color:#6d6785;overflow-wrap:anywhere}

@@ -949,9 +949,10 @@ function renderDeveloperSettings(){
    <div class="dev-card" data-dev-section="announce">
      <h2>${icon('announce',18)} ${L('الإعلان العام','Global announcement')}
        <span class="grow"></span><span class="dev-status ${(site.announcement&&site.announcement.enabled)?'live':''}">${(site.announcement&&site.announcement.enabled)?L('شغال الآن','On now'):L('مطفي','Off')}</span></h2>
-     <p>${L('نافذة مربعة تظهر للجميع أول ما يخشون التطبيق بعد شاشة البداية، مرة واحدة لكل نسخة إعلان. لك وحدك.','A square window shown to everyone on entry after the splash, once per announcement version. Owner only.')}</p>
+     <p>${L('نافذة مربعة تظهر للجميع أول ما يخشون التطبيق بعد شاشة البداية، مرة واحدة لكل نسخة إعلان، وتظهر في الإشعارات الرسمية. العنوان + رابط منشور أو نص، واحد منهم. لك وحدك.','A square window shown to everyone on entry after the splash, once per announcement version, and listed in official notifications. Title + a post link or text, one of them. Owner only.')}</p>
      <input id="devAnnTitle" maxlength="120" data-no-i18n placeholder="${L('عنوان الإعلان…','Announcement title…')}" value="${esc((site.announcement&&site.announcement.title)||'')}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
-     <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('اكتب نص الإعلان…','Write the announcement…')}">${esc((site.announcement&&site.announcement.text)||'')}</textarea>
+     <input id="devAnnLink" maxlength="240" dir="ltr" data-no-i18n placeholder="${L('رابط منشور… مثال /s/p123','Post link… e.g. /s/p123')}" value="${esc((site.announcement&&site.announcement.link)||'')}" style="width:100%;box-sizing:border-box;margin-bottom:8px;text-align:left">
+     <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('أو اكتب نص الإعلان…','Or write the announcement text…')}">${esc((site.announcement&&site.announcement.text)||'')}</textarea>
      <div class="dev-row"><button class="dev-btn blue" onclick="devPublishAnnouncement()">${L('حفظ الإعلان','Save announcement')}</button>
      <button class="dev-btn ghost" onclick="devClearAnnouncement()">${L('إيقاف الإعلان','Stop announcement')}</button></div>
    </div>
@@ -1565,10 +1566,13 @@ function devConfirmStreakRepairTrial(){
 async function devPublishAnnouncement(){
   const title=($('#devAnnTitle')||{}).value.trim();
   const text=($('#devAnnText')||{}).value.trim();
+  const link=(($('#devAnnLink')||{}).value||'').trim();
   const enabled=true;
-  if(enabled&&(!title||!text)){toast(L('اكتب عنوان الإعلان ونصه أولًا','Write the title and text first'));return;}
+  if(!title){toast(L('اكتب عنوان الإعلان أولًا','Write the title first'));return;}
+  if(text&&link){toast(L('حط رابط منشور أو نص، واحد منهم بس','Post link or text, one of them'));return;}
+  if(!text&&!link){toast(L('اكتب نص الإعلان أو حط رابط منشور','Write text or add a post link'));return;}
   try{
-    const d=await post('/api/developer/announcement',{title,text,enabled});
+    const d=await post('/api/developer/announcement',{title,text,link,enabled});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('نُشر الإعلان العام','Global announcement published'));
   }catch(e){toast(e.message);}
@@ -1576,7 +1580,7 @@ async function devPublishAnnouncement(){
 async function devClearAnnouncement(){
   if(!confirm(L('تأكيد إيقاف الإعلان العام؟','Stop the global announcement?')))return;
   try{
-    const d=await post('/api/developer/announcement',{title:($('#devAnnTitle')||{}).value.trim(),text:($('#devAnnText')||{}).value.trim(),enabled:false});
+    const d=await post('/api/developer/announcement',{title:($('#devAnnTitle')||{}).value.trim(),text:($('#devAnnText')||{}).value.trim(),link:(($('#devAnnLink')||{}).value||'').trim(),enabled:false});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('توقف الإعلان العام','Global announcement stopped'));
   }catch(e){toast(e.message);}
