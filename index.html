@@ -5640,6 +5640,37 @@ const PUSH_CATS=[['messages','الرسائل','Messages'],['mentions','المن�
   ['likes','الإعجاب','Likes'],['comments','التعليقات','Comments'],
   ['follows','المتابِعون','Followers'],['invites','الدعوات','Invites'],['other','أخرى','Other']];
 let pushCfg=null;
+async function shortLinkFor(target){
+  try{
+    const d=await post('/api/short-links',{target});
+    if(d&&d.path)return location.origin+d.path;
+  }catch(e){}
+  return location.origin+target;
+}
+async function copyShortLink(target,message){
+  const urlPromise=shortLinkFor(target);
+  try{
+    if(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain':urlPromise.then(url=>new Blob([url],{type:'text/plain'}))})]);
+    }else{
+      const url=await urlPromise;
+      if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);
+      else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+        document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+    }
+    toast(message||L('تم نسخ الرابط المختصر','Short link copied'));
+  }catch(e){toast(await urlPromise);}
+}
+async function shareShortLink(target,title){
+  const url=await shortLinkFor(target);
+  if(navigator.share){
+    try{await navigator.share({title:title||(identityRuckus()?'Ruckus':'Saudimino'),url});return;}
+    catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  try{await navigator.clipboard.writeText(url);toast(L('تم نسخ الرابط المختصر','Short link copied'));}
+  catch(e){toast(url);}
+}
 function pushSupported(){return window.__RUCKUS_NATIVE__?!!window.__RUCKUS_REGISTER_PUSH__:('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);}
 function urlB64ToBytes(str){
   const pad='='.repeat((4-str.length%4)%4);
@@ -6101,7 +6132,8 @@ async function loadPushDevice(){
       ?L('الإشعارات محظورة من إعدادات المتصفح لهذا الموقع — اسمح بها من إعدادات الموقع ثم ارجع هنا.','Notifications are blocked in this site\'s browser settings — allow them there, then come back.')
       :L('اختر تحت وش يوصلك ووش ما يوصلك، حتى والموقع مقفل.','Choose below what reaches you and what does not, even when the site is closed.')}</p>
     <div class="row" style="gap:8px;margin-top:10px">
-      ${sub?`<button class="btn grow" onclick="disablePush()">${L('إيقاف على هذا الجهاز','Turn off on this device')}</button>`
+      ${sub?`<button class="btn grow" onclick="sendTestPush(this)">${L('إرسال إشعار تجريبي','Send a test notification')}</button>
+             <button class="btn grow" onclick="disablePush()">${L('إيقاف على هذا الجهاز','Turn off on this device')}</button>`
            :`<button class="btn primary grow" ${perm==='denied'?'disabled':''} onclick="enablePush()">${icon('bell',16)} ${L('تفعيل إشعارات Push','Enable push notifications')}</button>`}
     </div></div>`;
   const exact=document.getElementById('notifExact');
@@ -6170,6 +6202,16 @@ async function enablePush(){
     toast(L('تفعّلت إشعارات Push ✓','Push notifications enabled ✓','Notificaciones push activadas ✓'));
   }catch(e){toast(e.message||L('تعذر تفعيل الإشعارات','Could not enable notifications','No se pudieron activar las notificaciones'));}
   loadPushDevice();
+}
+async function sendTestPush(btn){
+  if(btn)btn.disabled=true;
+  try{
+    const d=await post('/api/push/test',{});
+    if(d.accepted>0)toast(L('انرسل الإشعار التجريبي — شيك إشعارات جوالك','Test notification sent — check your phone notifications'));
+    else if(d.skipped==='no-subscription')toast(L('ما فيه جهاز مسجل للإشعارات بعد — فعّلها أولًا','No device is registered for notifications yet — enable them first'));
+    else toast(L('ما وصل الإشعار التجريبي — جرّب تفعيل الإشعارات من جديد','The test notification did not arrive — try enabling notifications again'));
+  }catch(e){toast(e.message);}
+  if(btn)btn.disabled=false;
 }
 async function disablePush(){
   try{
@@ -7731,11 +7773,9 @@ async function likeTrendPost(pid,btn){
 }
 function shareTrendPost(pid){
   const p=(window._postCache||{})[pid];
-  const url=location.origin+'/';
-  const title=(p&&p.title)||'Saudimino';
-  if(navigator.share)navigator.share({title,text:title,url}).catch(()=>{});
-  else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast(L('تم نسخ الرابط','Link copied'))).catch(()=>toast(url));
-  else toast(url);
+  const title=(p&&p.title)||(identityRuckus()?'Ruckus':'Saudimino');
+  if(p&&p.communityId)shareShortLink('/#post/'+p.communityId+'/'+pid,title);
+  else shareShortLink('/',title);
 }
 async function votePost(pid,choice){
   {const p=(window._postCache||{})[pid];if(p&&previewGate(p.communityId))return;}
@@ -7796,11 +7836,10 @@ function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false
   `,anchor,isWiki);
 }
 async function copyPostLink(pid,cid){
-  const url=location.origin+'/#post/'+cid+'/'+pid;
   const isWiki=((window._postCache||{})[pid]||{}).type==='wiki';
   closeSheet();
-  try{await navigator.clipboard.writeText(url);toast(isWiki?L('تم نسخ رابط الويكي','Wiki link copied'):L('تم نسخ رابط المنشور','Post link copied'));}
-  catch(e){toast(url);}
+  await copyShortLink('/#post/'+cid+'/'+pid,
+    isWiki?L('تم نسخ رابط الويكي المختصر','Short wiki link copied'):L('تم نسخ رابط المنشور المختصر','Short post link copied'));
 }
 async function toggleProfilePinPost(pid,cid){
   try{const d=await post(`/api/posts/${pid}/profile-pin`);
@@ -10158,7 +10197,7 @@ function communityInfoMenu(cid){
    <div class="rkp-head"><h3 class="rkp-title">${L('خيارات المجتمع','Community options','Opciones de la comunidad')}</h3><button type="button" class="rkp-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',16,'#4b5270')}</button></div>
    <div class="rkp-group">
      ${row(`onclick="closeSheet();shareComm('${esc(c.slug||'')}')"`,'cyan','share','#0891b2',L('مشاركة رابط المجتمع','Share community link','Compartir enlace de la comunidad'))}
-     ${row(`onclick="closeSheet();copyText(location.origin+'/c/'+'${esc(c.slug||'')}' + (me&&me.username?'?by='+encodeURIComponent(String(me.username).replace(/^@/,'')):''))"`,'violet','link','#7c3aed',L('نسخ رابط المجتمع','Copy community link','Copiar enlace de la comunidad'))}
+     ${row(`onclick="closeSheet();copyCommunityLink('${esc(c.slug||'')}')"`,'violet','link','#7c3aed',L('نسخ رابط المجتمع المختصر','Copy short community link','Copiar enlace corto de la comunidad'))}
    </div>
    ${c.joined?`<div class="rkp-group">
      ${row(`onclick="closeSheet();openCommunity(${cid},null,false,'zoom')"`,'indigo','chev','#5b5cf0',L('دخول المجتمع','Enter community','Entrar a la comunidad'),chev)}
@@ -10182,10 +10221,15 @@ async function copyText(text){
   try{await navigator.clipboard.writeText(text);toast(L('تم نسخ الرابط','Link copied'));}
   catch(e){toast(text);}
 }
+function communityLinkTarget(slug){
+  return '/c/'+slug+(me&&me.username?'?by='+encodeURIComponent(String(me.username).replace(/^@/,'')):'');
+}
+function copyCommunityLink(slug){
+  return copyShortLink(communityLinkTarget(slug),
+    L('تم نسخ رابط المجتمع المختصر','Short community link copied'));
+}
 function shareComm(slug){
-  const url=location.origin+'/c/'+slug+(me&&me.username?'?by='+encodeURIComponent(String(me.username).replace(/^@/,'')):'');
-  if(navigator.share)navigator.share({title:identityRuckus()?'Ruckus':'Saudimino',url}).catch(()=>{});
- else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('انسخ الرابط: '+url);}
+  return shareShortLink(communityLinkTarget(slug));
 }
 const SIDE_TOP_DEFAULT=['home','mychats','chats','leaderboards','wiki','latest'];
 const SIDE_SECOND_DEFAULT=['recommended','trend','constitution','images','categories','following','polls','links','blogs','shared','quizzes','questions','stories','external'];
@@ -14072,18 +14116,10 @@ function roomInfoMenu(roomId,cid){
 }
 function chatLink(roomId,cid){return location.origin+'/#chat/'+cid+'/'+roomId;}
 async function copyChatLink(roomId,cid){
-  const url=chatLink(roomId,cid);
-  try{
-    if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);
-    else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
-      document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
-    toast(L('تم نسخ رابط الشات','Chat link copied'));
-  }catch(e){toast(url);}
+  await copyShortLink('/#chat/'+cid+'/'+roomId,L('تم نسخ رابط الشات المختصر','Short chat link copied'));
 }
 function shareChatLink(roomId,cid){
-  const url=chatLink(roomId,cid);
-  if(navigator.share)navigator.share({title:identityRuckus()?'Ruckus':'Saudimino',url}).catch(()=>{});
-  else copyChatLink(roomId,cid);
+  return shareShortLink('/#chat/'+cid+'/'+roomId);
 }
 async function inviteToRoom(roomId,cid){
   const d0=roomInfoData;const c=d0?d0.community:curComm;
@@ -14091,7 +14127,7 @@ async function inviteToRoom(roomId,cid){
   const kickBannedIds=new Set(((d0&&d0.room&&d0.room.kickBannedUsers)||[]).map(x=>+x.userId));
   let candidates=[];
   try{const comm=await api('/api/communities/'+cid);candidates=(comm.members||[]).filter(m=>!joined.has(m.id)&&m.id!==me.id);}catch(e){}
-  const link=chatLink(roomId,cid);
+  const link=await shortLinkFor('/#chat/'+cid+'/'+roomId);
   openSheet(`<h3>${icon('users',18)} ${L('دعوة أعضاء','Invite members')}</h3>
     ${candidates.length?candidates.slice(0,30).map(m=>`<div class="mrow">${avatar(m,38)}
       <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${kickBannedIds.has(m.id)?L('مطرود مؤبدًا — دعوتك ترجّعه','Permanently kicked — your invite brings them back'):esc(m.username||'')}</span></span>
@@ -16953,15 +16989,8 @@ function profileAccountMenu(){
 }
 function memberProfileLink(cid,uid){return location.origin+'/#member/'+cid+'/'+uid;}
 async function copyMemberProfileLink(cid,uid){
-  const url=memberProfileLink(cid,uid);
-  try{
-    if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);
-    else{
-      const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
-      document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
-    }
-    closeSheet();toast(L('تم نسخ رابط العضو','Member link copied'));
-  }catch(e){toast(url);}
+  closeSheet();
+  await copyShortLink('/#member/'+cid+'/'+uid,L('تم نسخ رابط العضو المختصر','Short member link copied'));
 }
 async function doBlockFromProfile(cid,uid,blocked){
   try{
@@ -17456,13 +17485,7 @@ async function toggleVisibility(scope,cid,uid){
 let globalProfileTab='wall';
 function globalProfileLink(uid){return location.origin+'/#user/'+uid;}
 async function copyGlobalProfileLink(uid){
-  const url=globalProfileLink(uid);
-  try{
-    if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);
-    else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
-      document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
-    toast(L('تم نسخ رابط البروفايل العالمي','Global profile link copied'));
-  }catch(e){toast(url);}
+  await copyShortLink('/#user/'+uid,L('تم نسخ رابط البروفايل المختصر','Short profile link copied'));
 }
 
 /* Profile image card: background + avatar (with frame) + name/badges,
