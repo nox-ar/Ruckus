@@ -1865,8 +1865,34 @@ function toast(msg){const el=$('#toast');const text=translatePhrase(msg);
    the first tap, since browsers block autoplay sound), a big
    transparent logo drifting behind it, no retry button and no developer sign-in; it
    polls site status and lifts itself when maintenance ends. */
-let siteStatus={announcement:'',appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:'',screen:'v1'}};
+let siteStatus={announcement:{id:0,title:'',text:'',enabled:false},appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:'',screen:'v1'}};
 let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
+let annModalTimer=null,annModalShownId=0;
+function maybeShowGlobalAnnouncement(){
+  const a=siteStatus.announcement;
+  if(!a||!a.enabled||!a.id||!a.text||annModalShownId===a.id)return;
+  if(document.getElementById('globalAnnWrap'))return;
+  const seen=me?(+me.seenAnnouncementId||0):+(localStorage.getItem('ruckus-ann-seen')||0);
+  if(seen===a.id)return;
+  if(document.getElementById('splash')||document.documentElement.classList.contains('intro-play')||!boot||(siteStatus.maintenance.enabled&&!(me&&me.isDeveloper))){
+    if(!annModalTimer)annModalTimer=setInterval(()=>{if(!document.getElementById('splash')&&!document.documentElement.classList.contains('intro-play')&&boot){clearInterval(annModalTimer);annModalTimer=null;maybeShowGlobalAnnouncement();}},400);
+    return;
+  }
+  annModalShownId=a.id;
+  const wrap=document.createElement('div');wrap.id='globalAnnWrap';wrap.className='global-ann-wrap';
+  wrap.innerHTML=`<div class="global-ann-card" role="dialog" aria-modal="true" aria-label="${esc(a.title||'Ruckus')}">
+    <div class="global-ann-head">Ruckus</div>
+    <div class="global-ann-body"><h2 data-no-i18n>${esc(a.title||L('إعلان عام','Announcement'))}</h2>
+    <p data-no-i18n>${esc(a.text)}</p>
+    <button type="button" class="global-ann-ok" onclick="dismissGlobalAnnouncement(${a.id})">${L('فهمت','Got it','Entendido','Entendi','Понятно')}</button></div></div>`;
+  document.body.appendChild(wrap);
+  const btn=wrap.querySelector('.global-ann-ok');if(btn)btn.focus();
+}
+function dismissGlobalAnnouncement(id){
+  const wrap=document.getElementById('globalAnnWrap');if(wrap)wrap.remove();
+  try{localStorage.setItem('ruckus-ann-seen',String(id));}catch(e){}
+  if(me){me.seenAnnouncementId=id;post('/api/announcement/seen',{id}).catch(()=>{});}
+}
 function applySiteStatus(site){
   if(!site)return;
   const _srvIdentity=site.identity==='legacy'?'legacy':'ruckus';
@@ -1875,7 +1901,7 @@ function applySiteStatus(site){
     try{localStorage.setItem('app-identity',_srvIdentity);}catch(e){}
     location.reload();return;
   }
-  siteStatus={announcement:site.announcement||'',identity:_srvIdentity,
+  siteStatus={announcement:(site.announcement&&typeof site.announcement==='object')?site.announcement:{id:0,title:'',text:site.announcement||'',enabled:!!site.announcement},identity:_srvIdentity,
     appTheme:'',
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||'',
@@ -1888,11 +1914,12 @@ function applySiteStatus(site){
   if(banner){
     const ownerMaint=siteStatus.maintenance.enabled&&me&&me.isDeveloper;
     const text=ownerMaint
-      ?L('وضع الصيانة مفعّل — أنت وحدك تقدر تتصفح','Maintenance mode is on — only you can browse')+(siteStatus.announcement?' • '+siteStatus.announcement:'')
-      :siteStatus.announcement;
+      ?L('وضع الصيانة مفعّل — أنت وحدك تقدر تتصفح','Maintenance mode is on — only you can browse')
+      :'';
     banner.classList.toggle('hidden',!text);
     banner.innerHTML=text?icon('announce',18)+'<span>'+esc(text)+'</span>':'';
   }
+  maybeShowGlobalAnnouncement();
   const locked=siteStatus.maintenance.enabled&&!(me&&me.isDeveloper);
   if(locked){maintenanceShown=true;renderMaintenance();}
   else{
