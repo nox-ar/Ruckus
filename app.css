@@ -6615,3 +6615,37 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-official-title{color:var(--at-text,#14172e)}
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-official-body,#sheetWrap .sheet.rkp-sub.notif-sheet .notif-text{color:var(--at-muted,#454d6e)}
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-mark,#sheetWrap .sheet.rkp-sub.notif-sheet .notif-filter,#sheetWrap .sheet.rkp-sub.notif-sheet .notif-back,#sheetWrap .sheet.rkp-sub.notif-sheet .notif-settings-ic{background:color-mix(in srgb,var(--at-surface,#ffffff) 42%,transparent);border-color:color-mix(in srgb,var(--accent,#7c5cff) 16%,rgba(255,255,255,.5));color:var(--at-text,#333a5c)}
+/* Notifications contrast fix (owner 2026-12-28): dark glass in every theme,
+   light text, active icon white on theme color. */
+#sheetWrap .sheet.rkp-sub.notif-sheet{
+  background:linear-gradient(165deg,color-mix(in srgb,var(--accent,#7c5cff) 22%,#141126),color-mix(in srgb,var(--accent,#7c5cff) 10%,#100e20) 45%,#0d0b1c)!important;
+  color:#fff!important;border-color:rgba(255,255,255,.16)}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-head b,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-scope-name,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-name,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-official-title{color:#fff!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-text,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-official-body,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-time,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-group,
+#sheetWrap .sheet.rkp-sub.notif-sheet .nr-label{color:rgba(255,255,255,.74)!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-card.read{background:rgba(255,255,255,.045)}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail{border-inline-end-color:rgba(255,255,255,.14)}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item .nr-ic{background:rgba(255,255,255,.10);color:#fff}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item.on{background:color-mix(in srgb,var(--accent,#7c5cff) 26%,transparent)}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item.on .nr-ic,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-scope-ic{background:var(--accent,#7c5cff);color:#fff!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item.on .nr-ic .ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-scope-ic .ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-filter.on .ui-icon{color:#fff!important;--mi-base:#fff;--mi-accent:#fff;--mi-accent2:#fff}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item .nr-ic .ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-back .ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-settings-ic .ui-icon{color:#fff!important;--mi-base:#fff;--mi-accent:#fff;--mi-accent2:#fff}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-mark,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-filter,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-back,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-settings-ic{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.20);color:#fff!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-filter.on{background:var(--accent,#7c5cff);border-color:var(--accent,#7c5cff);color:#fff!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-clear-txt{color:#ff9d94!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-face-logo{width:42px;height:42px;border-radius:50%;object-fit:cover;display:block;background:var(--accent,#7c5cff)}
