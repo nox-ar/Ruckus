@@ -217,6 +217,7 @@ if(_ic!=='old'){document.documentElement.classList.add('intro-play');document.do
 <button data-tab="games"><span class="ic" data-icon="gamepad" data-size="22"></span>الألعاب</button>
 <button data-tab="store"><span class="ic" data-icon="store" data-size="22"></span>المتجر</button>
 </nav>
+<div id="scrollDock"><button type="button" id="scrollDockOnline" onclick="scrollDockOnlineClick()"></button><button type="button" id="scrollDockPlus" class="create-plus-trigger" aria-label="إنشاء منشور" aria-expanded="false" onclick="scrollDockCreateClick(this)"><span>+</span></button></div>
 <div id="scrDock" class="scr-dock"><div id="scrDockPanel"></div><div class="scr-mini-btns"><button type="button" class="scr-mini-btn" onclick="scrDockExpand()" title="تكبير / Expand" aria-label="تكبير المشاهدة / Expand screening"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h6v2.4H6.4V10H4zM14 4h6v6h-2.4V6.4H14zM4 14h2.4v3.6H10V20H4zM17.6 14H20v6h-6v-2.4h3.6z"/></svg></button><button type="button" class="scr-mini-btn" onclick="scrDockClose()" title="إغلاق / Close" aria-label="إغلاق المشاهدة / Close screening"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>
 <button id="drawerHandle" type="button" aria-label="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open" title="القائمة الجانبية — اسحب لفتحها / Side menu — drag to open"><span class="dh-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></button>
 <div id="swipeBackPreview" aria-hidden="true"></div>
@@ -2363,7 +2364,7 @@ const POST_ICONS={question:`<circle cx="12" cy="12" r="9" opacity=".35" fill="cu
 function closeCreateMenu(){
   const m=$('#createMenu');if(m)m.remove();
   document.querySelectorAll('.create-plus-trigger.open').forEach(p=>{
-    p.classList.remove('open');p.textContent='+';p.setAttribute('aria-expanded','false');
+    p.classList.remove('open');if(p.id!=='scrollDockPlus')p.textContent='+';p.setAttribute('aria-expanded','false');
   });
 }
 let boostAudioCtx=null;
@@ -2836,7 +2837,7 @@ function enterJoinWelcome(){
 async function toggleCreateMenu(cid,trigger){
   if($('#createMenu')){closeCreateMenu();return;}
   const p=trigger||document.querySelector('.floatbar button.plus');
-  if(p){p.classList.add('open');p.textContent='✕';p.setAttribute('aria-expanded','true');}
+  if(p){p.classList.add('open');if(p.id!=='scrollDockPlus')p.textContent='✕';p.setAttribute('aria-expanded','true');}
   armBackGuard();
   const wrap=document.createElement('div');wrap.id='createMenu';
   const cmItem=([k,label,ic,color])=>
@@ -3220,6 +3221,63 @@ function closeDrawer(){drawerSeq++;const w=$('#drawerWrap');const wasOpen=w.clas
    header back button and Exit in the drawer; forced exits happen on
    leave/kick/ban/archive. */
 const isCommunityLocked=()=>navMode==='community'&&!!lockedCommunityId;
+/* Scroll dock: scrolling down hides the bottom bar and shows a small
+   online-members pill (left) and create-post + (right), far apart. */
+let scrollDockLastY=0,scrollDockOnlineAt=0,scrollDockOnline=[];
+function scrollDockData(){
+  if(isCommunityLocked()&&commData&&Array.isArray(commData.members)){
+    const online=commData.members.filter(m=>m.online);
+    return {online,cid:lockedCommunityId};
+  }
+  const online=(myChatsCache&&myChatsCache.online)||scrollDockOnline||[];
+  return {online,cid:null};
+}
+function renderScrollDock(){
+  const dock=document.getElementById('scrollDock');if(!dock)return;
+  const {online,cid}=scrollDockData();
+  const faces=online.filter(u=>!me||u.id!==me.id).slice(0,4);
+  const pill=document.getElementById('scrollDockOnline');
+  if(pill)pill.innerHTML=`<span class="sd-faces">${faces.map(u=>navAvatar(u,'sd-ava')).join('')||navAvatar(null,'sd-ava')}</span><span class="sd-dot"></span><span>${online.length} ${L('عضو متصل','Members Online','miembros en línea')}</span>`;
+  dock.dataset.cid=cid||'';
+}
+async function refreshScrollDockOnline(){
+  if(isCommunityLocked()||Date.now()-scrollDockOnlineAt<30000)return;
+  scrollDockOnlineAt=Date.now();
+  try{const d=await api('/api/my-chats');scrollDockOnline=d.online||[];if(!myChatsCache)myChatsCache=d;renderScrollDock();}catch(e){}
+}
+function setScrollDock(on){
+  const show=!!on&&!!me&&!document.querySelector('.chat-screen')&&!document.querySelector('#sheetWrap.open')&&!document.querySelector('#createMenu');
+  document.body.classList.toggle('scroll-dock-on',show);
+  if(show){renderScrollDock();refreshScrollDockOnline();}
+}
+function scrollDockOnlineClick(){
+  const cid=+document.getElementById('scrollDock').dataset.cid||null;
+  if(cid)return openOnline(cid);
+  const {online}=scrollDockData();
+  openSheet(`<h3>${L('المتصلون الآن','Online now','En línea ahora')} (${online.length})</h3>
+   ${online.length?online.map(u=>`<button class="mrow" onclick="closeSheet();openGlobalProfile(${u.id})">${avatar(u,42,'',{noDot:true})}<span class="grow"><b>${esc(memberDisplayName(u))}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="sd-dot"></span></button>`).join(''):`<p class="muted" style="text-align:center;padding:18px">${L('لا أحد متصل الآن','Nobody is online now','Nadie en línea ahora')}</p>`}`);
+}
+function scrollDockCreateClick(btn){
+  const cid=+document.getElementById('scrollDock').dataset.cid||null;
+  if(cid)return toggleCreateMenu(cid,btn);
+  const mine=((boot&&boot.myCommunities)||[]).filter(c=>c.joined&&!c.archived);
+  if(!mine.length){toast(L('انضم لمجتمع أولًا','Join a community first','Únete primero a una comunidad'));return;}
+  if(mine.length===1)return toggleCreateMenu(mine[0].id,btn);
+  openSheet(`<h3>${L('إنشاء منشور في','Create a post in','Crear publicación en')}</h3>
+   ${mine.map(c=>`<button class="mrow" onclick="closeSheet();toggleCreateMenu(${c.id},document.getElementById('scrollDockPlus'))">${commIcon(c,38)}<span class="grow"><b>${esc(c.name)}</b></span>${icon('chev',18)}</button>`).join('')}`);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const app=document.getElementById('app');
+  const onScroll=()=>{
+    const y=app?app.scrollTop:window.scrollY;
+    if(y<80)setScrollDock(false);
+    else if(y>scrollDockLastY+6&&y>140)setScrollDock(true);
+    else if(y<scrollDockLastY-6)setScrollDock(false);
+    scrollDockLastY=y;
+  };
+  if(app)app.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('scroll',onScroll,{passive:true});
+});
 function syncGlobalNav(){
   const locked=isCommunityLocked();
   document.body.classList.toggle('community-locked',locked);
