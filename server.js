@@ -14737,7 +14737,7 @@ function teamArPage(){
   +'body:JSON.stringify({email:email,message:message})});var d=await r.json().catch(function(){return{}});'
   +'if(!r.ok)throw new Error(d.error||"تعذر الإرسال — جرّب مرة ثانية");'
   +'document.getElementById("teamForm").style.display="none";document.getElementById("teamDone").style.display="block";'
-  +'}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال التقديم";}});</'+'script>');
+  +'}catch(x){err.textContent=x.message;err.style.display="block";btn.disabled=false;btn.textContent="إرسال التقديم";}});</'+'script>').replace(/<link rel="alternate" hreflang="(en|es|pt|ru)"[^>]*>/g,'');
 }
 function betaPage(lang){
   const B={en:{t:'Your feedback on the beta — Ruckus',d:'Share your opinion on the beta version of the Ruckus app.',h:'Your feedback on the beta',p:'Tried Ruckus? Write your honest feedback: what you liked, what you didn\'t, and what you want improved.',rate:'Your rating',label:'Your feedback',ph:'Write your feedback here…',btn:'Send my feedback',done:'Feedback received',thanks:'Thank you! Your feedback helps us improve Ruckus.',sending:'Sending…',err:'Could not send'},
