@@ -4598,6 +4598,8 @@ function devReplayAssistant(){
 async function openDeepLinkFromHash(includeCommPath=true){
   if(!me)return false;
   const hash=location.hash||'';
+  if(hash==='#wheel'){try{history.replaceState(null,'',location.pathname);}catch(e){}
+    await ensureCatalog('store');await openWheel(isCommunityLocked()?lockedCommunityId:null);return true;}
   const postLink=hash.match(/^#post\/(\d+)\/(\d+)$/);
   if(postLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
     await openCommunity(+postLink[1],'trend',true);await openPostPage(+postLink[2],+postLink[1]);return true;}
@@ -4648,7 +4650,7 @@ function bindDeepLinkHashChange(){
       if(document.querySelector('.guest-frame-landing')||document.querySelector('.guest-comm-landing')||document.querySelector('.guest-chat-bar')){clearTimeout(guestChatTimer);closeSheet();renderAuth();return;}
       if(location.hash){try{history.replaceState(null,'',location.pathname);}catch(e){}toast(L('الرابط غير موجود','Link not found','Enlace no encontrado'));}
       return;}
-    if(/^#((post|chat|member|user|community)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
+    if(location.hash==='#wheel'||/^#((post|chat|member|user|community)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
       openDeepLinkFromHash(false).catch(()=>{});
     else if(location.hash&&!/^#[A-Za-z0-9][A-Za-z0-9_-]{2,24}$/.test(location.hash)){
       try{history.replaceState(null,'',location.pathname);}catch(e){}
