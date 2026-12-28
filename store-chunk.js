@@ -1523,7 +1523,7 @@ function renderWheel(result,animateToId=null){
       ${wheelComms.length?'<br>'+L('إذا طلعت لك جائزة شعبية بتختار مجتمعها بعد اللفة','If you win popularity you will pick its community after the spin'):L('ما انضميت لمجتمع بعد، جوائز الشعبية تتحول لريالات.','You have not joined a community yet; popularity prizes convert to coins.')}
       ${doubleLeft?'<br>'+L('مضاعفة الشعبية شغالة، باقي '+doubleLeft+' دقيقة','Popularity x2 active, '+doubleLeft+' min left'):''}</p>
     <div class="wheel-prizes-head"><span>${prizes.length}</span><i></i><b>${L('الجوائز','Prizes','Premios')}</b></div>
-    <div class="wheel-prizes">${prizes.map((p,i)=>`<div class="wheel-prize ${p.kind==='extra'||p.kind==='double'?'wide':''}" style="--wp-accent:${accents[i%accents.length]}">${wheelPrizeInner(p)}</div>`).join('')}</div>
+    <div class="wheel-prizes">${prizes.map((p,i)=>`<div class="wheel-prize ${p.kind==='double'?'wide':''}" style="--wp-accent:${accents[i%accents.length]}">${wheelPrizeInner(p)}</div>`).join('')}</div>
   </div>`;
   if(animateToId){
     const reel=document.getElementById('wheelReel');
