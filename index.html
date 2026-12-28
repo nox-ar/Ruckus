@@ -6072,13 +6072,22 @@ function notifCardHtml(n){
   const face=official?`<span class="notif-face" style="background:var(--accent);color:#fff">${icon('announce',19)}</span>`
     :(n.from?avatar(n.from,42):(comm?commIcon(comm,42):`<span class="notif-face">${icon('bell',19)}</span>`));
   const title=official?'Ruckus':(n.from?n.from.name:(n.communityName||'Ruckus'));
-  return `<div class="notif-card ${n.read?'read':''}" role="button" tabindex="0" style="cursor:pointer" onclick="openNotifCard(event,${n.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotifCard(event,${n.id})}">
+  /* Official news takes more room: post title + longer excerpt + image,
+     or a long text announcement in full-ish (owner 2026-12-28). */
+  const op=official?n.officialPost:null;
+  const big=official&&(op||String(n.text||'').length>60);
+  const bigHtml=big?`<span class="notif-official-big">
+      ${op&&op.image?`<img class="notif-official-img" src="${esc(op.image)}" alt="" loading="lazy">`:''}
+      <b class="notif-official-title">${esc(op?(op.title||n.text):n.text)}</b>
+      ${(op&&op.body)?`<span class="notif-official-body">${esc(op.body)}</span>`:''}
+    </span>`:'';
+  return `<div class="notif-card ${big?'notif-card-big':''} ${n.read?'read':''}" role="button" tabindex="0" style="cursor:pointer" onclick="openNotifCard(event,${n.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotifCard(event,${n.id})}">
     <span class="notif-ava">${face}${notifTypeBadge(n)}</span>
     <span class="grow" style="min-width:0">
       <span class="row" style="align-items:baseline;gap:6px"><b class="grow ell notif-name">${esc(title)}</b>
       <span class="notif-time">${notifRelTime(n.createdAt)}</span>
       ${n.read?'':'<span class="notif-dot" aria-label="'+L('غير مقروء','Unread')+'"></span>'}</span>
-      <span class="notif-text">${esc(n.text)}</span>
+      ${big?bigHtml:`<span class="notif-text">${esc(n.text)}</span>`}
       ${inv&&n.type==='game-invite'?`<span class="notif-actions"><button class="notif-action green" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="notif-action plain" onclick="rejectGameInvite(${inv[1]})">رفض</button></span>`:''}
       ${mat?`<span class="notif-actions"><button class="notif-action" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button></span>`:''}
       ${tr?`<span class="notif-actions"><button class="notif-action green" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="notif-action plain" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></span>`:''}
