@@ -7563,6 +7563,23 @@ function hiddenPostBar(p){
   if(!p||!p.hidden||p.type==='wiki')return '';
   return `<div class="post-hidden-bar">${icon('ban',15)}<span>${L('محجوب إشرافيًا — مخفي عن الأعضاء','Hidden by moderation — hidden from members')}${p.hideReason?' — '+esc(p.hideReason):''}</span></div>`;
 }
+/* Official Uptodown news post: same card style as الأساسية/الإرشادات. */
+function officialUptodownPostHtml(p){
+  const url=p.link||'https://site-ruckusar-app.en.uptodown.com/android';
+  return `<div class="oh-wrap" dir="rtl" style="border-radius:12px;margin-top:10px">
+  <section class="oh-card">
+    <div class="oh-kicker">خبر رسمي</div>
+    <div class="oh-title">Ruckus صار على Uptodown</div>
+    <p class="oh-text">نزل تطبيق Ruckus في متجر Uptodown. حمّله على جوالك الأندرويد وخلّ مجتمعاتك معك وين ما كنت، بنفس حسابك ومجتمعاتك.</p>
+    <div class="oh-grid">
+      <div class="oh-mini"><b>لأندرويد</b><span>حمّل التطبيق وثبّته على جوالك مباشرة.</span></div>
+      <div class="oh-mini"><b>مجتمعاتك. بصوتك.</b><span>نفس مجتمعاتك ودردشاتك ومنشوراتك.</span></div>
+    </div>
+  </section>
+  <a class="oh-cta" href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none" onclick="event.stopPropagation()">افتح Uptodown وحمّل Ruckus</a>
+  </div>`;
+}
+
 function postHtml(p,opts={}){
   const full=!!opts.full;
   (window._postCache=window._postCache||{})[p.id]=p;
@@ -7576,11 +7593,12 @@ function postHtml(p,opts={}){
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}
+   ${p.officialCard==='uptodown'?officialUptodownPostHtml(p):`
    ${p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length?blogPanelHtml(p.blogBlocks):(p.body?`<p>${esc(p.body)}</p>`:'')}
    ${mediaHtml(p.coverMedia)}
    ${p.inlineImage?`<img class="pimg" src="${p.inlineImage}" alt="">`:''}
    ${p.image?`<img class="pimg" src="${p.image}" alt="">`:''}
-   ${p.link?`<p style="margin-top:7px"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}
+   ${p.link?`<p style="margin-top:7px"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}`}
    ${p.type==='wiki'?wikiSectionHtml(p):''}
    ${p.type==='quiz'?quizSectionHtml(p):''}
    ${p.type==='poll'?`<div class="muted" style="margin-top:8px">${icon('clock',14)} ${pollTimeLeft(p)}</div>
