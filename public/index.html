@@ -3275,8 +3275,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const onScroll=()=>{
     const y=app?app.scrollTop:window.scrollY;
     if(y<80)setScrollDock(false);
-    else if(y>scrollDockLastY+6&&y>140)setScrollDock(true);
-    else if(y<scrollDockLastY-6)setScrollDock(false);
+    else if(y>140)setScrollDock(true);
     scrollDockLastY=y;
   };
   if(app)app.addEventListener('scroll',onScroll,{passive:true});
