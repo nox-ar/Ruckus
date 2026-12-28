@@ -944,7 +944,7 @@ const PERMISSIONS={
 function emptyState(){
   return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,gameTable:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{id:0,title:'',text:'',enabled:false,updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],shortLinks:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
+    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{id:0,title:'',text:'',link:'',enabled:false,updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],shortLinks:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 /* Optimistic-concurrency revision of the app_state row this process
@@ -973,9 +973,9 @@ function normalize(){
   for(const k of Object.keys(e)) if(state[k]==null) state[k]=e[k];
   state.site=(state.site&&typeof state.site==='object'&&!Array.isArray(state.site))?state.site:{};
   {const a=(state.site.announcement&&typeof state.site.announcement==='object')?state.site.announcement:{};
-   const text=clean(a.text,500),updatedAt=+a.updatedAt||0;
-   state.site.announcement={id:+a.id||(text?updatedAt||1:0),title:clean(a.title,120)||(text?'إعلان عام':''),text,
-     enabled:a.enabled==null?!!text:!!a.enabled,updatedAt};}
+   const text=clean(a.text,500),link=clean(a.link,240),updatedAt=+a.updatedAt||0;
+   state.site.announcement={id:+a.id||((text||link)?updatedAt||1:0),title:clean(a.title,120)||((text||link)?'إعلان عام':''),text,link,
+     enabled:a.enabled==null?!!(text||link):!!a.enabled,updatedAt};}
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),screen:state.site.maintenance.screen==='v2'?'v2':'v1',updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',screen:'v1',updatedAt:0};
   state.site.appTheme='';
   /* App identity: 'ruckus' (approved, default) or 'legacy' (Saudimino),
@@ -4047,10 +4047,45 @@ function globalAppTheme(){
      theme), never a developer site-wide theme. */
   return '';
 }
+/* Global announcement post link (owner 2026-12-28): title + ONE of
+   post link / text. Accepts a full own URL, /s/p<id> (or any short
+   code resolving to a post), /#post/<cid>/<pid> or #post/<cid>/<pid>.
+   Only a post everyone can see may be announced, so the preview and
+   the tap target work for guests and members alike. */
+function announcementPostTarget(raw){
+  let v=String(raw||'').trim().slice(0,500);
+  if(!v)return null;
+  if(/^https?:\/\//i.test(v)){
+    let u;try{u=new URL(v);}catch(e){return null;}
+    if(!['ruckusar.site','www.ruckusar.site','saudimino.onrender.com'].includes(u.hostname.toLowerCase()))return null;
+    v=u.pathname+(u.hash||'');
+  }
+  let cid=0,pid=0,m;
+  if((m=v.match(/^\/?#?post\/(\d{1,12})\/(\d{1,12})\/?$/))){cid=+m[1];pid=+m[2];}
+  else if((m=v.match(/^\/?s\/([A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/))){
+    const entry=(state.shortLinks||[]).find(x=>x.code===m[1]);
+    if(entry)return announcementPostTarget(entry.target);
+    const pm=m[1].match(/^p(\d{1,12})$/);if(!pm)return null;pid=+pm[1];
+  }
+  else if((m=v.match(/^p(\d{1,12})$/))){pid=+m[1];}
+  else return null;
+  const post=(state.posts||[]).find(x=>x.id===pid);
+  if(!post||(cid&&post.communityId!==cid)||!canSeePost(post,null))return null;
+  return {target:'/#post/'+post.communityId+'/'+post.id,communityId:post.communityId,postId:post.id,post};
+}
+function announcementView(ann){
+  ann=ann||{};
+  const resolved=ann.link?announcementPostTarget(ann.link):null;
+  const text=ann.text||'';
+  return {id:+ann.id||0,title:ann.title||'',text,
+    link:resolved?resolved.target:(ann.link||''),
+    postId:resolved?resolved.postId:0,communityId:resolved?resolved.communityId:0,
+    enabled:!!ann.enabled&&!!(text||resolved),updatedAt:+ann.updatedAt||0};
+}
 function siteStatusView(){
   const site=state.site||{};
   const ann=site.announcement||{};
-  return {announcement:{id:+ann.id||0,title:ann.title||'',text:ann.text||'',enabled:!!ann.enabled&&!!ann.text,updatedAt:+ann.updatedAt||0},emailVerificationRequired:emailVerificationRequired(),signupRiskCheck:signupRiskEnabled(),turnstileOff:site.turnstileOn!==true,
+  return {announcement:announcementView(ann),emailVerificationRequired:emailVerificationRequired(),signupRiskCheck:signupRiskEnabled(),turnstileOff:site.turnstileOn!==true,
     appTheme:globalAppTheme(),identity:appIdentity(),
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||'',
@@ -8284,6 +8319,14 @@ async function redisCmd(cmd){
     return send(res,200,{ok:true,at:Date.now()},{'Cache-Control':'no-store'});
   }
   if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
+  if(route==='announcement/post'&&method==='GET'){
+    const ann=state.site.announcement||{};
+    const resolved=ann.enabled&&ann.link?announcementPostTarget(ann.link):null;
+    if(!resolved)return send(res,404,{error:'لا منشور مرتبط بالإعلان'});
+    const card=internalLinkPreview(new URL(resolved.target,'https://ruckusar.site'),null);
+    if(!card||card.unavailable)return send(res,404,{error:'المنشور غير متاح'});
+    return send(res,200,{post:{...card,target:resolved.target}},{'Cache-Control':'no-store'});
+  }
   if(route==='announcement/seen'&&method==='POST'){
     if(needAuth())return;
     const ann=state.site.announcement||{};
@@ -9016,16 +9059,26 @@ async function redisCmd(cmd){
       if(!isCoinOwner(me))return send(res,403,{error:'الإعلان العام للمالك فقط'});
       const prev=state.site.announcement||{};
       const title=clean(body.title,120),text=clean(body.text,500);
-      const enabled=body.enabled==null?!!text:!!body.enabled;
-      if(enabled&&(!title||!text))return send(res,400,{error:'اكتب عنوان الإعلان ونصه'});
-      const changed=title!==(prev.title||'')||text!==(prev.text||'');
-      state.site.announcement={id:changed?now():(+prev.id||now()),title,text,enabled,updatedAt:now()};
+      const rawLink=body.link===undefined?clean(prev.link,240):clean(body.link,240);
+      const enabled=body.enabled==null?!!(text||rawLink):!!body.enabled;
+      const resolved=rawLink?announcementPostTarget(rawLink):null;
+      if(enabled){
+        if(!title)return send(res,400,{error:'اكتب عنوان الإعلان'});
+        if(text&&rawLink)return send(res,400,{error:'حط رابط منشور أو نص، واحد منهم بس'});
+        if(!text&&!rawLink)return send(res,400,{error:'اكتب نص الإعلان أو حط رابط منشور'});
+        if(rawLink&&!resolved)return send(res,400,{error:'رابط المنشور غير صالح أو المنشور غير ظاهر للجميع'});
+      }
+      const link=resolved?resolved.target:rawLink;
+      const changed=title!==(prev.title||'')||text!==(prev.text||'')||link!==(prev.link||'');
+      state.site.announcement={id:changed?now():(+prev.id||now()),title,text,link,enabled,updatedAt:now()};
       /* A new/edited announcement also lands as a stored official
-         notification for every member (no Push). */
+         notification for every member (no Push), in the official
+         notifications tab; a post announcement taps through to it. */
       if(enabled&&changed){
+        const notifText=text?title+': '+text:title;
         for(const u of state.users){
           if(u.isTestBot||u.isAiBot||u.banned)continue;
-          notify(u.id,'official-announcement',title+': '+text,'',null,{fromId:me.id,scope:'official',noPush:true});
+          notify(u.id,'official-announcement',notifText,resolved?'post:'+resolved.postId:'',null,{fromId:me.id,scope:'official',noPush:true});
         }
       }
       logAudit(null,me.id,'developer-announcement','site',0,(enabled?'تشغيل':'إيقاف')+' الإعلان العام: '+title);
