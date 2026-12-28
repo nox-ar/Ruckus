@@ -6431,3 +6431,15 @@ nav.studio-bottombar button svg.ui-icon{width:22px;height:22px;display:block}
 .sticker-tabs button svg.ui-icon{color:var(--theme,#7c3aed)!important}
 .sticker-tabs button.on svg.ui-icon{color:#222!important}
 .sticker-create-cell svg.ui-icon{color:#9aa0b4!important}
+
+/* White/light surfaces audited 2026-12-28: icons take theme color there,
+   the global white rule left them invisible. */
+.upe-page svg.ui-icon,.upe-page svg.ui-icon *,
+.wallet-page svg.ui-icon,.wallet-page svg.ui-icon *,
+.latest-sec svg.ui-icon,.latest-sec svg.ui-icon *,
+.gp-card svg.ui-icon,.gp-card svg.ui-icon *,
+.gp-tabs-card svg.ui-icon,.gp-tabs-card svg.ui-icon *,
+.store-cats svg.ui-icon,.store-cats svg.ui-icon *,
+.sticker-panel svg.ui-icon,.sticker-panel svg.ui-icon *{
+  stroke:var(--at-primary,#7c3aed)!important;color:var(--at-primary,#7c3aed)!important}
+.store-fav svg.ui-icon,.store-fav svg.ui-icon *{stroke:#ec4899!important;color:#ec4899!important}
