@@ -5029,7 +5029,7 @@ async function guestTabBodyHtml(comms){
    Arabic community. A community that never applied gets no banner slide,
    even if it has a banner image set directly. */
 function exploreBannerComms(list){
-  return (list||[]).filter(c=>c&&!c.archived&&c.banner&&(c.slug==='ruckus-ar'||+c.bannerPromoUntil>Date.now()));
+  return (list||[]).filter(c=>c&&!c.archived&&c.banner&&(/^ruckus-(ar|en|es|pt|ru)$/.test(c.slug||'')||+c.bannerPromoUntil>Date.now()));
 }
 async function renderGuestExplore(refresh=false){
   if(window.__RUCKUS_NATIVE__){guestExploreActive=false;return renderAuth('login');}
