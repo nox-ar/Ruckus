@@ -989,7 +989,7 @@ function normalize(){
       createdAt:+b.createdAt||0,source:clean(b.source,40)}))
     .slice(-2000);
   state.shortLinks=(Array.isArray(state.shortLinks)?state.shortLinks:[])
-    .filter(x=>x&&typeof x.code==='string'&&/^[A-Za-z0-9]{6,12}$/.test(x.code)
+    .filter(x=>x&&typeof x.code==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(x.code)
       &&typeof x.target==='string'&&validShortLinkTarget(x.target))
     .map(x=>({code:x.code,target:x.target,createdBy:+x.createdBy||0,
       createdAt:+x.createdAt||0,clicks:Math.max(0,Math.trunc(+x.clicks||0)),
@@ -6815,6 +6815,20 @@ function validShortLinkTarget(target){
   if(/^\/#frame\/[A-Za-z0-9_-]{1,80}$/.test(target))return true;
   return false;
 }
+function desiredShortLinkCode(target){
+  let m=/^\/c\/([A-Za-z0-9_-]{3,25})(?:\?by=([A-Za-z0-9_.-]{1,40}))?$/.exec(target);
+  if(m){
+    const community=(state.communities||[]).find(c=>c.slug===m[1]||c.legacySlug===m[1]);
+    const base=/^community-\d+$/.test(m[1])&&community?'c'+community.id:m[1];
+    return base+(m[2]?'-'+m[2].replace(/\./g,'-'):'');
+  }
+  m=/^\/#post\/\d{1,12}\/(\d{1,12})$/.exec(target);if(m)return 'p'+m[1];
+  m=/^\/#chat\/\d{1,12}\/(\d{1,12})$/.exec(target);if(m)return 'r'+m[1];
+  m=/^\/#member\/(\d{1,12})\/(\d{1,12})$/.exec(target);if(m)return 'm'+m[1]+'-'+m[2];
+  m=/^\/#user\/(\d{1,12})$/.exec(target);if(m)return 'u'+m[1];
+  m=/^\/#frame\/([A-Za-z0-9_-]{1,80})$/.exec(target);if(m)return ('f'+m[1]).slice(0,40);
+  return '';
+}
 function newShortLinkCode(){
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   for(let attempt=0;attempt<20;attempt++){
@@ -9807,11 +9821,13 @@ async function redisCmd(cmd){
     const target=String(body.target||'').trim();
     if(!validShortLinkTarget(target))return send(res,400,{error:'الرابط غير صالح للاختصار'});
     state.shortLinks=Array.isArray(state.shortLinks)?state.shortLinks:[];
-    let entry=state.shortLinks.find(x=>x.createdBy===me.id&&x.target===target);
+    const desired=desiredShortLinkCode(target);
+    let entry=state.shortLinks.find(x=>x.code===desired&&x.target===target)
+      ||(!desired&&state.shortLinks.find(x=>x.createdBy===me.id&&x.target===target));
     if(!entry){
       if(state.shortLinks.length>=10000||state.shortLinks.filter(x=>x.createdBy===me.id).length>=500)
         return send(res,429,{error:'وصلت حد الروابط المختصرة'});
-      const code=newShortLinkCode();
+      const code=desired&&!state.shortLinks.some(x=>x.code===desired)?desired:newShortLinkCode();
       if(!code)return send(res,500,{error:'تعذر إنشاء رابط مختصر'});
       entry={code,target,createdBy:me.id,createdAt:now(),clicks:0,lastClickAt:0};
       state.shortLinks.push(entry);
@@ -34098,7 +34114,7 @@ function serveEmbeddedAsset(res,name,decode,clear,mime,extra){
 }
 
 async function serveStatic(req,res,url){
-  const shortMatch=/^\/s\/([A-Za-z0-9]{6,12})\/?$/.exec(url.pathname);
+  const shortMatch=/^\/s\/([A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/.exec(url.pathname);
   if(shortMatch){
     if(!storeReady){res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','Retry-After':'2'});return res.end('الخادم يجهز الآن — جرّب مرة ثانية بعد شوي');}
     const entry=(state.shortLinks||[]).find(x=>x.code===shortMatch[1]);
