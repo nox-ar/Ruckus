@@ -10875,7 +10875,7 @@ async function redisCmd(cmd){
     if(!c||!canSeeCommunity(c,me&&me.id))return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|layout|modules|broadcasts|events|appeal|appeals-decide|welcome-toggle|shared-upload|shared-delete|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|delete-code|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like|wallet|wallet-add|wallet-give|wallet-limits))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|trash-restore|layout|modules|broadcasts|events|appeal|appeals-decide|welcome-toggle|shared-upload|shared-delete|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|delete-code|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like|wallet|wallet-add|wallet-give|wallet-limits))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -11036,7 +11036,19 @@ async function redisCmd(cmd){
         reports:relevantReports(c.id),
         audit:state.auditLog.filter(a=>a.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,300)
           .map(a=>({...a,actor:publicUser(userById(a.actorId),me.id),target:a.targetType==='user'?publicUser(userById(a.targetId),me.id):null})),
-        permissions:PERMISSIONS,repRules:REP_RULES,repDailyCap:REP_DAILY_CAP});
+        trash:(trashPurgeExpired(),(state.trash||[]).filter(r=>r.communityId===c.id&&['post','room'].includes(r.kind)).sort((a,b)=>b.deletedAt-a.deletedAt).map(r=>({id:r.id,kind:r.kind,name:r.name,deletedAt:r.deletedAt,expiresAt:r.expiresAt,deletedBy:publicUser(userById(r.deletedBy),me.id)}))),permissions:PERMISSIONS,repRules:REP_RULES,repDailyCap:REP_DAILY_CAP});
+    }
+    if(sub==='trash-restore'&&method==='POST'){
+      if(needAuth())return;
+      if(!isLeader(me.id,c.id))return send(res,403,{error:'سلة المحذوفات لوكيل المجتمع والقادة فقط'});
+      trashPurgeExpired();
+      const item=(state.trash||[]).find(r=>r.id===+body.id&&r.communityId===c.id&&['post','room'].includes(r.kind));
+      if(!item)return send(res,404,{error:'العنصر غير موجود في سلة هذا المجتمع'});
+      const err=trashRestore(item);
+      if(err)return send(res,400,{error:err});
+      state.trash=state.trash.filter(r=>r.id!==item.id);
+      logAudit(c.id,me.id,'trash-restore',item.kind,item.id,item.name);
+      save();return send(res,200,{ok:true});
     }
     if(sub==='moderation-member'&&method==='GET'){
       if(needAuth())return;
