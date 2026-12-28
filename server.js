@@ -688,7 +688,8 @@ const hasGoldCheck=u=>isOfficialAccount(u)||!!(u&&u.verifiedCheck);
 // Blue verification check: accounts the owner explicitly verified in blue
 // (blueCheck flag, set server-side only). Gold outranks blue.
 const hasBlueCheck=u=>!!(u&&u.blueCheck)&&!hasGoldCheck(u);
-const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&(String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL||String(u.username||'').replace(/^@+/,'').toLowerCase()==='aqeel'));const hasAppBadgeMark=u=>!!u&&(!!u.appBadge||!!u.appBadgePink);
+const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&(String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL||String(u.username||'').replace(/^@+/,'').toLowerCase()==='aqeel'));
+const hasAppBadgeMark=u=>!!u&&(!!u.appBadge||!!u.appBadgePink);
 const hasDevPanelAccess=u=>isDeveloperAccount(u)||hasAppBadgeMark(u);
 const COIN_PACKS=[
  {id:'coins-475',gumroad:'https://ruckusar.gumroad.com/l/ypgxng',coins:475,base:475,bonus:0,priceSar:4.99},
@@ -7396,6 +7397,12 @@ function serveIndex(req,res){
   if(inm&&inm.split(',').map(s=>s.trim().replace(/^W\//,'')).includes(etag)){
     res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=60, stale-while-revalidate=600','CDN-Cache-Control':'public, max-age=60, stale-while-revalidate=600',Vary:'Accept-Encoding'});
     return res.end();
+  }
+  const langParam=new URL(req.url,'http://x').searchParams.get('lang');
+  if(langParam&&['en','es','pt','ru'].includes(langParam)){
+    let plain=indexHtml(version).replace('<link rel="canonical" href="https://ruckusar.site/">','<link rel="canonical" href="https://ruckusar.site/?lang='+langParam+'">');
+    const hh={'Content-Type':MIME['.html'],'Cache-Control':'public, max-age=60, stale-while-revalidate=600','CDN-Cache-Control':'public, max-age=60, stale-while-revalidate=600',Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Content-Length':Buffer.byteLength(plain)};
+    res.writeHead(200,hh);return res.end(plain);
   }
   ensureIndexCache();
   const h={'Content-Type':MIME['.html'],'Cache-Control':'public, max-age=60, stale-while-revalidate=600','CDN-Cache-Control':'public, max-age=60, stale-while-revalidate=600',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
@@ -14499,7 +14506,7 @@ function privacyPage(lang){
       ['كيف نستخدمها','لتشغيل حسابك ومجتمعاتك، وعرض محتواك للأعضاء اللي تتفاعل معهم، وإرسال التنبيهات، وحساب النشاط والسمعة والعملات، ومنع الإساءة، وتمكين وكيل المجتمع والقادة والمنسقين من الإشراف على مجتمعاتهم. إيميلك ورصيد عملاتك خاصان فيك ولا يظهران لبقية الأعضاء.'],
       ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Neon، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
       ['الكوكيز والتخزين على الجهاز','نستخدم كوكي جلسة واحد HttpOnly عشان تبقى مسجل دخولك، واختيار لغتك ينحفظ على جهازك (localStorage).'],
-      ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، استخدم صفحة التواصل والبلاغات داخل Saudimino (من قائمة بروفايلك العالمي، أو أسفل صفحة الدخول إذا ما تقدر تدخل حسابك)، أو راسل إيميل الموقع الرسمي <!--email_off-->ruckusar2030@gmail.com<!--/email_off-->. نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
+      ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، استخدم صفحة التواصل والبلاغات داخل Saudimino (من قائمة بروفايلك العالمي، أو أسفل صفحة الدخول إذا ما تقدر تدخل حسابك)، أو راسل إيميل الموقع الرسمي ruckusar2030&#64;gmail.com. نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
       ['الإعلانات','Saudimino لا يعرض حاليًا إعلانات من طرف ثالث ولا يستخدم بياناتك للإعلانات. إذا فُعّلت الإعلانات لاحقًا (مثل Google AdSense) فقد تستخدم Google وشركاؤها الكوكيز أو تقنيات مشابهة لعرض الإعلانات وقياسها في الأجزاء العامة من الخدمة، وستُحدّث هذه السياسة هنا قبل أن يبدأ ذلك، مع خيارات الموافقة المطلوبة في منطقتك. لن توضع إعلانات في الدردشات الخاصة أو الرسائل المباشرة أو غرف الصوت واللايف.'],
       ['التغييرات','إذا تغيرت هذه السياسة، تنشر النسخة المحدثة في هذه الصفحة بتاريخ جديد.']],
     home:'العودة إلى Saudimino',other:'English',otherHref:'/privacy?lang=en'
@@ -14692,7 +14699,7 @@ function contactPage(lang){const tr=STATIC_I18N.contact&&STATIC_I18N.contact[lan
   +'<p>أسرع طريقة داخل التطبيق: صفحة «تواصل معنا وبلاغ» من قائمة بروفايلك العالمي، أو أسفل صفحة '
   +'الدخول إذا ما تقدر تدخل حسابك. كل رسالة تأخذ رقم متابعة وتقدر تشوف حالتها ورد الفريق عليها.</p>'
   +'<h2>الإيميل الرسمي</h2>'
-  +'<p><bdi><!--email_off--><a href="mailto:ruckusar2030@gmail.com">ruckusar2030@gmail.com</a><!--/email_off--></bdi></p>'
+  +'<p><bdi><a href="mailto:ruckusar2030%40gmail.com">ruckusar2030&#64;gmail.com</a></bdi></p>'
   +'<h2>وش ترسل لنا؟</h2><ul>'
   +'<li><b>بلاغ محتوى:</b> رابط المنشور أو اسم المجتمع والعضو ووصف المخالفة.</li>'
   +'<li><b>مشكلة حساب:</b> اسم المستخدم وإيميل الحساب ووصف المشكلة (لا ترسل كلمة مرورك أبدًا).</li>'
