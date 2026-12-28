@@ -7212,18 +7212,21 @@ let indexCache=null;
    page it is running; a mismatch means a newer deploy exists, so the
    client clears caches and reloads into the new build in place. */
 let appVersionCache=null;
+const STATIC_ASSET_FILES=['app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
 function appVersion(){
   try{
     const indexFile=path.join(PUBLIC_DIR,'index.html');
-    const a=fs.statSync(indexFile), b=fs.statSync(__filename);
-    const stamp=a.size+':'+Math.floor(a.mtimeMs)+':'+b.size+':'+Math.floor(b.mtimeMs);
+    const files=[indexFile,__filename,...STATIC_ASSET_FILES.map(f=>path.join(__dirname,f))];
+    const stamp=files.map(f=>{try{const s=fs.statSync(f);return s.size+':'+Math.floor(s.mtimeMs);}catch(e){return 'x';}}).join('|');
     if(appVersionCache&&appVersionCache.stamp===stamp)return appVersionCache.version;
-    /* Content hash, not just size/mtime: any deployed change to the page
-       or server yields a different version, so installed apps can tell
-       for certain that a newer build exists. */
-    const hash=crypto.createHash('sha256')
-      .update(fs.readFileSync(indexFile)).update(fs.readFileSync(__filename))
-      .digest('hex').slice(0,20);
+    /* Content hash, not just size/mtime: any deployed change to the page,
+       server, or a static asset (app.css/chunks/i18n) yields a different
+       version, so installed apps can tell for certain that a newer build
+       exists and versioned asset URLs (?v=<version>) never serve stale
+       CSS/JS from a long-lived cache. */
+    const h=crypto.createHash('sha256');
+    for(const f of files){try{h.update(fs.readFileSync(f));}catch(e){}}
+    const hash=h.digest('hex').slice(0,20);
     appVersionCache={stamp,version:hash};
     return hash;
   }catch(e){return 'unknown';}
@@ -7249,6 +7252,14 @@ function indexHtml(version){
       .replace(/Ruckus — /g,'Saudimino — ')
       .replace(/\/icon-(192|512)\.png\?v=ruckus2/g,'/icon-$1.png');
   }
+  /* Version-pin every static asset URL to this deploy's content hash.
+     The static handler serves ?v= URLs as immutable for a year (browser
+     + CDN cache); because the hash covers app.css/chunks/i18n contents,
+     any asset change produces a new URL, so a stale copy can never
+     stick. HTML itself and /api stay uncached as before. */
+  raw=raw.replace(/\/app\.css(\?v=[^"']*)?/g,'/app.css?v='+version)
+    .replace(/\/chunk\/([a-z]+)\.js(\?v=[^"']*)?/g,'/chunk/$1.js?v='+version)
+    .replace("'/i18n-'+code+'.js'","'/i18n-'+code+'.js?v="+version+"'");
   return raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
 }
 function ensureIndexCache(){
