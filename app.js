@@ -2097,6 +2097,11 @@ function memberDisplayName(u,fallback=''){
   if(u.profileReset&&(!u.localName||u.localName==='عضو مخالف'))return L('عضو مخالف','Violating Member');
   return u.localName||u.name||fallback;
 }
+/* Official @ruckus account name: blue Ruckus wordmark font/colour,
+   everywhere its name is rendered; nobody else's name changes. */
+const isRuckusOfficialUser=u=>!!u&&(u.noLevel||String(u.username||'').replace(/^@+/,'').toLowerCase()==='ruckus');
+const nameTextHtml=(u,fallback='')=>{const nm=memberDisplayName(u,fallback);
+  return isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(nm)}</span>`:esc(nm);};
 function avatar(u,size=38,extra='',opts={}){
   if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
   const name=memberDisplayName(u,'؟');
@@ -2767,7 +2772,7 @@ function nameHtml(u,level,role){
   const nm=memberDisplayName(u);
   const vip=curComm&&typeof modulesOf==='function'&&modulesOf(curComm).enabled.vip
     &&(modulesOf(curComm).vip.members||[]).includes(u.id);
-  return `<b style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}</b>${vip?'<span class="chip" style="background:#ec4899;color:#fff;font-weight:900;margin-inline-start:4px">VIP</span>':''}${nameBadge(u,role)}${level?lvBadge(level):''}${leftCommunityHtml(u)}`;
+  return `<b style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(nm)}</span>`:esc(nm)}</b>${vip?'<span class="chip" style="background:#ec4899;color:#fff;font-weight:900;margin-inline-start:4px">VIP</span>':''}${nameBadge(u,role)}${level?lvBadge(level):''}${leftCommunityHtml(u)}`;
 }
 function saudiIcon(size=54){
   return `<div class="sadu" style="width:${size}px;height:${size}px;border-radius:${size*.22}px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;border:1px solid #ffffff2a">
@@ -3052,7 +3057,7 @@ function scrollDockOnlineClick(){
   if(cid)return openOnline(cid);
   const {online}=scrollDockData();
   openSheet(`<h3>${L('المتصلون الآن','Online now','En línea ahora')} (${online.length})</h3>
-   ${online.length?online.map(u=>`<button class="mrow" onclick="closeSheet();openGlobalProfile(${u.id})">${avatar(u,42,'',{noDot:true})}<span class="grow"><b>${esc(memberDisplayName(u))}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="sd-dot"></span></button>`).join(''):`<p class="muted" style="text-align:center;padding:18px">${L('لا أحد متصل الآن','Nobody is online now','Nadie en línea ahora')}</p>`}`);
+   ${online.length?online.map(u=>`<button class="mrow" onclick="closeSheet();openGlobalProfile(${u.id})">${avatar(u,42,'',{noDot:true})}<span class="grow"><b>${nameTextHtml(u)}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="sd-dot"></span></button>`).join(''):`<p class="muted" style="text-align:center;padding:18px">${L('لا أحد متصل الآن','Nobody is online now','Nadie en línea ahora')}</p>`}`);
 }
 function scrollDockCreateClick(btn){
   const cid=+document.getElementById('scrollDock').dataset.cid||null;
@@ -3591,7 +3596,7 @@ function returnToArg(rt){
 }
 function chatCardName(u){
   const nm=memberDisplayName(u,L('عضو','Member'));
-  return `<b style="${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}</b>`;
+  return `<b style="${styleCss(u.nameStyle)};${effectCss(u.effect)}">${isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(nm)}</span>`:esc(nm)}</b>`;
 }
 function renderChatProfileCard(){
   const d=chatCardData;if(!d)return;
@@ -4478,7 +4483,7 @@ function guestMsgRow(m,cid,room){
   return `<div class="msg-row" data-msg-id="${m.id}">
    <span class="chat-avatar-btn">${hostAvatar(author,36,false,'',{frame:true,noDot:true})}</span>
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${room&&room.hostId===m.authorId?`<span class="host-pill">${L('الهوست','Host','Anfitrión')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}<span class="muted" style="font-size:11px">${time}</span></div>
+    <div class="msg-meta-top"><span class="who" dir="auto" style="color:${esc(chatNameColor(author))}">${nameTextHtml(author,authorName)}</span>${room&&room.hostId===m.authorId?`<span class="host-pill">${L('الهوست','Host','Anfitrión')}</span>`:''}${author&&author.level?lvBadge(author.level,18):''}<span class="muted" style="font-size:11px">${time}</span></div>
     <div class="bubble ${m.type==='audio'?'voice-bubble':(m.type==='image'||m.type==='sticker')?'sticker-bubble':'basic-bubble'}">${m.quote?`<div class="quote" dir="auto"><b>${esc(m.quote.authorName)}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}</div>
     ${rx.length?`<div class="msg-reactions">${rx.map(r=>`<span class="msg-rx">${esc(r.emoji)}${r.count>1?' '+r.count:''}</span>`).join('')}</div>`:''}
    </div></div>`;
@@ -6795,7 +6800,7 @@ function wikiSectionHtml(p){
    ${p.keywords&&p.keywords.length?`<div style="margin-top:9px">${p.keywords.map(k=>`<span class="kw-chip" style="margin-bottom:4px">${esc(k)}</span>`).join('')}</div>`:''}
    ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value)
      .map(f=>`<tr><td>${esc(f.label)}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}
-   ${(p.wikiContributors&&p.wikiContributors.length)?`<div class="wiki-contrib"><b>${L('المساهمون','Contributors')}:</b>${p.wikiContributors.map(u=>`<span style="display:inline-flex;align-items:center;gap:4px">${avatar(u,20)}${esc(memberDisplayName(u))}</span>`).join('')}</div>`:''}
+   ${(p.wikiContributors&&p.wikiContributors.length)?`<div class="wiki-contrib"><b>${L('المساهمون','Contributors')}:</b>${p.wikiContributors.map(u=>`<span style="display:inline-flex;align-items:center;gap:4px">${avatar(u,20)}${nameTextHtml(u)}</span>`).join('')}</div>`:''}
    ${cat.status==='approved'&&!p.wikiCatalogCopyOf?`<div style="margin-top:10px"><button class="btn" onclick="toggleWikiPin(${p.id},${p.communityId})">${icon('pin',16)} ${p.wikiPinnedByMe?L('إزالة من بروفايلي','Remove from my profile'):L('ثبّته في بروفايلي','Pin to my profile')}</button></div>`:''}`;
 }
 function wikiEntries(cid){
@@ -6840,7 +6845,7 @@ function wikiEntryCardHtml(p){
   return `<button class="wiki-entry-card" onclick="openWikiEntry(${p.id},${p.communityId})">
     ${wikiEntryThumb(p)}
     <span class="grow" style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</b>
-    <span class="muted" style="display:block;margin-top:4px">${esc(p.author?memberDisplayName(p.author):'')} • ${icon('heart',13)} ${p.likes||0}</span>
+    <span class="muted" style="display:block;margin-top:4px">${nameTextHtml(p.author)} • ${icon('heart',13)} ${p.likes||0}</span>
     <span style="display:block;margin-top:6px">${wikiCatalogStatusHtml(p)}</span></span></button>`;
 }
 function wikiSearch(q,cid){
@@ -6894,7 +6899,7 @@ function wikiEntryHtml(p,cid){
   const mine=p.authorId===me.id;
   const hidden=!!p.hidden;
   const desc=(p.body||'').trim();
-  const person=(u,when)=>`<button class="wiki-entry-person" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,42)}<b>${esc(memberDisplayName(u))}</b>${when?`<span class="when">${when}</span>`:''}</button>`;
+  const person=(u,when)=>`<button class="wiki-entry-person" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,42)}<b>${nameTextHtml(u)}</b>${when?`<span class="when">${when}</span>`:''}</button>`;
   return `<div class="wiki-entry-page${hidden?' wiki-hidden':''}" data-post="${p.id}" data-comm="${cid}">
    <div class="wiki-entry-top">
     <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="wikiEntryBack(${cid})">${lang==='ar'?'›':'‹'}</button>
@@ -7125,7 +7130,7 @@ function renderWikiSubmissions(){
     return `<div class="wreq-card">
      <div class="wreq-main"><button class="wreq-thumb" onclick="openWikiEntry(${p.id},${st.cid})">${wikiEntryThumb(p)}<span class="wreq-thumb-name">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</span></button>
       <div class="wreq-info">
-       <div class="wreq-author">${avatar(p.author,22,'',{noDot:true,noFrame:true})}<span>${esc(p.author?memberDisplayName(p.author):'')}</span><span class="wreq-time">${cat.submittedAt?postRelTime(cat.submittedAt):''}</span></div>
+       <div class="wreq-author">${avatar(p.author,22,'',{noDot:true,noFrame:true})}<span>${nameTextHtml(p.author)}</span><span class="wreq-time">${cat.submittedAt?postRelTime(cat.submittedAt):''}</span></div>
        ${dup?`<span class="wreq-dup">${L('طلب مكرر','Duplicate request')}</span>`:''}
        ${cat.note?`<p class="wreq-note">${L('ملاحظة الكاتب','Author note')}: ${esc(cat.note)}</p>`:''}
       </div></div>
@@ -7461,7 +7466,7 @@ function latestRowHtml(p,c){
    ${hiddenPostBar(p)}
    ${avatar(p.author,44)}
    <div class="latest-main">
-    <div class="latest-head"><span class="latest-name" dir="auto">${esc(p.author?memberDisplayName(p.author):L('عضو','Member'))}</span>${p.authorLevel?lvBadge(p.authorLevel,20):''}<span class="latest-time">${postRelTime(p.createdAt)}</span></div>
+    <div class="latest-head"><span class="latest-name" dir="auto">${nameTextHtml(p.author,L('عضو','Member'))}</span>${p.authorLevel?lvBadge(p.authorLevel,20):''}<span class="latest-time">${postRelTime(p.createdAt)}</span></div>
     <div class="latest-card">
      ${m?(m.video?`<video src="${esc(m.src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(m.src)}" alt="" loading="lazy">`):''}
      <div class="latest-card-body">
@@ -7610,7 +7615,7 @@ async function openPostPage(pid,cid){
    <div class="post-page-body">
     ${p.title?`<h1 class="post-page-title">${esc(p.title)}</h1>`:''}
     <button class="post-page-author" onclick="openMemberProfile(${cid},${p.authorId})">${avatar(p.author,42)}
-     <span><span class="nm">${esc(p.author?memberDisplayName(p.author):L('عضو','Member'))}</span>${nameBadge(p.author)}${p.authorLevel?lvBadge(p.authorLevel):''}${leftCommunityHtml(p.author)}
+     <span><span class="nm">${nameTextHtml(p.author,L('عضو','Member'))}</span>${nameBadge(p.author)}${p.authorLevel?lvBadge(p.authorLevel):''}${leftCommunityHtml(p.author)}
      <span class="tm">${postRelTime(p.createdAt)}</span></span></button>
     <div class="post-page-counts">${p.likes||0} ${L('إعجاب','likes')} · ${(p.commentsCount??(p.comments||[]).length)} ${L('تعليق','comments')}</div>
     ${postPageContentHtml(p,cid)}
@@ -9442,7 +9447,7 @@ function homeTabBodyHtml(c,preview){
       return `<h2 class="sec">${L('لوحات الصدارة','Leaderboards','Clasificaciones')}</h2><div class="card" style="padding:6px 12px">
       ${members.map((m,i)=>`<button class="menu-item" style="color:inherit" onclick="openMemberProfile(${c.id},${m.id})">
         <b style="width:26px;text-align:center">${i+1}</b>${avatar(m,36)}
-        <span class="grow" dir="auto">${esc(memberDisplayName(m))}</span>
+        <span class="grow" dir="auto">${nameTextHtml(m)}</span>
         <span class="muted">${(m.rep||0).toLocaleString(locale())} REP</span></button>`).join('')
         ||`<p class="muted">${empty}</p>`}</div>
       <button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openLeaderboards(${c.id})">${icon('crown',16)} ${L('كل لوحات الصدارة','All leaderboards','Todas las clasificaciones')}</button>`;}
@@ -9714,7 +9719,7 @@ function showPromotionCelebration(cid,role,communityName){
   wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
   wrap.innerHTML=`${diamonds}${confetti}<div class="promo-celebrate-card">
     <div class="promo-avatar-wrap"><span class="promo-ring"></span><span class="promo-ring r2"></span>${avatar(me,252,'',{noDot:true})}</div>
-    <div class="promo-name">${esc(memberDisplayName(me))}</div>
+    <div class="promo-name">${nameTextHtml(me)}</div>
     <div><span class="promo-rank" style="background:${rankColor}">${esc(roleLabel(role))}</span></div>
     <div class="promo-congrats">${L('مبروك! صرت ','Congratulations! You are now ')}${esc(roleLabel(role))}</div>
     <div class="promo-in">${palm}<span>${L('في ','in ')}${esc(communityName||'')}</span></div>
@@ -10332,11 +10337,11 @@ function mcOnlineHtml(members,favs,allCount,allOnclick,dmOnclick,onlineCount){
    <div class="mc-member-row" style="cursor:default">${icon('star',36)}<span class="ttl">${L('أعضائي المفضّلون','My Favorite Members')}</span><span class="grow"></span>
 </div>
    <div class="mc-fav-strip"><button class="mc-fav-add" aria-label="${L('إضافة عضو مفضّل','Add a favorite member')}" onclick="openFavPicker()">+</button>
-    ${favList.map(u=>`<button class="mc-fav-cell" onclick="${dmOnclick(u)}">${avatar(u,52,'',{frame:true})}<div class="nm">${esc(memberDisplayName(u))}</div></button>`).join('')}</div>
+    ${favList.map(u=>`<button class="mc-fav-cell" onclick="${dmOnclick(u)}">${avatar(u,52,'',{frame:true})}<div class="nm">${nameTextHtml(u)}</div></button>`).join('')}</div>
   </div>`;
 }
 function openFavPicker(){
-  const rows=mcMembersCache.filter(u=>u.isFollowing&&u.isFollower).map(u=>`<button class="mrow" onclick="toggleFavPick(${u.id},this)">${avatar(u,40)}<span class="grow"><b>${esc(memberDisplayName(u))}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="fav-pick-star" style="color:${mcFavIds.has(u.id)?'#f59e0b':'#c9c9cf'}">${icon(mcFavIds.has(u.id)?'star':'star-o',22)}</span></button>`).join('');
+  const rows=mcMembersCache.filter(u=>u.isFollowing&&u.isFollower).map(u=>`<button class="mrow" onclick="toggleFavPick(${u.id},this)">${avatar(u,40)}<span class="grow"><b>${nameTextHtml(u)}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="fav-pick-star" style="color:${mcFavIds.has(u.id)?'#f59e0b':'#c9c9cf'}">${icon(mcFavIds.has(u.id)?'star':'star-o',22)}</span></button>`).join('');
   openSheet(`<h3>${icon('star',20)} ${L('أعضائي المفضّلون','My Favorite Members')}</h3>
    <p class="muted" style="margin-bottom:8px">${L('المفضّلون من تتابعهم ويتابعونك بالمقابل بس. اضغط النجمة للإضافة أو الإزالة.','Favorites are mutual follows only. Tap the star to add or remove.')}</p>
    ${rows||`<p class="muted">${L('ما عندك متابعة متبادلة مع أحد بعد','No mutual follows yet')}</p>`}`);
@@ -10381,7 +10386,7 @@ function mcDmRow(x,cid,showCommunity=false){
   const dcid=x.communityId||cid||null;
   return `<button class="mc-row" data-chat-kind="dm" data-chat-id="${x.other.id}" data-community-id="${dcid||''}" data-pinned="${x.pinned?1:0}" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
     <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
-    <span class="grow"><b>${x.pinned?icon('pin',13)+' ':''}${esc(memberDisplayName(x.other))}</b>
+    <span class="grow"><b>${x.pinned?icon('pin',13)+' ':''}${nameTextHtml(x.other)}</b>
     ${showCommunity?`<span class="comm-line">${x.other&&x.other.isAiBot?L('شات واحد بكل المجتمعات','One chat in every community','Un solo chat en todas las comunidades'):x.communityId?esc(x.communityName||''):L('العالمي','Global')}</span>`:''}
     <span class="sub">${invText?esc(invText):x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span></span>
     <span class="when">${chatListTime(when)}<span class="side-ic">${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
@@ -10577,7 +10582,7 @@ function amRowHtml(m,cid,sub){
   return `<div class="am-row" role="button" tabindex="0" data-am-search="${esc(search)}" aria-label="${esc(nm)}"
     onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">
     ${avatar(m,46)}
-    <span class="am-main"><span class="am-name-line"><b style="color:${esc(displayNameColor(m))};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(nm)}</b>${goldCheck(m)}${lvBadge(m.level,20)}</span>
+    <span class="am-main"><span class="am-name-line"><b style="color:${esc(displayNameColor(m))};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${nameTextHtml(m,nm)}</b>${goldCheck(m)}${lvBadge(m.level,20)}</span>
     ${sub?`<span class="am-sub">${esc(sub)}</span>`:''}</span>
     ${amFollowHtml(m)}</div>`;
 }
@@ -10650,11 +10655,11 @@ async function openOnline(cid){
      titles never appear in this list (owner request). */
   /* Leader/curator rows: slightly bigger avatar, then name+level side by side
      as one unit beside the avatar (never centered) — no rank name written (owner request). */
-  const row=(m,extra='',lg=false)=>{const note=lg?((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||''):'';const nameLine=lg?`<span class="role-name-line"><b class="role-name" style="color:${esc(displayNameColor(m))};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${esc(memberDisplayName(m))}</b>${goldCheck(m)}${m.level?lvBadge(m.level):''}${leftCommunityHtml(m)}</span>`:nameHtml(m,m.level);return `<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?44:40)}</span>
+  const row=(m,extra='',lg=false)=>{const note=lg?((m.noteLocal&&m.noteLocal.text)||(m.note&&m.note.text)||''):'';const nameLine=lg?`<span class="role-name-line"><b class="role-name" style="color:${esc(displayNameColor(m))};${styleCss(m.nameStyle)};${effectCss(m.effect)}">${nameTextHtml(m)}</b>${goldCheck(m)}${m.level?lvBadge(m.level):''}${leftCommunityHtml(m)}</span>`:nameHtml(m,m.level);return `<button class="mrow${lg?' mrow-lg':''}" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="online-ava">${avatar(m,lg?44:40)}</span>
     <span class="grow">${nameLine}${note?`<span class="muted role-note">${esc(note)}</span>`:''}</span>${extra}</button>`;};
   openSheet(`<div class="online-sheet"><h3>${L('وش يصير الآن','What’s happening now!')}</h3>
    <div class="row"><b class="grow"><span style="color:#22c55e">●</span> ${L('الأعضاء المتصلون','Members online')} (${d.online.length})</b><button class="muted" style="font-weight:800;padding:6px 2px" onclick="openOnlineMembers(${cid})">${L('عرض الكل','See All')}</button></div>
-   <div class="online-strip">${d.online.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
+   <div class="online-strip">${d.online.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${nameTextHtml(m)}</span>${lvBadge(m.level,16)}</div></div>`).join('')||'<p class="muted">لا أحد متصل الآن</p>'}</div>
    <button type="button" class="big-card" style="background:linear-gradient(135deg,#1d7fd6,#155e9e)" onclick="openChattingNow(${cid})">
      <div class="row"><b class="grow">${icon('chat',17)} ${L('يدردشون الآن','Chatting')}</b><span>${d.chatting.length} ${L('أعضاء','members')}</span><span class="chev">${icon('chev',18)}</span></div>
      <div class="avatars-over" style="margin-top:9px">${d.chatting.slice(0,8).map(m=>avatar(m,34)).join('')||`<span class="muted" style="color:#dff2ff">${L('ما فيه أحد يدردش الحين','No one is chatting right now')}</span>`}</div></button>
@@ -10666,7 +10671,7 @@ async function openOnline(cid){
      <div class="avatars-over" style="margin-top:9px">${d.liveChatting.slice(0,8).map(m=>avatar(m,34)).join('')||'<span class="muted" style="color:#dcfce7">لا غرف مباشرة الآن</span>'}</div></button>
    <div class="row" style="margin-top:8px"><b class="grow">All Members</b><span class="muted">${d.all.length}</span></div>
    ${(d.featured||[]).length?`<div class="sec-bar" style="background:#f59e0b22;color:#fbbf24">★ ${L('المميّزون','Featured')}</div>
-   <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,48,'',{frame:true})}</span><div class="featured-name"><span>${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')}</div>`:''}
+   <div class="featured-members">${d.featured.map(m=>`<div class="featured-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><span class="fava">${avatar(m,48,'',{frame:true})}</span><div class="featured-name"><span>${nameTextHtml(m)}</span>${lvBadge(m.level,16)}</div></div>`).join('')}</div>`:''}
    <div class="sec-bar">${L('القادة','Leaders')}</div>${[...(d.agents||[]),...(d.leaders||[])].map(m=>row(m,'',true)).join('')||'<p class="muted">—</p>'}
    <div class="sec-bar">${L('المنسقون','Curators')}</div>${(d.curators||[]).map(m=>row(m,'',true)).join('')||`<p class="muted">${L('لا منسقين بعد','No curators yet')}</p>`}
    <div class="sec-bar">${L('انضموا مؤخرًا','Recently Joined')}</div>${(d.recent||[]).map(m=>row(m)).join('')}</div>`,'online-now-sheet',false);
@@ -10681,7 +10686,7 @@ function chattingNowHtml(cid,d){
   return `<div class="chatting-head"><button type="button" aria-label="${L('رجوع','Back')}" onclick="openOnline(${cid})">${icon('back',22)}</button>
     <div class="ttl">${icon('chat',20)} ${L('يدردشون الآن','Chatting')}</div><span style="width:30px"></span></div>
    <div class="chatting-strip"><b>${icon('chat',15)} ${L('أعضاء يدردشون','Members chatting')} (${d.chatting.length})</b>
-    <div class="online-strip">${d.chatting.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يدردش الحين','No one is chatting right now')}</p>`}</div></div>
+    <div class="online-strip">${d.chatting.map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${nameTextHtml(m)}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يدردش الحين','No one is chatting right now')}</p>`}</div></div>
    <div class="chatting-rooms">${(d.rooms||[]).map(r=>roomCard(r,c,{tall:true,emptyLabel:true,closeFirst:true})).join('')||`<div class="card muted">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}</div>`;
 }
 async function openChattingNow(cid){
@@ -10712,14 +10717,14 @@ function viewingPostCard(p,cid){
   return `<div class="post-online-card" onclick="closeSheet();openPostPage(${p.id},${cid})">
    <div class="post-online-cover" style="${p.cover?`background-image:linear-gradient(180deg,#00000033,transparent 45%,#00000066),url(${esc(p.cover)});background-size:cover;background-position:center`:`background:linear-gradient(150deg,${g[0]},${g[1]})`}">
     <div><div class="post-online-title">${esc(p.title||p.body||L('منشور','Post'))}</div>
-    ${p.author?`<div class="post-online-author">${avatar(p.author,24)}<span>${esc(memberDisplayName(p.author))}</span></div>`:''}</div>
+    ${p.author?`<div class="post-online-author">${avatar(p.author,24)}<span>${nameTextHtml(p.author)}</span></div>`:''}</div>
     <div class="post-online-bottom">${capsule}${facesHtml}</div></div></div>`;
 }
 function viewingNowHtml(cid,d){
   return `<div class="viewing-head"><button type="button" aria-label="${L('رجوع','Back')}" onclick="openOnline(${cid})">${icon('back',22)}</button>
     <div class="ttl">${icon('eye',20)} ${L('يشوفون منشورات الآن','Viewing posts now')}</div><span style="width:30px"></span></div>
    <div class="viewing-strip"><b>${icon('eye',15)} ${L('أعضاء يشوفون','Members viewing')} (${(d.viewing||[]).length})</b>
-    <div class="online-strip">${(d.viewing||[]).map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${esc(memberDisplayName(m))}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يشوف منشورات الحين','No one is viewing posts right now')}</p>`}</div></div>
+    <div class="online-strip">${(d.viewing||[]).map(m=>`<div class="online-cell" onclick="closeSheet();openMemberProfile(${cid},${m.id})"><div class="online-ava">${avatar(m,44,'',{frame:true})}</div><div class="online-name"><span class="nm">${nameTextHtml(m)}</span>${lvBadge(m.level,16)}</div></div>`).join('')||`<p style="margin:6px 0 10px">${L('ما فيه أحد يشوف منشورات الحين','No one is viewing posts right now')}</p>`}</div></div>
    <div class="viewing-posts">${(d.viewingPosts||[]).map(p=>viewingPostCard(p,cid)).join('')||`<div class="card muted">${L('لا منشورات في هذا المجتمع بعد','No posts in this community yet')}</div>`}</div>`;
 }
 async function openViewingNow(cid){
@@ -10920,7 +10925,7 @@ function pgPickerRows(q){
   const list=st.users.filter(u=>!q||(memberDisplayName(u)+' '+(u.username||'')).toLowerCase().includes(q.toLowerCase()));
   if(!list.length)return `<p class="muted" style="text-align:center;padding:18px;line-height:1.9">${st.users.length?L('لا نتائج','No results','Sin resultados'):L('ما عندك أصدقاء أو متابعين بعد — القروب الخاص لهم بس','No friends or followers yet — private groups are for them only','Aún no tienes amigos ni seguidores')}</p>`;
   return list.map(u=>`<button class="mrow" onclick="togglePgPick(${u.id})">${avatar(u,42)}
-    <span class="grow"><b>${esc(memberDisplayName(u))}</b>${nameBadge(u)}<br><span class="muted">${u.friend?L('صديق','Friend','Amigo'):L('متابع','Follower','Seguidor')} • ${esc(u.username||'')}</span></span>
+    <span class="grow"><b>${nameTextHtml(u)}</b>${nameBadge(u)}<br><span class="muted">${u.friend?L('صديق','Friend','Amigo'):L('متابع','Follower','Seguidor')} • ${esc(u.username||'')}</span></span>
     <span style="width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;${st.selected.has(u.id)?'background:#15803d;color:#fff;--mi-accent:#fff;--mi-accent2:#fff':'border:2px solid #cbd5e1;color:transparent'}">${icon('check',15,'#ffffff')}</span></button>`).join('');
 }
 function filterPgPicker(q){const el=$('#pgList');if(el)el.innerHTML=pgPickerRows(q);}
@@ -11781,7 +11786,7 @@ function hideMentionBox(st){
 function renderMentionBox(st){
   const box=$('#mentionBox');if(!box)return;
   if(!st.mentionQuery||!st.mentionMatches.length){box.classList.add('hidden');box.innerHTML='';return;}
-  box.innerHTML=st.mentionMatches.map((u,i)=>`<button type="button" class="mention-item ${i===st.mentionIndex?'on':''}" data-mention-id="${u.id}">${avatar(u,36)}<span class="mn-name" dir="auto">${esc(memberDisplayName(u))}</span></button>`).join('');
+  box.innerHTML=st.mentionMatches.map((u,i)=>`<button type="button" class="mention-item ${i===st.mentionIndex?'on':''}" data-mention-id="${u.id}">${avatar(u,36)}<span class="mn-name" dir="auto">${nameTextHtml(u)}</span></button>`).join('');
   box.classList.remove('hidden');
   box.querySelectorAll('[data-mention-id]').forEach(btn=>{
     btn.addEventListener('mousedown',e=>e.preventDefault());
@@ -12394,7 +12399,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const mentionedMe=!mine&&(m.mentions||[]).some(x=>x.userId===me.id);
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
-    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${esc(authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
+    <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${nameTextHtml(author,authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
     <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkPreviewHtml(m)}
     </div>
@@ -12863,7 +12868,7 @@ function chatGameTableInvite(tableId){
   if(st&&st.target==='dm'&&st.other)cands=[st.other];
   else if(st)cands=(st.mentionMembers||[]).filter(u=>u.id!==me.id&&(st.target!=='room'||u.joined));
   if(!cands.length){box.innerHTML=`<p class="muted" style="margin-top:10px">${L('ما في لاعبين بالشات للدعوة — البطاقة بالشات وينضم اللي يضغط Play','No one to invite here — anyone in chat can tap Play','Nadie para invitar')}</p>`;return;}
-  box.innerHTML=`<div class="gt-invite-list">${cands.slice(0,30).map(u=>`<button type="button" class="gt-invite-row" onclick="chatGameTableSendInvite(${tableId},${u.id},this)">${avatar(u,34)}<span class="grow" dir="auto"><b>${esc(memberDisplayName(u))}</b></span><span>${L('دعوة','Invite','Invitar')}</span></button>`).join('')}</div>`;
+  box.innerHTML=`<div class="gt-invite-list">${cands.slice(0,30).map(u=>`<button type="button" class="gt-invite-row" onclick="chatGameTableSendInvite(${tableId},${u.id},this)">${avatar(u,34)}<span class="grow" dir="auto"><b>${nameTextHtml(u)}</b></span><span>${L('دعوة','Invite','Invitar')}</span></button>`).join('')}</div>`;
 }
 async function chatGameTableSendInvite(tableId,userId,btn){
   try{
@@ -13584,8 +13589,8 @@ function openReactionsWho(mId,filter){
     ${list.map(r=>`<button type="button" class="rx-tab${rxWhoFilter===r.emoji?' on':''}" onclick="openReactionsWho(${mId},'${r.emoji}')">${esc(r.emoji)} ${r.count}</button>`).join('')}
   </div>
   ${rows.map(u=>u.id===me.id
-    ?`<button class="sheet-item" style="display:flex;align-items:center;gap:10px;text-align:start" onclick="reactToMessage(${mId},'${u.emoji}')">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${esc(u.name)}</b><br><span class="muted">${L('اضغط للإلغاء','Tap to remove','Toca para quitar')}</span></span><span class="rx-user-emoji">${esc(u.emoji)}</span></button>`
-    :`<div class="mrow" style="display:flex;align-items:center;gap:10px">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${esc(u.name)}</b>${u.username?`<br><span class="muted" dir="ltr">@${esc(u.username)}</span>`:''}</span><span class="rx-user-emoji">${esc(u.emoji)}</span></div>`).join('')}
+    ?`<button class="sheet-item" style="display:flex;align-items:center;gap:10px;text-align:start" onclick="reactToMessage(${mId},'${u.emoji}')">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${nameTextHtml(u,u.name)}</b><br><span class="muted">${L('اضغط للإلغاء','Tap to remove','Toca para quitar')}</span></span><span class="rx-user-emoji">${esc(u.emoji)}</span></button>`
+    :`<div class="mrow" style="display:flex;align-items:center;gap:10px">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${nameTextHtml(u,u.name)}</b>${u.username?`<br><span class="muted" dir="ltr">@${esc(u.username)}</span>`:''}</span><span class="rx-user-emoji">${esc(u.emoji)}</span></div>`).join('')}
   <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
 }
 async function copyChatMessage(mId){
@@ -13659,7 +13664,7 @@ function openRoomKickList(roomId,cid){
   const d=roomInfoData;if(!d)return;const r=d.room;
   const co=new Set(r.coHosts||[]);
   const rows=d.members.filter(m=>m.id!==me.id&&m.id!==r.hostId&&!(!r.isHost&&co.has(m.id))).map(m=>`<div class="mrow">${hostAvatar(m,38,m.id===r.hostId)}
-    <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):esc(m.username||'')}</span></span>
+    <span class="grow"><b>${nameTextHtml(m)}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):esc(m.username||'')}</span></span>
     <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},'${esc(memberDisplayName(m)).replace(/'/g,"'")}')">${L('طرد','Kick')}</button>
   </div>`).join('');
   openSheet(`<h3>${icon('ban',18)} ${L('طرد عضو من الغرفة','Kick a member from the room')}</h3>
@@ -13939,7 +13944,7 @@ async function openRoomInfo(roomId,cid){
   const switchRow=(ic,label,sub,field,on)=>`<div class="set-row"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span><button class="switch ${on?'on':''}" onclick="toggleRoomSetting(${roomId},${cid},'${field}',this)" aria-label="${label}"></button></div>`;
   const memberChip=m=>`<button class="room-member-chip" onclick="openMemberProfile(${cid},${m.id})">
     ${hostAvatar(m,52,m.id===r.hostId)}
-    <span class="nm">${esc(memberDisplayName(m))}</span></button>`;
+    <span class="nm">${nameTextHtml(m)}</span></button>`;
   view.innerHTML=`
   <div class="room-info">
     <div style="position:relative">
@@ -13951,7 +13956,7 @@ async function openRoomInfo(roomId,cid){
     </div>
     <div class="host-wrap" style="background:#fff;padding-bottom:18px">
       ${host?hostAvatar(host,92,true):avatar(null,92)}
-      <div style="margin-top:9px;font-size:calc(17px*var(--fs,1));font-weight:800;color:#14161c">${host?esc(memberDisplayName(host)):L('بدون هوست','No host')}</div>
+      <div style="margin-top:9px;font-size:calc(17px*var(--fs,1));font-weight:800;color:#14161c">${host?nameTextHtml(host):L('بدون هوست','No host')}</div>
       <div style="color:#8a8f9c;font-weight:700;margin-top:2px;font-size:calc(13.5px*var(--fs,1))">${L('الهوست','Host')}</div>
       <p class="room-host-note">${L('الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.','The host manages this room and makes sure everyone follows the community rules and Saudimino chat etiquette.')}</p>
     </div>
@@ -14046,7 +14051,7 @@ async function openCoHosts(roomId,cid){
   const d=roomInfoData;if(!d)return;const r=d.room;
   const co=new Set(r.coHosts||[]),muted=new Set(r.mutedUsers||[]);
   const rows=d.members.filter(m=>m.id!==r.hostId).map(m=>`<div class="mrow">${avatar(m,38)}
-    <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):muted.has(m.id)?L('مكتوم في الغرفة','Muted in room'):esc(m.username||'')}</span></span>
+    <span class="grow"><b>${nameTextHtml(m)}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):muted.has(m.id)?L('مكتوم في الغرفة','Muted in room'):esc(m.username||'')}</span></span>
     <button class="btn ${co.has(m.id)?'red':'primary'}" onclick="toggleCoHost(${roomId},${cid},${m.id},'${co.has(m.id)?'remove':'add'}')">${co.has(m.id)?L('إزالة','Remove'):L('إضافة','Add')}</button>
     ${!co.has(m.id)?`<button class="btn" onclick="toggleRoomMute(${roomId},${cid},${m.id},${muted.has(m.id)?'false':'true'})">${muted.has(m.id)?L('فك كتم','Unmute'):L('كتم','Mute')}</button>`:''}
     <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},'${esc(memberDisplayName(m)).replace(/'/g,"'")}')">${L('طرد','Kick')}</button>
@@ -14098,7 +14103,7 @@ async function inviteToRoom(roomId,cid){
   const link=await shortLinkFor('/#chat/'+cid+'/'+roomId);
   openSheet(`<h3>${icon('users',18)} ${L('دعوة أعضاء','Invite members')}</h3>
     ${candidates.length?candidates.slice(0,30).map(m=>`<div class="mrow">${avatar(m,38)}
-      <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${kickBannedIds.has(m.id)?L('مطرود مؤبدًا — دعوتك ترجّعه','Permanently kicked — your invite brings them back'):esc(m.username||'')}</span></span>
+      <span class="grow"><b>${nameTextHtml(m)}</b><br><span class="muted">${kickBannedIds.has(m.id)?L('مطرود مؤبدًا — دعوتك ترجّعه','Permanently kicked — your invite brings them back'):esc(m.username||'')}</span></span>
       <button class="btn primary" id="inv-${m.id}" onclick="sendRoomInvite(${roomId},${m.id},this)">${L('دعوة','Invite')}</button></div>`).join('')
       :'<p class="muted" style="text-align:center;padding:12px;line-height:1.8">'+L('كل أعضاء المجتمع منضمون لهذه الغرفة، أو لا أعضاء آخرين بعد.','All community members already joined this room, or there are no others yet.')+'</p>'}
     <p class="muted" style="line-height:1.8;margin-top:12px">${L('أو شارك رابط الشات نفسه، وفتحه يودي لهذه الغرفة مباشرة.','Or share the chat link itself; opening it lands in this room directly.')}</p>
@@ -14383,7 +14388,7 @@ function openTransferHost(roomId,cid){
     <p class="muted" style="line-height:1.9">${L('يصل العضو طلب نقل، وإذا قبله يصير هو الهوست الجديد. إذا رفض يبقى الهوست الحالي.','The member gets a transfer request; if they accept they become the new host. If they decline, the current host stays.')}</p>
     ${pending?`<p class="muted" style="text-align:center;padding:8px">${L('يوجد طلب معلّق حاليًا — إرسال طلب جديد يستبدله.','A request is currently pending — sending a new one replaces it.')}</p>`:''}
     ${others.length?others.map(m=>`<button class="mrow" onclick="transferHost(${roomId},${cid},${m.id})">${avatar(m,38)}
-      <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${esc(m.username||'')}${m.roleBadgeVisible===false?'':' • '+roleLabel(m.role)}</span></span>${lvBadge(m.level)}</button>`).join('')
+      <span class="grow"><b>${nameTextHtml(m)}</b><br><span class="muted">${esc(m.username||'')}${m.roleBadgeVisible===false?'':' • '+roleLabel(m.role)}</span></span>${lvBadge(m.level)}</button>`).join('')
       :'<p class="muted" style="padding:14px;text-align:center">'+L('لا أعضاء آخرين لنقل الهوست إليهم','No other members to transfer to')+'</p>'}
     <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
@@ -14413,7 +14418,7 @@ async function openDmSettings(userId,cid=null){
       ${chip(o,memberDisplayName(o),`openChatProfile(${o.id},${cid||'null'})`)}
       <button class="room-member-chip" onclick="dmSettingsPlus(${userId},${cid||'null'})"><span class="room-invite-dot">${icon('plus',22)}</span><span class="nm">${L('إضافة','Add')}</span></button>
     </div>
-    ${o.isAiBot?`<div class="room-set-group">${row('edit',L('اسم البوت عندك','Bot name for you'),esc(memberDisplayName(o)),'renameAiBot('+userId+','+(cid||'null')+')')}${row('image',L('صورة البوت عندك','Bot picture for you'),'', 'changeAiBotAvatar('+userId+','+(cid||'null')+')','<img src="'+esc(o.avatar||'')+'" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%">')}</div>`:''}
+    ${o.isAiBot?`<div class="room-set-group">${row('edit',L('اسم البوت عندك','Bot name for you'),nameTextHtml(o),'renameAiBot('+userId+','+(cid||'null')+')')}${row('image',L('صورة البوت عندك','Bot picture for you'),'', 'changeAiBotAvatar('+userId+','+(cid||'null')+')','<img src="'+esc(o.avatar||'')+'" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%">')}</div>`:''}
     <div class="room-set-group">
       ${row('search',L('بحث في الشات','Search in chat'),'','openDmSearch('+userId+','+(cid||'null')+')')}
       ${row('star',L('الرسائل المفضلة','Favorite messages'),'','openDmFavMessages('+userId+','+(cid||'null')+')')}
@@ -14564,7 +14569,7 @@ function dmInviteHtml(o,inv,ctxCid,commName){
     :ctxCid?L('محادثة خاصة بمجتمع ','Private chat in ','Chat privado en ')+esc(commName||'')
     :L('محادثة خاصة عالمية','Global private chat','Chat privado global');
   const head=`<div class="dm-invite-card">${avatar(o,84)}
-    <h3>${esc(memberDisplayName(o))}</h3><span class="dm-invite-scope">${scope}</span>`;
+    <h3>${nameTextHtml(o)}</h3><span class="dm-invite-scope">${scope}</span>`;
   const act=a=>`dmInviteAction(${o.id},${ctxCid||'null'},'${a}',this)`;
   const msgBox=inv.message?`<div class="dm-invite-msg"><small>${inv.mine?L('رسالة دعوتك','Your invitation message','Tu mensaje de invitación'):L('رسالة الدعوة','Invitation message','Mensaje de invitación')}</small><div>${esc(inv.message)}</div></div>`:'';
   const sendBtn=label=>`<div class="dm-invite-btns"><button class="btn green" onclick="openDmInviteDialog(${o.id},${ctxCid||'null'})">${label}</button></div>`;
@@ -14598,7 +14603,7 @@ function dmInviteBannerHtml(o,inv,ctxCid,commName){
     <div class="dm-invite-wait">${icon('clock',17)} ${L('أرسلت الدعوة — بانتظار القبول','Invitation sent — waiting for acceptance','Invitación enviada: esperando aceptación')}</div>
     <p>${L('تقدر ترسل رسائل من الحين، وهو يشوفها ويقرر يقبل أو يرفض.','You can send messages now; they will see them and decide to accept or decline.','Ya puedes enviar mensajes; los verá y decidirá si acepta o rechaza.')}</p>
     <div class="dm-invite-btns"><button class="btn" onclick="${act('cancel')}">${L('إلغاء الدعوة','Cancel invitation','Cancelar invitación')}</button></div></div>`;
-  return `<div class="dm-invite-bar dm-accept-center"><span class="txt">${esc(memberDisplayName(o))} ${L('يطلب محادثة معك','requests a chat with you','quiere chatear contigo')}</span>
+  return `<div class="dm-invite-bar dm-accept-center"><span class="txt">${nameTextHtml(o)} ${L('يطلب محادثة معك','requests a chat with you','quiere chatear contigo')}</span>
     <div class="dm-accept-btns"><button class="btn green" onclick="${act('accept')}">${L('قبول','Accept','Aceptar')}</button>
     <button class="btn red" onclick="${act('decline')}">${L('رفض','Decline','Rechazar')}</button></div></div>`;
 }
@@ -14660,18 +14665,18 @@ async function openDM(userId,context=null,highlightId=null){
   <div class="dm-head">
     <div class="chat-head"><button class="chat-head-btn" onclick="navBack()" aria-label="${L('عودة','Back')}">${icon('back',26)}</button>
     <button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${o.id},${navCid||'null'},${returnToArg(returnTo)})">${avatar(o,44)}</button>
-    <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${navCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${esc(memberDisplayName(o))}${chatNameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
+    <div class="chat-head-main chat-name-link" onclick="openChatProfile(${o.id},${navCid||'null'},${returnToArg(returnTo)})"><div class="chat-head-title">${nameTextHtml(o)}${chatNameBadge(o)}</div><div class="chat-head-sub" id="dmPresence">${o.online?L('متصل الآن','Online now'):esc(o.username)}</div></div>
     ${st.invite.status==='accepted'||(st.invite.status==='pending'&&st.invite.mine)?`<button class="chat-head-btn" onclick="openDmSearch(${userId},${navCid||'null'})" title="${L('بحث في المحادثة','Search in conversation')}" aria-label="${L('بحث في المحادثة','Search in conversation')}">${icon('search',24)}</button>
     <button class="chat-head-btn" onclick="openDmSettings(${o.id},${navCid||'null'})" title="${L('إعدادات المحادثة','Chat settings')}" aria-label="${L('إعدادات المحادثة','Chat settings')}">${icon('settings',24)}</button>`:''}</div>
     </div>
   ${!d.blocked&&st.invite.status==='pending'?dmInviteBannerHtml(o,st.invite,navCid,dmComm?dmComm.name:''):''}
   ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?`<div class="dm-invite-wrap">${dmInviteHtml(o,st.invite,navCid,dmComm?dmComm.name:'')}</div>`:''}
-  <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${esc(memberDisplayName(o))}${botDm?' — '+L('شات واحد بكل المجتمعات والعالمي','one chat in every community and global','un solo chat en todas las comunidades y global'):ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
+  <div class="chat-scroll" ${!d.blocked&&st.invite.status!=='accepted'&&st.invite.status!=='pending'?'style="display:none"':''}><p class="muted" style="text-align:center;padding:12px">${L('بداية محادثتك مع','Start of your conversation with')} ${nameTextHtml(o)}${botDm?' — '+L('شات واحد بكل المجتمعات والعالمي','one chat in every community and global','un solo chat en todas las comunidades y global'):ctxCid?' — '+L('محادثة خاصة بهذا المجتمع فقط','private chat for this community only'):L(' — محادثة عالمية',' — global chat')}</p>
   <div id="loadOlderWrap"></div>
   <div class="msgs" id="msgs">${d.blocked?`<div class="card" style="text-align:center">${icon('ban',18)} ${L('المراسلة موقوفة بسبب الحظر.','Messaging is stopped because of a block.')}${o.blockedByMe?`<br><button class="btn green" style="margin-top:9px" onclick="blockUser(${o.id},false)">${L('إلغاء الحظر','Unblock')}</button>`:''}</div>`:''}</div></div>
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
-  ${!d.blocked&&st.invite.status==='accepted'&&(st.invite.leftMine||st.invite.leftOther)?`<div class="dm-invite-bar dm-left-bottom"><span class="txt">${st.invite.leftMine?L('غادرت المحادثة','You left the conversation','Saliste de la conversación'):esc(memberDisplayName(o))+' '+L('غادر المحادثة','left the conversation','salió de la conversación')}</span><button class="btn green" onclick="openDmInviteDialog(${o.id},${navCid||'null'})">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`:''}
+  ${!d.blocked&&st.invite.status==='accepted'&&(st.invite.leftMine||st.invite.leftOther)?`<div class="dm-invite-bar dm-left-bottom"><span class="txt">${st.invite.leftMine?L('غادرت المحادثة','You left the conversation','Saliste de la conversación'):nameTextHtml(o)+' '+L('غادر المحادثة','left the conversation','salió de la conversación')}</span><button class="btn green" onclick="openDmInviteDialog(${o.id},${navCid||'null'})">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`:''}
   ${d.blocked||st.invite.leftMine||st.invite.leftOther||(st.invite.status!=='accepted'&&!(st.invite.status==='pending'&&st.invite.mine))?'':composerHtml('dm',userId,navCid)}</div>`;
   syncChatHeadSpace();
   if(!d.blocked&&(st.invite.status==='accepted'||st.invite.status==='pending'))chatRenderAll(st);
@@ -15785,7 +15790,7 @@ async function scrInvite(cid){
     const members=(comm.members||[]).filter(m=>m.id!==me.id);
     const box=$('#scrInviteList');if(!box)return;
     box.innerHTML=members.length?members.map(m=>`<div class="scr-invite-row">${avatar(m,42)}
-      <span class="grow"><b dir="auto">${esc(memberDisplayName(m))}</b>${nameBadge(m)}<br>
+      <span class="grow"><b dir="auto">${nameTextHtml(m)}</b>${nameBadge(m)}<br>
       <span style="color:#ffffff99;font-size:calc(12px*var(--fs,1))">${inLive.has(m.id)?L('بالغرفة الآن','In the room now'):m.online?L('متصل الآن','Online now'):''}</span></span>
       ${inLive.has(m.id)?`<button class="scr-invite-btn" disabled>${L('انضم','Joined')}</button>`
         :`<button class="scr-invite-btn" id="scrInv-${m.id}" onclick="scrInviteOne(${m.id})">${L('دعوة','Invite')}</button>`}
@@ -16002,7 +16007,7 @@ async function voiceInvite(cid){
     const pendingIds=new Set((l.invites||[]).map(x=>x.userId));
     const box=$('#voiceInviteList');if(!box)return;
     box.innerHTML=members.length?members.map(m=>`<div class="scr-invite-row">${avatar(m,42)}
-      <span class="grow"><b dir="auto">${esc(memberDisplayName(m))}</b>${nameBadge(m)}<br>
+      <span class="grow"><b dir="auto">${nameTextHtml(m)}</b>${nameBadge(m)}<br>
       <span style="color:#ffffff99;font-size:calc(12px*var(--fs,1))">${inLive.has(m.id)?L('بالصوتية الآن','In voice now'):pendingIds.has(m.id)?L('وصلته الدعوة وبانتظار رده','Invited, waiting for reply'):m.online?L('متصل الآن','Online now'):''}</span></span>
       ${inLive.has(m.id)?`<button class="scr-invite-btn" disabled>${L('انضم','Joined')}</button>`
         :pendingIds.has(m.id)?`<button class="scr-invite-btn" disabled>${L('مدعو ✓','Invited ✓')}</button>`
@@ -16443,7 +16448,7 @@ const coordinatorUnder=(u,center=true)=>{if(!u||u.roleBadgeVisible===false)retur
 function profile2Center(u,{note,noteClick,level,pct,role,actions,titles,featured,avatarClick}){
   const badge=nameBadge({...u,coordinators:[],coordinator:'',supportTeam:false},role,true);
   return `<div class="profile2-avatar">${(note&&note.text)||noteClick?noteBubble(note||{text:'',color:'#ffffff'},noteClick||''):''}${avatarClick?`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="${avatarClick}">${avatar(u,108,'margin:0 auto',{noDot:!!(me&&u.id===me.id)})}</button>`:avatar(u,108,'margin:0 auto',{noDot:!!(me&&u.id===me.id)})}</div>
-    <div class="profile2-name"><span style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(u.fontLocal||u.font)}">${esc(memberDisplayName(u))}</span>${badge}</div>${coordinatorUnder(u)}${u.left?`<div class="left-community-label" style="text-align:center;font-size:calc(12px*var(--fs,1))">${L('غادر المجتمع','Left the community')}</div>`:''}
+    <div class="profile2-name"><span style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(u.fontLocal||u.font)}">${nameTextHtml(u)}</span>${badge}</div>${coordinatorUnder(u)}${u.left?`<div class="left-community-label" style="text-align:center;font-size:calc(12px*var(--fs,1))">${L('غادر المجتمع','Left the community')}</div>`:''}
     <div class="profile2-username" dir="ltr">${esc(u.username||'')}</div>
     ${level&&level.value?`<div class="profile2-level" role="button" tabindex="0" title="${L('الإنجازات والسمعة','Achievements & Reputation')}" aria-label="${L('فتح الإنجازات والسمعة','Open achievements & reputation')}" ${level.onclick?`onclick="${level.onclick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${level.onclick}}"`:''}>
       <div class="fill" style="width:${Math.max(8,Math.min(100,pct||8))}%"></div>
@@ -17058,7 +17063,7 @@ function renderEditTitles(){
     </div>
     <div class="titles-body">
       <div class="titles-member">${avatar(st.member,46)}
-        <span class="tx"><b>${esc(memberDisplayName(st.member))}</b><small>${L('ألقاب هذا العضو','This Member\'s Titles')}</small></span>
+        <span class="tx"><b>${nameTextHtml(st.member)}</b><small>${L('ألقاب هذا العضو','This Member\'s Titles')}</small></span>
         <span class="titles-count" id="titlesCount">${count} ${L('من','of')} 20</span>
       </div>
       <div class="titles-list" id="titlesList">
@@ -17221,7 +17226,7 @@ function modStrikesBadge(n){return `<span class="mod-strikes${n>=3?' red':n>0?' 
 function modMemberHead(m,strikes){
   return `<button type="button" class="mod-ws-x" onclick="closeSheet()" aria-label="${L('إغلاق','Close')}">×</button>
    <div class="mod-ws-to">${L('إلى:','TO:')}</div>
-   <div class="mod-ws-member">${avatar(m,46)}<span>${esc(memberDisplayName(m))}</span></div>
+   <div class="mod-ws-member">${avatar(m,46)}<span>${nameTextHtml(m)}</span></div>
    ${modStrikesBadge(strikes)}`;
 }
 async function openWarningStrike(cid,uid,white){
@@ -18621,7 +18626,7 @@ async function openGlobalProfile(uid,opts={}){
   const postList=list=>list.length?list.map(p=>postHtml(p)).join(''):`<p class="gp-empty">${L('لا محتوى بعد','Nothing here yet')}</p>`;
   const content=
     globalProfileTab==='stories'?postList(byType(['story']))
-    :`${d.wall.map(w=>`<div class="gp-wall-comment">${avatar(w.author,30)}<span><b>${esc(w.author?w.author.name:L('عضو','Member'))}:</b> ${esc(w.body)}</span></div>`).join('')||`<p class="gp-empty">${L('لا تعليقات على الحائط بعد','No wall comments yet')}</p>`}
+    :`${d.wall.map(w=>`<div class="gp-wall-comment">${avatar(w.author,30)}<span><b>${nameTextHtml(w.author,w.author?w.author.name:L('عضو','Member'))}:</b> ${esc(w.body)}</span></div>`).join('')||`<p class="gp-empty">${L('لا تعليقات على الحائط بعد','No wall comments yet')}</p>`}
       ${!isMe?`<div class="row" style="margin-top:9px"><input id="wallBody" placeholder="${L('اكتب على الحائط…','Write on the wall…')}" style="margin:0;background:#ffffff14;color:#fff"><button class="btn primary" onclick="postWall(${u.id})">${L('نشر','Post')}</button></div>`:''}`;
   const coverStyle=gp.cover?(gp.cover.startsWith('#')?`background:${esc(gp.cover)}`:`background-image:url(${gp.cover});background-size:cover;background-position:center`):'';
   view.innerHTML=`<div class="gp-page">
@@ -18636,7 +18641,7 @@ async function openGlobalProfile(uid,opts={}){
       <div class="gp-cover" style="${coverStyle}">${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
         <div class="gp-avatar"><span${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</span></div>
-        <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(gp.font)}">${esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
+        <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(gp.font)}">${isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(gu.name)}</span>`:esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
         <div class="gp-follows">
@@ -18880,7 +18885,7 @@ async function openBlockedList(){
   let blocked=[];
   try{blocked=(await api('/api/profile/privacy')).blocked||[];}catch(e){toast(e.message);return;}
   openSheet(`<h3>${L('المحظورون','Blocked','Bloqueados')}</h3>
-   ${blocked.length?blocked.map(u=>`<div class="mrow">${avatar(u,36)}<span class="grow">${esc(u.name)}<br><span class="muted">${esc(u.username)}</span></span><button class="btn green" onclick="unblockFromList(${u.id})">${L('إلغاء الحظر','Unblock','Desbloquear')}</button></div>`).join(''):`<p class="muted">${L('ما حظرت أحدًا','You have not blocked anyone','No has bloqueado a nadie')}</p>`}
+   ${blocked.length?blocked.map(u=>`<div class="mrow">${avatar(u,36)}<span class="grow">${nameTextHtml(u,u.name)}<br><span class="muted">${esc(u.username)}</span></span><button class="btn green" onclick="unblockFromList(${u.id})">${L('إلغاء الحظر','Unblock','Desbloquear')}</button></div>`).join(''):`<p class="muted">${L('ما حظرت أحدًا','You have not blocked anyone','No has bloqueado a nadie')}</p>`}
    <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`,null,true);
 }
 async function unblockFromList(uid){
@@ -19066,7 +19071,7 @@ function followRowsHtml(){
       onclick="openFollowProfile(${u.id},${u.isMember?'true':'false'})"
       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFollowProfile(${u.id},${u.isMember?'true':'false'})}">
       ${avatar(u,58)}
-      <b style="color:${esc(col)};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}${nameBadge(u)}${lvBadge(u.level,24)}</b>
+      <b style="color:${esc(col)};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${nameTextHtml(u,nm)}${nameBadge(u)}${lvBadge(u.level,24)}</b>
     </div>`;
   }).join('');
 }
@@ -19336,7 +19341,7 @@ async function openMemberProfile(cid,uid,opts={}){
       <div class="banned-profile-banner">${L('هذا العضو محظور لأنه خالف الإرشادات','This member is banned because they violated the guidelines')}</div>
       <div class="banned-profile-main">
         <div class="banned-profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6z"/></svg></div>
-        <div class="banned-profile-name">${esc(memberDisplayName(m))}</div>
+        <div class="banned-profile-name">${nameTextHtml(m)}</div>
         <div class="profile2-level"><div class="fill" style="width:${pct}%"></div><span class="lv-medal">${lvBadge(m.level,26)}</span><span class="lv-text">${L('المستوى '+m.level,'Level '+m.level)}</span></div>
         <button class="banned-follow${m.isFollowing?' following':''}" onclick="toggleFollow(${uid},${cid}).then(()=>openMemberProfile(${cid},${uid},{keepScroll:true}))">${m.isFollowing?L('تتابعه','Following'):'+ '+L('متابعة','Follow')}</button>
         <div class="banned-profile-stats">
@@ -19870,11 +19875,11 @@ async function openLeaderboards(cid){
         <b>${esc(label)}</b>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px">
         ${ms.map((m,mi)=>`<div ${mi>=20?'class="lb-streak-extra" style="display:none;cursor:pointer"':'style="cursor:pointer"'} onclick="openMemberProfile(${cid},${m.id})">${avatar(m,48,'margin:0 auto')}
-          <div class="ell" style="font-size:calc(10.5px*var(--fs,1));margin-top:4px">${esc(memberDisplayName(m))}</div>${nameBadge(m)}${lvBadge(m.level)}</div>`).join('')}
+          <div class="ell" style="font-size:calc(10.5px*var(--fs,1));margin-top:4px">${nameTextHtml(m)}</div>${nameBadge(m)}${lvBadge(m.level)}</div>`).join('')}
     </div>${ms.length>20?`<button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="this.closest('.card').querySelectorAll('.lb-streak-extra').forEach(e=>e.style.display='');this.remove()">${L('عرض الكل','See All')} (${ms.length})</button>`:''}
       </div>`).join('')||'<div class="card muted">لا سلاسل حضور بعد</div>';
     body+=myRow?`<div style="position:sticky;bottom:62px;background:#000;border-radius:8px;margin:0 12px;padding:10px 14px" class="row">
-      ${avatar(myRow,40)}<span class="grow"><b>${esc(memberDisplayName(myRow))}</b>${nameBadge(myRow)}<br><span class="muted">${myRow.streak} Streak</span></span>
+      ${avatar(myRow,40)}<span class="grow"><b>${nameTextHtml(myRow)}</b>${nameBadge(myRow)}<br><span class="muted">${myRow.streak} Streak</span></span>
       <span style="color:#22c55e;font-size:calc(19px*var(--fs,1))">${icon('check',18)}</span></div>`:'';
   }else{
     const top=[rows[1],rows[0],rows[2]], ranks=[2,1,3], colors=['#4b5563','#f5d90a','#c98a3d'];
