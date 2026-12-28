@@ -7366,7 +7366,7 @@ let indexCache=null;
    page it is running; a mismatch means a newer deploy exists, so the
    client clears caches and reloads into the new build in place. */
 let appVersionCache=null;
-const STATIC_ASSET_FILES=['app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
+const STATIC_ASSET_FILES=['app.js','app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
 function appVersion(){
   try{
     const indexFile=path.join(PUBLIC_DIR,'index.html');
@@ -7412,6 +7412,7 @@ function indexHtml(version){
      any asset change produces a new URL, so a stale copy can never
      stick. HTML itself and /api stay uncached as before. */
   raw=raw.replace(/\/app\.css(\?v=[^"']*)?/g,'/app.css?v='+version)
+    .replace(/\/app\.js(\?v=[^"']*)?/g,'/app.js?v='+version+(appIdentity()==='legacy'?'&id=legacy':''))
     .replace(/\/chunk\/([a-z]+)\.js(\?v=[^"']*)?/g,'/chunk/$1.js?v='+version)
     .replace("'/i18n-'+code+'.js'","'/i18n-'+code+'.js?v="+version+"'");
   return raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
@@ -21873,6 +21874,10 @@ self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
   if(u.pathname.startsWith('/icon-')||u.pathname==='/coin.webp'||u.pathname.startsWith('/flag-')||u.pathname.startsWith('/img/')||u.pathname.startsWith('/frame-')||u.pathname.startsWith('/bubble-')||u.pathname.startsWith('/lv/')||u.pathname.startsWith('/rcm-logo-')||u.pathname.startsWith('/official-logo-')||u.pathname==='/official-avatar.webp'){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;}
+  if((u.pathname==='/app.js'||u.pathname==='/app.css'||u.pathname.startsWith('/chunk/')||u.pathname.startsWith('/i18n-'))&&u.searchParams.has('v')){
+    /* Version-pinned assets: cache-first (URL changes every deploy). */
+    e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{if(resp.ok){const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));}return resp;})));return;
+  }
   if(u.pathname==='/api/app-version'){
     /* Version checks must never come from any cache, or an installed
        app cannot tell that a newer build exists. */
@@ -34428,10 +34433,10 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/intros.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'||['/i18n-pt.js','/i18n-ru.js','/i18n-es.js','/app.css'].includes(publicRoute)){
-    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/intros.js'?'intros-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':publicRoute==='/chunk/maint2.js'?'maint2-chunk.js':publicRoute==='/app.css'?'app.css':publicRoute.startsWith('/i18n-')?publicRoute.slice(1):'store-chunk.js');
+  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/intros.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'||['/i18n-pt.js','/i18n-ru.js','/i18n-es.js','/app.css','/app.js'].includes(publicRoute)){
+    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/intros.js'?'intros-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':publicRoute==='/chunk/maint2.js'?'maint2-chunk.js':publicRoute==='/app.css'?'app.css':publicRoute==='/app.js'?'app.js':publicRoute.startsWith('/i18n-')?publicRoute.slice(1):'store-chunk.js');
       const st=fs.statSync(file);
-      const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
+      const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+(publicRoute==='/app.js'?'-'+appIdentity()+'-'+appVersion():'')+'"';
       // no-cache + ETag: a changed chunk is never stuck for a day just
       // because its ?v= was not bumped; unchanged chunks answer 304.
       // A ?v= chunk URL is version-pinned, so Cloudflare may cache it
@@ -34443,7 +34448,13 @@ async function serveStatic(req,res,url){
       if(req.headers['if-none-match']===etag){res.writeHead(304,h);return res.end();}
       global.__chunkCache=global.__chunkCache||{};
       let c=global.__chunkCache[file];
-      if(!c||c.etag!==etag){const body=fs.readFileSync(file);
+      if(!c||c.etag!==etag){let body=fs.readFileSync(file);
+        if(publicRoute==='/app.js'){let t=body.toString('utf8');
+          if(appIdentity()==='legacy')t=t.replace(/Ruckus \(راكوس\)/g,'Saudimino').replace(/Ruckus راكوس/g,'Saudimino').replace(/Ruckus — /g,'Saudimino — ');
+          const v=appVersion();
+          t=t.replace(/\/chunk\/([a-z]+)\.js(\?v=[^"']*)?/g,'/chunk/$1.js?v='+v)
+             .replace("'/i18n-'+code+'.js'","'/i18n-'+code+'.js?v="+v+"'");
+          body=Buffer.from(t);}
         c={etag,body,gz:zlib.gzipSync(body,{level:6})};global.__chunkCache[file]=c;}
       if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=c.gz.length;
         res.writeHead(200,h);return res.end(c.gz);}
