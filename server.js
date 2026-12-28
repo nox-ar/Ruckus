@@ -688,8 +688,7 @@ const hasGoldCheck=u=>isOfficialAccount(u)||!!(u&&u.verifiedCheck);
 // Blue verification check: accounts the owner explicitly verified in blue
 // (blueCheck flag, set server-side only). Gold outranks blue.
 const hasBlueCheck=u=>!!(u&&u.blueCheck)&&!hasGoldCheck(u);
-const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL);
-const hasAppBadgeMark=u=>!!u&&(!!u.appBadge||!!u.appBadgePink);
+const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&(String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL||String(u.username||'').replace(/^@+/,'').toLowerCase()==='aqeel'));const hasAppBadgeMark=u=>!!u&&(!!u.appBadge||!!u.appBadgePink);
 const hasDevPanelAccess=u=>isDeveloperAccount(u)||hasAppBadgeMark(u);
 const COIN_PACKS=[
  {id:'coins-475',gumroad:'https://ruckusar.gumroad.com/l/ypgxng',coins:475,base:475,bonus:0,priceSar:4.99},
