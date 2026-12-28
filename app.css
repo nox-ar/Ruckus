@@ -6528,3 +6528,6 @@ body.scroll-dock-on .floatbar,body.scroll-dock-on #nav{display:none!important}
 .mc-fav-add{position:relative;font-size:0!important}.mc-fav-add::before,.mc-fav-add::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;border-radius:2px}.mc-fav-add::before{width:22px;height:3.5px;transform:translate(-50%,-50%)}.mc-fav-add::after{width:3.5px;height:22px;transform:translate(-50%,-50%)}
 
 body.scroll-dock-on .floatbar,body.scroll-dock-on #nav{display:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+
+body:has(.mc-head) .floatbar{display:none!important}
+body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visibility:visible!important}
