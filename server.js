@@ -6818,6 +6818,7 @@ function notificationSection(n,u){
    per creator+target; clicks are counted without storing visitor data. */
 function validShortLinkTarget(target){
   if(typeof target!=='string'||target.length>240||target.includes('\\'))return false;
+  if(target==='/#wheel')return true;
   if(target==='/'||/^\/(app|about|terms|rules|contact|beta|privacy|team-ar)(\?lang=(ar|en|es|pt|ru))?$/.test(target))return true;
   if(/^\/c\/[A-Za-z0-9_-]{3,25}(\?by=[A-Za-z0-9_.-]{1,40})?$/.test(target))return true;
   if(/^\/#(post|chat|member)\/\d{1,12}\/\d{1,12}$/.test(target))return true;
@@ -6826,6 +6827,7 @@ function validShortLinkTarget(target){
   return false;
 }
 function desiredShortLinkCode(target){
+  if(target==='/#wheel')return 'wheel';
   let m=/^\/c\/([A-Za-z0-9_-]{3,25})(?:\?by=([A-Za-z0-9_.-]{1,40}))?$/.exec(target);
   if(m){
     const community=(state.communities||[]).find(c=>c.slug===m[1]||c.legacySlug===m[1]);
