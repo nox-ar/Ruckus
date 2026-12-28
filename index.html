@@ -10697,7 +10697,7 @@ async function openCommunityDMs(cid){
   ${mcOnlineHtml(comm.members,favs,comm.members.length,`openAllMembers(${cid})`,u=>`openDM(${u.id},{cid:${cid}})`)}
   ${mcChipsHtml('mcSetFilterComm')}
   <div>${mcListHtml(showRooms,showDms,cid,false)}</div>
-  <div style="height:98px"></div>
+  <div style="height:24px"></div>
   ${floatbarHtml(cid,comm,true)}`;
   pageScrollTo(0);
   bindMcPullRefresh(cid);
