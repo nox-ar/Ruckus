@@ -1495,7 +1495,7 @@ function renderWheel(result,animateToId=null){
     const cycles=7;reelItems=[];
     for(let c=0;c<cycles;c++)reelItems.push(...prizes);
     reelItems.push(prizes[centerIdx]);
-    finalOffset=(reelItems.length-2)*94;
+    finalOffset=(reelItems.length-2)*68;
   }else{
     reelItems=[prizes[(centerIdx-1+prizes.length)%prizes.length],prizes[centerIdx],prizes[(centerIdx+1)%prizes.length]];
   }
