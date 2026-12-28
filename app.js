@@ -2802,6 +2802,10 @@ function officialPalette(c){
 }
 function commThemeColor(c){const p=officialPalette(c);return p?p.primary:((c&&c.color)||'#5b3df0');}
 function commThemeDark(c){const p=officialPalette(c);return p?p.dark:'#241a52';}
+/* الأساسية/الإرشادات cards belong to the forum: colour them from the
+   official forum palette (its background), never the app theme. */
+function ohForumStyle(c){const p=officialPalette(c);if(!p)return '';
+  return ` style="--oh-bg:${p.dark};--oh-surface:color-mix(in srgb,${p.primary} 16%,${p.dark});--oh-surface2:color-mix(in srgb,${p.primary} 26%,${p.dark});--oh-text:#f8fafc;--oh-muted:color-mix(in srgb,${p.light} 55%,#e2e8f0);--oh-primary:${p.primary};--oh-accent2:${p.light};--oh-on-primary:#ffffff"`;}
 function officialIcon(c,size=54){
   const P=officialPalette(c)||OFFICIAL_LEGACY.ar;
   if(identityRuckus()){
@@ -8977,7 +8981,7 @@ function officialArHomeHtml(c,preview){
     ||(commData.rooms||[]).find(r=>!r.archived);
   const enter=preview?`showPreviewJoinPrompt(${c.id})`
     :room?`openRoom(${room.id},${c.id})`:`openCommunity(${c.id},'chats')`;
-  return `<div class="oh-wrap" dir="rtl">
+  return `<div class="oh-wrap" dir="rtl"${ohForumStyle(c)}>
   <section class="oh-card">
     <div class="oh-kicker">وش هو التطبيق؟</div>
     <div class="oh-title">Ruckus مجتمعات: أنت تصنعها</div>
@@ -9028,7 +9032,7 @@ function officialArHomeHtml(c,preview){
    plain description/rules constitution page. */
 function officialArGuidelinesHtml(c,preview){
   const row=(ic,cls,title,text)=>`<div class="oh-row"><span class="oh-row-ic ${cls}">${ic}</span><div><b>${title}</b><span>${text}</span></div></div>`;
-  return `<div class="oh-wrap" dir="rtl">
+  return `<div class="oh-wrap" dir="rtl"${ohForumStyle(c)}>
   <section class="oh-card">
     <div class="oh-kicker">إرشادات المجتمع</div>
     <div class="oh-title">أهلًا بك في بيت العرب</div>
@@ -9170,7 +9174,7 @@ function officialIntlHomeHtml(c,preview){
   };
   const mini=(ic,m)=>`<div class="oh-mini"><b>${icon(ic,16)} ${m[0]}</b><span>${m[1]}</span></div>`;
   const row=(ic,r)=>`<div class="oh-row"><span class="oh-row-ic">${ic}</span><div><b>${r[0]}</b><span>${r[1]}</span></div></div>`;
-  return `<div class="oh-wrap" dir="${T.dir}">
+  return `<div class="oh-wrap" dir="${T.dir}"${ohForumStyle(c)}>
   <section class="oh-card">
     <div class="oh-kicker">${T.k1}</div>
     <div class="oh-title">${T.t1}</div>
@@ -9313,7 +9317,7 @@ function officialIntlGuidelinesHtml(c,preview){
     cta:'Open reports'
   };
   const row=(ic,cls,title,text)=>`<div class="oh-row"><span class="oh-row-ic ${cls}">${ic}</span><div><b>${title}</b><span>${text}</span></div></div>`;
-  return `<div class="oh-wrap" dir="ltr">
+  return `<div class="oh-wrap" dir="ltr"${ohForumStyle(c)}>
   <section class="oh-card">
     <div class="oh-kicker">${T.k1}</div>
     <div class="oh-title">${T.t1}</div>
