@@ -6447,3 +6447,10 @@ nav.studio-bottombar button svg.ui-icon{width:22px;height:22px;display:block}
 .link-card.lc-profile{border-left-color:#6366f1}
 .link-card.lc-profile .lc-round{width:46px;height:46px}
 .link-card.lc-profile .lc-sub{direction:ltr;text-align:left}
+
+.chat-list-menu-wrap{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:0 8px calc(8px + env(safe-area-inset-bottom));box-sizing:border-box}
+.chat-list-menu,.chat-list-menu-cancel{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.chat-list-menu button,.chat-list-menu-cancel{width:100%;border:0;background:#fff;color:#007aff;font:inherit;font-size:17px;padding:15px 12px;cursor:pointer}
+.chat-list-menu button+button{border-top:1px solid #e5e5ea}
+.chat-list-menu-cancel{font-weight:700;border-radius:12px}
+.mc-row{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
