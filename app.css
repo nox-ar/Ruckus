@@ -6703,3 +6703,100 @@ html[data-appearance="light"] .chat-head-btn .ui-icon{color:#2a2650!important;fi
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-scope-ic{background:var(--accent,#7c5cff)!important;color:#fff!important}
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item .nr-ic{position:relative;overflow:visible}
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item .nr-ic svg.ui-icon{position:relative;z-index:1}
+
+/* ===== Contrast sweep 2026-12-28 (five Ruckus themes, all screens) =====
+   Audited every theme's variables against bg/surface/surface2/white and
+   every same-rule color+background pair in this file. Remaining fixes:
+   1) --at-primary as TEXT/icon on the dark surfaces was 2.45-3.70:1
+      (magenta/blue/night worst). The light accent2 is 5.4-8.6:1 there,
+      so primary-coloured text on dark surfaces uses accent2. Primary
+      on WHITE (sheets/menus) is 4.2-6.3:1 and stays primary.
+   2) White text/icons on the primary->accent2 gradient: the accent2
+      end alone is 1.8-2.7:1 under white; the earlier 45% mix was
+      still 3.0-4.1:1. Gradient ends now mix 22% accent2 (white
+      3.9-5.1:1, bold button text) and the nav capsule matches.
+   3) Egregious hardcoded pairs (<2.2:1) in screening/voice/streak/
+      profile/wiki/mod-history: same hues, readable foregrounds. */
+html[data-app-theme^="rk-"] .comm-tab.on,
+html[data-app-theme^="rk-"] .gp-tabs button.on,
+html[data-app-theme^="rk-"] .wreq-tabs button.on,
+html[data-app-theme^="rk-"] .store-cat.on,
+html[data-app-theme^="rk-"] .auth-wrap a,
+html[data-app-theme^="rk-"] .forgot-row a,
+html[data-app-theme^="rk-"] .pp-read,
+html[data-app-theme^="rk-"] .explore-dua,
+html[data-app-theme^="rk-"] .mc-fav-add,
+html[data-app-theme^="rk-"] .mc-faces .more,
+html[data-app-theme^="rk-"] .cc-actions .cancel,
+html[data-app-theme^="rk-"] .cc-priv .tick,
+html[data-app-theme^="rk-"] .floatbar button.plus,
+html[data-app-theme^="rk-"] .am-sec,
+html[data-app-theme^="rk-"] .ns-join.joined,
+html[data-app-theme^="rk-"] .store-cat .sc-tile,
+html[data-app-theme^="rk-"] .store-balance .sb-plus,
+html[data-app-theme^="rk-"] .gp-music .music-card .music-plus,
+html[data-app-theme^="rk-"] .wiki-info-table td:first-child,
+html[data-app-theme^="rk-"] .wiki-entry-person b,
+html[data-app-theme^="rk-"] .post-page-author .nm,
+html[data-app-theme^="rk-"] .blog-toolbar button.on,
+html[data-app-theme^="rk-"] .drawer-dev-item,
+html[data-app-theme^="rk-"] .boosts-chip.goal,
+html[data-app-theme^="rk-"] #splash .splash-dua{color:var(--at-accent2)}
+html[data-app-theme^="rk-"] .comm-tab.on,
+html[data-app-theme^="rk-"] .wreq-tabs button.on{border-bottom-color:var(--at-accent2)}
+html[data-app-theme^="rk-"] .floatbar button.plus{border-color:var(--at-accent2)}
+/* links on dark surfaces; white sheets/menus keep primary (4.2-6.3:1) */
+html[data-app-theme^="rk-"] #view a,html[data-app-theme^="rk-"] .auth-wrap a{color:var(--at-accent2)}
+html[data-app-theme^="rk-"] .sheet a,html[data-app-theme^="rk-"] .white-menu a,
+html[data-app-theme^="rk-"] .profile2-lower a{color:var(--at-primary)}
+/* post action icons sit on the dark card in rk themes, not white */
+html[data-app-theme^="rk-"] .post-bottombar .bb .ui-icon,
+html[data-app-theme^="rk-"] .latest-act .ui-icon,
+html[data-app-theme^="rk-"] .pp-act .ui-icon{color:var(--at-accent2)!important;--mi-base:var(--at-accent2);--mi-accent:var(--at-accent2);--mi-accent2:var(--at-accent2)}
+html[data-app-theme^="rk-"] .post-bottombar .bb.liked .ui-icon,
+html[data-app-theme^="rk-"] .latest-act.liked .ui-icon,
+html[data-app-theme^="rk-"] .pp-act.liked .ui-icon{color:#ff6b81!important;--mi-base:#ff6b81;--mi-accent:#ff6b81;--mi-accent2:#ff6b81}
+html[data-app-theme^="rk-"] .post-bottombar .bb.reposted .ui-icon,
+html[data-app-theme^="rk-"] .latest-act.reposted .ui-icon,
+html[data-app-theme^="rk-"] .pp-act.reposted .ui-icon{color:#34d399!important;--mi-base:#34d399;--mi-accent:#34d399;--mi-accent2:#34d399}
+/* icon accent parts on dark cards (white sheets keep primary) */
+html[data-app-theme^="rk-"] .card svg.ui-icon,html[data-app-theme^="rk-"] .dev-card svg.ui-icon,
+html[data-app-theme^="rk-"] .upe-page svg.ui-icon,html[data-app-theme^="rk-"] .wallet-page svg.ui-icon,
+html[data-app-theme^="rk-"] .latest-sec svg.ui-icon,html[data-app-theme^="rk-"] .gp-card svg.ui-icon,
+html[data-app-theme^="rk-"] .gp-tabs-card svg.ui-icon,html[data-app-theme^="rk-"] .store-cats svg.ui-icon{
+  --mi-accent:var(--at-accent2);--mi-accent2:var(--at-accent2)}
+/* gradient buttons/heads with white foreground: readable end stop */
+html[data-app-theme^="rk-"] .profile2-follow,html[data-app-theme^="rk-"] .auth-wrap .btn.primary,
+html[data-app-theme^="rk-"] .mc-head,html[data-app-theme^="rk-"] .am-head,
+html[data-app-theme^="rk-"] .wiki-cat-head,html[data-app-theme^="rk-"] .ns-continue,
+html[data-app-theme^="rk-"] .ag-next,html[data-app-theme^="rk-"] .store-balance,
+html[data-app-theme^="rk-"] .gp-coins,html[data-app-theme^="rk-"] .game-card,
+html[data-app-theme^="rk-"] .profile2-tabs button.on,html[data-app-theme^="rk-"] .cc-preview,
+html[data-app-theme^="rk-"] .gp-cover{
+  background:linear-gradient(135deg,var(--at-primary),color-mix(in srgb,var(--at-accent2) 22%,var(--at-primary)))!important;
+  color:var(--at-on-primary,#fff)}
+html[data-app-theme^="rk-"] #nav button.on .ic{
+  background:linear-gradient(135deg,var(--at-primary),color-mix(in srgb,var(--at-accent2) 22%,var(--at-primary)));color:#fff}
+/* coral primary under white button text was 4.18:1; deepen slightly */
+html[data-app-theme="rk-coral"]{--at-primary:#d92f22;--accent:#d92f22}
+/* hardcoded egregious pairs, every theme */
+.scr-chev{color:#4b5563}
+.scr-thumb{color:#6b7280}
+.bp-done{background:#6b7280}
+.ps-search-btn{color:#065f46}
+.scr-add-btn,.scr-invite-all,.scr-invite-btn,.scr-start.on,.voice-join-btn{color:#173d00}
+.scr-start{color:#374151}
+.streak-fix-go{color:#0f3d08}
+.floatbar .fb-count{background:#15803d}
+.profile-wiki-add{color:#6b7280}
+html[data-app-theme] .profile-wiki-add{color:#6b7280}
+.profile-wiki-empty,html[data-app-theme] .profile-wiki-empty{color:#5f5b7d}
+.add-mem{color:#6b7280}
+.gt-seat .gt-disc{color:#6b7280}
+.peak-badge i{background:#64748b}
+.modhist-chip{background:#5f5b7d}
+.modhist-chip.light{background:#6b7280}
+.modhist-chip.orange{background:#b45309}
+.modhist-chip.green{background:#15803d}
+.gp-menu-ic.support,.sticker-fav{background:#b45309}
+.music-card .music-ic,.ps-result img,.ps-result .ps-art{color:#047857}
