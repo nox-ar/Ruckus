@@ -3227,15 +3227,17 @@ let scrollDockLastY=0,scrollDockOnlineAt=0,scrollDockOnline=[];
 function scrollDockData(){
   if(isCommunityLocked()&&commData&&Array.isArray(commData.members)){
     const online=commData.members.filter(m=>m.online);
+    if(me&&me.visibility!=='invisible'&&!online.some(m=>m.id===me.id))online.unshift(me);
     return {online,cid:lockedCommunityId};
   }
-  const online=(myChatsCache&&myChatsCache.online)||scrollDockOnline||[];
+  const online=[...((myChatsCache&&myChatsCache.online)||scrollDockOnline||[])];
+  if(me&&me.visibility!=='invisible'&&!online.some(m=>m.id===me.id))online.unshift(me);
   return {online,cid:null};
 }
 function renderScrollDock(){
   const dock=document.getElementById('scrollDock');if(!dock)return;
   const {online,cid}=scrollDockData();
-  const faces=online.filter(u=>!me||u.id!==me.id).slice(0,4);
+  const faces=online.slice(0,4);
   const pill=document.getElementById('scrollDockOnline');
   if(pill)pill.innerHTML=`<span class="sd-faces">${faces.map(u=>navAvatar(u,'sd-ava')).join('')||navAvatar(null,'sd-ava')}</span><span class="sd-dot"></span><span>${online.length} ${L('عضو متصل','Members Online','miembros en línea')}</span>`;
   dock.dataset.cid=cid||'';
