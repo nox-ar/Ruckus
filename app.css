@@ -3365,9 +3365,9 @@ body.sticker-open .new-msg-pill{bottom:calc(46dvh + 78px)}
 .mc-faces .avatar:first-child{margin-inline-start:0}
 .mc-faces .more{width:44px;height:44px;border-radius:50%;background:#342a5e;color:#cfc9f5;display:flex;align-items:center;justify-content:center;font-size:calc(19px*var(--fs,1));font-weight:900;letter-spacing:1px;margin-inline-start:-11px;border:2.5px solid #1e1838;flex:none}
 .mc-dots{color:#a5a0c4;font-size:calc(19px*var(--fs,1));font-weight:900;letter-spacing:2px;flex:none;padding:0 2px}
-.mc-fav-strip{display:flex;gap:14px;align-items:center;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
+.mc-fav-strip{display:flex;gap:14px;align-items:flex-start;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
 .mc-fav-strip::-webkit-scrollbar{display:none}
-.mc-fav-add{flex:none;width:56px;height:56px;border-radius:50%;border:2px dashed #ffffff44;background:none;color:#cfc9f5;font-size:calc(30px*var(--fs,1));font-weight:300;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mc-fav-add{flex:none;width:52px;height:52px;margin:0 3px;border-radius:50%;border:2px dashed #ffffff44;background:none;color:#cfc9f5;font-size:calc(30px*var(--fs,1));font-weight:300;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .mc-fav-cell{flex:none;text-align:center;width:58px;cursor:pointer;background:none;color:#fff;padding:0}
 html[data-appearance="light"] .mc-members{background:#f1eefc;color:#171233;border-color:#00000010}
 html[data-appearance="light"] .mc-member-row,html[data-appearance="light"] .mc-fav-cell{color:#171233}
