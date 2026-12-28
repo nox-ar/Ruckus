@@ -10479,7 +10479,7 @@ function mcRoomRow(r,showCommunity=false){
   const cover=r.cover||r.banner;
   const when=(r.lastMessage&&r.lastMessage.createdAt)||r.joinedAt||0;
   const muted=r.notify==='mute';
-  return `<button class="mc-row" data-search="${esc((r.name+' '+(r.communityName||'')+' '+lastMessagePreview(r.lastMessage)).toLowerCase())}" onclick="openRoom(${r.id},${r.communityId})">
+  return `<button class="mc-row" data-chat-kind="room" data-chat-id="${r.id}" data-community-id="${r.communityId}" data-pinned="${r.pinned?1:0}" data-search="${esc((r.name+' '+(r.communityName||'')+' '+lastMessagePreview(r.lastMessage)).toLowerCase())}" onclick="openRoom(${r.id},${r.communityId})">
     <span class="thumbwrap">${r.unread?'<span class="unread-dot"></span>':''}<span class="room-thumb" style="width:50px;height:50px;border-radius:8px;${cover?`background-image:url(&quot;${esc(cover)}&quot;)`:'background:#7c3aed'}">${cover?'':icon('chat',20)}</span></span>
     <span class="grow"><b>${r.pinned?icon('pin',13)+' ':''}${esc(r.name)}</b> ${roomHasLive(r)?'<span class="live-tag">Live</span>':''}
     ${showCommunity&&r.communityName?`<span class="comm-line">${esc(r.communityName)}</span>`:''}
@@ -10496,9 +10496,9 @@ function mcDmRow(x,cid,showCommunity=false){
     :(inv.leftOther||x.leftOther)?L('غادر المحادثة','Left the conversation','Salió de la conversación'):null;
   const invText=inv.status==='pending'&&x.lastMessage?invLabel+' — '+lastMessagePreview(x.lastMessage):(invLabel&&inv.message?invLabel+' — '+inv.message:invLabel);
   const dcid=x.communityId||cid||null;
-  return `<button class="mc-row" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
+  return `<button class="mc-row" data-chat-kind="dm" data-chat-id="${x.other.id}" data-community-id="${dcid||''}" data-pinned="${x.pinned?1:0}" data-search="${esc((memberDisplayName(x.other)+' '+(x.communityName||'')+' '+lastMessagePreview(x.lastMessage)+' '+((x.invite&&x.invite.message)||'')).toLowerCase())}" onclick="openDM(${x.other.id}${dcid?`,{cid:${dcid}}`:''})">
     <span class="thumbwrap">${x.unread?'<span class="unread-dot"></span>':''}${avatar(x.other,50)}</span>
-    <span class="grow"><b>${esc(memberDisplayName(x.other))}</b>
+    <span class="grow"><b>${x.pinned?icon('pin',13)+' ':''}${esc(memberDisplayName(x.other))}</b>
     ${showCommunity?`<span class="comm-line">${x.other&&x.other.isAiBot?L('شات واحد بكل المجتمعات','One chat in every community','Un solo chat en todas las comunidades'):x.communityId?esc(x.communityName||''):L('العالمي','Global')}</span>`:''}
     <span class="sub">${invText?esc(invText):x.lastMessage?esc(lastMessagePreview(x.lastMessage)):L('ابدأ المحادثة','Start the chat')}</span></span>
     <span class="when">${chatListTime(when)}<span class="side-ic">${x.mentionUnread?`<span class="mention-badge">@${x.mentionUnread>9?'9+':x.mentionUnread}</span>`:''}${x.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
@@ -10509,13 +10509,90 @@ function mcGroupRow(g){
   const sub=g.myStatus==='invited'?L('دعوة قروب خاص — اضغط للقبول أو الرفض','Private group invitation — tap to accept or decline','Invitación a grupo privado: toca para aceptar o rechazar')
     :g.lastMessage?lastMessagePreview(g.lastMessage):L('ابدأ المحادثة','Start the chat');
   const faces=g.members.filter(m=>m.id!==me.id).slice(0,3);
-  return `<button class="mc-row" data-search="${esc((name+' '+lastMessagePreview(g.lastMessage)).toLowerCase())}" onclick="openPrivateGroup(${g.id})">
+  return `<button class="mc-row" data-chat-kind="group" data-chat-id="${g.id}" data-community-id="" data-pinned="${g.pinned?1:0}" data-search="${esc((name+' '+lastMessagePreview(g.lastMessage)).toLowerCase())}" onclick="openPrivateGroup(${g.id})">
     <span class="thumbwrap">${g.unread?'<span class="unread-dot"></span>':''}<span class="avatars-over" style="display:inline-flex">${faces.map(m=>avatar(m,34)).join('')||icon('users',22)}</span></span>
     <span class="grow"><b>${g.pinned?icon('pin',13)+' ':''}${esc(name)}</b>
     <span class="comm-line">${L('قروب خاص','Private group','Grupo privado')} • ${g.memberCount} ${L('أعضاء','members','miembros')}${g.invitedCount?' • '+g.invitedCount+' '+L('مدعو','invited','invitados'):''}</span>
     <span class="sub">${esc(sub)}</span></span>
     <span class="when">${chatListTime(when)}<span class="side-ic">${g.notify==='mute'?icon('bell-off',16):''}${g.mentionUnread?`<span class="mention-badge">@${g.mentionUnread>9?'9+':g.mentionUnread}</span>`:''}${g.unread?'<span class="red-dot"></span>':''}</span></span></button>`;
 }
+let chatListLongPressTimer=null,chatListLongPressSuppressUntil=0;
+function closeChatListMenu(){const w=document.getElementById('chatListMenuWrap');if(w)w.remove();}
+function openChatListMenu(row){
+  closeChatListMenu();
+  const kind=row.dataset.chatKind,id=+row.dataset.chatId,cid=+row.dataset.communityId||null,pinned=row.dataset.pinned==='1';
+  const wrap=document.createElement('div');wrap.id='chatListMenuWrap';wrap.className='chat-list-menu-wrap';
+  wrap.innerHTML=`<div class="chat-list-menu" role="menu">
+    <button type="button" data-chat-list-action="read">${L('مقروء','Read','Leído')}</button>
+    <button type="button" data-chat-list-action="pin">${pinned?L('إلغاء التثبيت','Unpin','Desfijar'):L('تثبيت','Pin','Fijar')}</button>
+    <button type="button" data-chat-list-action="delete">${L('حذف','Delete','Eliminar')}</button>
+  </div><button type="button" class="chat-list-menu-cancel" data-chat-list-action="cancel">${L('إلغاء','Cancel','Cancelar')}</button>`;
+  wrap.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-chat-list-action]');
+    if(!btn){if(e.target===wrap)closeChatListMenu();return;}
+    const action=btn.dataset.chatListAction;closeChatListMenu();
+    if(action!=='cancel')chatListAction(kind,id,cid,pinned,action);
+  });
+  document.body.appendChild(wrap);
+}
+async function refreshChatListAfterAction(){
+  await refreshMyChats().catch(()=>{});
+  if(mcContextCid&&isCommunityLocked())await openCommunityDMs(mcContextCid);
+  else if(tab==='chats')await renderChats(true);
+}
+async function chatListAction(kind,id,cid,pinned,action){
+  try{
+    if(action==='read'){
+      if(kind==='room')await post(`/api/rooms/${id}/read`,{});
+      else if(kind==='dm')await post(`/api/dms/${id}/read`,{communityId:cid||undefined});
+      else await post(`/api/private-groups/${id}/read`,{lastId:Number.MAX_SAFE_INTEGER});
+      toast(L('تحدد كمقروء','Marked as read','Marcado como leído'));
+    }else if(action==='pin'){
+      if(kind==='room')await post(`/api/rooms/${id}/settings`,{pinned:!pinned});
+      else if(kind==='dm')await post(`/api/dms/${id}/settings`,{pinned:!pinned,communityId:cid||undefined});
+      else await post(`/api/private-groups/${id}/settings`,{pinned:!pinned});
+      toast(pinned?L('أُلغي تثبيت المحادثة','Chat unpinned','Chat desfijado'):L('ثُبتت المحادثة أعلى دردشاتي','Chat pinned to top of My Chats','Chat fijado arriba'));
+    }else if(action==='delete'){
+      if(!confirm(L('حذف هذه المحادثة من دردشاتك؟','Delete this chat from your chats?','¿Eliminar este chat de tus chats?')))return;
+      if(kind==='room')await post(`/api/rooms/${id}/leave`,{});
+      else if(kind==='dm')await post(`/api/dms/${id}/leave`,{communityId:cid||undefined});
+      else await post(`/api/private-groups/${id}/leave`,{});
+      toast(L('انحذفت المحادثة من دردشاتك','Chat deleted from your chats','Chat eliminado de tus chats'));
+    }
+    await refreshChatListAfterAction();
+  }catch(e){toast(e.message);}
+}
+document.addEventListener('pointerdown',e=>{
+  const row=e.target.closest&&e.target.closest('.mc-row[data-chat-kind]');
+  if(!row||e.button>0)return;
+  const startX=e.clientX,startY=e.clientY;
+  clearTimeout(chatListLongPressTimer);
+  chatListLongPressTimer=setTimeout(()=>{
+    chatListLongPressSuppressUntil=Date.now()+900;
+    if(navigator.vibrate)navigator.vibrate(10);
+    openChatListMenu(row);
+  },520);
+  const cancel=ev=>{
+    if(ev.type==='pointermove'&&Math.hypot(ev.clientX-startX,ev.clientY-startY)<10)return;
+    clearTimeout(chatListLongPressTimer);
+    document.removeEventListener('pointermove',cancel);
+    document.removeEventListener('pointerup',cancel);
+    document.removeEventListener('pointercancel',cancel);
+  };
+  document.addEventListener('pointermove',cancel,{passive:true});
+  document.addEventListener('pointerup',cancel,{passive:true});
+  document.addEventListener('pointercancel',cancel,{passive:true});
+},{passive:true});
+document.addEventListener('click',e=>{
+  if(Date.now()<chatListLongPressSuppressUntil&&e.target.closest&&e.target.closest('.mc-row[data-chat-kind]')){
+    e.preventDefault();e.stopPropagation();
+  }
+},true);
+document.addEventListener('contextmenu',e=>{
+  const row=e.target.closest&&e.target.closest('.mc-row[data-chat-kind]');
+  if(!row)return;
+  e.preventDefault();chatListLongPressSuppressUntil=Date.now()+900;openChatListMenu(row);
+});
 function mcListHtml(rooms,dms,cid,showCommunity,groups){
   const items=[
     ...rooms.map(r=>({t:(r.lastMessage&&r.lastMessage.createdAt)||r.joinedAt||0,pin:r.pinned?1:0,html:mcRoomRow(r,showCommunity)})),
