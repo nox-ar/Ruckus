@@ -2122,6 +2122,45 @@ function applyDanaIpBan20261225(){
   state.grants.danaIpBan20261225At=now();
   console.log('Site+IP ban applied to @dana9876dodo'+(u.ipBanPending?' (IP capture pending first contact)':''));
 }
+function applyUptodownAnnouncement20261228(){
+  /* Owner 2026-12-28: official Uptodown news post by @ruckus in the
+     official Arabic forum, linked from the global announcement and
+     delivered to the official notifications tab. One-time,
+     grant-flagged; re-running never duplicates the post or notices. */
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.uptodownAnnouncement20261228At)return;
+  const c=state.communities.find(x=>x&&x.official==='ar');
+  const author=state.users.find(x=>isOfficialAccount(x));
+  if(!c||!author)return;
+  let post=state.posts.find(x=>x.communityId===c.id&&x.officialCard==='uptodown');
+  if(!post){
+    post={id:nextId('post'),communityId:c.id,authorId:author.id,type:'announcement',
+      category:'announcements',title:'Ruckus صار على Uptodown',
+      body:'نزل تطبيق Ruckus في متجر Uptodown. حمّله على جوالك الأندرويد وخلّ مجتمعاتك معك وين ما كنت.',
+      link:'https://site-ruckusar-app.en.uptodown.com/android',
+      image:'/icon-512.png?v=ruckus2',officialCard:'uptodown',
+      pinned:true,featured:true,hidden:false,visibility:'everyone',
+      options:[],correct:-1,votes:[],blogBlocks:[],gallery:[],keywords:[],
+      createdAt:now(),editedAt:0};
+    state.posts.push(post);
+  }
+  state.shortLinks=Array.isArray(state.shortLinks)?state.shortLinks:[];
+  if(!state.shortLinks.some(x=>x.code==='p'+post.id))
+    state.shortLinks.push({code:'p'+post.id,target:'/#post/'+c.id+'/'+post.id,
+      createdBy:author.id,createdAt:now(),clicks:0,lastClickAt:0});
+  const title='Ruckus نزل في Uptodown';
+  state.site.announcement={id:now(),title,text:'',
+    link:'/#post/'+c.id+'/'+post.id,enabled:true,updatedAt:now()};
+  for(const u of state.users){
+    if(u.isTestBot||u.isAiBot||u.banned)continue;
+    notify(u.id,'official-announcement',title,'post:'+post.id,null,
+      {fromId:author.id,scope:'official',noPush:true});
+  }
+  state.grants.uptodownAnnouncement20261228At=now();
+  state.grants.uptodownPostId=post.id;
+  console.log('Uptodown official post + global announcement applied, post '+post.id);
+}
+
 function applyOfficialArHome20261224(){
   // Owner-approved 2026-12-24: the official Arabic forum's الأساسية
   // page explains the app, the Arabic community, app news, and
@@ -2332,7 +2371,7 @@ function applyShowSaudiVideoGames20261228(){
   console.log('Saudi + video games communities shown in search/Explore:',targets.map(c=>c.name).join(', '));
   return 1;
 }
-storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyShowSaudiVideoGames20261228(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applyVideoGamesAnimatedBanner20261226(); applyRemoveVideoGamesBanner20261226(); applyVideoGamesBannerLight20261226(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
+storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyUptodownAnnouncement20261228(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyShowSaudiVideoGames20261228(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applyVideoGamesAnimatedBanner20261226(); applyRemoveVideoGamesBanner20261226(); applyVideoGamesBannerLight20261226(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
