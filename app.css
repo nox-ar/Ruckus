@@ -6557,3 +6557,13 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 
 .wheel-badge{display:none}
 .wheel-slot{margin-top:4px}
+
+/* Global announcement modal (owner 2026-12-28): square card, light corners */
+.global-ann-wrap{position:fixed;inset:0;z-index:220;background:#0b0820b8;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.global-ann-card{width:min(92vw,400px);background:#fff;color:#17132e;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px #0009;text-align:center}
+.global-ann-head{background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;font-size:calc(26px*var(--fs,1));font-weight:900;padding:26px 16px;letter-spacing:.3px}
+.global-ann-body{padding:26px 24px 24px}
+.global-ann-body h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px;line-height:1.5;overflow-wrap:anywhere}
+.global-ann-body p{font-size:calc(15.5px*var(--fs,1));line-height:1.9;color:#4b4763;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.global-ann-ok{margin-top:24px;min-width:150px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font-family:inherit;font-size:calc(16px*var(--fs,1));font-weight:900;padding:13px 34px;cursor:pointer}
+.global-ann-ok:active{transform:scale(.98)}
