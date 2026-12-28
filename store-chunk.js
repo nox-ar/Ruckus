@@ -1484,7 +1484,7 @@ function wheelHeaderHtml(){
   return `<div class="wheel-head">
     <button class="wheel-back" aria-label="${L('رجوع للمتجر','Back to store')}" onclick="renderStore(wheelCid)">${icon('back',20)}</button>
     <b>${L('عجلة الحظ اليومية','Daily lucky wheel')}</b>
-    <span class="wheel-coins"><i>R</i><b id="wheelCoins">${me.coins}</b></span></div>`;
+    <span class="wheel-coins">${icon('coins',26)}<b id="wheelCoins">${me.coins}</b></span></div>`;
 }
 function renderWheel(result,animateToId=null){
   const w=wheelState;if(!w)return;
@@ -1506,7 +1506,7 @@ function renderWheel(result,animateToId=null){
   const accents=['#38bdf8','#22c55e','#f59e0b','#ec4899','#f43f5e','#f97316','#a855f7','#14b8a6','#8b5cf6','#eab308'];
   view.innerHTML=`<div class="wheel-page">${wheelHeaderHtml()}
     <div class="wheel-slot">
-      <span class="wheel-slot-coin">R</span>
+      <span class="wheel-slot-coin"><img src="${RIYAL_COIN}" alt=""></span>
       <div class="wheel-slot-window">
         <div class="wheel-reel" id="wheelReel">${reelItems.map((p,i)=>`<div class="wheel-row ${wheelPrizeClass(p)} ${(!animateToId&&i===1)||(animateToId&&i===reelItems.length-2)?'is-center':''}">${wheelPrizeInner(p)}</div>`).join('')}</div>
         <span class="wheel-arrow start"></span><span class="wheel-arrow end"></span>
