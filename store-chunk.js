@@ -1449,49 +1449,89 @@ async function openWheel(cid=null){
   injectStoreRedesignStyles();
   wheelCid=cid||storeCid||(isCommunityLocked()?lockedCommunityId:null);
   recordScreen({type:'wheel',cid:wheelCid});
-  view.innerHTML=`<div class="wheel-page"><div class="topbar" style="background:transparent">
-    <button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="renderStore(wheelCid)">${icon('back',20)}</button>
-    <b class="grow" style="font-size:calc(17px*var(--fs,1))">${L('عجلة الحظ اليومية','Daily lucky wheel')}</b>
-    <span>${icon('coins',20)} <b id="wheelCoins">${me.coins}</b></span></div>
+  view.innerHTML=`<div class="wheel-page">${wheelHeaderHtml()}
     <p class="wheel-status">${L('جارٍ تحميل العجلة…','Loading the wheel…')}</p></div>`;
   try{
     const d=await api('/api/store/wheel');
     wheelState=d.wheel;renderWheel('');
   }catch(e){toast(e.message);renderStore(wheelCid);}
 }
-function renderWheel(result){
+const WHEEL_ORDER=['extra-spin','coins-50','rep-50','coins-1','coins-5','coins-10','coins-20','coins-100','rep-20','rep-double'];
+let wheelCenterId='coins-50';
+function wheelOrderedPrizes(w){
+  const byId=Object.fromEntries(w.prizes.map(p=>[p.id,p]));
+  const ordered=WHEEL_ORDER.map(id=>byId[id]).filter(Boolean);
+  w.prizes.forEach(p=>{if(!ordered.includes(p))ordered.push(p);});
+  return ordered;
+}
+function wheelPrizeClass(p){
+  if(p.kind==='extra')return 'wp-gold';
+  if(p.kind==='rep')return 'wp-purple';
+  if(p.kind==='double')return 'wp-violet';
+  if(p.amount>=50)return 'wp-red';
+  if(p.amount>=20)return 'wp-pink';
+  if(p.amount>=10)return 'wp-orange';
+  if(p.amount>=5)return 'wp-green';
+  return 'wp-blue';
+}
+function wheelPrizeInner(p){
+  const label=L(p.label,p.labelEn);
+  if(p.kind==='coins')return `<b>${p.amount===1?esc(label):p.amount}</b>${p.amount===1?'':`<span>${L('ريال','coins','monedas')}</span>`}`;
+  if(p.kind==='rep')return `<b>${p.amount}</b><span>${L('شعبية','popularity','popularidad')}</span>`;
+  return `<b class="wp-text">${esc(label)}</b>`;
+}
+function wheelHeaderHtml(){
+  return `<div class="wheel-head">
+    <button class="wheel-back" aria-label="${L('رجوع للمتجر','Back to store')}" onclick="renderStore(wheelCid)">${icon('back',20)}</button>
+    <b>${L('عجلة الحظ اليومية','Daily lucky wheel')}</b>
+    <span class="wheel-coins"><i>R</i><b id="wheelCoins">${me.coins}</b></span></div>`;
+}
+function renderWheel(result,animateToId=null){
   const w=wheelState;if(!w)return;
-  const seg=360/w.prizes.length;
-  const gradient=w.prizes.map((p,i)=>`${WHEEL_COLORS[i%WHEEL_COLORS.length]} ${i*seg}deg ${(i+1)*seg}deg`).join(',');
-  const labels=w.prizes.map((p,i)=>{
-    const a=(i+.5)*seg;
-    return `<div class="wheel-label" style="transform:rotate(${a}deg) translateY(calc(min(84vw,340px) / -2 + 40px))">${esc(L(p.label,p.labelEn))}</div>`;
-  }).join('');
+  const prizes=wheelOrderedPrizes(w);
+  const centerIdx=Math.max(0,prizes.findIndex(p=>p.id===(animateToId||wheelCenterId)));
+  let reelItems,finalOffset=0;
+  if(animateToId){
+    const cycles=7;reelItems=[];
+    for(let c=0;c<cycles;c++)reelItems.push(...prizes);
+    reelItems.push(prizes[centerIdx]);
+    finalOffset=(reelItems.length-2)*94;
+  }else{
+    reelItems=[prizes[(centerIdx-1+prizes.length)%prizes.length],prizes[centerIdx],prizes[(centerIdx+1)%prizes.length]];
+  }
   const doubleLeft=w.repDoubleUntil>Date.now()?Math.ceil((w.repDoubleUntil-Date.now())/60000):0;
   const wheelComms=w.communities||[];
   const pending=w.pendingPrize;
-  const wheelPicker=pending?`<button type="button" class="wheel-pending" onclick="openWheelClaim()">${L('عندك جائزة معلقة: ','Pending prize: ')}${esc(L(pending.label,pending.labelEn))} — ${L('اختر المجتمع','Choose community')}</button>`:'';
-  view.innerHTML=`<div class="wheel-page"><div class="topbar" style="background:transparent">
-    <button class="icon-btn" aria-label="${L('رجوع للمتجر','Back to store')}" onclick="renderStore(wheelCid)">${icon('back',20)}</button>
-    <b class="grow" style="font-size:calc(17px*var(--fs,1))">${L('عجلة الحظ اليومية','Daily lucky wheel')}</b>
-    <span>${icon('coins',20)} <b id="wheelCoins">${me.coins}</b></span></div>
-    <div class="wheel-wrap"><div class="wheel-pointer"></div>
-      <div class="wheel-disc" id="wheelDisc" style="background:conic-gradient(from ${-seg/2}deg,${gradient});transform:rotate(${wheelRotation}deg)">${labels}</div>
-      <button class="wheel-hub" id="wheelSpinBtn" ${w.spinsAvailable&&!wheelSpinning?'':'disabled'} onclick="spinWheel()">${wheelSpinning?L('تلف…','Spinning…'):w.spinsAvailable?L('لفّ','Spin'):L('بكرة','Tomorrow')}</button>
+  const wheelPicker=pending?`<button type="button" class="wheel-pending" onclick="openWheelClaim()">${L('عندك جائزة معلقة: ','Pending prize: ')}${esc(L(pending.label,pending.labelEn))} — ${L('اختر المجتمع','Choose community')}</button>`:'' ;
+  const accents=['#38bdf8','#22c55e','#f59e0b','#ec4899','#f43f5e','#f97316','#a855f7','#14b8a6','#8b5cf6','#eab308'];
+  view.innerHTML=`<div class="wheel-page">${wheelHeaderHtml()}
+    <div class="wheel-slot">
+      <span class="wheel-slot-coin">R</span>
+      <div class="wheel-slot-window">
+        <div class="wheel-reel" id="wheelReel">${reelItems.map((p,i)=>`<div class="wheel-row ${wheelPrizeClass(p)} ${(!animateToId&&i===1)||(animateToId&&i===reelItems.length-2)?'is-center':''}">${wheelPrizeInner(p)}</div>`).join('')}</div>
+        <span class="wheel-arrow start"></span><span class="wheel-arrow end"></span>
+      </div>
     </div>
+    <button class="wheel-spin" id="wheelSpinBtn" ${w.spinsAvailable&&!wheelSpinning?'':'disabled'} onclick="spinWheel()">${wheelSpinning?L('تلف…','Spinning…'):w.spinsAvailable?L('لفّ','Spin'):L('بكرة','Tomorrow')} <span aria-hidden="true">↻</span></button>
     ${wheelPicker}
     <div class="wheel-result" id="wheelResult">${esc(result||'')}</div>
     <p class="wheel-status">${w.unlimited
-      ?L('عجلة لانهائية لحساب المطور ∞ جرّب براحتك','Unlimited spins for the developer account ∞')
+      ?L('عجلة لانهائية لحساب المطور جرّب براحتك','Unlimited spins for the developer account')
       :w.spinsAvailable
       ?L('عندك '+w.spinsAvailable+' لفة متاحة'+(w.extraSpins?' (منها '+w.extraSpins+' إضافية)':''),'You have '+w.spinsAvailable+' spin(s) available')
       :L('لفيت اليوم، ارجع بكرة للفة جديدة','You spun today — come back tomorrow')}
       ${wheelComms.length?'<br>'+L('إذا طلعت لك جائزة شعبية بتختار مجتمعها بعد اللفة','If you win popularity you will pick its community after the spin'):L('ما انضميت لمجتمع بعد، جوائز الشعبية تتحول لريالات.','You have not joined a community yet; popularity prizes convert to coins.')}
       ${doubleLeft?'<br>'+L('مضاعفة الشعبية شغالة، باقي '+doubleLeft+' دقيقة','Popularity x2 active, '+doubleLeft+' min left'):''}</p>
-    <div class="wheel-prizes">${w.prizes.map(p=>`<div class="wheel-prize"><b>${esc(L(p.label,p.labelEn))}</b></div>`).join('')}</div>
-    <p class="wheel-status" style="margin-top:12px">${L('الجوائز الكبيرة نادرة، والنتيجة تنحسم في الخادم.','Big prizes are rare; the result is decided on the server.')}</p>
+    <div class="wheel-prizes-head"><span>${prizes.length}</span><i></i><b>${L('الجوائز','Prizes','Premios')}</b></div>
+    <div class="wheel-prizes">${prizes.map((p,i)=>`<div class="wheel-prize ${p.kind==='extra'||p.kind==='double'?'wide':''}" style="--wp-accent:${accents[i%accents.length]}">${wheelPrizeInner(p)}</div>`).join('')}</div>
   </div>`;
-  window.scrollTo(0,0);
+  if(animateToId){
+    const reel=document.getElementById('wheelReel');
+    const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(reel){reel.style.transition=reduced?'transform .6s ease':'transform 4.6s cubic-bezier(.12,.75,.08,1)';reel.style.transform='translateY(-'+finalOffset+'px)';}
+    }));
+  }
 }
 function openWheelClaim(){
   const w=wheelState;if(!w||!w.pendingPrize)return;
@@ -1516,13 +1556,7 @@ async function spinWheel(){
   let d;
   try{d=await post('/api/store/wheel/spin',{});}
   catch(e){wheelSpinning=false;toast(e.message);renderWheel('');return;}
-  const seg=360/wheelState.prizes.length;
-  const targetMod=(360-(d.prize.index+.5)*seg)%360;
-  const currentMod=((wheelRotation%360)+360)%360;
-  wheelRotation+=360*6+((targetMod-currentMod)+360)%360;
-  const disc=document.getElementById('wheelDisc');
-  if(disc)disc.style.transform='rotate('+wheelRotation+'deg)';
-  wheelTickSound();
+  wheelCenterId=d.prize.id;renderWheel('',d.prize.id);wheelTickSound();
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   setTimeout(()=>{
     wheelSpinning=false;wheelState=d.wheel;me.coins=d.coins;
