@@ -1865,12 +1865,12 @@ function toast(msg){const el=$('#toast');const text=translatePhrase(msg);
    the first tap, since browsers block autoplay sound), a big
    transparent logo drifting behind it, no retry button and no developer sign-in; it
    polls site status and lifts itself when maintenance ends. */
-let siteStatus={announcement:{id:0,title:'',text:'',enabled:false},appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:'',screen:'v1'}};
+let siteStatus={announcement:{id:0,title:'',text:'',link:'',postId:0,communityId:0,enabled:false},appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:'',screen:'v1'}};
 let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
 let annModalTimer=null,annModalShownId=0;
 function maybeShowGlobalAnnouncement(){
   const a=siteStatus.announcement;
-  if(!a||!a.enabled||!a.id||!a.text||annModalShownId===a.id)return;
+  if(!a||!a.enabled||!a.id||(!a.text&&!a.link)||annModalShownId===a.id)return;
   if(document.getElementById('globalAnnWrap'))return;
   const seen=me?(+me.seenAnnouncementId||0):+(localStorage.getItem('ruckus-ann-seen')||0);
   if(seen===a.id)return;
@@ -1883,10 +1883,35 @@ function maybeShowGlobalAnnouncement(){
   wrap.innerHTML=`<div class="global-ann-card" role="dialog" aria-modal="true" aria-label="${esc(a.title||'Ruckus')}">
     <div class="global-ann-head">Ruckus</div>
     <div class="global-ann-body"><h2 data-no-i18n>${esc(a.title||L('إعلان عام','Announcement'))}</h2>
-    <p data-no-i18n>${esc(a.text)}</p>
+    ${a.link?`<button type="button" class="global-ann-post" onclick="openGlobalAnnouncementPost(${a.id},${+a.communityId||0},${+a.postId||0})" aria-label="${L('فتح المنشور','Open post','Abrir publicación','Abrir publicação','Открыть пост')}">
+      <span class="global-ann-post-img"></span>
+      <span class="global-ann-post-meta"><b data-no-i18n>${L('جارٍ تحميل المنشور…','Loading post…','Cargando…','Carregando…','Загрузка…')}</b><small></small></span>
+    </button>`:`<p data-no-i18n>${esc(a.text)}</p>`}
     <button type="button" class="global-ann-ok" onclick="dismissGlobalAnnouncement(${a.id})">${L('فهمت','Got it','Entendido','Entendi','Понятно')}</button></div></div>`;
   document.body.appendChild(wrap);
   const btn=wrap.querySelector('.global-ann-ok');if(btn)btn.focus();
+  if(a.link)loadGlobalAnnouncementPost(wrap);
+}
+async function loadGlobalAnnouncementPost(wrap){
+  try{
+    const d=await api('/api/announcement/post',{fresh:true});
+    const post=d&&d.post;if(!post||!document.body.contains(wrap))return;
+    const box=wrap.querySelector('.global-ann-post');if(!box)return;
+    const img=box.querySelector('.global-ann-post-img');
+    if(post.image&&img)img.innerHTML=`<img src="${esc(post.image)}" alt="" loading="lazy" onerror="this.remove()">`;
+    const meta=box.querySelector('.global-ann-post-meta');
+    if(meta)meta.innerHTML=`<b data-no-i18n dir="auto">${esc(post.title||'')}</b>`
+      +`<small dir="auto">${esc([post.communityName,post.authorName].filter(Boolean).join(' · '))}</small>`;
+    if(post.communityId&&post.postId)
+      box.setAttribute('onclick',`openGlobalAnnouncementPost(${siteStatus.announcement.id},${+post.communityId},${+post.postId})`);
+  }catch(e){/* the announcement title still shows; فهمت still works */}
+}
+async function openGlobalAnnouncementPost(id,cid,pid){
+  dismissGlobalAnnouncement(id);
+  if(!cid||!pid)return;
+  if(me){try{await openCommunity(cid,'trend',true);await openPostPage(pid,cid);}catch(e){toast(e.message||'');}return;}
+  try{history.replaceState(null,'',location.pathname+'#post/'+cid+'/'+pid);}catch(e){}
+  renderAuth('login');
 }
 function dismissGlobalAnnouncement(id){
   const wrap=document.getElementById('globalAnnWrap');if(wrap)wrap.remove();
@@ -20551,7 +20576,7 @@ let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
   if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=43';
+    const s=document.createElement('script');s.src='/chunk/dev.js?v=44';
     s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __devChunkPromise;
