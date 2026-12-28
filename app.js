@@ -2105,7 +2105,7 @@ const nameTextHtml=(u,fallback='')=>{const nm=memberDisplayName(u,fallback);
 function avatar(u,size=38,extra='',opts={}){
   if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
   const name=memberDisplayName(u,'؟');
-  const bg=isRuckusOfficialUser(u)?'background-image:var(--rk-logo,url(/ruckus-logo-blueviolet.webp));background-size:cover;background-position:center':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
+  const bg=isRuckusOfficialUser(u)?'':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
   /* Frames only where they are actually noticeable (48px+, profiles and
      other prominent spots). Small avatars (comments, lists,
      notifications, wiki requests) skip the frame image,
@@ -2113,7 +2113,7 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar${isRuckusOfficialUser(u)?' rk-official-avatar':''}" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -2130,8 +2130,8 @@ function hostAvatar(u,size=38,isHost=false,extra='',opts={}){
 function navAvatar(u,cls){
   if(!u)return `<span class="${cls} empty">${plainIcon('users',19)}</span>`;
   const name=memberDisplayName(u,'؟');
-  const bg=isRuckusOfficialUser(u)?'background-image:var(--rk-logo,url(/ruckus-logo-blueviolet.webp));background-size:cover;background-position:center':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accentLocal||u.accent||u.color||'#7c5cff'}`;
-  return `<span class="${cls}" style="${bg}" title="${esc(name)}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}</span>`;
+  const bg=isRuckusOfficialUser(u)?'':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accentLocal||u.accent||u.color||'#7c5cff'}`;
+  return `<span class="${cls}${isRuckusOfficialUser(u)?' rk-official-avatar':''}" style="${bg}" title="${esc(name)}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}</span>`;
 }
 function floatbarHtml(cid,data,joined){
   const members=(data&&data.members)||[];
