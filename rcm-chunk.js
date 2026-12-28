@@ -1884,7 +1884,7 @@ async function openLeaderStudio(cid,tabName,nav){
       <h3 style="justify-content:center">${icon('coins',17)} ${L('محفظة المجتمع','Community wallet')}</h3>
       <div style="font-size:calc(34px*var(--fs,1));font-weight:900;margin:8px 0 2px">${(w.coins||0).toLocaleString(locale())}</div>
       <div class="muted">${L('ريال في محفظة المجتمع','coins in the community wallet')}</div>
-      <span class="chip" style="margin-top:10px;background:#22c55e22;color:#16a34a;font-weight:900">${L('دخل اليوم','Income today')}: +${todayIn.toLocaleString(locale())}</span>
+      <span class="chip" style="margin-top:10px;background:#22c55e22;color:#166534;font-weight:900">${L('دخل اليوم','Income today')}: +${todayIn.toLocaleString(locale())}</span>
     </div>
     <div class="studio-sec"><h3>${icon('gift',17)} ${L('كيف تدخل المحفظة؟','How does the wallet earn?')}</h3>
       <p class="hint" style="margin:0">${L('تمتلئ بـ '+(w.sharePct??10)+'٪ مما يُصرف ويُتبرع به في المجتمع، زائد إضافات القادة. السقف 2,000 والزائد ينحرق.','It fills with '+(w.sharePct??10)+'% of what is spent and tipped in the community, plus what leaders add. Cap 2,000; above it burns.')}</p>
@@ -1895,7 +1895,7 @@ async function openLeaderStudio(cid,tabName,nav){
       ${(w.donations||[]).slice(0,20).map(x=>`<div class="studio-row" style="cursor:default">
         <span class="grow" style="min-width:0"><b>${esc(x.from?x.from.name:L('عضو','Member'))}</b> ${L('تبرّع لـ','donated to')} <b>${esc(x.to?x.to.name:L('عضو','Member'))}</b>
         <span class="sub">${(+x.amount||0).toLocaleString(locale())} ${L('ريال','coins')} • ${new Date(x.createdAt).toLocaleString(locale())}</span></span>
-        <span class="chip" style="background:#22c55e22;color:#16a34a;font-weight:900;flex:none">+${(+x.communityShare||0).toLocaleString(locale())}</span>
+        <span class="chip" style="background:#22c55e22;color:#166534;font-weight:900;flex:none">+${(+x.communityShare||0).toLocaleString(locale())}</span>
       </div>`).join('')||`<div class="studio-row" style="cursor:default"><span class="grow muted">${L('لا تبرعات بعد — أول تبرع داخل المجتمع بيظهر هنا.','No donations yet — the first in-community donation will show here.')}</span></div>`}
     </div>`;
   }else if(studioTab==='welcome'){
