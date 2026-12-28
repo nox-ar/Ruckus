@@ -93,6 +93,7 @@ const STUDIO_SECTIONS=()=>[
  ['leaders',L('القادة','Leaders'),'crown',L('قادة وكيل إضافة قائد إزالة نقل وكالة ترقية تخفيض','leaders agent add leader remove transfer agency promote demote')],
  ['curators',L('المنسقون','Curators'),'shield',L('منسقون إضافة منسق إزالة ترقية تخفيض','curators add curator remove promote demote')],
  ['rooms',L('الغرف','Rooms'),'chat',L('غرف دردشة إنشاء أرشفة حذف','rooms chat create archive delete')],
+ ['trash',L('سلة المحذوفات','Trash'),'note',L('سلة محذوفات منشورات دردشات استعادة','trash deleted posts rooms restore')],
  ['content',L('المحتوى','Content'),'note',L('منشورات مثبت مميز مخفي حذف','posts pinned featured hidden delete')],
  ['reports',L('البلاغات والسجل','Reports & log'),'flag',L('بلاغات سجل إجراءات إشراف','reports audit moderation log')],
  ['announce',L('الإعلانات والبوست','Announcements & boost'),'announce',L('إعلان رسمي بوست إشعار الأعضاء تنبيه','announcement boost notify members')],
@@ -112,7 +113,7 @@ const STUDIO_GROUPS=()=>[
  ['stats',L('الإحصائيات','Stats'),'chart']];
 const STUDIO_GROUP_OF={dashboard:'dashboard',overview:'dashboard',
  customize:'customize',layout:'customize',sidenav:'customize',modules:'customize',identity:'customize',commIcon:'customize',commCover:'customize',theme:'customize',designSizes:'customize',titleColors:'customize',rules:'customize',
- privacy:'customize',genName:'customize',genId:'customize',genTagline:'customize',genTopics:'customize',genDesc:'customize',genLang:'customize',rooms:'customize',content:'customize',danger:'customize',
+ privacy:'customize',genName:'customize',genId:'customize',genTagline:'customize',genTopics:'customize',genDesc:'customize',genLang:'customize',rooms:'customize',content:'customize',trash:'customize',danger:'customize',
  membersHub:'membersHub',members:'membersHub',broadcastCompose:'membersHub',broadcastRecent:'membersHub',broadcastDetail:'membersHub',events:'membersHub',appeals:'membersHub',memberListAll:'membersHub',memberListNew:'membersHub',memberListBanned:'membersHub',roles:'membersHub',leaders:'membersHub',curators:'membersHub',announce:'membersHub',welcome:'membersHub',
  reports:'membersHub',stats:'stats',modHistory:'stats'};
 const studioGroupOf=tab=>tab.startsWith('module:')?'customize':(STUDIO_GROUP_OF[tab]||'dashboard');
@@ -205,6 +206,7 @@ function studioCustomizeHtml(c,d){
     ${studioRowHtml(c.id,'sidenav',L('تنقل القائمة الجانبية','Side panel navigation'),L('مستويان وإظهار الصفحات ولون الأيقونات','Two levels, page visibility & icon color'))}
     ${studioRowHtml(c.id,'rooms',L('غرف الدردشة','Chat rooms'),L('إنشاء وأرشفة وحذف الغرف','Create, archive & delete rooms'))}
     ${studioRowHtml(c.id,'content',L('المحتوى','Content'),L('تثبيت وتمييز وإخفاء المنشورات','Pin, feature & hide posts'))}
+    ${studioRowHtml(c.id,'trash',L('سلة المحذوفات','Trash'),L('منشورات ودردشات محذوفة مع استعادة','Deleted posts & chats with restore'),(d.trash||[]).length)}
   </div>
   ${studioGroupHead(L('المظهر','Appearance'))}
   <div class="studio-rows">
@@ -1738,6 +1740,7 @@ async function openLeaderStudio(cid,tabName,nav){
   else if(studioTab==='customize'){body=studioCustomizeHtml(c,d);}
   else if(studioTab==='membersHub'){body=studioMembersHubHtml(c,d);}
   else if(studioTab==='stats'){body=studioStatsHtml(c,d);}
+  else if(studioTab==='trash'){body=studioTrashHtml(c,d);}
   else if(studioTab==='broadcastCompose'){body=broadcastComposeHtml(c,d);}
   else if(studioTab==='broadcastRecent'){body=broadcastRecentHtml(c,d);}
   else if(studioTab==='broadcastDetail'){body=broadcastDetailHtml(c,d);}
@@ -2455,3 +2458,22 @@ async function modPostAction(cid,pid,action){
 
 
 window.__rcmChunk={openLeaderStudio,studioRole,openModerationTools};
+
+function studioTrashHtml(c,d){
+  const items=d.trash||[];
+  const kindLabel=k=>k==='post'?L('منشور','Post'):L('دردشة','Chat');
+  return `${studioGroupHead(L('سلة المحذوفات','Trash'))}
+  <div class="studio-rows" style="background:#fff;color:#141028;border-radius:8px;padding:6px 12px">
+  ${items.length?items.map(x=>`<div class="studio-row" style="color:#141028">
+    <span class="grow" style="min-width:0">${esc(x.name||kindLabel(x.kind))}
+      <span class="sub" style="color:#78788c">${kindLabel(x.kind)} • ${new Date(x.deletedAt).toLocaleDateString()}${x.deletedBy?' • '+esc(x.deletedBy.name||''):''}</span></span>
+    <button class="btn" style="background:#7c3aed;color:#fff;border:0" onclick="studioTrashRestore(${c.id},${x.id})">${L('استعادة','Restore')}</button>
+  </div>`).join(''):`<div class="studio-row" style="color:#78788c">${L('السلة فارغة','Trash is empty')}</div>`}
+  </div>
+  <div class="studio-sub" style="margin-top:10px">${L('تُحذف العناصر نهائيًا بعد 30 يوم من حذفها.','Items are permanently deleted 30 days after deletion.')}</div>`;
+}
+async function studioTrashRestore(cid,id){
+  try{await post(`/api/communities/${cid}/trash-restore`,{id});
+    toast(L('انسترجع','Restored'));openLeaderStudio(cid,'trash');
+  }catch(e){toast(e.message);}
+}
