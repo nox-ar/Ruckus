@@ -2004,7 +2004,7 @@ function applyRepUpdate(cid,uid,rep,level){
    18px in chat, 16px in online strips; only standalone displays
    (level bar, drawer, levels page, celebration) use bigger sizes. */
 const levelBadgeImg=(level,size=30)=>{const l=Math.max(1,Math.min(20,Math.round(+level)||1));return `<img src="/lv/${l}.webp" width="${size}" height="${size}" alt="${L('المستوى '+l,'Level '+l,'Nivel '+l)}" data-level-badge="${l}" loading="lazy" decoding="async" draggable="false">`;};
-const lvBadge=(l,size=20)=>`<span class="lv-badge" title="${L('المستوى ','Level ')}${Math.max(1,Math.min(20,Math.round(+l)||1))}">${levelBadgeImg(l,size)}</span>`;
+const lvBadge=(l,size=20)=>!l?'':`<span class="lv-badge" title="${L('المستوى ','Level ')}${Math.max(1,Math.min(20,Math.round(+l)||1))}">${levelBadgeImg(l,size)}</span>`;
 const badgeIcon=n=>ICON_PATHS[n]?icon(n,16):esc(n||'');
 function commIconInner(c,size=54){
   if(c&&c.logo)return `<img src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
@@ -10253,10 +10253,10 @@ async function openDrawer(cid,prepareOnly=false){
      <button class="icon-btn search-plain-btn" title="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" aria-label="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" style="color:#fff;position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%)" onclick="closeDrawer();openSearch(${c.id})"><svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button></div>
      <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,84,'margin:0 auto')}
        <span style="display:block;font-size:calc(14px*var(--fs,1));font-weight:800;margin-top:7px">${esc((myM&&myM.localName)||me.name)}</span></button>
-     <div class="levelbar drawer-levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer" role="button" aria-label="${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}">
-       <div class="fillb" style="width:${myM?repLevelPct(myM.rep,myM.level):0}%"></div>
-       <span class="dl-badge">${lvBadge(myM?myM.level:1,36)}</span>
-       <span class="lt">${L('المستوى '+(myM?myM.level:1),'Level '+(myM?myM.level:1),'Nivel '+(myM?myM.level:1))}</span></div>
+     ${myM&&myM.level?`<div class="levelbar drawer-levelbar" onclick="closeDrawer();openAchievements(${c.id})" style="cursor:pointer" role="button" aria-label="${L('المستوى '+myM.level,'Level '+myM.level,'Nivel '+myM.level)}">
+       <div class="fillb" style="width:${repLevelPct(myM.rep,myM.level)}%"></div>
+       <span class="dl-badge">${lvBadge(myM.level,36)}</span>
+       <span class="lt">${L('المستوى '+myM.level,'Level '+myM.level,'Nivel '+myM.level)}</span></div>`:''}
      ${streakWeekHtml(c.id,myM?myM.checkins:[],streakInfo)}
      ${streakInfo&&streakInfo.available?`<button type="button" class="streak-lost-banner" onclick="openStreakRepair(${c.id})">${L('ضاع ستريك الحضور، اضغط هنا للإصلاح!','Check-in streak lost. Tap here to fix it!')}</button>`:''}
      ${sideNavHtml(c,unread,{support,admin})}
@@ -11912,8 +11912,9 @@ function internalCardSub(d){ if(chatState&&chatState.cid&&d.communityId&&+d.comm
   if(d.kind==='frame')return d.price?L(n(d.price)+' ريالًا',n(d.price)+' coins',
     n(d.price)+' monedas',n(d.price)+' moedas',n(d.price)+' монет')
     :L('من متجر Ruckus','From the Ruckus store','De la tienda Ruckus','Da loja Ruckus','Из магазина Ruckus');
-  return '@'+String(d.username||'').replace(/^@/,'')+' · '+L('لفل '+n(d.level),'Level '+n(d.level),
-    'Nivel '+n(d.level),'Nível '+n(d.level),'Уровень '+n(d.level))
+  return '@'+String(d.username||'').replace(/^@/,'')
+    +(d.noLevel||!d.level?'':' · '+L('لفل '+n(d.level),'Level '+n(d.level),
+    'Nivel '+n(d.level),'Nível '+n(d.level),'Уровень '+n(d.level)))
     +(d.communityName?' · '+d.communityName:'');
 }
 function renderInternalLinkCard(el,d,url){
@@ -14382,7 +14383,7 @@ function openTransferHost(roomId,cid){
     <p class="muted" style="line-height:1.9">${L('يصل العضو طلب نقل، وإذا قبله يصير هو الهوست الجديد. إذا رفض يبقى الهوست الحالي.','The member gets a transfer request; if they accept they become the new host. If they decline, the current host stays.')}</p>
     ${pending?`<p class="muted" style="text-align:center;padding:8px">${L('يوجد طلب معلّق حاليًا — إرسال طلب جديد يستبدله.','A request is currently pending — sending a new one replaces it.')}</p>`:''}
     ${others.length?others.map(m=>`<button class="mrow" onclick="transferHost(${roomId},${cid},${m.id})">${avatar(m,38)}
-      <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${esc(m.username||'')}${m.roleBadgeVisible===false?'':' • '+roleLabel(m.role)}</span></span>${lvBadge(m.level||1)}</button>`).join('')
+      <span class="grow"><b>${esc(memberDisplayName(m))}</b><br><span class="muted">${esc(m.username||'')}${m.roleBadgeVisible===false?'':' • '+roleLabel(m.role)}</span></span>${lvBadge(m.level)}</button>`).join('')
       :'<p class="muted" style="padding:14px;text-align:center">'+L('لا أعضاء آخرين لنقل الهوست إليهم','No other members to transfer to')+'</p>'}
     <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
 }
@@ -16444,11 +16445,11 @@ function profile2Center(u,{note,noteClick,level,pct,role,actions,titles,featured
   return `<div class="profile2-avatar">${(note&&note.text)||noteClick?noteBubble(note||{text:'',color:'#ffffff'},noteClick||''):''}${avatarClick?`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="${avatarClick}">${avatar(u,108,'margin:0 auto',{noDot:!!(me&&u.id===me.id)})}</button>`:avatar(u,108,'margin:0 auto',{noDot:!!(me&&u.id===me.id)})}</div>
     <div class="profile2-name"><span style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(u.fontLocal||u.font)}">${esc(memberDisplayName(u))}</span>${badge}</div>${coordinatorUnder(u)}${u.left?`<div class="left-community-label" style="text-align:center;font-size:calc(12px*var(--fs,1))">${L('غادر المجتمع','Left the community')}</div>`:''}
     <div class="profile2-username" dir="ltr">${esc(u.username||'')}</div>
-    <div class="profile2-level" role="button" tabindex="0" title="${L('الإنجازات والسمعة','Achievements & Reputation')}" aria-label="${L('فتح الإنجازات والسمعة','Open achievements & reputation')}" ${level&&level.onclick?`onclick="${level.onclick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${level.onclick}}"`:''}>
+    ${level&&level.value?`<div class="profile2-level" role="button" tabindex="0" title="${L('الإنجازات والسمعة','Achievements & Reputation')}" aria-label="${L('فتح الإنجازات والسمعة','Open achievements & reputation')}" ${level.onclick?`onclick="${level.onclick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${level.onclick}}"`:''}>
       <div class="fill" style="width:${Math.max(8,Math.min(100,pct||8))}%"></div>
-      <span class="lv-medal">${lvBadge(level?level.value:1,26)}</span>
-      <span class="lv-text">${L('المستوى '+(level?level.value:1),'Level '+(level?level.value:1))}</span>
-    </div>
+      <span class="lv-medal">${lvBadge(level.value,26)}</span>
+      <span class="lv-text">${L('المستوى '+level.value,'Level '+level.value)}</span>
+    </div>`:''}
     ${profileTitlesHtml(titles,featured)}
     <div class="profile2-actions">${actions}</div>`;
 }
@@ -18152,7 +18153,7 @@ async function profileCardData(scope,cid,uid){
       cover:'',bg:m.bgLocal||'',frame:effectiveFrame(m),
       role:m.role||null,roleBadgeVisible:m.roleBadgeVisible!==false,
       roleBadgeColors:m.roleBadgeColors,plus:!!m.plus&&m.plusLogoVisible!==false,plusLogoVisible:m.plusLogoVisible!==false,
-      rep:m.rep||0,level:m.level||1,followers:m.followers||0,following:m.following||0};
+      rep:m.rep||0,level:m.noLevel?0:(m.level||1),followers:m.followers||0,following:m.following||0};
   }
   /* Global card: global profile only. No community REP/level may leak in
      (the server's u.reputation/u.level aggregate every community, which
@@ -19065,7 +19066,7 @@ function followRowsHtml(){
       onclick="openFollowProfile(${u.id},${u.isMember?'true':'false'})"
       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFollowProfile(${u.id},${u.isMember?'true':'false'})}">
       ${avatar(u,58)}
-      <b style="color:${esc(col)};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}${nameBadge(u)}${lvBadge(u.level||1,24)}</b>
+      <b style="color:${esc(col)};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${esc(nm)}${nameBadge(u)}${lvBadge(u.level,24)}</b>
     </div>`;
   }).join('');
 }
