@@ -2105,7 +2105,7 @@ const nameTextHtml=(u,fallback='')=>{const nm=memberDisplayName(u,fallback);
 function avatar(u,size=38,extra='',opts={}){
   if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
   const name=memberDisplayName(u,'؟');
-  const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
+  const bg=isRuckusOfficialUser(u)?'background-image:var(--rk-logo,url(/ruckus-logo-blueviolet.webp));background-size:cover;background-position:center':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
   /* Frames only where they are actually noticeable (48px+, profiles and
      other prominent spots). Small avatars (comments, lists,
      notifications, wiki requests) skip the frame image,
@@ -2113,7 +2113,7 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -2130,8 +2130,8 @@ function hostAvatar(u,size=38,isHost=false,extra='',opts={}){
 function navAvatar(u,cls){
   if(!u)return `<span class="${cls} empty">${plainIcon('users',19)}</span>`;
   const name=memberDisplayName(u,'؟');
-  const bg=u.avatar?`background-image:url(${u.avatar})`:`background:${u.accentLocal||u.accent||u.color||'#7c5cff'}`;
-  return `<span class="${cls}" style="${bg}" title="${esc(name)}">${u.avatar?'':esc(name[0])}</span>`;
+  const bg=isRuckusOfficialUser(u)?'background-image:var(--rk-logo,url(/ruckus-logo-blueviolet.webp));background-size:cover;background-position:center':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accentLocal||u.accent||u.color||'#7c5cff'}`;
+  return `<span class="${cls}" style="${bg}" title="${esc(name)}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}</span>`;
 }
 function floatbarHtml(cid,data,joined){
   const members=(data&&data.members)||[];
@@ -3612,7 +3612,7 @@ function renderChatProfileCard(){
     ${isMe?`<div class="pcard-status">${esc(status)}</div>`:''}
     <div class="pcard-actions">
       ${isMe&&d.cid?`<button class="pcard-start" onclick="closeChatProfile();openProfileEditor('community',${d.cid})">${icon('pencil',18)} تعديل بروفايل المجتمع</button>`
-        :isMe?''
+        :isMe||isRuckusOfficialUser(u)?''
         :`<button class="pcard-start" onclick="closeChatProfile();openDM(${u.id},${d.cid?`{cid:${d.cid},returnTo:${returnToArg(d.returnTo)}}`:'null'})">Start Chat</button>`}
       <button class="pcard-profile" onclick="closeChatProfile();${d.cid?`openMemberProfile(${d.cid},${u.id})`:`openGlobalProfile(${u.id})`}">Profile</button>
     </div>
@@ -16594,8 +16594,8 @@ function profileActions(u,isMe,cid){
   if(isMe&&cid)return `<button class="profile2-edit" onclick="openProfileEditor('community',${cid})">${icon('pencil',17)} Edit</button>`;
   if(isMe)return '';
   donateProfileCache[u.id]={id:u.id,name:memberDisplayName(u),username:u.username||'',avatar:u.avatar||'',color:u.color,accent:u.accent,frame:u.frame,plus:!!u.plus,plusLogoVisible:u.plusLogoVisible!==false,online:!!u.online};
-  return `${profileFollowBtn(u,cid?`openMemberProfile(${cid},${u.id},{keepScroll:true})`:`openGlobalProfile(${u.id},{keepScroll:true})`,cid)}
-    <button class="profile2-message" onclick="openDM(${u.id},${cid?`{cid:${cid}}`:'null'})">${icon('chat',16)} ${L('رسالة','Message')}</button>`;
+  return `${profileFollowBtn(u,cid?`openMemberProfile(${cid},${u.id},{keepScroll:true})`:`openGlobalProfile(${u.id},{keepScroll:true})`,cid)}${isRuckusOfficialUser(u)?'':`
+    <button class="profile2-message" onclick="openDM(${u.id},${cid?`{cid:${cid}}`:'null'})">${icon('chat',16)} ${L('رسالة','Message')}</button>`}`;
 }
 let donateState=null;
 async function openDonate(uid,cid,postId=null,opts={}){
@@ -18652,7 +18652,7 @@ async function openGlobalProfile(uid,opts={}){
           ?`<button class="gp-edit" onclick="openGlobalProfileEditor()">${icon('pencil',19)} ${L('تعديل البروفايل','Edit Profile')}</button>`
           :`<div class="gp-actions">
               ${profileFollowBtn(u,`openGlobalProfile(${u.id},{keepScroll:true})`)}
-              <button class="profile2-message" onclick="openDM(${u.id},null)">${icon('chat',18)} ${L('رسالة','Message')}</button>
+              ${isRuckusOfficialUser(u)?'':`<button class="profile2-message" onclick="openDM(${u.id},null)">${icon('chat',18)} ${L('رسالة','Message')}</button>`}
             </div>
             ${gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
         ${gp.inviteCountVisible===true?`<div style="margin-top:10px"><span class="badge-chip">${icon('users',16)} ${gp.inviteCount||0} ${L('دعوة','invites','invitaciones')}</span></div>`:''}
