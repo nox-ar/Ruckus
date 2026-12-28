@@ -4890,6 +4890,12 @@ function canSeePost(p,viewerId){
    hidden/scheduled posts, admin/support rooms and blocked authors
    return unavailable, never a generic card that leaks a name. */
 function internalLinkPreview(target, me) {
+  const shortCode = (target.pathname.match(/^\/s\/(@?[A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/) || [])[1];
+  if (shortCode) {
+    const entry = (state.shortLinks || []).find(x => x.code === decodeURIComponent(shortCode));
+    if (!entry || !validShortLinkTarget(entry.target)) return {internal:true, unavailable:true};
+    return internalLinkPreview(new URL(entry.target, target.origin), me);
+  }
   const meId = me && me.id;
   const hash = String(target.hash || '').replace(/^#/, '');
   const slugPath = (target.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/) || [])[1];
