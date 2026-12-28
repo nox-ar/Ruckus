@@ -6987,7 +6987,22 @@ function notifCountsFor(me){
 }
 function notifView(n){
   const fu=n.fromId?userById(n.fromId):null,fc=n.communityId?state.communities.find(c=>c.id===n.communityId):null;
-  return {...n,scope:notifScopeOf(n),category:pushCategoryOf(n.type),
+  /* Official news with a post: carry title + longer body excerpt +
+     image so the official tab can render a big card (owner 2026-12-28). */
+  let officialPost=null;
+  if(n.scope==='official'||n.type==='official-announcement'){
+    const pm=/^post:(\d+)$/.exec(String(n.link||''));
+    const post=pm?state.posts.find(x=>x.id===+pm[1]):null;
+    if(post){
+      const cover=[post.coverMedia,post.inlineImage,post.image,
+        (post.blogBlocks||[]).find(b=>b.type==='image'&&b.image)?.image,
+        (post.gallery||[])[0]].find(x=>x&&!String(x).startsWith('data:video/'))||'';
+      officialPost={id:post.id,communityId:post.communityId,
+        title:String(post.title||'').slice(0,160),
+        body:String(post.body||'').slice(0,600),image:cover};
+    }
+  }
+  return {...n,scope:notifScopeOf(n),category:pushCategoryOf(n.type),officialPost,
     from:fu?{id:fu.id,name:fu.name,avatar:(fu.globalProfile&&fu.globalProfile.avatar)||fu.avatar||'',color:fu.color||'#7c5cff'}:null,
     communityName:fc?fc.name:''};
 }
