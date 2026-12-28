@@ -1496,7 +1496,7 @@ function renderWheel(result,animateToId=null){
     const cycles=7;reelItems=[];
     for(let c=0;c<cycles;c++)reelItems.push(...prizes);
     reelItems.push(prizes[centerIdx]);
-    finalOffset=(reelItems.length-2)*68;
+    finalOffset=(reelItems.length-2)*58;
   }else{
     reelItems=[prizes[(centerIdx-1+prizes.length)%prizes.length],prizes[centerIdx],prizes[(centerIdx+1)%prizes.length]];
   }
@@ -1507,7 +1507,6 @@ function renderWheel(result,animateToId=null){
   const accents=['#38bdf8','#22c55e','#f59e0b','#ec4899','#f43f5e','#f97316','#a855f7','#14b8a6','#8b5cf6','#eab308'];
   view.innerHTML=`<div class="wheel-page">${wheelHeaderHtml()}
     <div class="wheel-slot">
-      <span class="wheel-slot-coin"><img src="${RIYAL_COIN}" alt=""></span>
       <div class="wheel-slot-window">
         <div class="wheel-reel" id="wheelReel">${reelItems.map((p,i)=>`<div class="wheel-row ${wheelPrizeClass(p)} ${(!animateToId&&i===1)||(animateToId&&i===reelItems.length-2)?'is-center':''}">${wheelPrizeInner(p)}</div>`).join('')}</div>
         <span class="wheel-arrow start"></span><span class="wheel-arrow end"></span>
