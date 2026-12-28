@@ -3273,7 +3273,7 @@ function scrollDockCreateClick(btn){
 document.addEventListener('DOMContentLoaded',()=>{
   const app=document.getElementById('app');
   const onScroll=()=>{
-    const y=app?app.scrollTop:window.scrollY;
+    const y=Math.max(app?app.scrollTop:0,window.scrollY||0,document.documentElement.scrollTop||0);
     if(y<80)setScrollDock(false);
     else if(y>140)setScrollDock(true);
     scrollDockLastY=y;
