@@ -3747,7 +3747,7 @@ function renderChatProfileCard(){
     :'آخر ظهور '+(u.lastSeen?new Date(u.lastSeen).toLocaleString(locale(),{dateStyle:'medium',timeStyle:'short'}):'غير معروف');
   $('#profileCard').innerHTML=`
     ${!isMe?`<button class="pcard-flag" title="إبلاغ" aria-label="إبلاغ" onclick="reportTarget('user',${u.id},${d.cid||'null'})">${icon('flag',18)}</button>`:''}
-    <div class="pcard-avatar">${isMe?avatar(u,68):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('${d.cid?'member':'global'}',${d.cid||'null'},${u.id})">${avatar(u,68)}</button>`}</div>
+    <div class="pcard-avatar">${isMe?avatar(u,68,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('${d.cid?'member':'global'}',${d.cid||'null'},${u.id})">${avatar(u,68,'',{noDot:true})}</button>`}</div>
     <div class="pcard-name">${chatCardName(u)}${leftCommunityHtml(u)}</div>
     <div class="pcard-username">${esc(u.username||'')} ${u.plus&&u.plusLogoVisible!==false?'<span class="name-badge plus">R+</span>':''}${u.verified?icon('check',14):''}</div>
     ${isMe?`<div class="pcard-status">${esc(status)}</div>`:''}
