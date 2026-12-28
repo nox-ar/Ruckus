@@ -10699,6 +10699,7 @@ async function openCommunityDMs(cid){
   <div style="height:24px"></div>
   ${floatbarHtml(cid,comm,true)}`;
   pageScrollTo(0);
+  renderScrollDock();
   bindMcPullRefresh(cid);
 }
 let mcCommCid=null;
