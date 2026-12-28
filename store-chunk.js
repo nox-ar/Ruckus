@@ -1486,6 +1486,7 @@ function wheelHeaderHtml(){
     <b>${L('عجلة الحظ اليومية','Daily lucky wheel')}</b>
     <span class="wheel-coins">${icon('coins',26)}<b id="wheelCoins">${me.coins}</b></span></div>`;
 }
+function shareWheelLink(){return shareShortLink('/#wheel',L('عجلة الحظ اليومية','Daily lucky wheel'));}
 function renderWheel(result,animateToId=null){
   const w=wheelState;if(!w)return;
   const prizes=wheelOrderedPrizes(w);
@@ -1522,6 +1523,7 @@ function renderWheel(result,animateToId=null){
       :L('لفيت اليوم، ارجع بكرة للفة جديدة','You spun today — come back tomorrow')}
       ${wheelComms.length?'<br>'+L('إذا طلعت لك جائزة شعبية بتختار مجتمعها بعد اللفة','If you win popularity you will pick its community after the spin'):L('ما انضميت لمجتمع بعد، جوائز الشعبية تتحول لريالات.','You have not joined a community yet; popularity prizes convert to coins.')}
       ${doubleLeft?'<br>'+L('مضاعفة الشعبية شغالة، باقي '+doubleLeft+' دقيقة','Popularity x2 active, '+doubleLeft+' min left'):''}</p>
+    <button type="button" class="wheel-share" onclick="shareWheelLink()">${icon('share',17)} ${L('مشاركة العجلة','Share the wheel','Compartir')}</button>
     <div class="wheel-prizes-head"><span>${prizes.length}</span><i></i><b>${L('الجوائز','Prizes','Premios')}</b></div>
     <div class="wheel-prizes">${prizes.map((p,i)=>`<div class="wheel-prize ${p.kind==='double'?'wide':''}" style="--wp-accent:${accents[i%accents.length]}">${wheelPrizeInner(p)}</div>`).join('')}</div>
   </div>`;
