@@ -6800,3 +6800,6 @@ html[data-app-theme] .profile-wiki-add{color:#6b7280}
 .modhist-chip.green{background:#15803d}
 .gp-menu-ic.support,.sticker-fav{background:#b45309}
 .music-card .music-ic,.ps-result img,.ps-result .ps-art{color:#047857}
+
+/* Official @ruckus name: blue Ruckus wordmark font + colour. */
+.rk-official-name{font-family:Outfit,'Arial Black',Arial,sans-serif;font-weight:900;font-style:italic;letter-spacing:-.02em;color:#2ea6ff;background:linear-gradient(100deg,#2563eb,#38bdf8 55%,#2563eb);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
