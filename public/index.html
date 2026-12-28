@@ -1402,7 +1402,7 @@ function previewBannerHtml(){
 /* The lock sheet from the approved preview: trying to join a chat (or
    interact) while previewing asks for community membership first. */
 function showPreviewJoinPrompt(cid){
-  if(!me){openSheet(`<div role="alertdialog" aria-modal="true"><div class="preview-lock-ic">${icon('eye',34)}</div><div class="preview-lock-title">${L('أنت بوضع المعاينة','You are in preview mode','Estás en modo vista previa')}</div><p class="preview-lock-text">${L('تقدر تتجول وتشوف، بس الانضمام والتفاعل يحتاج حساب — سجّل وارجع لنفس المكان','You can browse and look around, but joining and interacting need an account','Puedes explorar, pero unirte e interactuar requiere una cuenta')}</p><button type="button" class="preview-lock-join" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora')}</button><button type="button" class="preview-lock-keep" onclick="closeSheet();pulsePreviewJoinBtn()">${L('كمّل المعاينة','Keep previewing','Seguir explorando')}</button></div>`);return;}
+  if(!me){openSheet(`<div role="alertdialog" aria-modal="true"><div class="preview-lock-ic">${icon('eye',34)}</div><div class="preview-lock-title">${L('أنت بوضع المعاينة','You are in preview mode','Estás en modo vista previa')}</div><p class="preview-lock-text">${L('تقدر تتجول وتشوف، بس الانضمام والتفاعل يحتاج حساب — سجّل وارجع لنفس المكان','You can browse and look around, but joining and interacting need an account','Puedes explorar, pero unirte e interactuar requiere una cuenta')}</p><button type="button" class="preview-lock-join" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora','Cadastre-se agora','Зарегистрироваться')}</button><button type="button" class="preview-lock-keep" onclick="closeSheet();pulsePreviewJoinBtn()">${L('كمّل المعاينة','Keep previewing','Seguir explorando')}</button></div>`);return;}
   const c=(commData&&commData.community&&commData.community.id===cid)?commData.community
     :(boot&&boot.communities||[]).find(x=>x.id===cid)||curComm;
   const pending=!!(c&&c.joinPending);
@@ -4870,7 +4870,7 @@ function guestExploreTickRestart(){
   guestExploreTick=setInterval(syncGuestExploreBar,250);
 }
 function guestExploreBarHtml(){
-  return `<div class="guest-explore-bar"><div class="geb-main"><div class="geb-text">${L('وضع المعاينة — لتتمكن من الاستمرار بالتصفح','Preview mode — to keep browsing','Modo vista previa: para seguir explorando')}<span class="geb-count" id="guestExploreCount"></span></div><button type="button" class="geb-btn" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora')}</button></div><div class="geb-track"><i id="guestExploreProgress"></i></div></div>`;
+  return `<div class="guest-explore-bar"><div class="geb-main"><div class="geb-text">${L('وضع المعاينة — لتتمكن من الاستمرار بالتصفح','Preview mode — to keep browsing','Modo vista previa: para seguir explorando','Modo de prévia — para continuar navegando','Режим просмотра — чтобы продолжить')}<span class="geb-count" id="guestExploreCount"></span></div><button type="button" class="geb-btn" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora','Cadastre-se agora','Зарегистрироваться')}</button></div><div class="geb-track"><i id="guestExploreProgress"></i></div></div>`;
 }
 function syncGuestExploreBar(){
   const left=guestExploreRemaining();
@@ -4879,7 +4879,7 @@ function syncGuestExploreBar(){
   if(left<=0){guestExploreExpire();return;}
   if(!count||!prog)return;
   const sec=Math.ceil(left/1000);
-  count.textContent=L('باقي ','Left ','Quedan ')+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  count.textContent=L('باقي ','Left ','Quedan ','Restam ','Осталось ')+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
   prog.style.width=(left/GUEST_EXPLORE_MS*100)+'%';
   if(left<=0)guestExploreExpire();
 }
@@ -4910,7 +4910,7 @@ function guestSetTab(t){
 }
 function guestPreviewPrompt(){
   if(me)return;
-  openSheet(`<div role="alertdialog" aria-modal="true"><div class="preview-lock-ic">${icon('eye',34)}</div><div class="preview-lock-title">${L('أنت بوضع المعاينة','You are in preview mode','Estás en modo vista previa')}</div><p class="preview-lock-text">${L('تقدر تتجول وتشوف كل شي، بس الانضمام والتفاعل يحتاج حساب','You can browse everything, but joining and interacting need an account','Puedes explorar todo, pero unirte e interactuar requiere una cuenta')}</p><button type="button" class="preview-lock-join" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora')}</button><button type="button" class="preview-lock-keep" onclick="closeSheet()">${L('كمّل المعاينة','Keep previewing','Seguir explorando')}</button></div>`);
+  openSheet(`<div role="alertdialog" aria-modal="true"><div class="preview-lock-ic">${icon('eye',34)}</div><div class="preview-lock-title">${L('أنت بوضع المعاينة','You are in preview mode','Estás en modo vista previa')}</div><p class="preview-lock-text">${L('تقدر تتجول وتشوف كل شي، بس الانضمام والتفاعل يحتاج حساب','You can browse everything, but joining and interacting need an account','Puedes explorar todo, pero unirte e interactuar requiere una cuenta')}</p><button type="button" class="preview-lock-join" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora','Cadastre-se agora','Зарегистрироваться')}</button><button type="button" class="preview-lock-keep" onclick="closeSheet()">${L('كمّل المعاينة','Keep previewing','Seguir explorando')}</button></div>`);
 }
 function guestMembersSheet(cid){
   const members=(commData&&commData.community&&commData.community.id===cid)?(commData.members||[]):[];
@@ -4953,14 +4953,14 @@ async function guestTabBodyHtml(comms){
   if(guestTab==='store'){
     await ensureCatalog('store');
     const items=((boot&&boot.store)||[]).filter(i=>!i.hidden&&i.name!=null);
-    return `<h2 class="sec">${icon('store',18)} ${L('المتجر','Store','Tienda')}</h2>
-    <p class="muted" style="padding:0 12px;line-height:1.8">${L('تفرج على الإطارات والفقاعات — الشراء بعد التسجيل','Browse frames and bubbles — buying unlocks after registering','Explora marcos y burbujas: compra tras registrarte')}</p>
+    return `<h2 class="sec">${icon('store',18)} ${L('المتجر','Store','Tienda','Loja','Магазин')}</h2>
+    <p class="muted" style="padding:0 12px;line-height:1.8">${L('تفرج على الإطارات والفقاعات — الشراء بعد التسجيل','Browse frames and bubbles — buying unlocks after registering','Explora marcos y burbujas: compra tras registrarte','Explore molduras e bolhas — compre após se registrar','Смотрите рамки и пузыри — покупка после регистрации')}</p>
     <div class="store-grid2" style="margin-top:10px">${items.slice(0,60).map(i=>`
       <div class="store-card" style="cursor:pointer" onclick="guestPreviewPrompt()">
-      <div class="store-preview">${i.img?`<img src="${esc(i.img)}" alt="" style="width:78px;height:78px;object-fit:contain">`:`<span style="font-size:34px;font-weight:900">R</span>`}</div>
+      <div class="store-preview">${i.kind==='frame'?avatar({name:'Ruckus',frame:i.id,plus:true},78,'margin:8px auto',{noDot:true}):i.kind==='set'&&i.parts?avatar({name:'Ruckus',frame:i.parts.frame,plus:true},78,'margin:8px auto',{noDot:true}):i.img?`<img src="${esc(i.img)}" alt="" style="width:78px;height:78px;object-fit:contain">`:`<span style="font-size:34px;font-weight:900">R</span>`}</div>
       <div class="store-card-body"><div class="store-card-name" dir="auto">${esc(lang==='ar'?i.name:(i.nameEn||i.name))}</div>
-      <div class="store-price-row"><span class="store-free">${i.price!=null?i.price+' ':''}${L('ريال','coins','monedas')}</span></div></div></div>`).join('')
-      ||`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.')}</div>`}</div>`;
+      <div class="store-price-row"><span class="store-free">${i.price!=null?i.price+' ':''}${L('ريال','coins','monedas','moedas','монет')}</span></div></div></div>`).join('')
+      ||`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.','Nenhum item aqui ainda.','Пока здесь пусто.')}</div>`}</div>`;
   }
   return null;
 }
@@ -4999,8 +4999,8 @@ async function renderGuestExplore(refresh=false){
   <div class="guest-explore" style="background:radial-gradient(circle at 88% 30%,#7c5cff26 0 70px,transparent 71px),radial-gradient(circle at 6% 62%,#7c5cff20 0 90px,transparent 91px),radial-gradient(circle at 92% 86%,#2ea6ff1c 0 60px,transparent 61px);min-height:100vh;padding-bottom:76px">
    <div class="guest-explore-bar">
      <div class="geb-main">
-       <div class="geb-text">${L('لتتمكن من الاستمرار بالتصفح','To keep browsing','Para seguir explorando')}<span class="geb-count" id="guestExploreCount"></span></div>
-       <button type="button" class="geb-btn" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora')}</button>
+       <div class="geb-text">${L('لتتمكن من الاستمرار بالتصفح','To keep browsing','Para seguir explorando','Para continuar navegando','Чтобы продолжить просмотр')}<span class="geb-count" id="guestExploreCount"></span></div>
+       <button type="button" class="geb-btn" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora','Cadastre-se agora','Зарегистрироваться')}</button>
      </div>
      <div class="geb-track"><i id="guestExploreProgress"></i></div>
    </div>
@@ -9615,7 +9615,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>
       <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث كل شي: المجتمع وأحدث نسخة من التطبيق','Refresh everything: the community and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
       <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${!me?`guestPreviewPrompt()`:preview?'openWallet()':`openWallet('community:${c.id}')`}"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
-      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda')}" aria-label="${L('المتجر','Store','Tienda')}" onclick="${!me?`guestSetTab('store')`:preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
+      <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda','Loja','Магазин')}" aria-label="${L('المتجر','Store','Tienda','Loja','Магазин')}" onclick="${!me?`guestSetTab('store')`:preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
       <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${!me?`guestPreviewPrompt()`:preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview?notifCountBadge(commData.unreadNotifications):''}</button>
     </div>
     <div class="comm-id-row">
