@@ -3250,7 +3250,7 @@ async function refreshScrollDockOnline(){
   try{const d=await api('/api/my-chats');scrollDockOnline=d.online||[];if(!myChatsCache)myChatsCache=d;renderScrollDock();}catch(e){}
 }
 function setScrollDock(on){
-  const show=!!on&&!!me&&!document.body.classList.contains('chat-open')&&!document.querySelector('.chat-screen')&&!document.querySelector('#sheetWrap.open')&&!document.querySelector('#createMenu');
+  const show=!!on&&!!me&&!!document.querySelector('.mc-head')&&!document.body.classList.contains('chat-open')&&!document.querySelector('.chat-screen')&&!document.querySelector('#sheetWrap.open')&&!document.querySelector('#createMenu');
   document.body.classList.toggle('scroll-dock-on',show);
   if(show){renderScrollDock();refreshScrollDockOnline();}
 }
