@@ -6531,5 +6531,9 @@ body.scroll-dock-on .floatbar,body.scroll-dock-on #nav{display:none!important;op
 
 body:has(.mc-head) .floatbar{display:none!important}
 body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visibility:visible!important}
+
 #scrollDockPlus{width:40px;height:40px;border-width:4px}
 #scrollDockOnline{transform:scale(.75);transform-origin:left bottom}
+
+#scrollDockPlus span::before{width:18px;height:3px}
+#scrollDockPlus span::after{width:3px;height:18px}
