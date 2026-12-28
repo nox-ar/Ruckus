@@ -989,7 +989,7 @@ function normalize(){
       createdAt:+b.createdAt||0,source:clean(b.source,40)}))
     .slice(-2000);
   state.shortLinks=(Array.isArray(state.shortLinks)?state.shortLinks:[])
-    .filter(x=>x&&typeof x.code==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(x.code)
+    .filter(x=>x&&typeof x.code==='string'&&/^@?[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(x.code)
       &&typeof x.target==='string'&&validShortLinkTarget(x.target))
     .map(x=>({code:x.code,target:x.target,createdBy:+x.createdBy||0,
       createdAt:+x.createdAt||0,clicks:Math.max(0,Math.trunc(+x.clicks||0)),
@@ -6824,8 +6824,12 @@ function desiredShortLinkCode(target){
   }
   m=/^\/#post\/\d{1,12}\/(\d{1,12})$/.exec(target);if(m)return 'p'+m[1];
   m=/^\/#chat\/\d{1,12}\/(\d{1,12})$/.exec(target);if(m)return 'r'+m[1];
-  m=/^\/#member\/(\d{1,12})\/(\d{1,12})$/.exec(target);if(m)return 'm'+m[1]+'-'+m[2];
-  m=/^\/#user\/(\d{1,12})$/.exec(target);if(m)return 'u'+m[1];
+  m=/^\/#member\/(\d{1,12})\/(\d{1,12})$/.exec(target);
+  if(m){const u=userById(+m[2]);const username=u?String(u.username||'').replace(/^@/,''):'';
+    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?'@'+username.replace(/\./g,'-')+'-'+m[1]:'m'+m[1]+'-'+m[2];}
+  m=/^\/#user\/(\d{1,12})$/.exec(target);
+  if(m){const u=userById(+m[1]);const username=u?String(u.username||'').replace(/^@/,''):'';
+    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?'@'+username.replace(/\./g,'-'):'u'+m[1];}
   m=/^\/#frame\/([A-Za-z0-9_-]{1,80})$/.exec(target);if(m)return ('f'+m[1]).slice(0,40);
   return '';
 }
@@ -34114,7 +34118,7 @@ function serveEmbeddedAsset(res,name,decode,clear,mime,extra){
 }
 
 async function serveStatic(req,res,url){
-  const shortMatch=/^\/s\/([A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/.exec(url.pathname);
+  const shortMatch=/^\/s\/(@?[A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/.exec(url.pathname);
   if(shortMatch){
     if(!storeReady){res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','Retry-After':'2'});return res.end('الخادم يجهز الآن — جرّب مرة ثانية بعد شوي');}
     const entry=(state.shortLinks||[]).find(x=>x.code===shortMatch[1]);
