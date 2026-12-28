@@ -6510,3 +6510,5 @@ body.scroll-dock-on #scrollDock{opacity:1;transform:none}
 .wheel-prize .wp-text{font-size:15px}
 .wheel-prize span{color:#aebadd;font-size:13px}
 .wheel-prize.wide{grid-column:span 2;justify-content:center}
+
+.wheel-share{display:flex;align-items:center;gap:8px;margin:14px auto 0;background:#ffffff14;border:1px solid #ffffff2b;color:#fff;border-radius:999px;padding:9px 20px;font:inherit;font-weight:800;cursor:pointer}
