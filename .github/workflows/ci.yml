@@ -25,6 +25,8 @@ jobs:
         run: diff -q index.html public/index.html
       - name: Smoke test live site
         run: |
-          sleep 60
-          curl -sf https://ruckusar.site/api/health
-          echo
+        for i in $(seq 1 30); do
+          if curl -sf --max-time 20 https://ruckusar.site/api/health; then echo; exit 0; fi
+          sleep 10
+        done
+        exit 1
