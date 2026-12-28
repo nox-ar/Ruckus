@@ -6649,3 +6649,8 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-filter.on{background:var(--accent,#7c5cff);border-color:var(--accent,#7c5cff);color:#fff!important}
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-clear-txt{color:#ff9d94!important}
 #sheetWrap .sheet.rkp-sub.notif-sheet .notif-face-logo{width:42px;height:42px;border-radius:50%;object-fit:cover;display:block;background:var(--accent,#7c5cff)}
+/* Post action icons on white surfaces (owner 2026-12-28): theme color,
+   never white-on-white, in every theme. Liked/reposted keep their colors. */
+.post-bottombar .bb .ui-icon,.latest-act .ui-icon,.pp-act .ui-icon{color:var(--accent,#7c3aed)!important;--mi-base:var(--accent,#7c3aed);--mi-accent:var(--accent,#7c3aed);--mi-accent2:var(--accent,#7c3aed)}
+.post-bottombar .bb.liked .ui-icon,.latest-act.liked .ui-icon,.pp-act.liked .ui-icon{color:#e5484d!important;--mi-base:#e5484d;--mi-accent:#e5484d;--mi-accent2:#e5484d}
+.post-bottombar .bb.reposted .ui-icon,.latest-act.reposted .ui-icon,.pp-act.reposted .ui-icon{color:#12b76a!important;--mi-base:#12b76a;--mi-accent:#12b76a;--mi-accent2:#12b76a}
