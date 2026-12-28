@@ -6071,7 +6071,7 @@ function notifCardHtml(n){
   const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/);
   const comm=n.communityId?((boot.myCommunities||[]).find(c=>c.id===n.communityId)||(boot.communities||[]).find(c=>c.id===n.communityId)):null;
   const official=n.scope==='official'||n.type==='official-announcement';
-  const face=official?`<span class="notif-face" style="background:var(--accent);color:#fff">${icon('announce',19)}</span>`
+  const face=official?`<img class="notif-face-logo" src="${ruckusLogoUrl()}" alt="Ruckus" loading="lazy">`
     :(n.from?avatar(n.from,42):(comm?commIcon(comm,42):`<span class="notif-face">${icon('bell',19)}</span>`));
   const title=official?'Ruckus':(n.from?n.from.name:(n.communityName||'Ruckus'));
   /* Official news takes more room: post title + longer excerpt + image,
