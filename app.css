@@ -6936,3 +6936,11 @@ html.ruckus-test .rk-wordmark::after{
 /* ===== تقليل الحركة ===== */
 @media (prefers-reduced-motion:reduce){html.ruckus-test .rk-wordmark,html.ruckus-test .rk-wordmark span.ruckus-brand-img,html.ruckus-test .rk-wordmark span.ruckus-brand-img::before,html.ruckus-test .rk-wordmark .rk-wordmark-rest,html.ruckus-test .rk-wordmark::after{animation:none !important;}html.ruckus-test .rk-wordmark span.ruckus-brand-img::before{opacity:0;}html.ruckus-test .rk-wordmark::after{opacity:0;}html.ruckus-test .rk-wordmark .rk-wordmark-rest{background-position:0 0,0 0;}
 }
+
+/* Official @ruckus avatar: theme logo in every spot avatar() renders. */
+.rk-official-avatar{background-image:url(/ruckus-logo-blueviolet.webp)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+html[data-app-theme="rk-blue"] .rk-official-avatar{background-image:url(/ruckus-logo-blueviolet.webp)!important}
+html[data-app-theme="rk-hotpink"] .rk-official-avatar{background-image:url(/ruckus-logo-hotpink.webp)!important}
+html[data-app-theme="rk-magenta"] .rk-official-avatar{background-image:url(/ruckus-logo-pink.webp)!important}
+html[data-app-theme="rk-coral"] .rk-official-avatar{background-image:url(/ruckus-logo-coral.webp)!important}
+html[data-app-theme="rk-night"] .rk-official-avatar{background-image:url(/ruckus-logo-electric.webp)!important}
