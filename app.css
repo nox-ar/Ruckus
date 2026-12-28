@@ -6426,3 +6426,8 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:
 nav.studio-bottombar button svg.ui-icon,nav.studio-bottombar button svg.ui-icon *{stroke:#6b7280!important;color:#6b7280!important;fill:none!important;opacity:1!important;visibility:visible!important}
 nav.studio-bottombar button.on svg.ui-icon,nav.studio-bottombar button.on svg.ui-icon *{stroke:#7c3aed!important;color:#7c3aed!important}
 nav.studio-bottombar button svg.ui-icon{width:22px;height:22px;display:block}
+/* Sticker panel sits on white: icons must take the theme color there,
+   the global white-icon rule made the tabs and the + cell invisible. */
+.sticker-tabs button svg.ui-icon{color:var(--theme,#7c3aed)!important}
+.sticker-tabs button.on svg.ui-icon{color:#222!important}
+.sticker-create-cell svg.ui-icon{color:#9aa0b4!important}
