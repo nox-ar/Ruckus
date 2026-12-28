@@ -6443,3 +6443,7 @@ nav.studio-bottombar button svg.ui-icon{width:22px;height:22px;display:block}
 .sticker-panel svg.ui-icon,.sticker-panel svg.ui-icon *{
   stroke:var(--at-primary,#7c3aed)!important;color:var(--at-primary,#7c3aed)!important}
 .store-fav svg.ui-icon,.store-fav svg.ui-icon *{stroke:#ec4899!important;color:#ec4899!important}
+
+.link-card.lc-profile{border-left-color:#6366f1}
+.link-card.lc-profile .lc-round{width:46px;height:46px}
+.link-card.lc-profile .lc-sub{direction:ltr;text-align:left}
