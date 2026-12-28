@@ -6537,3 +6537,5 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 
 #scrollDockPlus span::before{width:18px;height:3px}
 #scrollDockPlus span::after{width:3px;height:18px}
+
+#scrollDock{bottom:calc(6px + env(safe-area-inset-bottom))}
