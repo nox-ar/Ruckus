@@ -4894,7 +4894,8 @@ function internalLinkPreview(target, me) {
   if (shortCode) {
     const entry = (state.shortLinks || []).find(x => x.code === decodeURIComponent(shortCode));
     if (!entry || !validShortLinkTarget(entry.target)) return {internal:true, unavailable:true};
-    return internalLinkPreview(new URL(entry.target, target.origin), me);
+    const card=internalLinkPreview(new URL(entry.target, target.origin), me);
+    return card?{...card,target:entry.target}:card;
   }
   const meId = me && me.id;
   const hash = String(target.hash || '').replace(/^#/, '');
@@ -6832,10 +6833,10 @@ function desiredShortLinkCode(target){
   m=/^\/#chat\/\d{1,12}\/(\d{1,12})$/.exec(target);if(m)return 'r'+m[1];
   m=/^\/#member\/(\d{1,12})\/(\d{1,12})$/.exec(target);
   if(m){const u=userById(+m[2]);const username=u?String(u.username||'').replace(/^@/,''):'';
-    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?'@'+username.replace(/\./g,'-')+'-'+m[1]:'m'+m[1]+'-'+m[2];}
+    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?username.replace(/\./g,'-')+'-'+m[1]:'m'+m[1]+'-'+m[2];}
   m=/^\/#user\/(\d{1,12})$/.exec(target);
   if(m){const u=userById(+m[1]);const username=u?String(u.username||'').replace(/^@/,''):'';
-    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?'@'+username.replace(/\./g,'-'):'u'+m[1];}
+    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?username.replace(/\./g,'-'):'u'+m[1];}
   m=/^\/#frame\/([A-Za-z0-9_-]{1,80})$/.exec(target);if(m)return ('f'+m[1]).slice(0,40);
   return '';
 }
@@ -9837,7 +9838,10 @@ async function redisCmd(cmd){
     if(!entry){
       if(state.shortLinks.length>=10000||state.shortLinks.filter(x=>x.createdBy===me.id).length>=500)
         return send(res,429,{error:'وصلت حد الروابط المختصرة'});
-      const code=desired&&!state.shortLinks.some(x=>x.code===desired)?desired:newShortLinkCode();
+      let code=desired&&!state.shortLinks.some(x=>x.code===desired)?desired:'';
+      if(!code&&desired&&target.startsWith('/#user/')&&!state.shortLinks.some(x=>x.code==='u-'+desired))code='u-'+desired;
+      if(!code&&desired&&target.startsWith('/#member/')&&!state.shortLinks.some(x=>x.code==='m-'+desired))code='m-'+desired;
+      if(!code)code=newShortLinkCode();
       if(!code)return send(res,500,{error:'تعذر إنشاء رابط مختصر'});
       entry={code,target,createdBy:me.id,createdAt:now(),clicks:0,lastClickAt:0};
       state.shortLinks.push(entry);
