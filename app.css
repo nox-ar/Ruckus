@@ -6938,7 +6938,7 @@ html.ruckus-test .rk-wordmark::after{
 }
 
 /* Official @ruckus avatar: theme logo in every spot avatar() renders. */
-.rk-official-avatar{background-image:url(/ruckus-logo-blueviolet.webp)!important;background-size:74% 74%!important;background-position:center!important;background-repeat:no-repeat!important}
+.rk-official-avatar{background-image:url(/ruckus-logo-blueviolet.webp)!important;background-size:116% 116%!important;border-radius:50%!important;overflow:hidden;background-position:center!important;background-repeat:no-repeat!important}
 html[data-app-theme="rk-blue"] .rk-official-avatar{background-image:url(/ruckus-logo-blueviolet.webp)!important}
 html[data-app-theme="rk-hotpink"] .rk-official-avatar{background-image:url(/ruckus-logo-hotpink.webp)!important}
 html[data-app-theme="rk-magenta"] .rk-official-avatar{background-image:url(/ruckus-logo-pink.webp)!important}
