@@ -1109,6 +1109,11 @@ function injectStoreRedesignStyles(){
 }
 injectStoreRedesignStyles();
 
+/* Guest store preview uses the owner's public Nox profile picture as the
+   demo avatar inside frames (owner-approved 2026-12-28). The picture is
+   already public to guests via search/profile; no other account data. */
+const GUEST_STORE_DEMO={name:'Nox',username:'@nox',avatar:'/nox-avatar.webp?v=1',color:'#7c5cff',accent:'#7c5cff',plus:true,appBadge:true,owned:[],coins:0,frame:'',bubble:'',effect:'',nameStyle:''};
+
 function storeItemName(i){const n=i&&STORE_ITEM_NAMES[i.id];return n?L(i.name,n[0],n[1]):(i&&i.name!=null?i.name:'');}
 function storeFavs(){try{return new Set(JSON.parse(localStorage.getItem('saudiminoStoreFavs')||'[]'));}catch(e){return new Set();}}
 function toggleStoreFav(id){if(!me){guestGoAuth('signup');return;}const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
@@ -1161,14 +1166,14 @@ function openFrameSheet(id){
   const kindText=({frame:L('إطار أفتار','Avatar frame','Marco de avatar'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat'),
     set:L('مجموعة كاملة','Full set','Conjunto completo'),effect:L('تأثير اسم','Name effect','Efecto de nombre'),style:L('أسلوب اسم','Nick style','Estilo de nombre')}[i.kind]||L('إطار أفتار','Avatar frame','Marco de avatar'));
   const previewHtml=isFrame
-    ?avatar({...(guest?{name:'Ruckus',color:'#7c5cff'}:me),frame:i.id,frameLocal:'',plus:true},120,'',{noDot:true})
+    ?avatar({...(guest?GUEST_STORE_DEMO:me),frame:i.id,frameLocal:'',plus:true},120,'',{noDot:true})
     :i.kind==='bubble'
     ?`<div class="bubble" style="display:inline-block;font-size:calc(18px*var(--fs,1));padding:15px 26px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`
     :i.kind==='set'
-    ?`<div class="store-preview-set">${avatar({...(guest?{name:'Ruckus',color:'#7c5cff'}:me),frame:i.parts.frame},76,'margin:0 auto',{noDot:true})}
+    ?`<div class="store-preview-set">${avatar({...(guest?GUEST_STORE_DEMO:me),frame:i.parts.frame},76,'margin:0 auto',{noDot:true})}
       <div class="bubble" style="display:inline-block;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
-      <div style="font-size:calc(16px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(guest?'Ruckus':me.name)}</div></div>`
-    :`<div class="store-preview-effect" style="${i.css}">${esc(guest?'Ruckus':me.name)}</div>`;
+      <div style="font-size:calc(16px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(guest?'Nox':me.name)}</div></div>`
+    :`<div class="store-preview-effect" style="${i.css}">${esc(guest?'Nox':me.name)}</div>`;
   const creator=i.creator?(!guest&&i.creatorUser
     ?`<button type="button" class="frame-creator-pill" onclick="openFrameCreator(${i.creatorUser.id})">${avatar({...i.creatorUser,frame:'',frameLocal:'none'},24)}<span>${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">@${esc(i.creatorUser.username)}</b></span><span class="frame-creator-arrow">›</span></button>`
     :`<span class="frame-creator-pill">${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">@${esc(i.creator)}</b></span>`):'';
@@ -1205,11 +1210,12 @@ function openFrameSheet(id){
 function openPlainStoreSheet(which){
   injectStoreRedesignStyles();
   const isFrame=which==='frame-none';
-  const eq=isFrame?!me.frame:!me.bubble;
+  const guest=!me,self=guest?GUEST_STORE_DEMO:me;
+  const eq=isFrame?!self.frame:!self.bubble;
   const kindText=isFrame?L('إطار أفتار','Avatar frame','Marco de avatar'):L('فقاعة شات','Chat bubble','Burbuja de chat');
   const name=isFrame?L('بدون إطار','No frame','Sin marco'):L('الفقاعة الأساسية','Basic bubble','Burbuja básica');
   const previewHtml=isFrame
-    ?avatar({...me,frame:'',frameLocal:'none'},120,'',{noDot:true})
+    ?avatar({...self,frame:'',frameLocal:'none'},120,'',{noDot:true})
     :`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(18px*var(--fs,1));padding:15px 26px">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
   openSheet(`<div class="ip-grab"></div>
    <div class="frame-sheet-head"><b>${kindText}</b>
@@ -1220,34 +1226,38 @@ function openPlainStoreSheet(which){
    <div class="frame-sheet-name" data-no-i18n>${name}</div>
    <div class="frame-sheet-foot">
     <div class="frame-sheet-price"><small>${L('السعر','Price','Precio')}</small><span class="frame-price"><b>${L('مجاني','Free','Gratis')}</b></span></div>
-    ${eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado')}</button>`
+    ${guest?`<button type="button" class="frame-buy" onclick="guestGoAuth('signup')">${icon('store',17)} ${L('شراء','Buy','Comprar')}</button>`
+      :eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado')}</button>`
       :`<button type="button" class="frame-buy" onclick="closeSheet();${isFrame?'removeGlobalFrame()':'removeGlobalBubble()'}">${L('تجهيز','Equip','Equipar')}</button>`}
    </div>`,'frame-preview-sheet');
 }
 
-async function renderStore(cid=null){
+async function renderStore(cid=null,embed=false){
   injectStoreRedesignStyles();
-  if(cid)storeCid=cid;
+  const guest=!me,self=guest?GUEST_STORE_DEMO:me;
+  if(cid&&!guest)storeCid=cid;
+  if(guest)storeCid=null;
   if(storeTab==='Featured')storeTab='Exclusive';
-  if(isCommunityLocked()&&storeCid!==lockedCommunityId){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
-  await refreshBoot();await ensureCatalog('store');syncGlobalNav();
-  recordScreen(storeCid?{type:'store',cid:storeCid}:{type:'tab',tab:'store'});
+  if(!guest&&isCommunityLocked()&&storeCid!==lockedCommunityId){guardGlobalNavigation();return openCommunity(lockedCommunityId,commTab||'trend',true);}
+  if(!embed)await refreshBoot();
+  await ensureCatalog('store');
+  if(!embed){syncGlobalNav();recordScreen(storeCid?{type:'store',cid:storeCid}:{type:'tab',tab:'store'});}
   const favs=storeFavs();
-  const equipped=i=>i.kind==='frame'?me.frame===i.id:i.kind==='bubble'?me.bubble===i.id
-    :i.kind==='effect'?me.effect===i.id:i.kind==='style'?me.nameStyle===i.id
-    :i.kind==='set'&&i.parts&&me.frame===i.parts.frame&&me.bubble===i.parts.bubble&&me.nameStyle===i.parts.style;
+  const equipped=i=>i.kind==='frame'?self.frame===i.id:i.kind==='bubble'?self.bubble===i.id
+    :i.kind==='effect'?self.effect===i.id:i.kind==='style'?self.nameStyle===i.id
+    :i.kind==='set'&&i.parts&&self.frame===i.parts.frame&&self.bubble===i.parts.bubble&&self.nameStyle===i.parts.style;
   const kindLabel=i=>({frame:L('إطار أفتار','Avatar frame','Marco de avatar'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat'),
     set:L('مجموعة كاملة','Full set','Conjunto completo'),effect:L('تأثير اسم','Name effect','Efecto de nombre'),style:L('أسلوب اسم','Nick style','Estilo de nombre')}[i.kind]||'');
   const preview=i=>{
-    if(i.kind==='frame')return avatar({...me,frame:i.id,frameLocal:'',plus:true},78,(i.img||i.trial)?'margin:8px auto':'margin:0 auto',{noDot:true});
+    if(i.kind==='frame')return avatar({...self,frame:i.id,frameLocal:'',plus:true},78,(i.img||i.trial)?'margin:8px auto':'margin:0 auto',{noDot:true});
     if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:11px 18px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
-    if(i.kind==='set')return `<div class="store-preview-set">${avatar({...me,frame:i.parts.frame},60,'margin:0 auto',{noDot:true})}
+    if(i.kind==='set')return `<div class="store-preview-set">${avatar({...self,frame:i.parts.frame},60,'margin:0 auto',{noDot:true})}
       <div class="bubble" style="display:inline-block;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
-      <div style="font-size:calc(14px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(me.name)}</div></div>`;
-    return `<div class="store-preview-effect" style="${i.css}">${esc(me.name)}</div>`;
+      <div style="font-size:calc(14px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(self.name)}</div></div>`;
+    return `<div class="store-preview-effect" style="${i.css}">${esc(self.name)}</div>`;
   };
   const cell=i=>{
-    const owned=me.owned.includes(i.id),locked=i.plus&&!me.plus,eq=equipped(i);
+    const owned=self.owned.includes(i.id),locked=i.plus&&!self.plus,eq=equipped(i);
     const fav=favs.has(i.id);
     const badge=(i.exclusive||i.featured)?`<span class="store-new">${L('جديد','New','Nuevo')}</span>`:'';
     const creatorHtml=i.creator?`<div class="store-card-creator" dir="auto">${L('صانع الإطار','Frame creator','Creador del marco')} <span dir="ltr">@${esc(i.creator)}</span></div>`:'';
@@ -1261,7 +1271,7 @@ async function renderStore(cid=null){
       return `<div class="store-card frame-card${eq?' sel':''}" onclick="openFrameSheet('${i.id}')">
         <div class="frame-preview">${badge}
           <button type="button" class="frame-heart-btn${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="event.stopPropagation();toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',16)}</button>
-          ${avatar({...me,frame:i.id,frameLocal:'',plus:true},78,'',{noDot:true})}</div>
+          ${avatar({...self,frame:i.id,frameLocal:'',plus:true},78,'',{noDot:true})}</div>
         <div class="store-card-body">
           <div class="frame-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
           <div class="frame-card-kind">${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
@@ -1309,16 +1319,16 @@ async function renderStore(cid=null){
     body=grid(boot.store.filter(i=>i.exclusive&&!i.hidden&&['frame','bubble','effect','style','set'].includes(i.kind))
       .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0)));
   }else if(storeTab==='Frames'){
-    body=`<div class="store-grid2">${plainCard(avatar({...me,frame:'',frameLocal:'none'},76,'margin:0 auto',{noDot:true}),
+    body=`<div class="store-grid2">${plainCard(avatar({...self,frame:'',frameLocal:'none'},76,'margin:0 auto',{noDot:true}),
         L('بدون إطار','No frame','Sin marco'),L('إطار أفتار','Avatar frame','Marco de avatar'),
-        !me.frame?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
-          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco')}" onclick="event.stopPropagation();removeGlobalFrame()">+</button>`,!me.frame,'frame-none')}
+        !self.frame?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
+          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco')}" onclick="event.stopPropagation();removeGlobalFrame()">+</button>`,!self.frame,'frame-none')}
       ${visible(byKind('frame')).map(cell).join('')}</div>`;
   }else if(storeTab==='Bubbles'){
     body=`<div class="store-grid2">${plainCard(`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:11px 18px">${L('أهلًا!','Hello!','¡Hola!')}</div>`,
         L('الفقاعة الأساسية','Basic bubble','Burbuja básica'),L('فقاعة شات','Chat bubble','Burbuja de chat'),
-        !me.bubble?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
-          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic','Usar la básica')}" onclick="event.stopPropagation();removeGlobalBubble()">+</button>`,!me.bubble,'bubble-basic')}
+        !self.bubble?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
+          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic','Usar la básica')}" onclick="event.stopPropagation();removeGlobalBubble()">+</button>`,!self.bubble,'bubble-basic')}
       ${visible(byKind('bubble')).map(cell).join('')}</div>`;
   }else if(storeTab==='Sets'){
     body=grid(byKind('set'));
@@ -1330,23 +1340,26 @@ async function renderStore(cid=null){
     ['Bubbles',icon('chat',22),L('فقاعات','Bubbles','Burbujas'),'#38bdf8'],
     ['Sets',icon('layers',22),L('مجموعات','Sets','Conjuntos'),'#2dd4bf'],
     ['Effects',icon('sparkles',22),L('تأثيرات','Effects','Efectos'),'#f472b6']];
-  view.innerHTML=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" aria-label="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" onclick="navBack()">${icon('back',20)}</button>
+  const storeHtml=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" aria-label="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" onclick="navBack()">${icon('back',20)}</button>
   <b class="grow" style="font-size:calc(16px*var(--fs,1))">${L('متجر المجتمع','Community store','Tienda de la comunidad')}</b>
-  <button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openMemberProfile(${storeCid},me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,30)}</button>
+  <button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openMemberProfile(${storeCid},me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(self,30)}</button>
   <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:'')+`
   <div class="store-head">
     <div class="store-title">${L('المتجر','Store','Tienda')}</div>
-    <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" aria-label="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" onclick="openWheel(storeCid)">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}</span></button>
-    <button type="button" class="store-balance" title="${L('محفظتي','My wallet','Mi billetera')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})">
-      <img src="${RIYAL_COIN}" alt=""><span>${Number(me.coins||0).toLocaleString(locale())}</span></button>
-    ${storeCid?'':`<button type="button" class="store-head-avatar" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)">${avatar(me,34)}</button>`}
+    <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" aria-label="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" onclick="${guest?"guestGoAuth('signup')":'openWheel(storeCid)'}">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}</span></button>
+    <button type="button" class="store-balance" title="${L('محفظتي','My wallet','Mi billetera')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="${guest?"guestGoAuth('signup')":`openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})`}">
+      <img src="${RIYAL_COIN}" alt=""><span>${Number(self.coins||0).toLocaleString(locale())}</span></button>
+    ${storeCid?'':`<button type="button" class="store-head-avatar" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="${guest?"guestGoAuth('signup')":'openGlobalProfile(me.id)'}">${avatar(self,34)}</button>`}
   </div>
-  <div class="store-cats" role="tablist" aria-label="${L('أقسام المتجر','Store categories','Categorías de la tienda')}">${cats.map(([t,glyph,label,color])=>`<button type="button" role="tab" aria-selected="${storeTab===t}" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';renderStore(storeCid)"><span class="sc-dot" aria-hidden="true"></span><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
+  <div class="store-cats" role="tablist" aria-label="${L('أقسام المتجر','Store categories','Categorías de la tienda')}">${cats.map(([t,glyph,label,color])=>`<button type="button" role="tab" aria-selected="${storeTab===t}" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';${embed?'renderGuestExplore()':'renderStore(storeCid)'}"><span class="sc-dot" aria-hidden="true"></span><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
   ${body}
   <p class="muted rks-store-foot">Ruckus</p>`;
+  if(embed)return storeHtml;
+  view.innerHTML=storeHtml;
 }
 
 function openPlusSheet(){
+  if(!me){guestGoAuth('signup');return;}
   injectStoreRedesignStyles();
   const plan=(boot&&boot.plusPlan)||{price:500,days:30};
   const active=!!me.plus,until=+me.plusUntil||0;
@@ -1403,14 +1416,17 @@ async function renewGlobalPlus(){if(plusRenewalBlocked())return;
  catch(e){toast(e.message);}
 }
 async function buyEquip(itemId){
+  if(!me){guestGoAuth('signup');return;}
   try{const d=await post('/api/store/buy',{itemId});me=d.user;toast(L('تم الشراء والتجهيز','Bought and equipped'));renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
 async function removeGlobalFrame(){
+  if(!me){guestGoAuth('signup');return;}
   try{const d=await post('/api/store/equip',{itemId:'',kind:'frame'});me=d.user;toast(L('أُزيل الإطار','Frame removed'));renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
 async function removeGlobalBubble(){
+  if(!me){guestGoAuth('signup');return;}
   try{const d=await post('/api/store/equip',{itemId:'',kind:'bubble'});me=d.user;toast(L('رجعت للفقاعة الأساسية','Back to the basic bubble'));renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
@@ -1429,6 +1445,7 @@ function wheelTickSound(){
   }catch(e){}
 }
 async function openWheel(cid=null){
+  if(!me){guestGoAuth('signup');return;}
   injectStoreRedesignStyles();
   wheelCid=cid||storeCid||(isCommunityLocked()?lockedCommunityId:null);
   recordScreen({type:'wheel',cid:wheelCid});
