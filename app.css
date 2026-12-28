@@ -6575,3 +6575,9 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 .global-ann-post-meta{display:block;padding:14px 16px 16px}
 .global-ann-post-meta b{display:block;font-size:calc(17px*var(--fs,1));line-height:1.6;overflow-wrap:anywhere}
 .global-ann-post-meta small{display:block;margin-top:4px;font-size:calc(13px*var(--fs,1));color:#6d6785;overflow-wrap:anywhere}
+/* Official news big card (owner 2026-12-28) */
+.notif-card-big{padding:14px 14px 16px;margin-bottom:10px;border-radius:16px!important}
+.notif-official-big{display:block;margin-top:8px}
+.notif-official-img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:#7c3aed22}
+.notif-official-title{display:block;font-size:calc(17px*var(--fs,1));line-height:1.5;font-weight:800;color:#14172e}
+.notif-official-body{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;font-size:calc(14px*var(--fs,1));line-height:1.75;color:#45425e;margin-top:6px;overflow-wrap:anywhere;white-space:pre-line}
