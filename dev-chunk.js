@@ -675,7 +675,7 @@ function renderDeveloperSettings(){
      const pages=groups.map(([title,ids,ic,devOnly],gi)=>{
        const hasDanger=ids.some(id=>danger.has(id));
        return `<div class="dev-group-page hidden" data-dev-group-page="${gi}"><div class="dev-group-head"><h2 class="dev-list-title">${title}</h2><span class="dev-tools-pill">${ids.filter(id=>id!=='---').length} ${L('أدوات','tools','herramientas')}</span><span class="grow"></span><button type="button" class="dev-section-back" onclick="devShowGrid()">${icon('back',18)} ${L('رجوع','Back','Volver')}</button></div>`
-         +ids.map(id=>row(id,gi)).join('')
+         +ids.filter(id=>id!=='announce'||(me&&me.isSiteOwner)).map(id=>row(id,gi)).join('')
          +(hasDanger?`<div class="dev-danger-note"><span class="dev-danger-note-ic">${icon('shield',22)}</span><div><b>${L('الأدوات الخطرة معلّمة','Dangerous tools are marked','Herramientas peligrosas marcadas')}</b><p>${L('إخفاء الزر ما يكفي؛ الخادم يتحقق من صلاحية المطور في كل طلب.','Hiding the button is not enough; the server checks developer permission on every request.','Ocultar el botón no basta; el servidor verifica el permiso en cada solicitud.')}</p></div></div>`:'')
          +`</div>`;}).join('');
      const searchRows=`<div id="devSearchResults" class="hidden">`+visibleGroups.map(([,ids],gi)=>ids.filter(id=>id!=='---').map(id=>row(id,gi)).join('')).join('')+`</div>`;
@@ -948,10 +948,12 @@ function renderDeveloperSettings(){
 
    <div class="dev-card" data-dev-section="announce">
      <h2>${icon('announce',18)} ${L('الإعلان العام','Global announcement')}
-       <span class="grow"></span><span class="dev-status ${site.announcement?'live':''}">${site.announcement?L('ظاهر الآن','Live now'):L('لا إعلان','No announcement')}</span></h2>
-     <p>${L('يظهر شريطًا أعلى الموقع لكل الأعضاء والزوار فور النشر.','Shows as a banner at the top of the site for all members and visitors as soon as you publish.')}</p>
-     <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('اكتب نص الإعلان…','Write the announcement…')}">${esc(site.announcement||'')}</textarea>
-     <div class="dev-row"><button class="dev-btn blue" onclick="devPublishAnnouncement()">${L('نشر الإعلان','Publish announcement')}</button>
+       <span class="grow"></span><span class="dev-status ${(site.announcement&&site.announcement.enabled)?'live':''}">${(site.announcement&&site.announcement.enabled)?L('شغال الآن','On now'):L('مطفي','Off')}</span></h2>
+     <p>${L('نافذة مربعة تظهر للجميع أول ما يخشون التطبيق بعد شاشة البداية، مرة واحدة لكل نسخة إعلان. لك وحدك.','A square window shown to everyone on entry after the splash, once per announcement version. Owner only.')}</p>
+     <input id="devAnnTitle" maxlength="120" data-no-i18n placeholder="${L('عنوان الإعلان…','Announcement title…')}" value="${esc((site.announcement&&site.announcement.title)||'')}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+     <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('اكتب نص الإعلان…','Write the announcement…')}">${esc((site.announcement&&site.announcement.text)||'')}</textarea>
+     <label class="dev-row" style="align-items:center;gap:10px;margin-top:8px"><span class="dev-switch"><input type="checkbox" id="devAnnEnabled" ${(site.announcement&&site.announcement.enabled)?'checked':''}><i></i></span><b>${L('الإعلان شغال','Announcement on')}</b></label>
+     <div class="dev-row"><button class="dev-btn blue" onclick="devPublishAnnouncement()">${L('حفظ الإعلان','Save announcement')}</button>
      <button class="dev-btn ghost" onclick="devClearAnnouncement()">${L('إيقاف الإعلان','Stop announcement')}</button></div>
    </div>
 
@@ -1155,7 +1157,7 @@ function devApplySection(){
     el.classList.toggle('hidden',!!q||+el.dataset.devGroupPage!==devGroupPage));
   document.querySelectorAll('[data-dev-section]').forEach(el=>el.classList.toggle('hidden',el.dataset.devSection!==devSection));
 }
-function devOpenSection(id){const devOnlyIds=['accounts','rankgrants','hidecomm','announce','checkin','bots','linkvisits','stats','pagespeed','maintenance','emailtest','security','emailverify','signuprisk','turnstile'];if(devOnlyIds.includes(id)&&!(me&&me.isDeveloper))return;devSectionReturn=devGroupPage;devSection=id;devApplySection();window.scrollTo(0,0);}
+function devOpenSection(id){if(id==='announce'&&!(me&&me.isSiteOwner))return;const devOnlyIds=['accounts','rankgrants','hidecomm','announce','checkin','bots','linkvisits','stats','pagespeed','maintenance','emailtest','security','emailverify','signuprisk','turnstile'];if(devOnlyIds.includes(id)&&!(me&&me.isDeveloper))return;devSectionReturn=devGroupPage;devSection=id;devApplySection();window.scrollTo(0,0);}
 function devShowGrid(){devSection=null;devGroupPage=null;devSectionReturn=null;const s=$('#devTileSearch');if(s)s.value='';devApplySection();window.scrollTo(0,0);}
 function devAccountMethod(a){
   if(a.signupMethod==='google')return{cls:'google',label:'Google'};
@@ -1562,10 +1564,12 @@ function devConfirmStreakRepairTrial(){
   toast(L('انصلح يوم واحد (تجربة)! سلسلتك التجريبية صارت 8 أيام، وباقي يومان ضائعان. ما انخصم شيء.','One day repaired (trial)! Trial streak is now 8 days, 2 missing days left. Nothing was deducted.','¡Un día reparado (prueba)! Racha de prueba: 8 días, quedan 2. No se descontó nada.'));
 }
 async function devPublishAnnouncement(){
+  const title=($('#devAnnTitle')||{}).value.trim();
   const text=($('#devAnnText')||{}).value.trim();
-  if(!text){toast(L('اكتب نص الإعلان أولًا','Write the announcement first'));return;}
+  const enabled=!!($('#devAnnEnabled')||{}).checked;
+  if(enabled&&(!title||!text)){toast(L('اكتب عنوان الإعلان ونصه أولًا','Write the title and text first'));return;}
   try{
-    const d=await post('/api/developer/announcement',{text});
+    const d=await post('/api/developer/announcement',{title,text,enabled});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('نُشر الإعلان العام','Global announcement published'));
   }catch(e){toast(e.message);}
@@ -1573,7 +1577,7 @@ async function devPublishAnnouncement(){
 async function devClearAnnouncement(){
   if(!confirm(L('تأكيد إيقاف الإعلان العام؟','Stop the global announcement?')))return;
   try{
-    const d=await post('/api/developer/announcement',{text:''});
+    const d=await post('/api/developer/announcement',{title:($('#devAnnTitle')||{}).value.trim(),text:($('#devAnnText')||{}).value.trim(),enabled:false});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('توقف الإعلان العام','Global announcement stopped'));
   }catch(e){toast(e.message);}
