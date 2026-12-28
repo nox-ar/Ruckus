@@ -6472,7 +6472,7 @@ body.scroll-dock-on #scrollDock{opacity:1;transform:none}
 #scrollDockPlus.open span{transform:rotate(45deg)}
 
 /* Wheel slot machine (approved preview, same prizes) */
-.wheel-page{background:radial-gradient(420px 300px at 50% 0,#24406e,transparent),linear-gradient(180deg,#14264a,#070d1d);padding:0 14px 110px}
+.wheel-page{background:radial-gradient(420px 300px at 50% 0,#24406e,transparent),linear-gradient(180deg,#14264a,#070d1d);padding:calc(env(safe-area-inset-top) + 6px) 14px 110px}
 .wheel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 2px 26px}
 .wheel-head>b{font-size:21px}
 .wheel-back{width:42px;height:42px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff2b;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
