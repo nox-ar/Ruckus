@@ -6521,3 +6521,6 @@ body.scroll-dock-on .floatbar,body.scroll-dock-on #nav{transition:transform .18s
 body.chat-open #scrollDock{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 
 #scrollDockPlus{position:relative}#scrollDockPlus span{font-size:0}#scrollDockPlus span::before,#scrollDockPlus span::after{content:"";position:absolute;left:50%;top:50%;background:#fff;border-radius:2px}#scrollDockPlus span::before{width:24px;height:4px;transform:translate(-50%,-50%)}#scrollDockPlus span::after{width:4px;height:24px;transform:translate(-50%,-50%)}
+
+body.scroll-dock-on .floatbar,body.scroll-dock-on #nav{display:none!important}
+#app:has(.mc-head){padding-bottom:0}
