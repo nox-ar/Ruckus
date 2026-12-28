@@ -13764,6 +13764,7 @@ async function redisCmd(cmd){
     if(needAuth())return;
     const other=userById(+dm[1]); if(!other) return send(res,404,{error:'المستخدم غير موجود'});
     if(other.id===me.id)return send(res,400,{error:'ما تقدر تراسل نفسك'});
+    if(isRuckusOfficial(other)&&!isRuckusOfficial(me))return send(res,403,{error:'حساب التطبيق الرسمي ما يستقبل رسائل خاصة'});
     const reqCid=+(url.searchParams.get('communityId')||body.communityId)||null;
     /* Ai Ruckus: one unified private chat everywhere. A communityId in
        the request is only navigation context; it never selects or
