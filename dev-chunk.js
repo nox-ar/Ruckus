@@ -952,7 +952,6 @@ function renderDeveloperSettings(){
      <p>${L('نافذة مربعة تظهر للجميع أول ما يخشون التطبيق بعد شاشة البداية، مرة واحدة لكل نسخة إعلان. لك وحدك.','A square window shown to everyone on entry after the splash, once per announcement version. Owner only.')}</p>
      <input id="devAnnTitle" maxlength="120" data-no-i18n placeholder="${L('عنوان الإعلان…','Announcement title…')}" value="${esc((site.announcement&&site.announcement.title)||'')}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
      <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('اكتب نص الإعلان…','Write the announcement…')}">${esc((site.announcement&&site.announcement.text)||'')}</textarea>
-     <label class="dev-row" style="align-items:center;gap:10px;margin-top:8px"><span class="dev-switch"><input type="checkbox" id="devAnnEnabled" ${(site.announcement&&site.announcement.enabled)?'checked':''}><i></i></span><b>${L('الإعلان شغال','Announcement on')}</b></label>
      <div class="dev-row"><button class="dev-btn blue" onclick="devPublishAnnouncement()">${L('حفظ الإعلان','Save announcement')}</button>
      <button class="dev-btn ghost" onclick="devClearAnnouncement()">${L('إيقاف الإعلان','Stop announcement')}</button></div>
    </div>
@@ -1566,7 +1565,7 @@ function devConfirmStreakRepairTrial(){
 async function devPublishAnnouncement(){
   const title=($('#devAnnTitle')||{}).value.trim();
   const text=($('#devAnnText')||{}).value.trim();
-  const enabled=!!($('#devAnnEnabled')||{}).checked;
+  const enabled=true;
   if(enabled&&(!title||!text)){toast(L('اكتب عنوان الإعلان ونصه أولًا','Write the title and text first'));return;}
   try{
     const d=await post('/api/developer/announcement',{title,text,enabled});
