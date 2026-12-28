@@ -4951,16 +4951,12 @@ async function guestTabBodyHtml(comms){
       <div style="padding:10px"><b>${L(g[1],g[2],g[3])}</b><div class="muted">${L('معاينة','Preview','Vista previa')}</div></div></div>`).join('')}</div>`;
   }
   if(guestTab==='store'){
+    /* Same store as signed-in members (owner 2026-12-28): real header,
+       category tabs and cards from the store chunk, embedded under the
+       guest countdown bar. Buying/wheel/wallet ask for an account. */
     await ensureCatalog('store');
-    const items=((boot&&boot.store)||[]).filter(i=>!i.hidden&&i.name!=null);
-    return `<h2 class="sec">${icon('store',18)} ${L('المتجر','Store','Tienda','Loja','Магазин')}</h2>
-    <p class="muted" style="padding:0 12px;line-height:1.8">${L('تفرج على الإطارات والفقاعات — الشراء بعد التسجيل','Browse frames and bubbles — buying unlocks after registering','Explora marcos y burbujas: compra tras registrarte','Explore molduras e bolhas — compre após se registrar','Смотрите рамки и пузыри — покупка после регистрации')}</p>
-    <div class="store-grid2" style="margin-top:10px">${items.slice(0,60).map(i=>`
-      <div class="store-card" style="cursor:pointer" onclick="guestPreviewPrompt()">
-      <div class="store-preview">${i.kind==='frame'?avatar({name:'Ruckus',frame:i.id,plus:true},78,'margin:8px auto',{noDot:true}):i.kind==='set'&&i.parts?avatar({name:'Ruckus',frame:i.parts.frame,plus:true},78,'margin:8px auto',{noDot:true}):i.img?`<img src="${esc(i.img)}" alt="" style="width:78px;height:78px;object-fit:contain">`:`<span style="font-size:34px;font-weight:900">R</span>`}</div>
-      <div class="store-card-body"><div class="store-card-name" dir="auto">${esc(lang==='ar'?i.name:(i.nameEn||i.name))}</div>
-      <div class="store-price-row"><span class="store-free">${i.price!=null?i.price+' ':''}${L('ريال','coins','monedas','moedas','монет')}</span></div></div></div>`).join('')
-      ||`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.','Nenhum item aqui ainda.','Пока здесь пусто.')}</div>`}</div>`;
+    try{return await renderStore(null,true);}
+    catch(e){return `<div class="store-empty">${L('تعذّر تحميل المتجر.','Could not load the store.','No se pudo cargar la tienda.')}</div>`;}
   }
   return null;
 }
@@ -5004,11 +5000,11 @@ async function renderGuestExplore(refresh=false){
      </div>
      <div class="geb-track"><i id="guestExploreProgress"></i></div>
    </div>
-   <h1 class="rk-home-brand" style="text-align:center;font-size:calc(17px*var(--fs,1));padding:14px 0 9px"><span class="rk-wordmark" dir="ltr"><span class="ruckus-brand-img" aria-hidden="true"></span><span class="rk-wordmark-rest" aria-hidden="true">uckus</span><span class="rk-wordmark-legacy">Saudimino</span></span></h1>
+   ${guestTab==='store'?'':`<h1 class="rk-home-brand" style="text-align:center;font-size:calc(17px*var(--fs,1));padding:14px 0 9px"><span class="rk-wordmark" dir="ltr"><span class="ruckus-brand-img" aria-hidden="true"></span><span class="rk-wordmark-rest" aria-hidden="true">uckus</span><span class="rk-wordmark-legacy">Saudimino</span></span></h1>
    <div class="gc-top" style="padding-top:2px">
      <div class="uni-search"><span class="guest-explore-search">${icon('search',20)}<input id="guestExploreSearch" type="search" value="${esc(guestExploreQuery)}" placeholder="${t('searchPh')}" aria-label="${t('searchPh')}" oninput="guestExploreFilter(this.value)"></span>${languageSwitcherHtml()}</div>
-   </div>
-   ${cats.length?`<div class="guest-cat-row"><button type="button" class="guest-cat${guestExploreCat?'':' on'}" data-cat="" onclick="guestExplorePickCat('')">${L('الكل','All','Todo')}</button>${cats.map(cat=>`<button type="button" class="guest-cat${guestExploreCat===cat?' on':''}" data-cat="${esc(cat)}" onclick="guestExplorePickCat(this.dataset.cat)">${esc(lang==='ar'?({'Interest Community':'مجتمع اهتمامات','Official':'رسمي','Gaming':'ألعاب','Anime':'أنمي','General':'عام'}[cat]||cat):cat)}</button>`).join('')}</div>`:''}
+   </div>`}
+   ${guestTab!=='store'&&cats.length?`<div class="guest-cat-row"><button type="button" class="guest-cat${guestExploreCat?'':' on'}" data-cat="" onclick="guestExplorePickCat('')">${L('الكل','All','Todo')}</button>${cats.map(cat=>`<button type="button" class="guest-cat${guestExploreCat===cat?' on':''}" data-cat="${esc(cat)}" onclick="guestExplorePickCat(this.dataset.cat)">${esc(lang==='ar'?({'Interest Community':'مجتمع اهتمامات','Official':'رسمي','Gaming':'ألعاب','Anime':'أنمي','General':'عام'}[cat]||cat):cat)}</button>`).join('')}</div>`:''}
    ${tabBody!==null?tabBody:`${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities','Comunidades más activas'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet','Aún no hay comunidades'))}
    ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id},null,false,'zoom')">
      ${bannerScene(c,{explore:true})}</div>
@@ -20126,12 +20122,12 @@ let __storeChunkPromise=null;
 function loadStoreChunk(){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
   if(!__storeChunkPromise)__storeChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/store.js?v=12';
+    const s=document.createElement('script');s.src='/chunk/store.js?v=13';
     s.onload=()=>{if(window.__storeChunk)resolve(window.__storeChunk);else{__storeChunkPromise=null;reject(new Error('chunk'))}};
     s.onerror=()=>{__storeChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
   return __storeChunkPromise;
 }
-async function renderStore(cid=null){const c=await loadStoreChunk();return c.renderStore(cid);}
+async function renderStore(cid=null,embed=false){const c=await loadStoreChunk();return c.renderStore(cid,embed);}
 async function openCommunityStore(cid){const c=await loadStoreChunk();return c.openCommunityStore(cid);}
 async function openPlusSheet(){const c=await loadStoreChunk();return c.openPlusSheet();}
 async function openFrameLink(id){const c=await loadStoreChunk();return c.openFrameLink(id);}
