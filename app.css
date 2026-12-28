@@ -6665,3 +6665,41 @@ html[data-appearance="light"] .chat-head-btn .ui-icon{color:#2a2650!important;fi
 .upe-page svg.ui-icon,.wallet-page svg.ui-icon,.latest-sec svg.ui-icon,
 .gp-card svg.ui-icon,.gp-tabs-card svg.ui-icon,.store-cats svg.ui-icon,
 .sticker-panel svg.ui-icon{--mi-accent:var(--at-primary,#7c3aed);--mi-accent2:var(--at-primary,#7c3aed)}
+
+/* Notifications text/tab contrast (owner 2026-12-28): the white
+   .sheet .notif-card !important rule beat the dark-glass card, leaving
+   white text on white; and the white-surface icon exception stroked
+   tab icons in the theme color on a theme-color tile. Force both. */
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-card{background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-card.read{background:rgba(255,255,255,.05)!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-name,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-official-title,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-head b,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-scope-name,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-pref,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-settings-row{color:#fff!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-text,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-official-body,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-time,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-group,
+#sheetWrap .sheet.rkp-sub.notif-sheet .nr-label,
+#sheetWrap .sheet.rkp-sub.notif-sheet .muted{color:rgba(255,255,255,.78)!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-pref,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-settings-row{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.14)!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-action.plain{background:rgba(255,255,255,.14)!important;color:#fff!important}
+/* tab/scope/filter icons: white stroke above the colored tile, always */
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item .nr-ic svg.ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item .nr-ic svg.ui-icon *,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-scope-ic svg.ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-scope-ic svg.ui-icon *,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-filter.on svg.ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-filter.on svg.ui-icon *,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-back svg.ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-back svg.ui-icon *,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-settings-ic svg.ui-icon,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-settings-ic svg.ui-icon *{
+  stroke:#fff!important;color:#fff!important;--mi-base:#fff;--mi-accent:#fff;--mi-accent2:#fff}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item.on .nr-ic,
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-scope-ic{background:var(--accent,#7c5cff)!important;color:#fff!important}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item .nr-ic{position:relative;overflow:visible}
+#sheetWrap .sheet.rkp-sub.notif-sheet .notif-rail-item .nr-ic svg.ui-icon{position:relative;z-index:1}
