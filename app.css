@@ -6554,3 +6554,6 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 .wheel-spin{margin-top:18px;padding:12px 52px;font-size:22px;background:linear-gradient(180deg,#ffe08a,#f5b921 55%,#e79a00);box-shadow:0 6px 0 #9a6500,0 18px 34px rgba(0,0,0,.55),0 0 34px rgba(247,196,83,.25)}
 .wheel-prize{min-height:54px;border-radius:14px;background:linear-gradient(180deg,#14233f,#0d1830);padding:8px 4px}
 .wheel-prize b{font-size:19px}
+
+.wheel-badge{display:none}
+.wheel-slot{margin-top:4px}
