@@ -6517,3 +6517,5 @@ body.scroll-dock-on #scrollDock{opacity:1;transform:none}
 
 body:not(.scroll-dock-on) #scrollDock{visibility:hidden;transition:opacity .1s ease,transform .1s ease,visibility 0s .1s}
 body.scroll-dock-on .floatbar,body.scroll-dock-on #nav{transition:transform .18s ease,opacity .12s ease,visibility 0s}
+
+body.chat-open #scrollDock{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
