@@ -944,7 +944,7 @@ const PERMISSIONS={
 function emptyState(){
   return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,gameTable:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
+    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{text:'',updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],shortLinks:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 /* Optimistic-concurrency revision of the app_state row this process
@@ -988,6 +988,14 @@ function normalize(){
     .map(b=>({hash:b.hash,userId:+b.userId||0,username:clean(b.username,60),
       createdAt:+b.createdAt||0,source:clean(b.source,40)}))
     .slice(-2000);
+  state.shortLinks=(Array.isArray(state.shortLinks)?state.shortLinks:[])
+    .filter(x=>x&&typeof x.code==='string'&&/^[A-Za-z0-9]{6,12}$/.test(x.code)
+      &&typeof x.target==='string'&&validShortLinkTarget(x.target))
+    .map(x=>({code:x.code,target:x.target,createdBy:+x.createdBy||0,
+      createdAt:+x.createdAt||0,clicks:Math.max(0,Math.trunc(+x.clicks||0)),
+      lastClickAt:+x.lastClickAt||0}))
+    .filter((x,i,a)=>a.findIndex(y=>y.code===x.code)===i)
+    .slice(-10000);
   // One-time: the app theme used to be per-developer-account; seed the
   // new site-wide theme from the developer's current choice so the
   // theme they already applied shows for everyone immediately.
@@ -6639,11 +6647,12 @@ async function sendPushToFcm(user,entry,payload,urgency){
 }
 function pushCategoryOf(type){
   if(type==='mention')return 'mentions';
-  if(['dm','room-message','reply'].includes(type))return 'messages';
+  if(['dm','room-message','group-message','reply'].includes(type))return 'messages';
   if(['like','repost'].includes(type))return 'likes';
   if(['comment','wall'].includes(type))return 'comments';
   if(type==='follow')return 'follows';
-  if(['game-invite','room-invite','join-request','dm-invite','dm-invite-accepted'].includes(type))return 'invites';
+  if(['game-invite','game-table','room-invite','join-request','dm-invite','dm-invite-accepted',
+    'group-invite','group-invite-accepted','group-invite-declined','live-invite','live-invite-declined'].includes(type))return 'invites';
   return 'other';
 }
 const b64url=buf=>Buffer.from(buf).toString('base64url');
@@ -6794,6 +6803,28 @@ function notificationSection(n,u){
   if(n.communityId){const c=state.communities.find(x=>x.id===n.communityId);if(c)return communitySection(c);}
   return userSection(u);
 }
+/* Short links: internal targets only, so /s/<code> can never become an
+   open redirect to an outside site. Codes are random and deduplicated
+   per creator+target; clicks are counted without storing visitor data. */
+function validShortLinkTarget(target){
+  if(typeof target!=='string'||target.length>240||target.includes('\\'))return false;
+  if(target==='/'||/^\/(app|about|terms|rules|contact|beta|privacy|team-ar)(\?lang=(ar|en|es|pt|ru))?$/.test(target))return true;
+  if(/^\/c\/[A-Za-z0-9_-]{3,25}(\?by=[A-Za-z0-9_.-]{1,40})?$/.test(target))return true;
+  if(/^\/#(post|chat|member)\/\d{1,12}\/\d{1,12}$/.test(target))return true;
+  if(/^\/#user\/\d{1,12}$/.test(target))return true;
+  if(/^\/#frame\/[A-Za-z0-9_-]{1,80}$/.test(target))return true;
+  return false;
+}
+function newShortLinkCode(){
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  for(let attempt=0;attempt<20;attempt++){
+    const bytes=crypto.randomBytes(7);
+    const code=[...bytes].map(b=>alphabet[b%alphabet.length]).join('');
+    if(!(state.shortLinks||[]).some(x=>x.code===code))return code;
+  }
+  return '';
+}
+const pushTestLog=new Map();
 function notify(toId,type,text,link,communityId,opts={}){
   if(!toId) return false;
   if(NEVER_NOTIFY_TYPES.has(type)||CHAT_ONLY_NOTIFY_TYPES.has(type))return false;
@@ -9759,6 +9790,34 @@ async function redisCmd(cmd){
     if(needAuth())return;
     me.pushPrefs=sanitizePushPrefs({...sanitizePushPrefs(me.pushPrefs),...(body.prefs||{})});
     await persistNow();return send(res,200,{ok:true,prefs:me.pushPrefs});
+  }
+
+  if(route==='push/test'&&method==='POST'){
+    if(needAuth())return;
+    const last=pushTestLog.get(me.id)||0;
+    if(now()-last<60000)return send(res,429,{error:'انتظر دقيقة قبل إشعار تجريبي ثانٍ'});
+    pushTestLog.set(me.id,now());
+    const result=await sendPushNotification(me.id,'push-test',
+      'هذا إشعار تجريبي من Ruckus — إذا وصلك فالإشعارات شغالة على هذا الجهاز.','',null,
+      {forcePush:true,urgency:'high',pushTitle:'Ruckus',pushTag:'push-test:'+me.id});
+    return send(res,200,{ok:true,...result});
+  }
+  if(route==='short-links'&&method==='POST'){
+    if(needAuth())return;
+    const target=String(body.target||'').trim();
+    if(!validShortLinkTarget(target))return send(res,400,{error:'الرابط غير صالح للاختصار'});
+    state.shortLinks=Array.isArray(state.shortLinks)?state.shortLinks:[];
+    let entry=state.shortLinks.find(x=>x.createdBy===me.id&&x.target===target);
+    if(!entry){
+      if(state.shortLinks.length>=10000||state.shortLinks.filter(x=>x.createdBy===me.id).length>=500)
+        return send(res,429,{error:'وصلت حد الروابط المختصرة'});
+      const code=newShortLinkCode();
+      if(!code)return send(res,500,{error:'تعذر إنشاء رابط مختصر'});
+      entry={code,target,createdBy:me.id,createdAt:now(),clicks:0,lastClickAt:0};
+      state.shortLinks.push(entry);
+      await persistNow();
+    }
+    return send(res,200,{ok:true,code:entry.code,path:'/s/'+entry.code,target:entry.target});
   }
 
   if(route==='search/config'&&method==='GET'){
@@ -34039,6 +34098,18 @@ function serveEmbeddedAsset(res,name,decode,clear,mime,extra){
 }
 
 async function serveStatic(req,res,url){
+  const shortMatch=/^\/s\/([A-Za-z0-9]{6,12})\/?$/.exec(url.pathname);
+  if(shortMatch){
+    if(!storeReady){res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','Retry-After':'2'});return res.end('الخادم يجهز الآن — جرّب مرة ثانية بعد شوي');}
+    const entry=(state.shortLinks||[]).find(x=>x.code===shortMatch[1]);
+    if(!entry||!validShortLinkTarget(entry.target)){
+      res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'});
+      return res.end('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>الرابط غير موجود — Ruckus</title></head><body style="margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px"><main><h1>الرابط غير موجود</h1><p><a href="/" style="color:#2ea6ff;font-weight:700;text-decoration:none">العودة إلى Ruckus</a></p></main></body></html>');
+    }
+    entry.clicks=(+entry.clicks||0)+1;entry.lastClickAt=now();save(20000,20000);
+    res.writeHead(302,{Location:entry.target,'Cache-Control':'no-store','X-Robots-Tag':'noindex'});
+    return res.end();
+  }
   const legacySlugMatch=/^\/c\/(saudimino-(?:ar|en|es|pt|ru))\/?$/i.exec(url.pathname);
   if(legacySlugMatch){
     res.writeHead(302,{Location:'/c/'+OFFICIAL_SLUG_ALIASES[legacySlugMatch[1].toLowerCase()]+url.search,'Cache-Control':'no-cache'});
