@@ -11852,7 +11852,7 @@ function pickMention(st,userId){
 function deriveMentions(st,text){
   const out=[],seen=new Set();
   const add=(userId,name)=>{if(userId&&userId!==me.id&&!seen.has(userId)){seen.add(userId);out.push({userId,name});}};
-  const lower=text.toLowerCase();
+  const lower=text.replace(/https?:\/\/[^\s<>"']+/gi,' ').toLowerCase();
   const pool=(st.mentionMembers||[]).filter(u=>u.id!==me.id&&(st.target!=='room'||u.joined));
   const poolIds=new Set(pool.map(u=>u.id));
   (st.selectedMentions||[]).forEach(x=>{if(poolIds.has(x.userId)&&lower.includes('@'+String(x.name).toLowerCase()))add(x.userId,x.name);});
@@ -11869,7 +11869,7 @@ function deriveMentions(st,text){
 function isRuckusLink(u){
   try{const t=new URL(u);const h=t.hostname.toLowerCase();
     return ['ruckusar.site','www.ruckusar.site','saudimino.onrender.com',location.hostname.toLowerCase()].includes(h)
-      &&(/^(chat|post|member|user|community|frame)\//.test(String(t.hash||'').replace(/^#/,''))||/^\/c\/[A-Za-z0-9_-]{3,25}\/?$/.test(t.pathname));
+      &&(/^(chat|post|member|user|community|frame)\//.test(String(t.hash||'').replace(/^#/,''))||/^\/c\/[A-Za-z0-9_-]{3,25}\/?$/.test(t.pathname)||/^\/s\/@?[A-Za-z0-9][A-Za-z0-9_-]{1,39}\/?$/.test(t.pathname));
   }catch(e){return false;}
 }
 function openRuckusLink(u){
@@ -11976,7 +11976,7 @@ function renderInternalLinkCard(el,d,url){
       +(d.image&&d.kind!=='profile'?`<img class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'')
       +sub;
   }
-  el.onclick=e=>{e.stopPropagation();e.preventDefault();openRuckusLink(url);};
+  el.onclick=e=>{e.stopPropagation();e.preventDefault();openRuckusLink(d.target?location.origin+d.target:url);};
   el.style.display='flex';el.style.opacity='1';el.style.minHeight='';
   const box=$('#msgs');if(box&&chatState&&chatState.atBottom)chatScrollBottom(false);
 }
@@ -11988,7 +11988,9 @@ function msgTextHtml(m,cid,profileCtx){
   let html='',rest=body;
   while(rest){
     let best=null,bestAt=-1;
-    for(const x of mentions){const at=rest.indexOf('@'+x.name);
+    const urlRanges=[...rest.matchAll(/https?:\/\/[^\s<>"']+/gi)].map(u=>[u.index,u.index+u[0].length]);
+    for(const x of mentions){let at=rest.indexOf('@'+x.name);
+      while(at>=0&&urlRanges.some(r=>at>=r[0]&&at<r[1]))at=rest.indexOf('@'+x.name,at+1);
       if(at>=0&&(bestAt<0||at<bestAt||(at===bestAt&&x.name.length>best.name.length))){best=x;bestAt=at;}}
     if(!best){html+=linkifyText(rest);break;}
     html+=linkifyText(rest.slice(0,bestAt));
