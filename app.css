@@ -1398,7 +1398,7 @@ html.assistant-lock,html.assistant-lock body{overflow:hidden!important;overscrol
 
 .pe-savebar{position:fixed;bottom:var(--kb,0px);left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#100b2af7;backdrop-filter:blur(8px);display:flex;align-items:center;gap:9px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:85;border-top:1px solid #ffffff22;transition:bottom .18s ease}
 .gpe-head{background:transparent;padding:4px 2px 12px;margin:0}
-.gpe-head .btn.primary{flex:none;padding:9px 20px;border-radius:8px;font-weight:900}
+.gpe-head .btn.primary{flex:none;padding:7px 17px;border-radius:8px;font-weight:900}
 .pe-savebar .btn[disabled]{opacity:.55}
 .pe-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pe-gallery span{position:relative;display:block}
@@ -6472,20 +6472,20 @@ body.scroll-dock-on #scrollDock{opacity:1;transform:none}
 #scrollDockPlus.open span{transform:rotate(45deg)}
 
 /* Wheel slot machine (approved preview, same prizes) */
-.wheel-page{background:radial-gradient(420px 300px at 50% 0,#24406e,transparent),linear-gradient(180deg,#14264a,#070d1d);padding:calc(env(safe-area-inset-top) + 10px) 14px 120px}
-.wheel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 20px}
+.wheel-page{background:radial-gradient(420px 300px at 50% 0,#24406e,transparent),linear-gradient(180deg,#14264a,#070d1d);padding:calc(env(safe-area-inset-top) + 4px) 14px 105px}
+.wheel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 12px}
 .wheel-head>b{font-size:18px}
 .wheel-back{width:36px;height:36px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff2b;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .wheel-coins{display:flex;align-items:center;gap:8px;background:#0b1530;border:1px solid #c9a24b66;border-radius:999px;padding:6px 14px 6px 8px;direction:ltr}
 .wheel-coins .riyal-coin{width:26px;height:26px}
 .wheel-slot{position:relative;border:6px solid #d9a93f;border-radius:28px;background:#05070d;padding:10px;box-shadow:0 18px 44px #000a,inset 0 0 0 2px #ffe9a3;max-width:430px;margin:0 auto}
 .wheel-slot-coin{position:absolute;top:-22px;left:50%;transform:translateX(-50%);width:38px;height:38px;border-radius:50%;overflow:hidden;z-index:2;box-shadow:0 6px 16px #0009}.wheel-slot-coin img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
-.wheel-slot-window{position:relative;height:198px;overflow:hidden;border-radius:22px}
+.wheel-slot-window{position:relative;height:168px;overflow:hidden;border-radius:22px}
 .wheel-reel{display:flex;flex-direction:column;gap:6px;will-change:transform}
-.wheel-row{height:62px;flex:none;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;text-shadow:0 2px 3px #0006}
-.wheel-row b{font-size:30px;line-height:1}
-.wheel-row span{font-size:17px;font-weight:800}
-.wheel-row .wp-text{font-size:21px}
+.wheel-row{height:52px;flex:none;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;text-shadow:0 2px 3px #0006}
+.wheel-row b{font-size:25px;line-height:1}
+.wheel-row span{font-size:15px;font-weight:800}
+.wheel-row .wp-text{font-size:18px}
 .wheel-row.is-center{border:3px solid #f5c542;box-shadow:0 0 24px #e11d4855;box-sizing:border-box}
 .wp-gold{background:linear-gradient(180deg,#f2c14e,#c47f02)}
 .wp-red{background:linear-gradient(180deg,#fb7185,#c40f2e)}
@@ -6498,17 +6498,19 @@ body.scroll-dock-on #scrollDock{opacity:1;transform:none}
 .wheel-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:0;height:0;border-top:13px solid transparent;border-bottom:13px solid transparent}
 .wheel-arrow.start{inset-inline-start:-2px;border-inline-end:17px solid #f5c542}
 .wheel-arrow.end{inset-inline-end:-2px;border-inline-start:17px solid #f5c542}
-.wheel-spin{display:flex;align-items:center;gap:10px;margin:16px auto 2px;background:linear-gradient(180deg,#ffd968,#f0a500);color:#4a2c00;border:0;border-radius:999px;padding:11px 46px;font:inherit;font-size:21px;font-weight:900;box-shadow:0 7px 0 #9a6500,0 16px 30px #0008;cursor:pointer}
+.wheel-spin{position:relative;z-index:2;display:flex;align-items:center;gap:9px;margin:10px auto 0;background:linear-gradient(180deg,#ffd968,#f0a500);color:#4a2c00;border:0;border-radius:999px;padding:8px 40px;font:inherit;font-size:19px;font-weight:900;box-shadow:0 7px 0 #9a6500,0 16px 30px #0008;cursor:pointer}
 .wheel-spin:disabled{opacity:.75;cursor:default}
 .wheel-spin:active:not(:disabled){transform:translateY(4px);box-shadow:0 3px 0 #9a6500,0 10px 22px #0008}
 .wheel-prizes-head{display:flex;align-items:center;gap:12px;margin:12px 0 8px}
 .wheel-prizes-head i{flex:1;height:1px;background:#c9a24b66}
 .wheel-prizes-head span{color:#e8c15a;font-weight:800}
 .wheel-prizes{grid-template-columns:1fr 1fr 1fr;gap:9px}
-.wheel-prize{flex-direction:column;gap:1px;background:#101d38;border:1px solid #ffffff1f;border-top:3px solid var(--wp-accent,#38bdf8);border-radius:14px;padding:7px 4px;min-height:48px;box-sizing:border-box}
-.wheel-prize b{font-size:18px;line-height:1.15}
+.wheel-prize{flex-direction:column;gap:1px;background:#101d38;border:1px solid #ffffff1f;border-top:3px solid var(--wp-accent,#38bdf8);border-radius:13px;padding:5px 4px;min-height:42px;box-sizing:border-box}
+.wheel-prize b{font-size:16px;line-height:1.15}
 .wheel-prize .wp-text{font-size:15px}
 .wheel-prize span{color:#aebadd;font-size:13px}
 .wheel-prize.wide{grid-column:span 2;justify-content:center}
 
-.wheel-share{display:flex;align-items:center;gap:8px;margin:14px auto 0;background:#ffffff14;border:1px solid #ffffff2b;color:#fff;border-radius:999px;padding:9px 20px;font:inherit;font-weight:800;cursor:pointer}
+.wheel-share{display:flex;align-items:center;gap:7px;margin:8px auto 0;background:#ffffff14;border:1px solid #ffffff2b;color:#fff;border-radius:999px;padding:9px 20px;font:inherit;font-weight:800;cursor:pointer}
+
+.wheel-page .wheel-status{font-size:12px;line-height:1.65;margin:6px 0 0}.wheel-page .wheel-result{min-height:0;margin:4px 0 0;font-size:15px}.wheel-page .wheel-pending{margin:8px auto 0;padding:9px 12px;font-size:13px}
