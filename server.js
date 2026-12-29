@@ -953,7 +953,7 @@ const PERMISSIONS={
 function emptyState(){
   return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,gameTable:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{id:0,title:'',text:'',link:'',enabled:false,updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],shortLinks:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
+    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{id:0,title:'',text:'',link:'',section:'all',enabled:false,updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],shortLinks:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 /* Optimistic-concurrency revision of the app_state row this process
@@ -1027,6 +1027,7 @@ function normalize(){
   {const a=(state.site.announcement&&typeof state.site.announcement==='object')?state.site.announcement:{};
    const text=clean(a.text,500),link=clean(a.link,240),updatedAt=+a.updatedAt||0;
    state.site.announcement={id:+a.id||((text||link)?updatedAt||1:0),title:clean(a.title,120)||((text||link)?'إعلان عام':''),text,link,
+     section:announcementSection(a.section),
      enabled:a.enabled==null?!!(text||link):!!a.enabled,updatedAt};}
   state.site.maintenance=(state.site.maintenance&&typeof state.site.maintenance==='object')?{enabled:!!state.site.maintenance.enabled,message:clean(state.site.maintenance.message,500),screen:state.site.maintenance.screen==='v2'?'v2':'v1',updatedAt:+state.site.maintenance.updatedAt||0}:{enabled:false,message:'',screen:'v1',updatedAt:0};
   state.site.appTheme='';
@@ -4214,11 +4215,15 @@ function announcementPostTarget(raw){
   if(!post||(cid&&post.communityId!==cid)||!canSeePost(post,null))return null;
   return {target:'/#post/'+post.communityId+'/'+post.id,communityId:post.communityId,postId:post.id,post};
 }
+/* Announcement target section (owner 2026-12-29): 'all' or one of the
+   five language sections; window + official notification reach only
+   that section. Legacy announcements have no section = 'all'. */
+function announcementSection(v){return ['ar','en','es','pt','ru'].includes(v)?v:'all';}
 function announcementView(ann){
   ann=ann||{};
   const resolved=ann.link?announcementPostTarget(ann.link):null;
   const text=ann.text||'';
-  return {id:+ann.id||0,title:ann.title||'',text,
+  return {id:+ann.id||0,title:ann.title||'',text,section:announcementSection(ann.section),
     link:resolved?resolved.target:(ann.link||''),
     postId:resolved?resolved.postId:0,communityId:resolved?resolved.communityId:0,
     enabled:!!ann.enabled&&!!(text||resolved),updatedAt:+ann.updatedAt||0};
@@ -9544,6 +9549,7 @@ async function redisCmd(cmd){
       const prev=state.site.announcement||{};
       const title=clean(body.title,120),text=clean(body.text,500);
       const rawLink=body.link===undefined?clean(prev.link,240):clean(body.link,240);
+      const section=body.section===undefined?announcementSection(prev.section):announcementSection(body.section);
       const enabled=body.enabled==null?!!(text||rawLink):!!body.enabled;
       const resolved=rawLink?announcementPostTarget(rawLink):null;
       if(enabled){
@@ -9553,8 +9559,8 @@ async function redisCmd(cmd){
         if(rawLink&&!resolved)return send(res,400,{error:'رابط المنشور غير صالح أو المنشور غير ظاهر للجميع'});
       }
       const link=resolved?resolved.target:rawLink;
-      const changed=title!==(prev.title||'')||text!==(prev.text||'')||link!==(prev.link||'');
-      state.site.announcement={id:(changed||(enabled&&!prev.enabled))?now():(+prev.id||now()),title,text,link,enabled,updatedAt:now()};
+      const changed=title!==(prev.title||'')||text!==(prev.text||'')||link!==(prev.link||'')||section!==announcementSection(prev.section);
+      state.site.announcement={id:(changed||(enabled&&!prev.enabled))?now():(+prev.id||now()),title,text,link,section,enabled,updatedAt:now()};
       /* A new/edited announcement also lands as a stored official
          notification for every member (no Push), in the official
          notifications tab; a post announcement taps through to it. */
@@ -9562,10 +9568,11 @@ async function redisCmd(cmd){
         const notifText=text?title+': '+text:title;
         for(const u of state.users){
           if(u.isTestBot||u.isAiBot||u.banned)continue;
+          if(section!=='all'&&userSection(u)!==section)continue;
           notify(u.id,'official-announcement',notifText,resolved?'post:'+resolved.postId:'',null,{fromId:me.id,scope:'official',noPush:true});
         }
       }
-      logAudit(null,me.id,'developer-announcement','site',0,(enabled?'تشغيل':'إيقاف')+' الإعلان العام: '+title);
+      logAudit(null,me.id,'developer-announcement','site',0,(enabled?'تشغيل':'إيقاف')+' الإعلان العام ('+(section==='all'?'الكل':section)+'): '+title);
       save();return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
     }
     if(route==='developer/email-test'&&method==='POST'){
