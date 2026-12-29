@@ -3886,6 +3886,13 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .quiz-rank-actions button:disabled{opacity:.55}
 .quiz-rank-actions button:active{transform:scale(.99)}
 .quiz-rank-note{color:#d6d6d6;font-size:calc(13px*var(--fs,1));margin-top:14px}
+.quiz-share-preview{position:fixed;inset:0;z-index:10000;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px calc(14px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+.quiz-share-card{width:min(430px,100%);max-height:100%;overflow-y:auto;background:#17171f;border-radius:8px;padding:12px;color:#fff}
+.quiz-share-card img{display:block;width:100%;border-radius:8px}
+.quiz-share-actions{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.quiz-share-actions button{min-height:50px;border:2px solid #ffffff55;border-radius:99px;background:transparent;color:#fff;font-size:calc(17px*var(--fs,1));font-weight:800;cursor:pointer}
+.quiz-share-actions button.primary{background:#00c853;border-color:#00c853}
+.quiz-share-actions button:disabled{opacity:.55}
 .quiz-top-players{position:relative;z-index:1;background:#2b2b2b;border-radius:8px;margin-top:24px;padding:16px 14px 8px}
 .quiz-top-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:calc(21px*var(--fs,1));font-weight:900;padding-bottom:13px;border-bottom:1px solid #ffffff2b}
 .quiz-top-title{display:inline-flex;align-items:center;gap:9px;color:#fff}
@@ -7033,3 +7040,12 @@ html[data-app-theme="rk-hotpink"] .rk-official-avatar{background-image:url(/ruck
 html[data-app-theme="rk-magenta"] .rk-official-avatar{background-image:url(/ruckus-logo-pink.webp)!important}
 html[data-app-theme="rk-coral"] .rk-official-avatar{background-image:url(/ruckus-logo-coral.webp)!important}
 html[data-app-theme="rk-night"] .rk-official-avatar{background-image:url(/ruckus-logo-electric.webp)!important}
+.clip-wrap{position:relative;display:block}
+.clip-wrap video{width:100%;display:block;border-radius:8px;background:#000}
+.clip-dur{position:absolute;bottom:8px;inset-inline-end:8px;background:#000a;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;pointer-events:none}
+.chat-clip{max-width:280px}
+.chat-video{width:100%;max-height:360px;border-radius:16px;background:#000;display:block}
+.video-progress{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0008}
+.vp-card{background:var(--at-card,#1c1838);color:var(--at-text,#fff);border-radius:8px;padding:18px;width:min(320px,86vw);text-align:center}
+.vp-bar{height:8px;border-radius:8px;background:#ffffff2a;overflow:hidden;margin:12px 0 8px}
+.vp-bar i{display:block;height:100%;background:#22c55e;border-radius:8px;transition:width .25s}
