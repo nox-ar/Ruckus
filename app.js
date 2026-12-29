@@ -6756,7 +6756,8 @@ function quizSectionHtml(p){
       ${qs.map((q,i)=>{
         const mine=r.answers?r.answers[i]:null;
         const ok=mine===q.correct;
-        return `<div class="quiz-review-q"><b>${i+1}. ${esc(q.text)}</b><br>
+        return `<div class="quiz-review-q"><b>${i+1}. ${esc(q.text)}</b>
+          ${q.image?`<img class="quiz-qimg" src="${q.image}" alt="">`:''}<br>
           <span class="${ok?'ok':'bad'}">${ok?icon('check',14):icon('x',14)} ${L('إجابتك','Your answer')}: ${esc(q.options[mine]||'—')}</span>
           ${ok?'':`<br><span class="ok">${L('الصحيحة','Correct')}: ${esc(q.options[q.correct]||'')}</span>`}</div>`;
       }).join('')}</div>`;
@@ -6766,34 +6767,76 @@ function quizSectionHtml(p){
       ${L(`العب الاختبار (${qs.length} أسئلة)`,`Play quiz (${qs.length} questions)`)}</button></div>`;
 }
 const quizPlay={};
+const QUIZ_SECONDS=20;
 function startQuiz(pid){
   const p=(window._postCache||{})[pid];if(!p)return;
   if(previewGate(p.communityId))return;
-  const order=(p.quizQuestions||[]).map((_,i)=>i);
+  const done=p.quizProgress||[];
+  const order=(p.quizQuestions||[]).map((_,i)=>i).filter(i=>done[i]===null||done[i]===undefined);
   for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
-  quizPlay[pid]={order,idx:0,answers:{}};
+  if(!order.length)return;
+  quizPlay[pid]={order,idx:0,total:(p.quizQuestions||[]).length,answered:(p.quizQuestions||[]).length-order.length,
+    locked:false,timer:null,deadline:0};
   renderQuizPlay(pid);
 }
+function stopQuizTimer(st){if(st&&st.timer){clearInterval(st.timer);st.timer=null;}}
 function renderQuizPlay(pid){
   const p=(window._postCache||{})[pid],st=quizPlay[pid],box=document.getElementById('quizPlay-'+pid);
   if(!p||!st||!box)return;
+  stopQuizTimer(st);st.locked=false;
   const qi=st.order[st.idx],q=p.quizQuestions[qi];
-  box.innerHTML=`<div class="muted" style="margin-bottom:6px">${L('سؤال','Question')} ${st.idx+1}/${st.order.length}</div>
-    <b style="font-size:calc(14px*var(--fs,1))">${esc(q.text)}</b>
-    ${q.image?`<img class="pimg" src="${q.image}" alt="">`:''}
-    ${q.options.map((o,oi)=>`<button class="opt" onclick="answerQuiz(${pid},${oi})"><span>${esc(o)}</span></button>`).join('')}`;
+  const letters=['A','B','C','D','E','F'];
+  box.innerHTML=`<div class="quiz-play">
+    <div class="quiz-play-head">${L('اختبار','Quiz')} ${st.answered+1} / ${st.total}
+      <span class="quiz-clock" id="quizClock-${pid}">${QUIZ_SECONDS}</span></div>
+    <div class="quiz-timer"><div class="quiz-timer-fill" id="quizTimer-${pid}"></div></div>
+    <div class="quiz-q">${esc(q.text)}</div>
+    ${q.image?`<img class="quiz-qimg" src="${q.image}" alt="">`:''}
+    <div>${q.options.map((o,oi)=>`<button class="quiz-opt" id="quizOpt-${pid}-${oi}" onclick="answerQuiz(${pid},${oi})">
+      <span class="quiz-letter">${letters[oi]||oi+1}</span><span>${esc(o)}</span></button>`).join('')}</div>
+    <div class="quiz-play-foot">${L('الصحيحة +100 نقطة','Correct +100')} • ${L('مؤقت لكل سؤال','timer per question')}</div>
+  </div>`;
+  st.deadline=Date.now()+QUIZ_SECONDS*1000;
+  const tick=()=>{
+    if(quizPlay[pid]!==st||st.locked)return stopQuizTimer(st);
+    const left=st.deadline-Date.now();
+    const fill=document.getElementById('quizTimer-'+pid),clock=document.getElementById('quizClock-'+pid);
+    if(!fill||!clock)return stopQuizTimer(st);
+    fill.style.width=Math.max(0,Math.min(100,left/(QUIZ_SECONDS*10)))+'%';
+    fill.classList.toggle('low',left<=5000);
+    clock.textContent=Math.max(0,Math.ceil(left/1000));
+    if(left<=0){stopQuizTimer(st);answerQuiz(pid,-1);}
+  };
+  tick();st.timer=setInterval(tick,100);
 }
 async function answerQuiz(pid,choice){
-  const p=(window._postCache||{})[pid],st=quizPlay[pid];if(!p||!st)return;
-  st.answers[st.order[st.idx]]=choice;st.idx++;
-  if(st.idx<st.order.length)return renderQuizPlay(pid);
-  const answers=p.quizQuestions.map((_,i)=>st.answers[i]);
-  delete quizPlay[pid];
-  try{
-    const d=await post(`/api/posts/${pid}/vote`,{answers});
-    toast(L(`نتيجتك ${d.correctCount}/${d.total} — ${d.points} نقطة`,`You scored ${d.correctCount}/${d.total} — ${d.points} points`));
-    if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
-  }catch(e){toast(e.message);startQuiz(pid);}
+  const p=(window._postCache||{})[pid],st=quizPlay[pid];if(!p||!st||st.locked)return;
+  st.locked=true;stopQuizTimer(st);
+  const qi=st.order[st.idx];
+  document.querySelectorAll(`#quizPlay-${pid} .quiz-opt`).forEach(b=>b.disabled=true);
+  let d;
+  try{d=await post(`/api/posts/${pid}/quiz-answer`,{questionIndex:qi,choice});}
+  catch(e){toast(e.message);delete quizPlay[pid];
+    if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();return;}
+  const good=document.getElementById(`quizOpt-${pid}-${d.correctIndex}`);
+  if(good)good.classList.add('correct');
+  if(choice>=0&&choice!==d.correctIndex){
+    const bad=document.getElementById(`quizOpt-${pid}-${choice}`);
+    if(bad)bad.classList.add('wrong');
+  }
+  if(choice===-1)toast(L('انتهى الوقت','Time up'));
+  st.answered++;
+  setTimeout(()=>{
+    if(quizPlay[pid]!==st)return;
+    if(d.done){
+      delete quizPlay[pid];
+      toast(L(`نتيجتك ${d.correctCount}/${d.total} — ${d.points} نقطة`,`You scored ${d.correctCount}/${d.total} — ${d.points} points`));
+      if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
+      return;
+    }
+    st.idx++;
+    if(st.idx<st.order.length)renderQuizPlay(pid);
+  },1200);
 }
 function wikiCatalogStatusHtml(p){
   const cat=p.wikiCatalog||{status:'none'};
@@ -8452,7 +8495,7 @@ function renderQuizQuestion(){
        oninput="ED.data.quizQuestions[${i}].text=this.value;edQueueSave()">${esc(q.text)}</textarea>
      ${q.image?`<img src="${q.image}" style="width:100%;border-radius:8px" alt="">
        <button class="btn red" style="margin-top:6px" onclick="ED.data.quizQuestions[${i}].image='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الصورة','Remove image')}</button>`
-      :`<button type="button" class="btn" style="background:#eef2ff;color:#3730a3" onclick="pickImage(img=>{ED.data.quizQuestions[${i}].image=img;edQueueSave();renderRichEditor();},800)">${icon('image',16)} ${L('إضافة صورة للسؤال','Add question image')}</button>`}
+      :`<button type="button" class="btn" style="background:#eef2ff;color:#3730a3" onclick="pickImage(img=>{ED.data.quizQuestions[${i}].image=img;edQueueSave();renderRichEditor();},800)">${icon('image',16)} ${L('إضافة صورة للسؤال (اختياري)','Add question image (optional)')}</button>`}
    </div>
    <div class="ed-sec">${L('خيارات الإجابة — حدّد الصحيحة','Answer options — mark the correct one')}</div>
    <div>${q.options.map((o,oi)=>`

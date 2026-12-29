@@ -3820,6 +3820,22 @@ html[dir="rtl"] .join-confirm-btns button:first-child{border-right:0;border-left
 .gallery-thumb button{position:absolute;top:-7px;inset-inline-end:-7px;width:22px;height:22px;border-radius:50%;background:#e5484d;color:#fff;font-weight:900;font-size:calc(12px*var(--fs,1))}
 .post .cover-media{width:100%;border-radius:8px;margin-top:9px;max-height:340px;object-fit:cover}
 .quiz-result{background:#22c55e22;border:1px solid #22c55e66;border-radius:8px;padding:11px;margin-top:9px}
+.quiz-play{background:#1d1b4b;color:#fff;border-radius:14px;padding:16px 14px 12px;margin-top:9px}
+.quiz-play-head{display:flex;align-items:center;justify-content:center;gap:10px;font-size:calc(13px*var(--fs,1));color:#e6e4ff}
+.quiz-clock{min-width:30px;text-align:center;background:#322e63;border-radius:8px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}
+.quiz-timer{height:10px;background:#45417a;border-radius:99px;overflow:hidden;margin:12px 0 16px}
+.quiz-timer-fill{height:100%;width:100%;background:#f5b921;border-radius:99px;transition:width .1s linear}
+.quiz-timer-fill.low{background:#e5484d}
+.quiz-q{font-size:calc(17px*var(--fs,1));font-weight:800;text-align:center;line-height:1.5;overflow-wrap:anywhere}
+.quiz-qimg{display:block;width:100%;max-height:280px;object-fit:contain;border-radius:8px;margin:12px auto 2px;background:#141236}
+.quiz-review-q .quiz-qimg{max-height:200px}
+.quiz-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:#322e63;color:#fff;border:0;border-radius:12px;padding:15px 16px;margin-top:11px;font-size:calc(14px*var(--fs,1));overflow-wrap:anywhere}
+.quiz-opt:active{transform:scale(.99)}
+.quiz-opt:disabled{opacity:1;cursor:default}
+.quiz-opt.correct{background:#1f9d55}
+.quiz-opt.wrong{background:#c22f3d}
+.quiz-letter{flex:none;font-weight:700;opacity:.92}
+.quiz-play-foot{text-align:center;color:#b9b6dd;font-size:calc(12px*var(--fs,1));margin-top:16px}
 .quiz-review-q{margin-top:10px;font-size:calc(12.5px*var(--fs,1));line-height:1.7}
 .quiz-review-q .ok{color:#4ade80;font-weight:800}.quiz-review-q .bad{color:#ff8a8a;font-weight:800}
 .poll-opt-img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none}
