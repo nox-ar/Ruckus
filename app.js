@@ -12919,7 +12919,7 @@ function renderInternalLinkCard(el,d,url){
   const initial=esc(String(d.title||'R').trim().slice(0,1).toUpperCase()||'R');
   const kind=esc(internalCardLabel(d.kind));
   const sub=`<span class="lc-sub" dir="auto">${esc(internalCardSub(d))}</span>`;
-  el.className='link-card lc-glass'+(d.kind==='chat'?' lc-chat':d.kind==='profile'?' lc-chat lc-profile':(d.kind==='post'||d.kind==='wiki')?' lc-tall lc-post-big':' lc-tall lc-small');
+  el.className='link-card lc-glass'+(d.kind==='story'?' lc-story':d.kind==='chat'?' lc-chat':d.kind==='profile'?' lc-chat lc-profile':(d.kind==='post'||d.kind==='wiki')?' lc-tall lc-post-big':' lc-tall lc-small');
   el.removeAttribute('target');
   if(d.kind==='profile'){
     el.innerHTML=(d.image?`<img class="lc-round" src="${esc(d.image)}" alt="" loading="lazy">`:`<span class="lc-round lc-fallback">${initial}</span>`)
@@ -13336,6 +13336,21 @@ function voiceMsgEnded(a){
   const t=wrap.querySelector('[data-voice-time]');if(t)t.textContent=fmtVoiceTime(+wrap.dataset.total||a.duration||0);
   voiceMsgState(a);
 }
+/* Story reply in DM like Instagram: title, story preview, then
+   the message under it. Share messages render only the big card. */
+function storyReplyHtml(m,mine){
+  const r=m.storyReply;if(!r)return '';
+  const title=mine
+    ?L('رديت على الستوري','You replied to the story','Respondiste a la historia','Você respondeu ao story','Вы ответили на стори')
+    :L('رد على ستورك','Replied to your story','Respondió a tu historia','Respondeu ao seu story','Ответ на ваше стори');
+  const preview=r.expired||!r.image
+    ?`<span class="story-reply-preview expired">${L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')}</span>`
+    :`<button type="button" class="story-reply-preview" onclick="event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')" aria-label="${L('مشاهدة الستوري','View story','Ver historia','Ver story','Смотреть стори')}"><img src="${esc(r.image)}" alt="" loading="lazy"></button>`;
+  return `<span class="story-reply-title" dir="auto">${esc(title)}</span>${preview}`;
+}
+function isStoryShareMsg(m){
+  return !!m&&m.type==='text'&&/\nhttps?:\/\/[^\s]+#story\/\d+\/\d+\s*$/.test(String(m.body||''));
+}
 function msgRow(m,roomId=null,cid=null,opts={}){
   if(m.type==='dm-left'){
     const who=m.authorId===me.id?L('غادرت المحادثة','You left the conversation','Saliste de la conversación')
@@ -13382,6 +13397,8 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     :m.type==='poll'&&m.poll?chatPollHtml(m)
     :m.type==='game'&&m.gameCard?chatGameHtml(m)
     :m.type==='audio'&&m.audio?voiceMsgHtml(m,bub)
+    :m.storyReply?`${storyReplyHtml(m,mine)}<span class="story-reply-msg msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`
+    :isStoryShareMsg(m)?''
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
   const authorName=author?memberDisplayName(author):L('عضو','Member');
@@ -13393,7 +13410,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${nameTextHtml(author,authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album'||m.type==='video')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.type!=='game'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
+    <div class="bubble ${m.storyReply?'story-reply-bubble':isStoryShareMsg(m)?'story-share-bubble':''} ${(m.type==='sticker'||m.type==='image'||m.type==='album'||m.type==='video')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.type!=='game'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkPreviewHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
@@ -24562,7 +24579,7 @@ async function sendStoryReply(st){
   if(!text)return;
   try{
     await api('/api/dms/'+st.userId,{method:'POST',body:JSON.stringify({
-      body:L('رد على ستورك: ','Reply to your story: ')+text})});
+      body:text,storyReplyId:st.id})});
     if(input)input.value='';
     toast(L('وصل ردك بالخاص','Reply sent privately'));
     pauseStoryViewer(false);

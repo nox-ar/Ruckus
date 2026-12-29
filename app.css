@@ -7848,6 +7848,26 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-owner-act svg{width:28px;height:28px;display:block;flex:none}
 .story-owner-act small{font-size:14px;font-weight:700;line-height:1.2;text-align:center;white-space:nowrap}
 .story-owner-act:active{transform:scale(.9)}
+/* Story reply/share in chat like Instagram: title, big 9:16
+   preview, message under it; share is the big card alone. */
+.msg-row .bubble.story-reply-bubble,.msg-row .bubble.story-share-bubble{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  padding:0!important;display:flex;flex-direction:column;gap:6px}
+.msg-row.me .bubble.story-reply-bubble,.msg-row.me .bubble.story-share-bubble{align-items:flex-end}
+.story-reply-title{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);
+  text-shadow:0 1px 4px rgba(0,0,0,.6);padding-inline:4px}
+.story-reply-preview{display:block;width:min(200px,62vw);aspect-ratio:9/16;
+  border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;background:#1c1c22}
+.story-reply-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.story-reply-preview.expired{display:flex;align-items:center;justify-content:center;
+  color:rgba(255,255,255,.65);font-size:13px;font-weight:700;cursor:default}
+.story-reply-msg{background:#fff;color:#222;border-radius:18px;padding:8px 13px;
+  max-width:min(260px,72vw);overflow-wrap:anywhere}
+.msg-row.me .story-reply-msg{background:#2ea6ff;color:#fff}
+.link-card.lc-story{flex-direction:column;align-items:stretch;gap:6px;
+  width:min(230px,72vw);margin-top:0;padding:12px}
+.link-card.lc-story .lc-hero{width:100%;aspect-ratio:9/16;object-fit:cover;
+  border-radius:14px;margin-top:2px}
 /* Drafts | Archive tabs over the story drafts grid */
 .story-drafts-tabs{display:flex;gap:8px;margin-bottom:16px}
 .story-drafts-tab{flex:1;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:10px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
