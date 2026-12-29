@@ -5173,7 +5173,8 @@ function internalLinkPreview(target, me) {
       title:(author && author.name) || '',
       image:(image && !String(image).startsWith('data:video/') ? image : '') || (author && author.avatar) || '',
       authorName:(author && author.name) || '', authorAvatar:(author && author.avatar) || '',
-      username:(author && author.username) || '', expiresAt:+st.expiresAt || 0};
+      username:(author && author.username) || '', expiresAt:+st.expiresAt || 0,
+      story:storyPreviewView(st, meId)};
   }
   if ((m = hash.match(/^member\/(\d+)\/(\d+)$/))) {
     const cid = +m[1], comm = state.communities.find(c => c.id === cid);
@@ -8736,6 +8737,22 @@ function storyVisibleTo(st,me){
   if(eitherBlocked(me.id,st.userId))return false;
   return (st.section||'ar')===userSection(me);
 }
+/* Full story canvas for chat previews (owner 2026-12-29: «خلي معاينة
+   رد الستوري نفس كذا بس الستوري نفسه» + «لا فقاعة حول الستوري،
+   نفس الشير»): every element the viewer draws — layout cells,
+   filter, text, stickers, drawing, music card — so the chat preview
+   is the story itself miniaturised, not just its first photo.
+   Sticker answers and the music stream stay out of the preview. */
+function storyPreviewView(st,meId){
+  if(!st||st.archivedAt||+st.expiresAt<=now())return null;
+  const music=st.music?{...st.music}:null;
+  if(music)delete music.streamUrl;
+  return {items:st.items||[],layout:st.layout,filter:st.filter,
+    text:st.text||null,music,
+    stickers:(st.stickers||[]).map(x=>{
+      const v=storyStickerView(x,st,{id:meId});delete v.answers;return v;}),
+    drawStrokes:st.drawStrokes||[]};
+}
 function storyReplyView(m,meId){
   const r=m&&m.storyReply;if(!r)return undefined;
   const st=(state.stories||[]).find(x=>x.id===+r.storyId&&x.userId===+r.userId);
@@ -8745,6 +8762,7 @@ function storyReplyView(m,meId){
   const image=first.type==='video'?(first.poster||''):(first.src||'');
   return {storyId:+r.storyId,userId:+r.userId,expired,
     authorName:author?author.name:'',username:author?author.username||'':'',
+    story:expired?null:storyPreviewView(st,meId),
     image:image&&!String(image).startsWith('data:video/')?image:''};
 }
 function storyView(st,me){
