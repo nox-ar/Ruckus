@@ -8603,6 +8603,20 @@ function pruneStories(){
   return state.stories;
 }
 const STORY_STICKER_TYPES=['location','mention','music','photo','poll','slider','question','link','hashtag','countdown','emoji'];
+
+function sanitizeStoryMusic(r){
+  if(!r||typeof r!=='object'||!clean(r.title,160)
+    ||!/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]+\/stream(\?[^\s"']*)?$/.test(String(r.streamUrl||'')))return null;
+  const start=Math.min(3600,Math.max(0,+r.start||0));
+  const duration=Math.min(30,Math.max(3,+r.duration||15));
+  const lyrics=(Array.isArray(r.lyrics)?r.lyrics:[]).slice(0,80)
+    .map(x=>x&&typeof x==='object'?{t:Math.min(3600,Math.max(0,+x.t||0)),text:clean(x.text,140)}:null)
+    .filter(x=>x&&x.text);
+  return {title:clean(r.title,160),artist:clean(r.artist,120),
+    artwork:isSafeHttpsImg(r.artwork)?r.artwork:'',streamUrl:String(r.streamUrl),
+    start:Math.round(start*10)/10,duration:Math.round(duration*10)/10,
+    style:['card','lyrics','cover','disc'].includes(r.style)?r.style:'card',lyrics};
+}
 function sanitizeStoryStickers(raw,me){
   if(!Array.isArray(raw))return [];
   const out=[];
@@ -8617,9 +8631,8 @@ function sanitizeStoryStickers(raw,me){
       if(!u||u.id===me.id||eitherBlocked(me.id,u.id))continue;
       out.push({...base,userId:u.id,username:u.username||'',name:u.name||''});
     }else if(r.type==='music'){
-      if(!clean(r.title,160)||!/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]+\/stream(\?[^\s"']*)?$/.test(String(r.streamUrl||'')))continue;
-      out.push({...base,title:clean(r.title,160),artist:clean(r.artist,120),
-        artwork:isSafeHttpsImg(r.artwork)?r.artwork:'',streamUrl:String(r.streamUrl)});
+      const m=sanitizeStoryMusic(r);if(!m)continue;
+      out.push({...base,...m});
     }else if(r.type==='photo'){
       const src=String(r.src||'');
       const ok=/^data:image\/(jpe?g|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src)&&src.length<520000
@@ -10563,13 +10576,7 @@ async function redisCmd(cmd){
         size:Math.min(64,Math.max(18,+body.text.size||34))};
     }
     if(!state.seq.story)state.seq.story=state.stories.reduce((mx,x)=>Math.max(mx,+x.id||0),0);
-    let music=null;
-    if(body.music&&typeof body.music==='object'&&clean(body.music.title,160)
-      &&/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]+\/stream(\?[^\s"']*)?$/.test(String(body.music.streamUrl||''))){
-      music={title:clean(body.music.title,160),artist:clean(body.music.artist,120),
-        artwork:isSafeHttpsImg(body.music.artwork)?body.music.artwork:'',
-        streamUrl:String(body.music.streamUrl)};
-    }
+    const music=sanitizeStoryMusic(body.music);
     const stickers=sanitizeStoryStickers(body.stickers,me);
     const drawStrokes=sanitizeStoryDraw(body.drawStrokes);
     const mentionIds=[...new Set([...(Array.isArray(body.mentions)?body.mentions:[]),
