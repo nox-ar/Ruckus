@@ -1892,12 +1892,16 @@ function toast(msg){const el=$('#toast');const text=translatePhrase(msg);
    the first tap, since browsers block autoplay sound), a big
    transparent logo drifting behind it, no retry button and no developer sign-in; it
    polls site status and lifts itself when maintenance ends. */
-let siteStatus={announcement:{id:0,title:'',text:'',link:'',postId:0,communityId:0,enabled:false},appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:'',screen:'v1'}};
+let siteStatus={announcement:{id:0,title:'',text:'',link:'',section:'all',postId:0,communityId:0,enabled:false},appTheme:'',identity:'ruckus',maintenance:{enabled:false,message:'',screen:'v1'}};
 let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
 let annModalTimer=null,annModalShownId=0;
 function maybeShowGlobalAnnouncement(){
   const a=siteStatus.announcement;
   if(!a||!a.enabled||!a.id||(!a.text&&!a.link)||annModalShownId===a.id)return;
+  /* Targeted announcement: only its language section sees the window
+     (guests by their current section, members by theirs). Switching
+     into that section re-runs this via applySiteStatus. */
+  if(a.section&&a.section!=='all'&&a.section!==section)return;
   if(document.getElementById('globalAnnWrap'))return;
   const seen=me?(+me.seenAnnouncementId||0):+(localStorage.getItem('ruckus-ann-seen')||0);
   if(seen===a.id)return;
