@@ -21845,8 +21845,11 @@ function refreshStoryRings(){
   /* Every member with a live story, seen or not: tapping their
      profile picture must still open the story after the ring is
      gone and the real frame is back (owner 2026-12-29). */
-  window.__storyUserIds=new Set(storyGroups.map(g=>g.userId));
-  window.__storyRingIds=new Set(storyGroups
+  const ctxCid=(typeof lockedCommunityId!=='undefined'&&lockedCommunityId)
+    ||(typeof chatState!=='undefined'&&chatState&&chatState.cid)||null;
+  const scoped=ctxCid?storyGroups.filter(g=>(g.communityId||null)===ctxCid):storyGroups;
+  window.__storyUserIds=new Set(scoped.map(g=>g.userId));
+  window.__storyRingIds=new Set(scoped
     .filter(g=>g.userId===(me&&me.id)||g.stories.some(x=>!x.seen))
     .map(g=>g.userId));
   document.querySelectorAll('.avatar[data-story-uid]').forEach(el=>{
@@ -21854,14 +21857,15 @@ function refreshStoryRings(){
 }
 async function loadStories(force){
   if(!me){window.__storyRingIds=new Set();window.__storyUserIds=new Set();storyGroups=[];return storyGroups;}
-  if(!force&&Date.now()-storyLoadedAt<60000)return storyGroups;
+  if(!force&&Date.now()-storyLoadedAt<60000){refreshStoryRings();return storyGroups;}
   try{
     const d=await api('/api/stories',{fresh:true});
     storyLoadedAt=Date.now();
     const byUser=new Map();
     for(const st of (d.stories||[])){
-      if(!byUser.has(st.userId))byUser.set(st.userId,{userId:st.userId,author:st.author,stories:[]});
-      byUser.get(st.userId).stories.push(st);
+      const key=st.userId+':'+(st.communityId||0);
+      if(!byUser.has(key))byUser.set(key,{userId:st.userId,communityId:st.communityId||null,author:st.author,stories:[]});
+      byUser.get(key).stories.push(st);
     }
     storyGroups=[...byUser.values()].sort((a,b)=>{
       const am=a.userId===me.id?0:1,bm=b.userId===me.id?0:1;
@@ -21883,11 +21887,13 @@ document.addEventListener('click',e=>{
   const head=av.closest('.gp-avatar,.profile2-avatar,.pcard-avatar');
   if(!head&&!av.closest('.msg-row,.dm-row,.chat-avatar-btn,.chat-head-main,.dm-head'))return;
   const uid=+av.dataset.storyUid;
-  const hasLive=()=>storyGroups.some(g=>g.userId===uid)
+  const ctxCid=(typeof lockedCommunityId!=='undefined'&&lockedCommunityId)
+    ||(typeof chatState!=='undefined'&&chatState&&chatState.cid)||null;
+  const hasLive=()=>storyGroups.some(g=>g.userId===uid&&(!ctxCid||(g.communityId||null)===ctxCid))
     ||!!(window.__storyUserIds&&window.__storyUserIds.has(uid));
   if(hasLive()){
     e.preventDefault();e.stopPropagation();
-    openStoryViewer(uid);
+    openStoryViewer(uid,null,ctxCid);
     return;
   }
   /* Unknown and the story list is stale (published since boot, or
@@ -21896,7 +21902,7 @@ document.addEventListener('click',e=>{
   if(head&&me&&Date.now()-storyLoadedAt>=60000){
     e.preventDefault();e.stopPropagation();
     loadStories(true).then(()=>{
-      if(hasLive()){openStoryViewer(uid);return;}
+      if(hasLive()){openStoryViewer(uid,null,ctxCid);return;}
       const btn=av.closest('button.profile-avatar-tap');
       if(btn&&document.contains(btn)){
         av.dataset.storyNoStory='1';
@@ -24485,12 +24491,17 @@ async function publishStory(){
 
 /* ---------- Viewer ---------- */
 let storyViewState=null; /* {groups,gi,si,timer,startedAt,remain,paused} */
-async function openStoryViewer(userId,storyId){
+async function openStoryViewer(userId,storyId,cid){
   await loadStories();
-  let gi=storyGroups.findIndex(g=>g.userId===userId);
+  const pick=()=>{
+    if(storyId){const i=storyGroups.findIndex(g=>g.stories.some(x=>x.id===storyId));if(i>=0)return i;}
+    if(cid){const i=storyGroups.findIndex(g=>g.userId===userId&&(g.communityId||null)===cid);if(i>=0)return i;}
+    return storyGroups.findIndex(g=>g.userId===userId);
+  };
+  let gi=pick();
   if(gi<0){
     await loadStories(true);
-    gi=storyGroups.findIndex(g=>g.userId===userId);
+    gi=pick();
   }
   if(gi<0){toast(L('ما فيه ستوري الحين','No story right now'));return;}
   const si=storyId?Math.max(0,storyGroups[gi].stories.findIndex(x=>x.id===storyId)):0;
@@ -24643,11 +24654,16 @@ function storyNav(dir){
   const vs=storyViewState;if(!vs)return;
   clearTimeout(vs.timer);
   const group=storyGroups[vs.gi];
+  const cid=group?group.communityId||null:null;
   vs.si+=dir;
-  if(vs.si<0){vs.gi--;vs.si=vs.gi>=0?storyGroups[vs.gi].stories.length-1:0;}
-  if(vs.gi<0){vs.gi=0;vs.si=0;}
-  if(group&&vs.si>=group.stories.length){vs.gi++;vs.si=0;}
-  if(vs.gi>=storyGroups.length){closeStoryViewer();return;}
+  if(vs.si<0||(group&&vs.si>=group.stories.length)){
+    let gi=vs.gi+dir;
+    while(gi>=0&&gi<storyGroups.length&&(storyGroups[gi].communityId||null)!==cid)gi+=dir;
+    if(gi<0){vs.si=0;renderStoryViewer();return;}
+    if(gi>=storyGroups.length){closeStoryViewer();return;}
+    vs.gi=gi;
+    vs.si=dir<0?storyGroups[gi].stories.length-1:0;
+  }
   renderStoryViewer();
 }
 
