@@ -6753,12 +6753,59 @@ function pollTimeLeft(p){
   return L(`ينتهي بعد ${left}`,`Ends in ${left}`);
 }
 function quizTopPlayersHtml(p){
-  const top=p.quizTopPlayers||[];
   return `<section class="quiz-rankings" aria-label="${L('الترتيب','Rankings','Clasificación','Classificação','Рейтинг')}">
-    <button type="button" class="quiz-rankings-title" aria-expanded="false" onclick="const l=this.nextElementSibling;l.classList.toggle('hidden');this.setAttribute('aria-expanded',String(!l.classList.contains('hidden')))">${icon('crown',16)} <span>${L('الترتيب','Rankings','Clasificación','Classificação','Рейтинг')}</span></button>
-    <div class="quiz-rankings-list hidden">${top.length?top.map((x,i)=>`<div class="quiz-top-row"><span class="quiz-top-rank">${i+1}</span>${avatar(x.user,28)}<span class="quiz-top-name">${esc(x.user.name||x.user.username||'')}</span><b>${x.points}</b></div>`).join('')
-      :`<div class="quiz-rankings-empty">${L('لا لاعبين بعد','No players yet','Aún no hay jugadores','Ainda não há jogadores','Пока нет игроков')}</div>`}</div>
+    <button type="button" class="quiz-rankings-title" onclick="openQuizRankings(${p.id})">${icon('crown',16)} <span>${L('الترتيب','Rankings','Clasificación','Classificação','Рейтинг')}</span></button>
   </section>`;
+}
+function closeQuizRankings(pid){
+  const st=quizPlay[pid];if(st){stopQuizTimer(st);if(st.countTimer)clearInterval(st.countTimer);delete quizPlay[pid];}
+  const el=document.getElementById('quizOverlay');if(el)el.remove();
+}
+async function shareQuizResult(pid,btn){
+  const p=(window._postCache||{})[pid];
+  if(!p||!p.quizResult){toast(L('العب الاختبار أولًا عشان تشارك نتيجتك','Play the quiz first to share your result','Juega primero para compartir tu resultado','Jogue primeiro para compartilhar seu resultado','Сначала пройдите викторину'));return;}
+  if(previewGate(p.communityId))return;
+  if(btn.disabled)return;btn.disabled=true;
+  try{
+    const d=await post(`/api/posts/${pid}/quiz-share`,{});
+    if(d.post&&window._postCache)window._postCache[d.post.id]=d.post;
+    toast(d.alreadyShared?L('نتيجتك منشورة خلاص','Your result is already shared','Tu resultado ya está compartido','Seu resultado já foi compartilhado','Ваш результат уже опубликован')
+      :L('نُشرت نتيجتك في المجتمع','Your result was posted to the community','Tu resultado se publicó en la comunidad','Seu resultado foi publicado na comunidade','Ваш результат опубликован в сообществе'));
+  }catch(e){toast(e.message);}
+  btn.disabled=false;
+}
+async function openQuizRankings(pid){
+  let p=(window._postCache||{})[pid];
+  try{const d=await api('/api/posts/'+pid);if(d.post){p=d.post;window._postCache=window._postCache||{};window._postCache[pid]=p;}}catch(e){if(!p){toast(e.message);return;}}
+  if(!p)return;
+  const top=(p.quizTopPlayers||[]).slice().sort((a,b)=>(b.points||0)-(a.points||0));
+  const result=p.quizResult||null;
+  const myScore=result?+result.points||0:0;
+  const attempts=result?Math.max(1,+result.attempts||1):0;
+  const beaten=result&&top.length>1?Math.round(top.filter(x=>(+x.points||0)<myScore).length/(top.length-1)*100):0;
+  const medal=i=>i<3?`<span class="quiz-medal m${i+1}">${i+1}</span>`:`<span class="quiz-rank-num">${String(i+1).padStart(2,'0')}</span>`;
+  const el=quizOverlay(pid);
+  el.innerHTML=`<div class="quiz-rank-page" dir="ltr">
+    <div class="quiz-confetti" aria-hidden="true"></div>
+    <button class="quiz-rank-close" onclick="closeQuizRankings(${pid})" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}">${icon('x',24)}</button>
+    <div class="quiz-rank-hero">
+      <div class="quiz-rank-score-label">${L('نتيجتك','Your Score','Tu puntuación','Sua pontuação','Ваш результат')}</div>
+      <div class="quiz-rank-score">${myScore.toLocaleString()}</div>
+      <div class="quiz-rank-last">${L(`آخر نتيجة: ${myScore} (لُعب ${attempts} مرة)`,`Last Score: ${myScore} (Played ${attempts} times)`,`Última puntuación: ${myScore} (jugado ${attempts} veces)`,`Última pontuação: ${myScore} (jogado ${attempts} vezes)`,`Последний результат: ${myScore} (сыграно ${attempts} раз)`)}</div>
+      <div class="quiz-pyramid"><div class="quiz-pyramid-text"><b>${beaten}%</b><span>${L(`هزمت ${beaten}% من اللاعبين`,`You defeated ${beaten}% of players`,`Superaste al ${beaten}% de jugadores`,`Você venceu ${beaten}% dos jogadores`,`Вы опередили ${beaten}% игроков`)}</span></div></div>
+      <div class="quiz-rank-actions">
+        <button type="button" onclick="shareQuizResult(${pid},this)">${icon('share',20)}<span>${L('مشاركة','Share','Compartir','Compartilhar','Поделиться')}</span></button>
+        <button type="button" onclick="startQuiz(${pid})">${icon('refresh',20)}<span>${L('إعادة اللعب','Replay','Repetir','Jogar de novo','Играть снова')}</span></button>
+      </div>
+      <div class="quiz-rank-note">${L('تُحسب النقاط حسب السرعة والدقة','Scores are calculated based on speed and accuracy','Las puntuaciones se calculan según la velocidad y la precisión','As pontuações são calculadas com base na velocidade e precisão','Очки начисляются за скорость и точность')}</div>
+    </div>
+    <section class="quiz-top-players">
+      <div class="quiz-top-head"><span class="quiz-top-title">${icon('crown',24)} ${L('أفضل اللاعبين','Top Players','Mejores jugadores','Melhores jogadores','Лучшие игроки')}</span><span>${L('النقاط','Score','Puntuación','Pontuação','Очки')}</span></div>
+      ${top.length?top.map((x,i)=>`<div class="quiz-top-row${me&&x.user&&x.user.id===me.id?' mine':''}">${medal(i)}${avatar(x.user,44,'',{noDot:true})}<span class="quiz-top-name" dir="auto">${nameTextHtml(x.user)}${x.user&&x.user.level?lvBadge(x.user.level,22):''}</span><span class="quiz-top-points"><span class="quiz-check">${icon('check',13,'#ffffff')}</span><b>${(+x.points||0).toLocaleString()}</b></span></div>`).join('')
+        :`<div class="quiz-rankings-empty">${L('لا لاعبين بعد','No players yet','Aún no hay jugadores','Ainda não há jogadores','Пока нет игроков')}</div>`}
+    </section>
+  </div>`;
+  el.scrollTop=0;
 }
 function quizCoverHtml(p){
   const src=p.coverMedia||p.inlineImage||p.image||'';
@@ -6879,7 +6926,7 @@ async function answerQuiz(pid,choice){
           <div class="quiz-finish-score">${d.correctCount} / ${d.total}</div>
           <div class="quiz-finish-points">${d.points} ${L('نقطة','points')}</div>
           <div class="quiz-finish-actions">
-            <button class="btn primary" onclick="closeQuizOverlay(${pid})">${L('عرض النتائج','View results')}</button>
+            <button class="btn primary" onclick="openQuizRankings(${pid})">${L('عرض النتائج','View results')}</button>
             <button class="btn" onclick="startQuiz(${pid})">${L('إعادة اللعب','Play again')}</button>
           </div>
           <div class="quiz-play-foot">${L('آخر نتيجة هي المحسوبة','Your latest result counts')}</div>
