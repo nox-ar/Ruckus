@@ -12160,6 +12160,12 @@ function chatDayLabel(ts){
   if(chatDayKey(ts)===chatDayKey(y))return L('أمس','Yesterday');
   return d.toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long'});
 }
+/* One malformed message must never take the whole chat down with it:
+   a render throw used to blank the conversation / swallow replies. */
+function safeMsgRow(m,roomId=null,cid=null,opts={}){
+  try{return msgRow(m,roomId,cid,opts);}
+  catch(e){return `<div class="msg-row ${m.authorId===me.id?'me':''}" id="msg-${m.id}" data-msg-id="${m.id}"><div class="msg-main"><div class="bubble basic-bubble"><span class="msg-text" dir="auto">${esc(m.body||'')}</span></div></div></div>`;}
+}
 function chatMessagesHtml(st){
   if(!st.messages.length)return '<p class="muted chat-empty" style="text-align:center;padding:18px">'+L('ابدأ المحادثة…','Start the conversation…')+'</p>';
   let html='',prev=null,unreadShown=false;
@@ -12187,7 +12193,7 @@ function chatMessagesHtml(st){
       unreadShown=true;unreadSep=true;
     }
     const grouped=chatGroupable(prev,m)&&!newDay&&!unreadSep;
-    html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});
+    html+=safeMsgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});
     prev=m;
   }
   return html;
@@ -12472,7 +12478,7 @@ function chatAppendMessages(st,incoming){
       if(ex&&(m.type==='album'||JSON.stringify(ex.images||[])!==JSON.stringify(m.images||[]))){
         Object.assign(ex,m);
         const el=document.getElementById('msg-'+m.id);
-        if(el)el.outerHTML=msgRow(ex,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});
+        if(el)el.outerHTML=safeMsgRow(ex,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});
       }
       continue;
     }
@@ -12482,7 +12488,7 @@ function chatAppendMessages(st,incoming){
     if(newDay)html+='<div class="day-sep"><span>'+esc(chatDayLabel(m.createdAt))+' '+new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})+'</span></div>';
     else if(prev&&(m.createdAt-prev.createdAt)>=20*60e3)html+='<div class="day-sep"><span>'+new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})+'</span></div>';
     const grouped=chatGroupable(prev,m)&&!newDay&&!prev.pending;
-    html+=msgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null,fresh:true});
+    html+=safeMsgRow(m,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null,fresh:true});
     box.insertAdjacentHTML('beforeend',html);hydrateLinkPreviews(box);
     st.messages.push(m);st.ids.add(m.id);added++;
     if(m.type==='donation')showHostDonationFx(m);
@@ -12633,7 +12639,7 @@ async function pollChat(){
       const m=st.messages.find(x=>x.id===u.id);
       if(m&&(m.body!==u.body||u.type==='album')){m.body=u.body;if(u.type){m.type=u.type;m.images=u.images;m.image=u.image;}m.edited=!!u.edited;m.editedAt=u.editedAt;
         const el=document.getElementById('msg-'+m.id);
-        if(el)el.outerHTML=msgRow(m,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
+        if(el)el.outerHTML=safeMsgRow(m,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
     }
   }
   if(d.pollUpdates&&d.pollUpdates.length){
@@ -12719,7 +12725,7 @@ async function deliverPending(clientId){
       const el=document.getElementById('msg-'+clientId);
       if(el){const prev=st.messages[st.messages.indexOf(rec.temp)-1];
         const grouped=chatGroupable(prev,rec.temp);
-        el.outerHTML=msgRow(rec.temp,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
+        el.outerHTML=safeMsgRow(rec.temp,st.target==='room'?st.id:null,st.cid,{grouped,dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
       toast(e.message);
     }
     throw e;
@@ -12730,7 +12736,7 @@ async function retryPending(clientId){
   rec.temp.pending=true;rec.temp.failed=false;
   const st=rec.st;
   if(chatState===st){const el=document.getElementById('msg-'+clientId);
-    if(el)el.outerHTML=msgRow(rec.temp,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
+    if(el)el.outerHTML=safeMsgRow(rec.temp,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
   try{await deliverPending(clientId);}catch(e){}
 }
 function discardPending(clientId){
@@ -13411,7 +13417,7 @@ function storyReplyHtml(m,mine){
   const title=mine
     ?L('رد على ستوري','Replied to story','Respuesta a la historia','Resposta ao story','Ответ на стори')
     :L('رد على ستورك','Replied to your story','Respondió a tu historia','Respondeu ao seu story','Ответ на ваше стори');
-  const mini=r.story?storyMiniHtml(r.story):'';
+  let mini='';try{mini=r.story?storyMiniHtml(r.story):'';}catch(e){mini='';}
   const preview=r.expired||(!mini&&!r.image)
     ?`<span class="story-reply-preview expired">${L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')}</span>`
     :`<span class="story-reply-preview" role="button" tabindex="0" onclick="event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')}" aria-label="${L('مشاهدة الستوري','View story','Ver historia','Ver story','Смотреть стори')}">${mini||`<img src="${esc(r.image)}" alt="" loading="lazy">`}</span>`;
@@ -14030,7 +14036,7 @@ async function openViewOnce(mId){
   catch(e){toast(e.message||L('انفتحت خلاص','Already opened','Ya se abrió'));
     const m=chatState?chatState.messages.find(x=>x.id===mId):null;
     if(m&&m.viewOnce){m.viewOnce.viewed=true;const row=document.getElementById('msg-'+mId);
-      if(row)row.outerHTML=msgRow(m,chatState.target==='room'?chatState.id:null,chatState.cid,{dm:chatState.target==='dm'});}
+      if(row)row.outerHTML=safeMsgRow(m,chatState.target==='room'?chatState.id:null,chatState.cid,{dm:chatState.target==='dm'});}
     return;}
   d.media=String(d.media||'').replace(/^vo:/,'');
   const v=document.createElement('div');v.className='vo-viewer';v.id='voViewer';
@@ -14043,7 +14049,7 @@ async function openViewOnce(mId){
     const m=chatState?chatState.messages.find(x=>x.id===mId):null;
     if(m){m.viewOnce={...(m.viewOnce||{}),kind:d.kind,viewed:true,views:d.views||((m.viewOnce||{}).views||0)};
       const row=document.getElementById('msg-'+mId);
-      if(row)row.outerHTML=msgRow(m,chatState.target==='room'?chatState.id:null,chatState.cid,{dm:chatState.target==='dm'});}
+      if(row)row.outerHTML=safeMsgRow(m,chatState.target==='room'?chatState.id:null,chatState.cid,{dm:chatState.target==='dm'});}
   };
   const esc=e=>{if(e.key==='Escape')close();};
   v.addEventListener('click',e=>{if(e.target===v||e.target.closest('.vo-close'))close();});
@@ -15627,7 +15633,7 @@ async function toggleGroupFavMessage(groupId,messageId){
   const st=chatState;const m=st?st.messages.find(x=>x.id===messageId):null;
   try{const d=await post('/api/private-groups/'+groupId+'/favorites',{messageId,favorite:m?!m.favorite:undefined});
     if(m){m.favorite=d.favorite;const row=document.getElementById('msg-'+messageId);
-      if(row)row.outerHTML=msgRow(m,null,null,{dm:false});}
+      if(row)row.outerHTML=safeMsgRow(m,null,null,{dm:false});}
     toast(d.favorite?L('أُضيفت للمفضلة','Added to favorites'):L('أُزيلت من المفضلة','Removed from favorites'));
   }catch(e){toast(e.message);}
 }
