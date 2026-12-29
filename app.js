@@ -25,7 +25,7 @@ const I18N={
      name:'الاسم',email:'الإيميل',password:'كلمة المرور',noAccount:'ما عندك حساب؟',haveAccount:'عندك حساب؟',
      google:'المتابعة باستخدام Google',privacy:'سياسة الخصوصية',tagline:'تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم',
      developed:'Ruckus',account:'الحساب',logout:'تسجيل الخروج',create:'إنشاء',
-     create_story:'قصة',create_live:'بث مباشر',create_question:'سؤال',create_chatroom:'غرفة عامة',
+     create_story:'ستوري',create_live:'بث مباشر',create_question:'سؤال',create_chatroom:'غرفة عامة',
      create_image:'صورة',create_link:'رابط',create_quiz:'اختبار',create_poll:'استطلاع',
      create_wiki:'صفحة ويكي',create_blog:'مدونة',create_drafts:'المسودات',searchPh:'ابحث في Ruckus…',arabic:'العربية'},
  en:{discover:'Discover',communities:'Communities',chats:'My Chats',games:'Games',store:'Store',
@@ -2409,7 +2409,8 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  return `<div class="avatar${isRuckusOfficialUser(u)?' rk-official-avatar':''}" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  const hasStory=!!(window.__storyRingIds&&window.__storyRingIds.has(u.id));
+  return `<div class="avatar${isRuckusOfficialUser(u)?' rk-official-avatar':''}${hasStory?' has-story':''}" data-story-uid="${u.id}" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -2964,6 +2965,7 @@ async function toggleCreateMenu(cid,trigger){
 }
 function createMenuPick(kind,cid){
   closeCreateMenu();
+  if(kind==='story')return openStoryCreator(cid);
   if(kind==='live')return openGoLive(cid);
   if(kind==='chatroom')return openCreateRoomIn(cid);
   if(kind==='drafts')return openDrafts(cid);
@@ -4046,7 +4048,7 @@ async function refreshBoot(fresh=false){const prevBoot=boot;boot=await api('/api
   /* Bootstrap is slim now: keep any full catalog parts already loaded
      (store/stickers/boost/rep) across refreshes instead of refetching. */
   if(prevBoot&&prevBoot._catalog){boot._catalog=prevBoot._catalog;
-    for(const k of['store','stickers','stickerPacks','boostFrames','repRules'])if(prevBoot[k])boot[k]=prevBoot[k];}if(boot.site)applySiteStatus(boot.site);if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);if(typeof checkPurchaseNotice==='function')setTimeout(checkPurchaseNotice,300);}
+    for(const k of['store','stickers','stickerPacks','boostFrames','repRules'])if(prevBoot[k])boot[k]=prevBoot[k];}if(boot.site)applySiteStatus(boot.site);if(me&&typeof loadStories==='function')loadStories().catch(()=>{});if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);if(typeof checkPurchaseNotice==='function')setTimeout(checkPurchaseNotice,300);}
 /* Lazy full catalog: bootstrap carries render-only store/sticker/boost
    fields; names/prices/packs/rules load once, on first need. */
 const _catalogPromises={};
@@ -19660,7 +19662,7 @@ async function openGlobalProfile(uid,opts={}){
   const official=isRuckusOfficialUser(u);
   const byType=t=>d.posts.filter(p=>t.includes(p.type));
   if(!['wall','stories'].includes(globalProfileTab))globalProfileTab='wall';
-  const tabs=official?[['posts',L('المنشورات','Posts')]]:[['wall',L('الحائط','Wall','Muro')],['stories',L('القصص','Stories','Historias')]];
+  const tabs=official?[['posts',L('المنشورات','Posts')]]:[['wall',L('الحائط','Wall','Muro')],['stories',L('الستوري','Stories','Historias','Stories','Стори')]];
   const postList=list=>list.length?list.map(p=>postHtml(p)).join(''):`<p class="gp-empty">${L('لا محتوى بعد','Nothing here yet')}</p>`;
   const content=official?postList(d.posts.filter(p=>p.type!=='wiki'))
     :globalProfileTab==='stories'?postList(byType(['story']))
@@ -21515,3 +21517,560 @@ async function devOpenSection(id){const c=await loadDevChunk();return c.devOpenS
 })();
 
 bootApp().catch(()=>{if(!me)renderGuestExplore().catch(()=>renderAuth('signup'));else renderAuth();});
+
+/* ===== Stories (الستوري) — Instagram-style ephemeral stories =====
+   Camera (tap = photo, hold = video up to 30s), gallery, flash,
+   flip camera, text with fonts, filters, layout 1/2/4, full-screen
+   viewer with progress bars, like, reply into the private DM,
+   24h expiry (server), gradient ring on the profile picture. */
+window.__storyRingIds=window.__storyRingIds||new Set();
+let storyGroups=[],storyLoadedAt=0;
+const STORY_FILTER_DEFS=[
+ ['none',L('طبيعي','Normal','Normal','Normal','Обычный'),'none'],
+ ['warm',L('دافئ','Warm','Cálido','Quente','Тёплый'),'sepia(.35) saturate(1.3) hue-rotate(-8deg) brightness(1.05)'],
+ ['cool',L('بارد','Cool','Frío','Frio','Холодный'),'saturate(1.1) hue-rotate(12deg) brightness(1.03) contrast(1.05)'],
+ ['mono',L('أبيض وأسود','B&W','B/N','P&B','Ч/Б'),'grayscale(1) contrast(1.08)'],
+ ['vivid',L('زاهي','Vivid','Vivo','Vivo','Яркий'),'saturate(1.65) contrast(1.12)'],
+ ['fade',L('باهت','Fade','Suave','Suave','Блёклый'),'contrast(.85) brightness(1.12) saturate(.75)'],
+ ['noir',L('ليلي','Noir','Noir','Noir','Нуар'),'grayscale(.6) contrast(1.35) brightness(.88)']];
+const storyFilterCss=k=>(STORY_FILTER_DEFS.find(f=>f[0]===k)||STORY_FILTER_DEFS[0])[2];
+const STORY_FONT_DEFS=[
+ ['default',L('عادي','Normal','Normal','Normal','Обычный'),'inherit'],
+ ['bold',L('عريض','Bold','Negrita','Negrito','Жирный'),"'Baloo Bhaijaan 2','Alexandria',sans-serif"],
+ ['classic',L('كلاسيك','Classic','Clásica','Clássica','Классика'),"Georgia,'Times New Roman',serif"],
+ ['round',L('مستدير','Round','Redonda','Redonda','Круглый'),"'Readex Pro','Alexandria',sans-serif"],
+ ['mono','Aa',"'Courier New',monospace"]];
+const storyFontCss=k=>(STORY_FONT_DEFS.find(f=>f[0]===k)||STORY_FONT_DEFS[0])[2];
+async function loadStories(force){
+  if(!me){window.__storyRingIds=new Set();storyGroups=[];return storyGroups;}
+  if(!force&&Date.now()-storyLoadedAt<60000)return storyGroups;
+  try{
+    const d=await api('/api/stories',{fresh:true});
+    storyLoadedAt=Date.now();
+    const byUser=new Map();
+    for(const st of (d.stories||[])){
+      if(!byUser.has(st.userId))byUser.set(st.userId,{userId:st.userId,author:st.author,stories:[]});
+      byUser.get(st.userId).stories.push(st);
+    }
+    storyGroups=[...byUser.values()].sort((a,b)=>{
+      const am=a.userId===me.id?0:1,bm=b.userId===me.id?0:1;
+      const aSeen=a.stories.every(s=>s.seen)?1:0,bSeen=b.stories.every(s=>s.seen)?1:0;
+      return am-bm||aSeen-bSeen||
+        (b.stories[b.stories.length-1].createdAt-a.stories[a.stories.length-1].createdAt);});
+    window.__storyRingIds=new Set(storyGroups.map(g=>g.userId));
+    document.querySelectorAll('.avatar[data-story-uid]').forEach(el=>{
+      el.classList.toggle('has-story',window.__storyRingIds.has(+el.dataset.storyUid));});
+  }catch(e){/* ring is decorative until the list loads */}
+  return storyGroups;
+}
+/* Ring tap: profile headers only (global + community + profile card),
+   so list/chat avatars keep opening the profile as before. */
+document.addEventListener('click',e=>{
+  const av=e.target.closest&&e.target.closest('.avatar.has-story[data-story-uid]');
+  if(!av)return;
+  if(!av.closest('.gp-avatar,.profile2-avatar,.pcard-avatar'))return;
+  e.preventDefault();e.stopPropagation();
+  openStoryViewer(+av.dataset.storyUid);
+},true);
+
+/* ---------- Creator ---------- */
+let storyCam=null; /* {stream,facing,flash,rec,chunks,recStarted,holdTimer,pressAt} */
+let storyDraft=null; /* {cid,layout,filter,items:[{type,src,poster,duration,file}],text:{...}} */
+function storyEl(){return document.getElementById('storyOverlay');}
+function closeStoryOverlay(){
+  if(typeof storyViewState!=='undefined'&&storyViewState)clearTimeout(storyViewState.timer);
+  stopStoryCamera();
+  const el=storyEl();if(el)el.remove();
+  document.body.classList.remove('story-open');
+}
+function stopStoryCamera(){
+  if(!storyCam)return;
+  try{if(storyCam.rec&&storyCam.rec.state!=='inactive')storyCam.rec.stop();}catch(e){}
+  try{(storyCam.stream?storyCam.stream.getTracks():[]).forEach(t=>t.stop());}catch(e){}
+  clearTimeout(storyCam.holdTimer);clearInterval(storyCam.recTick);
+  storyCam=null;
+}
+function openStoryCreator(cid){
+  if(!me){toast(L('سجّل دخولك أولًا','Log in first'));return;}
+  storyDraft={cid:cid||null,layout:1,filter:'none',items:[],
+    text:{value:'',font:'default',color:'#ffffff',bg:true,x:50,y:50,size:34}};
+  renderStoryCamera();
+}
+function storyOverlayShell(inner){
+  closeStoryOverlay();
+  const el=document.createElement('div');
+  el.id='storyOverlay';el.className='story-overlay';
+  el.innerHTML=inner;
+  document.body.appendChild(el);
+  document.body.classList.add('story-open');
+  return el;
+}
+function renderStoryCamera(){
+  const d=storyDraft;
+  const el=storyOverlayShell(`
+   <video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video>
+   <div class="story-cam-fallback" id="storyCamFallback" hidden>
+     <p>${L('الكاميرا مو متاحة — اختر من المعرض أو سوِّ ستوري نصي','Camera unavailable — pick from gallery or make a text story')}</p>
+   </div>
+   <div class="story-topbar">
+     <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
+     <span class="story-title">${L('ستوري','Story','Historia','Story','Стори')}</span>
+     <button class="story-round-btn" id="storyFlashBtn" onclick="toggleStoryFlash()" aria-label="${L('فلاش','Flash')}">⚡</button>
+   </div>
+   <div class="story-side-tools">
+     <button class="story-tool" onclick="storyTextPrompt()"><span class="story-tool-ic">Aa</span><small>${L('نص','Text','Texto','Texto','Текст')}</small></button>
+     <button class="story-tool" onclick="cycleStoryLayout()"><span class="story-tool-ic">▦</span><small>${L('لاي آوت','Layout','Diseño','Layout','Коллаж')} ${d.layout}</small></button>
+     <button class="story-tool" onclick="cycleStoryFilter()"><span class="story-tool-ic">◐</span><small>${L('فلتر','Filter','Filtro','Filtro','Фильтр')}</small></button>
+   </div>
+   ${d.items.length?`<div class="story-layout-count">${d.items.length}/${d.layout}</div>`:''}
+   <div class="story-rec-bar" id="storyRecBar" hidden><i id="storyRecFill"></i></div>
+   <div class="story-cam-bottom">
+     <button class="story-gallery-btn" onclick="storyPickGallery()" aria-label="${L('المعرض','Gallery')}">${icon('image',26)}</button>
+     <button class="story-shutter" id="storyShutter" aria-label="${L('تصوير','Capture')}"><span></span></button>
+     <button class="story-round-btn big" onclick="flipStoryCamera()" aria-label="${L('قلب الكاميرا','Flip camera')}">⟳</button>
+   </div>
+   <p class="story-cam-hint">${L('اضغط للصورة، مطوّل لفيديو 30 ثانية','Tap for photo, hold for a 30s video','Toca para foto, mantén para video de 30s')}</p>`);
+  const shutter=el.querySelector('#storyShutter');
+  shutter.addEventListener('pointerdown',storyShutterDown);
+  shutter.addEventListener('pointerup',storyShutterUp);
+  shutter.addEventListener('pointercancel',storyShutterUp);
+  shutter.addEventListener('contextmenu',e=>e.preventDefault());
+  startStoryCamera(storyCam&&storyCam.facing||'user');
+}
+async function startStoryCamera(facing){
+  stopStoryCamera();
+  storyCam={facing:facing||'user',flash:false,stream:null,rec:null,chunks:[]};
+  const video=document.getElementById('storyCamVideo');
+  const fallback=document.getElementById('storyCamFallback');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    if(fallback)fallback.hidden=false;return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:storyCam.facing,width:{ideal:1080},height:{ideal:1920}},
+      audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({
+      video:{facingMode:storyCam.facing},audio:false}));
+    if(!storyCam){stream.getTracks().forEach(t=>t.stop());return;}
+    storyCam.stream=stream;
+    if(video){video.srcObject=stream;
+      video.classList.toggle('mirror',storyCam.facing==='user');
+      video.style.filter=storyFilterCss(storyDraft.filter);}
+    if(fallback)fallback.hidden=true;
+  }catch(e){
+    if(fallback)fallback.hidden=false;
+  }
+}
+function flipStoryCamera(){
+  const next=storyCam&&storyCam.facing==='user'?'environment':'user';
+  startStoryCamera(next);
+}
+async function toggleStoryFlash(){
+  if(!storyCam)return;
+  storyCam.flash=!storyCam.flash;
+  const btn=document.getElementById('storyFlashBtn');
+  if(btn)btn.classList.toggle('on',storyCam.flash);
+  const track=storyCam.stream&&storyCam.stream.getVideoTracks()[0];
+  if(track&&track.getCapabilities&&track.getCapabilities().torch){
+    try{await track.applyConstraints({advanced:[{torch:storyCam.flash}]});}catch(e){}
+  }
+}
+function cycleStoryLayout(){
+  const order=[1,2,4];
+  storyDraft.layout=order[(order.indexOf(storyDraft.layout)+1)%order.length];
+  storyDraft.items=storyDraft.items.slice(0,storyDraft.layout);
+  renderStoryCamera();
+}
+function cycleStoryFilter(){
+  const keys=STORY_FILTER_DEFS.map(f=>f[0]);
+  storyDraft.filter=keys[(keys.indexOf(storyDraft.filter)+1)%keys.length];
+  const video=document.getElementById('storyCamVideo');
+  if(video)video.style.filter=storyFilterCss(storyDraft.filter);
+  const def=STORY_FILTER_DEFS.find(f=>f[0]===storyDraft.filter);
+  toast(def?def[1]:storyDraft.filter);
+}
+function storyShutterDown(e){
+  e.preventDefault();
+  if(!storyCam||!storyCam.stream){storyPickGallery();return;}
+  storyCam.pressAt=Date.now();
+  storyCam.holdTimer=setTimeout(()=>startStoryRecording(),350);
+}
+function storyShutterUp(e){
+  e.preventDefault();
+  if(!storyCam)return;
+  clearTimeout(storyCam.holdTimer);
+  if(storyCam.rec&&storyCam.rec.state==='recording'){stopStoryRecording();return;}
+  if(Date.now()-(storyCam.pressAt||0)<350)captureStoryPhoto();
+}
+function captureStoryPhoto(){
+  const video=document.getElementById('storyCamVideo');
+  if(!video||!video.videoWidth){storyPickGallery();return;}
+  if(storyCam.flash&&storyCam.facing==='user'){
+    const f=document.createElement('div');f.className='story-flash-pop';
+    document.body.appendChild(f);setTimeout(()=>f.remove(),180);
+  }
+  const cv=document.createElement('canvas');
+  const scale=Math.min(1,1080/Math.max(video.videoWidth,video.videoHeight));
+  cv.width=Math.round(video.videoWidth*scale);cv.height=Math.round(video.videoHeight*scale);
+  const cx=cv.getContext('2d');
+  if(storyCam.facing==='user'){cx.translate(cv.width,0);cx.scale(-1,1);}
+  cx.drawImage(video,0,0,cv.width,cv.height);
+  let src=cv.toDataURL('image/jpeg',.88);
+  if(src.length>1100000)src=cv.toDataURL('image/jpeg',.72);
+  addStoryItem({type:'image',src});
+}
+function startStoryRecording(){
+  if(!storyCam||!storyCam.stream||typeof MediaRecorder==='undefined'){
+    toast(L('تسجيل الفيديو مو متاح على جهازك','Video recording is not available on this device'));return;
+  }
+  if(storyDraft.layout>1){
+    toast(L('اللاي آوت للصور بس — المقطع ستوري لحاله','Layout is for photos — video is a single story'));
+    return;
+  }
+  const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm']
+    .find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
+  try{
+    storyCam.chunks=[];
+    storyCam.rec=new MediaRecorder(storyCam.stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:{});
+  }catch(e){toast(L('تعذر بدء التسجيل','Could not start recording'));return;}
+  storyCam.rec.ondataavailable=e=>{if(e.data&&e.data.size)storyCam.chunks.push(e.data);};
+  storyCam.rec.onstop=()=>{
+    const type=(storyCam.rec&&storyCam.rec.mimeType||'video/webm').split(';')[0];
+    const blob=new Blob(storyCam.chunks,{type});
+    const dur=Math.min(30,(Date.now()-storyCam.recStarted)/1000);
+    hideStoryRecBar();
+    if(blob.size<2000)return;
+    const file=new File([blob],'story.'+(type==='video/mp4'?'mp4':'webm'),{type});
+    addStoryItem({type:'video',src:URL.createObjectURL(blob),file,duration:Math.round(dur*10)/10});
+  };
+  storyCam.recStarted=Date.now();
+  storyCam.rec.start(250);
+  const bar=document.getElementById('storyRecBar'),fill=document.getElementById('storyRecFill');
+  if(bar)bar.hidden=false;
+  storyCam.recTick=setInterval(()=>{
+    const p=Math.min(1,(Date.now()-storyCam.recStarted)/30000);
+    if(fill)fill.style.width=(p*100)+'%';
+    if(p>=1)stopStoryRecording();
+  },100);
+}
+function hideStoryRecBar(){
+  if(storyCam)clearInterval(storyCam.recTick);
+  const bar=document.getElementById('storyRecBar');if(bar)bar.hidden=true;
+}
+function stopStoryRecording(){
+  if(storyCam&&storyCam.rec&&storyCam.rec.state==='recording'){
+    try{storyCam.rec.stop();}catch(e){}
+  }
+}
+function storyPickGallery(){
+  const inp=document.createElement('input');
+  inp.type='file';
+  inp.accept='image/*,video/mp4,video/webm,video/quicktime';
+  inp.multiple=storyDraft.layout>1;
+  inp.onchange=async()=>{
+    const files=[...(inp.files||[])].slice(0,storyDraft.layout);
+    for(const f of files){
+      if(f.type.startsWith('video/')){
+        if(storyDraft.layout>1){toast(L('اللاي آوت للصور بس','Layout is for photos only'));continue;}
+        try{
+          const meta=await loadVideoMeta(f);URL.revokeObjectURL(meta.url);
+          if(meta.duration>30.5){toast(L('المقطع أطول من 30 ثانية','Clip is longer than 30 seconds'));continue;}
+          addStoryItem({type:'video',src:URL.createObjectURL(f),file:f,
+            duration:Math.round(meta.duration*10)/10},true);
+        }catch(e){toast(L('تعذر قراءة المقطع','Could not read the clip'));}
+      }else{
+        try{addStoryItem({type:'image',src:await fileToDataUrl(f,1080)},true);}
+        catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
+      }
+    }
+    if(storyDraft.items.length>=storyDraft.layout)renderStoryEditor();
+    else if(storyDraft.items.length)renderStoryCamera();
+  };
+  inp.click();
+}
+function addStoryItem(item,fromGallery){
+  if(item.type==='video')storyDraft.layout=1;
+  storyDraft.items.push(item);
+  storyDraft.items=storyDraft.items.slice(0,storyDraft.layout);
+  if(storyDraft.items.length>=storyDraft.layout)renderStoryEditor();
+  else renderStoryCamera();
+}
+function storyTextPrompt(){
+  if(!storyDraft.items.length){
+    /* text-only story on a gradient canvas */
+    const cv=document.createElement('canvas');cv.width=720;cv.height=1280;
+    const cx=cv.getContext('2d');
+    const g=cx.createLinearGradient(0,0,720,1280);
+    g.addColorStop(0,'#7c3aed');g.addColorStop(.55,'#ec2d6b');g.addColorStop(1,'#f97316');
+    cx.fillStyle=g;cx.fillRect(0,0,720,1280);
+    storyDraft.items=[{type:'image',src:cv.toDataURL('image/jpeg',.85)}];
+    storyDraft.layout=1;
+  }
+  renderStoryEditor(true);
+}
+function storyMediaHtml(item,filter,cls){
+  const f=storyFilterCss(filter);
+  if(item.type==='video')
+    return `<video class="${cls||''}" src="${esc(item.src)}" ${item.poster?`poster="${esc(item.poster)}"`:''} playsinline loop muted autoplay style="filter:${f}"></video>`;
+  return `<img class="${cls||''}" src="${esc(item.src)}" alt="" style="filter:${f}">`;
+}
+function storyGridHtml(items,layout,filter){
+  return `<div class="story-grid layout-${layout}">${items.map(it=>
+    `<div class="story-grid-cell">${storyMediaHtml(it,filter)}</div>`).join('')}
+    ${Array.from({length:Math.max(0,layout-items.length)}).map(()=>
+      `<button class="story-grid-cell empty" onclick="storyPickGallery()">+</button>`).join('')}
+  </div>`;
+}
+function storyTextHtml(text){
+  if(!text||!text.value)return '';
+  return `<div class="story-text" style="left:${text.x}%;top:${text.y}%;
+    font-family:${storyFontCss(text.font)};color:${esc(text.color)};
+    font-size:${text.size}px;${text.bg?'background:rgba(0,0,0,.45);':''}">${esc(text.value)}</div>`;
+}
+function renderStoryEditor(focusText){
+  stopStoryCamera();
+  const d=storyDraft;
+  const el=storyOverlayShell(`
+   <div class="story-stage" id="storyStage">
+     ${storyGridHtml(d.items,d.layout,d.filter)}
+     ${storyTextHtml(d.text)}
+   </div>
+   <div class="story-topbar">
+     <button class="story-round-btn" onclick="renderStoryCamera()" aria-label="${L('رجوع','Back')}">‹</button>
+     <span class="story-title">${L('تحرير الستوري','Edit story','Editar historia')}</span>
+     <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
+   </div>
+   <div class="story-editor-panel">
+     <input id="storyTextInput" class="story-text-input" maxlength="120"
+       placeholder="${L('اكتب شيئًا…','Write something…','Escribe algo…')}" value="${esc(d.text.value)}">
+     <div class="story-chip-row" role="group" aria-label="${L('الفلاتر','Filters')}">
+       ${STORY_FILTER_DEFS.map(f=>`<button class="story-chip${d.filter===f[0]?' on':''}" onclick="setStoryFilter('${f[0]}')">${f[1]}</button>`).join('')}
+     </div>
+     <div class="story-chip-row" role="group" aria-label="${L('الخطوط','Fonts')}">
+       ${STORY_FONT_DEFS.map(f=>`<button class="story-chip${d.text.font===f[0]?' on':''}" style="font-family:${f[2]}" onclick="setStoryFont('${f[0]}')">${f[1]}</button>`).join('')}
+       ${['#ffffff','#111111','#ffd60a','#ec2d6b','#22d3ee','#7c3aed'].map(c=>
+         `<button class="story-color-dot${d.text.color===c?' on':''}" style="background:${c}" onclick="setStoryTextColor('${c}')" aria-label="${c}"></button>`).join('')}
+     </div>
+     <div class="story-chip-row">
+       <span class="story-panel-label">${L('لاي آوت','Layout')}</span>
+       ${[1,2,4].map(n=>`<button class="story-chip${d.layout===n?' on':''}" onclick="setStoryLayout(${n})">${n}</button>`).join('')}
+       <button class="story-publish" id="storyPublishBtn" onclick="publishStory()">${L('نشر الستوري','Publish story','Publicar historia')}</button>
+     </div>
+   </div>`);
+  const input=el.querySelector('#storyTextInput');
+  input.addEventListener('input',()=>{
+    storyDraft.text.value=input.value;
+    const stage=document.getElementById('storyStage');
+    const old=stage.querySelector('.story-text');
+    if(old)old.remove();
+    stage.insertAdjacentHTML('beforeend',storyTextHtml(storyDraft.text));
+    bindStoryTextDrag();
+  });
+  bindStoryTextDrag();
+  if(focusText)setTimeout(()=>input.focus(),60);
+}
+function bindStoryTextDrag(){
+  const stage=document.getElementById('storyStage');
+  const txt=stage&&stage.querySelector('.story-text');
+  if(!txt)return;
+  txt.addEventListener('pointerdown',e=>{
+    e.preventDefault();txt.setPointerCapture(e.pointerId);
+    const move=ev=>{
+      const r=stage.getBoundingClientRect();
+      storyDraft.text.x=Math.min(90,Math.max(10,(ev.clientX-r.left)/r.width*100));
+      storyDraft.text.y=Math.min(88,Math.max(8,(ev.clientY-r.top)/r.height*100));
+      txt.style.left=storyDraft.text.x+'%';txt.style.top=storyDraft.text.y+'%';
+    };
+    const up=()=>{txt.removeEventListener('pointermove',move);txt.removeEventListener('pointerup',up);};
+    txt.addEventListener('pointermove',move);
+    txt.addEventListener('pointerup',up);
+  });
+}
+function setStoryFilter(k){storyDraft.filter=k;renderStoryEditor();}
+function setStoryFont(k){storyDraft.text.font=k;renderStoryEditor();}
+function setStoryTextColor(c){storyDraft.text.color=c;renderStoryEditor();}
+function setStoryLayout(n){
+  if(storyDraft.items.some(i=>i.type==='video')&&n>1){
+    toast(L('اللاي آوت للصور بس','Layout is for photos only'));return;
+  }
+  storyDraft.layout=n;
+  storyDraft.items=storyDraft.items.slice(0,n);
+  renderStoryEditor();
+}
+async function publishStory(){
+  const d=storyDraft,btn=document.getElementById('storyPublishBtn');
+  if(!d.items.length){toast(L('اختر صورة أو مقطعًا أولًا','Pick a photo or clip first'));return;}
+  if(btn){btn.disabled=true;btn.textContent=L('جارٍ النشر…','Publishing…');}
+  try{
+    const items=[];
+    for(const it of d.items){
+      if(it.type==='video'){
+        const up=await processAndUploadVideo(it.file);
+        items.push({type:'video',src:up.url,poster:up.poster||'',duration:up.duration});
+      }else items.push({type:'image',src:it.src});
+    }
+    const input=document.getElementById('storyTextInput');
+    if(input)d.text.value=input.value.trim();
+    await api('/api/stories',{method:'POST',body:JSON.stringify({
+      communityId:d.cid,layout:d.layout,filter:d.filter,items,
+      text:d.text.value?d.text:null})});
+    closeStoryOverlay();
+    toast(L('نُشر الستوري — يختفي بعد 24 ساعة','Story published — gone in 24 hours'));
+    await loadStories(true);
+    if(typeof refreshBoot==='function')refreshBoot(true).catch(()=>{});
+  }catch(e){
+    toast(e.message||L('تعذر نشر الستوري','Could not publish the story'));
+    if(btn){btn.disabled=false;btn.textContent=L('نشر الستوري','Publish story');}
+  }
+}
+
+/* ---------- Viewer ---------- */
+let storyViewState=null; /* {groups,gi,si,timer,startedAt,remain,paused} */
+async function openStoryViewer(userId){
+  await loadStories();
+  let gi=storyGroups.findIndex(g=>g.userId===userId);
+  if(gi<0){
+    await loadStories(true);
+    gi=storyGroups.findIndex(g=>g.userId===userId);
+  }
+  if(gi<0){toast(L('ما فيه ستوري الحين','No story right now'));return;}
+  storyViewState={gi,si:0,timer:null,remain:0,paused:false};
+  renderStoryViewer();
+}
+function storyTimeAgo(t){
+  const m=Math.max(0,Math.floor((Date.now()-t)/60000));
+  if(m<1)return L('الآن','now');
+  if(m<60)return L(`قبل ${m} دقيقة`,`${m}m ago`);
+  const h=Math.floor(m/60);
+  return L(`قبل ${h} ساعة`,`${h}h ago`);
+}
+function renderStoryViewer(){
+  const vs=storyViewState;if(!vs)return;
+  const group=storyGroups[vs.gi];
+  if(!group){closeStoryOverlay();return;}
+  const st=group.stories[vs.si];
+  if(!st){closeStoryOverlay();return;}
+  const author=group.author||{};
+  const mine=st.mine||group.userId===(me&&me.id);
+  const el=storyOverlayShell(`
+   <div class="story-stage viewer" id="storyStage">
+     ${storyGridHtml(st.items,st.layout,st.filter)}
+     ${storyTextHtml(st.text)}
+     <div class="story-tap-zones">
+       <button class="story-tap prev" onclick="storyNav(-1)" aria-label="${L('السابق','Previous')}"></button>
+       <button class="story-tap next" onclick="storyNav(1)" aria-label="${L('التالي','Next')}"></button>
+     </div>
+   </div>
+   <div class="story-progress">
+     ${group.stories.map((s,i)=>`<span class="story-progress-seg"><i style="width:${i<vs.si?100:0}%"></i></span>`).join('')}
+   </div>
+   <div class="story-viewer-head">
+     ${avatar(author,38)}
+     <span class="story-viewer-name"><b>${esc(author.name||'')}</b>
+       <small>${storyTimeAgo(st.createdAt)}${mine&&st.views!=null?` • ${st.views} ${L('مشاهدة','views')}`:''}</small></span>
+     ${mine?`<button class="story-round-btn" onclick="deleteMyStory(${st.id})" aria-label="${L('حذف الستوري','Delete story')}">${icon('trash',18)}</button>`:''}
+     <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
+   </div>
+   ${mine?'':`<div class="story-viewer-foot">
+     <input id="storyReplyInput" class="story-reply-input" maxlength="300"
+       placeholder="${L('رد على الستوري…','Reply to story…','Responder…')}">
+     <button class="story-like-btn${st.liked?' on':''}" id="storyLikeBtn" onclick="toggleStoryLike(${st.id})"
+       aria-label="${L('إعجاب','Like')}">${st.liked?'♥':'♡'}</button>
+   </div>`}`);
+  const vid=el.querySelector('.story-stage video');
+  if(vid){vid.muted=false;vid.loop=false;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{});});}
+  const reply=el.querySelector('#storyReplyInput');
+  if(reply){
+    reply.addEventListener('focus',()=>pauseStoryViewer(true));
+    reply.addEventListener('blur',()=>pauseStoryViewer(false));
+    reply.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){e.preventDefault();sendStoryReply(st);}
+    });
+  }
+  const stage=el.querySelector('#storyStage');
+  stage.addEventListener('pointerdown',()=>pauseStoryViewer(true));
+  stage.addEventListener('pointerup',()=>pauseStoryViewer(false));
+  stage.addEventListener('pointercancel',()=>pauseStoryViewer(false));
+  api(`/api/stories/${st.id}/view`,{method:'POST',body:'{}'}).catch(()=>{});
+  st.seen=true;
+  startStoryTimer(st);
+}
+function storyDurationMs(st){
+  const v=(st.items||[]).find(i=>i.type==='video');
+  return v?Math.min(30000,Math.max(3000,(+v.duration||5)*1000)):5000;
+}
+function startStoryTimer(st){
+  const vs=storyViewState;if(!vs)return;
+  clearTimeout(vs.timer);
+  vs.remain=storyDurationMs(st);vs.startedAt=Date.now();vs.paused=false;
+  animateStoryProgress(vs.remain);
+  vs.timer=setTimeout(()=>storyNav(1),vs.remain);
+}
+function animateStoryProgress(ms){
+  const vs=storyViewState;if(!vs)return;
+  const segs=document.querySelectorAll('.story-progress-seg i');
+  const seg=segs[vs.si];if(!seg)return;
+  seg.style.transition='none';seg.style.width='0%';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    seg.style.transition=`width ${ms}ms linear`;seg.style.width='100%';
+  }));
+}
+function pauseStoryViewer(pause){
+  const vs=storyViewState;if(!vs||vs.paused===pause)return;
+  const vid=document.querySelector('.story-stage video');
+  const segs=document.querySelectorAll('.story-progress-seg i');
+  const seg=segs[vs.si];
+  if(pause){
+    vs.paused=true;
+    vs.remain=Math.max(0,vs.remain-(Date.now()-vs.startedAt));
+    clearTimeout(vs.timer);
+    if(vid)vid.pause();
+    if(seg){const w=getComputedStyle(seg).width;seg.style.transition='none';seg.style.width=w;}
+  }else{
+    vs.paused=false;vs.startedAt=Date.now();
+    if(vid)vid.play().catch(()=>{});
+    if(seg){requestAnimationFrame(()=>{seg.style.transition=`width ${vs.remain}ms linear`;seg.style.width='100%';});}
+    vs.timer=setTimeout(()=>storyNav(1),vs.remain);
+  }
+}
+function storyNav(dir){
+  const vs=storyViewState;if(!vs)return;
+  clearTimeout(vs.timer);
+  const group=storyGroups[vs.gi];
+  vs.si+=dir;
+  if(vs.si<0){vs.gi--;vs.si=vs.gi>=0?storyGroups[vs.gi].stories.length-1:0;}
+  if(vs.gi<0){vs.gi=0;vs.si=0;}
+  if(group&&vs.si>=group.stories.length){vs.gi++;vs.si=0;}
+  if(vs.gi>=storyGroups.length){closeStoryOverlay();loadStories(true);return;}
+  renderStoryViewer();
+}
+async function toggleStoryLike(id){
+  try{
+    const d=await api(`/api/stories/${id}/like`,{method:'POST',body:'{}'});
+    const group=storyGroups[storyViewState.gi];
+    const st=group&&group.stories[storyViewState.si];
+    if(st){st.liked=d.liked;st.likes=d.likes;}
+    const btn=document.getElementById('storyLikeBtn');
+    if(btn){btn.classList.toggle('on',d.liked);btn.textContent=d.liked?'♥':'♡';}
+  }catch(e){toast(e.message);}
+}
+async function sendStoryReply(st){
+  const input=document.getElementById('storyReplyInput');
+  const text=input?input.value.trim():'';
+  if(!text)return;
+  try{
+    await api('/api/dms/'+st.userId,{method:'POST',body:JSON.stringify({
+      body:L('رد على ستورك: ','Reply to your story: ')+text})});
+    if(input)input.value='';
+    toast(L('وصل ردك بالخاص','Reply sent privately'));
+    pauseStoryViewer(false);
+  }catch(e){toast(e.message||L('تعذر إرسال الرد','Could not send reply'));}
+}
+async function deleteMyStory(id){
+  if(!confirm(L('حذف هذا الستوري؟','Delete this story?')))return;
+  try{
+    await api(`/api/stories/${id}/delete`,{method:'POST',body:'{}'});
+    toast(L('انحذف الستوري','Story deleted'));
+    closeStoryOverlay();
+    await loadStories(true);
+  }catch(e){toast(e.message);}
+}
