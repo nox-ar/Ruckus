@@ -24545,23 +24545,20 @@ function renderStoryViewer(){
    </div>
    ${st.caption?`<div class="story-viewer-caption">${esc(st.caption)}</div>`:''}
    ${mine?`<div class="story-viewer-foot owner">
-     <button class="story-owner-stats" onclick="openStoryViewers(${st.id})">
-       <span class="story-owner-avatars">${(st.viewers||[]).slice(0,3).map(v=>avatar(v,34)).join('')}</span>
-       <span>${icon('eye',20)} ${st.views||0} ${L('مشاهدة','views','vistas','visualizações','просмотров')}</span>
-       <span class="story-owner-likes">${icon('heart',18)} ${st.likes||0}</span>
-       <span class="story-owner-chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 15 7-7 7 7"/></svg></span>
+     <button class="story-owner-activity" onclick="openStoryViewers(${st.id})"
+       aria-label="${L('المشاهدات','Views','Vistas','Visualizações','Просмотры')}">
+       <span class="story-owner-avatars">${(st.viewers||[]).length
+         ?(st.viewers||[]).slice(0,3).map(v=>avatar(v,38)).join('')
+         :`<span class="story-owner-no-viewers">${icon('eye',20)}</span>`}</span>
+       <small>${L('المشاهدات','Views','Vistas','Visualizações','Просмотры')} ${st.views||0}${st.likes?` • ♥ ${st.likes}`:''}</small>
      </button>
-     <div class="story-owner-actions">
-       ${st.archived
-         ?`<button class="story-owner-act" onclick="unarchiveMyStory(${st.id})">
-             <span class="story-owner-ic">${storyArchiveSvg}</span><small>${L('إلغاء الأرشفة','Unarchive','Desarchivar','Desarquivar','Из архива')}</small></button>`
-         :`<button class="story-owner-act" onclick="archiveMyStory(${st.id})">
-             <span class="story-owner-ic">${storyArchiveSvg}</span><small>${L('أرشيف','Archive','Archivar','Arquivar','В архив')}</small></button>`}
-       <button class="story-owner-act" onclick="deleteMyStory(${st.id})">
-         <span class="story-owner-ic">${icon('trash',24)}</span><small>${L('حذف','Delete','Eliminar','Excluir','Удалить')}</small></button>
-       ${st.archived?'':`<button class="story-owner-act send" onclick="openStoryShare(${st.id})">
-         <span class="story-owner-ic">${storyPlaneSvg}</span><small>${L('إرسال','Send','Enviar','Enviar','Отправить')}</small></button>`}
-     </div>
+     ${st.archived?'':`<button class="story-owner-bar-btn" onclick="openStoryShare(${st.id})"
+       aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться историей')}">
+       ${storyShareSvg}<small>${L('مشاركة','Share','Compartir','Compartilhar','Поделиться')}</small></button>`}
+     <button class="story-owner-bar-btn" onclick="openStoryOwnerMenu(${st.id})"
+       aria-label="${L('المزيد','More','Más','Mais','Ещё')}">
+       <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+       <small>${L('المزيد','More','Más','Mais','Ещё')}</small></button>
    </div>`:`<div class="story-viewer-foot">
      <div class="story-reply-field">
        <input id="storyReplyInput" class="story-reply-input" maxlength="300" dir="auto" oninput="storyReplyTyped(this)"
@@ -24660,34 +24657,105 @@ function openStoryViewers(id){
   if(!st||st.id!==id)return;
   pauseStoryViewer(true);
   const viewers=st.viewers||[];
-  const likers=viewers.filter(v=>v.liked).length;
   const sheet=document.createElement('div');
-  sheet.className='story-viewers-sheet';
+  sheet.className='story-viewers-sheet';sheet.id='storyViewersSheet';
   sheet.innerHTML=`
-   <div class="story-viewers-card">
+   <div class="story-viewers-card story-viewers-ig">
      <div class="story-viewers-grab"></div>
      <div class="story-viewers-head">
-       <b>👁 ${st.views||0} ${L('مشاهدة','views')}</b>
-       <span class="story-owner-likes">♥ ${st.likes||0} ${L('إعجاب','likes')}</span>
-       <button class="story-round-btn dark" onclick="closeStoryViewers()" aria-label="${L('إغلاق','Close')}">✕</button>
+       <span class="story-viewers-count">${icon('eye',22)}<b>${st.views||0}</b></span>
+       <span class="story-viewers-count likes">${icon('heart',20)}<b>${st.likes||0}</b></span>
+       <span class="story-viewers-head-spacer"></span>
+       <button class="story-round-btn dark" onclick="closeStoryViewers()" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}">✕</button>
      </div>
-     <div class="story-viewers-list">
+     ${viewers.length>6?`<input class="story-viewers-search" type="search" dir="auto"
+       placeholder="${L('بحث','Search','Buscar','Buscar','Поиск')}"
+       oninput="filterStoryViewers(this.value)">`:''}
+     <div class="story-viewers-list" id="storyViewersList">
        ${viewers.length?viewers.map(v=>`
-         <button class="story-viewer-row" onclick="closeStoryViewer();openGlobalProfile(${v.id})">
-           ${avatar(v,44)}
-           <span class="story-viewer-row-name"><b>${esc(v.name||'')}</b>
-             <small>@${esc(v.username||'')}</small></span>
+         <button class="story-viewer-row" data-search="${esc(((v.name||'')+' '+(v.username||'')).toLowerCase())}"
+           onclick="closeStoryViewer();openGlobalProfile(${v.id})">
+           ${avatar(v,48)}
+           <span class="story-viewer-row-name"><b dir="auto">@${esc(v.username||v.name||'')}</b>
+             <small dir="auto">${esc(v.name||'')}</small></span>
            ${v.liked?'<span class="story-viewer-heart">♥</span>':''}
          </button>`).join('')
-       :`<p class="story-viewers-empty">${L('لسا ما أحد شاف ستورك','No one has viewed your story yet')}</p>`}
+       :`<p class="story-viewers-empty">${L('لسا ما أحد شاف ستورك','No one has viewed your story yet','Nadie ha visto tu historia aún','Ninguém viu seu story ainda','Пока никто не видел вашу историю')}</p>`}
      </div>
    </div>`;
   sheet.addEventListener('click',e=>{if(e.target===sheet)closeStoryViewers();});
   document.querySelector('.story-overlay').appendChild(sheet);
+  /* Swipe the sheet down to dismiss, like Instagram. */
+  const card=sheet.querySelector('.story-viewers-card');
+  let dragY=null;
+  card.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button,input,.story-viewers-list'))return;
+    dragY=e.clientY;card.setPointerCapture(e.pointerId);
+  });
+  card.addEventListener('pointermove',e=>{
+    if(dragY==null)return;
+    const dy=Math.max(0,e.clientY-dragY);
+    card.style.transform=`translateY(${dy}px)`;
+  });
+  const endDrag=e=>{
+    if(dragY==null)return;
+    const dy=e.clientY-dragY;dragY=null;
+    if(dy>80)closeStoryViewers();
+    else{card.style.transition='transform .2s ease';card.style.transform='';
+      setTimeout(()=>card.style.transition='',220);}
+  };
+  card.addEventListener('pointerup',endDrag);
+  card.addEventListener('pointercancel',endDrag);
+}
+function filterStoryViewers(q){
+  q=String(q||'').trim().toLowerCase();
+  document.querySelectorAll('#storyViewersList .story-viewer-row').forEach(el=>{
+    el.style.display=!q||(el.dataset.search||'').includes(q)?'':'none';});
 }
 function closeStoryViewers(){
   document.querySelector('.story-viewers-sheet')?.remove();
   pauseStoryViewer(false);
+}
+
+/* Owner «...» menu, Instagram-style (owner 2026-12-29): delete and
+   archive live here instead of a big actions bar. */
+function openStoryOwnerMenu(id){
+  const vs=storyViewState;if(!vs)return;
+  const group=storyGroups[vs.gi];
+  const st=group&&group.stories[vs.si];
+  if(!st||st.id!==id)return;
+  pauseStoryViewer(true);
+  const sheet=document.createElement('div');
+  sheet.className='story-viewers-sheet';sheet.id='storyOwnerMenuSheet';
+  sheet.innerHTML=`
+   <div class="story-viewers-card story-owner-menu-card">
+     <div class="story-viewers-grab"></div>
+     <button class="story-owner-menu-row" onclick="storyOwnerMenuAction('${st.archived?'unarchive':'archive'}',${st.id})">
+       ${storyArchiveSvg}<span>${st.archived
+         ?L('إلغاء الأرشفة','Unarchive','Desarchivar','Desarquivar','Из архива')
+         :L('أرشيف','Archive','Archivar','Arquivar','В архив')}</span></button>
+     <button class="story-owner-menu-row danger" onclick="storyOwnerMenuAction('delete',${st.id})">
+       ${icon('trash',24)}<span>${L('حذف','Delete','Eliminar','Excluir','Удалить')}</span></button>
+     <button class="story-owner-menu-row cancel" onclick="closeStoryOwnerMenu()">
+       <span>${L('إلغاء','Cancel','Cancelar','Cancelar','Отмена')}</span></button>
+   </div>`;
+  sheet.addEventListener('click',e=>{if(e.target===sheet)closeStoryOwnerMenu();});
+  document.querySelector('.story-overlay').appendChild(sheet);
+}
+function closeStoryOwnerMenu(){
+  document.getElementById('storyOwnerMenuSheet')?.remove();
+  pauseStoryViewer(false);
+}
+async function storyOwnerMenuAction(action,id){
+  document.getElementById('storyOwnerMenuSheet')?.remove();
+  if(action==='delete')await deleteMyStory(id);
+  else if(action==='archive')await archiveMyStory(id);
+  else await unarchiveMyStory(id);
+  /* Cancelled/failed: the same story is still up, resume it. */
+  const vs=storyViewState;
+  const group=vs&&storyGroups[vs.gi];
+  const st=group&&group.stories[vs.si];
+  if(st&&st.id===id&&document.querySelector('.story-overlay'))pauseStoryViewer(false);
 }
 
 async function toggleStoryLike(id){
