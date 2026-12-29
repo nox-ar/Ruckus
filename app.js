@@ -21599,6 +21599,10 @@ const storyLayoutDef=k=>{
   else if(k===1||k==='1'||!k)k='single';
   return STORY_LAYOUT_DEFS.find(d=>d[0]===k)||STORY_LAYOUT_DEFS[0];};
 const storyCells=()=>storyLayoutDef(storyDraft&&storyDraft.layout)[1];
+/* Areas in a style attribute need single quotes: the defs' double
+   quotes terminated the attribute, so every grid/icon lost its
+   template and all seven picker icons looked the same. */
+const storyAreasStyle=def=>`grid-template-areas:${def[2].replace(/"/g,"'")};grid-template-columns:${def[3]};grid-template-rows:${def[4]}`;
 const storyFilled=()=>storyDraft?storyDraft.items.filter(Boolean).length:0;
 const storyNextSlot=()=>{const n=storyCells();
   if(storyDraft.target!=null&&storyDraft.target<n&&!storyDraft.items[storyDraft.target])
@@ -21609,7 +21613,7 @@ function storyLayoutThumb(def,sel){
   const cells=[...new Set(areas)];
   return `<button class="story-layout-thumb${sel?' on':''}" onclick="setStoryLayout('${def[0]}')"
     aria-label="${L('لاي آوت','Layout')} ${def[1]}">
-    <span class="story-layout-mini" style="grid-template-areas:${def[2]};grid-template-columns:${def[3]};grid-template-rows:${def[4]}">
+    <span class="story-layout-mini" style="${storyAreasStyle(def)}">
     ${cells.map(c=>`<i style="grid-area:${c}"></i>`).join('')}</span></button>`;}
 const storyLayoutGlyph=()=>`<svg class="story-layout-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 3v18M12 12h9"/></svg>`;
 function storyLayoutPickerHtml(){
@@ -21687,7 +21691,7 @@ function storyOverlayShell(inner){
 function renderStoryCamera(){
   const d=storyDraft;
   const el=storyOverlayShell(`
-   <video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video>
+   ${storyCells()>1?'':`<video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video>`}
    <div class="story-cam-fallback" id="storyCamFallback" hidden>
      <p>${L('الكاميرا مو متاحة — اختر من المعرض أو سوِّ ستوري نصي','Camera unavailable — pick from gallery or make a text story')}</p>
    </div>
@@ -21810,7 +21814,13 @@ function applyStoryZoom(){
   const minZ=storyMinZoom(video);
   storyCam.zoom=Math.min(5,Math.max(minZ,storyCam.zoom||1));
   const z=storyCam.zoom;
-  if(video){
+  if(video&&storyCells()>1){
+    /* In layout the video fills only its cell (cover); pinch zoom
+       is applied as a capture crop, not by resizing the element. */
+    video.style.width='100%';video.style.height='100%';
+    video.style.left='0';video.style.top='0';
+    video.style.transform=storyCam.facing==='user'?'scaleX(-1)':'';
+  }else if(video){
     const d=storyFrameDisplaySize(video,z);
     video.style.width=d.w+'px';video.style.height=d.h+'px';
     video.style.left='50%';video.style.top='50%';
@@ -21908,24 +21918,31 @@ function storyCamGridHtml(){
   if(def[1]<=1)return '';
   const next=storyNextSlot();
   const areas=[...new Set(def[2].replace(/"/g,'').trim().split(/\s+/))];
-  return `<div class="story-cam-grid" style="grid-template-areas:${def[2]};grid-template-columns:${def[3]};grid-template-rows:${def[4]}">
+  return `<div class="story-cam-grid" style="${storyAreasStyle(def)}">
    ${areas.map((a,i)=>{
      const it=storyDraft.items[i];
+     /* Live camera lives INSIDE the current cell's frame only;
+        other empty cells are solid with a + (tap adds a photo). */
+     const inner=it?storyMediaHtml(it,storyDraft.filter)
+       :i===next?`<video id="storyCamVideo" class="story-cam-video in-cell" autoplay playsinline muted></video>`
+       :`<span class="story-cell-plus">+</span>`;
      return `<button class="story-cam-cell${it?' filled':i===next?' current':' waiting'}"
        style="grid-area:${a}" onclick="storyCellTap(${i})"
-       aria-label="${L('خانة','Cell')} ${i+1}">${it?storyMediaHtml(it,storyDraft.filter):''}</button>`;}).join('')}
+       aria-label="${L('خانة','Cell')} ${i+1}">${inner}</button>`;}).join('')}
   </div>`;
 }
 function storyCellTap(i){
   storyDraft.target=i;
   const filled=!!storyDraft.items[i];
   if(!filled){
-    /* Empty cell becomes the live one: shutter shoots into it,
-       gallery button fills it — no panel in between (Instagram). */
+    /* Tapping an empty cell adds a photo to it from the gallery.
+       It also becomes the target, so cancelling leaves the live
+       camera framed in this cell for the shutter. */
     document.querySelectorAll('.story-cam-cell').forEach((c,j)=>{
       c.classList.toggle('current',j===i);
       c.classList.toggle('waiting',j!==i&&!storyDraft.items[j]);});
     const old=document.getElementById('storyCellPanel');if(old)old.remove();
+    storyPickGallery();
     return;
   }
   const old=document.getElementById('storyCellPanel');if(old)old.remove();
@@ -21983,7 +22000,29 @@ function captureStoryPhoto(){
     document.body.appendChild(f);setTimeout(()=>f.remove(),180);
   }
   const cv=document.createElement('canvas');
-  const cap=storyCells()>1?720:1080;
+  if(storyCells()>1){
+    /* Crop the frame to the current cell's aspect (what its frame
+       shows), centred, honouring pinch zoom. */
+    const cell=document.querySelector('.story-cam-cell.current');
+    const r=cell?cell.getBoundingClientRect():null;
+    const aspect=r&&r.height?r.width/r.height:1;
+    const z=Math.max(1,(storyCam&&storyCam.zoom)||1);
+    let sw=video.videoWidth,sh=video.videoHeight;
+    if(sw/sh>aspect)sw=sh*aspect;else sh=sw/aspect;
+    sw/=z;sh/=z;
+    const sx=(video.videoWidth-sw)/2,sy=(video.videoHeight-sh)/2;
+    const scale=Math.min(1,900/Math.max(sw,sh));
+    cv.width=Math.max(2,Math.round(sw*scale));
+    cv.height=Math.max(2,Math.round(sh*scale));
+    const cx2=cv.getContext('2d');
+    if(storyCam.facing==='user'){cx2.translate(cv.width,0);cx2.scale(-1,1);}
+    cx2.drawImage(video,sx,sy,sw,sh,0,0,cv.width,cv.height);
+    let src2=cv.toDataURL('image/jpeg',.88);
+    if(src2.length>1100000)src2=cv.toDataURL('image/jpeg',.72);
+    addStoryItem({type:'image',src:src2});
+    return;
+  }
+  const cap=1080;
   const zoom=(storyCam&&storyCam.zoom)||1;
   /* Capture exactly what the preview shows, at screen aspect: the
      visible fraction of the frame (cover crop at zoom>=1, whole
@@ -22105,7 +22144,7 @@ function storyMediaHtml(item,filter,cls){
 function storyGridHtml(items,layout,filter){
   const def=storyLayoutDef(layout);
   const areas=[...new Set(def[2].replace(/"/g,'').trim().split(/\s+/))];
-  return `<div class="story-grid" style="grid-template-areas:${def[2]};grid-template-columns:${def[3]};grid-template-rows:${def[4]}">
+  return `<div class="story-grid" style="${storyAreasStyle(def)}">
    ${areas.map((a,i)=>{
      const it=(items||[])[i];
      return it?`<div class="story-grid-cell" style="grid-area:${a}">${storyMediaHtml(it,filter)}</div>`

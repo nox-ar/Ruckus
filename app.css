@@ -7624,3 +7624,17 @@ body.story-open{overflow:hidden}
    (cover at zoom 1, whole frame when pinched out), so the element
    itself must not crop again with object-fit:cover. */
 .story-cam-video{object-fit:fill!important;right:auto;bottom:auto;margin:0}
+
+/* Layout cells (owner 2026-12-29): live camera inside the current
+   cell's frame only, other empty cells solid black with +; tapping
+   a cell adds a photo. Picker icons show each grid's real division
+   in black lines on the light panel. */
+.story-cam-cell.waiting,.story-cam-cell.current{background:#000}
+.story-cam-video.in-cell{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;pointer-events:none}
+.story-cell-plus{font-size:34px;font-weight:300;color:rgba(255,255,255,.85);line-height:1}
+.story-grid-picker .story-layout-thumb{color:#111}
+.story-grid-picker .story-layout-mini{background:#111;border:2px solid #111}
+.story-grid-picker .story-layout-mini i{background:#fff}
+.story-grid-picker .story-layout-thumb.on{background:#111;color:#fff}
+.story-grid-picker .story-layout-thumb.on .story-layout-mini{background:#fff;border-color:#fff}
+.story-grid-picker .story-layout-thumb.on .story-layout-mini i{background:#111}
