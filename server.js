@@ -5184,7 +5184,7 @@ function postView(p,meId,opts={}){
   const quizQuestions=(p.quizQuestions||[]).map(q=>({id:q.id,text:q.text,image:q.image||'',options:q.options,
     correct:revealAnswers?q.correct:undefined}));
   const quizAttempt=p.type==='quiz'&&meId?(p.quizAttempts||[]).find(a=>a.userId===meId):null;
-  const quizTopPlayers=p.type==='quiz'?(p.votes||[]).filter(v=>v.answers||v.points!==undefined).slice().sort((a,b)=>(b.points||0)-(a.points||0)).slice(0,10).map(v=>{const vm=memberOf(v.userId,p.communityId);const vu=vm?memberView(vm,meId):publicUser(userById(v.userId),meId);return {user:slimUserView(vu),points:+v.points||0,correctCount:+v.correctCount||0,total:+v.total||quizQuestions.length};}).filter(x=>x.user):[];
+  const quizTopPlayers=p.type==='quiz'?(p.votes||[]).filter(v=>v.answers||v.points!==undefined).slice().sort((a,b)=>(b.points||0)-(a.points||0)).map(v=>{const vm=memberOf(v.userId,p.communityId);const vu=vm?memberView(vm,meId):publicUser(userById(v.userId),meId);return {user:slimUserView(vu),points:+v.points||0,correctCount:+v.correctCount||0,total:+v.total||quizQuestions.length,attempts:Math.max(1,+v.attempts||1)};}).filter(x=>x.user):[];
   const quizResult=myVote&&p.type==='quiz'?{correctCount:+myVote.correctCount||0,
     total:+myVote.total||quizQuestions.length,points:myVote.points||0,answers:myVote.answers||null,
     attempts:Math.max(1,+myVote.attempts||1),lastPoints:myVote.lastPoints===undefined?(myVote.points||0):+myVote.lastPoints||0,
@@ -12434,13 +12434,13 @@ async function redisCmd(cmd){
     const cmAuthorM=memberOf(cm.authorId,p.communityId);
     save(); return send(res,200,{likes:cm.likes.length,liked:cm.likes.includes(me.id),repAwarded,authorRep:cmAuthorM?cmAuthorM.rep:0,authorLevel:cmAuthorM?levelOf(cmAuthorM.rep):1});
   }
-  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|quiz-answer|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
+  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|quiz-answer|quiz-share|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
   if(pm&&method==='POST'){
     if(needAuth())return;
     const p=state.posts.find(x=>x.id===+pm[1]); if(!p) return send(res,404,{error:'المنشور غير موجود'});
     const m=memberOf(me.id,p.communityId);
     if(!canSeePost(p,me.id)&&!['edit','delete','pin','feature','hide','broadcast','broadcast-cancel','mod-history'].includes(pm[2]))return send(res,404,{error:'المنشور غير موجود'});
-    if(['like','repost','comments','vote','quiz-answer'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
+    if(['like','repost','comments','vote','quiz-answer','quiz-share'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
       return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
     if(pm[2]==='like'){
       const i=state.likes.findIndex(l=>l.postId===p.id&&l.userId===me.id);
@@ -12523,6 +12523,33 @@ async function redisCmd(cmd){
         attempts:Math.max(0,+result.attempts||0)+1,lastPoints:points,lastCorrectCount:correctCount,updatedAt:now()});
       save();return send(res,200,{correct,correctIndex:questions[qi].correct,done:true,
         post:postView(p,me.id),correctCount,total:questions.length,points,earned,attempts:result.attempts});
+    }
+    if(pm[2]==='quiz-share'){
+      if(p.type!=='quiz')return send(res,400,{error:'هذا المنشور مو اختبار'});
+      const result=(p.votes||[]).find(v=>v.userId===me.id&&(v.answers||v.points!==undefined));
+      if(!result)return send(res,400,{error:'العب الاختبار أولًا عشان تشارك نتيجتك'});
+      const attempts=Math.max(1,+result.attempts||1),points=+result.points||0;
+      const shareKey=attempts+':'+points;
+      if(result.sharedResultKey===shareKey&&result.sharedPostId){
+        const shared=state.posts.find(x=>x.id===result.sharedPostId);
+        if(shared)return send(res,200,{alreadyShared:true,post:postView(shared,me.id)});
+      }
+      const host=String(req.headers.host||'ruckusar.site');
+      const proto=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https'||!/^(localhost|127\.)/.test(host)?'https':'http';
+      const quizLink=proto+'://'+host+'/#post/'+p.communityId+'/'+p.id;
+      const total=+result.total||(p.quizQuestions||[]).length,correctCount=+result.correctCount||0;
+      const shared={id:nextId('post'),communityId:p.communityId,authorId:me.id,type:'blog',
+        title:clean('نتيجتي في اختبار: '+(p.title||'اختبار'),120),
+        body:'جبت '+points+' نقطة ('+correctCount+'/'+total+') في اختبار «'+(p.title||'اختبار')+'».\n'+quizLink,
+        options:[],correct:-1,votes:[],pinned:false,image:'',link:quizLink,featured:false,featuredAt:0,featuredUntil:0,
+        hidden:false,quizQuestions:[],optionImages:[],pollDurationDays:7,pollEndsAt:0,blogBlocks:[],
+        visibility:'everyone',expiresAt:0,gallery:[],keywords:[],infoFields:[],scheduledAt:0,publishedAt:now(),
+        repAwarded:true,quizShareOf:p.id,createdAt:now()};
+      state.posts.push(shared);
+      result.sharedResultKey=shareKey;result.sharedPostId=shared.id;
+      queueContentModeration({kind:'post',targetId:shared.id,authorId:me.id,communityId:p.communityId,
+        link:'post:'+shared.id,context:'مشاركة نتيجة اختبار: '+(p.title||''),...postModerationInput(shared)});
+      save();return send(res,201,{alreadyShared:false,post:postView(shared,me.id)});
     }
     if(pm[2]==='vote'){
       if(!canSeePost(p,me.id))return send(res,404,{error:'المنشور غير موجود'});
