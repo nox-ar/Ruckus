@@ -21636,7 +21636,7 @@ function stopStoryCamera(){
 }
 function openStoryCreator(cid){
   if(!me){toast(L('سجّل دخولك أولًا','Log in first'));return;}
-  storyDraft={cid:cid||null,layout:'single',filter:'none',items:[],
+  storyDraft={cid:cid||null,layout:'single',filter:'none',mode:'normal',toolsOpen:true,items:[],
     text:{value:'',font:'default',color:'#ffffff',bg:true,x:50,y:50,size:34}};
   renderStoryCamera();
 }
@@ -21656,16 +21656,18 @@ function renderStoryCamera(){
    <div class="story-cam-fallback" id="storyCamFallback" hidden>
      <p>${L('الكاميرا مو متاحة — اختر من المعرض أو سوِّ ستوري نصي','Camera unavailable — pick from gallery or make a text story')}</p>
    </div>
-   <div class="story-topbar">
-     <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
-     <span class="story-title">${L('ستوري','Story','Historia','Story','Стори')}</span>
-     <button class="story-round-btn" id="storyFlashBtn" onclick="toggleStoryFlash()" aria-label="${L('فلاش','Flash')}">⚡</button>
+   <div class="story-topbar cam">
+     <button class="story-round-btn plain" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
+     <button class="story-round-btn plain${storyCam&&storyCam.flash?' on':''}" id="storyFlashBtn" onclick="toggleStoryFlash()" aria-label="${L('فلاش','Flash')}"><span class="story-flash-ic">⚡</span></button>
+     <button class="story-round-btn plain" onclick="openStorySettings()" aria-label="${L('إعدادات الستوري','Story settings')}">${icon('settings',26)}</button>
    </div>
    ${storyCamGridHtml()}
-   <div class="story-side-tools">
-     <button class="story-tool" onclick="storyTextPrompt()"><span class="story-tool-ic">Aa</span><small>${L('نص','Text','Texto','Texto','Текст')}</small></button>
-     <button class="story-tool" onclick="openStoryLayoutPicker()"><span class="story-tool-ic">▦</span><small>${L('لاي آوت','Layout','Diseño','Layout','Коллаж')}${storyCells()>1?' '+storyFilled()+'/'+storyCells():''}</small></button>
-     <button class="story-tool" onclick="cycleStoryFilter()"><span class="story-tool-ic">◐</span><small>${L('فلتر','Filter','Filtro','Filtro','Фильтр')}</small></button>
+   <div class="story-side-tools${d.toolsOpen?'':' collapsed'}">
+     <button class="story-tool" onclick="storyTextPrompt()"><span class="story-tool-ic text">Aa</span><small>Create</small></button>
+     <button class="story-tool${d.mode==='boomerang'?' on':''}" onclick="setStoryMode('boomerang')"><span class="story-tool-ic">∞</span><small>Boomerang</small></button>
+     <button class="story-tool${storyCells()>1?' on':''}" onclick="openStoryLayoutPicker()"><span class="story-tool-ic">▦</span><small>Layout${storyCells()>1?' '+storyFilled()+'/'+storyCells():''}</small></button>
+     <button class="story-tool${d.filter!=='none'?' on':''}" onclick="openStoryEffects()"><span class="story-tool-ic">${icon('sparkles',24)}</span><small>Effects</small></button>
+     <button class="story-tool arrow" onclick="storyDraft.toolsOpen=!storyDraft.toolsOpen;renderStoryCamera()" aria-label="${L('المزيد','More')}"><span class="story-tool-ic">${d.toolsOpen?'⌄':'⌃'}</span></button>
    </div>
    ${storyCells()>1?`<div class="story-layout-count">${storyFilled()}/${storyCells()}</div>`:''}
    <div class="story-rec-bar" id="storyRecBar" hidden><i id="storyRecFill"></i></div>
@@ -21677,6 +21679,8 @@ function renderStoryCamera(){
    </div>
    <p class="story-cam-hint">${storyCells()>1
      ?L('صوّر كل خانة — اضغط خانة ممتلئة لإعادتها','Shoot each cell — tap a filled cell to retake it','Fotografía cada celda')
+     :d.mode==='boomerang'
+     ?L('اضغط وبيتصور بوميرانغ قصير يلف','Tap for a short looping boomerang','Toca para un boomerang corto')
      :L('اضغط للصورة، مطوّل لفيديو 30 ثانية','Tap for photo, hold for a 30s video','Toca para foto, mantén para video de 30s')}</p>`);
   bindStoryPinch(el);
   const shutter=el.querySelector('#storyShutter');
@@ -21685,6 +21689,42 @@ function renderStoryCamera(){
   shutter.addEventListener('pointercancel',storyShutterUp);
   shutter.addEventListener('contextmenu',e=>e.preventDefault());
   startStoryCamera(storyCam&&storyCam.facing||'user');
+}
+function setStoryMode(m){
+  storyDraft.mode=storyDraft.mode===m?'normal':m;
+  if(storyDraft.mode==='boomerang'&&storyCells()>1)storyDraft.layout='single';
+  renderStoryCamera();
+}
+function openStoryEffects(){
+  const old=document.getElementById('storyEffectsPanel');if(old){old.remove();return;}
+  const el=storyEl();if(!el)return;
+  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyEffectsPanel">
+    <div class="story-layout-picker-head"><b>Effects</b>
+    <button class="story-round-btn" onclick="document.getElementById('storyEffectsPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
+    <div class="story-chip-row">${STORY_FILTER_DEFS.map(f=>
+      `<button class="story-chip${storyDraft.filter===f[0]?' on':''}" onclick="setStoryCamFilter('${f[0]}')">${f[1]}</button>`).join('')}</div></div>`);
+}
+function setStoryCamFilter(k){
+  storyDraft.filter=k;
+  const video=document.getElementById('storyCamVideo');
+  if(video)video.style.filter=storyFilterCss(k);
+  const panel=document.getElementById('storyEffectsPanel');
+  if(panel)panel.querySelectorAll('.story-chip').forEach((c,i)=>
+    c.classList.toggle('on',STORY_FILTER_DEFS[i][0]===k));
+}
+function openStorySettings(){
+  const old=document.getElementById('storySettingsPanel');if(old){old.remove();return;}
+  const el=storyEl();if(!el)return;
+  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storySettingsPanel">
+    <div class="story-layout-picker-head"><b>${L('إعدادات الستوري','Story settings','Ajustes de historia')}</b>
+    <button class="story-round-btn" onclick="document.getElementById('storySettingsPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
+    <div class="story-chip-row">
+      <button class="story-chip" onclick="toggleStoryFlash()">${L('فلاش','Flash')}</button>
+      <button class="story-chip" onclick="flipStoryCamera()">${L('قلب الكاميرا','Flip camera')}</button>
+      <button class="story-chip" onclick="document.getElementById('storySettingsPanel').remove();openStoryLayoutPicker()">Layout</button>
+      <button class="story-chip" onclick="document.getElementById('storySettingsPanel').remove();openStoryEffects()">Effects</button>
+    </div>
+    <p>${L('الستوري يختفي بعد 24 ساعة، والرد يجيك بالخاص','Stories disappear after 24 hours; replies land in your DMs')}</p></div>`);
 }
 /* Pinch zoom (owner 2026-12-29: «زوم كاميرا الستوري يخرب الشاشة وتصغر»):
    the browser's own page zoom was shrinking the layout. The overlay
@@ -21805,6 +21845,12 @@ function cycleStoryFilter(){
 function storyShutterDown(e){
   e.preventDefault();
   if(!storyCam||!storyCam.stream){storyPickGallery();return;}
+  if(storyDraft.mode==='boomerang'){
+    if(storyCam.rec&&storyCam.rec.state==='recording')return;
+    startStoryRecording();
+    setTimeout(()=>stopStoryRecording(),2500);
+    return;
+  }
   storyCam.pressAt=Date.now();
   storyCam.holdTimer=setTimeout(()=>startStoryRecording(),350);
 }
@@ -21813,6 +21859,7 @@ function storyShutterUp(e){
   if(!storyCam)return;
   clearTimeout(storyCam.holdTimer);
   if(storyCam.rec&&storyCam.rec.state==='recording'){stopStoryRecording();return;}
+  if(storyDraft.mode==='boomerang')return;
   if(Date.now()-(storyCam.pressAt||0)<350)captureStoryPhoto();
 }
 function captureStoryPhoto(){
