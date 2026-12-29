@@ -21957,6 +21957,14 @@ function storyCellTap(i){
     storyPickGallery(i);
     return;
   }
+  openStoryCellPanel(i);
+}
+/* Filled-cell actions, shared by the camera grid and the editor:
+   tapping a filled layout photo (owner 2026-12-29: «اذا حطيت صورة
+   باللايوت كيف احذفها» — «مايطلع») must offer delete. The editor
+   cell only had drag/pinch adjust, so no panel ever appeared. */
+function openStoryCellPanel(i){
+  const filled=!!storyDraft.items[i];
   const old=document.getElementById('storyCellPanel');if(old)old.remove();
   const el=storyEl();if(!el)return;
   el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyCellPanel">
@@ -21965,8 +21973,17 @@ function storyCellTap(i){
     <div class="story-cell-actions">
       <button onclick="storyCellShoot(${i})">${icon('camera',22)}<span>${filled?L('إعادة التصوير هنا','Retake here','Repetir aquí'):L('تصوير مباشر هنا','Shoot live here','Fotografiar aquí')}</span></button>
       <button onclick="storyCellGallery(${i})">${icon('image',22)}<span>${L('صورة من المعرض','Photo from gallery','Foto de la galería')}</span></button>
-      ${filled?`<button class="danger" onclick="storyDraft.items[${i}]=null;storyDraft.target=${i};renderStoryCamera()">${icon('trash',22)}<span>${L('حذف الصورة','Remove photo','Quitar foto')}</span></button>`:''}
+      ${filled?`<button class="danger" onclick="storyCellDelete(${i})">${icon('trash',22)}<span>${L('حذف الصورة','Remove photo','Quitar foto')}</span></button>`:''}
     </div></div>`);
+}
+function storyCellDelete(i){
+  const inEditor=!!document.getElementById('storyPublishBtn');
+  storyDraft.items[i]=null;storyDraft.target=i;
+  const panel=document.getElementById('storyCellPanel');if(panel)panel.remove();
+  /* Stay in the editor while other cells are filled (the emptied
+     cell shows + to refill); back to the camera when none are. */
+  if(inEditor&&storyFilled())renderStoryEditor();
+  else renderStoryCamera();
 }
 function storyCellShoot(i){
   storyDraft.items[i]=null;storyDraft.target=i;renderStoryCamera();
@@ -22229,7 +22246,7 @@ function bindStoryLayoutAdjust(){
     const it=storyDraft.items[i];
     if(!it||it.type!=='image')return;
     cell.classList.add('adjustable');
-    const pts=new Map();let base=null;
+    const pts=new Map();let base=null,tap=null,tapTimer=null;
     const snapshot=()=>{
       const g=storyCellCover(cell,it);if(!g){base=null;return;}
       const fit=storyFitOf(it);
@@ -22241,13 +22258,17 @@ function bindStoryLayoutAdjust(){
     };
     cell.addEventListener('pointerdown',e=>{
       e.preventDefault();
+      clearTimeout(tapTimer);
       try{cell.setPointerCapture(e.pointerId);}catch(err){}
+      if(!pts.size)tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),moved:false};
+      else if(tap)tap.moved=true; /* second finger = pinch, not a tap */
       pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
       snapshot();
     });
     cell.addEventListener('pointermove',e=>{
       if(!pts.has(e.pointerId)||!base)return;
       e.preventDefault();
+      if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12)tap.moved=true;
       pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
       const list=[...pts.values()],fit=storyFitOf(it);
       const mx=list.reduce((a,p)=>a+p.x,0)/list.length-base.left;
@@ -22268,12 +22289,21 @@ function bindStoryLayoutAdjust(){
     },{passive:false});
     const end=e=>{
       if(!pts.delete(e.pointerId))return;
-      if(pts.size)snapshot();else base=null;
+      if(pts.size){snapshot();return;}
+      base=null;
+      /* A clean tap (no drag, no pinch) opens the cell actions —
+         retake / gallery / delete. Delayed a beat so a double-tap
+         still resets the framing instead. */
+      if(e.type==='pointerup'&&tap&&tap.id===e.pointerId&&!tap.moved
+        &&Date.now()-tap.t<500)
+        tapTimer=setTimeout(()=>openStoryCellPanel(i),240);
+      tap=null;
     };
     cell.addEventListener('pointerup',end);
     cell.addEventListener('pointercancel',end);
     cell.addEventListener('dblclick',e=>{
-      e.preventDefault();it.fit={x:.5,y:.5,s:1};applyStoryCellFit(cell,it);});
+      e.preventDefault();clearTimeout(tapTimer);
+      it.fit={x:.5,y:.5,s:1};applyStoryCellFit(cell,it);});
   });
 }
 function storyTextHtml(text){
@@ -23046,7 +23076,9 @@ function addStorySticker(st,keep){
   if(!storyDraft.stickers)storyDraft.stickers=[];
   if(storyDraft.stickers.length>=12){toast(L('وصلت حد الملصقات','Sticker limit reached'));return;}
   const n=storyDraft.stickers.length;
-  st.x=50;st.y=Math.min(78,38+n*9);st.scale=1;
+  /* Music lands centred like the approved preview (46% down);
+     other stickers stagger so they don't stack on each other. */
+  st.x=50;st.y=st.type==='music'?46:Math.min(78,38+n*9);st.scale=1;
   storyDraft.stickers.push(st);
   if(!keep)renderStoryEditor();
 }
@@ -23670,8 +23702,9 @@ function renderStoryViewer(){
      ${storyDrawSvgHtml(st.drawStrokes)}
      ${storyTextHtml(st.text)}
      <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(st.stickers||[],{storyId:st.id,mine})}</div>
-     ${st.music?`<div class="story-music-slot viewer">${storyMusicHtml(st.music)}</div>
-     <audio id="storyMusicAudio" src="${esc(st.music.streamUrl)}" loop autoplay></audio>`:''}
+     ${st.music&&!(st.stickers||[]).some(x=>x.type==='music')
+       ?`<div class="story-music-slot viewer">${storyMusicHtml(st.music)}</div>`:''}
+     ${st.music?`<audio id="storyMusicAudio" src="${esc(st.music.streamUrl)}" loop autoplay></audio>`:''}
      <div class="story-tap-zones">
        <button class="story-tap prev" onclick="storyNav(-1)" aria-label="${L('السابق','Previous')}"></button>
        <button class="story-tap next" onclick="storyNav(1)" aria-label="${L('التالي','Next')}"></button>
