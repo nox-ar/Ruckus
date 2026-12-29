@@ -8720,12 +8720,15 @@ function communityActiveCardsHtml(c,data){
     return {live:true,id:l.id,name:l.title,host:l.host,count:(l.participants||[]).length,
       cover:(room&&(room.banner||room.cover))||c.cover,action:isPreviewing(c.id)?`showPreviewJoinPrompt(${c.id})`:(l.type==='screen'&&l.roomId?`openRoom(${l.roomId},${c.id})`:`openLive(${l.id})`)};
   });
-  const rooms=(data.rooms||[]).filter(r=>!r.archived).slice()
-    .sort((a,b)=>((b.active?1:0)-(a.active?1:0))||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0)))
+  /* Header room cards: only chats with someone online in them right
+     now (onlineNow presence), most online first; empty chats vanish. */
+  const rooms=(data.rooms||[]).filter(r=>!r.archived&&(r.onlineNow||0)>0).slice()
+    .sort((a,b)=>((b.onlineNow||0)-(a.onlineNow||0))||((b.lastMessage?b.lastMessage.createdAt:0)-(a.lastMessage?a.lastMessage.createdAt:0)))
     .map(r=>({live:!!(r.live&&(r.live.voice||r.live.screen)),id:r.id,name:r.name,host:r.host,
-      count:r.participantsCount||0,time:(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0,cover:r.banner||r.cover||c.cover,action:!me?`openGuestChatPreview(${c.id},${r.id},{browsing:true})`:`openRoom(${r.id},${c.id})`}));
+      count:r.onlineNow||0,time:(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0,cover:r.banner||r.cover||c.cover,action:!me?`openGuestChatPreview(${c.id},${r.id},{browsing:true})`:`openRoom(${r.id},${c.id})`}));
   const liveRoomIds=new Set((data.live||[]).map(l=>l.roomId).filter(Boolean));
-  const cards=[...live,...rooms.filter(r=>!liveRoomIds.has(r.id))].slice(0,10);
+  const cards=[...live.filter(x=>x.count>0),...rooms.filter(r=>!liveRoomIds.has(r.id))]
+    .sort((a,b)=>(b.count-a.count)||((b.time||0)-(a.time||0))).slice(0,10);
   if(!cards.length)return '';
   return `<div class="comm-active-cards">${cards.map(x=>`
    <button class="comm-active-card ${!x.cover&&c.saudi?'sadu':''}" style="${x.cover?`background-image:url(${x.cover});background-size:cover;background-position:center`:c.saudi?'':`background:linear-gradient(150deg,${commThemeColor(c)},${commThemeDark(c)})`}" onclick="${x.action}">
@@ -9548,7 +9551,6 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
       <div class="comm-id-name-wrap">${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',17,'#ffffff')}</span>`:''}</div></div>
-      ${boot&&boot.aiBot?`<button class="comm-ai-btn" title="${esc(boot.aiBot.name)}" aria-label="${esc(boot.aiBot.name)}" onclick="${!me?`guestPreviewPrompt()`:`openDM(${boot.aiBot.id},${preview?'null':`{cid:${c.id}}`})`}"><img class="ai-robot" src="${esc(boot.aiBot.customAvatar||'/ai-robot.png?v=1')}" alt=""${boot.aiBot.customAvatar?' style="width:auto;height:auto;max-width:72px;max-height:88px;object-fit:contain;background:transparent;border-radius:0"':''}><img class="ai-wordmark" src="/ai-wordmark.png?v=1" alt="Ai Ruckus"></button>`:''}
     </div>
     <div class="comm-meta-row">
       <button class="comm-members" onclick="${!me?`guestMembersSheet(${c.id})`:`openOnline(${c.id})`}"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>

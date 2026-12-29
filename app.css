@@ -590,11 +590,6 @@ html[data-appearance="light"] .oh-step{background:linear-gradient(180deg,#fffaf0
 .comm-id-logo{background:none;border:none;padding:0;cursor:pointer;line-height:0;flex:none;position:relative;z-index:0;filter:drop-shadow(0 3px 7px #0006)}
 .comm-id-logo .comm-card-logo{position:relative;top:auto;inset-inline-start:auto;display:block;box-shadow:0 3px 8px #0005}
 .comm-id-logo img{width:100%;height:100%;object-fit:cover;display:block}
-.comm-ai-btn{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:0 0 6px;cursor:pointer;color:#fff;font:inherit;position:relative;z-index:1}
-.comm-ai-btn img.ai-robot{width:60px;height:auto;object-fit:contain;filter:drop-shadow(0 3px 6px #0008);animation:aiRobotBob 2.6s ease-in-out infinite;transform-origin:50% 85%}
-@keyframes aiRobotBob{0%,100%{transform:translateY(0) rotate(-3deg)}30%{transform:translateY(-5px) rotate(3deg)}55%{transform:translateY(0) rotate(0) scale(1.04)}75%{transform:translateY(-3px) rotate(-2deg)}}
-@media (prefers-reduced-motion:reduce){.comm-ai-btn img.ai-robot{animation:none}}
-.comm-ai-btn img.ai-wordmark{width:72px;height:auto;object-fit:contain;filter:drop-shadow(0 2px 4px #000a)}
 .comm-id-name-wrap{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:7px;flex:1;min-width:0;padding-bottom:10px}
 .comm-id-name{font-size:calc(21px*var(--fs,1));font-weight:900;line-height:1.2;text-shadow:0 3px 14px #000c;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .comm-id-name-line{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
