@@ -22211,34 +22211,105 @@ function openStoryStickers(){
     `<div class="story-emoji-grid">${emojis.map(e=>
       `<button onclick="storyTextState().stickers.push('${e}');renderStoryText()">${e}</button>`).join('')}</div>`);
 }
+/* Music sheet like the owner's Instagram screenshot: dark sheet with
+   handle, pill search, For you/Trending/Original audio/Saved tabs,
+   rows with artwork, title, artist · duration and a play preview. */
+let storyMusicTab='foryou',storyMusicPreviewAudio=null,storyMusicPreviewIdx=-1;
 function openStoryMusic(){
-  const panel=storyPanel('storyMusicPanel',L('موسيقى','Music'),`
-    <div class="story-search-row">
-      <input id="storyMusicQ" class="story-text-input" placeholder="${L('ابحث عن أغنية…','Search a song…','Busca una canción…')}">
-      <button class="story-chip on" onclick="searchStoryMusic()">${L('بحث','Search')}</button>
-    </div><div id="storyMusicResults" class="story-search-results"></div>`);
-  if(panel)panel.querySelector('#storyMusicQ').addEventListener('keydown',e=>{
-    if(e.key==='Enter')searchStoryMusic();});
+  const old=document.getElementById('storyMusicPanel');
+  if(old){old.remove();stopStoryMusicPreview();return;}
+  const el=storyEl();if(!el)return;
+  storyMusicTab='foryou';
+  el.insertAdjacentHTML('beforeend',`<div class="story-music-sheet" id="storyMusicPanel">
+    <div class="story-music-handle"></div>
+    <div class="story-music-search">${icon('search',20)}
+      <input id="storyMusicQ" placeholder="Search..." autocomplete="off">
+    </div>
+    <div class="story-music-tabs">
+      ${[['foryou','For you'],['trending','Trending'],['original','Original audio'],['saved','Saved']]
+        .map(([k,label])=>`<button class="${k==='foryou'?'on':''}" data-mtab="${k}"
+          onclick="setStoryMusicTab('${k}')">${label}</button>`).join('')}
+    </div>
+    <div id="storyMusicResults" class="story-music-results"></div>
+  </div>`);
+  const input=document.getElementById('storyMusicQ');
+  let deb=null;
+  input.addEventListener('input',()=>{
+    clearTimeout(deb);
+    deb=setTimeout(()=>searchStoryMusic(input.value),350);});
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')searchStoryMusic(input.value);});
+  searchStoryMusic('');
+}
+function setStoryMusicTab(k){
+  storyMusicTab=k;stopStoryMusicPreview();
+  document.querySelectorAll('[data-mtab]').forEach(b=>
+    b.classList.toggle('on',b.dataset.mtab===k));
+  const q=(document.getElementById('storyMusicQ')||{}).value||'';
+  searchStoryMusic(q);
+}
+function storySavedMusic(){
+  try{return JSON.parse(localStorage.getItem('rk-story-music-saved')||'[]');}catch(e){return [];}
 }
 let storyMusicResults=[];
-async function searchStoryMusic(){
-  const q=(document.getElementById('storyMusicQ')||{}).value||'';
+async function searchStoryMusic(rawQ){
   const box=document.getElementById('storyMusicResults');if(!box)return;
-  if(q.trim().length<2){box.innerHTML=`<p>${L('اكتب حرفين على الأقل','Type at least two characters')}</p>`;return;}
-  box.innerHTML=`<p>${L('جارٍ البحث…','Searching…')}</p>`;
+  const q=String(rawQ||'').trim();
+  stopStoryMusicPreview();
+  if(storyMusicTab==='saved'&&!q){
+    storyMusicResults=storySavedMusic();
+    renderStoryMusicResults(box);
+    return;
+  }
+  const query=q||(storyMusicTab==='trending'?'top hits 2026'
+    :storyMusicTab==='original'?'lofi':'harry styles');
+  box.innerHTML=`<p class="story-music-note">${L('جارٍ البحث…','Searching…')}</p>`;
   try{
-    const d=await api('/api/music/audius/search?q='+encodeURIComponent(q.trim()));
+    const route=storyMusicTab==='original'
+      ?'/api/music/audius/search?q=':'/api/music/spotify/search?q=';
+    const d=await api(route+encodeURIComponent(query));
     storyMusicResults=d.tracks||[];
-    box.innerHTML=storyMusicResults.length?storyMusicResults.map((t,i)=>`
-      <button class="story-search-item" onclick="pickStoryMusic(${i})">
-        ${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="story-search-art">${icon('music',20)}</span>`}
-        <span><b>${esc(t.title)}</b><small>${esc(t.artist||'')}</small></span></button>`).join('')
-      :`<p>${L('لا نتائج','No results')}</p>`;
-  }catch(e){box.innerHTML=`<p>${esc(e.message||L('تعذر البحث','Search failed'))}</p>`;}
+    renderStoryMusicResults(box);
+  }catch(e){box.innerHTML=`<p class="story-music-note">${esc(e.message||L('تعذر البحث','Search failed'))}</p>`;}
+}
+function renderStoryMusicResults(box){
+  box.innerHTML=storyMusicResults.length?storyMusicResults.map((t,i)=>`
+    <div class="story-music-row" onclick="pickStoryMusic(${i})">
+      ${t.artwork?`<img src="${esc(t.artwork)}" alt="">`
+        :`<span class="story-music-noart-row">${icon('music',22)}</span>`}
+      <span class="story-music-meta"><b>${esc(t.title)}</b>
+        <small>${esc(t.artist||'')}${t.duration?' · '+storyFmtTime(t.duration):''}</small></span>
+      <button class="story-music-play" data-play="${i}"
+        onclick="event.stopPropagation();toggleStoryMusicPreview(${i})"
+        aria-label="${L('معاينة','Preview')}">▶</button>
+    </div>`).join('')
+    :`<p class="story-music-note">${L('لا نتائج','No results')}</p>`;
+}
+function stopStoryMusicPreview(){
+  if(storyMusicPreviewAudio){storyMusicPreviewAudio.pause();storyMusicPreviewAudio=null;}
+  storyMusicPreviewIdx=-1;
+  document.querySelectorAll('[data-play]').forEach(b=>{b.textContent='▶';b.classList.remove('on');});
+}
+function toggleStoryMusicPreview(i){
+  const t=storyMusicResults[i];if(!t||!t.streamUrl)return;
+  if(storyMusicPreviewIdx===i){stopStoryMusicPreview();return;}
+  stopStoryMusicPreview();
+  storyMusicPreviewIdx=i;
+  storyMusicPreviewAudio=new Audio(t.streamUrl);
+  storyMusicPreviewAudio.play().catch(()=>toast(L('تعذر تشغيل المعاينة','Preview failed')));
+  storyMusicPreviewAudio.addEventListener('ended',stopStoryMusicPreview);
+  document.querySelectorAll('[data-play]').forEach(b=>{
+    const on=+b.dataset.play===i;
+    b.textContent=on?'❚❚':'▶';b.classList.toggle('on',on);});
 }
 let storyPickContext='text';
 function pickStoryMusic(i){
   const t=storyMusicResults[i];if(!t)return;
+  stopStoryMusicPreview();
+  try{
+    const saved=storySavedMusic().filter(x=>x.streamUrl!==t.streamUrl);
+    saved.unshift(t);
+    localStorage.setItem('rk-story-music-saved',JSON.stringify(saved.slice(0,30)));
+  }catch(e){}
   openStoryMusicTrim(t);
 }
 
@@ -22302,8 +22373,8 @@ let storyMusicTrim=null;
 function openStoryMusicTrim(t){
   const panel=document.getElementById('storyMusicPanel');if(panel)panel.remove();
   const el=storyEl();if(!el)return;
-  storyMusicTrim={track:t,start:0,duration:Math.min(15,t.duration||15),
-    style:'card',lyrics:null,full:t.duration||180};
+  storyMusicTrim={track:t,start:0,duration:Math.min(15,t.previewDuration||t.duration||15),
+    style:'card',lyrics:null,full:t.previewDuration||t.duration||180};
   el.insertAdjacentHTML('beforeend',`<div class="story-music-trim" id="storyMusicTrim">
     <div class="story-trim-top">
       <button class="story-trim-back" onclick="closeStoryMusicTrim(false)">‹ Back</button>
