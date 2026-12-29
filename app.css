@@ -7164,11 +7164,16 @@ html[data-app-theme] .auth-wrap .muted{color:color-mix(in srgb,var(--at-muted) 6
 body.story-open{overflow:hidden}
 .avatar.has-story{box-shadow:0 0 0 2.5px #0b0b18,0 0 0 5.5px #ec2d6b,0 0 0 8px #f97316;cursor:pointer}
 .story-overlay{position:fixed;inset:0;z-index:400;background:#070714;display:flex;flex-direction:column;align-items:center}
-.story-stage,.story-cam-video,.story-cam-fallback{position:relative;width:min(100vw,480px);flex:1;min-height:0;overflow:hidden;background:#111}
-@media(min-width:560px){.story-stage,.story-cam-video,.story-cam-fallback{border-radius:0 0 22px 22px;margin-top:0}}
+.story-stage{position:relative;width:min(100vw,480px);flex:1;min-height:0;overflow:hidden;background:#111}
+/* Camera fills the whole overlay (owner 2026-12-29: «ليش الكام نص بس»).
+   The fallback's display:flex overrode its hidden attribute, so it stayed
+   visible under a working camera and split the screen in half. */
+.story-cam-video,.story-cam-fallback{position:absolute;inset:0;width:min(100vw,480px);height:100%;margin:0 auto;overflow:hidden;background:#111}
+@media(min-width:560px){.story-stage{border-radius:0 0 22px 22px;margin-top:0}}
 .story-cam-video{object-fit:cover}
 .story-cam-video.mirror{transform:scaleX(-1)}
 .story-cam-fallback{display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;background:linear-gradient(160deg,#7c3aed,#ec2d6b 60%,#f97316)}
+.story-cam-fallback[hidden]{display:none}
 .story-grid{display:grid;width:100%;height:100%;gap:3px;background:#000}
 .story-grid.layout-1{grid-template-columns:1fr}
 .story-grid.layout-2{grid-template-columns:1fr 1fr}
