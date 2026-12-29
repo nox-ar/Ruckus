@@ -8741,9 +8741,3 @@ html[data-appearance="light"] .mc-story-empty{color:#6b6494}
 /* Trend tiles stay white in every theme, so their caption keeps dark text (audit 2026-12-29). */
 html[data-app-theme] .trend-caption{color:#171233}
 
-/* Face filter (dog) overlay + picker row in story camera. */
-.story-face-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
-.story-face-row{display:flex;align-items:center;gap:8px;padding:4px 14px 10px;color:#fff;font-size:13.5px;font-weight:700}
-.story-face-row>span{margin-inline-end:auto;opacity:.9}
-.story-face-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.story-face-chip.on{background:#fff;color:#171233;border-color:#fff}
