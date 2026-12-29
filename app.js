@@ -11492,7 +11492,7 @@ function roomAnnBarHtml(r,cid){
 }
 function pinnedPollBarHtml(r){
   const pp=r&&r.pinnedPoll;if(!pp||!pp.id)return '';
-  return `<button type="button" class="pinned-poll-bar" onclick="jumpToPinnedPoll(${pp.id})" aria-label="${L('تصويت مثبّت','Pinned poll','Encuesta fijada')}"><span class="pinned-poll-ico">${icon('pin',13)}</span><span class="pinned-poll-title" dir="auto">${esc(pp.question||'')}</span></button>`;
+  return `<button type="button" class="pinned-poll-bar" onclick="jumpToPinnedPoll(${pp.id})" aria-label="${L('تصويت مثبّت','Pinned poll','Encuesta fijada','Enquete fixada','Закреплённый опрос')}"><span class="pinned-poll-ico">${icon('chart',14)}</span><span class="pinned-poll-label">${L('تصويت :','Poll:','Encuesta:','Enquete:','Опрос:')}</span><span class="pinned-poll-title" dir="auto">${esc(pp.question||'')}</span></button>`;
 }
 async function togglePinPoll(mId){
   try{
