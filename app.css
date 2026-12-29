@@ -7775,3 +7775,30 @@ html[data-app-theme] .sheet.drafts-sheet,.sheet.drafts-sheet{background:#fff!imp
 .draft-stopped{font-size:12px;font-weight:700;color:#6b6785}
 .drafts-empty{background:#f7f7fc;border:1px dashed #cfcbe8;border-radius:8px;padding:18px 14px;text-align:center;font-size:13px;line-height:1.7;color:#4c4866}
 .drafts-done{width:100%;margin-top:14px;border:1px solid #e3e1f2;border-radius:8px;background:#f4f3fa;color:#17142b;font:inherit;font-size:14px;font-weight:800;padding:12px;min-height:46px;cursor:pointer}
+
+/* Story text animation (owner 2026-12-29): fonts/colors/alignment/
+   background/glow were already in the editor; animation is new.
+   Keyframes keep the translate(-50%,-50%) centering both the
+   editor textarea and the placed text use. Typewriter/wave split
+   by word in JS so Arabic letters stay joined. */
+.story-te-anims{display:flex;gap:8px;overflow-x:auto;padding:8px 14px;scrollbar-width:none}
+.story-te-anims::-webkit-scrollbar{display:none}
+.story-te-anim{flex:0 0 auto;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-size:14px;font-weight:700;background:rgba(30,30,30,.72);color:#fff;cursor:pointer}
+.story-te-anim.on{background:#fff;color:#111}
+.story-te-animic{font-size:19px;letter-spacing:-2px}
+@keyframes storyAnimFade{from{opacity:0}to{opacity:1}}
+@keyframes storyAnimPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}60%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes storyAnimSlide{from{opacity:0;transform:translate(-50%,calc(-50% + 46px))}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes storyAnimBounce{0%{opacity:0;transform:translate(-50%,calc(-50% - 60px))}55%{opacity:1;transform:translate(-50%,calc(-50% + 10px))}75%{transform:translate(-50%,calc(-50% - 6px))}100%{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes storyAnimWord{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes storyAnimWave{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+.story-anim-fade{animation:storyAnimFade .7s ease both}
+.story-anim-pop{animation:storyAnimPop .55s ease both}
+.story-anim-slide{animation:storyAnimSlide .55s ease both}
+.story-anim-bounce{animation:storyAnimBounce .8s ease both}
+.story-anim-type .story-anim-word{display:inline-block;opacity:0;animation:storyAnimWord .35s ease both}
+.story-anim-wave .story-anim-word{display:inline-block;animation:storyAnimWave .55s ease-in-out infinite alternate}
+textarea.story-anim-type{animation:storyAnimFade .9s steps(6) both}
+textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
+@media (prefers-reduced-motion:reduce){.story-anim-fade,.story-anim-pop,.story-anim-slide,.story-anim-bounce,.story-anim-type .story-anim-word,.story-anim-wave .story-anim-word{animation:none;opacity:1}}
+.story-te-tool{width:42px;flex:0 1 46px}
