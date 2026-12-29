@@ -6597,10 +6597,18 @@ async function commReorderSave(){
     renderCommunities();
   }catch(e){toast(e.message);}
 }
-async function leaveCommunityFromMenu(cid){
+function openLeaveCommunityConfirm(cid,fromMenu){
+  openSheet(`<h3>${L('هل انت متاكد من المغادرة ؟','Are you sure you want to leave?','¿Seguro que quieres salir?','Tem certeza de que quer sair?','Вы уверены, что хотите выйти?')}</h3>
+    <div class="upe-card pad">
+    <button class="btn confirm-red" onclick="closeSheet();${fromMenu?'leaveCommunityFromMenuNow':'leaveCommunityMembershipNow'}(${cid})">${L('تأكيد','Confirm','Confirmar','Confirmar','Подтвердить')}</button>
+    <button class="btn confirm-cancel" onclick="closeSheet()">${L('عودة','Back','Volver','Voltar','Назад')}</button></div>`,'upe-sheet',true);
+}
+function leaveCommunityFromMenu(cid){
   const c=(boot.myCommunities||[]).find(x=>x.id===cid)||boot.communities.find(x=>x.id===cid);
   if(c&&c.role==='agent'){toast(L('وكيل المجتمع ما يقدر يغادر قبل نقل الوكالة من RCM','The agent cannot leave before transferring agency from RCM'));return;}
-  if(!confirm(L('متأكد تغادر هذا المجتمع؟ شعبيتك ولفلك وستريكك ودورك وبروفايلك بينحفظون ويرجعون كما هم إذا رجعت.','Are you sure you want to leave this community? Your popularity, level, streak, role and profile are preserved and restored exactly if you return.')+(c?' — '+c.name:'')))return;
+  openLeaveCommunityConfirm(cid,true);
+}
+async function leaveCommunityFromMenuNow(cid){
   try{
     await post(`/api/communities/${cid}/leave`);
     await refreshBoot();closeSheet();toast(L('غادرت المجتمع','You left the community'));
@@ -10653,8 +10661,8 @@ async function openCommunityDMs(cid){
 }
 let mcCommCid=null;
 function mcSetFilterComm(f){chatFilter=f;if(mcCommCid)openCommunityDMs(mcCommCid);}
-async function leaveCommunityMembership(cid){
-  if(!confirm(L('متأكد تغادر عضوية هذا المجتمع؟ شعبيتك ولفلك وستريكك ودورك وبروفايلك بينحفظون ويرجعون كما هم إذا رجعت، وبعد المغادرة ترجع للعالمي.','Leave this community? Your popularity, level, streak, role and profile are preserved and restored exactly if you return.')))return;
+function leaveCommunityMembership(cid){openLeaveCommunityConfirm(cid,false);}
+async function leaveCommunityMembershipNow(cid){
   try{
     await post(`/api/communities/${cid}/leave`);
     await refreshBoot();
