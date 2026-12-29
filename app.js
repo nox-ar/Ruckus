@@ -21821,7 +21821,7 @@ async function startStoryCamera(facing){
   }
   try{
     const stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:storyCam.facing,width:{ideal:1080},height:{ideal:1920}},
+      video:{facingMode:storyCam.facing},
       audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({
       video:{facingMode:storyCam.facing},audio:false}));
     if(!storyCam){stream.getTracks().forEach(t=>t.stop());return;}
@@ -22074,8 +22074,9 @@ function renderStoryText(){
   const el=storyOverlayShell(`
    <div class="story-text-stage" id="storyTextStage" style="background:${storyGradientCss(t.bg)}">
      <canvas id="storyDrawCanvas" class="story-draw-canvas"></canvas>
-     ${t.music?`<div class="story-music-chip">${icon('music',16)}<span><b>${esc(t.music.title)}</b><small>${esc(t.music.artist||'')}</small></span>
-       <button onclick="storyDraft.music=null;renderStoryText()" aria-label="${L('إزالة','Remove')}">✕</button></div>`:''}
+     ${storyDraft.music?`<div class="story-music-slot">${storyMusicHtml(storyDraft.music)}
+       <button class="story-music-remove" onclick="storyDraft.music=null;renderStoryText()" aria-label="${L('إزالة','Remove')}">✕</button></div>
+       <audio id="storyMusicAudio" src="${esc(storyDraft.music.streamUrl)}" loop autoplay></audio>`:''}
      <div class="story-text-stickers">${t.stickers.map((s,i)=>
        `<button onclick="storyTextState().stickers.splice(${i},1);renderStoryText()">${s}</button>`).join('')}</div>
      <textarea id="storyTextArea" class="story-text-area" maxlength="280" rows="4"
@@ -22119,6 +22120,7 @@ function renderStoryText(){
   area.addEventListener('input',()=>{storyTextState().value=area.value;});
   bindStoryDraw();
   redrawStoryStrokes();
+  bindStoryMusicAudio(storyDraft.music);
 }
 function cycleStoryBg(){
   const t=storyTextState();t.bg=(t.bg+1)%STORY_GRADIENTS.length;renderStoryText();
@@ -22166,13 +22168,193 @@ async function searchStoryMusic(){
 let storyPickContext='text';
 function pickStoryMusic(i){
   const t=storyMusicResults[i];if(!t)return;
-  storyDraft.music={title:t.title,artist:t.artist||'',artwork:t.artwork||'',streamUrl:t.streamUrl};
-  if(storyPickContext==='editor'){
-    addStorySticker({type:'music',title:t.title,artist:t.artist||'',artwork:t.artwork||'',streamUrl:t.streamUrl});
-    return;
+  openStoryMusicTrim(t);
+}
+
+/* ===== Story music (Instagram): card / lyrics / cover / disc display
+   styles with a draggable clip trim. Spotify search needs API keys
+   (preview URLs are not available keyless), so tracks come from
+   Audius; synced lyrics come from LRCLIB when available. ===== */
+const STORY_MUSIC_STYLES=[['card',L('بطاقة','Card')],['lyrics',L('كلمات','Lyrics')],
+  ['cover',L('غلاف','Cover')],['disc',L('أسطوانة','Disc')]];
+function storyMusicHtml(m,opts){
+  opts=opts||{};if(!m)return '';
+  const style=m.style||'card';
+  const art=m.artwork?`<img src="${esc(m.artwork)}" alt="">`:'<span class="story-music-noart">♪</span>';
+  const eq='<span class="story-eq"><i></i><i></i><i></i><i></i></span>';
+  if(style==='cover')return `<div class="story-music-display cover">
+    <div class="story-music-cover-art">${art}</div>
+    <b>${esc(m.title)}</b><small>${esc(m.artist||'')}</small>${eq}</div>`;
+  if(style==='disc')return `<div class="story-music-display disc">
+    <div class="story-music-vinyl"><div class="story-music-vinyl-art">${art}</div></div>
+    <b>${esc(m.title)}</b><small>${esc(m.artist||'')}</small></div>`;
+  if(style==='lyrics'){
+    const lines=(m.lyrics&&m.lyrics.length)?m.lyrics
+      :[{t:m.start||0,text:m.title},{t:(m.start||0)+3,text:m.artist||''}];
+    return `<div class="story-music-display lyrics" data-lyrics="1">
+      ${lines.map((l,i)=>`<p data-lt="${l.t}" class="${i===0?'on':''}">${esc(l.text)}</p>`).join('')}
+      <small>♪ ${esc(m.title)} • ${esc(m.artist||'')}</small></div>`;
   }
+  return `<div class="story-music-display card">
+    <div class="story-music-card-art">${art}</div>
+    <span class="story-music-card-text"><b>${esc(m.title)}</b><small>${esc(m.artist||'')}</small></span>${eq}</div>`;
+}
+function bindStoryMusicAudio(m){
+  const a=document.getElementById('storyMusicAudio');if(!a||!m)return;
+  const start=+m.start||0,end=start+(+m.duration||15);
+  const seek=()=>{try{a.currentTime=start;}catch(e){}};
+  a.addEventListener('loadedmetadata',seek);
+  a.addEventListener('timeupdate',()=>{
+    if(a.currentTime>=end||a.currentTime<start-.3)seek();
+    document.querySelectorAll('[data-lyrics] p').forEach(p=>{
+      const t=+p.dataset.lt;
+      p.classList.toggle('on',a.currentTime>=t&&a.currentTime<t+4);
+    });
+  });
+}
+async function fetchStoryLyrics(title,artist){
+  try{
+    const q='https://lrclib.net/api/search?track_name='+encodeURIComponent(title)
+      +'&artist_name='+encodeURIComponent(artist||'');
+    const r=await fetch(q);if(!r.ok)return [];
+    const list=await r.json();
+    const hit=(Array.isArray(list)?list:[]).find(x=>x.syncedLyrics);
+    if(!hit)return [];
+    return hit.syncedLyrics.split('\n').map(line=>{
+      const mm=line.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+      if(!mm||!mm[3].trim())return null;
+      return {t:Math.round((+mm[1]*60+ +mm[2])*10)/10,text:mm[3].trim().slice(0,140)};
+    }).filter(Boolean).slice(0,80);
+  }catch(e){return [];}
+}
+let storyMusicTrim=null;
+function openStoryMusicTrim(t){
+  const panel=document.getElementById('storyMusicPanel');if(panel)panel.remove();
+  const el=storyEl();if(!el)return;
+  storyMusicTrim={track:t,start:0,duration:Math.min(15,t.duration||15),
+    style:'card',lyrics:null,full:t.duration||180};
+  el.insertAdjacentHTML('beforeend',`<div class="story-music-trim" id="storyMusicTrim">
+    <div class="story-trim-top">
+      <button class="story-trim-back" onclick="closeStoryMusicTrim(false)">‹ Back</button>
+      <span class="story-trim-len" id="storyMusicTrimLen"></span>
+      <button class="story-te-done static" onclick="closeStoryMusicTrim(true)">Done</button>
+    </div>
+    <div class="story-music-trim-stage" id="storyMusicTrimStage"></div>
+    <audio id="storyMusicTrimAudio" src="${esc(t.streamUrl)}" loop></audio>
+    <div class="story-music-trim-bottom">
+      <div class="story-chip-row center" id="storyMusicStyles">
+        ${STORY_MUSIC_STYLES.map(([k,label])=>`<button class="story-chip${k==='card'?' on':''}"
+          onclick="setStoryMusicStyle('${k}')">${label}</button>`).join('')}
+      </div>
+      <div class="story-music-wave" id="storyMusicWave">
+        ${Array.from({length:48},(_,i)=>`<i style="height:${22+Math.round(58*Math.abs(Math.sin(i*1.7)))}%"></i>`).join('')}
+        <div class="story-film-dim left" id="storyMusicDimL"></div>
+        <div class="story-film-dim right" id="storyMusicDimR"></div>
+        <div class="story-film-window" id="storyMusicWindow">
+          <span class="story-film-handle left" data-handle="left"></span>
+          <span class="story-film-handle right" data-handle="right"></span>
+        </div>
+        <div class="story-film-playhead" id="storyMusicPlayhead"></div>
+      </div>
+      <p class="story-music-trim-hint">${L('اسحب لقص المقطع — من 5 إلى 30 ثانية','Drag to trim the clip — 5 to 30 seconds')}</p>
+    </div>
+  </div>`);
+  const a=document.getElementById('storyMusicTrimAudio');
+  a.addEventListener('loadedmetadata',()=>{
+    if(isFinite(a.duration)&&a.duration>0)storyMusicTrim.full=a.duration;
+    layoutStoryMusicTrim();
+  });
+  a.addEventListener('timeupdate',()=>{
+    const st=storyMusicTrim;if(!st)return;
+    if(a.currentTime>=st.start+st.duration||a.currentTime<st.start-.3)
+      try{a.currentTime=st.start;}catch(e){}
+    const ph=document.getElementById('storyMusicPlayhead');
+    if(ph)ph.style.left=(a.currentTime/st.full*100)+'%';
+    document.querySelectorAll('#storyMusicTrimStage [data-lyrics] p').forEach(p=>{
+      const lt=+p.dataset.lt;
+      p.classList.toggle('on',a.currentTime>=lt&&a.currentTime<lt+4);});
+  });
+  a.play().catch(()=>{});
+  bindStoryMusicTrimDrag();
+  renderStoryMusicTrimStage();
+  layoutStoryMusicTrim();
+  fetchStoryLyrics(t.title,t.artist).then(lines=>{
+    if(storyMusicTrim&&storyMusicTrim.track===t){
+      storyMusicTrim.lyrics=lines;
+      if(storyMusicTrim.style==='lyrics')renderStoryMusicTrimStage();
+    }});
+}
+function storyMusicTrimObject(){
+  const st=storyMusicTrim,t=st.track;
+  return {title:t.title,artist:t.artist||'',artwork:t.artwork||'',streamUrl:t.streamUrl,
+    start:Math.round(st.start*10)/10,duration:Math.round(st.duration*10)/10,
+    style:st.style,lyrics:(st.lyrics||[]).filter(l=>
+      l.t>=st.start-2&&l.t<=st.start+st.duration+2)};
+}
+function renderStoryMusicTrimStage(){
+  const box=document.getElementById('storyMusicTrimStage');if(!box)return;
+  box.innerHTML=storyMusicHtml(storyMusicTrimObject());
+}
+function setStoryMusicStyle(k){
+  storyMusicTrim.style=k;
+  document.querySelectorAll('#storyMusicStyles .story-chip').forEach((c,i)=>
+    c.classList.toggle('on',STORY_MUSIC_STYLES[i][0]===k));
+  renderStoryMusicTrimStage();
+}
+function layoutStoryMusicTrim(){
+  const st=storyMusicTrim;if(!st)return;
+  const l=st.start/st.full*100,r=(st.start+st.duration)/st.full*100;
+  const win=document.getElementById('storyMusicWindow');
+  if(win){win.style.left=l+'%';win.style.width=(r-l)+'%';}
+  const dl=document.getElementById('storyMusicDimL'),dr=document.getElementById('storyMusicDimR');
+  if(dl)dl.style.width=l+'%';
+  if(dr){dr.style.left=r+'%';dr.style.width=(100-r)+'%';}
+  const len=document.getElementById('storyMusicTrimLen');
+  if(len)len.textContent=storyFmtTime(st.start)+' – '+storyFmtTime(st.start+st.duration);
+}
+function bindStoryMusicTrimDrag(){
+  const strip=document.getElementById('storyMusicWave');if(!strip)return;
+  strip.addEventListener('pointerdown',e=>{
+    const st=storyMusicTrim;if(!st)return;
+    e.preventDefault();strip.setPointerCapture(e.pointerId);
+    const rect=strip.getBoundingClientRect();
+    const handle=e.target.closest('[data-handle]');
+    const mode=handle?handle.dataset.handle:'move';
+    const sx=e.clientX,s0=st.start,d0=st.duration;
+    const a=document.getElementById('storyMusicTrimAudio');
+    const move=ev=>{
+      const dt=(ev.clientX-sx)/rect.width*st.full;
+      if(mode==='left'){
+        const end=s0+d0;
+        st.start=Math.min(end-5,Math.max(0,Math.max(end-30,s0+dt)));
+        st.duration=end-st.start;
+      }else if(mode==='right'){
+        st.duration=Math.min(30,Math.max(5,Math.min(st.full-st.start,d0+dt)));
+      }else{
+        st.start=Math.min(st.full-d0,Math.max(0,s0+dt));
+      }
+      if(a)try{a.currentTime=st.start;}catch(err){}
+      layoutStoryMusicTrim();
+    };
+    const up=()=>{strip.removeEventListener('pointermove',move);
+      strip.removeEventListener('pointerup',up);
+      if(a){try{a.currentTime=st.start;}catch(err){}a.play().catch(()=>{});}};
+    strip.addEventListener('pointermove',move);
+    strip.addEventListener('pointerup',up);
+  });
+}
+function closeStoryMusicTrim(done){
+  const st=storyMusicTrim;if(!st)return;
+  const a=document.getElementById('storyMusicTrimAudio');if(a)a.pause();
+  const m=done?storyMusicTrimObject():null;
+  storyMusicTrim=null;
+  const box=document.getElementById('storyMusicTrim');if(box)box.remove();
+  if(!done)return;
+  storyDraft.music=m;
+  if(storyPickContext==='editor'){addStorySticker({type:'music',...m});return;}
   renderStoryText();
 }
+
 function openStoryMention(){
   const panel=storyPanel('storyMentionPanel',L('منشن','Mention'),`
     <div class="story-search-row">
@@ -22566,9 +22748,7 @@ function storyStickerInner(st,i,opts){
     case 'mention':return `<button class="story-stk pill mention" ${act(`storyStickerTap(${i})`)}>@${esc(st.username)}</button>`;
     case 'hashtag':return `<button class="story-stk pill hashtag" ${act(`storyStickerTap(${i})`)}>#${esc(st.tag)}</button>`;
     case 'link':return `<button class="story-stk pill link" ${act(`storyStickerTap(${i})`)}>🔗 ${esc(st.label||st.url)}</button>`;
-    case 'music':return `<button class="story-stk music" ${act(`storyStickerTap(${i})`)}>
-      ${st.artwork?`<img src="${esc(st.artwork)}" alt="">`:'<span class="story-stk-art">♪</span>'}
-      <span><b>${esc(st.title)}</b><small>${esc(st.artist||'')}</small></span></button>`;
+    case 'music':return `<button class="story-stk music" ${act(`storyStickerTap(${i})`)}>${storyMusicHtml(st)}</button>`;
     case 'photo':return `<img class="story-stk photo" src="${esc(st.src)}" alt="">`;
     case 'emoji':return `<span class="story-stk emoji">${esc(st.emoji)}</span>`;
     case 'poll':{
@@ -23002,6 +23182,8 @@ function renderStoryEditor(focusText){
      ${storyDrawSvgHtml(d.drawStrokes)}
      ${storyTextHtml(d.text)}
      <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(d.stickers||[],{editor:true})}</div>
+     ${(()=>{const mm=d.music||(d.stickers||[]).find(x=>x.type==='music');
+       return mm?`<audio id="storyMusicAudio" src="${esc(mm.streamUrl)}" loop autoplay></audio>`:'';})()}
      <div class="story-editor-tools">
        <button onclick="openStoryTextEditor()" aria-label="${L('نص','Text')}">Aa</button>
        <button onclick="openStoryStickerTray()" aria-label="${L('ملصقات','Stickers')}">${icon('sticker',24)}</button>
@@ -23037,6 +23219,7 @@ function renderStoryEditor(focusText){
      </div>
    </div>`);
   bindStoryTextDrag();bindStoryStickerDrag();
+  bindStoryMusicAudio(d.music||(d.stickers||[]).find(x=>x.type==='music'));
   const ev=el.querySelector('.story-stage video');
   const vit=d.items.find(i=>i&&i.type==='video');
   if(ev&&vit&&vit.trimStart!=null){
@@ -23145,7 +23328,7 @@ function renderStoryViewer(){
      ${storyDrawSvgHtml(st.drawStrokes)}
      ${storyTextHtml(st.text)}
      <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(st.stickers||[],{storyId:st.id,mine})}</div>
-     ${st.music?`<div class="story-music-chip viewer">${icon('music',16)}<span><b>${esc(st.music.title)}</b><small>${esc(st.music.artist||'')}</small></span></div>
+     ${st.music?`<div class="story-music-slot viewer">${storyMusicHtml(st.music)}</div>
      <audio id="storyMusicAudio" src="${esc(st.music.streamUrl)}" loop autoplay></audio>`:''}
      <div class="story-tap-zones">
        <button class="story-tap prev" onclick="storyNav(-1)" aria-label="${L('السابق','Previous')}"></button>
@@ -23192,6 +23375,7 @@ function renderStoryViewer(){
   clearInterval(vs.cdTimer);
   if((st.stickers||[]).some(x=>x.type==='countdown'))
     vs.cdTimer=setInterval(()=>refreshStoryStickers(),1000);
+  bindStoryMusicAudio(st.music);
   api(`/api/stories/${st.id}/view`,{method:'POST',body:'{}'}).catch(()=>{});
   st.seen=true;
   startStoryTimer(st);
