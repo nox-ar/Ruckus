@@ -8582,7 +8582,7 @@ function applyGameMove(match,me,move){
    blocked either way hides them. Old written "story" posts are a
    separate post type and stay untouched. */
 const STORY_TTL_MS=24*3600e3;
-const STORY_FILTERS=['none','warm','cool','mono','vivid','fade','noir'];
+const STORY_FILTERS=['none','warm','cool','mono','vivid','fade','noir','1977','aden','amaro','ashby','brannan','brooklyn','charmes','clarendon','crema','dogpatch','earlybird','gingham','ginza','hefe','helena','hudson','inkwell','juno','kelvin','lark','lofi','ludwig','maven','mayfair','moon','nashville','perpetua','poprocket','reyes','rise','sierra','skyline','slumber','stinson','sutro','toaster','valencia','vesper','walden','willow','xpro-ii'];
 const STORY_FONTS=['modern','classic','signature','editor','poster','bubble','deco','typewriter','strong','default','bold','round','mono'];
 /* Instagram-style layout grids: template id -> cell count. Legacy
    numeric layouts (1/2/4) map to single/v2/grid4. */
