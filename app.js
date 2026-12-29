@@ -13356,14 +13356,21 @@ function openComposerPlus(target,id,cid){
   const item=(label,fn)=>`<button type="button" class="cp-action" onclick="${fn}">${label}</button>`;
   openSheet(`<div class="cp-actions">
   ${item(L('ستايل فقاعة الشات','Chat Bubble Style','Estilo de burbuja'),`openComposerBubble('${target}',${id},${cid||'null'})`)}
-  ${item(L('كاميرا','Camera','Cámara'),`closeSheet();composerCamera('${target}',${id},${cid||'null'})`)}
-  ${item(L('المعرض','Gallery','Galería'),`attachComposerImage('${target}',${id},${cid||'null'});closeSheet()`)}
-  ${item(L('مقطع (30 ثانية)','Clip (30s)','Clip (30s)'),`closeSheet();attachComposerVideo('${target}',${id},${cid||'null'})`)}
+  ${item(L('المعرض','Gallery','Galería'),`openComposerGallery('${target}',${id},${cid||'null'})`)}
   ${item('① '+L('صورة أو فيديو عرض مرة واحدة','View once photo or video','Foto o video de una vista'),`closeSheet();composerViewOnce('${target}',${id},${cid||'null'})`)}
   ${target==='room'?item(L('إنشاء تصويت','Create poll','Crear encuesta'),`openChatPollCreate('${target}',${id},${cid||'null'})`):''}
   ${item(L('ألعاب مصغرة','Mini-games','Minijuegos'),`openChatMiniGames('${target}',${id},${cid||'null'})`)}
   </div>
   <button type="button" class="cp-cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`,'composer-plus-sheet');
+}
+function openComposerGallery(target,id,cid){
+  const item=(label,fn)=>`<button type="button" class="cp-action" onclick="${fn}">${label}</button>`;
+  openSheet(`<div class="cp-actions">
+  ${item(L('كاميرا','Camera','Cámara'),`closeSheet();composerCamera('${target}',${id},${cid||'null'})`)}
+  ${item(L('الصور','Photos','Fotos'),`attachComposerImage('${target}',${id},${cid||'null'});closeSheet()`)}
+  ${item(L('المقاطع','Clips','Clips'),`closeSheet();attachComposerVideo('${target}',${id},${cid||'null'})`)}
+  </div>
+  <button type="button" class="cp-cancel" onclick="openComposerPlus('${target}',${id},${cid||'null'})">${L('رجوع','Back','Atrás')}</button>`,'composer-plus-sheet');
 }
 function openComposerBubble(target,id,cid){
   if(target==='room')openRoomBubble(id,cid,true);
