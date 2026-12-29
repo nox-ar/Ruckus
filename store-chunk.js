@@ -213,11 +213,8 @@ body .store-grid2{
   padding-block:2px 8px;
   align-items:stretch;
 }
-@media (min-width:640px){
+@media (min-width:640px) and (orientation:portrait) and (pointer:coarse) and (hover:none){
   body .store-grid2{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-inline:18px}
-}
-@media (min-width:1024px){
-  body .store-grid2{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-inline:22px}
 }
 body .store-empty{
   grid-column:1 / -1;
@@ -300,7 +297,9 @@ body .store-card.sel .frame-preview{
 body .store-preview>*{max-width:100%}
 body .store-preview .bubble{
   max-width:100%;
-  overflow-wrap:anywhere;
+  overflow-wrap:normal;
+  word-break:keep-all;
+  white-space:normal;
   text-align:center;
   box-shadow:0 6px 16px -8px rgba(0,0,0,.45);
 }
@@ -346,6 +345,10 @@ body .frame-preview .store-new{
   top:8px;
   inset-inline-start:8px;
   z-index:3;
+  max-width:calc(100% - 56px);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 
 /* Unified Favorite Heart Button */
@@ -430,6 +433,9 @@ body .frame-card-kind{
   font-weight:600;
   margin-top:3px;
   line-height:1.25;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 body .store-card-creator{
   display:inline-flex;
@@ -477,7 +483,7 @@ body .store-buy-full,
 body .frame-price-btn{
   width:100%;
   min-height:40px;
-  padding:6px 10px;
+  padding:6px 7px;
   border-radius:var(--rks-radius-btn);
   border:1px solid rgba(255,255,255,.14);
   background:linear-gradient(135deg,var(--rks-primary),color-mix(in srgb,var(--rks-primary) 72%,var(--rks-accent2)));
@@ -523,9 +529,12 @@ body .rks-price-cluster{
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  gap:5px;
+  flex-wrap:wrap;
+  gap:3px 5px;
+  max-width:100%;
   font-variant-numeric:tabular-nums;
 }
+body .rks-price-cluster>*{flex:none}
 body .rks-coin{
   width:20px;
   height:20px;

@@ -212,7 +212,9 @@ function studioCustomizeHtml(c,d){
   <div class="studio-rows">
     ${studioRowHtml(c.id,'commIcon',L('أيقونة المجتمع','Community icon','Icono de la comunidad'),L('المقاس المعتمد','Adopted size','Tamaño adoptado'),0,'1024×1024')}
     ${studioRowHtml(c.id,'commCover',L('صورة الغلاف','Cover image','Imagen de portada'),L('صورة بداية المجتمع','Community start image','Imagen de inicio de la comunidad'),0,'900×1600')}
-    ${studioRowHtml(c.id,'theme',L('بانر استكشاف','Explore banner','Banner de Explorar'),L('البانرات والتدرج','Banners & gradient','Banners y degradado'),0,'1600×900')}
+    <button class="studio-row" onclick="openLeaderStudio(${c.id},'identity');[350,900,1600].forEach(t=>setTimeout(()=>{const el=document.getElementById('studioExploreBanner');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},t))">
+      <span class="grow" style="min-width:0">${L('بانر استكشاف','Explore banner','Banner de Explorar')}<span class="sub">${L('رفع أو حذف بانر استكشاف','Upload or delete the Explore banner','Subir o eliminar el banner de Explorar')}</span></span>
+      <span class="val">1600×900</span><span class="studio-chev">‹</span></button>
     ${studioRowHtml(c.id,'theme',L('الثيم','Theme','Tema'),L('لون الثيم والخلفيتان والشعار','Theme color, backgrounds & logo','Color del tema, fondos y logo'))}
   </div>
   <button class="studio-row studio-row-gold" onclick="openLeaderStudio(${c.id},'designSizes')">
@@ -1594,10 +1596,10 @@ function studioGenBodyHtml(c){
     <input class="studio-gen-input" id="genSlug" maxlength="25" dir="ltr" style="text-align:left" value="${esc(c.slug||'')}" oninput="genSlugInput(this)">
     <div class="studio-gen-link" id="genSlugLink">${esc(location.origin+'/c/'+(c.slug||''))}</div>
     <p class="studio-gen-note">${L('المعرّف هو رابط مجتمعك المباشر. حروف وأرقام وشرطة وشرطة سفلية فقط، يبدأ بحرف أو رقم، من 3 إلى 25 حرفًا، ودون شرطتين متتاليتين.','The ID is your community direct link. Letters, numbers, dashes and underscores only, starting with a letter or number, 3–25 characters, no double dashes.','El ID es el enlace directo de tu comunidad. Solo letras, números, guiones y guiones bajos, empieza con letra o número, 3–25 caracteres, sin guiones dobles.')}</p>`;
-  if(tab==='genTagline')return `
-    <div class="studio-gen-label">${L('الشعار القصير','Tagline','Eslogan')}<span class="cnt" id="genCnt">${Math.max(0,80-(c.tagline||'').length)}</span></div>
-    <input class="studio-gen-input" id="genTag" maxlength="80" value="${esc(c.tagline||'')}" oninput="genCount(this,'genCnt',80)">
-    <p class="studio-gen-note">${L('سطر واحد قصير يعرّف بمجتمعك ويظهر تحت اسمه في البطاقات وصفحة المعلومات.','One short line that introduces your community, shown under its name on cards and the info page.','Una línea corta que presenta tu comunidad, bajo su nombre en tarjetas e info.')}</p>`;
+  if(tab==='genTagline'){const tag=(typeof ruckusTestOn!=='undefined'&&ruckusTestOn&&typeof ruckusBrandText==='function')?ruckusBrandText(c.tagline||''):(c.tagline||'');return `
+    <div class="studio-gen-label">${L('الشعار القصير','Tagline','Eslogan')}<span class="cnt" id="genCnt">${Math.max(0,80-tag.length)}</span></div>
+    <input class="studio-gen-input" id="genTag" maxlength="80" value="${esc(tag)}" oninput="genCount(this,'genCnt',80)">
+    <p class="studio-gen-note">${L('سطر واحد قصير يعرّف بمجتمعك ويظهر تحت اسمه في البطاقات وصفحة المعلومات.','One short line that introduces your community, shown under its name on cards and the info page.','Una línea corta que presenta tu comunidad, bajo su nombre en tarjetas e info.')}</p>`;}
   if(tab==='genTopics'){
     window._genTopics=(c.topics&&c.topics.length?c.topics:(c.category?[c.category]:[])).slice(0,10);
     return `
@@ -1794,7 +1796,7 @@ async function openLeaderStudio(cid,tabName,nav){
     ${S(L('بانر البطاقة','Card banner','Banner de tarjeta'),L('بطاقة المجتمع في القوائم واستكشف','Community card in lists & Explore','Tarjeta de comunidad en listas y Explorar'),'1000×1500','2:3','#14b8a6',24,36)}
     ${S(L('بانر المعلومات','Info banner','Banner de info'),L('خلفية صفحة معلومات المجتمع','Background of the community info page','Fondo de la info de la comunidad'),'900×1600','9:16','#a855f7',20,36)}
     <div class="dsizes-head">${L('الثيم','Theme','Tema')}</div>
-    ${S(L('الخلفية الأساسية','Primary background','Fondo principal'),L('الظاهر منها العلوي خلف اللوقو وتسجيل الدخول','Only the top shows, behind the logo and check-in','Solo se ve la parte superior, detrás del logo y el registro','Só aparece o topo, atrás do logo e do check-in','Видна только верхняя часть, за логотипом и отметкой присутствия'),'900×1600','9:16','#8b5cf6',20,36)}
+    ${S(L('الخلفية الأساسية','Primary background','Fondo principal'),L('الظاهر منها العلوي خلف اللوقو وتسجيل الدخول','Only the top shows, behind the logo and check-in','Solo se ve la parte superior, detrás del logo y el registro','Só aparece o topo, atrás do logo e do check-in','Видна только верхняя часть, за логотипом и отметкой присутствия'),'1200×960','5:4','#8b5cf6',40,32)}
     ${S(L('الخلفية الثانوية','Secondary background','Fondo secundario'),L('خلفية القائمة الجانبية','Background of the side panel','Fondo del panel lateral'),'564×1760','1:3.1','#2ea6ff',20,36)}
     ${S(L('اللوقو','Logo','Logo'),L('لوقو مستطيل شفاف أعلى القائمة الجانبية','Transparent rectangular logo atop the side panel','Logo rectangular transparente sobre el panel lateral','Logo retangular transparente no topo do painel lateral','Прозрачный прямоугольный логотип сверху боковой панели'),'1000×200','5:1','#f5c542',42,9)}
     ${S(L('خلفية الليدربورد','Leaderboard background','Fondo de la clasificación'),L('خلفية صفحة المتصدرين','Background of the leaderboard page','Fondo de la página de clasificación'),'900×1600','9:16','#22c55e',20,36)}
@@ -1951,7 +1953,7 @@ async function openLeaderStudio(cid,tabName,nav){
       <button class="btn" id="stLogoDel">${icon('trash',16)} ${L('حذف الشعار','Delete logo','Eliminar logo')}</button>
     </div>
     </div>
-    <div class="studio-sec"><h3>${icon('image',17)} ${L('بانر استكشاف','Explore banner','Banner de Explorar')}</h3>
+    <div class="studio-sec" id="studioExploreBanner"><h3>${icon('image',17)} ${L('بانر استكشاف','Explore banner','Banner de Explorar')}</h3>
     <div class="studio-banner-preview" id="studioBannerPreview">${studioBannerPreviewHtml(c)}</div>
     <p class="muted" style="text-align:center;margin:10px 0 12px;font-size:calc(13px*var(--fs,1))">${L('المقاس المعتمد','Adopted size','Tamaño adoptado')} 1600 × 900</p>
     <label class="btn primary block" style="text-align:center">${L('رفع بانر من الجهاز','Upload banner','Subir banner')}<input type="file" accept="image/*" class="hidden" id="stBanner"></label>

@@ -953,8 +953,8 @@ function renderDeveloperSettings(){
      <input id="devAnnTitle" maxlength="120" data-no-i18n placeholder="${L('عنوان الإعلان…','Announcement title…','Título del anuncio…','Título do anúncio…','Заголовок объявления…')}" value="${esc((site.announcement&&site.announcement.title)||'')}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
      <input id="devAnnLink" maxlength="240" dir="ltr" data-no-i18n placeholder="${L('رابط منشور… مثال /s/p123','Post link… e.g. /s/p123','Enlace de publicación… ej. /s/p123','Link de publicação… ex. /s/p123','Ссылка на пост… напр. /s/p123')}" value="${esc((site.announcement&&site.announcement.link)||'')}" style="width:100%;box-sizing:border-box;margin-bottom:8px;text-align:left">
      <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('أو اكتب نص الإعلان…','Or write the announcement text…','O escribe el texto del anuncio…','Ou escreva o texto do anúncio…','Или напишите текст объявления…')}">${esc((site.announcement&&site.announcement.text)||'')}</textarea>
-     <div class="dev-row"><button class="dev-btn blue" onclick="devPublishAnnouncement()">${L('حفظ الإعلان','Save announcement','Guardar anuncio')}</button>
-     <button class="dev-btn ghost" onclick="devClearAnnouncement()">${L('إيقاف الإعلان','Stop announcement','Detener anuncio')}</button></div>
+     <div class="dev-row"><button class="dev-btn blue" id="devAnnPublish" onclick="devPublishAnnouncement(this)">${L('حفظ الإعلان','Save announcement','Guardar anuncio')}</button>
+     <button class="dev-btn ghost" id="devAnnClear" onclick="devClearAnnouncement(this)">${L('إيقاف الإعلان','Stop announcement','Detener anuncio')}</button></div>
    </div>
 
    <div class="dev-card" data-dev-section="emailtest">
@@ -1563,7 +1563,9 @@ function devConfirmStreakRepairTrial(){
   closeSheet();
   toast(L('انصلح يوم واحد (تجربة)! سلسلتك التجريبية صارت 8 أيام، وباقي يومان ضائعان. ما انخصم شيء.','One day repaired (trial)! Trial streak is now 8 days, 2 missing days left. Nothing was deducted.','¡Un día reparado (prueba)! Racha de prueba: 8 días, quedan 2. No se descontó nada.'));
 }
-async function devPublishAnnouncement(){
+let devAnnSending=false;
+async function devPublishAnnouncement(btn){
+  if(devAnnSending)return;
   const title=($('#devAnnTitle')||{}).value.trim();
   const text=($('#devAnnText')||{}).value.trim();
   const link=(($('#devAnnLink')||{}).value||'').trim();
@@ -1571,19 +1573,32 @@ async function devPublishAnnouncement(){
   if(!title){toast(L('اكتب عنوان الإعلان أولًا','Write the title first','Escribe primero el título','Escreva primeiro o título','Сначала напишите заголовок'));return;}
   if(text&&link){toast(L('حط رابط منشور أو نص، واحد منهم بس','Post link or text, one of them','Enlace de publicación o texto, solo uno','Link de publicação ou texto, só um','Ссылка на пост или текст, что-то одно'));return;}
   if(!text&&!link){toast(L('اكتب نص الإعلان أو حط رابط منشور','Write text or add a post link','Escribe texto o añade un enlace de publicación','Escreva texto ou adicione um link de publicação','Напишите текст или добавьте ссылку на пост'));return;}
+  devAnnSending=true;
+  const pub=btn||$('#devAnnPublish'),clr=$('#devAnnClear');
+  if(pub)pub.disabled=true;if(clr)clr.disabled=true;
   try{
     const d=await post('/api/developer/announcement',{title,text,link,enabled});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('نُشر الإعلان العام','Global announcement published','Anuncio global publicado'));
   }catch(e){toast(e.message);}
+  devAnnSending=false;
+  const p2=$('#devAnnPublish'),c2=$('#devAnnClear');
+  if(p2)p2.disabled=false;if(c2)c2.disabled=false;
 }
-async function devClearAnnouncement(){
+async function devClearAnnouncement(btn){
+  if(devAnnSending)return;
   if(!confirm(L('تأكيد إيقاف الإعلان العام؟','Stop the global announcement?','¿Detener el anuncio global?')))return;
+  devAnnSending=true;
+  const clr=btn||$('#devAnnClear'),pub=$('#devAnnPublish');
+  if(clr)clr.disabled=true;if(pub)pub.disabled=true;
   try{
     const d=await post('/api/developer/announcement',{title:($('#devAnnTitle')||{}).value.trim(),text:($('#devAnnText')||{}).value.trim(),link:(($('#devAnnLink')||{}).value||'').trim(),enabled:false});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('توقف الإعلان العام','Global announcement stopped','Anuncio global detenido'));
   }catch(e){toast(e.message);}
+  devAnnSending=false;
+  const p2=$('#devAnnPublish'),c2=$('#devAnnClear');
+  if(p2)p2.disabled=false;if(c2)c2.disabled=false;
 }
 function devEmailDiagText(g){
   if(!g)return L('حالة الإرسال غير معروفة بعد.','Send status unknown yet.','Estado del envío aún desconocido.');

@@ -5143,8 +5143,8 @@ html.ios-standalone{--sat:max(env(safe-area-inset-top,0px),47px)}
   .comm-active-cards{gap:12px;padding-inline:16px}.comm-active-card{flex-basis:27%;height:112px}
   .trend-grid{grid-template-columns:repeat(3,1fr)}
   .grid2,.game-grid{grid-template-columns:repeat(3,1fr);gap:14px;padding-inline:16px}
-  .store-grid2{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding-inline:16px}
-  .store-grid{grid-template-columns:repeat(5,1fr)}
+  .store-grid2{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-inline:16px}
+  .store-grid{grid-template-columns:repeat(3,1fr)}
   .bubble-pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .frame-grid,.pe-picks,.sticker-grid{grid-template-columns:repeat(6,1fr)}
   .dev-grid{grid-template-columns:repeat(4,1fr)}
@@ -7070,3 +7070,71 @@ html[data-app-theme="rk-night"] .rk-official-avatar{background-image:url(/ruckus
 .pinned-poll-label{flex:none}
 .pinned-poll-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg-flash{outline:2px solid #db2777;outline-offset:2px;border-radius:12px}
+
+/* ===== Audit fixes 2026-12-29 (items 1,3,4,5,8,18,20,21) ===== */
+/* 1: RCM member names — nameHtml paints the default name colour #fff
+   (and near-white theme text colours) inline; on RCM's white cards that
+   is invisible. Darken only those near-white inline colours inside the
+   studio; genuinely coloured names keep their colour. The dark theme
+   editor rows (.theme-dark) keep white. */
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#fff"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#ffffff"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#f8fafc"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#fff5f9"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#faf5ff"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#fff7f5"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#f5f3ff"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#cfc9f5"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#b9b3e6"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#e9e4ff"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#c9c4e8"],
+body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#d8d2ff"]{color:#23233a!important}
+body.studio-open .theme-dark :is(b,span)[style*="color:#fff"]{color:#fff!important}
+/* 3: chat header is opaque (near-solid + blur) so messages scrolling
+   underneath no longer show through the title and buttons. */
+.chat-screen>.chat-head-wrap,.chat-screen>.dm-head{
+  background:color-mix(in srgb,var(--at-bg,#120d2e) 96%,transparent);
+  backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+  border-bottom:1px solid color-mix(in srgb,var(--at-border,#ffffff2a) 70%,transparent);
+  box-shadow:0 12px 24px -18px rgba(0,0,0,.65)}
+html[data-appearance="light"] .chat-screen>.chat-head-wrap,
+html[data-appearance="light"] .chat-screen>.dm-head{
+  background:rgba(255,255,255,.96);border-bottom-color:#e3e5f2;box-shadow:0 12px 24px -20px rgba(35,35,58,.35)}
+/* 4: cards inside white sheets — the theme card colour (near-white text)
+   was winning over the sheet's light card background (chat rules). */
+html[data-app-theme] .sheet:not(.cw-sheet):not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.frame-preview-sheet) .card{color:#1b1830}
+/* 5: community wallet sheet is a designed dark sheet; the generic white
+   sheet rules must not paint its text dark. */
+.sheet.cw-sheet{color:#f5f3ff!important}
+.sheet.cw-sheet .cw-card,.sheet.cw-sheet .cw-row{color:#f5f3ff}
+.sheet.cw-sheet .cw-sec,.sheet.cw-sheet .cw-head b,.sheet.cw-sheet .cw-logrow .grow>span,
+.sheet.cw-sheet .cw-rowline b,.sheet.cw-sheet .cw-member b{color:#f5f3ff}
+.sheet.cw-sheet .cw-note{color:#f0edff}
+.sheet.cw-sheet .cw-note.dim,.sheet.cw-sheet .cw-logrow small,.sheet.cw-sheet .cw-sub,
+.sheet.cw-sheet .cw-row small,.sheet.cw-sheet .cw-member small{color:#cfc9f5}
+.sheet.cw-sheet input{background:rgba(255,255,255,.06)!important;color:#fff!important;border-color:rgba(255,255,255,.18)!important}
+.sheet.cw-sheet input::placeholder{color:#c9c2f2!important;opacity:1}
+/* 8: update banner stays inside the app column (phone width on desktop)
+   and below sheets/dialogs so it never covers them. Its inline style
+   sets inset-inline:12px + z-index:9999, hence !important. */
+#appUpdateBanner{
+  inset-inline:max(12px,calc(var(--phone-edge,0px) + 12px))!important;
+  max-width:calc(var(--phone-w,100vw) - 24px);margin-inline:auto;
+  z-index:90!important;
+  background:color-mix(in srgb,var(--at-surface,#241a52) 94%,transparent)!important}
+/* 18: side-menu handle never floats over an editor (quiz/wiki/blog/poll). */
+body:has(.ed-screen) #drawerHandle{display:none!important}
+/* 20: My Chats scope strip — long labels (e.g. Russian «Глобальная»)
+   fit instead of truncating; chips scroll instead of squeezing. */
+.gc-scope{width:auto;min-width:62px;max-width:98px}
+.gc-scope .nm{white-space:normal;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:break-word}
+.mc-chips{overflow-x:auto;scrollbar-width:none}
+.mc-chips::-webkit-scrollbar{display:none}
+.mc-chip{white-space:nowrap}
+/* 21: auth footer links — mix the accent toward the theme text colour so
+   they stay readable on the dark panel (and on light themes). */
+html[data-app-theme] .auth-wrap a,
+html[data-app-theme] .auth-wrap .forgot-row a{
+  color:color-mix(in srgb,var(--at-accent2) 45%,var(--at-text))!important;
+  text-decoration:underline;text-underline-offset:3px}
+html[data-app-theme] .auth-wrap .muted{color:color-mix(in srgb,var(--at-muted) 65%,var(--at-text))}
