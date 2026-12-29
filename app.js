@@ -21885,7 +21885,10 @@ document.addEventListener('click',e=>{
   const av=e.target.closest&&e.target.closest('.avatar[data-story-uid]');
   if(!av||av.dataset.storyNoStory)return;
   const head=av.closest('.gp-avatar,.profile2-avatar,.pcard-avatar');
-  if(!head&&!av.closest('.msg-row,.dm-row,.chat-avatar-btn,.chat-head-main,.dm-head'))return;
+  /* Story entry is from the profile page only (owner 2026-12-29):
+     an avatar inside chats opens the profile as usual, never the
+     story directly. The ring may still show there. */
+  if(!head)return;
   const uid=+av.dataset.storyUid;
   const ctxCid=(typeof lockedCommunityId!=='undefined'&&lockedCommunityId)
     ||(typeof chatState!=='undefined'&&chatState&&chatState.cid)||null;
