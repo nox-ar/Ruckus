@@ -3567,10 +3567,10 @@ body.kb-open .composer{padding-bottom:8px}
 /* iOS-style action sheet for the composer + */
 .sheet.composer-plus-sheet{background:transparent;box-shadow:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));overflow:visible;max-height:none}
 .cp-actions{background:#f2f2f7;border-radius:8px;overflow:hidden}
-.cp-action{width:100%;display:block;background:#f2f2f7;border:0;border-bottom:1px solid #d9d9de;padding:17px 14px;font-size:calc(19px*var(--fs,1));font-weight:500;color:#0a64ff;text-align:center;cursor:pointer;font-family:inherit}
+.cp-action{width:100%;display:block;background:#f2f2f7;border:0;border-bottom:1px solid #d9d9de;padding:13px 14px;font-size:calc(17px*var(--fs,1));line-height:1.25;font-weight:500;color:#0a64ff;text-align:center;cursor:pointer;font-family:inherit}
 .cp-action:last-child{border-bottom:0}
 .cp-action:active{background:#e3e3e8}
-.cp-cancel{width:100%;display:block;background:#fff;border:0;border-radius:8px;margin-top:10px;padding:17px 14px;font-size:calc(19px*var(--fs,1));font-weight:700;color:#0a64ff;text-align:center;cursor:pointer;font-family:inherit}
+.cp-cancel{width:100%;display:block;background:#fff;border:0;border-radius:8px;margin-top:8px;padding:13px 14px;font-size:calc(17px*var(--fs,1));line-height:1.25;font-weight:700;color:#0a64ff;text-align:center;cursor:pointer;font-family:inherit}
 .view-once-btn{display:flex;align-items:center;gap:9px;background:transparent;border:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:2px 0;text-align:start}
 .view-once-btn .vo-ic{width:30px;height:30px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:calc(14px*var(--fs,1));flex:none}
 .view-once-btn.opened{opacity:.55;cursor:default}
