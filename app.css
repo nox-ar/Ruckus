@@ -7579,3 +7579,9 @@ body.story-open{overflow:hidden}
    split the free space and pushed them apart. */
 .profile2-bar .profile2-status+.profile2-menu.other{margin-inline-start:0}
 .gp-topbar .profile2-status{margin-inline-start:0;margin-inline-end:-8px}
+
+/* Story camera zoom-out (owner 2026-12-29: «زوم تلقائي وما اقدر
+   اسوي out zoom»): JS sizes the video element to the frame aspect
+   (cover at zoom 1, whole frame when pinched out), so the element
+   itself must not crop again with object-fit:cover. */
+.story-cam-video{object-fit:fill!important;right:auto;bottom:auto;margin:0}

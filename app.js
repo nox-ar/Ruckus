@@ -21768,14 +21768,54 @@ function openStorySettings(){
    otherwise, photo capture crops to match). */
 document.addEventListener('gesturestart',e=>{
   if(document.body.classList.contains('story-open'))e.preventDefault();},{passive:false});
+/* Frame aspect as drawn on screen. iOS reports the landscape sensor
+   buffer (1920×1080) even while drawing it rotated portrait, so in a
+   portrait screen a landscape report means the drawn frame is 9:16. */
+function storyFrameAspect(video){
+  const vw=video&&video.videoWidth,vh=video&&video.videoHeight;
+  if(!vw||!vh)return 9/16;
+  let fa=vw/vh;
+  if(window.innerHeight>window.innerWidth&&fa>1)fa=1/fa;
+  return fa;
+}
+function storyScreenSize(){
+  const el=storyEl();
+  return {w:(el&&el.clientWidth)||window.innerWidth,
+          h:(el&&el.clientHeight)||window.innerHeight};
+}
+/* Zoom 1 = cover: frame fills the whole screen, sides cropped.
+   Zooming OUT below 1 shrinks the frame itself until the camera's
+   full field of view is visible (contain) — that floor is the
+   contain/cover ratio. Transform-scaling a cover-cropped element
+   could never reveal the cropped sides, so the element is sized
+   to the frame aspect and scaled by resizing it. */
+function storyMinZoom(video){
+  const {w,h}=storyScreenSize();
+  const sa=w/Math.max(1,h),fa=storyFrameAspect(video);
+  return Math.min(sa,fa)/Math.max(sa,fa);
+}
+function storyFrameDisplaySize(video,z){
+  const {w:sw,h:sh}=storyScreenSize();
+  const fa=storyFrameAspect(video);
+  const w0=Math.min(sw,sh*fa),h0=w0/fa;      /* contain size */
+  const cover=1/storyMinZoom(video);          /* contain -> cover */
+  return {w:w0*cover*z,h:h0*cover*z,sw,sh};
+}
 function applyStoryZoom(){
   if(!storyCam)return;
-  const z=storyCam.zoom||1;
   const video=document.getElementById('storyCamVideo');
-  if(video)video.style.transform=(storyCam.facing==='user'?'scaleX(-1) ':'')+`scale(${z})`;
+  const minZ=storyMinZoom(video);
+  storyCam.zoom=Math.min(5,Math.max(minZ,storyCam.zoom||1));
+  const z=storyCam.zoom;
+  if(video){
+    const d=storyFrameDisplaySize(video,z);
+    video.style.width=d.w+'px';video.style.height=d.h+'px';
+    video.style.left='50%';video.style.top='50%';
+    video.style.transform='translate(-50%,-50%)'+(storyCam.facing==='user'?' scaleX(-1)':'');
+  }
   const badge=document.getElementById('storyZoomBadge');
-  if(badge){badge.hidden=z<=1.01;badge.textContent='×'+z.toFixed(1);}
-  /* CSS scale only: capture crops by the same factor, so the photo
+  if(badge){badge.hidden=Math.abs(z-1)<.01;badge.textContent='×'+z.toFixed(1);}
+  /* No track zoom: capture crops by the same factor, so the photo
      matches the preview. Track zoom here would double the zoom. */
 }
 function bindStoryPinch(el){
@@ -21796,7 +21836,9 @@ function bindStoryPinch(el){
       e.preventDefault();
       const [a,b]=[...pts.values()];
       const dist=Math.hypot(a.x-b.x,a.y-b.y)||1;
-      storyCam.zoom=Math.min(5,Math.max(1,startZoom*dist/startDist));
+      storyCam.zoom=Math.min(5,Math.max(
+        storyMinZoom(document.getElementById('storyCamVideo')),
+        startZoom*dist/startDist));
       applyStoryZoom();
     }
   },{passive:false});
@@ -21815,23 +21857,30 @@ async function startStoryCamera(facing){
     if(fallback){fallback.hidden=false;fallback.style.display='';}return;
   }
   try{
-    /* Full-screen frame at natural zoom (owner 2026-12-29): ask for the
-       camera's standard 9:16 video mode — its full field of view.
-       Asking for the tall screen aspect made the browser crop the
-       sensor centre, which looked zoomed in. The cover preview fills
-       the screen from this frame, and capture crops exactly the same
-       way, so the photo matches the preview. */
+    /* Full field of view, no default zoom (owner 2026-12-29: «زوم
+       تلقائي وما اقدر اسوي out zoom»). Phone cameras have only
+       LANDSCAPE presets; the browser rotates the picture to match
+       how the phone is held. Asking in portrait numbers
+       (1080×1920 / aspectRatio 9:16) makes iOS crop the sensor
+       centre — that crop IS the auto-zoom, and no pinch could undo
+       it. Ask for the standard landscape 1080p preset instead: the
+       device picks its real full-FOV mode and presents it portrait.
+       Preview cover-fills the screen from that frame; pinch out
+       below ×1 reveals the whole frame; capture matches preview. */
     const camVideo={facingMode:storyCam.facing,
-      width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:9/16}};
+      width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
     const stream=await navigator.mediaDevices.getUserMedia({
       video:camVideo,
       audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({
-      video:camVideo,audio:false}));
+      video:camVideo,audio:false})).catch(()=>navigator.mediaDevices.getUserMedia({
+      video:{facingMode:storyCam.facing},audio:false}));
     if(!storyCam){stream.getTracks().forEach(t=>t.stop());return;}
     storyCam.stream=stream;
     if(video){video.srcObject=stream;
       video.classList.toggle('mirror',storyCam.facing==='user');
-      video.style.filter=storyFilterCss(storyDraft.filter);applyStoryZoom();}
+      video.style.filter=storyFilterCss(storyDraft.filter);
+      video.onloadedmetadata=()=>applyStoryZoom();
+      applyStoryZoom();}
     if(fallback){fallback.hidden=true;fallback.style.display='none';}
   }catch(e){
     if(fallback){fallback.hidden=false;fallback.style.display='';}
@@ -21926,18 +21975,22 @@ function captureStoryPhoto(){
   const cv=document.createElement('canvas');
   const cap=storyCells()>1?720:1080;
   const zoom=(storyCam&&storyCam.zoom)||1;
-  /* Capture what the full-screen cover preview shows: crop the sensor
-     frame to the screen aspect first, then apply pinch zoom inside it. */
-  const screenAspect=window.innerWidth/Math.max(1,window.innerHeight);
-  let cw=video.videoWidth,ch=video.videoHeight;
-  if(cw/ch>screenAspect)cw=ch*screenAspect;else ch=cw/screenAspect;
-  const sw=cw/zoom,sh=ch/zoom;
+  /* Capture exactly what the preview shows, at screen aspect: the
+     visible fraction of the frame (cover crop at zoom>=1, whole
+     frame with black bars when pinched out below 1) drawn centred
+     on a black screen-aspect canvas, so editor/viewer cover shows
+     the identical picture. */
+  const d=storyFrameDisplaySize(video,zoom);
+  const visW=Math.min(1,d.sw/d.w),visH=Math.min(1,d.sh/d.h);
+  const sw=video.videoWidth*visW,sh=video.videoHeight*visH;
   const sx=(video.videoWidth-sw)/2,sy=(video.videoHeight-sh)/2;
-  const scale=Math.min(1,cap/Math.max(sw,sh));
-  cv.width=Math.round(sw*scale);cv.height=Math.round(sh*scale);
+  cv.height=cap;cv.width=Math.max(2,Math.round(cap*d.sw/d.sh));
+  const dw=cv.width*Math.min(1,d.w/d.sw),dh=cv.height*Math.min(1,d.h/d.sh);
+  const dx=(cv.width-dw)/2,dy=(cv.height-dh)/2;
   const cx=cv.getContext('2d');
+  cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
   if(storyCam.facing==='user'){cx.translate(cv.width,0);cx.scale(-1,1);}
-  cx.drawImage(video,sx,sy,sw,sh,0,0,cv.width,cv.height);
+  cx.drawImage(video,sx,sy,sw,sh,dx,dy,dw,dh);
   let src=cv.toDataURL('image/jpeg',.88);
   if(src.length>1100000)src=cv.toDataURL('image/jpeg',.72);
   addStoryItem({type:'image',src});
