@@ -7187,7 +7187,7 @@ body.story-open{overflow:hidden}
 .story-round-btn{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.42);color:#fff;font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .story-round-btn.big{width:52px;height:52px;font-size:24px}
 .story-round-btn.on{background:#ffd60a;color:#111}
-.story-side-tools{position:absolute;top:110px;inset-inline-end:14px;display:flex;flex-direction:column;gap:16px;z-index:6}
+.story-side-tools{position:absolute;top:110px;right:14px;left:auto;display:flex;flex-direction:column;gap:16px;z-index:6}
 .story-tool{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 .story-tool-ic{width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
 .story-tool small{font-size:11px}
@@ -7269,7 +7269,7 @@ body.story-open{overflow:hidden}
 .story-round-btn.plain.on{color:#ffd60a;background:none}
 .story-flash-ic{position:relative;display:inline-block}
 .story-round-btn.plain:not(.on) .story-flash-ic::after{content:'';position:absolute;left:-3px;right:-3px;top:50%;height:2.5px;background:#fff;transform:rotate(-38deg);border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,.6)}
-.story-side-tools{right:18px;left:auto;inset-inline-end:auto;top:34%;align-items:flex-start;gap:26px;direction:ltr}
+.story-side-tools{right:14px;left:auto;top:34%;align-items:flex-start;gap:26px;direction:ltr}
 .story-tool{flex-direction:row;align-items:center;gap:14px;font-size:16px}
 .story-tool-ic{background:none;width:34px;height:34px;font-size:27px}
 .story-tool-ic.text{font-size:30px;font-weight:500}
@@ -7451,10 +7451,10 @@ body.story-open{overflow:hidden}
 .story-viewer-row-name small{color:#777}
 .story-viewer-heart{color:#ff2d55;font-size:22px}
 .story-viewers-empty{color:#777;text-align:center;padding:26px 0}
-/* Camera: native field of view, no default zoom crop; options centered right */
-.story-cam-video{object-fit:contain;background:#000}
-.story-side-tools{top:50%;transform:translateY(-50%)}
-.story-side-tools.text-tools{top:50%}
+/* Camera full-screen cover, no black bars; tools pinned top-right */
+.story-cam-video{object-fit:cover;background:#000;width:100%;height:100%}
+.story-side-tools{top:calc(env(safe-area-inset-top,0px) + 84px);right:14px;left:auto;transform:none}
+.story-side-tools.text-tools{top:calc(env(safe-area-inset-top,0px) + 84px);right:14px;left:auto}
 /* Story music display styles */
 .story-music-slot{position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:5}
 .story-music-slot.viewer{top:11%}
@@ -7496,3 +7496,21 @@ body.story-open{overflow:hidden}
 .story-music-trim-hint{color:rgba(255,255,255,.8);text-align:center;font-size:13px;margin:10px 0 0}
 .story-editor-actions{align-items:center}
 .story-editor-aa.on{background:#ec2d6b;color:#fff}
+
+/* ===== Story editor like Instagram (owner 2026-12-29): full photo,
+   icons top-right, caption bottom, publish to story only. Bottom
+   panels (filters/layout) appear only when their icon is tapped. */
+.story-stage.editor-full{position:absolute;inset:0;width:100%;height:100%;flex:none}
+.story-editor-tools{top:calc(env(safe-area-inset-top,0px) + 16px);right:14px;left:auto;gap:18px}
+.story-editor-tools button{width:48px;height:48px;background:rgba(0,0,0,.38);backdrop-filter:blur(4px)}
+.story-editor-tools button.on{color:#ffd60a}
+.story-editor-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;z-index:7}
+.story-editor-bottom{position:absolute;left:0;right:0;bottom:0;z-index:7;width:min(100vw,480px);margin:0 auto;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:14px;background:linear-gradient(transparent,rgba(0,0,0,.45))}
+.story-caption-input{background:none;border:0;outline:none;color:#fff;font-size:17px;font-weight:600;padding:10px 4px;width:100%;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.story-caption-input::placeholder{color:rgba(255,255,255,.9)}
+.story-publish-row{display:flex;align-items:center;gap:12px;direction:ltr}
+.story-your-story{flex:1;display:flex;align-items:center;gap:12px;background:rgba(40,40,40,.82);border:0;color:#fff;border-radius:999px;padding:8px 20px 8px 10px;font-size:17px;font-weight:700;cursor:pointer;text-align:left}
+.story-your-story:disabled{opacity:.6}
+.story-publish-arrow{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:0;background:#0095f6;color:#fff;font-size:26px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.story-publish-arrow:disabled{opacity:.6}
+.story-viewer-caption{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:5;color:#fff;font-size:16.5px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.85);pointer-events:none}
