@@ -7062,3 +7062,7 @@ html[data-app-theme="rk-night"] .rk-official-avatar{background-image:url(/ruckus
 .vp-card{background:var(--at-card,#1c1838);color:var(--at-text,#fff);border-radius:8px;padding:18px;width:min(320px,86vw);text-align:center}
 .vp-bar{height:8px;border-radius:8px;background:#ffffff2a;overflow:hidden;margin:12px 0 8px}
 .vp-bar i{display:block;height:100%;background:#22c55e;border-radius:8px;transition:width .25s}
+
+.pinned-poll-bar{display:flex;align-items:center;gap:8px;width:100%;height:30px;margin-top:8px;padding:0 10px;border:0;border-radius:8px;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:calc(13px*var(--fs,1));font-weight:800;text-align:start;cursor:pointer;box-shadow:0 4px 14px #7c3aed44;pointer-events:auto}
+.pinned-poll-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg-flash{outline:2px solid #db2777;outline-offset:2px;border-radius:12px}
