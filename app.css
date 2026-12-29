@@ -7572,3 +7572,10 @@ body.story-open{overflow:hidden}
 .story-flash-ic{display:flex;align-items:center;justify-content:center;color:#fff}
 #storyFlashBtn.on{color:#fff;background:none}
 #storyFlashBtn.on .story-flash-ic svg{fill:currentColor}
+
+/* Profile presence (owner 2026-12-29): «متصل الآن» right beside the
+   three dots, and no online dot on the profile picture. The status
+   pill and the other-menu both had margin-inline-start:auto, which
+   split the free space and pushed them apart. */
+.profile2-bar .profile2-status+.profile2-menu.other{margin-inline-start:0}
+.gp-topbar .profile2-status{margin-inline-start:0;margin-inline-end:-8px}
