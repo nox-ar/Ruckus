@@ -11695,11 +11695,11 @@ function chatMessagesHtml(st){
   const msgs=[];
   for(let i=0;i<st.messages.length;i++){
     const m=st.messages[i];
-    if(m.type==='image'&&m.image&&!m.quote){
+    if(m.type==='image'&&m.image&&!m.quote&&!m.pending&&!m.failed){
       const run=[m];
       while(run.length<10&&i+1<st.messages.length){
         const n=st.messages[i+1];
-        if(n.type!=='image'||!n.image||n.quote||n.authorId!==m.authorId||n.createdAt-run[run.length-1].createdAt>120e3)break;
+        if(n.type!=='image'||!n.image||n.quote||n.pending||n.failed||n.authorId!==m.authorId||n.createdAt-run[run.length-1].createdAt>120e3)break;
         run.push(n);i++;
       }
       if(run.length>1){msgs.push({...m,type:'album',body:run.length+' صور',images:run.map(x=>x.image)});continue;}
@@ -12143,6 +12143,14 @@ async function pollChat(){
       ?Math.max(st.rxWatermark||0,...d.reactionUpdates.map(u=>u.reactionsUpdatedAt||0))
       :(d.rxNow||st.rxWatermark);
   }else if(d.rxNow)st.rxWatermark=d.rxNow;
+  if(d.editedUpdates&&d.editedUpdates.length){
+    for(const u of d.editedUpdates){
+      const m=st.messages.find(x=>x.id===u.id);
+      if(m&&m.body!==u.body){m.body=u.body;m.edited=true;m.editedAt=u.editedAt;
+        const el=document.getElementById('msg-'+m.id);
+        if(el)el.outerHTML=msgRow(m,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
+    }
+  }
   if(d.pollUpdates&&d.pollUpdates.length){
     for(const u of d.pollUpdates){
       const m=st.messages.find(x=>x.id===u.id);
@@ -12204,7 +12212,15 @@ async function deliverPending(clientId){
     }
     if(lastErr)throw lastErr;
     pendingSends.delete(clientId);
-    if(chatState===st&&d.message)chatAppendMessages(st,[d.message]);
+    if(chatState===st&&d.message){
+      const ti=st.messages.findIndex(x=>x.clientId===clientId&&(x.pending||x.failed));
+      if(ti>=0&&d.message.id!==st.messages[ti].id){
+        st.messages.splice(ti,1);
+        const el=document.getElementById('msg-'+clientId);if(el)el.remove();
+        if(st.ids.has(d.message.id))chatRenderAll(st);
+      }
+      chatAppendMessages(st,[d.message]);
+    }
     return d;
   }catch(e){
     rec.temp.pending=false;rec.temp.failed=true;rec.error=e.message;
@@ -13011,7 +13027,7 @@ function stickerFileToDataUrl(file){
         const scale=Math.min(1,max/Math.max(img.width,img.height));
         const cv=document.createElement('canvas');
         cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
-        const cx=cv.getContext('2d');if(!keepAlpha){cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);}cx.drawImage(img,0,0,cv.width,cv.height);
+        const cx=cv.getContext('2d');cx.drawImage(img,0,0,cv.width,cv.height); /* keep transparency */
         for(const q of [.94,.9,.85,.78,.68]){
           const out=cv.toDataURL('image/webp',q);
           if(out.startsWith('data:image/webp')&&out.length<=1400000)return resolve(out);
