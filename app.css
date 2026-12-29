@@ -7132,3 +7132,17 @@ html[data-app-theme] .auth-wrap .forgot-row a{
   color:color-mix(in srgb,var(--at-accent2) 45%,var(--at-text))!important;
   text-decoration:underline;text-underline-offset:3px}
 html[data-app-theme] .auth-wrap .muted{color:color-mix(in srgb,var(--at-muted) 65%,var(--at-text))}
+
+/* Official @ruckus profile: raised and exactly centered */
+.profile2-top.profile2-official .profile2-center{padding-top:2px;text-align:center}
+.profile2-top.profile2-official .profile2-avatar{display:flex;justify-content:center}
+.profile2-top.profile2-official .profile2-name{justify-content:center;text-align:center;margin-top:6px}
+.profile2-top.profile2-official .profile2-username{text-align:center}
+.profile2-top.profile2-official .profile2-actions{justify-content:center;margin-top:8px}
+.profile2-top.profile2-official .profile2-actions .profile2-follow{flex:0 1 180px!important;width:180px;max-width:180px}
+.gp-card.gp-official .gp-body{text-align:center}
+.gp-card.gp-official .gp-avatar{margin-top:-58px}
+.gp-card.gp-official .gp-name{justify-content:center;text-align:center;margin-top:6px}
+.gp-card.gp-official .gp-username{text-align:center}
+.gp-card.gp-official .gp-actions{justify-content:center;margin-top:12px}
+.gp-card.gp-official .gp-actions .profile2-follow{flex:0 1 180px;width:180px;max-width:180px}

@@ -17394,9 +17394,9 @@ async function toggleProfileVisitVisible(btn,cid=null){
     });
   }catch(e){toast(L('تعذر الحفظ','Could not save'));openProfileVisitors(cid);}
 }
-function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt,inviteCount,inviteCountVisible,visitorsToday,visitorsCid}){
+function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityAction,coverStyle,center,ribbons,stats,lastSeenAt,inviteCount,inviteCountVisible,visitorsToday,visitorsCid,official}){
   const invisible=visibility==='invisible';
-  return `<div class="profile2-top" style="${coverStyle}">
+  return `<div class="profile2-top${official?' profile2-official':''}" style="${coverStyle}">
     <div class="profile2-bar">
       <button class="profile2-back" aria-label="${L('رجوع','Back')}" onclick="${back}">‹</button>
       ${isMe?`<button type="button" data-visibility-toggle class="profile2-status ${online&&!invisible?'on':''}" title="${L('حالة ظهورك — اضغط للتبديل','Your visibility — tap to toggle')}" aria-label="${L('تبديل حالة الظهور','Toggle visibility')}" onclick="${visibilityAction}"><i></i>${invisible?L('غير مرئي','Invisible'):L('مرئي','Visible')}</button>
@@ -17961,13 +17961,14 @@ function profileOtherMenu(cid,uid){
   const c=commData&&commData.community&&commData.community.id===cid?commData.community:null;
   const m=commData?[...(commData.members||[]),...(commData.bannedMembers||[])].find(x=>x.id===uid):null;
   const myRole=c?c.role:null;
-  const isAdmin=['agent','leader','curator'].includes(myRole);
+  const official=isRuckusOfficialUser(m);
+  const isAdmin=!official&&['agent','leader','curator'].includes(myRole);
   openSheet(`
     <div class="profile-menu-head">${L('خيارات العضو','Member Options','Opciones del miembro')}</div>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})"><span class="gp-menu-ic">${icon('image',40,'#0369a1')}</span><span class="gp-menu-label">${L('صور البروفايل','Profile picture','Foto de perfil','Foto de perfil','Фото профиля')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="copy-link" onclick="copyMemberProfileLink(${cid},${uid})"><span class="gp-menu-ic">${icon('link',40,'#7c3aed')}</span><span class="gp-menu-label">${L('نسخ رابط العضو','Copy Link','Copiar enlace')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})"><span class="gp-menu-ic">${icon('flag',40,'#b45309')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>
+    ${official?'':`<button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})"><span class="gp-menu-ic">${icon('flag',40,'#b45309')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>`}
     ${isAdmin?`<button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="moderation" onclick="profileModerationMenu(${cid},${uid},false)"><span class="gp-menu-ic">${icon('shield',40,'#7c3aed')}</span><span class="gp-menu-label">${L('قائمة الإشراف','Moderation Menu','Moderación')}</span><span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span></button>`:''}
     <button type="button" class="profile-menu-row gp-menu-row" onclick="closeSheet()"><span class="gp-menu-ic">${icon('x',40,'#64748b')}</span><span class="gp-menu-label">${L('إغلاق','Close','Cerrar')}</span></button>`,'profile-menu-sheet');
 }
@@ -18828,7 +18829,7 @@ function renderSupportPage(){
   const sizePop=st.sizePopup?`<div class="rk-size-pop" onclick="if(event.target===this)supportCloseSizePopup()"><div class="rk-size-card"><h3>${L('المقاس غلط','Wrong size','Tamaño incorrecto','Tamanho errado','Неверный размер')}</h3><p>${L('مقاس البانر لازم يكون 1600×900 بالضبط — ملفك '+st.sizePopup.w+'×'+st.sizePopup.h,'Banner must be exactly 1600×900 — yours is '+st.sizePopup.w+'×'+st.sizePopup.h,'El banner debe ser exactamente 1600×900 — el tuyo es '+st.sizePopup.w+'×'+st.sizePopup.h,'O banner deve ser exatamente 1600×900 — o seu é '+st.sizePopup.w+'×'+st.sizePopup.h,'Баннер должен быть ровно 1600×900 — ваш '+st.sizePopup.w+'×'+st.sizePopup.h)}</p><button type="button" onclick="supportCloseSizePopup()">${L('فهمت','Got it','Entendido','Entendi','Понятно')}</button></div></div>`:'';
   view.innerHTML=`<div class="support-page rk">${head}${body}</div>${sizePop}`;
 }
-const globalProfileBlocked={};
+const globalProfileBlocked={};const globalProfileOfficial={};
 async function doBlockFromGlobalProfile(uid,blocked){
   try{
     const d=await post(`/api/users/${uid}/block`,{blocked});
@@ -19115,14 +19116,13 @@ setTimeout(pollSupportAlerts,2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollSupportAlerts();});
 function globalProfileMenu(uid){
   const isMe=uid===me.id;
-  if(!isMe&&!(uid in globalProfileBlocked)){
-    /* Menu opened without a fresh profile load: fetch the real block state
-       first so the row says Block or Unblock correctly. */
+  if(!isMe&&(!(uid in globalProfileBlocked)||!(uid in globalProfileOfficial))){
     const gen=sheetGen;
-    api('/api/users/'+uid).then(d=>{globalProfileBlocked[uid]=!!(d.user&&d.user.blockedByMe);if(sheetGenSame(gen))globalProfileMenu(uid);})
-      .catch(()=>{globalProfileBlocked[uid]=false;if(sheetGenSame(gen))globalProfileMenu(uid);});
+    api('/api/users/'+uid).then(d=>{globalProfileBlocked[uid]=!!(d.user&&d.user.blockedByMe);globalProfileOfficial[uid]=isRuckusOfficialUser(d.user);if(sheetGenSame(gen))globalProfileMenu(uid);})
+      .catch(()=>{globalProfileBlocked[uid]=false;globalProfileOfficial[uid]=false;if(sheetGenSame(gen))globalProfileMenu(uid);});
     return;
   }
+  const official=!isMe&&!!globalProfileOfficial[uid];
   const chev=`<span class="gp-menu-chev" aria-hidden="true">${lang==='ar'?'‹':'›'}</span>`;
   const row=(attrs,badgeCls,iconName,iconColor,label,extra='')=>`<button type="button" class="profile-menu-row gp-menu-row rkp-row" ${attrs}><span class="rkp-badge ${badgeCls}" aria-hidden="true">${icon(iconName,24,iconColor)}</span><span class="gp-menu-label">${label}</span>${extra}</button>`;
   openSheet(`<div class="rkp-handle" aria-hidden="true"></div>
@@ -19130,7 +19130,7 @@ function globalProfileMenu(uid){
    <div class="rkp-group">
      ${row(`data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid},true)"`,'sky','image','#1d8fe1',isMe?L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil','Fotografe seu perfil','Сфотографируй свой профиль'):L('صور البروفايل','Profile picture','Foto de perfil','Foto de perfil','Фото профиля'),chev)}
      ${row(`data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})"`,'violet','link','#7c3aed',L('نسخ رابط البروفايل','Copy profile link','Copiar enlace del perfil'))}
-     ${!isMe?row(`data-profile-menu="flag" onclick="reportTarget('user',${uid},null)"`,'amber','flag','#d97706',L('البلاغ','Flag for Review','Denunciar')):''}
+     ${!isMe&&!official?row(`data-profile-menu="flag" onclick="reportTarget('user',${uid},null)"`,'amber','flag','#d97706',L('البلاغ','Flag for Review','Denunciar')):''}
    </div>
    ${isMe?`<div class="rkp-group">
      ${appLanguageRowHtml('global-menu').replace('class="profile-menu-row gp-menu-row"','class="profile-menu-row gp-menu-row rkp-row"').replace('<span class="gp-menu-ic">','<span class="rkp-badge green" aria-hidden="true">')}
@@ -19141,7 +19141,7 @@ function globalProfileMenu(uid){
    <div class="rkp-group">
      <button type="button" class="profile-menu-row gp-menu-row rkp-row danger" data-profile-menu="logout" onclick="closeSheet();doLogout()"><span class="rkp-badge rose" aria-hidden="true">${icon('exit',24,'#e5484d')}</span><span class="gp-menu-label">${t('logout')}</span></button>
      <button type="button" class="profile-menu-row gp-menu-row rkp-row danger" data-profile-menu="delete-account" onclick="deleteMyAccount()"><span class="rkp-badge rose" aria-hidden="true">${icon('trash',24,'#e5484d')}</span><span class="gp-menu-label">${L('حذف حسابي','Delete my account','Eliminar mi cuenta')}</span></button>
-   </div>`:`<div class="rkp-group">
+   </div>`:official?'':`<div class="rkp-group">
      <button type="button" class="profile-menu-row gp-menu-row rkp-row danger" data-profile-menu="block" onclick="blockFromGlobalProfile(${uid},${globalProfileBlocked[uid]?'false':'true'})"><span class="rkp-badge rose" aria-hidden="true">${icon('ban',24,'#e5484d')}</span><span class="gp-menu-label">${globalProfileBlocked[uid]?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
    </div>`}
    <button type="button" class="rkp-cancel" onclick="closeSheet()">${icon('x',18,'#3d4463')}${L('إلغاء','Cancel','Cancelar')}</button>`,'rkp-sheet');
@@ -19648,7 +19648,7 @@ async function openGlobalProfile(uid,opts={}){
   clearTimers();curComm=null;syncGlobalNav();stopProfileAudio();
   const d=await api('/api/users/'+uid);recordScreen({type:'globalProfile',uid});const u=d.user,gp=d.globalProfile||{},isMe=uid===me.id;
   if(!isMe)recordProfileVisit(uid);
-  globalProfileBlocked[uid]=!!u.blockedByMe;
+  globalProfileBlocked[uid]=!!u.blockedByMe;globalProfileOfficial[uid]=isRuckusOfficialUser(u);
   const gu={...u,name:gp.name||u.name,avatar:gp.avatar||u.avatar||'',accent:gp.accent||u.accent,online:u.online};
   if(isMe){me.coins=u.coins;me.visibility=u.visibility;me.plus=!!u.plus;me.plusLogoVisible=u.plusLogoVisible!==false;me.plusUntil=+u.plusUntil||0;}
   const plusPlan=(boot&&boot.plusPlan)||{price:500,days:30};
@@ -19671,7 +19671,7 @@ async function openGlobalProfile(uid,opts={}){
       ${isMe?`<button class="gp-icon-btn" data-app-settings aria-label="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" title="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" onclick="openAppSettings()">${icon('settings',25)}</button>`:''}
       <button class="gp-icon-btn gp-menu-btn" data-global-profile-menu aria-label="${L('خيارات البروفايل','Profile options')}" title="${L('خيارات البروفايل','Profile options')}" onclick="globalProfileMenu(${uid})">•••</button>
     </div>
-    <div class="gp-card">
+    <div class="gp-card${official?' gp-official':''}">
       <div class="gp-cover" style="${coverStyle}">${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
       <div class="gp-body">
         <div class="gp-avatar"><span${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</span></div>
@@ -20414,7 +20414,7 @@ async function openMemberProfile(cid,uid,opts={}){
   view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+
     profile2Top({
       back:`navBack()`,isMe,visibility:m.visibility,online:official?false:m.online,lastSeenAt:official?null:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:official?false:m.inviteCountVisible,
-      menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:official?0:(m.visitorsToday||0),visitorsCid:cid,
+      official,menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:official?0:(m.visitorsToday||0),visitorsCid:cid,
       coverStyle:profileCoverStyle(bg,m.cover),
       center:profile2Center(m,{note,noteClick:official?'':(isMe?`openProfileEditor('community',${cid},'note')`:''),
         level:official?null:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,titles:official?[]:m.titles,featured:m.featuredMember,avatarClick:isMe?'':`openOtherProfilePhoto('member',${cid},${uid})`,actions:profileActions(m,isMe,cid)}),
