@@ -7719,3 +7719,7 @@ body.story-open{overflow:hidden}
 .story-layout-save-hint{margin:0 0 10px;text-align:center;color:#fff;font-size:13.5px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.85)}
 .story-layout-save{display:block;width:100%;border:0;border-radius:999px;background:#fff;color:#111;font-size:17px;font-weight:800;padding:15px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .story-layout-save:active{transform:scale(.985)}
+/* Song drag/pinch (owner 2026-12-29): the slot itself takes the
+   touch so one finger moves it and two resize it, no page zoom. */
+.story-music-slot.editable{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.story-music-slot.editable:active{cursor:grabbing}
