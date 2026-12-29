@@ -22340,7 +22340,7 @@ function renderStoryText(){
   const el=storyOverlayShell(`
    <div class="story-text-stage" id="storyTextStage" style="background:${storyGradientCss(t.bg)}">
      <canvas id="storyDrawCanvas" class="story-draw-canvas"></canvas>
-     ${storyDraft.music?`<div class="story-music-slot">${storyMusicHtml(storyDraft.music)}
+     ${storyDraft.music?`<div class="story-music-slot editable" id="storyMusicSlot" style="${storyMusicSlotStyle(storyDraft.music)}">${storyMusicHtml(storyDraft.music)}
        <button class="story-music-remove" onclick="storyDraft.music=null;renderStoryText()" aria-label="${L('إزالة','Remove')}">✕</button></div>
        <audio id="storyMusicAudio" src="${esc(storyDraft.music.streamUrl)}" loop autoplay></audio>`:''}
      <div class="story-text-stickers">${t.stickers.map((s,i)=>
@@ -22386,6 +22386,8 @@ function renderStoryText(){
   area.addEventListener('input',()=>{storyTextState().value=area.value;});
   bindStoryDraw();
   redrawStoryStrokes();
+  bindStoryMusicTransform(el.querySelector('#storyMusicSlot'),storyDraft.music,
+    el.querySelector('#storyTextStage'));
   bindStoryMusicAudio(storyDraft.music);
 }
 function cycleStoryBg(){
@@ -22535,6 +22537,62 @@ function storyMusicHtml(m,opts){
   return `<div class="story-music-display card${style==='glass'?' glass':''}">
     <div class="story-music-card-art">${art}</div>
     <span class="story-music-card-text"><b>${esc(m.title)}</b><small>${esc(m.artist||'')}</small></span>${eq}</div>`;
+}
+/* Song transform (owner 2026-12-29: «الاغاني اقدر اسوي لها تصغير
+   وتكبير»): drag with one finger, pinch with two to resize, double-
+   tap to reset. x/y are % of the stage, scale .5–2.2; the same
+   fields ride on the music sticker and on top-level music, so the
+   size/place chosen here is what publishes and what viewers see. */
+function storyMusicPos(m){
+  return {x:Math.min(92,Math.max(8,+m.x||50)),
+    y:Math.min(92,Math.max(6,+m.y||46)),
+    scale:Math.min(2.2,Math.max(.5,+m.scale||1))};
+}
+function storyMusicSlotStyle(m){
+  const p=storyMusicPos(m||{});
+  return `left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%) scale(${p.scale})`;
+}
+function bindStoryMusicTransform(el,obj,stage){
+  if(!el||!obj||!stage)return;
+  Object.assign(obj,storyMusicPos(obj));
+  const home={...obj};
+  const pts=new Map();let base=null;
+  const apply=()=>{el.style.left=obj.x+'%';el.style.top=obj.y+'%';
+    el.style.transform=`translate(-50%,-50%) scale(${obj.scale})`;};
+  const snap=()=>{const a=[...pts.values()];
+    if(a.length===1)base={n:1,x:obj.x,y:obj.y,cx:a[0].x,cy:a[0].y};
+    else if(a.length>=2)base={n:2,x:obj.x,y:obj.y,scale:obj.scale,
+      cx:(a[0].x+a[1].x)/2,cy:(a[0].y+a[1].y)/2,
+      d:Math.max(10,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))};
+    else base=null;};
+  el.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.story-music-remove,.story-stk-del'))return;
+    e.preventDefault();
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});snap();
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId)||!base)return;
+    e.preventDefault();
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const a=[...pts.values()],r=stage.getBoundingClientRect();
+    if(base.n===2&&a.length>=2){
+      const cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2;
+      const d=Math.max(10,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y));
+      obj.scale=Math.min(2.2,Math.max(.5,base.scale*d/base.d));
+      obj.x=Math.min(92,Math.max(8,base.x+(cx-base.cx)/r.width*100));
+      obj.y=Math.min(92,Math.max(6,base.y+(cy-base.cy)/r.height*100));
+    }else if(a.length===1){
+      obj.x=Math.min(92,Math.max(8,base.x+(a[0].x-base.cx)/r.width*100));
+      obj.y=Math.min(92,Math.max(6,base.y+(a[0].y-base.cy)/r.height*100));
+    }
+    apply();
+  });
+  const end=e=>{if(pts.delete(e.pointerId))snap();};
+  el.addEventListener('pointerup',end);
+  el.addEventListener('pointercancel',end);
+  el.addEventListener('dblclick',e=>{
+    e.preventDefault();obj.x=home.x;obj.y=home.y;obj.scale=1;apply();});
 }
 function bindStoryMusicAudio(m){
   const a=document.getElementById('storyMusicAudio');if(!a||!m)return;
@@ -23157,30 +23215,8 @@ function storyStickersHtml(list,opts){
 function bindStoryStickerDrag(){
   const stage=document.getElementById('storyStage');if(!stage)return;
   stage.querySelectorAll('.story-sticker.editable').forEach(el=>{
-    el.addEventListener('pointerdown',e=>{
-      if(e.target.closest('.story-stk-del'))return;
-      e.preventDefault();el.setPointerCapture(e.pointerId);
-      const st=storyDraft.stickers[+el.dataset.stk];if(!st)return;
-      const sx=e.clientX,sy=e.clientY,ox=st.x,oy=st.y;let moved=false,lastTap=el.__lastTap||0;
-      const move=ev=>{
-        const r=stage.getBoundingClientRect();
-        if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>6)moved=true;
-        st.x=Math.min(92,Math.max(8,ox+(ev.clientX-sx)/r.width*100));
-        st.y=Math.min(92,Math.max(6,oy+(ev.clientY-sy)/r.height*100));
-        el.style.left=st.x+'%';el.style.top=st.y+'%';
-      };
-      const up=()=>{
-        el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);
-        if(!moved){
-          const nowT=Date.now();
-          if(nowT-lastTap<350){st.scale=st.scale>=1.6?.7:+(st.scale+.3).toFixed(2);
-            el.style.transform=`translate(-50%,-50%) scale(${st.scale})`;}
-          el.__lastTap=nowT;
-        }
-      };
-      el.addEventListener('pointermove',move);
-      el.addEventListener('pointerup',up);
-    });
+    const st=storyDraft.stickers[+el.dataset.stk];if(!st)return;
+    bindStoryMusicTransform(el,st,stage);
   });
 }
 function currentStory(){
@@ -23564,6 +23600,9 @@ function renderStoryEditor(focusText){
      ${adjusting?'':`${storyDrawSvgHtml(d.drawStrokes)}
      ${storyTextHtml(d.text)}
      <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(d.stickers||[],{editor:true})}</div>
+     ${d.music&&!(d.stickers||[]).some(x=>x.type==='music')
+       ?`<div class="story-music-slot editable" id="storyMusicSlot" style="${storyMusicSlotStyle(d.music)}">${storyMusicHtml(d.music)}
+         <button class="story-music-remove" onclick="storyDraft.music=null;renderStoryEditor()" aria-label="${L('إزالة','Remove')}">✕</button></div>`:''}
      ${(()=>{const mm=d.music||(d.stickers||[]).find(x=>x.type==='music');
        return mm?`<audio id="storyMusicAudio" src="${esc(mm.streamUrl)}" loop autoplay></audio>`:'';})()}`}
      <div class="story-editor-top">
@@ -23595,6 +23634,8 @@ function renderStoryEditor(focusText){
     /* Locked photos: framing applied, no drag/tap on the cells. */
     applyStoryFits([...el.querySelectorAll('#storyStage .story-grid-cell')],d.items);
     bindStoryTextDrag();bindStoryStickerDrag();
+    bindStoryMusicTransform(el.querySelector('#storyMusicSlot'),d.music,
+      el.querySelector('#storyStage'));
     bindStoryMusicAudio(d.music||(d.stickers||[]).find(x=>x.type==='music'));
   }
   const ev=el.querySelector('.story-stage video');
@@ -23723,7 +23764,7 @@ function renderStoryViewer(){
      ${storyTextHtml(st.text)}
      <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(st.stickers||[],{storyId:st.id,mine})}</div>
      ${st.music&&!(st.stickers||[]).some(x=>x.type==='music')
-       ?`<div class="story-music-slot viewer">${storyMusicHtml(st.music)}</div>`:''}
+       ?`<div class="story-music-slot viewer" style="${storyMusicSlotStyle(st.music)}">${storyMusicHtml(st.music)}</div>`:''}
      ${st.music?`<audio id="storyMusicAudio" src="${esc(st.music.streamUrl)}" loop autoplay></audio>`:''}
      <div class="story-tap-zones">
        <button class="story-tap prev" onclick="storyNav(-1)" aria-label="${L('السابق','Previous')}"></button>
