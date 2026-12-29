@@ -108,13 +108,16 @@ var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content=_b
 }catch(e){}
 if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
 try{var _uv=+sessionStorage.getItem('saudimino-update-veil')||0;
+var _qu=+sessionStorage.getItem('saudimino-quiet-update')||0;
+if(_qu&&Date.now()-_qu>=120000){sessionStorage.removeItem('saudimino-quiet-update');_qu=0;}
+if(_qu){_uv=_qu;document.documentElement.classList.add('quiet-update');}
 if(_uv&&Date.now()-_uv<120000){document.documentElement.classList.add('app-updating');
 /* Hard max: the veil can never outlive 8s on this page, even if the main
    script dies or boot hangs. Armed here in <head> so nothing downstream
    can prevent it; no-op if boot already hid it or a newer veil replaced it. */
 var _uvKill=function(){try{var _t=+sessionStorage.getItem('saudimino-update-veil')||0;
-if(_t&&Date.now()-_t<8000)return;sessionStorage.removeItem('saudimino-update-veil');sessionStorage.removeItem('saudimino-update-screen');}catch(e){}
-document.documentElement.classList.remove('app-updating');
+if(_t&&Date.now()-_t<8000)return;sessionStorage.removeItem('saudimino-update-veil');sessionStorage.removeItem('saudimino-update-screen');sessionStorage.removeItem('saudimino-quiet-update');}catch(e){}
+document.documentElement.classList.remove('app-updating');document.documentElement.classList.remove('quiet-update');
 var _v=document.getElementById('appUpdateVeil');if(_v){_v.classList.remove('on');_v.style.visibility='hidden';_v.style.pointerEvents='none';}if(document.body)document.body.classList.remove('uv-on');};
 setTimeout(_uvKill,8000);setTimeout(_uvKill,12000);
 var _uvIv=setInterval(function(){_uvKill();if(!document.documentElement.classList.contains('app-updating'))clearInterval(_uvIv);},1000);

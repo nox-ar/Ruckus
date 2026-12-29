@@ -87,6 +87,10 @@ html.app-updating #appUpdateVeil{opacity:1;visibility:visible;pointer-events:aut
 html[data-uv="0"] #appUpdateVeil.on .uv-s0,html[data-uv="1"] #appUpdateVeil.on .uv-s1,html[data-uv="2"] #appUpdateVeil.on .uv-s2,html.app-updating[data-uv="0"] #appUpdateVeil .uv-s0,html.app-updating[data-uv="1"] #appUpdateVeil .uv-s1,html.app-updating[data-uv="2"] #appUpdateVeil .uv-s2{display:flex}
 /* Opaque veil up: stop painting/animating the whole app behind it. */
 html.app-updating #app,html.app-updating #nav,body.uv-on #app,body.uv-on #nav{visibility:hidden}
+/* Member quiet update: same splash/intro skip as a veiled update, but
+   no veil and the app itself stays visible while it boots. */
+html.quiet-update #appUpdateVeil{display:none!important}
+html.quiet-update #app,html.quiet-update #nav{visibility:visible}
 #appUpdateVeil .uv-fill,#appUpdateVeil .uv-pieces{background:var(--uv-theme);font-family:Alexandria,sans-serif;color:#fff;gap:36px}
 #appUpdateVeil .uv-neon{background:#0b0710;font-family:'Readex Pro',sans-serif;gap:52px}
 #appUpdateVeil .uv-svg{width:min(340px,87.2vw);height:auto;display:block}
