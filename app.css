@@ -8718,3 +8718,22 @@ html[data-appearance="light"] .mc-story-empty{color:#6b6494}
 .story-viewers-ig .story-viewer-row-name small{color:#a99bcb;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .story-viewers-ig .story-viewer-heart{color:#ff2d55;font-size:24px}
 .story-viewers-ig .story-viewers-empty{color:#a99bcb}
+/* Owner bar fixes (owner 2026-12-29): strictly horizontal row,
+   bottom shadow so it reads on light stories, no red strip. */
+.story-overlay{height:100dvh;background:#000}
+.story-viewer-foot.owner{flex-direction:row!important;align-items:flex-end;justify-content:space-between;
+  padding:46px 24px calc(env(safe-area-inset-bottom,0px) + 16px);
+  background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.45) 45%,rgba(0,0,0,.88) 100%);
+  border:0;box-shadow:none}
+.story-owner-activity,.story-owner-bar-btn{flex:0 0 auto}
+.story-owner-activity small,.story-owner-bar-btn small{text-shadow:0 1px 8px rgba(0,0,0,.9)}
+/* More menu + viewers sheet: tidy app-sheet look, no coloured top strip. */
+.story-owner-menu-card,.story-viewers-card.story-viewers-ig{border-top:0;box-shadow:0 -18px 50px rgba(0,0,0,.55)}
+.story-owner-menu-card{padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.story-owner-menu-row{border-radius:16px;padding:16px 14px;background:rgba(255,255,255,.05);margin-top:8px}
+.story-owner-menu-row:active{background:rgba(255,255,255,.12)}
+.story-owner-menu-row.cancel{background:none;border-top:0;margin-top:10px;padding:13px}
+.story-viewers-count.likes{color:#fff}
+.story-viewers-count.likes svg{color:#ff4d6d}
+.story-viewers-ig .story-viewer-row{border-radius:16px;padding:9px 10px}
+.story-viewers-ig .story-viewer-row:active{background:rgba(255,255,255,.08)}
