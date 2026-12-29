@@ -10748,7 +10748,7 @@ async function redisCmd(cmd){
         return send(res,400,{error:'خيار غير صالح'});
       stk.votes=stk.votes||{};stk.votes[me.id]=oi;
     }else if(stk.type==='slider'){
-      if(mine)return send(res,400,{error:'هذا ستورك — المتوسط عندك'});
+      if(mine)return send(res,400,{error:'هذا قصتك — المتوسط عندك'});
       const val=Math.round(Math.min(100,Math.max(0,+body.value||0)));
       stk.values=stk.values||{};stk.values[me.id]=val;
     }else if(stk.type==='question'){
@@ -10758,7 +10758,7 @@ async function redisCmd(cmd){
       stk.answers=(stk.answers||[]).filter(a=>a.userId!==me.id);
       stk.answers.push({userId:me.id,username:me.username||'',text,at:now()});
       stk.answers=stk.answers.slice(-200);
-      notify(st.userId,'story',`${me.name} جاوب على سؤال ستورك`,'',null,{fromId:me.id});
+      notify(st.userId,'story',`${me.name} جاوب على سؤال قصتك`,'',null,{fromId:me.id});
     }else if(stk.type==='countdown'){
       if(mine)return send(res,400,{error:'هذا عدّك التنازلي'});
       stk.subscribers=stk.subscribers||[];
@@ -10812,7 +10812,7 @@ async function redisCmd(cmd){
       return send(res,200,{ok:true});
     }
     /* like toggle */
-    if(st.userId===me.id)return send(res,400,{error:'ما تقدر تعجب بستورك'});
+    if(st.userId===me.id)return send(res,400,{error:'ما تقدر تعجب بقصتك'});
     st.likes=Array.isArray(st.likes)?st.likes:[];
     const i=st.likes.indexOf(me.id);
     if(i>=0)st.likes.splice(i,1);else st.likes.push(me.id);
@@ -15288,7 +15288,7 @@ async function redisCmd(cmd){
       const senderAvatar=pushAvatarFor(me,validCtx,other.id);
       const recipPref=dmPref(other.id,me.id,false,scopeCid);
       if(recipPref.notify!=='mute'&&(recipPref.notify!=='mentions'||mentioned||replied))notify(other.id,replied?'reply':mentioned?'mention':'dm',
-        storyReply?nicknameOf(me.id,validCtx)+' رد على ستورك: '+(msg.body||'').slice(0,60)
+        storyReply?nicknameOf(me.id,validCtx)+' رد على قصتك: '+(msg.body||'').slice(0,60)
           :replied?nicknameOf(me.id,validCtx)+' رد عليك في محادثة خاصة: '+(msg.body||'').slice(0,60)
           :mentioned?nicknameOf(me.id,validCtx)+' ذكرك في محادثة خاصة: '+(msg.body||'').slice(0,60)
           :me.name+' أرسل لك رسالة خاصة',
