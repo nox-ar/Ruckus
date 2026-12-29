@@ -8596,3 +8596,32 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-viewer-foot:not(.owner) .story-reply-field .story-reply-input{width:100%;padding-inline-end:58px}
 .story-reply-send-btn{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;background:linear-gradient(135deg,#ff2e7e,#ff4b8d 48%,#ff73ad);box-shadow:0 10px 24px rgba(255,46,126,.32)}
 .story-reply-send-btn svg{width:20px;height:20px;display:block}
+
+/* Friends' stories tray replacing favorite members (owner
+   2026-12-29): photos with the blue story ring while unseen, ring
+   never clipped by the strip, own cell first with a + badge. */
+.mc-story-strip{padding:10px 16px 12px;align-items:flex-start}
+.mc-story-cell .mc-story-ava{position:relative;display:inline-block;margin:2px auto 0}
+.mc-story-cell .avatar{margin:0 auto}
+.mc-story-cell .avatar.has-story{cursor:pointer}
+.mc-story-cell .avatar.has-story::after{content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;z-index:7;
+  background:conic-gradient(from 215deg,#7c3aed,#2563eb 35%,#60a5fa 55%,#2563eb 75%,#7c3aed);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 3.5px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 3.5px))}
+.mc-story-cell .avatar.has-story .avatar-frame-img,.mc-story-cell .avatar.has-story .plus-frame-art,.mc-story-cell .avatar.has-story .plus-frame-logo{display:none!important}
+.mc-story-plus{position:absolute;inset-inline-end:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#2563eb;color:#fff;font-size:16px;font-weight:700;line-height:18px;text-align:center;border:2.5px solid #1e1838;z-index:8}
+html[data-appearance="light"] .mc-story-plus{border-color:#f1eefc}
+.mc-story-empty{align-self:center;color:#a5a0c4;font-size:calc(12.5px*var(--fs,1))}
+html[data-appearance="light"] .mc-story-empty{color:#6b6494}
+/* Reply field: send button sits physically left inside the bubble;
+   reserve that side physically so typed text never runs under it,
+   whatever direction dir=auto picks (owner 2026-12-29: «زر الإرسال
+   يغطي على الرد»). */
+.story-viewer-foot:not(.owner) .story-reply-field .story-reply-input{padding-left:58px;padding-right:18px}
+/* Story viewer top: media stays behind the header, never over it;
+   scrim keeps the progress strip and header clear on bright photos
+   (owner 2026-12-29). */
+.story-viewer::before{content:"";position:absolute;top:0;inset-inline:0;width:min(100vw,480px);margin:0 auto;height:calc(env(safe-area-inset-top,0px) + 118px);background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.28) 55%,transparent);z-index:5;pointer-events:none}
+.story-progress{z-index:8}
+.story-progress-seg{background:rgba(255,255,255,.45);box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.story-viewer-head{z-index:8}
