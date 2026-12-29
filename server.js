@@ -6076,7 +6076,7 @@ function msgView(m,meId){
     myBubble:meId&&m.authorId===meId&&pref?(pref.bubble||''):undefined,myBubbleColor:meId&&m.authorId===meId&&pref?(pref.bubbleColor||''):undefined,
     authorBubble:(()=>{const ap=m.roomId?roomPref(m.authorId,m.roomId):null;return ap?(ap.bubble||''):'';})(),
     authorBubbleColor:(()=>{const ap=m.roomId?roomPref(m.authorId,m.roomId):null;return ap?(ap.bubbleColor||''):'';})(),
-    quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden&&!(meId&&hasBlocked(meId,q.authorId))?{id:q.id,body:quoteMasked?'رسالة غير متاحة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
+    quote:q?{id:q.id,body:(q.deleted||q.clearedAll||q.hidden||(meId&&hasBlocked(meId,q.authorId)))?'رسالة محذوفة':(quoteMasked?'رسالة غير متاحة':q.body),authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
   if(m.type==='system'){
     /* Legacy rows stored only a sentence. Infer the typed event from
        it (including the old English «<name> has left» kick row) and
@@ -8807,6 +8807,9 @@ async function api(req,res,url){
   const body=method==='POST'&&route!=='screen-media'&&route!=='video-media'&&route!=='client-error'?await readBody(req,route==='support/tickets'?24e6:5e6):{};
   if(body.__bodyTooLarge)return send(res,413,{error:'الطلب كبير جدًا'});
   const needAuth=()=>{ if(!me){send(res,401,{error:'سجّل دخولك أولًا'});return true;} return false; };
+  /* A superseded instance must not serve reads from dead state:
+     messages appeared/vanished as polls alternated instances. */
+  if(stateSuperseded&&route!=='health')return send(res,503,{error:'جارٍ تحديث الخادم — حاول بعد لحظات',superseded:true},{'Cache-Control':'no-store'});
   if(route==='client-error')return handleClientError(req,res);
   if(Date.now()-(global.__lastPublishDue||0)>15000){global.__lastPublishDue=Date.now();publishDuePosts();}
   maybeTestBotMessage();
@@ -10568,7 +10571,7 @@ async function redisCmd(cmd){
         author:slimAuthor(m.authorId),
         poll:pollView(m,null),
         reactions:reactionsView(m,null,comm.id).map(r=>({emoji:r.emoji,count:r.count})),
-        quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,comm.id)}:null};
+        quote:q?{id:q.id,body:(q.deleted||q.clearedAll||q.hidden)?'رسالة محذوفة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,comm.id)}:null};
     });
     return send(res,200,{guest:true,
       room:{id:room.id,communityId:comm.id,name:room.name,cover:room.cover||'',
@@ -14100,7 +14103,7 @@ async function redisCmd(cmd){
           support:supportRoomView(room,me&&me.id),
           canPost:!!me&&isRoomJoined(me.id,room)&&!!activeMember(me.id,room.communityId,true)&&!room.archived&&(room.kind!=='admin'||canModRoom(me.id,room))&&(!room.viewOnly||canModRoom(me.id,room))&&!(room.mutedUsers||[]).includes(me.id)&&(!isSupportRoom(room)||isSupportStaff(me.id,room)||!!activeSupportSession(room.id,me.id)),
           readOnly:room.archived?'archived':(room.kind==='admin'&&!(me&&canModRoom(me.id,room))?'admin':(!isRoomJoined(me.id,room)?(me&&roomKickBan(room,me.id)?'kick-banned':'join'):(room.viewOnly&&!canModRoom(me.id,room)?'view-only':((room.mutedUsers||[]).includes(me.id)?'muted':(isSupportRoom(room)&&!isSupportStaff(me.id,room)&&!activeSupportSession(room.id,me.id)?'support-start':null))))),
-          clearedBeforeId:state.messages.filter(m=>m.roomId===room.id&&m.clearedAll).reduce((mx,m)=>Math.max(mx,m.id),0),
+          clearedBeforeId:+room.clearedAllBeforeId||0,
           unread:me&&isRoomJoined(me.id,room)?msgs.filter(m=>m.authorId!==me.id&&m.id>(roomPref(me.id,room.id).lastReadId||0)).length:0,
           reactionUpdates:reactionUpdatesView(msgs,me&&me.id,room.communityId,+url.searchParams.get('rxAfter')||0),editedUpdates:editedUpdatesView(msgs,+url.searchParams.get('rxAfter')||0),
           pollUpdates:pollUpdatesView(msgs,me&&me.id,+url.searchParams.get('plAfter')||0),
@@ -14217,6 +14220,7 @@ async function redisCmd(cmd){
       if(scope==='all'){
         if(!canModRoom(me.id,room))return send(res,403,{error:'مسح الشات للجميع للهوست ومساعديه ووكيل المجتمع والقادة والمنسقين فقط'});
         state.messages.forEach(m=>{if(m.roomId===room.id){m.clearedAll=true;m.body='';m.image='';m.audio='';m.sticker='';m.mentions=[];m.reactions=[];m.poll=null;m.pollResult=null;}});
+        room.clearedAllBeforeId=state.messages.filter(m=>m.roomId===room.id).reduce((mx,m)=>Math.max(mx,m.id),0);
         logAudit(room.communityId,me.id,'room-clear-all','room',room.id,room.name);
       }else{
         const pref=roomPref(me.id,room.id,true);
@@ -14539,7 +14543,7 @@ async function redisCmd(cmd){
       markRoomPresence(room.id,me.id);
       const mergedRoom=tryMergeAlbum(state.messages.filter(x=>x.roomId===room.id),msg);
       if(mergedRoom){setTyping('room:'+room.id,me.id,false);
-        try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);}
+        try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});}
         return send(res,201,{message:msgView(mergedRoom,me.id),merged:true});}
       state.messages.push(msg);
       if(['text','poll','image','album','sticker'].includes(msg.type))
@@ -14554,7 +14558,7 @@ async function redisCmd(cmd){
       if((!lastPoint||now()-lastPoint.createdAt>=20000)&&!duplicate&&(msg.type!=='text'||msg.body.length>=8))
         awardRep(me.id,room.communityId,1,'chat','chat:'+msg.id);
       notifyRoomMessage(room,msg,me);
-      try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
+      try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       const aiBot=aiBotUser();
       const supportBotTurn=!!(supportSession&&supportSession.status==='bot'&&parsed.type==='text');
       if(aiBot&&room.botsEnabled!==false&&parsed.type==='text'&&(supportBotTurn||mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
@@ -14818,7 +14822,7 @@ async function redisCmd(cmd){
       privMediaCache.at=0;
       const mergedGroup=tryMergeAlbum(g.messages,msg);
       if(mergedGroup){mem.lastReadId=mergedGroup.id;setTyping('group:'+g.id,me.id,false);
-        try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);}
+        try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});}
         return send(res,200,{ok:true,message:pgMsgView(mergedGroup,me.id,g),merged:true});}
       g.messages.push(msg);mem.lastReadId=msg.id;
       setTyping('group:'+g.id,me.id,false);
@@ -14836,7 +14840,7 @@ async function redisCmd(cmd){
           'group:'+g.id+':'+msg.id,null,{fromId:me.id,pushTitle:g.name||'قروب خاص',pushBody:me.name+': '+preview,
             chatKey:'group:'+g.id,pushCategory:replied&&mentioned?'mentions':undefined});
       });
-      try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
+      try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       if(aiBotG&&parsed.type==='text'&&(mentions.some(m=>m.userId===aiBotG.id)||(quote&&!quote.hidden&&quote.authorId===aiBotG.id))){
         const history=aiHistory(g.messages,aiBotG,null);
         maybeAiReply(me,history,reply=>{
@@ -15040,7 +15044,7 @@ async function redisCmd(cmd){
         authorBubbleColor:(()=>{const ap=dmPref(m.authorId,m.authorId===me.id?other.id:me.id,false,scopeCid);return ap?(ap.bubbleColor||''):'';})(),
         favorite:state.favMessages.some(f=>f.userId===me.id&&f.messageId===m.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid),
         author:authorMem?memberView(authorMem,me.id):publicUser(userById(m.authorId),me.id),
-        quote:q&&!q.deleted?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
+        quote:q?{id:q.id,body:q.deleted?'رسالة محذوفة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,ctxCid||null)}:null};};
     if(dm[3]==='typing'&&method==='POST'){
       if(conv.inviteStatus==='declined'||dmAnyLeft(conv))return send(res,200,{ok:true,typing:[],invite:dmInviteView(conv,me.id)});
       if(eitherBlocked(me.id,other.id))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
@@ -15143,6 +15147,9 @@ async function redisCmd(cmd){
         else{const msg={id:nextId('message'),authorId:+conv.inviteFrom,type:'text',body:conv.inviteMessage,mentions:[],quoteId:null,clientId:'',read:false,createdAt:+conv.inviteAt||now()};conv.messages.push(msg);conv.messages.sort((a,b)=>a.id-b.id);conv.inviteMessageId=msg.id;}
         save();}
       const myDmPref=dmPref(me.id,other.id,false,scopeCid);
+      if(conv.inviteStatus==='pending'&&!conv.inviteMessageId){
+        const first=conv.messages.find(m=>!m.deleted&&m.authorId===+conv.inviteFrom);
+        if(first){conv.inviteMessageId=first.id;save();}}
       const pendingForMe=conv.inviteStatus==='pending'&&+conv.inviteFrom!==me.id;
       const visibleDm=conv.inviteStatus==='declined'?[]:pendingForMe
         ?conv.messages.filter(m=>!m.deleted&&m.id===conv.inviteMessageId)
@@ -15213,9 +15220,10 @@ async function redisCmd(cmd){
       const ownPref=dmPref(me.id,other.id,false,scopeCid);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true,scopeCid);pf2.leftAt=0;}
       privMediaCache.at=0;
       const mergedDm=tryMergeAlbum(conv.messages,msg);
-      if(mergedDm){try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);}
+      if(mergedDm){try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});}
         return send(res,201,{message:dmMsgView(mergedDm,validCtx),merged:true});}
       conv.messages.push(msg);
+      if(conv.inviteStatus==='pending'&&+conv.inviteFrom===me.id&&!conv.inviteMessageId)conv.inviteMessageId=msg.id;
       const mentioned=mentions.some(x=>x.userId===other.id);
       const replied=!!quote&&quote.authorId===other.id;
       const senderAvatar=pushAvatarFor(me,validCtx,other.id);
@@ -15233,7 +15241,7 @@ async function redisCmd(cmd){
          // as the small circle; use the sender avatar for both so the
          // app logo does not remain beside the private message.
          pushIcon:senderAvatar,pushBadge:senderAvatar});
-      try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
+      try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       if(other.isAiBot&&parsed.type==='text'){
         if(conv.inviteStatus!=='accepted'){conv.inviteStatus='accepted';conv.inviteRespondedAt=now();clearDmLeft();}
         const history=aiHistory(conv.messages,other);
@@ -15562,7 +15570,7 @@ function pgMsgView(m,meId,g){
     myBubbleColor:meId&&m.authorId===meId&&mem?(mem.bubbleColor||''):undefined,
     authorBubble:(()=>{const am=pgMember(g,m.authorId);return am?(am.bubble||''):'';})(),
     authorBubbleColor:(()=>{const am=pgMember(g,m.authorId);return am?(am.bubbleColor||''):'';})(),
-    quote:q&&!q.deleted&&!q.hidden?{id:q.id,body:q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,null)}:null};
+    quote:q?{id:q.id,body:(q.deleted||q.hidden)?'رسالة محذوفة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,null)}:null};
 }
 function pgView(g,meId){
   const mem=pgMember(g,meId);
