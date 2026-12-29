@@ -7638,3 +7638,10 @@ body.story-open{overflow:hidden}
 .story-grid-picker .story-layout-thumb.on{background:#111;color:#fff}
 .story-grid-picker .story-layout-thumb.on .story-layout-mini{background:#fff;border-color:#fff}
 .story-grid-picker .story-layout-thumb.on .story-layout-mini i{background:#111}
+
+/* Layout cell adjust (owner 2026-12-29): drag/pinch a photo inside
+   its cell in the editor; JS positions it absolutely at its fitted
+   size/centre, clamped so it always covers the cell. */
+.story-grid-cell img.story-fit,.story-cam-cell img.story-fit{position:absolute;max-width:none;object-fit:fill;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.story-grid-cell.adjustable{touch-action:none;cursor:grab}
+.story-grid-cell.adjustable:active{cursor:grabbing}

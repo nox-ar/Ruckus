@@ -21725,6 +21725,7 @@ function renderStoryCamera(){
      ?L('اضغط وبيتصور بوميرانغ قصير يلف','Tap for a short looping boomerang','Toca para un boomerang corto')
      :L('اضغط للصورة، مطوّل لفيديو 30 ثانية','Tap for photo, hold for a 30s video','Toca para foto, mantén para video de 30s')}</p>`);
   bindStoryPinch(el);
+  applyStoryFits([...el.querySelectorAll('.story-cam-cell')],storyDraft.items);
   const shutter=el.querySelector('#storyShutter');
   shutter.addEventListener('pointerdown',storyShutterDown);
   shutter.addEventListener('pointerup',storyShutterUp);
@@ -22139,7 +22140,7 @@ function storyMediaHtml(item,filter,cls){
   const f=storyFilterCss(filter);
   if(item.type==='video')
     return `<video class="${cls||''}" src="${esc(item.src)}" ${item.poster?`poster="${esc(item.poster)}"`:''} playsinline loop muted autoplay style="filter:${f}"></video>`;
-  return `<img class="${cls||''}" src="${esc(item.src)}" alt="" style="filter:${f}">`;
+  return `<img class="${cls||''}" src="${esc(item.src)}" alt="" draggable="false" style="filter:${f}">`;
 }
 function storyGridHtml(items,layout,filter){
   const def=storyLayoutDef(layout);
@@ -22150,6 +22151,107 @@ function storyGridHtml(items,layout,filter){
      return it?`<div class="story-grid-cell" style="grid-area:${a}">${storyMediaHtml(it,filter)}</div>`
        :`<button class="story-grid-cell empty" style="grid-area:${a}" onclick="storyDraft.target=${i};storyPickGallery()">+</button>`;}).join('')}
   </div>`;
+}
+/* Layout cell adjust (owner 2026-12-29: «لما اسحب الصورة اللي مو
+   مضبوط مقاسها تتحرك عشان تتضبط»): drag a photo inside its cell
+   and pinch to zoom it, like Instagram. fit={x,y,s}: image centre
+   as a fraction of the cell, s = zoom over the cover size. Stored
+   on the item, published, and re-applied in the viewer so the
+   framing the author set is exactly what everyone sees. */
+function storyFitOf(it){
+  if(!it.fit||typeof it.fit!=='object')it.fit={x:.5,y:.5,s:1};
+  it.fit.x=isFinite(it.fit.x)?+it.fit.x:.5;
+  it.fit.y=isFinite(it.fit.y)?+it.fit.y:.5;
+  it.fit.s=Math.min(4,Math.max(1,+it.fit.s||1));
+  return it.fit;
+}
+function storyCellCover(cell,it){
+  const img=cell&&cell.querySelector('img');
+  if(!img||!it||it.type!=='image')return null;
+  let ar=+it.ar||0;
+  if(!ar&&img.naturalWidth)ar=img.naturalWidth/Math.max(1,img.naturalHeight);
+  if(!ar||!isFinite(ar)){
+    img.addEventListener('load',()=>applyStoryCellFit(cell,it),{once:true});
+    return null;
+  }
+  it.ar=Math.round(ar*10000)/10000;
+  const cw=cell.clientWidth,ch=cell.clientHeight;
+  if(!cw||!ch)return null;
+  const coverW=Math.max(cw,ch*ar),coverH=coverW/ar;
+  return {img,cw,ch,coverW,coverH};
+}
+function applyStoryCellFit(cell,it){
+  const g=storyCellCover(cell,it);if(!g)return;
+  const fit=storyFitOf(it);
+  const w=g.coverW*fit.s,h=g.coverH*fit.s;
+  /* Clamp the centre so the photo always covers its cell — no gaps. */
+  let cx=fit.x*g.cw,cy=fit.y*g.ch;
+  cx=Math.min(w/2,Math.max(g.cw-w/2,cx));
+  cy=Math.min(h/2,Math.max(g.ch-h/2,cy));
+  fit.x=Math.round(cx/g.cw*10000)/10000;
+  fit.y=Math.round(cy/g.ch*10000)/10000;
+  const img=g.img;
+  img.classList.add('story-fit');
+  img.style.width=w+'px';img.style.height=h+'px';
+  img.style.left=(cx-w/2)+'px';img.style.top=(cy-h/2)+'px';
+}
+function applyStoryFits(cells,items){
+  (cells||[]).forEach((cell,i)=>applyStoryCellFit(cell,(items||[])[i]));
+}
+function bindStoryLayoutAdjust(){
+  if(storyCells()<=1)return;
+  const cells=[...document.querySelectorAll('#storyStage .story-grid-cell')];
+  applyStoryFits(cells,storyDraft.items);
+  cells.forEach((cell,i)=>{
+    const it=storyDraft.items[i];
+    if(!it||it.type!=='image')return;
+    cell.classList.add('adjustable');
+    const pts=new Map();let base=null;
+    const snapshot=()=>{
+      const g=storyCellCover(cell,it);if(!g){base=null;return;}
+      const fit=storyFitOf(it);
+      const list=[...pts.values()],r=cell.getBoundingClientRect();
+      base={...g,s:fit.s,cx:fit.x*g.cw,cy:fit.y*g.ch,left:r.left,top:r.top,
+        mx:list.reduce((a,p)=>a+p.x,0)/list.length-r.left,
+        my:list.reduce((a,p)=>a+p.y,0)/list.length-r.top,
+        dist:list.length>1?Math.hypot(list[0].x-list[1].x,list[0].y-list[1].y)||1:0};
+    };
+    cell.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      try{cell.setPointerCapture(e.pointerId);}catch(err){}
+      pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      snapshot();
+    });
+    cell.addEventListener('pointermove',e=>{
+      if(!pts.has(e.pointerId)||!base)return;
+      e.preventDefault();
+      pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      const list=[...pts.values()],fit=storyFitOf(it);
+      const mx=list.reduce((a,p)=>a+p.x,0)/list.length-base.left;
+      const my=list.reduce((a,p)=>a+p.y,0)/list.length-base.top;
+      if(list.length>1&&base.dist){
+        const dist=Math.hypot(list[0].x-list[1].x,list[0].y-list[1].y)||1;
+        fit.s=Math.min(4,Math.max(1,base.s*dist/base.dist));
+        /* Keep the photo point under the pinch midpoint fixed. */
+        const ux=(base.mx-base.cx)/(base.coverW*base.s);
+        const uy=(base.my-base.cy)/(base.coverH*base.s);
+        fit.x=(mx-ux*base.coverW*fit.s)/base.cw;
+        fit.y=(my-uy*base.coverH*fit.s)/base.ch;
+      }else{
+        fit.x=(base.cx+(mx-base.mx))/base.cw;
+        fit.y=(base.cy+(my-base.my))/base.ch;
+      }
+      applyStoryCellFit(cell,it);
+    },{passive:false});
+    const end=e=>{
+      if(!pts.delete(e.pointerId))return;
+      if(pts.size)snapshot();else base=null;
+    };
+    cell.addEventListener('pointerup',end);
+    cell.addEventListener('pointercancel',end);
+    cell.addEventListener('dblclick',e=>{
+      e.preventDefault();it.fit={x:.5,y:.5,s:1};applyStoryCellFit(cell,it);});
+  });
 }
 function storyTextHtml(text){
   if(!text||(!text.value&&!text.location))return '';
@@ -23416,7 +23518,7 @@ function renderStoryEditor(focusText){
        </div>
      </div>
    </div>`);
-  bindStoryTextDrag();bindStoryStickerDrag();
+  bindStoryTextDrag();bindStoryStickerDrag();bindStoryLayoutAdjust();
   bindStoryMusicAudio(d.music||(d.stickers||[]).find(x=>x.type==='music'));
   const ev=el.querySelector('.story-stage video');
   const vit=d.items.find(i=>i&&i.type==='video');
@@ -23486,7 +23588,9 @@ async function publishStory(){
       if(it.type==='video'){
         const up=await processAndUploadVideo(it.file,it.trimStart!=null?{start:it.trimStart,end:it.trimEnd}:null);
         items.push({type:'video',src:up.url,poster:up.poster||'',duration:up.duration});
-      }else items.push({type:'image',src:it.src});
+      }else items.push({type:'image',src:it.src,
+        ...(it.fit?{fit:{x:it.fit.x,y:it.fit.y,s:it.fit.s}}:{}),
+        ...(it.ar?{ar:it.ar}:{})});
     }
     const cap=document.getElementById('storyCaptionInput');
     if(cap)d.caption=cap.value.trim();
@@ -23571,6 +23675,7 @@ function renderStoryViewer(){
      <button class="story-like-btn${st.liked?' on':''}" id="storyLikeBtn" onclick="toggleStoryLike(${st.id})"
        aria-label="${L('إعجاب','Like')}">${st.liked?'♥':'♡'}</button>
    </div>`}`);
+  applyStoryFits([...el.querySelectorAll('.story-grid-cell')],st.items);
   const vid=el.querySelector('.story-stage video');
   if(vid){vid.muted=!!st.muted;vid.loop=false;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{});});}
   const reply=el.querySelector('#storyReplyInput');
