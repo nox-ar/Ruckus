@@ -48,7 +48,7 @@ const I18N={
  ru:{discover:"Исследовать",communities:"Сообщества",chats:"Мои чаты",games:"Игры",store:"Магазин",menu:"Меню",online:"В сети",me:"Я",language:"Язык",login:"Войти",signup:"Создать аккаунт",name:"Имя",email:"Эл. почта",password:"Пароль",noAccount:"Нет аккаунта?",haveAccount:"Уже есть аккаунт?",google:"Продолжить с Google",privacy:"Политика конфиденциальности",tagline:"Приложение сообществ: сообщества создают сами пользователи",developed:"Ruckus",account:"Аккаунт",logout:"Выйти",create:"Создать",create_story:"История",create_live:"Прямой эфир",create_question:"Вопрос",create_chatroom:"Публичный чат",create_image:"Изображение",create_link:"Ссылка",create_quiz:"Викторина",create_poll:"Опрос",create_wiki:"Статья вики",create_blog:"Блог",create_drafts:"Черновики",searchPh:"Поиск в Ruckus…",arabic:"Арабский"}};
 const t=(k,v)=>{let s=(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
   if(v)for(const n in v)s=s.replace('{'+n+'}',v[n]);return s;};
-const locale=()=>lang;
+const locale=()=>({ar:'ar-u-ca-gregory-nu-latn',en:'en-US',es:'es-ES',pt:'pt-BR',ru:'ru-RU'}[lang]||'en-US');
 const L=(ar,en,es,pt,ru)=>lang==='ar'?ar:lang==='es'?(es!==undefined?es:(PHRASES_ES[en]||en)):lang==='pt'?(pt!==undefined?pt:(L_PT_PAIR[ar+'\u0001'+en]||L_PT[en]||PHRASES_PT[en]||en)):lang==='ru'?(ru!==undefined?ru:(L_RU_PAIR[ar+'\u0001'+en]||L_RU[en]||PHRASES_RU[en]||en)):en;
 
 /* Game names are system labels, not user content: always render them in
@@ -63,6 +63,108 @@ const GAME_NAMES={
   rps:['حجر ورقة مقص','Rock Paper Scissors','Piedra, papel o tijera','Pedra, papel e tesoura','Камень, ножницы, бумага'],
   chess:['شطرنج','Chess','Ajedrez','Xadrez','Шахматы']};
 function gameDisplayName(id,fallback){const n=GAME_NAMES[id];return n?L(n[0],n[1],n[2],n[3],n[4]):(fallback||'');}
+/* Plural-aware counts (audit items 16/20): Arabic 1/2/3-10/11+ and
+   Russian 1/2-4/5+ forms, so timestamps and follower counts agree
+   with their number in every language. */
+function arPlural(n,one,two,few,many){n=Math.abs(Math.trunc(+n)||0);
+  return n===1?one:n===2?two:(n>=3&&n<=10)?few:many;}
+function ruPlural(n,one,few,many){n=Math.abs(Math.trunc(+n)||0);
+  const d=n%10,h=n%100;
+  return (d===1&&h!==11)?one:((d>=2&&d<=4)&&!(h>=12&&h<=14))?few:many;}
+const REL_UNITS={
+  minute:{ar:['دقيقة','دقيقتين','دقائق','دقيقة'],en:['minute','minutes'],
+    es:['minuto','minutos'],pt:['minuto','minutos'],ru:['минуту','минуты','минут']},
+  hour:{ar:['ساعة','ساعتين','ساعات','ساعة'],en:['hour','hours'],
+    es:['hora','horas'],pt:['hora','horas'],ru:['час','часа','часов']},
+  day:{ar:['يوم','يومين','أيام','يومًا'],en:['day','days'],
+    es:['día','días'],pt:['dia','dias'],ru:['день','дня','дней']},
+  week:{ar:['أسبوع','أسبوعين','أسابيع','أسبوعًا'],en:['week','weeks'],
+    es:['semana','semanas'],pt:['semana','semanas'],ru:['неделю','недели','недель']},
+  month:{ar:['شهر','شهرين','أشهر','شهرًا'],en:['month','months'],
+    es:['mes','meses'],pt:['mês','meses'],ru:['месяц','месяца','месяцев']},
+  year:{ar:['سنة','سنتين','سنوات','سنة'],en:['year','years'],
+    es:['año','años'],pt:['ano','anos'],ru:['год','года','лет']}};
+/* "قبل 5 دقائق" / "5 minutes ago" / "hace 5 minutos" / "há 5 minutos" /
+   "5 минут назад" — one formatter for every relative timestamp. */
+function agoText(n,unit){
+  n=Math.max(1,Math.trunc(+n)||1);
+  const u=REL_UNITS[unit]||REL_UNITS.day;
+  if(lang==='ar')return 'قبل '+(n<=2?arPlural(n,u.ar[0],u.ar[1],u.ar[2],u.ar[3])
+    :n+' '+arPlural(n,u.ar[0],u.ar[1],u.ar[2],u.ar[3]));
+  if(lang==='ru')return n+' '+ruPlural(n,u.ru[0],u.ru[1],u.ru[2])+' назад';
+  const word=(u[lang]||u.en)[n===1?0:1];
+  if(lang==='es')return 'hace '+n+' '+word;
+  if(lang==='pt')return 'há '+n+' '+word;
+  return n+' '+word+' ago';
+}
+function relTimeText(ts,opts={}){
+  const diff=Math.max(0,Date.now()-ts),min=Math.floor(diff/60000);
+  if(min<1)return L('الآن','just now','ahora mismo','agora mesmo','только что');
+  if(min<60)return agoText(min,'minute');
+  const h=Math.floor(min/60);
+  if(h<24)return agoText(h,'hour');
+  const d=Math.floor(h/24);
+  if(d<30||opts.daysOnly)return agoText(d,'day');
+  if(d<365)return agoText(Math.max(1,Math.floor(d/30)),'month');
+  return agoText(Math.max(1,Math.floor(d/365)),'year');
+}
+function followerLabel(n){
+  if(lang==='ar')return arPlural(n,'متابِع','متابِعان','متابِعون','متابِعًا');
+  if(lang==='ru')return ruPlural(n,'Подписчик','Подписчика','Подписчиков');
+  return L('متابِع','Followers','Seguidores','Seguidores','Подписчики');
+}
+function followingLabel(n){
+  if(lang==='ar')return arPlural(n,'متابَع','متابَعان','متابَعون','متابَعًا');
+  if(lang==='ru')return ruPlural(n,'Подписка','Подписки','Подписок');
+  return L('متابَع','Following','Siguiendo','Seguindo','Подписки');
+}
+/* Server errors arrive in Arabic; show them in the UI language
+   (audit item 6). Unknown messages fall back to the phrase map. */
+const SERVER_ERRORS={
+ 'الاسم قصير':['الاسم قصير','Name is too short','El nombre es demasiado corto','O nome é muito curto','Имя слишком короткое'],
+ 'إيميل غير صحيح':['إيميل غير صحيح','Enter a valid email','Escribe un correo válido','Digite um e-mail válido','Введите корректный e-mail'],
+ 'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com':['التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com','Email sign-up is Gmail only — use an address ending in @gmail.com','El registro por correo es solo con Gmail: usa una dirección @gmail.com','O cadastro por e-mail é só com Gmail: use um endereço @gmail.com','Регистрация по почте только через Gmail — используйте адрес @gmail.com'],
+ 'كلمة المرور 6 أحرف على الأقل':['كلمة المرور 6 أحرف على الأقل','Password must be at least 6 characters','La contraseña debe tener al menos 6 caracteres','A senha deve ter pelo menos 6 caracteres','Пароль должен быть не короче 6 символов'],
+ 'الإيميل مسجل من قبل، سجّل دخولك':['الإيميل مسجل من قبل، سجّل دخولك','This email is already registered — log in','Este correo ya está registrado: inicia sesión','Este e-mail já está cadastrado: faça login','Этот e-mail уже зарегистрирован — войдите'],
+ 'اسم المستخدم هذا مستخدم من قبل، جرّب غيره':['اسم المستخدم هذا مستخدم من قبل، جرّب غيره','That username is taken — try another','Ese nombre de usuario ya está en uso: prueba otro','Esse nome de usuário já está em uso: tente outro','Это имя пользователя занято — попробуйте другое'],
+ 'الإيميل أو كلمة المرور غير صحيحة':['الإيميل أو كلمة المرور غير صحيحة','Incorrect email or password','Correo o contraseña incorrectos','E-mail ou senha incorretos','Неверный e-mail или пароль'],
+ 'كلمة المرور غير صحيحة':['كلمة المرور غير صحيحة','Incorrect password','Contraseña incorrecta','Senha incorreta','Неверный пароль'],
+ 'محاولات كثيرة — انتظر عشر دقائق وحاول مرة ثانية':['محاولات كثيرة — انتظر عشر دقائق وحاول مرة ثانية','Too many attempts — wait ten minutes and try again','Demasiados intentos: espera diez minutos e inténtalo de nuevo','Muitas tentativas: aguarde dez minutos e tente de novo','Слишком много попыток — подождите десять минут и попробуйте снова'],
+ 'هذا الحساب محظور من الموقع':['هذا الحساب محظور من الموقع','This account is banned from the site','Esta cuenta está bloqueada en el sitio','Esta conta está banida do site','Этот аккаунт заблокирован на сайте'],
+ 'الدخول غير متاح من هذا الاتصال':['الدخول غير متاح من هذا الاتصال','Sign-in is not available from this connection','El inicio de sesión no está disponible desde esta conexión','O login não está disponível nesta conexão','Вход с этого подключения недоступен'],
+ 'التسجيل غير متاح من هذا الاتصال':['التسجيل غير متاح من هذا الاتصال','Sign-up is not available from this connection','El registro no está disponible desde esta conexión','O cadastro não está disponível nesta conexão','Регистрация с этого подключения недоступна'],
+ 'الموقع في صيانة مؤقتة':['الموقع في صيانة مؤقتة','The site is under temporary maintenance','El sitio está en mantenimiento temporal','O site está em manutenção temporária','Сайт на временном обслуживании'],
+ 'حسابك محذوف':['حسابك محذوف','Your account is deleted','Tu cuenta está eliminada','Sua conta foi excluída','Ваш аккаунт удалён'],
+ 'انحذف الحساب نهائيًا':['انحذف الحساب نهائيًا','The account has been permanently deleted','La cuenta se eliminó definitivamente','A conta foi excluída permanentemente','Аккаунт удалён навсегда'],
+ 'أكمل التحقق الأمني أولًا ثم جرّب التسجيل مرة ثانية':['أكمل التحقق الأمني أولًا ثم جرّب التسجيل مرة ثانية','Complete the security check first, then try signing up again','Completa primero la verificación de seguridad e inténtalo de nuevo','Conclua a verificação de segurança e tente se cadastrar de novo','Сначала пройдите проверку безопасности, затем попробуйте снова'],
+ 'تعذر التحقق الأمني الآن — جرّب مرة ثانية بعد شوي':['تعذر التحقق الأمني الآن — جرّب مرة ثانية بعد شوي','Security check unavailable right now — try again shortly','La verificación de seguridad no está disponible ahora: inténtalo en un momento','A verificação de segurança está indisponível agora: tente em instantes','Проверка безопасности сейчас недоступна — попробуйте чуть позже'],
+ 'وصلت حد الحسابات المحفوظة على هذا الجهاز (5) — سجّل خروج حساب أولًا':['وصلت حد الحسابات المحفوظة على هذا الجهاز (5) — سجّل خروج حساب أولًا','You reached the saved-accounts limit on this device (5) — log an account out first','Alcanzaste el límite de cuentas guardadas en este dispositivo (5): cierra sesión en una primero','Você atingiu o limite de contas salvas neste aparelho (5): saia de uma conta primeiro','Достигнут лимит сохранённых аккаунтов на этом устройстве (5) — сначала выйдите из одного']};
+function serverErrorText(msg){
+  const m=String(msg||'').trim();if(!m)return m;
+  const row=SERVER_ERRORS[m];
+  if(row)return L(row[0],row[1],row[2],row[3],row[4]);
+  return typeof translatePhrase==='function'?translatePhrase(m):m;
+}
+/* Official forums keep their stored legacy name ("Saudimino AR") in
+   the data; display follows the active identity (audit item 22). */
+function commDisplayName(c){
+  if(!c)return '';
+  const name=String(c.name||'');
+  if(c.official&&/^(Saudimino|Ruckus) (AR|EN|ES|PT|RU)$/i.test(name.trim())){
+    const label=String(c.official).toUpperCase();
+    return (typeof identityRuckus==='function'&&identityRuckus()?'Ruckus ':'Saudimino ')+label;
+  }
+  return name;
+}
+/* My global profile as an avatar-ready user (audit item 17: the
+   photo lives on globalProfile, plain `me` may have no avatar). */
+function myGlobalUser(){
+  if(typeof me==='undefined'||!me)return me;
+  const gp=me.globalProfile;
+  return gp?{...me,name:gp.name||me.name,avatar:gp.avatar||me.avatar||'',
+    accent:gp.accent||me.accent}:me;
+}
+
 /* Portuguese/Russian dictionaries (Aqoli translations, reviewed: 36 I18N keys + phrase dictionary + every L() call that carries a Spanish argument, plus the remaining English strings). L() looks up by exact ar+en pair first (collisions), then by English text. */
 let PHRASES_PT={},PHRASES_RU={},L_PT={},L_RU={},L_PT_PAIR={},L_RU_PAIR={};
 const i18nLoaded={};
@@ -79,7 +181,7 @@ function ensureLangDict(code){
    whole-text matches only, applied to UI text nodes/attributes; user
    content containers (posts, bubbles, comments, names, bios, notes,
    community/room names) are skipped so user content is never translated. */
-const PHRASES=[["أكثر المنتديات تفاعلًا", "Most active communities"], ["مجتمعات مقترحة لك", "Suggested communities for you"], ["مجتمعات مميزة", "Featured communities"], ["لا مجتمعات مميزة بعد", "No featured communities yet"], ["ادخل المجتمع", "Enter community"], ["اكتشف", "Discover"], ["المجتمعات", "Communities"], ["الألعاب", "Games"], ["المتجر", "Store"], ["دردشاتي", "My Chats"], ["القائمة", "Menu"], ["المتصلون", "Online"], ["الدردشات", "Chats"], ["أنا", "Me"], ["الرئيسية", "Home"], ["المتصدرون", "Leaderboards"], ["الويكي", "Wiki"], ["الأحدث", "Latest"], ["خروج", "Exit"], ["أهلك وناسك هنا", "Your people are here"], ["التطبيق الأفضل", "The best app"], ["اللغة", "Language"], ["العربية", "Arabic"], ["بحث", "Search"], ["ابحث…", "Search…"], ["التنبيهات", "Notifications"], ["تنبيهات المجتمع", "Community notifications"], ["بحث داخل المجتمع", "Search in community"], ["القائمة الجانبية", "Side menu"], ["رجوع", "Back"], ["إلغاء", "Cancel"], ["إغلاق", "Close"], ["حذف", "Delete"], ["حفظ", "Save"], ["إنشاء", "Create"], ["نشر", "Publish"], ["إرسال", "Send"], ["تعديل", "Edit"], ["تمام", "Done"], ["نعم", "Yes"], ["لا", "No"], ["إعادة المحاولة", "Retry"], ["جارٍ التحميل…", "Loading…"], ["جاري التحميل…", "Loading…"], ["حدث خطأ", "Something went wrong"], ["لا نتائج", "No results"], ["لا نتائج مطابقة", "No matching results"], ["أنت", "You"], ["عضو", "Member"], ["أعضاء", "Members"], ["الوكيل", "Agent"], ["وكيل المجتمع", "Agent"], ["قائد", "Leader"], ["منسق", "Curator"], ["انضم", "Join"], ["حضرت", "Checked in"], ["تسجيل الحضور", "Check In"], ["مؤرشف", "Archived"], ["مميز", "Featured"], ["مثبّت", "Pinned"], ["مثبت", "Pinned"], ["مخفي إشرافيًا", "Hidden by moderation"], ["تعليق", "Comment"], ["خيارات المنشور", "Post options"], ["فتح المجتمع", "Open community"], ["إبلاغ", "Report"], ["حظر", "Block"], ["إلغاء الحظر", "Unblock"], ["تم حظر المستخدم", "User blocked"], ["تم إلغاء الحظر", "User unblocked"], ["مشاركة", "Share"], ["نسخ الرابط", "Copy link"], ["تسجيل الدخول", "Log in"], ["إنشاء حساب", "Create account"], ["الاسم", "Name"], ["الإيميل", "Email"], ["كلمة المرور", "Password"], ["ما عندك حساب؟", "Don't have an account?"], ["عندك حساب؟", "Already have an account?"], ["المتابعة باستخدام Google", "Continue with Google"], ["نسيت كلمة المرور؟", "Forgot your password?"], ["سياسة الخصوصية", "Privacy Policy"], ["تسجيل الخروج", "Log out"], ["الحساب", "Account"], ["تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم", "An Arabic communities app — communities are created by users themselves"], ["خلاصتي", "My Feed"], ["مجتمعاتي", "My Communities"], ["خلاصتك فاضية", "Your feed is empty"], ["منشورات المجتمعات اللي تنضم لها بتطلع هنا.", "Posts from communities you join will appear here."], ["انشر شيئًا وابدأ التفاعل!", "Post something and start interacting!"], ["انشر شيئًا", "Post something"], ["+ إنشاء مجتمع", "+ Create community"], ["+ مجتمع", "+ Community"], ["اكتشف مجتمعات", "Discover communities"], ["إنشاء مجتمع جديد", "Create a new community"], ["إنشاء المجتمع", "Create community"], ["مجتمعات مميزة", "Featured Communities"], ["المميز عالميًا", "Global Featured"], ["لا مجتمعات مميزة بعد", "No featured communities yet"], ["لا منشورات عالمية مميزة بعد", "No global featured posts yet"], ["ما انضميت لأي مجتمع بعد", "You haven't joined any community yet"], ["ادخل المجتمع", "Enter community"], ["انضم للمجتمع", "Join community"], ["دخول المجتمع", "Enter community"], ["رجوع للمجتمعات", "Back to communities"], ["اسم المجتمع", "Community name"], ["وصف قصير", "Short description"], ["وصف المجتمع", "Community description"], ["التصنيف", "Category"], ["القوانين", "Rules"], ["الدستور", "Constitution"], ["الوصف", "Description"], ["تعديل الوصف والقوانين", "Edit description & rules"], ["هذا المجتمع مؤرشف حاليًا.", "This community is currently archived."], ["أنت محظور من هذا المجتمع.", "You are banned from this community."], ["انضم لمجتمع أولًا عشان تنشر", "Join a community first to post"], ["حضورك مسجل اليوم خلاص", "Your check-in is already recorded today"], ["المنشورات", "Posts"], ["لا منشورات بعد", "No posts yet"], ["لا منشورات في هذا المجتمع بعد", "No posts in this community yet"], ["دردشات نشطة الآن", "Active chats now"], ["مباشر الآن", "Live now"], ["لا صفحات ويكي بعد — انشر منشورًا من نوع ويكي", "No wiki pages yet — publish a Wiki Entry"], ["Check In للكل", "Check in to all"], ["مجتمع", "Community"], ["النتائج من هذا المجتمع فقط. للبحث العالمي اخرج بـExit من القائمة الجانبية.", "Results are from this community only. Exit from the side menu for global search."], ["تنبيهات هذا المجتمع فقط.", "Notifications for this community only."], ["لا تنبيهات بعد", "No notifications yet"], ["افتح المباراة", "Open match"], ["قبول واللعب", "Accept & play"], ["رفض", "Decline"], ["My Chats هنا", "My Chats here"], ["دردشات المجتمع", "Community chats"], ["الدعم الفني", "Support"], ["الاعلانات الادارية", "Admin announcements"], ["ألعاب المجتمع", "Community games"], ["أدوات الإشراف", "Moderation tools"], ["كتم إشعارات المجتمع", "Mute community notifications"], ["تفعيل إشعارات المجتمع", "Unmute community notifications"], ["مغادرة عضوية المجتمع", "Leave community"], ["Exit — الخروج للعالمي", "Exit — back to global"], ["أنت داخل", "You are inside"], ["الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من", "now, and all navigation stays inside the community. The community icons switch between your communities while staying in community mode; exit to global only via"], ["فقط.", "only."], ["محفظتي", "My Wallet"], ["دردشاتي المنضم إليها", "Joined chats"], ["المحادثات الخاصة", "Private chats"], ["الدردشات المنضم إليها ومحادثاتك الخاصة في هذا المجتمع، والرجوع منها يبقى داخل المجتمع.", "Your joined chats and private conversations in this community; going back stays inside the community."], ["ما انضممت لأي دردشة في هذا المجتمع بعد — افتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة", "You haven't joined any chat in this community yet — open a chat cover, tap Join Chat, and it will appear here"], ["لا محادثات خاصة مع أعضاء هذا المجتمع بعد — اضغط صورة أي عضو في الشات ثم Start Chat", "No private chats with members of this community yet — tap a member’s picture in chat, then Start Chat"], ["ما انضممت لأي دردشة بعد — ادخل مجتمعًا وافتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة", "You haven't joined any chat yet — enter a community, open a chat cover, tap Join Chat, and it will appear here"], ["لا محادثات خاصة بعد — راسل عضوًا من بروفايله", "No private chats yet — message a member from their profile"], ["إنشاء غرفة دردشة", "Create chat room"], ["إنشاء الغرفة", "Create room"], ["اسم الغرفة", "Room name"], ["وصف الغرفة وقوانينها", "Room description & rules"], ["ابدأ المحادثة…", "Start the conversation…"], ["لا رسائل بعد — ابدأ المحادثة", "No messages yet — start the conversation"], ["أمس", "Yesterday"], ["ملصق", "Sticker"], ["رسالة صوتية", "Voice message"], ["رسالة", "Message"], ["ابدأ المحادثة", "Start Chat"], ["إجراءات الشات", "Chat actions"], ["خيارات الرسالة", "Message options"], ["لوحة الملصقات", "Sticker panel"], ["مفضلة", "Favorites"], ["بحث في الشات", "Search in chat"], ["معلومات وإعدادات الغرفة", "Room info & settings"], ["إعدادات الشات", "Chat settings"], ["تفضيل الرسالة", "Favorite message"], ["إجراءات", "Actions"], ["اكتب في الغرفة…", "Write in the room…"], ["اكتب تعليقًا", "Write a comment"], ["ابحث بالعربي أو الإنجليزي… مثال: ضحك / laugh", "Search in Arabic or English… e.g. laugh"], ["اكتب كلمة للبحث في رسائل الغرفة", "Type to search room messages"], ["لا ملصقات هنا بعد — جرّب البحث أو أضف للمفضلة بالنجمة.", "No stickers here yet — try search or add favorites with the star."], ["اضغط بدء التسجيل واسمح بالميكروفون. الحد الأقصى 60 ثانية.", "Tap record and allow the microphone. Maximum 60 seconds."], ["● بدء التسجيل", "● Start recording"], ["إيقاف وإرسال", "Stop & send"], ["بدون هوست", "No host"], ["الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.", "The host manages this room and makes sure everyone follows the community rules and Saudimino chat etiquette."], ["لا يوجد وصف لهذه الغرفة بعد.", "No description for this room yet."], ["دعوة عضو", "Invite member"], ["عرض كل الأعضاء", "View all members"], ["تظهر الغرفة أعلى قائمة دردشاتي", "Room appears at the top of My Chats"], ["خيارات الغرفة", "Room options"], ["شارك رابط المجتمع، وبعد انضمام العضو يقدر يدخل هذه الغرفة من دردشات المجتمع.", "Share the community link; after joining, the member can enter this room from community chats."], ["مشاركة رابط المجتمع", "Share community link"], ["عرض أعضاء المجتمع", "View community members"], ["لا رسائل مفضلة بعد.", "No favorite messages yet."], ["اضغط مطوّلًا على أي رسالة في الغرفة واختر «تفضيل الرسالة».", "Tap the favorite star next to any room message to favorite it."], ["المسح الافتراضي من عندك فقط: تختفي الرسائل القديمة من شاشتك وتبقى عند بقية الأعضاء.", "Clearing is for you only by default: old messages disappear from your screen and stay for other members."], ["مسح الشات من عندي فقط", "Clear chat for me only"], ["مسح الشات للجميع (هوست/قائد فقط)", "Clear chat for everyone (host/leader only)"], ["فقاعة الشات", "Chat bubble"], ["اختر فقاعة لرسائلك في هذه الغرفة فقط، أو ارجع لفقاعتك العامة.", "Choose a bubble for your messages in this room only, or go back to your global bubble."], ["حفظ الإعلان", "Save announcement"], ["حفظ القوانين", "Save rules"], ["وصف قصير يظهر تحت الاسم", "Short description under the name"], ["الوصف الطويل في صفحة المعلومات", "Long description on the info page"], ["الإعلان المثبت أعلى الغرفة", "Pinned announcement at the top of the room"], ["قوانين الشات", "Chat rules"], ["حذف البانر", "Delete banner"], ["حفظ تحرير الغرفة", "Save room edits"], ["مغادرة", "Leave"], ["المتحدثون", "Speakers"], ["دردشة الغرفة", "Room chat"], ["كل الرسائل", "All messages"], ["المنشن والردود فقط", "Mentions & replies only"], ["مكتومة", "Muted"], ["تثبيت", "Pin"], ["إلغاء التثبيت", "Unpin"], ["تمييز", "Feature"], ["إلغاء التمييز", "Unfeature"], ["إظهار", "Show"], ["إخفاء", "Hide"], ["محتوى مخالف", "Inappropriate content"], ["اكتب رسالة أولًا", "Write a message first"], ["انضمام للدردشة", "Join chat"], ["هل تريد إرسال رسائل في هذه الدردشة؟", "Do you want to send messages in this chat?"], ["لا أحد متصل الآن", "No one online now"], ["لا نشاط دردشة آخر ساعة", "No chat activity in the last hour"], ["لا غرف مباشرة الآن", "No live rooms now"], ["لا منسقين بعد", "No curators yet"], ["متصل الآن", "Online now"], ["غير متصل", "Offline"], ["آخر ظهور", "Last seen"], ["غير معروف", "Unknown"], ["في المفضلين", "In favorites"], ["إضافة للمفضلين", "Add to favorites"], ["أضيف للمفضلين", "Added to favorites"], ["أزيل من المفضلين", "Removed from favorites"], ["عرض البروفايل", "View profile"], ["حالة ظهورك — اضغط للتبديل", "Your visibility — tap to toggle"], ["تبديل حالة الظهور", "Toggle visibility"], ["مرئي", "Visible"], ["غير مرئي", "Invisible"], ["(الشعبية)", "(Popularity)"], ["المتابِعون", "Followers"], ["المتابَعون", "Following"], ["لا متابِعين بعد", "No followers yet"], ["لا يتابع أحدًا بعد", "Not following anyone yet"], ["ابحث في متابِعينك…", "Search your followers…"], ["الموسيقى", "Music"], ["النبذة", "Bio"], ["لا نبذة بعد", "No bio yet"], ["لا مجتمعات بعد", "No communities yet"], ["لا صور في المعرض بعد", "No gallery photos yet"], ["لا تعليقات على الحائط بعد", "No wall comments yet"], ["اكتب على الحائط…", "Write on the wall…"], ["لا شارات معروضة بعد", "No badges displayed yet"], ["اختر المجتمع", "Choose community"], ["تحرير البروفايل داخل كل مجتمع فقط، ولكل مجتمع بروفايله الخاص.", "Profile editing is inside each community only; every community has its own profile."], ["أغنية البروفايل داخل المجتمع", "Profile song in this community"], ["تظهر في بطاقة Music ببروفايلك في هذا المجتمع فقط", "Shown on the Music card of your profile in this community only"], ["خلفية بروفايلك في هذا المجتمع", "Your profile background in this community"], ["لون خلفية", "Background color"], ["حذف الخلفية", "Delete background"], ["لون التمييز والاسم هنا", "Accent & name color here"], ["الشارات", "Badges"], ["(حتى 3)", "(up to 3)"], ["لا شارات مفتوحة بعد — اكسب إنجازات في هذا المجتمع وتظهر هنا.", "No badges unlocked yet — earn achievements in this community and they will appear here."], ["تلوين منشوراتي هنا", "Tint my posts here"], ["فقاعة النوت تظهر على صورتك في هذا المجتمع، وبدون علامة زائد. اكتبها ولوّنها على كيفك.", "The note bubble appears on your picture in this community, with no plus sign. Write and color it your way."], ["لون النوت", "Note color"], ["المحظورون", "Blocked"], ["ما حظرت أحدًا.", "You have not blocked anyone."], ["صورة البروفايل", "Profile picture"], ["تغيير صورة البروفايل", "Change profile picture"], ["إزالة الصورة الحالية", "Remove current picture"], ["معاينة", "Preview"], ["استبدال", "Replace"], ["إزالة", "Remove"], ["اضغط تشغيل لفتح مشغّل Spotify الرسمي", "Tap play to open the official Spotify player"], ["تعذر تشغيل الأغنية الآن", "Could not play the song right now"], ["جارٍ البحث في Audius…", "Searching Audius…"], ["لا نتائج — جرّب اسم أغنية أو فنان ثاني.", "No results — try another song or artist."], ["${st.cid?'ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك في هذا المجتمع.':'ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك العالمي.'}", "Search the Audius catalog, preview the song, then choose it as your profile song in this community."], ["اختر 3 شارات كحد أقصى", "Choose up to 3 badges"], ["فتح الإنجازات والسمعة", "Open achievements & reputation"], ["تشغيل الأغنية", "Play song"], ["شارة العضوية", "Membership badge"], ["سلسلة الحضور", "Check-in streak"], ["فتح محفظة العملات", "Open coin wallet"], ["خيارات", "Options"], ["لا نقاط مسجلة بعد", "No points recorded yet"], ["لا سلاسل حضور بعد", "No check-in streaks yet"], ["الترتيب يكبر مع نشاط الأعضاء", "Rankings grow with member activity"], ["آخر أسباب كسب السمعة (الشعبية) REP", "Latest reputation (popularity) REP reasons"], ["قصة", "Story"], ["بث مباشر", "Go Live"], ["سؤال", "Question"], ["غرفة عامة", "Public Chatroom"], ["صورة", "Image"], ["رابط", "Link"], ["اختبار", "Quiz"], ["استطلاع", "Poll"], ["مدونة", "Blog"], ["صفحة ويكي", "Wiki Entry"], ["المسودات", "Drafts"], ["متوقف حاليًا", "Paused for now"], ["إكمال", "Continue"], ["لا مسودات بعد — ابدأ Blog أو Wiki أو Quiz أو Poll وستنحفظ مسودتك تلقائيًا أثناء الكتابة", "No drafts yet — start a Blog, Wiki, Quiz, or Poll and your draft will auto-save while you write"], ["حُذفت المسودة", "Draft deleted"], ["تم تحديث المنشور", "Post updated"], ["إنشاء محتوى", "Create content"], ["إضافة", "Add"], ["عنوان", "Title"], ["النص", "Body"], ["إجمالي العملات", "Total Coins"], ["الاشتراكات", "Subscriptions"], ["السجل", "History"], ["اكسب عملات", "Earn Coins"], ["مستوى الداعم", "Supporter level"], ["اشترِ عملات", "Buy Coins"], ["زيارة المتجر", "Visit the store"], ["الهدايا", "Gifts"], ["اليوم", "Today"], ["الدفع عبر Gumroad بالبطاقة أو Apple Pay — اكتب يوزرك في Ruckus عند الدفع عشان توصلك العملات.", "Real payment is not enabled yet — SAR prices are for display; tapping them neither charges nor adds coins."], ["لا حركات عملات بعد — أول مكافأة أو شراء بيظهر هنا.", "No coin activity yet — your first reward or purchase will appear here."], ["أرسل عملات لمتابِعينك أو من تتابعهم. الهدية تنحفظ عندك وعند المستلم في History.", "Send coins to your followers or people you follow. The gift is saved for you and the recipient in History."], ["تابع عضوًا أو خلّ أحدًا يتابعك عشان تقدر ترسل له هدية.", "Follow a member or get a follower so you can send them a gift."], ["مجموعة كاملة", "Full set"], ["شارة S+ الذهبية اللامعة بجانب اسمك", "+ badge next to your name"], ["إطار وفقاعة حصريان", "Exclusive frame & bubble"], ["عجلة حظ يومية بجوائز ريالات وشعبية", "Daily lucky wheel with coin and popularity prizes"], ["السعر:", "Price:"], ["لمدة", "for"], ["— بالعملات داخل الموقع فقط، بدون دفع حقيقي.", "— with in-site coins only, no real payment."], ["إطارات البروفايل", "Profile frames"], ["فقاعات الدردشة", "Chat bubbles"], ["مجموعات كاملة", "Full sets"], ["المجموعة تجهّز الإطار والفقاعة وأسلوب الاسم والتأثير معًا.", "A set prepares the frame, bubble, name style, and effect together."], ["تأثيرات الاسم والبروفايل", "Name & profile effects"], ["أساليب الاسم", "Name styles"], ["عملة", "coins"], ["عملات", "Coins"], ["تبرع", "Donate"], ["تبرع مرسل", "Donation sent"], ["تبرع مستلم", "Donation received"], ["هذا العضو أخفى عملة التبرع في بروفايله", "This member hid the donation coin on their profile"], ["عملة التبرع", "Donation coin"], ["زيادة عملات خاصة", "Private coin top-up"], ["إضافة يدوية من صاحب الحساب", "Manual top-up by the account owner"], ["مساعدة المحفظة", "Wallet help"], ["تفعّلت عضوية Ruckus+", "Ruckus+ activated"], ["لوبي اللعبة", "Game lobby"], ["لعبة جديدة ضد البوت", "New game vs bot"], ["لاعب", "Player"], ["خصمك", "Your opponent"], ["فزت", "You won"], ["خسرت", "You lost"], ["تعادل", "Draw"], ["البوت", "Bot"], ["البوت يفكر…", "Bot is thinking…"], ["شات مع البوت", "Chat with the bot"], ["إكس أو", "Tic-Tac-Toe"], ["الذاكرة", "Memory"], ["النرد", "Dice"], ["أربع في صف", "Connect Four"], ["الداما", "Checkers"], ["ثمانية مجنونة", "Crazy Eights"], ["كل لعبة تبدأ من لوبي لاعبين حقيقيين: مطابقة، دعوة متابِعينك، أو تحدّي عضو. البوت خيار صريح أخير، ما يبدأ من نفسه.", "Every game starts from a real-player lobby: matchmaking, inviting your followers, or challenging a member. The bot is an explicit last option and never starts on its own."], ["جاري تحميل دعواتك ومبارياتك…", "Loading your invites and matches…"], ["لاعب حقيقي • ادعُ متابِعينك", "Real player • Invite your followers"], ["سجلّك ضد لاعبين حقيقيين", "Your record vs real players"], ["مباريات جارية", "Ongoing matches"], ["دعوات وصلتك", "Invites you received"], ["مرسلة", "Sent"], ["انضمام + لعب", "Join + play"], ["جاري فتح اللوبي…", "Opening lobby…"], ["عندك مباراة جارية — كمّلها", "You have an ongoing match — finish it"], ["ندور لك على لاعب حقيقي…", "Finding you a real player…"], ["إلغاء الانتظار", "Cancel waiting"], ["العب ضد البوت بدل الانتظار", "Play the bot instead of waiting"], ["متابِعينك داخل المجتمع", "Your followers in this community"], ["ما عندك متابِعين أعضاء هنا بعد", "No follower members here yet"], ["متابِعينك خارج المجتمع", "Your followers outside this community"], ["دعوتهم هنا تعني: ينضمون للمجتمع أولًا ثم تبدأ المباراة، بدون ما تطلع أنت للعالمي.", "Inviting them here means they join the community first, then the match starts, without you leaving to global."], ["ما عندك متابِعين بعد — جرّب المطابقة أو تحدّي عضو", "No followers yet — try matchmaking or challenge a member"], ["تحدَّ عضوًا / صديقًا", "Challenge a member / friend"], ["لا لاعبين متاحين للتحدي هنا", "No players available to challenge here"], ["دعواتك المعلقة", "Your pending invites"], ["جاري فتح المباراة…", "Opening match…"], ["رجوع للألعاب", "Back to games"], ["رجوع للوبي", "Back to lobby"], ["كل الألعاب", "All games"], ["رجوع للمجتمع", "Back to community"], ["حالة الخصم:", "Opponent status:"], ["الخصم متصل", "Opponent online"], ["اسحب بطاقة", "Draw a card"], ["اختر رقمًا ثم ارمِ النرد", "Pick a number, then roll the dice"], ["ابدأ الشات مع خصمك — رسالة، عبارة سريعة، أو ملصق.", "Start chatting with your opponent — a message, quick phrase, or sticker."], ["اكتب لخصمك…", "Write to your opponent…"], ["اكتب للبوت…", "Write to the bot…"], ["النوع الحالي:", "Current type:"], ["اختر النوع الجديد:", "Choose the new type:"], ["‹ لوبي اللعبة", "‹ Game lobby"], ["‹ خروج للمجتمع", "‹ Exit to community"], ["‹ رجوع للمجتمع", "‹ Back to community"], ["مصفوفة الصلاحيات", "Permissions matrix"], ["اتجاه آخر 7 أيام", "Last 7 days trend"], ["أكثر الأعضاء تفاعلًا آخر 7 أيام", "Most active members in the last 7 days"], ["لا نشاط بعد", "No activity yet"], ["الشعار / وصف قصير", "Tagline / short description"], ["الأيقونة", "Icon"], ["لون المجتمع", "Community color"], ["الخصوصية والانضمام", "Privacy & joining"], ["عام — انضمام مباشر", "Public — join directly"], ["بموافقة القائد", "Leader approval"], ["مغلق — لا انضمام جديد", "Closed — no new joins"], ["حفظ إعدادات المجتمع", "Save community settings"], ["قبول", "Accept"], ["لا طلبات معلقة", "No pending requests"], ["الأعضاء والأدوار والحالات", "Members, roles & statuses"], ["فك حظر", "Unban"], ["نقل القيادة له", "Transfer leadership"], ["غرفة جديدة", "New room"], ["إنشاء غرفة", "Create room"], ["فتح", "Open"], ["تعديل الاسم/الوصف", "Edit name/description"], ["المحتوى المميز والمثبت والمخفي وكل المنشورات", "Featured, pinned, hidden & all posts"], ["لا منشورات", "No posts"], ["سجل الإجراءات الإشرافية", "Moderation action log"], ["إعلان رسمي", "Official announcement"], ["نشر الإعلان وتثبيته", "Publish & pin announcement"], ["بوست بـ50 عملة", "Boost for 50 coins"], ["الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.", "Archiving stops joining, posting, and chatting while keeping data. Deletion is permanent and removes the community, its posts, rooms, messages, and memberships."], ["حذف المجتمع نهائيًا", "Delete community permanently"], ["${L('نقل القيادة والوكالة من قسم «الأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Roles; type the community name to confirm.')}", "Transfer leadership from “Members & roles”; it requires typing the community name to confirm."], ["للقائد فقط", "Leader only"], ["حل البلاغ", "Resolve report"], ["رفض/إغلاق", "Dismiss/close"], ["لا بلاغات", "No reports"], ["لا إجراءات مسجلة بعد", "No actions recorded yet"], ["البلاغات", "Reports"], ["منطقة الخطر", "Danger zone"], ["تحذير", "Warn"], ["كتم ساعة", "Mute 1 hour"], ["فك كتم", "Unmute"], ["طرد", "Kick"], ["تعيين منسق", "Make curator"], ["الخصوصية", "Privacy"], ["الشعار", "Logo"], ["الغلاف", "Cover"], ["سبب الإجراء", "Action reason"], ["محظور", "Banned"], ["نشط", "Active"], ["تفاصيل إضافية (اختياري)", "Extra details (optional)"], ["احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.", "Respect all members; no abuse or spam; stay on the room topic and follow community rules."], ["التفاعل والدقائق والسمعة", "Activity, minutes & reputation"], ["نشاط المجتمع وتفاعل المنشور", "Community activity & post engagement"], ["كيف تُحسب الدقائق والسمعة (الشعبية)؟", "How are minutes and reputation (popularity) calculated?"], ["أنت داخل المجتمع الآن — للخروج للعالمي اضغط Exit من القائمة الجانبية", "You are inside the community now — tap Exit in the side menu to go global"], ["أنت داخل المجتمع — للخروج للعالمي اضغط Exit من القائمة الجانبية", "You are inside the community — tap Exit in the side menu to go global"], ["تم حظرك من هذا المجتمع، رجعناك للعالمي", "You were banned from this community; back to global"], ["هذا المجتمع مؤرشف، رجعناك للعالمي", "This community is archived; back to global"], ["ما عادك عضو في هذا المجتمع، رجعناك للعالمي", "You are no longer a member of this community; back to global"], ["إنشاء RPG والشخصيات متوقف حاليًا", "RPG and Character creation is paused for now"], ["— جرّب مرة ثانية", "— try again"], ["● تغييرات غير محفوظة", "● Unsaved changes"], ["لا تغييرات", "No changes"], ["أهلًا", "Welcome"], ["المميزة", "Featured"], ["الإطارات", "Frames"], ["الفقاعات", "Bubbles"], ["المجموعات", "Sets"], ["التأثيرات", "Effects"], ["الكل", "All"], ["لوحية", "Board"], ["نرد", "Dice"], ["بطاقات", "Cards"], ["أغنية البروفايل", "Profile song"], ["صوتي", "My audio"], ["إضافة موسيقى لبروفايلك", "Add music to your profile"], ["Audius أو Spotify أو صوتك الخاص", "Audius, Spotify or your own audio"], ["لا أغنية بروفايل بعد", "No profile song yet"], ["متابَعة", "Following"], ["منشورات", "Posts"], ["مجتمعات", "Communities"], ["المعرض", "Gallery"], ["الحائط", "Wall"], ["الإنجازات والسمعة", "Achievements & Reputation"], ["كل الرتب", "See All Ranks"], ["نشاط تسجيل الحضور", "Check-In Activity"], ["عرض الشارات", "Badge showcase"], ["إحصاءاتي", "My Stats"], ["انضم للدردشة", "Join Chat"], ["ابدأ الدردشة", "Start Chat"], ["البروفايل", "Profile"], ["عنوان الأغنية", "Song title"], ["الفنان (اختياري)", "Artist (optional)"], ["الصق رابط أغنية Spotify", "Paste Spotify track link"], ["إعلان", "Announcement"], ["إطار ذهبي", "Golden frame"], ["إطار وردي", "Rose frame"], ["إطار نيون", "Neon frame"], ["إطار بنفسجي", "Violet frame"], ["إطار سعودي", "Saudi frame"], ["إطار ناري", "Fire frame"], ["اسم ذهبي", "Golden name"], ["اسم نيون", "Neon name"], ["اسم وردي", "Rose name"], ["اسم ملوّن", "Rainbow name"], ["فقاعة سماوية", "Sky bubble"], ["فقاعة وردية", "Rose bubble"], ["فقاعة ليلية", "Night bubble"], ["فقاعة سعودية", "Saudi bubble"], ["تأثير لمعة", "Sparkle effect"], ["تأثير نيون", "Neon effect"], ["تأثير ناري", "Fire effect"], ["مجموعة السماء", "Sky set"], ["المجموعة الملكية", "Royal set"], ["إطار Ruckus+ الحصري", "Exclusive Ruckus+ frame"], ["فقاعة Ruckus+ الحصرية", "Exclusive Ruckus+ bubble"], ["وجوه", "Faces"], ["ضحك", "Laugh"], ["حب", "Love"], ["حزن", "Sad"], ["غضب ودهشة", "Anger & surprise"], ["نوم وهدوء", "Sleep & calm"], ["احتفال", "Celebration"], ["سعودي", "Saudi"], ["قلوب ونجوم", "Hearts & stars"], ["شراء", "Buy"], ["مملوك", "Owned"], ["استخدام", "Use"], ["مستخدم الآن", "In use"], ["عجلة الحظ اليومية", "Daily lucky wheel"], ["تسجيل حضور المجتمعات", "Community check-ins"], ["فوز الألعاب", "Game wins"], ["اشتراكاتي", "My Subscriptions"], ["فعّالة حتى", "Active until"], ["تجديد", "Renew"], ["اشترك", "Subscribe"], ["لا اشتراكات فعالة", "No active subscriptions"], ["مزايا Ruckus+", "Ruckus+ benefits"], ["أرسل هدية", "Send gift"], ["اختر المستلم", "Choose recipient"], ["المبلغ", "Amount"], ["نقاط الداعم", "Supporter points"], ["المستوى التالي", "Next level"], ["كل الدردشات", "All chats"], ["غير المقروءة", "Unread"], ["المفضلة", "Favorites"], ["الخاصة", "Private"], ["الأصدقاء", "Friends"], ["المتصلون الآن", "Online now"], ["الأعضاء", "All Members"], ["القادة", "Leaders"], ["المنسقون", "Curators"], ["المنضمون حديثًا", "Recently Joined"], ["ما الذي يحدث الآن", "What’s happening now"], ["يتحدثون", "Chatting"], ["الترند", "Trend"], ["المعلومات", "Info"], ["غادر المجتمع", "Leave community"], ["إنشاء منشور", "Create post"], ["العنوان", "Title"], ["اكتب شيئًا…", "Write something…"], ["حفظ مسودة", "Save draft"], ["انحفظت المسودة", "Draft saved"], ["الخيارات", "Options"], ["الإجابة الصحيحة", "Correct answer"], ["صوّت", "Vote"], ["أجب", "Answer"], ["النتيجة", "Result"], ["صحيح", "Correct"], ["خطأ", "Wrong"], ["تعليقات", "Comments"], ["اكتب تعليقك", "Write your comment"], ["إعجاب", "Like"], ["الغرف", "Rooms"], ["غرف الدردشة", "Chat rooms"], ["إنشاء غرفة جديدة", "Create a new room"], ["البث المباشر", "Go Live"], ["غرفة صوتية", "Voice room"], ["غرفة مشاهدة", "Watch room"], ["انضم للبث", "Join live"], ["ابدأ البث", "Start live"], ["إنهاء البث", "End live"], ["كتم", "Mute"], ["إلغاء الكتم", "Unmute"], ["رفع اليد", "Raise hand"], ["الإعدادات", "Settings"], ["الملف الشخصي", "Profile"], ["تعديل البروفايل", "Edit profile"], ["الاسم المحلي", "Local name"], ["اللقب", "Title"], ["النوت", "Note"], ["الخلفية", "Background"], ["الإطار", "Frame"], ["اللون", "Color"], ["حفظ التغييرات", "Save changes"], ["إنجازاتي", "My achievements"], ["المستوى", "Level"], ["السمعة", "Reputation"], ["أيام الحضور", "Check-in days"], ["الدقائق", "Minutes"], ["إحصاءات", "Stats"], ["الترتيب", "Ranking"], ["الأوائل", "Top"], ["الآن", "Now"], ["منذ قليل", "Just now"]];
+const PHRASES=[["أكثر المنتديات تفاعلًا", "Most active communities"], ["مجتمعات مقترحة لك", "Suggested communities for you"], ["مجتمعات مميزة", "Featured communities"], ["لا مجتمعات مميزة بعد", "No featured communities yet"], ["ادخل المجتمع", "Enter community"], ["اكتشف", "Discover"], ["المجتمعات", "Communities"], ["الألعاب", "Games"], ["المتجر", "Store"], ["دردشاتي", "My Chats"], ["القائمة", "Menu"], ["المتصلون", "Online"], ["الدردشات", "Chats"], ["أنا", "Me"], ["الرئيسية", "Home"], ["المتصدرون", "Leaderboards"], ["الويكي", "Wiki"], ["الأحدث", "Latest"], ["خروج", "Exit"], ["أهلك وناسك هنا", "Your people are here"], ["التطبيق الأفضل", "The best app"], ["اللغة", "Language"], ["العربية", "Arabic"], ["بحث", "Search"], ["ابحث…", "Search…"], ["التنبيهات", "Notifications"], ["تنبيهات المجتمع", "Community notifications"], ["بحث داخل المجتمع", "Search in community"], ["القائمة الجانبية", "Side menu"], ["رجوع", "Back"], ["إلغاء", "Cancel"], ["إغلاق", "Close"], ["حذف", "Delete"], ["حفظ", "Save"], ["إنشاء", "Create"], ["نشر", "Publish"], ["إرسال", "Send"], ["تعديل", "Edit"], ["تمام", "Done"], ["نعم", "Yes"], ["لا", "No"], ["إعادة المحاولة", "Retry"], ["جارٍ التحميل…", "Loading…"], ["جاري التحميل…", "Loading…"], ["حدث خطأ", "Something went wrong"], ["لا نتائج", "No results"], ["لا نتائج مطابقة", "No matching results"], ["أنت", "You"], ["عضو", "Member"], ["أعضاء", "Members"], ["الوكيل", "Agent"], ["وكيل المجتمع", "Agent"], ["قائد", "Leader"], ["منسق", "Curator"], ["انضم", "Join"], ["حضرت", "Checked in"], ["تسجيل الحضور", "Check In"], ["مؤرشف", "Archived"], ["مميز", "Featured"], ["مثبّت", "Pinned"], ["مثبت", "Pinned"], ["مخفي إشرافيًا", "Hidden by moderation"], ["تعليق", "Comment"], ["خيارات المنشور", "Post options"], ["فتح المجتمع", "Open community"], ["إبلاغ", "Report"], ["حظر", "Block"], ["إلغاء الحظر", "Unblock"], ["تم حظر المستخدم", "User blocked"], ["تم إلغاء الحظر", "User unblocked"], ["مشاركة", "Share"], ["نسخ الرابط", "Copy link"], ["تسجيل الدخول", "Log in"], ["إنشاء حساب", "Create account"], ["الاسم", "Name"], ["الإيميل", "Email"], ["كلمة المرور", "Password"], ["ما عندك حساب؟", "Don't have an account?"], ["عندك حساب؟", "Already have an account?"], ["المتابعة باستخدام Google", "Continue with Google"], ["نسيت كلمة المرور؟", "Forgot your password?"], ["سياسة الخصوصية", "Privacy Policy"], ["تسجيل الخروج", "Log out"], ["الحساب", "Account"], ["تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم", "An Arabic communities app — communities are created by users themselves"], ["خلاصتي", "My Feed"], ["مجتمعاتي", "My Communities"], ["خلاصتك فاضية", "Your feed is empty"], ["منشورات المجتمعات اللي تنضم لها بتطلع هنا.", "Posts from communities you join will appear here."], ["انشر شيئًا وابدأ التفاعل!", "Post something and start interacting!"], ["انشر شيئًا", "Post something"], ["+ إنشاء مجتمع", "+ Create community"], ["+ مجتمع", "+ Community"], ["اكتشف مجتمعات", "Discover communities"], ["إنشاء مجتمع جديد", "Create a new community"], ["إنشاء المجتمع", "Create community"], ["مجتمعات مميزة", "Featured Communities"], ["المميز عالميًا", "Global Featured"], ["لا مجتمعات مميزة بعد", "No featured communities yet"], ["لا منشورات عالمية مميزة بعد", "No global featured posts yet"], ["ما انضميت لأي مجتمع بعد", "You haven't joined any community yet"], ["ادخل المجتمع", "Enter community"], ["انضم للمجتمع", "Join community"], ["دخول المجتمع", "Enter community"], ["رجوع للمجتمعات", "Back to communities"], ["اسم المجتمع", "Community name"], ["وصف قصير", "Short description"], ["وصف المجتمع", "Community description"], ["التصنيف", "Category"], ["القوانين", "Rules"], ["الدستور", "Constitution"], ["الوصف", "Description"], ["تعديل الوصف والقوانين", "Edit description & rules"], ["هذا المجتمع مؤرشف حاليًا.", "This community is currently archived."], ["أنت محظور من هذا المجتمع.", "You are banned from this community."], ["انضم لمجتمع أولًا عشان تنشر", "Join a community first to post"], ["حضورك مسجل اليوم خلاص", "Your check-in is already recorded today"], ["المنشورات", "Posts"], ["لا منشورات بعد", "No posts yet"], ["لا منشورات في هذا المجتمع بعد", "No posts in this community yet"], ["دردشات نشطة الآن", "Active chats now"], ["مباشر الآن", "Live now"], ["لا صفحات ويكي بعد — انشر منشورًا من نوع ويكي", "No wiki pages yet — publish a Wiki Entry"], ["Check In للكل", "Check in to all"], ["مجتمع", "Community"], ["النتائج من هذا المجتمع فقط. للبحث العالمي اخرج بـExit من القائمة الجانبية.", "Results are from this community only. Exit from the side menu for global search."], ["تنبيهات هذا المجتمع فقط.", "Notifications for this community only."], ["لا تنبيهات بعد", "No notifications yet"], ["افتح المباراة", "Open match"], ["قبول واللعب", "Accept & play"], ["رفض", "Decline"], ["My Chats هنا", "My Chats here"], ["دردشات المجتمع", "Community chats"], ["الدعم الفني", "Support"], ["الاعلانات الادارية", "Admin announcements"], ["ألعاب المجتمع", "Community games"], ["أدوات الإشراف", "Moderation tools"], ["كتم إشعارات المجتمع", "Mute community notifications"], ["تفعيل إشعارات المجتمع", "Unmute community notifications"], ["مغادرة عضوية المجتمع", "Leave community"], ["Exit — الخروج للعالمي", "Exit — back to global"], ["أنت داخل", "You are inside"], ["الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من", "now, and all navigation stays inside the community. The community icons switch between your communities while staying in community mode; exit to global only via"], ["فقط.", "only."], ["محفظتي", "My Wallet"], ["دردشاتي المنضم إليها", "Joined chats"], ["المحادثات الخاصة", "Private chats"], ["الدردشات المنضم إليها ومحادثاتك الخاصة في هذا المجتمع، والرجوع منها يبقى داخل المجتمع.", "Your joined chats and private conversations in this community; going back stays inside the community."], ["ما انضممت لأي دردشة في هذا المجتمع بعد — افتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة", "You haven't joined any chat in this community yet — open a chat cover, tap Join Chat, and it will appear here"], ["لا محادثات خاصة مع أعضاء هذا المجتمع بعد — اضغط صورة أي عضو في الشات ثم Start Chat", "No private chats with members of this community yet — tap a member’s picture in chat, then Start Chat"], ["ما انضممت لأي دردشة بعد — ادخل مجتمعًا وافتح غلاف دردشة واضغط Join Chat وبتظهر هنا مباشرة", "You haven't joined any chat yet — enter a community, open a chat cover, tap Join Chat, and it will appear here"], ["لا محادثات خاصة بعد — راسل عضوًا من بروفايله", "No private chats yet — message a member from their profile"], ["إنشاء غرفة دردشة", "Create chat room"], ["إنشاء الغرفة", "Create room"], ["اسم الغرفة", "Room name"], ["وصف الغرفة وقوانينها", "Room description & rules"], ["ابدأ المحادثة…", "Start the conversation…"], ["لا رسائل بعد — ابدأ المحادثة", "No messages yet — start the conversation"], ["أمس", "Yesterday"], ["ملصق", "Sticker"], ["رسالة صوتية", "Voice message"], ["رسالة", "Message"], ["ابدأ المحادثة", "Start Chat"], ["إجراءات الشات", "Chat actions"], ["خيارات الرسالة", "Message options"], ["لوحة الملصقات", "Sticker panel"], ["مفضلة", "Favorites"], ["بحث في الشات", "Search in chat"], ["معلومات وإعدادات الغرفة", "Room info & settings"], ["إعدادات الشات", "Chat settings"], ["تفضيل الرسالة", "Favorite message"], ["إجراءات", "Actions"], ["اكتب في الغرفة…", "Write in the room…"], ["اكتب تعليقًا", "Write a comment"], ["ابحث بالعربي أو الإنجليزي… مثال: ضحك / laugh", "Search in Arabic or English… e.g. laugh"], ["اكتب كلمة للبحث في رسائل الغرفة", "Type to search room messages"], ["لا ملصقات هنا بعد — جرّب البحث أو أضف للمفضلة بالنجمة.", "No stickers here yet — try search or add favorites with the star."], ["اضغط بدء التسجيل واسمح بالميكروفون. الحد الأقصى 60 ثانية.", "Tap record and allow the microphone. Maximum 60 seconds."], ["● بدء التسجيل", "● Start recording"], ["إيقاف وإرسال", "Stop & send"], ["بدون هوست", "No host"], ["الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.", "The host manages this room and makes sure everyone follows the community rules and Saudimino chat etiquette."], ["لا يوجد وصف لهذه الغرفة بعد.", "No description for this room yet."], ["دعوة عضو", "Invite member"], ["عرض كل الأعضاء", "View all members"], ["تظهر الغرفة أعلى قائمة دردشاتي", "Room appears at the top of My Chats"], ["خيارات الغرفة", "Room options"], ["شارك رابط المجتمع، وبعد انضمام العضو يقدر يدخل هذه الغرفة من دردشات المجتمع.", "Share the community link; after joining, the member can enter this room from community chats."], ["مشاركة رابط المجتمع", "Share community link"], ["عرض أعضاء المجتمع", "View community members"], ["لا رسائل مفضلة بعد.", "No favorite messages yet."], ["اضغط مطوّلًا على أي رسالة في الغرفة واختر «تفضيل الرسالة».", "Tap the favorite star next to any room message to favorite it."], ["المسح الافتراضي من عندك فقط: تختفي الرسائل القديمة من شاشتك وتبقى عند بقية الأعضاء.", "Clearing is for you only by default: old messages disappear from your screen and stay for other members."], ["مسح الشات من عندي فقط", "Clear chat for me only"], ["مسح الشات للجميع (هوست/قائد فقط)", "Clear chat for everyone (host/leader only)"], ["فقاعة الشات", "Chat bubble"], ["اختر فقاعة لرسائلك في هذه الغرفة فقط، أو ارجع لفقاعتك العامة.", "Choose a bubble for your messages in this room only, or go back to your global bubble."], ["حفظ الإعلان", "Save announcement"], ["حفظ القوانين", "Save rules"], ["وصف قصير يظهر تحت الاسم", "Short description under the name"], ["الوصف الطويل في صفحة المعلومات", "Long description on the info page"], ["الإعلان المثبت أعلى الغرفة", "Pinned announcement at the top of the room"], ["قوانين الشات", "Chat rules"], ["حذف البانر", "Delete banner"], ["حفظ تحرير الغرفة", "Save room edits"], ["مغادرة", "Leave"], ["المتحدثون", "Speakers"], ["دردشة الغرفة", "Room chat"], ["كل الرسائل", "All messages"], ["المنشن والردود فقط", "Mentions & replies only"], ["مكتومة", "Muted"], ["تثبيت", "Pin"], ["إلغاء التثبيت", "Unpin"], ["تمييز", "Feature"], ["إلغاء التمييز", "Unfeature"], ["إظهار", "Show"], ["إخفاء", "Hide"], ["محتوى مخالف", "Inappropriate content"], ["اكتب رسالة أولًا", "Write a message first"], ["انضمام للدردشة", "Join chat"], ["هل تريد إرسال رسائل في هذه الدردشة؟", "Do you want to send messages in this chat?"], ["لا أحد متصل الآن", "No one online now"], ["لا نشاط دردشة آخر ساعة", "No chat activity in the last hour"], ["لا غرف مباشرة الآن", "No live rooms now"], ["لا منسقين بعد", "No curators yet"], ["متصل الآن", "Online now"], ["غير متصل", "Offline"], ["آخر ظهور", "Last seen"], ["غير معروف", "Unknown"], ["في المفضلين", "In favorites"], ["إضافة للمفضلين", "Add to favorites"], ["أضيف للمفضلين", "Added to favorites"], ["أزيل من المفضلين", "Removed from favorites"], ["عرض البروفايل", "View profile"], ["حالة ظهورك — اضغط للتبديل", "Your visibility — tap to toggle"], ["تبديل حالة الظهور", "Toggle visibility"], ["مرئي", "Visible"], ["غير مرئي", "Invisible"], ["(الشعبية)", "(Popularity)"], ["المتابِعون", "Followers"], ["المتابَعون", "Following"], ["لا متابِعين بعد", "No followers yet"], ["لا يتابع أحدًا بعد", "Not following anyone yet"], ["ابحث في متابِعينك…", "Search your followers…"], ["الموسيقى", "Music"], ["النبذة", "Bio"], ["لا نبذة بعد", "No bio yet"], ["لا مجتمعات بعد", "No communities yet"], ["لا صور في المعرض بعد", "No gallery photos yet"], ["لا تعليقات على الحائط بعد", "No wall comments yet"], ["اكتب على الحائط…", "Write on the wall…"], ["لا شارات معروضة بعد", "No badges displayed yet"], ["اختر المجتمع", "Choose community"], ["تحرير البروفايل داخل كل مجتمع فقط، ولكل مجتمع بروفايله الخاص.", "Profile editing is inside each community only; every community has its own profile."], ["أغنية البروفايل داخل المجتمع", "Profile song in this community"], ["تظهر في بطاقة Music ببروفايلك في هذا المجتمع فقط", "Shown on the Music card of your profile in this community only"], ["خلفية بروفايلك في هذا المجتمع", "Your profile background in this community"], ["لون خلفية", "Background color"], ["حذف الخلفية", "Delete background"], ["لون التمييز والاسم هنا", "Accent & name color here"], ["الشارات", "Badges"], ["(حتى 3)", "(up to 3)"], ["لا شارات مفتوحة بعد — اكسب إنجازات في هذا المجتمع وتظهر هنا.", "No badges unlocked yet — earn achievements in this community and they will appear here."], ["تلوين منشوراتي هنا", "Tint my posts here"], ["فقاعة النوت تظهر على صورتك في هذا المجتمع، وبدون علامة زائد. اكتبها ولوّنها على كيفك.", "The note bubble appears on your picture in this community, with no plus sign. Write and color it your way."], ["لون النوت", "Note color"], ["المحظورون", "Blocked"], ["ما حظرت أحدًا.", "You have not blocked anyone."], ["صورة البروفايل", "Profile picture"], ["تغيير صورة البروفايل", "Change profile picture"], ["إزالة الصورة الحالية", "Remove current picture"], ["معاينة", "Preview"], ["استبدال", "Replace"], ["إزالة", "Remove"], ["اضغط تشغيل لفتح مشغّل Spotify الرسمي", "Tap play to open the official Spotify player"], ["تعذر تشغيل الأغنية الآن", "Could not play the song right now"], ["جارٍ البحث في Audius…", "Searching Audius…"], ["لا نتائج — جرّب اسم أغنية أو فنان ثاني.", "No results — try another song or artist."], ["${st.cid?'ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك في هذا المجتمع.':'ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك العالمي.'}", "Search the Audius catalog, preview the song, then choose it as your profile song in this community."], ["اختر 3 شارات كحد أقصى", "Choose up to 3 badges"], ["فتح الإنجازات والسمعة", "Open achievements & reputation"], ["تشغيل الأغنية", "Play song"], ["شارة العضوية", "Membership badge"], ["سلسلة الحضور", "Check-in streak"], ["فتح محفظة العملات", "Open coin wallet"], ["خيارات", "Options"], ["لا نقاط مسجلة بعد", "No points recorded yet"], ["لا سلاسل حضور بعد", "No check-in streaks yet"], ["الترتيب يكبر مع نشاط الأعضاء", "Rankings grow with member activity"], ["آخر أسباب كسب السمعة (الشعبية) REP", "Latest reputation (popularity) REP reasons"], ["قصة", "Story"], ["بث مباشر", "Go Live"], ["سؤال", "Question"], ["غرفة عامة", "Public Chatroom"], ["صورة", "Image"], ["رابط", "Link"], ["اختبار", "Quiz"], ["استطلاع", "Poll"], ["مدونة", "Blog"], ["صفحة ويكي", "Wiki Entry"], ["المسودات", "Drafts"], ["متوقف حاليًا", "Paused for now"], ["إكمال", "Continue"], ["لا مسودات بعد — ابدأ Blog أو Wiki أو Quiz أو Poll وستنحفظ مسودتك تلقائيًا أثناء الكتابة", "No drafts yet — start a Blog, Wiki, Quiz, or Poll and your draft will auto-save while you write"], ["حُذفت المسودة", "Draft deleted"], ["تم تحديث المنشور", "Post updated"], ["إنشاء محتوى", "Create content"], ["إضافة", "Add"], ["عنوان", "Title"], ["النص", "Body"], ["إجمالي العملات", "Total Coins"], ["الاشتراكات", "Subscriptions"], ["السجل", "History"], ["اكسب عملات", "Earn Coins"], ["مستوى الداعم", "Supporter level"], ["اشترِ عملات", "Buy Coins"], ["زيارة المتجر", "Visit the store"], ["الهدايا", "Gifts"], ["اليوم", "Today"], ["الدفع عبر Gumroad بالبطاقة أو Apple Pay — اكتب يوزرك في Ruckus عند الدفع عشان توصلك العملات.", "Real payment is not enabled yet — SAR prices are for display; tapping them neither charges nor adds coins."], ["لا حركات عملات بعد — أول مكافأة أو شراء بيظهر هنا.", "No coin activity yet — your first reward or purchase will appear here."], ["أرسل عملات لمتابِعينك أو من تتابعهم. الهدية تنحفظ عندك وعند المستلم في History.", "Send coins to your followers or people you follow. The gift is saved for you and the recipient in History."], ["تابع عضوًا أو خلّ أحدًا يتابعك عشان تقدر ترسل له هدية.", "Follow a member or get a follower so you can send them a gift."], ["مجموعة كاملة", "Full set"], ["شارة S+ الذهبية اللامعة بجانب اسمك", "+ badge next to your name"], ["إطار وفقاعة حصريان", "Exclusive frame & bubble"], ["عجلة حظ يومية بجوائز ريالات وشعبية", "Daily lucky wheel with coin and popularity prizes"], ["السعر:", "Price:"], ["لمدة", "for"], ["— بالعملات داخل الموقع فقط، بدون دفع حقيقي.", "— with in-site coins only, no real payment."], ["إطارات البروفايل", "Profile frames"], ["فقاعات الدردشة", "Chat bubbles"], ["مجموعات كاملة", "Full sets"], ["المجموعة تجهّز الإطار والفقاعة وأسلوب الاسم والتأثير معًا.", "A set prepares the frame, bubble, name style, and effect together."], ["تأثيرات الاسم والبروفايل", "Name & profile effects"], ["أساليب الاسم", "Name styles"], ["عملة", "coins"], ["عملات", "Coins"], ["تبرع", "Donate"], ["تبرع مرسل", "Donation sent"], ["تبرع مستلم", "Donation received"], ["هذا العضو أخفى عملة التبرع في بروفايله", "This member hid the donation coin on their profile"], ["عملة التبرع", "Donation coin"], ["زيادة عملات خاصة", "Private coin top-up"], ["إضافة يدوية من صاحب الحساب", "Manual top-up by the account owner"], ["مساعدة المحفظة", "Wallet help"], ["تفعّلت عضوية Ruckus+", "Ruckus+ activated"], ["لوبي اللعبة", "Game lobby"], ["لعبة جديدة ضد البوت", "New game vs bot"], ["لاعب", "Player"], ["خصمك", "Your opponent"], ["فزت", "You won"], ["خسرت", "You lost"], ["تعادل", "Draw"], ["البوت", "Bot"], ["البوت يفكر…", "Bot is thinking…"], ["شات مع البوت", "Chat with the bot"], ["إكس أو", "Tic-Tac-Toe"], ["الذاكرة", "Memory"], ["النرد", "Dice"], ["أربع في صف", "Connect Four"], ["الداما", "Checkers"], ["ثمانية مجنونة", "Crazy Eights"], ["كل لعبة تبدأ من لوبي لاعبين حقيقيين: مطابقة، دعوة متابِعينك، أو تحدّي عضو. البوت خيار صريح أخير، ما يبدأ من نفسه.", "Every game starts from a real-player lobby: matchmaking, inviting your followers, or challenging a member. The bot is an explicit last option and never starts on its own."], ["جاري تحميل دعواتك ومبارياتك…", "Loading your invites and matches…"], ["لاعب حقيقي • ادعُ متابِعينك", "Real player • Invite your followers"], ["سجلّك ضد لاعبين حقيقيين", "Your record vs real players"], ["مباريات جارية", "Ongoing matches"], ["دعوات وصلتك", "Invites you received"], ["مرسلة", "Sent"], ["انضمام + لعب", "Join + play"], ["جاري فتح اللوبي…", "Opening lobby…"], ["عندك مباراة جارية — كمّلها", "You have an ongoing match — finish it"], ["ندور لك على لاعب حقيقي…", "Finding you a real player…"], ["إلغاء الانتظار", "Cancel waiting"], ["العب ضد البوت بدل الانتظار", "Play the bot instead of waiting"], ["متابِعينك داخل المجتمع", "Your followers in this community"], ["ما عندك متابِعين أعضاء هنا بعد", "No follower members here yet"], ["متابِعينك خارج المجتمع", "Your followers outside this community"], ["دعوتهم هنا تعني: ينضمون للمجتمع أولًا ثم تبدأ المباراة، بدون ما تطلع أنت للعالمي.", "Inviting them here means they join the community first, then the match starts, without you leaving to global."], ["ما عندك متابِعين بعد — جرّب المطابقة أو تحدّي عضو", "No followers yet — try matchmaking or challenge a member"], ["تحدَّ عضوًا / صديقًا", "Challenge a member / friend"], ["لا لاعبين متاحين للتحدي هنا", "No players available to challenge here"], ["دعواتك المعلقة", "Your pending invites"], ["جاري فتح المباراة…", "Opening match…"], ["رجوع للألعاب", "Back to games"], ["رجوع للوبي", "Back to lobby"], ["كل الألعاب", "All games"], ["رجوع للمجتمع", "Back to community"], ["حالة الخصم:", "Opponent status:"], ["الخصم متصل", "Opponent online"], ["اسحب بطاقة", "Draw a card"], ["اختر رقمًا ثم ارمِ النرد", "Pick a number, then roll the dice"], ["ابدأ الشات مع خصمك — رسالة، عبارة سريعة، أو ملصق.", "Start chatting with your opponent — a message, quick phrase, or sticker."], ["اكتب لخصمك…", "Write to your opponent…"], ["اكتب للبوت…", "Write to the bot…"], ["النوع الحالي:", "Current type:"], ["اختر النوع الجديد:", "Choose the new type:"], ["‹ لوبي اللعبة", "‹ Game lobby"], ["‹ خروج للمجتمع", "‹ Exit to community"], ["‹ رجوع للمجتمع", "‹ Back to community"], ["مصفوفة الصلاحيات", "Permissions matrix"], ["اتجاه آخر 7 أيام", "Last 7 days trend"], ["أكثر الأعضاء تفاعلًا آخر 7 أيام", "Most active members in the last 7 days"], ["لا نشاط بعد", "No activity yet"], ["الشعار / وصف قصير", "Tagline / short description"], ["الأيقونة", "Icon"], ["لون المجتمع", "Community color"], ["الخصوصية والانضمام", "Privacy & joining"], ["عام — انضمام مباشر", "Public — join directly"], ["بموافقة القائد", "Leader approval"], ["مغلق — لا انضمام جديد", "Closed — no new joins"], ["حفظ إعدادات المجتمع", "Save community settings"], ["قبول", "Accept"], ["لا طلبات معلقة", "No pending requests"], ["الأعضاء والأدوار والحالات", "Members, roles & statuses"], ["فك حظر", "Unban"], ["نقل القيادة له", "Transfer leadership"], ["غرفة جديدة", "New room"], ["إنشاء غرفة", "Create room"], ["فتح", "Open"], ["تعديل الاسم/الوصف", "Edit name/description"], ["المحتوى المميز والمثبت والمخفي وكل المنشورات", "Featured, pinned, hidden & all posts"], ["لا منشورات", "No posts"], ["سجل الإجراءات الإشرافية", "Moderation action log"], ["إعلان رسمي", "Official announcement"], ["نشر الإعلان وتثبيته", "Publish & pin announcement"], ["بوست بـ50 عملة", "Boost for 50 coins"], ["الأرشفة توقف الانضمام والنشر والدردشة مع بقاء البيانات. الحذف نهائي ويحذف المجتمع ومنشوراته وغرفه ورسائله وعضوياته.", "Archiving stops joining, posting, and chatting while keeping data. Deletion is permanent and removes the community, its posts, rooms, messages, and memberships."], ["حذف المجتمع نهائيًا", "Delete community permanently"], ["${L('نقل القيادة والوكالة من قسم «الأدوار» ويحتاج كتابة اسم المجتمع للتأكيد.','Transfer leadership/agency from Roles; type the community name to confirm.')}", "Transfer leadership from “Members & roles”; it requires typing the community name to confirm."], ["للقائد فقط", "Leader only"], ["حل البلاغ", "Resolve report"], ["رفض/إغلاق", "Dismiss/close"], ["لا بلاغات", "No reports"], ["لا إجراءات مسجلة بعد", "No actions recorded yet"], ["البلاغات", "Reports"], ["منطقة الخطر", "Danger zone"], ["تحذير", "Warn"], ["كتم ساعة", "Mute 1 hour"], ["فك كتم", "Unmute"], ["طرد", "Kick"], ["تعيين منسق", "Make curator"], ["الخصوصية", "Privacy"], ["الشعار", "Logo"], ["الغلاف", "Cover"], ["سبب الإجراء", "Action reason"], ["محظور", "Banned"], ["نشط", "Active"], ["تفاصيل إضافية (اختياري)", "Extra details (optional)"], ["احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.", "Respect all members; no abuse or spam; stay on the room topic and follow community rules."], ["التفاعل والدقائق والسمعة", "Activity, minutes & reputation"], ["نشاط المجتمع وتفاعل المنشور", "Community activity & post engagement"], ["كيف تُحسب الدقائق والسمعة (الشعبية)؟", "How are minutes and reputation (popularity) calculated?"], ["أنت داخل المجتمع الآن — للخروج للعالمي اضغط Exit من القائمة الجانبية", "You are inside the community now — tap Exit in the side menu to go global"], ["أنت داخل المجتمع — للخروج للعالمي اضغط Exit من القائمة الجانبية", "You are inside the community — tap Exit in the side menu to go global"], ["تم حظرك من هذا المجتمع، رجعناك للعالمي", "You were banned from this community; back to global"], ["هذا المجتمع مؤرشف، رجعناك للعالمي", "This community is archived; back to global"], ["ما عادك عضو في هذا المجتمع، رجعناك للعالمي", "You are no longer a member of this community; back to global"], ["إنشاء RPG والشخصيات متوقف حاليًا", "RPG and Character creation is paused for now"], ["— جرّب مرة ثانية", "— try again"], ["● تغييرات غير محفوظة", "● Unsaved changes"], ["لا تغييرات", "No changes"], ["أهلًا", "Welcome"], ["المميزة", "Featured"], ["الإطارات", "Frames"], ["الفقاعات", "Bubbles"], ["المجموعات", "Sets"], ["التأثيرات", "Effects"], ["الكل", "All"], ["لوحية", "Board"], ["نرد", "Dice"], ["بطاقات", "Cards"], ["أغنية البروفايل", "Profile song"], ["صوتي", "My audio"], ["إضافة موسيقى لبروفايلك", "Add music to your profile"], ["Audius أو Spotify أو صوتك الخاص", "Audius, Spotify or your own audio"], ["لا أغنية بروفايل بعد", "No profile song yet"], ["متابَعة", "Following"], ["منشورات", "Posts"], ["مجتمعات", "Communities"], ["المعرض", "Gallery"], ["الحائط", "Wall"], ["الإنجازات والسمعة", "Achievements & Reputation"], ["كل الرتب", "See All Ranks"], ["نشاط تسجيل الحضور", "Check-In Activity"], ["عرض الشارات", "Badge showcase"], ["إحصاءاتي", "My Stats"], ["انضم للدردشة", "Join Chat"], ["ابدأ الدردشة", "Start Chat"], ["البروفايل", "Profile"], ["عنوان الأغنية", "Song title"], ["الفنان (اختياري)", "Artist (optional)"], ["الصق رابط أغنية Spotify", "Paste Spotify track link"], ["إعلان", "Announcement"], ["إطار ذهبي", "Golden frame"], ["إطار وردي", "Rose frame"], ["إطار نيون", "Neon frame"], ["إطار بنفسجي", "Violet frame"], ["إطار سعودي", "Saudi frame"], ["إطار ناري", "Fire frame"], ["اسم ذهبي", "Golden name"], ["اسم نيون", "Neon name"], ["اسم وردي", "Rose name"], ["اسم ملوّن", "Rainbow name"], ["فقاعة سماوية", "Sky bubble"], ["فقاعة وردية", "Rose bubble"], ["فقاعة ليلية", "Night bubble"], ["فقاعة سعودية", "Saudi bubble"], ["تأثير لمعة", "Sparkle effect"], ["تأثير نيون", "Neon effect"], ["تأثير ناري", "Fire effect"], ["مجموعة السماء", "Sky set"], ["المجموعة الملكية", "Royal set"], ["إطار Ruckus+ الحصري", "Exclusive Ruckus+ frame"], ["فقاعة Ruckus+ الحصرية", "Exclusive Ruckus+ bubble"], ["وجوه", "Faces"], ["ضحك", "Laugh"], ["حب", "Love"], ["حزن", "Sad"], ["غضب ودهشة", "Anger & surprise"], ["نوم وهدوء", "Sleep & calm"], ["احتفال", "Celebration"], ["سعودي", "Saudi"], ["قلوب ونجوم", "Hearts & stars"], ["شراء", "Buy"], ["مملوك", "Owned"], ["استخدام", "Use"], ["مستخدم الآن", "In use"], ["عجلة الحظ اليومية", "Daily lucky wheel"], ["تسجيل حضور المجتمعات", "Community check-ins"], ["فوز الألعاب", "Game wins"], ["اشتراكاتي", "My Subscriptions"], ["فعّالة حتى", "Active until"], ["تجديد", "Renew"], ["اشترك", "Subscribe"], ["لا اشتراكات فعالة", "No active subscriptions"], ["مزايا Ruckus+", "Ruckus+ benefits"], ["أرسل هدية", "Send gift"], ["اختر المستلم", "Choose recipient"], ["المبلغ", "Amount"], ["نقاط الداعم", "Supporter points"], ["المستوى التالي", "Next level"], ["كل الدردشات", "All chats"], ["غير المقروءة", "Unread"], ["المفضلة", "Favorites"], ["الخاصة", "Private"], ["الأصدقاء", "Friends"], ["المتصلون الآن", "Online now"], ["الأعضاء", "All Members"], ["القادة", "Leaders"], ["المنسقون", "Curators"], ["المنضمون حديثًا", "Recently Joined"], ["ما الذي يحدث الآن", "What’s happening now"], ["يتحدثون", "Chatting"], ["الترند", "Trend"], ["المعلومات", "Info"], ["غادر المجتمع", "Leave community"], ["إنشاء منشور", "Create post"], ["العنوان", "Title"], ["اكتب شيئًا…", "Write something…"], ["حفظ مسودة", "Save draft"], ["انحفظت المسودة", "Draft saved"], ["الخيارات", "Options"], ["الإجابة الصحيحة", "Correct answer"], ["صوّت", "Vote"], ["أجب", "Answer"], ["النتيجة", "Result"], ["صحيح", "Correct"], ["خطأ", "Wrong"], ["تعليقات", "Comments"], ["اكتب تعليقك", "Write your comment"], ["إعجاب", "Like"], ["الغرف", "Rooms"], ["غرف الدردشة", "Chat rooms"], ["إنشاء غرفة جديدة", "Create a new room"], ["البث المباشر", "Go Live"], ["غرفة صوتية", "Voice room"], ["غرفة مشاهدة", "Watch room"], ["انضم للبث", "Join live"], ["ابدأ البث", "Start live"], ["إنهاء البث", "End live"], ["كتم", "Mute"], ["إلغاء الكتم", "Unmute"], ["رفع اليد", "Raise hand"], ["الإعدادات", "Settings"], ["الملف الشخصي", "Profile"], ["تعديل البروفايل", "Edit profile"], ["الاسم المحلي", "Local name"], ["اللقب", "Title"], ["النوت", "Note"], ["الخلفية", "Background"], ["الإطار", "Frame"], ["اللون", "Color"], ["حفظ التغييرات", "Save changes"], ["إنجازاتي", "My achievements"], ["المستوى", "Level"], ["السمعة", "Reputation"], ["أيام الحضور", "Check-in days"], ["الدقائق", "Minutes"], ["إحصاءات", "Stats"], ["الترتيب", "Ranking"], ["الأوائل", "Top"], ["الآن", "Now"], ["منذ قليل", "Just now"],["المفعّلة", "ENABLED"],["المتاحة", "AVAILABLE"],["عناصر التبويب (الحد 10)", "TAB ENTRIES (MAX 10)"],["الصفحات الافتراضية", "DEFAULT PAGES"],["إضافة صفحة جديدة", "ADD NEW PAGE"],["أنواع المنشورات", "POST TYPES"],["التصنيفات", "CATEGORIES"],["الأكثر نشاطًا 24 ساعة", "Most Active 24h"],["الأكثر نشاطًا 7 أيام", "Most Active 7d"],["قائمة VIP", "VIP LIST"],["الرسالة", "MESSAGE"],["وقت التسليم", "DELIVERY TIME"],["فورًا", "ASAP"],["اعرف أكثر", "Learn more"],["الحالية", "CURRENT"],["السابقة", "HISTORICAL"],["الحالة", "Status"],["وقت التسليم المتوقع", "Exp. Delivery Time"],["الرابط الداخلي", "Deeplink"],["لوحات الصدارة", "Leaderboards"],["سلاسل تسجيل الحضور", "Check-In Streaks"],["قاعة المشاهير", "Hall of Fame"],["الاختبارات", "Quizzes"],["يُحسب الأعضاء المفعّلين للإشعارات والمسجلين بهاتف واللي انرسل لهم الإشعار. ما يعني إنهم فتحوه.", "Counts members with notifications on and a registered phone who were sent the notification. It does not mean they opened it."],["الشعار", "Logo"],["النبذة", "BIO"],["النشاط", "Activity"],["إعجاب", "Likes"],["الصور", "Photos"],["التعليقات", "Comments"],["ادعم الكاتب", "Give Props"],["قل شيئًا...", "Say something..."],["اقرأ المزيد", "Read more"],["معتمد", "Approved"],["تسجيل حضور للكل", "Check In للكل"],["بوستات", "Boosts"],["مباشر الآن", "Live now"],["دردشة مباشرة", "Live Chatting"]];
 let PHRASES_ES={};
 const PHRASE_TO_EN={},PHRASE_TO_AR={};
 PHRASES.forEach(([ar,en])=>{if(!(ar in PHRASE_TO_EN))PHRASE_TO_EN[ar]=en;
@@ -99,9 +201,108 @@ const PHRASE_PATTERNS=[
  [/^بروفايلي في (.+)$/,'My profile in $1',/^My profile in (.+)$/,'بروفايلي في $1'],
  [/^دستور (.+)$/,'$1 constitution',/^(.+) constitution$/,'دستور $1'],
 ];
+
+/* Whole-text labels from chunks that render English in every UI
+   language (RCM headings, audit item 11) plus pattern transforms for
+   moderation-log details ("3:permanent", "member ← leader"), counts
+   ("387+ Mins") and raw moderation codes. User-content containers
+   are already skipped by applyI18n. */
+const EXTRA_PHRASES={
+ 'ENABLED':{ar:'المفعّلة',es:'ACTIVADOS',pt:'ATIVADOS',ru:'ВКЛЮЧЁННЫЕ'},
+ 'AVAILABLE':{ar:'المتاحة',es:'DISPONIBLES',pt:'DISPONÍVEIS',ru:'ДОСТУПНЫЕ'},
+ 'TAB ENTRIES (MAX 10)':{ar:'عناصر التبويب (الحد 10)',es:'PESTAÑAS (MÁX. 10)',pt:'ABAS (MÁX. 10)',ru:'ВКЛАДКИ (МАКС. 10)'},
+ 'DEFAULT PAGES':{ar:'الصفحات الافتراضية',es:'PÁGINAS PREDETERMINADAS',pt:'PÁGINAS PADRÃO',ru:'СТРАНИЦЫ ПО УМОЛЧАНИЮ'},
+ 'ADD NEW PAGE':{ar:'إضافة صفحة جديدة',es:'AÑADIR PÁGINA',pt:'ADICIONAR PÁGINA',ru:'ДОБАВИТЬ СТРАНИЦУ'},
+ 'POST TYPES':{ar:'أنواع المنشورات',es:'TIPOS DE PUBLICACIÓN',pt:'TIPOS DE POST',ru:'ТИПЫ ПОСТОВ'},
+ 'CATEGORIES':{ar:'التصنيفات',es:'CATEGORÍAS',pt:'CATEGORIAS',ru:'КАТЕГОРИИ'},
+ 'Most Active 24h':{ar:'الأكثر نشاطًا 24 ساعة',es:'Más activos 24 h',pt:'Mais ativos 24 h',ru:'Самые активные за 24 ч'},
+ 'Most Active 7d':{ar:'الأكثر نشاطًا 7 أيام',es:'Más activos 7 d',pt:'Mais ativos 7 d',ru:'Самые активные за 7 дн.'},
+ 'VIP LIST':{ar:'قائمة VIP',es:'LISTA VIP',pt:'LISTA VIP',ru:'СПИСОК VIP'},
+ 'MESSAGE':{ar:'الرسالة',es:'MENSAJE',pt:'MENSAGEM',ru:'СООБЩЕНИЕ'},
+ 'DELIVERY TIME':{ar:'وقت التسليم',es:'HORA DE ENTREGA',pt:'HORA DE ENTREGA',ru:'ВРЕМЯ ДОСТАВКИ'},
+ 'ASAP':{ar:'فورًا',es:'CUANTO ANTES',pt:'O QUANTO ANTES',ru:'СРАЗУ'},
+ 'Learn more':{ar:'اعرف أكثر',es:'Más información',pt:'Saiba mais',ru:'Подробнее'},
+ 'CURRENT':{ar:'الحالية',es:'ACTUALES',pt:'ATUAIS',ru:'ТЕКУЩИЕ'},
+ 'HISTORICAL':{ar:'السابقة',es:'ANTERIORES',pt:'ANTERIORES',ru:'ПРОШЛЫЕ'},
+ 'Status':{ar:'الحالة',es:'Estado',pt:'Status',ru:'Статус'},
+ 'Exp. Delivery Time':{ar:'وقت التسليم المتوقع',es:'Entrega estimada',pt:'Entrega estimada',ru:'Ожидаемая доставка'},
+ 'Deeplink':{ar:'الرابط الداخلي',es:'Enlace interno',pt:'Link interno',ru:'Внутренняя ссылка'},
+ 'Leaderboards':{ar:'لوحات الصدارة',es:'Clasificaciones',pt:'Rankings',ru:'Рейтинги'},
+ 'Check-In Streaks':{ar:'سلاسل تسجيل الحضور',es:'Rachas de registro',pt:'Sequências de check-in',ru:'Серии отметок'},
+ 'Hall of Fame':{ar:'قاعة المشاهير',es:'Salón de la fama',pt:'Hall da Fama',ru:'Зал славы'},
+ 'Quizzes':{ar:'الاختبارات',es:'Cuestionarios',pt:'Questionários',ru:'Викторины'},
+ 'الشعار Logo':{ar:'الشعار',en:'Logo',es:'Logo',pt:'Logo',ru:'Логотип'},
+ 'BIO':{ar:'النبذة',es:'BIO',pt:'BIO',ru:'О СЕБЕ'},
+ 'Music':{ar:'الموسيقى',es:'Música',pt:'Música',ru:'Музыка'},
+ 'Photos':{ar:'الصور',es:'Fotos',pt:'Fotos',ru:'Фото'},
+ 'Comments':{ar:'التعليقات',es:'Comentarios',pt:'Comentários',ru:'Комментарии'},
+ 'Likes':{ar:'الإعجاب',es:'Me gusta',pt:'Curtidas',ru:'Лайки'},
+ 'Give Props':{ar:'ادعم الكاتب',es:'Dar props',pt:'Dar props',ru:'Поддержать автора'},
+ 'Say something...':{ar:'قل شيئًا...',es:'Di algo...',pt:'Diga algo...',ru:'Напишите что-нибудь...'},
+ 'Read more':{ar:'اقرأ المزيد',es:'Leer más',pt:'Leia mais',ru:'Читать далее'},
+ 'Approved':{ar:'معتمد',es:'Aprobado',pt:'Aprovado',ru:'Одобрено'},
+ 'Activity':{ar:'النشاط',es:'Actividad',pt:'Atividade',ru:'Активность'},
+ 'Boosts':{ar:'بوستات',es:'Impulsos',pt:'Impulsos',ru:'Бусты'},
+ 'Live now':{ar:'مباشر الآن',es:'En vivo ahora',pt:'Ao vivo agora',ru:'Сейчас в эфире'},
+ 'Live Chatting':{ar:'دردشة مباشرة',es:'Chat en vivo',pt:'Chat ao vivo',ru:'Живой чат'},
+ 'Counts members with notifications on and a registered phone who were sent the notification. It does not mean they opened it.':
+  {ar:'يُحسب الأعضاء المفعّلين للإشعارات والمسجلين بهاتف واللي انرسل لهم الإشعار. ما يعني إنهم فتحوه.',
+   es:'Cuenta a los miembros con notificaciones activas y teléfono registrado a quienes se envió el aviso. No significa que lo abrieran.',
+   pt:'Conta membros com notificações ativas e telefone registrado que receberam o aviso. Não significa que abriram.',
+   ru:'Считаются участники с включёнными уведомлениями и зарегистрированным телефоном, которым отправили уведомление. Это не значит, что они его открыли.'}};
+const ROLE_WORDS={member:{ar:'عضو',en:'Member',es:'miembro',pt:'membro',ru:'участник'},
+ leader:{ar:'قائد',en:'Leader',es:'líder',pt:'líder',ru:'лидер'},
+ curator:{ar:'منسق',en:'Curator',es:'curador',pt:'curador',ru:'куратор'},
+ agent:{ar:'الوكيل',en:'Agent',es:'agente',pt:'agente',ru:'агент'}};
+function translateExtraPhrase(trimmed){
+  const extra=EXTRA_PHRASES[trimmed];
+  if(extra)return extra[lang]||trimmed;
+  let out=trimmed,changed=false;
+  /* Raw moderation codes anywhere they surface as text. */
+  try{if(MOD_ACTION_LABELS[trimmed])return modActionLabel(trimmed);}catch(e){}
+  /* "3:permanent" / "68:temporary" moderation details. */
+  out=out.replace(/(\d+):(permanent|temporary)\b/g,(m,n,kind)=>{
+    changed=true;
+    const word=kind==='permanent'
+      ?L('دائم','permanent','permanente','permanente','навсегда')
+      :L('مؤقت','temporary','temporal','temporário','временно');
+    return n+' ('+word+')';});
+  /* "member ← leader" role-change details. */
+  out=out.replace(/\b(member|leader|curator|agent) ← (member|leader|curator|agent)\b/g,
+    (m,a,b)=>{changed=true;
+      const ra=ROLE_WORDS[a][lang]||a,rb=ROLE_WORDS[b][lang]||b;
+      return ra+' ← '+rb;});
+  /* "387+ Mins" time-spent counts. */
+  out=out.replace(/(\d+)\+ Mins\b/g,(m,n)=>{changed=true;
+    return n+'+ '+(lang==='ar'?arPlural(+n,'دقيقة','دقيقتان','دقائق','دقيقة')
+      :lang==='es'?'min':lang==='pt'?'min':lang==='ru'?'мин':'Mins');});
+  /* "12,000 REP" thresholds. */
+  if(lang==='ar')out=out.replace(/([\d,]+) REP\b/g,(m,n)=>{changed=true;return n+' شعبية';});
+  /* "Live · 0" chat filter chip. */
+  out=out.replace(/^Live · (\d+)$/,(m,n)=>{changed=true;
+    return L('مباشر','Live','En vivo','Ao vivo','Эфир')+' · '+n;});
+  /* "12 Members" community-info count. */
+  out=out.replace(/^(\d+) Members$/,(m,n)=>{changed=true;
+    return n+' '+(lang==='ar'?arPlural(+n,'عضو','عضوان','أعضاء','عضوًا')
+      :L('أعضاء','Members','miembros','membros','участников'));});
+  /* English words left inside Arabic sentences ("Edit للحذف"). */
+  if(lang==='ar'&&/[\u0600-\u06FF]/.test(out)){
+    out=out.replace(/\bEdit\b/g,()=>{changed=true;return '«تعديل»';});
+    out=out.replace(/\bMy Chats\b/g,()=>{changed=true;return 'دردشاتي';});
+    out=out.replace(/\bHistory\b/g,()=>{changed=true;return 'السجل';});
+    out=out.replace(/\bJoin Chat\b/g,()=>{changed=true;return 'انضم للدردشة';});
+    out=out.replace(/\bStart Chat\b/g,()=>{changed=true;return 'ابدأ الدردشة';});
+  }
+  return changed?out:undefined;
+}
 function translatePhrase(s){
   if(!s)return s;
   const trimmed=s.trim(); if(!trimmed)return s;
+  const extra=translateExtraPhrase(trimmed);
+  if(extra!==undefined&&extra!==trimmed){
+    const lead=s.slice(0,s.length-s.trimStart().length),tail=s.slice(s.trimEnd().length);
+    return lead+extra+tail;
+  }
   const map=lang==='en'?PHRASE_TO_EN:PHRASE_TO_AR;
   let out=lang==='es'?(PHRASES_ES[trimmed]||PHRASES_ES[PHRASE_TO_EN[trimmed]]||PHRASE_TO_EN[trimmed]):lang==='pt'?(PHRASES_PT[trimmed]||PHRASES_PT[PHRASE_TO_EN[trimmed]]||L_PT[trimmed]||L_PT[PHRASE_TO_EN[trimmed]]||PHRASE_TO_EN[trimmed]):lang==='ru'?(PHRASES_RU[trimmed]||PHRASES_RU[PHRASE_TO_EN[trimmed]]||L_RU[trimmed]||L_RU[PHRASE_TO_EN[trimmed]]||PHRASE_TO_EN[trimmed]):map[trimmed];
   if(out===undefined){
@@ -2117,6 +2318,10 @@ const nameTextHtml=(u,fallback='')=>{const nm=memberDisplayName(u,fallback);
   return isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(nm)}</span>`:esc(nm);};
 function avatar(u,size=38,extra='',opts={}){
   if(!u)return `<div class="avatar" style="width:${size}px;height:${size}px;background:#555;font-size:${size*.42}px;${extra}">؟</div>`;
+  if(typeof me!=='undefined'&&me&&u.id===me.id&&!u.avatar
+     &&me.globalProfile&&me.globalProfile.avatar)
+    u={...u,avatar:me.globalProfile.avatar,
+       name:u.localName?u.name:(me.globalProfile.name||u.name)};
   const name=memberDisplayName(u,'؟');
   const bg=isRuckusOfficialUser(u)?'':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
   /* Frames only where they are actually noticeable (48px+, profiles and
@@ -2142,6 +2347,9 @@ function hostAvatar(u,size=38,isHost=false,extra='',opts={}){
    notification / chat counts for this community. */
 function navAvatar(u,cls){
   if(!u)return `<span class="${cls} empty">${plainIcon('users',19)}</span>`;
+  if(typeof me!=='undefined'&&me&&u.id===me.id&&!u.avatar
+     &&me.globalProfile&&me.globalProfile.avatar)
+    u={...u,avatar:me.globalProfile.avatar};
   const name=memberDisplayName(u,'؟');
   const bg=isRuckusOfficialUser(u)?'':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accentLocal||u.accent||u.color||'#7c5cff'}`;
   return `<span class="${cls}${isRuckusOfficialUser(u)?' rk-official-avatar':''}" style="${bg}" title="${esc(name)}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}</span>`;
@@ -2612,13 +2820,13 @@ function showJoinWelcome(c){
     ${saudi?'<div class="sadu-strip top"></div><div class="sadu-strip bottom"></div>':''}
     <div class="join-welcome-head">
       <span class="comm-card-logo">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,58)}</span>
-      <span><div class="join-welcome-name">${esc(c.name)}</div><div class="join-welcome-tag">${tag}</div></span>
+      <span><div class="join-welcome-name">${esc(commDisplayName(c))}</div><div class="join-welcome-tag">${tag}</div></span>
     </div>
     <div class="join-welcome-stage">
       <div class="join-welcome-bubble">${L('مرحبًا بك!','Welcome!')}</div>
       <div class="join-welcome-char">${saudi?saudiPalmSvg():gamerCharacterSvg()}</div>
     </div>
-    <div class="join-welcome-title">${L('أهلاً بك في ','Welcome to ')}${esc(c.name)}</div>
+    <div class="join-welcome-title">${L('أهلاً بك في ','Welcome to ')}${esc(commDisplayName(c))}</div>
     <div class="join-welcome-sub">${saudi?L('حيّاك الله بين أهلك وناسك','Welcome among your people'):L('جهّز يدّك… اللعب بدأ','Grab your controller… game on')}</div>
     <button type="button" class="join-welcome-enter" onclick="enterJoinWelcome()">${L('دخول المجتمع','Enter community')}</button>`;
   document.body.appendChild(ov);
@@ -2867,7 +3075,7 @@ function topbar(){
   <div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch(${lockedCommunityId})">${icon('search',20)}<span>بحث داخل المجتمع</span></button></div>
   <button class="icon-btn search-plain-btn" onclick="openNotifications(${lockedCommunityId})">${plainIcon('bell',26)}</button>
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
-  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,40,'',{frame:true})}</button><div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>${t('searchPh')}</span></button>${languageSwitcherHtml()}</div>
+  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(myGlobalUser(),40,'',{frame:true})}</button><div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>${t('searchPh')}</span></button>${languageSwitcherHtml()}</div>
   ${globalRefreshBtn()}
   <button class="icon-btn search-plain-btn" title="${L('تغيير الثيم','Change theme')}" aria-label="${L('تغيير الثيم','Change theme')}" onclick="openThemePicker()" style="color:#ec4899">${plainIcon('palette',26)}</button>
   <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
@@ -3104,7 +3312,7 @@ function scrollDockCreateClick(btn){
   if(!mine.length){toast(L('انضم لمجتمع أولًا','Join a community first','Únete primero a una comunidad'));return;}
   if(mine.length===1)return toggleCreateMenu(mine[0].id,btn);
   openSheet(`<h3>${L('إنشاء منشور في','Create a post in','Crear publicación en')}</h3>
-   ${mine.map(c=>`<button class="mrow" onclick="closeSheet();toggleCreateMenu(${c.id},document.getElementById('scrollDockPlus'))">${commIcon(c,38)}<span class="grow"><b>${esc(c.name)}</b></span>${icon('chev',18)}</button>`).join('')}`);
+   ${mine.map(c=>`<button class="mrow" onclick="closeSheet();toggleCreateMenu(${c.id},document.getElementById('scrollDockPlus'))">${commIcon(c,38)}<span class="grow"><b>${esc(commDisplayName(c))}</b></span>${icon('chev',18)}</button>`).join('')}`);
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const app=document.getElementById('app');
@@ -4099,7 +4307,7 @@ function showNewStart(replay=false){
       const joined=joinedNow.has(c.id);
       return `<div class="ns-row">
         ${c.official||c.logo?commIcon(c,46):`<span class="ns-logo" style="background:${esc(c.color||'#7c3aed')}">${commIconInner(c,46)}</span>`}
-        <span class="ns-meta"><b>${esc(c.name)}</b><small>${c.members||0} ${L('عضو','members','miembros')}${c.online?` • ${c.online} ${L('متصل الآن','online now','en línea')}`:''}</small></span>
+        <span class="ns-meta"><b>${esc(commDisplayName(c))}</b><small>${c.members||0} ${L('عضو','members','miembros')}${c.online?` • ${c.online} ${L('متصل الآن','online now','en línea')}`:''}</small></span>
         <button type="button" class="ns-join${joined?' joined':''}" data-join="${c.id}" ${joined?'disabled':''}>${joined?L('انضممت ✓','Joined ✓','Unido ✓'):L('انضم','Join','Unirse')}</button>
       </div>`;}).join('')
       :`<div class="ns-empty">${L('ما فيه مجتمعات مقترحة بعد في قسمك — كمّل واكتشف بنفسك، أو أنشئ مجتمعك.','No suggested communities in your section yet — continue and explore, or create your own.','Aún no hay comunidades sugeridas en tu sección: continúa y explora, o crea la tuya.')}</div>`;
@@ -4507,7 +4715,7 @@ function guestMsgRow(m,cid,room){
   const author=m.author||null;
   const authorName=author?(author.localName||author.name||L('عضو','Member','Miembro')):L('عضو','Member','Miembro');
   if(m.type==='system'||m.type==='donation'){
-    return '<div class="chat-system-row"><span class="chat-system-msg"><span dir="auto">'+esc(m.body)+'</span></span></div>';
+    return '<div class="chat-system-row"><span class="chat-system-msg"><span dir="auto">'+esc(systemMsgText(m))+'</span></span></div>';
   }
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?(m.image?stickerArt({custom:true,image:m.image,label:m.body},110):stickerObj?stickerArt(stickerObj,88):esc(m.body))
@@ -4619,13 +4827,13 @@ async function openGuestCommunityPreview(link){
   else if(tab==='constitution'&&c.official==='ar')body=officialArGuidelinesHtml(c,true);
   else if(tab==='officialhome'&&(['en','es','pt','ru'].includes(c.official)))body=officialIntlHomeHtml(c,true);
   else if(tab==='constitution'&&(['en','es','pt','ru'].includes(c.official)))body=officialIntlGuidelinesHtml(c,true);
-  else if(tab==='constitution')body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.rules||c.description||'')}</p></div>`;
-  else body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px" dir="auto">${esc(c.name)}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.description||c.tagline||'')}</p></div>`;
+  else if(tab==='constitution')body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(commDisplayName(c))}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.rules||c.description||'')}</p></div>`;
+  else body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px" dir="auto">${esc(commDisplayName(c))}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.description||c.tagline||'')}</p></div>`;
   clearTimers();syncGlobalNav();
   view.innerHTML=`<div class="guest-comm-landing">
     ${c.banner?`<img src="${esc(c.banner)}" alt="" style="width:100%;display:block;aspect-ratio:16/7.7;object-fit:cover">`:''}
     <div style="display:flex;align-items:center;gap:10px;padding:14px 16px 4px">
-      <div style="flex:1;min-width:0"><div dir="auto" style="font-size:19px;font-weight:900">${esc(c.name)}</div>
+      <div style="flex:1;min-width:0"><div dir="auto" style="font-size:19px;font-weight:900">${esc(commDisplayName(c))}</div>
       <div class="muted">${title}</div></div>
       <span class="guest-preview-chip">${icon('eye',14)} ${L('معاينة ضيف','Guest preview','Vista de invitado')}</span>
     </div>
@@ -4831,7 +5039,7 @@ async function guestTabBodyHtml(comms){
         `<div class="room-card" onclick="openGuestChatPreview(${c.id},${r.id},{browsing:true,backTab:'chats'})">
           <div class="room-cover" style="${r.cover||r.banner?`background-image:linear-gradient(180deg,#00000033,transparent 45%,#00000066),url(${esc(r.cover||r.banner)});background-size:cover;background-position:center`:`background:linear-gradient(150deg,#7c3aed,#241a52)`}"></div>
           <div style="padding:8px 10px"><b dir="auto" style="font-size:calc(12.5px*var(--fs,1));display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</b>
-          <div class="room-card-meta"><span dir="auto">${esc(c.name)}</span>
+          <div class="room-card-meta"><span dir="auto">${esc(commDisplayName(c))}</span>
           <span class="rc-members">${icon('users',13)} ${r.participantsCount||0}</span></div></div>
           <button type="button" class="room-join-chat" onclick="event.stopPropagation();openGuestChatPreview(${c.id},${r.id},{browsing:true,backTab:'chats'})">${icon('eye',15)} ${L('معاينة الدردشة','Preview chat','Ver chat')}</button>
         </div>`));});
@@ -4906,7 +5114,7 @@ async function renderGuestExplore(refresh=false){
    </div>`}
    ${guestTab!=='store'&&cats.length?`<div class="guest-cat-row"><button type="button" class="guest-cat${guestExploreCat?'':' on'}" data-cat="" onclick="guestExplorePickCat('')">${L('الكل','All','Todo')}</button>${cats.map(cat=>`<button type="button" class="guest-cat${guestExploreCat===cat?' on':''}" data-cat="${esc(cat)}" onclick="guestExplorePickCat(this.dataset.cat)">${esc(lang==='ar'?({'Interest Community':'مجتمع اهتمامات','Official':'رسمي','Gaming':'ألعاب','Anime':'أنمي','General':'عام'}[cat]||cat):cat)}</button>`).join('')}</div>`:''}
    ${tabBody!==null?tabBody:`${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities','Comunidades más activas'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet','Aún no hay comunidades'))}
-   ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id},null,false,'zoom')">
+   ${c?`<div id="homeBanner" role="button" aria-label="${esc(commDisplayName(c))}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id},null,false,'zoom')">
      ${bannerScene(c,{explore:true})}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
      ${bannerComms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
@@ -5228,7 +5436,7 @@ async function onGoogleCredential(resp){
     if(!resp||!resp.credential)throw new Error(L('ما وصلنا تأكيد من Google — جرّب مرة ثانية','No confirmation arrived from Google — try again'));
     const d=await post('/api/auth/google',{credential:resp.credential,language:lang,languageChosen:langChosenOnAuth});
     addingAccount=false;resetAccountClientState();me=d.user;emailVerifyPromptPending=true;await bootApp();ensurePushSubscription().catch(()=>{});
-  }catch(e){if(errEl)errEl.textContent=e.message;else toast(e.message);}
+  }catch(e){if(errEl)errEl.textContent=serverErrorText(e.message);else toast(e.message);}
 }
 let googleRenderSeq=0;
 async function renderGoogleButton(){
@@ -5327,7 +5535,7 @@ function openEmailVerifySheet(opts={}){
       toast(L('تم توثيق إيميلك ✓','Your email is verified ✓'));
       setTimeout(maybeShowWelcomeGift,450);
       setTimeout(maybeShowAssistant,900);
-    }catch(e){errEl.textContent=e.message;}
+    }catch(e){errEl.textContent=serverErrorText(e.message);}
   };
   resendBtn.onclick=async()=>{
     try{
@@ -5336,7 +5544,7 @@ function openEmailVerifySheet(opts={}){
       toast(L('أرسلنا رمزًا جديدًا إلى إيميلك','A new code was sent to your email'));
       evCountdown(resendBtn,60);
     }catch(e){
-      errEl.textContent=e.message;
+      errEl.textContent=serverErrorText(e.message);
       if(e.data&&e.data.retryAfterSec)evCountdown(resendBtn,e.data.retryAfterSec);
     }
   };
@@ -5373,12 +5581,12 @@ function openForgotPasswordSheet(prefillEmail=''){
       toast(L('إذا فيه حساب بهذا الإيميل، بيوصله الرمز','If an account uses this email, the code is on its way'));
       evCountdown($('#fpResend'),60);
       setTimeout(()=>$('#fpCode')&&$('#fpCode').focus(),200);
-    }catch(e){errEl.textContent=e.message;}
+    }catch(e){errEl.textContent=serverErrorText(e.message);}
   };
   $('#fpCode').oninput=e=>{e.target.value=e.target.value.replace(/[^0-9]/g,'').slice(0,6);};
   $('#fpResend').onclick=async()=>{
     try{await sendCode();evCountdown($('#fpResend'),60);}
-    catch(e){errEl.textContent=e.message;}
+    catch(e){errEl.textContent=serverErrorText(e.message);}
   };
   $('#fpReset').onclick=async()=>{
     try{
@@ -5387,7 +5595,7 @@ function openForgotPasswordSheet(prefillEmail=''){
       closeSheet();
       toast(L('تغيّرت كلمة مرورك — سجّل دخولك بالجديدة','Password changed — log in with the new one'));
       renderAuth();
-    }catch(e){errEl.textContent=e.message;}
+    }catch(e){errEl.textContent=serverErrorText(e.message);}
   };
 }
 function renderAuth(initialMode){
@@ -5403,7 +5611,7 @@ function renderAuth(initialMode){
    <div style="display:flex;justify-content:center;margin-top:16px">${languageSwitcherHtml('app')}</div>
    <div style="text-align:center;margin:26px 0 18px"><div class="logo-ring" style="margin:0 auto;width:92px;height:92px"><span style="font-size:calc(52px*var(--fs,1))">S</span></div>
    <h1 style="font-size:calc(22px*var(--fs,1));margin-top:10px">Ruckus</h1><p class="muted">${t('tagline')}</p></div>
-   <div class="card" style="margin:0"><div class="err" id="err"></div>
+   <div class="card" style="margin:0"><div class="err" id="err" role="alert" style="color:#ffb3b3;background:#e5484d26;border:1px solid #e5484d66;border-radius:8px;padding:0 10px;font-weight:800;font-size:calc(13.5px*var(--fs,1));line-height:1.7"></div>
    <input id="name" placeholder="${t('name')}" aria-label="${t('name')}" autocomplete="name" class="hidden">
    <input id="email" type="email" placeholder="${t('email')}" aria-label="${t('email')}" autocomplete="email">
    <input id="pass" type="password" placeholder="${t('password')}" aria-label="${t('password')}" autocomplete="current-password">
@@ -5428,6 +5636,19 @@ function renderAuth(initialMode){
   $('#sw').textContent=mode==='login'?t('signup'):t('login');syncAuthFakeAd();syncTurnstileWidget(mode==='signup');};
   $('#go').onclick=async()=>{let wasSignup=false;try{
     wasSignup=mode==='signup';
+    const required=[[wasSignup?$('#name'):null,L('الاسم مطلوب','Name is required','El nombre es obligatorio','O nome é obrigatório','Укажите имя')],
+      [$('#email'),L('الإيميل مطلوب','Email is required','El correo es obligatorio','O e-mail é obrigatório','Укажите e-mail')],
+      [$('#pass'),L('كلمة المرور مطلوبة','Password is required','La contraseña es obligatoria','A senha é obrigatória','Укажите пароль')]];
+    for(const [field,msg] of required){
+      if(field&&!field.value.trim()){
+        field.setAttribute('aria-invalid','true');
+        field.style.outline='2px solid #ff8a8a';field.style.outlineOffset='1px';
+        $('#err').style.padding='8px 10px';$('#err').textContent=msg;
+        field.focus();return;
+      }
+      if(field){field.removeAttribute('aria-invalid');field.style.outline='';}
+    }
+    $('#err').textContent='';$('#err').style.padding='0 10px';
     if(wasSignup){
       await syncTurnstileWidget(true);
       if(turnstileSiteKey&&!turnstileToken)await waitTurnstileToken(10000);
@@ -5442,7 +5663,7 @@ function renderAuth(initialMode){
     if(wasSignup&&me&&me.emailVerified===false)
       openEmailVerifySheet({sent:!!(d.emailVerification&&d.emailVerification.sent),
         sendingEnabled:!(d.emailVerification&&d.emailVerification.sendingEnabled===false)});
- }catch(e){if(wasSignup)resetTurnstile();if(e.message==='حسابك محذوف'){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:300;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div style="position:relative;background:#1d1547;border:1px solid #ffffff2b;border-radius:8px;padding:28px 24px;text-align:center;width:min(430px,100%)"><button onclick="this.parentElement.parentElement.remove()" style="position:absolute;top:10px;inset-inline-end:12px;background:none;border:0;color:#fff;font-size:22px;cursor:pointer;line-height:1">✕</button><div style="color:#ff8a8a;font-size:24px;font-weight:900">'+L('حسابك محذوف','Your account is deleted','Tu cuenta está eliminada','Sua conta foi excluída','Ваш аккаунт удалён')+'</div><div style="margin:12px 0 20px;font-size:17px">'+L('هل تريد استعادته؟','Do you want to restore it?','¿Quieres restaurarla?','Quer restaurá-la?','Хотите восстановить его?')+'</div><button style="width:100%;background:#22c55e;color:#fff;border:0;border-radius:8px;padding:14px;font-weight:900;font-size:16px;cursor:pointer" onclick="this.parentElement.parentElement.remove();restoreAccountPage()">'+L('اضغط هنا','Tap here','Toca aquí','Toque aqui','Нажмите здесь')+'</button></div>';document.body.appendChild(d);}else $('#err').textContent=e.message;}};
+ }catch(e){if(wasSignup)resetTurnstile();if(e.message==='حسابك محذوف'){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:300;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div style="position:relative;background:#1d1547;border:1px solid #ffffff2b;border-radius:8px;padding:28px 24px;text-align:center;width:min(430px,100%)"><button onclick="this.parentElement.parentElement.remove()" style="position:absolute;top:10px;inset-inline-end:12px;background:none;border:0;color:#fff;font-size:22px;cursor:pointer;line-height:1">✕</button><div style="color:#ff8a8a;font-size:24px;font-weight:900">'+L('حسابك محذوف','Your account is deleted','Tu cuenta está eliminada','Sua conta foi excluída','Ваш аккаунт удалён')+'</div><div style="margin:12px 0 20px;font-size:17px">'+L('هل تريد استعادته؟','Do you want to restore it?','¿Quieres restaurarla?','Quer restaurá-la?','Хотите восстановить его?')+'</div><button style="width:100%;background:#22c55e;color:#fff;border:0;border-radius:8px;padding:14px;font-weight:900;font-size:16px;cursor:pointer" onclick="this.parentElement.parentElement.remove();restoreAccountPage()">'+L('اضغط هنا','Tap here','Toca aquí','Toque aqui','Нажмите здесь')+'</button></div>';document.body.appendChild(d);}else{$('#err').style.padding='8px 10px';$('#err').textContent=serverErrorText(e.message);}}};
  if(initialMode==='signup'){$('#sw').click();}
  renderGoogleButton();
 }
@@ -5462,11 +5683,17 @@ async function openSearch(scopeCid=null){
   if(cid){
     openSheet(`<h3>${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad','Buscar na comunidade','Поиск в сообществе')}</h3><p class="muted" style="margin-bottom:9px">${L('النتائج من هذا المجتمع فقط. للبحث العالمي اخرج بـExit من القائمة الجانبية.','Results are from this community only. Exit from the side menu for global search.','Los resultados son solo de esta comunidad. Sal desde el menú lateral para buscar en todo.','Os resultados são só desta comunidade. Saia pelo menu lateral para buscar em tudo.','Результаты только из этого сообщества. Выйдите через боковое меню для глобального поиска.')}</p><input id="q" placeholder="${L('ابحث عن عضو أو منشور في المجتمع','Search for a member or post in the community','Busca un miembro o publicación en la comunidad','Busque um membro ou publicação na comunidade','Поиск участника или поста в сообществе')}"><div id="res"></div>`);
     $('#q').focus();
-    $('#q').oninput=async()=>{const q=$('#q').value.trim();if(q.length<2){$('#res').innerHTML='';return;}
-      const d=await api('/api/search?q='+encodeURIComponent(q)+'&communityId='+cid);
+    let searchDeb=null,searchSeq=0;
+    $('#q').oninput=()=>{const q=$('#q').value.trim();const seq=++searchSeq;
+      clearTimeout(searchDeb);
+      if(q.length<2){$('#res').innerHTML='';return;}
+      searchDeb=setTimeout(async()=>{
+      let d;try{d=await api('/api/search?q='+encodeURIComponent(q)+'&communityId='+cid);}
+      catch(e){return;}
+      if(seq!==searchSeq||!$('#res')||$('#q').value.trim()!==q)return;
       $('#res').innerHTML=
         d.users.map(u=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${u.id})">${avatar(u,38)}<span class="grow">${nameHtml(u)}<br><span class="muted">${esc(u.username)}</span></span></button>`).join('')+
-        d.posts.map(post=>`<button class="mrow" onclick="closeSheet();openPostPage(${post.id},${post.communityId})"><span class="grow"><b>${esc(post.title||'منشور')}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||`<p class="muted">${L('لا نتائج','No results','Sin resultados','Sem resultados','Нет результатов')}</p>`;};
+        d.posts.map(post=>`<button class="mrow" onclick="closeSheet();openPostPage(${post.id},${post.communityId})"><span class="grow"><b>${esc(post.title||L('منشور','Post','Publicación','Post','Пост'))}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||`<p class="muted">${L('لا نتائج','No results','Sin resultados','Sem resultados','Нет результатов')}</p>`;},220);};
     return;
   }
   /* Global search is a FULL PAGE (like Communities), not a bottom
@@ -5479,7 +5706,7 @@ async function openSearch(scopeCid=null){
   let gtab=(window.__gsearchTab==='users')?'users':'communities',gdata=null,registered=null;
   const commRow=c=>`<button class="gsearch-row" onclick="openCommunity(${c.id})">
     ${c.cover||c.cardBanner?`<img class="gsearch-cover" src="${c.cover||c.cardBanner}" alt="">`:`<span class="gsearch-cover" style="display:flex;align-items:center;justify-content:center;${c.official?`background:linear-gradient(165deg,${commThemeColor(c)},${commThemeDark(c)})`:''}">${commIcon(c,52)}</span>`}
-    <span class="grow"><b style="font-size:16px">${esc(c.name)}</b><br>
+    <span class="grow"><b style="font-size:16px">${esc(commDisplayName(c))}</b><br>
     <span class="gsearch-id">Ruckus ID: ${esc(c.slug||'')}</span><br>
     <span class="muted" style="color:#b9b3e6">${c.members} ${L('عضو','members','miembros')}${c.language?' | '+esc(c.language):''}</span><br>
     ${(c.topics||[]).slice(0,2).map(x=>`<span class="gsearch-tag">${esc(x)}</span>`).join('')}
@@ -5522,14 +5749,23 @@ async function openSearch(scopeCid=null){
   </div>`;
   window.scrollTo(0,0);
   document.querySelectorAll('.gsearch-tabs button').forEach(b=>b.onclick=()=>{gtab=b.dataset.t;window.__gsearchTab=gtab;render();$('#q').focus();});
-  let deb=null;
-  $('#q').oninput=()=>{clearTimeout(deb);const q=$('#q').value.trim();
+  let deb=null,searchSeq=0;
+  $('#q').oninput=()=>{clearTimeout(deb);const q=$('#q').value.trim();const seq=++searchSeq;
     if(q.length<2){gdata=null;render();return;}
-    deb=setTimeout(async()=>{try{gdata=await algoliaSearch(q);}catch(e){try{gdata=await api('/api/search?q='+encodeURIComponent(q));}catch(_){gdata=null;}}render();},180);};
+    deb=setTimeout(async()=>{
+      let data=null;
+      try{data=await algoliaSearch(q);}
+      catch(e){try{data=await api('/api/search?q='+encodeURIComponent(q));}catch(_){data=null;}}
+      /* A slower earlier query must never overwrite a newer one. */
+      if(seq!==searchSeq||!document.getElementById('gsearchPage')
+         ||$('#q').value.trim()!==q)return;
+      gdata=data;render();},220);};
   render();$('#q').focus();
   /* Registered members for the Users tab, fetched up front so the
      tab is instant; empty query = newest registered first. */
-  api('/api/search?q=').then(d=>{registered=d.users||[];render();}).catch(()=>{registered=[];render();});
+  const registeredSeq=searchSeq;
+  api('/api/search?q=').then(d=>{registered=d.users||[];
+    if(registeredSeq===searchSeq)render();}).catch(()=>{registered=[];render();});
 }
 
 /* ===== Web Push notifications =====
@@ -5754,12 +5990,8 @@ function notifCatOf(n){
   return 'other';
 }
 function notifRelTime(ts){
-  const d=Date.now()-ts;
-  if(d<60e3)return L('قبل لحظات','a moment ago');
-  if(d<3600e3)return L('قبل '+Math.floor(d/60e3)+' دقيقة',Math.floor(d/60e3)+'m ago');
-  if(d<86400e3)return L('قبل '+Math.floor(d/3600e3)+' ساعة',Math.floor(d/3600e3)+'h ago');
-  if(d<7*86400e3)return L('قبل '+Math.floor(d/86400e3)+' يوم',Math.floor(d/86400e3)+'d ago');
-  return new Date(ts).toLocaleDateString(locale());
+  if(Date.now()-ts>=7*86400e3)return new Date(ts).toLocaleDateString(locale());
+  return relTimeText(ts);
 }
 function notifTypeBadge(n){
   const cat=notifCatOf(n);
@@ -5850,6 +6082,52 @@ async function openNotifCard(ev,id){
       toast(L('هذا الإشعار ما له صفحة يفتحها','This notification has no page to open','Esta notificación no tiene página'));
   }catch(e){toast(e.message||L('تعذر فتح الإشعار','Could not open the notification','No se pudo abrir la notificación'));}
 }
+/* Stored notification/system texts are Arabic templates from the
+   server; render the known ones in the UI language (items 9/12).
+   Unknown text (user content, official posts) passes through. */
+function notifTextLocalize(text){
+  const t=String(text||'');let m;
+  if((m=t.match(/^وصلك منحة (\d+) عملة — تلقاها في محفظتك وسجل History$/)))
+    return L('وصلك منحة '+m[1]+' عملة — تلقاها في محفظتك وسجل السجل',
+      'You received a grant of '+m[1]+' coins — find it in your wallet and History',
+      'Recibiste una subvención de '+m[1]+' monedas: está en tu billetera e historial',
+      'Você recebeu uma concessão de '+m[1]+' moedas: está na sua carteira e histórico',
+      'Вы получили грант '+m[1]+' монет — он в вашем кошельке и истории');
+  if((m=t.match(/^(.+) أرسل لك هدية (\d+) عملة$/)))
+    return m[1]+L(' أرسل لك هدية '+m[2]+' عملة',' sent you a gift of '+m[2]+' coins',
+      ' te envió un regalo de '+m[2]+' monedas',' enviou um presente de '+m[2]+' moedas',
+      ' отправил(а) вам подарок: '+m[2]+' монет');
+  if((m=t.match(/^وصلك هدية من المطور: (\d+) عملة(?: — (.+))?$/)))
+    return L('وصلك هدية من المطور: '+m[1]+' عملة','You received a developer gift: '+m[1]+' coins',
+      'Recibiste un regalo del desarrollador: '+m[1]+' monedas',
+      'Você recebeu um presente do desenvolvedor: '+m[1]+' moedas',
+      'Вы получили подарок от разработчика: '+m[1]+' монет')+(m[2]?' — '+m[2]:'');
+  if((m=t.match(/^(.+) تبرع لك بـ(\d+) عملة(?: و(\d+) راحت لمحفظة المجتمع)?$/)))
+    return m[1]+L(' تبرع لك بـ'+m[2]+' عملة',' donated '+m[2]+' coins to you',
+      ' te donó '+m[2]+' monedas',' doou '+m[2]+' moedas para você',
+      ' пожертвовал(а) вам '+m[2]+' монет')
+      +(m[3]?L(' و'+m[3]+' راحت لمحفظة المجتمع',' and '+m[3]+' went to the community wallet',
+        ' y '+m[3]+' fueron a la cartera de la comunidad',
+        ' e '+m[3]+' foram para a carteira da comunidade',
+        ' и '+m[3]+' ушло в кошелёк сообщества'):'');
+  if((m=t.match(/^وصلك (\d+) عملة من محفظة مجتمع (.+)$/)))
+    return L('وصلك '+m[1]+' عملة من محفظة مجتمع '+m[2],
+      'You received '+m[1]+' coins from the '+m[2]+' community wallet',
+      'Recibiste '+m[1]+' monedas de la cartera de la comunidad '+m[2],
+      'Você recebeu '+m[1]+' moedas da carteira da comunidade '+m[2],
+      'Вы получили '+m[1]+' монет из кошелька сообщества '+m[2]);
+  return t;
+}
+function systemMsgText(m){
+  const body=String((m&&m.body)||'');let mm;
+  if((mm=body.match(/^(.+) انضم إلى الغرفة$/)))
+    return mm[1]+L(' انضم إلى الغرفة',' joined the room',' se unió a la sala',' entrou na sala',' вошёл(ла) в комнату');
+  if((mm=body.match(/^(.+) طُرد من الغرفة$/))||(mm=body.match(/^(.+) has left$/)))
+    return mm[1]+L(' طُرد من الغرفة',' was kicked from the room',' fue expulsado de la sala',' foi expulso da sala',' исключён(а) из комнаты');
+  if((mm=body.match(/^لقد غادر (.+) الدردشة$/)))
+    return mm[1]+L(' غادر الدردشة',' left the chat',' salió del chat',' saiu do chat',' покинул(а) чат');
+  return body;
+}
 function notifCardHtml(n){
   const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/);
   const comm=n.communityId?((boot.myCommunities||[]).find(c=>c.id===n.communityId)||(boot.communities||[]).find(c=>c.id===n.communityId)):null;
@@ -5872,7 +6150,7 @@ function notifCardHtml(n){
       <span class="row" style="align-items:baseline;gap:6px"><b class="grow ell notif-name">${esc(title)}</b>
       <span class="notif-time">${notifRelTime(n.createdAt)}</span>
       ${n.read?'':'<span class="notif-dot" aria-label="'+L('غير مقروء','Unread')+'"></span>'}</span>
-      ${big?bigHtml:`<span class="notif-text">${esc(n.text)}</span>`}
+      ${big?bigHtml:`<span class="notif-text">${esc(notifTextLocalize(n.text))}</span>`}
       ${inv&&n.type==='game-invite'?`<span class="notif-actions"><button class="notif-action green" onclick="acceptGameInvite(${inv[1]})">قبول واللعب</button><button class="notif-action plain" onclick="rejectGameInvite(${inv[1]})">رفض</button></span>`:''}
       ${mat?`<span class="notif-actions"><button class="notif-action" onclick="closeSheet();openGameMatch(${mat[1]})">افتح المباراة</button></span>`:''}
       ${tr?`<span class="notif-actions"><button class="notif-action green" onclick="respondTransfer(${tr[1]},true,${n.communityId||'null'})">${L('قبول الهوست','Accept host')}</button><button class="notif-action plain" onclick="respondTransfer(${tr[1]},false,${n.communityId||'null'})">${L('رفض','Decline')}</button></span>`:''}
@@ -6076,7 +6354,7 @@ async function openNotifSettings(cid=null){
         L('إشعارات يرسلها قادة هذا المجتمع','Push notifications sent by Leaders of this Community'),np.all===false)}`
     :`<div class="notif-group">${L('إشعارات كل مجتمع','Per-community notifications')}</div>
       ${mine.length?mine.map(c=>`<button class="mrow" onclick="openNotifSettings(${c.id})">${commIcon(c,34)}
-        <span class="grow"><b>${esc(c.name)}</b><br><span class="muted">${(c.notifyPrefs&&c.notifyPrefs.all===false)||c.notifyMuted?L('مكتومة — ما يوصلك منها شي','Muted — nothing reaches you'):L('مفعّلة','On')}</span></span>${icon('chev',16)}</button>`).join('')
+        <span class="grow"><b>${esc(commDisplayName(c))}</b><br><span class="muted">${(c.notifyPrefs&&c.notifyPrefs.all===false)||c.notifyMuted?L('مكتومة — ما يوصلك منها شي','Muted — nothing reaches you'):L('مفعّلة','On')}</span></span>${icon('chev',16)}</button>`).join('')
         :`<p class="muted">${L('انضم لمجتمع أولًا عشان تضبط إشعاراته.','Join a community first to set its notifications.')}</p>`}`}
     <div class="notif-group" style="margin-top:16px">${L('وش يوصلك بالضبط؟','Exactly what reaches you?')}</div>
     <div id="notifExact">${notifExactHtml()}</div>`,null,true);
@@ -6213,10 +6491,10 @@ function commCoverBg(c){
 function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
   const cardImg=c.cover||c.cardBanner;
-  return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(c.name)}">
+  return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(commDisplayName(c))}">
     <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg?`background-image:url(${cardImg});background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c,{noChip:true}):''}</div>
     <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
-    <div class="comm-card-bottom${active||(c.official&&identityRuckus())?' has-active':''}"><div class="comm-card-name">${esc(c.name)}</div>${c.official&&identityRuckus()?`<div class="comm-official-strip">${icon('star',13)} ${L('رسمي','Official','Oficial')}</div>`:active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('متصل','Online','En línea','Online','Онлайн')} ${active}</div>`:''}</div>
+    <div class="comm-card-bottom${active||(c.official&&identityRuckus())?' has-active':''}"><div class="comm-card-name">${esc(commDisplayName(c))}</div>${c.official&&identityRuckus()?`<div class="comm-official-strip">${icon('star',13)} ${L('رسمي','Official','Oficial')}</div>`:active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('متصل','Online','En línea','Online','Онлайн')} ${active}</div>`:''}</div>
   </div>`;
 }
 function bannerScene(c,opts){
@@ -6413,7 +6691,7 @@ async function renderDiscover(){
      <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot.unread)}</button>
    </div>
    ${exploreRow(L('أكثر المنتديات تفاعلًا','Most active communities'),'flame',mostActive,L('لا مجتمعات بعد','No communities yet'))}
-   ${c?`<div id="homeBanner" role="button" aria-label="${esc(c.name)}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
+   ${c?`<div id="homeBanner" role="button" aria-label="${esc(commDisplayName(c))}" style="margin:12px;border-radius:8px;overflow:hidden;position:relative;aspect-ratio:16/7.7;cursor:pointer;transition:opacity .28s ease" onclick="openCommunity(${c.id})">
      ${bannerScene(c,{explore:true})}</div>
    <div id="homeBannerDots" style="display:flex;gap:5px;justify-content:center;margin-top:-4px">
      ${bannerComms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
@@ -6570,7 +6848,7 @@ async function renderCommunities(){
   const others=boot.communities.filter(c=>!c.joined&&!mineIds.has(c.id));
   view.innerHTML=topbar()+`
   <div class="row" style="padding:4px 12px"><h2 class="sec grow" style="margin:0">مجتمعاتي</h2>
-  <button class="btn green" style="flex:1;max-width:340px" onclick="checkinAll()">Check In للكل</button></div>
+  <button class="btn green" style="flex:1;max-width:340px" onclick="checkinAll()">${L('تسجيل حضور للكل','Check in to all','Registrar en todos','Check-in em todas','Отметиться везде')}</button></div>
   <div class="comm-grid">${mine.map(c=>commCardHtml(c,`onpointerdown="commLongPressStart(event,${c.id})" onpointerup="commLongPressCancel()" onpointercancel="commLongPressCancel()" onpointerleave="commLongPressCancel()" oncontextmenu="event.preventDefault();openCommMenu(${c.id})"`)).join('')}<button type="button" class="comm-new-card" onclick="openCreateCommunity()"><span class="plus">+</span>${L('مجتمع جديد','New community')}</button></div>
   ${mine.length?'':'<p class="muted" style="padding:2px 14px">ما انضميت لأي مجتمع بعد</p>'}
   ${others.length?`<h2 class="sec">اكتشف مجتمعات</h2><div class="comm-grid">${others.map(commCard).join('')}</div>`:''}`;
@@ -6607,7 +6885,7 @@ function commReorderRender(){
   const byId=new Map((boot.myCommunities||boot.communities).map(c=>[c.id,c]));
   openSheet(`<h3>${L('إعادة ترتيب مجتمعاتي','Reorder my communities')}</h3>
   <p class="muted" style="font-size:calc(12px*var(--fs,1));margin-bottom:6px">${L('حرّك كل مجتمع بالأسهم ثم احفظ الترتيب.','Move each community with the arrows, then save the order.')}</p>
-  ${commReorderIds.map((id,i)=>{const c=byId.get(id);if(!c)return '';return `<div class="comm-reorder-row">${commLogo(c,38)}<b>${esc(c.name)}</b>
+  ${commReorderIds.map((id,i)=>{const c=byId.get(id);if(!c)return '';return `<div class="comm-reorder-row">${commLogo(c,38)}<b>${esc(commDisplayName(c))}</b>
     <button class="comm-reorder-btn" ${i===0?'disabled':''} onclick="commReorderMove(${i},-1)" aria-label="up">↑</button>
     <button class="comm-reorder-btn" ${i===commReorderIds.length-1?'disabled':''} onclick="commReorderMove(${i},1)" aria-label="down">↓</button></div>`;}).join('')||`<p class="muted">${L('لا مجتمعات بعد','No communities yet')}</p>`}
   <button class="btn primary block" style="margin-top:12px" onclick="commReorderSave()">${L('حفظ الترتيب','Save order')}</button>
@@ -7258,7 +7536,7 @@ function wikiEntryHtml(p,cid){
      ${(p.gallery&&p.gallery.length)||(p.keywords&&p.keywords.length)||(p.infoFields&&p.infoFields.length)?`<div class="wiki-entry-extra" style="margin-top:14px">
        ${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img src="${g}" alt="">`).join('')}</div>`:''}
        ${p.keywords&&p.keywords.length?`<div style="margin-top:9px">${p.keywords.map(k=>`<span class="kw-chip" style="margin-bottom:4px">${esc(k)}</span>`).join('')}</div>`:''}
-       ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value).map(f=>`<tr><td>${esc(f.label)}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}
+       ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value).map(f=>`<tr><td>${esc(wikiInfoLabel(f.label))}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}
       </div>`:''}
     </div>
     <div class="post-stars" aria-hidden="true"><span>✳</span><span>✳</span><span>✳</span><span>✳</span></div>
@@ -7266,9 +7544,9 @@ function wikiEntryHtml(p,cid){
      <button class="wiki-props-capsule" onclick="wikiEntryDonate(${p.id},${cid})"><span class="coins-top"><img src="${RIYAL_COIN}" alt=""><img src="${RIYAL_COIN}" alt=""></span><img src="${RIYAL_COIN}" alt=""><span class="props-total">${p.propsTotal||0}</span></button>
      ${(p.propsGiverCount||0)?`<div class="wiki-props-givers"><span class="avatars-over">${(p.propsGivers||[]).map(u=>avatar(u,46)).join('')}</span>${mine?L(p.propsGiverCount+' تبرعوا لك',p.propsGiverCount+(p.propsGiverCount===1?' user gave props to you':' users gave props to you'),p.propsGiverCount+(p.propsGiverCount===1?' usuario te dio props':' usuarios te dieron props')):L(p.propsGiverCount+' تبرعوا للكاتب',p.propsGiverCount+(p.propsGiverCount===1?' user gave props':' users gave props'),p.propsGiverCount+(p.propsGiverCount===1?' usuario dio props':' usuarios dieron props'))}</div>`:''}
     </div>`:`<div class="give-props-wrap">
-     <button class="give-props-btn" onclick="wikiEntryDonate(${p.id},${cid})"><span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>Give Props${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button>
+     <button class="give-props-btn" onclick="wikiEntryDonate(${p.id},${cid})"><span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>${L('ادعم الكاتب','Give Props','Dar props','Dar props','Поддержать автора')}${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button>
     </div>`}
-    <section class="post-likes"><h3>Likes<span>${p.likes||0}</span></h3>
+    <section class="post-likes"><h3>${L('الإعجاب','Likes','Me gusta','Curtidas','Лайки')}<span>${p.likes||0}</span></h3>
      ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
        :`<div class="muted">${L('لا إعجاب بعد','No likes yet')}</div>`}
     </section>
@@ -7556,10 +7834,12 @@ function commentItemHtml(cm,pid,cid,reply){
   return `<div class="cm-item ${reply?'cm-reply':''}" data-cm="${cm.id}">${avatar(cm.author,reply?26:30)}
    <div class="cm-main">
     <div><b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}</div>
-    ${cm.sticker?`<div class="cm-sticker">${commentStickerHtml(cm)}</div>`:`<div class="cm-body">${esc(cm.body)}</div>`}
+    ${cm.hidden?`<div class="cm-body">${L('تعليق مخفي إشرافيًا','Comment hidden by moderation')}</div>`:cm.sticker?`<div class="cm-sticker">${commentStickerHtml(cm)}</div>`:`<div class="cm-body">${esc(cm.body)}</div>`}
     <div class="cm-actions">
      <button class="cm-act ${cm.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeComment(${pid},${cm.id},this)">${cm.liked?nativeEmoji('2764',15,'❤️'):icon('heart-o',15)}<span>${cm.likes||0}</span></button>
      <button class="cm-act" onclick="toggleCommentReply(${pid},${cm.id},${cid},this)">${icon('chat',15)} ${L('رد','Reply')}</button>
+     ${(cm.mine||cm.canModerate)?`<button class="cm-act" onclick="deleteComment(${pid},${cm.id},${cid})">${L('حذف','Delete')}</button>`:''}
+     ${cm.canModerate?`<button class="cm-act" onclick="hideComment(${pid},${cm.id},${cid},${cm.hidden?1:0})">${cm.hidden?L('إظهار','Unhide'):L('إخفاء','Hide')}</button>`:''}
      <span class="cm-time">${postRelTime(cm.createdAt)}</span>
     </div>
     <div class="cm-replybox hidden" id="cmReply-${pid}-${cm.id}"></div>
@@ -7595,6 +7875,15 @@ async function sendCardComment(pid,cid,el){
   const box=el.closest('.comments');const inp=box?box.querySelector('.cbody'):null;
   const v=inp?inp.value.trim():'';if(!v)return;
   try{await post(`/api/posts/${pid}/comments`,{body:v});if(inp)inp.value='';await refreshAfterComment(pid,cid);}
+  catch(e){toast(e.message);}
+}
+async function deleteComment(pid,cmid,cid){
+  if(!confirm(L('حذف التعليق؟','Delete this comment?')))return;
+  try{await post(`/api/posts/${pid}/comments/${cmid}/delete`);await refreshAfterComment(pid,cid);}
+  catch(e){toast(e.message);}
+}
+async function hideComment(pid,cmid,cid,hidden){
+  try{await post(`/api/posts/${pid}/comments/${cmid}/${hidden?'unhide':'hide'}`);await refreshAfterComment(pid,cid);}
   catch(e){toast(e.message);}
 }
 async function likeComment(pid,cmid,btn){
@@ -7673,14 +7962,14 @@ function postHtml(p,opts={}){
   const full=!!opts.full;
   (window._postCache=window._postCache||{})[p.id]=p;
   const total=(p.options||[]).reduce((s,o)=>s+o.votes,0);
-  const typeChip=p.type!=='blog'?`<span class="chip">${{poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link',announcement:'إعلان رسمي'}[p.type]||p.type}</span>`:'';
+  const typeChip=p.type!=='blog'?`<span class="chip">${{poll:L('استطلاع','Poll','Encuesta','Enquete','Опрос'),quiz:L('اختبار','Quiz','Cuestionario','Questionário','Викторина'),wiki:L('صفحة ويكي','Wiki Entry','Wiki','Wiki','Вики'),story:L('قصة','Story','Historia','História','История'),character:L('شخصية','Character','Personaje','Personagem','Персонаж'),rpg:'RPG',question:L('سؤال','Question','Pregunta','Pergunta','Вопрос'),image:L('صورة','Image','Imagen','Imagem','Фото'),link:L('رابط','Link','Enlace','Link','Ссылка'),announcement:L('إعلان رسمي','Official announcement','Anuncio oficial','Anúncio oficial','Официальное объявление')}[p.type]||p.type}</span>`:'';
   return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}" ${!full&&p.id?'data-openable="1"':''} style="${bgCss(p.background)}" ${!full&&p.id?`onclick="if(event.target.closest('button,a,input,textarea,select,label,.opt'))return;openPostPage(${p.id},${p.communityId})"`:''}>
    ${hiddenPostBar(p)}
    <div class="head">${avatar(p.author,34)}
     <div class="grow"><span onclick="event.stopPropagation();${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${lbNameHtml(p.author,p.authorLevel)}</span>
-    <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${typeChip} ${p.category?`<span class="chip">${esc(categoryLabel(p.category))}</span>`:''} ${p.scheduled?`<span class="chip" style="background:#f59e0b;color:#3a2a00">${icon('calendar',13)} ${L('مجدول','Scheduled')} ${new Date(p.scheduledAt).toLocaleString(locale())}</span>`:''} ${p.visibility&&p.visibility!=='everyone'?`<span class="chip">${p.visibility==='members'?L('للأعضاء','Members only'):L('للمتابِعين','Followers only')}</span>`:''} ${p.expiresAt&&p.expiresAt>Date.now()?`<span class="chip">${L('ينتهي','Expires')} ${new Date(p.expiresAt).toLocaleDateString(locale())}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
+    <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' '+L('مثبّت','Pinned','Fijado','Fixado','Закреплено')+'</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">${L('عُدّل','Edited','Editado','Editado','Изменено')} • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${typeChip} ${p.category?`<span class="chip">${esc(categoryLabel(p.category))}</span>`:''} ${p.scheduled?`<span class="chip" style="background:#f59e0b;color:#3a2a00">${icon('calendar',13)} ${L('مجدول','Scheduled')} ${new Date(p.scheduledAt).toLocaleString(locale())}</span>`:''} ${p.visibility&&p.visibility!=='everyone'?`<span class="chip">${p.visibility==='members'?L('للأعضاء','Members only'):L('للمتابِعين','Followers only')}</span>`:''} ${p.expiresAt&&p.expiresAt>Date.now()?`<span class="chip">${L('ينتهي','Expires')} ${new Date(p.expiresAt).toLocaleDateString(locale())}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' '+L('مميز','Featured','Destacado','Destaque','Избранное')+'</span>':''} <span class="muted">${icon('flame',18)} ${L('تفاعل','Engagement','Interacción','Interação','Активность')} ${p.engagement||0}</span></div></div>
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)">⋯</button></div>
-   ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
+   ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">${L('في مجتمع','In community','En la comunidad','Na comunidade','В сообществе')} ${esc(commDisplayName({name:p.communityName,official:p.communityOfficial}))} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}
    ${p.officialCard==='uptodown'?officialUptodownPostHtml(p):`
    ${p.type==='quiz'?'':`${p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length?blogPanelHtml(p.blogBlocks):(p.body?`<p>${esc(p.body)}</p>`:'')}
@@ -7806,8 +8095,8 @@ function latestRowHtml(p,c){
      <div class="latest-card-body">
       ${title?`<div class="latest-title" dir="auto">${esc(title)}</div>`:''}
       ${excerpt?`<div class="latest-excerpt" dir="auto">${esc(excerpt)}</div>`:''}
-      ${p.featured?`<div class="latest-approved">Approved</div>`:''}
-      <div class="latest-read">Read more · ${mins} min read</div>
+      ${p.featured?`<div class="latest-approved">${L('معتمد','Approved','Aprobado','Aprovado','Одобрено')}</div>`:''}
+      <div class="latest-read">${L('اقرأ المزيد','Read more','Leer más','Leia mais','Читать далее')} · ${mins===1?L('دقيقة قراءة','1 min read','1 min de lectura','1 min de leitura','1 мин чтения'):L(mins+' دقائق قراءة',mins+' min read',mins+' min de lectura',mins+' min de leitura',mins+' мин чтения')}</div>
      </div>
     </div>
     <div class="latest-acts">
@@ -7835,18 +8124,15 @@ function latestPostsHtml(posts,c){
   const adAt=latest.length>=4?3:latest.length;
   const rows=latest.map((p,i)=>latestRowHtml(p,c)+((i+1===adAt&&latest.length>=2)?fakeAdCardHtml('community-trend'):'')).join('');
   return `<section class="latest-sec">
-   <div class="latest-bar" style="background:${commThemeColor(c)}">Latest</div>
+   <div class="latest-bar" style="background:${commThemeColor(c)}">${L('الأحدث','Latest','Últimas','Recentes','Новые')}</div>
    ${rows}
   </section>`;
 }
 let postPageState=null;
 function postRelTime(ts){
-  const s=Math.max(0,(Date.now()-ts)/1000);
-  if(s<60)return L('الآن','just now');
-  const m=Math.floor(s/60);if(m<60)return lang==='ar'?`قبل ${m} دقيقة`:`${m} minute${m>1?'s':''} ago`;
-  const hh=Math.floor(m/60);if(hh<24)return lang==='ar'?`قبل ${hh} ساعة`:`${hh} hour${hh>1?'s':''} ago`;
-  const d=Math.floor(hh/24);if(d<30)return lang==='ar'?`قبل ${d} يوم`:`${d} day${d>1?'s':''} ago`;
-  return new Date(ts).toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'});
+  const d=Math.floor(Math.max(0,Date.now()-ts)/864e5);
+  if(d>=30)return new Date(ts).toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'});
+  return relTimeText(ts);
 }
 function postPhotos(p){
   const imgs=[];
@@ -7859,7 +8145,7 @@ function postPhotos(p){
 }
 function postBottomBarHtml(p,cid){
   return `<div class="post-bottombar">
-   <input id="postSay" placeholder="Say something..." maxlength="1000" ${isPreviewing(cid)?`onfocus="this.blur();showPreviewJoinPrompt(${cid})"`:''} onkeydown="if(event.key==='Enter')sendPostComment(${p.id},${cid})">
+   <input id="postSay" placeholder="${L('قل شيئًا...','Say something...','Di algo...','Diga algo...','Напишите что-нибудь...')}" maxlength="1000" ${isPreviewing(cid)?`onfocus="this.blur();showPreviewJoinPrompt(${cid})"`:''} onkeydown="if(event.key==='Enter')sendPostComment(${p.id},${cid})">
    <button class="bb ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likePostPage(${p.id},${cid},this)">${p.liked?nativeEmoji('2764',25,'❤️'):icon('heart-o',25)}<span>${p.likes||0}</span></button>
    <button class="bb ${p.reposted?'reposted':''}" title="${L('إعادة نشر','Repost')}" aria-label="${L('إعادة نشر','Repost')}" onclick="repostPost(${p.id},${cid},this)">${icon('refresh',24)}${p.reposts?`<span>${p.reposts}</span>`:''}</button>
    <button class="bb dl" title="${L('تنزيل','Download')}" aria-label="${L('تنزيل','Download')}" onclick="downloadPost(${p.id})">${icon('download',25)}</button>
@@ -7953,20 +8239,20 @@ async function openPostPage(pid,cid){
      <span class="tm">${postRelTime(p.createdAt)}</span></span></button>
     <div class="post-page-counts">${p.likes||0} ${L('إعجاب','likes')} · ${(p.commentsCount??(p.comments||[]).length)} ${L('تعليق','comments')}</div>
     ${postPageContentHtml(p,cid)}
-    ${photos.length?`<section class="post-page-sec"><h3>Photos</h3>
+    ${photos.length?`<section class="post-page-sec"><h3>${L('الصور','Photos','Fotos','Fotos','Фото')}</h3>
       <div class="post-page-photos">${photos.map(src=>String(src).startsWith('data:video/')
         ?`<video src="${esc(src)}" controls playsinline preload="metadata"></video>`
         :`<img src="${esc(src)}" alt="">`).join('')}</div></section>`:''}
    </div>
    <div class="post-stars" aria-hidden="true"><span>✳</span><span>✳</span><span>✳</span><span>✳</span></div>
    ${canDonate?`<div class="give-props-wrap"><button class="give-props-btn" onclick="postDonate(${p.id})">
-     <span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>Give Props${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button></div>`:''}
-   <section class="post-likes"><h3>Likes<span>${p.likes||0}</span></h3>
+     <span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>${L('ادعم الكاتب','Give Props','Dar props','Dar props','Поддержать автора')}${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button></div>`:''}
+   <section class="post-likes"><h3>${L('الإعجاب','Likes','Me gusta','Curtidas','Лайки')}<span>${p.likes||0}</span></h3>
     ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
       :`<div class="muted">${L('لا إعجاب بعد','No likes yet')}</div>`}
    </section>
    ${fakeAdCardHtml('post-end')}
-   <section class="post-comments"><h3>Comments<span>${(p.commentsCount??(p.comments||[]).length)}</span></h3>
+   <section class="post-comments"><h3>${L('التعليقات','Comments','Comentarios','Comentários','Комментарии')}<span>${(p.commentsCount??(p.comments||[]).length)}</span></h3>
     ${commentsThreadHtml(p,cid)
       ||`<div class="muted">${L('لا تعليقات بعد — اكتب أول تعليق تحت','No comments yet — write the first one below')}</div>`}
    </section>
@@ -8749,7 +9035,19 @@ function categoryHtml(){
     ${POST_CATEGORIES.map(([k,ar,en])=>`<option value="${k}" ${ED.data.category===k?'selected':''}>${L(ar,en)}</option>`).join('')}
   </select></div>`;
 }
-const defaultInfo=()=>[{label:'My Rating',value:''},{label:'What I Like',value:''},{label:'Dislike',value:''}];
+const defaultInfo=()=>[
+  {label:L('تقييمي','My Rating','Mi valoración','Minha avaliação','Моя оценка'),value:''},
+  {label:L('وش يعجبني','What I Like','Lo que me gusta','O que eu gosto','Что нравится'),value:''},
+  {label:L('وش ما يعجبني','Dislike','Lo que no me gusta','O que não gosto','Что не нравится'),value:''}];
+/* Stored wiki entries may carry the old English default labels;
+   display them in the UI language (user-typed labels untouched). */
+function wikiInfoLabel(label){
+  const defaults={'My Rating':['تقييمي','My Rating','Mi valoración','Minha avaliação','Моя оценка'],
+    'What I Like':['وش يعجبني','What I Like','Lo que me gusta','O que eu gosto','Что нравится'],
+    'Dislike':['وش ما يعجبني','Dislike','Lo que no me gusta','O que não gosto','Что не нравится']};
+  const row=defaults[String(label||'').trim()];
+  return row?L(row[0],row[1],row[2],row[3],row[4]):label;
+}
 const clone=x=>JSON.parse(JSON.stringify(x||null));
 function richDataFrom(kind,src){
   src=src||{};
@@ -8846,9 +9144,27 @@ async function edPublish(publishNow=false,btn=null){
     openCommunity(cid,kind==='wiki'?'wiki':'trend',true);
   }catch(e){toast(e.message);}
 }
-function edPreview(){
+/* My member row in THIS community only — commData may still hold a
+   different community (that is how previews showed another
+   community's name/avatar/level, audit item 7). */
+function myCommunityMember(cid){
+  if(typeof commData!=='undefined'&&commData&&commData.community
+     &&commData.community.id===cid)
+    return (commData.members||[]).find(m=>m.id===me.id)||null;
+  return null;
+}
+async function edPreview(){
   const p=edPayload();
-  const fake={id:0,communityId:ED.cid,authorId:me.id,author:me,authorLevel:1,type:ED.kind,preview:true,
+  let member=myCommunityMember(ED.cid);
+  if(!member){
+    try{const d=await api('/api/communities/'+ED.cid);
+      member=(d.members||[]).find(m=>m.id===me.id)||null;
+      if(member&&d.community){/* keep commData coherent for the editor */}
+    }catch(e){/* fall back to the global profile below */}
+  }
+  const author=member||myGlobalUser();
+  const fake={id:0,communityId:ED.cid,authorId:me.id,author,
+    authorLevel:(member&&member.level)||1,type:ED.kind,preview:true,
     title:p.title,body:p.body,image:p.image,coverMedia:p.coverMedia,coverPoster:p.coverPoster,coverDuration:p.coverDuration,inlineImage:p.inlineImage,
     background:p.background,category:p.category,blogBlocks:p.blogBlocks,gallery:p.gallery,
     keywords:p.keywords,infoFields:p.infoFields,visibility:p.visibility,
@@ -8885,7 +9201,7 @@ function renderQuizEditor(){
    </div>
    ${coverMediaHtml()}
    ${bgRowHtml(L('خلفية الاختبار','Quiz Background'))}
-   <div class="ed-sec">${L('الأسئلة','Questions')} (${ED.legacy?L('سؤال واحد على الأقل','1 Minimum'):'7 Minimum'})</div>
+   <div class="ed-sec">${L('الأسئلة','Questions','Preguntas','Perguntas','Вопросы')} (${ED.legacy?L('سؤال واحد على الأقل','1 Minimum','Mínimo 1','Mínimo 1','Минимум 1'):L('7 على الأقل','7 Minimum','Mínimo 7','Mínimo 7','Минимум 7')})</div>
    <p style="padding:10px 14px 2px;color:#8a8a96;font-size:calc(12.5px*var(--fs,1))">${L('تُعرض الأسئلة على اللاعبين بترتيب عشوائي.','Questions are shown to players in a random order.')}</p>
    <div>${d.quizQuestions.map((q,i)=>`
      <div class="ed-row">
@@ -8982,8 +9298,8 @@ function blogPanelHtml(blocks){
 }
 function renderBlogEditor(){
   const d=ED.data;
-  const member=(commData&&commData.members||[]).find(m=>m.id===me.id);
-  const authorName=member?memberDisplayName(member):me.name;
+  const member=myCommunityMember(ED.cid);
+  const authorName=member?memberDisplayName(member):(myGlobalUser().name||me.name);
   const head=`<div class="ed-head" style="background:${esc(commColor(ED.cid))}">
     <button class="ed-headbtn" onclick="edBack()" aria-label="${L('رجوع','Back')}">${icon('back',24)}</button>
     <span class="grow"></span>
@@ -9888,9 +10204,11 @@ function homeTabBodyHtml(c,preview){
     case 'trend':{
       const fm=modulesOf(c).featured;
       const trendPosts=posts.filter(p=>(p.type!=='wiki'||(fm.featurePosts&&p.featured&&(!p.featuredUntil||p.featuredUntil>Date.now())))&&!p.pinned);
-      const grid=fm.layout===1?trendGridHtml(trendPosts,c)
+      const pinnedHtml=pinnedRowsHtml(commData.posts,c);
+      const grid=!trendPosts.length&&pinnedHtml?''
+        :fm.layout===1?trendGridHtml(trendPosts,c)
         :`<section class="latest-sec" data-featured-layout="${fm.layout}">${trendPosts.slice(0,30).map(p=>latestRowHtml(p,c)).join('')}</section>`;
-      return pinnedRowsHtml(commData.posts,c)+grid+latestPostsHtml(trendPosts,c);}
+      return pinnedHtml+grid+latestPostsHtml(trendPosts,c);}
     case 'latest':
       return `<h2 class="sec">${L('أحدث المنشورات','Latest Feed','Últimas publicaciones')}</h2>`
         +homePostsHtml(byNew(posts.filter(p=>p.type!=='wiki')),c,empty);
@@ -9903,7 +10221,7 @@ function homeTabBodyHtml(c,preview){
           L('تابع أعضاء عشان تظهر منشوراتهم هنا','Follow members to see their posts here','Sigue a miembros para ver sus publicaciones'));
     case 'chats':
       return `<h2 class="sec">${L('غرف الدردشة العامة','Public Chatrooms','Salas públicas')}</h2>${commData.rooms.length?`<div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
-      ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} Public Chatroom</button>`:''}
+      ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} ${L('غرفة عامة','Public Chatroom','Chat público','Chat público','Публичный чат')}</button>`:''}
       ${commData.live.length?`<h2 class="sec">${L('مباشر الآن','Live now','En vivo ahora')}</h2>${commData.live.map(l=>liveCard(l)).join('')}`:''}`;
     case 'mychats':{
       const mine=(commData.rooms||[]).filter(r=>r.joined);
@@ -9915,7 +10233,7 @@ function homeTabBodyHtml(c,preview){
     case 'constitution':
       if(c.official==='ar')return officialArGuidelinesHtml(c,preview);
       if(['en','es','pt','ru'].includes(c.official))return officialIntlGuidelinesHtml(c,preview);
-      return `<div class="card"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(c.name)}</h3>
+      return `<div class="card"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(commDisplayName(c))}</h3>
       <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
       ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
       <h3 style="margin:12px 0 7px">${L('القوانين','Rules','Reglas')}</h3><p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1))">${esc(c.rules||L('احترام جميع الأعضاء.','Respect all members.','Respeta a todos los miembros.'))}</p>
@@ -10044,12 +10362,12 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     </div>
     <div class="comm-id-row">
       <div class="comm-id-logo-wrap">${c.official?`<span class="official-chip">${icon('star',12)} ${L('رسمي','Official','Oficial')}</span>`:''}<button class="comm-id-logo" title="${L('معلومات المجتمع','Community info')}" aria-label="${L('معلومات المجتمع','Community info')}" onclick="openCommunityInfo(${c.id})">${commLogo(c,92)}</button></div>
-      <div class="comm-id-name-wrap">${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(c.name)}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(c.name)}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',17,'#ffffff')}</span>`:''}</div></div>
+      <div class="comm-id-name-wrap">${preview?`<span class="comm-preview-chip">${icon('eye',14)} ${L('وضع المعاينة','Preview mode')}</span>`:''}${c.joined&&!c.myCheckin?`<button class="comm-checkin-btn" onclick="doCheckin(${c.id},this)">${icon('calendar',14)} ${L('تسجيل الحضور','Check in','Registrar asistencia')}</button>`:''}<div class="comm-id-name-line"><div class="comm-id-name" title="${esc(commDisplayName(c))}" style="font-size:${c.name.length>18?15:c.name.length>14?17:c.name.length>11?19:c.name.length>8?21:24}px">${esc(commDisplayName(c))}</div>${c.joined&&c.myCheckin?`<span class="comm-checkin-done" title="${L('حضرت','Checked in')}" aria-label="${L('حضرت','Checked in')}">${icon('check',17,'#ffffff')}</span>`:''}</div></div>
     </div>
     <div class="comm-meta-row">
       <button class="comm-members" onclick="${!me?`guestMembersSheet(${c.id})`:`openOnline(${c.id})`}"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
       <button class="comm-purple-btn" onclick="${!me?`openCommunity(${c.id},'leaderboards')`:`openLeaderboards(${c.id})`}">${icon('crown',13)} Leaderboards</button>
-      <button class="comm-purple-btn" title="${L('صفحة البوستات وإطاراتها','Boosts & boost frames')}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`openBoostsPage(${c.id})`}">${icon('sparkles',13)} Boosts${c.boosts?' ('+c.boosts+')':''}</button>
+      <button class="comm-purple-btn" title="${L('صفحة البوستات وإطاراتها','Boosts & boost frames')}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`openBoostsPage(${c.id})`}">${icon('sparkles',13)} ${L('بوستات','Boosts','Impulsos','Impulsos','Бусты')}${c.boosts?' ('+c.boosts+')':''}</button>
     </div>
    </div>
   </div>
@@ -10438,7 +10756,7 @@ function showWelcomeOnJoin(c){
     <div class="welcome-join-logo">${commLogo(c,104)}</div>
     <span class="welcome-join-chip">${L('انضممت للمجتمع','You joined the community','Te uniste a la comunidad')}</span>
     <div class="welcome-join-title">${L('منورين','Welcome','Bienvenido')}</div>
-    <div class="welcome-join-sub">${L('أهلاً بك في ','Welcome to ','Bienvenido a ')}${esc(c.name)}</div>
+    <div class="welcome-join-sub">${L('أهلاً بك في ','Welcome to ','Bienvenido a ')}${esc(commDisplayName(c))}</div>
     <div class="welcome-join-card">
       <div class="welcome-join-card-label">${L('رسالة ترحيب القادة','Leaders welcome message','Mensaje de bienvenida de los líderes')}</div>
       <div class="welcome-join-card-text">${esc(c.welcomeMessage)}</div>
@@ -10525,9 +10843,9 @@ async function openBoostsPage(cid,keep=false){
   view.innerHTML=`
   <div style="padding:calc(12px + var(--sat)) 0 110px">
     <div class="row" style="padding:0 12px"><button class="icon-btn" onclick="navBack()">‹</button>
-      <h2 class="grow" style="font-size:calc(16px*var(--fs,1));text-align:center">${icon('sparkles',17)} Boosts — ${esc(c.name)}</h2><span style="width:34px"></span></div>
+      <h2 class="grow" style="font-size:calc(16px*var(--fs,1));text-align:center">${icon('sparkles',17)} ${L('بوستات','Boosts','Impulsos','Impulsos','Бусты')} — ${esc(commDisplayName(c))}</h2><span style="width:34px"></span></div>
     <div class="boosts-hero">
-      <button class="boosts-big-btn" title="${L('بوست بـ50 عملة','Boost for 50 coins')}" onclick="boostComm(${c.id},this,true)">${icon('sparkles',20)} Boosts (${total.toLocaleString('en-US')})</button>
+      <button class="boosts-big-btn" title="${L('بوست بـ50 عملة','Boost for 50 coins')}" onclick="boostComm(${c.id},this,true)">${icon('sparkles',20)} ${L('بوستات','Boosts','Impulsos','Impulsos','Бусты')} (${total.toLocaleString(locale())})</button>
       <div class="muted" style="font-size:calc(12.5px*var(--fs,1));margin-top:10px;line-height:1.9">${L('البوست بـ50 عملة ويدعم مجتمعك ويقرّبه من الإطار الجاي','A boost costs 50 coins, supports your community and moves it toward the next frame')}<br>
       ${L('مساهمتك','Your contribution')}: <b style="color:#4ade80">${mine.toLocaleString('en-US')}</b> ${L('بوست','boosts')}</div>
     </div>
@@ -10553,9 +10871,9 @@ async function openCommunityInfo(id,transition=null){
    ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
    <div class="row" style="margin-top:22px;align-items:flex-start"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:96px;height:96px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,96)}</span>
-    <div class="grow"><h2 style="font-size:calc(21px*var(--fs,1))">${esc(c.name)}</h2>
-    <div class="row" style="margin:7px 0"><span class="chip">Activity</span><span>${bars}</span></div>
-    <div style="font-size:calc(14px*var(--fs,1))">${c.members} Members</div>
+    <div class="grow"><h2 style="font-size:calc(21px*var(--fs,1))">${esc(commDisplayName(c))}</h2>
+    <div class="row" style="margin:7px 0"><span class="chip">${L('النشاط','Activity','Actividad','Atividade','Активность')}</span><span>${bars}</span></div>
+    <div style="font-size:calc(14px*var(--fs,1))">${c.members} ${lang==='ar'?arPlural(c.members,'عضو','عضوان','أعضاء','عضوًا'):L('أعضاء','Members','miembros','membros','участников')}</div>
     <span class="chip" style="margin-top:6px">${esc(c.language)}</span></div></div>
    <div style="text-align:center;margin-top:26px">
      <span class="chip" data-copy-id="${esc(c.slug)}" style="background:#000a;font-size:calc(12.5px*var(--fs,1));padding:7px 14px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">Ruckus ID: <b>${esc(c.slug)}</b></span>
@@ -10751,7 +11069,7 @@ async function openDrawer(cid,prepareOnly=false){
    <div class="rail">
      <button class="exit" title="Exit — الخروج للعالمي" aria-label="Exit — الخروج للعالمي" onclick="exitCommunityMode('discover')">${icon('exit',20,'#fff')}<br>Exit</button>
      <div style="width:26px;height:1.5px;background:#ffffff44"></div>
-     ${(()=>{const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(x=>x.joined&&!x.archived)).slice();if(c.joined&&!mine.some(x=>x.id===c.id))mine.push(c);return mine.map(x=>`<button type="button" class="ric ${x.saudi?'sadu':''} ${x.id===c.id?'current':''}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-current="${x.id===c.id?'true':'false'}" style="${x.saudi||x.official||x.logo?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id},null,false,'slide')">${x.saudi&&!x.logo?saudiIcon(42):x.official||x.logo?commIcon(x,42):commIconInner(x,42)}</button>`).join('');})()}
+     ${(()=>{const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(x=>x.joined&&!x.archived)).slice();if(c.joined&&!mine.some(x=>x.id===c.id))mine.push(c);return mine.map(x=>`<button type="button" class="ric ${x.saudi?'sadu':''} ${x.id===c.id?'current':''}" title="${esc(commDisplayName(x))}" aria-label="${esc(commDisplayName(x))}" aria-current="${x.id===c.id?'true':'false'}" style="${x.saudi||x.official||x.logo?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id},null,false,'slide')">${x.saudi&&!x.logo?saudiIcon(42):x.official||x.logo?commIcon(x,42):commIconInner(x,42)}</button>`).join('');})()}
    </div>
    <div class="drawer-main ${c.saudi&&!c.themeSecondaryBg&&!c.sideBanner?'sadu':''}" style="${c.themeSecondaryBg||c.sideBanner?`background-image:linear-gradient(180deg,#120d2e59,#120d2eb3),url(${c.themeSecondaryBg||c.sideBanner});background-size:100% 100%;background-position:center`:c.saudi?'':c.official?`background:linear-gradient(180deg,${commThemeColor(c)},${commThemeDark(c)})`:`background:linear-gradient(180deg,${esc(c.color)},${esc(c.themeGradient||'#120d2e')})`}">
      <div style="position:relative;display:flex;justify-content:center;align-items:center;min-height:40px;margin-bottom:8px">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" title="${L('معلومات المجتمع','Community info')}" onclick="closeDrawer();openCommunityInfo(${c.id})" style="cursor:pointer;display:block;max-width:min(200px,62%);max-height:40px;object-fit:contain;filter:drop-shadow(0 2px 8px #000a)">`:''}
@@ -10783,7 +11101,7 @@ async function openDrawer(cid,prepareOnly=false){
        ${c.joined&&c.role!=='agent'?`<button class="menu-item" onclick="leaveCommunityMembership(${c.id})"><span class="menu-ic">${icon('door',20)}</span><span class="grow">${L('مغادرة عضوية المجتمع','Leave community','Salir de la comunidad')}</span></button>`:''}
        ${themeRowHtml()}
      </div>
-     <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(c.name)}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
+     <div class="lock-note" style="margin-top:12px">أنت داخل <b>${esc(commDisplayName(c))}</b> الآن، والتنقل كله داخل المجتمع. أيقونات المجتمعات يسار تبدّل بين مجتمعاتك وتبقى داخل وضع المجتمع، والخروج للعالمي من <b>Exit</b> فقط.</div>
    </div>`;
   if(seq!==drawerSeq)return;
   drawerEl.innerHTML=drawerHtml;
@@ -10801,11 +11119,11 @@ function chatListTime(ts){
   const d=new Date(ts),today=new Date(),yesterday=new Date(Date.now()-864e5);
   const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
   if(sameDay(d,today))return d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
-  if(sameDay(d,yesterday))return 'أمس';
+  if(sameDay(d,yesterday))return L('أمس','Yesterday','Ayer','Ontem','Вчера');
   return d.toLocaleDateString(locale(),{day:'numeric',month:'short'});
 }
 function lastMessagePreview(m){
-  if(!m)return 'لا رسائل بعد — ابدأ المحادثة';
+  if(!m)return L('لا رسائل بعد — ابدأ المحادثة','No messages yet — start the conversation','Aún no hay mensajes: inicia la conversación','Nenhuma mensagem ainda — inicie a conversa','Сообщений пока нет — начните беседу');
   const body=m.type==='dm-left'?L('غادر المحادثة','left the conversation','salió de la conversación'):m.type==='sticker'?L('ملصق','Sticker'):m.type==='audio'?L('رسالة صوتية','Voice message'):m.type==='image'?L('صورة','Photo'):(m.body||L('رسالة','Message'));
   return (m.authorName?resetNameLabel(m.authorName)+': ':'')+body;
 }
@@ -11094,9 +11412,16 @@ function toggleAllMembersSearch(){
   const box=document.getElementById('amSearchBox');if(!box)return;
   box.classList.toggle('open');
   if(box.classList.contains('open')){const inp=document.getElementById('amSearch');if(inp)inp.focus();}
-  else{const inp=document.getElementById('amSearch');if(inp){inp.value='';filterAllMembers('');}}
+  else{const inp=document.getElementById('amSearch');if(inp){inp.value='';filterAllMembers('',true);}}
 }
-function filterAllMembers(q){
+let amFilterTimer=null,amFilterSeq=0;
+function filterAllMembers(q,immediate=false){
+  const seq=++amFilterSeq;
+  clearTimeout(amFilterTimer);
+  if(!immediate&&String(q||'').trim()){
+    amFilterTimer=setTimeout(()=>{if(seq===amFilterSeq)filterAllMembers(q,true);},140);
+    return;
+  }
   q=String(q||'').trim().toLowerCase();
   document.querySelectorAll('.am-sec-wrap').forEach(sec=>{
     let any=false;
@@ -11109,11 +11434,14 @@ function filterAllMembers(q){
   const empty=document.getElementById('amNoResults');
   if(empty)empty.style.display=q&&![...document.querySelectorAll('.am-row')].some(r=>r.style.display!=='none')?'':'none';
 }
+let allMembersReqSeq=0;
 async function openAllMembers(cid=null){
   clearTimers();
+  const req=++allMembersReqSeq;
   let d;
   try{d=await api(cid?`/api/communities/${cid}/recent-members`:'/api/recent-members');}
-  catch(e){toast(e.message);return;}
+  catch(e){if(req===allMembersReqSeq)toast(e.message);return;}
+  if(req!==allMembersReqSeq)return;
   allMembersState={cid:cid||null,data:d};
   recordScreen({type:'allMembers',cid:cid||null});
   syncGlobalNav();
@@ -11357,22 +11685,22 @@ async function renderChats(fresh=false){
     <span class="act">${(l.participants||[]).slice(0,3).map(p=>avatar(p.user||p,24,'',{noDot:true,noFrame:true})).join('')}<span>${(l.participants||[]).length} ${L('نشط الآن','active now','activos ahora')}</span></span></button>`;
   view.innerHTML=`
   <div class="gc-top">
-    <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,40,'',{frame:true})}</button>
+    <button type="button" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(myGlobalUser(),40,'',{frame:true})}</button>
     <div class="gc-search"><span class="gc-search-ic">${icon('search',20)}</span><input id="chatSearch" type="search" placeholder="${L('بحث','Search','Buscar')}" oninput="filterChatList(this.value)" autocomplete="off">${languageSwitcherHtml()}</div>
     <button class="gc-bell search-plain-btn" aria-label="${L('التنبيهات','Notifications')}" onclick="openNotifications()">${plainIcon('bell',26)}</button>
   </div>
   <div class="gc-strip">
     ${scopeBtn('recent',icon('refresh',27),L('الأخيرة','Recent','Recientes'))}
-    ${scopeBtn('global',icon('globe',27),L('العالمي','Global','Global'))}
+    ${scopeBtn('global',icon('globe',27),L('العالمي','Global','Global','Global','Все'))}
     ${myComms.map(c=>scopeBtn(c.id,commIcon(c,58),c.name)).join('')}
   </div>
   <div class="gc-chips">
     ${chip('all',L('الكل','All','Todo'))}
     ${chip('unread',L('غير المقروءة','Unread','No leídos')+(unreadCount?' · '+unreadCount:''))}
-    ${chip('live','Live · '+(d.live||[]).length)}
+    ${chip('live',L('مباشر','Live','En vivo','Ao vivo','Эфир')+' · '+(d.live||[]).length)}
     ${chip('pinned',L('المثبّتة','Pinned','Fijados'))}
   </div>
-  ${live.length&&gcChip!=='unread'&&gcChip!=='pinned'?`<div class="gc-sec"><h2>Live now</h2><button class="seeall" onclick="gcSetChip('live')">${L('عرض الكل','See All','Ver todo')}</button></div>
+  ${live.length&&gcChip!=='unread'&&gcChip!=='pinned'?`<div class="gc-sec"><h2>${L('مباشر الآن','Live now','En vivo ahora','Ao vivo agora','Сейчас в эфире')}</h2><button class="seeall" onclick="gcSetChip('live')">${L('عرض الكل','See All','Ver todo')}</button></div>
   <div class="gc-live-row">${live.map(liveCardGc).join('')}</div>`:''}
   <div class="gc-sec"><h2>${L('المحادثات','Conversations','Conversaciones')}</h2>
     <button class="mc-create" onclick="openCreateRoomPicker()">+ ${L('إنشاء','Create')}</button></div>
@@ -11396,7 +11724,7 @@ async function openCreateRoomChoice(cid){
   if(!mine.length){toast(L('انضم لمجتمع أولًا','Join a community first'));return;}
   if(mine.length===1)return openCreateRoomIn(mine[0].id);
   openSheet(`<h3>${L('اختر المجتمع','Choose community')}</h3>
-   ${mine.map(c=>`<button class="mrow" onclick="closeSheet();openCreateRoomIn(${c.id})">${commIcon(c,38)}<span class="grow"><b>${esc(c.name)}</b></span>${icon('chev',18)}</button>`).join('')}`);
+   ${mine.map(c=>`<button class="mrow" onclick="closeSheet();openCreateRoomIn(${c.id})">${commIcon(c,38)}<span class="grow"><b>${esc(commDisplayName(c))}</b></span>${icon('chev',18)}</button>`).join('')}`);
 }
 let pgPickState=null;
 async function openPrivateGroupCreate(){
@@ -12792,7 +13120,7 @@ async function openRoom(roomId,cid,highlightId=null){
     :!r.joined&&r.readOnly!=='archived'?(r.kickBanned?`<div class="join-chat-bar"><div style="font-weight:900">${L('انطردت من هذه الغرفة طردًا مؤبدًا','You were permanently kicked from this room')}</div>
     <div class="muted" style="margin-top:8px">${L('ما تقدر ترجع إلا بدعوة من الهوست أو مساعده','You can only return with an invite from the host or a co-host')}</div></div>`
     :`<div class="join-chat-bar"><button class="join-chat-btn" onclick="confirmJoinChat(${roomId},${cid})">Join Chat</button>
-    <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?'غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين':'انضم للشات عشان ترسل رسائل، وبيظهر في My Chats'}</div></div>`)
+    <div class="muted" style="margin-top:8px">${r.readOnly==='admin'?L('غرفة الإعلانات للقراءة فقط لغير القائد والمنسقين','The announcements room is read-only for non-leaders and non-curators'):L('انضم للشات عشان ترسل رسائل، وبيظهر في دردشاتي','Join the chat to send messages, and it will show in My Chats','Únete al chat para enviar mensajes y aparecerá en Mis chats','Entre no chat para enviar mensagens e ele aparecerá em Meus chats','Вступите в чат, чтобы писать, и он появится в «Мои чаты»')}</div></div>`)
     :r.support&&r.joined?supportDockHtml(r,cid)
     :r.canPost===false?`<div class="card muted" style="text-align:center;margin:10px">${r.readOnly==='admin'?L('غرفة الإعلانات الإدارية للقراءة فقط — النشر فيها للقائد والمنسقين','Admin announcements are read-only — only leaders and curators can post'):r.readOnly==='archived'?L('هذه الغرفة مؤرشفة','This room is archived'):r.readOnly==='view-only'?L('هذه الغرفة للعرض فقط — الإرسال للهوست والمساعدين والقائد والمنسقين','This room is view only — only the host, co-hosts, leader, and curators can send'):r.readOnly==='muted'?L('أنت مكتوم في هذه الغرفة','You are muted in this room'):L('ما تقدر ترسل هنا حاليًا','You cannot send here right now')}</div>`:composerHtml('room',roomId,cid)}</div>`;
   syncChatHeadSpace();measureRoomAnn();
@@ -12890,7 +13218,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     const noCrown=['join','kick','leave'].includes(m.systemKind)
       ||/انضم إلى الغرفة$|طُرد من الغرفة|^لقد غادر .* الدردشة$/.test(m.body||'');
     return '<div class="chat-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="chat-system-msg">'
-      +(noCrown?'':icon('crown',16))+'<span dir="auto">'+esc(m.body)+'</span></span></div>';
+      +(noCrown?'':icon('crown',16))+'<span dir="auto">'+esc(systemMsgText(m))+'</span></span></div>';
   }
   if(m.type==='poll-result'){
     const r=m.pollResult||{winners:[m.body],pct:0,total:0};
@@ -14466,7 +14794,7 @@ function roomBannerHtml(r,c,height=158){
   return `<div class="room-banner ${!banner&&c.saudi?'sadu':''}" style="height:${height}px;${banner?`background-image:linear-gradient(180deg,#00000033,#00000077),url(${banner})`:c.saudi?'':`background:linear-gradient(150deg,${commThemeColor(c)},${commThemeDark(c)})`}">
     ${!banner&&c.saudi?`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.9">${saudiIcon(74)}</div>`:''}
     <div class="rb-name">${esc(r.name)}</div>
-    <div class="rb-sub">${esc(c.name)}${r.description?' • '+esc(r.description):''}</div>
+    <div class="rb-sub">${esc(commDisplayName(c))}${r.description?' • '+esc(r.description):''}</div>
   </div>`;
 }
 function formatRoomText(t){
@@ -16925,7 +17253,8 @@ function noteBubble(note,onclick){
   const bg=n.color||'#fff';
   return `<span class="note-bubble" style="background:${esc(bg)};color:${noteTextColor(bg)}" ${onclick?`onclick="${onclick}"`:''}>${esc(n.text||L('النوت','Note'))}</span>`;
 }
-function lastSeenLabel(ts){if(!ts)return '';const d=Date.now()-ts;const m=Math.floor(d/60000);if(m<2)return L('آخر ظهور قبل قليل','Last seen just now');if(m<60)return L('آخر ظهور منذ '+m+' دقيقة','Last seen '+m+'m ago');const h=Math.floor(m/60);if(h<24)return L('آخر ظهور منذ '+h+' ساعة','Last seen '+h+'h ago');const dd=Math.floor(h/24);return L('آخر ظهور منذ '+dd+' يوم','Last seen '+dd+'d ago');}
+function lastSeenLabel(ts){if(!ts)return '';
+  return L('آخر ظهور ','Last seen ','Última vez ','Visto por último ','Был(а) ')+relTimeText(ts,{daysOnly:true});}
 /* Profile visitors (owner-only eye under the profile •••) */
 let profileVisitSent={};
 function recordProfileVisit(uid,cid=null){
@@ -16940,13 +17269,7 @@ function profileVisitorsBtn(count,cls='',cid=null){
 }
 function visitTimeLabel(ts){
   if(!ts)return '';
-  const d=Date.now()-ts,m=Math.floor(d/60000);
-  if(m<2)return L('قبل قليل','Just now','Ahora mismo');
-  if(m<60)return L('منذ '+m+' دقيقة',m+'m ago','hace '+m+' min');
-  const h=Math.floor(m/60);
-  if(h<24)return L('منذ '+h+' ساعة',h+'h ago','hace '+h+' h');
-  const dd=Math.floor(h/24);
-  return L('منذ '+dd+' يوم',dd+'d ago','hace '+dd+' d');
+  return relTimeText(ts,{daysOnly:true});
 }
 function rkpHead(title,badgeCls,iconName,iconColor){
   return `<div class="rkp-handle" aria-hidden="true"></div><div class="rkp-head start"><span class="rkp-badge lg ${badgeCls}" aria-hidden="true">${icon(iconName,24,iconColor)}</span><h3 class="rkp-title">${title}</h3><button type="button" class="rkp-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',16,'#4b5270')}</button></div>`;
@@ -17111,8 +17434,11 @@ function membershipDays(joinedAt,at=Date.now()){
 }
 function memberSinceLabel(joinedAt){
   const days=membershipDays(joinedAt);
-  const since=new Date(joinedAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
-  return `Member since ${since} (${days} ${days===1?'day':'days'})`;
+  const since=new Date(joinedAt).toLocaleDateString(locale(),{day:'numeric',month:'long',year:'numeric'});
+  const dayWord=lang==='ar'?arPlural(days,'يوم','يومان','أيام','يومًا')
+    :lang==='ru'?ruPlural(days,'день','дня','дней')
+    :L('يوم',days===1?'day':'days',days===1?'día':'días',days===1?'dia':'dias','дней');
+  return L('عضو منذ ','Member since ','Miembro desde ','Membro desde ','Участник с ')+since+' ('+days+' '+dayWord+')';
 }
 function scheduleMemberSinceRefresh(){
   clearTimeout(memberSinceTimer);
@@ -17744,6 +18070,62 @@ const MOD_ACTION_LABELS={
   'appeal-accepted':['قبل طعنًا','Accepted an appeal'],
   'appeal-rejected':['رفض طعنًا','Rejected an appeal'],
   announcement:['نشر إعلانًا رسميًا','Posted an announcement'],
+  'post-hide':['حجب منشورًا','Hid a post'],'post-unhide':['أظهر منشورًا محجوبًا','Unhid a post'],
+  'post-pin':['ثبّت منشورًا','Pinned a post'],'post-unpin':['ألغى تثبيت منشور','Unpinned a post'],
+  'post-feature':['ميّز منشورًا','Featured a post'],'post-unfeature':['ألغى تمييز منشور','Unfeatured a post'],
+  'post-broadcast':['بث منشورًا','Broadcast a post'],
+  'post-broadcast-scheduled':['جدول بث منشور','Scheduled a post broadcast'],
+  'post-broadcast-cancelled':['ألغى بث منشور مجدول','Cancelled a scheduled post broadcast'],
+  'post-broadcast-skipped':['بث منشور ما انرسل','Post broadcast skipped'],
+  'comment-hide':['حجب تعليقًا','Hid a comment'],'comment-unhide':['أظهر تعليقًا','Unhid a comment'],
+  'comment-delete':['حذف تعليقًا','Deleted a comment'],
+  'wiki-approve':['اعتمد مدخل ويكي','Approved a wiki entry'],
+  'wiki-add-duplicate':['أضاف مدخل ويكي مكررًا للكاتالوج','Added a duplicate wiki entry'],
+  'wiki-folder-create':['أنشأ مجلد ويكي','Created a wiki folder'],
+  'wiki-folder-delete':['حذف مجلد ويكي','Deleted a wiki folder'],
+  'wiki-move':['نقل مدخل ويكي','Moved a wiki entry'],
+  'wiki-replace':['استبدل مدخل ويكي','Replaced a wiki entry'],
+  'wiki-contribute':['ساهم في الويكي','Contributed to the wiki'],
+  'wiki-background':['غيّر خلفية الويكي','Changed the wiki background'],
+  'wiki-pin':['ثبّت مدخل ويكي','Pinned a wiki entry'],
+  'developer-role-trial':['تجربة دور مطور','Developer role trial'],
+  'developer-role-trial-displace':['تجربة دور مطور (إزاحة الوكيل)','Developer role trial (agent displaced)'],
+  'developer-role-trial-restore':['استعادة الدور بعد تجربة المطور','Role restored after developer trial'],
+  'developer-add-rep':['إضافة شعبية من المطور','Developer added popularity'],
+  'developer-gift-coins':['منحة عملات من المطور','Developer coin grant'],
+  'developer-gift-boosts':['منحة بوستات من المطور','Developer boost grant'],
+  'developer-announcement':['إعلان عام من المطور','Developer global announcement'],
+  'developer-community-theme':['غيّر ثيم المجتمع (مطور)','Developer changed community theme'],
+  'developer-wheel-settings':['غيّر إعدادات العجلة (مطور)','Developer changed wheel settings'],
+  'developer-ip-ban':['حظر IP من المطور','Developer IP ban'],
+  'developer-ip-ban-off':['فك حظر IP من المطور','Developer IP unban'],
+  'developer-official-email':['إيميل رسمي من المطور','Developer official email'],
+  'ip-ban-captured':['التقط حظر IP','IP ban captured'],
+  'room-mute':['كتم في غرفة','Muted in a room'],'room-unmute':['فك كتم في غرفة','Unmuted in a room'],
+  'room-kick-permanent':['طرد مؤبد من غرفة','Permanently kicked from a room'],
+  'room-transfer-host':['نقل هوست الغرفة','Transferred room host'],
+  'room-transfer-host-request':['طلب نقل هوست الغرفة','Requested room host transfer'],
+  'community-delete-request':['طلب حذف المجتمع','Requested community deletion'],
+  'community-delete-approved':['وافق على حذف المجتمع','Approved community deletion'],
+  'community-delete-accepted':['قبل حذف المجتمع','Accepted community deletion'],
+  'community-delete-rejected':['رفض حذف المجتمع','Rejected community deletion'],
+  'community-delete-replied':['رد على طلب حذف المجتمع','Replied to community deletion request'],
+  'community-listing-submit':['طلب إدراج المجتمع','Submitted community for listing'],
+  'backup-restore-community':['استرجع مجتمعًا من نسخة احتياطية','Restored community from backup'],
+  'trash-restore':['استرجع من سلة المحذوفات','Restored from trash'],
+  'trash-purge':['حذف نهائي من سلة المحذوفات','Purged from trash'],
+  'wallet-limits':['غيّر حدود محفظة المجتمع','Changed community wallet limits'],
+  'boost-frame-unlocked':['فتح إطار بوست','Unlocked a boost frame'],
+  'streak-repair':['صلّح سلسلة الحضور','Repaired check-in streak'],
+  'store-creator-payout':['دفعة لصانع بالمتجر','Store creator payout'],
+  'support-start':['بدأ جلسة دعم','Started a support session'],
+  'support-resolve':['حل تذكرة دعم','Resolved a support ticket'],
+  'support-escalate':['صعّد تذكرة دعم','Escalated a support ticket'],
+  'support-desk-claim':['استلم تذكرة دعم','Claimed a support ticket'],
+  'role-coordinator':['عيّن منسقًا عامًا','Made coordinator'],
+  'role-coordinator-off':['أزال منسقًا عامًا','Removed coordinator'],
+  'join-rejected':['رفض طلب انضمام','Rejected the join request of'],
+  'welcome-message':['غيّر رسالة الترحيب','Changed the welcome message'],
   'role-badge-colors':['غيّر ألوان الألقاب','Changed title colors'],
   'transfer-agent':['نقل وكالة المجتمع','Transferred community agency'],
   'transfer-leadership':['نقل القيادة','Transferred leadership'],
@@ -17763,7 +18145,11 @@ const MOD_ACTION_LABELS={
   'feature-member':['ميّز هذا العضو','Featured this member'],
   'unfeature-member':['ألغى تمييز العضو','Unfeatured this member'],
   leave:['غادر المجتمع','Left the community']};
-function modActionLabel(a){const x=MOD_ACTION_LABELS[a];return x?L(x[0],x[1]):a;}
+function modActionLabel(a){const x=MOD_ACTION_LABELS[a];if(x)return L(x[0],x[1]);
+  /* Unknown code: never show the raw slug — humanize it. */
+  const words=String(a||'').split('-').filter(Boolean);
+  if(lang==='ar')return 'إجراء إشرافي';
+  return words.map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ')||String(a||'');}
 const WARN_TEMPLATES=[
  {id:'rules',name:['تنبيه: اقرأ القواعد','Notice: Read the rules'],
   text:['تذكير بقراءة قواعد المجتمع قبل متابعة النشر. هذا مجرد تنبيه وليس مخالفة.','A reminder to read the community rules before continuing to post. This is just a notice, not a violation.']},
@@ -18456,11 +18842,8 @@ function sdAvatar(t){
     :`<span style="width:44px;height:44px;border-radius:50%;background:#ec4899;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:none">${initial}</span>`;
 }
 function sdWhen(ts){
-  const mins=Math.max(0,Math.round((Date.now()-ts)/60000));
-  if(mins<1)return L('الآن','now','ahora');
-  if(mins<60)return L('قبل '+mins+' دقيقة',mins+'m ago','hace '+mins+' min');
-  const h=Math.round(mins/60); if(h<24)return L('قبل '+h+' ساعة',h+'h ago','hace '+h+' h');
-  return new Date(ts).toLocaleDateString();
+  if(Date.now()-ts>=86400e3)return new Date(ts).toLocaleDateString(locale());
+  return relTimeText(ts);
 }
 function sdWhiteHtml(h,white){return white?h.replaceAll('background:#fff','background:#f5f6fc').replaceAll('border:1px solid #e5e7eb','border:1px solid #e6e9f5').replaceAll('border:1px solid #d1d5db','border:1px solid #d9ddf0').replaceAll('color:#111827','color:#14172e').replaceAll('border-radius:8px','border-radius:16px'):h;}
 function renderSupportDesk(){
@@ -19210,8 +19593,8 @@ async function openGlobalProfile(uid,opts={}){
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
         ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
         <div class="gp-follows">
-          <button type="button" data-follow-stat="followers" data-profile-uid="${uid}" onclick="openFollowList(${uid},'followers',null)"><b>${u.followers||0}</b>${L('متابِع','Followers')}</button>
-          <button type="button" data-follow-stat="following" data-profile-uid="${uid}" onclick="openFollowList(${uid},'following',null)"><b>${u.following||0}</b>${L('متابَع','Following')}</button>
+          <button type="button" data-follow-stat="followers" data-profile-uid="${uid}" onclick="openFollowList(${uid},'followers',null)"><b>${u.followers||0}</b>${followerLabel(u.followers||0)}</button>
+          <button type="button" data-follow-stat="following" data-profile-uid="${uid}" onclick="openFollowList(${uid},'following',null)"><b>${u.following||0}</b>${followingLabel(u.following||0)}</button>
         </div>
         ${isMe
           ?`<button class="gp-edit" onclick="openGlobalProfileEditor()">${icon('pencil',19)} ${L('تعديل البروفايل','Edit Profile')}</button>`
@@ -19221,12 +19604,12 @@ async function openGlobalProfile(uid,opts={}){
             </div>
             ${gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
         ${gp.inviteCountVisible===true?`<div style="margin-top:10px"><span class="badge-chip">${icon('users',16)} ${gp.inviteCount||0} ${L('دعوة','invites','invitaciones')}</span></div>`:''}
-        <div class="gp-bio"><h3>BIO</h3>
+        <div class="gp-bio"><h3>${L('النبذة','BIO','BIO','BIO','О СЕБЕ')}</h3>
           ${isMe?`<button type="button" class="bio-tap" style="${profileFontCss(gp.font)}" onclick="openGlobalProfileEditor('gpe-bio')" aria-label="${L('تعديل النبذة','Edit bio')}">${gp.bio?esc(gp.bio):L('اضغط هنا لإضافة نبذتك!','Tap here to add your bio!')}</button>`
             :gp.bio?`<p style="${profileFontCss(gp.font)}">${esc(gp.bio)}</p>`:`<p class="gp-bio-empty">${L('لا نبذة بعد','No bio yet')}</p>`}
           ${profileBioImagesHtml(gp.bioImages)}${profileGalleryHtml(gp.gallery)}
         </div>
-        <div class="gp-music"><h3>Music</h3>${profileMusicCard({music:gp.music,song:gp.profileSong||null,isMe,cid:'global'})}</div>
+        <div class="gp-music"><h3>${L('الموسيقى','Music','Música','Música','Музыка')}</h3>${profileMusicCard({music:gp.music,song:gp.profileSong||null,isMe,cid:'global'})}</div>
       </div>
     </div>
     <div class="gp-tabs-card">
@@ -20154,7 +20537,7 @@ async function chooseCommunityProfileToEdit(tabName='basics'){
   if(!joined.length){toast(L('انضم لمجتمع أولًا — تحرير البروفايل داخل كل مجتمع فقط','Join a community first — profile editing is inside each community only','Únete primero a una comunidad: el perfil se edita dentro de cada comunidad','Entre em uma comunidade primeiro — o perfil é editado dentro de cada comunidade','Сначала вступите в сообщество — профиль редактируется внутри каждого сообщества'));return;}
   if(joined.length===1)return openProfileEditor('community',joined[0].id,tabName);
   openSheet(`<h3>اختر المجتمع</h3><p class="muted" style="margin-bottom:8px">تحرير البروفايل داخل كل مجتمع فقط، ولكل مجتمع بروفايله الخاص.</p>
-    ${joined.map(c=>`<button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${c.id},'${tabName}')">${esc(c.name)}</button>`).join('')}
+    ${joined.map(c=>`<button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${c.id},'${tabName}')">${esc(commDisplayName(c))}</button>`).join('')}
     <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`,null,true);
 }
 async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
@@ -20518,7 +20901,7 @@ function walletHeader(title,backAction){
     <h1>${esc(title)}</h1><button class="wallet-head-btn" aria-label="${L('مساعدة المحفظة','Wallet help','Ayuda de la billetera','Ajuda da carteira','Справка о кошельке')}" onclick="walletHelp()">${icon('help',27)}</button></div>`;
 }
 function walletHelp(){
-  openSheet(`<h3>${L('محفظتي','My Wallet','Mi billetera','Minha carteira','Мой кошелёк')}</h3><p class="muted" style="line-height:1.9;color:#3d4463">${L('عملات Ruckus تنكسب من عجلة الحظ اليومية وتسجيل الحضور والألعاب والهدايا، وتنصرف في المتجر وحزم الملصقات والبوست وRuckus+. شراء الحزم بالريال غير مفعّل بعد، فما ينخصم منك شيء عند الضغط على أسعار SAR. كل حركة تنحفظ في History.','Ruckus coins are earned from the daily wheel, check-ins, games and gifts, and spent in the store, sticker packs, boosts and Ruckus+. Buying packs with SAR is not enabled yet, so tapping SAR prices charges you nothing. Every movement is saved in History.','Las monedas Ruckus se ganan en la ruleta diaria, registros, juegos y regalos, y se gastan en la tienda, stickers, impulsos y Ruckus+. Comprar con SAR aún no está activado. Todo movimiento se guarda en el historial.','Moedas Ruckus vêm da roleta diária, check-ins, jogos e presentes, e são gastas na loja, figurinhas, boosts e Ruckus+. Comprar com SAR ainda não está ativo. Todo movimento fica no histórico.','Монеты Ruckus зарабатываются в ежедневном колесе, за отметки, игры и подарки и тратятся в магазине, на стикеры, бусты и Ruckus+. Покупка за SAR пока не включена. Все операции сохраняются в истории.')}</p>
+  openSheet(`<h3>${L('محفظتي','My Wallet','Mi billetera','Minha carteira','Мой кошелёк')}</h3><p class="muted" style="line-height:1.9;color:#3d4463">${L('عملات Ruckus تنكسب من عجلة الحظ اليومية وتسجيل الحضور والألعاب والهدايا، وتنصرف في المتجر وحزم الملصقات والبوست وRuckus+. شراء الحزم بالريال غير مفعّل بعد، فما ينخصم منك شيء عند الضغط على أسعار SAR. كل حركة تنحفظ في السجل.','Ruckus coins are earned from the daily wheel, check-ins, games and gifts, and spent in the store, sticker packs, boosts and Ruckus+. Buying packs with SAR is not enabled yet, so tapping SAR prices charges you nothing. Every movement is saved in History.','Las monedas Ruckus se ganan en la ruleta diaria, registros, juegos y regalos, y se gastan en la tienda, stickers, impulsos y Ruckus+. Comprar con SAR aún no está activado. Todo movimiento se guarda en el historial.','Moedas Ruckus vêm da roleta diária, check-ins, jogos e presentes, e são gastas na loja, figurinhas, boosts e Ruckus+. Comprar com SAR ainda não está ativo. Todo movimento fica no histórico.','Монеты Ruckus зарабатываются в ежедневном колесе, за отметки, игры и подарки и тратятся в магазине, на стикеры, бусты и Ruckus+. Покупка за SAR пока не включена. Все операции сохраняются в истории.')}</p>
   <button class="sheet-item" onclick="closeSheet()">${L('تمام','Done','Listo','Pronto','Готово')}</button>`);
 }
 function renderWallet(){
@@ -20532,35 +20915,35 @@ function renderWallet(){
     <span class="wallet-earn-coin">${icon('coins',24)}</span><div class="grow"><b>${title}</b><div>${sub}</div></div>
     <span class="wallet-count">${count}</span><button class="wallet-earn-btn" ${done?'disabled':''} onclick="${action}">${label}</button></div>`;
   view.innerHTML=`<div class="wallet-page">
-   <div class="wallet-top">${walletHeader('My Wallet','walletBack()')}
+   <div class="wallet-top">${walletHeader(L('محفظتي','My Wallet','Mi billetera','Minha carteira','Мой кошелёк'),'walletBack()')}
     <div class="wallet-balance">${icon('coins',64)}<b>${w.coins}</b></div>
-    <div class="wallet-total">Total Coins</div>
+    <div class="wallet-total">${L('إجمالي العملات','Total Coins','Monedas totales','Total de moedas','Всего монет')}</div>
     <button class="wallet-plus" onclick="walletPage='subscriptions';renderWallet()">
       <span class="wallet-plus-badge">${plusMark()}Ruckus+</span>
-      <span>${w.plus?'Your Ruckus+ is active — tap to see your benefits.':'Tap here to see your Ruckus+ benefits.'}</span>
+      <span>${w.plus?L('عضوية Ruckus+ مفعّلة — اضغط لعرض مزاياك.','Your Ruckus+ is active — tap to see your benefits.','Tu Ruckus+ está activo: toca para ver tus ventajas.','Seu Ruckus+ está ativo: toque para ver os benefícios.','Ваш Ruckus+ активен — нажмите, чтобы увидеть преимущества.'):L('اضغط هنا لعرض مزايا Ruckus+.','Tap here to see your Ruckus+ benefits.','Toca aquí para ver tus ventajas Ruckus+.','Toque aqui para ver os benefícios do Ruckus+.','Нажмите, чтобы увидеть преимущества Ruckus+.')}</span>
       <span class="wallet-plus-arrow">${icon('back',22)}</span></button>
    </div>
    <div class="wallet-tabs">
-     <button onclick="walletPage='subscriptions';renderWallet()"><span class="wallet-tab-ic green">${icon('refresh',24)}</span>Subscriptions</button>
-     <button onclick="walletPage='history';renderWallet()"><span class="wallet-tab-ic blue">${icon('history',24)}</span>History</button>
+     <button onclick="walletPage='subscriptions';renderWallet()"><span class="wallet-tab-ic green">${icon('refresh',24)}</span>${L('الاشتراكات','Subscriptions','Suscripciones','Assinaturas','Подписки')}</button>
+     <button onclick="walletPage='history';renderWallet()"><span class="wallet-tab-ic blue">${icon('history',24)}</span>${L('السجل','History','Historial','Histórico','История')}</button>
    </div>
-   <div class="wallet-section-title">Earn Coins</div>
+   <div class="wallet-section-title">${L('اكسب عملات','Earn Coins','Gana monedas','Ganhe moedas','Заработать монеты')}</div>
    ${earnRow(L('عجلة الحظ اليومية','Daily lucky wheel'),L('لفة واحدة كل يوم وجوائز ريالات وشعبية','One spin a day for coin and popularity prizes'),e.wheel&&e.wheel.unlimited?L('لانهائية ∞','Unlimited ∞'):e.wheel&&e.wheel.spinsAvailable?e.wheel.spinsAvailable+' '+L('لفة متاحة','spin available'):L('رجع بكرة','Come back tomorrow'),'openWheel(isCommunityLocked()?lockedCommunityId:null)',L('العب','Spin'),!(e.wheel&&e.wheel.spinsAvailable))}
-   ${earnRow('Check in to communities','Earn 10 coins per community',e.checkinDone+'/'+e.checkinTotal+' today','walletCheckinAll()',e.checkinTotal&&e.checkinDone>=e.checkinTotal?'Done':'Check in',!e.checkinTotal||e.checkinDone>=e.checkinTotal)}
+   ${earnRow(L('سجّل حضورك في المجتمعات','Check in to communities','Regístrate en comunidades','Faça check-in nas comunidades','Отмечайтесь в сообществах'),L('اكسب 10 عملات عن كل مجتمع','Earn 10 coins per community','Gana 10 monedas por comunidad','Ganhe 10 moedas por comunidade','10 монет за каждое сообщество'),e.checkinDone+'/'+e.checkinTotal+' '+L('اليوم','today','hoy','hoje','сегодня'),'walletCheckinAll()',e.checkinTotal&&e.checkinDone>=e.checkinTotal?L('تم','Done','Listo','Pronto','Готово'):L('تسجيل الحضور','Check in','Registrar','Check-in','Отметиться'),!e.checkinTotal||e.checkinDone>=e.checkinTotal)}
    ${earnRow(L('شاهد إعلان واكسب','Watch ads & earn'),L('شاهد إعلانات بدون حد، وكل إعلان يعطيك من 2 إلى 5 ريالات على حسب طوله','Watch unlimited ads; each gives 2 to 5 coins depending on its length'),L('لانهائية ∞','Unlimited ∞'),'openRewardedAdTest()',L('شاهد','Watch'),false)}
    <div class="wallet-supporter">
-     <div class="row"><span style="color:#555">${icon('star-o',20)}</span><b>Supporter level</b><span class="grow"></span><span>${s.points} points</span></div>
-     <p>Thanks for supporting Saudimino. Spending coins in the store, on sticker packs, boosts, gifts and Ruckus+ earns supporter points. At 50 points you reach level 1; when real-money coin purchases launch, supporter levels will add bonus coins to those purchases.</p>
+     <div class="row"><span style="color:#555">${icon('star-o',20)}</span><b>${L('مستوى الداعم','Supporter level','Nivel de apoyo','Nível de apoiador','Уровень поддержки')}</b><span class="grow"></span><span>${s.points} ${L('نقطة','points','puntos','pontos','очков')}</span></div>
+     <p>${L('شكرًا لدعمك Ruckus. صرف العملات في المتجر وحزم الملصقات والبوست والهدايا وRuckus+ يكسبك نقاط داعم. عند 50 نقطة توصل المستوى 1؛ وإذا انطلق شراء العملات بالمال الحقيقي، مستويات الداعم بتضيف عملات إضافية على مشترياتك.','Thanks for supporting Ruckus. Spending coins in the store, on sticker packs, boosts, gifts and Ruckus+ earns supporter points. At 50 points you reach level 1; when real-money coin purchases launch, supporter levels will add bonus coins to those purchases.','Gracias por apoyar a Ruckus. Gastar monedas en la tienda, stickers, impulsos, regalos y Ruckus+ te da puntos de apoyo. Con 50 puntos llegas al nivel 1; cuando se lance la compra con dinero real, los niveles de apoyo añadirán monedas extra.','Obrigado por apoiar o Ruckus. Gastar moedas na loja, figurinhas, boosts, presentes e Ruckus+ rende pontos de apoiador. Com 50 pontos você chega ao nível 1; quando a compra com dinheiro real lançar, os níveis darão moedas extras.','Спасибо за поддержку Ruckus. Траты монет в магазине, на стикеры, бусты, подарки и Ruckus+ дают очки поддержки. На 50 очках — уровень 1; когда запустится покупка за реальные деньги, уровни поддержки будут добавлять бонусные монеты.')}</p>
      <div class="wallet-progress"><i style="width:${s.progress}%"></i></div>
-     <p>${s.nextLevel?`${s.pointsToNext} points to level ${s.nextLevel} (+${s.nextBonusPercent}% future purchase bonus). Every documented coin spend adds points.`:`You reached Supporter level ${s.level} (+${s.bonusPercent}% future purchase bonus).`}</p>
+     <p>${s.nextLevel?L('باقي '+s.pointsToNext+' نقطة للمستوى '+s.nextLevel+' (+'+s.nextBonusPercent+'٪ عملات إضافية على مشترياتك الجاية). كل صرف عملات موثق يضيف نقاطًا.',s.pointsToNext+' points to level '+s.nextLevel+' (+'+s.nextBonusPercent+'% future purchase bonus). Every documented coin spend adds points.','Faltan '+s.pointsToNext+' puntos para el nivel '+s.nextLevel+' (+'+s.nextBonusPercent+'% de bono en compras futuras). Cada gasto de monedas suma puntos.','Faltam '+s.pointsToNext+' pontos para o nível '+s.nextLevel+' (+'+s.nextBonusPercent+'% de bônus em compras futuras). Cada gasto de moedas soma pontos.','Осталось '+s.pointsToNext+' очков до уровня '+s.nextLevel+' (+'+s.nextBonusPercent+'% бонус к будущим покупкам). Каждая трата монет добавляет очки.'):L('وصلت مستوى الداعم '+s.level+' (+'+s.bonusPercent+'٪ عملات إضافية على مشترياتك الجاية).','You reached Supporter level '+s.level+' (+'+s.bonusPercent+'% future purchase bonus).','Llegaste al nivel de apoyo '+s.level+' (+'+s.bonusPercent+'% de bono en compras futuras).','Você alcançou o nível de apoiador '+s.level+' (+'+s.bonusPercent+'% de bônus em compras futuras).','Вы достигли уровня поддержки '+s.level+' (+'+s.bonusPercent+'% бонус к будущим покупкам).')}</p>
    </div>
-   <div class="wallet-section-title">Buy Coins</div>
+   <div class="wallet-section-title">${L('اشترِ عملات','Buy Coins','Comprar monedas','Comprar moedas','Купить монеты')}</div>
    <div class="wallet-packs">${w.packs.map(p=>`<div class="wallet-pack">
       <span class="wallet-pack-coin">${icon('coins',32)}</span>
-      <div class="grow"><b>${p.coins} Coins</b>${p.bonus?`<div>${p.base} + ${p.bonus}</div>`:''}</div>
+      <div class="grow"><b>${p.coins} ${L('عملة','Coins','monedas','moedas','монет')}</b>${p.bonus?`<div>${p.base} + ${p.bonus}</div>`:''}</div>
       <button onclick="walletBuyPack('${p.id}')">SAR ${p.priceSar.toFixed(2)}</button></div>`).join('')}</div>
    <p class="wallet-pay-note">${L('الدفع آمن عبر Gumroad بالبطاقة أو Apple Pay — اكتب يوزرك في Ruckus عند الدفع عشان توصلك العملات تلقائيًا.','Secure payment via Gumroad by card or Apple Pay — enter your Ruckus username at checkout so coins arrive automatically.')}</p>
-   <button class="wallet-store-btn" onclick="walletVisitStore()">${icon('star',18)} Visit the store ${icon('star',18)}</button>
+   <button class="wallet-store-btn" onclick="walletVisitStore()">${icon('star',18)} ${L('زيارة المتجر','Visit the store','Visitar la tienda','Visitar a loja','Перейти в магазин')} ${icon('star',18)}</button>
   </div>`;
   window.scrollTo(0,0);
 }
@@ -20603,29 +20986,42 @@ function walletVisitStore(){
   if(isCommunityLocked()){toast(L('المتجر العالمي بعد Exit من القائمة الجانبية — داخل المجتمع تقدر تشتري حزم الملصقات من لوحة الملصقات','The global store is after Exit in the side menu — inside a community you can buy sticker packs from the sticker panel','La tienda global está tras Salir en el menú lateral; dentro de una comunidad puedes comprar stickers desde el panel','A loja global fica após Sair no menu lateral — dentro da comunidade você compra figurinhas pelo painel','Глобальный магазин — после Exit в боковом меню; внутри сообщества стикеры покупаются в панели стикеров'));return;}
   tab='store';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='store'));renderStore();
 }
+const WALLET_TX_TITLES={
+ 'Ruckus+ Membership':['عضوية Ruckus+','Ruckus+ Membership','Membresía Ruckus+','Assinatura Ruckus+','Подписка Ruckus+'],
+ 'Props Sent':['هدية مرسلة','Props Sent','Props enviados','Props enviados','Подарок отправлен'],
+ 'Props Received':['هدية مستلمة','Props Received','Props recibidos','Props recebidos','Подарок получен'],
+ 'تبرع مرسل':['تبرع مرسل','Donation sent','Donación enviada','Doação enviada','Донат отправлен'],
+ 'تبرع مستلم':['تبرع مستلم','Donation received','Donación recibida','Doação recebida','Донат получен'],
+ 'عملات ترحيبية':['عملات ترحيبية','Welcome coins','Monedas de bienvenida','Moedas de boas-vindas','Приветственные монеты'],
+ 'زيادة عملات خاصة':['زيادة عملات خاصة','Private coin top-up','Recarga privada de monedas','Recarga privada de moedas','Личное пополнение монет']};
+function walletTxTitle(x){
+  const row=WALLET_TX_TITLES[String(x.title||'').trim()];
+  return row?L(row[0],row[1],row[2],row[3],row[4]):(x.title||'');
+}
 function walletTxRow(x){
   const other=x.counterparty;
   const visual=other?avatar(other,48):`<span class="wallet-tx-ic">${icon(x.gift?'gift':x.amount>0?'coins':'store',24)}</span>`;
-  const time=new Date(x.createdAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-  return `<div class="wallet-tx">${visual}<div class="grow"><b>${esc(x.title)}</b><div>${esc(x.description||x.communityName||'')}</div></div>
+  const time=new Date(x.createdAt).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
+  return `<div class="wallet-tx">${visual}<div class="grow"><b>${esc(walletTxTitle(x))}</b><div>${esc(x.description||x.communityName||'')}</div></div>
     <div class="wallet-tx-side"><span>${time}</span><b class="${x.amount>0?'plus':'minus'}">${x.amount>0?'+':''}${x.amount}</b></div></div>`;
 }
 function walletGroupedHistory(list){
-  if(!list.length)return '<p class="wallet-empty">لا حركات عملات بعد — أول مكافأة أو شراء بيظهر هنا.</p>';
+  if(!list.length)return '<p class="wallet-empty">'+L('لا حركات عملات بعد — أول مكافأة أو شراء بيظهر هنا.','No coin activity yet — your first reward or purchase will appear here.','Aún no hay movimientos: tu primera recompensa o compra aparecerá aquí.','Nenhum movimento ainda: sua primeira recompensa ou compra aparecerá aqui.','Операций пока нет — первая награда или покупка появится здесь.')+'</p>';
   const groups={};
   list.forEach(x=>{
     const d=new Date(x.createdAt),today=new Date(),yesterday=new Date(Date.now()-864e5);
-    const key=d.toDateString()===today.toDateString()?'Today':d.toDateString()===yesterday.toDateString()?'Yesterday'
-      :d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    const key=d.toDateString()===today.toDateString()?L('اليوم','Today','Hoy','Hoje','Сегодня')
+      :d.toDateString()===yesterday.toDateString()?L('أمس','Yesterday','Ayer','Ontem','Вчера')
+      :d.toLocaleDateString(locale(),{day:'numeric',month:'long',year:'numeric'});
     (groups[key]=groups[key]||[]).push(x);
   });
   return Object.entries(groups).map(([day,rows])=>`<div class="wallet-day">${esc(day)}</div>${rows.map(walletTxRow).join('')}`).join('');
 }
 function renderWalletHistory(){
   const w=walletData;
-  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('History','navBack()')}</div>
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader(L('السجل','History','Historial','Histórico','История'),'navBack()')}</div>
    <button class="wallet-gifts-row" onclick="walletPage='gifts';renderWallet()">
-     <span class="wallet-gift-ic">${icon('gift',30)}</span><span class="grow"><b>Gifts</b><div>Gifts you received and sent</div></span>
+     <span class="wallet-gift-ic">${icon('gift',30)}</span><span class="grow"><b>${L('الهدايا','Gifts','Regalos','Presentes','Подарки')}</b><div>${L('الهدايا اللي وصلتك واللي أرسلتها','Gifts you received and sent','Regalos que recibiste y enviaste','Presentes que você recebeu e enviou','Подарки, которые вы получили и отправили')}</div></span>
      <span class="wallet-chevron">${icon('chev',20)}</span></button>
    ${walletGroupedHistory(w.history||[])}
   </div>`;
@@ -20633,38 +21029,52 @@ function renderWalletHistory(){
 }
 function renderWalletGifts(){
   const w=walletData,candidates=w.giftCandidates||[];
-  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('Gifts','navBack()')}</div>
-   <div class="wallet-gift-send"><b>Send a gift</b><p>أرسل عملات لمتابِعينك أو من تتابعهم. الهدية تنحفظ عندك وعند المستلم في History.</p>
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader(L('الهدايا','Gifts','Regalos','Presentes','Подарки'),'navBack()')}</div>
+   <div class="wallet-gift-send"><b>${L('أرسل هدية','Send a gift','Enviar un regalo','Enviar um presente','Отправить подарок')}</b><p>${L('أرسل عملات لمتابِعينك أو من تتابعهم. الهدية تنحفظ عندك وعند المستلم في السجل.','Send coins to your followers or people you follow. The gift is saved for you and the recipient in History.','Envía monedas a tus seguidores o a quienes sigues. El regalo se guarda para ti y para el destinatario en el historial.','Envie moedas para seus seguidores ou quem você segue. O presente fica salvo para você e para quem recebe no histórico.','Отправляйте монеты подписчикам или тем, на кого подписаны. Подарок сохранится у вас и получателя в истории.')}</p>
     ${candidates.length?`<select id="giftUser">${candidates.map(u=>`<option value="${u.id}">${esc(memberDisplayName(u))} ${esc(u.username||'')}</option>`).join('')}</select>
-    <div class="row"><input id="giftAmount" type="number" min="1" max="1000" value="10" style="margin:0"><button class="btn gold" onclick="walletSendGift()">Send gift</button></div>`
-    :'<p>تابع عضوًا أو خلّ أحدًا يتابعك عشان تقدر ترسل له هدية.</p>'}
+    <div class="row"><input id="giftAmount" type="number" min="1" max="1000" value="10" style="margin:0"><button class="btn gold" id="giftSendBtn" onclick="walletSendGift(this)">${L('إرسال الهدية','Send gift','Enviar regalo','Enviar presente','Отправить подарок')}</button></div>`
+    :'<p>'+L('تابع عضوًا أو خلّ أحدًا يتابعك عشان تقدر ترسل له هدية.','Follow a member or get a follower so you can send them a gift.','Sigue a un miembro o consigue un seguidor para poder enviarle un regalo.','Siga um membro ou ganhe um seguidor para poder enviar um presente.','Подпишитесь на участника или дождитесь подписчика, чтобы отправлять подарки.')+'</p>'}
    </div>
    ${walletGroupedHistory(w.gifts||[])}
   </div>`;
   window.scrollTo(0,0);
 }
-async function walletSendGift(){
+let walletGiftClientId='',walletGiftSending=false;
+async function walletSendGift(btn){
+  if(walletGiftSending)return;
   const userId=+($('#giftUser')||{}).value,amount=Math.trunc(+($('#giftAmount')||{}).value||0);
+  if(!userId||amount<1){toast(L('اختر المستلم ومبلغًا صحيحًا','Choose a recipient and a valid amount','Elige destinatario y un monto válido','Escolha o destinatário e um valor válido','Выберите получателя и сумму'));return;}
+  /* One clientId per gift attempt: a double-tap or retry after a
+     network failure reuses it, so the server dedupes instead of
+     charging twice. Cleared only on success. */
+  if(!walletGiftClientId)
+    walletGiftClientId='gift'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  walletGiftSending=true;
+  const sendBtn=btn||$('#giftSendBtn');if(sendBtn)sendBtn.disabled=true;
   try{
-    const d=await post('/api/wallet/gift',{userId,amount,communityId:isCommunityLocked()?lockedCommunityId:null,roomId:curRoomFx?curRoomFx.roomId:null});
+    const d=await post('/api/wallet/gift',{userId,amount,clientId:walletGiftClientId,
+      communityId:isCommunityLocked()?lockedCommunityId:null,roomId:curRoomFx?curRoomFx.roomId:null});
+    walletGiftClientId='';
     walletData=d.wallet;me.coins=d.coins;toast(L('انرسلت الهدية','Gift sent','Regalo enviado','Presente enviado','Подарок отправлен'));walletPage='gifts';renderWallet();
-  }catch(e){toast(e.message);}
+  }catch(e){toast(serverErrorText(e.message));}
+  walletGiftSending=false;
+  const b=$('#giftSendBtn');if(b)b.disabled=false;
 }
 function renderWalletSubscriptions(){
   const w=walletData,plan=w.plusPlan||{price:500,days:30};
   const canRenew=!w.plus||(+w.plusUntil||0)-Date.now()<=3*864e5,renewOpensAt=(+w.plusUntil||0)-3*864e5;
-  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader('My Subscriptions','navBack()')}</div>
+  view.innerHTML=`<div class="wallet-page"><div class="wallet-top compact">${walletHeader(L('اشتراكاتي','My Subscriptions','Mis suscripciones','Minhas assinaturas','Мои подписки'),'navBack()')}</div>
    ${w.plus?`<div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Ruckus+</span>
-      <h2>Ruckus+ active</h2><p>فعّالة حتى ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
-      <ul><li>شارة S+ الذهبية اللامعة بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>عجلة حظ يومية بجوائز ريالات وشعبية</li></ul>
-      ${canRenew?'':`<p>التجديد يفتح بآخر 3 أيام قبل الانتهاء، من ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`}
-      <button class="wallet-store-btn" onclick="walletRenewPlus()">Renew for ${plan.price} coins</button>
+      <h2>${L('Ruckus+ مفعّلة','Ruckus+ active','Ruckus+ activo','Ruckus+ ativo','Ruckus+ активен')}</h2><p>${L('فعّالة حتى','Active until','Activo hasta','Ativo até','Активен до')} ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
+      <ul><li>${L('شارة S+ الذهبية اللامعة بجانب اسمك','Shiny golden S+ badge next to your name','Insignia dorada S+ junto a tu nombre','Distintivo dourado S+ ao lado do seu nome','Золотой значок S+ рядом с именем')}</li><li>${L('إطار وفقاعة حصريان','Exclusive frame & bubble','Marco y burbuja exclusivos','Moldura e bolha exclusivas','Эксклюзивные рамка и пузырь')}</li><li>${L('عجلة حظ يومية بجوائز ريالات وشعبية','Daily lucky wheel with coin and popularity prizes','Ruleta diaria con premios de monedas y popularidad','Roleta diária com prêmios de moedas e popularidade','Ежедневное колесо с призами монет и популярности')}</li></ul>
+      ${canRenew?'':`<p>${L('التجديد يفتح بآخر 3 أيام قبل الانتهاء، من','Renewal opens in the last 3 days before expiry, from','La renovación abre en los últimos 3 días antes de vencer, desde','A renovação abre nos últimos 3 dias antes de vencer, a partir de','Продление открывается за 3 дня до окончания, с')} ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`}
+      <button class="wallet-store-btn" onclick="walletRenewPlus()">${L('تجديد بـ'+plan.price+' عملة','Renew for '+plan.price+' coins','Renovar por '+plan.price+' monedas','Renovar por '+plan.price+' moedas','Продлить за '+plan.price+' монет')}</button>
       <button class="wallet-store-btn" style="background:#111827;margin-top:9px" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button></div>`
-    :`<p class="wallet-empty">You don’t have any subscriptions yet.</p>
+    :`<p class="wallet-empty">${L('ما عندك اشتراكات بعد.','You don’t have any subscriptions yet.','Aún no tienes suscripciones.','Você ainda não tem assinaturas.','У вас пока нет подписок.')}</p>
       <div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Ruckus+</span>
-      <h2>Ruckus+</h2><p>${plan.price} عملة لمدة ${plan.days} يومًا — بالعملات داخل الموقع فقط، بدون دفع حقيقي.</p>
-      <ul><li>شارة S+ الذهبية اللامعة بجانب اسمك</li><li>إطار وفقاعة حصريان</li><li>عجلة حظ يومية بجوائز ريالات وشعبية</li></ul>
-      <button class="wallet-store-btn" onclick="walletRenewPlus()">Subscribe for ${plan.price} coins</button></div>`}
+      <h2>Ruckus+</h2><p>${L(plan.price+' عملة لمدة '+plan.days+' يومًا — بالعملات داخل الموقع فقط، بدون دفع حقيقي.',plan.price+' coins for '+plan.days+' days — in-site coins only, no real payment.',plan.price+' monedas por '+plan.days+' días: solo monedas del sitio, sin pago real.',plan.price+' moedas por '+plan.days+' dias: só moedas do site, sem pagamento real.',plan.price+' монет на '+plan.days+' дн. — только монеты сайта, без реальной оплаты.')}</p>
+      <ul><li>${L('شارة S+ الذهبية اللامعة بجانب اسمك','Shiny golden S+ badge next to your name','Insignia dorada S+ junto a tu nombre','Distintivo dourado S+ ao lado do seu nome','Золотой значок S+ рядом с именем')}</li><li>${L('إطار وفقاعة حصريان','Exclusive frame & bubble','Marco y burbuja exclusivos','Moldura e bolha exclusivas','Эксклюзивные рамка и пузырь')}</li><li>${L('عجلة حظ يومية بجوائز ريالات وشعبية','Daily lucky wheel with coin and popularity prizes','Ruleta diaria con premios de monedas y popularidad','Roleta diária com prêmios de moedas e popularidade','Ежедневное колесо с призами монет и популярности')}</li></ul>
+      <button class="wallet-store-btn" onclick="walletRenewPlus()">${L('اشترك بـ'+plan.price+' عملة','Subscribe for '+plan.price+' coins','Suscribirse por '+plan.price+' monedas','Assinar por '+plan.price+' moedas','Подписаться за '+plan.price+' монет')}</button></div>`}
   </div>`;
   window.scrollTo(0,0);
 }
@@ -20808,12 +21218,7 @@ function cwLogRow(x){
     <span class="grow"><span>${text}</span><small>${ago}${x.burned?' · '+L('انحرق '+x.burned,'burned '+x.burned,'quemado '+x.burned):''}</small></span>
     <b class="${x.type==='in'?'cw-gold':'cw-out'}">${x.type==='in'?'+':'−'}${cwFmt(x.amount)}</b></div>`;
 }
-function cwAgo(ts){
-  const s=Math.max(0,(Date.now()-ts)/1000);
-  if(s<3600)return L('قبل '+Math.max(1,Math.floor(s/60))+' دقيقة',Math.max(1,Math.floor(s/60))+'m ago','hace '+Math.max(1,Math.floor(s/60))+' min');
-  if(s<86400)return L('قبل '+Math.floor(s/3600)+' ساعة',Math.floor(s/3600)+'h ago','hace '+Math.floor(s/3600)+' h');
-  return L('قبل '+Math.floor(s/86400)+' يوم',Math.floor(s/86400)+'d ago','hace '+Math.floor(s/86400)+' días');
-}
+function cwAgo(ts){return relTimeText(ts,{daysOnly:true});}
 function cwLimitField(id,label,val,hint){
   return `<div class="cw-label" style="margin-top:16px">${label}</div>
   <input id="${id}" class="cw-input" type="number" inputmode="numeric" min="0" value="${val}">
