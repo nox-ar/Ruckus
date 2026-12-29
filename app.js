@@ -1481,10 +1481,20 @@ let deferredInstall=null;
    RESUMED, not reloaded, so without this it keeps running whatever build
    it first opened with. Check the deployed version on open, on resume
    (pageshow / visibility / focus / back online) and once a minute while
-   visible; a mismatch clears caches and reloads into the new build in
-   place (same community/tab/scroll), no reinstall needed. */
+   visible. Owner/developer accounts get the update banner and choose
+   when to apply it; members never see the banner — a mismatch found
+   while they are using the app is only remembered, and applied quietly
+   (no banner, no veil, no toast) when they next return to the app,
+   reloading into the new build in place (same community/tab/scroll). */
 let appUpdateChecking=false,appUpdateLastCheck=0,appUpdateReloading=false;
-let appUpdateVeilShown=false,appUpdateTestTimer=0;
+let appUpdateVeilShown=false,appUpdateTestTimer=0,appUpdatePendingVersion='';
+/* Set by a quiet member update just before it reloads: this boot skips
+   the splash/intro like a veiled update, but shows no veil and no
+   "updated" toast. Consumed here so it can never leak into a later boot. */
+let appUpdateQuietBoot=(()=>{try{
+  const t=+sessionStorage.getItem('saudimino-quiet-update')||0;
+  if(t)sessionStorage.removeItem('saudimino-quiet-update');
+  return !!(t&&Date.now()-t<120000);}catch(e){return false;}})();
 /* One of the three update screens at random per update; the pick is kept in
    sessionStorage so the same screen survives the reload into the new build. */
 function pickUpdateScreen(force){
@@ -1582,7 +1592,9 @@ function hideAppUpdateVeil(){
   document.body.classList.remove('uv-on');
   const v=document.getElementById('appUpdateVeil');
   if(v){v.classList.remove('on');v.style.visibility='hidden';v.style.pointerEvents='none';}
-  try{toast(L('تم التحديث ✓','Updated ✓'));}catch(e){}
+  const quiet=appUpdateQuietBoot;appUpdateQuietBoot=false;
+  document.documentElement.classList.remove('quiet-update');
+  if(!quiet)try{toast(L('تم التحديث ✓','Updated ✓'));}catch(e){}
 }
 /* Reloaded into a new build: veil is already up from first paint (head
    script) and the splash is skipped; drop the splash node and arm a
@@ -1592,12 +1604,12 @@ const uvKillExpired=()=>{try{const t=+sessionStorage.getItem('saudimino-update-v
 window.addEventListener('pageshow',uvKillExpired);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)uvKillExpired();});
 if(document.documentElement.classList.contains('app-updating')){
-  appUpdateVeilShown=true;startUvCycle();
+  appUpdateVeilShown=true;if(!appUpdateQuietBoot)startUvCycle();
   setTimeout(hideAppUpdateVeil,8000);setTimeout(hideAppUpdateVeil,12000);
   try{
     const sp=document.getElementById('splash');if(sp)sp.remove();const ri=document.getElementById('ri-ruckusIntro');if(ri)ri.remove();
     const v=document.getElementById('appUpdateVeil');
-    if(v)uvLocalize(v);
+    if(v&&!appUpdateQuietBoot)uvLocalize(v);
   }catch(e){}
 }
 let appUpdateBannerFor='';
@@ -1621,7 +1633,39 @@ async function applyAppUpdate(){
   showAppUpdateVeil();
   await reloadIntoLatestApp(lockedCommunityId||(curComm&&curComm.id)||null,tab);
 }
-async function checkForAppUpdate(force){
+/* Member path: no banner, no veil, no toast — just reload into the new
+   build in place. Only ever called on return to the app (open/resume),
+   never while the member is actively using it. */
+async function applyQuietAppUpdate(){
+  if(appUpdateReloading)return;appUpdateReloading=true;
+  const b=document.getElementById('appUpdateBanner');if(b)b.remove();
+  appUpdateBannerFor='';
+  /* If the reload somehow stalls, hand the app back instead of leaving
+     every later update check blocked for the rest of the session. */
+  setTimeout(()=>{appUpdateReloading=false;},12000);
+  await reloadIntoLatestApp(lockedCommunityId||(curComm&&curComm.id)||null,tab,{quiet:true});
+}
+/* Banner is owner/developer-only. The server flag is authoritative (it
+   knows the session before bootstrap loads `me`); a loaded developer
+   `me` also counts, in case an older cached shell talks to a server
+   that does not send the flag yet. null = viewer not known yet. */
+function canSeeAppUpdateBanner(serverFlag){
+  if(serverFlag===true||(me&&(me.isSiteOwner||me.isDeveloper)))return true;
+  if(serverFlag===false||boot)return false;
+  return null;
+}
+/* A quiet reload must not yank a member out of a live/voice room, a
+   game, or an open sheet; the pending update applies on a later return. */
+function appUpdateBusy(){
+  try{
+    if(document.querySelector('#sheetWrap.open'))return true;
+    if(typeof liveSheetState!=='undefined'&&liveSheetState)return true;
+    if(typeof rtc!=='undefined'&&rtc&&(rtc.stream||rtc.liveId))return true;
+    if(typeof currentGame!=='undefined'&&(currentGame||gameMatch))return true;
+  }catch(e){}
+  return false;
+}
+async function checkForAppUpdate(force,onReturn){
   if(appUpdateChecking||appUpdateReloading)return;
   const nowMs=Date.now();
   if(!force&&nowMs-appUpdateLastCheck<10000)return;
@@ -1630,21 +1674,48 @@ async function checkForAppUpdate(force){
     const r=await fetch('/api/app-version?_='+nowMs,
       {cache:'no-store',credentials:'same-origin',headers:{'Cache-Control':'no-cache'}});
     if(!r.ok)return;
-    const latest=(await r.json()).version||'';
+    const data=await r.json();
+    const latest=data.version||'';
     const current=currentAppVersion();
-    if(!latest||!current||latest===current)return;
-    /* Don't yank the page away mid-typing on a background check; the
-       next resume/blur check picks it up. Opening/resuming forces it. */
-    const ae=document.activeElement;
-    if(ae&&(/INPUT|TEXTAREA/.test(ae.tagName)||ae.isContentEditable))return;
+    if(!latest||!current||latest===current){appUpdatePendingVersion='';return;}
+    const banner=canSeeAppUpdateBanner(data.showUpdateBanner);
+    if(banner===null){
+      /* Viewer unknown yet (bootstrap pending / store starting): remember
+         the update and re-check shortly instead of guessing a member
+         quiet reload for what might be the owner. */
+      appUpdatePendingVersion=latest;
+      setTimeout(()=>checkForAppUpdate(true,onReturn),2500);
+      return;
+    }
     /* Loop guard: if we already reloaded for this exact version very
-       recently and still see a mismatch, wait instead of spinning. */
-    try{
+       recently and still see a mismatch, wait instead of spinning.
+       Only marked when a banner is shown or a reload actually starts,
+       so a member's pending update is not blocked by its own discovery. */
+    const attemptRecent=()=>{try{
       const prev=JSON.parse(sessionStorage.getItem('saudimino-update-attempt')||'null');
-      if(prev&&prev.version===latest&&nowMs-(prev.at||0)<90000)return;
-      sessionStorage.setItem('saudimino-update-attempt',JSON.stringify({version:latest,at:nowMs}));
-    }catch(e){}
-    showAppUpdateBanner(latest);
+      return !!(prev&&prev.version===latest&&nowMs-(prev.at||0)<90000);}catch(e){return false;}};
+    const markAttempt=()=>{try{
+      sessionStorage.setItem('saudimino-update-attempt',JSON.stringify({version:latest,at:nowMs}));}catch(e){}};
+    if(banner){
+      if(attemptRecent())return;
+      markAttempt();
+      showAppUpdateBanner(latest);
+      return;
+    }
+    /* Member/guest: never the banner. Remember the update; apply it
+       quietly only on return to the app, and not over an unsent draft,
+       a live/voice room, a game, or an open sheet. */
+    appUpdatePendingVersion=latest;
+    const b=document.getElementById('appUpdateBanner');
+    if(b){b.remove();appUpdateBannerFor='';}
+    if(!onReturn)return;
+    const ae=document.activeElement;
+    const editing=ae&&(/INPUT|TEXTAREA/.test(ae.tagName)||ae.isContentEditable);
+    const hasDraft=editing&&String(ae.value!=null?ae.value:ae.textContent||'').trim();
+    if(hasDraft||appUpdateBusy())return;
+    if(attemptRecent())return;
+    markAttempt();
+    await applyQuietAppUpdate();
   }catch(e){}finally{appUpdateChecking=false;}
 }
 /* Push deep link: capture the target synchronously at script start,
@@ -1698,7 +1769,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     /* A new worker took over an already-controlled page: a deploy just
        landed, so verify the build and reload into it if needed. */
-    if(hadController)checkForAppUpdate(true);
+    if(hadController)checkForAppUpdate(true,false);
   });
   navigator.serviceWorker.register('/sw.js',{updateViaCache:'none',scope:'/'})
     .then(reg=>{
@@ -1718,14 +1789,17 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
       });
     }).catch(()=>{});
 }
-window.addEventListener('pageshow',()=>checkForAppUpdate(true));
-window.addEventListener('focus',()=>checkForAppUpdate(false));
-window.addEventListener('online',()=>checkForAppUpdate(true));
+/* onReturn=true only for open/resume: that is when a member's pending
+   update applies quietly. Focus/online/the minute timer only discover
+   the update (banner for owner/developer, pending for members). */
+window.addEventListener('pageshow',()=>checkForAppUpdate(true,true));
+window.addEventListener('focus',()=>checkForAppUpdate(false,false));
+window.addEventListener('online',()=>checkForAppUpdate(true,false));
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible')checkForAppUpdate(true);
+  if(document.visibilityState==='visible')checkForAppUpdate(true,true);
 });
-setInterval(()=>{if(document.visibilityState==='visible')checkForAppUpdate(false);},60000);
-checkForAppUpdate(true);
+setInterval(()=>{if(document.visibilityState==='visible')checkForAppUpdate(false,false);},60000);
+checkForAppUpdate(true,true);
 
 /* Install prompt sheet (owner approved 2026-12-25): shown to members
    on iPhone and Android who have not installed the app. Closing it
@@ -9648,9 +9722,16 @@ function currentAppVersion(){
   const m=document.querySelector('meta[name="app-version"]');
   return m?m.getAttribute('content'):'';
 }
-async function reloadIntoLatestApp(cid,globalTab=null){
-  showAppUpdateVeil();
-  const veilMin=new Promise(r=>setTimeout(r,300));
+async function reloadIntoLatestApp(cid,globalTab=null,opts=null){
+  const quiet=!!(opts&&opts.quiet);
+  if(quiet){
+    /* Member quiet update: flag the next boot to skip splash/intro
+       without the veil, and clear any veiled-update leftovers. */
+    try{sessionStorage.setItem('saudimino-quiet-update',String(Date.now()));
+      sessionStorage.removeItem('saudimino-update-veil');
+      sessionStorage.removeItem('saudimino-update-screen');}catch(e){}
+  }else showAppUpdateVeil();
+  const veilMin=new Promise(r=>setTimeout(r,quiet?0:300));
   try{sessionStorage.setItem('saudimino-refresh-restore',JSON.stringify(
     {cid,tab:commTab,globalTab,hash:location.hash||'',desc:(typeof navStack!=='undefined'&&navStack.length?navStack[navStack.length-1].desc:null),
      nav:(typeof navStack!=='undefined'?navStack.slice(-12).map(e=>e.desc):[]),y:window.scrollY,at:Date.now()}));}catch(e){}
