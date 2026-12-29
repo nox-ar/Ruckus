@@ -2774,6 +2774,13 @@ function nameHtml(u,level,role){
     &&(modulesOf(curComm).vip.members||[]).includes(u.id);
   return `<b style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(nm)}</span>`:esc(nm)}</b>${vip?'<span class="chip" style="background:#ec4899;color:#fff;font-weight:900;margin-inline-start:4px">VIP</span>':''}${nameBadge(u,role)}${level?lvBadge(level):''}${leftCommunityHtml(u)}`;
 }
+/* Leaderboards show name + level only: no titles, role/coordinator
+   chips, Ruckus+ mark, VIP or verification badges there. */
+function lbNameHtml(u,level){
+  if(!u)return '<b>عضو</b>';
+  const nm=memberDisplayName(u);
+  return `<b style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(nm)}</span>`:esc(nm)}</b>${level?lvBadge(level):''}`;
+}
 function saudiIcon(size=54){
   return `<div class="sadu" style="width:${size}px;height:${size}px;border-radius:${size*.22}px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;border:1px solid #ffffff2a">
   <svg width="${size*.62}" height="${size*.62}" viewBox="0 0 100 100"><g fill="#f3e2c7"><path d="M50 8c3 8 3 14 0 20-3-6-3-12 0-20z"/><path d="M28 16c8 2 14 6 18 12-8 0-14-4-18-12zM72 16c-8 2-14 6-18 12 8 0 14-4 18-12z"/><path d="M20 32c8-1 15 1 21 6-7 3-15 1-21-6zM80 32c-8-1-15 1-21 6 7 3 15 1 21-6z"/><rect x="46" y="34" width="8" height="22" rx="3"/></g>
@@ -7751,7 +7758,7 @@ function openPostModMenu(pid,cid){
   const noun=isWiki?L('الويكي','wiki'):L('المنشور','post');
   openPostMenuDrop(`
     ${postMenuRow('pin','#e3f2fd',p.pinned?L('إلغاء تثبيت '+noun,'Unpin '+noun):L('تثبيت '+noun,'Pin '+noun),`pinPost(${pid},${cid})`)}
-    ${postMenuRow('flame','#fff1e0',p.featured?L('إلغاء تمييز '+noun+' في الترند','Unfeature '+noun+' from trending'):L('تمييز '+noun+' في الترند','Feature '+noun+' in trending'),`featurePost(${pid},${cid})`)}
+    ${postMenuRow('flame','#fff1e0',p.featured?L('إلغاء تمييز '+noun+' في الترند','Unfeature '+noun+' from trending'):L('تمييز '+noun+' في الترند','Feature '+noun+' in trending'),p.featured?`featurePost(${pid},${cid})`:`openFeaturePostDuration(${pid},${cid})`)}
     ${postMenuRow('bell','#e2f7e9',L('بث '+noun,'Broadcast '+noun),`openBroadcastSheet(${pid},${cid})`,'',L('إشعار Push لكل الأعضاء','Push notification to all members'))}
     ${(p.scheduledBroadcasts||[]).map(b=>postMenuRow('clock','#fef3d8',L('إلغاء البث المجدول','Cancel scheduled broadcast'),`cancelScheduledBroadcast(${pid},${cid},${b.id})`,'danger',esc(b.title)+' · '+new Date(b.sendAt).toLocaleString(locale(),{timeZone:'Asia/Riyadh',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))).join('')}
     ${postMenuRow('ban','#fdecec',p.hidden?L('إلغاء حجب '+noun,'Unhide '+noun):L('حجب '+noun,'Hide '+noun),`hidePost(${pid},${cid})`,'danger')}
@@ -7910,7 +7917,25 @@ async function refreshAfterPostAction(pid,cid){
   if(curComm)openCommunity(curComm.id,commTab,true);else render();
 }
 async function pinPost(pid,cid){try{const d=await post(`/api/posts/${pid}/pin`);if(d.post)window._postCache[pid]=d.post;toast(d.post&&d.post.pinned?L('تثبّت المنشور أعلى الخلاصة','Post pinned to the top'):L('انشال تثبيت المنشور','Post unpinned'));await refreshAfterPostAction(pid,cid);}catch(e){toast(e.message);}}
-async function featurePost(pid,cid){try{const d=await post(`/api/posts/${pid}/feature`);if(d.post)window._postCache[pid]=d.post;toast(d.post&&d.post.featured?L('تميّز المنشور في الترند','Post featured in trending'):L('انشال تمييز المنشور','Post unfeatured'));await refreshAfterPostAction(pid,cid);}catch(e){toast(e.message);}}
+let featurePostAfter=null;
+function openFeaturePostDuration(pid,cid,after=null){
+  featurePostAfter=after;
+  const p=(window._postCache||{})[pid]||{};
+  const noun=p.type==='wiki'?L('الويكي','this wiki'):L('المنشور','this post');
+  openSheet(`<div class="feature-days-q">${L('كم تبغى تميّز '+noun+' في الترند؟','How long would you like to feature '+noun+' for?')}</div>
+    <button type="button" class="feature-day-btn" onclick="featurePost(${pid},${cid},1)">${L('يوم واحد','1 Day')}</button>
+    <button type="button" class="feature-day-btn" onclick="featurePost(${pid},${cid},2)">${L('يومان','2 Days')}</button>
+    <button type="button" class="feature-day-btn" onclick="featurePost(${pid},${cid},3)">${L('3 أيام','3 Days')}</button>
+    <button type="button" class="feature-cancel-btn" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'profile-menu-sheet',true);
+}
+async function featurePost(pid,cid,days){
+  const after=featurePostAfter;featurePostAfter=null;
+  try{const d=await post(`/api/posts/${pid}/feature`,days?{days}:undefined);if(d.post)window._postCache[pid]=d.post;
+    toast(d.post&&d.post.featured?L('تميّز المنشور في الترند لمدة '+(days===1?'يوم واحد':days===2?'يومين':'3 أيام'),'Post featured in trending for '+(days||1)+(days===1?' day':' days')):L('انشال تمييز المنشور','Post unfeatured'));
+    if(after==='studio')await openLeaderStudio(cid,'content');
+    else if(after==='moderation')await openModerationTools(cid);
+    else await refreshAfterPostAction(pid,cid);
+  }catch(e){toast(e.message);}}
 async function hidePost(pid,cid){
   closePostMenuDrop();
   const p=(window._postCache||{})[pid];
@@ -9393,7 +9418,7 @@ function homeTabBodyHtml(c,preview){
         :`<div class="card muted" style="margin-top:12px">${empty}</div>`;
     case 'trend':{
       const fm=modulesOf(c).featured;
-      const trendPosts=posts.filter(p=>(p.type!=='wiki'||(fm.featurePosts&&p.featured))&&!p.pinned);
+      const trendPosts=posts.filter(p=>(p.type!=='wiki'||(fm.featurePosts&&p.featured&&(!p.featuredUntil||p.featuredUntil>Date.now())))&&!p.pinned);
       const grid=fm.layout===1?trendGridHtml(trendPosts,c)
         :`<section class="latest-sec" data-featured-layout="${fm.layout}">${trendPosts.slice(0,30).map(p=>latestRowHtml(p,c)).join('')}</section>`;
       return pinnedRowsHtml(commData.posts,c)+grid+latestPostsHtml(trendPosts,c);}
@@ -19881,22 +19906,22 @@ async function openLeaderboards(cid){
         <b>${esc(label)}</b>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px">
         ${ms.map((m,mi)=>`<div ${mi>=20?'class="lb-streak-extra" style="display:none;cursor:pointer"':'style="cursor:pointer"'} onclick="openMemberProfile(${cid},${m.id})">${avatar(m,48,'margin:0 auto')}
-          <div class="ell" style="font-size:calc(10.5px*var(--fs,1));margin-top:4px">${nameTextHtml(m)}</div>${nameBadge(m)}${lvBadge(m.level)}</div>`).join('')}
+          <div class="ell" style="font-size:calc(10.5px*var(--fs,1));margin-top:4px">${lbNameHtml(m,m.level)}</div></div>`).join('')}
     </div>${ms.length>20?`<button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="this.closest('.card').querySelectorAll('.lb-streak-extra').forEach(e=>e.style.display='');this.remove()">${L('عرض الكل','See All')} (${ms.length})</button>`:''}
       </div>`).join('')||'<div class="card muted">لا سلاسل حضور بعد</div>';
     body+=myRow?`<div style="position:sticky;bottom:62px;background:#000;border-radius:8px;margin:0 12px;padding:10px 14px" class="row">
-      ${avatar(myRow,40)}<span class="grow"><b>${nameTextHtml(myRow)}</b>${nameBadge(myRow)}<br><span class="muted">${myRow.streak} Streak</span></span>
+      ${avatar(myRow,40,'',{noAppBadge:true})}<span class="grow">${lbNameHtml(myRow,myRow.level)}<br><span class="muted">${myRow.streak} Streak</span></span>
       <span style="color:#22c55e;font-size:calc(19px*var(--fs,1))">${icon('check',18)}</span></div>`:'';
   }else{
     const top=[rows[1],rows[0],rows[2]], ranks=[2,1,3], colors=['#4b5563','#f5d90a','#c98a3d'];
     body=`<div class="podium">${top.map((r,i)=>r?`<div onclick="openMemberProfile(${cid},${r.id})" style="cursor:pointer">
-        ${avatar(r,i===1?92:72,'margin:0 auto')}
-        <div style="margin-top:8px">${nameHtml(r,r.level)}</div>
-        <div class="muted" style="color:#ffffffcc">${val(r)}${lbTab==='quizzes'?`<br>${r.quizCount} quizzes played`:''}</div>
+        ${avatar(r,i===1?92:72,'margin:0 auto',{noAppBadge:true})}
+        <div class="podium-name">${lbNameHtml(r,r.level)}</div>
+        <div class="muted podium-val${lbTab==='quizzes'?' two':''}" style="color:#ffffffcc">${val(r)}${lbTab==='quizzes'?`<br>${r.quizCount} quizzes played`:''}</div>
         <div class="rank-num" style="background:${colors[i]};color:${i===1?'#3a2a00':'#fff'}">${ranks[i]}</div></div>`:'<div></div>').join('')}</div>
     <div>${rows.slice(3).map((r,i)=>`<button class="lb-row" onclick="openMemberProfile(${cid},${r.id})">
-      <b style="font-size:calc(16px*var(--fs,1));width:26px">${i+4}</b>${avatar(r,44)}
-      <span class="grow">${nameHtml(r,r.level)}</span>
+      <b style="font-size:calc(16px*var(--fs,1));width:26px">${i+4}</b>${avatar(r,44,'',{noAppBadge:true})}
+      <span class="grow">${lbNameHtml(r,r.level)}</span>
       <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><span class="muted">${r.quizCount} quizzes played</span>`:''}</span></button>`).join('')}
     ${rows.length<=3?'<p class="muted" style="text-align:center;padding:14px">الترتيب يكبر مع نشاط الأعضاء</p>':''}</div>`;
   }
