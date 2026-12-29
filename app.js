@@ -21585,11 +21585,15 @@ const STORY_LAYOUT_DEFS=[
  ['h3',3,'"a" "b" "c"','1fr','1fr 1fr 1fr'],
  ['bigL3',3,'"a b" "a c"','1fr 1fr','1fr 1fr'],
  ['bigT3',3,'"a a" "b c"','1fr 1fr','1.3fr 1fr'],
+ ['bigB3',3,'"a b" "c c"','1fr 1fr','1fr 1.3fr'],
  ['grid4',4,'"a b" "c d"','1fr 1fr','1fr 1fr'],
  ['bigL4',4,'"a b" "a c" "a d"','1fr 1fr','1fr 1fr 1fr'],
  ['bigT4',4,'"a a a" "b c d"','1fr 1fr 1fr','1.3fr 1fr'],
  ['grid6',6,'"a b" "c d" "e f"','1fr 1fr','1fr 1fr 1fr'],
  ['grid6w',6,'"a b c" "d e f"','1fr 1fr 1fr','1fr 1fr']];
+/* The seven grids in the owner's Instagram screenshot, in its order.
+   Older ids stay in DEFS so published stories keep rendering. */
+const STORY_GRID_PICKER=['grid4','h2','h3','bigT3','grid6','v2','bigB3'];
 const storyLayoutDef=k=>{
   if(k===2||k==='2')k='v2';else if(k===4||k==='4')k='grid4';
   else if(k===1||k==='1'||!k)k='single';
@@ -21606,15 +21610,12 @@ function storyLayoutThumb(def,sel){
   return `<button class="story-layout-thumb${sel?' on':''}" onclick="setStoryLayout('${def[0]}')"
     aria-label="${L('لاي آوت','Layout')} ${def[1]}">
     <span class="story-layout-mini" style="grid-template-areas:${def[2]};grid-template-columns:${def[3]};grid-template-rows:${def[4]}">
-    ${cells.map(c=>`<i style="grid-area:${c}"></i>`).join('')}</span>
-    <small>${def[1]}</small></button>`;}
+    ${cells.map(c=>`<i style="grid-area:${c}"></i>`).join('')}</span></button>`;}
+const storyLayoutGlyph=()=>`<svg class="story-layout-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 3v18M12 12h9"/></svg>`;
 function storyLayoutPickerHtml(){
-  return `<div class="story-layout-picker" id="storyLayoutPicker">
-    <div class="story-layout-picker-head"><b>${storyCells()>1?'Change grid':L('لاي آوت','Layout','Diseño','Layout','Коллаж')}</b>
-    <button class="story-round-btn" onclick="document.getElementById('storyLayoutPicker').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
-    <div class="story-layout-row">${STORY_LAYOUT_DEFS.map(d=>
-      storyLayoutThumb(d,storyLayoutDef(storyDraft.layout)[0]===d[0])).join('')}</div>
-    <p>${L('اختر شبكة وصوّر كل خانة','Pick a grid and shoot each cell','Elige una cuadrícula y fotografía cada celda')}</p></div>`;}
+  return `<div class="story-grid-picker" id="storyLayoutPicker" role="menu"
+    aria-label="Change grid">${STORY_GRID_PICKER.map(id=>storyLayoutDef(id)).map(d=>
+      storyLayoutThumb(d,storyLayoutDef(storyDraft.layout)[0]===d[0])).join('')}</div>`;}
 function openStoryLayoutPicker(){
   const old=document.getElementById('storyLayoutPicker');if(old){old.remove();return;}
   const el=storyEl();if(el)el.insertAdjacentHTML('beforeend',storyLayoutPickerHtml());
@@ -21696,24 +21697,26 @@ function renderStoryCamera(){
      <button class="story-round-btn plain" onclick="openStorySettings()" aria-label="${L('إعدادات الستوري','Story settings')}">${icon('settings',26)}</button>
    </div>
    ${storyCamGridHtml()}
+   ${storyCells()>1?`
+   <button class="story-layout-exit" onclick="setStoryLayout('single')"
+     aria-label="${L('إلغاء اللاي آوت','Exit layout')}">${storyLayoutGlyph()}<i>✕</i></button>
+   <button class="story-change-grid" onclick="openStoryLayoutPicker()">
+     <span>Change grid</span>${storyLayoutGlyph()}<b>⌄</b></button>`:`
    <div class="story-side-tools${d.toolsOpen?'':' collapsed'}">
      <button class="story-tool" onclick="storyTextPrompt()"><span class="story-tool-ic text">Aa</span><small>Create</small></button>
      <button class="story-tool${d.mode==='boomerang'?' on':''}" onclick="setStoryMode('boomerang')"><span class="story-tool-ic">∞</span><small>Boomerang</small></button>
-     <button class="story-tool${storyCells()>1?' on':''}" onclick="openStoryLayoutPicker()"><span class="story-tool-ic">▦</span><small>Layout${storyCells()>1?' '+storyFilled()+'/'+storyCells():''}</small></button>
+     <button class="story-tool" onclick="setStoryLayout('grid4')"><span class="story-tool-ic">${storyLayoutGlyph()}</span><small>Layout</small></button>
      <button class="story-tool${d.filter!=='none'?' on':''}" onclick="openStoryEffects()"><span class="story-tool-ic">${icon('sparkles',24)}</span><small>Effects</small></button>
      <button class="story-tool arrow" onclick="storyDraft.toolsOpen=!storyDraft.toolsOpen;renderStoryCamera()" aria-label="${L('المزيد','More')}"><span class="story-tool-ic">${d.toolsOpen?'⌄':'⌃'}</span></button>
-   </div>
-   ${storyCells()>1?`<div class="story-layout-count">${storyFilled()}/${storyCells()}</div>`:''}
+   </div>`}
    <div class="story-rec-bar" id="storyRecBar" hidden><i id="storyRecFill"></i></div>
    <div class="story-zoom-badge" id="storyZoomBadge" hidden>×1.0</div>
-   ${storyCells()>1?`<button class="story-change-grid" onclick="openStoryLayoutPicker()">▦ Change grid</button>`:''}
    <div class="story-cam-bottom">
      <button class="story-gallery-btn" onclick="storyPickGallery()" aria-label="${L('المعرض','Gallery')}">${icon('image',26)}</button>
-     <button class="story-shutter" id="storyShutter" aria-label="${L('تصوير','Capture')}"><span></span></button>
+     <button class="story-shutter${storyCells()>1?' layout':''}" id="storyShutter" aria-label="${L('تصوير','Capture')}"><span>${storyCells()>1?storyLayoutGlyph():''}</span></button>
      <button class="story-round-btn big" onclick="flipStoryCamera()" aria-label="${L('قلب الكاميرا','Flip camera')}">⟳</button>
    </div>
-   <p class="story-cam-hint">${storyCells()>1
-     ?L('صوّر كل خانة — اضغط خانة ممتلئة لإعادتها','Shoot each cell — tap a filled cell to retake it','Fotografía cada celda')
+   <p class="story-cam-hint${storyCells()>1?' story-only':''}">${storyCells()>1?'STORY'
      :d.mode==='boomerang'
      ?L('اضغط وبيتصور بوميرانغ قصير يلف','Tap for a short looping boomerang','Toca para un boomerang corto')
      :L('اضغط للصورة، مطوّل لفيديو 30 ثانية','Tap for photo, hold for a 30s video','Toca para foto, mantén para video de 30s')}</p>`);
@@ -21910,14 +21913,21 @@ function storyCamGridHtml(){
      const it=storyDraft.items[i];
      return `<button class="story-cam-cell${it?' filled':i===next?' current':' waiting'}"
        style="grid-area:${a}" onclick="storyCellTap(${i})"
-       aria-label="${L('خانة','Cell')} ${i+1}">${it?storyMediaHtml(it,storyDraft.filter)
-         :i===next?`<span class="story-cell-cam">${icon('camera',30)}</span>`
-         :`<span class="story-cell-plus">+</span>`}</button>`;}).join('')}
+       aria-label="${L('خانة','Cell')} ${i+1}">${it?storyMediaHtml(it,storyDraft.filter):''}</button>`;}).join('')}
   </div>`;
 }
 function storyCellTap(i){
   storyDraft.target=i;
   const filled=!!storyDraft.items[i];
+  if(!filled){
+    /* Empty cell becomes the live one: shutter shoots into it,
+       gallery button fills it — no panel in between (Instagram). */
+    document.querySelectorAll('.story-cam-cell').forEach((c,j)=>{
+      c.classList.toggle('current',j===i);
+      c.classList.toggle('waiting',j!==i&&!storyDraft.items[j]);});
+    const old=document.getElementById('storyCellPanel');if(old)old.remove();
+    return;
+  }
   const old=document.getElementById('storyCellPanel');if(old)old.remove();
   const el=storyEl();if(!el)return;
   el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyCellPanel">
@@ -23257,11 +23267,9 @@ function openStoryFiltersPanel(){
 function openStoryLayoutPanel(){
   const old=document.getElementById('storyLayoutPanel');if(old){old.remove();return;}
   const el=storyEl();if(!el)return;
-  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyLayoutPanel">
-    <div class="story-layout-picker-head"><b>${L('لاي آوت','Layout')}</b>
-    <button class="story-round-btn" onclick="document.getElementById('storyLayoutPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
-    <div class="story-chip-row">${STORY_LAYOUT_DEFS.map(def=>
-      storyLayoutThumb(def,storyLayoutDef(storyDraft.layout)[0]===def[0])).join('')}</div></div>`);
+  el.insertAdjacentHTML('beforeend',`<div class="story-grid-picker" id="storyLayoutPanel" role="menu"
+    aria-label="Change grid">${STORY_GRID_PICKER.map(id=>storyLayoutDef(id)).map(def=>
+      storyLayoutThumb(def,storyLayoutDef(storyDraft.layout)[0]===def[0])).join('')}</div>`);
 }
 
 function renderStoryEditor(focusText){
