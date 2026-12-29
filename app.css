@@ -8548,3 +8548,26 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-stk.loc svg{flex:none;display:block}
 .story-text-loc{display:flex;align-items:center;justify-content:center;gap:6px;line-height:1}
 .story-text-loc svg{flex:none;display:block}
+
+/* Noura story viewer system (brief 2026-12-29 §7): glass owner bar,
+   viewers pill, RTL viewer row. Visual only. */
+.story-progress{padding:0 16px}
+.story-progress-seg{height:3px}
+.story-viewer-head{padding:0 16px}
+.story-viewer-head .story-round-btn{width:44px;height:44px}
+.story-viewer-name b{font-size:15px;font-weight:800}
+.story-viewer-name small{font-size:10.5px}
+.story-viewer-foot.owner{gap:14px;padding:0 14px}
+.story-owner-stats{min-height:48px;border-radius:99px;background:linear-gradient(180deg,rgba(27,18,58,.72),rgba(13,8,31,.62));backdrop-filter:blur(24px) saturate(1.1);border:1px solid rgba(211,194,255,.16);color:#fff;font-size:13px;font-weight:700;padding:6px 16px 6px 8px}
+.story-owner-actions{display:grid;grid-template-columns:repeat(3,1fr);direction:rtl;width:100%;max-width:480px;background:linear-gradient(180deg,rgba(27,18,58,.72),rgba(13,8,31,.62));backdrop-filter:blur(24px) saturate(1.1);border:1px solid rgba(211,194,255,.16);border-radius:30px;padding:12px 8px;box-sizing:border-box}
+.story-owner-act{gap:6px;filter:none}
+.story-owner-ic{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,rgba(124,58,237,.34),rgba(124,58,237,.12));border:1px solid rgba(196,181,253,.16)}
+.story-owner-ic svg{width:24px;height:24px}
+.story-owner-act.send .story-owner-ic{background:linear-gradient(135deg,#ff2e7e,#ff4b8d 48%,#ff73ad);border-color:transparent;box-shadow:0 14px 32px rgba(255,46,126,.32),inset 0 1px 0 rgba(255,255,255,.38)}
+.story-owner-act small{font-size:11.5px;font-weight:700}
+.story-viewer-foot:not(.owner){direction:rtl;padding:0 16px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
+.story-viewer-foot:not(.owner) .story-reply-input{height:56px;border-radius:99px;background:linear-gradient(180deg,rgba(124,58,237,.16),rgba(124,58,237,.08));border:1px solid rgba(183,164,255,.24);color:#fff;font-size:13.5px;font-weight:500;padding:0 18px;box-sizing:border-box}
+.story-viewer-foot:not(.owner) .story-reply-input::placeholder{color:#c9bde6}
+.story-viewer-foot:not(.owner) .story-act-btn{width:44px;height:44px;border-radius:50%;background:rgba(13,8,31,.55);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);filter:none;padding:0}
+.story-viewer-foot:not(.owner) .story-act-btn svg{width:22px;height:22px}
+.story-viewer-foot:not(.owner) .story-send-btn{background:linear-gradient(135deg,#ff2e7e,#ff4b8d 48%,#ff73ad);border-color:transparent;box-shadow:0 14px 32px rgba(255,46,126,.32)}
