@@ -7174,7 +7174,7 @@ body.story-open{overflow:hidden}
 .story-cam-video.mirror{transform:scaleX(-1)}
 .story-cam-fallback{display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;background:linear-gradient(160deg,#7c3aed,#ec2d6b 60%,#f97316)}
 .story-cam-fallback[hidden]{display:none}
-.story-grid{display:grid;width:100%;height:100%;gap:3px;background:#000}
+.story-grid{display:grid;width:100%;height:100%;gap:1px;background:rgba(255,255,255,.85)}
 .story-grid.layout-1{grid-template-columns:1fr}
 .story-grid.layout-2{grid-template-columns:1fr 1fr}
 .story-grid.layout-4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
@@ -7228,9 +7228,10 @@ body.story-open{overflow:hidden}
 
 /* Story layout grids (Instagram-style): split lines over the camera,
    filled cells show their photo, current cell is the live camera. */
-.story-cam-grid{position:absolute;inset:0;width:min(100vw,480px);margin:0 auto;display:grid;gap:3px;background:#fff;z-index:3}
-.story-cam-cell{position:relative;overflow:hidden;border:0;padding:0;background:rgba(5,5,16,.55);color:rgba(255,255,255,.85);font-size:22px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.story-cam-cell.current{background:transparent;box-shadow:inset 0 0 0 3px #ec2d6b}
+.story-cam-grid{position:absolute;inset:0;width:min(100vw,480px);margin:0 auto;display:grid;gap:1px;background:rgba(255,255,255,.85);z-index:3}
+.story-cam-cell{position:relative;overflow:hidden;border:0;padding:0;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.story-cam-cell.waiting{background:rgba(0,0,0,.18)}
+.story-cam-cell.current{background:transparent}
 .story-cam-cell.filled{background:#000}
 .story-cam-cell img,.story-cam-cell video{width:100%;height:100%;object-fit:cover;display:block}
 .story-layout-picker{position:absolute;inset-inline:0;bottom:0;width:min(100vw,480px);margin:0 auto;z-index:9;background:rgba(10,10,22,.96);border-radius:18px 18px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 16px);color:#fff}
@@ -7316,8 +7317,26 @@ body.story-open{overflow:hidden}
 .story-search-item small{opacity:.75}
 .story-search-art{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center}
 
-/* Layout: Change grid + per-cell live/gallery actions. */
-.story-change-grid{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);left:50%;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px;cursor:pointer}
+/* Layout like the owner's Instagram screenshot: thin white split
+   lines, white layout button with ✕ badge mid-right, "Change grid"
+   text + glyph + chevron under it (above the shutter row), light
+   vertical picker panel with the seven grids, layout glyph inside
+   the shutter, STORY alone at the bottom. */
+.story-layout-glyph{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.story-layout-exit{position:absolute;top:42%;right:14px;z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 14px rgba(0,0,0,.45)}
+.story-layout-exit .story-layout-glyph{width:30px;height:30px}
+.story-layout-exit i{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#111;color:#fff;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center}
+.story-change-grid{position:absolute;top:calc(42% + 72px);right:14px;z-index:7;background:none;border:0;color:#fff;display:flex;align-items:center;gap:16px;font-size:17px;font-weight:600;cursor:pointer;text-shadow:0 1px 8px rgba(0,0,0,.8);direction:ltr;padding:6px 2px}
+.story-change-grid b{position:absolute;right:4px;top:44px;font-size:26px;font-weight:400}
+.story-shutter.layout span{background:rgba(255,255,255,.88);color:#111;display:flex;align-items:center;justify-content:center}
+.story-shutter.layout .story-layout-glyph{width:34px;height:34px}
+.story-grid-picker{position:absolute;top:47%;right:10px;z-index:9;width:122px;background:rgba(236,236,240,.94);border-radius:28px;padding:16px 12px;display:grid;grid-template-columns:1fr 1fr;gap:14px 8px;box-shadow:0 8px 34px rgba(0,0,0,.45)}
+.story-grid-picker .story-layout-thumb{width:46px;height:46px;border-radius:50%;padding:0;align-items:center;justify-content:center;color:#fff}
+.story-grid-picker .story-layout-thumb.on{background:#fff;color:#111;border-color:transparent}
+.story-grid-picker .story-layout-mini{width:24px;height:32px;gap:1.5px;background:currentColor;border:2px solid currentColor;border-radius:7px}
+.story-grid-picker .story-layout-mini i{background:#d9d9e0}
+.story-grid-picker .story-layout-thumb.on .story-layout-mini i{background:#fff}
+.story-cam-hint.story-only{font-size:15px;font-weight:700;letter-spacing:2px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 .story-cell-cam,.story-cell-plus{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:30px;font-weight:400}
 .story-cell-actions{display:flex;flex-direction:column;gap:8px}
 .story-cell-actions button{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border:0;border-radius:14px;padding:14px 16px;color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;text-align:start}
