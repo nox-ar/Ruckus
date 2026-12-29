@@ -8737,3 +8737,6 @@ html[data-appearance="light"] .mc-story-empty{color:#6b6494}
 .story-viewers-count.likes svg{color:#ff4d6d}
 .story-viewers-ig .story-viewer-row{border-radius:16px;padding:9px 10px}
 .story-viewers-ig .story-viewer-row:active{background:rgba(255,255,255,.08)}
+
+/* Trend tiles stay white in every theme, so their caption keeps dark text (audit 2026-12-29). */
+html[data-app-theme] .trend-caption{color:#171233}
