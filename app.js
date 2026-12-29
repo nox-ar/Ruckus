@@ -21812,7 +21812,10 @@ function storyLayoutPickerHtml(){
       storyLayoutThumb(d,storyLayoutDef(storyDraft.layout)[0]===d[0])).join('')}</div>`;}
 function openStoryLayoutPicker(){
   const old=document.getElementById('storyLayoutPicker');if(old){old.remove();return;}
-  const el=storyEl();if(el)el.insertAdjacentHTML('beforeend',storyLayoutPickerHtml());
+  closeStoryMenus();
+  const el=storyEl();if(!el)return;
+  el.insertAdjacentHTML('beforeend',storyLayoutPickerHtml());
+  bindStorySheetDrag(document.getElementById('storyLayoutPicker'));
 }
 /* Ring only while there is an UNSEEN story (owner 2026-12-29):
    once viewed, the ring goes away and the member's real profile
@@ -22456,7 +22459,7 @@ function storyCellTap(i){
    cell only had drag/pinch adjust, so no panel ever appeared. */
 function openStoryCellPanel(i){
   const filled=!!storyDraft.items[i];
-  const old=document.getElementById('storyCellPanel');if(old)old.remove();
+  closeStoryMenus();
   const el=storyEl();if(!el)return;
   el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyCellPanel">
     <div class="story-layout-picker-head"><b>${L('خانة','Cell','Celda')} ${i+1}</b>
@@ -22466,6 +22469,7 @@ function openStoryCellPanel(i){
       <button onclick="storyCellGallery(${i})">${icon('image',22)}<span>${L('صورة من المعرض','Photo from gallery','Foto de la galería')}</span></button>
       ${filled?`<button class="danger" onclick="storyCellDelete(${i})">${icon('trash',22)}<span>${L('حذف الصورة','Remove photo','Quitar foto')}</span></button>`:''}
     </div></div>`);
+  bindStorySheetDrag(document.getElementById('storyCellPanel'));
 }
 function storyCellDelete(i){
   const inEditor=!!document.getElementById('storyPublishBtn')
@@ -22910,9 +22914,72 @@ const STORY_SHEET_ICONS={
  hash:'<path d="M9.5 4 7 20M17 4l-2.5 16M4.5 9h15M3.5 15h15"/>',
  filter:'<path d="M4 6h8M16 6h4M4 12h4M12 12h8M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>'};
 const storySheetIcon=(k,size)=>`<svg width="${size||21}" height="${size||21}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${STORY_SHEET_ICONS[k]||STORY_SHEET_ICONS.sparkles}</svg>`;
+/* One story menu at a time (owner 2026-12-29: «القوائم مايصير
+   تفتح فوق بعض») + drag any menu down to close it («نسحبهم تحت
+   ويتقفلون»). Opening a menu closes every other menu; opening the
+   text/draw/music-trim editors closes menus too, so nothing ever
+   stacks translucent over something else. */
+function closeStoryMenus(except){
+  document.querySelectorAll('.story-sheet,.story-music-sheet,.story-layout-picker,.story-grid-picker,.story-viewers-sheet')
+    .forEach(m=>{if(m!==except&&m.id!==except){
+      if(m.id==='storyMusicPanel'&&typeof stopStoryMusicPreview==='function')stopStoryMusicPreview();
+      m.remove();}});
+}
+function bindStorySheetDrag(sheet,onClose){
+  if(!sheet||sheet.dataset.dragBound)return;
+  sheet.dataset.dragBound='1';
+  let startX=0,startY=0,dy=0,tracking=false,engaged=false,lastY=0,lastT=0,vel=0;
+  sheet.addEventListener('click',e=>{
+    if(sheet.dataset.suppressClick){delete sheet.dataset.suppressClick;
+      e.preventDefault();e.stopPropagation();}},true);
+  sheet.addEventListener('pointerdown',e=>{
+    if(e.target.closest('input,textarea,select,label,a'))return;
+    const sc=e.target.closest('.story-music-results,.story-viewers-list');
+    if(sc&&sc.scrollTop>0)return;
+    tracking=true;engaged=false;dy=0;vel=0;
+    startX=e.clientX;startY=lastY=e.clientY;lastT=performance.now();
+  });
+  sheet.addEventListener('pointermove',e=>{
+    if(!tracking)return;
+    const dx=e.clientX-startX,rawDy=e.clientY-startY;
+    if(!engaged){
+      if(rawDy>8&&rawDy>Math.abs(dx)){
+        engaged=true;sheet.style.transition='none';
+        try{sheet.setPointerCapture(e.pointerId);}catch(err){}
+      }else if(Math.abs(dx)>10||rawDy<-10){tracking=false;return;}
+      else return;
+    }
+    dy=Math.max(0,rawDy);
+    const now=performance.now();
+    if(now>lastT)vel=(e.clientY-lastY)/(now-lastT);
+    lastY=e.clientY;lastT=now;
+    e.preventDefault();
+    sheet.style.transform=`translateY(${dy}px)`;
+  });
+  const end=()=>{
+    if(!tracking)return;tracking=false;
+    if(!engaged)return;
+    engaged=false;
+    sheet.dataset.suppressClick='1';
+    setTimeout(()=>delete sheet.dataset.suppressClick,350);
+    sheet.style.transition='transform .28s ease';
+    if(dy>80||(dy>32&&vel>.55)){
+      sheet.style.transform='translateY(105%)';
+      setTimeout(()=>{if(onClose)onClose();else{
+        if(sheet.id==='storyMusicPanel')stopStoryMusicPreview();
+        sheet.remove();}},290);
+    }else{
+      sheet.style.transform='';
+      setTimeout(()=>sheet.style.transition='',300);
+    }
+  };
+  sheet.addEventListener('pointerup',end);
+  sheet.addEventListener('pointercancel',end);
+}
 function storyPanel(id,title,body,opts){
   opts=opts||{};
   const old=document.getElementById(id);if(old){old.remove();return null;}
+  closeStoryMenus();
   const el=storyEl();if(!el)return null;
   el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker story-sheet" id="${id}">
     <div class="story-sheet-handle"></div>
@@ -22922,7 +22989,9 @@ function storyPanel(id,title,body,opts){
     </div>
     ${opts.hint?`<p class="story-sheet-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8 13.6 7l4.2 1.6-4.2 1.6L12 14.4l-1.6-4.2L6.2 8.6 10.4 7 12 2.8Z"/></svg><span>${opts.hint}</span></p>`:''}
     <div class="story-sheet-body">${body}</div></div>`);
-  return document.getElementById(id);
+  const panel=document.getElementById(id);
+  bindStorySheetDrag(panel);
+  return panel;
 }
 function openStoryStickers(){
   const emojis=['😂','❤️','🔥','✨','🎉','👀','💯','🙌','😍','🤔','👏','🌙','⭐','🎵','⚽','🍕','☕','🌸','💜','🫶'];
@@ -22935,46 +23004,10 @@ function openStoryStickers(){
    handle, pill search, For you/Trending/Original audio/Saved tabs,
    rows with artwork, title, artist · duration and a play preview. */
 let storyMusicTab='foryou',storyMusicPreviewAudio=null,storyMusicPreviewIdx=-1;
-/* Drag the music sheet down to dismiss it (owner 2026-12-29):
-   grab the handle/search/tabs, or pull the results list down
-   from its top; past the threshold or a flick it slides away. */
-function bindStoryMusicSheetDrag(sheet){
-  if(!sheet)return;
-  let startY=0,dy=0,dragging=false,lastY=0,lastT=0,vel=0;
-  sheet.addEventListener('pointerdown',e=>{
-    const results=document.getElementById('storyMusicResults');
-    const inHead=e.target.closest('.story-music-handle,.story-music-search,.story-music-tabs');
-    const inList=e.target.closest('.story-music-results');
-    if(!inHead&&!(inList&&results&&results.scrollTop<=0))return;
-    if(e.target.closest('input,button'))return;
-    dragging=true;startY=lastY=e.clientY;lastT=performance.now();dy=0;vel=0;
-    sheet.style.transition='none';
-    sheet.setPointerCapture(e.pointerId);
-  });
-  sheet.addEventListener('pointermove',e=>{
-    if(!dragging)return;
-    dy=Math.max(0,e.clientY-startY);
-    const now=performance.now();
-    if(now>lastT)vel=(e.clientY-lastY)/(now-lastT);
-    lastY=e.clientY;lastT=now;
-    if(dy>4)e.preventDefault();
-    sheet.style.transform=`translateY(${dy}px)`;
-  });
-  const end=()=>{
-    if(!dragging)return;dragging=false;
-    sheet.style.transition='transform .28s ease';
-    if(dy>90||(dy>36&&vel>.55)){
-      sheet.style.transform='translateY(105%)';
-      stopStoryMusicPreview();
-      setTimeout(()=>sheet.remove(),290);
-    }else sheet.style.transform='';
-  };
-  sheet.addEventListener('pointerup',end);
-  sheet.addEventListener('pointercancel',end);
-}
 function openStoryMusic(){
   const old=document.getElementById('storyMusicPanel');
   if(old){old.remove();stopStoryMusicPreview();return;}
+  closeStoryMenus();
   const el=storyEl();if(!el)return;
   storyMusicTab='foryou';
   el.insertAdjacentHTML('beforeend',`<div class="story-music-sheet" id="storyMusicPanel">
@@ -22994,7 +23027,7 @@ function openStoryMusic(){
     </div>
     <div id="storyMusicResults" class="story-music-results"></div>
   </div>`);
-  bindStoryMusicSheetDrag(document.getElementById('storyMusicPanel'));
+  bindStorySheetDrag(document.getElementById('storyMusicPanel'));
   const input=document.getElementById('storyMusicQ');
   let deb=null;
   input.addEventListener('input',()=>{
@@ -23205,7 +23238,7 @@ function editStoryMusic(obj){
   openStoryMusicTrim(obj,obj);
 }
 function openStoryMusicTrim(t,existing){
-  const panel=document.getElementById('storyMusicPanel');if(panel)panel.remove();
+  closeStoryMenus();
   const el=storyEl();if(!el)return;
   const a0=document.getElementById('storyMusicAudio');if(a0)a0.pause();
   storyMusicTrim={track:t,existing:existing||null,
@@ -23510,6 +23543,7 @@ function storyTextEditStyle(t){
 }
 function openStoryTextEditor(){
   const el=storyEl();if(!el||document.getElementById('storyTextEditor'))return;
+  closeStoryMenus();
   const t=storyDraft.text;
   const tool=(id,html,label,on)=>`<button class="story-te-tool${on?' on':''}" data-tool="${id}"
     onclick="storyTextTool('${id}')" aria-label="${label}">${html}</button>`;
@@ -23943,6 +23977,7 @@ function storyDrawSvgHtml(strokes){
 }
 function openStoryDrawEditor(){
   const el=storyEl();if(!el||document.getElementById('storyDrawEditor'))return;
+  closeStoryMenus();
   if(!storyDraft.drawStrokes)storyDraft.drawStrokes=[];
   storyDrawState={tool:'pen',color:'#ffffff'};
   el.insertAdjacentHTML('beforeend',`<div class="story-draw-editor" id="storyDrawEditor">
@@ -24210,10 +24245,12 @@ function openStoryFiltersPanel(){
 }
 function openStoryLayoutPanel(){
   const old=document.getElementById('storyLayoutPanel');if(old){old.remove();return;}
+  closeStoryMenus();
   const el=storyEl();if(!el)return;
   el.insertAdjacentHTML('beforeend',`<div class="story-grid-picker" id="storyLayoutPanel" role="menu"
     aria-label="Change grid">${STORY_GRID_PICKER.map(id=>storyLayoutDef(id)).map(def=>
       storyLayoutThumb(def,storyLayoutDef(storyDraft.layout)[0]===def[0])).join('')}</div>`);
+  bindStorySheetDrag(document.getElementById('storyLayoutPanel'));
 }
 
 function saveStoryLayout(){
@@ -24607,7 +24644,7 @@ function animateStoryProgress(ms){
   }));
 }
 function pauseStoryViewer(pause){
-  const vs=storyViewState;if(!vs||vs.paused===pause)return;
+  const vs=storyViewState;if(!vs||!!vs.paused===!!pause)return;
   const vid=document.querySelector('.story-stage video');
   const segs=document.querySelectorAll('.story-progress-seg i');
   const seg=segs[vs.si];
@@ -24646,6 +24683,7 @@ function openStoryViewers(id){
   const group=storyGroups[vs.gi];
   const st=group&&group.stories[vs.si];
   if(!st||st.id!==id)return;
+  closeStoryMenus();
   pauseStoryViewer(true);
   const viewers=st.viewers||[];
   const sheet=document.createElement('div');
@@ -24676,27 +24714,7 @@ function openStoryViewers(id){
    </div>`;
   sheet.addEventListener('click',e=>{if(e.target===sheet)closeStoryViewers();});
   document.querySelector('.story-overlay').appendChild(sheet);
-  /* Swipe the sheet down to dismiss, like Instagram. */
-  const card=sheet.querySelector('.story-viewers-card');
-  let dragY=null;
-  card.addEventListener('pointerdown',e=>{
-    if(e.target.closest('button,input,.story-viewers-list'))return;
-    dragY=e.clientY;card.setPointerCapture(e.pointerId);
-  });
-  card.addEventListener('pointermove',e=>{
-    if(dragY==null)return;
-    const dy=Math.max(0,e.clientY-dragY);
-    card.style.transform=`translateY(${dy}px)`;
-  });
-  const endDrag=e=>{
-    if(dragY==null)return;
-    const dy=e.clientY-dragY;dragY=null;
-    if(dy>80)closeStoryViewers();
-    else{card.style.transition='transform .2s ease';card.style.transform='';
-      setTimeout(()=>card.style.transition='',220);}
-  };
-  card.addEventListener('pointerup',endDrag);
-  card.addEventListener('pointercancel',endDrag);
+  bindStorySheetDrag(sheet.querySelector('.story-viewers-card'),closeStoryViewers);
 }
 function filterStoryViewers(q){
   q=String(q||'').trim().toLowerCase();
@@ -24715,6 +24733,7 @@ function openStoryOwnerMenu(id){
   const group=storyGroups[vs.gi];
   const st=group&&group.stories[vs.si];
   if(!st||st.id!==id)return;
+  closeStoryMenus();
   pauseStoryViewer(true);
   const sheet=document.createElement('div');
   sheet.className='story-viewers-sheet';sheet.id='storyOwnerMenuSheet';
@@ -24732,6 +24751,7 @@ function openStoryOwnerMenu(id){
    </div>`;
   sheet.addEventListener('click',e=>{if(e.target===sheet)closeStoryOwnerMenu();});
   document.querySelector('.story-overlay').appendChild(sheet);
+  bindStorySheetDrag(sheet.querySelector('.story-viewers-card'),closeStoryOwnerMenu);
 }
 function closeStoryOwnerMenu(){
   document.getElementById('storyOwnerMenuSheet')?.remove();
@@ -24800,6 +24820,7 @@ async function openStoryShare(storyId){
   const group=storyGroups[vs.gi];
   const st=group&&group.stories[vs.si];
   if(!st||st.id!==storyId)return;
+  closeStoryMenus();
   pauseStoryViewer(true);
   storyShareState={storyId,userId:st.userId,authorName:(group.author&&group.author.name)||''};
   const sheet=document.createElement('div');
@@ -24821,6 +24842,7 @@ async function openStoryShare(storyId){
    </div>`;
   sheet.addEventListener('click',e=>{if(e.target===sheet)closeStoryShare();});
   document.querySelector('.story-overlay').appendChild(sheet);
+  bindStorySheetDrag(sheet.querySelector('.story-viewers-card'),closeStoryShare);
   try{
     const d=await api('/api/my-chats');
     if(!document.getElementById('storyShareSheet'))return;

@@ -8741,3 +8741,19 @@ html[data-appearance="light"] .mc-story-empty{color:#6b6494}
 /* Trend tiles stay white in every theme, so their caption keeps dark text (audit 2026-12-29). */
 html[data-app-theme] .trend-caption{color:#171233}
 
+
+/* Story menus: one at a time + drag down to close (owner
+   2026-12-29). The text editor's font/animation/color rows are
+   display:flex, which silently overrode [hidden] and stacked all
+   three rows over the sticker tray in his screenshot. */
+.story-te-anims[hidden],.story-te-colors[hidden],.story-te-fonts[hidden]{display:none!important}
+#storyOverlay:has(.story-text-editor) .story-sheet,
+#storyOverlay:has(.story-text-editor) .story-music-sheet{z-index:40}
+#storyOverlay:has(.story-sheet) .story-te-bottom,
+#storyOverlay:has(.story-music-sheet) .story-te-bottom{visibility:hidden}
+.story-sheet,.story-music-sheet,.story-layout-picker,.story-grid-picker,.story-viewers-card{touch-action:none}
+.story-music-results,.story-viewers-list{touch-action:pan-y}
+.story-filter-strip,.story-music-tabs{touch-action:pan-x}
+.story-sheet-handle,.story-music-handle,.story-viewers-grab{position:relative;cursor:grab}
+.story-sheet-handle::after,.story-music-handle::after,.story-viewers-grab::after{content:'';position:absolute;inset:-14px -60px}
+.story-sheet-head,.story-music-search,.story-viewers-head{cursor:grab}
