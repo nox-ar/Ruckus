@@ -17919,7 +17919,7 @@ function profileSelfMenu(cid,communityName){
    <div class="rkp-head"><h3 class="rkp-title">${L('بروفايلي في','My profile in','Mi perfil en')} <bdi>${esc(communityName||(commData&&commData.community?commData.community.name:L('المجتمع','the community','la comunidad')))}</bdi></h3><button type="button" class="rkp-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',16,'#4b5270')}</button></div>
    ${adminRows?`<div class="rkp-group">${adminRows}</div>`:''}
    <div class="rkp-group">
-     ${row(`data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id},true)"`,'sky','image','#1d8fe1',L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil'),chev)}
+     ${row(`data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${me.id},true)"`,'sky','image','#1d8fe1',L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil','Fotografe seu perfil','Сфотографируй свой профиль'),chev)}
      ${row(`onclick="closeSheet();openProfileEditor('community',${cid})"`,'emerald','pencil','#0f9f6e',L('تعديل','Edit','Editar'),chev)}
    </div>
    <div class="rkp-group">
@@ -17964,7 +17964,7 @@ function profileOtherMenu(cid,uid){
   const isAdmin=['agent','leader','curator'].includes(myRole);
   openSheet(`
     <div class="profile-menu-head">${L('خيارات العضو','Member Options','Opciones del miembro')}</div>
-    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})"><span class="gp-menu-ic">${icon('image',40,'#0369a1')}</span><span class="gp-menu-label">${L('صوّر البروفايل','Snap profile','Fotografía el perfil')}</span></button>
+    <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="profile-image" onclick="openProfileCard('member',${cid},${uid})"><span class="gp-menu-ic">${icon('image',40,'#0369a1')}</span><span class="gp-menu-label">${L('صور البروفايل','Profile picture','Foto de perfil','Foto de perfil','Фото профиля')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="copy-link" onclick="copyMemberProfileLink(${cid},${uid})"><span class="gp-menu-ic">${icon('link',40,'#7c3aed')}</span><span class="gp-menu-label">${L('نسخ رابط العضو','Copy Link','Copiar enlace')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row danger" data-profile-menu="block" onclick="blockFromProfile(${cid},${uid},${m&&m.blockedByMe?'false':'true'})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${m&&m.blockedByMe?L('إلغاء البلوك','Unblock This User','Desbloquear'):L('البلوك','Block This User','Bloquear')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-profile-menu="flag" onclick="reportTarget('user',${uid},${cid})"><span class="gp-menu-ic">${icon('flag',40,'#b45309')}</span><span class="gp-menu-label">${L('البلاغ','Flag for Review','Denunciar')}</span></button>
@@ -19128,7 +19128,7 @@ function globalProfileMenu(uid){
   openSheet(`<div class="rkp-handle" aria-hidden="true"></div>
    <div class="rkp-head"><h3 class="rkp-title">${isMe?L('بروفايلي','My profile','Mi perfil'):L('خيارات البروفايل','Profile options','Opciones del perfil')}</h3><button type="button" class="rkp-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',16,'#4b5270')}</button></div>
    <div class="rkp-group">
-     ${row(`data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid},true)"`,'sky','image','#1d8fe1',isMe?L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil'):L('صوّر البروفايل','Snap profile','Fotografía el perfil'),chev)}
+     ${row(`data-profile-menu="profile-image" onclick="openProfileCard('global',null,${uid},true)"`,'sky','image','#1d8fe1',isMe?L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil','Fotografe seu perfil','Сфотографируй свой профиль'):L('صور البروفايل','Profile picture','Foto de perfil','Foto de perfil','Фото профиля'),chev)}
      ${row(`data-profile-menu="copy-link" onclick="closeSheet();copyGlobalProfileLink(${uid})"`,'violet','link','#7c3aed',L('نسخ رابط البروفايل','Copy profile link','Copiar enlace del perfil'))}
      ${!isMe?row(`data-profile-menu="flag" onclick="reportTarget('user',${uid},null)"`,'amber','flag','#d97706',L('البلاغ','Flag for Review','Denunciar')):''}
    </div>
@@ -19589,19 +19589,20 @@ async function buyOtherPhotoFrame(){
     renderOtherProfilePhoto();
   }catch(e){toast(e.message);renderOtherProfilePhoto();}
 }
+function profileCardTitle(uid){return uid===me.id?L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil','Fotografe seu perfil','Сфотографируй свой профиль'):L('صور البروفايل','Profile picture','Foto de perfil','Foto de perfil','Фото профиля');}
 async function openProfileCard(scope,cid,uid,white){
   white=!!white;
-  openSheet(`<h3>${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</h3>
+  openSheet(`<h3>${profileCardTitle(uid)}</h3>
     <div class="profile-card-loading">${L('جارٍ إنشاء الصورة…','Creating image…')}</div>`,null,white);
   try{
     const data=await profileCardData(scope,cid,uid);
     const blob=await renderProfileCardBlob(data);
     if(profileCardState&&profileCardState.url)URL.revokeObjectURL(profileCardState.url);
     const safe=String(data.name||'profile').trim().replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'')||'profile';
-    profileCardState={blob,url:URL.createObjectURL(blob),
+    profileCardState={blob,url:URL.createObjectURL(blob),uid,
       fileName:'saudimino-'+safe+'.png',name:data.name};
     const canShare=!!(navigator.canShare&&navigator.share);
-    openSheet(`<h3>${L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')}</h3>
+    openSheet(`<h3>${profileCardTitle(uid)}</h3>
       <img class="profile-card-preview" src="${profileCardState.url}" alt="${esc(L('بطاقة بروفايل ','Profile card of ','Tarjeta de perfil de ')+data.name)}">
       <div class="profile-card-actions">
         <a class="btn primary" href="${profileCardState.url}" download="${esc(profileCardState.fileName)}">${icon('download',18)} ${L('تحميل PNG','Download PNG')}</a>
@@ -19615,9 +19616,9 @@ async function shareProfileCard(){
   try{
     const file=new File([st.blob],st.fileName,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],title:L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil')});
+      await navigator.share({files:[file],title:profileCardTitle(st.uid)});
     }else if(navigator.share){
-      await navigator.share({title:L('صوّر بروفايلك','Snap your profile','Fotografía tu perfil'),text:st.name});
+      await navigator.share({title:profileCardTitle(st.uid),text:st.name});
     }else toast(L('المشاركة غير مدعومة على هذا الجهاز','Sharing is not supported on this device'));
   }catch(e){if(e&&e.name!=='AbortError')toast(L('تعذر المشاركة','Could not share'));}
 }
