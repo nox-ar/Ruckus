@@ -7246,3 +7246,10 @@ body.story-open{overflow:hidden}
 .story-layout-thumb.on .story-layout-mini i{background:#ec2d6b}
 .story-editor-panel .story-layout-thumb{padding:3px}
 .story-editor-panel .story-layout-mini{width:34px;height:50px}
+
+/* Story ring replaces the profile frame (owner 2026-12-29): while a
+   story is live the equipped frame (image, S+ art/logo) hides and the
+   gradient ring takes its place; frame returns when the story ends.
+   !important beats the frame glow's inline box-shadow. */
+.avatar.has-story{box-shadow:0 0 0 2.5px #0b0b18,0 0 0 5.5px #ec2d6b,0 0 0 8px #f97316!important;cursor:pointer}
+.avatar.has-story .avatar-frame-img,.avatar.has-story .plus-frame-art,.avatar.has-story .plus-frame-logo{display:none!important}
