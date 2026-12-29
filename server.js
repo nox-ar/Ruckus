@@ -3809,8 +3809,8 @@ const isMuted=m=>!!m&&(+m.mutedUntil||0)>now();
 // Donation coin visibility is per community membership (default shown).
 // The global profile shows the coin only if it is enabled in at least
 // one of the member's active (non-banned) memberships.
-const donationCoinVisibleIn=(uid,cid)=>{const m=memberOf(uid,cid);return isActiveMembership(m)&&m.donationCoinVisible!==false;};
-const donationCoinVisibleGlobal=uid=>{const u=userById(uid);return !!u&&(!u.globalProfile||u.globalProfile.donationCoinVisible!==false);};
+const donationCoinVisibleIn=(uid,cid)=>{const m=memberOf(uid,cid);return !isRuckusOfficial(userById(uid))&&isActiveMembership(m)&&m.donationCoinVisible!==false;};
+const donationCoinVisibleGlobal=uid=>{const u=userById(uid);return !!u&&!isRuckusOfficial(u)&&(!u.globalProfile||u.globalProfile.donationCoinVisible!==false);};
 function activeMember(uid,cid,forContent=false){
   const m=memberOf(uid,cid);
   if(!isActiveMembership(m))return null;
@@ -10909,6 +10909,7 @@ async function redisCmd(cmd){
     if(body.roomId){const pr=state.rooms.find(r=>r.id===+body.roomId);if(pr&&pr.propsEnabled===false)return send(res,403,{error:'الهدايا والتبرع معطلة في هذه الغرفة'});}
     const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر لإرسال الهدية'});
+    if(isRuckusOfficial(to))return send(res,403,{error:'حساب التطبيق الرسمي ما يستقبل دعم ولا هدايا'});
     if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر ترسل هدية لهذا العضو'});
     if(amount<1||amount>1000)return send(res,400,{error:'مبلغ الهدية من 1 إلى 1000 عملة'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإرسال الهدية'});
@@ -10964,6 +10965,7 @@ async function redisCmd(cmd){
     if(needAuth())return;
     const to=userById(+url.searchParams.get('userId'));
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر للتبرع له'});
+    if(isRuckusOfficial(to))return send(res,403,{error:'حساب التطبيق الرسمي ما يستقبل دعم'});
     const infoCid=url.searchParams.get('communityId')?+url.searchParams.get('communityId'):null;
     if(infoCid?!donationCoinVisibleIn(to.id,infoCid):!donationCoinVisibleGlobal(to.id))
       return send(res,403,{error:'هذا العضو أخفى عملة التبرع في بروفايله'});
@@ -11003,6 +11005,7 @@ async function redisCmd(cmd){
     const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
     const message=clean(body.message,160);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر للتبرع له'});
+    if(isRuckusOfficial(to))return send(res,403,{error:'حساب التطبيق الرسمي ما يستقبل دعم'});
     if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر تتبرع لهذا العضو'});
     const reqCid=body.communityId?+body.communityId:null;
     if(reqCid?!donationCoinVisibleIn(to.id,reqCid):!donationCoinVisibleGlobal(to.id))
@@ -11875,9 +11878,17 @@ async function redisCmd(cmd){
         .map(id=>state.posts.find(p=>p.id===id))
         .filter(p=>p&&p.communityId===c.id&&canSeePost(p,me.id)&&!hasBlocked(me.id,p.authorId))
         .map(p=>postView(p,me.id,{list:true})):[];
+      /* Official @ruckus profile shows its posts from every community,
+         not only the one being viewed (owner 2026-12-29: it read
+         «المنشورات 0» outside the Arabic forum). Visibility still goes
+         through canSeePost, so hidden/closed-community posts stay hidden. */
+      const officialPosts=isRuckusOfficial(target)?state.posts
+        .filter(x=>x.authorId===targetId&&x.type!=='wiki'&&canSeePost(x,me.id))
+        .sort((a,b)=>b.createdAt-a.createdAt).slice(0,100)
+        .map(x=>postView(x,me.id,{list:true})):[];
       const wall=blocked?[]:state.wall.filter(w=>w.communityId===c.id&&w.toId===targetId&&!eitherBlocked(me.id,w.fromId))
         .sort((a,b)=>b.createdAt-a.createdAt).map(w=>wallCommentView(w,me.id));
-      return send(res,200,{reposts,pinnedPosts,savedPosts,wall,wallCount:wall.length,wallPolicy:wallPolicyOf(targetM),
+      return send(res,200,{reposts,pinnedPosts,savedPosts,officialPosts,wall,wallCount:wall.length,wallPolicy:wallPolicyOf(targetM),
         canComment:wallCanComment(me.id,c.id,targetId),isOwner:me.id===targetId,blocked,previewing:!cv.joined});
     }
     if(sub==='wall'&&method==='POST'){
