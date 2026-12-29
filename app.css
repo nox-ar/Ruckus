@@ -7848,22 +7848,30 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-owner-act svg{width:28px;height:28px;display:block;flex:none}
 .story-owner-act small{font-size:14px;font-weight:700;line-height:1.2;text-align:center;white-space:nowrap}
 .story-owner-act:active{transform:scale(.9)}
-/* Story reply/share in chat like Instagram: title, big 9:16
-   preview, message under it; share is the big card alone. */
+/* Story reply in chat, approved preview 3: title with the story
+   owner's username above the story image on its own, then a wider
+   pink/purple reply bubble under it with the time inside. */
 .msg-row .bubble.story-reply-bubble,.msg-row .bubble.story-share-bubble{
   background:transparent!important;border:0!important;box-shadow:none!important;
-  padding:0!important;display:flex;flex-direction:column;gap:6px}
+  padding:0!important;display:flex;flex-direction:column;gap:8px}
 .msg-row.me .bubble.story-reply-bubble,.msg-row.me .bubble.story-share-bubble{align-items:flex-end}
-.story-reply-title{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);
+.story-reply-title{display:flex;align-items:baseline;gap:8px;font-size:13px;
+  font-weight:600;color:rgba(255,255,255,.8);
   text-shadow:0 1px 4px rgba(0,0,0,.6);padding-inline:4px}
-.story-reply-preview{display:block;width:min(132px,44vw);aspect-ratio:9/16;
-  border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;background:#1c1c22}
+.story-reply-title .story-preview-user{padding-inline:0;color:#b9d2f2}
+.story-reply-preview{display:block;width:min(150px,46vw);aspect-ratio:9/16;
+  border:1.5px solid rgba(255,255,255,.85);padding:0;border-radius:18px;
+  overflow:hidden;cursor:pointer;background:#1c1c22;box-sizing:border-box}
 .story-reply-preview img{width:100%;height:100%;object-fit:cover;display:block}
 .story-reply-preview.expired{display:flex;align-items:center;justify-content:center;
   color:rgba(255,255,255,.65);font-size:13px;font-weight:700;cursor:default}
-.story-reply-msg{background:#fff;color:#222;border-radius:18px;padding:8px 13px;
-  max-width:min(260px,72vw);overflow-wrap:anywhere}
-.msg-row.me .story-reply-msg{background:#2ea6ff;color:#fff}
+.story-reply-msg{display:flex;flex-direction:column;gap:2px;
+  width:min(196px,60vw);box-sizing:border-box;color:#fff;
+  background:linear-gradient(100deg,#ec4899,#a855f7 55%,#7c3aed);
+  border-radius:20px;padding:10px 14px 8px;overflow-wrap:anywhere;
+  font-weight:600;box-shadow:0 8px 22px rgba(168,85,247,.35)}
+.story-reply-time{align-self:flex-end;font-size:11px;font-weight:500;
+  color:rgba(255,255,255,.85);line-height:1.2}
 .link-card.lc-story{flex-direction:column;align-items:stretch;gap:0;
   width:min(132px,44vw);margin-top:0;padding:0;background:transparent;
   border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}

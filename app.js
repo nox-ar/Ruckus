@@ -13377,13 +13377,13 @@ function voiceMsgEnded(a){
 function storyReplyHtml(m,mine){
   const r=m.storyReply;if(!r)return '';
   const title=mine
-    ?L('رديت على الستوري','You replied to the story','Respondiste a la historia','Você respondeu ao story','Вы ответили на стори')
+    ?L('رد على ستوري','Replied to story','Respuesta a la historia','Resposta ao story','Ответ на стори')
     :L('رد على ستورك','Replied to your story','Respondió a tu historia','Respondeu ao seu story','Ответ на ваше стори');
   const preview=r.expired||!r.image
     ?`<span class="story-reply-preview expired">${L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')}</span>`
     :`<button type="button" class="story-reply-preview" onclick="event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')" aria-label="${L('مشاهدة الستوري','View story','Ver historia','Ver story','Смотреть стори')}"><img src="${esc(r.image)}" alt="" loading="lazy"></button>`;
   const user=r.username?`<span class="story-preview-user" dir="ltr">@${esc(String(r.username).replace(/^@/,''))}</span>`:'';
-  return `<span class="story-reply-title" dir="auto">${esc(title)}</span>${user}${preview}`;
+  return `<span class="story-reply-title" dir="auto"><span>${esc(title)}</span>${user}</span>${preview}`;
 }
 function isStoryShareMsg(m){
   return !!m&&m.type==='text'&&/\nhttps?:\/\/[^\s]+#story\/\d+\/\d+\s*$/.test(String(m.body||''));
@@ -13434,7 +13434,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
     :m.type==='poll'&&m.poll?chatPollHtml(m)
     :m.type==='game'&&m.gameCard?chatGameHtml(m)
     :m.type==='audio'&&m.audio?voiceMsgHtml(m,bub)
-    :m.storyReply?`${storyReplyHtml(m,mine)}<span class="story-reply-msg msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`
+    :m.storyReply?`${storyReplyHtml(m,mine)}<span class="story-reply-msg msg-text" dir="auto"><span class="story-reply-msg-text">${msgTextHtml(m,cid,profileCtx)}</span><span class="story-reply-time" dir="ltr">${new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit',hour12:false})}</span></span>`
     :isStoryShareMsg(m)?''
     :`<span class="msg-text" dir="auto">${msgTextHtml(m,cid,profileCtx)}</span>`;
   const time=new Date(m.createdAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
