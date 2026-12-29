@@ -2798,13 +2798,13 @@ body.sticker-open .msgs{padding-bottom:calc(46dvh + 92px)}
 .gt-invite-row{display:flex;align-items:center;gap:9px;width:100%;border:1.5px solid #d8dbe6;background:#fff;border-radius:8px;padding:8px 10px;font:inherit;color:#1d1830;text-align:start;cursor:pointer}
 .poll-result-bubble{background:#7c3aed;color:#fff;border-radius:8px;padding:12px 16px;max-width:min(320px,78vw);line-height:1.55}
 .poll-result-bubble b{font-size:calc(16px*var(--fs,1))}
-.cp-create label{display:block;font-weight:800;margin:12px 0 6px;color:#1d1830}
-.cp-create input{width:100%;box-sizing:border-box;border:1.5px solid #e2e4ef;background:#f5f6fa;border-radius:8px;padding:12px 14px;font:inherit;font-size:calc(16px*var(--fs,1));color:#1d1830;margin:0}
-.cp-add{width:100%;background:#fff;border:1.5px solid #c4b5fd;color:#7c3aed;font-weight:800;border-radius:8px;padding:11px;margin-top:8px;font:inherit;cursor:pointer}
-.cp-durs{display:flex;gap:8px}
-.cp-dur{flex:1;border:0;background:#eef0f6;color:#374151;font-weight:800;border-radius:8px;padding:10px;font:inherit;cursor:pointer}
+.cp-create h3{font-size:16px;margin:2px 0 4px}.cp-create label{display:block;font-weight:800;font-size:13px;margin:8px 0 4px;color:#1d1830}
+.cp-create input{width:100%;box-sizing:border-box;border:1.5px solid #e2e4ef;background:#f5f6fa;border-radius:8px;padding:8px 11px;font:inherit;font-size:calc(14px*var(--fs,1));color:#1d1830;margin:0}
+.cp-add{width:100%;background:#fff;border:1.5px solid #c4b5fd;color:#7c3aed;font-weight:800;font-size:13px;border-radius:8px;padding:7px;margin-top:6px;font:inherit;cursor:pointer}
+.cp-durs{display:flex;gap:6px}
+.cp-dur{flex:1;border:0;background:#eef0f6;color:#374151;font-weight:800;font-size:13px;border-radius:8px;padding:7px;font:inherit;cursor:pointer}
 .cp-dur.on{background:#7c3aed;color:#fff}
-.cp-publish{width:100%;border:0;background:#22c55e;color:#fff;font-weight:900;font-size:calc(16px*var(--fs,1));border-radius:8px;padding:14px;margin-top:16px;font:inherit;cursor:pointer}
+.cp-publish{width:100%;border:0;background:#22c55e;color:#fff;font-weight:900;font-size:calc(14px*var(--fs,1));border-radius:8px;padding:10px;margin-top:10px;font:inherit;cursor:pointer}
 
 /* app settings: font size scales TEXT ONLY via --fs (every font-size in
    this file is calc(Npx*var(--fs,1))); never zoom the page — zoom on

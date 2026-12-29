@@ -13453,7 +13453,7 @@ function openChatPollCreate(target,id,cid){
   <input id="cpQuestion" maxlength="200" placeholder="${L('وش نلعب الليلة؟','What shall we play tonight?','¿Qué jugamos esta noche?')}">
   <label>${L('الخيارات','Options','Opciones')}</label>
   <div id="cpOptions">
-    <input class="cp-option" maxlength="80" placeholder="${L('الخيار 1','Option 1','Opción 1')}" style="margin-bottom:8px">
+    <input class="cp-option" maxlength="80" placeholder="${L('الخيار 1','Option 1','Opción 1')}" style="margin-bottom:6px">
     <input class="cp-option" maxlength="80" placeholder="${L('الخيار 2','Option 2','Opción 2')}">
   </div>
   <button type="button" class="cp-add" id="cpAdd" onclick="addChatPollOption()">${L('إضافة خيار','Add option','Añadir opción')}</button>
@@ -13472,7 +13472,7 @@ function addChatPollOption(){
   const n=box.querySelectorAll('.cp-option').length;
   if(n>=6)return;
   const inp=document.createElement('input');
-  inp.className='cp-option';inp.maxLength=80;inp.style.marginTop='8px';
+  inp.className='cp-option';inp.maxLength=80;inp.style.marginTop='6px';
   inp.placeholder=L('الخيار ','Option ','Opción ')+(n+1);
   box.appendChild(inp);inp.focus();
   if(n+1>=6){const b=$('#cpAdd');if(b)b.style.display='none';}
