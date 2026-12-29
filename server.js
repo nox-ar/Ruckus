@@ -1700,8 +1700,6 @@ function applyVideoGamesDesign20261226(){
   state.grants.ownerVideoGamesDesign20261226At=now();
   c.logo=VG_DESIGN_20261226.logo;c.cover=VG_DESIGN_20261226.cover;
   c.cardBanner=VG_DESIGN_20261226.card;
-  c.hiddenFromNonMembers=false;c.searchable=true;c.listing='listed';
-  c.listingRejectReason='';c.archived=false;
   VG_DESIGN_20261226=null;
   console.log('Video games community Grok design installed (logo/cover/card) + visible');
   return 1;
@@ -2352,8 +2350,6 @@ function applySaudiVisibleJojoJoin20261222(){
   if(state.grants.saudiVisibleJojoJoin20261222At)return 0;
   const c=state.communities.find(x=>x&&(x.slug==='saudi-arabia'||x.saudi||x.name==='السعودية'));
   if(!c)return 0;
-  c.hiddenFromNonMembers=false;c.searchable=true;c.listing='listed';
-  c.listingRejectReason='';c.archived=false;
   const u=state.users.find(x=>String(x.email||'').trim().toLowerCase()==='muse-qa-20261222-1531@example.com')
     ||state.users.find(x=>String(x.username||'').trim().replace(/^@+/,'').toLowerCase()==='muse_qa_20261222_1531');
   if(!u){console.log('Saudi community relisted; جوجو test account not found yet, join pending');return 1;}
@@ -2371,20 +2367,17 @@ function applySaudiVisibleJojoJoin20261222(){
   return 1;
 }
 function applyShowSaudiVideoGames20261228(){
-  // Owner request 2026-12-28: show السعودية and فيديو قيمز in search
-  // and Explore for guests/new members (Algolia reported zero-result
-  // searches for السعودية; guest bootstrap only listed two Arabic
-  // communities). Re-applied 2026-12-29: both had reverted to
-  // hiddenFromNonMembers, so guest bootstrap/search dropped them
-  // again; the new grant flag re-runs the unhide once and pins the
-  // Arabic section so section filtering cannot drop them either.
+  // Owner reversal 2026-12-29: السعودية and فيديو قيمز contain
+  // experiments, so hide them again from guests/non-members and
+  // search. Earlier unhide migrations no longer set visibility,
+  // so nothing reopens them on boot. Members/developers still see.
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
-  if(state.grants.showSaudiVideoGames20261229At)return 0;
+  if(state.grants.hideSaudiVideoGames20261229At)return 0;
   const targets=state.communities.filter(c=>c&&(c.slug==='saudi-arabia'||c.saudi||c.name==='السعودية'||String(c.name||'').trim().includes('فيديو قيمز')));
   if(!targets.length)return 0;
-  targets.forEach(c=>{c.language='Arabic';c.hiddenFromNonMembers=false;c.searchable=true;c.listing='listed';c.listingRejectReason='';c.archived=false;});
-  state.grants.showSaudiVideoGames20261229At=now();
-  console.log('Saudi + video games communities shown in search/Explore:',targets.map(c=>c.name).join(', '));
+  targets.forEach(c=>{c.hiddenFromNonMembers=true;c.searchable=false;c.listing='unlisted';});
+  state.grants.hideSaudiVideoGames20261229At=now();
+  console.log('Saudi + video games communities hidden from guests/non-members:',targets.map(c=>c.name).join(', '));
   return 1;
 }
 storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyUptodownAnnouncement20261228(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyShowSaudiVideoGames20261228(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applyVideoGamesAnimatedBanner20261226(); applyRemoveVideoGamesBanner20261226(); applyVideoGamesBannerLight20261226(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
