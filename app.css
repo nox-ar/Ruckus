@@ -7259,3 +7259,25 @@ body.story-open{overflow:hidden}
 .story-overlay,.story-cam-video,.story-cam-cell{touch-action:none}
 .story-cam-video{transform-origin:center}
 .story-zoom-badge{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);inset-inline:0;width:fit-content;margin:0 auto;z-index:7;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;pointer-events:none}
+
+/* Story camera arrangement like the Instagram screenshot (owner
+   2026-12-29): close/flash/settings on top, Create/Boomerang/Layout/
+   Effects/arrow down the right side, gallery/shutter/flip below.
+   No POST/REEL/LIVE bar. */
+.story-topbar.cam{direction:ltr;padding:0 18px}
+.story-round-btn.plain{background:none;width:44px;height:44px;font-size:26px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.story-round-btn.plain.on{color:#ffd60a;background:none}
+.story-flash-ic{position:relative;display:inline-block}
+.story-round-btn.plain:not(.on) .story-flash-ic::after{content:'';position:absolute;left:-3px;right:-3px;top:50%;height:2.5px;background:#fff;transform:rotate(-38deg);border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.story-side-tools{right:18px;left:auto;inset-inline-end:auto;top:34%;align-items:flex-start;gap:26px;direction:ltr}
+.story-tool{flex-direction:row;align-items:center;gap:14px;font-size:16px}
+.story-tool-ic{background:none;width:34px;height:34px;font-size:27px}
+.story-tool-ic.text{font-size:30px;font-weight:500}
+.story-tool small{font-size:16px;font-weight:600}
+.story-tool.on{color:#ffd60a}
+.story-tool.arrow .story-tool-ic{font-size:30px}
+.story-side-tools.collapsed .story-tool:not(.arrow){display:none}
+.story-cam-bottom{direction:ltr;padding:0 26px;justify-content:space-between}
+.story-gallery-btn{border-radius:12px}
+.story-side-tools{align-items:flex-end}
+.story-tool{flex-direction:row-reverse}
