@@ -8574,7 +8574,7 @@ const STORY_FILTERS=['none','warm','cool','mono','vivid','fade','noir'];
 const STORY_FONTS=['modern','classic','signature','editor','poster','bubble','deco','typewriter','strong','default','bold','round','mono'];
 /* Instagram-style layout grids: template id -> cell count. Legacy
    numeric layouts (1/2/4) map to single/v2/grid4. */
-const STORY_LAYOUT_CELLS={single:1,v2:2,h2:2,v3:3,h3:3,bigL3:3,bigT3:3,
+const STORY_LAYOUT_CELLS={single:1,v2:2,h2:2,v3:3,h3:3,bigL3:3,bigT3:3,bigB3:3,
   grid4:4,bigL4:4,bigT4:4,grid6:6,grid6w:6};
 function storyLayoutId(raw){
   if(raw===2||raw==='2')return 'v2';
