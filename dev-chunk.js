@@ -949,8 +949,12 @@ function renderDeveloperSettings(){
    <div class="dev-card" data-dev-section="announce">
      <h2>${icon('announce',18)} ${L('الإعلان العام','Global announcement','Anuncio global')}
        <span class="grow"></span><span class="dev-status ${(site.announcement&&site.announcement.enabled)?'live':''}">${(site.announcement&&site.announcement.enabled)?L('شغال الآن','On now','Activado ahora','Ativado agora','Включено сейчас'):L('مطفي','Off','Apagado')}</span></h2>
-     <p>${L('نافذة مربعة تظهر للجميع أول ما يخشون التطبيق بعد شاشة البداية، مرة واحدة لكل نسخة إعلان، وتظهر في الإشعارات الرسمية. العنوان + رابط منشور أو نص، واحد منهم. لك وحدك.','A square window shown to everyone on entry after the splash, once per announcement version, and listed in official notifications. Title + a post link or text, one of them. Owner only.','Ventana cuadrada para todos al entrar, tras la pantalla inicial, una vez por versión del anuncio, y en notificaciones oficiales. Título + enlace o texto, uno de ellos. Solo para ti.','Janela quadrada para todos ao entrar, após a tela inicial, uma vez por versão do anúncio, e nas notificações oficiais. Título + link ou texto, um deles. Só para você.','Квадратное окно для всех при входе после заставки, один раз на версию объявления, и в официальных уведомлениях. Заголовок + ссылка или текст, что-то одно. Только для вас.')}</p>
+     <p>${L('نافذة مربعة تظهر للقسم اللي تختاره أول ما يخشون التطبيق بعد شاشة البداية، مرة واحدة لكل نسخة إعلان، وتظهر في الإشعارات الرسمية. العنوان + رابط منشور أو نص، واحد منهم. لك وحدك.','A square window shown to the section you pick on entry after the splash, once per announcement version, and listed in official notifications. Title + a post link or text, one of them. Owner only.','Ventana cuadrada para la sección que elijas al entrar, tras la pantalla inicial, una vez por versión del anuncio, y en notificaciones oficiales. Título + enlace o texto, uno de ellos. Solo para ti.','Janela quadrada para a seção que você escolher ao entrar, após a tela inicial, uma vez por versão do anúncio, e nas notificações oficiais. Título + link ou texto, um deles. Só para você.','Квадратное окно для выбранного раздела при входе после заставки, один раз на версию объявления, и в официальных уведомлениях. Заголовок + ссылка или текст, что-то одно. Только для вас.')}</p>
      <input id="devAnnTitle" maxlength="120" data-no-i18n placeholder="${L('عنوان الإعلان…','Announcement title…','Título del anuncio…','Título do anúncio…','Заголовок объявления…')}" value="${esc((site.announcement&&site.announcement.title)||'')}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+     <label style="display:block;margin-bottom:8px">${L('يوصل لمين؟','Who receives it?','¿Quién lo recibe?','Quem recebe?','Кто получит?')}
+     <select id="devAnnSection" style="width:100%;box-sizing:border-box;margin-top:4px">
+       ${[['all',L('الكل','Everyone','Todos','Todos','Все')],['ar',L('القسم العربي','Arabic section','Sección árabe','Seção árabe','Арабский раздел')],['en',L('القسم الإنجليزي','English section','Sección inglesa','Seção inglesa','Английский раздел')],['es',L('القسم الإسباني','Spanish section','Sección española','Seção espanhola','Испанский раздел')],['pt',L('القسم البرتغالي','Portuguese section','Sección portuguesa','Seção portuguesa','Португальский раздел')],['ru',L('القسم الروسي','Russian section','Sección rusa','Seção russa','Русский раздел')]].map(([v,t])=>`<option value="${v}"${((site.announcement&&site.announcement.section)||'all')===v?' selected':''}>${t}</option>`).join('')}
+     </select></label>
      <input id="devAnnLink" maxlength="240" dir="ltr" data-no-i18n placeholder="${L('رابط منشور… مثال /s/p123','Post link… e.g. /s/p123','Enlace de publicación… ej. /s/p123','Link de publicação… ex. /s/p123','Ссылка на пост… напр. /s/p123')}" value="${esc((site.announcement&&site.announcement.link)||'')}" style="width:100%;box-sizing:border-box;margin-bottom:8px;text-align:left">
      <textarea id="devAnnText" rows="3" maxlength="500" data-no-i18n placeholder="${L('أو اكتب نص الإعلان…','Or write the announcement text…','O escribe el texto del anuncio…','Ou escreva o texto do anúncio…','Или напишите текст объявления…')}">${esc((site.announcement&&site.announcement.text)||'')}</textarea>
      <div class="dev-row"><button class="dev-btn blue" id="devAnnPublish" onclick="devPublishAnnouncement(this)">${L('حفظ الإعلان','Save announcement','Guardar anuncio')}</button>
@@ -1569,6 +1573,7 @@ async function devPublishAnnouncement(btn){
   const title=($('#devAnnTitle')||{}).value.trim();
   const text=($('#devAnnText')||{}).value.trim();
   const link=(($('#devAnnLink')||{}).value||'').trim();
+  const section=($('#devAnnSection')||{}).value||'all';
   const enabled=true;
   if(!title){toast(L('اكتب عنوان الإعلان أولًا','Write the title first','Escribe primero el título','Escreva primeiro o título','Сначала напишите заголовок'));return;}
   if(text&&link){toast(L('حط رابط منشور أو نص، واحد منهم بس','Post link or text, one of them','Enlace de publicación o texto, solo uno','Link de publicação ou texto, só um','Ссылка на пост или текст, что-то одно'));return;}
@@ -1577,7 +1582,7 @@ async function devPublishAnnouncement(btn){
   const pub=btn||$('#devAnnPublish'),clr=$('#devAnnClear');
   if(pub)pub.disabled=true;if(clr)clr.disabled=true;
   try{
-    const d=await post('/api/developer/announcement',{title,text,link,enabled});
+    const d=await post('/api/developer/announcement',{title,text,link,section,enabled});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('نُشر الإعلان العام','Global announcement published','Anuncio global publicado'));
   }catch(e){toast(e.message);}
@@ -1592,7 +1597,7 @@ async function devClearAnnouncement(btn){
   const clr=btn||$('#devAnnClear'),pub=$('#devAnnPublish');
   if(clr)clr.disabled=true;if(pub)pub.disabled=true;
   try{
-    const d=await post('/api/developer/announcement',{title:($('#devAnnTitle')||{}).value.trim(),text:($('#devAnnText')||{}).value.trim(),link:(($('#devAnnLink')||{}).value||'').trim(),enabled:false});
+    const d=await post('/api/developer/announcement',{title:($('#devAnnTitle')||{}).value.trim(),text:($('#devAnnText')||{}).value.trim(),link:(($('#devAnnLink')||{}).value||'').trim(),section:($('#devAnnSection')||{}).value||'all',enabled:false});
     devData=d.developer;applySiteStatus(d.site);renderDeveloperSettings();
     toast(L('توقف الإعلان العام','Global announcement stopped','Anuncio global detenido'));
   }catch(e){toast(e.message);}
