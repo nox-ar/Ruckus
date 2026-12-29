@@ -24467,6 +24467,12 @@ const storyHeartSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none"
 const storyCommentSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 4c4.7 0 8.5 3.4 8.5 7.6S16.7 19.2 12 19.2c-1 0-2-.2-2.9-.5L4 20l1.4-3.4C4.2 15.2 3.5 13.5 3.5 11.6 3.5 7.4 7.3 4 12 4Z"/></svg>';
 const storyPlaneSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 3 10.6 13.4M21 3l-6.8 18-3.6-7.6L3 9.8 21 3Z"/></svg>';
 function focusStoryReply(){const i=document.getElementById('storyReplyInput');if(i)i.focus();}
+function sendStoryReplyCurrent(){
+  const vs=storyViewState;if(!vs)return;
+  const group=storyGroups[vs.gi];
+  const st=group&&group.stories[vs.si];
+  if(st)sendStoryReply(st);
+}
 function renderStoryViewer(){
   const vs=storyViewState;if(!vs)return;
   const group=storyGroups[vs.gi];
@@ -24518,14 +24524,17 @@ function renderStoryViewer(){
          <span class="story-owner-ic">${storyPlaneSvg}</span><small>${L('إرسال','Send','Enviar','Enviar','Отправить')}</small></button>`}
      </div>
    </div>`:`<div class="story-viewer-foot">
-     <input id="storyReplyInput" class="story-reply-input" maxlength="300" dir="auto"
-       placeholder="${L('أرسل رسالة','Send message','Enviar mensaje','Enviar mensagem','Отправить сообщение')}">
+     <div class="story-reply-field">
+       <input id="storyReplyInput" class="story-reply-input" maxlength="300" dir="auto"
+         placeholder="${L('أرسل رسالة','Send message','Enviar mensaje','Enviar mensagem','Отправить сообщение')}">
+       <button type="button" class="story-reply-send-btn" onpointerdown="event.preventDefault()"
+         onclick="sendStoryReplyCurrent()"
+         aria-label="${L('إرسال الرد','Send reply','Enviar respuesta','Enviar resposta','Отправить ответ')}">${storyPlaneSvg}</button>
+     </div>
      <button class="story-act-btn story-like-btn${st.liked?' on':''}" id="storyLikeBtn" onclick="toggleStoryLike(${st.id})"
        aria-label="${L('إعجاب','Like','Me gusta','Curtir','Нравится')}">${storyHeartSvg}</button>
      <button class="story-act-btn" onclick="focusStoryReply()"
        aria-label="${L('رد على الستوري','Reply to story','Responder a la historia','Responder ao story','Ответить на стори')}">${storyCommentSvg}</button>
-     <button class="story-act-btn story-send-btn" onclick="openStoryShare(${st.id})"
-       aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться стори')}">${storyPlaneSvg}</button>
    </div>`}`);
   applyStoryFits([...el.querySelectorAll('.story-grid-cell')],st.items);
   const vid=el.querySelector('.story-stage video');
