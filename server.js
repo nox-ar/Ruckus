@@ -4431,6 +4431,7 @@ function tryMergeAlbum(list,msg){
     if(images.length>=10)return null;
     images.push(msg.image);
     last.type='album';last.images=images;last.image=images[0];
+    if(msg.clientId){last.mergedClientIds=[...(last.mergedClientIds||[]),msg.clientId].slice(-20);}
     last.body=images.length+' صور';last.updatedAt=now();
     return last;
   }
@@ -5902,9 +5903,9 @@ function reactionsView(m,meId,cid){
     .map(g=>({emoji:g.emoji,count:g.count,mine:g.mine,users:g.users}));
 }
 function editedUpdatesView(list,rxAfter){
-  return list.filter(m=>m.edited&&(m.editedAt||0)>rxAfter&&!m.deleted&&!m.hidden)
-    .sort((a,b)=>(a.editedAt||0)-(b.editedAt||0)).slice(0,100)
-    .map(m=>({id:m.id,body:m.body,editedAt:m.editedAt}));
+  return list.filter(m=>((m.edited&&(m.editedAt||0)>rxAfter)||(m.type==='album'&&(m.updatedAt||0)>rxAfter))&&!m.deleted&&!m.hidden)
+    .sort((a,b)=>Math.max(a.editedAt||0,a.updatedAt||0)-Math.max(b.editedAt||0,b.updatedAt||0)).slice(0,100)
+    .map(m=>({id:m.id,body:m.body,type:m.type,images:m.images,image:m.image,edited:!!m.edited,editedAt:m.editedAt||m.updatedAt}));
 }
 function reactionUpdatesView(list,meId,cid,rxAfter){
   return list.filter(m=>(m.reactionsUpdatedAt||0)>rxAfter)
@@ -8397,6 +8398,10 @@ async function api(req,res,url){
   // contact after the ban), kill every session, and refuse the API.
   // Logout stays reachable so the device can clear itself; developer
   // accounts are exempt so the owner can never be locked out.
+  if(me&&me.deletedAt&&route!=='logout'&&!route.startsWith('account/restore')){
+    state.sessions=state.sessions.filter(x=>x.userId!==me.id);save();
+    return send(res,403,{error:'حسابك محذوف — استعده برمز الإيميل أولًا',deleted:true,email:me.email});
+  }
   if(me&&(me.banned||me.suspended)&&!isDeveloperAccount(me)&&route!=='logout'){
     captureIpBan(me,req,'banned-contact');
     state.sessions=state.sessions.filter(x=>x.userId!==me.id);
@@ -9765,7 +9770,10 @@ async function redisCmd(cmd){
     if(accountLimitReached(req,user.id))return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     const r=checkEmailCode(user,'delete',body.code);save();
     if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
-    user.deletedAt=0;rememberUserIp(user,req);touch(user,null);save();
+    user.deletedAt=0;
+    state.memberships.forEach(m=>{if(m.userId===user.id&&m.statusBeforeDelete){
+      m.status=m.statusBeforeDelete;delete m.statusBeforeDelete;}});
+    rememberUserIp(user,req);touch(user,null);save();
     return send(res,200,{ok:true,user:publicUser(user,user.id)},await startSession(user.id,req));
   }
   if(route==='login'&&method==='POST'){
@@ -9907,7 +9915,9 @@ async function redisCmd(cmd){
     if(needAuth())return;
     const r=checkEmailCode(me,'delete',body.code);save();
     if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
-    me.deletedAt=now();
+    me.deletedAt=now();me.pushSubs=[];
+    state.memberships.forEach(m=>{if(m.userId===me.id&&m.status!=='left'){
+      m.statusBeforeDelete=m.status;m.status='left';m.leftAt=now();}});
     state.sessions=state.sessions.filter(x=>x.userId!==me.id);
     const rest=savedSessions(req).filter(x=>x.user.id!==me.id);
     save();
@@ -14375,7 +14385,7 @@ async function redisCmd(cmd){
       save();return send(res,200,{favorite:want});
     }
     if(dm[3]==='search'&&method==='GET'){
-      if(eitherBlocked(me.id,other.id)||conv.inviteStatus==='declined')return send(res,200,{results:[]});
+      if(eitherBlocked(me.id,other.id)||conv.inviteStatus==='declined'||(conv.inviteStatus==='pending'&&+conv.inviteFrom!==me.id))return send(res,200,{results:[]});
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
       if(!q)return send(res,200,{results:[]});
       const sValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
@@ -14395,11 +14405,15 @@ async function redisCmd(cmd){
         else{const msg={id:nextId('message'),authorId:+conv.inviteFrom,type:'text',body:conv.inviteMessage,mentions:[],quoteId:null,clientId:'',read:false,createdAt:+conv.inviteAt||now()};conv.messages.push(msg);conv.messages.sort((a,b)=>a.id-b.id);conv.inviteMessageId=msg.id;}
         save();}
       const myDmPref=dmPref(me.id,other.id,false,scopeCid);
-      const page=pageMessages(conv.inviteStatus!=='declined'?conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)):[],url);
+      const pendingForMe=conv.inviteStatus==='pending'&&+conv.inviteFrom!==me.id;
+      const visibleDm=conv.inviteStatus==='declined'?[]:pendingForMe
+        ?conv.messages.filter(m=>!m.deleted&&m.id===conv.inviteMessageId)
+        :conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0));
+      const page=pageMessages(visibleDm,url);
       const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
       const wantRead=url.searchParams.get('read')!=='0'
         &&!url.searchParams.get('before')&&!url.searchParams.get('around');
-      if(wantRead&&!url.searchParams.get('after')){const upto=page.latestId||0;let readChanged=false;
+      if(wantRead&&!pendingForMe&&!url.searchParams.get('after')){const upto=page.latestId||0;let readChanged=false;
         conv.messages.forEach(m=>{if(m.authorId!==me.id&&!m.read&&m.id<=upto){m.read=true;readChanged=true;}});
         if(readChanged)save(20000,20000);}
       const meta={hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,
@@ -14832,7 +14846,9 @@ function dmView(d,meId){
   const invite=dmInviteView(d,meId);
   return {id:d.id,communityId:dcid,communityName:comm?comm.name:'',pinned:!!pref.pinned,leftMine:invite.leftMine,leftOther:invite.leftOther,other:om?memberView(om,meId):publicUser(userById(otherId),meId),
     invite,inviteAt:invite.respondedAt||invite.at||0,
-    lastMessage:invite.status!=='declined'&&last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
+    lastMessage:invite.status==='declined'?null:(invite.status==='pending'&&!invite.mine)
+      ?(d.inviteMessage?{body:d.inviteMessage,type:'text',sticker:'',createdAt:+d.inviteAt||0,authorId:+d.inviteFrom,authorName:(userById(+d.inviteFrom)||{}).name||'عضو'}:null)
+      :(last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null),
     unread:(invite.status==='pending'&&!invite.mine?1:0)+alive.filter(m=>m.authorId!==meId&&!m.read).length,
     mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
 }
