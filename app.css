@@ -7871,6 +7871,8 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .link-card.lc-story .lc-by,.link-card.lc-story .lc-sub{display:none}
 .link-card.lc-story .lc-hero{width:100%;aspect-ratio:9/16;object-fit:cover;
   border-radius:18px;margin-top:0;display:block}
+.story-preview-user{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.8);
+  text-shadow:0 1px 4px rgba(0,0,0,.6);padding-inline:4px;line-height:1.3}
 /* Drafts | Archive tabs over the story drafts grid */
 .story-drafts-tabs{display:flex;gap:8px;margin-bottom:16px}
 .story-drafts-tab{flex:1;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:10px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}

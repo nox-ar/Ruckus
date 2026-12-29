@@ -12930,6 +12930,9 @@ function renderInternalLinkCard(el,d,url){
       +`<span class="lc-body"><span class="lc-kind">${kind}</span>`
       +`<span class="lc-title" dir="auto">${esc(d.title)}</span>`
       +`<span class="lc-pill" dir="auto">${esc(internalCardSub(d))}</span></span>`;
+  }else if(d.kind==='story'){
+    el.innerHTML=(d.username?`<span class="story-preview-user" dir="ltr">@${esc(String(d.username).replace(/^@/,''))}</span>`:'')
+      +(d.image?`<img class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'');
   }else{
     const by=d.authorName||(d.kind==='profile'?'@'+String(d.username||'').replace(/^@/,''):'');
     const byImg=d.authorAvatar||(d.kind==='profile'?d.image:'');
@@ -13346,7 +13349,8 @@ function storyReplyHtml(m,mine){
   const preview=r.expired||!r.image
     ?`<span class="story-reply-preview expired">${L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')}</span>`
     :`<button type="button" class="story-reply-preview" onclick="event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')" aria-label="${L('مشاهدة الستوري','View story','Ver historia','Ver story','Смотреть стори')}"><img src="${esc(r.image)}" alt="" loading="lazy"></button>`;
-  return `<span class="story-reply-title" dir="auto">${esc(title)}</span>${preview}`;
+  const user=r.username?`<span class="story-preview-user" dir="ltr">@${esc(String(r.username).replace(/^@/,''))}</span>`:'';
+  return `<span class="story-reply-title" dir="auto">${esc(title)}</span>${user}${preview}`;
 }
 function isStoryShareMsg(m){
   return !!m&&m.type==='text'&&/\nhttps?:\/\/[^\s]+#story\/\d+\/\d+\s*$/.test(String(m.body||''));
