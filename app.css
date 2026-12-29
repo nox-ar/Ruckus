@@ -7837,3 +7837,46 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-editor-tool.on{color:#ffd60a}
 .story-editor-tool:active .story-editor-ic{transform:scale(.92)}
 .story-bg-ic{width:27px;height:27px;border-radius:50%;display:block;background:conic-gradient(from 210deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75);border:2px solid rgba(255,255,255,.9);box-sizing:border-box}
+
+/* Owner story bar like Instagram (owner 2026-12-29): views/likes
+   pill with chevron, under it Send + Delete + Archive icon row. */
+.story-viewer-foot.owner{flex-direction:column;align-items:center;gap:16px}
+.story-owner-stats{padding:8px 20px 8px 10px;font-size:16px;gap:12px;min-height:52px}
+.story-owner-actions{display:flex;align-items:flex-start;justify-content:space-around;width:100%;max-width:420px}
+.story-owner-act{background:none;border:0;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 10px;font:inherit;filter:drop-shadow(0 1px 6px rgba(0,0,0,.7))}
+.story-owner-act small{font-size:14px;font-weight:700}
+.story-owner-act:active{transform:scale(.9)}
+/* Drafts | Archive tabs over the story drafts grid */
+.story-drafts-tabs{display:flex;gap:8px;margin-bottom:16px}
+.story-drafts-tab{flex:1;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:10px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.story-drafts-tab.on{background:#fff;color:#111;border-color:#fff}
+.story-drafts-tab span{opacity:.65;font-weight:700}
+.story-drafts-empty{grid-column:1/-1;text-align:center;color:rgba(255,255,255,.75);font-size:14px;line-height:1.7;padding:28px 12px;margin:0}
+.drafts-archive-row{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;background:#f7f7fc;border:1px solid #e4e2f2;border-radius:8px;padding:12px;color:#17142b;font:inherit;cursor:pointer;text-align:start}
+.drafts-archive-row .draft-main{flex:1;display:flex;flex-direction:column;gap:2px}
+
+/* Story text keeps its shape wherever it sits: the box sizes to its
+   content instead of the space left to the stage edge, so dragging
+   it under the side icons never re-wraps it. */
+.story-text{width:max-content;max-width:92%}
+
+.story-te-area,.story-text-editor{touch-action:none}
+
+/* Story side icons (owner 2026-12-29): icon on the right, its name
+   to the icon's left, smaller than before — editor, camera and
+   text-story tools alike. LTR + row-reverse pins that order even
+   though the app itself is RTL. */
+.story-editor-tools,.story-side-tools{direction:ltr;align-items:flex-end}
+.story-editor-tools{gap:13px}
+.story-editor-tools .story-editor-tool,.story-editor-tools .story-editor-arrow{flex-direction:row-reverse;gap:9px}
+.story-editor-ic{width:38px;height:38px;font-size:16px}
+.story-editor-ic svg{width:22px;height:22px}
+.story-editor-tool small{font-size:13.5px}
+.story-side-tools{gap:20px}
+.story-tool{flex-direction:row-reverse;gap:9px}
+.story-tool-ic{width:28px;height:28px;font-size:21px}
+.story-tool-ic svg{width:22px;height:22px}
+.story-tool-ic.text{font-size:23px}
+.story-tool small{font-size:14px}
+.story-tool.arrow .story-tool-ic{font-size:24px}
+.story-bg-ic{width:22px;height:22px}
