@@ -8567,6 +8567,15 @@ function applyGameMove(match,me,move){
 const STORY_TTL_MS=24*3600e3;
 const STORY_FILTERS=['none','warm','cool','mono','vivid','fade','noir'];
 const STORY_FONTS=['default','bold','classic','round','mono'];
+/* Instagram-style layout grids: template id -> cell count. Legacy
+   numeric layouts (1/2/4) map to single/v2/grid4. */
+const STORY_LAYOUT_CELLS={single:1,v2:2,h2:2,v3:3,h3:3,bigL3:3,bigT3:3,
+  grid4:4,bigL4:4,bigT4:4,grid6:6,grid6w:6};
+function storyLayoutId(raw){
+  if(raw===2||raw==='2')return 'v2';
+  if(raw===4||raw==='4')return 'grid4';
+  return STORY_LAYOUT_CELLS[raw]?raw:'single';
+}
 function pruneStories(){
   if(!Array.isArray(state.stories))state.stories=[];
   const t=now(),before=state.stories.length;
@@ -8600,7 +8609,7 @@ function storyView(st,me){
 }
 function sanitizeStoryItems(raw,layout){
   if(!Array.isArray(raw))return null;
-  const want=layout===4?4:layout===2?2:1;
+  const want=STORY_LAYOUT_CELLS[storyLayoutId(layout)]||1;
   const items=[];
   for(const it of raw.slice(0,want)){
     if(!it||typeof it!=='object')return null;
@@ -8620,7 +8629,7 @@ function sanitizeStoryItems(raw,layout){
       items.push({type:'image',src});
     }
   }
-  return items.length?items:null;
+  return items.length===want?items:null;
 }
 
 // ---------- API ----------
@@ -10416,10 +10425,10 @@ async function redisCmd(cmd){
     pruneStories();
     const mine=state.stories.filter(x=>x.userId===me.id);
     if(mine.length>=30)return send(res,429,{error:'وصلت حد الستوريات اليوم — احذف واحدًا أولًا'});
-    const layout=[1,2,4].includes(+body.layout)?+body.layout:1;
+    const layout=storyLayoutId(body.layout);
     const items=sanitizeStoryItems(body.items,layout);
     if(!items)return send(res,400,{error:'وسائط الستوري غير صالحة — صورة أو مقطع 30 ثانية أو أقل'});
-    if(layout>1&&items.some(i=>i.type==='video'))
+    if(STORY_LAYOUT_CELLS[layout]>1&&items.some(i=>i.type==='video'))
       return send(res,400,{error:'اللاي آوت للصور بس — المقطع ستوري لحاله'});
     const filter=STORY_FILTERS.includes(body.filter)?body.filter:'none';
     let text=null;
