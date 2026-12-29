@@ -8607,6 +8607,7 @@ function storyVisibleTo(st,me){
 function storyView(st,me){
   return {id:st.id,userId:st.userId,author:storyAuthorView(userById(st.userId),me&&me.id),
     items:st.items,layout:st.layout,filter:st.filter,text:st.text||null,
+    music:st.music||null,mentions:st.mentions||[],
     createdAt:st.createdAt,expiresAt:st.expiresAt,
     likes:(st.likes||[]).length,liked:!!me&&(st.likes||[]).includes(me.id),
     views:st.userId===(me&&me.id)?(st.views||[]).length:undefined,
@@ -10447,10 +10448,22 @@ async function redisCmd(cmd){
         size:Math.min(64,Math.max(18,+body.text.size||34))};
     }
     if(!state.seq.story)state.seq.story=state.stories.reduce((mx,x)=>Math.max(mx,+x.id||0),0);
+    let music=null;
+    if(body.music&&typeof body.music==='object'&&clean(body.music.title,160)
+      &&/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]+\/stream(\?[^\s"']*)?$/.test(String(body.music.streamUrl||''))){
+      music={title:clean(body.music.title,160),artist:clean(body.music.artist,120),
+        artwork:isSafeHttpsImg(body.music.artwork)?body.music.artwork:'',
+        streamUrl:String(body.music.streamUrl)};
+    }
+    const mentionIds=[...new Set((Array.isArray(body.mentions)?body.mentions:[])
+      .map(x=>+x).filter(id=>id&&id!==me.id&&userById(id)&&!eitherBlocked(me.id,id)))].slice(0,10);
     const st={id:nextId('story'),userId:me.id,section:userSection(me),
-      communityId:+body.communityId||null,items,layout,filter,text,
+      communityId:+body.communityId||null,items,layout,filter,text,music,
+      mentions:mentionIds,
       likes:[],views:[],createdAt:now(),expiresAt:now()+STORY_TTL_MS};
     state.stories.push(st);
+    for(const id of mentionIds)
+      notify(id,'mention',`${me.name} ذكرك في ستوري`,'',null,{fromId:me.id});
     await persistNow();
     return send(res,201,{ok:true,story:storyView(st,me)});
   }
