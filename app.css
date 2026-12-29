@@ -8352,8 +8352,8 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
    rail + one bottom-sheet template for every story menu. Owner
    overrides kept: icons right with name to their left and smaller,
    41 Instagram filters, music search white, song card white. */
-.story-editor-tools,.story-side-tools{
-  top:calc(env(safe-area-inset-top,0px) + 72px);right:12px;left:auto;gap:2px;
+.story-editor-tools,.story-side-tools,.story-side-tools.text-tools{
+  top:calc(env(safe-area-inset-top,0px) + 6px);right:12px;left:auto;gap:2px;
   padding:7px;border-radius:28px;max-height:calc(100dvh - 190px);overflow-y:auto;scrollbar-width:none;
   background:transparent;border:0;
   -webkit-backdrop-filter:none;backdrop-filter:none;
