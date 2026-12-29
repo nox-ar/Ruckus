@@ -7828,3 +7828,12 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-share-faces>*:first-child{margin-inline-start:0}
 .story-share-plane{color:#111;display:inline-flex;flex:none}
 .story-share-plane svg{width:24px;height:24px}
+/* Story editor tools like Instagram: circle icon with its name beside it */
+.story-editor-tools{align-items:flex-end;gap:16px}
+.story-editor-tools .story-editor-tool,.story-editor-tools .story-editor-arrow{width:auto;height:auto;background:none;border:0;border-radius:0;backdrop-filter:none;display:flex;flex-direction:row-reverse;align-items:center;gap:12px;color:#fff;cursor:pointer;padding:0}
+.story-editor-ic{width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.38);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;flex:none;font-size:19px;font-weight:700}
+.story-editor-ic .story-tool-ic{background:none;width:auto;height:auto}
+.story-editor-tool small{font-size:15px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.75);white-space:nowrap}
+.story-editor-tool.on{color:#ffd60a}
+.story-editor-tool:active .story-editor-ic{transform:scale(.92)}
+.story-bg-ic{width:27px;height:27px;border-radius:50%;display:block;background:conic-gradient(from 210deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75);border:2px solid rgba(255,255,255,.9);box-sizing:border-box}
