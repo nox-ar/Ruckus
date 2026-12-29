@@ -21977,7 +21977,8 @@ function openStoryCellPanel(i){
     </div></div>`);
 }
 function storyCellDelete(i){
-  const inEditor=!!document.getElementById('storyPublishBtn');
+  const inEditor=!!document.getElementById('storyPublishBtn')
+    ||!!document.querySelector('.story-layout-save');
   storyDraft.items[i]=null;storyDraft.target=i;
   const panel=document.getElementById('storyCellPanel');if(panel)panel.remove();
   /* Stay in the editor while other cells are filled (the emptied
@@ -23542,22 +23543,33 @@ function openStoryLayoutPanel(){
       storyLayoutThumb(def,storyLayoutDef(storyDraft.layout)[0]===def[0])).join('')}</div>`);
 }
 
+function saveStoryLayout(){
+  if(storyFilled()<storyCells()){
+    toast(L('كمّل كل خانات اللاي آوت أولًا','Fill every layout cell first','Completa todas las celdas'));return;}
+  /* Photos lock here; text, music and stickers go above them. */
+  storyDraft.layoutSaved=true;
+  renderStoryEditor();
+}
 function renderStoryEditor(focusText){
   stopStoryCamera();
   const d=storyDraft;
   const isVideo=!!(d.items[0]&&d.items[0].type==='video');
+  /* Layout flow (owner 2026-12-29): fill the cells, adjust each
+     photo, tap حفظ to lock them — only then do text/music/
+     stickers appear above the locked photos. */
+  const adjusting=storyCells()>1&&!d.layoutSaved;
   const el=storyOverlayShell(`
    <div class="story-stage editor-full" id="storyStage">
      ${storyGridHtml(d.items,d.layout,d.filter)}
-     ${storyDrawSvgHtml(d.drawStrokes)}
+     ${adjusting?'':`${storyDrawSvgHtml(d.drawStrokes)}
      ${storyTextHtml(d.text)}
      <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(d.stickers||[],{editor:true})}</div>
      ${(()=>{const mm=d.music||(d.stickers||[]).find(x=>x.type==='music');
-       return mm?`<audio id="storyMusicAudio" src="${esc(mm.streamUrl)}" loop autoplay></audio>`:'';})()}
+       return mm?`<audio id="storyMusicAudio" src="${esc(mm.streamUrl)}" loop autoplay></audio>`:'';})()}`}
      <div class="story-editor-top">
        <button class="story-round-btn plain" onclick="renderStoryCamera()" aria-label="${L('رجوع','Back')}">✕</button>
      </div>
-     <div class="story-editor-tools">
+     ${adjusting?'':`<div class="story-editor-tools">
        <button onclick="openStoryTextEditor()" aria-label="${L('نص','Text')}">Aa</button>
        <button onclick="openStoryStickerTray()" aria-label="${L('ملصقات','Stickers')}">${icon('sticker',24)}</button>
        <button onclick="storyPickContext='editor';openStoryMusic()" aria-label="${L('موسيقى','Music')}">${icon('music',24)}</button>
@@ -23568,16 +23580,23 @@ function renderStoryEditor(focusText){
        ${isVideo?`<button class="${d.muted?'on':''}" onclick="toggleStoryMute()" aria-label="${L('كتم الصوت','Mute')}">${d.muted?'🔇':'🔊'}</button>
        <button onclick="reopenStoryTrimmer()" aria-label="${L('قص','Trim')}">✂</button>`:''}`:''}
        <button onclick="storyDraft.editorMore=!storyDraft.editorMore;renderStoryEditor()" aria-label="${L('المزيد','More')}">${d.editorMore?'⌃':'⌄'}</button>
-     </div>
+     </div>`}
      <div class="story-editor-bottom">
-       <div class="story-publish-row">
+       ${adjusting?`<p class="story-layout-save-hint">${L('اسحب كل صورة لضبطها، وانقرها لحذفها','Drag each photo to adjust it, tap it to remove it','Arrastra cada foto para ajustarla, tócala para quitarla')}</p>
+       <button class="story-layout-save" onclick="saveStoryLayout()">${L('حفظ','Save','Guardar','Salvar','Сохранить')}</button>`
+       :`<div class="story-publish-row">
          <button class="story-your-story" id="storyPublishBtn" onclick="publishStory()">${avatar(me,38)}<span>${L('ستوريك','Your story','Tu historia','Seu story','Ваша история')}</span></button>
          <button class="story-publish-arrow" id="storyPublishArrow" onclick="publishStory()" aria-label="${L('نشر الستوري','Publish story')}">→</button>
-       </div>
+       </div>`}
      </div>
    </div>`);
-  bindStoryTextDrag();bindStoryStickerDrag();bindStoryLayoutAdjust();
-  bindStoryMusicAudio(d.music||(d.stickers||[]).find(x=>x.type==='music'));
+  if(adjusting)bindStoryLayoutAdjust();
+  else{
+    /* Locked photos: framing applied, no drag/tap on the cells. */
+    applyStoryFits([...el.querySelectorAll('#storyStage .story-grid-cell')],d.items);
+    bindStoryTextDrag();bindStoryStickerDrag();
+    bindStoryMusicAudio(d.music||(d.stickers||[]).find(x=>x.type==='music'));
+  }
   const ev=el.querySelector('.story-stage video');
   const vit=d.items.find(i=>i&&i.type==='video');
   if(ev){ev.muted=true;}
@@ -23587,7 +23606,7 @@ function renderStoryEditor(focusText){
       if(ev.currentTime>=vit.trimEnd||ev.currentTime<vit.trimStart-.2)
         try{ev.currentTime=vit.trimStart;}catch(e){}});
   }
-  if(focusText)setTimeout(()=>openStoryTextEditor(),60);
+  if(focusText&&!adjusting)setTimeout(()=>openStoryTextEditor(),60);
 }
 function toggleStoryMute(){
   storyDraft.muted=!storyDraft.muted;
@@ -23629,8 +23648,9 @@ function setStoryLayout(id){
   if(storyDraft.items.some(i=>i&&i.type==='video')&&def[1]>1){
     toast(L('اللاي آوت للصور بس','Layout is for photos only'));return;
   }
-  const inEditor=!!document.getElementById('storyPublishBtn');
-  storyDraft.layout=def[0];storyDraft.target=null;
+  const inEditor=!!document.getElementById('storyPublishBtn')
+    ||!!document.querySelector('.story-layout-save');
+  storyDraft.layout=def[0];storyDraft.target=null;storyDraft.layoutSaved=false;
   storyDraft.items=storyDraft.items.slice(0,def[1]);
   if(inEditor)renderStoryEditor();else renderStoryCamera();
 }
