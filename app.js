@@ -22481,8 +22481,8 @@ function pickStoryMusic(i){
    styles with a draggable clip trim. Spotify search needs API keys
    (preview URLs are not available keyless), so tracks come from
    Audius; synced lyrics come from LRCLIB when available. ===== */
-const STORY_MUSIC_STYLES=[['card',L('بطاقة','Card')],['lyrics',L('كلمات','Lyrics')],
-  ['cover',L('غلاف','Cover')],['disc',L('أسطوانة','Disc')]];
+const STORY_MUSIC_STYLES=[['card',L('بطاقة بيضاء','White card')],['glass',L('شفافة','Glass')],
+  ['cover',L('غلاف كبير','Big cover')],['disc',L('أسطوانة','Disc')]];
 function storyMusicHtml(m,opts){
   opts=opts||{};if(!m)return '';
   const style=m.style||'card';
@@ -22492,7 +22492,7 @@ function storyMusicHtml(m,opts){
     <div class="story-music-cover-art">${art}</div>
     <b>${esc(m.title)}</b><small>${esc(m.artist||'')}</small>${eq}</div>`;
   if(style==='disc')return `<div class="story-music-display disc">
-    <div class="story-music-vinyl"><div class="story-music-vinyl-art">${art}</div></div>
+    <div class="story-music-vinyl-wrap"><div class="story-music-vinyl"><div class="story-music-vinyl-art">${art}</div></div></div>
     <b>${esc(m.title)}</b><small>${esc(m.artist||'')}</small></div>`;
   if(style==='lyrics'){
     const lines=(m.lyrics&&m.lyrics.length)?m.lyrics
@@ -22501,7 +22501,7 @@ function storyMusicHtml(m,opts){
       ${lines.map((l,i)=>`<p data-lt="${l.t}" class="${i===0?'on':''}">${esc(l.text)}</p>`).join('')}
       <small>♪ ${esc(m.title)} • ${esc(m.artist||'')}</small></div>`;
   }
-  return `<div class="story-music-display card">
+  return `<div class="story-music-display card${style==='glass'?' glass':''}">
     <div class="story-music-card-art">${art}</div>
     <span class="story-music-card-text"><b>${esc(m.title)}</b><small>${esc(m.artist||'')}</small></span>${eq}</div>`;
 }
@@ -22548,10 +22548,7 @@ function openStoryMusicTrim(t){
     <div class="story-music-trim-stage" id="storyMusicTrimStage"></div>
     <audio id="storyMusicTrimAudio" src="${esc(t.streamUrl)}" loop></audio>
     <div class="story-music-trim-bottom">
-      <div class="story-chip-row center" id="storyMusicStyles">
-        ${STORY_MUSIC_STYLES.map(([k,label])=>`<button class="story-chip${k==='card'?' on':''}"
-          onclick="setStoryMusicStyle('${k}')">${label}</button>`).join('')}
-      </div>
+      <div class="story-music-times"><span id="storyMusicFrom"></span><span id="storyMusicTo"></span></div>
       <div class="story-music-wave" id="storyMusicWave">
         ${Array.from({length:48},(_,i)=>`<i style="height:${22+Math.round(58*Math.abs(Math.sin(i*1.7)))}%"></i>`).join('')}
         <div class="story-film-dim left" id="storyMusicDimL"></div>
@@ -22562,7 +22559,10 @@ function openStoryMusicTrim(t){
         </div>
         <div class="story-film-playhead" id="storyMusicPlayhead"></div>
       </div>
-      <p class="story-music-trim-hint">${L('اسحب لقص المقطع — من 5 إلى 30 ثانية','Drag to trim the clip — 5 to 30 seconds')}</p>
+      <div class="story-music-styles" id="storyMusicStyles">
+        ${STORY_MUSIC_STYLES.map(([k,label])=>`<button class="story-music-style-btn${k==='card'?' on':''}"
+          onclick="setStoryMusicStyle('${k}')">${label}</button>`).join('')}
+      </div>
     </div>
   </div>`);
   const a=document.getElementById('storyMusicTrimAudio');
@@ -22599,11 +22599,11 @@ function storyMusicTrimObject(){
 }
 function renderStoryMusicTrimStage(){
   const box=document.getElementById('storyMusicTrimStage');if(!box)return;
-  box.innerHTML=storyMusicHtml(storyMusicTrimObject());
+  box.innerHTML=`<div class="story-music-trim-preview">${storyMusicHtml(storyMusicTrimObject())}</div>`;
 }
 function setStoryMusicStyle(k){
   storyMusicTrim.style=k;
-  document.querySelectorAll('#storyMusicStyles .story-chip').forEach((c,i)=>
+  document.querySelectorAll('#storyMusicStyles .story-music-style-btn').forEach((c,i)=>
     c.classList.toggle('on',STORY_MUSIC_STYLES[i][0]===k));
   renderStoryMusicTrimStage();
 }
@@ -22616,7 +22616,10 @@ function layoutStoryMusicTrim(){
   if(dl)dl.style.width=l+'%';
   if(dr){dr.style.left=r+'%';dr.style.width=(100-r)+'%';}
   const len=document.getElementById('storyMusicTrimLen');
-  if(len)len.textContent=storyFmtTime(st.start)+' – '+storyFmtTime(st.start+st.duration);
+  if(len)len.textContent=Math.round(st.duration)+'s';
+  const from=document.getElementById('storyMusicFrom'),to=document.getElementById('storyMusicTo');
+  if(from){from.textContent=storyFmtTime(st.start);from.style.left=l+'%';}
+  if(to){to.textContent=storyFmtTime(st.start+st.duration);to.style.left=r+'%';}
 }
 function bindStoryMusicTrimDrag(){
   const strip=document.getElementById('storyMusicWave');if(!strip)return;
