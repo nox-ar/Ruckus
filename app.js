@@ -21759,6 +21759,16 @@ function openStoryLayoutPicker(){
   const old=document.getElementById('storyLayoutPicker');if(old){old.remove();return;}
   const el=storyEl();if(el)el.insertAdjacentHTML('beforeend',storyLayoutPickerHtml());
 }
+/* Ring only while there is an UNSEEN story (owner 2026-12-29):
+   once viewed, the ring goes away and the member's real profile
+   frame shows again. Own ring stays while own story is live. */
+function refreshStoryRings(){
+  window.__storyRingIds=new Set(storyGroups
+    .filter(g=>g.userId===(me&&me.id)||g.stories.some(x=>!x.seen))
+    .map(g=>g.userId));
+  document.querySelectorAll('.avatar[data-story-uid]').forEach(el=>{
+    el.classList.toggle('has-story',window.__storyRingIds.has(+el.dataset.storyUid));});
+}
 async function loadStories(force){
   if(!me){window.__storyRingIds=new Set();storyGroups=[];return storyGroups;}
   if(!force&&Date.now()-storyLoadedAt<60000)return storyGroups;
@@ -21775,9 +21785,7 @@ async function loadStories(force){
       const aSeen=a.stories.every(s=>s.seen)?1:0,bSeen=b.stories.every(s=>s.seen)?1:0;
       return am-bm||aSeen-bSeen||
         (b.stories[b.stories.length-1].createdAt-a.stories[a.stories.length-1].createdAt);});
-    window.__storyRingIds=new Set(storyGroups.map(g=>g.userId));
-    document.querySelectorAll('.avatar[data-story-uid]').forEach(el=>{
-      el.classList.toggle('has-story',window.__storyRingIds.has(+el.dataset.storyUid));});
+    refreshStoryRings();
   }catch(e){/* ring is decorative until the list loads */}
   return storyGroups;
 }
@@ -24473,7 +24481,7 @@ function renderStoryViewer(){
     vs.cdTimer=setInterval(()=>refreshStoryStickers(),1000);
   bindStoryMusicAudio(st.music);
   if(!st.archived)api(`/api/stories/${st.id}/view`,{method:'POST',body:'{}'}).catch(()=>{});
-  st.seen=true;
+  st.seen=true;refreshStoryRings();
   startStoryTimer(st);
 }
 function storyDurationMs(st){
