@@ -6824,16 +6824,9 @@ async function makeQuizShareImage(p,result,beaten,mine){
   return url;
 }
 function closeQuizSharePreview(){const el=document.getElementById('quizSharePreview');if(el)el.remove();quizShareCard=null;}
-async function publishQuizShareImage(btn){
-  if(!quizShareCard||btn.disabled)return;btn.disabled=true;
-  const {pid,image}=quizShareCard;
-  try{
-    const d=await post(`/api/posts/${pid}/quiz-share`,{image});
-    if(d.post&&window._postCache)window._postCache[d.post.id]=d.post;
-    closeQuizSharePreview();
-    toast(d.alreadyShared?L('نتيجتك منشورة خلاص','Your result is already shared','Tu resultado ya está compartido','Seu resultado já foi compartilhado','Ваш результат уже опубликован')
-      :L('نُشرت صورة نتيجتك في المجتمع','Your result image was posted to the community','Tu imagen se publicó en la comunidad','Sua imagem foi publicada na comunidade','Картинка опубликована в сообществе'));
-  }catch(e){btn.disabled=false;toast(e.message);}
+function saveQuizShareImage(){
+  if(!quizShareCard)return;
+  const a=document.createElement('a');a.href=quizShareCard.image;a.download='ruckus-quiz-result.jpg';a.click();
 }
 async function nativeShareQuizImage(){
   if(!quizShareCard)return;
@@ -6862,8 +6855,8 @@ async function shareQuizResult(pid,btn){
     el.innerHTML=`<div class="quiz-share-card">
       <img src="${image}" alt="">
       <div class="quiz-share-actions">
-        <button type="button" class="primary" onclick="publishQuizShareImage(this)">${L('نشر في المجتمع','Post to community','Publicar','Publicar','Опубликовать')}</button>
-        <button type="button" onclick="nativeShareQuizImage()">${L('مشاركة','Share','Compartir','Compartilhar','Поделиться')}</button>
+        <button type="button" class="primary" onclick="nativeShareQuizImage()">${L('مشاركة','Share','Compartir','Compartilhar','Поделиться')}</button>
+        <button type="button" onclick="saveQuizShareImage()">${L('حفظ الصورة','Save image','Guardar imagen','Salvar imagem','Сохранить картинку')}</button>
         <button type="button" onclick="closeQuizSharePreview()">${L('إلغاء','Cancel','Cancelar','Cancelar','Отмена')}</button>
       </div></div>`;
     document.body.appendChild(el);
