@@ -7315,3 +7315,10 @@ body.story-open{overflow:hidden}
 .story-search-item span{display:flex;flex-direction:column;min-width:0}
 .story-search-item small{opacity:.75}
 .story-search-art{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center}
+
+/* Layout: Change grid + per-cell live/gallery actions. */
+.story-change-grid{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);left:50%;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px;cursor:pointer}
+.story-cell-cam,.story-cell-plus{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:30px;font-weight:400}
+.story-cell-actions{display:flex;flex-direction:column;gap:8px}
+.story-cell-actions button{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border:0;border-radius:14px;padding:14px 16px;color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;text-align:start}
+.story-cell-actions button.danger{color:#ff8fa3}
