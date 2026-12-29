@@ -12319,13 +12319,15 @@ async function refreshChat(){
       const pageLatest=fresh.length?fresh[fresh.length-1].id:0;
       const goneIds=new Set(d.deletedIds||[]);
       const clearedBefore=+d.clearedBeforeId||0;
+      /* Never delete by absence: a message missing from the fresh page
+         may be filtered/cut server-side, not deleted. Only explicit
+         deletedIds and the cleared-before watermark remove rows. */
       const kept=st.messages.filter(m=>
-        (m.pending||m.failed||
-        (typeof m.id==='number'&&(!pageOldest||m.id<pageOldest||m.id>pageLatest)))
-        &&!goneIds.has(m.id)
+        !goneIds.has(m.id)
         &&!(clearedBefore&&typeof m.id==='number'&&m.id<=clearedBefore));
       const byId=new Map();
-      kept.concat(fresh).forEach(m=>byId.set(m.id,m));
+      kept.concat(fresh).forEach(m=>{const old=byId.get(m.id);
+        byId.set(m.id,old&&old.quote&&!m.quote?{...m,quote:old.quote}:m);});
       st.messages=[...byId.values()].sort((a,b)=>
         (typeof a.id==='number'&&typeof b.id==='number')?a.id-b.id:(a.createdAt||0)-(b.createdAt||0));
       st.ids=new Set(st.messages.map(m=>typeof m.id==='number'?m.id:null).filter(x=>x!==null));
@@ -12459,9 +12461,21 @@ function chatAppendMessages(st,incoming){
   for(const m of incoming){
     if(m.clientId){
       const ti=st.messages.findIndex(x=>x.clientId===m.clientId&&(x.pending||x.failed));
-      if(ti>=0){st.messages.splice(ti,1);const el=document.getElementById('msg-'+m.clientId);if(el){const sep=el.previousElementSibling;if(sep&&sep.classList.contains('day-sep'))sep.remove();el.remove();}}
+      if(ti>=0){const temp=st.messages[ti];
+        if(temp.quote&&!m.quote)m={...m,quote:temp.quote};
+        st.messages.splice(ti,1);const el=document.getElementById('msg-'+m.clientId);if(el){const sep=el.previousElementSibling;if(sep&&sep.classList.contains('day-sep'))sep.remove();el.remove();}}
     }
-    if(st.ids.has(m.id))continue;
+    if(st.ids.has(m.id)){
+      /* Album merge returns the OLD message id with new images: update
+         the existing row in place instead of dropping it as a dupe. */
+      const ex=st.messages.find(x=>x.id===m.id);
+      if(ex&&(m.type==='album'||JSON.stringify(ex.images||[])!==JSON.stringify(m.images||[]))){
+        Object.assign(ex,m);
+        const el=document.getElementById('msg-'+m.id);
+        if(el)el.outerHTML=msgRow(ex,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});
+      }
+      continue;
+    }
     const prev=st.messages[st.messages.length-1];
     const newDay=!prev||chatDayKey(m.createdAt)!==chatDayKey(prev.createdAt);
     let html='';
@@ -12656,10 +12670,14 @@ async function sendChatPayload(payload,optimistic){
     return sendChatPayload(payload,optimistic);
   }
   const clientId='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+  /* Callers clearQuote() BEFORE sending, so the global is already null:
+     rebuild the optimistic quote from payload.quoteId + loaded rows. */
+  const qSrc=quoteMsg&&(!payload.quoteId||quoteMsg.id===payload.quoteId)?quoteMsg
+    :(payload.quoteId?st.messages.find(x=>x.id===payload.quoteId):null);
   const temp={id:clientId,clientId,authorId:me.id,author:chatOptimisticAuthor(st),
     createdAt:Date.now(),pending:true,failed:false,
-    quote:quoteMsg?{id:quoteMsg.id,body:quoteMsg.body,authorName:quoteMsg.authorName||''}:null,
-    ...optimistic};
+    ...optimistic,
+    quote:qSrc?{id:qSrc.id,body:qSrc.body||'',authorName:qSrc.authorName||(qSrc.author?memberDisplayName(qSrc.author):'')}:null};
   pendingSends.set(clientId,{st,payload:{...payload,clientId},temp});
   chatAppendMessages(st,[temp]);
   st.atBottom=true;chatScrollBottom(true);
@@ -12683,6 +12701,7 @@ async function deliverPending(clientId){
     }
     if(lastErr)throw lastErr;
     pendingSends.delete(clientId);
+    if(d.message&&rec.temp.quote&&!d.message.quote)d.message={...d.message,quote:rec.temp.quote};
     if(chatState===st&&d.message){
       const ti=st.messages.findIndex(x=>x.clientId===clientId&&(x.pending||x.failed));
       if(ti>=0&&d.message.id!==st.messages[ti].id){
@@ -12875,7 +12894,14 @@ async function loadLinkPreview(el){
     let d=linkPreviewCache.get(url);
     if(!d){d=await api('/api/link-preview?url='+encodeURIComponent(url));if(!(d&&d.unavailable))linkPreviewCache.set(url,d);}
     if(d&&d.internal){renderInternalLinkCard(el,d,url);return;}
-    if(!d||(!d.title&&!d.image))return;
+    if(!d||(!d.title&&!d.image)){
+      if(/#story\/\d+\/\d+/.test(url)){
+        el.innerHTML='<span class="ls-body"><span class="ls-title" dir="auto">'
+          +L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')+'</span></span>';
+        el.style.display='flex';el.style.opacity='1';el.style.minHeight='';
+      }
+      return;
+    }
     el.innerHTML=(d.image?`<img src="${esc(d.image)}" alt="" loading="lazy" onerror="this.remove()">`:'')
       +`<span class="ls-body"><span class="ls-title" dir="auto">${esc(d.title||d.host||url)}</span>`
       +`<span class="ls-host" dir="ltr">${esc(d.host||'')}${d.danger?' · ⚠':''}</span></span>`;
@@ -12915,7 +12941,14 @@ function internalCardSub(d){ if(chatState&&chatState.cid&&d.communityId&&+d.comm
     +(d.communityName?' · '+d.communityName:'');
 }
 function renderInternalLinkCard(el,d,url){
-  if(!d||d.unavailable||!d.title)return;
+  if(!d||d.unavailable||!d.title){
+    if(/#story\/\d+\/\d+/.test(String(url||''))){
+      el.innerHTML='<span class="ls-body"><span class="ls-title" dir="auto">'
+        +L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')+'</span></span>';
+      el.style.display='flex';el.style.opacity='1';el.style.minHeight='';
+    }
+    return;
+  }
   const initial=esc(String(d.title||'R').trim().slice(0,1).toUpperCase()||'R');
   const kind=esc(internalCardLabel(d.kind));
   const sub=`<span class="lc-sub" dir="auto">${esc(internalCardSub(d))}</span>`;
@@ -15722,7 +15755,7 @@ async function openDM(userId,context=null,highlightId=null){
   <div class="typing-bar" id="typingBar"></div>
   <button class="new-msg-pill" id="newMsgPill" onclick="chatJumpLatest()"></button>
   ${!d.blocked&&st.invite.status==='accepted'&&(st.invite.leftMine||st.invite.leftOther)?`<div class="dm-invite-bar dm-left-bottom"><span class="txt">${st.invite.leftMine?L('غادرت المحادثة','You left the conversation','Saliste de la conversación'):nameTextHtml(o)+' '+L('غادر المحادثة','left the conversation','salió de la conversación')}</span><button class="btn green" onclick="openDmInviteDialog(${o.id},${navCid||'null'})">${L('إرسال دعوة جديدة','Send a new invitation','Enviar otra invitación')}</button></div>`:''}
-  ${d.blocked||st.invite.leftMine||st.invite.leftOther||(st.invite.status!=='accepted'&&!(st.invite.status==='pending'&&st.invite.mine))?'':composerHtml('dm',userId,navCid)}</div>`;
+  ${d.blocked||st.invite.leftMine||st.invite.leftOther||(st.invite.status!=='accepted'&&st.invite.status!=='pending')?'':composerHtml('dm',userId,navCid)}</div>`;
   syncChatHeadSpace();
   if(!d.blocked&&(st.invite.status==='accepted'||st.invite.status==='pending'))chatRenderAll(st);
   if(d.typing)chatSetTyping(st,d.typing);
@@ -24620,7 +24653,7 @@ async function sendStoryReply(st){
   if(!text)return;
   try{
     await api('/api/dms/'+st.userId,{method:'POST',body:JSON.stringify({
-      body:text,storyReplyId:st.id})});
+      body:text,storyReplyId:st.id,clientId:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,9)})});
     if(input)input.value='';
     toast(L('وصل ردك بالخاص','Reply sent privately'));
     pauseStoryViewer(false);
