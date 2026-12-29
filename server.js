@@ -8615,7 +8615,11 @@ function sanitizeStoryMusic(r){
   return {title:clean(r.title,160),artist:clean(r.artist,120),
     artwork:isSafeHttpsImg(r.artwork)?r.artwork:'',streamUrl:String(r.streamUrl),
     start:Math.round(start*10)/10,duration:Math.round(duration*10)/10,
-    style:['card','glass','lyrics','cover','disc'].includes(r.style)?r.style:'card',lyrics};
+    style:['card','glass','lyrics','cover','disc'].includes(r.style)?r.style:'card',lyrics,
+    /* Chosen size/place (drag + pinch in the editor) publish with
+       the song; same clamps as story stickers. */
+    x:Math.min(92,Math.max(8,+r.x||50)),y:Math.min(92,Math.max(6,+r.y||46)),
+    scale:Math.min(2.2,Math.max(.5,+r.scale||1))};
 }
 function sanitizeStoryStickers(raw,me){
   if(!Array.isArray(raw))return [];
