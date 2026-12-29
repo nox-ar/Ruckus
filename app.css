@@ -7733,3 +7733,19 @@ html[data-app-theme] .story-music-display.card:not(.glass),
 html[data-app-theme] .story-music-display.card:not(.glass) .story-music-card-text b{color:#111!important}
 html[data-app-theme] .story-music-display.card:not(.glass) .story-music-card-text small{color:#6b7280!important}
 html[data-app-theme] .story-music-display.card:not(.glass) .story-eq i{background:#2563eb!important}
+
+/* Story drafts: resume grid shown when opening Story with drafts. */
+.story-drafts{width:min(100vw,480px);margin:0 auto;flex:1;display:flex;flex-direction:column;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px calc(env(safe-area-inset-bottom,0px) + 18px);box-sizing:border-box;overflow-y:auto}
+.story-drafts-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.story-drafts-head b{font-size:18px}
+.story-drafts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.story-draft-card{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#17172a;border:1px solid rgba(255,255,255,.14)}
+.story-draft-open{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;color:#fff;cursor:pointer;display:block}
+.story-draft-open img{width:100%;height:100%;object-fit:cover;display:block}
+.story-draft-open small{position:absolute;inset-inline:0;bottom:0;padding:14px 6px 6px;font-size:11px;font-weight:700;background:linear-gradient(transparent,rgba(0,0,0,.75));text-align:center}
+.story-draft-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-weight:800;font-size:15px;box-sizing:border-box;word-break:break-word}
+.story-draft-glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff}
+.story-draft-del{position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:13px;cursor:pointer;z-index:2}
+.story-draft-card.new{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;cursor:pointer;font:inherit}
+.story-draft-plus{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+.story-draft-card.new small{font-size:12.5px;font-weight:700}

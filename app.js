@@ -21659,6 +21659,156 @@ document.addEventListener('click',e=>{
 /* ---------- Creator ---------- */
 let storyCam=null; /* {stream,facing,flash,rec,chunks,recStarted,holdTimer,pressAt} */
 let storyDraft=null; /* {cid,layout,filter,items:[{type,src,poster,duration,file}],text:{...}} */
+let storyCreatorOpen=false;
+
+/* ===== Story drafts (owner 2026-12-29: «خلي تصير في مسودات
+   للستوري اذا طلعت منه»): leaving the creator with anything in
+   it saves a draft on this device (IndexedDB, so video Files and
+   photo data URLs survive a reload), and opening the creator
+   again lists the drafts to resume or delete. Publishing removes
+   the draft it came from. Drafts are per account, capped at 10. */
+const STORY_DRAFT_DB='rk-story-drafts';
+function storyDraftDb(){
+  return new Promise((res,rej)=>{
+    if(!window.indexedDB)return rej(new Error('no idb'));
+    const rq=indexedDB.open(STORY_DRAFT_DB,1);
+    rq.onupgradeneeded=()=>{rq.result.createObjectStore('drafts',{keyPath:'id'});};
+    rq.onsuccess=()=>res(rq.result);
+    rq.onerror=()=>rej(rq.error);
+  });
+}
+async function storyDraftTx(mode,fn){
+  const db=await storyDraftDb();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction('drafts',mode);
+    const rq=fn(tx.objectStore('drafts'));
+    tx.oncomplete=()=>{db.close();res(rq&&rq.result);};
+    tx.onerror=()=>{db.close();rej(tx.error);};
+    tx.onabort=()=>{db.close();rej(tx.error);};
+  });
+}
+const storyDraftsAll=()=>storyDraftTx('readonly',st=>st.getAll())
+  .then(all=>(all||[]).filter(d=>d.uid===(me&&me.id))
+    .sort((a,b)=>b.updatedAt-a.updatedAt)).catch(()=>[]);
+const storyDraftDelete=id=>storyDraftTx('readwrite',st=>st.delete(id)).catch(()=>{});
+function storyDraftHasContent(d){
+  if(!d)return false;
+  if((d.items||[]).some(Boolean))return true;
+  if(d.music||(d.stickers||[]).length||(d.drawStrokes||[]).length)return true;
+  if(d.text&&(d.text.value||d.text.location))return true;
+  const t=d.textStory;
+  return !!(t&&(t.value&&t.value.trim()||(t.stickers||[]).length
+    ||(t.mentions||[]).length||(t.strokes||[]).length));
+}
+function storyDraftSnapshot(d){
+  /* structuredClone keeps video File/Blob; blob: URLs die with the
+     page, so they are rebuilt from the File on resume. */
+  const copy=structuredClone(d);
+  (copy.items||[]).forEach(it=>{
+    if(it&&it.type==='video'&&it.file)it.src='';});
+  return copy;
+}
+async function saveStoryDraft(){
+  const d=storyDraft;
+  if(!me||!storyDraftHasContent(d))return false;
+  try{
+    if(!d.draftId)d.draftId='sd-'+Date.now().toString(36)
+      +Math.random().toString(36).slice(2,8);
+    const rec={id:d.draftId,uid:me.id,updatedAt:Date.now(),
+      draft:storyDraftSnapshot(d)};
+    await storyDraftTx('readwrite',st=>st.put(rec));
+    const all=await storyDraftsAll();
+    for(const old of all.slice(10))await storyDraftDelete(old.id);
+    return true;
+  }catch(e){return false;}
+}
+async function exitStoryCreator(){
+  const area=document.getElementById('storyTextArea');
+  if(area&&storyDraft)storyTextState().value=area.value;
+  const had=storyDraftHasContent(storyDraft);
+  const saved=had?await saveStoryDraft():false;
+  storyCreatorOpen=false;storyDraft=null;
+  closeStoryOverlay();
+  if(saved)toast(L('انحفظت كمسودة — تلقاها إذا فتحت الستوري',
+    'Saved as a draft — find it when you open Story',
+    'Guardado como borrador','Salvo como rascunho','Сохранено как черновик'));
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&storyCreatorOpen)saveStoryDraft();});
+window.addEventListener('pagehide',()=>{
+  if(storyCreatorOpen)saveStoryDraft();});
+function storyDraftThumb(rec){
+  const d=rec.draft||{};
+  const it=(d.items||[]).find(Boolean);
+  if(it&&it.type==='image'&&it.src)
+    return `<img src="${esc(it.src)}" alt="">`;
+  if(it&&it.type==='video')
+    return it.poster?`<img src="${esc(it.poster)}" alt="">`
+      :'<span class="story-draft-glyph">▶</span>';
+  if(d.music&&d.music.artwork)
+    return `<img src="${esc(d.music.artwork)}" alt="">`;
+  const t=d.textStory||{};
+  return `<span class="story-draft-text" style="background:${storyGradientCss(t.bg||0)}">${esc((t.value||'Aa').slice(0,40))}</span>`;
+}
+let storyDraftList=[],storyDraftsCid=null;
+async function renderStoryDrafts(cid){
+  storyDraftsCid=cid||null;
+  storyDraftList=await storyDraftsAll();
+  if(!storyDraftList.length)return false;
+  storyCreatorOpen=false;stopStoryCamera();
+  const el=storyOverlayShell(`
+   <div class="story-drafts">
+     <div class="story-drafts-head">
+       <button class="story-round-btn plain" onclick="closeStoryOverlay()"
+         aria-label="${L('إغلاق','Close')}">✕</button>
+       <b>${L('مسودات الستوري','Story drafts','Borradores','Rascunhos','Черновики')}</b>
+       <span style="width:44px"></span>
+     </div>
+     <div class="story-drafts-grid">
+       <button class="story-draft-card new" onclick="startNewStory(${cid||'null'})">
+         <span class="story-draft-plus">＋</span>
+         <small>${L('ستوري جديد','New story','Nueva historia','Novo story','Новая история')}</small>
+       </button>
+       ${storyDraftList.map((rec,i)=>`
+       <div class="story-draft-card">
+         <button class="story-draft-open" onclick="resumeStoryDraft(${i})"
+           aria-label="${L('أكمل المسودة','Resume draft')}">
+           ${storyDraftThumb(rec)}
+           <small>${storyTimeAgo(rec.updatedAt)}</small>
+         </button>
+         <button class="story-draft-del" onclick="deleteStoryDraft(${i})"
+           aria-label="${L('حذف المسودة','Delete draft')}">✕</button>
+       </div>`).join('')}
+     </div>
+   </div>`);
+  return true;
+}
+async function deleteStoryDraft(i){
+  const rec=storyDraftList[i];if(!rec)return;
+  await storyDraftDelete(rec.id);
+  if(!await renderStoryDrafts(storyDraftsCid))startNewStory(storyDraftsCid);
+}
+function startNewStory(cid){
+  storyDraft={cid:cid||null,layout:'single',filter:'none',mode:'normal',
+    toolsOpen:true,items:[],stickers:[],drawStrokes:[],mentions:[],
+    text:storyTextDefaults()};
+  renderStoryCamera();
+}
+function resumeStoryDraft(i){
+  const rec=storyDraftList[i];if(!rec)return;
+  const d=rec.draft;
+  d.draftId=rec.id;
+  d.items=d.items||[];d.stickers=d.stickers||[];
+  d.drawStrokes=d.drawStrokes||[];d.mentions=d.mentions||[];
+  if(!d.text)d.text=storyTextDefaults();
+  d.items.forEach(it=>{
+    if(it&&it.type==='video'&&it.file&&!it.src)
+      it.src=URL.createObjectURL(it.file);});
+  storyDraft=d;
+  if(d.screen==='text')renderStoryText();
+  else if((d.items||[]).some(Boolean))renderStoryEditor();
+  else renderStoryCamera();
+}
 function storyEl(){return document.getElementById('storyOverlay');}
 function closeStoryOverlay(){
   if(typeof storyViewState!=='undefined'&&storyViewState){clearTimeout(storyViewState.timer);clearInterval(storyViewState.cdTimer);}
@@ -21673,11 +21823,10 @@ function stopStoryCamera(){
   clearTimeout(storyCam.holdTimer);clearInterval(storyCam.recTick);
   storyCam=null;
 }
-function openStoryCreator(cid){
+async function openStoryCreator(cid){
   if(!me){toast(L('سجّل دخولك أولًا','Log in first'));return;}
-  storyDraft={cid:cid||null,layout:'single',filter:'none',mode:'normal',toolsOpen:true,items:[],stickers:[],drawStrokes:[],mentions:[],
-    text:storyTextDefaults()};
-  renderStoryCamera();
+  if(await renderStoryDrafts(cid))return;
+  startNewStory(cid);
 }
 function storyOverlayShell(inner){
   closeStoryOverlay();
@@ -21689,6 +21838,7 @@ function storyOverlayShell(inner){
   return el;
 }
 function renderStoryCamera(){
+  storyCreatorOpen=true;storyDraft.screen='camera';
   const d=storyDraft;
   const el=storyOverlayShell(`
    ${storyCells()>1?'':`<video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video>`}
@@ -21696,7 +21846,7 @@ function renderStoryCamera(){
      <p>${L('الكاميرا مو متاحة — اختر من المعرض أو سوِّ ستوري نصي','Camera unavailable — pick from gallery or make a text story')}</p>
    </div>
    <div class="story-topbar cam">
-     <button class="story-round-btn plain" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
+     <button class="story-round-btn plain" onclick="exitStoryCreator()" aria-label="${L('إغلاق','Close')}">✕</button>
      <button class="story-round-btn plain${storyCam&&storyCam.flash?' on':''}" id="storyFlashBtn" onclick="toggleStoryFlash()" aria-label="${L('فلاش','Flash')}"><span class="story-flash-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span></button>
      <button class="story-round-btn plain" onclick="openStorySettings()" aria-label="${L('إعدادات الستوري','Story settings')}">${icon('settings',26)}</button>
    </div>
@@ -22333,6 +22483,7 @@ function storyTextState(){
   return storyDraft.textStory;
 }
 function renderStoryText(){
+  storyCreatorOpen=true;storyDraft.screen='text';
   stopStoryCamera();
   const t=storyTextState();
   const tool=(ic,label,fn,on)=>`<button class="story-tool${on?' on':''}" onclick="${fn}">
@@ -22352,7 +22503,7 @@ function renderStoryText(){
        `<button onclick="storyTextState().mentions.splice(${i},1);renderStoryText()">@${esc(m.username)} ✕</button>`).join('')}</div>
    </div>
    <div class="story-topbar cam">
-     <button class="story-round-btn plain" onclick="renderStoryCamera()" aria-label="${L('رجوع','Back')}">✕</button>
+     <button class="story-round-btn plain" onclick="exitStoryCreator()" aria-label="${L('إغلاق','Close')}">✕</button>
      <span></span><span style="width:44px"></span>
    </div>
    <div class="story-side-tools text-tools">
@@ -22387,7 +22538,8 @@ function renderStoryText(){
   bindStoryDraw();
   redrawStoryStrokes();
   bindStoryMusicTransform(el.querySelector('#storyMusicSlot'),storyDraft.music,
-    el.querySelector('#storyTextStage'));
+    el.querySelector('#storyTextStage'),
+    ()=>editStoryMusic(storyDraft.music));
   bindStoryMusicAudio(storyDraft.music);
 }
 function cycleStoryBg(){
@@ -22552,11 +22704,11 @@ function storyMusicSlotStyle(m){
   const p=storyMusicPos(m||{});
   return `left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%) scale(${p.scale})`;
 }
-function bindStoryMusicTransform(el,obj,stage){
+function bindStoryMusicTransform(el,obj,stage,onTap){
   if(!el||!obj||!stage)return;
   Object.assign(obj,storyMusicPos(obj));
   const home={...obj};
-  const pts=new Map();let base=null;
+  const pts=new Map();let base=null,tapStart=null;
   const apply=()=>{el.style.left=obj.x+'%';el.style.top=obj.y+'%';
     el.style.transform=`translate(-50%,-50%) scale(${obj.scale})`;};
   const snap=()=>{const a=[...pts.values()];
@@ -22570,6 +22722,7 @@ function bindStoryMusicTransform(el,obj,stage){
     e.preventDefault();
     try{el.setPointerCapture(e.pointerId);}catch(_){}
     pts.set(e.pointerId,{x:e.clientX,y:e.clientY});snap();
+    tapStart=pts.size===1?{x:e.clientX,y:e.clientY,t:Date.now()}:null;
   });
   el.addEventListener('pointermove',e=>{
     if(!pts.has(e.pointerId)||!base)return;
@@ -22588,10 +22741,17 @@ function bindStoryMusicTransform(el,obj,stage){
     }
     apply();
   });
-  const end=e=>{if(pts.delete(e.pointerId))snap();};
+  const end=e=>{
+    const wasTap=onTap&&tapStart&&pts.size===1
+      &&Date.now()-tapStart.t<500
+      &&Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<8;
+    if(pts.delete(e.pointerId))snap();
+    tapStart=null;
+    if(wasTap)onTap();
+  };
   el.addEventListener('pointerup',end);
   el.addEventListener('pointercancel',end);
-  el.addEventListener('dblclick',e=>{
+  if(!onTap)el.addEventListener('dblclick',e=>{
     e.preventDefault();obj.x=home.x;obj.y=home.y;obj.scale=1;apply();});
 }
 function bindStoryMusicAudio(m){
@@ -22623,11 +22783,25 @@ async function fetchStoryLyrics(title,artist){
   }catch(e){return [];}
 }
 let storyMusicTrim=null;
-function openStoryMusicTrim(t){
+/* Tap the song in the editor to change its shape again (owner
+   2026-12-29, like his clip): the same trim/style screen reopens
+   on the existing song, keeping its place and size. */
+function editStoryMusic(obj){
+  if(!obj||!obj.streamUrl)return;
+  openStoryMusicTrim(obj,obj);
+}
+function openStoryMusicTrim(t,existing){
   const panel=document.getElementById('storyMusicPanel');if(panel)panel.remove();
   const el=storyEl();if(!el)return;
-  storyMusicTrim={track:t,start:0,duration:Math.min(15,t.previewDuration||t.duration||15),
-    style:'card',lyrics:null,full:t.previewDuration||t.duration||180};
+  const a0=document.getElementById('storyMusicAudio');if(a0)a0.pause();
+  storyMusicTrim={track:t,existing:existing||null,
+    start:existing?+existing.start||0:0,
+    duration:existing?+existing.duration||15
+      :Math.min(15,t.previewDuration||t.duration||15),
+    style:existing&&existing.style?existing.style:'card',
+    lyrics:existing&&existing.lyrics?existing.lyrics:null,
+    full:existing?Math.max(30,(+existing.start||0)+(+existing.duration||15))
+      :(t.previewDuration||t.duration||180)};
   el.insertAdjacentHTML('beforeend',`<div class="story-music-trim" id="storyMusicTrim">
     <div class="story-trim-top">
       <button class="story-trim-back" onclick="closeStoryMusicTrim(false)">‹ Back</button>
@@ -22649,7 +22823,7 @@ function openStoryMusicTrim(t){
         <div class="story-film-playhead" id="storyMusicPlayhead"></div>
       </div>
       <div class="story-music-styles" id="storyMusicStyles">
-        ${STORY_MUSIC_STYLES.map(([k,label])=>`<button class="story-music-style-btn${k==='card'?' on':''}"
+        ${STORY_MUSIC_STYLES.map(([k,label])=>`<button class="story-music-style-btn${k===storyMusicTrim.style?' on':''}"
           onclick="setStoryMusicStyle('${k}')">${label}</button>`).join('')}
       </div>
     </div>
@@ -22657,6 +22831,7 @@ function openStoryMusicTrim(t){
   const a=document.getElementById('storyMusicTrimAudio');
   a.addEventListener('loadedmetadata',()=>{
     if(isFinite(a.duration)&&a.duration>0)storyMusicTrim.full=a.duration;
+    try{a.currentTime=storyMusicTrim.start;}catch(e){}
     layoutStoryMusicTrim();
   });
   a.addEventListener('timeupdate',()=>{
@@ -22745,8 +22920,21 @@ function closeStoryMusicTrim(done){
   const st=storyMusicTrim;if(!st)return;
   const a=document.getElementById('storyMusicTrimAudio');if(a)a.pause();
   const m=done?storyMusicTrimObject():null;
+  const existing=st.existing;
   storyMusicTrim=null;
   const box=document.getElementById('storyMusicTrim');if(box)box.remove();
+  if(existing){
+    if(done){
+      const keep={x:existing.x,y:existing.y,scale:existing.scale,
+        type:existing.type};
+      Object.assign(existing,m,keep);
+      if(existing.type==='music')storyDraft.music={...m,...keep};
+      else storyDraft.music=existing;
+    }
+    if(storyDraft.screen==='text')renderStoryText();
+    else renderStoryEditor();
+    return;
+  }
   if(!done)return;
   storyDraft.music=m;
   if(storyPickContext==='editor'){addStorySticker({type:'music',...m});return;}
@@ -23216,7 +23404,8 @@ function bindStoryStickerDrag(){
   const stage=document.getElementById('storyStage');if(!stage)return;
   stage.querySelectorAll('.story-sticker.editable').forEach(el=>{
     const st=storyDraft.stickers[+el.dataset.stk];if(!st)return;
-    bindStoryMusicTransform(el,st,stage);
+    bindStoryMusicTransform(el,st,stage,
+      st.type==='music'?()=>editStoryMusic(st):null);
   });
 }
 function currentStory(){
@@ -23587,6 +23776,7 @@ function saveStoryLayout(){
   renderStoryEditor();
 }
 function renderStoryEditor(focusText){
+  storyCreatorOpen=true;storyDraft.screen='editor';
   stopStoryCamera();
   const d=storyDraft;
   const isVideo=!!(d.items[0]&&d.items[0].type==='video');
@@ -23606,7 +23796,7 @@ function renderStoryEditor(focusText){
      ${(()=>{const mm=d.music||(d.stickers||[]).find(x=>x.type==='music');
        return mm?`<audio id="storyMusicAudio" src="${esc(mm.streamUrl)}" loop autoplay></audio>`:'';})()}`}
      <div class="story-editor-top">
-       <button class="story-round-btn plain" onclick="renderStoryCamera()" aria-label="${L('رجوع','Back')}">✕</button>
+       <button class="story-round-btn plain" onclick="exitStoryCreator()" aria-label="${L('إغلاق','Close')}">✕</button>
      </div>
      ${adjusting?'':`<div class="story-editor-tools">
        <button onclick="openStoryTextEditor()" aria-label="${L('نص','Text')}">Aa</button>
@@ -23635,7 +23825,7 @@ function renderStoryEditor(focusText){
     applyStoryFits([...el.querySelectorAll('#storyStage .story-grid-cell')],d.items);
     bindStoryTextDrag();bindStoryStickerDrag();
     bindStoryMusicTransform(el.querySelector('#storyMusicSlot'),d.music,
-      el.querySelector('#storyStage'));
+      el.querySelector('#storyStage'),()=>editStoryMusic(d.music));
     bindStoryMusicAudio(d.music||(d.stickers||[]).find(x=>x.type==='music'));
   }
   const ev=el.querySelector('.story-stage video');
@@ -23719,6 +23909,8 @@ async function publishStory(){
       music:d.music||null,mentions:d.mentions||[],
       stickers:d.stickers||[],drawStrokes:d.drawStrokes||[],
       text:(d.text.value||d.text.location)?d.text:null})});
+    if(d.draftId)storyDraftDelete(d.draftId);
+    storyCreatorOpen=false;storyDraft=null;
     closeStoryOverlay();
     toast(L('نُشر الستوري — يختفي بعد 24 ساعة','Story published — gone in 24 hours'));
     await loadStories(true);
