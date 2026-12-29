@@ -21669,6 +21669,7 @@ function renderStoryCamera(){
    </div>
    ${storyCells()>1?`<div class="story-layout-count">${storyFilled()}/${storyCells()}</div>`:''}
    <div class="story-rec-bar" id="storyRecBar" hidden><i id="storyRecFill"></i></div>
+   <div class="story-zoom-badge" id="storyZoomBadge" hidden>×1.0</div>
    <div class="story-cam-bottom">
      <button class="story-gallery-btn" onclick="storyPickGallery()" aria-label="${L('المعرض','Gallery')}">${icon('image',26)}</button>
      <button class="story-shutter" id="storyShutter" aria-label="${L('تصوير','Capture')}"><span></span></button>
@@ -21677,6 +21678,7 @@ function renderStoryCamera(){
    <p class="story-cam-hint">${storyCells()>1
      ?L('صوّر كل خانة — اضغط خانة ممتلئة لإعادتها','Shoot each cell — tap a filled cell to retake it','Fotografía cada celda')
      :L('اضغط للصورة، مطوّل لفيديو 30 ثانية','Tap for photo, hold for a 30s video','Toca para foto, mantén para video de 30s')}</p>`);
+  bindStoryPinch(el);
   const shutter=el.querySelector('#storyShutter');
   shutter.addEventListener('pointerdown',storyShutterDown);
   shutter.addEventListener('pointerup',storyShutterUp);
@@ -21684,9 +21686,60 @@ function renderStoryCamera(){
   shutter.addEventListener('contextmenu',e=>e.preventDefault());
   startStoryCamera(storyCam&&storyCam.facing||'user');
 }
+/* Pinch zoom (owner 2026-12-29: «زوم كاميرا الستوري يخرب الشاشة وتصغر»):
+   the browser's own page zoom was shrinking the layout. The overlay
+   takes touch-action:none + gesture prevention, and pinch drives the
+   camera zoom instead (track constraint when supported, CSS scale
+   otherwise, photo capture crops to match). */
+document.addEventListener('gesturestart',e=>{
+  if(document.body.classList.contains('story-open'))e.preventDefault();},{passive:false});
+function applyStoryZoom(){
+  if(!storyCam)return;
+  const z=storyCam.zoom||1;
+  const video=document.getElementById('storyCamVideo');
+  if(video)video.style.transform=(storyCam.facing==='user'?'scaleX(-1) ':'')+`scale(${z})`;
+  const badge=document.getElementById('storyZoomBadge');
+  if(badge){badge.hidden=z<=1.01;badge.textContent='×'+z.toFixed(1);}
+  const track=storyCam.stream&&storyCam.stream.getVideoTracks()[0];
+  if(track&&track.getCapabilities){
+    const cap=track.getCapabilities();
+    if(cap&&cap.zoom){
+      const tz=Math.min(cap.zoom.max||z,Math.max(cap.zoom.min||1,z));
+      track.applyConstraints({advanced:[{zoom:tz}]}).catch(()=>{});
+    }
+  }
+}
+function bindStoryPinch(el){
+  const pts=new Map();let startDist=0,startZoom=1;
+  el.addEventListener('pointerdown',e=>{
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){
+      const [a,b]=[...pts.values()];
+      startDist=Math.hypot(a.x-b.x,a.y-b.y)||1;
+      startZoom=(storyCam&&storyCam.zoom)||1;
+      if(storyCam)clearTimeout(storyCam.holdTimer);
+    }
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2&&storyCam){
+      e.preventDefault();
+      const [a,b]=[...pts.values()];
+      const dist=Math.hypot(a.x-b.x,a.y-b.y)||1;
+      storyCam.zoom=Math.min(5,Math.max(1,startZoom*dist/startDist));
+      applyStoryZoom();
+    }
+  },{passive:false});
+  const end=e=>{pts.delete(e.pointerId);};
+  el.addEventListener('pointerup',end);
+  el.addEventListener('pointercancel',end);
+  el.addEventListener('touchmove',e=>{
+    if(e.touches.length>1)e.preventDefault();},{passive:false});
+}
 async function startStoryCamera(facing){
   stopStoryCamera();
-  storyCam={facing:facing||'user',flash:false,stream:null,rec:null,chunks:[]};
+  storyCam={facing:facing||'user',flash:false,stream:null,rec:null,chunks:[],zoom:1};
   const video=document.getElementById('storyCamVideo');
   const fallback=document.getElementById('storyCamFallback');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
@@ -21701,7 +21754,7 @@ async function startStoryCamera(facing){
     storyCam.stream=stream;
     if(video){video.srcObject=stream;
       video.classList.toggle('mirror',storyCam.facing==='user');
-      video.style.filter=storyFilterCss(storyDraft.filter);}
+      video.style.filter=storyFilterCss(storyDraft.filter);applyStoryZoom();}
     if(fallback){fallback.hidden=true;fallback.style.display='none';}
   }catch(e){
     if(fallback){fallback.hidden=false;fallback.style.display='';}
@@ -21771,11 +21824,14 @@ function captureStoryPhoto(){
   }
   const cv=document.createElement('canvas');
   const cap=storyCells()>1?720:1080;
-  const scale=Math.min(1,cap/Math.max(video.videoWidth,video.videoHeight));
-  cv.width=Math.round(video.videoWidth*scale);cv.height=Math.round(video.videoHeight*scale);
+  const zoom=(storyCam&&storyCam.zoom)||1;
+  const sw=video.videoWidth/zoom,sh=video.videoHeight/zoom;
+  const sx=(video.videoWidth-sw)/2,sy=(video.videoHeight-sh)/2;
+  const scale=Math.min(1,cap/Math.max(sw,sh));
+  cv.width=Math.round(sw*scale);cv.height=Math.round(sh*scale);
   const cx=cv.getContext('2d');
   if(storyCam.facing==='user'){cx.translate(cv.width,0);cx.scale(-1,1);}
-  cx.drawImage(video,0,0,cv.width,cv.height);
+  cx.drawImage(video,sx,sy,sw,sh,0,0,cv.width,cv.height);
   let src=cv.toDataURL('image/jpeg',.88);
   if(src.length>1100000)src=cv.toDataURL('image/jpeg',.72);
   addStoryItem({type:'image',src});
