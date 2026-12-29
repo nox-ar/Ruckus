@@ -8674,3 +8674,47 @@ html[data-appearance="light"] .mc-story-empty{color:#6b6494}
 .story-reply-send-btn.sending{opacity:1;transform:translateY(-50%) scale(1);pointer-events:auto}
 .story-viewer-foot:not(.owner) .story-reply-field .story-reply-input{padding-left:18px;transition:padding-left .18s ease}
 .story-viewer-foot:not(.owner) .story-reply-field.has-text .story-reply-input{padding-left:58px}
+/* Owner story bar, Instagram-style (owner 2026-12-29): viewer
+   avatars (tap = viewers page), Share, and «...» holding
+   Delete/Archive — replacing the big three-action bar. */
+.story-viewer-foot.owner{flex-direction:row;align-items:flex-end;justify-content:space-between;
+  gap:8px;padding:12px 22px calc(env(safe-area-inset-bottom,0px) + 14px);bottom:0;
+  background:linear-gradient(180deg,transparent,rgba(5,3,16,.88) 38%);
+  border-radius:0;direction:rtl}
+.story-owner-activity,.story-owner-bar-btn{background:none;border:0;color:#fff;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px 4px;font:inherit;
+  filter:drop-shadow(0 1px 6px rgba(0,0,0,.7));min-width:64px}
+.story-owner-activity small,.story-owner-bar-btn small{font-size:11.5px;font-weight:700;line-height:1.2;white-space:nowrap}
+.story-owner-bar-btn svg{width:28px;height:28px;display:block}
+.story-owner-activity:active,.story-owner-bar-btn:active{transform:scale(.92)}
+.story-owner-activity .story-owner-avatars{height:38px;align-items:center}
+.story-owner-activity .story-owner-avatars>*{margin-inline-start:-12px;border:2px solid rgba(5,3,16,.9)}
+.story-owner-activity .story-owner-avatars>*:first-child{margin-inline-start:0}
+.story-owner-no-viewers{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35);color:#fff}
+.story-owner-menu-card{background:linear-gradient(180deg,#1a1138,#0d0822);color:#fbf9ff;
+  border-radius:26px 26px 0 0;border-top:1px solid rgba(209,192,255,.22);padding-top:10px}
+.story-owner-menu-card .story-viewers-grab{background:rgba(255,255,255,.3)}
+.story-owner-menu-row{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;
+  color:#fff;font:inherit;font-size:16px;font-weight:700;padding:15px 6px;cursor:pointer;text-align:start}
+.story-owner-menu-row svg{width:24px;height:24px;flex:none}
+.story-owner-menu-row.danger{color:#ff4d6d}
+.story-owner-menu-row.cancel{justify-content:center;color:#c9bde6;border-top:1px solid rgba(255,255,255,.1);margin-top:4px}
+/* Viewers page, Instagram-style sheet (owner 2026-12-29). */
+.story-viewers-card.story-viewers-ig{background:linear-gradient(180deg,#1a1138,#0d0822);color:#fbf9ff;
+  border-radius:26px 26px 0 0;border-top:1px solid rgba(209,192,255,.22);max-height:78dvh;touch-action:pan-y}
+.story-viewers-ig .story-viewers-grab{background:rgba(255,255,255,.3)}
+.story-viewers-ig .story-viewers-head{border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px}
+.story-viewers-count{display:inline-flex;align-items:center;gap:7px;font-size:16px}
+.story-viewers-count.likes{color:#ff4d6d}
+.story-viewers-head-spacer{flex:1}
+.story-viewers-ig .story-round-btn.dark{background:rgba(255,255,255,.12);color:#fff}
+.story-viewers-search{height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font:inherit;font-size:14.5px;margin:12px 0 4px;width:100%;box-sizing:border-box}
+.story-viewers-search::placeholder{color:#a99bcb}
+.story-viewers-ig .story-viewer-row{padding:9px 2px;color:#fff}
+.story-viewers-ig .story-viewer-row-name{align-items:flex-start;gap:1px;min-width:0}
+.story-viewers-ig .story-viewer-row-name b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.story-viewers-ig .story-viewer-row-name small{color:#a99bcb;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.story-viewers-ig .story-viewer-heart{color:#ff2d55;font-size:24px}
+.story-viewers-ig .story-viewers-empty{color:#a99bcb}
