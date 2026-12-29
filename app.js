@@ -22798,6 +22798,11 @@ function openStoryMusic(){
   storyMusicTab='foryou';
   el.insertAdjacentHTML('beforeend',`<div class="story-music-sheet" id="storyMusicPanel">
     <div class="story-music-handle"></div>
+    <div class="story-sheet-head">
+      <div class="story-sheet-title"><span class="story-sheet-title-ic">${storySheetIcon('music',20)}</span><h2>${L('موسيقى','Music','Música','Música','Музыка')}</h2></div>
+      <button class="story-sheet-fold" onclick="openStoryMusic()" aria-label="${L('طي القائمة','Collapse','Plegar','Recolher','Свернуть')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <p class="story-sheet-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8 13.6 7l4.2 1.6-4.2 1.6L12 14.4l-1.6-4.2L6.2 8.6 10.4 7 12 2.8Z"/></svg><span>${L('ابحث واختر أغنية لستوريك.','Search and pick a song for your story.','Busca y elige una canción para tu historia.','Busque e escolha uma música para seu story.','Найдите и выберите песню для истории.')}</span></p>
     <div class="story-music-search">${icon('search',20)}
       <input id="storyMusicQ" placeholder="Search..." autocomplete="off">
     </div>
