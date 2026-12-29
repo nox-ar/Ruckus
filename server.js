@@ -1051,6 +1051,24 @@ function normalize(){
       lastClickAt:+x.lastClickAt||0}))
     .filter((x,i,a)=>a.findIndex(y=>y.code===x.code)===i)
     .slice(-10000);
+  // Username-only member links (owner 2026-12-29): an old suffixed code
+  // (ruckus-6, from a community profile) keeps working and gains a
+  // plain-username alias (ruckus) to the same target when that code is
+  // still free and is not a community slug.
+  for(const entry of [...state.shortLinks]){
+    const m=/^\/#(?:member\/(\d{1,12})\/|user\/)(\d{1,12})$/.exec(entry.target);
+    if(!m)continue;
+    const u=(state.users||[]).find(x=>x.id===+m[2]&&!x.deletedAt&&!x.isTestBot);
+    if(!u)continue;
+    const username=String(u.username||'').replace(/^@+/,'');
+    if(!/^[A-Za-z0-9_.-]{2,30}$/.test(username))continue;
+    const code=username.replace(/\./g,'-');
+    if(entry.code!==code+'-'+m[1]&&entry.code!=='u-'+code&&entry.code!=='m-'+code)continue;
+    if(state.shortLinks.some(x=>x.code.toLowerCase()===code.toLowerCase()))continue;
+    if((state.communities||[]).some(c=>String(c.slug||'').toLowerCase()===code.toLowerCase()
+      ||String(c.legacySlug||'').toLowerCase()===code.toLowerCase()))continue;
+    state.shortLinks.push({...entry,code,clicks:0,lastClickAt:0});
+  }
   // One-time: the app theme used to be per-developer-account; seed the
   // new site-wide theme from the developer's current choice so the
   // theme they already applied shows for everyone immediately.
@@ -4186,7 +4204,7 @@ function announcementPostTarget(raw){
   let cid=0,pid=0,m;
   if((m=v.match(/^\/?#?post\/(\d{1,12})\/(\d{1,12})\/?$/))){cid=+m[1];pid=+m[2];}
   else if((m=v.match(/^\/?s\/([A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/))){
-    const entry=(state.shortLinks||[]).find(x=>x.code===m[1]);
+    const entry=resolveShortLink(m[1]);
     if(entry)return announcementPostTarget(entry.target);
     const pm=m[1].match(/^p(\d{1,12})$/);if(!pm)return null;pid=+pm[1];
   }
@@ -5084,7 +5102,7 @@ function canSeePost(p,viewerId){
 function internalLinkPreview(target, me) {
   const shortCode = (target.pathname.match(/^\/s\/(@?[A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/) || [])[1];
   if (shortCode) {
-    const entry = (state.shortLinks || []).find(x => x.code === decodeURIComponent(shortCode));
+    const entry = resolveShortLink(decodeURIComponent(shortCode));
     if (!entry || !validShortLinkTarget(entry.target)) return {internal:true, unavailable:true};
     const card=internalLinkPreview(new URL(entry.target, target.origin), me);
     return card?{...card,target:entry.target}:card;
@@ -7085,7 +7103,7 @@ function desiredShortLinkCode(target){
   m=/^\/#chat\/\d{1,12}\/(\d{1,12})$/.exec(target);if(m)return 'r'+m[1];
   m=/^\/#member\/(\d{1,12})\/(\d{1,12})$/.exec(target);
   if(m){const u=userById(+m[2]);const username=u?String(u.username||'').replace(/^@/,''):'';
-    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?username.replace(/\./g,'-')+'-'+m[1]:'m'+m[1]+'-'+m[2];}
+    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?username.replace(/\./g,'-'):'m'+m[1]+'-'+m[2];}
   m=/^\/#user\/(\d{1,12})$/.exec(target);
   if(m){const u=userById(+m[1]);const username=u?String(u.username||'').replace(/^@/,''):'';
     return /^[A-Za-z0-9_.-]{2,30}$/.test(username)?username.replace(/\./g,'-'):'u'+m[1];}
@@ -7100,6 +7118,29 @@ function newShortLinkCode(){
     if(!(state.shortLinks||[]).some(x=>x.code===code))return code;
   }
   return '';
+}
+function shortLinkTargetUserId(target){
+  const m=/^\/#(?:member\/\d{1,12}\/|user\/)(\d{1,12})$/.exec(String(target||''));
+  return m?+m[1]:0;
+}
+/* Resolve /s/<code>: stored codes first (old suffixed links included),
+   then a plain username (/s/ruckus) to that member's global profile
+   when no stored code or community slug already owns the word. */
+function resolveShortLink(code){
+  const cleanCode=String(code||'').replace(/^@/,'');
+  const entry=(state.shortLinks||[]).find(x=>x.code===cleanCode);
+  if(entry)return entry;
+  const norm=cleanCode.toLowerCase();
+  if(norm==='wheel')return null;
+  if((state.communities||[]).some(c=>String(c.slug||'').toLowerCase()===norm
+    ||String(c.legacySlug||'').toLowerCase()===norm))return null;
+  const u=(state.users||[]).find(x=>{
+    if(!x||x.deletedAt||x.isTestBot)return false;
+    const username=String(x.username||'').replace(/^@+/,'');
+    return /^[A-Za-z0-9_.-]{2,30}$/.test(username)
+      &&(username.toLowerCase()===norm||username.replace(/\./g,'-').toLowerCase()===norm);
+  });
+  return u?{code:cleanCode,target:'/#user/'+u.id,usernameAlias:true}:null;
 }
 const pushTestLog=new Map();
 function notify(toId,type,text,link,communityId,opts={}){
@@ -10371,14 +10412,25 @@ async function redisCmd(cmd){
     if(!validShortLinkTarget(target))return send(res,400,{error:'الرابط غير صالح للاختصار'});
     state.shortLinks=Array.isArray(state.shortLinks)?state.shortLinks:[];
     const desired=desiredShortLinkCode(target);
+    const targetUserId=shortLinkTargetUserId(target);
     let entry=state.shortLinks.find(x=>x.code===desired&&x.target===target)
+      // Plain username already points at this same member (global or
+      // another community profile): reuse it, never add a suffix.
+      ||(desired&&targetUserId&&state.shortLinks.find(x=>x.code.toLowerCase()===desired.toLowerCase()
+        &&shortLinkTargetUserId(x.target)===targetUserId))
       ||(!desired&&state.shortLinks.find(x=>x.createdBy===me.id&&x.target===target));
     if(!entry){
       if(state.shortLinks.length>=10000||state.shortLinks.filter(x=>x.createdBy===me.id).length>=500)
         return send(res,429,{error:'وصلت حد الروابط المختصرة'});
-      let code=desired&&!state.shortLinks.some(x=>x.code===desired)?desired:'';
-      if(!code&&desired&&target.startsWith('/#user/')&&!state.shortLinks.some(x=>x.code==='u-'+desired))code='u-'+desired;
-      if(!code&&desired&&target.startsWith('/#member/')&&!state.shortLinks.some(x=>x.code==='m-'+desired))code='m-'+desired;
+      const codeTaken=c=>state.shortLinks.some(x=>x.code.toLowerCase()===String(c).toLowerCase());
+      const desiredTaken=desired&&(codeTaken(desired)||desired.toLowerCase()==='wheel'
+        ||(state.communities||[]).some(c=>String(c.slug||'').toLowerCase()===desired.toLowerCase()
+          ||String(c.legacySlug||'').toLowerCase()===desired.toLowerCase()));
+      let code=desired&&!desiredTaken?desired:'';
+      const memberMatch=/^\/#member\/(\d{1,12})\//.exec(target);
+      if(!code&&desired&&memberMatch&&!codeTaken(desired+'-'+memberMatch[1]))code=desired+'-'+memberMatch[1];
+      if(!code&&desired&&target.startsWith('/#user/')&&!codeTaken('u-'+desired))code='u-'+desired;
+      if(!code&&desired&&target.startsWith('/#member/')&&!codeTaken('m-'+desired))code='m-'+desired;
       if(!code)code=newShortLinkCode();
       if(!code)return send(res,500,{error:'تعذر إنشاء رابط مختصر'});
       entry={code,target,createdBy:me.id,createdAt:now(),clicks:0,lastClickAt:0};
@@ -35038,12 +35090,12 @@ async function serveStatic(req,res,url){
   const shortMatch=/^\/s\/(@?[A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/.exec(url.pathname);
   if(shortMatch){
     if(!storeReady){res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','Retry-After':'2'});return res.end('الخادم يجهز الآن — جرّب مرة ثانية بعد شوي');}
-    const entry=(state.shortLinks||[]).find(x=>x.code===shortMatch[1]);
+    const entry=resolveShortLink(shortMatch[1]);
     if(!entry||!validShortLinkTarget(entry.target)){
       res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'});
       return res.end('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>الرابط غير موجود — Ruckus</title></head><body style="margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px"><main><h1>الرابط غير موجود</h1><p><a href="/" style="color:#2ea6ff;font-weight:700;text-decoration:none">العودة إلى Ruckus</a></p></main></body></html>');
     }
-    entry.clicks=(+entry.clicks||0)+1;entry.lastClickAt=now();save(20000,20000);
+    if(!entry.usernameAlias){entry.clicks=(+entry.clicks||0)+1;entry.lastClickAt=now();save(20000,20000);}
     res.writeHead(302,{Location:entry.target,'Cache-Control':'no-store','X-Robots-Tag':'noindex'});
     return res.end();
   }
