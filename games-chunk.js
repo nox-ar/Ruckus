@@ -877,7 +877,7 @@ function playCrazyEights(){
   };
   draw();
 }
-async function gameReward(){try{const d=await post('/api/games/reward',{communityId:gameComm?gameComm.id:null});me.coins=d.coins;toast(L('ربحت 5 عملات ','You earned 5 coins ','Ganaste 5 monedas ','Você ganhou 5 moedas ','Вы заработали 5 монет '));}catch(e){}}
+async function gameReward(){try{const d=await post('/api/games/bot-reward',{communityId:gameComm?gameComm.id:null,game:currentGame||''});me.coins=d.coins;toast(L('ربحت 5 عملات ','You earned 5 coins ','Ganaste 5 monedas ','Você ganhou 5 moedas ','Вы заработали 5 монет '));}catch(e){}}
 function playXO(){
   let board=Array(9).fill(''),over=false;
   const win=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
