@@ -8596,7 +8596,7 @@ function storyLayoutId(raw){
 function pruneStories(){
   if(!Array.isArray(state.stories))state.stories=[];
   const t=now(),before=state.stories.length;
-  state.stories=state.stories.filter(x=>x&&+x.expiresAt>t);
+  state.stories=state.stories.filter(x=>x&&(x.archivedAt||+x.expiresAt>t));
   if(state.stories.length!==before)save(60000,60000);
   /* Countdown reminders fire even after the story itself expires. */
   if(Array.isArray(state.storyCountdowns)){
@@ -8729,7 +8729,7 @@ function storyAuthorView(u,meId){
     noLevel:isRuckusOfficial(u),blueCheck:hasBlueCheck(u)};
 }
 function storyVisibleTo(st,me){
-  if(!st||!me||+st.expiresAt<=now())return false;
+  if(!st||!me||st.archivedAt||+st.expiresAt<=now())return false;
   const author=userById(st.userId);
   if(!author||author.deletedAt||author.banned||author.isTestBot)return false;
   if(st.userId===me.id)return true;
@@ -8743,7 +8743,7 @@ function storyView(st,me){
     music:st.music||null,mentions:st.mentions||[],
     stickers:(st.stickers||[]).map(x=>storyStickerView(x,st,me)),
     drawStrokes:st.drawStrokes||[],
-    createdAt:st.createdAt,expiresAt:st.expiresAt,
+    createdAt:st.createdAt,expiresAt:st.expiresAt,archived:!!st.archivedAt,archivedAt:st.archivedAt||null,
     likes:(st.likes||[]).length,liked:!!me&&(st.likes||[]).includes(me.id),
     views:st.userId===(me&&me.id)?(st.views||[]).length:undefined,
     viewers:st.userId===(me&&me.id)?[...new Set([...(st.likes||[]),...(st.views||[])])]
@@ -10636,11 +10636,18 @@ async function redisCmd(cmd){
       .sort((a,b)=>a.createdAt-b.createdAt).map(st=>storyView(st,me));
     return send(res,200,{stories:list});
   }
+  if(route==='stories/archive'&&method==='GET'){
+    if(needAuth())return;
+    pruneStories();
+    const list=state.stories.filter(st=>st.userId===me.id&&st.archivedAt)
+      .sort((a,b)=>b.archivedAt-a.archivedAt).map(st=>storyView(st,me));
+    return send(res,200,{stories:list});
+  }
   if(route==='stories'&&method==='POST'){
     if(needAuth())return;
     if(isRuckusOfficial(me))return send(res,403,{error:'حساب التطبيق الرسمي ما ينزّل ستوري'});
     pruneStories();
-    const mine=state.stories.filter(x=>x.userId===me.id);
+    const mine=state.stories.filter(x=>x.userId===me.id&&!x.archivedAt);
     if(mine.length>=30)return send(res,429,{error:'وصلت حد الستوريات اليوم — احذف واحدًا أولًا'});
     const layout=storyLayoutId(body.layout);
     const items=sanitizeStoryItems(body.items,layout);
@@ -10659,9 +10666,9 @@ async function redisCmd(cmd){
         align:['left','center','right'].includes(body.text.align)?body.text.align:'center',
         anim:['none','fade','pop','slide','type','bounce','wave'].includes(body.text.anim)?body.text.anim:'none',
         location:clean(body.text.location,60),
-        x:Math.min(90,Math.max(10,+body.text.x||50)),
-        y:Math.min(88,Math.max(8,+body.text.y||50)),
-        size:Math.min(64,Math.max(18,+body.text.size||34))};
+        x:Math.min(92,Math.max(8,+body.text.x||50)),
+        y:Math.min(92,Math.max(6,+body.text.y||50)),
+        size:Math.min(100,Math.max(14,+body.text.size||34))};
     }
     if(!state.seq.story)state.seq.story=state.stories.reduce((mx,x)=>Math.max(mx,+x.id||0),0);
     const music=sanitizeStoryMusic(body.music);
@@ -10726,12 +10733,35 @@ async function redisCmd(cmd){
     await persistNow();
     return send(res,200,{ok:true,sticker:storyStickerView(stk,st,me)});
   }
-  const storyAct=route.match(/^stories\/(\d+)\/(like|view|delete)$/);
+  const storyAct=route.match(/^stories\/(\d+)\/(like|view|delete|archive|unarchive)$/);
   if(storyAct&&method==='POST'){
     if(needAuth())return;
     pruneStories();
     const st=state.stories.find(x=>x.id===+storyAct[1]);
-    if(!st||!storyVisibleTo(st,me))return send(res,404,{error:'الستوري مو موجود أو انتهى'});
+    if(!st)return send(res,404,{error:'الستوري مو موجود أو انتهى'});
+    if(['delete','archive','unarchive'].includes(storyAct[2])){
+      if(st.userId!==me.id&&!(storyAct[2]==='delete'&&isDeveloperAccount(me)))
+        return send(res,403,{error:'صاحب الستوري بس يقدر يسوي كذا'});
+    }else if(!storyVisibleTo(st,me))
+      return send(res,404,{error:'الستوري مو موجود أو انتهى'});
+    if(storyAct[2]==='archive'){
+      if(!st.archivedAt){
+        st.archivedAt=now();
+        const arch=state.stories.filter(x=>x.userId===me.id&&x.archivedAt)
+          .sort((a,b)=>b.archivedAt-a.archivedAt);
+        if(arch.length>100){
+          const drop=new Set(arch.slice(100));
+          state.stories=state.stories.filter(x=>!drop.has(x));}
+      }
+      await persistNow();
+      return send(res,200,{ok:true,archived:true});
+    }
+    if(storyAct[2]==='unarchive'){
+      st.archivedAt=null;
+      if(+st.expiresAt<=now())st.expiresAt=now()+STORY_TTL_MS;
+      await persistNow();
+      return send(res,200,{ok:true,archived:false,story:storyView(st,me)});
+    }
     if(storyAct[2]==='delete'){
       if(st.userId!==me.id&&!isDeveloperAccount(me))
         return send(res,403,{error:'صاحب الستوري بس يقدر يحذفه'});
