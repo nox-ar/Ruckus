@@ -7856,7 +7856,7 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .msg-row.me .bubble.story-reply-bubble,.msg-row.me .bubble.story-share-bubble{align-items:flex-end}
 .story-reply-title{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);
   text-shadow:0 1px 4px rgba(0,0,0,.6);padding-inline:4px}
-.story-reply-preview{display:block;width:min(200px,62vw);aspect-ratio:9/16;
+.story-reply-preview{display:block;width:min(132px,44vw);aspect-ratio:9/16;
   border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;background:#1c1c22}
 .story-reply-preview img{width:100%;height:100%;object-fit:cover;display:block}
 .story-reply-preview.expired{display:flex;align-items:center;justify-content:center;
@@ -7865,7 +7865,7 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
   max-width:min(260px,72vw);overflow-wrap:anywhere}
 .msg-row.me .story-reply-msg{background:#2ea6ff;color:#fff}
 .link-card.lc-story{flex-direction:column;align-items:stretch;gap:6px;
-  width:min(230px,72vw);margin-top:0;padding:12px}
+  width:min(150px,50vw);margin-top:0;padding:10px}
 .link-card.lc-story .lc-hero{width:100%;aspect-ratio:9/16;object-fit:cover;
   border-radius:14px;margin-top:2px}
 /* Drafts | Archive tabs over the story drafts grid */
