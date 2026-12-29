@@ -7316,6 +7316,26 @@ body.story-open{overflow:hidden}
 .story-search-item span{display:flex;flex-direction:column;min-width:0}
 .story-search-item small{opacity:.75}
 .story-search-art{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center}
+/* Music sheet (Instagram screenshot): dark sheet, pill search, tabs,
+   artwork rows with artist · duration and play preview. */
+.story-music-sheet{position:absolute;left:0;right:0;bottom:0;width:min(100vw,480px);margin:0 auto;z-index:12;background:#1c1f26;border-radius:26px 26px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px);color:#fff;direction:ltr;max-height:62dvh;display:flex;flex-direction:column}
+.story-music-handle{width:44px;height:5px;border-radius:99px;background:rgba(255,255,255,.35);margin:2px auto 16px}
+.story-music-search{display:flex;align-items:center;gap:10px;background:#2c3038;border-radius:999px;padding:13px 18px;color:#9aa3b2}
+.story-music-search input{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font-size:17px}
+.story-music-search input::placeholder{color:#9aa3b2}
+.story-music-tabs{display:flex;gap:10px;overflow-x:auto;padding:16px 0 8px;scrollbar-width:none}
+.story-music-tabs::-webkit-scrollbar{display:none}
+.story-music-tabs button{flex:0 0 auto;border:0;border-radius:12px;padding:11px 18px;background:#2c3038;color:#fff;font-size:15.5px;font-weight:600;cursor:pointer}
+.story-music-tabs button.on{background:#fff;color:#111}
+.story-music-results{overflow-y:auto;min-height:180px}
+.story-music-row{display:flex;align-items:center;gap:14px;padding:9px 2px;cursor:pointer}
+.story-music-row img,.story-music-noart-row{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:0 0 auto;background:#2c3038;display:flex;align-items:center;justify-content:center;color:#9aa3b2}
+.story-music-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.story-music-meta b{font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story-music-meta small{color:#9aa3b2;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story-music-play{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:14px;cursor:pointer}
+.story-music-play.on{background:#fff;color:#111}
+.story-music-note{color:#9aa3b2;text-align:center;padding:26px 0}
 
 /* Layout like the owner's Instagram screenshot: thin white split
    lines, white layout button with ✕ badge mid-right, "Change grid"
