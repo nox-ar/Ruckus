@@ -2774,8 +2774,8 @@ function nameHtml(u,level,role){
     &&(modulesOf(curComm).vip.members||[]).includes(u.id);
   return `<b style="color:${esc(displayNameColor(u))};${styleCss(u.nameStyle)};${effectCss(u.effect)}">${isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(nm)}</span>`:esc(nm)}</b>${vip?'<span class="chip" style="background:#ec4899;color:#fff;font-weight:900;margin-inline-start:4px">VIP</span>':''}${nameBadge(u,role)}${level?lvBadge(level):''}${leftCommunityHtml(u)}`;
 }
-/* Leaderboards show name + level only: no titles, role/coordinator
-   chips, Ruckus+ mark, VIP or verification badges there. */
+/* Leaderboards and post authors show name + level only: no titles,
+   role/coordinator chips, Ruckus+ mark, VIP or verification badges. */
 function lbNameHtml(u,level){
   if(!u)return '<b>عضو</b>';
   const nm=memberDisplayName(u);
@@ -7585,7 +7585,7 @@ function postHtml(p,opts={}){
   return `<div class="card post" data-post="${p.id}" data-comm="${p.communityId}" ${!full&&p.id?'data-openable="1"':''} style="${bgCss(p.background)}" ${!full&&p.id?`onclick="if(event.target.closest('button,a,input,textarea,select,label,.opt'))return;openPostPage(${p.id},${p.communityId})"`:''}>
    ${hiddenPostBar(p)}
    <div class="head">${avatar(p.author,34)}
-    <div class="grow"><span onclick="event.stopPropagation();${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${nameHtml(p.author,p.authorLevel,p.authorRole)}</span>
+    <div class="grow"><span onclick="event.stopPropagation();${isCommunityLocked()&&lockedCommunityId===p.communityId?`openMemberProfile(${p.communityId},${p.authorId})`:`openGlobalProfile(${p.authorId})`}" style="cursor:pointer">${lbNameHtml(p.author,p.authorLevel)}</span>
     <div class="muted">${new Date(p.createdAt).toLocaleString(locale())} ${p.pinned?'<span class="pin-tag">'+icon('pin',14)+' مثبّت</span>':''} ${p.editedAt?`<span class="chip" title="${new Date(p.editedAt).toLocaleString(locale())}">Edited • ${new Date(p.editedAt).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</span>`:''} ${typeChip} ${p.category?`<span class="chip">${esc(categoryLabel(p.category))}</span>`:''} ${p.scheduled?`<span class="chip" style="background:#f59e0b;color:#3a2a00">${icon('calendar',13)} ${L('مجدول','Scheduled')} ${new Date(p.scheduledAt).toLocaleString(locale())}</span>`:''} ${p.visibility&&p.visibility!=='everyone'?`<span class="chip">${p.visibility==='members'?L('للأعضاء','Members only'):L('للمتابِعين','Followers only')}</span>`:''} ${p.expiresAt&&p.expiresAt>Date.now()?`<span class="chip">${L('ينتهي','Expires')} ${new Date(p.expiresAt).toLocaleDateString(locale())}</span>`:''} ${p.featured?'<span class="chip" style="background:#f5d90a;color:#3a2a00">'+icon('star',14)+' مميز</span>':''} <span class="muted">${icon('flame',18)} تفاعل ${p.engagement||0}</span></div></div>
     <button class="icon-btn" onclick="postMenu(${p.id},${p.communityId},${p.authorId},${!!p.canModerate},${!!p.featured},${!!p.hidden},this)">⋯</button></div>
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
@@ -7857,7 +7857,7 @@ async function openPostPage(pid,cid){
    <div class="post-page-body">
     ${p.title?`<h1 class="post-page-title">${esc(p.title)}</h1>`:''}
     <button class="post-page-author" onclick="openMemberProfile(${cid},${p.authorId})">${avatar(p.author,42)}
-     <span><span class="nm">${nameTextHtml(p.author,L('عضو','Member'))}</span>${nameBadge(p.author)}${p.authorLevel?lvBadge(p.authorLevel):''}${leftCommunityHtml(p.author)}
+     <span><span class="nm">${lbNameHtml(p.author,p.authorLevel)}</span>
      <span class="tm">${postRelTime(p.createdAt)}</span></span></button>
     <div class="post-page-counts">${p.likes||0} ${L('إعجاب','likes')} · ${(p.commentsCount??(p.comments||[]).length)} ${L('تعليق','comments')}</div>
     ${postPageContentHtml(p,cid)}
