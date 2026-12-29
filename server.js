@@ -35,7 +35,7 @@ const OFFICIAL_SLUG_ALIASES={'saudimino-ar':'ruckus-ar','saudimino-en':'ruckus-e
 const RESERVED_COMMUNITY_SLUGS=new Set([...Object.keys(OFFICIAL_SLUG_ALIASES),...Object.values(OFFICIAL_SLUG_ALIASES)]);
 const resolveCommunitySlug=v=>{const k=String(v||'').toLowerCase();return OFFICIAL_SLUG_ALIASES[k]||k;};
 const DATABASE_URL = process.env.DATABASE_URL || '';
-const DATA_FILE = path.join(__dirname, 'data.json');
+const DATA_FILE = process.env.DATA_FILE ? path.resolve(process.env.DATA_FILE) : path.join(__dirname, 'data.json');
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
 // Google sign-in (Google Identity Services). The Client ID is public by
 // design; no Client secret is needed or used. GOOGLE_CLIENT_ID can
@@ -804,6 +804,7 @@ const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
    (or after expiry). First purchase is never blocked. */
 const PLUS_RENEW_WINDOW_MS=3*864e5;
 const plusRenewalOpen=u=>!isPlus(u)||(+u.plusUntil||0)-now()<=PLUS_RENEW_WINDOW_MS;
+function applyPendingPlus(u){if(u&&(+u.plusPendingDays||0)>0&&plusRenewalOpen(u)){const d=+u.plusPendingDays;u.plusPendingDays=0;if(!isPlus(u))u.plusSince=now();u.plusUntil=Math.max(now(),+u.plusUntil||0)+d*864e5;save();}}
 // Ruckus+ includes ONE free streak repair per subscription period:
 // the free repair is keyed to the current plusUntil, so renewing (which
 // extends plusUntil) grants a fresh free repair, and using it in any
@@ -1516,6 +1517,9 @@ function seed(){
       state.communities.push(oc); console.log('Seeded official forum: '+f.name);
     }
     oc.official=f.official; oc.slug=f.slug; oc.language=f.language; oc.archived=false;
+    // Stored legacy name («Saudimino AR» etc.) follows the rebrand; a
+    // custom-renamed official forum is left exactly as its owner set it.
+    if(oc.name==='Saudimino '+f.official.toUpperCase())oc.name=f.name;
     if(!oc.color||oc.color===f.legacyColor)oc.color=f.color;
     oc.listing='listed'; oc.searchable=true;
     if(siteOwner){
@@ -3642,7 +3646,7 @@ function fetchGoogleCerts(force=false){
     req.on('error',e=>reject(Object.assign(e,{upstream:true})));
   });
 }
-function googleAuthError(message,status=401){return Object.assign(new Error(message),{status});}
+function googleAuthError(message,status=401,errorCode='google_auth_failed'){return Object.assign(new Error(message),{status,errorCode});}
 async function verifyGoogleIdToken(token){
   const invalid=()=>googleAuthError('تعذر التحقق من حساب Google — جرّب مرة ثانية');
   if(typeof token!=='string'||token.length<20||token.length>10000)throw invalid();
@@ -3665,10 +3669,10 @@ async function verifyGoogleIdToken(token){
   const email=canonicalEmail(clean(payload.email,120));
   if(!sub||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw invalid();
   if(!(payload.email_verified===true||payload.email_verified==='true'))
-    throw googleAuthError('إيميل حساب Google غير موثق');
+    throw googleAuthError('إيميل حساب Google غير موثق',401,'google_email_unverified');
   let keys;
   try{keys=await fetchGoogleCerts();}
-  catch(e){throw googleAuthError('تعذر الاتصال بـGoogle للتحقق — جرّب مرة ثانية بعد شوي',502);}
+  catch(e){throw googleAuthError('تعذر الاتصال بـGoogle للتحقق — جرّب مرة ثانية بعد شوي',502,'google_unavailable');}
   let jwk=keys.get(header.kid);
   if(!jwk){
     try{keys=await fetchGoogleCerts(true);}catch(e){}
@@ -3714,22 +3718,22 @@ function googleSignIn(claims,opts={}){
   let user=state.users.find(u=>u.googleSub&&u.googleSub===claims.sub)||null;
   const byEmail=findUserByEmail(claims.email);
   if(!user&&byEmail&&byEmail.googleSub&&byEmail.googleSub!==claims.sub)
-    throw googleAuthError('هذا الإيميل مرتبط بحساب Google آخر',409);
+    throw googleAuthError('هذا الإيميل مرتبط بحساب Google آخر',409,'google_email_linked_elsewhere');
   // An unverified email account must never be linked to (or entered
   // through) a Google identity that happens to share its address:
   // whoever registered it may not own that inbox. The owner verifies
   // by email code first, then linking works as before.
   if(emailVerificationRequired()&&!user&&byEmail&&byEmail.emailVerified===false)
-    throw googleAuthError('فيه حساب بهذا الإيميل غير موثّق بعد — وثّقه برمز الإيميل أولًا، وبعدها اربط Google',409);
+    throw googleAuthError('فيه حساب بهذا الإيميل غير موثّق بعد — وثّقه برمز الإيميل أولًا، وبعدها اربط Google',409,'email_unverified_link');
   const existing=user||byEmail;
-  if(existing&&existing.deletedAt)throw Object.assign(googleAuthError('حسابك محذوف — استعده برمز الإيميل أولًا',403),{deleted:true,email:existing.email});
+  if(existing&&existing.deletedAt)throw Object.assign(googleAuthError('حسابك محذوف — استعده برمز الإيميل أولًا',403,'account_deleted'),{deleted:true,email:existing.email});
   if(existing&&(existing.banned||existing.suspended)){
     if(opts.req){captureIpBan(existing,opts.req,'banned-google');
       state.sessions=state.sessions.filter(x=>x.userId!==existing.id);save();}
-    throw googleAuthError('هذا الحساب محظور من الموقع',403);
+    throw googleAuthError('هذا الحساب محظور من الموقع',403,'account_banned');
   }
   if(maintenanceOn&&!isDeveloperAccount(existing))
-    throw Object.assign(googleAuthError('الموقع في صيانة مؤقتة',503),{maintenance:true});
+    throw Object.assign(googleAuthError('الموقع في صيانة مؤقتة',503,'maintenance'),{maintenance:true});
   let created=false,linked=false;
   if(user){
     // Google email changed: follow it only if no other account owns it.
@@ -3840,7 +3844,7 @@ function changeCoins(user,amount,opts={}){
   const entry={id:nextId('coinLedger'),userId:user.id,amount,balanceAfter:user.coins,
     type:clean(opts.type,40)||'adjustment',title:clean(opts.title,80)||'حركة عملات',
     description:clean(opts.description,160),communityId:opts.communityId||null,
-    counterpartyId:opts.counterpartyId||null,postId:opts.postId||null,roomId:opts.roomId||null,gift:!!opts.gift,createdAt:now()};
+    counterpartyId:opts.counterpartyId||null,postId:opts.postId||null,roomId:opts.roomId||null,gift:!!opts.gift,clientId:clean(opts.clientId,80),createdAt:now()};
   state.coinLedger.push(entry);
   state.coinLedger=state.coinLedger.filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
   return entry;
@@ -4351,6 +4355,7 @@ function coinTxView(x,meId){
   return {...x,counterparty:other?publicUser(other,meId):null,communityName:comm?comm.name:''};
 }
 function walletData(me){
+  applyPendingPlus(me);
   const today=userDayStr(me);
   const mine=state.coinLedger.filter(x=>x.userId===me.id).sort((a,b)=>b.createdAt-a.createdAt);
   const todayTx=mine.filter(x=>userDayStr(me,x.createdAt)===today);
@@ -5304,7 +5309,7 @@ function postView(p,meId,opts={}){
     engagement:postEngagement(p),canModerate:meId?isMod(meId,p.communityId):false,
     scheduledBroadcasts:(meId&&isMod(meId,p.communityId))?(state.postBroadcasts||[]).filter(b=>b.postId===p.id&&b.status==='pending').sort((a,b)=>a.sendAt-b.sendAt).map(b=>({id:b.id,title:b.title,sendAt:b.sendAt,createdBy:b.createdBy,createdAt:b.createdAt})):[],
 likes:state.likes.filter(l=>l.postId===p.id).length,liked:meId?state.likes.some(l=>l.postId===p.id&&l.userId===meId):false,likers:opts.list?[]:state.likes.filter(l=>l.postId===p.id).slice(-30).map(l=>{const lm=memberOf(l.userId,p.communityId);return slimUserView(lm?memberView(lm,meId):publicUser(userById(l.userId),meId));}).filter(Boolean),reposts:(state.reposts||[]).filter(r=>r.postId===p.id).length,reposted:meId?(state.reposts||[]).some(r=>r.postId===p.id&&r.userId===meId):false,
-    commentsCount:state.comments.filter(cm=>cm.postId===p.id).length,comments:opts.list?[]:state.comments.filter(cm=>cm.postId===p.id).map(cm=>{const cmM=memberOf(cm.authorId,p.communityId);return {...cm,likes:(cm.likes||[]).length,liked:!!(meId&&(cm.likes||[]).includes(meId)),author:slimUserView(cmM?memberView(cmM,meId):publicUser(userById(cm.authorId),meId))};})};
+    commentsCount:state.comments.filter(cm=>cm.postId===p.id&&!cm.deleted&&!cm.hidden).length,comments:opts.list?[]:state.comments.filter(cm=>cm.postId===p.id&&!cm.deleted&&(!cm.hidden||cm.authorId===meId||(meId&&isMod(meId,p.communityId)))).map(cm=>{const cmM=memberOf(cm.authorId,p.communityId);return {...cm,body:cm.hidden?'':cm.body,sticker:cm.hidden?'':cm.sticker,stickerImage:cm.hidden?'':cm.stickerImage,mine:cm.authorId===meId,canModerate:!!(meId&&isMod(meId,p.communityId)),likes:(cm.likes||[]).length,liked:!!(meId&&(cm.likes||[]).includes(meId)),author:slimUserView(cmM?memberView(cmM,meId):publicUser(userById(cm.authorId),meId))};})};
 }
 
 /* Community profile wall: comments live on a member's profile inside one
@@ -5393,7 +5398,7 @@ const aiChatLog=new Map(),aiNoticeLog=new Map(); // AI bot rate limit + notice c
 const screenMediaMeta=new Map(); // hash -> {mime,ownerId,size,createdAt,persisted}
 const screenMediaBufs=new Map(); // hash -> Buffer (bounded, evicted once persisted)
 const SCREEN_MEDIA_BUF_MAX=32*1024*1024;
-const SCREEN_MEDIA_FILE=path.join(__dirname,'screen-media.json');
+const SCREEN_MEDIA_FILE=process.env.DATA_FILE?path.join(path.dirname(DATA_FILE),'screen-media.json'):path.join(__dirname,'screen-media.json');
 function evictScreenMediaBufs(){
   let bytes=0;for(const b of screenMediaBufs.values())bytes+=b.length;
   if(bytes<=SCREEN_MEDIA_BUF_MAX)return;
@@ -5574,8 +5579,16 @@ function visibleRoomMessages(r,meId){
 }
 /* Chat-only event notices (host transfer/co-host/kick): a system row
    inside the room itself, never an in-app notification or Push. */
-function addRoomSystemMessage(room,authorId,text,kind=''){
+function addRoomSystemMessage(room,authorId,text,kind='',meta=null){
+  /* Typed system event: kind + actor/target ids and name snapshots are
+     stored alongside the Arabic fallback body, so the client renders
+     join/leave/kick in the viewer's language instead of the stored
+     string (the old kick row was a hard-coded English «has left»). */
   const msg={id:nextId('message'),roomId:room.id,authorId,type:'system',systemKind:kind||'',body:clean(text,300),
+    systemActorId:meta&&+meta.actorId?+meta.actorId:(+authorId||0),
+    systemActorName:meta?clean(meta.actorName,60):'',
+    systemTargetId:meta&&+meta.targetId?+meta.targetId:0,
+    systemTargetName:meta?clean(meta.targetName,60):'',
     mentions:[],image:'',clientId:'',quoteId:null,sticker:'',audio:'',duration:0,
     hidden:false,clearedAll:false,createdAt:now()};
   state.messages.push(msg);return msg;
@@ -6024,6 +6037,25 @@ function msgView(m,meId){
     authorBubble:(()=>{const ap=m.roomId?roomPref(m.authorId,m.roomId):null;return ap?(ap.bubble||''):'';})(),
     authorBubbleColor:(()=>{const ap=m.roomId?roomPref(m.authorId,m.roomId):null;return ap?(ap.bubbleColor||''):'';})(),
     quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden&&!(meId&&hasBlocked(meId,q.authorId))?{id:q.id,body:quoteMasked?'رسالة غير متاحة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
+  if(m.type==='system'){
+    /* Legacy rows stored only a sentence. Infer the typed event from
+       it (including the old English «<name> has left» kick row) and
+       hand the client kind+names to translate; the fallback body is
+       Arabic so un-updated clients never show the English string. */
+    const body=String(m.body||'');
+    let kind=m.systemKind||'',targetName=m.systemTargetName||'';
+    let mm=null;
+    if(!targetName&&(mm=body.match(/^(.+) has left$/))){kind=kind||'kick';targetName=mm[1];}
+    else if(!targetName&&(mm=body.match(/^لقد غادر (.+) الدردشة$/))){kind=kind||'leave';targetName=mm[1];}
+    else if(!targetName&&(mm=body.match(/^(.+) انضم إلى الغرفة$/))){kind=kind||'join';targetName=mm[1];}
+    else if(!targetName&&(mm=body.match(/^(.+) طُرد من الغرفة$/))){kind=kind||'kick';targetName=mm[1];}
+    view.systemKind=kind;
+    view.systemActorId=+m.systemActorId||+m.authorId||0;
+    view.systemActorName=m.systemActorName||'';
+    view.systemTargetId=+m.systemTargetId||0;
+    view.systemTargetName=targetName;
+    if(kind==='kick'&&targetName&&/ has left$/.test(body))view.body=targetName+' طُرد من الغرفة';
+  }
   if(bannedMask)Object.assign(view,{type:'text',body:'رسالة غير متاحة',unavailable:true,
     sticker:'',audio:'',image:'',images:undefined,video:undefined,duration:0,viewOnce:undefined,poll:null,gameCard:null,
     mentions:[],quote:null,editedAt:0,authorBubble:'',authorBubbleColor:''});
@@ -7252,7 +7284,7 @@ function evictPersistedImages(){
   }
 }
 const IMG_DATA_RE=/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/;
-const IMAGES_FILE=path.join(__dirname,'images.json');
+const IMAGES_FILE=process.env.DATA_FILE?path.join(path.dirname(DATA_FILE),'images.json'):path.join(__dirname,'images.json');
 function registerImage(dataUri){
   const m=IMG_DATA_RE.exec(dataUri); if(!m)return dataUri;
   const hash=crypto.createHash('sha256').update(dataUri).digest('hex').slice(0,32);
@@ -7611,9 +7643,29 @@ async function ensureApkOnR2(){
   })();
   return apkR2Promise;
 }
+/* RFC 9110 If-None-Match: a list, weak validators and '*' all match,
+   not only a byte-identical single ETag (CDNs/browsers send those). */
+function etagMatches(req,etag){
+  const inm=req&&req.headers['if-none-match'];
+  if(!inm)return false;
+  return String(inm).split(',').some(x=>{x=x.trim();return x==='*'||x.replace(/^W\//,'')===etag;});
+}
+const brotliAsync=(buf,quality)=>new Promise(resolve=>zlib.brotliCompress(buf,
+  {params:{[zlib.constants.BROTLI_PARAM_QUALITY]:quality,
+           [zlib.constants.BROTLI_PARAM_SIZE_HINT]:buf.length}},
+  (e,b)=>resolve(e?null:b)));
+const gzipAsync=(buf,level=9)=>new Promise(resolve=>zlib.gzip(buf,{level},
+  (e,b)=>resolve(e?null:b)));
 function send(res,code,obj,headers){
   const body=Buffer.from(JSON.stringify(rewriteImages(obj)));
   const h={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(headers||{})};
+  if(body.length>4096&&acceptsBrotli(res.req)){
+    /* Dynamic JSON: brotli q4 costs about the same CPU as gzip q3
+       here and ships ~10% fewer bytes on boot/chat payloads. */
+    const br=zlib.brotliCompressSync(body,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:4}});
+    h['Content-Encoding']='br';h['Vary']='Accept-Encoding, Origin';h['Content-Length']=br.length;
+    res.writeHead(code,h);return res.end(br);
+  }
   if(body.length>1024&&acceptsGzip(res.req)){
     const gz=zlib.gzipSync(body,{level:3});
     h['Content-Encoding']='gzip';h['Vary']='Accept-Encoding, Origin';h['Content-Length']=gz.length;
@@ -7627,9 +7679,15 @@ let indexCache=null;
    community refresh button compares it with the version baked into the
    page it is running; a mismatch means a newer deploy exists, so the
    client clears caches and reloads into the new build in place. */
-let appVersionCache=null;
+let appVersionCache=null,appVersionCheckedAt=0;
 const STATIC_ASSET_FILES=['app.js','app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
 function appVersion(){
+  /* Deployed files only change with a restart (which clears this
+     cache); re-statting 15 files on every index/asset/health call
+     was pure overhead. A 2s TTL still notices a live file swap. */
+  const t=Date.now();
+  if(appVersionCache&&t-appVersionCheckedAt<2000)return appVersionCache.version;
+  appVersionCheckedAt=t;
   try{
     const indexFile=path.join(PUBLIC_DIR,'index.html');
     const files=[indexFile,__filename,...STATIC_ASSET_FILES.map(f=>path.join(__dirname,f))];
@@ -7683,13 +7741,11 @@ function ensureIndexCache(){
   const version=appVersion();
   const etag='"'+version+'-'+appIdentity()+'"';
   if(indexCache&&indexCache.etag===etag)return indexCache;
-  let raw=indexHtml(version);
-  raw=Buffer.from(raw);
-  indexCache={etag,version,gz:zlib.gzipSync(raw,{level:9}),br:null};
+  const plain=indexHtml(version);
+  const raw=Buffer.from(plain);
+  indexCache={etag,version,plain,plainLength:raw.length,gz:zlib.gzipSync(raw,{level:9}),br:null};
   const cacheRef=indexCache;
-  zlib.brotliCompress(raw,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:11}},
-    (e,br)=>{if(!e&&indexCache===cacheRef)cacheRef.br=br;});
-  raw=null; // compressed copies only; plain clients re-read the file
+  brotliAsync(raw,11).then(br=>{if(br&&indexCache===cacheRef)cacheRef.br=br;});
   return indexCache;
 }
 /* Link visits (owner request 2026-12-25): aggregate-only counter for
@@ -7753,20 +7809,28 @@ function serveIndex(req,res){
   if(langParam&&['en','es','pt','ru'].includes(langParam)){
     /* Language variant: its own ETag/compression via servePublicHtml
        (the shared index ETag above must not 304 a different language). */
-    const plain=indexHtml(version).replace('<link rel="canonical" href="https://ruckusar.site/">','<link rel="canonical" href="https://ruckusar.site/?lang='+langParam+'">');
+    const plain=ensureIndexCache().plain.replace('<link rel="canonical" href="https://ruckusar.site/">','<link rel="canonical" href="https://ruckusar.site/?lang='+langParam+'">');
     return servePublicHtml(req,res,plain);
   }
-  const inm=req.headers['if-none-match'];
-  if(inm&&inm.split(',').map(s=>s.trim().replace(/^W\//,'')).includes(etag)){
-    res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=60, stale-while-revalidate=600','CDN-Cache-Control':'public, max-age=60, stale-while-revalidate=600',Vary:'Accept-Encoding'});
+  /* Short shared cache, safe across deploys: 30s fresh, then stale
+     only while revalidating (ETag turns that into a 304), and a long
+     stale-if-error window so an origin hiccup never blanks the app.
+     The Link preloads name the exact versioned CSS/JS this HTML
+     references, so the browser/CDN can fetch them in parallel with
+     parsing instead of discovering them down the document. */
+  const cacheCtl='public, max-age=30, stale-while-revalidate=300, stale-if-error=86400';
+  const preload='</app.css?v='+version+'>; rel=preload; as=style, </app.js?v='+version
+    +(appIdentity()==='legacy'?'&id=legacy':'')+'>; rel=preload; as=script';
+  if(etagMatches(req,etag)){
+    res.writeHead(304,{ETag:etag,'Cache-Control':cacheCtl,'CDN-Cache-Control':cacheCtl,Vary:'Accept-Encoding',Link:preload});
     return res.end();
   }
   ensureIndexCache();
-  const h={'Content-Type':MIME['.html'],'Cache-Control':'public, max-age=60, stale-while-revalidate=600','CDN-Cache-Control':'public, max-age=60, stale-while-revalidate=600',ETag:etag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
-  if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(indexCache.br);}
-  if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(indexCache.gz);}
-  let plain=indexHtml(version);
-  h['Content-Length']=Buffer.byteLength(plain);res.writeHead(200,h);res.end(plain);
+  const h={'Content-Type':MIME['.html'],'Cache-Control':cacheCtl,'CDN-Cache-Control':cacheCtl,ETag:etag,Vary:'Accept-Encoding',Link:preload,'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
+  const headOnly=req.method==='HEAD';
+  if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(headOnly?undefined:indexCache.br);}
+  if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(headOnly?undefined:indexCache.gz);}
+  h['Content-Length']=indexCache.plainLength;res.writeHead(200,h);res.end(headOnly?undefined:indexCache.plain);
 }
 function readBody(req,limit=5e6){
   return new Promise(resolve=>{
@@ -8731,8 +8795,9 @@ async function redisCmd(cmd){
         return send(res,400,{error:'مقاس البانر لازم يكون 1600×900 بالضبط'+(dims?' — ملفك '+dims.w+'×'+dims.h:''),field:'image'});
     }
     if(type!=='banner'&&image&&!isImg(image))return send(res,400,{error:'الصورة المرفقة غير صالحة أو كبيرة جدًا',field:'image'});
+    if(type==='banner'&&!me)return send(res,401,{error:'سجل دخولك أولًا لطلب عرض بانر'});
     const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
-    if(!supportRateOk((me?'u'+me.id:'ip'+ip)+':'+replyEmail))
+    if(!supportRateOk('ip:'+ip)||!supportRateOk('em:'+replyEmail)||(me&&!supportRateOk('u'+me.id)))
       return send(res,429,{error:'أرسلت رسائل كثيرة — جرّب بعد ساعة'});
     const imageName=type==='banner'?clean(String(body.imageName||'').split(/[\\/]/).pop(),120):'';
     let communityUrl='',communityLang='';
@@ -8786,8 +8851,9 @@ async function redisCmd(cmd){
              footerNote:type==='banner'?'الرد والقبول والرفض من إعدادات المطور ← تعزيز المجتمعات ← البانر':'يُفضّل الرد من داخل التطبيق حتى يصل العضو إشعار بالرد'})});
         ticket.emailSent=true;ticket.updatedAt=now();save();
       }catch(e){recordBrevoError(e);}
-      // Automatic acknowledgement to the reporter, same design.
-      try{
+      // Ack only to signed-in members: a guest-supplied address is
+      // unverified, mailing it turns us into a spam relay.
+      if(me)try{
         await sendBrevoEmail(replyEmail,me?me.name:replyEmail,
           type==='banner'?'استلمنا طلب البانر '+code+' — عزز مجتمعك | Ruckus':'استلمنا بلاغك '+code+' — Ruckus',
           'أهلًا'+(me?' '+me.name:'')+'،\n\n'
@@ -9438,11 +9504,11 @@ async function redisCmd(cmd){
       }
       const link=resolved?resolved.target:rawLink;
       const changed=title!==(prev.title||'')||text!==(prev.text||'')||link!==(prev.link||'');
-      state.site.announcement={id:changed?now():(+prev.id||now()),title,text,link,enabled,updatedAt:now()};
+      state.site.announcement={id:(changed||(enabled&&!prev.enabled))?now():(+prev.id||now()),title,text,link,enabled,updatedAt:now()};
       /* A new/edited announcement also lands as a stored official
          notification for every member (no Push), in the official
          notifications tab; a post announcement taps through to it. */
-      if(enabled&&changed){
+      if(enabled&&(changed||!prev.enabled)){
         const notifText=text?title+': '+text:title;
         for(const u of state.users){
           if(u.isTestBot||u.isAiBot||u.banned)continue;
@@ -9775,26 +9841,27 @@ async function redisCmd(cmd){
   }
 
   if(route==='signup'&&method==='POST'){
-    if(ipBanned(req))return send(res,403,{error:'التسجيل غير متاح من هذا الاتصال',banned:true});
+    if(ipBanned(req))return send(res,403,{error:'التسجيل غير متاح من هذا الاتصال',errorCode:'signup_blocked',banned:true});
     const name=clean(body.name,40),email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
-    if(name.length<2) return send(res,400,{error:'الاسم قصير'});
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res,400,{error:'إيميل غير صحيح'});
+    if(name.length<2) return send(res,400,{error:'الاسم قصير',errorCode:'name_too_short',field:'name'});
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res,400,{error:'إيميل غير صحيح',errorCode:'invalid_email',field:'email'});
     // Gmail-only while verification is required; any address while
     // it is temporarily off (see EMAIL_VERIFICATION_REQUIRED).
-    if(emailVerificationRequired()&&!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',field:'email'});
-    if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل'});
+    if(emailVerificationRequired()&&!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',errorCode:'gmail_only',field:'email'});
+    if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل',errorCode:'password_too_short',field:'password'});
     const ts=await verifyTurnstile(body.turnstileToken,req);
     if(!ts.ok)return send(res,ts.reason==='unavailable'?503:400,{
       error:ts.reason==='unavailable'
         ?'تعذر التحقق الأمني الآن — جرّب مرة ثانية بعد شوي'
         :'أكمل التحقق الأمني أولًا ثم جرّب التسجيل مرة ثانية',
+      errorCode:ts.reason==='unavailable'?'turnstile_unavailable':'turnstile_required',
       field:'turnstile',turnstile:true});
-    if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك'});
-    if(accountLimitReached(req,null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
+    if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك',errorCode:'email_taken',field:'email'});
+    if(accountLimitReached(req,null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
     const salt=crypto.randomBytes(16).toString('hex');
     let username=normalizeUsername(body.username||email.split('@')[0].replace(/[^a-z0-9_]/gi,'_'));
     if(!validUsername(username)) username='@user'+(state.seq.user+1);
-    if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'});
+    if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',errorCode:'username_taken',field:'username'});
     const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,profileSetupPending:true,profileSetupAt:0,language:['ar','en','es','pt','ru'].includes(body.language)?body.language:'ar',section:['ar','en','es','pt','ru'].includes(body.language)?body.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now()};
@@ -9822,7 +9889,7 @@ async function redisCmd(cmd){
     if(ipBanned(req)&&!isDeveloperAccount(user))return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
       return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
-    if(accountLimitReached(req,user.id))return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
+    if(accountLimitReached(req,user.id))return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
     const r=checkEmailCode(user,'delete',body.code);save();
     if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
     user.deletedAt=0;
@@ -9838,12 +9905,12 @@ async function redisCmd(cmd){
     global.__loginFails=global.__loginFails||new Map();
     const lfKey=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim()+'|'+email;
     const lf=(global.__loginFails.get(lfKey)||[]).filter(t=>Date.now()-t<600000);
-    if(lf.length>=10)return send(res,429,{error:'محاولات كثيرة — انتظر عشر دقائق وحاول مرة ثانية'});
+    if(lf.length>=10)return send(res,429,{error:'محاولات كثيرة — انتظر عشر دقائق وحاول مرة ثانية',errorCode:'login_rate_limited'});
     const user=findUserByEmail(email);
     if(!user||!user.salt||!user.passHash||hashPass(pass,user.salt)!==user.passHash){
       lf.push(Date.now());global.__loginFails.set(lfKey,lf);
       if(global.__loginFails.size>5000)global.__loginFails.clear();
-      return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة'});}
+      return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة',errorCode:'invalid_credentials'});}
     global.__loginFails.delete(lfKey);
     if(user.banned||user.suspended){
       // Password verified, so this really is the banned account holder:
@@ -9851,14 +9918,14 @@ async function redisCmd(cmd){
       captureIpBan(user,req,'banned-login');
       state.sessions=state.sessions.filter(x=>x.userId!==user.id);
       save();
-      return send(res,403,{error:'هذا الحساب محظور من الموقع',banned:true});
+      return send(res,403,{error:'هذا الحساب محظور من الموقع',errorCode:'account_banned',banned:true});
     }
     if(ipBanned(req)&&!isDeveloperAccount(user))
-      return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
+      return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',errorCode:'login_blocked',banned:true});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
-      return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
-    if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
-    if(user.deletedAt){if(now()-user.deletedAt>7*864e5){state.users=state.users.filter(u=>u.id!==user.id);save();return send(res,401,{error:'انحذف الحساب نهائيًا'});}return send(res,403,{error:'حسابك محذوف',deleted:true,email:user.email});}
+      return send(res,503,{error:'الموقع في صيانة مؤقتة',errorCode:'maintenance',maintenance:true,site:siteStatusView()});
+    if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
+    if(user.deletedAt){if(now()-user.deletedAt>7*864e5){state.users=state.users.filter(u=>u.id!==user.id);save();return send(res,401,{error:'انحذف الحساب نهائيًا',errorCode:'account_deleted_permanent'});}return send(res,403,{error:'حسابك محذوف',errorCode:'account_deleted',deleted:true,email:user.email});}
     if(['ar','en','es','pt','ru'].includes(body.language)){user.language=body.language;}
     rememberUserIp(user,req);
     touch(user,null); save();
@@ -9867,16 +9934,16 @@ async function redisCmd(cmd){
   if(route==='auth/google'&&method==='POST'){
     let claims;
     try{claims=await verifyGoogleIdToken(body.credential);}
-    catch(e){return send(res,e.status||401,{error:e.message});}
+    catch(e){return send(res,e.status||401,{error:e.message,errorCode:e.errorCode||'google_auth_failed'});}
     const gExisting=state.users.find(u=>u.googleSub&&u.googleSub===claims.sub)||findUserByEmail(claims.email);
     if(ipBanned(req)&&!isDeveloperAccount(gExisting))
-      return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
-    if(accountLimitReached(req,gExisting?gExisting.id:null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
+      return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',errorCode:'login_blocked',banned:true});
+    if(accountLimitReached(req,gExisting?gExisting.id:null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
     try{
       const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true,req});
       return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},await startSession(r.user.id,req));
     }catch(e){
-      return send(res,e.status||401,{error:e.message,...(e.maintenance?{maintenance:true,site:siteStatusView()}:{})});
+      return send(res,e.status||401,{error:e.message,errorCode:e.errorCode||'google_auth_failed',...(e.deleted?{deleted:true,email:e.email}:{}),...(e.maintenance?{maintenance:true,site:siteStatusView()}:{})});
     }
   }
   if(route==='auth/email/verify'&&method==='POST'){
@@ -9921,7 +9988,7 @@ async function redisCmd(cmd){
   }
   if(route==='auth/password/reset'&&method==='POST'){
     const email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
-    if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل'});
+    if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل',errorCode:'password_too_short',field:'password'});
     const user=findUserByEmail(email);
     const r=user&&user.salt&&user.passHash
       ?checkEmailCode(user,'reset',body.code):{ok:false};
@@ -10324,17 +10391,18 @@ async function redisCmd(cmd){
       users:uids.map(id=>userById(id)).filter(u=>u&&!u.isTestBot&&userSection(u)===userSection(me)).map(u=>publicUser(u,me&&me.id)),posts:[]});
   }
   if(route==='search'&&method==='GET'){
-    const q=clean(url.searchParams.get('q'),60).toLowerCase();
+    const normSearch=v=>String(v||'').toLowerCase().normalize('NFKD').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[إأآا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+    const q=normSearch(clean(url.searchParams.get('q'),60));
     const scopeId=url.searchParams.get('communityId')?+url.searchParams.get('communityId'):null;
     const scope=scopeId?state.communities.find(c=>c.id===scopeId):null;
     if(scopeId&&(!scope||!me||!activeMember(me.id,scopeId)))return send(res,403,{error:'البحث داخل المجتمع للأعضاء فقط'});
     const memberIds=scope?new Set(state.memberships.filter(m=>m.communityId===scope.id&&isActiveMembership(m)).map(m=>m.userId)):null;
     return send(res,200,{scopeCommunityId:scopeId,
-      communities:state.communities.filter(c=>canSeeCommunity(c,me&&me.id)&&(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&(activeMember(me.id,c.id)||isBannedMember(me.id,c.id)))))&&(c.name+c.tagline+(c.slug||'')+(c.topics||[]).join(' ')).toLowerCase().includes(q.replace(/^.*\/c\//,''))).map(c=>communityView(c,me&&me.id)),
+      communities:state.communities.filter(c=>canSeeCommunity(c,me&&me.id)&&(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&(activeMember(me.id,c.id)||isBannedMember(me.id,c.id)))))&&normSearch(c.name+' '+(c.tagline||'')+' '+(c.slug||'')+' '+(c.topics||[]).join(' ')).includes(q.replace(/^.*\/c\//,''))).map(c=>communityView(c,me&&me.id)),
       /* Empty global query = the registered members list (newest
          first, test bots excluded) shown before typing. */
-      users:state.users.filter(u=>!u.isTestBot&&(scope?memberIds.has(u.id):userSection(u)===userSection(me))&&(u.name+u.username).toLowerCase().includes(q)).sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0)).slice(0,scope||q?20:100).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
-      posts:state.posts.filter(p=>!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&(scope?p.communityId===scope.id:inMySection(state.communities.find(c=>c.id===p.communityId),me))&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).toLowerCase().includes(q)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
+      users:state.users.filter(u=>{if(u.isTestBot||!(scope?memberIds.has(u.id):userSection(u)===userSection(me)))return false;const m=scope?memberOf(u.id,scope.id):null;const gp=u.globalProfile||{};return normSearch([u.name,u.username,gp.name,m&&m.localName].filter(Boolean).join(' ')).includes(q);}).sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0)).slice(0,scope||q?20:100).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
+      posts:state.posts.filter(p=>!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&(scope?p.communityId===scope.id:inMySection(state.communities.find(c=>c.id===p.communityId),me))&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&normSearch(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).includes(q)).sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
   }
   if(route==='profile/username-available'&&method==='GET'){
     if(needAuth())return;
@@ -10439,36 +10507,42 @@ async function redisCmd(cmd){
     const action=String(body.action||'');
     const hasPin=!!(me.pinSalt&&me.pinHash);
     const pinOk=v=>hasPin&&/^\d{4,6}$/.test(String(v||''))&&hashPass(String(v),me.pinSalt)===me.pinHash;
+    const pinFail=()=>{me.pinAttempts=(+me.pinAttempts||0)+1;if(me.pinAttempts>=5){me.pinLockedUntil=now()+5*60000;me.pinAttempts=0;}save();};
+    if(hasPin&&(+me.pinLockedUntil||0)>now()&&action!=='reset')
+      return send(res,429,{error:'محاولات كثيرة — انتظر قليلًا وحاول مجددًا'});
     if(action==='verify'){
       if(!hasPin)return send(res,400,{error:'قفل الرقم السري غير مفعّل'});
       if((+me.pinLockedUntil||0)>now())
         return send(res,429,{error:'محاولات كثيرة — انتظر دقيقة وحاول مجددًا'});
-      if(!pinOk(body.pin)){
-        me.pinAttempts=(+me.pinAttempts||0)+1;
-        if(me.pinAttempts>=5){me.pinLockedUntil=now()+60000;me.pinAttempts=0;}
-        save();return send(res,401,{error:'الرقم السري غير صحيح'});
-      }
+      if(!pinOk(body.pin)){pinFail();return send(res,401,{error:'الرقم السري غير صحيح'});}
       me.pinAttempts=0;me.pinLockedUntil=0;save();
       return send(res,200,{ok:true,pinEnabled:true});
     }
     if(action==='set'){
       const pin=String(body.pin||'');
       if(!/^\d{4,6}$/.test(pin))return send(res,400,{error:'الرقم السري لازم يكون 4 إلى 6 أرقام'});
-      if(hasPin&&!pinOk(body.currentPin))return send(res,401,{error:'الرقم السري الحالي غير صحيح'});
+      if(hasPin&&!pinOk(body.currentPin)){pinFail();return send(res,401,{error:'الرقم السري الحالي غير صحيح'});}
       me.pinSalt=crypto.randomBytes(16).toString('hex');
       me.pinHash=hashPass(pin,me.pinSalt);me.pinAttempts=0;me.pinLockedUntil=0;save();
       return send(res,200,{ok:true,pinEnabled:true,user:publicUser(me,me.id)});
     }
     if(action==='disable'){
       if(!hasPin)return send(res,200,{ok:true,pinEnabled:false});
-      if(!pinOk(body.currentPin))return send(res,401,{error:'الرقم السري غير صحيح'});
+      if(!pinOk(body.currentPin)){pinFail();return send(res,401,{error:'الرقم السري غير صحيح'});}
       me.pinSalt='';me.pinHash='';me.pinAttempts=0;me.pinLockedUntil=0;save();
       return send(res,200,{ok:true,pinEnabled:false,user:publicUser(me,me.id)});
     }
     if(action==='reset'){
       /* Forgot PIN: prove the account password (email accounts). */
-      if(!me.salt||!me.passHash)
-        return send(res,400,{error:'حساب قوقل ما عنده كلمة مرور — استخدم الرقم السري الحالي'});
+      if(!me.salt||!me.passHash){
+        const rec=sanitizeEmailCode(me.passwordResetCode);
+        const code=String(body.code||'').trim();
+        if(!rec||!code||rec.expiresAt<now()||rec.attempts>=5||hashPass(code,rec.salt)!==rec.hash){
+          if(rec){rec.attempts=(+rec.attempts||0)+1;me.passwordResetCode=rec;save();}
+          return send(res,401,{error:'اطلب رمزًا من «نسيت كلمة المرور» في صفحة الدخول ثم أدخله هنا'});}
+        me.passwordResetCode=null;me.pinSalt='';me.pinHash='';me.pinAttempts=0;me.pinLockedUntil=0;save();
+        return send(res,200,{ok:true,pinEnabled:false,user:publicUser(me,me.id)});
+      }
       if(hashPass(String(body.password||''),me.salt)!==me.passHash)
         return send(res,401,{error:'كلمة المرور غير صحيحة'});
       me.pinSalt='';me.pinHash='';me.pinAttempts=0;me.pinLockedUntil=0;save();
@@ -10695,15 +10769,17 @@ async function redisCmd(cmd){
       crypto.timingSafeEqual(Buffer.from(givenSecret),Buffer.from(pingSecret));
     let verified=secretOk,verifyNote=secretOk?'secret':'';
     let saleFields=body.custom_fields||{};
-    if(!verified&&accessToken&&saleId){
+    let saleRefunded=!!(body.refunded||body.chargebacked||body.disputed);
+    if(accessToken&&saleId){
       try{
         const r=await fetch('https://api.gumroad.com/v2/sales/'+encodeURIComponent(saleId),
           {headers:{Authorization:'Bearer '+accessToken},signal:AbortSignal.timeout(15000)});
         const d=await r.json().catch(()=>({}));
         const sale=d&&d.sale;
-        if(r.ok&&sale&&!sale.refunded&&!sale.chargebacked&&!sale.disputed){
+        if(r.ok&&sale){
+          saleRefunded=!!(sale.refunded||sale.chargebacked||sale.disputed);
           const salePer=String(sale.product_permalink||sale.permalink||'').split('/').pop();
-          if(salePer&&(salePer===per||!per)){per=salePer;verified=true;verifyNote='api';
+          if(salePer&&(salePer===per||!per)){per=salePer;verified=true;verifyNote=verifyNote||'api';
             if(sale.custom_fields)saleFields=sale.custom_fields;}
         }
       }catch(e){console.error('gumroad verify',e.message);}
@@ -10712,18 +10788,33 @@ async function redisCmd(cmd){
     state.gumroadLog=(state.gumroadLog||[]).slice(-9);
     state.gumroadLog.push({at:Date.now(),per,saleId,verified,verifyNote});save();
     if(!verified)return send(res,200,{ok:true,unverified:true});
+    state.gumroadGrants=Array.isArray(state.gumroadGrants)?state.gumroadGrants:[];
+    if(saleRefunded){
+      const g=state.gumroadGrants.find(x=>x.saleId===saleId&&!x.revokedAt);
+      if(g){g.revokedAt=now();const gu=userById(g.userId);
+        if(gu&&g.kind==='coins'&&g.amount)changeCoins(gu,-Math.min(g.amount,Math.max(0,gu.coins)),{type:'gumroad-refund',title:'استرداد Gumroad',description:'سحب عملات عملية مستردة',supporter:false});
+        if(gu&&g.kind==='plus'){if(g.pending)gu.plusPendingDays=Math.max(0,(+gu.plusPendingDays||0)-30);else gu.plusUntil=Math.max(0,(+gu.plusUntil||0)-30*864e5);}
+        save();}
+      return send(res,200,{ok:true,refunded:true,revoked:!!g});
+    }
     if(!saleId||state.gumroadSales.includes(saleId))return send(res,200,{ok:true,duplicate:true});
     let username='';
     try{const f=typeof saleFields==='string'?JSON.parse(saleFields):saleFields;
-      username=Object.entries(f).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||Object.values(f)[0]||'';}catch(e){}
+      username=Object.entries(f).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||'';}catch(e){}
     username=String(username||Object.entries(body).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||'').trim().replace(/^@/,'');
     const user=state.users.find(u=>u.username&&u.username.replace(/^@/,'').toLowerCase()===username.toLowerCase());
     if(per==='ebatlc'){
-      if(user){if(!isPlus(user))user.plusSince=now();user.plusUntil=Math.max(now(),+user.plusUntil||0)+30*864e5;['frame-plus','bubble-plus'].forEach(id=>{user.owned=user.owned||[];if(!user.owned.includes(id))user.owned.push(id);});state.gumroadSales.push(saleId);save();}
+      if(user){const pending=!plusRenewalOpen(user);
+        if(pending)user.plusPendingDays=(+user.plusPendingDays||0)+30;
+        else{if(!isPlus(user))user.plusSince=now();user.plusUntil=Math.max(now(),+user.plusUntil||0)+30*864e5;}
+        ['frame-plus','bubble-plus'].forEach(id=>{user.owned=user.owned||[];if(!user.owned.includes(id))user.owned.push(id);});
+        state.gumroadSales.push(saleId);state.gumroadGrants.push({saleId,userId:user.id,kind:'plus',amount:30,pending,at:now()});save();}
+      else{state.gumroadSales.push(saleId);state.gumroadGrants.push({saleId,userId:0,kind:'plus',amount:30,status:'unmatched',username,at:now()});save();}
       return send(res,200,{ok:true,plus:!!user});
     }
     const coins=map[per];
-    if(coins&&user){changeCoins(user,coins,{type:'gumroad',title:'شراء عملات',description:'شراء عبر Gumroad'});state.gumroadSales.push(saleId);save();return send(res,200,{ok:true,coins});}
+    if(coins&&user){changeCoins(user,coins,{type:'gumroad',title:'شراء عملات',description:'شراء عبر Gumroad'});state.gumroadSales.push(saleId);state.gumroadGrants.push({saleId,userId:user.id,kind:'coins',amount:coins,at:now()});save();return send(res,200,{ok:true,coins});}
+    if(coins){state.gumroadSales.push(saleId);state.gumroadGrants.push({saleId,userId:0,kind:'coins',amount:coins,status:'unmatched',username,at:now()});save();}
     return send(res,200,{ok:true,unmatched:true,per,username});
   }
   if(route==='wallet/buy-pack'&&method==='POST'){
@@ -10740,11 +10831,14 @@ async function redisCmd(cmd){
     if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر ترسل هدية لهذا العضو'});
     if(amount<1||amount>1000)return send(res,400,{error:'مبلغ الهدية من 1 إلى 1000 عملة'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإرسال الهدية'});
+    const giftClientId=clean(body.clientId,80);
+    if(giftClientId&&state.coinLedger.some(x=>x.userId===me.id&&x.type==='gift-sent'&&x.clientId===giftClientId))
+      return send(res,200,{ok:true,coins:me.coins,wallet:walletData(me),duplicate:true});
     const cid=body.communityId?+body.communityId:null;
     const validCid=cid&&activeMember(me.id,cid)&&activeMember(to.id,cid)?cid:null;
     const giftComm=validCid?state.communities.find(c=>c.id===validCid):null;
     const giftShare=giftComm?walletShareOf(giftComm,amount):0;
-    changeCoins(me,-amount,{type:'gift-sent',title:'Props Sent',description:to.name,communityId:validCid,counterpartyId:to.id,gift:true});
+    changeCoins(me,-amount,{type:'gift-sent',title:'Props Sent',description:to.name,communityId:validCid,counterpartyId:to.id,gift:true,clientId:giftClientId});
     changeCoins(to,amount-giftShare,{type:'gift-received',title:'Props Received',description:me.name,communityId:validCid,counterpartyId:me.id,gift:true});
     if(giftComm&&giftShare)walletInflow(giftComm,giftShare,{source:'spend',fromId:me.id,toId:to.id});
     notify(to.id,'gift',me.name+' أرسل لك هدية '+amount+' عملة','wallet',validCid);
@@ -10822,6 +10916,9 @@ async function redisCmd(cmd){
         if(dup)return send(res,200,{ok:true,coins:me.coins,donated:dup.donation?dup.donation.amount:0,received:dup.donation?dup.donation.received:0,communityShare:dup.donation?dup.donation.communityShare:0,communityId:hostRoom.communityId,message:msgView(dup,me.id),duplicate:true});
       }
     }
+    const donateClientIdAll=clean(body.clientId,80);
+    if(donateClientIdAll&&state.coinLedger.some(x=>x.userId===me.id&&x.type==='donation-sent'&&x.clientId===donateClientIdAll))
+      return send(res,200,{ok:true,coins:me.coins,duplicate:true});
     const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
     const message=clean(body.message,160);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر للتبرع له'});
@@ -10840,7 +10937,7 @@ async function redisCmd(cmd){
     // rounding down keeps recipient + community === amount.
     const communityShare=validCid?walletShareOf(comm,amount):0;
     const received=amount-communityShare;
-    changeCoins(me,-amount,{type:'donation-sent',title:'تبرع مرسل',description:(message?to.name+' — '+message:to.name)+(communityShare?' (وصل '+received+' و'+communityShare+' لمحفظة المجتمع)':''),communityId:validCid,counterpartyId:to.id,postId:donatePost?donatePost.id:null,roomId:hostRoom?hostRoom.id:null,gift:true});
+    changeCoins(me,-amount,{type:'donation-sent',title:'تبرع مرسل',description:(message?to.name+' — '+message:to.name)+(communityShare?' (وصل '+received+' و'+communityShare+' لمحفظة المجتمع)':''),communityId:validCid,counterpartyId:to.id,postId:donatePost?donatePost.id:null,roomId:hostRoom?hostRoom.id:null,gift:true,clientId:donateClientIdAll});
     changeCoins(to,received,{type:'donation-received',title:'تبرع مستلم',description:message?me.name+' — '+message:me.name,communityId:validCid,counterpartyId:me.id,postId:donatePost?donatePost.id:null,roomId:hostRoom?hostRoom.id:null,gift:true});
     if(validCid){
       walletInflow(comm,communityShare,{source:'donation',fromId:me.id,toId:to.id});
@@ -11878,12 +11975,21 @@ async function redisCmd(cmd){
       if(body.pageAliases!==undefined)c.pageAliases=body.pageAliases;
       applyHomeLayout(c);
       if(body.logo!==undefined&&isImg(body.logo)){c.logo=body.logo;syncOfficialChatCover(c);}
+      /* RCM's simplified theme publish sends a bundle (color/primary/
+         secondary/headerLogo/cover/leaderboard) plus hard-coded
+         sideBanner/cardBanner/infoBanner:'' — those slots are not part
+         of that form, so '' there means «not sent», never «delete».
+         An explicit single-field delete ({cardBanner:''} alone, from
+         the studio menu) still clears exactly that slot. A null slot
+         is likewise «not sent» and preserves the stored banner. */
+      const themePublishBundle=['themePrimaryBg','themeSecondaryBg','headerLogo','leaderboardBg']
+        .some(f=>body[f]!==undefined)&&(body.color!==undefined||body.cover!==undefined);
       // Explore banner and cover are fully separate images: banner
       // (1600x900) drives ONLY the rotating Explore banner and never
       // appears inside the community; cover (900x1600) drives the
       // community header/theme. Each field updates
       // only itself; '' deletes that image only.
-      if(body.banner!==undefined){
+      if(body.banner!==undefined&&body.banner!==null&&!(themePublishBundle&&body.banner==='')){
         if(!isImg(body.banner)||body.banner.length>650000)
           return send(res,400,{error:'صورة البانر غير صالحة أو كبيرة جدًا — المقاس المعتمد 1600×900',field:'banner'});
         c.banner=body.banner;
@@ -11897,7 +12003,8 @@ async function redisCmd(cmd){
       // backgrounds, header logo, card/info/side banners, leaderboard
       // background. '' clears that slot only.
       for(const field of ['themePrimaryBg','themeSecondaryBg','headerLogo','cardBanner','infoBanner','sideBanner','leaderboardBg']){
-        if(body[field]!==undefined){
+        if(body[field]!==undefined&&body[field]!==null
+          &&!(themePublishBundle&&body[field]===''&&['cardBanner','infoBanner','sideBanner'].includes(field))){
           if(!isImg(body[field])||body[field].length>650000)
             return send(res,400,{error:'صورة خلفية الثيم غير صالحة أو كبيرة جدًا',field});
           c[field]=body[field];
@@ -12727,8 +12834,7 @@ async function redisCmd(cmd){
         return send(res,403,{error:'إنشاء الغرف العامة للقادة فقط'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
       const name=clean(body.name,40); if(!name) return send(res,400,{error:'اسم الغرفة مطلوب'});
-      if(!isImg(body.cover))return send(res,400,{error:'غلاف الدردشة العامة مطلوب — أضف صورة غلاف أولًا',field:'cover'});
-      const roomCover=body.cover;
+      const roomCover=isImg(body.cover)?body.cover:(isImg(c.cover)?c.cover:(isImg(c.logo)?c.logo:''));
       const room={id:nextId('room'),communityId:c.id,name,description:clean(body.description,160),longDescription:clean(body.longDescription||body.description,4000),announcement:'',rules:clean(body.rules,4000),kind:'chat',cover:roomCover,banner:roomCover,background:sanitizeBackground(body.background),hostId:me.id,creatorId:me.id,archived:false,createdAt:now()};
       logAudit(c.id,me.id,'room-create','room',room.id,name);
       state.rooms.push(room);const rp=roomPref(me.id,room.id,true);rp.joined=true;rp.joinedAt=now(); save(); return send(res,201,{room:roomView(room,me.id)});
@@ -12774,6 +12880,26 @@ async function redisCmd(cmd){
       if(cm.authorId!==me.id){repAwarded=awardRep(cm.authorId,p.communityId,1,'like','commentlike:'+me.id+':'+cm.id);notify(cm.authorId,'like',me.name+' أعجب بتعليقك','post:'+p.id,p.communityId,{fromId:me.id});}}
     const cmAuthorM=memberOf(cm.authorId,p.communityId);
     save(); return send(res,200,{likes:cm.likes.length,liked:cm.likes.includes(me.id),repAwarded,authorRep:cmAuthorM?cmAuthorM.rep:0,authorLevel:cmAuthorM?levelOf(cmAuthorM.rep):1});
+  }
+  const cdm=route.match(/^posts\/(\d+)\/comments\/(\d+)\/(delete|hide|unhide)$/);
+  if(cdm&&method==='POST'){
+    if(needAuth())return;
+    const p=state.posts.find(x=>x.id===+cdm[1]); if(!p)return send(res,404,{error:'المنشور غير موجود'});
+    const cm=state.comments.find(x=>x.id===+cdm[2]&&x.postId===p.id);
+    if(!cm||cm.deleted)return send(res,404,{error:'التعليق غير موجود'});
+    const mine=cm.authorId===me.id;
+    const mod=isMod(me.id,p.communityId)&&(mine||effRank(cm.authorId,p.communityId)<effRank(me.id,p.communityId)||p.authorId===me.id);
+    if(cdm[3]==='delete'){
+      if(!mine&&!mod&&p.authorId!==me.id)return send(res,403,{error:'ما تقدر تحذف هذا التعليق'});
+      cm.deleted=true;cm.deletedAt=now();cm.deletedBy=me.id;cm.body='';cm.sticker='';cm.stickerImage='';
+      reverseRep('comment:'+cm.id);
+      logAudit(p.communityId,me.id,'comment-delete','comment',cm.id,'حذف تعليق');
+    }else{
+      if(!mod)return send(res,403,{error:'إخفاء التعليقات للإشراف فقط'});
+      cm.hidden=cdm[3]==='hide';cm.hiddenBy=cm.hidden?me.id:0;
+      logAudit(p.communityId,me.id,cm.hidden?'comment-hide':'comment-unhide','comment',cm.id,cm.hidden?'إخفاء تعليق':'إظهار تعليق');
+    }
+    save();return send(res,200,{ok:true,post:postView(p,me.id)});
   }
   const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|quiz-answer|quiz-reset|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
   if(pm&&method==='POST'){
@@ -13451,7 +13577,7 @@ async function redisCmd(cmd){
         return send(res,403,{error:'انطردت من هذه الغرفة طردًا مؤبدًا — ما تقدر ترجع إلا بدعوة من الهوست أو مساعده',code:'room-kick-permanent'});
       const pref=roomPref(me.id,room.id,true);
       if(!pref.joined){pref.joined=true;pref.joinedAt=now();pref.lastReadId=Math.max(pref.lastReadId||0,state.messages.filter(m=>m.roomId===room.id).reduce((mx,m)=>Math.max(mx,m.id),0));
-        addRoomSystemMessage(room,me.id,nicknameOf(me.id,room.communityId)+' انضم إلى الغرفة','join');}
+        {const nm=nicknameOf(me.id,room.communityId);addRoomSystemMessage(room,me.id,nm+' انضم إلى الغرفة','join',{actorId:me.id,actorName:nm,targetId:me.id,targetName:nm});}}
       markRoomPresence(room.id,me.id);save();
       return send(res,200,{room:roomView(room,me.id),joined:true});
     }
@@ -13481,7 +13607,7 @@ async function redisCmd(cmd){
       const wasJoined=!!pref.joined;
       pref.joined=false;pref.joinedAt=0;pref.pinned=false;
       setTyping('room:'+room.id,me.id,false);clearRoomPresence(room.id,me.id);
-      if(wasJoined)addRoomSystemMessage(room,me.id,'لقد غادر '+nicknameOf(me.id,room.communityId)+' الدردشة','leave');
+      if(wasJoined){const nm=nicknameOf(me.id,room.communityId);addRoomSystemMessage(room,me.id,'لقد غادر '+nm+' الدردشة','leave',{actorId:me.id,actorName:nm,targetId:me.id,targetName:nm});}
       save();
       return send(res,200,{room:roomView(room,me.id),joined:false});
     }
@@ -13657,7 +13783,7 @@ async function redisCmd(cmd){
         if(l.hostId===target.userId)l.ended=true;}});
       setTyping('room:'+room.id,target.userId,false);clearRoomPresence(room.id,target.userId);
       logAudit(room.communityId,me.id,'room-kick','room',room.id,target.userId+':'+kickMode);
-      addRoomSystemMessage(room,me.id,nicknameOf(target.userId,room.communityId)+' has left','kick');
+      {const tn=nicknameOf(target.userId,room.communityId);addRoomSystemMessage(room,me.id,tn+' طُرد من الغرفة','kick',{actorId:me.id,actorName:nicknameOf(me.id,room.communityId),targetId:target.userId,targetName:tn});}
       save();return send(res,200,{ok:true,kickedId:target.userId,mode:kickMode,room:roomView(room,me.id)});
     }
     if(sub==='update'&&method==='POST'){
@@ -15021,7 +15147,7 @@ function privacyPage(lang){
       ['Entrega de imagens (ImageKit)','Imagens dos membros são entregues pela CDN do ImageKit, que as redimensiona e comprime.'],
       ['Códigos por e-mail','Para verificar seu e-mail e redefinir uma senha esquecida, enviamos um código de 6 dígitos ao seu e-mail pelo nosso provedor de e-mail transacional. Cadastros novos por e-mail exigem um endereço Gmail.'],
       ['Como usamos','Para operar sua conta e suas comunidades, mostrar seu conteúdo aos membros com quem você interage, enviar notificações, calcular atividade/reputação/moedas, prevenir abusos e permitir a moderação por agentes, líderes e curadores.'],
-      ['Compartilhamento','Não vendemos seus dados nem os usamos para publicidade. Outros membros veem seu perfil e o conteúdo que você publica conforme a comunidade e seus ajustes de visibilidade. O site é hospedado no Render e seu banco de dados no Neon.'],
+      ['Compartilhamento','Não vendemos seus dados nem os usamos para publicidade. Outros membros veem seu perfil e o conteúdo que você publica conforme a comunidade e seus ajustes de visibilidade. O site é hospedado no Render e seu banco de dados no Render Postgres.'],
       ['Cookies e armazenamento do aparelho','Usamos cookies de sessão HttpOnly para manter você conectado (um por conta salva neste aparelho, até cinco, para trocar de conta), e sua escolha de idioma fica salva no aparelho (localStorage).'],
       ['Excluir sua conta e contato','Para pedir a exclusão da sua conta e dos seus dados, ou para qualquer pergunta de privacidade, use a página de contato e denúncias dentro do Ruckus.'],
       ['Publicidade','O Ruckus não mostra atualmente anúncios de terceiros nem usa seus dados para publicidade. Se a publicidade for ativada no futuro (por exemplo, Google AdSense), o Google e seus parceiros poderão usar cookies ou tecnologias semelhantes.'],
@@ -15046,7 +15172,7 @@ function privacyPage(lang){
       ['Доставка изображений (ImageKit)','Изображения участников отдаются через CDN ImageKit, который меняет их размер и сжимает.'],
       ['Коды по почте','Для подтверждения почты и сброса забытого пароля мы отправляем 6-значный код на вашу почту через нашего провайдера транзакционной почты. Новые регистрации по почте требуют адрес Gmail.'],
       ['Как мы используем','Чтобы вести ваш аккаунт и сообщества, показывать ваш контент участникам, с которыми вы взаимодействуете, отправлять уведомления, считать активность/репутацию/монеты, предотвращать злоупотребления и позволять агентам, лидерам и кураторам модерировать.'],
-      ['Передача данных','Мы не продаём ваши данные и не используем их для рекламы. Другие участники видят ваш профиль и контент, который вы публикуете, в соответствии с сообществом и вашими настройками видимости. Сайт размещён на Render, а база данных — на Neon.'],
+      ['Передача данных','Мы не продаём ваши данные и не используем их для рекламы. Другие участники видят ваш профиль и контент, который вы публикуете, в соответствии с сообществом и вашими настройками видимости. Сайт размещён на Render, а база данных — на Render Postgres.'],
       ['Cookies и хранилище устройства','Мы используем HttpOnly session cookies, чтобы вы оставались в аккаунте (по одному на сохранённый аккаунт на этом устройстве, до пяти, для переключения аккаунтов), а ваш выбор языка хранится на устройстве (localStorage).'],
       ['Удаление аккаунта и контакты','Чтобы попросить удалить ваш аккаунт и данные или задать вопрос о конфиденциальности, используйте страницу контактов и жалоб внутри Ruckus.'],
       ['Реклама','Ruckus сейчас не показывает стороннюю рекламу и не использует ваши данные для рекламы. Если реклама будет включена позже (например, Google AdSense), Google и его партнёры смогут использовать cookies или похожие технологии.'],
@@ -15069,9 +15195,9 @@ function privacyPage(lang){
       ['Almacenamiento de imágenes (Cloudflare R2)','Las imágenes de los miembros pueden guardarse en Cloudflare R2 para servirlas más rápido.'],
       ['Protección contra cuentas falsas (StopForumSpam)','Cuando se crea una cuenta nueva, podemos comprobar su correo, usuario y dirección IP en StopForumSpam, una base pública de spam, para marcar cuentas sospechosas para revisión. Nada se bloquea automáticamente.'],
       ['Entrega de imágenes (ImageKit)','Las imágenes de los miembros (avatares, portadas y fotos de publicaciones/chat, no el contenido de una sola vista) se entregan mediante la CDN de ImageKit, que las redimensiona y comprime. ImageKit recibe el archivo de imagen y datos estándar de la solicitud, como la dirección IP.'],
-      ['Códigos por correo (Brevo)','Para verificar tu correo y restablecer una contraseña olvidada enviamos un código de 6 dígitos a tu correo mediante Brevo, nuestro proveedor de correo transaccional. Los registros nuevos por correo requieren una dirección de Gmail.'],
+      ['Códigos por correo (Resend)','Para verificar tu correo y restablecer una contraseña olvidada enviamos un código de 6 dígitos a tu correo mediante Resend, nuestro proveedor de correo transaccional. Los registros nuevos por correo requieren una dirección de Gmail.'],
       ['Cómo lo usamos','Para operar tu cuenta y tus comunidades, mostrar tu contenido a los miembros con los que interactúas, enviar notificaciones, calcular actividad/reputación/monedas, prevenir abusos y permitir que agentes, líderes y curadores moderen sus comunidades. Tu correo y tu saldo de monedas nunca se muestran a otros miembros.'],
-      ['Compartir','No vendemos tus datos ni los usamos para publicidad. Los demás miembros ven tu perfil y el contenido que publicas según la comunidad y tus ajustes de visibilidad. El sitio está alojado en Render y su base de datos en Neon.'],
+      ['Compartir','No vendemos tus datos ni los usamos para publicidad. Los demás miembros ven tu perfil y el contenido que publicas según la comunidad y tus ajustes de visibilidad. El sitio está alojado en Render y su base de datos en Render Postgres.'],
       ['Cookies y almacenamiento del dispositivo','Usamos cookies de sesión HttpOnly para mantener tu sesión iniciada (una por cuenta guardada en este dispositivo, hasta cinco, para cambiar de cuenta), y tu elección de idioma se guarda en tu dispositivo (localStorage).'],
       ['Eliminar tu cuenta y contacto','Para pedir la eliminación de tu cuenta y tus datos, o para cualquier pregunta de privacidad, usa la página de contacto y reportes dentro de Ruckus. Verificamos que la solicitud viene del dueño de la cuenta y luego eliminamos la cuenta y sus datos de perfil; algunos registros pueden permanecer un tiempo limitado en copias de seguridad o registros de moderación cuando sea necesario para la seguridad.'],
       ['Publicidad','Ruckus no muestra actualmente anuncios de terceros ni usa tus datos para publicidad. Si la publicidad se activa más adelante (por ejemplo Google AdSense), Google y sus socios pueden usar cookies o tecnologías similares para servir y medir anuncios en las partes públicas del servicio.'],
@@ -15083,7 +15209,7 @@ function privacyPage(lang){
     sections:[
       ['What we store','Your account name, username and email; your profile (picture, bio, note, background and similar choices); the communities you join and your role in them; content you create (posts, comments, chat messages, stickers and voice messages); activity minutes, reputation (REP), check-ins, coins and wallet history; notifications; and your language and visibility choices. If you sign up with email, your password is stored only as a scrypt hash, never as plain text.'],
       ['Sign in with Google','If you continue with Google, Google shares your name, email address, profile picture and a Google account identifier (sub) with us. We use them only to create your Saudimino account or link Google to your existing account with the same verified email, and to show your name and picture. We do not receive your Google password, and we do not access your Gmail, Drive, contacts or any other Google data.'],
-      ['Contact & reports','Messages you send from the Contact & reports page (type, title, details, an optional screenshot and your reply email) are stored so the site team can review and reply, and are emailed to the site mailbox through Brevo. Replies are sent to your reply email and shown in the app.'],
+      ['Contact & reports','Messages you send from the Contact & reports page (type, title, details, an optional screenshot and your reply email) are stored so the site team can review and reply, and are emailed to the site mailbox through Resend. Replies are sent to your reply email and shown in the app.'],
       ['Signup protection (Cloudflare Turnstile)','When enabled, creating an account with email uses Cloudflare Turnstile to tell people apart from automated signups. Cloudflare receives the verification token and technical signals needed for that check; we only receive a pass/fail result and do not use it for advertising.'],
       ['Visit analytics (Cloudflare Web Analytics)','We use Cloudflare Web Analytics to count visits and see which pages are used, in aggregate. It does not use cookies and we do not use it to identify you or for advertising.'],
       ['Product analytics (PostHog)','We use PostHog (EU region) to understand which pages and features are used, in aggregate. Autocapture and session recording are off, and we do not use it for advertising.'],
@@ -15094,9 +15220,9 @@ function privacyPage(lang){
       ['Image storage (Cloudflare R2)','Member images may be stored on Cloudflare R2 to serve them faster.'],
       ['Fake-account protection (StopForumSpam)','When a new account is created, we may check its email, username and IP address against StopForumSpam, a public spam database, to flag likely fake accounts for review. Nothing is blocked automatically.'],
       ['Image delivery (ImageKit)','Member images (avatars, covers and post/chat photos, not view-once media) are delivered through ImageKit CDN, which resizes and compresses them. ImageKit receives the image file and standard request data such as IP address.'],
-      ['Email codes (Brevo)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Brevo, our transactional email provider. New email signups require a Gmail address. Brevo receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
+      ['Email codes (Resend)','To verify your email and to reset a forgotten password we send a 6-digit code to your email address through Resend, our transactional email provider. New email signups require a Gmail address. Resend receives your email address and the code message only to deliver it; we do not use Brevo for marketing, and only a hashed copy of each code is stored on our side.'],
       ['How we use it','To run your account and communities, show your content to the members you interact with, send notifications, calculate activity/reputation/coins, prevent abuse, and let community agents, leaders and curators moderate their communities. Your email address and coin balance are private to you and are not shown to other members.'],
-      ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Neon, so those providers process the data only to host the service.'],
+      ['Sharing','We do not sell your data and we do not use it for advertising. Other members see your profile and the content you post according to the community and your visibility settings. The site is hosted on Render and its database on Render Postgres, so those providers process the data only to host the service.'],
       ['Cookies and device storage','We use HttpOnly session cookies to keep you signed in (one per saved account on this device, up to five, so you can switch accounts), and your language choice is saved on your device (localStorage).'],
       ['Deleting your account and contact','To request deletion of your account and data, or for any privacy question, use the Contact & reports page inside Saudimino (in your global profile menu, or under the sign-in form if you cannot sign in). We verify that the request comes from the account owner, then delete the account and its profile data; some records may remain for a limited time in backups or moderation logs where needed for safety.'],
       ['Advertising','Saudimino does not currently show third-party ads and does not use your data for advertising. If advertising is enabled later (for example Google AdSense), Google and its partners may use cookies or similar technologies to serve and measure ads on public parts of the service, and this policy will be updated here before that starts, with the consent choices required in your region. Ads will not be placed in private chats, direct messages or live voice/video rooms.'],
@@ -15108,22 +15234,55 @@ function privacyPage(lang){
     sections:[
       ['وش نخزن','اسم حسابك واسم المستخدم وإيميلك؛ بروفايلك (الصورة والنبذة والنوت والخلفية وخيارات مشابهة)؛ المجتمعات اللي تنضم لها ودورك فيها؛ المحتوى اللي تنشئه (المنشورات والتعليقات ورسائل الشات والملصقات والرسائل الصوتية)؛ دقائق النشاط والسمعة REP وتسجيل الحضور والعملات وسجل المحفظة؛ التنبيهات؛ وخيارات اللغة والظهور. إذا سجلت بالإيميل، كلمة مرورك تنحفظ مشفرة بـscrypt فقط ولا تنحفظ كنص واضح أبدًا.'],
       ['تسجيل الدخول بقوقل','إذا تابعت باستخدام Google، قوقل يشاركنا اسمك وإيميلك وصورة بروفايلك ومعرّف حساب قوقل (sub). نستخدمها فقط لإنشاء حسابك في Saudimino أو ربط قوقل بحسابك الموجود بنفس الإيميل الموثق، ولعرض اسمك وصورتك. ما يوصلنا كلمة مرور قوقل، وما نوصل لبريدك في Gmail أو ملفاتك في Drive أو جهات اتصالك أو أي بيانات قوقل ثانية.'],
-      ['التواصل والبلاغات','الرسائل اللي ترسلها من صفحة التواصل والبلاغات (النوع والعنوان والتفاصيل وصورة اختيارية وإيميل الرد) تنحفظ عشان فريق الموقع يراجعها ويرد، وتوصل لإيميل الموقع عبر Brevo. الرد يوصلك على إيميل الرد ويظهر داخل التطبيق.'],
+      ['التواصل والبلاغات','الرسائل اللي ترسلها من صفحة التواصل والبلاغات (النوع والعنوان والتفاصيل وصورة اختيارية وإيميل الرد) تنحفظ عشان فريق الموقع يراجعها ويرد، وتوصل لإيميل الموقع عبر Resend. الرد يوصلك على إيميل الرد ويظهر داخل التطبيق.'],
       ['البحث (Algolia)','بحث المجتمعات والأعضاء يعمل عبر Algolia. نفهرس أسماء المجتمعات العامة ووصفها ومواضيعها وأسماء الأعضاء ومعرّفاتهم مع قسم اللغة عشان يكون البحث سريعًا؛ والمجتمعات المخفية ما يبحث عنها إلا أعضاؤها. كلمات بحثك تنرسل لـAlgolia، وما نرسل إيميلك أو كلمة مرورك أو رسائلك الخاصة.'],
       ['إشعارات الجوال (Firebase)','في تطبيق الأندرويد توصل إشعارات Push عبر Firebase Cloud Messaging. نخزن توكن إشعارات جهازك على حسابك ونرسل لـFirebase عنوان الإشعار ونصه (مثل منشن أو تنبيه رسالة خاصة) فقط عشان يوصله لجوالك. إيقاف الإشعارات من التطبيق يحذف التوكن.'],
       ['صور مجانية (Pixabay)','إذا بحثت عن صور مجانية داخل التطبيق، كلمات بحثك تنرسل لـPixabay عشان يجيب صور مطابقة. Pixabay ما يستلم بيانات حسابك.'],
       ['تحويل الصوت لنص (Deepgram)','إذا ضغطت حوّل لنص على رسالة صوتية، الصوت ينرسل لـDeepgram لتحويله وينحفظ النص على الرسالة.'],
       ['تخزين الصور (Cloudflare R2)','صور الأعضاء ممكن تنحفظ على Cloudflare R2 لتقديمها أسرع.'],
       ['حماية الحسابات الوهمية (StopForumSpam)','عند إنشاء حساب جديد، ممكن نفحص إيميله واسم المستخدم وعنوان IP عند StopForumSpam، قاعدة سبام عامة، عشان نعلّم الحسابات المشبوهة للمراجعة. ما ينحظر شيء تلقائيًا.'],
-      ['رموز الإيميل (Brevo)','لتوثيق إيميلك واستعادة كلمة المرور إذا نسيتها، نرسل رمزًا من 6 أرقام إلى إيميلك عبر Brevo، مزود إرسال البريد عندنا. التسجيل الجديد بالإيميل يتطلب إيميل Gmail. Brevo يستلم إيميلك ورسالة الرمز فقط عشان يوصلها لك؛ ما نستخدمه للتسويق، وعندنا ما ينحفظ إلا نسخة مهشّشة من الرمز.'],
+      ['رموز الإيميل (Resend)','لتوثيق إيميلك واستعادة كلمة المرور إذا نسيتها، نرسل رمزًا من 6 أرقام إلى إيميلك عبر Resend، مزود إرسال البريد عندنا. التسجيل الجديد بالإيميل يتطلب إيميل Gmail. Resend يستلم إيميلك ورسالة الرمز فقط عشان يوصلها لك؛ ما نستخدمه للتسويق، وعندنا ما ينحفظ إلا نسخة مهشّشة من الرمز.'],
       ['كيف نستخدمها','لتشغيل حسابك ومجتمعاتك، وعرض محتواك للأعضاء اللي تتفاعل معهم، وإرسال التنبيهات، وحساب النشاط والسمعة والعملات، ومنع الإساءة، وتمكين وكيل المجتمع والقادة والمنسقين من الإشراف على مجتمعاتهم. إيميلك ورصيد عملاتك خاصان فيك ولا يظهران لبقية الأعضاء.'],
-      ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Neon، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
+      ['المشاركة','ما نبيع بياناتك ولا نستخدمها للإعلانات. بقية الأعضاء يشوفون بروفايلك والمحتوى اللي تنشره حسب المجتمع وإعدادات ظهورك. الموقع مستضاف على Render وقاعدة بياناته على Render Postgres، فهذان المزودان يعالجان البيانات فقط لاستضافة الخدمة.'],
       ['الكوكيز والتخزين على الجهاز','نستخدم كوكي جلسة واحد HttpOnly عشان تبقى مسجل دخولك، واختيار لغتك ينحفظ على جهازك (localStorage).'],
       ['حذف حسابك والتواصل','لطلب حذف حسابك وبياناتك، أو لأي سؤال عن الخصوصية، استخدم صفحة التواصل والبلاغات داخل Saudimino (من قائمة بروفايلك العالمي، أو أسفل صفحة الدخول إذا ما تقدر تدخل حسابك)، أو راسل إيميل الموقع الرسمي ruckusar2030&#64;gmail.com. نتحقق أن الطلب من صاحب الحساب، ثم نحذف الحساب وبيانات بروفايله؛ وقد تبقى بعض السجلات مدة محدودة في النسخ الاحتياطية أو سجلات الإشراف عند الحاجة للسلامة.'],
       ['الإعلانات','Saudimino لا يعرض حاليًا إعلانات من طرف ثالث ولا يستخدم بياناتك للإعلانات. إذا فُعّلت الإعلانات لاحقًا (مثل Google AdSense) فقد تستخدم Google وشركاؤها الكوكيز أو تقنيات مشابهة لعرض الإعلانات وقياسها في الأجزاء العامة من الخدمة، وستُحدّث هذه السياسة هنا قبل أن يبدأ ذلك، مع خيارات الموافقة المطلوبة في منطقتك. لن توضع إعلانات في الدردشات الخاصة أو الرسائل المباشرة أو غرف الصوت واللايف.'],
       ['التغييرات','إذا تغيرت هذه السياسة، تنشر النسخة المحدثة في هذه الصفحة بتاريخ جديد.']],
     home:'العودة إلى Saudimino',other:'English',otherHref:'/privacy?lang=en'
   };
+
+  /* 2026-12-29 correction: match the live service (ads, payments,
+     hosting, email, error reporting, Ai Ruckus, minimum age). */
+  t.updated={ar:'آخر تحديث: 29 ديسمبر 2026',en:'Last updated: 29 December 2026',es:'Última actualización: 29 de diciembre de 2026',pt:'Última atualização: 29 de dezembro de 2026',ru:'Последнее обновление: 29 декабря 2026'}[lang]||t.updated;
+  const extra={
+   ar:[['الإعلانات والمكافآت','قد تظهر إعلانات Google AdSense في الأجزاء العامة من الموقع، وإعلانات Google AdMob داخل التطبيق، ومنها إعلان مكافأة اختياري في المحفظة يمنح عملات داخل التطبيق بعد مشاهدته كاملًا. Google وشركاؤه قد يستخدمون الكوكيز أو معرّفات الإعلانات لعرض الإعلانات وقياسها ومنع الاحتيال. لا إعلانات في الدردشات الخاصة أو الرسائل المباشرة أو غرف الصوت واللايف.'],
+       ['الدفع (Gumroad)','شراء العملات وعضوية Ruckus+ يتم عبر Gumroad. Gumroad يستلم بيانات الدفع وبطاقتك ولا نستلمها نحن؛ يصلنا تأكيد العملية واسم المستخدم الذي كتبته عند الشراء عشان نضيف العملات أو العضوية. عند الاسترداد أو الاعتراض على الدفع قد تُسحب العملات أو مدة العضوية الممنوحة من تلك العملية.'],
+       ['الاستضافة والبريد والأخطاء','الموقع وقاعدة البيانات مستضافان على Render. رسائل التوثيق والردود تُرسل أساسًا عبر Resend وبريد احتياطي عند الحاجة. تقارير الأخطاء التقنية تصلنا عبر Sentry وإحصاءات التشغيل عبر Axiom، بلا محتوى رسائلك الخاصة.'],
+       ['Ai Ruckus','عند منشن Ai Ruckus أو استخدام الدعم الفني، نص الرسالة أو ملخص المحادثة يُرسل لمزود ذكاء اصطناعي (مثل Google Gemini أو Groq) عشان يولّد الرد. لا ترسل لها كلمات مرور أو بيانات حساسة.'],
+       ['العمر الأدنى','الخدمة لمن عمره 13 سنة فأكثر، أو الحد الأدنى في بلدك إن كان أعلى. إن كنت أصغر فلا تنشئ حسابًا.']],
+   en:[['Ads and rewards','Google AdSense ads may appear on public parts of the site, and Google AdMob ads inside the app, including an optional rewarded ad in the wallet that grants in-app coins after a full view. Google and its partners may use cookies or advertising identifiers to serve and measure ads and prevent fraud. No ads in private chats, direct messages, or voice/live rooms.'],
+       ['Payments (Gumroad)','Coin packs and Ruckus+ are sold through Gumroad. Gumroad receives your payment and card details; we never do. We receive the sale confirmation and the username you entered at checkout to credit coins or membership. On a refund or chargeback, the coins or membership time granted by that sale may be removed.'],
+       ['Hosting, email and errors','The site and its database are hosted on Render. Verification and reply emails are sent mainly through Resend, with a backup email provider when needed. Technical error reports reach us through Sentry and operational metrics through Axiom, without your private message content.'],
+       ['Ai Ruckus','When you mention Ai Ruckus or use tech support, the message text or a conversation summary is sent to an AI provider (such as Google Gemini or Groq) to generate the reply. Do not send it passwords or sensitive data.'],
+       ['Minimum age','The service is for people aged 13 or older, or the minimum age in your country if higher. If you are younger, do not create an account.']],
+   es:[['Anuncios y recompensas','Pueden aparecer anuncios de Google AdSense en las partes públicas del sitio y de Google AdMob dentro de la app, incluido un anuncio con recompensa opcional en la billetera que da monedas dentro de la app tras verlo completo. Google y sus socios pueden usar cookies o identificadores publicitarios para mostrar y medir anuncios y prevenir fraude. Sin anuncios en chats privados, mensajes directos ni salas de voz/en vivo.'],
+       ['Pagos (Gumroad)','Las monedas y Ruckus+ se venden mediante Gumroad. Gumroad recibe tus datos de pago y tarjeta; nosotros nunca. Recibimos la confirmación de la venta y el usuario que escribiste al pagar para acreditar monedas o membresía. Si hay reembolso o contracargo, las monedas o el tiempo de membresía de esa venta pueden retirarse.'],
+       ['Alojamiento, correo y errores','El sitio y su base de datos están alojados en Render. Los correos de verificación y respuesta se envían principalmente mediante Resend, con un proveedor de respaldo cuando hace falta. Los informes técnicos de errores llegan mediante Sentry y las métricas operativas mediante Axiom, sin el contenido de tus mensajes privados.'],
+       ['Ai Ruckus','Al mencionar a Ai Ruckus o usar el soporte técnico, el texto del mensaje o un resumen de la conversación se envía a un proveedor de IA (como Google Gemini o Groq) para generar la respuesta. No le envíes contraseñas ni datos sensibles.'],
+       ['Edad mínima','El servicio es para personas de 13 años o más, o la edad mínima de tu país si es mayor. Si eres menor, no crees una cuenta.']],
+   pt:[['Anúncios e recompensas','Anúncios do Google AdSense podem aparecer nas partes públicas do site, e do Google AdMob dentro do app, incluindo um anúncio premiado opcional na carteira que dá moedas do app após a visualização completa. O Google e seus parceiros podem usar cookies ou identificadores de publicidade para exibir e medir anúncios e prevenir fraudes. Sem anúncios em chats privados, mensagens diretas ou salas de voz/ao vivo.'],
+       ['Pagamentos (Gumroad)','Moedas e Ruckus+ são vendidos pelo Gumroad. O Gumroad recebe seus dados de pagamento e cartão; nós nunca. Recebemos a confirmação da venda e o usuário que você escreveu na compra para creditar moedas ou assinatura. Em reembolso ou chargeback, as moedas ou o tempo de assinatura daquela venda podem ser removidos.'],
+       ['Hospedagem, e-mail e erros','O site e seu banco de dados estão hospedados no Render. E-mails de verificação e respostas são enviados principalmente pelo Resend, com um provedor reserva quando necessário. Relatórios técnicos de erros chegam pelo Sentry e métricas operacionais pelo Axiom, sem o conteúdo das suas mensagens privadas.'],
+       ['Ai Ruckus','Ao mencionar a Ai Ruckus ou usar o suporte técnico, o texto da mensagem ou um resumo da conversa é enviado a um provedor de IA (como Google Gemini ou Groq) para gerar a resposta. Não envie senhas nem dados sensíveis.'],
+       ['Idade mínima','O serviço é para pessoas com 13 anos ou mais, ou a idade mínima do seu país, se for maior. Se você for mais novo, não crie uma conta.']],
+   ru:[['Реклама и награды','На публичных частях сайта может показываться реклама Google AdSense, а в приложении — Google AdMob, включая необязательную рекламу с наградой в кошельке, дающую монеты внутри приложения после полного просмотра. Google и его партнёры могут использовать cookies или рекламные идентификаторы для показа и измерения рекламы и предотвращения мошенничества. Рекламы нет в приватных чатах, личных сообщениях и голосовых/прямых комнатах.'],
+       ['Оплата (Gumroad)','Монеты и Ruckus+ продаются через Gumroad. Данные оплаты и карты получает Gumroad, а не мы. Мы получаем подтверждение продажи и имя пользователя, указанное при оплате, чтобы начислить монеты или подписку. При возврате или чарджбэке монеты или время подписки за эту продажу могут быть отозваны.'],
+       ['Хостинг, почта и ошибки','Сайт и его база данных размещены на Render. Письма подтверждения и ответов отправляются в основном через Resend, при необходимости через резервного провайдера. Технические отчёты об ошибках приходят через Sentry, а операционные метрики — через Axiom, без содержимого ваших приватных сообщений.'],
+       ['Ai Ruckus','Когда вы упоминаете Ai Ruckus или используете техподдержку, текст сообщения или краткое содержание разговора отправляется провайдеру ИИ (например, Google Gemini или Groq) для генерации ответа. Не отправляйте пароли и чувствительные данные.'],
+       ['Минимальный возраст','Сервис предназначен для лиц от 13 лет или минимального возраста в вашей стране, если он выше. Если вы младше, не создавайте аккаунт.']]
+  }[lang]||[];
+  t.sections=t.sections.filter(([h])=>!/^(الإعلانات|Advertising|Publicidad|Publicidade|Реклама)$/.test(h)).concat(extra);
+
   return `<!DOCTYPE html><html lang="${pt?'pt':ru?'ru':es?'es':en?'en':'ar'}" dir="${en||es||pt||ru?'ltr':'rtl'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title><meta name="description" content="${t.intro}"><link rel="canonical" href="https://ruckusar.site/privacy${en||es||pt||ru?'?lang='+(pt?'pt':ru?'ru':es?'es':'en'):''}"><link rel="alternate" hreflang="ar" href="https://ruckusar.site/privacy"><link rel="alternate" hreflang="en" href="https://ruckusar.site/privacy?lang=en"><link rel="alternate" hreflang="es" href="https://ruckusar.site/privacy?lang=es"><link rel="alternate" hreflang="pt" href="https://ruckusar.site/privacy?lang=pt"><link rel="alternate" hreflang="ru" href="https://ruckusar.site/privacy?lang=ru"><link rel="alternate" hreflang="x-default" href="https://ruckusar.site/privacy"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=ruckus2"><meta property="og:type" content="website"><meta property="og:title" content="${t.title}"><meta property="og:description" content="${t.intro}"><meta property="og:url" content="https://ruckusar.site/privacy"><meta property="og:image" content="https://ruckusar.site/icon-512.png?v=ruckus2">
 <style>body{margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
@@ -15253,7 +15412,16 @@ function aboutPage(lang){const tr=STATIC_I18N.about&&STATIC_I18N.about[lang];if(
   +'and curators manage everything from the RCM console: layout, modules, broadcasts, events, '
   +'moderation and stats. Sign-in is by Gmail or Google, and the app installs to your home screen as a PWA.</p></div>');
 }
-function termsPage(lang){const tr=STATIC_I18N.terms&&STATIC_I18N.terms[lang];if(tr)return publicPage('/terms',tr.title+' — Ruckus',tr.desc,tr.body,lang);
+function termsPage(lang){
+  const extra={
+   ar:'<h2>العمر والدفع والإعلانات</h2><p>الخدمة لمن عمره 13 سنة فأكثر أو الحد الأدنى في بلده إن كان أعلى. شراء العملات وعضوية Ruckus+ يتم عبر Gumroad، واكتب اسم مستخدمك في Ruckus عند الدفع عشان توصلك؛ عند الاسترداد أو الاعتراض على الدفع قد تُسحب العملات أو مدة العضوية الممنوحة. قد تظهر إعلانات Google AdSense في الأجزاء العامة وAdMob داخل التطبيق، ومنها إعلان مكافأة اختياري في المحفظة يمنح عملات بعد مشاهدته كاملًا؛ الضغط المتعمد أو المتكرر على الإعلانات ممنوع. آخر تحديث: 29 ديسمبر 2026.</p>',
+   en:'<h2>Age, payments and ads</h2><p>The service is for people aged 13 or older, or the minimum age in your country if higher. Coin packs and Ruckus+ are sold through Gumroad; enter your Ruckus username at checkout so they reach you. On a refund or chargeback, granted coins or membership time may be removed. Google AdSense ads may appear on public parts and AdMob ads in the app, including an optional rewarded wallet ad that grants coins after a full view; deliberate or repeated ad clicking is prohibited. Last updated: 29 December 2026.</p>',
+   es:'<h2>Edad, pagos y anuncios</h2><p>El servicio es para personas de 13 años o más, o la edad mínima de tu país si es mayor. Las monedas y Ruckus+ se venden mediante Gumroad; escribe tu usuario de Ruckus al pagar para recibirlos. Si hay reembolso o contracargo, las monedas o el tiempo de membresía concedidos pueden retirarse. Pueden aparecer anuncios de Google AdSense en las partes públicas y de AdMob en la app, incluido un anuncio con recompensa opcional en la billetera que da monedas tras verlo completo; hacer clic en anuncios de forma deliberada o repetida está prohibido. Última actualización: 29 de diciembre de 2026.</p>',
+   pt:'<h2>Idade, pagamentos e anúncios</h2><p>O serviço é para pessoas com 13 anos ou mais, ou a idade mínima do seu país, se for maior. Moedas e Ruckus+ são vendidos pelo Gumroad; escreva seu usuário do Ruckus na compra para recebê-los. Em reembolso ou chargeback, moedas ou tempo de assinatura concedidos podem ser removidos. Anúncios do Google AdSense podem aparecer nas partes públicas e do AdMob no app, incluindo um anúncio premiado opcional na carteira que dá moedas após a visualização completa; clicar em anúncios de forma deliberada ou repetida é proibido. Última atualização: 29 de dezembro de 2026.</p>',
+   ru:'<h2>Возраст, оплата и реклама</h2><p>Сервис предназначен для лиц от 13 лет или минимального возраста в вашей стране, если он выше. Монеты и Ruckus+ продаются через Gumroad; укажите имя пользователя Ruckus при оплате, чтобы получить их. При возврате или чарджбэке начисленные монеты или время подписки могут быть отозваны. На публичных частях может показываться реклама Google AdSense, а в приложении — AdMob, включая необязательную рекламу с наградой в кошельке, дающую монеты после полного просмотра; намеренные или повторные клики по рекламе запрещены. Последнее обновление: 29 декабря 2026.</p>'
+  }[lang]||'';
+  const tr=STATIC_I18N.terms&&STATIC_I18N.terms[lang];
+  if(tr)return publicPage('/terms',tr.title+' — Ruckus',tr.desc,tr.body.replace(/<h2>Ads<\/h2><p>.*?<\/p>|<h2>Anuncios<\/h2><p>.*?<\/p>|<h2>Anúncios<\/h2><p>.*?<\/p>|<h2>Реклама<\/h2><p>.*?<\/p>/,'')+extra,lang);
   return publicPage('/terms','شروط الاستخدام — Ruckus',
   'شروط استخدام تطبيق Saudimino: الحساب، المحتوى، العملات داخل التطبيق، الإشراف، وإنهاء الخدمة.',
   '<h1>شروط الاستخدام</h1><p>آخر تحديث: 21 ديسمبر 2026. باستخدامك Saudimino فأنت توافق على هذه الشروط '
@@ -15276,8 +15444,7 @@ function termsPage(lang){const tr=STATIC_I18N.terms&&STATIC_I18N.terms[lang];if(
   +'داخلي) وليست مالًا حقيقيًا ولا تُستبدل نقدًا ولا تُنقل خارج التطبيق. العضويات والمزايا المدفوعة '
   +'بالعملات تُفعّل فورًا داخل الحساب. قد نعدّل أسعار المتجر والمكافآت مع إبقاء ما اشتريته كما هو.</p>'
   +'<h2>الإعلانات</h2>'
-  +'<p>قد تظهر إعلانات في أجزاء عامة من الخدمة مستقبلًا. لا تُمنح عملات أو شعبية أو مزايا مقابل '
-  +'مشاهدة الإعلانات أو الضغط عليها، والضغط المتعمد أو المتكرر على الإعلانات ممنوع.</p>'
+  +extra
   +'<h2>الاستخدام الممنوع</h2><ul>'
   +'<li>أي محتوى أو سلوك يخالف <a href="/rules">قواعد المحتوى</a>.</li>'
   +'<li>محاولة اختراق الخدمة أو حسابات الأعضاء أو تجاوز حدود الاستخدام والصلاحيات.</li>'
@@ -34788,8 +34955,8 @@ function serveEmbeddedAsset(res,name,decode,clear,mime,extra){
 const publicHtmlCache=new Map();
 function servePublicHtml(req,res,html){
   const etag='"'+crypto.createHash('sha256').update(html).digest('hex').slice(0,20)+'"';
-  const cacheCtl='public, max-age=60, stale-while-revalidate=600';
-  if(String(req.headers['if-none-match']||'').split(',').map(x=>x.trim().replace(/^W\//,'')).includes(etag)){
+  const cacheCtl='public, max-age=60, stale-while-revalidate=600, stale-if-error=86400';
+  if(etagMatches(req,etag)){
     res.writeHead(304,{ETag:etag,'Cache-Control':cacheCtl,'CDN-Cache-Control':cacheCtl,Vary:'Accept-Encoding'});
     return res.end();
   }
@@ -34797,16 +34964,66 @@ function servePublicHtml(req,res,html){
   if(!c){
     if(publicHtmlCache.size>40)publicHtmlCache.clear();
     const buf=Buffer.from(html);
-    c={buf,gz:zlib.gzipSync(buf,{level:9}),
-       br:zlib.brotliCompressSync(buf,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9}})};
+    /* gzip now (these pages are small), brotli 11 in the background:
+       no synchronous compression ever blocks the event loop. */
+    c={buf,gz:zlib.gzipSync(buf,{level:9}),br:null};
     publicHtmlCache.set(etag,c);
+    brotliAsync(buf,11).then(br=>{if(br&&publicHtmlCache.get(etag)===c)c.br=br;});
   }
   const h={'Content-Type':'text/html; charset=utf-8','Cache-Control':cacheCtl,
     'CDN-Cache-Control':cacheCtl,ETag:etag,Vary:'Accept-Encoding',
     'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
-  if(acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=c.br.length;res.writeHead(200,h);return res.end(c.br);}
-  if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=c.gz.length;res.writeHead(200,h);return res.end(c.gz);}
-  h['Content-Length']=c.buf.length;res.writeHead(200,h);return res.end(c.buf);
+  const headOnly=req.method==='HEAD';
+  if(c.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=c.br.length;res.writeHead(200,h);return res.end(headOnly?undefined:c.br);}
+  if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=c.gz.length;res.writeHead(200,h);return res.end(headOnly?undefined:c.gz);}
+  h['Content-Length']=c.buf.length;res.writeHead(200,h);return res.end(headOnly?undefined:c.buf);
+}
+/* Versioned static assets (app.js/app.css/chunks/i18n). Compression
+   is built once per deployed file version and cached: gzip on the
+   threadpool (never a synchronous 1.6MB squeeze on the event loop —
+   that was ~170ms of blocked TTFB for everyone after a deploy),
+   then brotli quality 11 in the background (app.js 379KB at q9 ->
+   347KB at q11); requests that arrive before brotli lands get gzip,
+   later ones get brotli. app.js/app.css are prewarmed at boot. */
+const STATIC_ROUTES={'/app.js':'app.js','/app.css':'app.css',
+  '/i18n-pt.js':'i18n-pt.js','/i18n-ru.js':'i18n-ru.js','/i18n-es.js':'i18n-es.js',
+  '/chunk/store.js':'store-chunk.js','/chunk/games.js':'games-chunk.js',
+  '/chunk/rcm.js':'rcm-chunk.js','/chunk/dev.js':'dev-chunk.js',
+  '/chunk/intro.js':'intro-chunk.js','/chunk/intros.js':'intros-chunk.js',
+  '/chunk/maint.js':'maint-chunk.js','/chunk/maint2.js':'maint2-chunk.js'};
+const staticAssetCache=new Map();
+function staticAssetEtag(route,file){
+  const st=fs.statSync(file);
+  return '"'+st.size+'-'+Math.floor(st.mtimeMs)
+    +(route==='/app.js'?'-'+appIdentity()+'-'+appVersion():'')+'"';
+}
+async function buildStaticAsset(route){
+  const file=path.join(__dirname,STATIC_ROUTES[route]);
+  const etag=staticAssetEtag(route,file);
+  const key=route+'|'+etag;
+  let c=staticAssetCache.get(key);
+  if(c)return c;
+  let body=fs.readFileSync(file);
+  if(route==='/app.js'){let t=body.toString('utf8');
+    if(appIdentity()==='legacy')t=t.replace(/Ruckus \(راكوس\)/g,'Saudimino').replace(/Ruckus راكوس/g,'Saudimino').replace(/Ruckus — /g,'Saudimino — ');
+    const v=appVersion();
+    t=t.replace(/\/chunk\/([a-z]+)\.js(\?v=[^"']*)?/g,'/chunk/$1.js?v='+v)
+       .replace("'/i18n-'+code+'.js'","'/i18n-'+code+'.js?v="+v+"'");
+    body=Buffer.from(t);}
+  c={etag,body,gz:null,br:null,brPromise:null};
+  staticAssetCache.set(key,c);
+  for(const k of [...staticAssetCache.keys()])
+    if(k!==key&&k.startsWith(route+'|'))staticAssetCache.delete(k);
+  c.brPromise=brotliAsync(body,11).then(br=>{
+    if(br&&staticAssetCache.get(key)===c)c.br=br;return br;});
+  c.gz=await gzipAsync(body,9);
+  return c;
+}
+async function prewarmStaticAssets(){
+  try{
+    const built=await Promise.all([buildStaticAsset('/app.js'),buildStaticAsset('/app.css')]);
+    await Promise.all(built.map(c=>c.brPromise));
+  }catch(e){}
 }
 async function serveStatic(req,res,url){
   const shortMatch=/^\/s\/(@?[A-Za-z0-9][A-Za-z0-9_-]{1,39})\/?$/.exec(url.pathname);
@@ -34833,7 +35050,7 @@ async function serveStatic(req,res,url){
     const entry=await loadImage(imgMatch[1]);
     if(!entry){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
     const etag='"'+imgMatch[1]+'"';
-    if(!priv&&req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
+    if(!priv&&etagMatches(req,etag)){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
     res.writeHead(200,priv?{'Content-Type':entry.mime,'Cache-Control':'private, no-store',ETag:etag,'Content-Length':entry.buf.length}:{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
     return res.end(entry.buf);
   }
@@ -34983,10 +35200,9 @@ async function serveStatic(req,res,url){
     return fs.createReadStream(a.file).pipe(res);
   }
   const publicRoute=url.pathname.replace(/\/+$/,'')||'/';
-  if(publicRoute==='/chunk/store.js'||publicRoute==='/chunk/games.js'||publicRoute==='/chunk/rcm.js'||publicRoute==='/chunk/dev.js'||publicRoute==='/chunk/intro.js'||publicRoute==='/chunk/intros.js'||publicRoute==='/chunk/maint.js'||publicRoute==='/chunk/maint2.js'||['/i18n-pt.js','/i18n-ru.js','/i18n-es.js','/app.css','/app.js'].includes(publicRoute)){
-    try{const file=path.join(__dirname,publicRoute==='/chunk/games.js'?'games-chunk.js':publicRoute==='/chunk/rcm.js'?'rcm-chunk.js':publicRoute==='/chunk/dev.js'?'dev-chunk.js':publicRoute==='/chunk/intro.js'?'intro-chunk.js':publicRoute==='/chunk/intros.js'?'intros-chunk.js':publicRoute==='/chunk/maint.js'?'maint-chunk.js':publicRoute==='/chunk/maint2.js'?'maint2-chunk.js':publicRoute==='/app.css'?'app.css':publicRoute==='/app.js'?'app.js':publicRoute.startsWith('/i18n-')?publicRoute.slice(1):'store-chunk.js');
-      const st=fs.statSync(file);
-      const etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+(publicRoute==='/app.js'?'-'+appIdentity()+'-'+appVersion():'')+'"';
+  if(STATIC_ROUTES[publicRoute]){
+    try{const file=path.join(__dirname,STATIC_ROUTES[publicRoute]);
+      const etag=staticAssetEtag(publicRoute,file);
       // no-cache + ETag: a changed chunk is never stuck for a day just
       // because its ?v= was not bumped; unchanged chunks answer 304.
       // A ?v= chunk URL is version-pinned, so Cloudflare may cache it
@@ -34995,23 +35211,16 @@ async function serveStatic(req,res,url){
       const versioned=url.searchParams.has('v');
       const h={'Content-Type':publicRoute==='/app.css'?'text/css; charset=utf-8':'application/javascript; charset=utf-8','Cache-Control':versioned?'public, max-age=31536000, s-maxage=31536000, immutable':'no-cache','ETag':etag,'Vary':'Accept-Encoding'};
       if(versioned)h['CDN-Cache-Control']='public, max-age=31536000, immutable';
-      if(req.headers['if-none-match']===etag){res.writeHead(304,h);return res.end();}
-      global.__chunkCache=global.__chunkCache||{};
-      let c=global.__chunkCache[file];
-      if(!c||c.etag!==etag){let body=fs.readFileSync(file);
-        if(publicRoute==='/app.js'){let t=body.toString('utf8');
-          if(appIdentity()==='legacy')t=t.replace(/Ruckus \(راكوس\)/g,'Saudimino').replace(/Ruckus راكوس/g,'Saudimino').replace(/Ruckus — /g,'Saudimino — ');
-          const v=appVersion();
-          t=t.replace(/\/chunk\/([a-z]+)\.js(\?v=[^"']*)?/g,'/chunk/$1.js?v='+v)
-             .replace("'/i18n-'+code+'.js'","'/i18n-'+code+'.js?v="+v+"'");
-          body=Buffer.from(t);}
-        c={etag,body,gz:zlib.gzipSync(body,{level:9}),br:zlib.brotliCompressSync(body,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9}})};global.__chunkCache[file]=c;}
+      if(etagMatches(req,etag)){res.writeHead(304,h);return res.end();}
+      const c=await buildStaticAsset(publicRoute);
+      if(c.etag!==etag)h.ETag=c.etag;
+      const headOnly=req.method==='HEAD';
       if(c.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=c.br.length;
-        res.writeHead(200,h);return res.end(c.br);}
-      if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=c.gz.length;
-        res.writeHead(200,h);return res.end(c.gz);}
+        res.writeHead(200,h);return res.end(headOnly?undefined:c.br);}
+      if(c.gz&&acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=c.gz.length;
+        res.writeHead(200,h);return res.end(headOnly?undefined:c.gz);}
       h['Content-Length']=c.body.length;res.writeHead(200,h);
-      return res.end(c.body);}catch(e){res.writeHead(404);return res.end('');}
+      return res.end(headOnly?undefined:c.body);}catch(e){res.writeHead(404);return res.end('');}
   }
   const gm=publicRoute.match(/^\/game-(xo|memory|dice|connect|checkers|crazy|chess|rps)\.jpg$/);
   if(gm){const gi=['xo','memory','dice','connect','checkers','crazy','chess','rps'].indexOf(gm[1]);if(GAME_IMGS[gi]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(GAME_IMGS[gi],'base64'));}}
@@ -35094,8 +35303,9 @@ async function serveStatic(req,res,url){
   }
   const fst=fs.statSync(full);
   const fetag='"'+fst.size+'-'+Math.floor(fst.mtimeMs)+'"';
-  if(req.headers['if-none-match']===fetag){res.writeHead(304,{ETag:fetag,'Cache-Control':'public, max-age=86400'});return res.end();}
+  if(etagMatches(req,fetag)){res.writeHead(304,{ETag:fetag,'Cache-Control':'public, max-age=86400'});return res.end();}
   res.writeHead(200,{'Content-Type':MIME[path.extname(full).toLowerCase()]||'application/octet-stream','Cache-Control':'public, max-age=86400',ETag:fetag,'Content-Length':fst.size});
+  if(req.method==='HEAD')return res.end();
   return fs.createReadStream(full).pipe(res);
 }
 async function flushSave(){
@@ -35181,5 +35391,5 @@ http.createServer(async(req,res)=>{
   catch(e){ console.error(e);
       captureSentry(e,{source:'server',route:url.pathname,method:req.method,handled:true}).catch(()=>{});
       if(!res.headersSent)send(res,500,{error:'خطأ في الخادم'}); else res.end(); }
-}).listen(PORT,()=>{console.log(`Saudimino running on http://localhost:${PORT}`);try{ensureIndexCache();}catch(e){}axiomLog('info','server_start','Ruckus server started',{port:+PORT||0});flushAxiom().catch(()=>{});});
+}).listen(PORT,()=>{console.log(`Saudimino running on http://localhost:${PORT}`);try{ensureIndexCache();}catch(e){}prewarmStaticAssets().catch(()=>{});axiomLog('info','server_start','Ruckus server started',{port:+PORT||0});flushAxiom().catch(()=>{});});
 initStoreWithRetry();
