@@ -7494,3 +7494,5 @@ body.story-open{overflow:hidden}
 .story-music-wave{position:relative;height:64px;border-radius:10px;overflow:hidden;touch-action:none;cursor:grab;background:rgba(255,255,255,.08);display:flex;align-items:center;gap:2px;padding:0 6px}
 .story-music-wave>i{flex:1;background:rgba(255,255,255,.75);border-radius:2px;min-height:12%}
 .story-music-trim-hint{color:rgba(255,255,255,.8);text-align:center;font-size:13px;margin:10px 0 0}
+.story-editor-actions{align-items:center}
+.story-editor-aa.on{background:#ec2d6b;color:#fff}
