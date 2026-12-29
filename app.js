@@ -21541,6 +21541,50 @@ const STORY_FONT_DEFS=[
  ['round',L('مستدير','Round','Redonda','Redonda','Круглый'),"'Readex Pro','Alexandria',sans-serif"],
  ['mono','Aa',"'Courier New',monospace"]];
 const storyFontCss=k=>(STORY_FONT_DEFS.find(f=>f[0]===k)||STORY_FONT_DEFS[0])[2];
+/* Instagram-style layout grids (owner 2026-12-29): pick a grid, the
+   screen splits with lines, shoot each cell in turn. [id,cells,areas,cols,rows] */
+const STORY_LAYOUT_DEFS=[
+ ['single',1,'"a"','1fr','1fr'],
+ ['v2',2,'"a b"','1fr 1fr','1fr'],
+ ['h2',2,'"a" "b"','1fr','1fr 1fr'],
+ ['v3',3,'"a b c"','1fr 1fr 1fr','1fr'],
+ ['h3',3,'"a" "b" "c"','1fr','1fr 1fr 1fr'],
+ ['bigL3',3,'"a b" "a c"','1fr 1fr','1fr 1fr'],
+ ['bigT3',3,'"a a" "b c"','1fr 1fr','1.3fr 1fr'],
+ ['grid4',4,'"a b" "c d"','1fr 1fr','1fr 1fr'],
+ ['bigL4',4,'"a b" "a c" "a d"','1fr 1fr','1fr 1fr 1fr'],
+ ['bigT4',4,'"a a a" "b c d"','1fr 1fr 1fr','1.3fr 1fr'],
+ ['grid6',6,'"a b" "c d" "e f"','1fr 1fr','1fr 1fr 1fr'],
+ ['grid6w',6,'"a b c" "d e f"','1fr 1fr 1fr','1fr 1fr']];
+const storyLayoutDef=k=>{
+  if(k===2||k==='2')k='v2';else if(k===4||k==='4')k='grid4';
+  else if(k===1||k==='1'||!k)k='single';
+  return STORY_LAYOUT_DEFS.find(d=>d[0]===k)||STORY_LAYOUT_DEFS[0];};
+const storyCells=()=>storyLayoutDef(storyDraft&&storyDraft.layout)[1];
+const storyFilled=()=>storyDraft?storyDraft.items.filter(Boolean).length:0;
+const storyNextSlot=()=>{const n=storyCells();
+  if(storyDraft.target!=null&&storyDraft.target<n&&!storyDraft.items[storyDraft.target])
+    return storyDraft.target;
+  for(let i=0;i<n;i++)if(!storyDraft.items[i])return i;return -1;};
+function storyLayoutThumb(def,sel){
+  const areas=def[2].replace(/"/g,'').trim().split(/\s+/);
+  const cells=[...new Set(areas)];
+  return `<button class="story-layout-thumb${sel?' on':''}" onclick="setStoryLayout('${def[0]}')"
+    aria-label="${L('لاي آوت','Layout')} ${def[1]}">
+    <span class="story-layout-mini" style="grid-template-areas:${def[2]};grid-template-columns:${def[3]};grid-template-rows:${def[4]}">
+    ${cells.map(c=>`<i style="grid-area:${c}"></i>`).join('')}</span>
+    <small>${def[1]}</small></button>`;}
+function storyLayoutPickerHtml(){
+  return `<div class="story-layout-picker" id="storyLayoutPicker">
+    <div class="story-layout-picker-head"><b>${L('لاي آوت','Layout','Diseño','Layout','Коллаж')}</b>
+    <button class="story-round-btn" onclick="document.getElementById('storyLayoutPicker').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
+    <div class="story-layout-row">${STORY_LAYOUT_DEFS.map(d=>
+      storyLayoutThumb(d,storyLayoutDef(storyDraft.layout)[0]===d[0])).join('')}</div>
+    <p>${L('اختر شبكة وصوّر كل خانة','Pick a grid and shoot each cell','Elige una cuadrícula y fotografía cada celda')}</p></div>`;}
+function openStoryLayoutPicker(){
+  const old=document.getElementById('storyLayoutPicker');if(old){old.remove();return;}
+  const el=storyEl();if(el)el.insertAdjacentHTML('beforeend',storyLayoutPickerHtml());
+}
 async function loadStories(force){
   if(!me){window.__storyRingIds=new Set();storyGroups=[];return storyGroups;}
   if(!force&&Date.now()-storyLoadedAt<60000)return storyGroups;
@@ -21592,7 +21636,7 @@ function stopStoryCamera(){
 }
 function openStoryCreator(cid){
   if(!me){toast(L('سجّل دخولك أولًا','Log in first'));return;}
-  storyDraft={cid:cid||null,layout:1,filter:'none',items:[],
+  storyDraft={cid:cid||null,layout:'single',filter:'none',items:[],
     text:{value:'',font:'default',color:'#ffffff',bg:true,x:50,y:50,size:34}};
   renderStoryCamera();
 }
@@ -21617,19 +21661,22 @@ function renderStoryCamera(){
      <span class="story-title">${L('ستوري','Story','Historia','Story','Стори')}</span>
      <button class="story-round-btn" id="storyFlashBtn" onclick="toggleStoryFlash()" aria-label="${L('فلاش','Flash')}">⚡</button>
    </div>
+   ${storyCamGridHtml()}
    <div class="story-side-tools">
      <button class="story-tool" onclick="storyTextPrompt()"><span class="story-tool-ic">Aa</span><small>${L('نص','Text','Texto','Texto','Текст')}</small></button>
-     <button class="story-tool" onclick="cycleStoryLayout()"><span class="story-tool-ic">▦</span><small>${L('لاي آوت','Layout','Diseño','Layout','Коллаж')} ${d.layout}</small></button>
+     <button class="story-tool" onclick="openStoryLayoutPicker()"><span class="story-tool-ic">▦</span><small>${L('لاي آوت','Layout','Diseño','Layout','Коллаж')}${storyCells()>1?' '+storyFilled()+'/'+storyCells():''}</small></button>
      <button class="story-tool" onclick="cycleStoryFilter()"><span class="story-tool-ic">◐</span><small>${L('فلتر','Filter','Filtro','Filtro','Фильтр')}</small></button>
    </div>
-   ${d.items.length?`<div class="story-layout-count">${d.items.length}/${d.layout}</div>`:''}
+   ${storyCells()>1?`<div class="story-layout-count">${storyFilled()}/${storyCells()}</div>`:''}
    <div class="story-rec-bar" id="storyRecBar" hidden><i id="storyRecFill"></i></div>
    <div class="story-cam-bottom">
      <button class="story-gallery-btn" onclick="storyPickGallery()" aria-label="${L('المعرض','Gallery')}">${icon('image',26)}</button>
      <button class="story-shutter" id="storyShutter" aria-label="${L('تصوير','Capture')}"><span></span></button>
      <button class="story-round-btn big" onclick="flipStoryCamera()" aria-label="${L('قلب الكاميرا','Flip camera')}">⟳</button>
    </div>
-   <p class="story-cam-hint">${L('اضغط للصورة، مطوّل لفيديو 30 ثانية','Tap for photo, hold for a 30s video','Toca para foto, mantén para video de 30s')}</p>`);
+   <p class="story-cam-hint">${storyCells()>1
+     ?L('صوّر كل خانة — اضغط خانة ممتلئة لإعادتها','Shoot each cell — tap a filled cell to retake it','Fotografía cada celda')
+     :L('اضغط للصورة، مطوّل لفيديو 30 ثانية','Tap for photo, hold for a 30s video','Toca para foto, mantén para video de 30s')}</p>`);
   const shutter=el.querySelector('#storyShutter');
   shutter.addEventListener('pointerdown',storyShutterDown);
   shutter.addEventListener('pointerup',storyShutterUp);
@@ -21674,11 +21721,25 @@ async function toggleStoryFlash(){
     try{await track.applyConstraints({advanced:[{torch:storyCam.flash}]});}catch(e){}
   }
 }
-function cycleStoryLayout(){
-  const order=[1,2,4];
-  storyDraft.layout=order[(order.indexOf(storyDraft.layout)+1)%order.length];
-  storyDraft.items=storyDraft.items.slice(0,storyDraft.layout);
-  renderStoryCamera();
+function storyCamGridHtml(){
+  const def=storyLayoutDef(storyDraft.layout);
+  if(def[1]<=1)return '';
+  const next=storyNextSlot();
+  const areas=[...new Set(def[2].replace(/"/g,'').trim().split(/\s+/))];
+  return `<div class="story-cam-grid" style="grid-template-areas:${def[2]};grid-template-columns:${def[3]};grid-template-rows:${def[4]}">
+   ${areas.map((a,i)=>{
+     const it=storyDraft.items[i];
+     return `<button class="story-cam-cell${it?' filled':i===next?' current':' waiting'}"
+       style="grid-area:${a}" onclick="storyCellTap(${i})"
+       aria-label="${L('خانة','Cell')} ${i+1}">${it?storyMediaHtml(it,storyDraft.filter):i===next?'':`<span>${i+1}</span>`}</button>`;}).join('')}
+  </div>`;
+}
+function storyCellTap(i){
+  if(storyDraft.items[i]){ /* tap a filled cell to retake it */
+    storyDraft.items[i]=null;renderStoryCamera();return;}
+  /* move the target: fill earlier empty slots stay, shoot this one next
+     by temporarily marking order through a target override */
+  storyDraft.target=i;renderStoryCamera();
 }
 function cycleStoryFilter(){
   const keys=STORY_FILTER_DEFS.map(f=>f[0]);
@@ -21709,7 +21770,8 @@ function captureStoryPhoto(){
     document.body.appendChild(f);setTimeout(()=>f.remove(),180);
   }
   const cv=document.createElement('canvas');
-  const scale=Math.min(1,1080/Math.max(video.videoWidth,video.videoHeight));
+  const cap=storyCells()>1?720:1080;
+  const scale=Math.min(1,cap/Math.max(video.videoWidth,video.videoHeight));
   cv.width=Math.round(video.videoWidth*scale);cv.height=Math.round(video.videoHeight*scale);
   const cx=cv.getContext('2d');
   if(storyCam.facing==='user'){cx.translate(cv.width,0);cx.scale(-1,1);}
@@ -21722,7 +21784,7 @@ function startStoryRecording(){
   if(!storyCam||!storyCam.stream||typeof MediaRecorder==='undefined'){
     toast(L('تسجيل الفيديو مو متاح على جهازك','Video recording is not available on this device'));return;
   }
-  if(storyDraft.layout>1){
+  if(storyCells()>1){
     toast(L('اللاي آوت للصور بس — المقطع ستوري لحاله','Layout is for photos — video is a single story'));
     return;
   }
@@ -21765,12 +21827,12 @@ function storyPickGallery(){
   const inp=document.createElement('input');
   inp.type='file';
   inp.accept='image/*,video/mp4,video/webm,video/quicktime';
-  inp.multiple=storyDraft.layout>1;
+  inp.multiple=storyCells()>1;
   inp.onchange=async()=>{
-    const files=[...(inp.files||[])].slice(0,storyDraft.layout);
+    const files=[...(inp.files||[])].slice(0,Math.max(1,storyCells()-storyFilled()));
     for(const f of files){
       if(f.type.startsWith('video/')){
-        if(storyDraft.layout>1){toast(L('اللاي آوت للصور بس','Layout is for photos only'));continue;}
+        if(storyCells()>1){toast(L('اللاي آوت للصور بس','Layout is for photos only'));continue;}
         try{
           const meta=await loadVideoMeta(f);URL.revokeObjectURL(meta.url);
           if(meta.duration>30.5){toast(L('المقطع أطول من 30 ثانية','Clip is longer than 30 seconds'));continue;}
@@ -21778,24 +21840,26 @@ function storyPickGallery(){
             duration:Math.round(meta.duration*10)/10},true);
         }catch(e){toast(L('تعذر قراءة المقطع','Could not read the clip'));}
       }else{
-        try{addStoryItem({type:'image',src:await fileToDataUrl(f,1080)},true);}
+        try{addStoryItem({type:'image',src:await fileToDataUrl(f,storyCells()>1?720:1080)},true);}
         catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
       }
     }
-    if(storyDraft.items.length>=storyDraft.layout)renderStoryEditor();
-    else if(storyDraft.items.length)renderStoryCamera();
+    if(storyFilled()>=storyCells())renderStoryEditor();
+    else if(storyFilled())renderStoryCamera();
   };
   inp.click();
 }
 function addStoryItem(item,fromGallery){
-  if(item.type==='video')storyDraft.layout=1;
-  storyDraft.items.push(item);
-  storyDraft.items=storyDraft.items.slice(0,storyDraft.layout);
-  if(storyDraft.items.length>=storyDraft.layout)renderStoryEditor();
+  if(item.type==='video'){storyDraft.layout='single';storyDraft.items=[item];storyDraft.target=null;}
+  else{
+    let slot=storyNextSlot();if(slot<0)slot=0;
+    storyDraft.items[slot]=item;storyDraft.target=null;
+  }
+  if(storyFilled()>=storyCells())renderStoryEditor();
   else renderStoryCamera();
 }
 function storyTextPrompt(){
-  if(!storyDraft.items.length){
+  if(!storyFilled()){
     /* text-only story on a gradient canvas */
     const cv=document.createElement('canvas');cv.width=720;cv.height=1280;
     const cx=cv.getContext('2d');
@@ -21803,7 +21867,7 @@ function storyTextPrompt(){
     g.addColorStop(0,'#7c3aed');g.addColorStop(.55,'#ec2d6b');g.addColorStop(1,'#f97316');
     cx.fillStyle=g;cx.fillRect(0,0,720,1280);
     storyDraft.items=[{type:'image',src:cv.toDataURL('image/jpeg',.85)}];
-    storyDraft.layout=1;
+    storyDraft.layout='single';storyDraft.target=null;
   }
   renderStoryEditor(true);
 }
@@ -21814,10 +21878,13 @@ function storyMediaHtml(item,filter,cls){
   return `<img class="${cls||''}" src="${esc(item.src)}" alt="" style="filter:${f}">`;
 }
 function storyGridHtml(items,layout,filter){
-  return `<div class="story-grid layout-${layout}">${items.map(it=>
-    `<div class="story-grid-cell">${storyMediaHtml(it,filter)}</div>`).join('')}
-    ${Array.from({length:Math.max(0,layout-items.length)}).map(()=>
-      `<button class="story-grid-cell empty" onclick="storyPickGallery()">+</button>`).join('')}
+  const def=storyLayoutDef(layout);
+  const areas=[...new Set(def[2].replace(/"/g,'').trim().split(/\s+/))];
+  return `<div class="story-grid" style="grid-template-areas:${def[2]};grid-template-columns:${def[3]};grid-template-rows:${def[4]}">
+   ${areas.map((a,i)=>{
+     const it=(items||[])[i];
+     return it?`<div class="story-grid-cell" style="grid-area:${a}">${storyMediaHtml(it,filter)}</div>`
+       :`<button class="story-grid-cell empty" style="grid-area:${a}" onclick="storyDraft.target=${i};storyPickGallery()">+</button>`;}).join('')}
   </div>`;
 }
 function storyTextHtml(text){
@@ -21852,7 +21919,7 @@ function renderStoryEditor(focusText){
      </div>
      <div class="story-chip-row">
        <span class="story-panel-label">${L('لاي آوت','Layout')}</span>
-       ${[1,2,4].map(n=>`<button class="story-chip${d.layout===n?' on':''}" onclick="setStoryLayout(${n})">${n}</button>`).join('')}
+       ${STORY_LAYOUT_DEFS.map(def=>storyLayoutThumb(def,storyLayoutDef(d.layout)[0]===def[0])).join('')}
        <button class="story-publish" id="storyPublishBtn" onclick="publishStory()">${L('نشر الستوري','Publish story','Publicar historia')}</button>
      </div>
    </div>`);
@@ -21888,21 +21955,25 @@ function bindStoryTextDrag(){
 function setStoryFilter(k){storyDraft.filter=k;renderStoryEditor();}
 function setStoryFont(k){storyDraft.text.font=k;renderStoryEditor();}
 function setStoryTextColor(c){storyDraft.text.color=c;renderStoryEditor();}
-function setStoryLayout(n){
-  if(storyDraft.items.some(i=>i.type==='video')&&n>1){
+function setStoryLayout(id){
+  const def=storyLayoutDef(id);
+  if(storyDraft.items.some(i=>i&&i.type==='video')&&def[1]>1){
     toast(L('اللاي آوت للصور بس','Layout is for photos only'));return;
   }
-  storyDraft.layout=n;
-  storyDraft.items=storyDraft.items.slice(0,n);
-  renderStoryEditor();
+  const inEditor=!!document.getElementById('storyPublishBtn');
+  storyDraft.layout=def[0];storyDraft.target=null;
+  storyDraft.items=storyDraft.items.slice(0,def[1]);
+  if(inEditor)renderStoryEditor();else renderStoryCamera();
 }
 async function publishStory(){
   const d=storyDraft,btn=document.getElementById('storyPublishBtn');
-  if(!d.items.length){toast(L('اختر صورة أو مقطعًا أولًا','Pick a photo or clip first'));return;}
+  if(!storyFilled()){toast(L('اختر صورة أو مقطعًا أولًا','Pick a photo or clip first'));return;}
+  if(storyFilled()<storyCells()){
+    toast(L('كمّل كل خانات اللاي آوت أولًا','Fill every layout cell first','Completa todas las celdas'));return;}
   if(btn){btn.disabled=true;btn.textContent=L('جارٍ النشر…','Publishing…');}
   try{
     const items=[];
-    for(const it of d.items){
+    for(const it of d.items.filter(Boolean)){
       if(it.type==='video'){
         const up=await processAndUploadVideo(it.file);
         items.push({type:'video',src:up.url,poster:up.poster||'',duration:up.duration});
