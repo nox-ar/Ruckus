@@ -35,7 +35,7 @@ function gameChatHtml(context,chat,opponent){
       <div class="game-chat-quick">${GAME_QUICK.map(q=>`<button onclick="sendGameChat('${esc(context)}',{quick:'${q}'})">${q}</button>`).join('')}</div>
       ${stickers.length?`<div class="game-chat-stickers">${stickers.map(st=>`<button title="${esc(st.label)}" onclick="sendGameChat('${esc(context)}',{sticker:'${st.id}'})">${stickerArt(st,42)}</button>`).join('')}</div>`:''}
       <div class="game-chat-form">
-        <input data-game-chat-input maxlength="300" placeholder="اكتب لخصمك…" value="${esc(gameChatDraft)}"
+        <input data-game-chat-input maxlength="300" placeholder="${L('اكتب لخصمك…','Write to your opponent…','Escribe a tu rival…','Escreva para seu oponente…','Напишите сопернику…')}" value="${esc(gameChatDraft)}"
           oninput="gameChatDraft=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();sendGameChat('${esc(context)}',{})}">
         <button class="btn green" onclick="sendGameChat('${esc(context)}',{})">${icon('send',18)} إرسال</button>
       </div>
@@ -118,7 +118,7 @@ function botChatHtml(){
     ${botChatOpen?`<div class="game-chat-body"><div class="game-chat-list" data-game-chat-list>${gameChatMessagesHtml(chat)}</div>
       <div class="game-chat-quick">${GAME_QUICK.map(q=>`<button onclick="sendBotChat({quick:'${q}'})">${q}</button>`).join('')}</div>
       ${stickers.length?`<div class="game-chat-stickers">${stickers.map(st=>`<button title="${esc(st.label)}" onclick="sendBotChat({sticker:'${st.id}'})">${stickerArt(st,42)}</button>`).join('')}</div>`:''}
-      <div class="game-chat-form"><input data-game-chat-input maxlength="300" placeholder="اكتب للبوت…" value="${esc(gameChatDraft)}"
+      <div class="game-chat-form"><input data-game-chat-input maxlength="300" placeholder="${L('اكتب للبوت…','Write to the bot…','Escribe al bot…','Escreva para o bot…','Напишите боту…')}" value="${esc(gameChatDraft)}"
         oninput="gameChatDraft=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();sendBotChat({})}">
         <button class="btn green" onclick="sendBotChat({})">${icon('send',18)} إرسال</button></div>
     </div>`:''}</section>`;
@@ -315,7 +315,7 @@ function renderGameLobby(fromTop){
     <div class="gl-card">
       <h3 style="margin:0 0 6px">${icon('announce',18)} ادعُ متابِعيني</h3>
       <p class="muted" style="line-height:1.8;margin:0 0 10px">اختر واحدًا أو عدة من اللي يتابعونك، وأرسل لهم دعوة دفعة واحدة. أول واحد يقبل يبدأ المباراة، وباقي الدعوات تُلغى لأن المقعد امتلأ.</p>
-      <input placeholder="ابحث في متابِعينك…" value="${esc(gameInviteSearch)}" oninput="filterGameCandidates(this.value)">
+      <input placeholder="${L('ابحث في متابِعينك…','Search your followers…','Busca entre tus seguidores…','Busque entre seus seguidores…','Поиск среди подписчиков…')}" value="${esc(gameInviteSearch)}" oninput="filterGameCandidates(this.value)">
       ${cid?`<b>متابِعينك داخل المجتمع</b>${followerMembers.map(u=>gameCandidateRow(u,'followers')).join('')||'<p class="muted" style="padding:8px 0">ما عندك متابِعين أعضاء هنا بعد</p>'}
         ${followerOutside.length?`<b style="display:block;margin-top:12px">متابِعينك خارج المجتمع</b><p class="muted">دعوتهم هنا تعني: ينضمون للمجتمع أولًا ثم تبدأ المباراة، بدون ما تطلع أنت للعالمي.</p>${followerOutside.map(u=>gameCandidateRow(u,'followers')).join('')}`:''}`
       :followers.map(u=>gameCandidateRow(u,'followers')).join('')||'<p class="muted">ما عندك متابِعين بعد — جرّب المباراة السريعة أو تحدّي عضو</p>'}

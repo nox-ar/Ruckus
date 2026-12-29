@@ -27,7 +27,7 @@ const I18N={
      developed:'Ruckus',account:'الحساب',logout:'تسجيل الخروج',create:'إنشاء',
      create_story:'قصة',create_live:'بث مباشر',create_question:'سؤال',create_chatroom:'غرفة عامة',
      create_image:'صورة',create_link:'رابط',create_quiz:'اختبار',create_poll:'استطلاع',
-     create_wiki:'صفحة ويكي',create_blog:'مدونة',create_drafts:'المسودات',searchPh:'ابحث…',arabic:'العربية'},
+     create_wiki:'صفحة ويكي',create_blog:'مدونة',create_drafts:'المسودات',searchPh:'ابحث في Ruckus…',arabic:'العربية'},
  en:{discover:'Discover',communities:'Communities',chats:'My Chats',games:'Games',store:'Store',
      menu:'Menu',online:'Online',me:'Me',language:'Language',login:'Log in',signup:'Create account',
      name:'Name',email:'Email',password:'Password',noAccount:"Don't have an account?",haveAccount:'Already have an account?',
@@ -35,7 +35,7 @@ const I18N={
      developed:'Ruckus',account:'Account',logout:'Log out',create:'Create',
      create_story:'Story',create_live:'Go Live',create_question:'Question',create_chatroom:'Public Chatroom',
      create_image:'Image',create_link:'Link',create_quiz:'Quiz',create_poll:'Poll',
-     create_wiki:'Wiki Entry',create_blog:'Blog',create_drafts:'Drafts',searchPh:'Search…',arabic:'Arabic'},
+     create_wiki:'Wiki Entry',create_blog:'Blog',create_drafts:'Drafts',searchPh:'Search Ruckus…',arabic:'Arabic'},
  es:{discover:'Explorar',communities:'Comunidades',chats:'Mis chats',games:'Juegos',store:'Tienda',
      menu:'Menú',online:'En línea',me:'Yo',language:'Idioma',login:'Iniciar sesión',signup:'Crear cuenta',
      name:'Nombre',email:'Correo',password:'Contraseña',noAccount:'¿No tienes cuenta?',haveAccount:'¿Ya tienes cuenta?',
@@ -43,9 +43,9 @@ const I18N={
      developed:'Ruckus',account:'Cuenta',logout:'Cerrar sesión',create:'Crear',
      create_story:'Historia',create_live:'En vivo',create_question:'Pregunta',create_chatroom:'Chat público',
      create_image:'Imagen',create_link:'Enlace',create_quiz:'Cuestionario',create_poll:'Encuesta',
-     create_wiki:'Wiki',create_blog:'Blog',create_drafts:'Borradores',searchPh:'Buscar…',arabic:'Árabe'},
- pt:{discover:"Explorar",communities:"Comunidades",chats:"Meus chats",games:"Jogos",store:"Loja",menu:"Menu",online:"Online",me:"Eu",language:"Idioma",login:"Entrar",signup:"Criar conta",name:"Nome",email:"E-mail",password:"Senha",noAccount:"Não tem uma conta?",haveAccount:"Já tem uma conta?",google:"Continuar com o Google",privacy:"Política de Privacidade",tagline:"Um app de comunidades: as comunidades são criadas pelos próprios usuários",developed:"Ruckus",account:"Conta",logout:"Sair",create:"Criar",create_story:"História",create_live:"Ao vivo",create_question:"Pergunta",create_chatroom:"Chat público",create_image:"Imagem",create_link:"Link",create_quiz:"Questionário",create_poll:"Enquete",create_wiki:"Wiki",create_blog:"Blog",create_drafts:"Rascunhos",searchPh:"Buscar…",arabic:"Árabe"},
- ru:{discover:"Исследовать",communities:"Сообщества",chats:"Мои чаты",games:"Игры",store:"Магазин",menu:"Меню",online:"В сети",me:"Я",language:"Язык",login:"Войти",signup:"Создать аккаунт",name:"Имя",email:"Эл. почта",password:"Пароль",noAccount:"Нет аккаунта?",haveAccount:"Уже есть аккаунт?",google:"Продолжить с Google",privacy:"Политика конфиденциальности",tagline:"Приложение сообществ: сообщества создают сами пользователи",developed:"Ruckus",account:"Аккаунт",logout:"Выйти",create:"Создать",create_story:"История",create_live:"Прямой эфир",create_question:"Вопрос",create_chatroom:"Публичный чат",create_image:"Изображение",create_link:"Ссылка",create_quiz:"Викторина",create_poll:"Опрос",create_wiki:"Статья вики",create_blog:"Блог",create_drafts:"Черновики",searchPh:"Поиск…",arabic:"Арабский"}};
+     create_wiki:'Wiki',create_blog:'Blog',create_drafts:'Borradores',searchPh:'Buscar en Ruckus…',arabic:'Árabe'},
+ pt:{discover:"Explorar",communities:"Comunidades",chats:"Meus chats",games:"Jogos",store:"Loja",menu:"Menu",online:"Online",me:"Eu",language:"Idioma",login:"Entrar",signup:"Criar conta",name:"Nome",email:"E-mail",password:"Senha",noAccount:"Não tem uma conta?",haveAccount:"Já tem uma conta?",google:"Continuar com o Google",privacy:"Política de Privacidade",tagline:"Um app de comunidades: as comunidades são criadas pelos próprios usuários",developed:"Ruckus",account:"Conta",logout:"Sair",create:"Criar",create_story:"História",create_live:"Ao vivo",create_question:"Pergunta",create_chatroom:"Chat público",create_image:"Imagem",create_link:"Link",create_quiz:"Questionário",create_poll:"Enquete",create_wiki:"Wiki",create_blog:"Blog",create_drafts:"Rascunhos",searchPh:"Buscar no Ruckus…",arabic:"Árabe"},
+ ru:{discover:"Исследовать",communities:"Сообщества",chats:"Мои чаты",games:"Игры",store:"Магазин",menu:"Меню",online:"В сети",me:"Я",language:"Язык",login:"Войти",signup:"Создать аккаунт",name:"Имя",email:"Эл. почта",password:"Пароль",noAccount:"Нет аккаунта?",haveAccount:"Уже есть аккаунт?",google:"Продолжить с Google",privacy:"Политика конфиденциальности",tagline:"Приложение сообществ: сообщества создают сами пользователи",developed:"Ruckus",account:"Аккаунт",logout:"Выйти",create:"Создать",create_story:"История",create_live:"Прямой эфир",create_question:"Вопрос",create_chatroom:"Публичный чат",create_image:"Изображение",create_link:"Ссылка",create_quiz:"Викторина",create_poll:"Опрос",create_wiki:"Статья вики",create_blog:"Блог",create_drafts:"Черновики",searchPh:"Поиск в Ruckus…",arabic:"Арабский"}};
 const t=(k,v)=>{let s=(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
   if(v)for(const n in v)s=s.replace('{'+n+'}',v[n]);return s;};
 const locale=()=>lang;
@@ -5446,13 +5446,13 @@ async function algoliaSearch(q){
 async function openSearch(scopeCid=null){
   const cid=isCommunityLocked()?lockedCommunityId:(scopeCid||null);
   if(cid){
-    openSheet(`<h3>بحث داخل المجتمع</h3><p class="muted" style="margin-bottom:9px">النتائج من هذا المجتمع فقط. للبحث العالمي اخرج بـExit من القائمة الجانبية.</p><input id="q" placeholder="ابحث عن عضو أو منشور في المجتمع"><div id="res"></div>`);
+    openSheet(`<h3>${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad','Buscar na comunidade','Поиск в сообществе')}</h3><p class="muted" style="margin-bottom:9px">${L('النتائج من هذا المجتمع فقط. للبحث العالمي اخرج بـExit من القائمة الجانبية.','Results are from this community only. Exit from the side menu for global search.','Los resultados son solo de esta comunidad. Sal desde el menú lateral para buscar en todo.','Os resultados são só desta comunidade. Saia pelo menu lateral para buscar em tudo.','Результаты только из этого сообщества. Выйдите через боковое меню для глобального поиска.')}</p><input id="q" placeholder="${L('ابحث عن عضو أو منشور في المجتمع','Search for a member or post in the community','Busca un miembro o publicación en la comunidad','Busque um membro ou publicação na comunidade','Поиск участника или поста в сообществе')}"><div id="res"></div>`);
     $('#q').focus();
     $('#q').oninput=async()=>{const q=$('#q').value.trim();if(q.length<2){$('#res').innerHTML='';return;}
       const d=await api('/api/search?q='+encodeURIComponent(q)+'&communityId='+cid);
       $('#res').innerHTML=
         d.users.map(u=>`<button class="mrow" onclick="closeSheet();openMemberProfile(${cid},${u.id})">${avatar(u,38)}<span class="grow">${nameHtml(u)}<br><span class="muted">${esc(u.username)}</span></span></button>`).join('')+
-        d.posts.map(post=>`<button class="mrow" onclick="closeSheet();openPostPage(${post.id},${post.communityId})"><span class="grow"><b>${esc(post.title||'منشور')}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||'<p class="muted">لا نتائج</p>';};
+        d.posts.map(post=>`<button class="mrow" onclick="closeSheet();openPostPage(${post.id},${post.communityId})"><span class="grow"><b>${esc(post.title||'منشور')}</b><br><span class="muted">${esc(post.body.slice(0,90))}</span></span></button>`).join('')||`<p class="muted">${L('لا نتائج','No results','Sin resultados','Sem resultados','Нет результатов')}</p>`;};
     return;
   }
   /* Global search is a FULL PAGE (like Communities), not a bottom
@@ -5474,7 +5474,7 @@ async function openSearch(scopeCid=null){
   const render=()=>{
     if(!document.getElementById('gsearchPage'))return;
     document.querySelectorAll('.gsearch-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===gtab));
-    $('#q').placeholder=gtab==='communities'?L('كلمات / رابط / معرّف Ruckus','Keywords / Link / Ruckus ID','Palabras / enlace / ID'):L('ابحث عن الأشخاص بالنيك نيم أو المعرّف','Search people by nickname or ID','Busca personas por apodo o ID');
+    $('#q').placeholder=gtab==='communities'?L('كلمات / رابط / معرّف Ruckus','Keywords / Link / Ruckus ID','Palabras / enlace / ID de Ruckus','Palavras / link / ID do Ruckus','Ключевые слова / ссылка / ID Ruckus'):L('ابحث عن الأشخاص بالنيك نيم أو المعرّف','Search people by nickname or ID','Busca personas por apodo o ID','Busque pessoas pelo apelido ou ID','Поиск людей по нику или ID');
     const q=$('#q').value.trim();
     if(q.length<2){
       if(gtab==='communities'){
@@ -14664,7 +14664,7 @@ async function toggleFavMessage(roomId,messageId,btn){
 }
 function openRoomSearch(roomId,cid){
   openSheet(`<h3>${icon('search',18)} Search in chat • بحث في الشات</h3>
-    <input id="roomQ" placeholder="اكتب كلمة للبحث في رسائل الغرفة">
+    <input id="roomQ" placeholder="${L('اكتب كلمة للبحث في رسائل الغرفة','Type to search room messages','Escribe para buscar mensajes','Digite para buscar mensagens','Введите для поиска сообщений')}">
     <button class="btn primary block" id="roomSearchGo">بحث</button>
     <div id="roomSearchRes" style="margin-top:12px"></div>`);
   const run=async()=>{
@@ -18356,10 +18356,10 @@ function restoreAccountPage(){
   ov.innerHTML=`<button onclick="document.getElementById('restorePage').remove()" style="background:none;border:0;color:inherit;font-size:22px">‹</button>
   <h2 style="color:#22c55e;text-align:center">استعادة الحساب</h2>
   <p style="text-align:center">اكتب الإيميل المرتبط بحسابك وبنرسل لك كود توثيق</p>
-  <input id="restoreEmail" type="email" value="${email}" placeholder="الإيميل" style="width:100%;padding:15px;border-radius:8px;margin:14px 0">
+  <input id="restoreEmail" type="email" value="${email}" placeholder="${L('الإيميل','Email','Correo','E-mail','Эл. почта')}" style="width:100%;padding:15px;border-radius:8px;margin:14px 0">
   <button style="width:100%;padding:14px;border-radius:8px;background:#22c55e;color:#fff;border:0;font-weight:800" onclick="sendRestoreCode()">أرسل الكود</button>
   <div id="restoreCodeBox" style="display:none;margin-top:18px">
-    <input id="restoreCode" inputmode="numeric" maxlength="6" placeholder="كود التوثيق" style="width:100%;text-align:center;padding:15px;border-radius:8px">
+    <input id="restoreCode" inputmode="numeric" maxlength="6" placeholder="${L('كود التوثيق','Verification code','Código de verificación','Código de verificação','Код подтверждения')}" style="width:100%;text-align:center;padding:15px;border-radius:8px">
     <button style="width:100%;margin-top:12px;padding:14px;border-radius:8px;background:#22c55e;color:#fff;border:0;font-weight:800" onclick="confirmRestoreAccount()">استعادة الحساب</button>
   </div>`;
   document.body.appendChild(ov);
