@@ -21962,7 +21962,8 @@ function addStoryItem(item,fromGallery){
   else renderStoryCamera();
 }
 function storyTextPrompt(){
-  if(!storyFilled()){
+  if(!storyFilled()){renderStoryText();return;}
+  if(false){
     /* text-only story on a gradient canvas */
     const cv=document.createElement('canvas');cv.width=720;cv.height=1280;
     const cx=cv.getContext('2d');
@@ -21996,6 +21997,257 @@ function storyTextHtml(text){
     font-family:${storyFontCss(text.font)};color:${esc(text.color)};
     font-size:${text.size}px;${text.bg?'background:rgba(0,0,0,.45);':''}">${esc(text.value)}</div>`;
 }
+/* ---------- Text story (Create) — Instagram-style ----------
+   Gradient background changed from circles at the bottom; right-side
+   tools in order: text, stickers, music, change background, then an
+   arrow revealing mention, draw, download. No partnerships, ads or
+   close-friends anywhere. */
+const STORY_GRADIENTS=[
+ ['#7c3aed','#ec2d6b','#f97316'],['#0ea5e9','#2563eb','#1e1b4b'],
+ ['#f59e0b','#ef4444','#7c2d12'],['#10b981','#0d9488','#134e4a'],
+ ['#ec4899','#a855f7','#312e81'],['#111827','#374151','#000000'],
+ ['#facc15','#f97316','#dc2626'],['#38bdf8','#818cf8','#e879f9'],
+ ['#84cc16','#16a34a','#14532d'],['#fda4af','#f43f5e','#881337']];
+const storyGradientCss=i=>{const g=STORY_GRADIENTS[i%STORY_GRADIENTS.length];
+  return `linear-gradient(165deg,${g[0]},${g[1]} 55%,${g[2]})`;};
+function storyTextState(){
+  if(!storyDraft.textStory)storyDraft.textStory={bg:0,value:'',font:'bold',
+    color:'#ffffff',stickers:[],mentions:[],strokes:[],drawColor:'#ffffff',
+    drawing:false,toolsOpen:false};
+  return storyDraft.textStory;
+}
+function renderStoryText(){
+  stopStoryCamera();
+  const t=storyTextState();
+  const tool=(ic,label,fn,on)=>`<button class="story-tool${on?' on':''}" onclick="${fn}">
+    <span class="story-tool-ic">${ic}</span><small>${label}</small></button>`;
+  const el=storyOverlayShell(`
+   <div class="story-text-stage" id="storyTextStage" style="background:${storyGradientCss(t.bg)}">
+     <canvas id="storyDrawCanvas" class="story-draw-canvas"></canvas>
+     ${t.music?`<div class="story-music-chip">${icon('music',16)}<span><b>${esc(t.music.title)}</b><small>${esc(t.music.artist||'')}</small></span>
+       <button onclick="storyDraft.music=null;renderStoryText()" aria-label="${L('إزالة','Remove')}">✕</button></div>`:''}
+     <div class="story-text-stickers">${t.stickers.map((s,i)=>
+       `<button onclick="storyTextState().stickers.splice(${i},1);renderStoryText()">${s}</button>`).join('')}</div>
+     <textarea id="storyTextArea" class="story-text-area" maxlength="280" rows="4"
+       style="font-family:${storyFontCss(t.font)};color:${t.color}"
+       placeholder="${L('اكتب شيئًا…','Type something…','Escribe algo…')}">${esc(t.value)}</textarea>
+     <div class="story-text-mentions">${t.mentions.map((m,i)=>
+       `<button onclick="storyTextState().mentions.splice(${i},1);renderStoryText()">@${esc(m.username)} ✕</button>`).join('')}</div>
+   </div>
+   <div class="story-topbar cam">
+     <button class="story-round-btn plain" onclick="renderStoryCamera()" aria-label="${L('رجوع','Back')}">✕</button>
+     <span></span><span style="width:44px"></span>
+   </div>
+   <div class="story-side-tools text-tools">
+     ${tool('<span class="story-tool-ic text">Aa</span>',L('نص','Text','Texto','Texto','Текст'),"document.getElementById('storyTextArea').focus()")}
+     ${tool(icon('sticker',26),L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры'),'openStoryStickers()',t.stickers.length)}
+     ${tool(icon('music',26),L('موسيقى','Music','Música','Música','Музыка'),'openStoryMusic()',!!storyDraft.music)}
+     ${tool(icon('palette',26),L('تغيير الخلفية','Background','Fondo','Fundo','Фон'),'cycleStoryBg()')}
+     <button class="story-tool arrow" onclick="storyTextState().toolsOpen=!storyTextState().toolsOpen;renderStoryText()"
+       aria-label="${L('المزيد','More')}"><span class="story-tool-ic">${t.toolsOpen?'⌃':'⌄'}</span></button>
+     ${t.toolsOpen?`
+     ${tool('<b style="font-size:24px">@</b>',L('منشن','Mention','Mención','Menção','Упоминание'),'openStoryMention()',t.mentions.length)}
+     ${tool(icon('pencil',26),L('رسم','Draw','Dibujar','Desenhar','Рисовать'),'toggleStoryDraw()',t.drawing)}
+     ${tool(icon('download',26),L('تحميل','Download','Descargar','Baixar','Скачать'),'downloadStoryText()')}`:''}
+   </div>
+   <div class="story-text-bottom">
+     <div class="story-bg-circles">${STORY_GRADIENTS.map((g,i)=>
+       `<button class="story-bg-dot${t.bg===i?' on':''}" style="background:${storyGradientCss(i)}"
+         onclick="storyTextState().bg=${i};renderStoryText()" aria-label="${L('خلفية','Background')} ${i+1}"></button>`).join('')}</div>
+     <div class="story-text-actions">
+       <div class="story-chip-row">${STORY_FONT_DEFS.map(f=>
+         `<button class="story-chip${t.font===f[0]?' on':''}" style="font-family:${f[2]}"
+           onclick="storyTextState().font='${f[0]}';renderStoryText()">${f[1]}</button>`).join('')}
+         ${['#ffffff','#111111','#ffd60a','#ec2d6b','#22d3ee'].map(c=>
+         `<button class="story-color-dot${t.color===c?' on':''}" style="background:${c}"
+           onclick="storyTextState().color='${c}';renderStoryText()" aria-label="${c}"></button>`).join('')}
+       </div>
+       <button class="story-publish" id="storyPublishBtn" onclick="publishStoryText()">${L('نشر الستوري','Publish story','Publicar historia')}</button>
+     </div>
+   </div>`);
+  const area=el.querySelector('#storyTextArea');
+  area.addEventListener('input',()=>{storyTextState().value=area.value;});
+  bindStoryDraw();
+  redrawStoryStrokes();
+}
+function cycleStoryBg(){
+  const t=storyTextState();t.bg=(t.bg+1)%STORY_GRADIENTS.length;renderStoryText();
+}
+function storyPanel(id,title,body){
+  const old=document.getElementById(id);if(old){old.remove();return null;}
+  const el=storyEl();if(!el)return null;
+  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="${id}">
+    <div class="story-layout-picker-head"><b>${title}</b>
+    <button class="story-round-btn" onclick="document.getElementById('${id}').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
+    ${body}</div>`);
+  return document.getElementById(id);
+}
+function openStoryStickers(){
+  const emojis=['😂','❤️','🔥','✨','🎉','👀','💯','🙌','😍','🤔','👏','🌙','⭐','🎵','⚽','🍕','☕','🌸','💜','🫶'];
+  storyPanel('storyStickerPanel',L('ملصقات','Stickers'),
+    `<div class="story-emoji-grid">${emojis.map(e=>
+      `<button onclick="storyTextState().stickers.push('${e}');renderStoryText()">${e}</button>`).join('')}</div>`);
+}
+function openStoryMusic(){
+  const panel=storyPanel('storyMusicPanel',L('موسيقى','Music'),`
+    <div class="story-search-row">
+      <input id="storyMusicQ" class="story-text-input" placeholder="${L('ابحث عن أغنية…','Search a song…','Busca una canción…')}">
+      <button class="story-chip on" onclick="searchStoryMusic()">${L('بحث','Search')}</button>
+    </div><div id="storyMusicResults" class="story-search-results"></div>`);
+  if(panel)panel.querySelector('#storyMusicQ').addEventListener('keydown',e=>{
+    if(e.key==='Enter')searchStoryMusic();});
+}
+let storyMusicResults=[];
+async function searchStoryMusic(){
+  const q=(document.getElementById('storyMusicQ')||{}).value||'';
+  const box=document.getElementById('storyMusicResults');if(!box)return;
+  if(q.trim().length<2){box.innerHTML=`<p>${L('اكتب حرفين على الأقل','Type at least two characters')}</p>`;return;}
+  box.innerHTML=`<p>${L('جارٍ البحث…','Searching…')}</p>`;
+  try{
+    const d=await api('/api/music/audius/search?q='+encodeURIComponent(q.trim()));
+    storyMusicResults=d.tracks||[];
+    box.innerHTML=storyMusicResults.length?storyMusicResults.map((t,i)=>`
+      <button class="story-search-item" onclick="pickStoryMusic(${i})">
+        ${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="story-search-art">${icon('music',20)}</span>`}
+        <span><b>${esc(t.title)}</b><small>${esc(t.artist||'')}</small></span></button>`).join('')
+      :`<p>${L('لا نتائج','No results')}</p>`;
+  }catch(e){box.innerHTML=`<p>${esc(e.message||L('تعذر البحث','Search failed'))}</p>`;}
+}
+function pickStoryMusic(i){
+  const t=storyMusicResults[i];if(!t)return;
+  storyDraft.music={title:t.title,artist:t.artist||'',artwork:t.artwork||'',streamUrl:t.streamUrl};
+  renderStoryText();
+}
+function openStoryMention(){
+  const panel=storyPanel('storyMentionPanel',L('منشن','Mention'),`
+    <div class="story-search-row">
+      <input id="storyMentionQ" class="story-text-input" placeholder="@username">
+      <button class="story-chip on" onclick="searchStoryMention()">${L('بحث','Search')}</button>
+    </div><div id="storyMentionResults" class="story-search-results"></div>`);
+  if(panel)panel.querySelector('#storyMentionQ').addEventListener('keydown',e=>{
+    if(e.key==='Enter')searchStoryMention();});
+}
+let storyMentionResults=[];
+async function searchStoryMention(){
+  const q=((document.getElementById('storyMentionQ')||{}).value||'').replace(/^@/,'').trim();
+  const box=document.getElementById('storyMentionResults');if(!box)return;
+  if(q.length<2){box.innerHTML=`<p>${L('اكتب حرفين على الأقل','Type at least two characters')}</p>`;return;}
+  box.innerHTML=`<p>${L('جارٍ البحث…','Searching…')}</p>`;
+  try{
+    const d=await api('/api/search?q='+encodeURIComponent(q));
+    storyMentionResults=(d.users||[]).filter(u=>u.id!==(me&&me.id)).slice(0,12);
+    box.innerHTML=storyMentionResults.length?storyMentionResults.map((u,i)=>`
+      <button class="story-search-item" onclick="pickStoryMention(${i})">${avatar(u,38)}
+        <span><b>${esc(u.name||u.username||'')}</b><small>@${esc(u.username||'')}</small></span></button>`).join('')
+      :`<p>${L('لا نتائج','No results')}</p>`;
+  }catch(e){box.innerHTML=`<p>${esc(e.message||L('تعذر البحث','Search failed'))}</p>`;}
+}
+function pickStoryMention(i){
+  const u=storyMentionResults[i];if(!u)return;
+  const t=storyTextState();
+  if(!t.mentions.some(m=>m.id===u.id))t.mentions.push({id:u.id,username:u.username||''});
+  renderStoryText();
+}
+function toggleStoryDraw(){
+  const t=storyTextState();t.drawing=!t.drawing;renderStoryText();
+  if(t.drawing)storyPanel('storyDrawPanel',L('رسم','Draw'),`
+    <div class="story-chip-row">${['#ffffff','#111111','#ffd60a','#ec2d6b','#22d3ee','#22c55e'].map(c=>
+      `<button class="story-color-dot" style="background:${c}"
+        onclick="storyTextState().drawColor='${c}'" aria-label="${c}"></button>`).join('')}
+      <button class="story-chip" onclick="storyTextState().strokes=[];redrawStoryStrokes()">${L('مسح الرسم','Clear drawing')}</button>
+      <button class="story-chip on" onclick="toggleStoryDraw()">${L('تمام','Done')}</button></div>`);
+}
+function bindStoryDraw(){
+  const cv=document.getElementById('storyDrawCanvas');if(!cv)return;
+  const stage=document.getElementById('storyTextStage');
+  const resize=()=>{cv.width=stage.clientWidth*2;cv.height=stage.clientHeight*2;redrawStoryStrokes();};
+  resize();
+  let cur=null;
+  cv.addEventListener('pointerdown',e=>{
+    if(!storyTextState().drawing)return;
+    e.preventDefault();cv.setPointerCapture(e.pointerId);
+    const r=cv.getBoundingClientRect();
+    cur={color:storyTextState().drawColor,points:[[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]]};
+    storyTextState().strokes.push(cur);
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!cur)return;
+    const r=cv.getBoundingClientRect();
+    cur.points.push([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);
+    redrawStoryStrokes();
+  });
+  const end=()=>{cur=null;};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+}
+function redrawStoryStrokes(){
+  const cv=document.getElementById('storyDrawCanvas');if(!cv)return;
+  const cx=cv.getContext('2d');cx.clearRect(0,0,cv.width,cv.height);
+  cx.lineCap='round';cx.lineJoin='round';
+  for(const st of storyTextState().strokes){
+    cx.strokeStyle=st.color;cx.lineWidth=Math.max(4,cv.width*.008);cx.beginPath();
+    st.points.forEach((p,i)=>{const x=p[0]*cv.width,y=p[1]*cv.height;
+      if(i===0)cx.moveTo(x,y);else cx.lineTo(x,y);});
+    cx.stroke();
+  }
+}
+function storyTextCanvas(){
+  const t=storyTextState();
+  const cv=document.createElement('canvas');cv.width=720;cv.height=1280;
+  const cx=cv.getContext('2d');
+  const g=STORY_GRADIENTS[t.bg%STORY_GRADIENTS.length];
+  const grad=cx.createLinearGradient(0,0,360,1280);
+  grad.addColorStop(0,g[0]);grad.addColorStop(.55,g[1]);grad.addColorStop(1,g[2]);
+  cx.fillStyle=grad;cx.fillRect(0,0,720,1280);
+  cx.lineCap='round';cx.lineJoin='round';
+  for(const st of t.strokes){
+    cx.strokeStyle=st.color;cx.lineWidth=7;cx.beginPath();
+    st.points.forEach((p,i)=>{const x=p[0]*720,y=p[1]*1280;
+      if(i===0)cx.moveTo(x,y);else cx.lineTo(x,y);});
+    cx.stroke();
+  }
+  cx.textAlign='center';
+  if(t.stickers.length){cx.font='92px sans-serif';
+    cx.fillText(t.stickers.join(' '),360,300);}
+  const value=(t.value||'').trim();
+  if(value){
+    cx.fillStyle=t.color;
+    cx.font=`700 54px ${storyFontCss(t.font)}`;
+    const words=value.split(/\s+/),lines=[];let line='';
+    for(const w of words){
+      if(cx.measureText(line?line+' '+w:w).width>580&&line){lines.push(line);line=w;}
+      else line=line?line+' '+w:w;
+    }
+    if(line)lines.push(line);
+    lines.slice(0,10).forEach((l,i)=>
+      cx.fillText(l,360,640-(lines.length-1)*36+i*72));
+  }
+  cx.font='700 34px sans-serif';cx.fillStyle='#ffffff';
+  t.mentions.forEach((m,i)=>cx.fillText('@'+m.username,360,1080+i*48));
+  if(storyDraft.music){
+    cx.fillStyle='rgba(0,0,0,.45)';
+    cx.beginPath();cx.roundRect(110,120,500,84,42);cx.fill();
+    cx.fillStyle='#fff';cx.font='700 30px sans-serif';
+    cx.fillText('♪ '+String(storyDraft.music.title||'').slice(0,26),360,172);
+  }
+  return cv;
+}
+function downloadStoryText(){
+  const a=document.createElement('a');
+  a.href=storyTextCanvas().toDataURL('image/png');
+  a.download='ruckus-story.png';a.click();
+  toast(L('نزلت صورة الستوري','Story image downloaded','Imagen descargada'));
+}
+function publishStoryText(){
+  const t=storyTextState();
+  if(!t.value.trim()&&!t.stickers.length&&!storyDraft.music){
+    toast(L('اكتب شيئًا أولًا','Write something first'));return;}
+  storyDraft.layout='single';storyDraft.target=null;
+  storyDraft.items=[{type:'image',src:storyTextCanvas().toDataURL('image/jpeg',.88)}];
+  storyDraft.mentions=t.mentions.map(m=>m.id);
+  storyDraft.text={value:'',font:'default',color:'#ffffff',bg:true,x:50,y:50,size:34};
+  renderStoryEditor();
+}
+
 function renderStoryEditor(focusText){
   stopStoryCamera();
   const d=storyDraft;
@@ -22086,6 +22338,7 @@ async function publishStory(){
     if(input)d.text.value=input.value.trim();
     await api('/api/stories',{method:'POST',body:JSON.stringify({
       communityId:d.cid,layout:d.layout,filter:d.filter,items,
+      music:d.music||null,mentions:d.mentions||[],
       text:d.text.value?d.text:null})});
     closeStoryOverlay();
     toast(L('نُشر الستوري — يختفي بعد 24 ساعة','Story published — gone in 24 hours'));
@@ -22129,6 +22382,8 @@ function renderStoryViewer(){
    <div class="story-stage viewer" id="storyStage">
      ${storyGridHtml(st.items,st.layout,st.filter)}
      ${storyTextHtml(st.text)}
+     ${st.music?`<div class="story-music-chip viewer">${icon('music',16)}<span><b>${esc(st.music.title)}</b><small>${esc(st.music.artist||'')}</small></span></div>
+     <audio id="storyMusicAudio" src="${esc(st.music.streamUrl)}" loop autoplay></audio>`:''}
      <div class="story-tap-zones">
        <button class="story-tap prev" onclick="storyNav(-1)" aria-label="${L('السابق','Previous')}"></button>
        <button class="story-tap next" onclick="storyNav(1)" aria-label="${L('التالي','Next')}"></button>
