@@ -21823,7 +21823,7 @@ function refreshStoryRings(){
      gone and the real frame is back (owner 2026-12-29). */
   const ctxCid=(typeof lockedCommunityId!=='undefined'&&lockedCommunityId)
     ||(typeof chatState!=='undefined'&&chatState&&chatState.cid)||null;
-  const scoped=ctxCid?storyGroups.filter(g=>(g.communityId||null)===ctxCid):storyGroups;
+  const scoped=storyGroups.filter(g=>(g.communityId||null)===(ctxCid||null));
   window.__storyUserIds=new Set(scoped.map(g=>g.userId));
   window.__storyRingIds=new Set(scoped
     .filter(g=>g.userId===(me&&me.id)||g.stories.some(x=>!x.seen))
@@ -24474,7 +24474,7 @@ async function openStoryViewer(userId,storyId,cid){
   await loadStories();
   const pick=()=>{
     if(storyId){const i=storyGroups.findIndex(g=>g.stories.some(x=>x.id===storyId));if(i>=0)return i;}
-    if(cid){const i=storyGroups.findIndex(g=>g.userId===userId&&(g.communityId||null)===cid);if(i>=0)return i;}
+    if(cid!==undefined)return storyGroups.findIndex(g=>g.userId===userId&&(g.communityId||null)===(cid||null));
     return storyGroups.findIndex(g=>g.userId===userId);
   };
   let gi=pick();
