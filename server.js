@@ -8720,7 +8720,16 @@ async function redisCmd(cmd){
       return send(res,200,data);
     }catch(e){return send(res,502,{error:'تعذر جلب المعاينة'});}
   }
-  if(route==='app-version'&&method==='GET') return send(res,200,{version:appVersion()},{'Cache-Control':'no-store'});
+  if(route==='app-version'&&method==='GET'){
+    /* The update banner is owner/developer-only; members update quietly
+       on return. The flag rides along here because the client's first
+       check can run before bootstrap has loaded `me`. null while the
+       store is still starting: the client defers instead of guessing. */
+    const viewer=storeReady?currentUser(req):null;
+    return send(res,200,{version:appVersion(),
+      showUpdateBanner:storeReady?isDeveloperAccount(viewer):null},
+      {'Cache-Control':'no-store'});
+  }
   /* أحدث إصدار APK لنسخة Capacitor: التطبيق يفحص عند الفتح ويعرض
      تنبيه تنزيل إن كان أحدث من المثبت. القيم الافتراضية لآخر بناء،
      وتُجدَّد دون تعديل كود عبر متغيرات البيئة عند كل إصدار جديد:
