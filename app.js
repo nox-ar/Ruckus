@@ -50,6 +50,19 @@ const t=(k,v)=>{let s=(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
   if(v)for(const n in v)s=s.replace('{'+n+'}',v[n]);return s;};
 const locale=()=>lang;
 const L=(ar,en,es,pt,ru)=>lang==='ar'?ar:lang==='es'?(es!==undefined?es:en):lang==='pt'?(pt!==undefined?pt:(L_PT_PAIR[ar+'\u0001'+en]||L_PT[en]||PHRASES_PT[en]||en)):lang==='ru'?(ru!==undefined?ru:(L_RU_PAIR[ar+'\u0001'+en]||L_RU[en]||PHRASES_RU[en]||en)):en;
+
+/* Game names are system labels, not user content: always render them in
+   the app language (chat cards skip the phrase translator as bubbles). */
+const GAME_NAMES={
+  xo:['إكس أو','Tic-Tac-Toe','Tres en raya','Jogo da velha','Крестики-нолики'],
+  memory:['الذاكرة','Memory','Memoria','Memória','Память'],
+  dice:['النرد','Dice','Dados','Dados','Кости'],
+  connect:['أربع في صف','Connect Four','Cuatro en línea','Quatro em linha','Четыре в ряд'],
+  checkers:['الداما','Checkers','Damas','Damas','Шашки'],
+  crazy:['ثمانية مجنونة','Crazy Eights','Ocho loco','Oito maluco','Безумные восьмёрки'],
+  rps:['حجر ورقة مقص','Rock Paper Scissors','Piedra, papel o tijera','Pedra, papel e tesoura','Камень, ножницы, бумага'],
+  chess:['شطرنج','Chess','Ajedrez','Xadrez','Шахматы']};
+function gameDisplayName(id,fallback){const n=GAME_NAMES[id];return n?L(n[0],n[1],n[2],n[3],n[4]):(fallback||'');}
 /* Portuguese/Russian dictionaries (Aqoli translations, reviewed: 36 I18N keys + phrase dictionary + every L() call that carries a Spanish argument, plus the remaining English strings). L() looks up by exact ar+en pair first (collisions), then by English text. */
 let PHRASES_PT={},PHRASES_RU={},L_PT={},L_RU={},L_PT_PAIR={},L_RU_PAIR={};
 const i18nLoaded={};
@@ -4821,7 +4834,7 @@ async function guestTabBodyHtml(comms){
     <div class="game-grid" style="margin-top:10px">${games.map(g=>`
       <div class="game-card" style="padding:0;overflow:hidden;cursor:pointer" onclick="guestPreviewPrompt()">
       <img loading="lazy" decoding="async" src="/game-${g[0]}.jpg?v=3" style="width:100%;height:110px;object-fit:cover;display:block" alt="">
-      <div style="padding:10px"><b>${L(g[1],g[2],g[3])}</b><div class="muted">${L('معاينة','Preview','Vista previa')}</div></div></div>`).join('')}</div>`;
+      <div style="padding:10px"><b>${esc(gameDisplayName(g[0],g[1]))}</b><div class="muted">${L('معاينة','Preview','Vista previa')}</div></div></div>`).join('')}</div>`;
   }
   if(guestTab==='store'){
     /* Same store as signed-in members (owner 2026-12-28): real header,
@@ -13246,7 +13259,7 @@ function chatGameHtml(m){
     btn=`<button type="button" class="cg-play" disabled>${L('العب','Play','Jugar')}</button>`;
   }
   return `<div class="chat-game"><img class="cg-img" loading="lazy" decoding="async" src="/game-${esc(g.game||'xo')}.jpg?v=3" alt="">
-    <div class="cg-body"><div class="cg-name" dir="auto">${esc(g.gameName||'')}</div>
+    <div class="cg-body"><div class="cg-name" dir="auto">${esc(gameDisplayName(g.game,g.gameName||''))}</div>
     <div class="cg-host" dir="auto">${esc(g.hostName||'')}</div>
     <div class="cg-line" dir="auto"><span class="cg-status">${statusText}</span><span class="cg-dot">·</span>${btn}</div></div></div>`;
 }
@@ -13257,7 +13270,7 @@ function patchMsgGame(m){
 }
 function openChatMiniGames(target,id,cid){
   openSheet(`<h3 style="margin:2px 2px 10px">${L('ألعاب مصغرة','Mini-games','Minijuegos')}</h3>
-    <div class="mg-grid">${CHAT_MINI_GAMES.map(g=>`<button type="button" class="mg-item" onclick="sendChatGame('${g.id}','${target}',${id},${cid||'null'})"><img loading="lazy" decoding="async" src="/game-${g.id}.jpg?v=3" alt=""><b dir="auto">${esc(g.name)}</b></button>`).join('')}</div>
+    <div class="mg-grid">${CHAT_MINI_GAMES.map(g=>`<button type="button" class="mg-item" onclick="sendChatGame('${g.id}','${target}',${id},${cid||'null'})"><img loading="lazy" decoding="async" src="/game-${g.id}.jpg?v=3" alt=""><b dir="auto">${esc(gameDisplayName(g.id,g.name))}</b></button>`).join('')}</div>
     <button type="button" class="cp-cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`,'composer-plus-sheet');
 }
 async function sendChatGame(game,target,id,cid){
@@ -13266,7 +13279,7 @@ async function sendChatGame(game,target,id,cid){
   const payload={type:'game',game,quoteId:quoteMsg?quoteMsg.id:null};
   clearQuote();closeStickerPanel();
   const optimistic={type:'game',body:'لعبة '+meta.name,
-    gameCard:{tableId:0,game,gameName:meta.name,hostId:me.id,hostName:me.name,status:'waiting',mine:true}};
+    gameCard:{tableId:0,game,gameName:gameDisplayName(game,meta.name),hostId:me.id,hostName:me.name,status:'waiting',mine:true}};
   try{
     let d;
     if(chatState&&chatState.target===target&&chatState.id===id)
@@ -13311,7 +13324,7 @@ function openChatGameTable(t){
   const seat=(name,avatar,sub,empty)=>`<div class="gt-seat"><div class="gt-disc">${avatar?`<img src="${esc(avatar)}" alt="">`:empty?'+':esc((name||'؟').slice(0,1))}</div><b dir="auto">${esc(name||'')}</b><small>${sub}</small></div>`;
   const render=tb=>{
     const waiting=tb.status==='waiting';
-    openSheet(`<h3 style="margin:2px 2px 4px" dir="auto">${esc(tb.gameName||'')}</h3>
+    openSheet(`<h3 style="margin:2px 2px 4px" dir="auto">${esc(gameDisplayName(tb.game,tb.gameName||''))}</h3>
       <div class="muted" style="font-weight:800;color:#7c3aed">${waiting?L('بانتظار اللاعبين','Waiting for players','Esperando jugadores'):tb.status==='playing'?L('المباراة جارية','Match in progress','Partida en curso'):L('انتهت الطاولة','Table closed','Mesa cerrada')}</div>
       <div class="gt-seats">
         ${seat(tb.hostName||me.name,tb.hostAvatar||me.avatar,L('المضيف','Host','Anfitrión'),false)}

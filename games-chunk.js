@@ -191,7 +191,7 @@ function gameHeader(title,backFn,iconName){
 function gameLobbyHeader(meta){
   const fav=gameFavs().has(currentGame);
   return `<div class="gl-head"><button class="gl-iconbtn" aria-label="رجوع" onclick="navBack()">←</button>
-    <h2>${esc(meta.name)}</h2>
+    <h2>${esc(gameDisplayName(currentGame,meta.name))}</h2>
     <button id="glFavBtn" class="gl-iconbtn ${fav?'fav':''}" aria-label="المفضلة" onclick="toggleGameFav()">${fav?'♥':'♡'}</button></div>`;
 }
 function gameInviteButtons(inv){
@@ -220,15 +220,15 @@ async function renderGames(){
   <div id="gameLobbySummary"><div class="card muted">جاري تحميل دعواتك ومبارياتك…</div></div>
   <div class="tabs">${['All','Board','Dice','Cards'].map(t=>`<button class="tab ${gameFilter===t?'on':''}" onclick="gameFilter='${t}';renderGames()">${t}</button>`).join('')}</div>
   <div class="game-grid" style="margin-top:10px">
-    ${shown.map(g=>`<div class="game-card" style="background:${g.bg};padding:0;overflow:hidden" onclick="openGameLobby('${g.id}')"><img loading="lazy" decoding="async" src="/game-${g.id}.jpg?v=3" style="width:100%;height:110px;object-fit:cover;display:block"><div style="padding:10px"><b>${g.name}</b><div class="muted">لاعب حقيقي • ادعُ متابِعينك</div><div class="muted">${g.cat}</div></div></div>`).join('')}
+    ${shown.map(g=>`<div class="game-card" style="background:${g.bg};padding:0;overflow:hidden" onclick="openGameLobby('${g.id}')"><img loading="lazy" decoding="async" src="/game-${g.id}.jpg?v=3" style="width:100%;height:110px;object-fit:cover;display:block"><div style="padding:10px"><b>${esc(gameDisplayName(g.id,g.name))}</b><div class="muted">لاعب حقيقي • ادعُ متابِعينك</div><div class="muted">${g.cat}</div></div></div>`).join('')}
   </div>`;
   try{
     const d=await fetchGameLobby();
     const el=$('#gameLobbySummary');if(!el)return;
     el.innerHTML=`<div class="card"><div class="row"><b class="grow">سجلّك ضد لاعبين حقيقيين</b><span class="chip">${icon('trophy',18)} ${d.stats.wins} فوز</span><span class="chip">خسارة ${d.stats.losses}</span><span class="chip">تعادل ${d.stats.draws}</span></div>
-      ${d.incomingInvites.length?`<h3 style="margin:12px 0 6px">دعوات وصلتك</h3>${d.incomingInvites.map(inv=>`<div class="comment"><b>${esc(inv.from?inv.from.name:'لاعب')}</b> دعاك للعب ${esc(inv.gameName)}${inv.communityName?' في '+esc(inv.communityName):''}${inv.requiresJoin?' — الدعوة تشمل الانضمام للمجتمع':''}${gameInviteButtons(inv)}</div>`).join('')}`:''}
-      ${d.activeMatches.length?`<h3 style="margin:12px 0 6px">مباريات جارية</h3>${d.activeMatches.map(m=>`<button class="btn primary block" style="margin-top:7px" onclick="openGameMatch(${m.id})">كمّل ${esc(m.gameName)} ضد ${esc((m.players.find(p=>p.id!==me.id)||{}).name||'لاعب')}</button>`).join('')}`:''}
-      ${d.queue?`<p class="muted" style="margin-top:10px">أنت في قائمة انتظار ${esc(d.queue.gameName)}… <button class="btn" onclick="openGameLobby('${d.queue.game}')">افتح اللوبي</button></p>`:''}
+      ${d.incomingInvites.length?`<h3 style="margin:12px 0 6px">دعوات وصلتك</h3>${d.incomingInvites.map(inv=>`<div class="comment"><b>${esc(inv.from?inv.from.name:'لاعب')}</b> دعاك للعب ${esc(gameDisplayName(inv.game,inv.gameName))}${inv.communityName?' في '+esc(inv.communityName):''}${inv.requiresJoin?' — الدعوة تشمل الانضمام للمجتمع':''}${gameInviteButtons(inv)}</div>`).join('')}`:''}
+      ${d.activeMatches.length?`<h3 style="margin:12px 0 6px">مباريات جارية</h3>${d.activeMatches.map(m=>`<button class="btn primary block" style="margin-top:7px" onclick="openGameMatch(${m.id})">كمّل ${esc(gameDisplayName(m.game,m.gameName))} ضد ${esc((m.players.find(p=>p.id!==me.id)||{}).name||'لاعب')}</button>`).join('')}`:''}
+      ${d.queue?`<p class="muted" style="margin-top:10px">أنت في قائمة انتظار ${esc(gameDisplayName(d.queue.game,d.queue.gameName))}… <button class="btn" onclick="openGameLobby('${d.queue.game}')">افتح اللوبي</button></p>`:''}
     </div>`;
   }catch(e){const el=$('#gameLobbySummary');if(el)el.innerHTML=`<div class="card muted">${esc(e.message)}</div>`;}
   let summarySig=gameLobbySig(gameLobby);
@@ -292,20 +292,20 @@ function renderGameLobby(fromTop){
   if(gameLobbyTab==='board'){
     const lb=(d.leaderboards&&d.leaderboards[currentGame])||[];
     const recent=(d.recentMatches||[]).filter(m=>m.game===currentGame);
-    body=`<div class="gl-sec">المتصدرون في ${esc(meta.name)}${cid?' داخل المجتمع':''}</div>
+    body=`<div class="gl-sec">المتصدرون في ${esc(gameDisplayName(currentGame,meta.name))}${cid?' داخل المجتمع':''}</div>
     <div class="gl-card">${lb.length?lb.map((r,i)=>`<div class="gl-lb-row"><span class="gl-rank">${i+1}</span>${avatar(r.user,38)}<span class="grow"><b>${esc(r.user.name)}</b>${r.user.id===me.id?' (أنت)':''}<br><span class="muted">${r.played} مباراة</span></span><b>${icon('trophy',18)} ${r.wins} فوز</b></div>`).join('')
       :'<p class="muted" style="margin:0">ما فيه مباريات منتهية في هذي اللعبة بعد — العب أول مباراة وتصدّر القائمة!</p>'}</div>
     <div class="gl-sec">سجلّك في اللعبة</div>
     <div class="gl-card"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">${gs.played} مباراة</span><span class="chip">${icon('trophy',18)} ${gs.wins} فوز</span><span class="chip">${gs.losses} خسارة</span><span class="chip">${gs.draws} تعادل</span>${gs.played?`<span class="chip">نسبة الفوز ${Math.round(gs.wins/gs.played*100)}٪</span>`:''}</div>
     ${recent.length?`<h3 style="margin:14px 0 4px">آخر مبارياتك</h3>${recent.map(m=>{const o=m.players.find(x=>x.id!==me.id);return `<div class="gl-lb-row"><span class="grow">ضد <b>${esc(o?o.name:'لاعب')}</b></span><b>${m.draw?'تعادل':m.winnerId===me.id?'فزت 🎉':'خسرت'}</b></div>`;}).join('')}`:''}</div>`;
   }else if(gameLobbyTab==='how'){
-    body=`<div class="gl-sec">كيف تلعب ${esc(meta.name)}؟</div>
+    body=`<div class="gl-sec">كيف تلعب ${esc(gameDisplayName(currentGame,meta.name))}؟</div>
     <div class="gl-card"><p style="line-height:1.9;margin:0">${esc(meta.how||'العب ضد لاعب حقيقي أو ادعُ أصدقاءك، وأول من يحقق شرط الفوز يكسب المباراة.')}</p>
     <p class="muted" style="line-height:1.9;margin:12px 0 0">طرق اللعب: مباراة سريعة ضد لاعب حقيقي، أو طاولة خاصة تدعو فيها متابِعينك وأصدقاءك، أو تدريب ضد البوت بمستوى سهل أو عادي.${cid?' المباريات هنا بين أعضاء المجتمع فقط، والخروج للعالمي من Exit.':''}</p></div>`;
   }else{
     body=`
     ${active?`<div class="gl-card"><div class="gl-row"><span class="gl-disc">🎮</span><span class="grow"><b>عندك مباراة جارية</b><div class="muted">كمّلها من وين وقفت</div></span><button class="gl-join" onclick="openGameMatch(${active.id})">كمّل</button></div></div>`:''}
-    ${incoming.length?`<div class="gl-sec">دعوات وصلتك</div>${incoming.map(inv=>`<div class="gl-card"><b>${esc(inv.from?inv.from.name:'لاعب')}</b> دعاك للعب ${esc(inv.gameName)}${inv.requiresJoin?' — تشمل الانضمام للمجتمع ثم اللعب':''}${gameInviteButtons(inv)}</div>`).join('')}`:''}
+    ${incoming.length?`<div class="gl-sec">دعوات وصلتك</div>${incoming.map(inv=>`<div class="gl-card"><b>${esc(inv.from?inv.from.name:'لاعب')}</b> دعاك للعب ${esc(gameDisplayName(inv.game,inv.gameName))}${inv.requiresJoin?' — تشمل الانضمام للمجتمع ثم اللعب':''}${gameInviteButtons(inv)}</div>`).join('')}`:''}
     <button class="gl-card gl-private" onclick="gamePrivateOpen=!gamePrivateOpen;renderGameLobby()">
       <span class="gl-row"><span class="gl-disc">${icon('lock',26)}</span>
       <span class="grow"><b style="font-size:calc(16px*var(--fs,1))">طاولة خاصة مع الأصدقاء</b><div class="muted">ادعُ متابِعينك أو تحدَّ عضوًا${outgoing.length?` • عندك ${outgoing.length} دعوة معلقة`:''}</div></span>
@@ -566,7 +566,7 @@ function renderGameMatch(){
         return `<button onclick="gameChessTap(${i})" style="width:100%;aspect-ratio:1;font-size:30px;line-height:1;border:0;cursor:pointer;background:${gameChessSelected===i?'#22c55e':hints.some(h=>h.to===i)?'#f59e0b':(r+c)%2?'#769656':'#eeeed2'};color:${white?'#fff':'#111'};text-shadow:0 1px 2px #0008">${v?glyphs[v.toLowerCase()]:''}</button>`;}).join('')}
     </div><p class="muted" style="text-align:center">قطعك ${pIndex===0?'البيضاء':'السوداء'} • اضغط قطعتك ثم خانة الهدف • أسر الملك يفوز، والجندي يترقى وزيرًا تلقائيًا</p>`;
   }
-  view.innerHTML=gameHeader(meta.name,'navBack()',meta.icon)+`
+  view.innerHTML=gameHeader(gameDisplayName(m.game,meta.name),'navBack()',meta.icon)+`
   <div style="padding:4px 12px 26px">
     <div class="row" style="gap:8px">${m.players.map(p=>matchPlayerCard(p,m)).join('<div style="align-self:center;font-weight:900">ضد</div>')}</div>
     <h3 style="text-align:center;margin:12px 0 4px">${status}</h3>
@@ -683,7 +683,7 @@ function playRps(){
   const names={rock:'🪨 حجر',paper:'📄 ورقة',scissors:'✂️ مقص'},beats={rock:'scissors',paper:'rock',scissors:'paper'};
   function draw(msg){
     view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'rps',true)" style="float:inline-start">‹ لوبي اللعبة</button>
-     <h2 style="margin:34px 0 6px">حجر ورقة مقص</h2><p class="muted">الأول لـ3 يفوز — أنت ${my} • البوت ${bot}</p>
+     <h2 style="margin:34px 0 6px">${gameDisplayName('rps')}</h2><p class="muted">الأول لـ3 يفوز — أنت ${my} • البوت ${bot}</p>
      <p style="margin:18px 0;font-size:calc(18px*var(--fs,1))">${msg}</p>
      <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">${Object.keys(names).map(k=>`<button class="btn primary rpsPick" data-k="${k}" style="padding:14px 18px" ${over?'disabled':''}>${names[k]}</button>`).join('')}</div>
      ${over?'<button class="btn green" style="margin-top:16px" onclick="playRps()">العب مرة ثانية</button>':''}
@@ -708,7 +708,7 @@ function playChess(){
     const legal=over?[]:clientChessMoves(board,0);
     const hints=selected!==null?legal.filter(x=>x.from===selected):[];
     view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'chess',true)" style="float:inline-start">‹ لوبي اللعبة</button>
-     <h2 style="margin:34px 0 6px">شطرنج</h2><p class="muted">${msg}</p>
+     <h2 style="margin:34px 0 6px">${gameDisplayName('chess')}</h2><p class="muted">${msg}</p>
      <div style="display:grid;grid-template-columns:repeat(8,min(42px,calc((100vw - 28px)/8)));justify-content:center;margin:14px auto;width:fit-content;border-radius:8px;overflow:hidden">
      ${board.map((v,i)=>{const r=Math.floor(i/8),c=i%8,white=v&&v===v.toUpperCase();
        return `<button class="chessSq" data-i="${i}" style="width:100%;aspect-ratio:1;font-size:30px;line-height:1;border:0;cursor:pointer;background:${selected===i?'#22c55e':hints.some(h=>h.to===i)?'#f59e0b':(r+c)%2?'#769656':'#eeeed2'};color:${white?'#fff':'#111'};text-shadow:0 1px 2px #0008">${v?glyphs[v.toLowerCase()]:''}</button>`;}).join('')}
@@ -787,7 +787,7 @@ function playCheckers(){
     const legal=over?[]:allMoves(true);
     const hints=selected?legal.filter(m=>m.from[0]===selected[0]&&m.from[1]===selected[1]):[];
     view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
-    <h2 style="text-align:center;margin:14px 0 4px">الداما ${icon('checkers',20)}</h2>
+    <h2 style="text-align:center;margin:14px 0 4px">${gameDisplayName('checkers')} ${icon('checkers',20)}</h2>
     <p class="muted" style="text-align:center">${msg}<br>قطعك ${counts()[0]} • قطع البوت ${counts()[1]}</p>
     <div class="checkers">${board.map((row,r)=>row.map((v,c)=>{
       const hint=hints.some(m=>m.to[0]===r&&m.to[1]===c);
@@ -842,7 +842,7 @@ function playCrazyEights(){
   }
   function draw(){
     view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
-    <h2 style="text-align:center;margin:14px 0 4px">ثمانية مجنونة ${icon('cards',20)}</h2>
+    <h2 style="text-align:center;margin:14px 0 4px">${gameDisplayName('crazy')} ${icon('cards',20)}</h2>
     <p class="muted" style="text-align:center">${msg}</p>
     <div class="card" style="text-align:center;margin-top:12px">
       <div class="muted">بطاقات البوت: ${cpu.length} ${icon('card-back',18)}</div>
@@ -883,7 +883,7 @@ function playXO(){
   const winner=b=>{for(const w of win)if(b[w[0]]&&b[w[0]]===b[w[1]]&&b[w[1]]===b[w[2]])return b[w[0]];return b.every(x=>x)?'draw':'';};
   function draw(msg){
     view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
-    <h2 style="text-align:center;margin:14px 0 4px">إكس أو ${icon('xo',20)}</h2><p class="muted" style="text-align:center">${msg||'دورك — أنت X'}</p>
+    <h2 style="text-align:center;margin:14px 0 4px">${gameDisplayName('xo')} ${icon('xo',20)}</h2><p class="muted" style="text-align:center">${msg||'دورك — أنت X'}</p>
     <div class="xo">${board.map((v,i)=>`<button onclick="xoMove(${i})" style="color:${v==='X'?'#2ea6ff':'#ff6fae'}">${v}</button>`).join('')}</div>
     <div style="text-align:center"><button class="btn primary" onclick="playXO()">لعبة جديدة ضد البوت</button></div><div id="botGameChat">${botChatHtml()}</div></div>`;
   }
@@ -908,7 +908,7 @@ function playMemory(){
   let first=null,lock=false,matched=0;
   function draw(){
     view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
-    <h2 style="text-align:center;margin:14px 0 4px">الذاكرة ${icon('cards',18)}</h2>
+    <h2 style="text-align:center;margin:14px 0 4px">${gameDisplayName('memory')} ${icon('cards',18)}</h2>
     <p class="muted" style="text-align:center">طابِق ${matched} من ${icons.length} أزواج</p>
     <div class="mem">${cards.map((c,i)=>`<button class="${c.open||c.done?'open':''}" onclick="memFlip(${i})">${c.open||c.done?icon(c.ic,32):'؟'}</button>`).join('')}</div>
     <div style="text-align:center"><button class="btn primary" onclick="playMemory()">لعبة جديدة ضد البوت</button></div><div id="botGameChat">${botChatHtml()}</div></div>`;
@@ -924,7 +924,7 @@ function playMemory(){
 }
 function playDice(){
   view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center"><button class="btn" onclick="openGameLobby(currentGame||'dice',true)" style="float:inline-start">‹ لوبي اللعبة</button>
-   <h2 style="margin:34px 0 6px">النرد ${icon('dice',18)}</h2><p class="muted">اختر رقمًا ثم ارمِ النرد</p>
+   <h2 style="margin:34px 0 6px">${gameDisplayName('dice')} ${icon('dice',18)}</h2><p class="muted">اختر رقمًا ثم ارمِ النرد</p>
    <div id="diceFace" style="margin:18px 0">${icon('dice',64)}</div>
    <div class="row" style="justify-content:center;gap:8px">${[1,2,3,4,5,6].map(n=>`<button class="btn dicePick" data-n="${n}">${n}</button>`).join('')}</div>
    <p id="diceMsg" class="muted" style="margin-top:16px"></p><div id="botGameChat" style="text-align:right">${botChatHtml()}</div></div>`;
@@ -948,7 +948,7 @@ function playConnect(){
       if(ok)return true;}}return false;}
   function draw(msg){
     view.innerHTML=`<div style="padding:calc(14px + env(safe-area-inset-top)) 14px 14px"><button class="btn" onclick="openGameLobby(currentGame||'xo',true)">‹ لوبي اللعبة</button>
-    <h2 style="text-align:center;margin:14px 0 4px">أربع في صف ${icon('connect',20)}</h2>
+    <h2 style="text-align:center;margin:14px 0 4px">${gameDisplayName('connect')} ${icon('connect',20)}</h2>
     <p class="muted" style="text-align:center">${msg||'دورك — اضغط عمودًا'}</p>
     <div style="display:grid;grid-template-columns:repeat(7,min(44px,calc((100vw - 74px)/7)));gap:5px;justify-content:center;margin:14px 0;background:#1d4ed8;padding:10px;border-radius:8px;width:fit-content;margin-inline:auto">
     ${board.flatMap((row,r)=>row.map((v,c)=>`<button onclick="connMove(${c})" style="width:100%;aspect-ratio:1;border-radius:50%;background:${v===1?'#e5484d':v===2?'#f5d90a':'#120d2e'}"></button>`)).join('')}
