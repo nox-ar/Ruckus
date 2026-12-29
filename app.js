@@ -2974,15 +2974,42 @@ function createMenuPick(kind,cid){
 async function openDrafts(cid){
   let drafts=[];
   try{drafts=(await api('/api/drafts?communityId='+cid)).drafts;}catch(e){toast(e.message);return;}
-  const labels={blog:'Blog',wiki:'Wiki Entry',quiz:'Quiz',poll:'Poll',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link'};
-  openSheet(`<h3>Drafts (${drafts.length})</h3>
-   ${drafts.map(d=>`<div class="mrow" style="cursor:default"><span class="grow">
-     <b>${esc(d.title||labels[d.type]||d.type)}</b> <span class="chip">${labels[d.type]||d.type}</span><br>
-     <span class="muted ell" style="display:block">${esc(d.body||d.link||'')} • ${new Date(d.updatedAt).toLocaleString(locale())}</span></span>
-     ${['character','rpg'].includes(d.type)?'<span class="muted">متوقف حاليًا</span>':`<button class="btn primary" onclick="resumeDraft(${cid},${d.id})">إكمال</button>`}
-     <button class="btn red" onclick="deleteDraft(${cid},${d.id})">${icon('trash',16)}</button></div>`).join('')
-     ||'<div class="card muted" style="margin:0">لا مسودات بعد — ابدأ Blog أو Wiki أو Quiz أو Poll وستنحفظ مسودتك تلقائيًا أثناء الكتابة</div>'}
-   <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`,'create-post-sheet');
+  /* Fixed white sheet, dark text, own button colors (owner
+     2026-12-29: خانة المسودات سيئة تباين وشكلًا — the theme painted
+     إكمال pink, the trash glyph pink on red, and إغلاق white on
+     white). Labels follow the app language like the rest. */
+  const labels={blog:L('مدونة','Blog','Blog','Blog','Блог'),
+    wiki:L('ويكي','Wiki Entry','Wiki','Wiki','Вики'),
+    quiz:L('اختبار','Quiz','Quiz','Quiz','Тест'),
+    poll:L('تصويت','Poll','Encuesta','Enquete','Опрос'),
+    story:L('ستوري','Story','Historia','Story','История'),
+    character:L('شخصية','Character','Personaje','Personagem','Персонаж'),
+    rpg:'RPG',question:L('سؤال','Question','Pregunta','Pergunta','Вопрос'),
+    image:L('صورة','Image','Imagen','Imagem','Фото'),
+    link:L('رابط','Link','Enlace','Link','Ссылка')};
+  openSheet(`<div class="drafts-head">
+     <h3>${L('المسودات','Drafts','Borradores','Rascunhos','Черновики')} <span>(${drafts.length})</span></h3>
+     <button class="drafts-close" onclick="closeSheet()"
+       aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}">✕</button>
+   </div>
+   <div class="drafts-list">
+   ${drafts.map(d=>`<div class="draft-row">
+     <span class="draft-main">
+       <span class="draft-title"><b>${esc(d.title||labels[d.type]||d.type)}</b>
+         <span class="draft-chip">${labels[d.type]||d.type}</span></span>
+       ${d.body||d.link?`<span class="draft-body">${esc(d.body||d.link||'')}</span>`:''}
+       <span class="draft-date">${new Date(d.updatedAt).toLocaleString(locale())}</span>
+     </span>
+     <span class="draft-actions">
+       ${['character','rpg'].includes(d.type)
+         ?`<span class="draft-stopped">${L('متوقف حاليًا','Paused for now')}</span>`
+         :`<button class="draft-resume" onclick="resumeDraft(${cid},${d.id})">${L('إكمال','Resume','Continuar','Continuar','Продолжить')}</button>`}
+       <button class="draft-del" onclick="deleteDraft(${cid},${d.id})"
+         aria-label="${L('حذف المسودة','Delete draft','Eliminar borrador','Excluir rascunho','Удалить черновик')}">${icon('trash',18,'#be123c')}</button>
+     </span></div>`).join('')
+     ||`<div class="drafts-empty">${L('لا مسودات بعد — ابدأ مدونة أو ويكي أو اختبار أو تصويت وستنحفظ مسودتك تلقائيًا أثناء الكتابة','No drafts yet — start a blog, wiki, quiz or poll and it saves as you write')}</div>`}
+   </div>
+   <button class="drafts-done" onclick="closeSheet()">${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}</button>`,'create-post-sheet drafts-sheet');
   window._draftCache=drafts;
 }
 function resumeDraft(cid,draftId){
