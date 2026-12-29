@@ -21776,6 +21776,33 @@ document.addEventListener('click',e=>{
 
 /* ---------- Creator ---------- */
 let storyCam=null; /* {stream,facing,flash,rec,chunks,recStarted,holdTimer,pressAt} */
+/* Camera+mic permission once (owner 2026-12-29: «يطلب إذن الكاميرا
+   والمايك كل مرة، خله يطلب مرة واحدة وخلاص»): iOS asks again on
+   every fresh getUserMedia, and the creator re-renders often, so
+   the granted stream is kept per facing for the whole session and
+   reused instead of re-requested. Tracks are disabled while the
+   camera screen is not showing, and released on pagehide. */
+let storyCamStreams={};
+function storyCamCacheGet(facing){
+  const s=storyCamStreams[facing];
+  if(s&&s.getVideoTracks().some(t=>t.readyState==='live'))return s;
+  if(s)delete storyCamStreams[facing];
+  return null;
+}
+function storyCamSetEnabled(stream,on){
+  if(stream)stream.getTracks().forEach(t=>{try{t.enabled=on;}catch(e){}});
+}
+window.addEventListener('pagehide',()=>{
+  Object.values(storyCamStreams).forEach(s=>
+    s.getTracks().forEach(t=>{try{t.stop();}catch(e){}}));
+  storyCamStreams={};
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)Object.values(storyCamStreams)
+    .forEach(s=>storyCamSetEnabled(s,false));
+  else if(storyCam&&storyCam.stream&&document.getElementById('storyCamVideo'))
+    storyCamSetEnabled(storyCam.stream,true);
+});
 let storyDraft=null; /* {cid,layout,filter,items:[{type,src,poster,duration,file}],text:{...}} */
 let storyCreatorOpen=false;
 
@@ -21984,7 +22011,13 @@ function closeStoryOverlay(){
 function stopStoryCamera(){
   if(!storyCam)return;
   try{if(storyCam.rec&&storyCam.rec.state!=='inactive')storyCam.rec.stop();}catch(e){}
-  try{(storyCam.stream?storyCam.stream.getTracks():[]).forEach(t=>t.stop());}catch(e){}
+  /* Keep the granted stream for reuse (permission asked once);
+     just disable its tracks while the camera is not showing. */
+  if(storyCam.stream){
+    if(storyCam.stream.getVideoTracks().some(t=>t.readyState==='live'))
+      storyCamStreams[storyCam.facing]=storyCam.stream;
+    storyCamSetEnabled(storyCam.stream,false);
+  }
   clearTimeout(storyCam.holdTimer);clearInterval(storyCam.recTick);
   storyCam=null;
 }
@@ -22174,11 +22207,35 @@ function bindStoryPinch(el){
   el.addEventListener('touchmove',e=>{
     if(e.touches.length>1)e.preventDefault();},{passive:false});
 }
-async function startStoryCamera(facing){
-  stopStoryCamera();
-  storyCam={facing:facing||'user',flash:false,stream:null,rec:null,chunks:[],zoom:1};
+function attachStoryCamStream(stream){
   const video=document.getElementById('storyCamVideo');
   const fallback=document.getElementById('storyCamFallback');
+  storyCam.stream=stream;
+  storyCamStreams[storyCam.facing]=stream;
+  storyCamSetEnabled(stream,true);
+  stream.getVideoTracks().forEach(t=>{
+    t.onended=()=>{if(storyCamStreams[storyCam&&storyCam.facing]===stream)
+      delete storyCamStreams[storyCam.facing];};});
+  if(video){video.srcObject=stream;
+    video.classList.toggle('mirror',storyCam.facing==='user');
+    video.style.filter=storyFilterCss(storyDraft.filter);
+    video.onloadedmetadata=()=>applyStoryZoom();
+    applyStoryZoom();}
+  if(fallback){fallback.hidden=true;fallback.style.display='none';}
+}
+async function startStoryCamera(facing){
+  const want=facing||'user';
+  /* Same camera already granted this session: reuse it, no new
+     permission prompt (re-renders and reopening included). */
+  if(storyCam&&storyCam.facing===want&&storyCam.stream
+     &&storyCam.stream.getVideoTracks().some(t=>t.readyState==='live')){
+    attachStoryCamStream(storyCam.stream);return;
+  }
+  stopStoryCamera();
+  storyCam={facing:want,flash:false,stream:null,rec:null,chunks:[],zoom:1};
+  const fallback=document.getElementById('storyCamFallback');
+  const cached=storyCamCacheGet(want);
+  if(cached){attachStoryCamStream(cached);return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     if(fallback){fallback.hidden=false;fallback.style.display='';}return;
   }
@@ -22195,19 +22252,34 @@ async function startStoryCamera(facing){
        below ×1 reveals the whole frame; capture matches preview. */
     const camVideo={facingMode:storyCam.facing,
       width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
-    const stream=await navigator.mediaDevices.getUserMedia({
-      video:camVideo,
-      audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({
-      video:camVideo,audio:false})).catch(()=>navigator.mediaDevices.getUserMedia({
-      video:{facingMode:storyCam.facing},audio:false}));
-    if(!storyCam){stream.getTracks().forEach(t=>t.stop());return;}
-    storyCam.stream=stream;
-    if(video){video.srcObject=stream;
-      video.classList.toggle('mirror',storyCam.facing==='user');
-      video.style.filter=storyFilterCss(storyDraft.filter);
-      video.onloadedmetadata=()=>applyStoryZoom();
-      applyStoryZoom();}
-    if(fallback){fallback.hidden=true;fallback.style.display='none';}
+    /* Camera+mic in ONE request, once. If the mic was refused
+       before, never ask for it again — go straight to video only. */
+    let micRefused=false;
+    try{micRefused=localStorage.getItem('rk-story-mic-refused')==='1';}catch(e){}
+    let stream=null;
+    if(!micRefused){
+      try{
+        stream=await navigator.mediaDevices.getUserMedia(
+          {video:camVideo,audio:true});
+        try{localStorage.removeItem('rk-story-mic-refused');}catch(e){}
+      }catch(e){
+        if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){
+          try{localStorage.setItem('rk-story-mic-refused','1');}catch(e2){}
+        }
+      }
+    }
+    if(!stream){
+      stream=await navigator.mediaDevices.getUserMedia(
+        {video:camVideo,audio:false}).catch(()=>
+        navigator.mediaDevices.getUserMedia(
+          {video:{facingMode:storyCam.facing},audio:false}));
+    }
+    if(!storyCam||storyCam.facing!==want){
+      /* Creator moved on while asking: keep the grant cached for
+         next time instead of throwing it away. */
+      storyCamStreams[want]=stream;storyCamSetEnabled(stream,false);return;
+    }
+    attachStoryCamStream(stream);
   }catch(e){
     if(fallback){fallback.hidden=false;fallback.style.display='';}
   }
