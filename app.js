@@ -4768,6 +4768,9 @@ async function openDeepLinkFromHash(includeCommPath=true){
   const memberLink=hash.match(/^#member\/(\d+)\/(\d+)$/);
   if(memberLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
     await openMemberProfile(+memberLink[1],+memberLink[2]);return true;}
+  const storyLink=hash.match(/^#story\/(\d+)\/(\d+)$/);
+  if(storyLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
+    await openStoryViewer(+storyLink[1],+storyLink[2]);return true;}
   const userLink=hash.match(/^#user\/(\d+)$/);
   if(userLink){try{history.replaceState(null,'',location.pathname);}catch(e){}
     await openGlobalProfile(+userLink[1]);return true;}
@@ -4802,7 +4805,7 @@ function bindDeepLinkHashChange(){
       if(document.querySelector('.guest-frame-landing')||document.querySelector('.guest-comm-landing')||document.querySelector('.guest-chat-bar')){clearTimeout(guestChatTimer);closeSheet();renderAuth();return;}
       if(location.hash){try{history.replaceState(null,'',location.pathname);}catch(e){}toast(L('الرابط غير موجود','Link not found','Enlace no encontrado'));}
       return;}
-    if(location.hash==='#wheel'||/^#((post|chat|member|user|community)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
+    if(location.hash==='#wheel'||/^#((post|chat|member|user|community|story)\/\d+(\/.+)?|frame\/[A-Za-z0-9_-]+)$/.test(location.hash||''))
       openDeepLinkFromHash(false).catch(()=>{});
     else if(location.hash&&!/^#[A-Za-z0-9][A-Za-z0-9_-]{2,24}$/.test(location.hash)){
       try{history.replaceState(null,'',location.pathname);}catch(e){}
@@ -12822,7 +12825,7 @@ function deriveMentions(st,text){
 function isRuckusLink(u){
   try{const t=new URL(u);const h=t.hostname.toLowerCase();
     return ['ruckusar.site','www.ruckusar.site','saudimino.onrender.com',location.hostname.toLowerCase()].includes(h)
-      &&(/^(chat|post|member|user|community|frame)\//.test(String(t.hash||'').replace(/^#/,''))||/^\/c\/[A-Za-z0-9_-]{3,25}\/?$/.test(t.pathname)||/^\/s\/@?[A-Za-z0-9][A-Za-z0-9_-]{1,39}\/?$/.test(t.pathname));
+      &&(/^(chat|post|member|user|community|frame|story)\//.test(String(t.hash||'').replace(/^#/,''))||/^\/c\/[A-Za-z0-9_-]{3,25}\/?$/.test(t.pathname)||/^\/s\/@?[A-Za-z0-9][A-Za-z0-9_-]{1,39}\/?$/.test(t.pathname));
   }catch(e){return false;}
 }
 function openRuckusLink(u){
@@ -12885,7 +12888,8 @@ async function loadLinkPreview(el){
    chat/post/wiki/community/profile/frame links show their own
    picture, name and counts; tapping opens inside the app. */
 function internalCardLabel(kind){
-  return kind==='chat'?L('دردشة','CHAT','CHAT','CHAT','ЧАТ')
+  return kind==='story'?L('ستوري','STORY','HISTORIA','STORY','СТОРИ')
+    :kind==='chat'?L('دردشة','CHAT','CHAT','CHAT','ЧАТ')
     :kind==='post'?L('منشور','POST','PUBLICACIÓN','PUBLICAÇÃO','ПОСТ')
     :kind==='wiki'?L('ويكي','WIKI','WIKI','WIKI','ВИКИ')
     :kind==='community'?L('مجتمع','COMMUNITY','COMUNIDAD','COMUNIDADE','СООБЩЕСТВО')
@@ -12895,6 +12899,7 @@ function internalCardLabel(kind){
 function internalCardSub(d){ if(chatState&&chatState.cid&&d.communityId&&+d.communityId!==+chatState.cid)d.otherCommunity=true;
   const n=x=>Number(x||0).toLocaleString(locale());
   if(d.otherCommunity)return L('رابط من مجتمع آخر','Link from another community','Enlace de otra comunidad','Link de outra comunidade','Ссылка из другого сообщества');
+  if(d.kind==='story')return L('اضغط لمشاهدة الستوري','Tap to view the story','Toca para ver la historia','Toque para ver o story','Нажмите, чтобы посмотреть стори');
   if(d.kind==='chat')return d.communityName||'';
   if(d.kind==='post'||d.kind==='wiki')return L(n(d.likes)+' إعجابًا و'+n(d.comments)+' تعليقًا',
     n(d.likes)+' likes · '+n(d.comments)+' comments',n(d.likes)+' me gusta · '+n(d.comments)+' comentarios',
@@ -23989,7 +23994,7 @@ async function publishStory(){
 
 /* ---------- Viewer ---------- */
 let storyViewState=null; /* {groups,gi,si,timer,startedAt,remain,paused} */
-async function openStoryViewer(userId){
+async function openStoryViewer(userId,storyId){
   await loadStories();
   let gi=storyGroups.findIndex(g=>g.userId===userId);
   if(gi<0){
@@ -23997,7 +24002,8 @@ async function openStoryViewer(userId){
     gi=storyGroups.findIndex(g=>g.userId===userId);
   }
   if(gi<0){toast(L('ما فيه ستوري الحين','No story right now'));return;}
-  storyViewState={gi,si:0,timer:null,remain:0,paused:false};
+  const si=storyId?Math.max(0,storyGroups[gi].stories.findIndex(x=>x.id===storyId)):0;
+  storyViewState={gi,si,timer:null,remain:0,paused:false};
   renderStoryViewer();
 }
 function storyTimeAgo(t){
@@ -24007,6 +24013,10 @@ function storyTimeAgo(t){
   const h=Math.floor(m/60);
   return L(`قبل ${h} ساعة`,`${h}h ago`);
 }
+const storyHeartSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8Z"/></svg>';
+const storyCommentSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 4c4.7 0 8.5 3.4 8.5 7.6S16.7 19.2 12 19.2c-1 0-2-.2-2.9-.5L4 20l1.4-3.4C4.2 15.2 3.5 13.5 3.5 11.6 3.5 7.4 7.3 4 12 4Z"/></svg>';
+const storyPlaneSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 3 10.6 13.4M21 3l-6.8 18-3.6-7.6L3 9.8 21 3Z"/></svg>';
+function focusStoryReply(){const i=document.getElementById('storyReplyInput');if(i)i.focus();}
 function renderStoryViewer(){
   const vs=storyViewState;if(!vs)return;
   const group=storyGroups[vs.gi];
@@ -24047,11 +24057,17 @@ function renderStoryViewer(){
        <span class="story-owner-likes">♥ ${st.likes||0}</span>
        <span class="story-owner-chev">⌃</span>
      </button>
+     <button class="story-act-btn" onclick="openStoryShare(${st.id})"
+       aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться стори')}">${storyPlaneSvg}</button>
    </div>`:`<div class="story-viewer-foot">
-     <input id="storyReplyInput" class="story-reply-input" maxlength="300"
-       placeholder="${L('رد على الستوري…','Reply to story…','Responder…')}">
-     <button class="story-like-btn${st.liked?' on':''}" id="storyLikeBtn" onclick="toggleStoryLike(${st.id})"
-       aria-label="${L('إعجاب','Like')}">${st.liked?'♥':'♡'}</button>
+     <input id="storyReplyInput" class="story-reply-input" maxlength="300" dir="auto"
+       placeholder="${L('أرسل رسالة','Send message','Enviar mensaje','Enviar mensagem','Отправить сообщение')}">
+     <button class="story-act-btn story-like-btn${st.liked?' on':''}" id="storyLikeBtn" onclick="toggleStoryLike(${st.id})"
+       aria-label="${L('إعجاب','Like','Me gusta','Curtir','Нравится')}">${storyHeartSvg}</button>
+     <button class="story-act-btn" onclick="focusStoryReply()"
+       aria-label="${L('رد على الستوري','Reply to story','Responder a la historia','Responder ao story','Ответить на стори')}">${storyCommentSvg}</button>
+     <button class="story-act-btn" onclick="openStoryShare(${st.id})"
+       aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться стори')}">${storyPlaneSvg}</button>
    </div>`}`);
   applyStoryFits([...el.querySelectorAll('.story-grid-cell')],st.items);
   const vid=el.querySelector('.story-stage video');
@@ -24170,7 +24186,7 @@ async function toggleStoryLike(id){
     const st=group&&group.stories[storyViewState.si];
     if(st){st.liked=d.liked;st.likes=d.likes;}
     const btn=document.getElementById('storyLikeBtn');
-    if(btn){btn.classList.toggle('on',d.liked);btn.textContent=d.liked?'♥':'♡';}
+    if(btn)btn.classList.toggle('on',d.liked);
   }catch(e){toast(e.message);}
 }
 async function sendStoryReply(st){
@@ -24184,6 +24200,101 @@ async function sendStoryReply(st){
     toast(L('وصل ردك بالخاص','Reply sent privately'));
     pauseStoryViewer(false);
   }catch(e){toast(e.message||L('تعذر إرسال الرد','Could not send reply'));}
+}
+
+/* Share the story into a chat: rooms, private groups, or a DM.
+   The message is a normal chat message carrying the story link, so
+   every chat rule (join, mute, block, invite) applies unchanged and
+   the link renders as a story card that opens the viewer. */
+let storyShareState=null;
+async function openStoryShare(storyId){
+  const vs=storyViewState;if(!vs)return;
+  const group=storyGroups[vs.gi];
+  const st=group&&group.stories[vs.si];
+  if(!st||st.id!==storyId)return;
+  pauseStoryViewer(true);
+  storyShareState={storyId,userId:st.userId,authorName:(group.author&&group.author.name)||''};
+  const sheet=document.createElement('div');
+  sheet.className='story-viewers-sheet';sheet.id='storyShareSheet';
+  sheet.innerHTML=`
+   <div class="story-viewers-card story-share-card">
+     <div class="story-viewers-grab"></div>
+     <div class="story-viewers-head">
+       <b>${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться стори')}</b>
+       <button class="story-round-btn dark" onclick="closeStoryShare()" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}">✕</button>
+     </div>
+     <input id="storyShareSearch" class="story-share-search" type="search" dir="auto"
+       placeholder="${L('بحث في دردشاتك','Search your chats','Buscar en tus chats','Buscar nos seus chats','Поиск по чатам')}"
+       oninput="filterStoryShare(this.value)">
+     <div class="story-viewers-list" id="storyShareList">
+       <p class="story-viewers-empty">${L('جارٍ التحميل…','Loading…','Cargando…','Carregando…','Загрузка…')}</p>
+     </div>
+   </div>`;
+  sheet.addEventListener('click',e=>{if(e.target===sheet)closeStoryShare();});
+  document.querySelector('.story-overlay').appendChild(sheet);
+  try{
+    const d=await api('/api/my-chats');
+    if(!document.getElementById('storyShareSheet'))return;
+    const rooms=d.rooms||[];
+    const groups=(d.privateGroups||[]).filter(g=>g.myStatus!=='invited');
+    const dms=(d.dms||[]).filter(x=>x.other&&!x.other.isAiBot
+      &&(!x.invite||x.invite.status==='accepted')&&!x.leftOther);
+    const row=(kind,id,cid,img,name,sub)=>`
+      <button class="story-share-row" data-search="${esc((name+' '+sub).toLowerCase())}"
+        onclick="sendStoryShare(this,'${kind}',${id},${cid||'null'})">
+        ${img}<span class="story-viewer-row-name"><b dir="auto">${esc(name)}</b><small dir="auto">${esc(sub)}</small></span>
+        <span class="story-share-plane">${storyPlaneSvg}</span>
+      </button>`;
+    const sec=(title,rows)=>rows.length?`<div class="story-share-sec">${title}</div>${rows.join('')}`:'';
+    const html=
+      sec(L('الدردشات','Chats','Chats','Chats','Чаты'),rooms.map(r=>{
+        const cover=r.cover||r.banner;
+        return row('room',r.id,r.communityId,
+          cover?`<img class="story-share-thumb" src="${esc(cover)}" alt="">`:`<span class="story-share-thumb ph">${icon('chat',20)}</span>`,
+          r.name||'',r.communityName||'');}))
+      +sec(L('القروبات الخاصة','Private groups','Grupos privados','Grupos privados','Частные группы'),groups.map(g=>{
+        const name=g.name||g.members.filter(m=>m.id!==me.id).map(m=>memberDisplayName(m)).slice(0,3).join(L('، ',', '))||L('قروب خاص','Private group','Grupo privado','Grupo privado','Частная группа');
+        const faces=g.members.filter(m=>m.id!==me.id).slice(0,3);
+        return row('group',g.id,null,
+          `<span class="story-share-faces">${faces.map(m=>avatar(m,34)).join('')||icon('users',22)}</span>`,
+          name,L('قروب خاص','Private group','Grupo privado','Grupo privado','Частная группа')); } ))
+      +sec(L('الخاص','Private','Privados','Privados','Личные'),dms.map(x=>
+        row('dm',x.other.id,x.communityId||null,avatar(x.other,44),
+          memberDisplayName(x.other),
+          x.communityId?(x.communityName||''):L('العالمي','Global','Global','Global','Все'))));
+    const list=document.getElementById('storyShareList');
+    if(list)list.innerHTML=html||`<p class="story-viewers-empty">${L('لا دردشات هنا بعد','No chats here yet','Aún no hay chats','Ainda não há chats','Пока нет чатов')}</p>`;
+  }catch(e){
+    const list=document.getElementById('storyShareList');
+    if(list)list.innerHTML=`<p class="story-viewers-empty">${esc(e.message||'')}</p>`;
+  }
+}
+function filterStoryShare(q){
+  q=String(q||'').trim().toLowerCase();
+  document.querySelectorAll('#storyShareList .story-share-row').forEach(el=>{
+    el.style.display=!q||(el.dataset.search||'').includes(q)?'':'none';});
+  document.querySelectorAll('#storyShareList .story-share-sec').forEach(sec=>{
+    let el=sec.nextElementSibling,any=false;
+    while(el&&!el.classList.contains('story-share-sec')){
+      if(el.style.display!=='none')any=true;el=el.nextElementSibling;}
+    sec.style.display=any?'':'none';});
+}
+function closeStoryShare(){
+  document.getElementById('storyShareSheet')?.remove();
+  storyShareState=null;
+  pauseStoryViewer(false);
+}
+async function sendStoryShare(btn,kind,id,cid){
+  const sh=storyShareState;if(!sh||btn.disabled)return;
+  btn.disabled=true;
+  const url=location.origin+'/#story/'+sh.userId+'/'+sh.storyId;
+  const body=L('ستوري ','Story ','Historia de ','Story de ','Стори ')+sh.authorName+'\n'+url;
+  try{
+    await post(chatEndpoint(kind,id),{body,communityId:kind==='dm'?(cid||undefined):undefined});
+    myChatsCache=null;
+    toast(L('انرسل الستوري','Story sent','Historia enviada','Story enviado','Стори отправлено'));
+    closeStoryShare();
+  }catch(e){btn.disabled=false;toast(e.message||L('تعذر إرسال الستوري','Could not send the story','No se pudo enviar la historia','Não foi possível enviar o story','Не удалось отправить стори'));}
 }
 async function deleteMyStory(id){
   if(!confirm(L('حذف هذا الستوري؟','Delete this story?')))return;
