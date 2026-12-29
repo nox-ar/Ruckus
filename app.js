@@ -13225,12 +13225,12 @@ function chatGameHtml(m){
     btn=g.mine
       ?`<button type="button" class="cg-play" onclick="event.stopPropagation();openChatGameTableById(${g.tableId})">${L('افتح الطاولة','Open table','Abrir mesa')}</button>`
         +(g.tableId?`<button type="button" class="cg-cancel" onclick="event.stopPropagation();cancelChatGame(${g.tableId},${typeof m.id==='number'?m.id:0})">${L('إلغاء الطاولة','Cancel table','Cancelar mesa')}</button>`:'')
-      :`<button type="button" class="cg-play" onclick="event.stopPropagation();joinChatGame(${g.tableId},${typeof m.id==='number'?m.id:0})">Play</button>`;
+      :`<button type="button" class="cg-play" onclick="event.stopPropagation();joinChatGame(${g.tableId},${typeof m.id==='number'?m.id:0})">${L('العب','Play','Jugar')}</button>`;
   }else if(status==='playing'){
     statusText=L('المباراة جارية','Match in progress','Partida en curso')
       +(g.guestName?' · '+esc(g.hostName||'')+' × '+esc(g.guestName):'');
     btn=participant&&g.matchId
-      ?`<button type="button" class="cg-play" onclick="event.stopPropagation();openGameMatch(${g.matchId})">Play</button>`
+      ?`<button type="button" class="cg-play" onclick="event.stopPropagation();openGameMatch(${g.matchId})">${L('العب','Play','Jugar')}</button>`
       :`<button type="button" class="cg-play" disabled>${L('امتلأت الطاولة','Table full','Mesa llena')}</button>`;
   }else if(status==='finished'){
     statusText=L('انتهت المباراة','Match finished','Partida terminada');
@@ -13239,11 +13239,11 @@ function chatGameHtml(m){
       :`<button type="button" class="cg-play" disabled>${L('انتهت','Finished','Terminada')}</button>`;
   }else if(status==='bot'){
     statusText=L('يلعب ضد البوت','Playing against the bot','Jugando contra el bot');
-    btn=`<button type="button" class="cg-play" disabled>Play</button>`;
+    btn=`<button type="button" class="cg-play" disabled>${L('العب','Play','Jugar')}</button>`;
   }else{
     statusText=status==='cancelled'?L('أُلغيت الطاولة','Table cancelled','Mesa cancelada')
       :L('انتهت الطاولة','Table expired','Mesa caducada');
-    btn=`<button type="button" class="cg-play" disabled>Play</button>`;
+    btn=`<button type="button" class="cg-play" disabled>${L('العب','Play','Jugar')}</button>`;
   }
   return `<div class="chat-game"><img class="cg-img" loading="lazy" decoding="async" src="/game-${esc(g.game||'xo')}.jpg?v=3" alt="">
     <div class="cg-body"><div class="cg-name" dir="auto">${esc(g.gameName||'')}</div>
