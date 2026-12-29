@@ -21775,14 +21775,8 @@ function applyStoryZoom(){
   if(video)video.style.transform=(storyCam.facing==='user'?'scaleX(-1) ':'')+`scale(${z})`;
   const badge=document.getElementById('storyZoomBadge');
   if(badge){badge.hidden=z<=1.01;badge.textContent='×'+z.toFixed(1);}
-  const track=z>1.01&&storyCam.stream&&storyCam.stream.getVideoTracks()[0];
-  if(track&&track.getCapabilities){
-    const cap=track.getCapabilities();
-    if(cap&&cap.zoom){
-      const tz=Math.min(cap.zoom.max||z,Math.max(cap.zoom.min||1,z));
-      track.applyConstraints({advanced:[{zoom:tz}]}).catch(()=>{});
-    }
-  }
+  /* CSS scale only: capture crops by the same factor, so the photo
+     matches the preview. Track zoom here would double the zoom. */
 }
 function bindStoryPinch(el){
   const pts=new Map();let startDist=0,startZoom=1;
@@ -21821,10 +21815,14 @@ async function startStoryCamera(facing){
     if(fallback){fallback.hidden=false;fallback.style.display='';}return;
   }
   try{
-    /* Full-screen frame, no black bars (owner 2026-12-29): ask for the
-       screen's own aspect so the sensor crop matches the display. */
+    /* Full-screen frame at natural zoom (owner 2026-12-29): ask for the
+       camera's standard 9:16 video mode — its full field of view.
+       Asking for the tall screen aspect made the browser crop the
+       sensor centre, which looked zoomed in. The cover preview fills
+       the screen from this frame, and capture crops exactly the same
+       way, so the photo matches the preview. */
     const camVideo={facingMode:storyCam.facing,
-      aspectRatio:{ideal:window.innerWidth/Math.max(1,window.innerHeight)}};
+      width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:9/16}};
     const stream=await navigator.mediaDevices.getUserMedia({
       video:camVideo,
       audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({
